@@ -1,6 +1,6 @@
 import { dirname } from "node:path";
-import { PlatformChannels } from "@zcode/shared";
-import type { BrowserViewCloseTabNotification } from "@zcode/shared";
+import { PlatformChannels } from "@anet-one/shared";
+import type { BrowserViewCloseTabNotification } from "@anet-one/shared";
 import { DEFAULT_WORKSPACE, clearAppData, waitForWorkspaceApp } from "#e2e/helpers/desktop-app";
 import {
   SMALL_AGENT_WARMUP_SCENARIO,

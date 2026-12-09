@@ -5,9 +5,9 @@ import {
   BUILTIN_MODEL_PROVIDER_IDS,
   isIndividualCodingPlanModelProviderId,
   isStartPlanModelProviderId,
-} from "@zcode/shared";
-import type { IUsageStatsService } from "@zcode/services";
-import type { SessionErrorInfo, SessionPhase } from "@zcode/shared/zcode-protocol-v4";
+} from "@anet-one/shared";
+import type { IUsageStatsService } from "@anet-one/services";
+import type { SessionErrorInfo, SessionPhase } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   useCodingPlanCredits,
   useUsageEntitlementWithService,

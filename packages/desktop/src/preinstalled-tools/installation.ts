@@ -9,9 +9,9 @@ import {
   type PreinstalledToolError,
   type PreinstalledToolInstallation,
   type PreinstalledToolEntry,
-} from "@zcode/shared/preinstalled-tools";
-import type { resolvePreinstalledToolPaths } from "@zcode/shared/preinstalled-tools/node";
-import type { createServiceLogger, HostApiNetworkTransport } from "@zcode/services/node";
+} from "@anet-one/shared/preinstalled-tools";
+import type { resolvePreinstalledToolPaths } from "@anet-one/shared/preinstalled-tools/node";
+import type { createServiceLogger, HostApiNetworkTransport } from "@anet-one/services/node";
 import {
   extractPreinstalledArchive,
   validatePreinstalledFiles,

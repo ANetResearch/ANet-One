@@ -3,7 +3,7 @@ import { execFile } from "node:child_process";
 import { join } from "node:path";
 import { promisify } from "node:util";
 import { app, BrowserWindow, dialog, ipcMain, Menu } from "electron";
-import type { ISettingService } from "@zcode/services";
+import type { ISettingService } from "@anet-one/services";
 import pkg, { CancellationToken } from "electron-updater";
 import semver from "semver";
 const { autoUpdater } = pkg;
@@ -11,20 +11,20 @@ const execFileAsync = promisify(execFile);
 const LINUX_SUDO_PROBE_TIMEOUT_MS = 3_000;
 import {
   DEFAULT_LOCALE,
-  DEFAULT_ZCODE_ENDPOINT_ORIGIN,
-  TEST_ZCODE_ENDPOINT_ORIGIN,
+  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+  TEST_ANET_ONE_ENDPOINT_ORIGIN,
   PlatformChannels,
-  ZCODE_VERSION,
+  ANET_ONE_VERSION,
   desktopMenuMessageIds,
   formatDesktopMenuMessage,
   getDesktopMenuMessage,
-  resolveRuntimeZCodeEndpointOrigin,
+  resolveRuntimeANetOneEndpointOrigin,
   type ElectronReleaseChannel,
   type Locale,
   type PostUpdateReleaseNotesPayload,
   type UpdateCheckResultPayload,
   type UpdateStatePayload,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { readWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
 import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
@@ -32,12 +32,12 @@ import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUp
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
 const AUTO_UPDATE_VISIBLE_POLL_INTERVAL_MS = 2 * 60 * 1000;
-const UPDATE_FEED_URL_ENV = "ZCODE_UPDATE_FEED_URL";
-const UPDATE_FEED_URL_SWITCH = "--zcode-update-feed-url";
-const DEV_AUTO_UPDATE_ENV = "ZCODE_AUTO_UPDATE_DEV";
-const DEV_AUTO_UPDATE_SWITCH = "--zcode-auto-update-dev";
-const DEV_AUTO_UPDATE_VERSION_ENV = "ZCODE_AUTO_UPDATE_DEV_VERSION";
-const DEV_AUTO_UPDATE_VERSION_SWITCH = "--zcode-auto-update-dev-version";
+const UPDATE_FEED_URL_ENV = "ANET_ONE_UPDATE_FEED_URL";
+const UPDATE_FEED_URL_SWITCH = "--anet-one-update-feed-url";
+const DEV_AUTO_UPDATE_ENV = "ANET_ONE_AUTO_UPDATE_DEV";
+const DEV_AUTO_UPDATE_SWITCH = "--anet-one-auto-update-dev";
+const DEV_AUTO_UPDATE_VERSION_ENV = "ANET_ONE_AUTO_UPDATE_DEV_VERSION";
+const DEV_AUTO_UPDATE_VERSION_SWITCH = "--anet-one-auto-update-dev-version";
 let readyUpdateVersion: string | null = null;
 let readyUpdateReleaseNotes: PostUpdateReleaseNotesPayload | null = null;
 let readyUpdateRestoredFromPendingReleaseNotes = false;
@@ -83,7 +83,7 @@ type UpdateDownloadedInfoLike = {
   path?: string | null;
   files?: Array<{ url?: string | null } | null> | null;
   packages?: Record<string, { path?: string | null } | null> | null;
-  zcodeReleaseChannel?: ElectronReleaseChannel | null;
+  anetOneReleaseChannel?: ElectronReleaseChannel | null;
   releaseName?: string | null;
   releaseNotes?: string | ReleaseNoteInfoLike[] | null;
   releaseDate?: string | Date | null;
@@ -127,7 +127,7 @@ interface InitAutoUpdaterOptions {
   updateFeedSource?: RuntimeUpdateFeedSource;
   deviceMid?: string;
   resolveEndpointOrigin?: () => string | Promise<string>;
-  resolveZcodeJwtToken?: () => Promise<string | null | undefined>;
+  resolveAnetOneJwtToken?: () => Promise<string | null | undefined>;
 }
 
 let quitAndInstallState: "idle" | "preparing" | "installing" | "recovering" = "idle";
@@ -197,7 +197,7 @@ function resolveDevAutoUpdateVersion(): string | null {
   const configuredVersion =
     process.env[DEV_AUTO_UPDATE_VERSION_ENV]?.trim() ||
     readCommandLineSwitchValue(DEV_AUTO_UPDATE_VERSION_SWITCH)?.trim() ||
-    ZCODE_VERSION;
+    ANET_ONE_VERSION;
   const parsed = semver.parse(configuredVersion);
   if (!parsed) {
     logger.warn(`[auto-update] ignore invalid dev update version=${configuredVersion}`);
@@ -283,8 +283,8 @@ function getAutoUpdaterReleaseChannelForCurrentState(): ElectronReleaseChannel {
 function readUpdateInfoReleaseChannel(
   info: UpdateDownloadedInfoLike,
 ): ElectronReleaseChannel | null {
-  return info.zcodeReleaseChannel === "preview" || info.zcodeReleaseChannel === "stable"
-    ? info.zcodeReleaseChannel
+  return info.anetOneReleaseChannel === "preview" || info.anetOneReleaseChannel === "stable"
+    ? info.anetOneReleaseChannel
     : null;
 }
 
@@ -501,8 +501,8 @@ async function confirmLinuxPackageAuthorization(): Promise<boolean> {
     title: isZh ? "可能需要系统授权" : "System authorization may be required",
     message: isZh ? "更新可能需要管理员权限" : "This update may require administrator permission",
     detail: isZh
-      ? "请留意系统授权窗口；如果你从终端启动 ZCode，请查看启动 ZCode 的终端。ZCode 不会读取或保存密码。"
-      : "Watch for a system authorization dialog. If you started ZCode from a terminal, check that terminal. ZCode does not read or store your password.",
+      ? "请留意系统授权窗口；如果你从终端启动 ANet One，请查看启动 ANet One 的终端。ANet One 不会读取或保存密码。"
+      : "Watch for a system authorization dialog. If you started ANet One from a terminal, check that terminal. ANet One does not read or store your password.",
     buttons: isZh ? ["继续", "稍后"] : ["Continue", "Later"],
     defaultId: 0,
     cancelId: 1,
@@ -541,7 +541,7 @@ async function verifyWindowsUpdateInstaller(
     const helper = join(
       process.resourcesPath,
       "windows-update-signature",
-      "zcode-update-signature.exe",
+      "anet-one-update-signature.exe",
     );
     const stdout = await new Promise<string>((resolve, reject) => {
       execFile(
@@ -1073,22 +1073,22 @@ function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
   autoUpdater.setFeedURL({
     provider: "custom",
     updateProvider: ManifestUpdateProvider,
-    endpointOrigin: DEFAULT_ZCODE_ENDPOINT_ORIGIN,
+    endpointOrigin: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
     ...(manifestUrl ? { manifestUrl } : {}),
     releasePlatform: getElectronReleasePlatform(),
     deviceMid: options.deviceMid,
-    resolveZcodeJwtToken: options.resolveZcodeJwtToken,
+    resolveAnetOneJwtToken: options.resolveAnetOneJwtToken,
     resolveEndpointOrigin: async () => {
       const origin = await (
-        options.resolveEndpointOrigin ?? (() => resolveRuntimeZCodeEndpointOrigin(process.env))
+        options.resolveEndpointOrigin ?? (() => resolveRuntimeANetOneEndpointOrigin(process.env))
       )();
       // 通用后端覆盖不是更新发布授权；正式包只允许既有官方 HTTPS 入口。
       if (
         app.isPackaged &&
-        origin !== DEFAULT_ZCODE_ENDPOINT_ORIGIN &&
-        origin !== TEST_ZCODE_ENDPOINT_ORIGIN
+        origin !== DEFAULT_ANET_ONE_ENDPOINT_ORIGIN &&
+        origin !== TEST_ANET_ONE_ENDPOINT_ORIGIN
       ) {
-        return DEFAULT_ZCODE_ENDPOINT_ORIGIN;
+        return DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
       }
       return origin;
     },

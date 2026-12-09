@@ -1,5 +1,5 @@
-import type { ProviderProvisioningLaneStatus } from "@zcode/shared";
-import { ServiceChannels } from "@zcode/shared";
+import type { ProviderProvisioningLaneStatus } from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**

@@ -1,9 +1,9 @@
-import { parseRemoteWorkspaceIdentity } from "@zcode/shared";
-import type { V4SessionDeletionPreviewBatchItem } from "@zcode/shared/zcode-protocol-v4";
+import { parseRemoteWorkspaceIdentity } from "@anet-one/shared";
+import type { V4SessionDeletionPreviewBatchItem } from "@anet-one/shared/anet-one-protocol-v4";
 import { isArchivedTaskDeletionBatchUnsupported } from "@/project-sidebar/contract.js";
 import type {
   ProjectTaskRef,
-  IZCodeTaskService,
+  IANetOneTaskService,
   IWindowControllerService,
   WindowHostControllerMutation,
   WindowHostTaskAddress,
@@ -13,7 +13,7 @@ export type ProjectTaskMutation = Exclude<
   { kind: "open" | "resume" }
 >;
 interface ProjectTaskPorts {
-  service: IZCodeTaskService;
+  service: IANetOneTaskService;
   controller?: IWindowControllerService;
 }
 function taskAddress(task: ProjectTaskRef, remoteSessionId?: string | null): WindowHostTaskAddress {

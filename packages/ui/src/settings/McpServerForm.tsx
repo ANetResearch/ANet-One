@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
-import type { McpSource, ZCodeMcpServer } from "@zcode/shared";
-import { TID_MCP_FORM_ISOLATION_SWITCH, TID_MCP_FORM_SAVE_BUTTON } from "@zcode/shared/test-ids";
+import type { McpSource, ANetOneMcpServer } from "@anet-one/shared";
+import { TID_MCP_FORM_ISOLATION_SWITCH, TID_MCP_FORM_SAVE_BUTTON } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import {
@@ -11,7 +11,7 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useZCodeIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl, type IntlInstance } from "@/i18n/IntlProvider.js";
 import { PluginScopeMenu } from "@/settings/PluginScopeMenu.js";
 import type { ConfigWorkspaceTarget } from "@/workspace-config-catalog/index.js";
 import { SettingsFormTextarea } from "@/settings/SettingsFormTextarea.js";
@@ -64,7 +64,7 @@ function McpScopeMenu({
   workspaceTabs: ConfigWorkspaceTarget[];
   onChange: (scopeKey: string) => void;
 }) {
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   const scopeLabel = intl.formatMessage({ id: "settings.scope.label" });
 
   return (
@@ -93,7 +93,7 @@ export function McpServerForm({
   workspaceTabs,
   onScopeKeyChange,
 }: {
-  initial?: ZCodeMcpServer;
+  initial?: ANetOneMcpServer;
   editingId?: string;
   editorMode: McpEditorMode;
   source?: McpSource;
@@ -101,11 +101,11 @@ export function McpServerForm({
   workspaceTabs: ConfigWorkspaceTarget[];
   onScopeKeyChange: (scopeKey: string) => void;
   onEditorModeChange: (mode: McpEditorMode) => void;
-  onSave: (form: FormState, prevServer?: ZCodeMcpServer) => void;
+  onSave: (form: FormState, prevServer?: ANetOneMcpServer) => void;
   onCancel: () => void;
-  onDelete?: (server: ZCodeMcpServer) => void;
+  onDelete?: (server: ANetOneMcpServer) => void;
 }) {
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   const initialForm: FormState = initial
     ? serverToForm(initial)
     : {

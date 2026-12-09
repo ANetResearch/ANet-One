@@ -1,0 +1,30 @@
+Subject: NOTICE: derivation statement for ANet One
+
+States that ANet One is a modified distribution of ZCode 4.2.0 (Apache-2.0),
+how the files were changed (mechanical rename, then this patch series), where
+the unmodified upstream source is kept, and that the licence text is unchanged.
+
+Files: NOTICE.md
+---
+diff --git a/NOTICE.md b/NOTICE.md
+index 5245cd7..a66ac90 100644
+--- a/NOTICE.md
++++ b/NOTICE.md
+@@ -1,7 +1,16 @@
+-# ZCode 相关功能说明与第三方组件声明
++# ANet One 相关功能说明与第三方组件声明
+ 
+ 本声明适用于本仓库公开的源码及其构建产物。各运行形态的功能、权限、存储位置和网络行为不同，不能将其中一种形态的默认设置理解为整个项目的统一设置。
+ 
++## 派生说明
++
++ANet One 是 ZCode 的修改分发版。ZCode 依照 Apache License 2.0 发布，本分发基于 ZCode 4.2.0。
++
++- 全部源文件经机械改名：产品名、包作用域、命令名、数据目录、环境变量与标识符由 `scripts/anet-rebrand.mjs` 按固定规则替换，规则见 `docs/anet/fork/rename.rst`。
++- 在改名之上，`patches/anet/` 中的补丁按编号顺序修改部分文件；每个补丁的头部列出它修改的文件。
++- 未经修改的上游源码保存在本仓库的 `upstream` 分支，每个上游版本对应一个标签（如 `upstream/v4.2.0`）。
++- 根目录的 [LICENSE](LICENSE) 为上游许可全文，未作修改。下文各节为上游的功能与风险说明，保留原文；其中提到 ZCode 之处指本分发所基于的上游软件。补丁改变的行为在 `docs/anet/` 中说明。
++
+ ## 一、AI 输出、执行权限与自动化风险
+ 
+ AI 生成的代码、命令、解释、文件和建议可能存在错误、遗漏、安全缺陷或第三方权利问题。应结合实际文件、命令退出状态、工具结果和测试核查；模型声称“已完成”“已安全处理”或“已获授权”不构成事实或授权证明。重要操作前应审查执行目标、接收方及影响，并保留可恢复的备份。

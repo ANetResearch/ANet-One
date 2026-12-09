@@ -1,4 +1,4 @@
-import { Emitter } from "@zcode/rpc";
+import { Emitter } from "@anet-one/rpc";
 import {
   getRemoteTransferProgressKey,
   normalizeRemoteConnectionError,
@@ -8,8 +8,8 @@ import {
   type ConnectionProfile,
   type RemoteTarget,
   type SourceServerOperationLog,
-} from "@zcode/shared";
-import type { TransportContext } from "@zcode/server/source-server";
+} from "@anet-one/shared";
+import type { TransportContext } from "@anet-one/server/source-server";
 
 type Operation = { sequence: number; logs: SourceServerOperationLog[] };
 

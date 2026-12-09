@@ -1,5 +1,5 @@
 import { remoteHostLabel } from "@/project-sidebar/RemoteHostSection.js";
-import type { V4SessionDeletionPreview } from "@zcode/shared/zcode-protocol-v4";
+import type { V4SessionDeletionPreview } from "@anet-one/shared/anet-one-protocol-v4";
 import { useEffect, useRef, useState } from "react";
 import type { ProjectTask } from "@/project-sidebar/contract.js";
 import { useProjectDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
@@ -12,9 +12,9 @@ import { archiveTaskKey } from "@/project-sidebar/archive-view.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
-import { useZCodeSessionStore } from "@/store/zcodeSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export type ArchiveOperation = "unarchive" | "delete";
@@ -22,11 +22,11 @@ export type ArchiveOperation = "unarchive" | "delete";
 const PREVIEW_BATCH_SIZE = 20;
 export function useArchiveManagement() {
   const directory = useProjectDirectory();
-  const { zcodeTaskService: service, windowControllerService: controller } =
+  const { anetOneTaskService: service, windowControllerService: controller } =
     useBaseWorkspaceServices();
-  const removeTaskState = useZCodeSessionStore((s) => s.removeTaskState);
+  const removeTaskState = useANetOneSessionStore((s) => s.removeTaskState);
   const confirm = useConfirmDialog();
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<{
     succeeded: number;

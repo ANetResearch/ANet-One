@@ -6,16 +6,16 @@ import {
   DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
   getDataBaseDirMigrationErrorCode,
   isDataBaseDirForbiddenWindowsInstallDirError,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import {
   TID_SETTINGS_DATA_BASE_DIR_BROWSE,
   TID_SETTINGS_DATA_BASE_DIR_INPUT,
   TID_SETTINGS_DATA_BASE_DIR_SAVE,
   TID_SETTINGS_DATA_BASE_DIR_STATUS,
-} from "@zcode/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 const migrationErrorMessages = {
   [DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE]: "settings.dataBaseDirMigrationCorrupt",
@@ -34,7 +34,7 @@ export function DataBaseDirControl({
   onDataBaseDirChange: (dir: string) => Promise<void>;
   onSelectDataBaseDir: () => Promise<string | null>;
 }) {
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   const effectiveDir = dataBaseDir || defaultHomeDir;
   const [localDataBaseDir, setLocalDataBaseDir] = useState(effectiveDir);
   const [isPickingDataBaseDir, setIsPickingDataBaseDir] = useState(false);

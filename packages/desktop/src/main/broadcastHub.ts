@@ -5,8 +5,8 @@ import {
   broadcastMessageSchema,
   formatZodError,
   hostResponseMessageSchema,
-} from "@zcode/shared";
-import type { BroadcastMessage } from "@zcode/services";
+} from "@anet-one/shared";
+import type { BroadcastMessage } from "@anet-one/services";
 import { logger } from "./logger.js";
 
 /**

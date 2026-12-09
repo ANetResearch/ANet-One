@@ -16,7 +16,7 @@ flowchart LR
 
 ## 配置
 
-配置身份只有一个判定：`mcpConfigKey`（`@zcode/contracts`）对键排序并丢弃 undefined 字段后序列化。pool 的连接 key、adapter 的复用判断、MCP App 连接摘要、session 的配置变化判断都使用它；`{ timeoutMs: undefined }` 与 `{}` 是同一配置，不重建共享连接。
+配置身份只有一个判定：`mcpConfigKey`（`@anet-one/contracts`）对键排序并丢弃 undefined 字段后序列化。pool 的连接 key、adapter 的复用判断、MCP App 连接摘要、session 的配置变化判断都使用它；`{ timeoutMs: undefined }` 与 `{}` 是同一配置，不重建共享连接。
 
 执行环境中的 CLI 监听用户与项目配置、插件安装记录 `installed_plugins.json`、官方插件 bundled 分片，以及 inline 插件（用户配置 `plugins.dirs`）的 manifest 与 MCP 声明文件。desktop 会话读磁盘配置；设置页和插件操作在别的 CLI 进程里执行，文件监听是唯一的跨进程传播途径。
 
@@ -57,8 +57,8 @@ flowchart LR
 - 加载 warn（配置读取失败、manifest 无效、插件 MCP 诊断与准备失败、filesystem 目录不可读）在结果被采纳时记录，只记上次采纳的结果里没有的条目；重复保存配置、warn 不变时不重复记录。
 - 项目文件（用户配置以外的配置路径）与启动配置用同一份项目白名单解析（[项目配置信任边界](./security/deep-link-project-trust-boundary.md)）：只认扩展声明与启停，`features`、`plugins.enabled`、`plugins.suppressedBuiltins` 等运行参数不生效；运行参数的非法值不让同一文件里的 MCP 声明失效。之后与启动配置共用同一个整形规则：去掉 Hook 声明和 `plugins.dirs`，stdio 的相对 `cwd` 按项目根解析。项目配置不能引入插件根目录。
 - 各配置文件整份按 scope 优先级合并（项目高于用户），与 `createConfig` 相同：一个文件没有声明的顶层字段不覆盖低优先级文件。例如用户配置关闭 `features.mcp`、项目配置只写了 `plugins.enabledPlugins` 时，MCP 仍是关闭的。嵌套对象的合并规则也与 `createConfig` 相同（见 [配置合并存量问题](./issues/config-merge-legacy/01-nested-fields-replaced-by-higher-layer.md)）。
-- 某个配置文件没有 server 时，读取它登记的回退文件：`<工作目录>/.zcode/config.json` 回退到 `<工作目录>/.agents/mcp.json`，用户配置回退到 `~/.agents/mcp.json`。
-- 每个 server 按所在文件标记来源：项目文件及其回退标为 `workspace`，用户配置及其回退标为 `user`。插件和内建 server 保留各自的来源，显式传入的 map 保留调用方的标记。工作区 guard 只按这个标记和自己的项目声明判定：标为 `workspace` 却没有对应项目声明的 server 一律拒绝，显示为未信任。例如项目里别的文件已声明 server 时，`.zcode/config.json` 为空而回退读出的 `.agents/mcp.json` 条目就属于这种情况。
+- 某个配置文件没有 server 时，读取它登记的回退文件：`<工作目录>/.anet-one/config.json` 回退到 `<工作目录>/.agents/mcp.json`，用户配置回退到 `~/.agents/mcp.json`。
+- 每个 server 按所在文件标记来源：项目文件及其回退标为 `workspace`，用户配置及其回退标为 `user`。插件和内建 server 保留各自的来源，显式传入的 map 保留调用方的标记。工作区 guard 只按这个标记和自己的项目声明判定：标为 `workspace` 却没有对应项目声明的 server 一律拒绝，显示为未信任。例如项目里别的文件已声明 server 时，`.anet-one/config.json` 为空而回退读出的 `.agents/mcp.json` 条目就属于这种情况。
 
 未显式传入 server map 时读取执行环境的磁盘配置；显式传入的 map 保留原覆盖语义。除来源标记外，加载器首载结果与 `createConfig` + 插件 + 内建 server 的结果一致（一致性测试锁定）。
 
@@ -90,7 +90,7 @@ records[name]：每次连接新建 record；generation 只服务 MCP App 失效�
 - 连接阶段、有效目录和当前连接任务由同一 server 记录持有。就绪发布在 discovery 成功、生命周期处理器已安装、记录仍是当前记录后一次完成。失败只在连接任务末尾提交一次，订阅者只看到一次终态通知。
 - 新连接同步登记 connecting 记录，再关闭旧记录对象；关闭任务和迟到结果只处理旧对象。每条新记录使 generation 加一，同一次恢复内的多次尝试共用这一代；记录失效（stdio 意外断连进入 failed、显式断开、adapter 关闭）也使 generation 加一。每次加一都通知 MCP App 连接失效。
 - HTTP/SSE 意外断连后台最多尝试 5 次；pending 保留最后有效目录，耗尽才发布 failed 并清空目录。恢复期间遇到需要交互授权的错误，立即结束恢复，结果为 failed，`failureKind` 为 `oauth_authorization_failed`，对模型表现为 needs-auth。
-- 运行时来源为 `builtin` 的 stdio server 进程意外退出或 ping 失败时，走同一后台恢复。来源 `builtin` 包括宿主注入的 `node_repl`，以及官方市场（`zcode-plugins-official`）插件声明的 MCP server；官方插件的 http server 走上面的 HTTP 恢复，不受下面的重启次数限制。恢复方式：保留目录，立即重启，最多 5 次。同一 server 10 分钟内最多自动重启 5 次，超过后不再自动重启，进入 failed（`unexpected_disconnect`）但保留目录：工具留在会话视图里，下一次执行准入（或 MCP App 打开）按普通连接重启一次，重连期间目录不变；这次重启失败时按普通失败清空目录。非恢复的连接（配置变化、显式重连、执行准入重连）重新开始计数。`node_repl` 不在设置页列出，用户无法手动触发重连。其他来源（用户、工作区、第三方插件）的 stdio server 意外退出仍直接进入 failed 并清空目录。
+- 运行时来源为 `builtin` 的 stdio server 进程意外退出或 ping 失败时，走同一后台恢复。来源 `builtin` 包括宿主注入的 `node_repl`，以及官方市场（`anet-one-plugins-official`）插件声明的 MCP server；官方插件的 http server 走上面的 HTTP 恢复，不受下面的重启次数限制。恢复方式：保留目录，立即重启，最多 5 次。同一 server 10 分钟内最多自动重启 5 次，超过后不再自动重启，进入 failed（`unexpected_disconnect`）但保留目录：工具留在会话视图里，下一次执行准入（或 MCP App 打开）按普通连接重启一次，重连期间目录不变；这次重启失败时按普通失败清空目录。非恢复的连接（配置变化、显式重连、执行准入重连）重新开始计数。`node_repl` 不在设置页列出，用户无法手动触发重连。其他来源（用户、工作区、第三方插件）的 stdio server 意外退出仍直接进入 failed 并清空目录。
 - 其他 stdio 断连或 ping 失败直接进入 failed（`unexpected_disconnect`），不后台自愈；目录清空，工具在下一次普通 step 离开会话视图。在这之前，本 step 的 registry 里仍有它的工具，模型调用时执行准入按普通连接重连一次（显式断开的 `disconnected` 记录同样处理），连上后正常执行，否则得到"已断开"文本。工具离开会话视图后，由配置变化（设置页开关）、显式重连（TUI `/mcp connect`、打开 MCP App）或新建的连接恢复；`isolation: "workspace"` 的共享连接在新会话里复用这条 failed 记录，不会因此重连。
 - 保留最后有效目录的失败只有两种：授权失败（`oauth_authorization_failed`），以及来源 `builtin` 的 stdio server 超过自动重启上限后的意外断连（见上文 `builtin` 一条）。授权失败时工具仍在列表里，调用返回 needs-auth 文本，不产生撤销和恢复公告。下一次工具执行准入时按普通连接重连（MCP App 读取不触发）：先用最新凭据（其他进程，例如设置页，可能已完成授权）；仍需授权时再发起一轮交互授权。其他失败照常清空目录。会话启动时就没有连上过的 server 没有可保留的目录，只能显式重连。
 - Streamable HTTP 的 onerror 按结构化错误分类：调用开始时已有 session ID 的 POST 404，或 400 正文表示会话不存在，视为会话过期；GET 打开事件流失败（任何状态码，含 404/405）只记 debug 日志，GET 断流由 SDK 自己重开，不重建 client。SSE 的 onerror 收到 `SseError`（事件流断开）即 invalidate，因为 SDK 不为 SSE 断流派发 onclose。fetch 层网络错误（结构化错误码）和事件流体错误连续 3 次视为服务端不可达，任何 HTTP 响应都把计数清零；计数在 fetch 包装层，HTTP 与 SSE 共用。
@@ -187,7 +187,7 @@ needs-auth 段放在失败段之前：
 The following MCP servers require authentication before their tools can be used:
 <names>
 
-The authorization cannot be completed from this conversation. If the user's request depends on one of these servers (even if they didn't name it explicitly), or they ask about it, tell them that it needs to be authorized — via the MCP server settings in ZCode — and that the capability is unavailable until they do. Otherwise carry on with the request and do not mention these servers. Do not ask the user for authorization codes, tokens, or callback URLs.
+The authorization cannot be completed from this conversation. If the user's request depends on one of these servers (even if they didn't name it explicitly), or they ask about it, tell them that it needs to be authorized — via the MCP server settings in ANet One — and that the capability is unavailable until they do. Otherwise carry on with the request and do not mention these servers. Do not ask the user for authorization codes, tokens, or callback URLs.
 ```
 
 超过 30 个名称时用 `, ` 连接并追加 `…and N more`。ToolSearch 无匹配结果只附 pending 与 failed 事实。
@@ -272,8 +272,8 @@ ToolSearch 即使只有 pending server 也可用。执行时读最新的作用�
   Connected (their tools are now available — call them directly): <names>
   Failed to connect: <names>
   Still connecting (try again or proceed without): <names>
-  Needs authentication (ask the user to authorize them in the ZCode MCP settings): <names>
-  Disabled (ask the user to enable them in the ZCode MCP settings): <names>
+  Needs authentication (ask the user to authorize them in the ANet One MCP settings): <names>
+  Disabled (ask the user to enable them in the ANet One MCP settings): <names>
   Unknown (no MCP server with this name is configured): <names>
   ```
 
@@ -281,7 +281,7 @@ ToolSearch 即使只有 pending server 也可用。执行时读最新的作用�
 
 ## 缓存
 
-协议入口（App 经 ZCode Protocol 启动的 CLI）在 MCP 功能开启时创建共享连接池，并默认开启 stdio 进程内缓存，命中后仍后台主动连接；TUI 和 headless 不使用这份缓存。缓存只补当前有效 pending 连接尚未知的目录；无连接记录、租约释放、最终失败和有效空列表不能回退到缓存。容量 32 条、TTL 30 分钟、单条 2 MiB、总量 16 MiB；远程不使用本地目录缓存。缓存不持有 client，不作为执行和权限事实。
+协议入口（App 经 ANet One Protocol 启动的 CLI）在 MCP 功能开启时创建共享连接池，并默认开启 stdio 进程内缓存，命中后仍后台主动连接；TUI 和 headless 不使用这份缓存。缓存只补当前有效 pending 连接尚未知的目录；无连接记录、租约释放、最终失败和有效空列表不能回退到缓存。容量 32 条、TTL 30 分钟、单条 2 MiB、总量 16 MiB；远程不使用本地目录缓存。缓存不持有 client，不作为执行和权限事实。
 
 ## 验收与延期
 

@@ -1,8 +1,8 @@
 import { mkdir } from "node:fs/promises";
-import { ModelConfig, ModelOptionSpecsConfig } from "@zcode/provider";
-import { NodePersonalProviderConfigRepository } from "@zcode/provider-node";
+import { ModelConfig, ModelOptionSpecsConfig } from "@anet-one/provider";
+import { NodePersonalProviderConfigRepository } from "@anet-one/provider-node";
 import { join } from "node:path";
-import { encodeCustomModelValue } from "@zcode/shared";
+import { encodeCustomModelValue } from "@anet-one/shared";
 import {
   TID_CHAT_MODEL_SELECT_ITEM,
   TID_CHAT_MODEL_SELECT_GROUP,
@@ -22,7 +22,7 @@ import {
   TID_SETTINGS_PAGE,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@zcode/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   DEFAULT_WORKSPACE,
   getE2EAppDataPaths,

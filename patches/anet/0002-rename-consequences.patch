@@ -1,0 +1,48 @@
+Subject: Tests and pinned hashes changed by the rename
+
+The rename changes the order of sorted names and the content of files whose
+hashes are pinned:
+
+- the official plugin list of the server package is sorted; anet-one-guide now
+  sorts after android-emulator;
+- visualize.html and the generative UI tweak runtime name the product; their
+  pinned SHA-256 values in the visualize runtime manifest are recomputed.
+
+Files: packages/anet-one-server-cli/test/packaging.test.ts,
+ apps/anet-one-cli/packages/visualize-plugin/skills/visualize/assets/runtime-manifest.json
+---
+diff --git a/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/assets/runtime-manifest.json b/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/assets/runtime-manifest.json
+index 4593b06..3702e3a 100644
+--- a/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/assets/runtime-manifest.json
++++ b/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/assets/runtime-manifest.json
+@@ -4,10 +4,10 @@
+       "sha256": "f75125ca6efcf855d8f354984f603f81a4cfc758b476698be1cc665630c00a41"
+     },
+     "visualize.html": {
+-      "sha256": "42d9c7d924174a23545ad2ffc31ec0692ca589b3999c2ffdc21c1d358f4185bf"
++      "sha256": "349deacbb64c61ce4228202c65304fe8d5ef54ed3e89d7eebac7df09f0440a7a"
+     },
+     "tweak.js": {
+-      "sha256": "669e78ea50dc7482bc3572b3d9db5070634d52b9c574ce9cdbef4a2a5a50a3e3"
++      "sha256": "7ee82523798f3030ea882f2e1fb770a1317d1a10ef6bd9cd3dd222b025707438"
+     },
+     "calendar.js": {
+       "sha256": "19f40e0a15ae7a9b9a4e17bc53c5bb47c5b21e6d32317d80cf030f9e012c221b"
+diff --git a/packages/anet-one-server-cli/test/packaging.test.ts b/packages/anet-one-server-cli/test/packaging.test.ts
+index 69f8915..e8cca15 100644
+--- a/packages/anet-one-server-cli/test/packaging.test.ts
++++ b/packages/anet-one-server-cli/test/packaging.test.ts
+@@ -844,12 +844,12 @@ describe("stageRelease", () => {
+     };
+     expect(manifest.plugins).toEqual([
+       "android-emulator",
++      "anet-one-guide",
+       "browser-use",
+       "document-skills",
+       "ios-simulator",
+       "restore-legacy-sessions",
+       "skill-creator",
+-      "anet-one-guide",
+     ]);
+     expect(manifest.components?.some((component) => component.id === "official-plugins")).toBe(
+       true,

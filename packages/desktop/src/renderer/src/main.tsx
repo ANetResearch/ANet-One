@@ -8,7 +8,7 @@ import {
   Root,
   GlobalDatabaseStartupLoading,
   UpdateStatusWindowRoot,
-  ZCodeIntlProvider,
+  ANetOneIntlProvider,
   getRemoteWorkspaceSession,
   registerBaseWorkspaceServices,
   registerRemoteWorkspaceSession,
@@ -17,9 +17,9 @@ import {
   playTaskNotificationSound,
   setStreamClientId,
   setReactErrorArmsReporter,
-} from "@zcode/ui";
-import "@zcode/ui/styles.css";
-import { connectViaMessagePort, createMessagePortServiceConnection } from "@zcode/client";
+} from "@anet-one/ui";
+import "@anet-one/ui/styles.css";
+import { connectViaMessagePort, createMessagePortServiceConnection } from "@anet-one/client";
 import {
   InternalChannels,
   DesktopCommandIds,
@@ -30,9 +30,9 @@ import {
   type LaunchMarks,
   DEFAULT_LOCALE,
   isLocale,
-} from "@zcode/shared";
-import type { Locale } from "@zcode/shared";
-import type { IServiceAccessor } from "@zcode/services";
+} from "@anet-one/shared";
+import type { Locale } from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
 import { createDesktopPlatform } from "./desktopPlatform.js";
 import { startPerformanceTimelineCleanup } from "./performanceTimelineCleanup.js";
 import { initializeDesktopUserActionTrace } from "./userActionTraceBootstrap.js";
@@ -46,7 +46,7 @@ import {
 } from "./remoteWorkspaceServicePortBridge.js";
 
 type DesktopRendererImportMetaEnv = {
-  VITE_ZCODE_E2E_STORE_BRIDGE?: string;
+  VITE_ANET_ONE_E2E_STORE_BRIDGE?: string;
 };
 
 startPerformanceTimelineCleanup();
@@ -58,29 +58,29 @@ const launchMarks: LaunchMarks | null = parseLaunchMarks(
 );
 (
   window as Window & {
-    __ZCODE_RENDERER_START__?: number;
-    __ZCODE_LAUNCH_MARKS__?: LaunchMarks | null;
+    __ANET_ONE_RENDERER_START__?: number;
+    __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null;
   }
-).__ZCODE_RENDERER_START__ = rendererStartedAt;
-(window as Window & { __ZCODE_LAUNCH_MARKS__?: LaunchMarks | null }).__ZCODE_LAUNCH_MARKS__ =
+).__ANET_ONE_RENDERER_START__ = rendererStartedAt;
+(window as Window & { __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null }).__ANET_ONE_LAUNCH_MARKS__ =
   launchMarks;
 registerE2EStoreBridgesIfEnabled();
 
 function registerE2EStoreBridgesIfEnabled() {
   const env = ((import.meta as ImportMeta & { env?: DesktopRendererImportMetaEnv }).env ??
     {}) as DesktopRendererImportMetaEnv;
-  if (env.VITE_ZCODE_E2E_STORE_BRIDGE !== "1") {
+  if (env.VITE_ANET_ONE_E2E_STORE_BRIDGE !== "1") {
     return;
   }
 
-  void import("@zcode/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
+  void import("@anet-one/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
     registerE2EStoreBridges();
   });
 }
 
 // 初始化主题：默认 Zai dark，后续由 useTheme hook 接管
 {
-  const saved = localStorage.getItem("zcode-theme") || "zai-dark";
+  const saved = localStorage.getItem("anet-one-theme") || "zai-dark";
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
@@ -119,9 +119,9 @@ document.documentElement.classList.toggle("platform-linux-desktop", isLinuxDeskt
 const isLocalDevelopmentRuntime =
   (
     globalThis as typeof globalThis & {
-      __ZCODE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
+      __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
     }
-  ).__ZCODE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+  ).__ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
@@ -179,7 +179,7 @@ function renderDatabaseStartup(): void {
       isWindowsDesktop={isWindowsDesktop}
       onRestart={restartAfterCrash}
     >
-      <ZCodeIntlProvider
+      <ANetOneIntlProvider
         initialLocale={initialLocaleFlag ? initialLocale : undefined}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
       >
@@ -197,7 +197,7 @@ function renderDatabaseStartup(): void {
           onExportLogs={() => desktopPlatform.exportLogs()}
           onExit={() => sendStartupControl({ action: "exit" })}
         />
-      </ZCodeIntlProvider>
+      </ANetOneIntlProvider>
     </AppErrorBoundary>,
   );
 }
@@ -279,11 +279,11 @@ function flushPendingRemoteWorkspaceServicePorts(): void {
 function StartupReadyNotifier() {
   useEffect(() => {
     // T5:React 首次 commit。供启动分阶段耗时计算 react_commit 段。
-    (window as Window & { __ZCODE_REACT_COMMIT_AT__?: number }).__ZCODE_REACT_COMMIT_AT__ =
+    (window as Window & { __ANET_ONE_REACT_COMMIT_AT__?: number }).__ANET_ONE_REACT_COMMIT_AT__ =
       Date.now();
     // HTML 启动壳的弹出动画结束时，React 首屏可能还没 commit，直接移除壳会露出空白。
     // 这里在 React commit 后通知 index.html，再由启动壳统一判断动画和 React ready 两个条件后退场。
-    window.dispatchEvent(new Event("zcode-react-startup-ready"));
+    window.dispatchEvent(new Event("anet-one-react-startup-ready"));
   }, []);
 
   return null;
@@ -369,7 +369,7 @@ function initializeBusinessRoot(port: MessagePort): void {
       isWindowsDesktop={isWindowsDesktop}
       onRestart={restartAfterCrash}
     >
-      <ZCodeIntlProvider
+      <ANetOneIntlProvider
         settingService={settingService}
         broadcastService={services.broadcastService}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
@@ -390,7 +390,7 @@ function initializeBusinessRoot(port: MessagePort): void {
           }
           unavailableWorkspacePath={unavailableWorkspacePath}
         />
-      </ZCodeIntlProvider>
+      </ANetOneIntlProvider>
     </AppErrorBoundary>,
   );
 }

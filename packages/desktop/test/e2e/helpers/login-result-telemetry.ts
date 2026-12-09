@@ -5,8 +5,8 @@ import {
   TID_LOGIN_TRIGGER,
   TID_LOGIN_USE_API_KEY_BUTTON,
   TID_OAUTH_LOGIN_BUTTON,
-} from "@zcode/shared/test-ids";
-import { PlatformChannels } from "@zcode/shared";
+} from "@anet-one/shared/test-ids";
+import { PlatformChannels } from "@anet-one/shared";
 import { clickTestIdByDom, waitForTestIdByDom } from "#e2e/helpers/desktop-app";
 import { dismissOccupationOnboarding } from "#e2e/helpers/occupation-onboarding";
 
@@ -54,13 +54,13 @@ async function isAnyVisible(ids: string[]): Promise<boolean> {
 export async function installEventReportRecorder(): Promise<void> {
   await browser.electron.execute((electron, reportPath) => {
     type PassThroughFetch = ((input: unknown, init?: { body?: unknown }) => Promise<unknown>) & {
-      __zcodeLoginResultRecorder?: true;
+      __anetOneLoginResultRecorder?: true;
     };
-    const host = globalThis as typeof globalThis & { __zcodeLoginResultE2E?: { bodies: string[] } };
-    const recorder = (host.__zcodeLoginResultE2E ??= { bodies: [] });
+    const host = globalThis as typeof globalThis & { __anetOneLoginResultE2E?: { bodies: string[] } };
+    const recorder = (host.__anetOneLoginResultE2E ??= { bodies: [] });
     recorder.bodies.length = 0;
     const net = electron.net as unknown as { fetch: PassThroughFetch };
-    if (net.fetch.__zcodeLoginResultRecorder) return;
+    if (net.fetch.__anetOneLoginResultRecorder) return;
     const original = net.fetch.bind(electron.net);
     const passThrough: PassThroughFetch = async (input, init) => {
       if (String(input).includes(reportPath)) {
@@ -69,7 +69,7 @@ export async function installEventReportRecorder(): Promise<void> {
       }
       return original(input, init);
     };
-    passThrough.__zcodeLoginResultRecorder = true;
+    passThrough.__anetOneLoginResultRecorder = true;
     net.fetch = passThrough;
   }, EVENT_REPORT_PATH);
 }
@@ -77,8 +77,8 @@ export async function installEventReportRecorder(): Promise<void> {
 export async function readLoginResults(): Promise<LoginResult[]> {
   const bodies = await browser.electron.execute(
     () =>
-      (globalThis as typeof globalThis & { __zcodeLoginResultE2E?: { bodies: string[] } })
-        .__zcodeLoginResultE2E?.bodies ?? [],
+      (globalThis as typeof globalThis & { __anetOneLoginResultE2E?: { bodies: string[] } })
+        .__anetOneLoginResultE2E?.bodies ?? [],
   );
   return bodies.flatMap((body) => {
     try {

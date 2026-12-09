@@ -3,8 +3,8 @@ import {
   completeNewModelSelection,
   validateModelSelectionOptions,
   type ModelSelectionView,
-} from "@zcode/provider";
-import { ZCODE_MODEL_REASONING_SEPARATOR } from "@zcode/shared";
+} from "@anet-one/provider";
+import { ANET_ONE_MODEL_REASONING_SEPARATOR } from "@anet-one/shared";
 import {
   SessionControlError,
   type AccessGrant,
@@ -13,18 +13,18 @@ import {
   type AppSessionRef,
   type AppTrustedContext,
   type MutationResult,
-} from "@zcode/session-control/contracts";
+} from "@anet-one/session-control/contracts";
 import {
   type CommandAck,
   type CommandEnvelope,
   type CommandPayloadMap,
   type ConversationSnapshot,
-} from "@zcode/shared/zcode-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import type { ProjectDirectories, ProjectTask } from "#src/project/contract.js";
 import type { AppControlServiceDependencies } from "#src/app-control/contract.js";
 import { getAppControlBinding } from "#src/app-control/context.js";
 import { observeAppConversation } from "#src/app-control/observation.js";
-import { withTrustedZCodeAgentV4Connection } from "#src/zcode-agent/zcodeAgentConnectionScope.js";
+import { withTrustedANetOneAgentV4Connection } from "#src/anet-one-agent/anetOneAgentConnectionScope.js";
 
 export function appControlCommandId(context: AppTrustedContext, requestId: string): string {
   return `app-control-${createHash("sha256")
@@ -190,7 +190,7 @@ function catalogMatches(view: ModelSelectionView, reference: string) {
  */
 function splitReasoningLevel(text: string): { reference: string; level?: string } {
   const searchFrom = text.indexOf("/") + 1;
-  const index = text.indexOf(ZCODE_MODEL_REASONING_SEPARATOR, searchFrom);
+  const index = text.indexOf(ANET_ONE_MODEL_REASONING_SEPARATOR, searchFrom);
   if (index <= searchFrom || index >= text.length - 1) return { reference: text };
   return { reference: text.slice(0, index), level: text.slice(index + 1) };
 }
@@ -262,7 +262,7 @@ export function createAppExecutionPorts(
   ) {
     const binding = getAppControlBinding(context);
     return deps.agent.sendConversationCommandV4(
-      withTrustedZCodeAgentV4Connection(
+      withTrustedANetOneAgentV4Connection(
         { ...target, ...(projectId !== undefined ? { projectId } : {}), envelope },
         { connectionId: binding.connectionId, clientMode: "desktop-continuous" },
       ),

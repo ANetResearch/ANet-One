@@ -1,5 +1,5 @@
-import type { BotConfig, BotProvider, BotReplyGranularity } from "@zcode/shared";
-import { getSupportedBotReplyGranularities } from "@zcode/shared";
+import type { BotConfig, BotProvider, BotReplyGranularity } from "@anet-one/shared";
+import { getSupportedBotReplyGranularities } from "@anet-one/shared";
 
 export type BotProviderEntryId = BotProvider | "dingding";
 

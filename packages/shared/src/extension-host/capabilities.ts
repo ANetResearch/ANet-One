@@ -22,8 +22,8 @@ import {
   readSessionResultSchema,
   sendToSessionResultSchema,
   waitSessionsResultSchema,
-} from "@zcode/session-control/contracts";
-import { contextCompositionSchema } from "#src/zcode-protocol-v4/context-composition/contract.js";
+} from "@anet-one/session-control/contracts";
+import { contextCompositionSchema } from "#src/anet-one-protocol-v4/context-composition/contract.js";
 import { EXTENSION_ERROR_CODES, type ExtensionError } from "#src/extension-host/errors.js";
 import {
   extensionGrantSchema,

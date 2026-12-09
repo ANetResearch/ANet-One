@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { encodeWebRemoteControlRpcTransportMessage } from "@zcode/shared";
+import { encodeWebRemoteControlRpcTransportMessage } from "@anet-one/shared";
 import { MobileRpcFrameGate } from "#e2e/helpers/mobile-rpc-frame-gate";
 
 const frame = (seq: number, bridge = "bridge-a", generation = 1, recoveryId = "recovery-a") =>
@@ -57,7 +57,7 @@ describe("mobile RPC fixture gate", () => {
     }
     inbound.receive(frame(1), () => false);
     const ack = JSON.stringify({
-      payload: { zcode_type: "rpc-frame-ack", bridgeSessionId: "bridge-a", ackMessageSeq: 1 },
+      payload: { anet_one_type: "rpc-frame-ack", bridgeSessionId: "bridge-a", ackMessageSeq: 1 },
     });
     outbound.receive(ack, () => {
       throw new Error("control must not enter frame gate");

@@ -1,4 +1,4 @@
-import { modelSelectionSchema, type ModelSelection } from "@zcode/shared";
+import { modelSelectionSchema, type ModelSelection } from "@anet-one/shared";
 
 export function normalizeSubagentModelSelection(
   selection: ModelSelection | undefined,

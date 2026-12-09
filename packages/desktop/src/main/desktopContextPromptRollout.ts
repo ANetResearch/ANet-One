@@ -1,18 +1,18 @@
 import {
-  buildZCodeEndpointUrls,
-  buildZCodeSourceHeadersFromContext,
-  resolveOptionalZCodeAuthorization,
-  type ZCodeJwtTokenResolver,
-  ZCODE_ENV,
-  ZCODE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
-} from "@zcode/shared";
+  buildANetOneEndpointUrls,
+  buildANetOneSourceHeadersFromContext,
+  resolveOptionalANetOneAuthorization,
+  type ANetOneJwtTokenResolver,
+  ANET_ONE_ENV,
+  ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+} from "@anet-one/shared";
 import {
   createSingleFeatureRollout,
   type SingleFeatureRollout,
   type SingleFeatureRolloutLogger,
 } from "./singleFeatureRollout.js";
 
-export { ZCODE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV };
+export { ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV };
 
 export type DesktopContextPromptRolloutLogger = SingleFeatureRolloutLogger;
 export const DESKTOP_CONTEXT_PROMPT_REQUEST_TIMEOUT_MS = 3_000;
@@ -88,14 +88,14 @@ export function createElectronDesktopContextPromptConfigFetcher(options: {
   resolveEndpointOrigin: () => Promise<string>;
   /** 当前界面语言；以前不传，X-Client-Language 固定为 unknown。 */
   getClientLanguage: () => string;
-  resolveZcodeJwtToken?: ZCodeJwtTokenResolver;
+  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
 }): (signal: AbortSignal) => Promise<unknown> {
   return async (signal) => {
     const { net } = await import("electron");
     const endpointOrigin = await options.resolveEndpointOrigin();
-    const authorization = await resolveOptionalZCodeAuthorization(options.resolveZcodeJwtToken);
+    const authorization = await resolveOptionalANetOneAuthorization(options.resolveAnetOneJwtToken);
     signal.throwIfAborted();
-    const url = new URL(`${buildZCodeEndpointUrls(endpointOrigin).origin}/api/v1/client/configs`);
+    const url = new URL(`${buildANetOneEndpointUrls(endpointOrigin).origin}/api/v1/client/configs`);
     url.searchParams.set("app_version", options.appVersion);
     url.searchParams.set("platform", `${process.platform}-${process.arch}`);
 
@@ -123,14 +123,14 @@ export function createElectronDesktopContextPromptConfigFetcher(options: {
       };
       signal.addEventListener("abort", onAbort, { once: true });
 
-      const sourceHeaders = buildZCodeSourceHeadersFromContext({
+      const sourceHeaders = buildANetOneSourceHeadersFromContext({
         appVersion: options.appVersion,
         arch: process.arch,
         clientLanguage: options.getClientLanguage(),
         deviceMid: options.deviceMid,
         endpointOrigin,
         platform: process.platform,
-        releaseChannel: ZCODE_ENV,
+        releaseChannel: ANET_ONE_ENV,
         sourceTitle: "electron",
       });
       for (const [name, value] of Object.entries(sourceHeaders)) {

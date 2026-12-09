@@ -1,4 +1,4 @@
-import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@zcode/shared";
+import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@anet-one/shared";
 
 export type WebRemoteControlTerminalTransportState =
   | "idle"

@@ -5,20 +5,20 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { it } from "node:test";
 import { TaskIndexRepo } from "../../packages/services/src/session/taskIndexRepo.ts";
-import { createZCodeTaskServiceAdapter } from "../../packages/services/src/zcode-agent/zcodeTaskServiceAdapter.ts";
+import { createANetOneTaskServiceAdapter } from "../../packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts";
 import { setDataBaseDir } from "../../packages/services/src/paths.ts";
-import { SqliteSessionStore } from "../../apps/zcode-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts";
+import { SqliteSessionStore } from "../../apps/anet-one-cli/packages/adapters/src/storage/session-store/sqlite-session-store.ts";
 import {
   executeSessionDeletionWith,
   previewSessionDeletionWith,
   type SessionDeletionHost,
-} from "../../apps/zcode-cli/packages/bootstrap/src/zcode-protocol/session-data/permanent-deletion.ts";
+} from "../../apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/session-data/permanent-deletion.ts";
 
 it("worktree removed after preview releases Host reservation; lost execution response retains it", async () => {
   const root = await mkdtemp(join(tmpdir(), "worktree-admission-"));
   setDataBaseDir(root);
   const project = join(root, "repo"),
-    wt = join(root, ".zcode", "worktrees", "abcd", "repo");
+    wt = join(root, ".anet-one", "worktrees", "abcd", "repo");
   const git = (...args: string[]) => execFileSync("git", args, { cwd: root });
   const hostRepo = new TaskIndexRepo(undefined, undefined, join(root, "host.sqlite"));
   const store = await SqliteSessionStore.open({ dbPath: join(root, "cli.sqlite") });
@@ -56,7 +56,7 @@ it("worktree removed after preview releases Host reservation; lost execution res
     );
     const host: SessionDeletionHost = {
       store,
-      env: { ZCODE_DATA_BASE_DIR: root },
+      env: { ANET_ONE_DATA_BASE_DIR: root },
       files: {
         listSessionFiles: async () => [],
         removeSession: async () => {},
@@ -67,14 +67,14 @@ it("worktree removed after preview releases Host reservation; lost execution res
     };
     let loseResponse = false;
     const inertEvent = () => ({ dispose() {} });
-    const adapter = createZCodeTaskServiceAdapter({
+    const adapter = createANetOneTaskServiceAdapter({
       taskIndexRepo: hostRepo,
       taskIndexSyncer: {
         onSessionTerminalEvent: inertEvent,
         onSessionReadyEvent: inertEvent,
         emitWorkspaceTaskListChanged() {},
       } as never,
-      zcodeAgentService: {
+      anetOneAgentService: {
         executeSessionDeletion: async (
           params: Parameters<typeof executeSessionDeletionWith>[1],
         ) => {

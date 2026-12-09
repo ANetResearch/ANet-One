@@ -6,8 +6,8 @@ import {
   type PersonalProviderConfigRepository,
   type ProviderConfigLayerSnapshot,
   type ProviderConfigLayerUpdate,
-} from "@zcode/provider";
-import { atomicWritePrivateTextFile, withFileLock } from "@zcode/shared/node";
+} from "@anet-one/provider";
+import { atomicWritePrivateTextFile, withFileLock } from "@anet-one/shared/node";
 import {
   decodeProviderConfigFile,
   encodeProviderConfigFile,

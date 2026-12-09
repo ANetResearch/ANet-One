@@ -19,8 +19,8 @@ import { createRequire } from "node:module";
 import { promisify } from "node:util";
 import { join, win32 as pathWin32 } from "node:path";
 import { app, nativeImage } from "electron";
-import type { EditorInfo } from "@zcode/shared";
-import { getZCodeDataRootDir } from "@zcode/services/node";
+import type { EditorInfo } from "@anet-one/shared";
+import { getANetOneDataRootDir } from "@anet-one/services/node";
 import { logger } from "./logger.js";
 import {
   getFileApplicationDefs,
@@ -535,7 +535,7 @@ function loadNativeImageFromIcnsViaSips(
   appPath: string,
   icnsPath: string,
 ): Electron.NativeImage | null {
-  const tempRootDir = join(getZCodeDataRootDir(), "editor-icon");
+  const tempRootDir = join(getANetOneDataRootDir(), "editor-icon");
   mkdirSync(tempRootDir, { recursive: true });
   const tempDirPath = mkdtempSync(join(tempRootDir, "icon-"));
   const tempPngPath = join(tempDirPath, "icon.png");

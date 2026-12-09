@@ -1,12 +1,12 @@
 import { app, BrowserWindow, Notification } from "electron";
 import type { IpcMainEvent, IpcMainInvokeEvent } from "electron";
-import type { TaskNotificationPayload } from "@zcode/shared";
+import type { TaskNotificationPayload } from "@anet-one/shared";
 import {
   extensionNotificationPayloadSchema,
   type ExtensionNotificationClick,
   type NotificationsShowResult,
-} from "@zcode/shared/extension-host";
-import { formatZodError, PlatformChannels, taskNotificationPayloadSchema } from "@zcode/shared";
+} from "@anet-one/shared/extension-host";
+import { formatZodError, PlatformChannels, taskNotificationPayloadSchema } from "@anet-one/shared";
 
 const TASK_NOTIFICATION_DEDUPE_WINDOW_MS = 3000;
 const MAX_ACTIVE_TASK_NOTIFICATIONS = 100;

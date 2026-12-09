@@ -10,14 +10,14 @@ import type {
   ConversationShareRejection,
   ConversationShareTtlOptions,
   Locale,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import {
   conversationShareRejectionSchema,
   isConversationShareDegradedIssue,
   ServiceChannels,
-} from "@zcode/shared";
-import type { WireConversationRow } from "@zcode/shared/zcode-protocol-v4";
-import { Event as RpcEvent, type Event } from "@zcode/rpc";
+} from "@anet-one/shared";
+import type { WireConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
+import { Event as RpcEvent, type Event } from "@anet-one/rpc";
 
 import { createServiceDescriptor } from "../descriptors.js";
 import type { ConversationShareClientErrorKind } from "./conversationShareHttpClient.js";

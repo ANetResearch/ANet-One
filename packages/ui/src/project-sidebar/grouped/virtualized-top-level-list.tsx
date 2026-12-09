@@ -1,4 +1,4 @@
-import type { ZCodeGroupedTaskViewNode } from "@/project-sidebar/grouped/types.js";
+import type { ANetOneGroupedTaskViewNode } from "@/project-sidebar/grouped/types.js";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
@@ -20,7 +20,7 @@ function shouldVirtualizeGroupedTopLevelNodes(nodeCount: number): boolean {
   return nodeCount > GROUPED_TOP_LEVEL_VIRTUALIZATION_THRESHOLD;
 }
 
-function getTopLevelNodeKey(node: ZCodeGroupedTaskViewNode | undefined, index: number): string {
+function getTopLevelNodeKey(node: ANetOneGroupedTaskViewNode | undefined, index: number): string {
   if (!node) {
     return `missing:${index}`;
   }
@@ -28,7 +28,7 @@ function getTopLevelNodeKey(node: ZCodeGroupedTaskViewNode | undefined, index: n
 }
 
 function estimateTopLevelNodeSize(
-  node: ZCodeGroupedTaskViewNode | undefined,
+  node: ANetOneGroupedTaskViewNode | undefined,
   isGroupCollapsed: (groupId: string) => boolean,
 ): number {
   if (!node || node.type === "task") {
@@ -70,9 +70,9 @@ function VirtualizedGroupedTopLevelList({
   isGroupCollapsed,
   renderNode,
 }: {
-  nodes: ZCodeGroupedTaskViewNode[];
+  nodes: ANetOneGroupedTaskViewNode[];
   isGroupCollapsed: (groupId: string) => boolean;
-  renderNode: (node: ZCodeGroupedTaskViewNode, index: number) => ReactNode;
+  renderNode: (node: ANetOneGroupedTaskViewNode, index: number) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);

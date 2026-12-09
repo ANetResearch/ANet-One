@@ -26,9 +26,9 @@ export async function createToolSearchCliFixture(
 ) {
   const responses = await loadToolSearchResponses(caseName);
   const repoRoot = resolve(process.cwd(), "../..");
-  const root = await mkdtemp(join(tmpdir(), "zcode-toolsearch-process-"));
+  const root = await mkdtemp(join(tmpdir(), "anet-one-toolsearch-process-"));
   const workspace = join(root, "workspace");
-  const configPath = join(root, ".zcode", "cli", "config.json");
+  const configPath = join(root, ".anet-one", "cli", "config.json");
   const personalPath = join(root, "provider.json");
   const requests: CliWireRequest[] = [];
   const active = new Set<ReturnType<typeof spawn>>();
@@ -60,7 +60,7 @@ export async function createToolSearchCliFixture(
   if (!address || typeof address === "string") throw new Error("CLI fixture failed to listen");
   const port = address.port;
   await mkdir(workspace, { recursive: true });
-  await mkdir(join(root, ".zcode", "cli"), { recursive: true });
+  await mkdir(join(root, ".anet-one", "cli"), { recursive: true });
   let config = {
     features: { memory: false, skill: false, mcp: false, subagent: false },
     permission: { mode: "yolo", allowedTools: [] as string[], disallowedTools: [] as string[] },
@@ -91,19 +91,19 @@ export async function createToolSearchCliFixture(
     resolve(
       process.cwd(),
       ".e2e-cache",
-      process.env.ZCODE_E2E_RUN_ID ?? "",
+      process.env.ANET_ONE_E2E_RUN_ID ?? "",
       "official-plugin-cache-home",
     ),
-    ".zcode",
+    ".anet-one",
     "cli",
     "plugins",
     "cache",
-    "zcode-plugins-official",
+    "anet-one-plugins-official",
   );
-  if (process.env.ZCODE_E2E_RUN_ID && existsSync(pluginCacheTemplate)) {
+  if (process.env.ANET_ONE_E2E_RUN_ID && existsSync(pluginCacheTemplate)) {
     await cp(
       pluginCacheTemplate,
-      join(root, "storage", "cli", "plugins", "cache", "zcode-plugins-official"),
+      join(root, "storage", "cli", "plugins", "cache", "anet-one-plugins-official"),
       {
         recursive: true,
       },
@@ -120,16 +120,16 @@ export async function createToolSearchCliFixture(
     USERPROFILE: root,
     TMPDIR: process.env.TMPDIR,
     NODE_ENV: "test",
-    ...(options.modelIo ? { ZCODE_RUNTIME_ENV: "development" } : {}),
-    ZCODE_DATA_BASE_DIR: root,
-    ZCODE_PERSONAL_PROVIDER_CONFIG_FILE: personalPath,
-    ZCODE_BUILTIN_PROVIDER_CONFIG_FILE: join(repoRoot, "config/provider/zcode-builtin.json"),
+    ...(options.modelIo ? { ANET_ONE_RUNTIME_ENV: "development" } : {}),
+    ANET_ONE_DATA_BASE_DIR: root,
+    ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE: personalPath,
+    ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE: join(repoRoot, "config/provider/anet-one-builtin.json"),
   };
   return {
     root,
     workspace,
     env,
-    cliPath: join(repoRoot, "apps/zcode-cli/packages/cli/dist/zcode.cjs"),
+    cliPath: join(repoRoot, "apps/anet-one-cli/packages/cli/dist/anet-one.cjs"),
     requests,
     select,
     reply,
@@ -145,7 +145,7 @@ export async function createToolSearchCliFixture(
       const child = spawn(
         process.execPath,
         [
-          join(repoRoot, "apps/zcode-cli/packages/cli/dist/zcode.cjs"),
+          join(repoRoot, "apps/anet-one-cli/packages/cli/dist/anet-one.cjs"),
           ...args,
           "--no-browser",
           "--output-format",

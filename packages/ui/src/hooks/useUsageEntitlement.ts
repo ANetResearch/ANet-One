@@ -3,17 +3,17 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   isIndividualCodingPlanModelProviderId,
   resolveModelProviderFamilyIdByProviderId,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import type {
   UsageEntitlementSnapshot,
   CodingPlanCreditsSnapshot,
-  ZCodeAccountAccess,
-  ZCodeProviderAccountAccess,
-} from "@zcode/shared";
-import type { IUsageStatsService } from "@zcode/services";
+  ANetOneAccountAccess,
+  ANetOneProviderAccountAccess,
+} from "@anet-one/shared";
+import type { IUsageStatsService } from "@anet-one/services";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useStableAccountAccess } from "@/hooks/useStableAccountAccess.js";
-import { useZCodeStoreWithDefault } from "@/store/StoreProvider.js";
+import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 import { logger } from "@/logger.js";
 import {
   readCachedUsageEntitlementSnapshot,
@@ -77,14 +77,14 @@ function resolveCreditsPurchaseReason(
 export function useCodingPlanCredits(options: {
   preferredProviderId: string;
   scopeKey?: string;
-  accountAccess?: ZCodeProviderAccountAccess | ZCodeAccountAccess;
+  accountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   enabled: boolean;
 }) {
   const services = useOptionalBaseWorkspaceServices();
   const service = services?.usageStatsService;
   const clientConfigService = services?.clientConfigService;
   const accountAccess = useStableAccountAccess(options.accountAccess);
-  const authScope = useZCodeStoreWithDefault(
+  const authScope = useANetOneStoreWithDefault(
     (store) => (store.user ? `${store.user.id}:${store.authSessionSeq}` : "signed-out"),
     "unscoped",
   );
@@ -302,7 +302,7 @@ export interface UseUsageEntitlementOptions {
   enabled?: boolean;
   includeSubscription?: boolean;
   preferredProviderId?: string;
-  accountAccess?: ZCodeProviderAccountAccess | ZCodeAccountAccess;
+  accountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   allowDisabledPreferredProvider?: boolean;
   requirePreferredProvider?: boolean;
   allowEnvApiKey?: boolean;
@@ -335,7 +335,7 @@ export function useUsageEntitlementWithService(
   const allowDisabledPreferredProvider = options.allowDisabledPreferredProvider === true;
   const requirePreferredProvider = options.requirePreferredProvider === true;
   const allowEnvApiKey = options.allowEnvApiKey;
-  const authScope = useZCodeStoreWithDefault(
+  const authScope = useANetOneStoreWithDefault(
     (store) => (store.user ? `${store.user.id}:${store.authSessionSeq}` : "signed-out"),
     "unscoped",
   );

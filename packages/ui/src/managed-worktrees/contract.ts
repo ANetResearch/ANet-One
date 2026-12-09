@@ -3,10 +3,10 @@ export type {
   IManagedWorktreeInventoryService,
   IManagedWorktreeService,
   StartManagedWorktreeCreationResult,
-} from "@zcode/services";
+} from "@anet-one/services";
 export type {
   ManagedWorktreeError,
   ManagedWorktreeInventoryEntry,
   ManagedWorktreeInventoryTask,
   ManagedWorktreeUsage,
-} from "@zcode/shared";
+} from "@anet-one/shared";

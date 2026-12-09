@@ -1,5 +1,5 @@
-import { BufferReader, BufferWriter, deserialize, serialize, VSBuffer } from "@zcode/rpc";
-import { ServiceChannels } from "@zcode/shared";
+import { BufferReader, BufferWriter, deserialize, serialize, VSBuffer } from "@anet-one/rpc";
+import { ServiceChannels } from "@anet-one/shared";
 
 interface ProjectUnreadProbe {
   held: number[] | null;

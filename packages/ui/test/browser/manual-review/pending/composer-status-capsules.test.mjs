@@ -26,9 +26,9 @@ import { AgentToolCallBlock } from "@/ToolCallBlocks/renderers/agent.js";
 import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentationCapabilities.js";
 import { V4ConversationContext } from "@/v4/V4ConversationContext.js";
 import { useWorkflowRunJournalSummaries } from "@/hooks/useWorkflowRunJournalSummaries.js";
-import { subagentProjectionStateSchema } from "@zcode/shared/zcode-protocol-v4";
+import { subagentProjectionStateSchema } from "@anet-one/shared/anet-one-protocol-v4";
 import { createRoot } from "react-dom/client";
-import { ZCodeIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { ComposerStatusRow, StatusCapsule, ConversationStatusPanel } from "@/v4/ConversationStatusPanel.js";
 
 import { ChatErrorBanner } from "@/ChatErrorBanner.js";
@@ -69,7 +69,7 @@ function Fixture() {
  const [terminalRunning, setTerminalRunning] = useState(false);
  const real = query.has("real");
  if(query.has("journalQuery")) return <V4ConversationContext.Provider value={queryContext}><QueryProbe/></V4ConversationContext.Provider>;
- return <ZCodeIntlProvider initialLocale={query.get("locale")}>
+ return <ANetOneIntlProvider initialLocale={query.get("locale")}>
   <ServiceProvider services={capsuleServices}><TabStoreProvider><ToolPresentationCapabilitiesProvider value={query.has("configuredColor") ? {agentColor:()=>"blue"} : {}}><TooltipProvider><main className="h-screen bg-background text-foreground p-3">
    <button data-testid="outside">Outside</button><button data-testid="toggle" onClick={()=>setTodoVisible(v=>!v)}>Toggle</button><output>{result}</output>
    <button data-testid="todo-running" onClick={()=>setTodoState("inProgress")}>Run todo</button>
@@ -114,7 +114,7 @@ function Fixture() {
     <textarea aria-label="Composer" className="w-full" />
    </div>
   </main></TooltipProvider></ToolPresentationCapabilitiesProvider></TabStoreProvider></ServiceProvider>
- </ZCodeIntlProvider>;
+ </ANetOneIntlProvider>;
 }
 createRoot(document.getElementById("root")).render(<Fixture />);
 `;
@@ -153,9 +153,9 @@ before(async () => {
       dedupe: ["react", "react-dom"],
       alias: {
         "@": join(root, "packages/ui/src"),
-        "@zcode/shared/zcode-protocol-v4": join(
+        "@anet-one/shared/anet-one-protocol-v4": join(
           root,
-          "packages/shared/src/zcode-protocol-v4/index.ts",
+          "packages/shared/src/anet-one-protocol-v4/index.ts",
         ),
       },
     },

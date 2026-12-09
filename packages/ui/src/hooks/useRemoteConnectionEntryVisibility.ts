@@ -1,7 +1,7 @@
-import type { ZCodeEnv } from "@zcode/shared";
+import type { ANetOneEnv } from "@anet-one/shared";
 
 export function shouldShowRemoteConnectionEntry(params: {
-  env: ZCodeEnv;
+  env: ANetOneEnv;
   isIntranet: boolean;
 }): boolean {
   void params;

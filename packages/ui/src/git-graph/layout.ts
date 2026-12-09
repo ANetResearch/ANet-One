@@ -2,7 +2,7 @@ import type {
   GitCommitGraphCommit,
   GitCommitGraphRef,
   GitCommitGraphRefKind,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import {
   createGitGraphLayoutModel,
   type BranchLineSeed,

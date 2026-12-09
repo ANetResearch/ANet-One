@@ -1,4 +1,4 @@
-import type { FileApplicationInfo, FileApplicationTarget } from "@zcode/shared";
+import type { FileApplicationInfo, FileApplicationTarget } from "@anet-one/shared";
 
 /**
  * 关联应用缓存分两层：

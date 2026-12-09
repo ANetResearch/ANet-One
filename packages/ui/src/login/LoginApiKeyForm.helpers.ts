@@ -3,9 +3,9 @@ import {
   type AppSettings,
   type Locale,
   type ProviderFamilyDomain,
-} from "@zcode/shared";
-import type { ModelSelectionView } from "@zcode/services";
-import { encodeCustomModelValue } from "@/lib/zcodeCustomModelValue.js";
+} from "@anet-one/shared";
+import type { ModelSelectionView } from "@anet-one/services";
+import { encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 
 export type ApiKeyProviderChoice = "zai" | "bigmodel";
 

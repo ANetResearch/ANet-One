@@ -1,7 +1,7 @@
 import {
   parseWebRemoteControlRpcTransportPayload,
   type WebRemoteControlRpcTransportFramePayload,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 
 type WireMessage = string | Buffer;
 type Frame = WebRemoteControlRpcTransportFramePayload;
@@ -43,7 +43,7 @@ export class MobileRpcFrameGate {
     const payload = parseWebRemoteControlRpcTransportPayload(
       (JSON.parse(String(message)) as { payload?: unknown }).payload,
     );
-    if (payload?.zcode_type !== "rpc-frame") {
+    if (payload?.anet_one_type !== "rpc-frame") {
       this.send(message);
       return;
     }

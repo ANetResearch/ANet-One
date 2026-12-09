@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { DynamicWorkflowClientConfig } from "@zcode/shared";
-import type { ICodingPlanSubscriptionService } from "@zcode/services";
+import type { DynamicWorkflowClientConfig } from "@anet-one/shared";
+import type { ICodingPlanSubscriptionService } from "@anet-one/services";
 import { logger } from "@/logger.js";
 
 // ============================================================

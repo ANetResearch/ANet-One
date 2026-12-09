@@ -1,25 +1,25 @@
 import {
-  ZCODE_AGENT_PROVIDER,
-  ZCODE_COMMAND_AGENT_SOURCES,
-  type ZCodeProvider,
+  ANET_ONE_AGENT_PROVIDER,
+  ANET_ONE_COMMAND_AGENT_SOURCES,
+  type ANetOneProvider,
   type CommandAgentSource,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 
 export const COMMAND_AGENT_SOURCES = [
-  ...ZCODE_COMMAND_AGENT_SOURCES,
+  ...ANET_ONE_COMMAND_AGENT_SOURCES,
 ] as const satisfies readonly CommandAgentSource[];
 
 export const COMMAND_AGENT_SOURCE_META: Record<
   CommandAgentSource,
   {
     labelId: string;
-    provider: ZCodeProvider;
+    provider: ANetOneProvider;
     pathHint: string;
   }
 > = {
-  zcodeAgent: {
-    labelId: "settings.commands.source.zcodeAgent",
-    pathHint: "~/.zcode/commands",
-    provider: ZCODE_AGENT_PROVIDER,
+  anetOneAgent: {
+    labelId: "settings.commands.source.anetOneAgent",
+    pathHint: "~/.anet-one/commands",
+    provider: ANET_ONE_AGENT_PROVIDER,
   },
 };

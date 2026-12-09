@@ -1,4 +1,4 @@
-import type { GitRepositorySummary, SystemInfo } from "@zcode/shared";
+import type { GitRepositorySummary, SystemInfo } from "@anet-one/shared";
 
 export interface GitAutoRefreshWatchPath {
   path: string;

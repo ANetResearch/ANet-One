@@ -1,4 +1,4 @@
-import { parseV4VisibleSlashCommand } from "@zcode/shared/zcode-protocol-v4";
+import { parseV4VisibleSlashCommand } from "@anet-one/shared/anet-one-protocol-v4";
 export {
   parseV4VisibleSlashCommand,
   parseSelectionSideSlashCommand,
@@ -7,7 +7,7 @@ export {
   type V4VisibleSlashCommandParseOptions,
   type SelectionSideSlashCommand,
   type SelectionSideSlashCommandParseOptions,
-} from "@zcode/shared/zcode-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 
 const GOAL_COMMAND_RE = /^\/(?:goal|target)(?:\s|$)/i;
 

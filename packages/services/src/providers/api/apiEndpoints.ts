@@ -1,6 +1,6 @@
-import { buildRuntimeZCodeApiUrl, resolveZaiBusinessBaseUrl } from "@zcode/shared";
+import { buildRuntimeANetOneApiUrl, resolveZaiBusinessBaseUrl } from "@anet-one/shared";
 
-export const ZCODE_CLIENT_SCENES_URL = buildRuntimeZCodeApiUrl(
+export const ANET_ONE_CLIENT_SCENES_URL = buildRuntimeANetOneApiUrl(
   process.env,
   "/api/v1/client/scenes",
 );

@@ -3,7 +3,7 @@ import type {
   CaptureBrowserGuestPageResult,
   SaveFileRequest,
   SaveFileResult,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import {
   captureBrowserFrame,
   withBrowserDocument,

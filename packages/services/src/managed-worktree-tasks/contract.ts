@@ -1,12 +1,12 @@
-import type { Event } from "@zcode/rpc";
+import type { Event } from "@anet-one/rpc";
 import type {
   ManagedWorktreeCreation,
   ManagedWorktreeCreationSettlement,
   ManagedWorktreeError,
   ManagedWorktreeStartRefs,
-} from "@zcode/shared";
-import { ServiceChannels } from "@zcode/shared";
-import type { CommandEnvelope } from "@zcode/shared/zcode-protocol-v4";
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
+import type { CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 import { createServiceDescriptor } from "#src/descriptors.js";
 
 export interface ManagedWorktreeWorkspace {

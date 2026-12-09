@@ -72,7 +72,7 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
       additionalRelayUsers: options.specs.some((spec) =>
         spec.endsWith("conversation-session-highspeed-card.test.ts"),
       )
-        ? { "e2e-highspeed-zcode-jwt": "zcode-e2e-user" }
+        ? { "e2e-highspeed-anet-one-jwt": "anet-one-e2e-user" }
         : undefined,
       // 新回归使用独立端口；既有手机用例仍保留固定入口。
       webUrl:
@@ -188,12 +188,12 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
   const envPatch = {
     // 缓存账号会触发独立业务 API；必须同样隔离，避免合成凭据收到线上401并提前登出。
     ZAI_BUSINESS_BASE_URL: baseUrl,
-    ZCODE_E2E_REMOTE_AUTH_GATE_URL: baseUrl,
-    ZCODE_BASE_URL: baseUrl,
-    ZCODE_ENDPOINT_ORIGIN: baseUrl,
-    ZCODE_TEST_BASE_URL: baseUrl,
-    ZCODE_WEB_REMOTE_CONTROL_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
-    ZCODE_WEB_REMOTE_CONTROL_URL: `${baseUrl}/remote/v4`,
+    ANET_ONE_E2E_REMOTE_AUTH_GATE_URL: baseUrl,
+    ANET_ONE_BASE_URL: baseUrl,
+    ANET_ONE_ENDPOINT_ORIGIN: baseUrl,
+    ANET_ONE_TEST_BASE_URL: baseUrl,
+    ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
+    ANET_ONE_WEB_REMOTE_CONTROL_URL: `${baseUrl}/remote/v4`,
   };
   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
   Object.assign(process.env, envPatch);
@@ -203,7 +203,7 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     options.settingsFile,
     JSON.stringify({
       ...settings,
-      zcodeEndpointOrigin: baseUrl,
+      anetOneEndpointOrigin: baseUrl,
       webRemoteControlLastEnabledContext: { workspacePath: options.workspacePath },
     }),
   );

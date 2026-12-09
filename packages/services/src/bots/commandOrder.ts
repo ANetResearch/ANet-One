@@ -1,4 +1,4 @@
-import type { BotCommandPolicy } from "@zcode/shared";
+import type { BotCommandPolicy } from "@anet-one/shared";
 const BOT_POLICY_COMMAND_ORDER = [
   "status",
   "new",

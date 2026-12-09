@@ -1,12 +1,12 @@
-import type { ZCodeConfigOption } from "@zcode/shared";
+import type { ANetOneConfigOption } from "@anet-one/shared";
 
 function areJsonEquivalent(left: unknown, right: unknown): boolean {
   return JSON.stringify(left) === JSON.stringify(right);
 }
 
 export function areConfigOptionsEquivalent(
-  left: readonly ZCodeConfigOption[] | null | undefined,
-  right: readonly ZCodeConfigOption[] | null | undefined,
+  left: readonly ANetOneConfigOption[] | null | undefined,
+  right: readonly ANetOneConfigOption[] | null | undefined,
 ): boolean {
   if (left === right) {
     return true;

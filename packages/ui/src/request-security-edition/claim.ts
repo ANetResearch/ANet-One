@@ -1,5 +1,5 @@
-import type { ICodingPlanSubscriptionService } from "@zcode/services";
-import type { RequestVerificationProof } from "@zcode/shared";
+import type { ICodingPlanSubscriptionService } from "@anet-one/services";
+import type { RequestVerificationProof } from "@anet-one/shared";
 export function useRequestVerificationPrewarm(_visible: boolean): void {}
 export async function prepareRequestVerificationClaim(
   _service: ICodingPlanSubscriptionService,

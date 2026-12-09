@@ -1,5 +1,5 @@
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
-import type { ProjectTask as ZCodeTaskMeta } from "@/project-sidebar/contract.js";
+import type { ProjectTask as ANetOneTaskMeta } from "@/project-sidebar/contract.js";
 import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
 import { matchesRevealTask } from "@/project-sidebar/task-reveal.js";
@@ -64,23 +64,23 @@ export function VirtualizedGroupedTaskList({
   activeDragTaskKey,
   tooltipsDisabled,
 }: {
-  tasks: ZCodeTaskMeta[];
+  tasks: ANetOneTaskMeta[];
   groupId: string;
   groups: TaskGroupMenuItem[];
   activeWorkspacePath: string;
   activeWorkspaceIdentity?: string;
   activeTaskId: string | null;
   mobileActiveTaskKey?: string | null;
-  getTaskRemoteSessionId: (task: ZCodeTaskMeta) => string | undefined;
-  getTaskWorkspaceLabel: (task: ZCodeTaskMeta) => string;
+  getTaskRemoteSessionId: (task: ANetOneTaskMeta) => string | undefined;
+  getTaskWorkspaceLabel: (task: ANetOneTaskMeta) => string;
   onSelectTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
-  onCloseTask: (task: ZCodeTaskMeta) => void;
-  onOpenFileTree?: (task: ZCodeTaskMeta) => void;
-  onMoveTaskToGroup: (task: ZCodeTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: ZCodeTaskMeta) => void;
-  onStartRenameTask: (task: ZCodeTaskMeta) => void;
-  onArchiveTask: (task: ZCodeTaskMeta) => void;
-  onMarkTaskAsUnread: (task: ZCodeTaskMeta) => void;
+  onCloseTask: (task: ANetOneTaskMeta) => void;
+  onOpenFileTree?: (task: ANetOneTaskMeta) => void;
+  onMoveTaskToGroup: (task: ANetOneTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: ANetOneTaskMeta) => void;
+  onStartRenameTask: (task: ANetOneTaskMeta) => void;
+  onArchiveTask: (task: ANetOneTaskMeta) => void;
+  onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
   activeDragTaskKey?: string | null;
   tooltipsDisabled?: boolean;
 }) {
@@ -167,7 +167,7 @@ export function VirtualizedGroupedTaskList({
   const measureElement = rowVirtualizer.measureElement;
 
   const renderTask = useCallback(
-    (task: ZCodeTaskMeta) => (
+    (task: ANetOneTaskMeta) => (
       <GroupedTaskItem
         key={taskKey(task)}
         task={task}

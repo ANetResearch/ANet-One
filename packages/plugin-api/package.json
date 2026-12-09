@@ -1,12 +1,12 @@
 {
-  "name": "@zcode-dev/plugin-api",
+  "name": "@anet-one-dev/plugin-api",
   "version": "1.4.0",
-  "description": "Type definitions for ZCode plugin extensions.",
+  "description": "Type definitions for ANet One plugin extensions.",
   "keywords": [
     "extension",
     "plugin",
     "types",
-    "zcode"
+    "anetone"
   ],
   "license": "Apache-2.0",
   "files": [

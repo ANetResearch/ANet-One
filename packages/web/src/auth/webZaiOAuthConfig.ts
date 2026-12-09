@@ -1,9 +1,9 @@
 import type { WebZaiOAuthProviderConfig } from "./zaiWebOAuthProvider.js";
 import {
-  buildZCodeEndpointUrls,
-  DEFAULT_ZCODE_ENDPOINT_ORIGIN,
+  buildANetOneEndpointUrls,
+  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   resolveBigModelApiOrigin,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 
 interface WebImportMetaEnv {
   VITE_DEV_ORIGIN?: string;
@@ -11,8 +11,8 @@ interface WebImportMetaEnv {
   VITE_ZAI_OAUTH_ORIGIN?: string;
   VITE_BIGMODEL_OAUTH_ORIGIN?: string;
   VITE_BIGMODEL_OAUTH_APP_ID?: string;
-  VITE_ZCODE_BASE_URL?: string;
-  VITE_ZCODE_ENDPOINT_ORIGIN?: string;
+  VITE_ANET_ONE_BASE_URL?: string;
+  VITE_ANET_ONE_ENDPOINT_ORIGIN?: string;
   VITE_WEB_REMOTE_ALLOW_DEV_RETURN_TO?: string;
 }
 
@@ -44,10 +44,10 @@ function buildBigModelAuthorizeUrl(origin: string | undefined): string {
 
 export function createWebZaiOAuthConfig(env: WebImportMetaEnv = {}): WebZaiOAuthConfig {
   const devOrigin = env.VITE_DEV_ORIGIN?.trim().replace(/\/$/, "");
-  const zcodeEndpointUrls = buildZCodeEndpointUrls(
-    env.VITE_ZCODE_BASE_URL?.trim() ||
-      env.VITE_ZCODE_ENDPOINT_ORIGIN?.trim() ||
-      DEFAULT_ZCODE_ENDPOINT_ORIGIN,
+  const anetOneEndpointUrls = buildANetOneEndpointUrls(
+    env.VITE_ANET_ONE_BASE_URL?.trim() ||
+      env.VITE_ANET_ONE_ENDPOINT_ORIGIN?.trim() ||
+      DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   );
 
   return {
@@ -57,10 +57,10 @@ export function createWebZaiOAuthConfig(env: WebImportMetaEnv = {}): WebZaiOAuth
     // client_id 会出现在授权 URL 中，属于公开配置；这里允许 VITE_ 注入，但不能放 secret/token。
     clientId: env.VITE_ZAI_OAUTH_CLIENT_ID?.trim() || "client_P8X5CMWmlaRO9gyO-KSqtg",
     bigmodelAuthorizeUrl: buildBigModelAuthorizeUrl(env.VITE_BIGMODEL_OAUTH_ORIGIN),
-    // BigModel 用 appId 而不是 client_id，且默认值就是桌面端在用的 "zcode"。
-    bigmodelAppId: env.VITE_BIGMODEL_OAUTH_APP_ID?.trim() || "zcode",
-    redirectUri: zcodeEndpointUrls.webRemoteCallbackUrl,
-    shareRedirectUri: zcodeEndpointUrls.webShareCallbackUrl,
+    // BigModel 用 appId 而不是 client_id，且默认值就是桌面端在用的 "anet-one"。
+    bigmodelAppId: env.VITE_BIGMODEL_OAUTH_APP_ID?.trim() || "anetone",
+    redirectUri: anetOneEndpointUrls.webRemoteCallbackUrl,
+    shareRedirectUri: anetOneEndpointUrls.webShareCallbackUrl,
     ...(devOrigin ? { devOrigin } : {}),
     allowDevReturnToRedirect: env.VITE_WEB_REMOTE_ALLOW_DEV_RETURN_TO === "true",
   };

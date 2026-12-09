@@ -1,5 +1,5 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@zcode/services";
-import { isApiKeyAccess } from "@zcode/provider";
+import type { IProviderSettingsService, ProviderSettingsView } from "@anet-one/services";
+import { isApiKeyAccess } from "@anet-one/provider";
 
 type ProviderSettingsApiKeyService = Pick<
   IProviderSettingsService,

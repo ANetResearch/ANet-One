@@ -1,5 +1,5 @@
 {
-  "builtinFile": "../zcode-builtin.json",
+  "builtinFile": "../anet-one-builtin.json",
   "providerRules": [
     {
       "providerId": "test-zai-api",

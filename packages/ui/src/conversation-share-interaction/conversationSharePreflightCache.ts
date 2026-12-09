@@ -3,8 +3,8 @@ import type {
   ConversationSharePreflightResult,
   ConversationShareTurnPreflightResult,
 } from "@/conversation-share-interaction/contract.js";
-import { extractConversationPreviewFileReferences } from "@zcode/shared";
-import type { ConversationRow } from "@zcode/shared/zcode-protocol-v4";
+import { extractConversationPreviewFileReferences } from "@anet-one/shared";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 
 function hashString(value: string): string {
   let hash = 2166136261;

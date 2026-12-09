@@ -6,7 +6,7 @@ import {
   type MemoryDiagnosticsRegistry,
   type MemorySample,
   type RendererHeapSample,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import { logMemoryDiagnostics } from "@/logger.js";
 
 /**

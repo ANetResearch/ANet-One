@@ -1,1 +1,1 @@
-export * from "@zcode/shared/conversation-telemetry/messageTelemetry";
+export * from "@anet-one/shared/conversation-telemetry/messageTelemetry";

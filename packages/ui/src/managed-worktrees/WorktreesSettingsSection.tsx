@@ -5,7 +5,7 @@ import { RefreshCw } from "lucide-react";
 import {
   GIT_BINARY_UNAVAILABLE_ERROR,
   MANAGED_WORKTREE_UNSUPPORTED_DEVICE_ERROR,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   AlertDialog,
@@ -26,7 +26,7 @@ import {
 } from "@/components/ui/select.js";
 import { Spinner } from "@/components/ui/spinner.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useZCodeIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { SettingsWorktreesTarget } from "@/lib/settingsNavigation.js";
 import { formatBytes } from "@/resource-manager/resourceUsageView.js";
 import {
@@ -135,7 +135,7 @@ export function WorktreesSettingsSection({
 }
 
 function UnsupportedDeviceNotice() {
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   return (
     <div
       data-testid="worktrees-device-unsupported"
@@ -207,7 +207,7 @@ function WorktreeDeviceList({
   initialProject?: { id: string; name: string };
   onOpenTask?(target: WorktreeTaskTarget): void;
 }) {
-  const { intl } = useZCodeIntl();
+  const { intl } = useANetOneIntl();
   const msg = (id: string, values?: Record<string, string>) =>
     intl.formatMessage({ id: `git.managedWorktree.manage.${id}` }, values);
   const inventory = useWorktreeInventory(service);

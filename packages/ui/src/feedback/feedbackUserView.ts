@@ -1,4 +1,4 @@
-import type { FeedbackComment, FeedbackTicketStatus } from "@zcode/shared";
+import type { FeedbackComment, FeedbackTicketStatus } from "@anet-one/shared";
 
 type MessageFormatter = (
   descriptor: { id: string },

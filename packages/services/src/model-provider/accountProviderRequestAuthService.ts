@@ -1,14 +1,14 @@
-import type { RequestVerificationReason } from "@zcode/shared";
+import type { RequestVerificationReason } from "@anet-one/shared";
 import { createHash } from "node:crypto";
 import {
   BIGMODEL_PROVIDER_ID,
   type OAuthProviderId,
   type ProviderFamilyDomain,
   type ProjectAccessTokenMaterial,
-  type ZCodeAccountAccess,
-  type ZCodeProviderAccountAccess,
+  type ANetOneAccountAccess,
+  type ANetOneProviderAccountAccess,
   ZAI_PROVIDER_ID,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 
 export interface AccountRequestAuthMaterial {
   /** 私有传输字段兼容旧命名；套餐 OAuth 实际传入短期 Project Token。 */
@@ -21,7 +21,7 @@ export interface AccountRequestAuthMaterial {
 export interface AccountRequestAuthInput {
   providerId: string;
   modelId?: string;
-  accountAccess: ZCodeProviderAccountAccess | ZCodeAccountAccess;
+  accountAccess: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   expectedAccountScope?: string;
   rejectedProjectTokenFingerprint?: string;
   reason: RequestVerificationReason | "off-peak" | "usage";
@@ -29,7 +29,7 @@ export interface AccountRequestAuthInput {
 
 export interface AccountAccessIdentityInput {
   providerId: string;
-  accountAccess: ZCodeProviderAccountAccess | ZCodeAccountAccess;
+  accountAccess: ANetOneProviderAccountAccess | ANetOneAccountAccess;
 }
 
 export class AccountRequestCredentialUnavailableError extends Error {
@@ -40,31 +40,31 @@ export class AccountRequestCredentialUnavailableError extends Error {
 }
 
 export interface AccountRequestAuthResolver {
-  resolveAccessCurrent(access: ZCodeProviderAccountAccess): Promise<ZCodeAccountAccess | null>;
+  resolveAccessCurrent(access: ANetOneProviderAccountAccess): Promise<ANetOneAccountAccess | null>;
   resolveCurrent(input: AccountRequestAuthInput): Promise<AccountRequestAuthMaterial>;
   assertCurrent(input: AccountAccessIdentityInput): Promise<void>;
 }
 
 interface AccountProviderRequestAuthServiceOptions {
   resolveCurrentAccountAccess(
-    access: ZCodeProviderAccountAccess,
-  ): Promise<ZCodeAccountAccess | null>;
+    access: ANetOneProviderAccountAccess,
+  ): Promise<ANetOneAccountAccess | null>;
   loadOAuthTokenSet(providerId: OAuthProviderId): Promise<{
     accessToken?: string | null;
-    zcodeJwtToken?: string | null;
+    anetOneJwtToken?: string | null;
     sessionRevision?: string | null;
     accountIdentity?: string;
-    zcodeUserId?: string;
+    anetOneUserId?: string;
   } | null>;
-  /** Start 只用共享 ZCode JWT；不经过付费套餐的家族 token set。 */
-  loadStartPlanZcodeJwt(family: ProviderFamilyDomain): Promise<string | null>;
+  /** Start 只用共享 ANet One JWT；不经过付费套餐的家族 token set。 */
+  loadStartPlanAnetOneJwt(family: ProviderFamilyDomain): Promise<string | null>;
   loadIndividualPlanMaterial(
     providerId: string,
     family: ProviderFamilyDomain,
     rejectedProjectTokenFingerprint?: string,
   ): Promise<ProjectAccessTokenMaterial | null>;
   resolveTeamPlanMaterial(
-    access: Extract<ZCodeAccountAccess, { planKind: "team-coding-plan" }>,
+    access: Extract<ANetOneAccountAccess, { planKind: "team-coding-plan" }>,
     rejectedProjectTokenFingerprint?: string,
   ): Promise<ProjectAccessTokenMaterial | null>;
 }
@@ -76,7 +76,7 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
     this.#options = options;
   }
 
-  resolveAccessCurrent(access: ZCodeProviderAccountAccess): Promise<ZCodeAccountAccess | null> {
+  resolveAccessCurrent(access: ANetOneProviderAccountAccess): Promise<ANetOneAccountAccess | null> {
     return this.#options.resolveCurrentAccountAccess(access);
   }
 
@@ -88,7 +88,7 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
     if (access.planKind === "start-plan") {
       // Bug 原因：曾从家族 token set 取 JWT，国内无关联账号没有家族材料，Start 调用拿不到凭据。
       return {
-        apiKey: requireApiKey(await this.#options.loadStartPlanZcodeJwt(access.family), providerId),
+        apiKey: requireApiKey(await this.#options.loadStartPlanAnetOneJwt(access.family), providerId),
       };
     }
 
@@ -122,15 +122,15 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
     };
   }
 
-  async #scope(access: ZCodeAccountAccess): Promise<string> {
+  async #scope(access: ANetOneAccountAccess): Promise<string> {
     const login = await this.#options.loadOAuthTokenSet(resolveOAuthProviderId(access.family));
     if (!login?.accessToken?.trim())
       throw new AccountRequestCredentialUnavailableError(access.family);
     // Bug 原因（ZCT-2124505410504851456 等）：作用域曾包含关联 BigModel access token 和
     // session_revision。手机配对、桌面启动等会调用 refreshAccountProfile 补关联，同一账号的
     // token 轮换后 commitSession 会同时改写这两项，运行中的闲时任务被误判为换了账号，报
-    // project_token_scope_invalidated 且不可重试。作用域只取稳定身份：登录生命周期由 ZCode JWT
-    // 表示（重新登录必定换新 JWT），账号由 accountIdentity / zcodeUserId 表示；PAT 每次按当前
+    // project_token_scope_invalidated 且不可重试。作用域只取稳定身份：登录生命周期由 ANet One JWT
+    // 表示（重新登录必定换新 JWT），账号由 accountIdentity / anetOneUserId 表示；PAT 每次按当前
     // access token 重新签发，不需要把它放进作用域。
     return createHash("sha256")
       .update(
@@ -140,9 +140,9 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
           access.planKind === "team-coding-plan"
             ? [access.organizationId, access.projectId, access.productId]
             : null,
-          login.zcodeJwtToken?.trim() ?? null,
+          login.anetOneJwtToken?.trim() ?? null,
           login.accountIdentity ?? null,
-          login.zcodeUserId ?? null,
+          login.anetOneUserId ?? null,
         ]),
       )
       .digest("hex");
@@ -155,8 +155,8 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
   }
 
   #resolveAccess(
-    access: ZCodeProviderAccountAccess | ZCodeAccountAccess,
-  ): Promise<ZCodeAccountAccess | null> {
+    access: ANetOneProviderAccountAccess | ANetOneAccountAccess,
+  ): Promise<ANetOneAccountAccess | null> {
     return "mode" in access
       ? this.#options.resolveCurrentAccountAccess(access)
       : Promise.resolve(access);

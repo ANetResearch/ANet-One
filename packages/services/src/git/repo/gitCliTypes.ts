@@ -11,7 +11,7 @@ import type {
   GitPushResult,
   GitRepositorySummary,
   GitWorkspaceRepositoryInfo,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 
 export interface GitLineStat {
   added: number;

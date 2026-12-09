@@ -1,5 +1,5 @@
-import type { V4ConversationFileChangesResult } from "@zcode/shared/zcode-protocol-v4";
-import type { ZCodePersistedFileChange } from "@zcode/shared";
+import type { V4ConversationFileChangesResult } from "@anet-one/shared/anet-one-protocol-v4";
+import type { ANetOnePersistedFileChange } from "@anet-one/shared";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { CodeViewerWorkspaceScope } from "@/lib/codeViewerWorkspaceScope.js";
 
@@ -14,7 +14,7 @@ export function buildChangeSummaryDiffViewerSource({
 }: {
   patch?: string;
   path?: string;
-  snapshot: ZCodePersistedFileChange["snapshots"][number] | undefined;
+  snapshot: ANetOnePersistedFileChange["snapshots"][number] | undefined;
   relativePath: string;
 } & CodeViewerWorkspaceScope): CodeViewerSource | undefined {
   const workspaceScope = {

@@ -4,7 +4,7 @@ import {
   isIndividualCodingPlanModelProviderId,
   type CodingPlanCreditsSnapshot,
   type UsageEntitlementSnapshot,
-} from "@zcode/shared";
+} from "@anet-one/shared";
 import type {
   GlmQuotaBannerBusinessCode,
   StartPlanConcurrentLimitBannerReason,

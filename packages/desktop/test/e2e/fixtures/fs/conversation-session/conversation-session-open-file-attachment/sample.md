@@ -1,4 +1,4 @@
-# ZCode open file sample
+# ANet One open file sample
 
 E2E_OPEN_FILE_MD
 
