@@ -5,10 +5,6 @@ import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 /* eslint-disable max-lines -- 插件商店容器统一编排列表/详情、市场源对话框、卸载确认、试用跳转与技能刷新收尾，集中维护保证交互一致。 */
 import { PluginAddMenu } from "@/conversation-workspace-target/PluginAddMenu.js";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { useStore } from "zustand";
-import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
-import { isWorkspaceTab } from "@/store/tabStore.js";
-import { marketingNavigation, finishMarketingNavigation } from "@/lib/marketingNavigation.js";
 import { ArrowLeft, RefreshCw, Store } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
@@ -210,7 +206,7 @@ export function PluginStorePage({
     }
   }, [marketplaces, isWebRemoteControl, pluginManagementService, updateMarketplace]);
 
-  const { region: loginRegion, pending: loginRegionPending } = usePluginLoginRegion();
+  const { region: loginRegion } = usePluginLoginRegion();
   // 商店浏览（分段、Featured、分类、UI 专区、搜索、详情定位）只看当前登录区域可见的条目；
   // 已安装条目在 isPluginVisibleForLoginRegion 里保留，管理已安装视图用自己的全集不受影响。
   const items = useMemo(
@@ -235,16 +231,6 @@ export function PluginStorePage({
   );
   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
   const detailItem = detailPluginId ? (itemById.get(detailPluginId) ?? null) : null;
-  const marketingRequest = useStore(marketingNavigation, (state) => state.request);
-  const isMarketingDestinationVisible = useOptionalTabStore((state) => {
-    const tab = state.tabs.find((tab) => tab.id === state.activeTabId);
-    return Boolean(
-      tab &&
-      isWorkspaceTab(tab) &&
-      (tab.workspaceIdentity?.trim() || tab.workspacePath) ===
-        (workspaceIdentity?.trim() || workspacePath),
-    );
-  });
   useEffect(() => {
     const root = rootRef.current;
     if (!root || view === "manage" || typeof IntersectionObserver === "undefined") return;
@@ -278,50 +264,6 @@ export function PluginStorePage({
     observer.observe(root);
     return () => observer.disconnect();
   }, [platform, view, detailPluginId, embedded, isWebRemoteControl]);
-  useEffect(() => {
-    if (embedded || marketingRequest?.target.page !== "plugin_marketplace") return;
-    if (!isMarketingDestinationVisible) return;
-    // 登录信息读取中时定向插件已隐藏，但还不能断定目标插件属于本区域；先不判定，
-    // 等读取结束后按过滤后的列表定位，避免读取期间误报不可用或打开被隐藏插件的详情。
-    // 读取失败不再等待：失败后区域保持 unknown 直到下次刷新，若继续等待，营销跳转会
-    // 一直挂到超时，连未标注插件也打不开。失败时直接按过滤后的列表处理（定向插件已隐藏，
-    // 会报不可用；未标注插件照常打开）。
-    if (loginRegionPending) return;
-    const pluginId = marketingRequest.target.plugin_id;
-    if (!workspacePath) {
-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_navigation_unavailable"));
-      return;
-    }
-    if (
-      loading ||
-      loadedWorkspacePath !== workspacePath ||
-      loadedWorkspaceIdentity !== normalizedWorkspaceIdentity
-    )
-      return;
-    if (error || (pluginId && !itemById.has(pluginId))) {
-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_plugin_unavailable"));
-    } else if (pluginId ? view === "detail" && detailPluginId === pluginId : view === "store") {
-      finishMarketingNavigation(marketingRequest.id);
-    } else {
-      setDetailPluginId(pluginId ?? null);
-      setView(pluginId ? "detail" : "store");
-      setQuery("");
-    }
-  }, [
-    embedded,
-    marketingRequest,
-    isMarketingDestinationVisible,
-    loginRegionPending,
-    workspacePath,
-    loading,
-    loadedWorkspacePath,
-    loadedWorkspaceIdentity,
-    normalizedWorkspaceIdentity,
-    error,
-    itemById,
-    view,
-    detailPluginId,
-  ]);
   // 插件自身 warning 诊断（如声明的技能路径扫描为空）：详情高级区展示，避免静默失败。
   const detailPluginInfo = detailItem?.info;
   const detailPluginWarnings = detailPluginInfo

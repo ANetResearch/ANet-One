@@ -37,12 +37,12 @@ const report = path.join(os.tmpdir(), `anet-rebrand-report-${process.pid}.json`)
 
 run(process.execPath, [path.join(repo, "scripts/anet-rebrand.mjs"), "--from", upstream, "--to", to, "--report", report]);
 
-// Upstream files that the fork does not carry.
+// Upstream files that the fork does not carry. Entries before the first patch heading
+// go now; the entries under "# NNNN-name: ..." go just before that patch is applied,
+// so an earlier patch may still change a file that a later one deletes.
 const removeList = path.join(repo, "patches/anet/remove.txt");
-if (fs.existsSync(removeList)) {
-  const removed = removePaths(to, fs.readFileSync(removeList, "utf8"));
-  console.log(`removed ${removed} upstream files (patches/anet/remove.txt)`);
-}
+const removals = fs.existsSync(removeList) ? parseRemoveList(fs.readFileSync(removeList, "utf8")) : { general: [], blocks: new Map() };
+console.log(`removed ${removePaths(to, removals.general, "remove.txt")} upstream files (patches/anet/remove.txt)`);
 
 for (const entry of KIT) {
   const source = path.join(repo, entry);
@@ -54,7 +54,12 @@ for (const entry of KIT) {
 
 const patchDir = path.join(to, "patches/anet");
 const patches = fs.existsSync(patchDir) ? fs.readdirSync(patchDir).filter((f) => /^\d{4}-.*\.patch$/.test(f)).sort() : [];
+for (const name of removals.blocks.keys()) {
+  if (!patches.includes(`${name}.patch`)) fail(`remove.txt names ${name}, but patches/anet/${name}.patch does not exist`);
+}
 for (const patch of patches) {
+  const block = removals.blocks.get(patch.replace(/\.patch$/, ""));
+  if (block) removePaths(to, block, `remove.txt (${patch})`);
   try {
     execFileSync("git", ["apply", "--whitespace=nowarn", path.join(patchDir, patch)], { cwd: to, stdio: ["ignore", "inherit", "pipe"] });
     console.log(`applied ${patch}`);
@@ -79,14 +84,30 @@ fs.rmSync(path.join(to, ".git"), { recursive: true, force: true });
 console.log(`tree ready in ${to} (${patches.length} patches); rename report in ${report}`);
 
 // remove.txt: one path per line, relative to the renamed tree; a path ending in "/"
-// is a directory. "!path" keeps a path inside a removed directory. Every line must
-// match at least one file, so that an upstream move is noticed.
-function removePaths(root, text) {
-  const entries = text
-    .split("\n")
-    .map((line) => line.trim())
-    .filter((line) => line && !line.startsWith("#"))
-    .map((line) => ({ keep: line.startsWith("!"), path: line.replace(/^!/, "") }));
+// is a directory. "!path" keeps a path inside a removed directory. A line
+// "# NNNN-name: subject" starts the entries of patch NNNN-name.patch; entries before the
+// first such line belong to no patch.
+function parseRemoveList(text) {
+  const general = [];
+  const blocks = new Map();
+  let current = general;
+  for (const raw of text.split("\n")) {
+    const line = raw.trim();
+    const heading = /^#\s*(\d{4}-[A-Za-z0-9._-]+):/.exec(line);
+    if (heading) {
+      if (blocks.has(heading[1])) fail(`remove.txt has two blocks for ${heading[1]}`);
+      current = [];
+      blocks.set(heading[1], current);
+      continue;
+    }
+    if (!line || line.startsWith("#")) continue;
+    current.push({ keep: line.startsWith("!"), path: line.replace(/^!/, "") });
+  }
+  return { general, blocks };
+}
+
+// Every entry must match at least one file, so that an upstream move is noticed.
+function removePaths(root, entries, label) {
   const matches = (file, entry) => (entry.path.endsWith("/") ? file.startsWith(entry.path) : file === entry.path);
   const files = listFiles(root);
   const used = new Set();
@@ -98,7 +119,7 @@ function removePaths(root, text) {
   }
   const unused = entries.filter((entry) => !used.has(entry));
   if (unused.length > 0) {
-    fail(`remove.txt lines that match no file: ${unused.map((e) => (e.keep ? "!" : "") + e.path).join(", ")}`);
+    fail(`${label}: lines that match no file: ${unused.map((e) => (e.keep ? "!" : "") + e.path).join(", ")}`);
   }
   for (const file of doomed) fs.rmSync(path.join(root, file));
   for (const dir of [...new Set(doomed.map((file) => path.dirname(file)))].sort((a, b) => b.length - a.length)) {

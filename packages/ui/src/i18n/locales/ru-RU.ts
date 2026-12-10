@@ -657,11 +657,6 @@ const ruRU: Record<string, string> = {
   "startup.database.elapsed": "Прошло: {minutes} мин {seconds} с",
   "startup.database.longRunning":
     "При большой истории это может занять больше времени. Приложение всё ещё ждёт завершения работы базы данных.",
-  "rewards.title": "Награды",
-  "rewards.menuTitle": "Пригласить друга",
-  "rewards.menuBadge": "Награды",
-  "rewards.loadFailed": "Не удалось загрузить страницу. Повторите попытку.",
-  "rewards.openWebsite": "Открыть сайт",
   "bashOutput.open": "Посмотреть вывод: {title}",
   "bashOutput.fullFile": "Полный файл вывода",
   "bashOutput.retry": "Повторить",
@@ -710,14 +705,6 @@ const ruRU: Record<string, string> = {
     "Выбранное подключение недоступно. Выберите другое.",
   "settings.modelProvider.navigationUnavailable":
     "Запрошенный провайдер недоступен. Выберите другого.",
-  "marketingTouch.idle": "Готово",
-  "marketingTouch.verifying": "Проверка…",
-  "marketingTouch.submitting": "Обработка…",
-  "marketingTouch.preparing": "Успешно. Подготовка результата…",
-  "marketingTouch.failed": "Не удалось выполнить действие. Повторите позже.",
-  "marketingTouch.uncertain":
-    "Не удалось подтвердить результат. Проверьте свои бонусы позже. Чтобы избежать повторной отправки, в этом сеансе действие повторяться не будет.",
-  "marketingTouch.succeeded": "Действие выполнено",
   "workspace.context.lastActivity": "Последняя активность {time}",
   "bots.privateDelivery.retry": "Отправить ответ повторно",
   "bots.privateDelivery.retryHint":
@@ -782,7 +769,6 @@ const ruRU: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " станет доступен ",
   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.title": "Не удалось получить",
   "manualClaimPlan.claim.failure.notFound": "Такого плана не существует.",
   "manualClaimPlan.claim.failure.unavailable": "Предложение завершено или недоступно.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "Вы уже получили этот план.",
@@ -800,8 +786,6 @@ const ruRU: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Start Plan ещё не готов. Настройки модели не изменены; обновите и повторите позже.",
   "manualClaimPlan.claim.dialog.confirm": "Начать использовать",
-  "manualClaimPlan.claim.dialog.modelSettings": "Посмотреть план",
-  "manualClaimPlan.claim.dialog.acknowledge": "Понятно",
   "manualClaimPlan.claim.dialog.startsAt": "Начало",
   "manualClaimPlan.claim.dialog.endsAt": "Действует до",
   "manualClaimPlan.claim.dialog.replay": "Повторить анимацию билета",
@@ -811,7 +795,6 @@ const ruRU: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "Сохранить изображение",
   "manualClaimPlan.claim.share.copyImage": "Копировать изображение",
   "manualClaimPlan.claim.share.copyText": "Копировать текст",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Текст скопирован",
   "manualClaimPlan.claim.share.copyImageSucceeded": "Изображение скопировано",
   "manualClaimPlan.claim.share.actionFailed": "Не удалось поделиться. Повторите попытку.",
   "manualClaimPlan.claim.share.twitterText":

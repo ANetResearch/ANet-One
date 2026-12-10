@@ -664,11 +664,6 @@ const jaJP: Record<string, string> = {
   "startup.database.elapsed": "経過時間: {minutes} 分 {seconds} 秒",
   "startup.database.longRunning":
     "履歴が多い場合は時間がかかることがあります。アプリはデータベースの処理完了を待っています。",
-  "rewards.title": "特典",
-  "rewards.menuTitle": "友達を紹介",
-  "rewards.menuBadge": "特典",
-  "rewards.loadFailed": "このページを読み込めません。再試行してください。",
-  "rewards.openWebsite": "Web サイトを開く",
   "bashOutput.open": "{title}の出力を表示",
   "bashOutput.fullFile": "出力ファイル全体",
   "bashOutput.retry": "再試行",
@@ -717,14 +712,6 @@ const jaJP: Record<string, string> = {
     "選択した接続は利用できません。別の接続を選択してください。",
   "settings.modelProvider.navigationUnavailable":
     "指定されたプロバイダーは利用できません。別のプロバイダーを選択してください。",
-  "marketingTouch.idle": "準備完了",
-  "marketingTouch.verifying": "確認中…",
-  "marketingTouch.submitting": "処理中…",
-  "marketingTouch.preparing": "成功しました。結果を準備中…",
-  "marketingTouch.failed": "操作に失敗しました。しばらくしてからもう一度お試しください。",
-  "marketingTouch.uncertain":
-    "結果を確認できませんでした。後で特典をご確認ください。重複送信を避けるため、このセッションではこの操作を再試行しません。",
-  "marketingTouch.succeeded": "操作に成功しました",
   "workspace.context.lastActivity": "最終アクティブ {time}",
   "bots.privateDelivery.retry": "返信を再送",
   "bots.privateDelivery.retryHint":
@@ -792,7 +779,6 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " は ",
   "manualClaimPlan.claim.success.pending.description.afterTime": " から利用できます。",
-  "manualClaimPlan.claim.failure.title": "受け取りに失敗しました",
   "manualClaimPlan.claim.failure.notFound": "このプランは存在しません。",
   "manualClaimPlan.claim.failure.unavailable": "このオファーは終了したか、利用できません。",
   "manualClaimPlan.claim.failure.alreadyClaimed": "このプランは既に受け取り済みです。",
@@ -811,8 +797,6 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Start Plan はまだ準備できていません。モデル設定は変更されていません。後で更新してもう一度お試しください。",
   "manualClaimPlan.claim.dialog.confirm": "使い始める",
-  "manualClaimPlan.claim.dialog.modelSettings": "プランを表示",
-  "manualClaimPlan.claim.dialog.acknowledge": "了解",
   "manualClaimPlan.claim.dialog.startsAt": "開始",
   "manualClaimPlan.claim.dialog.endsAt": "有効期限",
   "manualClaimPlan.claim.dialog.replay": "チケットのアニメーションを再生",
@@ -822,7 +806,6 @@ const jaJP: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "画像を保存",
   "manualClaimPlan.claim.share.copyImage": "画像をコピー",
   "manualClaimPlan.claim.share.copyText": "テキストをコピー",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "テキストをコピーしました",
   "manualClaimPlan.claim.share.copyImageSucceeded": "画像をコピーしました",
   "manualClaimPlan.claim.share.actionFailed": "共有操作に失敗しました。もう一度お試しください。",
   "manualClaimPlan.claim.share.twitterText":

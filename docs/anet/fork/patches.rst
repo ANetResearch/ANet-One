@@ -11,11 +11,14 @@ Removed upstream files
 
 ``patches/anet/remove.txt`` lists the upstream files that ANet One does not
 carry, one path per line; a path ending in ``/`` is a directory, and a line
-starting with ``!`` keeps a path inside a removed directory. The sync script
-deletes them after the rename and before the fork's own files are added and the
-patches applied, so a patch never has to carry the full text of a deleted file.
-Every line must match at least one file; when an upstream release moves or
-deletes a listed path, the script stops.
+starting with ``!`` keeps a path inside a removed directory. The entries at
+the top of the list belong to no patch: the sync script deletes them right
+after the rename. The entries under a heading ``# NNNN-name: subject`` belong
+to that patch: the script deletes them just before it applies the patch, so an
+earlier patch may still change a file that a later patch deletes. Either way a
+patch never has to carry the full text of a deleted file. Every line must
+match at least one file; when an upstream release moves or deletes a listed
+path, the script stops.
 
 The list currently removes:
 
@@ -31,9 +34,8 @@ The list currently removes:
 
 A patch that deletes upstream files lists them in ``remove.txt`` instead of
 carrying their text: ``scripts/anet-make-patch.mjs`` appends them under a
-comment line with the patch's name, a directory whose files are all deleted as
-one line. A file that an earlier patch modifies cannot be removed this way; the
-earlier patch must drop its change to that file first.
+heading with the patch's name, a directory whose files are all deleted as one
+line.
 
 Rules
 =====
@@ -134,3 +136,6 @@ Current patches
      - The ARMS real-user monitoring SDK and the HTTP event report are
        removed; event producers end in local no-op sinks
        (:doc:`services`).
+   * - ``0016-no-marketing-rewards.patch``
+     - Marketing messages, published content bundles and the rewards website
+       are removed (:doc:`services`).

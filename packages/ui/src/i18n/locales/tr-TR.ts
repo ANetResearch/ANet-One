@@ -932,11 +932,6 @@ const trTR: Record<string, string> = {
   "startup.database.elapsed": "Geçen süre: {minutes} dk {seconds} sn",
   "startup.database.longRunning":
     "Geçmiş verileri fazlaysa hazırlık daha uzun sürebilir. Uygulama hâlâ veritabanı işleminin tamamlanmasını bekliyor.",
-  "rewards.title": "Ödüller",
-  "rewards.menuTitle": "Bir arkadaşını davet et",
-  "rewards.menuBadge": "Ödüller",
-  "rewards.loadFailed": "Sayfa yüklenemedi. Yeniden deneyin.",
-  "rewards.openWebsite": "Web sitesini aç",
   "bashOutput.open": "{title} çıktısını görüntüle",
   "bashOutput.fullFile": "Çıktının tamamını içeren dosya",
   "bashOutput.retry": "Yeniden dene",
@@ -985,14 +980,6 @@ const trTR: Record<string, string> = {
     "Seçili bağlantı kullanılamıyor. Başka bir bağlantı seçin.",
   "settings.modelProvider.navigationUnavailable":
     "İstenen sağlayıcı kullanılamıyor. Başka bir sağlayıcı seçin.",
-  "marketingTouch.idle": "Hazır",
-  "marketingTouch.verifying": "Doğrulanıyor...",
-  "marketingTouch.submitting": "İşleniyor...",
-  "marketingTouch.preparing": "İşlem başarılı. Sonuç hazırlanıyor...",
-  "marketingTouch.failed": "İşlem başarısız oldu. Daha sonra yeniden deneyin.",
-  "marketingTouch.uncertain":
-    "Sonuç doğrulanamadı. Haklarınızı daha sonra kontrol edin. Aynı isteğin birden fazla kez gönderilmesini önlemek için bu oturumda işlem yeniden denenmeyecek.",
-  "marketingTouch.succeeded": "İşlem başarılı",
   "workspace.context.pendingSyncChanges": "Senkronizasyon bekleyen değişiklikler",
   "workspace.context.noUpstream": "İzlenen uzak dal yok",
   "workspace.context.commitPush": "İşle ve gönder",
@@ -1060,7 +1047,6 @@ const trTR: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": ", ",
   "manualClaimPlan.claim.success.pending.description.afterTime": " tarihinde kullanıma açılacak.",
-  "manualClaimPlan.claim.failure.title": "Plan alınamadı",
   "manualClaimPlan.claim.failure.notFound": "Böyle bir plan yok.",
   "manualClaimPlan.claim.failure.unavailable": "Bu teklif sona erdi veya şu anda kullanılamıyor.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "Bu planı zaten aldınız.",
@@ -1078,8 +1064,6 @@ const trTR: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Başlangıç Planı henüz hazır değil. Model ayarlarınız değişmedi. Daha sonra yenileyip yeniden deneyin.",
   "manualClaimPlan.claim.dialog.confirm": "Kullanmaya başla",
-  "manualClaimPlan.claim.dialog.modelSettings": "Planı görüntüle",
-  "manualClaimPlan.claim.dialog.acknowledge": "Anladım",
   "manualClaimPlan.claim.dialog.startsAt": "Başlangıç",
   "manualClaimPlan.claim.dialog.endsAt": "Geçerlilik sonu",
   "manualClaimPlan.claim.dialog.replay": "Bilet animasyonunu yeniden oynat",
@@ -1089,7 +1073,6 @@ const trTR: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "Görseli kaydet",
   "manualClaimPlan.claim.share.copyImage": "Görseli kopyala",
   "manualClaimPlan.claim.share.copyText": "Metni kopyala",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Metin kopyalandı",
   "manualClaimPlan.claim.share.copyImageSucceeded": "Görsel kopyalandı",
   "manualClaimPlan.claim.share.actionFailed": "Paylaşım başarısız oldu. Lütfen tekrar deneyin.",
   "manualClaimPlan.claim.share.twitterText":

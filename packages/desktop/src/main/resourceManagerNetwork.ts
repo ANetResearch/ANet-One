@@ -39,7 +39,6 @@ export function startResourceManagerNetwork(
   const sessions = [
     session.defaultSession,
     session.fromPartition("persist:anet-one-coding-plan"),
-    session.fromPartition("persist:anet-one-rewards"),
   ];
   for (const appSession of sessions) {
     disposers.push(

@@ -945,11 +945,6 @@ const ptBR: Record<string, string> = {
   "startup.database.elapsed": "Tempo decorrido: {minutes} min {seconds} s",
   "startup.database.longRunning":
     "Históricos grandes podem levar mais tempo. O app ainda está aguardando o banco de dados terminar.",
-  "rewards.title": "Recompensas",
-  "rewards.menuTitle": "Indique um amigo",
-  "rewards.menuBadge": "Recompensas",
-  "rewards.loadFailed": "Não foi possível carregar esta página. Tente novamente.",
-  "rewards.openWebsite": "Abrir site",
   "bashOutput.open": "Ver saída de {title}",
   "bashOutput.fullFile": "Arquivo de saída completo",
   "bashOutput.retry": "Tentar novamente",
@@ -997,14 +992,6 @@ const ptBR: Record<string, string> = {
     "A conexão selecionada não está disponível. Escolha outra conexão.",
   "settings.modelProvider.navigationUnavailable":
     "O provedor solicitado não está disponível. Escolha outro provedor.",
-  "marketingTouch.idle": "Pronto",
-  "marketingTouch.verifying": "Verificando…",
-  "marketingTouch.submitting": "Processando…",
-  "marketingTouch.preparing": "Concluído. Preparando o resultado…",
-  "marketingTouch.failed": "A ação falhou. Tente novamente mais tarde.",
-  "marketingTouch.uncertain":
-    "Não foi possível confirmar o resultado. Verifique seus benefícios mais tarde. Esta ação não será repetida nesta sessão para evitar envios duplicados.",
-  "marketingTouch.succeeded": "Ação concluída",
   "workspace.context.pendingSyncChanges": "Alterações pendentes de sincronização",
   "workspace.context.noUpstream": "Sem branch upstream",
   "workspace.context.commitPush": "Commit e push",
@@ -1074,7 +1061,6 @@ const ptBR: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " estará disponível em ",
   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.title": "Falha no resgate",
   "manualClaimPlan.claim.failure.notFound": "Este plano não existe.",
   "manualClaimPlan.claim.failure.unavailable": "Esta oferta foi encerrada ou não está disponível.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "Você já resgatou este plano.",
@@ -1092,8 +1078,6 @@ const ptBR: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "O Plano Start ainda não está pronto. Suas configurações de modelo não foram alteradas; atualize e tente novamente mais tarde.",
   "manualClaimPlan.claim.dialog.confirm": "Começar a usar",
-  "manualClaimPlan.claim.dialog.modelSettings": "Ver plano",
-  "manualClaimPlan.claim.dialog.acknowledge": "Entendi",
   "manualClaimPlan.claim.dialog.startsAt": "Início",
   "manualClaimPlan.claim.dialog.endsAt": "Válido até",
   "manualClaimPlan.claim.dialog.replay": "Repetir animação do cupom",
@@ -1103,7 +1087,6 @@ const ptBR: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "Salvar imagem",
   "manualClaimPlan.claim.share.copyImage": "Copiar imagem",
   "manualClaimPlan.claim.share.copyText": "Copiar texto",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Texto copiado",
   "manualClaimPlan.claim.share.copyImageSucceeded": "Imagem copiada",
   "manualClaimPlan.claim.share.actionFailed": "Falha ao compartilhar. Tente novamente.",
   "manualClaimPlan.claim.share.twitterText":

@@ -121,8 +121,6 @@ interface PrepareV4ConversationE2EOptions {
    * 的 app 按 startupWorkspace 语义落在 conversation backing workspace，ANetOneProject 永远不出现；
    * 调用方需自行等待 v4 shell 就绪（如侧栏新任务按钮）。见 ANALYSIS r3-rerun §46。 */
   skipShellReady?: boolean;
-  /** 跳过职业引导时保留营销投放弹窗，供断言弹窗本身的营销用例使用。 */
-  keepCloudDialog?: boolean;
 }
 
 /** 单 pane 竖切固定 paneId（V4ChatPane 写死 workspace-main）。 */
@@ -169,7 +167,7 @@ export interface V4MessageSnapshot {
 
 export async function prepareV4ConversationE2E(options: PrepareV4ConversationE2EOptions = {}) {
   if (!options.skipShellReady) {
-    await ensureV4ShellReady(options);
+    await ensureV4ShellReady();
   }
   if (!options.skipShellReady || options.resetDraftBeforeProvider) {
     // Provider helper 也校验固定 cwd，必须先返回夹具项目，且不能把模型写入上一条会话。
@@ -235,11 +233,10 @@ export async function waitForV4WorkspacePresentationReady(
   );
 }
 
-async function ensureV4ShellReady(options: PrepareV4ConversationE2EOptions) {
-  const onboardingOptions = { keepCloudDialog: options.keepCloudDialog };
+async function ensureV4ShellReady() {
   try {
     // 新隔离 profile 的职业引导会遮住工作区，先复用真实 UI 跳过流程。
-    await skipOccupationOnboardingIfPresent(onboardingOptions);
+    await skipOccupationOnboardingIfPresent();
     await waitForProjectRow(DEFAULT_WORKSPACE, { timeout: 30000 });
     return;
   } catch (error) {
@@ -247,7 +244,7 @@ async function ensureV4ShellReady(options: PrepareV4ConversationE2EOptions) {
       throw error;
     }
     await loginWithApiKey();
-    await skipOccupationOnboardingIfPresent(onboardingOptions);
+    await skipOccupationOnboardingIfPresent();
     await waitForProjectRow(DEFAULT_WORKSPACE, { timeout: 30000 });
   }
 }

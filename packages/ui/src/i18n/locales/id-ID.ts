@@ -921,11 +921,6 @@ const idID: Record<string, string> = {
   "startup.database.elapsed": "Berlalu: {minutes} mnt {seconds} dtk",
   "startup.database.longRunning":
     "Riwayat yang besar dapat memerlukan waktu lebih lama. Aplikasi masih menunggu database selesai.",
-  "rewards.title": "Hadiah",
-  "rewards.menuTitle": "Ajak teman",
-  "rewards.menuBadge": "Hadiah",
-  "rewards.loadFailed": "Tidak dapat memuat halaman ini. Silakan coba lagi.",
-  "rewards.openWebsite": "Buka situs web",
   "bashOutput.open": "Lihat output untuk {title}",
   "bashOutput.fullFile": "File output lengkap",
   "bashOutput.retry": "Coba lagi",
@@ -974,14 +969,6 @@ const idID: Record<string, string> = {
     "Koneksi yang dipilih tidak tersedia. Silakan pilih koneksi lain.",
   "settings.modelProvider.navigationUnavailable":
     "Penyedia yang diminta tidak tersedia. Silakan pilih penyedia lain.",
-  "marketingTouch.idle": "Siap",
-  "marketingTouch.verifying": "Memverifikasi…",
-  "marketingTouch.submitting": "Memproses…",
-  "marketingTouch.preparing": "Berhasil. Menyiapkan hasil…",
-  "marketingTouch.failed": "Tindakan gagal. Silakan coba lagi nanti.",
-  "marketingTouch.uncertain":
-    "Hasil tidak dapat dikonfirmasi. Periksa manfaat Anda nanti. Tindakan ini tidak akan dicoba ulang pada sesi ini untuk menghindari pengiriman ganda.",
-  "marketingTouch.succeeded": "Tindakan berhasil",
   "workspace.context.pendingSyncChanges": "Perubahan menunggu sinkronisasi",
   "workspace.context.noUpstream": "Tidak ada branch upstream",
   "workspace.context.commitPush": "Commit & Push",
@@ -1047,7 +1034,6 @@ const idID: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " akan tersedia pada ",
   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.title": "Klaim gagal",
   "manualClaimPlan.claim.failure.notFound": "Paket ini tidak ada.",
   "manualClaimPlan.claim.failure.unavailable": "Penawaran ini telah berakhir atau tidak tersedia.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "Anda sudah mengklaim paket ini.",
@@ -1066,8 +1052,6 @@ const idID: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Start Plan belum siap. Pengaturan model Anda tidak diubah; segarkan dan coba lagi nanti.",
   "manualClaimPlan.claim.dialog.confirm": "Mulai gunakan",
-  "manualClaimPlan.claim.dialog.modelSettings": "Lihat paket",
-  "manualClaimPlan.claim.dialog.acknowledge": "Mengerti",
   "manualClaimPlan.claim.dialog.startsAt": "Mulai",
   "manualClaimPlan.claim.dialog.endsAt": "Berlaku hingga",
   "manualClaimPlan.claim.dialog.replay": "Putar ulang animasi tiket",
@@ -1077,7 +1061,6 @@ const idID: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "Simpan gambar",
   "manualClaimPlan.claim.share.copyImage": "Salin gambar",
   "manualClaimPlan.claim.share.copyText": "Salin teks",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Teks disalin",
   "manualClaimPlan.claim.share.copyImageSucceeded": "Gambar disalin",
   "manualClaimPlan.claim.share.actionFailed": "Gagal membagikan. Silakan coba lagi.",
   "manualClaimPlan.claim.share.twitterText":

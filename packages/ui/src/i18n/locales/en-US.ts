@@ -958,11 +958,6 @@ const enUS: Record<string, string> = {
   "startup.database.elapsed": "Elapsed: {minutes} min {seconds} sec",
   "startup.database.longRunning":
     "Large histories can take longer. The app is still waiting for the database to finish.",
-  "rewards.title": "Rewards",
-  "rewards.menuTitle": "Refer a friend",
-  "rewards.menuBadge": "Rewards",
-  "rewards.loadFailed": "Unable to load this page. Please retry.",
-  "rewards.openWebsite": "Open website",
   "bashOutput.open": "View output for {title}",
   "bashOutput.fullFile": "Full output file",
   "bashOutput.retry": "Retry",
@@ -1011,14 +1006,6 @@ const enUS: Record<string, string> = {
     "The selected connection is unavailable. Please choose another connection.",
   "settings.modelProvider.navigationUnavailable":
     "The requested provider is unavailable. Please choose another provider.",
-  "marketingTouch.idle": "Ready",
-  "marketingTouch.verifying": "Verifying…",
-  "marketingTouch.submitting": "Processing…",
-  "marketingTouch.preparing": "Succeeded. Preparing the result…",
-  "marketingTouch.failed": "The action failed. Please try again later.",
-  "marketingTouch.uncertain":
-    "The result could not be confirmed. Check your benefits later. This action will not be retried this session to avoid duplicate submissions.",
-  "marketingTouch.succeeded": "Action succeeded",
   "workspace.context.pendingSyncChanges": "Pending sync",
   "workspace.context.noUpstream": "No upstream branch",
   "workspace.context.commitPush": "Commit & Push",
@@ -1083,7 +1070,6 @@ const enUS: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": " will be available on ",
   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.title": "Claim failed",
   "manualClaimPlan.claim.failure.notFound": "This plan does not exist.",
   "manualClaimPlan.claim.failure.unavailable": "This offer has ended or is unavailable.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "You have already claimed this plan.",
@@ -1100,8 +1086,6 @@ const enUS: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Start Plan is not ready yet. Your model settings were not changed; refresh and try again later.",
   "manualClaimPlan.claim.dialog.confirm": "Start using",
-  "manualClaimPlan.claim.dialog.modelSettings": "View plan",
-  "manualClaimPlan.claim.dialog.acknowledge": "Got it",
   "manualClaimPlan.claim.dialog.startsAt": "Starts",
   "manualClaimPlan.claim.dialog.endsAt": "Valid until",
   "manualClaimPlan.claim.dialog.replay": "Replay ticket animation",
@@ -1111,7 +1095,6 @@ const enUS: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "Save image",
   "manualClaimPlan.claim.share.copyImage": "Copy image",
   "manualClaimPlan.claim.share.copyText": "Copy text",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Text copied",
   "manualClaimPlan.claim.share.copyImageSucceeded": "Image copied",
   "manualClaimPlan.claim.share.actionFailed": "Share action failed. Please try again.",
   "manualClaimPlan.claim.share.twitterText":

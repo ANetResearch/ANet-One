@@ -641,11 +641,6 @@ const koKR: Record<string, string> = {
   "startup.database.elapsed": "경과 시간: {minutes}분 {seconds}초",
   "startup.database.longRunning":
     "기록이 많으면 시간이 더 걸릴 수 있습니다. 앱이 아직 데이터베이스 작업이 끝나기를 기다리고 있습니다.",
-  "rewards.title": "리워드",
-  "rewards.menuTitle": "친구 추천",
-  "rewards.menuBadge": "리워드",
-  "rewards.loadFailed": "이 페이지를 불러올 수 없습니다. 다시 시도하세요.",
-  "rewards.openWebsite": "웹사이트 열기",
   "bashOutput.open": "{title}의 출력 보기",
   "bashOutput.fullFile": "전체 출력 파일",
   "bashOutput.retry": "다시 시도",
@@ -693,14 +688,6 @@ const koKR: Record<string, string> = {
     "선택한 연결을 사용할 수 없습니다. 다른 연결을 선택하세요.",
   "settings.modelProvider.navigationUnavailable":
     "요청한 공급자를 사용할 수 없습니다. 다른 공급자를 선택하세요.",
-  "marketingTouch.idle": "준비됨",
-  "marketingTouch.verifying": "확인 중…",
-  "marketingTouch.submitting": "처리 중…",
-  "marketingTouch.preparing": "성공했습니다. 결과를 준비하는 중…",
-  "marketingTouch.failed": "작업에 실패했습니다. 나중에 다시 시도하세요.",
-  "marketingTouch.uncertain":
-    "결과를 확인할 수 없습니다. 나중에 혜택을 확인하세요. 중복 제출을 막기 위해 이번 세션에서는 이 작업을 다시 시도하지 않습니다.",
-  "marketingTouch.succeeded": "작업 성공",
   "workspace.context.lastActivity": "마지막 활동 {time}",
   "bots.privateDelivery.retry": "응답 다시 보내기",
   "bots.privateDelivery.retryHint":
@@ -761,7 +748,6 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.claim.success.pending.description.prefix": "",
   "manualClaimPlan.claim.success.pending.description.beforeTime": "은(는) ",
   "manualClaimPlan.claim.success.pending.description.afterTime": "부터 사용할 수 있습니다.",
-  "manualClaimPlan.claim.failure.title": "받기 실패",
   "manualClaimPlan.claim.failure.notFound": "이 플랜은 존재하지 않습니다.",
   "manualClaimPlan.claim.failure.unavailable": "이 혜택은 종료되었거나 사용할 수 없습니다.",
   "manualClaimPlan.claim.failure.alreadyClaimed": "이미 이 플랜을 받았습니다.",
@@ -778,8 +764,6 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.claim.startUsingUnavailable":
     "Start Plan이 아직 준비되지 않았습니다. 모델 설정은 변경되지 않았습니다. 나중에 새로고침한 후 다시 시도하세요.",
   "manualClaimPlan.claim.dialog.confirm": "사용 시작",
-  "manualClaimPlan.claim.dialog.modelSettings": "플랜 보기",
-  "manualClaimPlan.claim.dialog.acknowledge": "확인",
   "manualClaimPlan.claim.dialog.startsAt": "시작",
   "manualClaimPlan.claim.dialog.endsAt": "유효 기간",
   "manualClaimPlan.claim.dialog.replay": "티켓 애니메이션 다시 보기",
@@ -789,7 +773,6 @@ const koKR: Record<string, string> = {
   "manualClaimPlan.claim.share.saveImage": "이미지 저장",
   "manualClaimPlan.claim.share.copyImage": "이미지 복사",
   "manualClaimPlan.claim.share.copyText": "텍스트 복사",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "텍스트가 복사되었습니다",
   "manualClaimPlan.claim.share.copyImageSucceeded": "이미지가 복사되었습니다",
   "manualClaimPlan.claim.share.actionFailed": "공유 작업에 실패했습니다. 다시 시도하세요.",
   "manualClaimPlan.claim.share.twitterText":

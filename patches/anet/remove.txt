@@ -1,7 +1,9 @@
 # Upstream files that ANet One does not carry. One path per line, relative to the
 # renamed tree; a path ending in "/" is a directory. "!path" keeps a path inside a
 # removed directory. Every line must match at least one file.
-# See docs/anet/fork/patches.rst.
+# The entries before the first "# NNNN-name: subject" heading are removed before any
+# patch; the entries under such a heading are removed just before that patch applies.
+# scripts/anet-make-patch.mjs writes those blocks. See docs/anet/fork/patches.rst.
 
 # Upstream's internal engineering documents. docs/testing/ and the case catalog
 # stay: the end-to-end tooling and its coverage audit read and write them.
@@ -96,3 +98,37 @@ scripts/test/arms-patch-install-contract.test.mjs
 third-party/upstream/2c976d327b293bd74c257cd53e9b4ecef97a06b1651baa3b24327c97192cb3de.txt
 third-party/upstream/328eb7864c20ab77607b26ee1913b65a9b880f6300eea9e667b890da896a2f40.txt
 third-party/upstream/38b6f63a0aa422b5c329e75f1aeecd2b02e83caab1747644c00810870d77bacb.txt
+
+# 0016-no-marketing-rewards: Remove marketing touch, cloud content and rewards features
+packages/desktop/scripts/cloud-content-mock.d.mts
+packages/desktop/scripts/cloud-content-mock.mjs
+packages/desktop/scripts/cloud-content-mock.test.mjs
+packages/desktop/src/preload/rewardsWebview.ts
+packages/desktop/test/e2e/fixtures/cases/ui-shell/marketing-touch-task-completion.json
+packages/desktop/test/e2e/fixtures/upstream/ui-shell/marketing-touch-task-completion.json
+packages/desktop/test/e2e/helpers/marketing-touch-asset-gate.ts
+packages/desktop/test/e2e/helpers/marketing-touch-assets.ts
+packages/desktop/test/e2e/helpers/marketing-touch-decode-assets.ts
+packages/desktop/test/e2e/helpers/marketing-touch-fault-bundle.ts
+packages/desktop/test/e2e/helpers/marketing-touch-fixture.ts
+packages/desktop/test/e2e/helpers/rewards-website-fixture.ts
+packages/desktop/test/e2e/ui-shell/marketing/
+packages/services/src/cloud-content/
+packages/services/src/marketing-touch/
+packages/shared/src/cloudContent.ts
+packages/shared/src/marketingTouch.ts
+packages/shared/src/rewardsBridge.ts
+packages/shared/src/rewardsEmbedded.ts
+packages/ui/src/components/cloud-content-dialog/
+packages/ui/src/components/marketing-touch/
+packages/ui/src/lib/marketingNavigation.ts
+packages/ui/src/marketing-touch-contract/
+packages/ui/src/rewards/
+packages/ui/src/sidebar-activity/
+packages/ui/src/types/
+scripts/marketing-executable-lines.mjs
+scripts/marketing-source-map-evidence.mjs
+scripts/marketing-touch-coverage-audit.mjs
+scripts/test/marketing-executable-lines.test.mjs
+scripts/test/marketing-source-map-evidence.test.mjs
+scripts/test/marketing-touch-coverage-audit.test.mjs

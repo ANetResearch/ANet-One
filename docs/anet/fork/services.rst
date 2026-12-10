@@ -87,3 +87,7 @@ named in each entry lists what it deletes.
        uploaded. Process resource samples go to a debug log in development
        builds only. The command-line application's OpenTelemetry export stays
        available for users who configure their own collector.
+   * - Marketing messages, published content bundles and the rewards website
+       (``0016-no-marketing-rewards.patch``)
+     - Nothing. The sidebar slot that showed marketing banners shows the
+       application's own notices.
