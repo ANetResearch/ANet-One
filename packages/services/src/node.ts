@@ -286,6 +286,16 @@ export { createSkillsService } from "./skills/skillsService.js";
 export { createSkillSyncService } from "./skill-sync/skillSyncService.js";
 export { createDeviceSyncStateService, createUserConfigSyncService } from "./data-sync/node.js";
 export { createHostProviderProvisioningStatus } from "./provider-provisioning-status/node.js";
+export {
+  ANET_INBOX_DIR_ENV,
+  ANetInboxApiError,
+  ANetInboxTransportError,
+  createANetInboxClient,
+  createANetInboxService,
+  resolveANetInboxSocket,
+  type ANetInboxClient,
+  type ANetInboxServiceOptions,
+} from "./anet-inbox/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
 export { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
@@ -372,6 +382,8 @@ import { IFileWatcherService } from "./fileWatcher/fileWatcher.js";
 import { IOAuthService } from "./oauth/oauth.js";
 import { ISourceServerWorkspaceService } from "./source-server-workspace/sourceServerWorkspace.js";
 import { IUsageStatsService } from "./usage-stats/usageStats.js";
+import { IANetInboxService } from "./anet-inbox/index.js";
+import { createANetInboxService } from "./anet-inbox/node.js";
 import { IClientScenesService } from "./client-scenes/clientScenes.js";
 import { ISkillsService } from "./skills/skills.js";
 import { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -2612,6 +2624,16 @@ export function createLocalServices(options: {
     .register(IOutputStyleService, createOutputStyleService())
     .register(ISettingsSyncService, createSettingsSyncService({ settingService }))
     .register(IPromptAttachmentTransferService, createLocalPromptAttachmentTransferService());
+
+  // 本机 ANet Inbox（specs/anet-inbox-link.md）：只在桌面本机 Host 与独立 Server（anet-one --web）注册。
+  // desktop-attached remote 是另一台机器，它的 Inbox 不是本人桌面的 Inbox，不注册。
+  // 服务无状态、不预连接：每次调用才检查套接字。
+  if (
+    options?.serviceAuthorityMode === "desktop-local" ||
+    options?.serviceAuthorityMode === "standalone-server"
+  ) {
+    services.register(IANetInboxService, createANetInboxService());
+  }
 
   // 即使初始配置关闭也必须登记 lifecycle disposer：terminal fence 需要早于任意延迟 setting/acquire
   // 恢复，不能把"当前还没有 Helper"误当成"不需要生命周期所有者"。dispose 时串行 stop host。

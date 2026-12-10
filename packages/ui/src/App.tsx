@@ -1014,9 +1014,12 @@ export function App({
   const handleSelectNextConversation = useCallback(() => {
     handleSelectAdjacentConversation("next");
   }, [handleSelectAdjacentConversation]);
-  const handlePrimaryNavigationBack =
-    workspaceMainView === "plugin-store" ? handleNavigateToTaskMain : handleTaskNavBack;
-  const canPrimaryNavigationBack = workspaceMainView === "plugin-store" || canTaskNavBack;
+  // 插件市场与 ANet 页（specs/anet-inbox-link.md）不进任务导航历史：返回直接回到对话。
+  const isStandaloneMainView = workspaceMainView === "plugin-store" || workspaceMainView === "anet";
+  const handlePrimaryNavigationBack = isStandaloneMainView
+    ? handleNavigateToTaskMain
+    : handleTaskNavBack;
+  const canPrimaryNavigationBack = isStandaloneMainView || canTaskNavBack;
   const shellPanelIds = useMemo(() => ["sidebar", "content"], []);
 
   useAppKeyboard({

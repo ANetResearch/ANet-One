@@ -354,6 +354,8 @@ function initializeBusinessRoot(port: MessagePort): void {
     managedWorktreeInventoryService: true,
     // 扩展门面只在桌面本机 Host 注册（docs/plugins/extension-host.md）。
     extensionsService: true,
+    // 本机 ANet Inbox（specs/anet-inbox-link.md）：只在 base attachment 声明，远端 workspace 不创建。
+    anetInboxService: true,
   });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);

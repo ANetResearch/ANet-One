@@ -25,6 +25,7 @@
 
 ## 最新动态
 
+- **2026-12** ANet One 4.3.0：新增 ANet 页面。本机装有 ANet Inbox 时，ANet One 显示本人设备（ANet Card、手机、电脑）、Claude Code 等智能体等待处理的审批请求，以及与这些智能体的对话。
 - **2026-12** ANet One 4.2.0：新版本线的首个发布。无需注册账号；模型来自您配置的服务商（内置 gravitex 预设）；所有在线服务在配置之前均不启用；面向 Apple 芯片的 macOS 安装包已签名并经 Apple 公证。
 
 ## 为什么是 ANet One

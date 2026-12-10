@@ -2,6 +2,22 @@
 Release notes
 =============
 
+4.3.0 (2026-12-10)
+==================
+
+* ANet page: the main navigation has an entry "ANet". The page shows the
+  state of ANet Inbox on the same computer: the connection and the anet node,
+  the owner's devices (ANet Card, phones, computers), the requests that wait
+  for a decision, with Allow and Deny, and the conversations with agents such
+  as Claude Code, with a message box (patch 0050).
+* ANet One talks only to ANet Inbox, over its local socket
+  (``$ANET_INBOX_DIR/run/inbox.sock``, by default under ``~/.anet-inbox``). It
+  does not contact the anet daemon or the hub, and it stores no Inbox data.
+  Allowing a high-risk request needs a second confirmation. The page is not
+  offered to mobile remote control.
+* Without ANet Inbox the page states that it is not installed and shows the
+  install command. Windows is not supported by the Inbox link.
+
 4.2.0 (2026-12-10)
 ==================
 

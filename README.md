@@ -25,6 +25,7 @@ English | [简体中文](README.zh-CN.md)
 
 ## Latest news
 
+- **2026-12** ANet One 4.3.0: the ANet page. With ANet Inbox on the same computer, ANet One shows the owner's devices (ANet Card, phones, computers), the approvals that agents such as Claude Code are waiting for, and the conversations with those agents.
 - **2026-12** ANet One 4.2.0: the first release of the new line. No account is required, models come from the provider you configure (with a gravitex preset), every online service is off unless you configure it, and the macOS build for Apple silicon is signed and notarised.
 
 ## Why ANet One

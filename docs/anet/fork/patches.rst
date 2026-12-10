@@ -253,3 +253,7 @@ Current patches
    * - ``0049-release-4.2.0.patch``
      - Third-party notices regenerated for the current dependency graph, and
        the release notes and release procedure for 4.2.0 (:doc:`release`).
+   * - ``0050-anet-page.patch``
+     - The ANet page and the Host service that reads ANet Inbox on the same
+       computer: devices, pending approvals and agent conversations
+       (``specs/anet-inbox-link.md``). Version 4.3.0.

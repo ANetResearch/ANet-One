@@ -1247,6 +1247,40 @@ modules:
     layers:
       app: .
     owner: remote
+  # anet-inbox：本机 ANet Inbox 的类型化客户端与 Host 服务（specs/anet-inbox-link.md）
+  - id: anet-inbox
+    roots:
+      - packages/services/src/anet-inbox
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/anet-inbox/index.ts
+      - packages/services/src/anet-inbox/contract.ts
+      - packages/services/src/anet-inbox/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # anet-link：主导航「ANet」页——连接、设备、待决请求与会话（specs/anet-inbox-link.md）
+  - id: anet-link
+    roots:
+      - packages/ui/src/anet-link
+    managed: true
+    requires:
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/anet-link/index.ts
+      - packages/ui/src/anet-link/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
   # data-sync：设置页「数据同步」与同步弹窗（docs/remote/data-sync.md）
   - id: data-sync
     roots:

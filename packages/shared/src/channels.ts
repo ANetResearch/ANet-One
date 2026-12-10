@@ -159,6 +159,8 @@ export const ServiceChannels = {
   ExtensionGrants: "extension-grants",
   /** 本地 usage 统计服务 */
   UsageStats: "usage-stats",
+  /** 本机 ANet Inbox 的设备、待决请求与会话（specs/anet-inbox-link.md；不进手机白名单） */
+  ANetInbox: "anet-inbox",
   ClientConfig: "client-config",
   /** ANet One 客户端场景配置服务 */
   ClientScenes: "client-scenes",

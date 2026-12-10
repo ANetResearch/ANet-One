@@ -1760,6 +1760,8 @@ async function bootstrapWebApp() {
   try {
     const services = await connectViaWebSocket(bootstrap.wsUrl, {
       onClose: () => {},
+      // Web + Server：服务端就是这台机器的 Host，提供它的 ANet Inbox（specs/anet-inbox-link.md）。
+      anetInboxService: true,
     });
     const platform = createWebPlatform();
     document.title = "ANet One - Web + Server";
