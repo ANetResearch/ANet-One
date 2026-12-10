@@ -149,3 +149,5 @@ Current patches
    * - ``0019-android-launcher-icon.patch``
      - The Android launcher icon (adaptive layers and older bitmaps) drawn
        from the mark (:doc:`brand`).
+   * - ``0020-bot-text-markers.patch``
+     - Bot replies mark status in words instead of emoji (:doc:`brand`).

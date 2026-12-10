@@ -160,3 +160,6 @@ Language
 The interface defaults to English (``DEFAULT_LOCALE``); Chinese and the other
 languages that upstream provides remain selectable. With the preference
 "follow system", the language of the operating system is used.
+
+Bot replies (Feishu and other channels) state status in words, without emoji;
+added and removed line counts keep their ``+`` and ``-`` signs.

@@ -46,8 +46,6 @@ const MAX_TOOL_SUMMARY_ITEMS = 10;
 const MAX_FIELD_LENGTH = 160;
 const MAX_COMMAND_FIELD_LENGTH = 96;
 const MAX_REPLY_MESSAGE_LENGTH = 3500;
-const DIFF_ADDED_MARKER = "🟢";
-const DIFF_REMOVED_MARKER = "🔴";
 
 const formatterMessages = {
   "zh-CN": {
@@ -55,7 +53,7 @@ const formatterMessages = {
     completed: "完成",
     failed: "失败",
     denied: "已拒绝",
-    inProgress: "⏳ 运行中",
+    inProgress: "运行中",
     pending: "等待中",
     permissionRequired: "需要权限：",
     editWriting: "写入中",
@@ -176,10 +174,10 @@ function formatCompactSummaryDetail(
 function formatBotDiffCount(changeStat: { added: number; removed: number }): string {
   const parts: string[] = [];
   if (changeStat.added > 0) {
-    parts.push(`${DIFF_ADDED_MARKER} ${formatMarkdownInlineCode(`+${changeStat.added}`)}`);
+    parts.push(formatMarkdownInlineCode(`+${changeStat.added}`));
   }
   if (changeStat.removed > 0) {
-    parts.push(`${DIFF_REMOVED_MARKER} ${formatMarkdownInlineCode(`-${changeStat.removed}`)}`);
+    parts.push(formatMarkdownInlineCode(`-${changeStat.removed}`));
   }
   return parts.join(" ");
 }

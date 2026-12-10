@@ -1221,7 +1221,7 @@ function buildFeishuStreamingToolPanel(
     header: {
       title: {
         tag: "plain_text",
-        content: `🛠️ ${options.title} (${summaries.length})`,
+        content: `${options.title} (${summaries.length})`,
       },
       vertical_align: "center",
       padding: "8px 8px 8px 8px",
