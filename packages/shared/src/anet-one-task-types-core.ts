@@ -32,7 +32,7 @@ export type QueryId = string;
 // ---- ANet One Provider ----
 
 /** 支持的 ANet One agent 提供方；当前仅保留内置 Agent 运行时一项。 */
-export type ANetOneProvider = "glm";
+export type ANetOneProvider = "anet-one-agent";
 export type ANetOneAgentModelStateUpdateReason =
   | "session_initialized"
   | "model_changed"
@@ -857,7 +857,7 @@ export interface ANetOneConfigOptionUpdate {
 }
 /** anet-one-cli（ANet One Agent）专属：模型变化后同步思考等级选项和上下文窗口。 */
 export interface ANetOneAgentModelStateUpdate extends ANetOneAgentModelStateUpdatePayload {
-  type: "glm_agent_model_state_update";
+  type: "anet_one_agent_model_state_update";
   taskId: string;
   traceId: TraceId;
   inputId?: InputId;

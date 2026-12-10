@@ -92,7 +92,10 @@ import {
   taskStreamMirrorTargetSchema,
 } from "./task-realtime-core.js";
 import { wslUserSchema } from "./wslUserValidation.js";
-import { legacyANetOneProviderSchema } from "./anet-one-agent-policy.js";
+import {
+  anetOneAgentProviderInputSchema,
+  legacyANetOneProviderSchema,
+} from "./anet-one-agent-policy.js";
 import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
 import {
   anetOneMcpResourceSamplesSchema,
@@ -1301,7 +1304,8 @@ export const hostAgentProcessSpawnedResponseSchema = z.object({
   /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
   lane: nonEmptyStringSchema.optional(),
   pid: z.number().int().positive(),
-  provider: anetOneProviderSchema,
+  // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
+  provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
   command: z.string(),
   args: z.array(z.string()),
@@ -1316,7 +1320,8 @@ export const hostAgentProcessExitedResponseSchema = z.object({
   /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
   lane: nonEmptyStringSchema.optional(),
   pid: z.number().int().positive(),
-  provider: anetOneProviderSchema,
+  // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
+  provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
   exitCode: z.number().int().nullable(),
   signal: z.string().nullable(),

@@ -236,7 +236,7 @@ describe("DB109：配置可失效，回滚和再升级的内容读取不可报�
     const raw = db.prepare("SELECT data FROM message WHERE id=?").get(`msg_legacy_${sessionID}_0`)!;
     expect(JSON.parse(String(raw.data))).toMatchObject({
       model: {},
-      modelSelection: { providerId: "glm", modelId: "historic-model" },
+      modelSelection: { providerId: "anet-one-agent", modelId: "historic-model" },
     });
   });
 });

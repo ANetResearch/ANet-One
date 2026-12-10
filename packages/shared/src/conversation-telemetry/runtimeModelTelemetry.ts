@@ -1,4 +1,4 @@
-import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
+import { isANetOneAgentRuntimeId } from "@anet-one/shared";
 import {
   legacyTelemetryModelValue,
   legacyTelemetryProviderId,
@@ -9,7 +9,7 @@ export function resolveLegacyRuntimeModelValue(params: {
 }): string | null | undefined {
   const configProvider = params.configProvider?.trim();
   const modelName = params.modelName?.trim();
-  if (!configProvider || !modelName || configProvider === ANET_ONE_AGENT_PROVIDER) {
+  if (!configProvider || !modelName || isANetOneAgentRuntimeId(configProvider)) {
     return params.modelName;
   }
   if (modelName.startsWith(`${configProvider}/`)) return legacyTelemetryModelValue(modelName);

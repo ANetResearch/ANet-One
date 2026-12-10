@@ -1,5 +1,6 @@
 import {
   normalizeTelemetryUiMode,
+  isANetOneAgentRuntimeId,
   ANET_ONE_AGENT_PROVIDER,
   type TelemetryUiMode,
   type PlanIdentitySnapshot,
@@ -15,7 +16,7 @@ export function resolveLegacyConversationModelValue(params: {
 }): string | null | undefined {
   const configProvider = params.configProvider?.trim();
   const modelName = params.modelName?.trim();
-  if (!configProvider || !modelName || configProvider === ANET_ONE_AGENT_PROVIDER) {
+  if (!configProvider || !modelName || isANetOneAgentRuntimeId(configProvider)) {
     return params.modelName;
   }
   // 修复原因：V4 config 把 provider/model 拆开保存，直接上报 model 会丢失旧 UI

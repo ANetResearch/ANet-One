@@ -7,7 +7,11 @@ import { channelContentPartsSchema, type ChannelContentPart } from "./channel-me
 import { z } from "zod";
 import { modelSelectionSchema, type ModelSelection } from "./model-selection.js";
 import { conversationQuotesSchema } from "./conversationSelection.js";
-import { ANET_ONE_AGENT_PROVIDER, ANET_ONE_AGENT_PROVIDER_LABEL } from "./anet-one-agent-policy.js";
+import {
+  ANET_ONE_AGENT_PROVIDER,
+  ANET_ONE_AGENT_PROVIDER_LABEL,
+  STORED_AGENT_PROVIDER_VALUES,
+} from "./anet-one-agent-policy.js";
 import type {
   ANetOneConfigOption,
   ANetOneElicitationRequest,
@@ -737,8 +741,9 @@ export const botCommandPolicySchema = botAllowedCommandsSchema;
 // 但旧 bot 配置与状态文件里可能仍存有已移除 provider 的历史值。改成严格 literal 会让整份文件
 // parse 失败、Bot 全部不可用；
 // 因此解析时继续接受这些历史值，并统一归一到当前唯一的 agent provider。
+// 4.3.0 及更早写入的旧运行时 id 同样在此归一（STORED_AGENT_PROVIDER_VALUES）。
 const legacyBotAgentProviderSchema = z
-  .enum(["codex", "claude", "opencode", "gemini", "glm"])
+  .enum(STORED_AGENT_PROVIDER_VALUES)
   .transform((): typeof ANET_ONE_AGENT_PROVIDER => ANET_ONE_AGENT_PROVIDER);
 
 export const botCurrentOptionsSchema = z

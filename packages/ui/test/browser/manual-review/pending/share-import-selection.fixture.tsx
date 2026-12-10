@@ -181,7 +181,7 @@ function Fixture() {
           onSwitchMode={control.handleDraftSwitchMode}
         />
         <ModelConfigSelect
-          modelGroups={buildRegistryModelSelectGroups("glm", view)}
+          modelGroups={buildRegistryModelSelectGroups("anet-one-agent", view)}
           normalizedValue={
             current ? encodeCustomModelValue(current.providerId, current.modelId) : ""
           }

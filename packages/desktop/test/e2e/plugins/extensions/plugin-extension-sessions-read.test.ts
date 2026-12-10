@@ -166,7 +166,7 @@ async function seedSessions(): Promise<void> {
         assistantText: `E2E_READS_SEED_REPLY_${index}`,
         modelId: "missing-model",
         runtimeProviderId: "missing-provider",
-        taskProviderId: "glm",
+        taskProviderId: "anet-one-agent",
         assistantInputTokens: 0,
         assistantOutputTokens: 0,
       },

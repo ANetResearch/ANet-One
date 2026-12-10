@@ -45,6 +45,8 @@ const create = async (id: string) => {
       workspacePath: cwd,
       createdAt: 100,
       updatedAt: 200,
+      // 跨版本升级验证：old-seed 阶段运行旧提交的 Repo，只接受 4.3.0 及更早的运行时标识；
+      // 新 Repo 读取时归一为当前标识（tasks 迁移 0008）。
       provider: "glm",
       mode: "default",
       status: "completed",

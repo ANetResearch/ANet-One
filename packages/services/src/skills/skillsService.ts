@@ -15,7 +15,7 @@ import type {
   SkillsListResult,
   SkillsCapability,
 } from "@anet-one/shared";
-import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
+import { ANET_ONE_AGENT_PROVIDER, DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
 import type { ISkillsService } from "./skills.js";
 import { SKILL_FILE_NAME, walkSkillMarkdownPaths } from "./skillDiscoveryWalk.js";
 import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
@@ -1060,7 +1060,7 @@ export function createSkillsService(options?: SkillsServiceOptions): ISkillsServ
       provider?: ANetOneProvider;
     }): Promise<SkillsListResult> {
       const capability = resolveCapabilities(options);
-      const provider = "glm";
+      const provider = ANET_ONE_AGENT_PROVIDER;
       const { skills: discovered, diagnostics } = await discoverSkills({
         workspacePath: params.workspacePath,
         workspaceIdentity: params.workspaceIdentity,
@@ -1084,7 +1084,7 @@ export function createSkillsService(options?: SkillsServiceOptions): ISkillsServ
       enabled: boolean;
     }): Promise<void> {
       const runUpdate = async () => {
-        const provider = "glm";
+        const provider = ANET_ONE_AGENT_PROVIDER;
         const capability = resolveCapabilities(options);
         const { skills } = await discoverSkills({
           workspacePath: params.workspacePath,

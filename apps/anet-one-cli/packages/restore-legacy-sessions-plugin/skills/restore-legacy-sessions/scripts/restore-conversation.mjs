@@ -24,8 +24,9 @@ process.emitWarning = function filterSqliteExperimentalWarning(warning, ...args)
 const { DatabaseSync } = await import("node:sqlite");
 process.emitWarning = originalEmitWarning;
 
-// ANet One Agent 运行时的 provider id：任务列表按它过滤，已有数据也以它写入；改名需要数据迁移。
-const ANET_ONE_PROVIDER = "glm";
+// ANet One Agent 运行时的 provider id（与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME_ID 一致）：
+// 任务列表按它过滤。4.3.0 及更早写入的旧标识由 tasks 迁移 0008 改写，读取侧仍接受旧标识。
+const ANET_ONE_PROVIDER = "anet-one-agent";
 const defaultTaskIndexPath = join(homedir(), ".anet-one", "v2", "tasks-index.sqlite");
 const defaultCliDbPath = join(homedir(), ".anet-one", "cli", "db", "db.sqlite");
 

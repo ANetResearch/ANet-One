@@ -1,6 +1,8 @@
 /* eslint-disable max-lines -- 远端部署入口集中编排 server/node/agent/tool 资源，拆分需单独整理边界。 */
 import { join } from "node:path";
 import {
+  ANET_ONE_AGENT_RUNTIME,
+  ANET_ONE_AGENT_RUNTIME_ID,
   ANET_ONE_VERSION,
   formatLogPrefix,
   normalizeRemoteResourcePackageSelection,
@@ -253,7 +255,7 @@ export async function deployServer(
     expectedServerBundleSha256: string | null,
   ): Promise<boolean> => {
     const hasPendingAppVersionRefresh = await hasRemoteAssetComponentRefreshPending(backend, {
-      componentId: "glm",
+      componentId: ANET_ONE_AGENT_RUNTIME_ID,
       platformArch,
     });
     const shouldForceRefreshContentAddressedAssets =
@@ -265,7 +267,7 @@ export async function deployServer(
       // server 会先于 Agent 运行时组件更新；若后续步骤失败，下次连接时 server 版本
       // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 Agent 运行时组件成功覆盖 marker。
       await markRemoteAssetComponentRefreshPending(backend, {
-        componentId: "glm",
+        componentId: ANET_ONE_AGENT_RUNTIME_ID,
         platformArch,
         appVersion: ANET_ONE_VERSION,
       });
@@ -728,12 +730,14 @@ function resolveRequiredMockReleasePaths(
           requiredPaths.add(`node-pty/${platformArch}/spawn-helper`);
         }
         break;
-      case "glm":
-        requiredPaths.add(`glm/${platformArch}/anet-one.cjs`);
+      case ANET_ONE_AGENT_RUNTIME_ID: {
+        const agentDir = `${ANET_ONE_AGENT_RUNTIME.bundledResourceDir}/${platformArch}`;
+        requiredPaths.add(`${agentDir}/anet-one.cjs`);
         for (const relativePath of REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS) {
-          requiredPaths.add(`glm/${platformArch}/packages/${relativePath}`);
+          requiredPaths.add(`${agentDir}/packages/${relativePath}`);
         }
         break;
+      }
       case "bfs":
         requiredPaths.add(`tools/${platformArch}/bfs/bfs`);
         break;

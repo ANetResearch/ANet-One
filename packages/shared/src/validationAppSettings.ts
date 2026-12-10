@@ -9,7 +9,10 @@ import { resolvePersistedUiLocale, resolvePersistedUiLocalePreference } from "./
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
-import { ANET_ONE_ENABLED_AGENT_PROVIDERS } from "./anet-one-agent-policy.js";
+import {
+  ANET_ONE_ENABLED_AGENT_PROVIDERS,
+  STORED_AGENT_PROVIDER_VALUES,
+} from "./anet-one-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
 import { normalizeANetOneEndpointOrigin } from "./anetOneEndpoint.js";
 import {
@@ -76,8 +79,8 @@ export const integratedTerminalShellSelectionSchema = z.discriminatedUnion("mode
   }),
 ]);
 const enabledBuiltinAgentCliProvidersSchema = z
-  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 ANet One Agent。
-  .array(z.enum(["claude", "opencode", "gemini", "codex", "glm"]))
+  // 兼容旧 settings：历史列表可能残留三方 CLI provider 或 4.3.0 及更早的运行时 id，解析后统一归一为 ANet One Agent。
+  .array(z.enum(STORED_AGENT_PROVIDER_VALUES))
   .transform(() => [...ANET_ONE_ENABLED_AGENT_PROVIDERS]);
 
 export const postUpdateReleaseNotesPayloadSchema = z.object({

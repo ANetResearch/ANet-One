@@ -80,7 +80,7 @@ function seedTaskMembership(sessionId: string): void {
       INSERT INTO tasks (
         workspace_key, workspace_path, task_id, title, provider, mode,
         created_at, updated_at, meta_json
-      ) VALUES (?, ?, ?, ?, 'glm', 'build', ?, ?, ?)
+      ) VALUES (?, ?, ?, ?, 'anet-one-agent', 'build', ?, ?, ?)
     `)
       .run(
         DEFAULT_WORKSPACE,
@@ -96,7 +96,7 @@ function seedTaskMembership(sessionId: string): void {
           createdAt: now,
           updatedAt: now,
           mode: "build",
-          provider: "glm",
+          provider: "anet-one-agent",
         }),
       );
   } finally {

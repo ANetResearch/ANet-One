@@ -132,6 +132,7 @@ import {
   REMOTE_BIND_CANCELED_ERROR_CODE,
   REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
   formatModelPickerValue,
+  ANET_ONE_AGENT_PROVIDER,
   type ANetOnePromptAttachment,
   type ANetOneStreamEvent,
   type ANetOneTaskMeta,
@@ -1919,7 +1920,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
     await services.get(IANetOneTaskService).releaseWorkspacePreparation({
       workspacePath: context.workspacePath,
       ...(context.workspaceIdentity ? { workspaceIdentity: context.workspaceIdentity } : {}),
-      provider: "glm",
+      provider: ANET_ONE_AGENT_PROVIDER,
     });
     logger.info(
       `released WSL workspace runtime, workspaceKey=${context.workspaceIdentity?.trim() || context.workspacePath}`,

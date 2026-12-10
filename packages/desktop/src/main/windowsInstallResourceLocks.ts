@@ -8,10 +8,11 @@ import {
 } from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
+import { ANET_ONE_AGENT_RUNTIME } from "@anet-one/shared";
 
 const execFileAsync = promisify(execFile);
 const WINDOWS_PROCESS_QUERY_TIMEOUT_MS = 3_000;
-const WINDOWS_PACKAGED_RESOURCE_DIRS = ["glm", "tools"];
+const WINDOWS_PACKAGED_RESOURCE_DIRS = [ANET_ONE_AGENT_RUNTIME.bundledResourceDir, "tools"];
 // taskkill 返回不代表 Windows 已完成文件句柄释放；沿用已验证的 750ms
 // 交接窗口。
 export const WINDOWS_UPDATE_LOCK_RELEASE_GRACE_MS = 750;

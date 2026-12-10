@@ -1,5 +1,6 @@
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
 import { waitForWorkspaceApp, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
 import { loginWithApiKey } from "#e2e/helpers/conversation-session";
 import {
@@ -96,6 +97,8 @@ describe("虚拟项目升级顺序", () => {
         "0006_task_group_admissions",
         // 同上：tasks 库新增 0007 迁移后清单没有同步。
         "0007_task_permanent_deletion",
+        // 4.4.0：内置 Agent 运行时标识改名，旧标识行改写为新标识。
+        "0008_agent_runtime_identifier",
       ]);
       const projectAppliedAt = db
         .prepare("SELECT applied_at FROM schema_migration WHERE id='0005_projects'")
@@ -186,7 +189,12 @@ describe("虚拟项目升级顺序", () => {
         db
           .prepare("SELECT provider,migration_source,pinned,archived FROM tasks WHERE task_id=?")
           .get(CURRENT_IMPORTED_TASK_ID),
-      ).toEqual({ provider: "glm", migration_source: "claudeCode", pinned: 0, archived: 1 });
+      ).toEqual({
+        provider: ANET_ONE_AGENT_PROVIDER,
+        migration_source: "claudeCode",
+        pinned: 0,
+        archived: 1,
+      });
     } finally {
       db.close();
     }

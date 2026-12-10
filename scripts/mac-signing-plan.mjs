@@ -3,7 +3,7 @@
 //
 // electron-builder signs the application bundle itself, but `mac.signIgnore` in
 // packages/desktop/electron-builder.config.js excludes the directories under
-// Contents/Resources that carry runtime executables (glm, tools, cua-helper). Those
+// Contents/Resources that carry runtime executables (anet-one-agent, tools, cua-helper). Those
 // files must be signed before electron-builder copies them into the bundle, otherwise
 // notarisation rejects the unsigned or ad-hoc signed Mach-O files.
 //

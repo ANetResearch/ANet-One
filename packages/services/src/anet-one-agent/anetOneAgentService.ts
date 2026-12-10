@@ -7018,7 +7018,7 @@ export function createANetOneAgentService(
             await automationTaskIndexRepo.listTaskMetas({
               workspacePath: params.workspacePath,
               workspaceIdentity: params.workspaceIdentity,
-              provider: "glm",
+              provider: ANET_ONE_AGENT_PROVIDER,
             })
           )
             .slice(0, MAX_LEGACY_TASK_IDS_PER_SUBSCRIBE)
@@ -7045,7 +7045,7 @@ export function createANetOneAgentService(
               ...(params.workspaceIdentity?.trim()
                 ? { workspaceIdentity: params.workspaceIdentity.trim() }
                 : {}),
-              provider: "glm",
+              provider: ANET_ONE_AGENT_PROVIDER,
             })
           )
             .filter((task) => Boolean(task.worktreeRoot))

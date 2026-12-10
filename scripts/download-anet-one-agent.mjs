@@ -17,6 +17,10 @@ import { resolveIntranetDepsBaseUrl } from "./intranetDefaults.mjs";
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const require = createRequire(import.meta.url);
 const REPO_ROOT = path.resolve(__dirname, "..");
+// 内置 Agent 运行时标识：bundled-agents/<platform>/<id> 与 mock-cdn 的组件目录名，
+// 与 packages/shared/src/anet-one-agent-runtime-id.ts 的 ANET_ONE_AGENT_RUNTIME_ID 一致。
+// 旧缓存的 .bundle-meta.json 记录的是旧标识，不再命中缓存，按当前版本重新下载。
+export const AGENT_RUNTIME_ID = "anet-one-agent";
 
 function readANetOneAgentRuntimeVersion() {
   const runtimeSourcePath = path.join(REPO_ROOT, "packages/shared/src/anet-one-agent-runtime.ts");
@@ -113,7 +117,7 @@ export function isAgentBundleMetaMatch(meta, expected) {
   const source = typeof meta.source === "string" ? meta.source : null;
 
   return (
-    provider === "glm" &&
+    provider === AGENT_RUNTIME_ID &&
     version === expected.version &&
     platform === expected.platform &&
     source === expected.source
@@ -133,7 +137,7 @@ function readJsonFile(filePath) {
 function writeAgentBundleMeta(outputDir, expectedMeta) {
   const metadata = JSON.stringify(
     {
-      provider: "glm",
+      provider: AGENT_RUNTIME_ID,
       version: expectedMeta.version,
       platform: expectedMeta.platform,
       source: expectedMeta.source,
@@ -187,13 +191,18 @@ export async function main() {
 
   const repoRoot = REPO_ROOT;
 
-  const localOutputDir = path.join(repoRoot, "packages/desktop/bundled-agents", platformKey, "glm");
+  const localOutputDir = path.join(
+    repoRoot,
+    "packages/desktop/bundled-agents",
+    platformKey,
+    AGENT_RUNTIME_ID,
+  );
   const version = require(path.join(repoRoot, "package.json")).version;
   const remoteOutputDir = path.join(
     repoRoot,
     "packages/desktop/mock-cdn/releases",
     version,
-    "glm",
+    AGENT_RUNTIME_ID,
     platformKey,
   );
   const outputDir = forceRemoteOutput

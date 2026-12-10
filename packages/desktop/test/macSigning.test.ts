@@ -58,7 +58,7 @@ function writeFile(path: string, content: Buffer | string, mode = 0o644) {
 
 const realSignIgnore = [
   "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
-  "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
+  "[/\\\\]Contents[/\\\\]Resources[/\\\\]anet-one-agent([/\\\\]|$)",
   "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
 ];
 
@@ -98,7 +98,7 @@ describe("pre-sign roots", () => {
             from: "resources/macos-window-bounds/anet-one-window-bounds",
             to: "macos-window-bounds/x",
           },
-          { from: "bundled-agents/darwin-arm64/glm", to: "glm" },
+          { from: "bundled-agents/darwin-arm64/anet-one-agent", to: "anet-one-agent" },
           { from: "bundled-tools/darwin-arm64/ripgrep", to: "tools/ripgrep" },
           { from: "bundled-tools/darwin-arm64/bfs", to: "tools/bfs" },
         ],
@@ -111,8 +111,8 @@ describe("pre-sign roots", () => {
         kind: "bundle-verify",
       },
       {
-        source: "/repo/packages/desktop/bundled-agents/darwin-arm64/glm",
-        destination: "glm",
+        source: "/repo/packages/desktop/bundled-agents/darwin-arm64/anet-one-agent",
+        destination: "anet-one-agent",
         kind: "scan",
       },
       {
@@ -135,32 +135,35 @@ describe("pre-sign roots", () => {
       { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
     );
     const sources = (JSON.parse(output) as Array<{ source: string }>).map((root) => root.source);
-    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-agents/darwin-arm64/glm"));
+    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-agents/darwin-arm64/anet-one-agent"));
     expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-tools/darwin-arm64/ripgrep"));
     expect(sources.some((source) => source.includes("macos-window-bounds"))).toBe(false);
   });
 
   it("orders libraries before executables and reports missing roots", async () => {
     const root = makeTempDir("anet-one-presign-");
-    writeFile(join(root, "glm/anet-one.cjs"), "module.exports = 1;\n");
-    writeFile(join(root, "glm/node_modules/a/build/Release/a.node"), thinHeader(8));
-    writeFile(join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib"), fatBinary(6));
-    writeFile(join(root, "glm/node_modules/c/prebuilt.o"), thinHeader(1));
+    writeFile(join(root, "anet-one-agent/anet-one.cjs"), "module.exports = 1;\n");
+    writeFile(join(root, "anet-one-agent/node_modules/a/build/Release/a.node"), thinHeader(8));
+    writeFile(join(root, "anet-one-agent/node_modules/b/lib/deep/nested/libb.dylib"), fatBinary(6));
+    writeFile(join(root, "anet-one-agent/node_modules/c/prebuilt.o"), thinHeader(1));
     writeFile(join(root, "tools/ripgrep/rg"), thinHeader(2), 0o755);
     if (!isWindows)
       symlinkSync(join(root, "tools/ripgrep/rg"), join(root, "tools/ripgrep/rg-link"));
 
     const plan = await collectPresignPlan([
       { source: join(root, "missing"), destination: "tools/missing", kind: "scan" },
-      { source: join(root, "glm"), destination: "glm", kind: "scan" },
+      { source: join(root, "anet-one-agent"), destination: "anet-one-agent", kind: "scan" },
       { source: join(root, "tools/ripgrep"), destination: "tools/ripgrep", kind: "scan" },
     ]);
     expect(plan).toEqual([
       { kind: "missing-root", path: join(root, "missing") },
-      { kind: "library", path: join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib") },
-      { kind: "library", path: join(root, "glm/node_modules/a/build/Release/a.node") },
+      {
+        kind: "library",
+        path: join(root, "anet-one-agent/node_modules/b/lib/deep/nested/libb.dylib"),
+      },
+      { kind: "library", path: join(root, "anet-one-agent/node_modules/a/build/Release/a.node") },
       { kind: "executable", path: join(root, "tools/ripgrep/rg") },
-      { kind: "object", path: join(root, "glm/node_modules/c/prebuilt.o") },
+      { kind: "object", path: join(root, "anet-one-agent/node_modules/c/prebuilt.o") },
     ]);
   });
 });

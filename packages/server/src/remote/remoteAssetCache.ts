@@ -22,6 +22,7 @@ import { dirname, join, resolve, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
+import { ANET_ONE_AGENT_RUNTIME, ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
 import { fileExists } from "@anet-one/server/remote/deployShared.js";
 import { extractTarGzArchive } from "@anet-one/server/remote/localTarGz.js";
 import {
@@ -54,7 +55,7 @@ const REMOTE_ASSET_PROGRESS_INTERVAL_MS = 1_000;
 const REMOTE_ASSET_PROGRESS_PERCENT_STEP = 5;
 const CONTENT_ADDRESSED_COMPONENT_RELEASE_DIRS: Record<string, string> = {
   "server-bundle": "server-content",
-  glm: "glm-content",
+  [ANET_ONE_AGENT_RUNTIME_ID]: `${ANET_ONE_AGENT_RUNTIME_ID}-content`,
 };
 const REMOTE_ASSET_DIRECTORY_COMMIT_RETRY_DELAYS_MS = [
   50, 100, 200, 400, 800, 1_600, 3_200,
@@ -100,9 +101,10 @@ const REMOTE_COMPONENT_MOUNT_RULES: Record<string, ComponentMountRule> = {
     platformScoped: true,
     resolveExpectedMount: (platformArch) => `node-pty/${platformArch}`,
   },
-  glm: {
+  [ANET_ONE_AGENT_RUNTIME_ID]: {
     platformScoped: true,
-    resolveExpectedMount: (platformArch) => `glm/${platformArch}`,
+    resolveExpectedMount: (platformArch) =>
+      `${ANET_ONE_AGENT_RUNTIME.bundledResourceDir}/${platformArch}`,
   },
   bfs: {
     platformScoped: true,
@@ -1374,7 +1376,7 @@ function resolveContentAddressedReleaseSegments(
     // 安装始终显式请求 server-bundle，因此仍会进入独立 SHA release。
     if (
       requestedComponentIds === null
-        ? componentId !== "glm"
+        ? componentId !== ANET_ONE_AGENT_RUNTIME_ID
         : !requestedComponentIds.has(componentId)
     ) {
       continue;

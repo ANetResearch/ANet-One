@@ -1,7 +1,11 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve as resolvePath } from "node:path";
-import { ANET_ONE_AGENT_RUNTIME, sanitizeANetOneRuntimeEnvInPlace } from "@anet-one/shared";
+import {
+  ANET_ONE_AGENT_RUNTIME,
+  isANetOneAgentRuntimeId,
+  sanitizeANetOneRuntimeEnvInPlace,
+} from "@anet-one/shared";
 import { getDataBaseDir, getProviderWorkspaceConfigDir } from "../paths.js";
 import { buildRuntimeProcessEnvPatch } from "./runtimeCommandEnv.js";
 
@@ -60,7 +64,8 @@ export function buildCleanEnv(
       delete env[nonCanonicalPathKey];
     }
   }
-  if (provider === "glm") {
+  // provider 可能来自存量数据，4.3.0 及更早的运行时 id 同样视为 Agent 运行时。
+  if (isANetOneAgentRuntimeId(provider)) {
     const agentHome = getDataBaseDir();
     // Bugfix: Agent 运行时会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
     // 这里统一把子进程 HOME 切到 dataBaseDir，保证“写入目录”和“运行时读取目录”始终一致。
@@ -169,7 +174,7 @@ export function findANetOneAgentRuntimeNodeBundle(): string | null {
 
 /** 根据 provider 查找对应 binary 路径 */
 export function findBinary(provider: string): string | null {
-  if (provider !== "glm") {
+  if (!isANetOneAgentRuntimeId(provider)) {
     return null;
   }
   // Agent 运行时开发态：ANET_ONE_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"

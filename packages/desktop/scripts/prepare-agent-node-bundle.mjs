@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 
-// 桌面打包态的 agent 运行时资产：把 agent 的 JS bundle（anet-one.cjs）放进 bundled-agents/<platform>/glm，
+// 桌面打包态的 agent 运行时资产：把 agent 的 JS bundle（anet-one.cjs）放进 bundled-agents/<platform>/anet-one-agent，
 // 由 app 内置的 Electron Node runtime（ELECTRON_RUN_AS_NODE）执行，替代以前随包内置的独立 Node 二进制。
 //
 // 为什么这么做：
@@ -18,6 +18,7 @@ import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { runCommand } from "../../../scripts/spawn-command.mjs";
 import { stageAgentBundle } from "./stage-agent-bundle.mjs";
+import { resolveBundledAgentRuntimeDir } from "./agent-runtime-layout.mjs";
 import {
   isSharpRequiredByComputerUse,
   stageSharpIntoBundledAgents,
@@ -78,7 +79,7 @@ const platform = normalizePlatform(process.env.ANET_ONE_TARGET_OS || "") || proc
 const arch = normalizeArch(process.env.ANET_ONE_TARGET_ARCH || "") || process.arch;
 const platformKey = `${platform}-${arch}`;
 
-const glmDir = resolve(desktopRoot, "bundled-agents", platformKey, "glm");
+const anetOneAgentDir = resolveBundledAgentRuntimeDir(desktopRoot, platformKey);
 // anet-one.cjs / .node-bundle-meta.json 的落点由 stage-agent-bundle.mjs 自己解析（同源）。
 // node_repl 宿主抽成独立包
 // @anet-one/node-repl-host 之后，browser-use 不再产出 dist/mcp/server.js，CUA 资产
@@ -244,7 +245,7 @@ const officialPluginPackages = [
   },
   {
     // 修复原因：anet-one-guide 已注册为官方默认启用内容型插件（见 official-plugin-definitions.ts）。
-    // Electron 生产包不是 SEA 路径，官方插件 seed 依赖这里 stage 的 resources/glm/packages/*-plugin；
+    // Electron 生产包不是 SEA 路径，官方插件 seed 依赖这里 stage 的 resources/anet-one-agent/packages/*-plugin；
     // 漏掉它会导致生产桌面包首启 seed 不到该插件，用户拿不到默认启用的配置指南技能。
     packageName: "@anet-one/anet-one-guide-plugin",
     relativePath: "apps/anet-one-cli/packages/anet-one-guide-plugin",
@@ -428,7 +429,7 @@ function stageOfficialPlugins() {
       throw new Error(`[prepare:agent-bundle] missing official plugin manifest: ${manifestPath}`);
     }
 
-    const targetRoot = resolve(glmDir, plugin.stagedPath);
+    const targetRoot = resolve(anetOneAgentDir, plugin.stagedPath);
     mkdirSync(targetRoot, { recursive: true });
     for (const entryName of includedOfficialPluginTopLevelPaths) {
       const sourcePath = resolve(sourceRoot, entryName);
@@ -452,7 +453,7 @@ function stageOfficialPlugins() {
 
 function stageBundledSkillPack() {
   const sourceRoot = resolve(repoRoot, bundledSkillPack.relativePath);
-  const targetRoot = resolve(glmDir, bundledSkillPack.stagedPath);
+  const targetRoot = resolve(anetOneAgentDir, bundledSkillPack.stagedPath);
   mkdirSync(targetRoot, { recursive: true });
   for (const entryName of bundledSkillPack.topLevelPaths) {
     const sourcePath = resolve(sourceRoot, entryName);
@@ -478,7 +479,7 @@ function stageBundledSkillPack() {
 async function stageBundledNpmRuntime() {
   const stagedRoot = await stageBundledNpm({
     cacheDir: resolve(repoRoot, "node_modules", ".cache", "anet-one-bundled-npm"),
-    glmDir,
+    anetOneAgentDir,
   });
   console.log(`[prepare:agent-bundle] staged npm@${BUNDLED_NPM_VERSION} into ${stagedRoot}`);
 }
@@ -497,9 +498,9 @@ function stageSharpForNodeReplPlugin() {
   // Browser Use 目录保留一份兼容 staging。三份 staging 都位于 plugin 子目录下，避免
   // electron-builder 过滤 extraResources 根目录的 node_modules。
   const pluginStagedDirs = [
-    [NODE_REPL_HOST_PACKAGE_NAME, resolve(glmDir, "packages", "node-repl-host")],
-    [BROWSER_USE_PLUGIN_PACKAGE_NAME, resolve(glmDir, "packages", "browser-use-plugin")],
-    [CUA_PLUGIN_PACKAGE_NAME, resolve(glmDir, "packages", "anet-one-cua-plugin")],
+    [NODE_REPL_HOST_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "node-repl-host")],
+    [BROWSER_USE_PLUGIN_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "browser-use-plugin")],
+    [CUA_PLUGIN_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "anet-one-cua-plugin")],
   ];
   for (const [packageName, pluginStagedDir] of pluginStagedDirs) {
     if (!existsSync(resolve(pluginStagedDir, ".anet-one-plugin", "plugin.json"))) {
@@ -508,7 +509,7 @@ function stageSharpForNodeReplPlugin() {
     }
     stageSharpIntoBundledAgents({
       desktopPackageRoot: desktopRoot,
-      glmDir: pluginStagedDir,
+      anetOneAgentDir: pluginStagedDir,
       targetPlatform: { os: platform, arch },
     });
     console.log(
@@ -518,14 +519,14 @@ function stageSharpForNodeReplPlugin() {
 }
 
 function stageKoffiForCuaPlugin() {
-  const cuaPluginStagedDir = resolve(glmDir, "packages", "anet-one-cua-plugin");
+  const cuaPluginStagedDir = resolve(anetOneAgentDir, "packages", "anet-one-cua-plugin");
   if (!existsSync(resolve(cuaPluginStagedDir, ".anet-one-plugin", "plugin.json"))) {
     console.log("[prepare:agent-bundle] anet-one-cua-plugin not staged, skip koffi staging");
     return;
   }
   stageKoffiIntoBundledAgents({
     koffiPackageRoot: adaptersRoot,
-    glmDir: cuaPluginStagedDir,
+    anetOneAgentDir: cuaPluginStagedDir,
     targetPlatform: { os: platform, arch },
   });
   console.log(
@@ -533,9 +534,9 @@ function stageKoffiForCuaPlugin() {
   );
 }
 
-// 修复原因：Electron 生产包只带 resources/glm/anet-one.cjs 时，app-server 进程的
+// 修复原因：Electron 生产包只带 resources/anet-one-agent/anet-one.cjs 时，app-server 进程的
 // __dirname 附近没有官方插件目录，启动时 seed 找不到 source，用户侧不会自动得到内置插件。
-// 这里把官方插件按 bootstrap 的 rootCandidates 期望放到 glm/packages/*-plugin，
+// 这里把官方插件按 bootstrap 的 rootCandidates 期望放到 anet-one-agent/packages/*-plugin，
 // 让 Electron Node 运行 anet-one.cjs 时复用同一套 filesystem seed 逻辑。
 // browser-use runtime 的声明生成依赖 @anet-one/core/dist。CI 干净检出没有该产物，
 // 必须先构建 CLI 依赖，再构建官方插件；开发机残留的 dist 曾掩盖这个顺序问题。

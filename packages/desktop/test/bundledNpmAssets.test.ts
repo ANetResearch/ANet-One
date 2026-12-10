@@ -94,7 +94,7 @@ describe("stageBundledNpm", () => {
         cacheDir: join(root, "cache"),
         download: async (_url: string, destination: string) =>
           copyFile(fake.tarballPath, destination),
-        glmDir: join(root, "glm"),
+        anetOneAgentDir: join(root, "anet-one-agent"),
         integrity: fake.integrity,
         version: "1.2.3",
       });
@@ -136,8 +136,8 @@ describe("stageBundledNpm", () => {
   ])("rejects a $name patch anchor before replacing staged files", async ({ source }) => {
     const root = await makeRoot();
     const fake = await createFakeNpmTarball(root, { spawnSource: source });
-    const glmDir = join(root, "glm");
-    const previousRoot = join(glmDir, "node-runtime", "npm");
+    const anetOneAgentDir = join(root, "anet-one-agent");
+    const previousRoot = join(anetOneAgentDir, "node-runtime", "npm");
     await mkdir(previousRoot, { recursive: true });
     await writeFile(join(previousRoot, "previous.txt"), "previous npm");
     await expect(
@@ -145,7 +145,7 @@ describe("stageBundledNpm", () => {
         cacheDir: join(root, "cache"),
         download: async (_url: string, destination: string) =>
           copyFile(fake.tarballPath, destination),
-        glmDir,
+        anetOneAgentDir,
         integrity: fake.integrity,
         version: "1.2.3",
       }),
@@ -162,7 +162,7 @@ describe("stageBundledNpm", () => {
     const options = {
       cacheDir: join(root, "cache"),
       download,
-      glmDir: join(root, "glm"),
+      anetOneAgentDir: join(root, "anet-one-agent"),
       integrity: fake.integrity,
       version: "1.2.3",
     };
@@ -183,17 +183,17 @@ describe("stageBundledNpm", () => {
     const download = vi.fn(async (_url: string, destination: string) => {
       await copyFile(fake.tarballPath, destination);
     });
-    const glmDir = join(root, "glm");
+    const anetOneAgentDir = join(root, "anet-one-agent");
 
     const stagedRoot = await stageBundledNpm({
       cacheDir: join(root, "cache"),
       download,
-      glmDir,
+      anetOneAgentDir,
       integrity: fake.integrity,
       version: "1.2.3",
     });
 
-    expect(stagedRoot).toBe(join(glmDir, "node-runtime", "npm"));
+    expect(stagedRoot).toBe(join(anetOneAgentDir, "node-runtime", "npm"));
     expect(download).toHaveBeenCalledWith(
       "https://registry.npmjs.org/npm/-/npm-1.2.3.tgz",
       expect.any(String),
@@ -216,7 +216,7 @@ describe("stageBundledNpm", () => {
     await stageBundledNpm({
       cacheDir,
       download,
-      glmDir: join(root, "glm"),
+      anetOneAgentDir: join(root, "anet-one-agent"),
       integrity: fake.integrity,
       version: "1.2.3",
     });
@@ -237,7 +237,7 @@ describe("stageBundledNpm", () => {
     await stageBundledNpm({
       cacheDir,
       download,
-      glmDir: join(root, "glm"),
+      anetOneAgentDir: join(root, "anet-one-agent"),
       integrity: fake.integrity,
       version: "1.2.3",
     });
@@ -259,7 +259,7 @@ describe("stageBundledNpm", () => {
         download: async (_url: string, destination: string) => {
           await copyFile(fake.tarballPath, destination);
         },
-        glmDir: join(root, "glm"),
+        anetOneAgentDir: join(root, "anet-one-agent"),
         integrity: "sha512-AAAA",
         version: "1.2.3",
       }),
@@ -277,7 +277,7 @@ describe("stageBundledNpm", () => {
         download: async (_url: string, destination: string) => {
           await copyFile(fake.tarballPath, destination);
         },
-        glmDir: join(root, "glm"),
+        anetOneAgentDir: join(root, "anet-one-agent"),
         integrity: fake.integrity,
         version: "1.2.3",
       }),

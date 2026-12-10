@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Pre-signs the runtime executables and libraries that electron-builder does not sign.
 #
-# packages/desktop/electron-builder.config.js excludes Contents/Resources/{glm,tools,
-# cua-helper} from electron-builder's signing pass (mac.signIgnore). Their sources
-# (packages/desktop/bundled-agents/darwin-<arch>/glm and bundled-tools/darwin-<arch>/*)
+# packages/desktop/electron-builder.config.js excludes Contents/Resources/{anet-one-agent,
+# tools,cua-helper} from electron-builder's signing pass (mac.signIgnore). Their sources
+# (packages/desktop/bundled-agents/darwin-<arch>/anet-one-agent and bundled-tools/darwin-<arch>/*)
 # are signed here, after `prepare:runtime-assets` and before electron-builder copies
 # them into the application bundle. The list is derived from the configuration by
 # scripts/mac-signing-plan.mjs.

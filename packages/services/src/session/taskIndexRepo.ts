@@ -9,6 +9,8 @@ import { mkdir } from "node:fs/promises";
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import {
+  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
+  isANetOneAgentRuntimeId,
   isRemoteWorkspaceIdentity,
   normalizeAgentProviderToANetOneAgent,
   anetOneTaskMetaSchema,
@@ -34,6 +36,16 @@ import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migration
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 
+/**
+ * provider 列中代表同一运行时的全部取值。迁移 0008 已把存量行改为当前标识，但回滚到 4.3.0 后
+ * 新写入的行与旧版插件脚本写入的行仍可能带旧标识，读取时必须一并算作当前 Agent 运行时。
+ */
+function storedProviderValues(provider: ANetOneProvider): readonly [string, string] {
+  return isANetOneAgentRuntimeId(provider)
+    ? ANET_ONE_AGENT_RUNTIME_ID_VALUES
+    : [provider, provider];
+}
+
 function appendANetOneAgentIndexedProviderFilter(
   where: string[],
   args: Array<string | number>,
@@ -41,8 +53,8 @@ function appendANetOneAgentIndexedProviderFilter(
 ): void {
   // Bugfix: ANet One Agent 列表入口只展示当前 Agent 运行时产生的 task。
   // 旧 Claude Code 导入也不再例外，否则其他运行时的历史数据仍会混入项目树与任务区。
-  where.push("provider = ?");
-  args.push(provider);
+  where.push("provider IN (?, ?)");
+  args.push(...storedProviderValues(provider));
 }
 type DatabaseSyncInstance = InstanceType<typeof DatabaseSync>;
 type SQLInputValue = import("node:sqlite").SQLInputValue;
@@ -1236,7 +1248,7 @@ export class TaskIndexRepo {
           AND cli_created_at IS NOT NULL
           AND (@include_deleted = 1 OR (deleted = 0 AND coalesce(cli_deleted,0) = 0))
           -- Bugfix: ANet One Agent 列表只接受当前 Agent 运行时 provider；Claude Code 导入也属于其他运行时的历史数据。
-          AND (@provider IS NULL OR provider = @provider)
+          AND (@provider IS NULL OR provider IN (@provider, @legacy_provider))
           AND (@pinned IS NULL OR pinned = @pinned)
           AND (@archived IS NULL OR archived = @archived)
         ORDER BY cli_updated_at DESC, cli_created_at DESC, task_id DESC`,
@@ -1245,6 +1257,7 @@ export class TaskIndexRepo {
         workspace_key: targetWorkspaceKey,
         include_deleted: params.includeDeleted ? 1 : 0,
         provider: params.provider ?? null,
+        legacy_provider: params.provider ? storedProviderValues(params.provider)[1] : null,
         pinned: typeof params.pinned === "boolean" ? (params.pinned ? 1 : 0) : null,
         archived: typeof params.archived === "boolean" ? (params.archived ? 1 : 0) : null,
       }) as unknown as TaskIndexRow[];
@@ -1273,13 +1286,14 @@ export class TaskIndexRepo {
         FROM tasks
         WHERE workspace_key = @workspace_key
           AND deleted = 1
-          AND (@provider IS NULL OR provider = @provider)
+          AND (@provider IS NULL OR provider IN (@provider, @legacy_provider))
         UNION SELECT task_id FROM task_purge WHERE workspace_key=@workspace_key AND state='deleted'
         ORDER BY task_id`,
       )
       .all({
         workspace_key: workspaceKeyValue,
         provider: params.provider ?? null,
+        legacy_provider: params.provider ? storedProviderValues(params.provider)[1] : null,
       }) as Array<{ task_id: string }>;
     return rows.map((row) => row.task_id);
   }

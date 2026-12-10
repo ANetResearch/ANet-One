@@ -7,7 +7,7 @@ import {
   generateTraceId,
   isRemoteWorkspaceIdentity,
   resolveWorkspaceKey,
-  ANET_ONE_AGENT_PROVIDER,
+  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
 } from "@anet-one/shared";
 import type {
   AutoArchiveInput,
@@ -165,16 +165,17 @@ function resolveDirectories(
 }
 
 function readTasks(db: DatabaseSync): ProjectTask[] {
-  // 迁移后的旧后端行也有 CLI 时间；沿用列表的 provider 边界，避免展示 Controller 无法操作的会话。
+  // 迁移后的旧后端行也有 CLI 时间；沿用列表的 provider 边界（含旧运行时标识），避免展示 Controller 无法操作的会话。
   return db
     .prepare(
-      "SELECT * FROM tasks WHERE provider=? AND deleted=0 AND coalesce(cli_deleted,0)=0 AND cli_created_at IS NOT NULL ORDER BY cli_updated_at DESC,task_id",
+      "SELECT * FROM tasks WHERE provider IN (?,?) AND deleted=0 AND coalesce(cli_deleted,0)=0 AND cli_created_at IS NOT NULL ORDER BY cli_updated_at DESC,task_id",
     )
-    .all(ANET_ONE_AGENT_PROVIDER)
+    .all(...ANET_ONE_AGENT_RUNTIME_ID_VALUES)
     .map((row) => {
       const meta = typeof row.meta_json === "string" ? JSON.parse(row.meta_json) : {};
       return {
         ...meta,
+        ...(meta.provider === undefined ? {} : { provider: ANET_ONE_AGENT_RUNTIME_ID_VALUES[0] }),
         taskId: String(row.task_id),
         traceId: meta.traceId ?? generateTraceId(String(row.task_id)),
         // workspacePath 是任务所属 workspace；worktree 任务的 cwd 另由 cwd 给出

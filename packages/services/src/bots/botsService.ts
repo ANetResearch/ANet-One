@@ -35,6 +35,7 @@ import {
   CONVERSATION_SELECTION_MAX_TEXT_LENGTH,
   generateTraceId,
   normalizeAgentProviderToANetOneAgent,
+  isANetOneAgentRuntimeId,
   ANET_ONE_AGENT_PROVIDER,
   BOT_TASK_BROADCAST_CHANNEL,
   BOT_TASK_STREAM_BROADCAST_CHANNEL,
@@ -204,7 +205,8 @@ const botsLogger = createServiceLogger("bots");
 
 function formatBotModelSelectionValue(selection: ModelSelection | undefined): string | undefined {
   if (!selection) return undefined;
-  return selection.providerId === ANET_ONE_AGENT_PROVIDER
+  // 4.3.0 及更早保存的 bot 选择可能以旧运行时 id 作 providerId，同样按裸模型值展示。
+  return isANetOneAgentRuntimeId(selection.providerId)
     ? selection.modelId
     : encodeCustomModelValue(selection.providerId, selection.modelId);
 }
@@ -2314,7 +2316,7 @@ export function createBotsService(
     }
     const isEnglish = locale === "en-US";
     const labels: Partial<Record<ANetOneProvider, Record<string, string>>> = {
-      glm: {
+      [ANET_ONE_AGENT_PROVIDER]: {
         default: isEnglish ? "Default" : "默认",
         yolo: "Yolo",
         plan: isEnglish ? "Plan" : "计划",

@@ -55,7 +55,7 @@ describe("Command Center Host 历史搜索", () => {
               assistantText: `Persisted history ${name}`,
               modelId: "missing-model",
               runtimeProviderId: "missing-provider",
-              taskProviderId: "glm",
+              taskProviderId: "anet-one-agent",
               assistantInputTokens: 0,
               assistantOutputTokens: 0,
             },

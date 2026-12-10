@@ -25,7 +25,7 @@ export async function seedTurnNavigatorHistory(
       assistantOutputTokens: 0,
       modelId: "missing-model",
       runtimeProviderId: "missing-provider",
-      taskProviderId: "glm",
+      taskProviderId: "anet-one-agent",
     },
   });
 }

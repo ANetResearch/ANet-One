@@ -489,7 +489,7 @@ function Fixture() {
                 providerWorkspaceConfigExists={false}
                 providerWorkspaceConfigLoading={false}
                 onRefreshGit={noop}
-                workspaceHeaderState={{ selectedProvider: "glm" }}
+                workspaceHeaderState={{ selectedProvider: "anet-one-agent" }}
                 selectedEditor={null}
               />
               <button data-testid="rename-header" onClick={() => setHeaderTitle("Renamed session")}>
