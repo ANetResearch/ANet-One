@@ -119,6 +119,39 @@ export type WireAck = z.output<typeof wireAckSchema>;
 export const wireSentSchema = z.object({ id: z.string() });
 export const wireNotifiedSchema = z.object({ id: z.string(), devices: z.number().int() });
 
+/**
+ * localapi.AskResult：POST /v1/ask 与 GET /v1/ask 的应答。state 为 waiting、allowed、denied、
+ * chosen、expired、cancelled；已决定时带 choice、option、scope 与决定方名称 by。
+ */
+export const wireAskResultSchema = z.object({
+  id: z.string().min(1),
+  state: z.string(),
+  choice: z.number().int().optional(),
+  option: optionalText,
+  scope: optionalText,
+  by: optionalText,
+  expires: z.number(),
+});
+export type WireAskResult = z.output<typeof wireAskResultSchema>;
+
+/** POST /v1/ask/cancel 的确认。 */
+export const wireOkSchema = z.object({ ok: z.boolean() });
+
+/**
+ * core.AskRequest 中 ANet One 使用的字段（JSON 名与 Inbox 一致）。type 缺省为 approval，
+ * options 缺省为 Inbox 按其语言给出的「允许一次 / 拒绝」，ttl_s 缺省按 Inbox 配置。
+ */
+export interface WireAskRequest {
+  readonly text: string;
+  readonly thread?: string;
+  readonly agent?: string;
+  readonly risk: number;
+  readonly category?: string;
+  readonly reason?: string;
+  readonly detail?: string;
+  readonly source?: string;
+}
+
 /** 本机接口的拒绝：HTTP 400/422 与 {error, message}。 */
 export const wireErrorSchema = z.object({ error: z.string().min(1), message: optionalText });
 

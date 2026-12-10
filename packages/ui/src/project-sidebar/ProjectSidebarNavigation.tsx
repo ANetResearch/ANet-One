@@ -69,8 +69,9 @@ export const ProjectSidebarNavigation = memo(function ProjectSidebarNavigation({
           {intl.formatMessage({ id: "workspace.openPluginsSettings" })}
         </Button>
       ) : null}
-      {/* ANet 页只读写本机 ANet Inbox；手机远控与没有该服务的连接一律隐藏入口。 */}
-      {!props.isWebRemoteControl && props.onOpenANet ? (
+      {/* ANet 页只读写电脑的 ANet Inbox；没有该服务的连接隐藏入口。手机远控显示入口，
+          高风险请求在手机上只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。 */}
+      {props.onOpenANet ? (
         <Button
           variant="ghost"
           size="lg"

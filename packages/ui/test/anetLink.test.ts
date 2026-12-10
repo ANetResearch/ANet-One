@@ -197,6 +197,7 @@ describe("pending approvals", () => {
         { kind: "deny", choice: 1 },
       ],
       outcome: null,
+      allowElsewhere: false,
     });
   });
 

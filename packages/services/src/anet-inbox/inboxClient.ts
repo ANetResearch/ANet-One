@@ -2,14 +2,18 @@ import { request } from "node:http";
 import type { z } from "zod";
 import {
   wireAckSchema,
+  wireAskResultSchema,
   wireDevicesSchema,
   wireErrorSchema,
   wireMessagesSchema,
   wireNotifiedSchema,
+  wireOkSchema,
   wirePanelSchema,
   wireSentSchema,
   wireStatusSchema,
   type WireAck,
+  type WireAskRequest,
+  type WireAskResult,
   type WireDevice,
   type WirePanel,
   type WireStatus,
@@ -63,6 +67,24 @@ export interface ANetInboxClient {
   send(body: { inbox: string; text: string }): Promise<{ id: string }>;
   /** POST /v1/notify，kind text：发给本人的全部设备。 */
   notify(body: { text: string; kind: "text" }): Promise<{ id: string; devices: number }>;
+  /** POST /v1/ask（不等待）：创建一个请求并发往本人的设备。 */
+  createAsk(body: WireAskRequest): Promise<WireAskResult>;
+  /**
+   * GET /v1/ask?id=&wait=：读取请求的状态；waitSeconds 大于 0 时 Inbox 等到请求被决定或等满
+   * 该秒数再应答，本次请求的截止时间相应延长。signal 中止时连接立即关闭。
+   */
+  readAsk(
+    query: { id: string; waitSeconds?: number },
+    options?: { signal?: AbortSignal },
+  ): Promise<WireAskResult>;
+  /** POST /v1/ask/cancel：撤回请求；已决定的请求由 Inbox 拒绝（closed）。 */
+  cancelAsk(body: { id: string }): Promise<void>;
+}
+
+/** 单次请求的选项：截止时间与中止信号。 */
+interface CallOptions {
+  readonly timeoutMs?: number;
+  readonly signal?: AbortSignal;
 }
 
 export const ANET_INBOX_REQUEST_TIMEOUT_MS = 5_000;
@@ -98,15 +120,24 @@ export function createANetInboxClient(options: {
     path: string,
     body: unknown,
     schema: S,
+    callOptions: CallOptions = {},
   ): Promise<z.output<S>> {
     return new Promise((resolvePromise, rejectPromise) => {
+      const signal = callOptions.signal;
+      if (signal?.aborted) {
+        rejectPromise(signal.reason ?? new Error("aborted"));
+        return;
+      }
       const payload = body === undefined ? undefined : Buffer.from(JSON.stringify(body), "utf8");
+      const requestTimeoutMs = callOptions.timeoutMs ?? timeoutMs;
       let settled = false;
       let deadline: ReturnType<typeof setTimeout> | undefined;
+      let onAbort: (() => void) | undefined;
       const settle = (outcome: () => void) => {
         if (settled) return;
         settled = true;
         clearTimeout(deadline);
+        if (onAbort) signal?.removeEventListener("abort", onAbort);
         outcome();
       };
       const fail = (error: unknown) => settle(() => rejectPromise(transportErrorOf(error)));
@@ -125,10 +156,22 @@ export function createANetInboxClient(options: {
         },
       });
       deadline = setTimeout(() => {
-        const error = new ANetInboxTransportError("timeout", `no reply within ${timeoutMs} ms`);
+        const error = new ANetInboxTransportError(
+          "timeout",
+          `no reply within ${requestTimeoutMs} ms`,
+        );
         fail(error);
         req.destroy(error);
-      }, timeoutMs);
+      }, requestTimeoutMs);
+      if (signal) {
+        // 中止不是传输失败：按调用方给出的原因拒绝，并关闭连接。
+        onAbort = () => {
+          const reason: unknown = signal.reason ?? new Error("aborted");
+          settle(() => rejectPromise(reason));
+          req.destroy();
+        };
+        signal.addEventListener("abort", onAbort, { once: true });
+      }
       req.on("error", fail);
       req.on("response", (res) => {
         const chunks: Buffer[] = [];
@@ -191,5 +234,18 @@ export function createANetInboxClient(options: {
     answer: (body) => call("POST", "/v1/panel/answer", body, wireAckSchema),
     send: (body) => call("POST", "/v1/panel/send", body, wireSentSchema),
     notify: (body) => call("POST", "/v1/notify", body, wireNotifiedSchema),
+    createAsk: (body) => call("POST", "/v1/ask", body, wireAskResultSchema),
+    readAsk: (query, options = {}) => {
+      const waitSeconds = Math.max(0, Math.trunc(query.waitSeconds ?? 0));
+      const params = new URLSearchParams({ id: query.id });
+      if (waitSeconds > 0) params.set("wait", String(waitSeconds));
+      return call("GET", `/v1/ask?${params.toString()}`, undefined, wireAskResultSchema, {
+        timeoutMs: timeoutMs + waitSeconds * 1000,
+        ...(options.signal ? { signal: options.signal } : {}),
+      });
+    },
+    cancelAsk: async (body) => {
+      await call("POST", "/v1/ask/cancel", body, wireOkSchema);
+    },
   };
 }

@@ -73,7 +73,11 @@ import type {
 } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import { AutomationsMainBreadcrumbFrame } from "@/settings/AutomationsMainBreadcrumbFrame.js";
 import { PluginStorePage } from "@/settings/PluginStorePage.js";
-import { ANetPage, useANetInboxService } from "@/anet-link/index.js";
+import {
+  ANetPage,
+  useANetInboxService,
+  useANetPermissionAnswerNotices,
+} from "@/anet-link/index.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
@@ -1251,6 +1255,8 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   }, [onWorkspaceMainViewChange]);
   // 「ANet」页（specs/anet-inbox-link.md）只读写本机 Host 的 ANet Inbox；服务不存在时没有入口。
   const anetInboxService = useANetInboxService();
+  // 权限桥：设备经 Inbox 回答了本机的权限请求时，用一行提示说明由哪台设备决定。
+  useANetPermissionAnswerNotices(anetInboxService);
   const showANetMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet");
   }, [onWorkspaceMainViewChange]);
@@ -1299,9 +1305,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   useEffect(() => {
     if (
       isWebRemoteControlShell &&
-      (workspaceMainView === "automations" ||
-        workspaceMainView === "plugin-store" ||
-        workspaceMainView === "anet")
+      (workspaceMainView === "automations" || workspaceMainView === "plugin-store")
     ) {
       // 修复原因：手机远控复用桌面 shell 时可能保留上一次主视图状态；
       // 远控不承载 Automations，必须立即回落到 continuous/replayable 边界之外的聊天页。
@@ -2211,7 +2215,17 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       automationsActive={workspaceMainView === "automations"}
       onOpenPluginStore={handleOpenPluginStore}
       pluginStoreActive={workspaceMainView === "plugin-store"}
-      onOpenANet={anetInboxService ? showANetMainView : undefined}
+      onOpenANet={
+        anetInboxService
+          ? mobile
+            ? () => {
+                showANetMainView();
+                // 手机 Home 只放导航；ANet 页与对话共用内容页（specs/anet-inbox-link.md）。
+                mobile.navigateToChat();
+              }
+            : showANetMainView
+          : undefined
+      }
       anetActive={workspaceMainView === "anet"}
       navPrimarySlot={navPrimarySlot}
       // 桌面没有 mobile 导航动作；内联包装曾让右侧开关穿透侧栏 memo，重复渲染全部项目。
@@ -2253,6 +2267,13 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
         onCloseSidePane={isSidePaneOpen ? handleToggleSidePane : undefined}
         renderTaskHome={renderWorkspaceSidebar}
         switcher={webRemoteControlWorkspaceSwitcher}
+        chatTitle={
+          workspaceMainView === "anet" && anetInboxService
+            ? intl.formatMessage({ id: "anetLink.title" })
+            : undefined
+        }
+        // 从 ANet 页回到 Home 后，内容页回到对话：文件入口与浏览器前进不再打开 ANet 页。
+        onHomeShown={workspaceMainView === "anet" ? showChatMainView : undefined}
         renderChatHeader={() =>
           shouldRenderWorkspaceHeader ? (
             <ScopedErrorBoundary
@@ -2368,6 +2389,26 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                   </ScopedErrorBoundary>
                 </div>
               </AutomationsMainBreadcrumbFrame>
+            </main>
+          ) : workspaceMainView === "anet" && anetInboxService ? (
+            // 手机远控的 ANet 页：高风险请求只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。
+            <main className="flex h-full min-h-0 min-w-0 flex-1 flex-col bg-background">
+              <div className="min-h-0 flex-1 overflow-y-auto">
+                <ScopedErrorBoundary
+                  scope="anet-main"
+                  resetKeys={workspaceOnlyResetKeys}
+                  variant="panel"
+                  className="min-h-full"
+                >
+                  <div className="mx-auto flex w-full max-w-5xl min-w-0 flex-col px-4 py-4">
+                    <ANetPage
+                      service={anetInboxService}
+                      active={isWorkspaceVisible}
+                      remoteControl={isWebRemoteControlShell}
+                    />
+                  </div>
+                </ScopedErrorBoundary>
+              </div>
             </main>
           ) : workspaceMainView === "plugin-store" && !isWebRemoteControlShell ? (
             <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
@@ -2853,9 +2894,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                               </div>
                             </AutomationsMainBreadcrumbFrame>
                           </main>
-                        ) : workspaceMainView === "anet" &&
-                          anetInboxService &&
-                          !isWebRemoteControlShell ? (
+                        ) : workspaceMainView === "anet" && anetInboxService ? (
                           <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
                             <AutomationsMainBreadcrumbFrame
                               isDesktop={Boolean(isDesktop)}
@@ -2875,6 +2914,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                     <ANetPage
                                       service={anetInboxService}
                                       active={isWorkspaceVisible}
+                                      remoteControl={isWebRemoteControlShell}
                                     />
                                   </div>
                                 </ScopedErrorBoundary>

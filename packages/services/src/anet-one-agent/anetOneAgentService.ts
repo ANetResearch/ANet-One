@@ -25,7 +25,10 @@ import {
   remoteConversationTelemetryEventSchema,
   type RemoteConversationTelemetryEvent,
 } from "@anet-one/shared/conversation-telemetry";
-import { resolveWorkspaceTelemetryDetail, type RendererTelemetryEventPayload } from "@anet-one/shared";
+import {
+  resolveWorkspaceTelemetryDetail,
+  type RendererTelemetryEventPayload,
+} from "@anet-one/shared";
 import { isAuxiliarySessionKind } from "@anet-one/shared";
 import { createAppControlReverseRpc } from "#src/app-control/index.js";
 import type { AppControlService } from "#src/app-control/contract.js";
@@ -323,6 +326,12 @@ import type {
 } from "./anetOneAgent.js";
 import { HOST_WORKTREE_COMMAND } from "./anetOneAgent.js";
 import {
+  notifyPermissionRequested,
+  notifyPermissionSettled,
+  notifyResolveInteractionAck,
+  type ANetOneAgentPermissionRequestObserver,
+} from "./permissionRequestObserver.js";
+import {
   backgroundBashOutputResultSchema,
   v4BackgroundBashOutputParamsSchema,
   V4_WIRE_PROTOCOL_VERSION,
@@ -446,6 +455,13 @@ const SESSION_COMPACT_REQUEST_TIMEOUT_MS = 5 * 60_000;
 interface PendingPermissionRequest {
   client: ANetOneProtocolClient;
   protocolRequestId: ANetOneProtocolRequestId;
+}
+
+/** 工具权限请求另记身份，Agent 连接结束时据此通知权限请求观察者。 */
+interface PendingToolPermissionRequest extends PendingPermissionRequest {
+  workspace: ANetOneAgentWorkspaceTarget;
+  sessionId: string;
+  requestId: string;
 }
 
 interface PendingProviderRuntimeHeadersRequest extends PendingPermissionRequest {
@@ -724,7 +740,9 @@ function isProtocolRequestTimeout(error: unknown, method: string): boolean {
   if (error instanceof ANetOneProtocolRequestTimeoutError) {
     return error.method === method;
   }
-  return error instanceof Error && error.message === `ANet One Protocol request timed out: ${method}`;
+  return (
+    error instanceof Error && error.message === `ANet One Protocol request timed out: ${method}`
+  );
 }
 
 function assertV4AttachmentNdjsonEnvelope(method: string, params: unknown): void {
@@ -1082,6 +1100,11 @@ interface CreateANetOneAgentServiceOptions extends Omit<
 > {
   /** 仅供 MCP 状态探测进程使用，不能把空闲回收传给 chat。 */
   mcpStatusIdleTimeoutMs?: number;
+  /**
+   * Host 装配注入的权限请求观察者（ANet Inbox 权限桥）。只接收通知，失败被吞掉，
+   * 不改变权限请求的应答路径；不经 RPC 暴露。
+   */
+  permissionRequestObserver?: ANetOneAgentPermissionRequestObserver;
   /** Desktop Host 注入：Agent 插件推荐事实在此单点转成插件业务埋点。 */
   reportPluginTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
   /** 请求期验证配置；未注入时按缺少配置处理。 */
@@ -1471,7 +1494,7 @@ export function createANetOneAgentService(
   }
 
   const clientDisposables = new WeakMap<ANetOneProtocolClient, IDisposable[]>();
-  const pendingPermissions = new Map<string, PendingPermissionRequest>();
+  const pendingPermissions = new Map<string, PendingToolPermissionRequest>();
   const pendingUserInputs = new Map<string, PendingPermissionRequest>();
   // 内存诊断计数器：只读各 per-session 镜像表的 size。
   const memoryDiagnostics = registerMemoryDiagnosticsProvider("agent", () => ({
@@ -1526,6 +1549,12 @@ export function createANetOneAgentService(
     for (const [key, pending] of pendingPermissions) {
       if (pending.client === client) {
         pendingPermissions.delete(key);
+        notifyPermissionSettled(
+          options?.permissionRequestObserver,
+          pending.workspace,
+          pending.sessionId,
+          pending.requestId,
+        );
       }
     }
     for (const [key, pending] of pendingUserInputs) {
@@ -2821,6 +2850,9 @@ export function createANetOneAgentService(
           pendingPermissions.set(key, {
             client,
             protocolRequestId: request.id,
+            workspace,
+            sessionId: parsed.data.sessionId,
+            requestId: parsed.data.requestId,
           });
           if (!wasPending) {
             emitSessionEvent(workspace, parsed.data.sessionId, {
@@ -2828,6 +2860,8 @@ export function createANetOneAgentService(
               request: parsed.data,
             });
           }
+          // 重发也通知：观察者以此判断运行时仍在等待。
+          notifyPermissionRequested(options?.permissionRequestObserver, workspace, parsed.data);
           return;
         }
 
@@ -3730,6 +3764,14 @@ export function createANetOneAgentService(
     }
     sessionsIndexFrameEmitters.clear();
     sessionEventSequenceStates.clear();
+    for (const pending of pendingPermissions.values()) {
+      notifyPermissionSettled(
+        options?.permissionRequestObserver,
+        pending.workspace,
+        pending.sessionId,
+        pending.requestId,
+      );
+    }
     pendingPermissions.clear();
     pendingUserInputs.clear();
     pendingProviderRuntimeHeaders.clear();
@@ -3965,7 +4007,9 @@ export function createANetOneAgentService(
         const providerNotReady = isProviderNotReadyError(error);
         logger[providerNotReady ? "info" : "warn"](
           undefined,
-          providerNotReady ? "ANet One agent 等待 provider/model 就绪" : "ANet One agent 初始化失败",
+          providerNotReady
+            ? "ANet One agent 等待 provider/model 就绪"
+            : "ANet One agent 初始化失败",
           {
             durationMs: Date.now() - startedAt,
             message: error instanceof Error ? error.message : String(error),
@@ -5072,7 +5116,9 @@ export function createANetOneAgentService(
       );
     },
 
-    async resolveSuggestedPluginReference(params: ANetOneAgentResolveSuggestedPluginReferenceParams) {
+    async resolveSuggestedPluginReference(
+      params: ANetOneAgentResolveSuggestedPluginReferenceParams,
+    ) {
       const client = await getPluginManagementClient();
       return client.request(
         anetOneProtocolMethods.pluginsResolveSuggestedReference,
@@ -5818,7 +5864,9 @@ export function createANetOneAgentService(
           module: "services.anet_one_agent",
           requestId: params.requestId,
         });
-        throw new Error(`ANet One session runtime preferences request not found: ${params.requestId}`);
+        throw new Error(
+          `ANet One session runtime preferences request not found: ${params.requestId}`,
+        );
       }
       const responseContext = {
         event: "anet_one_agent.runtime_preferences.host_response_received",
@@ -6409,9 +6457,7 @@ export function createANetOneAgentService(
         }
       }
       if (requiresProviderRegistryRefresh(envelope.type)) {
-        await measure("host.provider_sync", () =>
-          refreshProviderRegistry(client, "v4_command"),
-        );
+        await measure("host.provider_sync", () => refreshProviderRegistry(client, "v4_command"));
       }
       // TTFT 首版只允许可信桌面本地 continuous，手机/远端透传不能开启本地观测。
       if (
@@ -7217,6 +7263,17 @@ export function createANetOneAgentService(
     },
   };
 
+  // 任一客户端（桌面弹窗、手机、Bot、权限桥自己）的 resolveInteraction 被接受后通知权限请求观察者，
+  // 由它撤回已发往本人设备的同一请求（specs/anet-inbox-link.md「Permission bridge」）。
+  const permissionRequestObserver = options?.permissionRequestObserver;
+  if (permissionRequestObserver) {
+    const sendObserved = service.sendConversationCommandV4.bind(service);
+    service.sendConversationCommandV4 = async (params) => {
+      const ack = await sendObserved(params);
+      notifyResolveInteractionAck(permissionRequestObserver, params, ack);
+      return ack;
+    };
+  }
   // 删除 worktree 期间拒绝其中会话的新命令与冷订阅，避免在正被删除的目录里启动 turn 或恢复会话（§8.3）。
   const runSessionOperation = options?.runSessionOperation;
   if (runSessionOperation) {

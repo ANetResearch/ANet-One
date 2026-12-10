@@ -383,7 +383,8 @@ const esES: Record<string, string> = {
   "project.projectOrder": "Orden de proyectos",
   "project.taskOrder": "Orden de tareas",
   "project.browseHint": "ANet One puede leer y editar estas carpetas",
-  "project.connectAndBrowseHint": "Estado del dispositivo: {status}. ANet One se conectará primero.",
+  "project.connectAndBrowseHint":
+    "Estado del dispositivo: {status}. ANet One se conectará primero.",
   "project.selectHost": "Elige una conexión remota",
   "project.back": "Atrás",
   "project.next": "Siguiente",
@@ -4428,7 +4429,8 @@ const esES: Record<string, string> = {
   "settings.mcp.trust.trusted": "Se confía en la declaración actual",
   "settings.mcp.trust.failed":
     "La declaración cambió o la confianza no está disponible. Actualiza e inténtalo de nuevo.",
-  "settings.mcp.description": "Gestiona las configuraciones de servidores MCP que usa ANet One Agent.",
+  "settings.mcp.description":
+    "Gestiona las configuraciones de servidores MCP que usa ANet One Agent.",
   "settings.mcp.create.open": "Añadir servidor MCP",
   "settings.mcp.import.open": "Importar servidores MCP de agentes externos",
   "settings.mcp.import.action": "Importar",
@@ -5298,7 +5300,8 @@ const esES: Record<string, string> = {
   "settings.plugins.store.viewMoreFew": "Ver {names}",
   "settings.plugins.store.showLess": "Mostrar menos",
   "settings.plugins.store.install": "Instalar",
-  "settings.plugins.store.extension.requiresUpdate": "Requiere una versión más reciente de ANet One",
+  "settings.plugins.store.extension.requiresUpdate":
+    "Requiere una versión más reciente de ANet One",
   "settings.plugins.store.extension.incompatibleHint":
     "Este plugin necesita una versión más reciente de ANet One. Actualiza ANet One y luego instálalo.",
   "settings.plugins.store.extension.title": "Incluye código residente",
@@ -7488,7 +7491,8 @@ const esES: Record<string, string> = {
     "Esta acción pertenece a una ejecución anterior y se ignoró.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER":
     "No hay ningún propietario de tarea activo disponible para esta acción.",
-  "anet-one.error.OWNER_COMMAND_FAILED": "El propietario de la tarea no pudo completar esta acción.",
+  "anet-one.error.OWNER_COMMAND_FAILED":
+    "El propietario de la tarea no pudo completar esta acción.",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "Los archivos adjuntos actuales son demasiado grandes para una sola solicitud. Quita o comprime algunos adjuntos e inténtalo de nuevo.",
   "anet-one.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
@@ -8154,6 +8158,8 @@ const esES: Record<string, string> = {
   "anetLink.approvals.answering": "Enviando la respuesta",
   "anetLink.approvals.contextOnly":
     "Esta solicitud solo se puede responder en un teléfono. Aquí se puede denegar.",
+  "anetLink.approvals.allowElsewhere":
+    "Las solicitudes de alto riesgo solo se pueden permitir en el propio equipo o en un teléfono o equipo emparejado con ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Respondida en este equipo",
   "anetLink.approvals.outcome.closedBy": "Decidida en {device}",
   "anetLink.approvals.outcome.closed": "Decidida en otro dispositivo",
@@ -8173,6 +8179,8 @@ const esES: Record<string, string> = {
   "anetLink.answer.expired": "Esta solicitud ha caducado.",
   "anetLink.answer.unknown": "Esta solicitud ya no existe.",
   "anetLink.answer.needsConfirmation": "Esta solicitud debe confirmarse antes de permitirla.",
+  "anetLink.answer.remoteHighRisk":
+    "Las solicitudes de alto riesgo no se pueden permitir mediante el control remoto. Permita esta solicitud en el propio equipo o en un teléfono o equipo emparejado con ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox no aceptó la respuesta ({reason}).",
   "anetLink.answer.failed": "No se pudo enviar la respuesta. Inténtelo de nuevo.",
   "anetLink.conversations.title": "Conversaciones",
@@ -8206,6 +8214,19 @@ const esES: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox no aceptó el mensaje ({reason}).",
   "anetLink.compose.failed": "No se pudo enviar el mensaje. Inténtelo de nuevo.",
   "anetLink.compose.tooLong": "El mensaje supera los {max} caracteres.",
+  "anetLink.permissionBridge.setting":
+    "Ofrecer las solicitudes de permiso a mis dispositivos mediante ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Cuando un agente solicita un permiso, la solicitud también se envía a los dispositivos emparejados con ANet Inbox y se aplica la primera respuesta. Los dispositivos pueden permitir una vez o denegar. Sin ANet Inbox, este ajuste no tiene efecto.",
+  "anetLink.permissionBridge.saveError": "No se pudo guardar el ajuste.",
+  "anetLink.permissionBridge.allowed":
+    "El permiso para {tool} se permitió una vez en {device} mediante ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "El permiso para {tool} se denegó en {device} mediante ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "El permiso para {tool} se permitió una vez en un dispositivo emparejado mediante ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "El permiso para {tool} se denegó en un dispositivo emparejado mediante ANet Inbox.",
 };
 
 export default esES;

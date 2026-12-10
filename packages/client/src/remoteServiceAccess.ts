@@ -106,7 +106,10 @@ export class RemoteServiceAccess implements IServiceAccessor {
   /** 仅 desktop base attachment 注册：数据同步页的设备同步状态。 */
   readonly deviceSyncStateService?: IDeviceSyncStateService;
   readonly providerProvisioningStatusService?: IProviderProvisioningStatusService;
-  /** 本机 ANet Inbox：桌面 base attachment 与 anet-one --web 连接声明后才创建（specs/anet-inbox-link.md）。 */
+  /**
+   * 本机 ANet Inbox：桌面 base attachment、anet-one --web 与手机远控连接声明后才创建
+   * （specs/anet-inbox-link.md）；手机远控得到的是 Host 的受限实例。
+   */
   readonly anetInboxService?: IANetInboxService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
@@ -290,8 +293,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
           channelClient.getChannel(IProviderProvisioningStatusService.channelName),
         )
       : undefined;
-    // 本机 ANet Inbox 只由声明能力的连接创建：远端 workspace 与手机 relay 的 Host 没有这个频道，
-    // 惰性代理会让入口误以为可用。
+    // 本机 ANet Inbox 只由声明能力的连接创建：远端 workspace 的 Host 没有这个频道，惰性代理会让
+    // 入口误以为可用。手机远控连接声明它，电脑的 Host 为手机发布受限实例。
     this.anetInboxService = options.anetInboxService
       ? ProxyChannel.toService<IANetInboxService>(
           channelClient.getChannel(IANetInboxService.channelName),

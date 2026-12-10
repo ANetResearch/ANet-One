@@ -383,7 +383,12 @@ import { IOAuthService } from "./oauth/oauth.js";
 import { ISourceServerWorkspaceService } from "./source-server-workspace/sourceServerWorkspace.js";
 import { IUsageStatsService } from "./usage-stats/usageStats.js";
 import { IANetInboxService } from "./anet-inbox/index.js";
-import { createANetInboxService } from "./anet-inbox/node.js";
+import {
+  createANetInboxPermissionBridge,
+  createANetInboxService,
+  type ANetInboxPermissionBridge,
+} from "./anet-inbox/node.js";
+import { createHostCommandEnvelope } from "./anet-one-agent/anetOneV4HostCommand.js";
 import { IClientScenesService } from "./client-scenes/clientScenes.js";
 import { ISkillsService } from "./skills/skills.js";
 import { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -645,6 +650,8 @@ const providerProvisioningTriggerDisposers = new WeakMap<
 >();
 // 自动归档定时扫描器不是 IPC 服务，随 services 释放时停掉定时器与设置监听。
 const taskAutoArchiveDisposers = new WeakMap<ServiceCollection, () => void>();
+// ANet Inbox 权限桥：释放时停止长轮询并尽力撤回仍在等待的设备请求。
+const anetInboxPermissionBridges = new WeakMap<ServiceCollection, ANetInboxPermissionBridge>();
 // TaskIndexRepo 等各自持有 tasks-index.sqlite 的连接句柄；
 // dispose 链必须统一关闭：Windows 上句柄悬着会让宿主回收后临时目录 rm 撞 EBUSY
 // （stdioDesktopPresentationSurface 单测稳定复现），Linux 的 unlink-while-open 语义掩盖了泄漏。
@@ -1474,7 +1481,8 @@ export function createLocalServices(options: {
     listMcpResourceTemplatesForUi: (params) =>
       anetOneAgentService.listMcpResourceTemplatesForUi(params),
     subscribeMcpResourceForUi: (params) => anetOneAgentService.subscribeMcpResourceForUi(params),
-    unsubscribeMcpResourceForUi: (params) => anetOneAgentService.unsubscribeMcpResourceForUi(params),
+    unsubscribeMcpResourceForUi: (params) =>
+      anetOneAgentService.unsubscribeMcpResourceForUi(params),
     listPluginUiSurfaces: (params) => anetOneAgentService.listPluginUiSurfaces(params),
     registerSandbox: options?.registerPluginSandbox,
   });
@@ -1975,7 +1983,8 @@ export function createLocalServices(options: {
       port: createProjectDataPort({
         agent: {
           measure: (params) => {
-            if (!anetOneAgentService.measureSessionData) throw new Error("project.data-unavailable");
+            if (!anetOneAgentService.measureSessionData)
+              throw new Error("project.data-unavailable");
             return anetOneAgentService.measureSessionData(params);
           },
           purge: (params) => {
@@ -2026,7 +2035,48 @@ export function createLocalServices(options: {
   // primaryWindowCoordinator 创建并复用已有窗口，renderer 刷新复用原 Host。以后支持多个主窗口时，
   // 删除需要改由 main 跨 Host 协调（docs/git/worktree.md §8.3）。
   const worktreeRemovalGate = createWorktreeRemovalGate();
+  // ANet Inbox 权限桥（specs/anet-inbox-link.md「Permission bridge」）：与 Inbox 服务同在桌面本机 Host
+  // 与独立 Server 上。Agent 的权限请求照常弹窗，同时经 Inbox 发往本人的设备，先到的回答生效。
+  const anetInboxPermissionBridge: ANetInboxPermissionBridge | undefined =
+    options?.serviceAuthorityMode === "desktop-local" ||
+    options?.serviceAuthorityMode === "standalone-server"
+      ? createANetInboxPermissionBridge({
+          isEnabled: async () =>
+            (await settingService.get()).anetInboxPermissionBridgeEnabled !== false,
+          answerLocally: async (target, optionId) => {
+            const ack = await anetOneAgentService.sendConversationCommandV4({
+              workspacePath: target.workspacePath,
+              ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
+              ...(target.remoteSessionId ? { remoteSessionId: target.remoteSessionId } : {}),
+              envelope: createHostCommandEnvelope({
+                type: "resolveInteraction",
+                sessionId: target.sessionId,
+                payload: { interactionId: target.requestId, answer: { optionId } },
+              }),
+            });
+            return ack.status === "accepted" || ack.status === "duplicate" || ack.status === "noop";
+          },
+        })
+      : undefined;
   const anetOneAgentService = createANetOneAgentService({
+    ...(anetInboxPermissionBridge
+      ? {
+          permissionRequestObserver: {
+            requested: ({ workspace, request }) =>
+              anetInboxPermissionBridge.requested({
+                ...workspace,
+                sessionId: request.sessionId,
+                requestId: request.requestId,
+                toolName: request.toolName,
+                input: request.input,
+                riskLevel: request.riskLevel,
+                options: request.options,
+              }),
+            settled: ({ workspace, sessionId, requestId }) =>
+              anetInboxPermissionBridge.settled({ ...workspace, sessionId, requestId }),
+          },
+        }
+      : {}),
     credentialCipherProvider,
     reportPluginTelemetryEvent: options?.reportPluginTelemetryEvent,
     runSessionOperation: (target, operation) =>
@@ -2395,7 +2445,10 @@ export function createLocalServices(options: {
         (await anetOneAgentService.supportsWorktreeCwd?.(target)) ?? false,
       // HOST_WORKTREE_COMMAND 只有本服务能设置，渲染进程经 RPC 无法携带（§5.1）。
       sendCommand: (command) =>
-        anetOneAgentService.sendConversationCommandV4({ ...command, [HOST_WORKTREE_COMMAND]: true }),
+        anetOneAgentService.sendConversationCommandV4({
+          ...command,
+          [HOST_WORKTREE_COMMAND]: true,
+        }),
       queryCommandResult: async (target) => {
         if (!anetOneAgentService.queryCommandResult) throw new Error("worktree.query-unsupported");
         return await anetOneAgentService.queryCommandResult(target);
@@ -2581,10 +2634,7 @@ export function createLocalServices(options: {
     .register(IFileWatcherService, createFileWatcherService())
     .register(IOAuthService, oauthService)
     .register(ISourceServerWorkspaceService, sourceServerWorkspaceService)
-    .register(
-      IUsageStatsService,
-      createUsageStatsService({ anetOneAgentService }),
-    )
+    .register(IUsageStatsService, createUsageStatsService({ anetOneAgentService }))
     .register(IClientConfigService, clientConfigService)
     .register(IClientScenesService, createClientScenesService({ apiClient }))
     .register(ISkillsService, skillsService)
@@ -2632,8 +2682,17 @@ export function createLocalServices(options: {
     options?.serviceAuthorityMode === "desktop-local" ||
     options?.serviceAuthorityMode === "standalone-server"
   ) {
-    services.register(IANetInboxService, createANetInboxService());
+    services.register(
+      IANetInboxService,
+      createANetInboxService(
+        anetInboxPermissionBridge
+          ? { permissionAnswers: anetInboxPermissionBridge.onDidAnswer }
+          : {},
+      ),
+    );
   }
+  if (anetInboxPermissionBridge)
+    anetInboxPermissionBridges.set(services, anetInboxPermissionBridge);
 
   // 即使初始配置关闭也必须登记 lifecycle disposer：terminal fence 需要早于任意延迟 setting/acquire
   // 恢复，不能把"当前还没有 Helper"误当成"不需要生命周期所有者"。dispose 时串行 stop host。
@@ -2811,6 +2870,8 @@ export function disposeServiceResources(services: ServiceCollection): void {
   providerProvisioningSources.delete(services);
   taskAutoArchiveDisposers.get(services)?.();
   taskAutoArchiveDisposers.delete(services);
+  anetInboxPermissionBridges.get(services)?.dispose();
+  anetInboxPermissionBridges.delete(services);
   managedHostApiNetworkTransports.get(services)?.dispose();
 }
 
@@ -2854,6 +2915,8 @@ export async function disposeServiceResourcesAndWait(services: ServiceCollection
   providerProvisioningSources.delete(services);
   taskAutoArchiveDisposers.get(services)?.();
   taskAutoArchiveDisposers.delete(services);
+  anetInboxPermissionBridges.get(services)?.dispose();
+  anetInboxPermissionBridges.delete(services);
   await managedHostApiNetworkTransports
     .get(services)
     ?.disposeAndWait()

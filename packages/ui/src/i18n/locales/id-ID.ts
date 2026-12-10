@@ -779,7 +779,8 @@ const idID: Record<string, string> = {
   "remote.phase.channel.docker": "Menghubungkan ke kontainer",
   "occupationOnboarding.stepMode": "Mode UI",
   "occupationOnboarding.modeTitle": "Pilih mode UI Anda",
-  "occupationOnboarding.modeDescription": "Bagaimana Anda ingin ANet One menampilkan proses kerjanya?",
+  "occupationOnboarding.modeDescription":
+    "Bagaimana Anda ingin ANet One menampilkan proses kerjanya?",
   "occupationOnboarding.coding": "Mode coding",
   "occupationOnboarding.codingDescription":
     "Saya ingin melihat kode, output perintah, dan detail perubahan di sepanjang proses pengembangan.",
@@ -7386,7 +7387,8 @@ const idID: Record<string, string> = {
     "Kuota paket gratis untuk hari ini sudah habis. Beralihlah ke langganan Coding Plan atau model lain, atau tunggu hingga kuota direset.",
   "anet-one.error.providerBusiness.3006":
     "Model saat ini tidak termasuk dalam paket ini. Beralihlah ke model yang diizinkan, lalu coba lagi.",
-  "anet-one.error.providerBusiness.3002": "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
+  "anet-one.error.providerBusiness.3002":
+    "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "anet-one.error.providerBusiness.3001":
     "Parameter permintaan tidak valid. Periksa masukan, lalu coba lagi.",
   "anet-one.error.providerBusiness.3008":
@@ -7397,7 +7399,8 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "anet-one.error.providerBusiness.2007":
     "Layanan hulu untuk sementara tidak tersedia. Coba lagi nanti.",
-  "anet-one.error.providerBusiness.429": "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
+  "anet-one.error.providerBusiness.429":
+    "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "debugInfo.taskId": "ID tugas",
   "debugInfo.traceId": "ID penelusuran",
   "debugInfo.sessionId": "ID sesi",
@@ -8036,6 +8039,8 @@ const idID: Record<string, string> = {
   "anetLink.approvals.answering": "Mengirim jawaban",
   "anetLink.approvals.contextOnly":
     "Permintaan ini hanya dapat dijawab di ponsel. Di sini permintaan dapat ditolak.",
+  "anetLink.approvals.allowElsewhere":
+    "Permintaan berisiko tinggi hanya dapat diizinkan di komputer itu sendiri atau di ponsel atau komputer yang dipasangkan dengan ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Dijawab di komputer ini",
   "anetLink.approvals.outcome.closedBy": "Diputuskan di {device}",
   "anetLink.approvals.outcome.closed": "Diputuskan di perangkat lain",
@@ -8055,6 +8060,8 @@ const idID: Record<string, string> = {
   "anetLink.answer.expired": "Permintaan ini sudah kedaluwarsa.",
   "anetLink.answer.unknown": "Permintaan ini tidak ada lagi.",
   "anetLink.answer.needsConfirmation": "Permintaan ini harus dikonfirmasi sebelum dapat diizinkan.",
+  "anetLink.answer.remoteHighRisk":
+    "Permintaan berisiko tinggi tidak dapat diizinkan melalui kendali jarak jauh. Izinkan permintaan ini di komputer itu sendiri atau di ponsel atau komputer yang dipasangkan dengan ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox tidak menerima jawaban ({reason}).",
   "anetLink.answer.failed": "Jawaban tidak dapat dikirim. Coba lagi.",
   "anetLink.conversations.title": "Percakapan",
@@ -8088,6 +8095,18 @@ const idID: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox tidak menerima pesan ({reason}).",
   "anetLink.compose.failed": "Pesan tidak dapat dikirim. Coba lagi.",
   "anetLink.compose.tooLong": "Pesan melebihi {max} karakter.",
+  "anetLink.permissionBridge.setting":
+    "Tawarkan permintaan izin ke perangkat saya melalui ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Saat Agent meminta izin, permintaan juga dikirim ke perangkat yang dipasangkan dengan ANet Inbox, dan jawaban pertama yang berlaku. Perangkat dapat mengizinkan sekali atau menolak. Tanpa ANet Inbox, pengaturan ini tidak berpengaruh.",
+  "anetLink.permissionBridge.saveError": "Pengaturan tidak dapat disimpan.",
+  "anetLink.permissionBridge.allowed":
+    "Izin untuk {tool} diberikan sekali di {device} melalui ANet Inbox.",
+  "anetLink.permissionBridge.denied": "Izin untuk {tool} ditolak di {device} melalui ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Izin untuk {tool} diberikan sekali di perangkat yang dipasangkan melalui ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
 };
 
 export default idID;

@@ -7,3 +7,10 @@ export {
   type ANetInboxClient,
 } from "./inboxClient.js";
 export { ANET_INBOX_DIR_ENV, resolveANetInboxSocket } from "./inboxPaths.js";
+export {
+  createANetInboxPermissionBridge,
+  type ANetInboxPermissionBridge,
+  type ANetInboxPermissionBridgeOptions,
+  type ANetInboxPermissionRequest,
+  type ANetInboxPermissionTarget,
+} from "./permissionBridge.js";

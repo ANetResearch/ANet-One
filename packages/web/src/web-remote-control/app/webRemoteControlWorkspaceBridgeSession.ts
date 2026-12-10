@@ -61,6 +61,9 @@ export async function connectWebRemoteControlWorkspaceBridgeServices(params: {
   try {
     const services = connectViaProtocol(params.relayProtocol.protocol, {
       windowProjectDirectory: params.windowProjectDirectory,
+      // 电脑的 Host 为手机 attachment（本地与远端 workspace 都是）发布受限的 ANet Inbox 服务：
+      // 允许高风险请求由 Host 拒绝（specs/anet-inbox-link.md「Mobile remote control」）。
+      anetInboxService: true,
       signal: params.relayProtocol.signal,
     });
     // 事件监听没有就绪回包。若先等待 RPC 再接入收帧，回复会落到旧 bridge 而永久等待。

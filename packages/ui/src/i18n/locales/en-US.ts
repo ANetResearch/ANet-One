@@ -848,7 +848,8 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.migration": "Migrate conversations",
   "occupationOnboarding.migrationDescription": "Migrate conversation history from Claude Code",
   "occupationOnboarding.memory": "Enable Workspace Memory",
-  "occupationOnboarding.memoryDescription": "Let ANet One remember your preferences and work context.",
+  "occupationOnboarding.memoryDescription":
+    "Let ANet One remember your preferences and work context.",
   "occupationOnboarding.suggestions": "Enable proactive task suggestions",
   "occupationOnboarding.suggestionsDescription":
     "Show suggestions in new conversations. Click to fill the composer.",
@@ -1080,7 +1081,8 @@ const enUS: Record<string, string> = {
   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
   "conversationShare.import.notAllowed":
     "This share is view-only. Ask the author to enable importing.",
-  "conversationShare.import.unsupportedVersion": "This share format is unsupported. Update ANet One.",
+  "conversationShare.import.unsupportedVersion":
+    "This share format is unsupported. Update ANet One.",
   "conversationShare.issue.ruleLabel": "Validation rule",
   "conversationShare.issue.pathLabel": "Field path",
   "conversationShare.issue.fieldLabel": "Field",
@@ -5535,7 +5537,8 @@ const enUS: Record<string, string> = {
   "settings.workspaceFileSearch.transformFailed":
     "Failed to apply the section operation; check the logs",
   "settings.workspaceFileSearch.reveal": "Reveal file location",
-  "settings.workspaceFileSearch.revealHint": "Save first; .anetoneignore lives at the workspace root",
+  "settings.workspaceFileSearch.revealHint":
+    "Save first; .anetoneignore lives at the workspace root",
   "settings.workspaceFileSearch.unsaved": "Unsaved changes",
   "settings.workspaceFileSearch.noWorkspace":
     "No workspace is open, so search ignore rules cannot be configured.",
@@ -7172,7 +7175,6 @@ const enUS: Record<string, string> = {
   "chat.error.modelSettings": "Model settings",
   "chat.error.setModels": "Set",
 
-
   // Error notice actions
   "chat.quota.action.upgrade": "Upgrade",
   // Permissions
@@ -7370,7 +7372,8 @@ const enUS: Record<string, string> = {
   // ANet One Agent
   "anet-one.unavailable": "AI agent not available",
   "anetone.initFailed": "Failed to start AI agent",
-  "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
+  "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
+    "This task is already running in another connected view.",
   "anet-one.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
   "anet-one.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
@@ -8035,6 +8038,8 @@ const enUS: Record<string, string> = {
   "anetLink.approvals.answering": "Sending the answer",
   "anetLink.approvals.contextOnly":
     "This request can only be answered on a phone. It can be denied here.",
+  "anetLink.approvals.allowElsewhere":
+    "High-risk requests can be allowed only on the computer itself or on a phone or computer paired with ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Answered on this computer",
   "anetLink.approvals.outcome.closedBy": "Decided on {device}",
   "anetLink.approvals.outcome.closed": "Decided on another device",
@@ -8054,6 +8059,8 @@ const enUS: Record<string, string> = {
   "anetLink.answer.expired": "This request has expired.",
   "anetLink.answer.unknown": "This request no longer exists.",
   "anetLink.answer.needsConfirmation": "This request must be confirmed before it can be allowed.",
+  "anetLink.answer.remoteHighRisk":
+    "High-risk requests cannot be allowed through remote control. Allow this request on the computer itself or on a phone or computer paired with ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox did not accept the answer ({reason}).",
   "anetLink.answer.failed": "The answer could not be sent. Try again.",
   "anetLink.conversations.title": "Conversations",
@@ -8087,6 +8094,18 @@ const enUS: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox did not accept the message ({reason}).",
   "anetLink.compose.failed": "The message could not be sent. Try again.",
   "anetLink.compose.tooLong": "The message is longer than {max} characters.",
+  "anetLink.permissionBridge.setting": "Offer permission requests to my devices through ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "When an agent asks for permission, the request is also sent to the devices paired with ANet Inbox, and the first answer applies. Devices can allow once or deny. Without ANet Inbox, this setting has no effect.",
+  "anetLink.permissionBridge.saveError": "The setting could not be saved.",
+  "anetLink.permissionBridge.allowed":
+    "Permission for {tool} was allowed once on {device} through ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "Permission for {tool} was denied on {device} through ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Permission for {tool} was allowed once on a paired device through ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...requestSecurityMessagesEnUS,
 };
 

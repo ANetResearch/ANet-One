@@ -3735,7 +3735,8 @@ const koKR: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "인증서 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
   "settings.browser.data.section": "브라우저 데이터",
-  "settings.browser.desktopOnly": "브라우저 데이터는 ANet One 데스크톱 앱에서만 관리할 수 있습니다.",
+  "settings.browser.desktopOnly":
+    "브라우저 데이터는 ANet One 데스크톱 앱에서만 관리할 수 있습니다.",
   "settings.browser.otherBrowser.defaultBrowser": "기본 브라우저",
   "settings.browser.otherBrowser.defaultBrowserDescription":
     "내장 브라우저 또는 Google Chrome 같은 외부 브라우저를 선택합니다.",
@@ -7461,6 +7462,8 @@ const koKR: Record<string, string> = {
   "anetLink.approvals.answering": "응답을 보내는 중",
   "anetLink.approvals.contextOnly":
     "이 요청은 휴대폰에서만 응답할 수 있습니다. 여기에서는 거부할 수 있습니다.",
+  "anetLink.approvals.allowElsewhere":
+    "높은 위험 요청은 컴퓨터 자체 또는 ANet Inbox와 페어링된 휴대폰이나 컴퓨터에서만 허용할 수 있습니다.",
   "anetLink.approvals.outcome.answered": "이 컴퓨터에서 응답함",
   "anetLink.approvals.outcome.closedBy": "{device}에서 결정됨",
   "anetLink.approvals.outcome.closed": "다른 기기에서 결정됨",
@@ -7480,6 +7483,8 @@ const koKR: Record<string, string> = {
   "anetLink.answer.expired": "이 요청은 만료되었습니다.",
   "anetLink.answer.unknown": "이 요청은 더 이상 존재하지 않습니다.",
   "anetLink.answer.needsConfirmation": "이 요청을 허용하려면 확인이 필요합니다.",
+  "anetLink.answer.remoteHighRisk":
+    "원격 제어로는 높은 위험 요청을 허용할 수 없습니다. 컴퓨터 자체 또는 ANet Inbox와 페어링된 휴대폰이나 컴퓨터에서 이 요청을 허용하십시오.",
   "anetLink.answer.refused": "ANet Inbox에서 응답을 받아들이지 않았습니다({reason}).",
   "anetLink.answer.failed": "응답을 보내지 못했습니다. 다시 시도하십시오.",
   "anetLink.conversations.title": "대화",
@@ -7513,6 +7518,18 @@ const koKR: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox에서 메시지를 받아들이지 않았습니다({reason}).",
   "anetLink.compose.failed": "메시지를 보내지 못했습니다. 다시 시도하십시오.",
   "anetLink.compose.tooLong": "메시지가 {max}자를 초과합니다.",
+  "anetLink.permissionBridge.setting": "ANet Inbox를 통해 권한 요청을 내 기기로 보내기",
+  "anetLink.permissionBridge.settingDescription":
+    "에이전트가 권한을 요청하면 요청이 ANet Inbox와 페어링된 기기에도 전송되며, 가장 먼저 도착한 응답이 적용됩니다. 기기에서는 한 번 허용하거나 거부할 수 있습니다. ANet Inbox가 없으면 이 설정은 적용되지 않습니다.",
+  "anetLink.permissionBridge.saveError": "설정을 저장하지 못했습니다.",
+  "anetLink.permissionBridge.allowed":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 {device}에서 한 번 허용되었습니다.",
+  "anetLink.permissionBridge.denied":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 {device}에서 거부되었습니다.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 한 번 허용되었습니다.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 거부되었습니다.",
 };
 
 export default koKR;

@@ -1253,6 +1253,7 @@ modules:
       - packages/services/src/anet-inbox
     managed: true
     requires:
+      - rpc
       - services
       - shared
     publicEntrypoints:
@@ -2598,3 +2599,7 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/desktop/src/main/desktopWindowTransform.ts]
     reason: v4.2.0 已合入的 Linux 窗口缩放/拖动状态跟踪器（commit 3f367f4680），位于既有的 desktopWindowChrome.ts 同目录并仅由其调用以在非拖动期间移除外壳 clip-path；原提交漏登架构例外，不新增模块边界，接管整个 desktop 主进程目录不在本次开源同步范围内。
+  - id: anet-inbox-permission-bridge-agent-observer
+    rule: unmanaged-new-file
+    paths: [packages/services/src/anet-one-agent/permissionRequestObserver.ts]
+    reason: ANet Inbox 权限桥（specs/anet-inbox-link.md「Permission bridge」）需要 Agent 服务在收到、重发与收口权限请求时发出通知；本文件只定义 Host 装配注入的观察者接口与吞掉失败的通知辅助函数，不经 RPC 暴露、不改变权限请求的应答路径。桥本身在受管模块 anet-inbox；接管整个 anet-one-agent 未受管目录不在本次范围内。

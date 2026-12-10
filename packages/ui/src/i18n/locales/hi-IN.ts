@@ -7125,7 +7125,8 @@ const hiIN: Record<string, string> = {
   "anet-one.unavailable": "AI एजेंट उपलब्ध नहीं है",
   "anetone.initFailed": "AI एजेंट शुरू नहीं हो सका",
   "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "यह टास्क पहले से किसी दूसरे जुड़े हुए व्यू में चल रहा है।",
-  "anet-one.error.STALE_TASK_OWNER_COMMAND": "यह कार्रवाई पिछले रन से जुड़ी थी, इसलिए इसे अनदेखा किया गया।",
+  "anet-one.error.STALE_TASK_OWNER_COMMAND":
+    "यह कार्रवाई पिछले रन से जुड़ी थी, इसलिए इसे अनदेखा किया गया।",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "इस कार्रवाई के लिए कोई सक्रिय टास्क स्वामी उपलब्ध नहीं है।",
   "anet-one.error.OWNER_COMMAND_FAILED": "टास्क स्वामी यह कार्रवाई पूरी नहीं कर सका।",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
@@ -7153,7 +7154,8 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.3010":
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
-  "anet-one.error.providerBusiness.2007": "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+  "anet-one.error.providerBusiness.2007":
+    "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.429": "आप बहुत तेज़ी से अनुरोध भेज रहे हैं। थोड़ी देर बाद फिर कोशिश करें।",
   "debugInfo.taskId": "टास्क ID",
   "debugInfo.traceId": "ट्रेस ID",
@@ -7763,6 +7765,8 @@ const hiIN: Record<string, string> = {
   "anetLink.approvals.answering": "उत्तर भेजा जा रहा है",
   "anetLink.approvals.contextOnly":
     "इस अनुरोध का उत्तर केवल फ़ोन पर दिया जा सकता है। यहाँ इसे अस्वीकार किया जा सकता है।",
+  "anetLink.approvals.allowElsewhere":
+    "उच्च जोखिम वाले अनुरोधों की अनुमति केवल स्वयं कंप्यूटर पर या ANet Inbox के साथ पेयर किए गए फ़ोन या कंप्यूटर पर दी जा सकती है।",
   "anetLink.approvals.outcome.answered": "इस कंप्यूटर पर उत्तर दिया गया",
   "anetLink.approvals.outcome.closedBy": "{device} पर निर्णय लिया गया",
   "anetLink.approvals.outcome.closed": "किसी अन्य डिवाइस पर निर्णय लिया गया",
@@ -7781,6 +7785,8 @@ const hiIN: Record<string, string> = {
   "anetLink.answer.expired": "यह अनुरोध समाप्त हो गया है।",
   "anetLink.answer.unknown": "यह अनुरोध अब मौजूद नहीं है।",
   "anetLink.answer.needsConfirmation": "इस अनुरोध की अनुमति देने से पहले पुष्टि आवश्यक है।",
+  "anetLink.answer.remoteHighRisk":
+    "रिमोट कंट्रोल से उच्च जोखिम वाले अनुरोधों की अनुमति नहीं दी जा सकती। इस अनुरोध की अनुमति स्वयं कंप्यूटर पर या ANet Inbox के साथ पेयर किए गए फ़ोन या कंप्यूटर पर दें।",
   "anetLink.answer.refused": "ANet Inbox ने उत्तर स्वीकार नहीं किया ({reason})।",
   "anetLink.answer.failed": "उत्तर भेजा नहीं जा सका। फिर से प्रयास करें।",
   "anetLink.conversations.title": "बातचीत",
@@ -7814,6 +7820,18 @@ const hiIN: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox ने संदेश स्वीकार नहीं किया ({reason})।",
   "anetLink.compose.failed": "संदेश भेजा नहीं जा सका। फिर से प्रयास करें।",
   "anetLink.compose.tooLong": "संदेश {max} वर्णों से लंबा है।",
+  "anetLink.permissionBridge.setting": "ANet Inbox के माध्यम से अनुमति अनुरोध मेरे डिवाइस पर भेजें",
+  "anetLink.permissionBridge.settingDescription":
+    "जब कोई एजेंट अनुमति माँगता है, तो अनुरोध ANet Inbox के साथ पेयर किए गए डिवाइस पर भी भेजा जाता है और पहला उत्तर लागू होता है। डिवाइस पर एक बार अनुमति दी जा सकती है या अनुरोध अस्वीकार किया जा सकता है। ANet Inbox के बिना इस सेटिंग का कोई प्रभाव नहीं है।",
+  "anetLink.permissionBridge.saveError": "सेटिंग सहेजी नहीं जा सकी।",
+  "anetLink.permissionBridge.allowed":
+    "{tool} की अनुमति ANet Inbox के माध्यम से {device} पर एक बार दी गई।",
+  "anetLink.permissionBridge.denied":
+    "{tool} की अनुमति ANet Inbox के माध्यम से {device} पर अस्वीकार की गई।",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर एक बार दी गई।",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
 };
 
 export default hiIN;

@@ -262,3 +262,8 @@ Current patches
        saved by 4.2.0 and 4.3.0 are still read (:doc:`brand`).
    * - ``0052-unused-ui-dependencies.patch``
      - Eight dependencies of ``packages/ui`` that nothing imports removed.
+   * - ``0053-permission-bridge.patch``
+     - Permission requests of ANet One's own agent are offered to the owner's
+       devices through ANet Inbox, first answer wins; the ANet page is open to
+       mobile remote control, which cannot allow high-risk requests
+       (``specs/anet-inbox-link.md``).

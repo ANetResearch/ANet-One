@@ -4670,7 +4670,8 @@ const zhCN: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_too_large": "SKILL.md 体积过大已截断",
   "settings.skills.diagnostics.code.skill_not_found": "技能未找到",
   "settings.subagents.title": "子智能体",
-  "settings.subagents.description": "管理 ANet One Agent 运行时消费的用户级子智能体 Markdown 文件。",
+  "settings.subagents.description":
+    "管理 ANet One Agent 运行时消费的用户级子智能体 Markdown 文件。",
   "settings.subagents.workspaceScopeUnsupported": "暂不支持工作区级创建或编辑",
   "settings.subagents.searchPlaceholder": "搜索子智能体...",
   "settings.subagents.empty": "没有找到子智能体",
@@ -7618,6 +7619,8 @@ const zhCN: Record<string, string> = {
   "anetLink.approvals.deny": "拒绝",
   "anetLink.approvals.answering": "正在发送回答",
   "anetLink.approvals.contextOnly": "此请求只能在手机上回答，此处可以拒绝。",
+  "anetLink.approvals.allowElsewhere":
+    "高风险请求只能在电脑本机，或在与 ANet Inbox 配对的手机或电脑上允许。",
   "anetLink.approvals.outcome.answered": "已在本机回答",
   "anetLink.approvals.outcome.closedBy": "已在 {device} 上决定",
   "anetLink.approvals.outcome.closed": "已在其他设备上决定",
@@ -7635,6 +7638,8 @@ const zhCN: Record<string, string> = {
   "anetLink.answer.expired": "此请求已过期。",
   "anetLink.answer.unknown": "此请求已不存在。",
   "anetLink.answer.needsConfirmation": "此请求须经确认后才能允许。",
+  "anetLink.answer.remoteHighRisk":
+    "远程控制不能允许高风险请求。请在电脑本机，或在与 ANet Inbox 配对的手机或电脑上允许此请求。",
   "anetLink.answer.refused": "ANet Inbox 未接受此回答（{reason}）。",
   "anetLink.answer.failed": "回答未能发送，请重试。",
   "anetLink.conversations.title": "会话",
@@ -7668,6 +7673,16 @@ const zhCN: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox 未接受此消息（{reason}）。",
   "anetLink.compose.failed": "消息未能发送，请重试。",
   "anetLink.compose.tooLong": "消息超过 {max} 个字符。",
+  "anetLink.permissionBridge.setting": "经 ANet Inbox 将权限请求发送到您的设备",
+  "anetLink.permissionBridge.settingDescription":
+    "Agent 请求权限时，请求同时发送到与 ANet Inbox 配对的设备，以最先到达的回答为准。设备上只能允许一次或拒绝。未安装 ANet Inbox 时，此设置不起作用。",
+  "anetLink.permissionBridge.saveError": "无法保存此设置。",
+  "anetLink.permissionBridge.allowed": "已在 {device} 上经 ANet Inbox 允许一次 {tool} 的权限请求。",
+  "anetLink.permissionBridge.denied": "已在 {device} 上经 ANet Inbox 拒绝 {tool} 的权限请求。",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "已在一台已配对的设备上经 ANet Inbox 允许一次 {tool} 的权限请求。",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...requestSecurityMessagesZhCN,
 };
 

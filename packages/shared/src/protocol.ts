@@ -327,6 +327,11 @@ export interface AppSettings {
   keepAwakeWhileRunning?: boolean;
   /** 本机 offline push 上报开关，缺省视为开启（spec：docs/web-remote-control/mobile-event-push.md 6.4）。 */
   mobilePushEnabled?: boolean;
+  /**
+   * 经 ANet Inbox 把 Agent 的权限请求发给本人的设备（权限桥，specs/anet-inbox-link.md）；
+   * 缺省视为开启。没有 Inbox 时不起作用。
+   */
+  anetInboxPermissionBridgeEnabled?: boolean;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**

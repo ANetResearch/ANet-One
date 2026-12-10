@@ -569,6 +569,8 @@ const appSettingsObjectSchema = z.object({
   // 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4）。
   // 必须声明在完整 schema，否则合并后显式 false 会被剥离。
   mobilePushEnabled: z.boolean().default(true),
+  // 权限桥开关（specs/anet-inbox-link.md）：完整 schema 必须声明，否则显式 false 在合并后被剥离。
+  anetInboxPermissionBridgeEnabled: z.boolean().default(true),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
   desktopWindowSize: desktopWindowSizeSchema.optional(),
   desktopChromiumHardwareAccelerationEnabled: z.boolean().default(true),
@@ -667,6 +669,7 @@ export const appSettingsPatchSchema = z.object({
   closeToTrayOnWindows: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
   mobilePushEnabled: z.boolean().optional(),
+  anetInboxPermissionBridgeEnabled: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),

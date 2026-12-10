@@ -1,10 +1,12 @@
 import { stat } from "node:fs/promises";
+import { Event } from "@anet-one/rpc";
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
 import type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
   ANetInboxFailure,
   ANetInboxOffline,
+  ANetInboxPermissionAnswer,
   ANetInboxReply,
   ANetInboxSendRequest,
   ANetInboxSendResult,
@@ -34,6 +36,8 @@ export interface ANetInboxServiceOptions {
   /** 套接字是否存在；缺省用 fs.stat，ENOENT/ENOTDIR 为不存在。 */
   socketExists?: (socketPath: string) => Promise<boolean>;
   logger?: ServiceLogger;
+  /** 权限桥的回答事件（createANetInboxPermissionBridge 的 onDidAnswer）；没有权限桥时不触发。 */
+  permissionAnswers?: Event<ANetInboxPermissionAnswer>;
 }
 
 async function defaultSocketExists(socketPath: string): Promise<boolean> {
@@ -212,5 +216,6 @@ export function createANetInboxService(options: ANetInboxServiceOptions = {}): I
         ),
       }));
     },
+    onDidAnswerPermission: options.permissionAnswers ?? Event.None,
   };
 }

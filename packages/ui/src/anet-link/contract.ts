@@ -7,6 +7,8 @@ export type {
   ANetInboxIdentity,
   ANetInboxOffline,
   ANetInboxPanel,
+  ANetInboxPermissionAnswer,
+  IANetInboxService,
 } from "@anet-one/services";
 
 /**
@@ -18,4 +20,9 @@ export interface ANetPageProps {
   readonly service: IANetInboxService;
   /** 工作区可见：主视图为 ANet、未被设置页覆盖、所在标签页激活。窗口隐藏由页面自己判断。 */
   readonly active: boolean;
+  /**
+   * 手机远控：高风险请求只显示详情与「拒绝」，并说明可在电脑或本人设备上允许。
+   * Host 对手机 attachment 同样拒绝这类回答；界面只是不提供无效操作。
+   */
+  readonly remoteControl?: boolean;
 }

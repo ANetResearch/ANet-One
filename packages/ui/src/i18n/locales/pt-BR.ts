@@ -377,7 +377,8 @@ const ptBR: Record<string, string> = {
   "project.projectOrder": "Ordem dos projetos",
   "project.taskOrder": "Ordem das tarefas",
   "project.browseHint": "O ANet One pode ler e editar estas pastas",
-  "project.connectAndBrowseHint": "Status do dispositivo: {status}. O ANet One se conecta primeiro.",
+  "project.connectAndBrowseHint":
+    "Status do dispositivo: {status}. O ANet One se conecta primeiro.",
   "project.selectHost": "Escolha uma conexão remota",
   "project.back": "Voltar",
   "project.next": "Avançar",
@@ -7430,7 +7431,8 @@ const ptBR: Record<string, string> = {
     "Esta ação pertence a uma execução anterior e foi ignorada.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER":
     "Não há um proprietário de tarefa ativo disponível para esta ação.",
-  "anet-one.error.OWNER_COMMAND_FAILED": "O proprietário da tarefa não conseguiu concluir esta ação.",
+  "anet-one.error.OWNER_COMMAND_FAILED":
+    "O proprietário da tarefa não conseguiu concluir esta ação.",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "Os anexos atuais são grandes demais para uma única solicitação. Remova ou comprima anexos e tente novamente.",
   "anet-one.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
@@ -8096,6 +8098,8 @@ const ptBR: Record<string, string> = {
   "anetLink.approvals.answering": "Enviando a resposta",
   "anetLink.approvals.contextOnly":
     "Esta solicitação só pode ser respondida em um telefone. Aqui é possível negá-la.",
+  "anetLink.approvals.allowElsewhere":
+    "Solicitações de alto risco só podem ser permitidas no próprio computador ou em um telefone ou computador pareado com o ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Respondida neste computador",
   "anetLink.approvals.outcome.closedBy": "Decidida em {device}",
   "anetLink.approvals.outcome.closed": "Decidida em outro dispositivo",
@@ -8116,6 +8120,8 @@ const ptBR: Record<string, string> = {
   "anetLink.answer.unknown": "Esta solicitação não existe mais.",
   "anetLink.answer.needsConfirmation":
     "Esta solicitação precisa ser confirmada antes de ser permitida.",
+  "anetLink.answer.remoteHighRisk":
+    "Solicitações de alto risco não podem ser permitidas pelo controle remoto. Permita esta solicitação no próprio computador ou em um telefone ou computador pareado com o ANet Inbox.",
   "anetLink.answer.refused": "O ANet Inbox não aceitou a resposta ({reason}).",
   "anetLink.answer.failed": "Não foi possível enviar a resposta. Tente novamente.",
   "anetLink.conversations.title": "Conversas",
@@ -8149,6 +8155,19 @@ const ptBR: Record<string, string> = {
   "anetLink.compose.refused": "O ANet Inbox não aceitou a mensagem ({reason}).",
   "anetLink.compose.failed": "Não foi possível enviar a mensagem. Tente novamente.",
   "anetLink.compose.tooLong": "A mensagem ultrapassa {max} caracteres.",
+  "anetLink.permissionBridge.setting":
+    "Oferecer solicitações de permissão aos meus dispositivos pelo ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Quando um agente solicita permissão, a solicitação também é enviada aos dispositivos pareados com o ANet Inbox, e a primeira resposta é aplicada. Os dispositivos podem permitir uma vez ou negar. Sem o ANet Inbox, esta configuração não tem efeito.",
+  "anetLink.permissionBridge.saveError": "Não foi possível salvar a configuração.",
+  "anetLink.permissionBridge.allowed":
+    "A permissão para {tool} foi concedida uma vez em {device} pelo ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "A permissão para {tool} foi negada em {device} pelo ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "A permissão para {tool} foi concedida uma vez em um dispositivo pareado pelo ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "A permissão para {tool} foi negada em um dispositivo pareado pelo ANet Inbox.",
 };
 
 export default ptBR;

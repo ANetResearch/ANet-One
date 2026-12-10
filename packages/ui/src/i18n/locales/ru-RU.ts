@@ -2916,7 +2916,8 @@ const ruRU: Record<string, string> = {
   "settings.machine.unknownRemote": "Удалённое устройство",
   "settings.source.connectionName": "Имя подключения",
   "settings.source.connectionAddress": "Адрес",
-  "settings.source.connectionNameHint": "Используется только для различения подключения в ANet One.",
+  "settings.source.connectionNameHint":
+    "Используется только для различения подключения в ANet One.",
   "settings.source.deviceNameRequired": "Имя устройства обязательно.",
   "settings.source.error.connection-profile-unavailable":
     "Это подключение больше недоступно. Обновите и повторите.",
@@ -6934,7 +6935,8 @@ const ruRU: Record<string, string> = {
   // ANet One Agent
   "anet-one.unavailable": "ИИ-агент недоступен",
   "anetone.initFailed": "Не удалось запустить ИИ-агента",
-  "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "Эта задача уже выполняется в другом подключённом окне.",
+  "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
+    "Эта задача уже выполняется в другом подключённом окне.",
   "anet-one.error.STALE_TASK_OWNER_COMMAND":
     "Это действие относится к более старому запуску и было проигнорировано.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "Для этого действия нет активного владельца задачи.",
@@ -7613,6 +7615,8 @@ const ruRU: Record<string, string> = {
   "anetLink.approvals.answering": "Отправка ответа",
   "anetLink.approvals.contextOnly":
     "На этот запрос можно ответить только на телефоне. Здесь его можно отклонить.",
+  "anetLink.approvals.allowElsewhere":
+    "Запросы высокого риска можно разрешить только на самом компьютере либо на телефоне или компьютере, сопряжённом с ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Ответ дан на этом компьютере",
   "anetLink.approvals.outcome.closedBy": "Решено на устройстве {device}",
   "anetLink.approvals.outcome.closed": "Решено на другом устройстве",
@@ -7632,6 +7636,8 @@ const ruRU: Record<string, string> = {
   "anetLink.answer.expired": "Срок действия этого запроса истёк.",
   "anetLink.answer.unknown": "Этот запрос больше не существует.",
   "anetLink.answer.needsConfirmation": "Чтобы разрешить этот запрос, требуется подтверждение.",
+  "anetLink.answer.remoteHighRisk":
+    "Запросы высокого риска нельзя разрешить через удалённое управление. Разрешите этот запрос на самом компьютере либо на телефоне или компьютере, сопряжённом с ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox не принял ответ ({reason}).",
   "anetLink.answer.failed": "Не удалось отправить ответ. Повторите попытку.",
   "anetLink.conversations.title": "Беседы",
@@ -7665,6 +7671,19 @@ const ruRU: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox не принял сообщение ({reason}).",
   "anetLink.compose.failed": "Не удалось отправить сообщение. Повторите попытку.",
   "anetLink.compose.tooLong": "Сообщение длиннее {max} символов.",
+  "anetLink.permissionBridge.setting":
+    "Отправлять запросы разрешений на мои устройства через ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Когда агент запрашивает разрешение, запрос также отправляется на устройства, сопряжённые с ANet Inbox, и действует первый полученный ответ. На устройствах можно разрешить однократно или отклонить. Без ANet Inbox этот параметр не действует.",
+  "anetLink.permissionBridge.saveError": "Не удалось сохранить параметр.",
+  "anetLink.permissionBridge.allowed":
+    "Разрешение для {tool} однократно предоставлено на устройстве {device} через ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "Разрешение для {tool} отклонено на устройстве {device} через ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Разрешение для {tool} однократно предоставлено на сопряжённом устройстве через ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
 };
 
 export default ruRU;

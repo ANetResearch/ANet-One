@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useLayoutEffect, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from "react";
 import { ArrowLeft, LoaderCircle } from "lucide-react";
 import { type WebRemoteControlMobileNavigationIntent } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
@@ -65,6 +65,8 @@ export function WebRemoteControlMobileShell({
   taskViewEnabled = true,
   chatContent,
   chatOverlay,
+  chatTitle,
+  onHomeShown,
   initialNavigationIntent,
   isSidePaneOpen = false,
   onCloseSidePane,
@@ -91,6 +93,10 @@ export function WebRemoteControlMobileShell({
   renderChatHeader: (options: { onBackHome: () => void }) => ReactNode;
   chatContent: ReactNode;
   chatOverlay?: ReactNode;
+  /** 内容页标题；缺省为任务会话。内容页显示 ANet 页时由 Shell 传入页名。 */
+  chatTitle?: string;
+  /** 从内容页回到 Home 时调用（返回箭头与浏览器后退）；Shell 据此让内容页回到对话。 */
+  onHomeShown?: () => void;
   sidePaneContent?: ReactNode;
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
 }) {
@@ -125,6 +131,18 @@ export function WebRemoteControlMobileShell({
   useLayoutEffect(() => {
     if (isMobileViewport && currentPage === "chat") recordMobileChatHistory();
   }, [isMobileViewport, currentPage]);
+
+  // 只在「内容页 → Home」这一次切换时通知；回调引用变化不重复触发。
+  const onHomeShownRef = useRef(onHomeShown);
+  useLayoutEffect(() => {
+    onHomeShownRef.current = onHomeShown;
+  }, [onHomeShown]);
+  const previousPageRef = useRef(currentPage);
+  useEffect(() => {
+    const previousPage = previousPageRef.current;
+    previousPageRef.current = currentPage;
+    if (previousPage === "chat" && currentPage === "home") onHomeShownRef.current?.();
+  }, [currentPage]);
 
   useEffect(() => {
     if (!isMobileViewport || typeof window === "undefined") {
@@ -182,7 +200,8 @@ export function WebRemoteControlMobileShell({
                   <ArrowLeft className="size-4" />
                 </Button>
                 <span className="min-w-0 flex-1 truncate text-ui-base font-medium">
-                  {intl.formatMessage({ id: "webRemoteControl.mobileShell.chatTitle" })}
+                  {chatTitle ??
+                    intl.formatMessage({ id: "webRemoteControl.mobileShell.chatTitle" })}
                 </span>
                 <WebRemoteControlThemeMenu />
               </div>

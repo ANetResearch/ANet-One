@@ -105,8 +105,8 @@ export interface IServiceAccessor {
   /** 仅桌面本机 Host 注册：数据同步页模型提供商的 Provisioning lane 状态与重试。 */
   readonly providerProvisioningStatusService?: IProviderProvisioningStatusService;
   /**
-   * 本机 ANet Inbox（specs/anet-inbox-link.md）：桌面 base attachment 与 anet-one --web 连接声明后提供；
-   * 远端 workspace、手机远控不提供。
+   * 本机 ANet Inbox（specs/anet-inbox-link.md）：桌面 base attachment、anet-one --web 与手机远控连接
+   * 声明后提供（手机远控为 Host 的受限实例）；远端 workspace 不提供。
    */
   readonly anetInboxService?: IANetInboxService;
   /** 仅桌面本机 Host 注册：扩展（docs/plugins/extension-host.md）。Web / 手机 / 远端不提供。 */

@@ -1,4 +1,4 @@
-import { Shield, ShieldAlert } from "lucide-react";
+import { Monitor, Shield, ShieldAlert } from "lucide-react";
 import { useMemo, useState } from "react";
 import type { ANetInboxAsk } from "@/anet-link/contract.js";
 import {
@@ -137,6 +137,15 @@ function AskRow({
           {intl.formatMessage({ id: "anetLink.approvals.contextOnly" })}
         </p>
       ) : null}
+      {view.allowElsewhere ? (
+        <p
+          className="flex items-start gap-1.5 text-ui-sm text-foreground-subtle"
+          data-testid="anet-ask-allow-elsewhere"
+        >
+          <Monitor className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+          {intl.formatMessage({ id: "anetLink.approvals.allowElsewhere" })}
+        </p>
+      ) : null}
       {view.phase === "answering" || busy ? (
         <div className="flex items-center gap-2 text-ui-sm text-foreground-subtle">
           <Spinner className="size-3.5" />
@@ -171,15 +180,21 @@ function AskRow({
   );
 }
 
-/** 待决请求：可操作的在前；允许高风险请求须经确认对话框（回答带 hold）。 */
+/**
+ * 待决请求：可操作的在前；允许高风险请求须经确认对话框（回答带 hold）。
+ * 手机远控上高风险请求只能拒绝（specs/anet-inbox-link.md「Mobile remote control」）。
+ */
 export function ANetApprovalsSection({
   asks,
   nowSeconds,
   controller,
+  canAllowHighRisk = true,
 }: {
   asks: readonly ANetInboxAsk[] | null;
   nowSeconds: number;
   controller: Pick<ANetInboxController, "answer" | "answering">;
+  /** 手机远控为 false：高风险请求只显示详情与「拒绝」，并说明允许须在何处进行。 */
+  canAllowHighRisk?: boolean;
 }) {
   const { intl } = useANetOneIntl();
   const [pending, setPending] = useState<PendingConfirmation | null>(null);
@@ -188,10 +203,10 @@ export function ANetApprovalsSection({
       asks
         ? sortAsksForDisplay(asks, nowSeconds).map((ask) => ({
             ask,
-            view: describeAsk(ask, nowSeconds),
+            view: describeAsk(ask, nowSeconds, { canAllowHighRisk }),
           }))
         : null,
-    [asks, nowSeconds],
+    [asks, nowSeconds, canAllowHighRisk],
   );
   const openCount = rows?.filter((row) => row.view.phase === "open").length ?? 0;
 

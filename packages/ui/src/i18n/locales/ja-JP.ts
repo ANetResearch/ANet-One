@@ -776,7 +776,8 @@ const jaJP: Record<string, string> = {
   "conversationShare.readonly.changes": "変更",
   "conversationShare.readonly.artifactPreview": "ファイルをダウンロード",
   "conversation.row.unreadable": "この内容の表示には新しいバージョンの ANet One が必要です",
-  "conversationShare.readonly.unsupportedRows": "一部の内容は新しいバージョンの ANet One が必要です",
+  "conversationShare.readonly.unsupportedRows":
+    "一部の内容は新しいバージョンの ANet One が必要です",
   "conversationShare.workflowSnapshot":
     "ツール実行時点のスナップショット。リアルタイムには更新されません",
   "conversationShare.shareTitle": "共有タイトル",
@@ -3837,7 +3838,8 @@ const jaJP: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "証明書の設定を保存しました。反映にはアプリの再起動が必要です。",
   "settings.browser.data.section": "ブラウザデータ",
-  "settings.browser.desktopOnly": "ブラウザデータは ANet One デスクトップアプリでのみ管理できます。",
+  "settings.browser.desktopOnly":
+    "ブラウザデータは ANet One デスクトップアプリでのみ管理できます。",
   "settings.browser.otherBrowser.defaultBrowser": "既定のブラウザ",
   "settings.browser.otherBrowser.defaultBrowserDescription":
     "内蔵ブラウザか、Google Chrome などの外部ブラウザを選択します。",
@@ -6973,7 +6975,8 @@ const jaJP: Record<string, string> = {
   "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
     "このタスクは、接続中の別のビューですでに実行されています。",
   "anet-one.error.STALE_TASK_OWNER_COMMAND": "この操作は古い実行に属するため、無視されました。",
-  "anet-one.error.NO_ACTIVE_TASK_OWNER": "この操作に対応できるアクティブなタスクオーナーがいません。",
+  "anet-one.error.NO_ACTIVE_TASK_OWNER":
+    "この操作に対応できるアクティブなタスクオーナーがいません。",
   "anet-one.error.OWNER_COMMAND_FAILED": "タスクオーナーはこの操作を完了できませんでした。",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "現在の添付ファイルは 1 回のリクエストには大きすぎます。添付ファイルを削除または圧縮してから、もう一度お試しください。",
@@ -7645,6 +7648,8 @@ const jaJP: Record<string, string> = {
   "anetLink.approvals.answering": "回答を送信しています",
   "anetLink.approvals.contextOnly":
     "このリクエストはスマートフォンでのみ回答できます。ここでは拒否できます。",
+  "anetLink.approvals.allowElsewhere":
+    "高リスクのリクエストは、コンピューター本体、または ANet Inbox とペアリングされたスマートフォンやコンピューターでのみ許可できます。",
   "anetLink.approvals.outcome.answered": "このコンピューターで回答済み",
   "anetLink.approvals.outcome.closedBy": "{device} で決定済み",
   "anetLink.approvals.outcome.closed": "別のデバイスで決定済み",
@@ -7664,6 +7669,8 @@ const jaJP: Record<string, string> = {
   "anetLink.answer.expired": "このリクエストは期限切れです。",
   "anetLink.answer.unknown": "このリクエストは存在しません。",
   "anetLink.answer.needsConfirmation": "このリクエストを許可するには確認が必要です。",
+  "anetLink.answer.remoteHighRisk":
+    "リモートコントロールでは高リスクのリクエストを許可できません。コンピューター本体、または ANet Inbox とペアリングされたスマートフォンやコンピューターで許可してください。",
   "anetLink.answer.refused": "ANet Inbox は回答を受け付けませんでした（{reason}）。",
   "anetLink.answer.failed": "回答を送信できませんでした。もう一度お試しください。",
   "anetLink.conversations.title": "会話",
@@ -7697,6 +7704,18 @@ const jaJP: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox はメッセージを受け付けませんでした（{reason}）。",
   "anetLink.compose.failed": "メッセージを送信できませんでした。もう一度お試しください。",
   "anetLink.compose.tooLong": "メッセージが {max} 文字を超えています。",
+  "anetLink.permissionBridge.setting": "ANet Inbox 経由で権限リクエストを自分のデバイスに送信する",
+  "anetLink.permissionBridge.settingDescription":
+    "エージェントが権限を求めると、リクエストは ANet Inbox とペアリングされたデバイスにも送信され、最初の回答が適用されます。デバイスでは 1 回だけ許可するか、拒否できます。ANet Inbox がない場合、この設定は効果がありません。",
+  "anetLink.permissionBridge.saveError": "設定を保存できませんでした。",
+  "anetLink.permissionBridge.allowed":
+    "{tool} の権限は ANet Inbox 経由で {device} により 1 回だけ許可されました。",
+  "anetLink.permissionBridge.denied":
+    "{tool} の権限は ANet Inbox 経由で {device} により拒否されました。",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより 1 回だけ許可されました。",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
 };
 
 export default jaJP;

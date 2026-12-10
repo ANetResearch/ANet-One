@@ -4,7 +4,7 @@
  */
 export const anetInboxModule = {
   id: "anet-inbox",
-  requires: ["services", "shared"],
+  requires: ["rpc", "services", "shared"],
   provides: ["anet-inbox-service"],
   publicEntrypoints: ["index.ts", "contract.ts", "node.ts"],
 } as const;

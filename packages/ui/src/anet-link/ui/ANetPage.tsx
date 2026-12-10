@@ -16,9 +16,9 @@ const NOW_TICK_MS = 15_000;
 
 /**
  * 主导航「ANet」页（specs/anet-inbox-link.md）：连接状态、本人设备、待决请求、会话。
- * Inbox 不可用时只显示说明与可用的操作。
+ * Inbox 不可用时只显示说明与可用的操作。手机远控同样显示本页，窄屏下各区块纵向排列。
  */
-export function ANetPage({ service, active }: ANetPageProps) {
+export function ANetPage({ service, active, remoteControl = false }: ANetPageProps) {
   const { intl } = useANetOneIntl();
   const controller = useANetInbox(service, active);
   const { state } = controller;
@@ -57,6 +57,7 @@ export function ANetPage({ service, active }: ANetPageProps) {
             asks={state.panel?.asks ?? null}
             nowSeconds={nowSeconds}
             controller={controller}
+            canAllowHighRisk={!remoteControl}
           />
           <ANetConversationsSection
             panel={state.panel}

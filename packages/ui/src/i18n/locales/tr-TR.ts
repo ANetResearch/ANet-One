@@ -1036,7 +1036,8 @@ const trTR: Record<string, string> = {
   "conversationShare.readonly.execute": "Çalıştırma",
   "conversationShare.readonly.changes": "Değişiklikler",
   "conversationShare.readonly.artifactPreview": "Dosyayı indir",
-  "conversation.row.unreadable": "Bu mesajı görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
+  "conversation.row.unreadable":
+    "Bu mesajı görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
   "conversationShare.readonly.unsupportedRows":
     "Bazı içerikleri görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
   "conversationShare.workflowSnapshot":
@@ -7173,7 +7174,8 @@ const trTR: Record<string, string> = {
   "chat.slash.skills.empty": "Eşleşen beceri yok",
   "chat.slash.subagents.title": "Ajanlar",
   "chat.slash.subagents.empty": "Eşleşen ajan yok",
-  "chat.slash.emptyUnavailable": "Geçerli ANet One Agent oturumu için eğik çizgi komutu yayımlanmadı",
+  "chat.slash.emptyUnavailable":
+    "Geçerli ANet One Agent oturumu için eğik çizgi komutu yayımlanmadı",
   "chat.slash.emptyResults": "Eşleşen eğik çizgi komutu yok",
   "chat.error.connectionLost": "Ajanla bağlantı kesildi",
   "chat.error.runtimeRecycledReconnectFailed":
@@ -8048,6 +8050,8 @@ const trTR: Record<string, string> = {
   "anetLink.approvals.answering": "Yanıt gönderiliyor",
   "anetLink.approvals.contextOnly":
     "Bu istek yalnızca telefonda yanıtlanabilir. Burada reddedilebilir.",
+  "anetLink.approvals.allowElsewhere":
+    "Yüksek riskli isteklere yalnızca bilgisayarın kendisinde veya ANet Inbox ile eşlenmiş bir telefon ya da bilgisayarda izin verilebilir.",
   "anetLink.approvals.outcome.answered": "Bu bilgisayarda yanıtlandı",
   "anetLink.approvals.outcome.closedBy": "{device} üzerinde karar verildi",
   "anetLink.approvals.outcome.closed": "Başka bir cihazda karar verildi",
@@ -8066,6 +8070,8 @@ const trTR: Record<string, string> = {
   "anetLink.answer.expired": "Bu isteğin süresi doldu.",
   "anetLink.answer.unknown": "Bu istek artık mevcut değil.",
   "anetLink.answer.needsConfirmation": "Bu isteğe izin vermeden önce onay gerekiyor.",
+  "anetLink.answer.remoteHighRisk":
+    "Yüksek riskli isteklere uzaktan kumanda üzerinden izin verilemez. Bu isteğe bilgisayarın kendisinde veya ANet Inbox ile eşlenmiş bir telefon ya da bilgisayarda izin verin.",
   "anetLink.answer.refused": "ANet Inbox yanıtı kabul etmedi ({reason}).",
   "anetLink.answer.failed": "Yanıt gönderilemedi. Yeniden deneyin.",
   "anetLink.conversations.title": "Konuşmalar",
@@ -8099,6 +8105,19 @@ const trTR: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox mesajı kabul etmedi ({reason}).",
   "anetLink.compose.failed": "Mesaj gönderilemedi. Yeniden deneyin.",
   "anetLink.compose.tooLong": "Mesaj {max} karakterden uzun.",
+  "anetLink.permissionBridge.setting":
+    "İzin isteklerini ANet Inbox aracılığıyla cihazlarıma gönder",
+  "anetLink.permissionBridge.settingDescription":
+    "Bir ajan izin istediğinde istek, ANet Inbox ile eşlenmiş cihazlara da gönderilir ve ilk yanıt geçerli olur. Cihazlar bir kez izin verebilir veya reddedebilir. ANet Inbox olmadan bu ayarın etkisi yoktur.",
+  "anetLink.permissionBridge.saveError": "Ayar kaydedilemedi.",
+  "anetLink.permissionBridge.allowed":
+    "{tool} için izin ANet Inbox aracılığıyla {device} üzerinde bir kez verildi.",
+  "anetLink.permissionBridge.denied":
+    "{tool} için izin ANet Inbox aracılığıyla {device} üzerinde reddedildi.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda bir kez verildi.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
 };
 
 export default trTR;
