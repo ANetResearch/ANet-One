@@ -43,18 +43,6 @@ export interface V4CommandLogger {
 
 export type V4QueueItemCommand = QueueItem;
 
-/** 单轮执行材料的协议原形。 */
-export type V4TurnExecution = NonNullable<CommandPayloadMap["sendText"]["modelExecution"]>;
-
-/**
- * Highspeed 队列项的临时执行包。QueueItem.modelSelection 只保存普通提交模型；
- * 加速 Selection 必须与动态凭据一起驻留内存，提升时再冻结进本轮。
- */
-export interface V4QueuedTurnExecution {
-  modelSelection: NonNullable<CommandPayloadMap["sendText"]["modelSelection"]>;
-  modelExecution: V4TurnExecution;
-}
-
 export type V4StableForkTargetResolution =
   | {
       ok: true;
@@ -110,18 +98,6 @@ export interface V4CommandCoreHost {
   getQueueLength?(sessionId: string): number;
   /** 队首正被 composer 编辑态冻结（投影 queue.items[0].editLock）。 */
   isQueueHeadEditLocked?(sessionId: string): boolean;
-  /** Highspeed queue 的执行材料含凭据，只允许驻留内存，禁止进入 queue event/snapshot。 */
-  retainQueuedTurnExecution?(
-    sessionId: string,
-    sourceCommandId: string,
-    execution: V4QueuedTurnExecution,
-  ): void;
-  readQueuedTurnExecution?(
-    sessionId: string,
-    sourceCommandId: string,
-  ): V4QueuedTurnExecution | undefined;
-  deleteQueuedTurnExecution?(sessionId: string, sourceCommandId: string): void;
-  clearQueuedTurnExecutions?(sessionId: string): void;
   /** timeline/child 这类无 user message 的成功副作用持久化查重事实。 */
   recordPersistentCommandFact?(
     sessionId: string,
@@ -218,24 +194,6 @@ export interface V4CommandCoreHost {
       entityId: string;
       messageId: string;
       feedback: "like" | "dislike" | null;
-    },
-  ): Promise<void>;
-  /** Highspeed 完成态统计先更新 user transcript metadata，再发布同一 entity 的投影事件。 */
-  setHighspeedMetrics?(
-    sessionId: string,
-    input: {
-      entityId: string;
-      messageId: string;
-      metrics: {
-        regularTps: number;
-        outputTokens: number;
-        durationMs: number;
-        highspeedTps: number;
-        savedDurationMs: number;
-        modelDurationMs?: number;
-        toolDurationMs?: number;
-        otherDurationMs?: number;
-      };
     },
   ): Promise<void>;
   /**

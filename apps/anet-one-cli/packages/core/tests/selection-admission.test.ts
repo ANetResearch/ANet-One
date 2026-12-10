@@ -4,7 +4,6 @@ import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";
 import { createTestModelSelection } from "./test-model-selection.js";
-import { acceptSubmissionModelSelection } from "../src/runtime/methods/turn-model.js";
 
 function intent(sequence: number, model: string): TurnInputIntentMetadata {
   return {
@@ -21,30 +20,6 @@ function intent(sequence: number, model: string): TurnInputIntentMetadata {
 }
 
 describe("Session selection admission", () => {
-  it("加速卡接纳保存本次普通选择，既不保存加速端点也不保留临时闲时选择", async () => {
-    const runtime = createTestAgentRuntime(
-      createSessionId("highspeed-takeover"),
-      {
-        modelSelection: createTestModelSelection("idle/idle"),
-      },
-      { eventStore: createTestSessionEventStore() },
-    );
-    const fallback = createTestModelSelection("user/normal");
-    await acceptSubmissionModelSelection(
-      runtime,
-      intent(1, "accelerated"),
-      runtime.rootTraceContext,
-      {
-        selectionScope: "execution",
-        selectionFallback: {
-          providerId: "provider",
-          target: fallback,
-          rules: [{ reason: "highspeed_card_expired", providerErrorCode: "3102" }],
-        },
-      },
-    );
-    expect(runtime.getSessionModelSelection()).toEqual(fallback);
-  });
   it("接受排队输入立即更新续跑选择，旧输入执行仍用自己的选择且不覆盖新选择", async () => {
     const requests: string[] = [];
     const runtime = createTestAgentRuntime(

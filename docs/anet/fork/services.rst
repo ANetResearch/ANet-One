@@ -130,3 +130,9 @@ named in each entry lists what it deletes.
        the vendor's plans (``0024-no-vendor-usage-quota.patch``)
      - Usage statistics show the application's local use only. A chat shows a
        quota notice only when the model provider returns a quota error.
+   * - High-speed card: accelerated turns through the vendor's gateway
+       (``0025-no-highspeed-card-ui.patch``,
+       ``0026-no-highspeed-card-services.patch``)
+     - Turns use the selected model provider. Stored conversations that contain
+       accelerated turns load as ordinary turns; a stored model selection that
+       names a removed card provider falls back to the session's selection.

@@ -288,8 +288,6 @@ export interface Session {
 export interface TurnSteerInput {
   /** 临时执行的选型不可成为普通 Session 续跑默认；不包含请求凭据。 */
   modelSelectionScope?: "execution";
-  /** 仅加速卡输入携带普通模型快照，不含凭据；用于接纳时更新 Session。 */
-  highspeedFallbackSelection?: ModelSelection;
   input: string;
   inputId?: string;
   queryId?: QueryId;
@@ -318,30 +316,6 @@ export type TurnSteerSource = "plan_approval_feedback" | "workflow_refine_feedba
  * runtime 注入机制两者相同（boundary 注入），差异只在产品呈现与账本语义。
  */
 export type TurnSteerDeliveryMode = "guide" | "queue";
-
-/** message.data metadata.highspeed 的持久化契约；不包含运行时凭据。 */
-export interface HighspeedMessageMetadata {
-  schemaVersion: 1;
-  ownerKey?: string;
-  cardId: string;
-  taskId: string;
-  provider: string;
-  model: string;
-  issuedAt: number;
-  expiresAt: number;
-  regularTps?: number;
-  outputTokens?: number;
-  durationMs?: number;
-  savedDurationMs?: number;
-  modelDurationMs?: number;
-  toolDurationMs?: number;
-  otherDurationMs?: number;
-  fallbackAt?: number;
-  fallbackReason?:
-    | "highspeed_card_expired"
-    | "highspeed_request_failed"
-    | "highspeed_selection_unavailable";
-}
 
 /**
  * 协议无关的输入 intent metadata；bootstrap v4 在事件边界组装为 ConversationInputIntent。
@@ -440,7 +414,6 @@ export interface TurnInputIntentMetadata {
     sourceKind?: "clipboard-text" | "topic-history";
     messageCount?: number;
   }>;
-  highspeed?: HighspeedMessageMetadata;
   /** 发送时冻结的页面状态；不得混入用户正文或出队时重新读取。 */
   genUiContext?: GenUiModelContext;
   sharedContextRefs?: Array<{

@@ -151,7 +151,7 @@ async function editUserQuery(
       record.app.runtime?.getActiveTurnInfo?.() !== undefined ||
       record.app.runtime?.getActiveForegroundExecutionId?.() !== undefined;
     if (record.activeAbortController || runtimeHasActiveTurn) {
-      // Bug 根因：Highspeed/notification turn 由 Core runtime 持有时没有 Bootstrap
+      // Bug 根因：notification 等 turn 由 Core runtime 持有时没有 Bootstrap
       // activeAbortController；只检查后者会让 rewind 与旧模型请求并发，随后新 prompt 被
       // turn_not_steerable 拒绝。必须把 runtime-owned active turn 也纳入 preempt barrier。
       await preemptActiveTurnAndWait(host, record, {
@@ -293,7 +293,6 @@ async function retryTurn(
     resolution.editTarget.intent.text,
     attachmentRefs,
     attachments,
-    undefined,
     { preparedIntent },
   );
   return undefined;

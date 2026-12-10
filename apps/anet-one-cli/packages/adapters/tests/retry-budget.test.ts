@@ -9,13 +9,10 @@ import {
 import { AiSdkModelAdapterError } from "../src/model/errors.js";
 import { ProviderBusinessError } from "../src/model/model-execution.js";
 import {
-  isSingleAttemptRetryBudget,
   isUnboundedRetryBudget,
-  resolveRetryOptionsForBudget,
   retryAttemptLoopContinues,
   retryBudgetAllows,
   retryBudgetMaxAttempts,
-  SINGLE_ATTEMPT_MAX_ATTEMPTS,
   UNBOUNDED_RETRY_MAX_ATTEMPTS,
 } from "../src/model/retry-budget.js";
 
@@ -42,103 +39,6 @@ describe("retry budget predicates", () => {
     expect(retryAttemptLoopContinues(ModelRetryBudget.Unbounded, 1_000, 3)).toBe(true);
     expect(retryBudgetMaxAttempts(ModelRetryBudget.Unbounded, 11)).toBe(UNBOUNDED_RETRY_MAX_ATTEMPTS);
     expect(UNBOUNDED_RETRY_MAX_ATTEMPTS).toBe(0);
-  });
-
-  // docs/highspeed/highspeed-card-spec.md §2.2「加速请求 0 次重试」：single-attempt 只把本次请求的
-  // maxAttempts 收敛为 1，其余闸门与状态事件如实读这个值。
-  it("single-attempt budget collapses maxAttempts to 1 and reports it as-is", () => {
-    const resolved = { ...RETRY, backoffFactor: 2 };
-    expect(isSingleAttemptRetryBudget(ModelRetryBudget.SingleAttempt)).toBe(true);
-    expect(isSingleAttemptRetryBudget(ModelRetryBudget.Default)).toBe(false);
-    expect(isSingleAttemptRetryBudget(undefined)).toBe(false);
-    expect(resolveRetryOptionsForBudget(resolved, ModelRetryBudget.SingleAttempt)).toEqual({
-      ...resolved,
-      maxAttempts: SINGLE_ATTEMPT_MAX_ATTEMPTS,
-    });
-    expect(resolveRetryOptionsForBudget(resolved, ModelRetryBudget.Default)).toBe(resolved);
-    expect(resolveRetryOptionsForBudget(resolved, undefined)).toBe(resolved);
-    expect(retryBudgetAllows(ModelRetryBudget.SingleAttempt, 1, SINGLE_ATTEMPT_MAX_ATTEMPTS)).toBe(
-      false,
-    );
-    expect(
-      retryAttemptLoopContinues(ModelRetryBudget.SingleAttempt, 2, SINGLE_ATTEMPT_MAX_ATTEMPTS),
-    ).toBe(false);
-    expect(retryBudgetMaxAttempts(ModelRetryBudget.SingleAttempt, SINGLE_ATTEMPT_MAX_ATTEMPTS)).toBe(
-      1,
-    );
-  });
-});
-
-describe("AiSdkModelAdapter with modelRetryBudget = single-attempt", () => {
-  it("generateText throws the first transient failure without scheduling a retry", async () => {
-    let attempts = 0;
-    const statusEvents: ModelNetworkStatusEvent[] = [];
-    const adapter = new AiSdkModelAdapter({
-      registry: registry(),
-      retry: RETRY,
-      runtime: generateRuntime(async () => {
-        attempts += 1;
-        throw apiError("rate limited", { isRetryable: true, statusCode: 429 });
-      }),
-    });
-    const rejection = await executeAdapterGenerateText(adapter, {
-      providerId: "test" as never,
-      modelId: "model-a" as never,
-      messages: [{ role: "user", content: "Ping" }],
-      modelRetryBudget: ModelRetryBudget.SingleAttempt,
-      statusSink: { publish: (event) => void statusEvents.push(event) },
-    }).then(
-      () => undefined,
-      (error: unknown) => error,
-    );
-    expect(rejection).toBeInstanceOf(AiSdkModelAdapterError);
-    // 分类事实原样带出（retryable:true），只是本次请求没有预算再试；core 据此退回会话模型。
-    expect((rejection as AiSdkModelAdapterError).context).toMatchObject({
-      reason: ModelFailureReason.RateLimited,
-      retryable: true,
-      attempt: 1,
-      maxAttempts: 1,
-    });
-    expect(attempts).toBe(1);
-    expect(statusEvents.filter((event) => event.type === "model_retry_scheduled")).toHaveLength(0);
-    expect(new Set(statusEvents.map((event) => event.maxAttempts))).toEqual(new Set([1]));
-  });
-
-  it("streamText does not retry a pre-output transient error", async () => {
-    let attempts = 0;
-    const statusEvents: ModelNetworkStatusEvent[] = [];
-    const adapter = new AiSdkModelAdapter({
-      registry: registry(),
-      retry: RETRY,
-      runtime: {
-        generateText() {
-          throw new Error("not used");
-        },
-        streamText() {
-          attempts += 1;
-          return {
-            fullStream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 529 })),
-          } as never;
-        },
-      },
-    });
-    const rejection = await (async () => {
-      for await (const _event of executeAdapterStreamText(adapter, {
-        providerId: "test" as never,
-        modelId: "model-a" as never,
-        messages: [{ role: "user", content: "Ping" }],
-        modelRetryBudget: ModelRetryBudget.SingleAttempt,
-        statusSink: { publish: (event) => void statusEvents.push(event) },
-      })) {
-        // 只消费流，等待最终错误。
-      }
-    })().then(
-      () => undefined,
-      (error: unknown) => error,
-    );
-    expect(rejection).toBeInstanceOf(AiSdkModelAdapterError);
-    expect(attempts).toBe(1);
-    expect(statusEvents.filter((event) => event.type === "model_retry_scheduled")).toHaveLength(0);
   });
 });
 

@@ -165,3 +165,9 @@ Current patches
      - The vendor's usage quota, quota resets, credit purchases and balance
        reminders are removed; usage statistics cover local use only
        (:doc:`services`).
+   * - ``0025-no-highspeed-card-ui.patch``
+     - The vendor's high-speed card (accelerated turns) is removed from the
+       interface and the web client (:doc:`services`).
+   * - ``0026-no-highspeed-card-services.patch``
+     - The high-speed card is removed from the services, shared contracts,
+       provider configuration and the command-line agent (:doc:`services`).

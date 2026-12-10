@@ -1013,102 +1013,6 @@ describe("transcript→event 合成", () => {
     );
   });
 
-  it("cold hydration projects persisted highspeed metadata onto the user input row", () => {
-    const input = userMessage("u-highspeed", "accelerated prompt", 1000);
-    input.info.metadata = {
-      conversationInputIntent: {
-        sourceCommandId: "command-highspeed",
-        queueItemId: "queue-highspeed",
-        clientId: "desktop-highspeed",
-        kind: "sendText",
-        text: "accelerated prompt",
-        attachments: [],
-        delivery: { requested: "startNow", admitted: "startNow" },
-        order: { admissionSeq: 5 },
-        steer: { state: "notRequested" },
-        dispatch: { state: "drained" },
-        admittedAt: 1000,
-        highspeed: {
-          schemaVersion: 1,
-          ownerKey: `v1:${"a".repeat(64)}`,
-          cardId: "hsc-persisted",
-          taskId: "s1",
-          provider: "zai",
-          model: "glm-5",
-          issuedAt: 900,
-          expiresAt: 1900,
-          regularTps: 73,
-          outputTokens: 120_000,
-          durationMs: 881_000,
-          savedDurationMs: 762_836,
-          // CR-02：fallbackAt 是权威 metadata 字段，cold hydration 必须原样恢复。
-          fallbackAt: 1500,
-        },
-      },
-    };
-
-    const { projection } = reduce([
-      input,
-      assistantMessage("a-highspeed", "u-highspeed", "accelerated answer", 1001),
-    ]);
-
-    expect(
-      projection.getSnapshot().rows.window.find((row) => row.kind === "userInput"),
-    ).toMatchObject({
-      sourceCommandId: "command-highspeed",
-      highspeed: {
-        schemaVersion: 1,
-        ownerKey: `v1:${"a".repeat(64)}`,
-        cardId: "hsc-persisted",
-        taskId: "s1",
-        provider: "zai",
-        model: "glm-5",
-        issuedAt: 900,
-        expiresAt: 1900,
-        regularTps: 73,
-        outputTokens: 120_000,
-        durationMs: 881_000,
-        savedDurationMs: 762_836,
-        fallbackAt: 1500,
-      },
-    });
-
-    const turnId = projection
-      .getSnapshot()
-      .rows.window.find((row) => row.kind === "turnHeader")?.turnId;
-    projection.applyEvent({
-      id: "highspeed-metrics-update" as never,
-      sessionId: "s1" as never,
-      turnId,
-      type: SessionEventType.HighspeedMetricsUpdated,
-      timestamp: new Date(2000),
-      traceId: "trace-highspeed" as never,
-      sequenceNumber: 99,
-      payload: {
-        entityId: "u-highspeed",
-        highspeed: {
-          schemaVersion: 1,
-          cardId: "hsc-persisted",
-          taskId: "s1",
-          provider: "zai",
-          model: "glm-5",
-          issuedAt: 900,
-          expiresAt: 1900,
-          regularTps: 73,
-          outputTokens: 130_000,
-          durationMs: 900_000,
-          savedDurationMs: 880_822,
-        },
-      },
-    });
-    expect(
-      projection.getSnapshot().rows.window.find((row) => row.kind === "userInput"),
-    ).toMatchObject({
-      // CR-02：终态指标更新是字段级合并，不含 fallbackAt 的 payload 不得清掉已持久化的 fallbackAt。
-      highspeed: { outputTokens: 130_000, savedDurationMs: 880_822, fallbackAt: 1500 },
-    });
-  });
-
   it("cold retry intent preserves original cause provenance", () => {
     const retried = userMessage("u-retry", "original text", 1000);
     retried.info.metadata = {
@@ -3272,7 +3176,7 @@ describe("transcript 附件合成（M5④）", () => {
     expect(secondHeaderIndex).toBe(markerIndex + 1);
   });
 
-  it("MC-cold：Highspeed 单轮执行模型不参与普通模型切换基线", () => {
+  it("MC-cold：已移除加速卡的单轮执行模型不参与普通模型切换基线", () => {
     const messages = [
       userMessageWithModel("u1", "普通模型执行", 1000, { providerId: "p1", modelId: "m1" }),
       assistantMessage("a1", "u1", "完成", 1001),
@@ -3301,7 +3205,7 @@ describe("transcript 附件合成（M5④）", () => {
     ).toHaveLength(0);
   });
 
-  it("MC-cold：Highspeed 后真实切换普通模型仍重建原普通模型到新模型的 marker", () => {
+  it("MC-cold：旧加速轮后真实切换普通模型仍重建原普通模型到新模型的 marker", () => {
     const messages = [
       userMessageWithModel("u1", "普通模型 A", 1000, { providerId: "p1", modelId: "m1" }),
       assistantMessage("a1", "u1", "完成", 1001),

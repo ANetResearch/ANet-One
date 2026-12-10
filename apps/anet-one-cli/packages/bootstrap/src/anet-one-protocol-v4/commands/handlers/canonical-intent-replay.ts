@@ -7,10 +7,9 @@ import type {
   CommandPayloadMap,
   CommandResult,
 } from "@anet-one/shared/anet-one-protocol-v4";
-import { isHighspeedProviderId } from "@anet-one/shared";
+import { isLegacyHighspeedProviderId } from "@anet-one/shared";
 import { mapAttachmentRefsToTurnAttachments } from "../attachment-refs.js";
 import {
-  resolveOrdinaryQueueModelSelection,
   resolveSessionFallbackModelSelection,
   hasPromptInput,
   V4InputAdmissionRejectedError,
@@ -21,8 +20,7 @@ import {
   startPreflightedPromptTurn,
   V4PromptRejectedError,
 } from "../prompt-turn.js";
-import { createModelExecutionContext } from "../../../session-execution/index.js";
-import type { V4CommandCoreHost, V4SessionRecordView, V4TurnExecution } from "../types.js";
+import type { V4CommandCoreHost, V4SessionRecordView } from "../types.js";
 import {
   applyGoalCommand,
   applyResumeGoal,
@@ -36,12 +34,6 @@ import type { ConversationEditTarget } from "../../product-projection.js";
 
 const EDIT_QUEUE_FALLBACK_REASON = "edit.admissionRace";
 
-type CanonicalHighspeed = {
-  card: NonNullable<CommandPayloadMap["editUserQuery"]["highspeedMeta"]>;
-  modelSelection: NonNullable<CommandPayloadMap["editUserQuery"]["modelSelection"]>;
-  execution: V4TurnExecution;
-};
-
 export function stableAttachmentRefs(editTarget: ConversationEditTarget) {
   return editTarget.intent.attachments?.flatMap((attachment) =>
     attachment.ref ? [{ ...attachment, ref: attachment.ref }] : [],
@@ -54,9 +46,7 @@ export function buildCanonicalIntent(
   editTarget: ConversationEditTarget,
   text: string,
   attachmentRefs: ReturnType<typeof stableAttachmentRefs>,
-  highspeed: CanonicalHighspeed | undefined,
   requireQueue: boolean,
-  canRetainQueuedHighspeed: boolean,
 ) {
   // composer 编辑态复用普通发送的工具栏：edit 携带的模型/模式/Plan 是本次重跑的提交配置，
   // 与 sendText 同语义；缺省（旧客户端、retry）沿用原 canonical intent。
@@ -101,26 +91,14 @@ export function buildCanonicalIntent(
     },
     normalizeGenUiInput(text, editPayload?.genUiContext).text,
   );
-  const appliesHighspeed = highspeed !== undefined && (!requireQueue || canRetainQueuedHighspeed);
-  if (appliesHighspeed && highspeed) {
-    intent.highspeed = highspeed.card;
-    if (requireQueue) {
-      // Bug 根因：编辑重发进入队列时曾把临时 Highspeed Selection 写回 canonical intent，
-      // 后续撤回会污染 Composer。普通 Selection 在下方统一写入边界过滤。
-      intent.modelSelection = highspeed.execution.selectionFallback?.target;
-    } else {
-      intent.modelSelection = highspeed.modelSelection;
-    }
-  } else if (isHighspeedProviderId(intent.modelSelection?.providerId)) {
-    // Bug 根因：retry、卡过期/未重新抽到卡的 edit、宿主无法暂存凭据的入队 edit 都没有本轮执行材料，
-    // 却沿用了被 rewind 那轮持久化的 account:*-highspeed-card Selection。加速 Selection 只有与同一轮
-    // requestAuth 成对才有效：单独保留会让 Core 以 ModelRequestAuthMissing 失败，还会被固定进新的
-    // canonical intent，让后续普通发送继续携带无法使用的加速 Provider。与队列提升共用同一 resolver
-    // 退回会话常驻 Selection，只改本轮 intent、不改 session 模型（spec §3 规则 13）。
+  if (isLegacyHighspeedProviderId(intent.modelSelection?.providerId)) {
+    // 已移除的加速卡曾把单轮隐藏 Provider 持久化进被 rewind 那轮的 canonical intent；该 Provider
+    // 已不存在，沿用会让本轮以缺失的 Provider 失败，还会被固定进新的 canonical intent。
+    // 与队列提升共用同一 resolver 退回会话常驻 Selection，只改本轮 intent、不改 session 模型。
     intent.modelSelection = resolveSessionFallbackModelSelection(record);
   }
   if (requireQueue) {
-    intent.modelSelection = resolveOrdinaryQueueModelSelection(record, intent.modelSelection);
+    intent.modelSelection ??= resolveSessionFallbackModelSelection(record);
     intent.requestedDelivery = "queue";
     intent.admittedDelivery = "queue";
     intent.fallbackReasonCode = EDIT_QUEUE_FALLBACK_REASON;
@@ -137,21 +115,11 @@ export async function preflightCanonicalIntent(
   text: string,
   attachmentRefs: ReturnType<typeof stableAttachmentRefs>,
   attachments: Awaited<ReturnType<typeof mapAttachmentRefsToTurnAttachments>>,
-  highspeed?: CanonicalHighspeed,
   preparedIntent?: ReturnType<typeof buildCanonicalIntent>,
 ): Promise<ReturnType<typeof buildCanonicalIntent>> {
   const intent =
     preparedIntent ??
-    buildCanonicalIntent(
-      record,
-      envelope,
-      editTarget,
-      text,
-      attachmentRefs,
-      highspeed,
-      false,
-      false,
-    );
+    buildCanonicalIntent(record, envelope, editTarget, text, attachmentRefs, false);
   if (editTarget.intent.kind === "sendGoalCommand") {
     preflightGoalModel(
       record,
@@ -164,7 +132,6 @@ export async function preflightCanonicalIntent(
     content: intent.text ?? text,
     inputId: envelope.commandId,
     intent,
-    ...(highspeed ? { modelExecution: createModelExecutionContext(highspeed.execution) } : {}),
     ...(attachments ? { attachments } : {}),
   });
   return intent;
@@ -178,7 +145,6 @@ export async function startCanonicalIntent(
   text: string,
   attachmentRefs: ReturnType<typeof stableAttachmentRefs>,
   attachments: Awaited<ReturnType<typeof mapAttachmentRefsToTurnAttachments>>,
-  highspeed?: CanonicalHighspeed,
   options?: {
     requireQueue?: boolean;
     requireIdle?: boolean;
@@ -188,30 +154,9 @@ export async function startCanonicalIntent(
   },
 ): Promise<void> {
   const requireQueue = options?.requireQueue === true;
-  const retainQueuedTurnExecution = host.retainQueuedTurnExecution;
-  // 入队路径的凭据只能驻留内存；宿主不提供暂存能力时必须整体退回会话模型，不留半程加速。
-  const canRetainQueuedHighspeed =
-    requireQueue && highspeed !== undefined && retainQueuedTurnExecution !== undefined;
   const intent =
     (!requireQueue ? options?.preparedIntent : undefined) ??
-    buildCanonicalIntent(
-      record,
-      envelope,
-      editTarget,
-      text,
-      attachmentRefs,
-      highspeed,
-      requireQueue,
-      canRetainQueuedHighspeed,
-    );
-  if (requireQueue) {
-    if (canRetainQueuedHighspeed && highspeed && retainQueuedTurnExecution) {
-      retainQueuedTurnExecution(record.app.sessionId, envelope.commandId, {
-        modelSelection: highspeed.modelSelection,
-        modelExecution: highspeed.execution,
-      });
-    }
-  }
+    buildCanonicalIntent(record, envelope, editTarget, text, attachmentRefs, requireQueue);
   if (editTarget.intent.kind === "sendGoalCommand") {
     await applyGoalCommand(host, record, {
       inputId: envelope.commandId,
@@ -224,28 +169,17 @@ export async function startCanonicalIntent(
     });
     return;
   }
-  try {
-    const started = await startPreflightedPromptTurn(host, record, {
-      content: intent.text ?? text,
-      inputId: envelope.commandId,
-      intent,
-      ...(requireQueue
-        ? { requireQueue: true }
-        : highspeed
-          ? { modelExecution: createModelExecutionContext(highspeed.execution) }
-          : {}),
-      ...(attachments ? { attachments } : {}),
-      ...(intent.sharedContextRefs ? { sharedContextRefs: intent.sharedContextRefs } : {}),
-      ...(options?.requireIdle && !requireQueue ? { requireIdle: true } : {}),
-    });
-    if (requireQueue && started.admission.kind !== "queued") {
-      throw new Error("edited input was not admitted to the queue");
-    }
-  } catch (error) {
-    if (canRetainQueuedHighspeed) {
-      host.deleteQueuedTurnExecution?.(record.app.sessionId, envelope.commandId);
-    }
-    throw error;
+  const started = await startPreflightedPromptTurn(host, record, {
+    content: intent.text ?? text,
+    inputId: envelope.commandId,
+    intent,
+    ...(requireQueue ? { requireQueue: true } : {}),
+    ...(attachments ? { attachments } : {}),
+    ...(intent.sharedContextRefs ? { sharedContextRefs: intent.sharedContextRefs } : {}),
+    ...(options?.requireIdle && !requireQueue ? { requireIdle: true } : {}),
+  });
+  if (requireQueue && started.admission.kind !== "queued") {
+    throw new Error("edited input was not admitted to the queue");
   }
 }
 
@@ -271,28 +205,12 @@ export async function prepareEditReplacement(
     throw new V4InputAdmissionRejectedError("proto.invalidPayload", "input must not be empty");
   }
   const attachments = await mapAttachmentRefsToTurnAttachments(record.app, attachmentRefs);
-  const highspeed =
-    replacement.kind === "sendText" &&
-    payload.highspeedMeta &&
-    payload.highspeedMeta.taskId === record.app.sessionId &&
-    payload.highspeedMeta.expiresAt > Date.now() &&
-    payload.modelSelection &&
-    payload.modelExecution &&
-    isHighspeedProviderId(payload.modelSelection.providerId)
-      ? {
-          card: payload.highspeedMeta,
-          modelSelection: payload.modelSelection,
-          execution: payload.modelExecution,
-        }
-      : undefined;
   const preparedIntent = buildCanonicalIntent(
     record,
     envelope,
     editTarget,
     replacement.canonicalText,
     attachmentRefs,
-    highspeed,
-    false,
     false,
   );
   switch (replacement.kind) {
@@ -330,7 +248,6 @@ export async function prepareEditReplacement(
         replacement.canonicalText,
         attachmentRefs,
         attachments,
-        highspeed,
         preparedIntent,
       );
   }
@@ -401,7 +318,6 @@ export async function prepareEditReplacement(
             replacement.canonicalText,
             attachmentRefs,
             attachments,
-            highspeed,
             {
               requireIdle: Boolean(foregroundPromotionLeaseId),
               displayText:
@@ -431,7 +347,6 @@ export async function prepareEditReplacement(
             replacement.canonicalText,
             attachmentRefs,
             attachments,
-            highspeed,
             { requireQueue: true },
           );
         }

@@ -41,7 +41,6 @@ import {
   supportsPluginDiscoveryUi,
   supportsPluginExtensionSummary,
   ensureGenUiContextSupport,
-  supportsHighspeedCardOwner,
 } from "./independentPlanSupport.js";
 import { supportsResidentRowsRange } from "./resident-rows-range/contract.js";
 import {
@@ -7048,12 +7047,6 @@ export function createANetOneAgentService(
         ) {
           envelope.pluginDiscoveryUi = true;
         }
-      }
-      const highspeedPayload = envelope.payload as { highspeedMeta?: { ownerKey?: string } };
-      if (highspeedPayload.highspeedMeta?.ownerKey && !(await supportsHighspeedCardOwner(client))) {
-        // 旧执行端strict schema会拒绝新字段；只剥离归属，不改变本轮发送和加速材料。
-        const { ownerKey: _ownerKey, ...legacyMeta } = highspeedPayload.highspeedMeta;
-        envelope = { ...envelope, payload: { ...highspeedPayload, highspeedMeta: legacyMeta } };
       }
       if (requiresProviderRegistryRefresh(envelope.type)) {
         await measure("host.provider_sync", () =>

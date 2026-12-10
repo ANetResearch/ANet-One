@@ -14,7 +14,6 @@ export function createModelExecutionContext(input: ModelExecutionInput): ModelEx
         }
       : {}),
     ...(input.subagents ? { subagents: input.subagents } : {}),
-    ...(input.selectionFallback ? { selectionFallback: input.selectionFallback } : {}),
   };
 }
 

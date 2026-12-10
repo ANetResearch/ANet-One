@@ -1,4 +1,4 @@
-import { isHighspeedProviderId } from "@anet-one/shared";
+import { isLegacyHighspeedProviderId } from "@anet-one/shared";
 import { modelSelectionSchema, type ModelSelection } from "@anet-one/shared/model-selection";
 import { submissionModeSchema, type SubmissionMode } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ModelSelectionView } from "@anet-one/services";
@@ -115,11 +115,11 @@ export function readComposerRecent(
       "modelSelection" in record ? record.modelSelection : record,
     );
     const mode = submissionModeSchema.safeParse("mode" in record ? record.mode : undefined);
-    // 自愈（spec §5.1）：存量 Recent 可能被加速轮覆盖写入隐藏加速 Provider，模型视图里它
-    // 解析为 provider-not-found，会让新任务草稿的模型选择器卡在空态。按叶子丢弃模型、保留
-    // mode，新草稿回落默认选择；与 readSessionModelSelection 丢弃加速常驻 entry 同口径。
+    // 自愈：已移除的加速卡曾把隐藏加速 Provider 覆盖写入存量 Recent，模型视图里它解析为
+    // provider-not-found，会让新任务草稿的模型选择器卡在空态。按叶子丢弃模型、保留 mode，
+    // 新草稿回落默认选择。
     const healedSelection =
-      selection.success && !isHighspeedProviderId(selection.data.providerId)
+      selection.success && !isLegacyHighspeedProviderId(selection.data.providerId)
         ? selection.data
         : undefined;
     if (!healedSelection && !mode.success) return null;

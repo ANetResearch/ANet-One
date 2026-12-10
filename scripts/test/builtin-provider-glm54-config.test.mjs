@@ -58,19 +58,6 @@ for (const filename of ["anet-one-builtin.json", "anet-one-builtin.test.json"]) 
       assert.ok(!exact.some((r) => r.modelId === "GLM-5.4"));
     }
   });
-  test(`${filename}: Highspeed membership and explicit rules remain GLM-5.3 only`, () => {
-    const targets = providers.providerRules.filter((p) => p.config.access.mode === "highspeed");
-    assert.equal(targets.length, 2);
-    for (const p of targets) {
-      assert.deepEqual(p.config.builtinModelIds, ["GLM-5.3", "GLM-5.3-Flash"]);
-      assert.equal(p.config.visibility, "hidden");
-      const exact = data.config.modelConfigRules.builtinProviderModelRules.filter(
-        (r) => r.providerId === p.providerId,
-      );
-      assert.deepEqual(exact.map((r) => r.modelId).sort(), ["GLM-5.3", "GLM-5.3-Flash"]);
-      assert.ok(exact.every((r) => r.config.enabled === true));
-    }
-  });
   test(`${filename}: GLM prefix defaults to the current model capabilities, with known exceptions`, () => {
     for (const apiType of ["anthropic-messages", "openai-chat-completions", "openai-responses"]) {
       const resolveModel = (modelId) =>

@@ -60,15 +60,15 @@ export function createModelStepRepetitionGuard(
 
 /**
  * 模型请求失败时调用：是重复循环就发事件、记日志、占用一次重发预算，并为下一次（重发的）请求
- * 打上 header 标记；返回 true 表示调用方应把它交给 stream recovery。
+ * 打上 header 标记；重发本身交给 stream recovery。
  */
 export async function recordRepetitionLoopFailure(
   runtime: AgentRuntimeInternal,
   state: RegularTurnLoopState,
   error: unknown,
   traceContext: TraceContext,
-): Promise<boolean> {
-  if (!isModelRepetitionLoopError(error) || state.turnAbortSignal.aborted) return false;
+): Promise<void> {
+  if (!isModelRepetitionLoopError(error) || state.turnAbortSignal.aborted) return;
   const { detection } = error;
   state.repetitionLoopResendCount = (state.repetitionLoopResendCount ?? 0) + 1;
   runtime.logger?.warn("Model output degenerated into a repetition loop; re-issuing the request", {
@@ -97,7 +97,6 @@ export async function recordRepetitionLoopFailure(
   await runtime.appendEvent(warningEvent, traceContext);
   state.events.push(warningEvent);
   addPendingAnomalyGuardMarker(state, "repetition_loop_resend");
-  return true;
 }
 
 /** 一次模型请求正常结束：重发预算按请求链计，清零。 */

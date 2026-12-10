@@ -12,7 +12,7 @@ import {
   type ProjectId,
 } from "@anet-one/contracts";
 import type { ModelSelection } from "@anet-one/provider";
-import { isHighspeedProviderId } from "@anet-one/shared";
+import { isLegacyHighspeedProviderId } from "@anet-one/shared";
 import { StartupTimer } from "../startup-logging.js";
 
 export function isClosableSessionStore(
@@ -71,16 +71,14 @@ export async function readSessionModelSelection(
 }
 
 /**
- * 加速卡 Provider 是 `selectionScope=execution` 的单轮执行身份，永远不能当作会话常驻选型
- * （highspeed-card-spec §5.1）。旧版本分叉会把分叉点消息上的加速选型写进 child 的
- * model_selection entry，这类会话恢复后常驻在一个无凭据、且不在模型列表里的隐藏 Provider 上，
- * 还会经 restoredModelSelection 投影成界面选中态与 contextWindow。读取时直接丢弃，
- * 会话回到「未绑定」而不是借默认模型补齐（恢复语义见 runtime-config 的 initialModelSelection），
- * 由用户重新选一次模型，避免隐藏身份继续在存储与投影里传播。
+ * 已移除的加速卡曾以隐藏 Provider 写入单轮执行选型，旧版本分叉还会把它写进 child 的
+ * model_selection entry。这类会话恢复后会常驻在一个已不存在的 Provider 上，并经
+ * restoredModelSelection 投影成界面选中态与 contextWindow。读取时直接丢弃，会话回到「未绑定」
+ * 而不是借默认模型补齐（恢复语义见 runtime-config 的 initialModelSelection），由用户重新选一次模型。
  */
 function residentModelSelection(selection: ModelSelection | undefined): ModelSelection | undefined {
   if (!selection) return undefined;
-  return isHighspeedProviderId(selection.providerId) ? undefined : selection;
+  return isLegacyHighspeedProviderId(selection.providerId) ? undefined : selection;
 }
 
 export function closeSessionStore(store: SqliteSessionStore): void {

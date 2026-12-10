@@ -20,7 +20,6 @@ import type {
 } from "../interfaces/session-store.port.js";
 import type {
   CollaborationMode,
-  HighspeedMessageMetadata,
   RiskLevel,
   TurnInputIntentMetadata,
   TurnSteerCommandKind,
@@ -116,13 +115,11 @@ export const SessionEventType = {
   UserMessage: "user_message",
   AssistantMessage: "assistant_message",
   AssistantFeedbackUpdated: "assistant_feedback_updated",
-  HighspeedMetricsUpdated: "highspeed_metrics_updated",
   // （2026-09-12）：原 ToolWidgetStateUpdated / SessionPluginUiStateUpdated 已删除，
   // 插件 UI widgetState 回退 renderer 内存，不再经 CLI 事件流。
   SystemMessage: "system_message",
   ModelRequest: "model_request",
   ModelSelected: "model_selected",
-  TurnExecutionModelFallback: "turn_execution_model_fallback",
   ModelStreaming: "model_streaming",
   StreamingToolLedgerUpdated: "streaming_tool_ledger_updated",
   StreamRecoveryAnchorCreated: "stream_recovery_anchor_created",
@@ -731,11 +728,6 @@ export interface AssistantFeedbackUpdatedPayload {
   feedback: "like" | "dislike" | null;
 }
 
-export interface HighspeedMetricsUpdatedPayload {
-  entityId: string;
-  highspeed: HighspeedMessageMetadata;
-}
-
 export interface SystemMessagePayload {
   type: "init" | "compact_boundary" | "interrupted";
   content: string;
@@ -802,26 +794,6 @@ export interface ModelSelectedPayload {
   supportedThoughtLevels?: string[];
   /** 当前 selection 在 runtime 实际应用的上下文窗口；null 表示显式清除，字段缺失兼容旧事件。 */
   contextWindow?: number | null;
-}
-
-/**
- * 执行 Selection 退回会话 Selection 的原因，与 @anet-one/shared 的 selectionFallback 规则同值域：
- * 卡过期由声明的 provider 错误码命中，其余任何加速请求失败归为 request_failed。
- */
-export type TurnExecutionModelFallbackReason =
-  | "highspeed_card_expired"
-  | "highspeed_request_failed"
-  | "highspeed_selection_unavailable";
-
-export interface TurnExecutionModelFallbackPayload {
-  inputId?: string;
-  reason: TurnExecutionModelFallbackReason;
-  /**
-   * Provider 重构后单轮执行模型统一用稀疏 Selection 表达（旧的 ModelRef 已删除）：
-   * from 是本轮 execution 作用域的加速 Selection，to 是会话常驻 Selection。
-   */
-  fromModelSelection: ModelSelection;
-  toModelSelection: ModelSelection;
 }
 
 export type ModelStreamingKind =
@@ -1313,13 +1285,6 @@ export interface ErrorAttribution {
   statusCode?: number;
   providerErrorCode?: string;
   retryable?: boolean;
-  /** string=使用该 Highspeed 卡，null=明确未使用，undefined=旧 Agent 未发布。 */
-  highspeedCardId?: string | null;
-  /**
-   * true=本轮 Highspeed 创建期或请求期失败已命中退回声明，但所有退回目标都无法创建，整轮按真实错误
-   * 结束。Renderer 据此作废匹配卡；不再按错误码推断，请求期 3402/网络失败的 code 是 provider 错误码。
-   */
-  highspeedFallbackUnavailable?: boolean;
 }
 
 // CollaborationMode and RiskLevel are re-exported from ports
@@ -1399,7 +1364,6 @@ export type SessionEventPayload =
   | SystemMessagePayload
   | ModelRequestPayload
   | ModelSelectedPayload
-  | TurnExecutionModelFallbackPayload
   | ModelStreamingPayload
   | StreamingToolLedgerPayload
   | StreamRecoveryAnchorPayload

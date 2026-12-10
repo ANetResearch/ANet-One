@@ -33,7 +33,6 @@ import {
   anetOneBrowserAmbientContextSchema,
   anetOneProtocolMcpServerSchema,
 } from "../anet-one-protocol/index.js";
-import { highspeedMessageMetaSchema } from "../highspeed.js";
 import { sharedContextRefSchema } from "./shared-context-ref.js";
 import { conversationInputSourceSchema } from "./input-intent.js";
 export type { SharedContextRef } from "./shared-context-ref.js";
@@ -167,10 +166,6 @@ export const commandPayloadSchemas = {
       // 本次执行仍使用上面的标准 Selection；这里只携带不持久化语义、动态鉴权和 child 策略。
       // 仅 idle startNow 接受，防止 Secret/Ticket 进入普通 CommandInbox。
       modelExecution: modelExecutionSchema.optional(),
-      // Highspeed 卡快照随输入事实进入 message.data；不包含 runtime 凭据或 header。
-      // 加速本轮的模型与凭据走上面的 modelSelection + modelExecution，见
-      // docs/highspeed/highspeed-access-mode-migration.md。
-      highspeedMeta: highspeedMessageMetaSchema.optional(),
       automationId: z.string().min(1).optional(),
       offPeakTaskId: z.string().min(1).optional(),
       offPeakRunType: z.enum(["init", "resume"]).optional(),
@@ -231,29 +226,23 @@ export const commandPayloadSchemas = {
     targetCwd: forkTargetCwdSchema.optional(),
   }),
   applyFileRewind: z.object({ target: conversationRowTargetSchema }),
-  editUserQuery: z
-    .object({
-      target: conversationRowTargetSchema,
-      newText: z.string(),
-      replacementKind: replacementInputKindSchema.optional(),
-      contextAttachmentCount: z.number().int().nonnegative().optional(),
-      genUiContext: genUiModelContextSchema.optional(),
-      context_refs: z.array(sharedContextRefSchema).max(1).optional(),
-      source: conversationInputSourceSchema.optional(),
-      conversationQuotes: conversationQuotesSchema.optional(),
-      attachments: z.array(attachmentRefSchema).optional(),
-      // 编辑重发按新的主动发送处理：只接受本次重新 prepare 得到的卡与执行材料，
-      // 不从被 rewind 的历史消息复用旧凭据。
-      modelSelection: modelSelectionSchema.optional(),
-      modelExecution: modelExecutionSchema.optional(),
-      highspeedMeta: highspeedMessageMetaSchema.optional(),
-      // 缺省 preserve：仅切 conversation branch；rewind 会先安全恢复该轮文件。
-      workspaceMode: z.enum(["preserve", "rewind"]).optional(),
-      // composer 编辑态复用普通发送的工具栏：与 sendText 同语义，缺省沿用原 intent。
-      mode: submissionModeSchema.optional(),
-      planEnabled: z.boolean().optional(),
-    })
-    .superRefine(requireModelSelectionForExecution),
+  editUserQuery: z.object({
+    target: conversationRowTargetSchema,
+    newText: z.string(),
+    replacementKind: replacementInputKindSchema.optional(),
+    contextAttachmentCount: z.number().int().nonnegative().optional(),
+    genUiContext: genUiModelContextSchema.optional(),
+    context_refs: z.array(sharedContextRefSchema).max(1).optional(),
+    source: conversationInputSourceSchema.optional(),
+    conversationQuotes: conversationQuotesSchema.optional(),
+    attachments: z.array(attachmentRefSchema).optional(),
+    // 缺省 preserve：仅切 conversation branch；rewind 会先安全恢复该轮文件。
+    workspaceMode: z.enum(["preserve", "rewind"]).optional(),
+    // composer 编辑态复用普通发送的工具栏：与 sendText 同语义，缺省沿用原 intent。
+    modelSelection: modelSelectionSchema.optional(),
+    mode: submissionModeSchema.optional(),
+    planEnabled: z.boolean().optional(),
+  }),
   retryTurn: z.object({ target: conversationRowTargetSchema }),
   // （2026-09-12）：原 setToolWidgetState / setSessionPluginUiState 已删除——插件 UI widgetState
   // 回退为宿主 renderer 内存保存，不再写 CLI 会话存储；模型可见信息改走 ui/update-model-context。
@@ -261,26 +250,7 @@ export const commandPayloadSchemas = {
     target: conversationRowTargetSchema,
     feedback: z.enum(["like", "dislike"]).nullable(),
   }),
-  setHighspeedMetrics: z.object({
-    target: conversationRowTargetSchema,
-    regularTps: z.number().positive(),
-    outputTokens: z.number().int().nonnegative(),
-    durationMs: z.number().nonnegative(),
-    highspeedTps: z.number().positive(),
-    savedDurationMs: z.number().nonnegative(),
-    modelDurationMs: z.number().nonnegative().optional(),
-    toolDurationMs: z.number().nonnegative().optional(),
-    otherDurationMs: z.number().nonnegative().optional(),
-  }),
-  sendQueuedNow: z
-    .object({
-      queueItemId: z.string(),
-      // 手动提升允许 Renderer 为原队列项补充同卡执行材料；凭据不入队列持久化面。
-      modelSelection: modelSelectionSchema.optional(),
-      modelExecution: modelExecutionSchema.optional(),
-      highspeedMeta: highspeedMessageMetaSchema.optional(),
-    })
-    .superRefine(requireModelSelectionForExecution),
+  sendQueuedNow: z.object({ queueItemId: z.string() }),
   // 冻结编辑（docs/ui/composer-edit-mode.md）：lock 只对 queued 且无锁的项成功；
   // editQueueItem 携带 editorId 时必须持有锁，原地替换后同一命令释放锁。
   // attachments/modelSelection/mode/planEnabled 缺省 = 保留原值；attachments=[] 表示清空。
@@ -433,7 +403,6 @@ export const ROW_TARGETING_COMMANDS: ReadonlySet<CommandType> = new Set([
   "editUserQuery",
   "retryTurn",
   "setAssistantFeedback",
-  "setHighspeedMetrics",
 ]);
 
 // ── 信封 ──

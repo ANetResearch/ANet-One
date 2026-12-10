@@ -12,7 +12,6 @@ import type {
   TraceContext,
 } from "@anet-one/contracts";
 import { SESSION_ENTRY_MODEL_SELECTION, SESSION_ENTRY_PROMPT_SNAPSHOT } from "@anet-one/contracts";
-import { HIGHSPEED_PROVIDER_IDS } from "@anet-one/shared";
 import {
   activeSessionMessages,
   hydrateMessageHistoryFromSession,
@@ -186,6 +185,9 @@ function goalVerificationEntry(
     },
   };
 }
+
+/** 已移除的加速卡在旧会话里留下的隐藏 Provider id。 */
+const LEGACY_HIGHSPEED_PROVIDER_ID = "account:zai-highspeed-card";
 
 describe("session fork history", () => {
   it("selection side chat 在生成中只复制稳定 user input 边界", () => {
@@ -1197,7 +1199,7 @@ describe("session fork history", () => {
     });
   });
 
-  it("加速轮分叉不继承加速卡 Selection，child 回落父会话常驻模型", async () => {
+  it("旧加速轮分叉不继承已移除的加速卡 Selection，child 回落父会话常驻模型", async () => {
     const user = userMessage("msg_highspeed_user" as MessageId, "加速中提问", 1);
     const assistant = assistantMessage(
       "msg_highspeed_assistant" as MessageId,
@@ -1206,12 +1208,12 @@ describe("session fork history", () => {
       2,
     );
     if (user.info.role !== "user" || assistant.info.role !== "assistant") return;
-    // 加速轮的 user/assistant 按 highspeed-card-spec §5 记录本轮真实执行模型（单轮执行事实）。
+    // 已移除的加速卡曾在 user/assistant 上记录本轮真实执行的隐藏 Provider（单轮执行事实）。
     user.info.modelSelection = {
       modelId: "glm-4.6" as never,
-      providerId: HIGHSPEED_PROVIDER_IDS.zai as never,
+      providerId: LEGACY_HIGHSPEED_PROVIDER_ID as never,
     };
-    assistant.info.providerId = HIGHSPEED_PROVIDER_IDS.zai as never;
+    assistant.info.providerId = LEGACY_HIGHSPEED_PROVIDER_ID as never;
     assistant.info.modelId = "glm-4.6" as never;
     assistant.info.reasoningLevel = "max";
     const parentSession = {
@@ -1258,7 +1260,7 @@ describe("session fork history", () => {
     // 不带显式选型（回落历史/常驻）与调用方显式传入加速选型，child 结果必须一致。
     const explicitCases: (ModelSelection | undefined)[] = [
       undefined,
-      { modelId: "glm-4.6" as never, providerId: HIGHSPEED_PROVIDER_IDS.zai as never },
+      { modelId: "glm-4.6" as never, providerId: LEGACY_HIGHSPEED_PROVIDER_ID as never },
     ];
     for (const [index, explicit] of explicitCases.entries()) {
       committedBundle = null;
@@ -1287,7 +1289,7 @@ describe("session fork history", () => {
         modelId: "glm-4-air",
         providerId: "glm",
       });
-      expect(JSON.stringify(committedBundle!.entries)).not.toContain(HIGHSPEED_PROVIDER_IDS.zai);
+      expect(JSON.stringify(committedBundle!.entries)).not.toContain(LEGACY_HIGHSPEED_PROVIDER_ID);
     }
   });
 

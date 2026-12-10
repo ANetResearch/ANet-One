@@ -246,3 +246,14 @@ packages/ui/src/components/ui/floating-particles.tsx
 packages/ui/src/global-notice/
 packages/ui/src/highspeed/
 packages/ui/src/v4/highspeed/
+
+# 0026-no-highspeed-card-services: Remove the high-speed card from services, contracts and CLI
+apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/commands/handlers/highspeed-metrics.ts
+apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/highspeed-metrics-persistence.ts
+apps/anet-one-cli/packages/bootstrap/tests/highspeed-metrics-persistence.test.ts
+apps/anet-one-cli/packages/bootstrap/tests/highspeed-turn-terminal-guard.test.ts
+apps/anet-one-cli/packages/bootstrap/tests/v4-native-highspeed-metrics.test.ts
+apps/anet-one-cli/packages/core/src/runtime/methods/turn-execution-fallback.ts
+apps/anet-one-cli/packages/core/tests/turn-execution-fallback.test.ts
+packages/services/src/highspeed/
+packages/shared/src/highspeed.ts

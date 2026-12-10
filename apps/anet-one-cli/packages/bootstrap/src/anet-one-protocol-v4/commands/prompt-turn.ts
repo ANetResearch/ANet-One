@@ -68,52 +68,6 @@ export function resolveModelUnavailableMessage(
   return `Provider Registry 中不存在 Model: ${selection.providerId}/${selection.modelId}`;
 }
 
-export interface TurnModelAdmissionInput {
-  selection: Pick<ModelSelection, "providerId" | "modelId"> | undefined;
-  modelExecution?: Pick<
-    NonNullable<SendInputOptions["modelExecution"]>,
-    "selectionScope" | "selectionFallback"
-  >;
-  /** 排队输入的 execution 只在提升边界应用，准入阶段一律按普通 Selection 预检。 */
-  requireQueue?: boolean;
-}
-
-/**
- * 一次 Turn 的完整模型准入裁决（V4 sendText 与旧协议 session/send 共用）。
- * 带同 Provider 退回声明的 execution Selection 允许加速模型临时缺失，交给 Core 做创建期退回，
- * 只有执行模型和退回目标都缺失时才拒绝；其余 Selection 必须在 Registry 中。
- */
-export function resolveTurnModelAdmissionMessage(
-  record: ModelCatalogRecord,
-  input: TurnModelAdmissionInput,
-): string | undefined {
-  const { selection, modelExecution, requireQueue } = input;
-  const selectionFallback = modelExecution?.selectionFallback;
-  const defersSelectionValidationToCore =
-    modelExecution?.selectionScope === "execution" &&
-    !requireQueue &&
-    selection !== undefined &&
-    selectionFallback !== undefined &&
-    selectionFallback.providerId === selection.providerId;
-  if (!defersSelectionValidationToCore) return resolveModelUnavailableMessage(record, selection);
-  const availableModels = listAvailableModelSelections(record);
-  if (!availableModels) return undefined;
-  const fallbackTarget = selectionFallback?.target;
-  if (
-    isModelSelectionAvailable(selection, availableModels) ||
-    isModelSelectionAvailable(fallbackTarget, availableModels)
-  ) {
-    return undefined;
-  }
-  // Bug 根因：准入曾强制要求退回目标存在，即使 Highspeed 执行模型仍可用也拒绝编辑；
-  // 正确门禁是至少保留一条可创建路径，只有执行模型和退回目标都缺失时才拒绝。
-  const requestedLabel = selection ? `${selection.providerId}/${selection.modelId}` : "未声明";
-  const fallbackLabel = fallbackTarget
-    ? `${fallbackTarget.providerId}/${fallbackTarget.modelId}`
-    : "未声明";
-  return `Provider Registry 中不存在执行 Model (${requestedLabel}) 或退回目标 Model (${fallbackLabel})`;
-}
-
 export interface StartPromptTurnParamsBase {
   content: string;
   /** v4 锚点：inputId=queryId=commandId（权威数据 sourceCommandId 对账）。 */
@@ -172,7 +126,7 @@ export async function preflightPromptTurn(
   record: V4SessionRecordView,
   params: StartPromptTurnParams,
 ): Promise<void> {
-  // 排队输入的 execution 只在提升边界应用，准入阶段一律按普通 Selection 预检，供卡失效后提升。
+  // 排队输入的 execution 只在提升边界应用，准入阶段一律按普通 Selection 预检。
   const usesExecutionSelection =
     params.modelExecution?.selectionScope === "execution" && !params.requireQueue;
   if (!usesExecutionSelection && record.restoreWarning) {
@@ -193,16 +147,9 @@ export async function preflightPromptTurn(
   if (!usesExecutionSelection && record.restoreWarning) {
     throw new V4PromptRejectedError("restoreWarning", record.restoreWarning.message);
   }
-  // 普通 Selection 必须在 ACK 前拒绝，避免后台创建 Model 失败后静默丢输入。
-  // Bug 原因：这里曾把带声明式退回的 execution Selection 也按普通 Selection 拒绝，
-  // 导致 Highspeed 的 Provider/Model 缺失在 Core 执行 fallback 前直接失败。只有非排队、
-  // 且退回声明与执行 Provider 一致时，才把解析延迟到 Core；compact、goal、旧协议
-  // session/send 与这里共用同一份裁决。
-  const unavailable = resolveTurnModelAdmissionMessage(record, {
-    selection: params.intent?.modelSelection,
-    modelExecution: params.modelExecution,
-    requireQueue: params.requireQueue,
-  });
+  // Selection 必须在 ACK 前拒绝，避免后台创建 Model 失败后静默丢输入；compact、goal、
+  // 旧协议 session/send 与这里共用同一份裁决。
+  const unavailable = resolveModelUnavailableMessage(record, params.intent?.modelSelection);
   if (unavailable) throw new V4PromptRejectedError(MODEL_UNAVAILABLE_REASON_CODE, unavailable);
 }
 

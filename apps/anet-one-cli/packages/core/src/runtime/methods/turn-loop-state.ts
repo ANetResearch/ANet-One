@@ -7,7 +7,6 @@ import type {
   ModelAnomalyGuardMarker,
   ModelStreamRecoveryStatus,
   Model,
-  ModelSelection,
   OutputStylePromptConfig,
   SessionEvent,
   TraceContext,
@@ -16,7 +15,7 @@ import type {
 } from "../deps.js";
 import type { ActiveTurnSteeringState } from "../types.js";
 import type { ModelToolContract, SubagentRunOptions } from "@anet-one/contracts";
-import type { DrainedPendingInputDiagnostics, ModelExecutionContext } from "../types.js";
+import type { DrainedPendingInputDiagnostics } from "../types.js";
 import type { TurnMachineImpl } from "../deps.js";
 import type { RuntimeAttachmentEntry, RuntimeMessageEntry } from "../../agent/message-history.js";
 import type { InputAttachmentCollectionReason } from "../helpers/total-tokens-budget.js";
@@ -110,12 +109,6 @@ export interface RegularTurnLoopState {
   model: Model;
   /** execution 表示当前 Active Model 不能被同 loop 的 guide 改写。 */
   modelSelectionScope?: "execution";
-  /** 本轮执行 Selection 的降级声明；命中一次后清空，退回后的模型不再二次降级。 */
-  selectionFallback?: ModelExecutionContext["selectionFallback"];
-  /** 请求期失败已命中退回声明但无可用退回目标；TurnError 归因据此发布，Renderer 作废匹配卡。 */
-  highspeedFallbackUnavailable?: boolean;
-  /** 仅加速卡过期回退使用的启动快照；不用于闲时换票。 */
-  highspeedFallbackSelection?: ModelSelection;
   /** Core Server 的前台 child Selection override；优先于 profile 与父模型继承。 */
   subagentModelOverride?: SubagentRunOptions["modelOverride"];
   modelStepCount: number;

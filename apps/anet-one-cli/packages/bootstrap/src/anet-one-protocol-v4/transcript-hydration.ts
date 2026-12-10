@@ -21,7 +21,7 @@ import type {
   TurnInputIntentMetadata,
 } from "@anet-one/contracts";
 import { INTERRUPT_MARKER_SOURCE, joinTaskNotificationBatch } from "@anet-one/core";
-import { isHighspeedProviderId } from "@anet-one/shared";
+import { isLegacyHighspeedProviderId } from "@anet-one/shared";
 import type { EventId, SessionEvent, SessionId, TraceId, TurnId } from "@anet-one/contracts";
 import {
   CompactTimelineStatus,
@@ -36,7 +36,6 @@ import {
 import {
   getConversationModelOnlyTurnTriggerSource,
   getConversationMessageProjectionPolicy,
-  highspeedMessageMetaSchema,
   isConversationRealUserTurnStarter,
 } from "@anet-one/shared";
 import {
@@ -418,7 +417,6 @@ function stringField(
 }
 
 function inputIntentOfMessage(message: MessageWithParts): TurnInputIntentMetadata | undefined {
-  const persistedHighspeed = highspeedMessageMetaSchema.safeParse(message.info.metadata?.highspeed);
   const fullIntent = conversationInputIntentSchema.safeParse(
     message.info.metadata?.conversationInputIntent,
   );
@@ -447,11 +445,6 @@ function inputIntentOfMessage(message: MessageWithParts): TurnInputIntentMetadat
         ? { fallbackReasonCode: value.delivery.fallbackReasonCode }
         : {}),
       ...(value.attachments.length > 0 ? { attachmentRefs: value.attachments } : {}),
-      ...(value.highspeed
-        ? { highspeed: value.highspeed }
-        : persistedHighspeed.success
-          ? { highspeed: persistedHighspeed.data }
-          : {}),
       ...(value.inputOrigin ? { inputOrigin: value.inputOrigin } : {}),
       ...(value.conversationQuotes ? { conversationQuotes: value.conversationQuotes } : {}),
       ...(value.botGroupSource ? { botGroupSource: value.botGroupSource } : {}),
@@ -481,10 +474,7 @@ function inputIntentOfMessage(message: MessageWithParts): TurnInputIntentMetadat
   ) {
     return undefined;
   }
-  return {
-    ...(value as unknown as TurnInputIntentMetadata),
-    ...(persistedHighspeed.success ? { highspeed: persistedHighspeed.data } : {}),
-  };
+  return value as unknown as TurnInputIntentMetadata;
 }
 
 function executionKindOfMessage(message: MessageWithParts): "agent" | "controlOnly" | undefined {
@@ -686,7 +676,6 @@ export const MEMORY_ONLY_EVENT_TYPES = new Set<string>([
   SessionEventType.DynamicWorkflowRunProgress,
   SessionEventType.TargetChanged,
   SessionEventType.RewindTriggered,
-  SessionEventType.TurnExecutionModelFallback,
 ]);
 
 export const TRANSCRIPT_DERIVED_EVENT_TYPES = new Set<string>([
@@ -1256,8 +1245,8 @@ function acceptedTurnModel(
 ): HydratedTimelineModel | null {
   const snapshot = turnModelSnapshot(message);
   const model = snapshot ?? pending?.modelSelection;
-  // 加速卡是单轮执行模型：不进入会话基线，也不允许改用旧配置记录。
-  if (!model || isHighspeedProviderId(model.providerId)) return null;
+  // 已移除的加速卡曾记录单轮执行模型：不进入会话基线，也不允许改用旧配置记录。
+  if (!model || isLegacyHighspeedProviderId(model.providerId)) return null;
   if (!snapshot) return pending;
   // 只有特殊的子代理首轮需要保留“正在使用”语义；普通配置意图不能覆盖提交事实。
   return pending?.previousModelSelection === null &&

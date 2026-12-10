@@ -303,7 +303,7 @@ export type SendInputOptions = SubmitPromptOptions & {
   delivery?: InputDelivery;
   /** sendText 的产品 guide/queue 意图；是否 busy 仍由 Core admission 判断。 */
   queueDelivery?: "guide" | "queue";
-  /** Highspeed 等必须延后到独立 turn 的输入，即使 admission 时已转为空闲也保持排队。 */
+  /** 必须延后到独立 turn 的输入（如编辑重发竞态、冻结队首），即使 admission 时已转为空闲也保持排队。 */
   requireQueue?: boolean;
   requireIdle?: boolean;
   expectedTurnId?: TurnId;

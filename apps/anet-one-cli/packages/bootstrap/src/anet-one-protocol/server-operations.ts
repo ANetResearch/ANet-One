@@ -24,7 +24,7 @@ import { inputIntentMetadata } from "../anet-one-protocol-v4/commands/input-inte
 import {
   MODEL_UNAVAILABLE_REASON_CODE,
   RUNTIME_MODEL_UNAVAILABLE_ERROR_CODE,
-  resolveTurnModelAdmissionMessage,
+  resolveModelUnavailableMessage,
 } from "../anet-one-protocol-v4/commands/prompt-turn.js";
 import { createModelExecutionContext } from "./model-execution.js";
 import type { SendInputOptions } from "../app/types.js";
@@ -2320,13 +2320,12 @@ export async function sendPrompt(context: ANetOneProtocolAgentServerContext, raw
     });
   }
   // 旧协议入口没有 V4 preflight；带附件的手机远控 / Bot 输入仍走这里，必须共用同一份模型准入。
-  assertLegacyTurnModelAvailable(record, {
-    selection:
-      params.modelSelection ??
+  assertLegacyTurnModelAvailable(
+    record,
+    params.modelSelection ??
       record.app.runtime.getSessionModelSelection() ??
       record.restoredModelSelection,
-    modelExecution: params.modelExecution,
-  });
+  );
   if (record.persistence === "deferred") {
     // 未发送前的 draft session 不进入两份 sqlite；用户真正发送首条消息时，
     // 才把它提升为普通 session，让后续 list/syncer/task index 按真实任务处理。
@@ -2427,9 +2426,10 @@ export async function compactSession(context: ANetOneProtocolAgentServerContext,
       workspace: record.workspace,
     });
   }
-  assertLegacyTurnModelAvailable(record, {
-    selection: record.app.runtime.getSessionModelSelection() ?? record.restoredModelSelection,
-  });
+  assertLegacyTurnModelAvailable(
+    record,
+    record.app.runtime.getSessionModelSelection() ?? record.restoredModelSelection,
+  );
   const instructions = params.instructions?.trim();
   const command = instructions ? `/compact ${instructions}` : "/compact";
   const abortController = new AbortController();
@@ -2984,9 +2984,10 @@ function assertLegacyGoalModelAvailable(
   continuation: LegacyGoalContinuation,
 ): void {
   if (!continuation.canContinue) return;
-  assertLegacyTurnModelAvailable(record, {
-    selection: record.app.runtime.getSessionModelSelection() ?? record.restoredModelSelection,
-  });
+  assertLegacyTurnModelAvailable(
+    record,
+    record.app.runtime.getSessionModelSelection() ?? record.restoredModelSelection,
+  );
 }
 
 async function continueGoalAfterChange(
@@ -3319,15 +3320,14 @@ function assertExpectedProviderRevision(
 
 /**
  * 旧协议入口（session/send、session/compact、goal 续跑）的模型准入：判定与 V4 preflight 共用
- * prompt-turn 的 resolveTurnModelAdmissionMessage（含 execution 作用域的退回声明规则），
- * 拒绝沿用 restoreWarning 的 -32031 信封并带稳定 code / reasonCode，
- * Renderer 据此本地化为「模型已不可用，请重新选择」，不展示 Registry 内部文案。
+ * prompt-turn 的 resolveModelUnavailableMessage，拒绝沿用 restoreWarning 的 -32031 信封并带
+ * 稳定 code / reasonCode，Renderer 据此本地化为「模型已不可用，请重新选择」，不展示 Registry 内部文案。
  */
 function assertLegacyTurnModelAvailable(
   record: ANetOneProtocolSessionRecord,
-  admission: Parameters<typeof resolveTurnModelAdmissionMessage>[1],
+  selection: Parameters<typeof resolveModelUnavailableMessage>[1],
 ): void {
-  const message = resolveTurnModelAdmissionMessage(record, admission);
+  const message = resolveModelUnavailableMessage(record, selection);
   if (!message) return;
   throw new ProtocolRequestError(-32031, message, {
     code: RUNTIME_MODEL_UNAVAILABLE_ERROR_CODE,

@@ -8,7 +8,11 @@ import type {
   ConversationRowTarget,
   ConversationSnapshot,
 } from "@anet-one/shared/anet-one-protocol-v4";
-import { createUuid, isHighspeedProviderId, type ConversationSelectionText } from "@anet-one/shared";
+import {
+  createUuid,
+  isLegacyHighspeedProviderId,
+  type ConversationSelectionText,
+} from "@anet-one/shared";
 import {
   isConversationSelectionReference,
   setConversationSelectionReferenceScope,
@@ -65,15 +69,15 @@ const lockRequestsInFlight = new Set<string>();
 
 /**
  * 编辑一条消息时工具栏载入它提交时的配置（最后一条消息与排队项同一规则，docs/ui/composer-edit-mode.md）；
- * 旧消息/旧队列项缺少的字段保留当前草稿配置。旧版本曾把单轮 Highspeed Provider 持久化进输入，
- * 载入工具栏会污染后续 fallback，因此不载入 Highspeed 模型。
+ * 旧消息/旧队列项缺少的字段保留当前草稿配置。已移除的加速卡曾把单轮隐藏 Provider 持久化进输入，
+ * 该 Provider 已不存在，因此不载入这类模型。
  */
 function submittedEditConfig(
   submitted: Pick<DraftConfig, "mode" | "planEnabled" | "modelSelection">,
   fallback: DraftConfig,
 ): DraftConfig {
   const modelSelection =
-    submitted.modelSelection && !isHighspeedProviderId(submitted.modelSelection.providerId)
+    submitted.modelSelection && !isLegacyHighspeedProviderId(submitted.modelSelection.providerId)
       ? submitted.modelSelection
       : undefined;
   return {

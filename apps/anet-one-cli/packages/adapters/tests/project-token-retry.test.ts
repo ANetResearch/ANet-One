@@ -42,7 +42,7 @@ describe("PAT 请求一次恢复", () => {
     });
     expect(retry.claim(rejected)).toBe(false);
   });
-  it.each(["start-plan", "highspeed"])("%s 不进入 PAT 恢复", async (mode) => {
+  it.each(["start-plan"])("%s 不进入 PAT 恢复", async (mode) => {
     const { retry, run } = fixture(mode);
     await run();
     expect(retry.claim(rejected)).toBe(false);

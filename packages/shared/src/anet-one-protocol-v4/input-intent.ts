@@ -6,7 +6,6 @@ import { botGroupInputSourceSchema } from "../bots.js";
 import { z } from "zod";
 import { timestampSchema } from "./core.js";
 import { attachmentRefSchema } from "./attachment-ref.js";
-import { highspeedMessageMetaSchema } from "../highspeed.js";
 import { modelSelectionSchema } from "../model-selection.js";
 import { submissionModeSchema } from "./submission.js";
 import { sharedContextRefSchema } from "./shared-context-ref.js";
@@ -114,7 +113,9 @@ export const conversationInputIntentSchema = z
     steer: conversationInputSteerSchema,
     dispatch: conversationInputDispatchSchema,
     admittedAt: timestampSchema,
-    highspeed: highspeedMessageMetaSchema.optional(),
+    // 已移除的 Highspeed 加速卡曾在此记录卡快照；只为旧 transcript 与队列项仍能通过
+    // 严格校验而保留，不再读写。
+    highspeed: z.unknown().optional(),
     provenance: z
       .object({
         sourceCommandId: z.string().min(1),

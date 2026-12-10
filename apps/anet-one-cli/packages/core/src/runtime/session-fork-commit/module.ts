@@ -1,4 +1,4 @@
-import { isHighspeedProviderId, resolveExecutionState } from "@anet-one/shared";
+import { isLegacyHighspeedProviderId, resolveExecutionState } from "@anet-one/shared";
 import type { ForkCommitBundle, ModelSelection } from "@anet-one/contracts";
 import {
   RewindStrategy,
@@ -37,11 +37,9 @@ function modelSelectionFromMessage(message: MessageWithParts): ModelSelection | 
   // 隐藏提醒（如停止后的中断标记）只记 provider/model，不带 options，不是这一点的选型事实。
   if (isHiddenReminderMessage(message)) return undefined;
   const selection = persistedModelSelectionOfMessage(message);
-  // 加速卡 Selection 是 `selectionScope=execution` 的单轮执行事实（highspeed-card-spec §5），
-  // 只有与同一轮 requestAuth 成对才有效。child 继承它会常驻在无凭据的加速 Provider 上：
-  // 用户看到「分叉后原模型没带过来」，子会话首轮还会以 ModelRequestAuthMissing 失败。
-  // 因此跳过该消息，继续向前找最近一次普通选型，最终回落 runtime 常驻 Selection。
-  return selection && isHighspeedProviderId(selection.providerId) ? undefined : selection;
+  // 已移除的加速卡曾把单轮执行的隐藏 Provider 记在消息上；child 继承它会常驻在不存在的
+  // Provider 上。因此跳过该消息，继续向前找最近一次普通选型，最终回落 runtime 常驻 Selection。
+  return selection && isLegacyHighspeedProviderId(selection.providerId) ? undefined : selection;
 }
 
 function persistedModelSelectionOfMessage(message: MessageWithParts): ModelSelection | undefined {
@@ -63,9 +61,11 @@ function resolveForkModelSelection(
   messages: readonly MessageWithParts[],
   explicit?: ModelSelection,
 ): ModelSelection | undefined {
-  // 加速 Provider 不能成为 child 的常驻 Selection（理由见 modelSelectionFromMessage），
+  // 旧加速 Provider 不能成为 child 的常驻 Selection（理由见 modelSelectionFromMessage），
   // 调用方显式传入时同样跳过，回落历史普通选型 / runtime 常驻 Selection。
-  if (explicit && !isHighspeedProviderId(explicit.providerId)) return cloneModelSelection(explicit);
+  if (explicit && !isLegacyHighspeedProviderId(explicit.providerId)) {
+    return cloneModelSelection(explicit);
+  }
   const historical = [...messages].reverse().map(modelSelectionFromMessage).find(Boolean);
   const runtimeSelection = runtime.getSessionModelSelection();
   const identity = historical ?? runtimeSelection;

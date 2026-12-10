@@ -164,12 +164,7 @@ export async function steerTurn(
     this,
     intent,
     activeTurn.traceContext,
-    request.modelSelectionScope
-      ? {
-          selectionScope: request.modelSelectionScope,
-          highspeedFallbackSelection: request.highspeedFallbackSelection,
-        }
-      : undefined,
+    request.modelSelectionScope ? { selectionScope: request.modelSelectionScope } : undefined,
   );
   activeTurn.pendingInputs.push(pendingInput);
   // 与 prompt 一样，用户亲手 steer 进来的话给每个欠着决定的 run 一对新的提醒。
@@ -308,12 +303,7 @@ export async function enqueueDeferredInput(
     this,
     intent,
     traceContext,
-    request.modelSelectionScope
-      ? {
-          selectionScope: request.modelSelectionScope,
-          highspeedFallbackSelection: request.highspeedFallbackSelection,
-        }
-      : undefined,
+    request.modelSelectionScope ? { selectionScope: request.modelSelectionScope } : undefined,
   );
   this.logger?.debug("Deferred input queued", {
     ...traceContextToLogContext(traceContext),
@@ -930,7 +920,6 @@ function editedIntent(
     ...(options.mode ? { mode: options.mode } : {}),
     ...(options.planEnabled !== undefined ? { planEnabled: options.planEnabled } : {}),
   };
-  if (options.dropHighspeed) delete next.highspeed;
   return next;
 }
 

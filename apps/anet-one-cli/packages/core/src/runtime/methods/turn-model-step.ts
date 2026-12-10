@@ -95,10 +95,6 @@ import {
   resolveNormalRequestMaxOutputTokens,
 } from "./model-token-limits.js";
 import {
-  applyExecutionSelectionFallback,
-  matchExecutionSelectionFallback,
-} from "./turn-execution-fallback.js";
-import {
   appendOutputTokenContinuation,
   classifyOutputTokenContinuation,
   commitAssistantToTurnRequest,
@@ -311,7 +307,7 @@ async function runModelBackedTurnStepImpl(
     completeRepetitionGuardStep(state);
   } catch (error) {
     let finalError = error;
-    const repetitionLoop = await recordRepetitionLoopFailure(this, state, error, modelTraceContext);
+    await recordRepetitionLoopFailure(this, state, error, modelTraceContext);
     await recordMainTurnModelUsage(this, state, {
       assistantMessageId,
       error: finalError,
@@ -322,48 +318,13 @@ async function runModelBackedTurnStepImpl(
       status: state.turnAbortSignal.aborted ? "cancelled" : "error",
     });
     const failedRequestId = latestFailedModelRequestId ?? latestModelRequestId;
-    // 执行 Selection 的声明式退回必须先于同模型 stream recovery：明确归因到加速 provider/network
-    // 边界的请求失败都要退回会话模型（spec §2.2）。若 recovery 在前，流中断后会先在加速模型上
-    // 重试到预算耗尽，降级形同虚设。
-    // 重复循环是模型输出问题，不是 provider/network 失败，不能触发执行 Selection 降级。
-    const selectionFallbackMatch = repetitionLoop
-      ? undefined
-      : matchExecutionSelectionFallback({
-          error: finalError,
-          executionProviderId: String(executionModelSelection.providerId),
-          selectionFallback: state.selectionFallback,
-          turnAborted: state.turnAbortSignal.aborted,
-        });
-    const toolCallCountBeforeSelectionFallback = state.toolCallCount;
-    const selectionFallbackResult = selectionFallbackMatch
-      ? await applyExecutionSelectionFallback(this, state, {
-          assistantCreatedAt,
-          assistantMessageId,
-          error: finalError,
-          executionModel: model,
-          match: selectionFallbackMatch,
-          modelTraceContext,
-          streamingToolCoordinator,
-        })
-      : undefined;
-    if (selectionFallbackResult?.applied) {
-      // Bug 根因：fallback settlement 已提交工具结果并建立新 anchor，却继承了此前 length 链的计数，
-      // 使退回模型第一次截断就可能提前耗尽。只按工具计数增量重置，纯文本 tail discard 不绕过上限。
-      if (state.toolCallCount > toolCallCountBeforeSelectionFallback) {
-        completeOutputTokenRecovery(state.turnRequestState);
-      }
-      return "continue";
-    }
     const toolCallCountBeforeStreamRecovery = state.toolCallCount;
-    // Bug 根因：退回目标解析失败后若继续进入通用恢复，会重新请求同一个已失败的 execution provider。
-    // 命中声明就已消费本轮恢复决策；无处可退必须保留原错误并直接失败。
     if (
-      !selectionFallbackMatch &&
-      (await streamingToolCoordinator.recoverFromModelFailure(
+      await streamingToolCoordinator.recoverFromModelFailure(
         error,
         assistantCreatedAt,
         failedRequestId ? { failedRequestId } : undefined,
-      ))
+      )
     ) {
       if (state.toolCallCount > toolCallCountBeforeStreamRecovery) {
         completeOutputTokenRecovery(state.turnRequestState);
@@ -401,11 +362,7 @@ async function runModelBackedTurnStepImpl(
       state,
       turnNumber: this.turnNumber,
     });
-    if (
-      !selectionFallbackMatch &&
-      !state.turnAbortSignal.aborted &&
-      admissionRetryDelayMs !== undefined
-    ) {
+    if (!state.turnAbortSignal.aborted && admissionRetryDelayMs !== undefined) {
       // 第二轮及以后 Start Plan 可能在首 token 前被 admission 并发限制拒绝；
       // 这时没有文本或 tool anchor，旧 stream recovery 不会启动，必须关闭空 assistant 后短重试。
       const recoveryAttempt = beginStartPlanBusyAdmissionRetryAttempt(state);
@@ -468,7 +425,6 @@ async function runModelBackedTurnStepImpl(
       return "continue";
     }
     if (
-      !selectionFallbackMatch &&
       state.streamRecoveryRetryCount > 0 &&
       !state.turnAbortSignal.aborted &&
       isStartPlanBusyStreamRecoveryFailure(finalError)
@@ -477,12 +433,9 @@ async function runModelBackedTurnStepImpl(
       // 继续抛原 provider 文案会和首轮繁忙失败无法区分，UI 也就不能展示“自动重试达到最大次数”。
       finalError = createStartPlanBusyAutoRetryExhaustedError(finalError);
     }
-    // 无 fallback target 时工具已在上方 settlement；再次 abandon 会发布与终态矛盾的 ledger 事件。
-    if (!selectionFallbackResult?.settledAcceptedTools) {
-      await streamingToolCoordinator.abandon(
-        state.turnAbortSignal.aborted ? "cancelled" : "model_failed",
-      );
-    }
+    await streamingToolCoordinator.abandon(
+      state.turnAbortSignal.aborted ? "cancelled" : "model_failed",
+    );
     if (
       state.turnAbortSignal.aborted &&
       isTurnCancellationError(finalError, state.turnAbortSignal)

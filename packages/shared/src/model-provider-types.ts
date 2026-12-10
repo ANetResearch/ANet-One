@@ -59,6 +59,17 @@ export function isStartPlanModelProviderId(id: string): boolean {
 }
 
 /**
+ * 已移除的 Highspeed 加速卡曾以隐藏账号 Provider（`account:<family>-highspeed-card`）写入单轮
+ * Selection。旧会话消息、会话常驻选择、队列项与 Composer 最近选择仍可能带着这些 id；读取方据此
+ * 跳过它们并退回会话普通选择，不让已不存在的 Provider 进入新的请求。
+ */
+const LEGACY_HIGHSPEED_PROVIDER_ID = /^account:[a-z]+-highspeed-card$/;
+
+export function isLegacyHighspeedProviderId(providerId: string | undefined): boolean {
+  return providerId !== undefined && LEGACY_HIGHSPEED_PROVIDER_ID.test(providerId);
+}
+
+/**
  * 个人版 Coding Plan（不含 Start Plan 与 Team Plan）。
  * Start Plan 用 disconnected 展示领取/付费卡，Team Plan 有独立文案，
  * "服务端明确无权益"只对个人版需要区分成"未开通"。

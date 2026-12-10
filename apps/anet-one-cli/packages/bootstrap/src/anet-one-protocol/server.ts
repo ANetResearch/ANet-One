@@ -980,7 +980,6 @@ export class ANetOneProtocolAgentServer {
           sessionLifecycleWorkspace: true,
           sessionWorkspaceRouting: true,
           independentPlanState: true,
-          highspeedCardOwner: true,
           historyFirst: true,
           pluginDiscoveryUi: true,
           sessionDirectorySource: true,
