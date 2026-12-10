@@ -91,8 +91,6 @@ export {
   ANET_ONE_BUILD_COMMIT_ID_ENV,
   ANET_ONE_CLIENT_LANGUAGE_ENV,
   RUNTIME_ANET_ONE_DEBUG,
-  ANET_ONE_ARMS_RUM_ENDPOINT,
-  ANET_ONE_TELEMETRY_REPORT_ENDPOINT,
   ANET_ONE_AUTO_UPDATE_ENABLED,
   mapANetOneEnvToArmsRumEnv,
   normalizeANetOneEnv,
@@ -174,9 +172,6 @@ export {
 } from "./platform.js";
 export type {
   ArmsCustomEventPayload,
-  ConfigureFinalArmsCustomEventE2ERequest,
-  FinalArmsCustomEventE2EEntry,
-  FinalArmsCustomEventPayload,
   MobilePluginDiscoveryTelemetry,
   RendererTelemetryEventPayload,
   TelemetryEventPayload,

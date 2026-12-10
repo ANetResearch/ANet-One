@@ -1,4 +1,3 @@
-import armsRum from "@arms/rum-electron";
 import {
   bytesToKb,
   createMemorySampleWriteGate,
@@ -14,7 +13,6 @@ import {
 } from "@anet-one/shared";
 import { BrowserWindow } from "electron";
 import os from "node:os";
-import { getSharedFinalArmsCustomEventE2EController } from "./desktopArmsCustomEvent.js";
 import { desktopRuntimeEnv } from "./desktopRuntimeEnv.js";
 import { mainMemoryDiagnosticsRegistry } from "./mainMemoryDiagnostics.js";
 import { addAppResourceTotals, type AppResourceTotals } from "./processResourceAppTotals.js";
@@ -45,9 +43,9 @@ import { listRegisteredHostAgentProcessIds } from "./resourceManagerWindow.js";
 /**
  * main 侧进程资源遥测。
  *
- * 唯一的 ARMS 资源出口：10 秒 tick 让每个样本来源写入有界窗口，
+ * 只在本机落地：10 秒 tick 让每个样本来源写入有界窗口，
  * 5 分钟（开发构建与 E2E 1 分钟）flush 出每角色一条 `perf_process_window`
- * 与每设备一条 `perf_system_window`，正常退出排空残窗。
+ * 与每设备一条 `perf_system_window` 到 debug 日志，正常退出排空残窗。
  * 性能红线：main 进程零外部进程，全链路禁止 PowerShell / WMI / CIM。
  */
 
@@ -91,6 +89,7 @@ interface ResourceGlobalContext {
 }
 
 let globalContext: ResourceGlobalContext | null = null;
+let resourceLogger: ResourceLogger | null = null;
 let desktopHardware: ProcessResourceHardware | null = null;
 let sampleTimer: ReturnType<typeof setInterval> | null = null;
 let reportTimer: ReturnType<typeof setInterval> | null = null;
@@ -131,34 +130,18 @@ function stringifyProperties(
 
 function reportResourceCustom(
   name: string,
-  /** ARMS custom 的 value 字段：控制台默认展示的主指标数值 */
+  /** 窗口的主指标数值 */
   metricValue: number,
   properties: Record<string, string | number | boolean | undefined>,
 ): void {
   if (!globalContext) {
     return;
   }
-
-  const payload = {
-    name,
-    type: "custom" as const,
-    group: "resource",
+  // 资源窗口只写本机 debug 日志，不出网。
+  resourceLogger?.debug?.(`[resource] ${name}`, {
     value: metricValue,
-    properties: stringifyProperties(properties),
-  };
-
-  // E2E 在 sendCustom 之前捕获，读到的就是真实上报内容。
-  const e2eController = getSharedFinalArmsCustomEventE2EController();
-  e2eController?.record(payload);
-  if (e2eController?.shouldSuppress(name)) {
-    return;
-  }
-
-  try {
-    armsRum.sendCustom(payload);
-  } catch (error) {
-    console.warn("[resource] sendCustom failed:", name, error);
-  }
+    ...stringifyProperties(properties),
+  });
 }
 
 export function resolveResourceUsageScene(): ResourceUsageScene {
@@ -266,7 +249,7 @@ function logMemorySample(
       logger.info(formatMemorySampleLine(sample, reason));
     }
   } catch {
-    // 诊断日志失败只丢当前样本，不影响资源采样与 ARMS 上报。
+    // 诊断日志失败只丢当前样本，不影响资源采样。
   }
 }
 
@@ -421,13 +404,6 @@ export function configureDesktopResourceTelemetry(context: ResourceGlobalContext
   processResourceSystemWindow.clear();
   globalContext = context;
   desktopHardware = resolveDesktopHardware(context.platform);
-
-  armsRum.setConfig("properties", {
-    device_mid: context.deviceMid,
-    platform: normalizeOsCategory(context.platform),
-    app_version: context.appVersion,
-    arms_env: context.armsEnv,
-  });
 }
 
 export function registerDesktopResourceTelemetry(
@@ -439,6 +415,7 @@ export function registerDesktopResourceTelemetry(
   options?: { reportIntervalMs?: number; readSelfClockMs?: () => number },
 ): void {
   stopDesktopResourceTelemetry();
+  resourceLogger = logger;
   agentMetricProbeDisabledAuditLogged = false;
   memoryLogTick = 0;
   memorySampleWriteGate = createMemorySampleWriteGate();

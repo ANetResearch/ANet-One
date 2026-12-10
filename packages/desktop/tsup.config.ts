@@ -14,7 +14,7 @@ const { loadBuiltinProviderConfig } = await import(
 const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
   pathToFileURL(resolve(import.meta.dirname, "../../scripts/build-time-config.mjs")).href
 );
-// 构建期可选能力（ARMS、事件上报、自动更新），见 docs/desktop/build-time-optional-capabilities.md
+// 构建期可选能力（自动更新），见 docs/desktop/build-time-optional-capabilities.md
 const buildTimeConfigDefines = createBuildTimeConfigDefines(
   await resolveBuildTimeConfig(process.env),
 );
@@ -259,7 +259,6 @@ export default defineConfig([
       "main/index": "src/main/index.ts",
       "preinstalled-tools/process": "src/preinstalled-tools/process.ts",
       "main/browserWebmRecorder": "src/main/browserView/electronBrowserWebmRecorder.ts",
-      "main/anetOneDataSizeWorker": "src/main/anetOneDataSizeWorker.ts",
       // 资源管理器「存储」tab 的扫描 Worker：main 持有 StorageService，遍历放独立线程，供 new Worker(new URL()) 解析。
       "main/storageScanWorker": "src/main/storageScanWorker.ts",
     },

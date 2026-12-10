@@ -37,11 +37,7 @@ import type {
   ExtensionNotificationPayload,
   NotificationsShowResult,
 } from "#src/extension-host/notifications.js";
-import type {
-  ArmsCustomEventPayload,
-  RendererTelemetryEventPayload,
-  TelemetryRendererContext,
-} from "./telemetry.js";
+import type { ArmsCustomEventPayload, RendererTelemetryEventPayload } from "./telemetry.js";
 import type {
   RendererActionTraceBatchV1,
   RendererActionTraceConfigV1,
@@ -737,7 +733,6 @@ export interface ConnectRemoteRequest {
   requestId?: string;
   workspacePath?: string;
   workspaceIdentity?: string;
-  connectTrigger?: import("./remoteUsageTelemetry.js").RemoteWorkspaceConnectTrigger;
   confirmSourceServerInstall?: boolean;
 }
 
@@ -947,7 +942,6 @@ export interface IPlatformService {
     context?: {
       workspacePath?: string;
       workspaceIdentity?: string;
-      connectTrigger?: import("./remoteUsageTelemetry.js").RemoteWorkspaceConnectTrigger;
       confirmSourceServerInstall?: boolean;
     },
   ): Promise<{
@@ -1101,13 +1095,10 @@ export interface IPlatformService {
   /** 用户点了扩展通知：Main 恢复并聚焦窗口后回调，带要打开的视图。返回 disposer。 */
   onExtensionNotificationClick?(handler: (click: ExtensionNotificationClick) => void): () => void;
 
-  /** 同步当前 UI 上下文，供宿主启动/日活事件使用；Web 可不实现。 */
-  syncTelemetryContext?(context: TelemetryRendererContext): void;
-
-  /** 通过宿主环境统一上报 UI 侧 telemetry 事件 */
+  /** UI 侧 telemetry 事件的宿主接收点；事件只在本机终止，不出网。 */
   reportTelemetryEvent(payload: RendererTelemetryEventPayload): Promise<void>;
 
-  /** 通过宿主环境上报 ARMS 自定义事件；Web 端当前为空实现 */
+  /** UI 侧自定义指标事件的宿主接收点；事件只在本机终止，不出网。 */
   reportArmsCustomEvent(payload: ArmsCustomEventPayload): Promise<void>;
 
   /** 读取 Desktop Renderer 用户操作 Trace 的当前灰度配置；Web/手机不实现。 */

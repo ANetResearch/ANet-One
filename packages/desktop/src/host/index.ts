@@ -33,10 +33,8 @@ import {
   LoggingChannelServer,
   NetworkTelemetryChannelServer,
 } from "@anet-one/rpc";
-import { registerHostNetworkTelemetry, stopHostNetworkTelemetry } from "./hostNetworkTelemetry.js";
 import { registerHostServiceResourceTelemetry } from "./hostServiceResourceTelemetry.js";
 import { resolveResourceTelemetryEnvironmentKey } from "./hostResourceTelemetryEnvironment.js";
-import { reportHostSessionCreate } from "./hostSessionCreateTelemetry.js";
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
 import {
   createAppControlNavigationBridge,
@@ -908,16 +906,6 @@ async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
       sessionId: taskId,
     });
     lifecycle.admitted();
-    // 只有 init 实际新建；绑定首跑和跨票续跑只是原 Session 的后续输入。
-    if (dispatchKind === "init") {
-      reportHostSessionCreate(parentPort, {
-        clientLanguage: resolveHostClientLanguage(),
-        sessionId: taskId,
-        messageId: traceId,
-        source: "automation_idle",
-        workspaceIdentity: request.workspaceIdentity,
-      });
-    }
     return { conversationId: taskId, sessionId: taskId, lifecycleManaged: true };
   } catch (error) {
     if (trackedKey) disposeOffPeakRunSubscription(trackedKey);
@@ -1207,16 +1195,6 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
       clientMode: "desktop-continuous",
       automationId: request.automationId,
     });
-    // prompt 创建的定时任务带 targetTaskId，追加原会话不能计成 session_create。
-    if (!request.targetTaskId) {
-      reportHostSessionCreate(parentPort, {
-        clientLanguage: resolveHostClientLanguage(),
-        sessionId: task.taskId,
-        messageId: promptTraceId,
-        source: "automation_scheduled",
-        workspaceIdentity: request.workspaceIdentity,
-      });
-    }
     return { taskId: task.taskId, sessionId: task.taskId };
   } catch (error) {
     if (trackedKey) disposeCronRunSubscription(trackedKey);
@@ -1296,7 +1274,6 @@ async function dispatchManualAutomationRun(params: {
 // Node warning 不是远端连接失败，改成结构化 warn，避免默认 stderr 被误染成 error。
 process.on("warning", (warning) => logger.warn(`${warning.name}: ${warning.message}`));
 
-registerHostNetworkTelemetry(parentPort);
 // Host 进程自身的 60 秒采样：一次读数两个出口——门控后写本地
 // `[memory]` 行，同一次读数换算成 HostResourceSample 经 parentPort 送 main 作 heap 来源。
 // services 计数器由各 service 工厂自注册。
@@ -1317,16 +1294,6 @@ const runtimeProcessLifecycleReporter = {
       ...event,
     });
   },
-  onReady(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentProcessReady,
-      ...event,
-    });
-  },
   onExit(event) {
     if (!parentPort) {
       return;
@@ -1337,19 +1304,6 @@ const runtimeProcessLifecycleReporter = {
       ...event,
       signal: event.signal ?? null,
     });
-  },
-  onError(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentProcessError,
-      ...event,
-    });
-  },
-  onException(event) {
-    parentPort?.postMessage({ type: HostResponseTypes.AgentProcessException, ...event });
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["processLifecycleReporter"];
 
@@ -2071,8 +2025,6 @@ async function createWindowRemoteConnectionHandle(params: {
       runtimeSurface: "remote",
       // SSH/WSL/Docker 也会复用兼容的旧 Source；所有 Server 都须声明能力才订阅新增事件。
       telemetrySupported: connection.serverInfo.capabilities.processResourceTelemetry === true,
-      remoteConversationTelemetrySupported:
-        connection.serverInfo.capabilities.remoteConversationTelemetry === true,
       environmentKey: resolveResourceTelemetryEnvironmentKey(
         params.target,
         connection.serverInfo.serverId,
@@ -3091,7 +3043,6 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
     pluginSandboxRegistrationBridge.dispose();
     windowHostExtensions?.dispose();
     windowHostExtensions = null;
-    stopHostNetworkTelemetry();
     hostNetworkCapture.setCaptureId(null);
     hostSelfResourceTelemetry.stop();
     disposeLocalResourceTelemetry();
@@ -3191,7 +3142,6 @@ function disposeHostResourcesBestEffort(reason: string): void {
   pluginSandboxRegistrationBridge.dispose();
   windowHostExtensions?.dispose();
   windowHostExtensions = null;
-  stopHostNetworkTelemetry();
   hostNetworkCapture.setCaptureId(null);
   disposeLocalResourceTelemetry();
   disposeAttachedServicePorts();
@@ -4248,18 +4198,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
               // 配置与重置另通知该插件的扩展设置订阅者（§16.7）。
               onPluginManagementMutated: (change) => windowHostExtensions?.refreshInventory(change),
-              reportPluginTelemetryEvent: (event) => {
-                parentPort?.postMessage({
-                  type: HostResponseTypes.PluginTelemetry,
-                  event: {
-                    ...event,
-                    context: {
-                      ...event.context,
-                      screenResolution: event.context.screenResolution || "unknown",
-                    },
-                  },
-                });
-              },
               resolveBotProjectConnection,
               resolveBotRemoteWorkspace: (workspace) =>
                 sourceServerDirectory

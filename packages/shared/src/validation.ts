@@ -1,5 +1,4 @@
-import { mobilePluginDiscoveryTelemetrySchema, telemetryUiModeSchema } from "./telemetry.js";
-import { remoteConversationTelemetryEventSchema } from "./conversation-telemetry/remoteTelemetryEvent.js";
+import { mobilePluginDiscoveryTelemetrySchema } from "./telemetry.js";
 import { databaseStartupControlSchema, databaseStartupStateSchema } from "./database-startup.js";
 import { mcpAppInstanceSchema } from "./mcp-apps/instance.js";
 import {
@@ -8,10 +7,7 @@ import {
   DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
   DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
 } from "./settings-errors.js";
-import {
-  automationSessionCreateTelemetrySchema,
-  sessionCreateTelemetrySchema,
-} from "./sessionCreateTelemetry.js";
+import { sessionCreateTelemetrySchema } from "./sessionCreateTelemetry.js";
 /* eslint-disable max-lines -- 运行时 schema 当前集中在共享包入口，外部 relay payload 校验加入后先保持单一导出面。 */
 import { z } from "zod";
 
@@ -66,7 +62,6 @@ import { browserCommandResultSchema } from "./browser-use/result.js";
 import { browserBackendDescriptorSchema } from "./browser-use/backend.js";
 import { modelSelectionSchema } from "./model-selection.js";
 import { localeSchema, replyLanguageSchema } from "./validationAppSettings.js";
-import { anetOneProcessDiagnosticSchema } from "./process-diagnostic.js";
 import { PROCESS_RESOURCE_CLI_LANES } from "./processResourceTelemetry.js";
 import {
   providerProvisioningErrorCodeSchema,
@@ -103,7 +98,6 @@ import { legacyANetOneProviderSchema } from "./anet-one-agent-policy.js";
 import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
 import {
   anetOneMcpResourceSamplesSchema,
-  anetOneMcpTelemetryEventSchema,
   anetOneProcessResourceSampleSchema,
   anetOneToolExecResourceSchema,
 } from "./anet-one-protocol/index.js";
@@ -673,34 +667,6 @@ export const taskNotificationPayloadSchema = z.object({
   requestId: nonEmptyStringSchema.optional(),
   title: z.string(),
   body: z.string(),
-});
-
-export const telemetryRendererContextSchema = z.object({
-  uiMode: telemetryUiModeSchema.optional(),
-  clientTimezone: nonEmptyStringSchema,
-  clientLanguage: nonEmptyStringSchema,
-  screenResolution: nonEmptyStringSchema,
-});
-
-export const rendererTelemetryEventPayloadSchema = z.object({
-  context: telemetryRendererContextSchema,
-  elementName: nonEmptyStringSchema,
-  eventRegion: nonEmptyStringSchema,
-  eventType: nonEmptyStringSchema,
-  eventText: z.string().optional(),
-  eventExtraDetail: z.record(z.string(), z.string()),
-  userId: z.string().optional(),
-  talkId: z.string().optional(),
-  messageId: z.string().optional(),
-});
-
-export const armsCustomEventPayloadSchema = z.object({
-  name: nonEmptyStringSchema,
-  group: nonEmptyStringSchema,
-  value: z.number().finite().optional(),
-  properties: z
-    .record(z.string(), z.union([z.string(), z.number().finite(), z.boolean(), z.undefined()]))
-    .optional(),
 });
 
 export const broadcastMessageSchema = z.object({
@@ -1385,20 +1351,6 @@ export const hostAgentProcessSpawnedResponseSchema = z.object({
 });
 export type HostAgentProcessSpawnedResponse = z.infer<typeof hostAgentProcessSpawnedResponseSchema>;
 
-export const hostAgentProcessReadyResponseSchema = z.object({
-  type: z.literal("agent-process-ready"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema.optional(),
-  pid: z.number().int().positive(),
-  provider: anetOneProviderSchema,
-  workspacePath: nonEmptyStringSchema,
-  readyAt: z.number().int().nonnegative(),
-  startupDurationMs: z.number().int().nonnegative(),
-  runtimeGeneration: z.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema,
-});
-export type HostAgentProcessReadyResponse = z.infer<typeof hostAgentProcessReadyResponseSchema>;
-
 export const hostAgentProcessExitedResponseSchema = z.object({
   type: z.literal("agent-process-exited"),
   /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
@@ -1421,42 +1373,6 @@ export const hostAgentProcessExitedResponseSchema = z.object({
 });
 
 export type HostAgentProcessExitedResponse = z.infer<typeof hostAgentProcessExitedResponseSchema>;
-
-export const hostAgentProcessErrorResponseSchema = z.object({
-  type: z.literal("agent-process-error"),
-  /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
-  lane: nonEmptyStringSchema.optional(),
-  pid: z.number().int().positive().nullable(),
-  provider: anetOneProviderSchema,
-  workspacePath: nonEmptyStringSchema,
-  command: z.string(),
-  args: z.array(z.string()),
-  errorName: nonEmptyStringSchema,
-  errorCode: z.string().optional(),
-  errorMessage: z.string(),
-  errorStack: z.string().optional(),
-  runtimeGeneration: z.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema.optional(),
-  occurredAt: z.number().int().nonnegative(),
-});
-
-export type HostAgentProcessErrorResponse = z.infer<typeof hostAgentProcessErrorResponseSchema>;
-
-export const hostAgentProcessExceptionResponseSchema = z
-  .object({
-    type: z.literal("agent-process-exception"),
-    lane: nonEmptyStringSchema.optional(),
-    pid: z.number().int().positive(),
-    provider: anetOneProviderSchema,
-    workspacePath: nonEmptyStringSchema,
-    runtimeGeneration: z.number().int().positive(),
-    runtimeInstanceId: nonEmptyStringSchema,
-    diagnostic: anetOneProcessDiagnosticSchema,
-  })
-  .strict();
-export type HostAgentProcessExceptionResponse = z.infer<
-  typeof hostAgentProcessExceptionResponseSchema
->;
 
 /**
  * services 打标后的 CLI 资源样本。
@@ -1542,47 +1458,6 @@ export const hostToolExecResourceResponseSchema = z
   })
   .strict();
 export type HostToolExecResourceResponse = z.infer<typeof hostToolExecResourceResponseSchema>;
-
-export const hostMcpTelemetryResponseSchema = z
-  .object({
-    type: z.literal("mcp-telemetry"),
-    runtimeSurface: z.enum(["local", "remote"]),
-    event: anetOneMcpTelemetryEventSchema,
-  })
-  .strict();
-export type HostMcpTelemetryResponse = z.infer<typeof hostMcpTelemetryResponseSchema>;
-
-export const hostPluginTelemetryResponseSchema = z
-  .object({
-    type: z.literal("plugin-telemetry"),
-    event: rendererTelemetryEventPayloadSchema.refine((event) =>
-      ["plugin_lifecycle", "plugin_discovery", "plugin_usage", "plugin_runtime_error"].includes(
-        event.elementName,
-      ),
-    ),
-  })
-  .strict();
-export type HostPluginTelemetryResponse = z.infer<typeof hostPluginTelemetryResponseSchema>;
-
-export const hostRemoteConversationTelemetryResponseSchema = z
-  .object({
-    type: z.literal("remote-conversation-telemetry"),
-    event: remoteConversationTelemetryEventSchema,
-  })
-  .strict();
-export type HostRemoteConversationTelemetryResponse = z.infer<
-  typeof hostRemoteConversationTelemetryResponseSchema
->;
-
-export const hostSessionCreateTelemetryResponseSchema = z
-  .object({
-    type: z.literal("session-create-telemetry"),
-    event: automationSessionCreateTelemetrySchema,
-  })
-  .strict();
-export type HostSessionCreateTelemetryResponse = z.infer<
-  typeof hostSessionCreateTelemetryResponseSchema
->;
 
 export const hostAgentRunningTaskCountChangedResponseSchema = z.object({
   type: z.literal("agent-running-task-count-changed"),
@@ -1818,26 +1693,6 @@ export const hostPluginSandboxRegisterRequestResponseSchema = z
     "Invalid sandbox provenance",
   );
 
-export const networkObservationSchema = z.object({
-  transport: z.enum(["http", "websocket", "rpc"]),
-  interface: z.string(),
-  durationMs: z.number(),
-  ok: z.boolean(),
-  statusCode: z.number().optional(),
-  errorKind: z.string().optional(),
-  attempt: z.number().int().positive().optional(),
-  dnsMs: z.number().optional(),
-  tcpMs: z.number().optional(),
-  tlsMs: z.number().optional(),
-  ttfbMs: z.number().optional(),
-  downloadMs: z.number().optional(),
-});
-
-export const hostNetworkTelemetryBatchResponseSchema = z.object({
-  type: z.literal("network-telemetry-batch"),
-  observations: z.array(networkObservationSchema).max(500),
-});
-
 export const hostProviderProvisioningSourceChangedResponseSchema = z
   .object({
     type: z.literal("provider-provisioning-source-changed"),
@@ -1909,18 +1764,11 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostRemoteWorkspaceClosedResponseSchema,
   hostLogResponseSchema,
   hostAgentProcessSpawnedResponseSchema,
-  hostAgentProcessReadyResponseSchema,
   hostAgentProcessExitedResponseSchema,
-  hostAgentProcessErrorResponseSchema,
-  hostAgentProcessExceptionResponseSchema,
   hostAgentResourceSampleResponseSchema,
   hostResourceSampleResponseSchema,
-  hostMcpTelemetryResponseSchema,
   hostMcpResourceSamplesResponseSchema,
   hostToolExecResourceResponseSchema,
-  hostSessionCreateTelemetryResponseSchema,
-  hostRemoteConversationTelemetryResponseSchema,
-  hostPluginTelemetryResponseSchema,
   hostAgentRunningTaskCountChangedResponseSchema,
   hostQuitBlockersChangedResponseSchema,
   hostWorkspaceRunningTaskCountChangedResponseSchema,
@@ -1945,7 +1793,6 @@ export const hostResponseMessageSchema = z.discriminatedUnion("type", [
   hostCredentialKeyShareRequestResponseSchema,
   hostDataBaseDirUpdateResultResponseSchema,
   hostPluginSandboxRegisterRequestResponseSchema,
-  hostNetworkTelemetryBatchResponseSchema,
   hostProviderProvisioningSourceChangedResponseSchema,
   hostProviderProvisioningExecutionResultResponseSchema,
   hostProviderProvisioningLaneRequestResponseSchema,

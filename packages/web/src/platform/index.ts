@@ -50,7 +50,6 @@ export function createWebPlatform(options?: {
       _context?: {
         workspacePath: string;
         workspaceIdentity?: string;
-        connectTrigger?: import("@anet-one/shared").RemoteWorkspaceConnectTrigger;
       },
     ) {
       if (platformProxy) {

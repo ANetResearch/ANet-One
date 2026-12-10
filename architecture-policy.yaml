@@ -2595,7 +2595,6 @@ exceptions:
   - id: ui-more-locales-existing-edit
     rule: unmanaged-new-file
     paths:
-      - packages/desktop/src/host/hostSessionCreateTelemetry.ts
       - packages/services/src/marketing-touch/marketingTouch.ts
       - packages/services/src/marketing-touch/marketingTouchService.ts
       - packages/shared/src/marketingTouch.ts

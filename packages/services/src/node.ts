@@ -229,8 +229,8 @@ export { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 export { createOAuthService } from "./oauth/oauthService.js";
 export { createOAuthProviderLogoutHandler } from "./oauth/oauthProviderLogout.js";
 export { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
-export { createTelemetryCore, ensureTelemetryDeviceMid } from "./telemetry/telemetryCore.js";
-export type { EnsureTelemetryDeviceMidOptions } from "./telemetry/telemetryCore.js";
+export { ensureTelemetryDeviceMid } from "./telemetry/telemetryDeviceMid.js";
+export type { EnsureTelemetryDeviceMidOptions } from "./telemetry/telemetryDeviceMid.js";
 export type { AccountRequestAuthResolver } from "./model-provider/accountProviderRequestAuthService.js";
 export { createAccountProviderCredentialStore } from "./model-provider/accountProviderCredentialStore.js";
 export type {
@@ -606,7 +606,7 @@ import {
   isCuaLocalDevelopmentRuntime,
 } from "@anet-one/anet-one-cua/broker/server";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
-import { ensureTelemetryDeviceMid } from "#src/telemetry/telemetryCore.js";
+import { ensureTelemetryDeviceMid } from "#src/telemetry/telemetryDeviceMid.js";
 import { IOffPeakTaskService } from "./session/offPeakTask.js";
 import type { HighspeedMockScenario } from "@anet-one/shared";
 import { IHighspeedCardService } from "./highspeed/highspeedCard.js";
@@ -3471,14 +3471,6 @@ export function createTelemetryAuthorizationLoader(
       return null;
     }
   };
-}
-
-export function createTelemetryMarketingParamsLoader(
-  credentialService: ICredentialService,
-): () => Promise<import("@anet-one/shared").OAuthLoginAttribution | null> {
-  // 恢复原因：固定返回 null 会丢掉已保存的渠道归因，数仓应读取 OAuth 的同一份事实。
-  const repo = new OAuthCredentialRepo(credentialService);
-  return () => repo.loadLoginAttribution();
 }
 
 function readTelemetryOAuthUserId(rawUserInfo: string | null): string {

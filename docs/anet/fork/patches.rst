@@ -130,3 +130,7 @@ Current patches
    * - ``0014-readme.patch``
      - README header: product links, the relationship to upstream and the
        release history, in both languages.
+   * - ``0015-no-telemetry-transports.patch``
+     - The ARMS real-user monitoring SDK and the HTTP event report are
+       removed; event producers end in local no-op sinks
+       (:doc:`services`).

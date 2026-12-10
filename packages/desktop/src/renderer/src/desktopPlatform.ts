@@ -103,11 +103,11 @@ export function createDesktopPlatform(options: {
     onPaymentCallback: (callback) => window.anetone.onPaymentCallback(callback),
     onShareImport: (callback) => window.anetone.onShareImport?.(callback) ?? (() => {}),
     notifyRendererReady: () => window.anetone.notifyRendererReady(),
-    syncTelemetryContext: (context) => window.anetone.syncTelemetryContext(context),
-    reportTelemetryEvent: (payload) => window.anetone.reportTelemetryEvent(payload),
+    // 埋点只在本机终止，不出网；E2E 构建仍把自定义事件记入 renderer 内存供用例观察。
+    reportTelemetryEvent: () => Promise.resolve(),
     reportArmsCustomEvent: (payload) => {
       recordArmsCustomEventForE2E(payload);
-      return window.anetone.reportArmsCustomEvent(payload);
+      return Promise.resolve();
     },
     getRendererActionTraceConfig: window.anetone.getRendererActionTraceConfig
       ? () => window.anetone.getRendererActionTraceConfig!()

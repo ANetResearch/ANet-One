@@ -88,7 +88,7 @@ type ConnectHoldMode = "none" | "all" | "from-reconnect" | "nav-first";
 interface ConnectProbeCall {
   requestId: string | null;
   workspacePath: string | null;
-  connectTrigger: string | null;
+  reconnect: boolean;
   sessionId: string | null;
   started: boolean;
   settled: boolean;
@@ -434,15 +434,15 @@ async function installConnectProbe(options: { hold: ConnectHoldMode }) {
         const payload = (args[1] ?? {}) as {
           requestId?: string;
           workspacePath?: string;
-          connectTrigger?: string;
         };
-        const reconnect = payload.connectTrigger === "reconnect";
+        // 项目重连带项目目录；设置页连接设备与查看文件的自建连接都不指定目录。
+        const reconnect = Boolean(payload.workspacePath);
         holding ||= mode === "from-reconnect" && reconnect;
         const hold = holding && !releasedAll;
         const entry: ConnectProbeCall = {
           requestId: payload.requestId ?? null,
           workspacePath: payload.workspacePath ?? null,
-          connectTrigger: payload.connectTrigger ?? null,
+          reconnect,
           sessionId: null,
           started: false,
           settled: false,
@@ -983,7 +983,7 @@ describe(`${CASE_MARKER}: 连接在途时并发打开同设备下的远程任务
     await waitForDeviceStatus(sourceId, "online", CASE_MARKER);
     await clickTestIdByDom(TID_SETTINGS_BACK_BUTTON);
     const pending = await waitForConnectCall(
-      (entry) => entry.connectTrigger === "reconnect" && entry.workspacePath === project.path,
+      (entry) => entry.reconnect && entry.workspacePath === project.path,
       `设备上线后没有自动重连 ${project.path}`,
     );
     expect((await readRemoteTabSnapshot(project.identity)).remoteSessionId).toBeNull();
@@ -1139,7 +1139,7 @@ describe(`${CASE_MARKER}: 连接在途时并发打开同设备下的远程任务
     await browser.waitUntil(
       async () => {
         const settings = (await connectProbe()).entries.filter(
-          (entry) => !entry.connectTrigger && !entry.injected,
+          (entry) => !entry.reconnect && !entry.injected,
         );
         const disposed = (await readMainLogLines())
           .slice(fromLine)
@@ -1160,13 +1160,13 @@ describe(`${CASE_MARKER}: 连接在途时并发打开同设备下的远程任务
     expect(await clickProjectFilesButton(projectA.path)).toBe(true);
     // 导航已过两道等待门（当时没有在途重连），停在自建连接发起前。
     const nav = await waitForConnectCall(
-      (entry) => !entry.connectTrigger && !entry.injected && !entry.started,
+      (entry) => !entry.reconnect && !entry.injected && !entry.started,
       "查看文件没有发起自建连接",
     );
     // 窄窗口：导航自建连接已开始，另一入口才开始同一目录的项目重连。
     await requestWorkspaceReconnectFromMobile(projectA.identity);
     const reconnect = await waitForConnectCall(
-      (entry, index) => index > nav.index && entry.connectTrigger === "reconnect",
+      (entry, index) => index > nav.index && entry.reconnect,
       "项目重连没有完成真实连接",
       { settled: true },
     );
@@ -1387,7 +1387,7 @@ describe(`${CASE_MARKER}: 连接在途时并发打开同设备下的远程任务
     await ensureProjectExpanded(projectB.path);
     expect(await clickProjectFilesButton(projectB.path)).toBe(true);
     const nav = await waitForConnectCall(
-      (entry, index) => index > pendingIndex && !entry.connectTrigger,
+      (entry, index) => index > pendingIndex && !entry.reconnect,
       "查看 B 的文件没有发起连接",
       { settled: true },
     );

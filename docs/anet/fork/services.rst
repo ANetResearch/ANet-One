@@ -67,3 +67,23 @@ address is rewritten. They carry three headers of their own:
 No device identifier, operating system, language, time zone or release
 channel is sent. The web fetch tool identifies itself as
 ``ANet-One-WebFetch/0.1`` with the repository address.
+
+Removed services
+================
+
+These upstream services are removed, not merely left unconfigured; the patch
+named in each entry lists what it deletes.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 30 70
+
+   * - Service
+     - What remains
+   * - Telemetry transports: the Aliyun ARMS real-user monitoring SDK and the
+       HTTP event report (``0015-no-telemetry-transports.patch``)
+     - Code that records events still calls the same functions, which now end
+       locally and send nothing. Crash dumps are written locally and never
+       uploaded. Process resource samples go to a debug log in development
+       builds only. The command-line application's OpenTelemetry export stays
+       available for users who configure their own collector.
