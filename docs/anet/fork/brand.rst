@@ -129,6 +129,11 @@ Shapes and motion: cards have a 10 pixel radius; transitions take 150 or 250
 milliseconds with the curve ``cubic-bezier(0.22, 1, 0.36, 1)``; Lucide icons
 are drawn with a 1.75 stroke.
 
+Showcase surfaces (onboarding, sign-in, the header of a plugin's detail page)
+use the brand's dot grid: a 24 pixel grid of 1.5 pixel dots in 8 % of the text
+colour on the canvas colour (class ``anet-dot-grid``). Nothing in them
+animates; upstream's animated mesh and border sweep are removed.
+
 Identifiers
 ===========
 

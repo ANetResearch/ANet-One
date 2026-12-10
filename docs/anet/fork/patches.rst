@@ -151,3 +151,6 @@ Current patches
        from the mark (:doc:`brand`).
    * - ``0020-bot-text-markers.patch``
      - Bot replies mark status in words instead of emoji (:doc:`brand`).
+   * - ``0021-dot-grid-surfaces.patch``
+     - Onboarding, sign-in and plugin detail headers use the dot grid instead
+       of animated blue meshes and gradients (:doc:`brand`).

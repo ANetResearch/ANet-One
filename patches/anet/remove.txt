@@ -141,3 +141,8 @@ packages/desktop/test/e2e/helpers/asr-mock-server.ts
 packages/desktop/test/e2e/ui-shell/composer/composer-voice-input.test.ts
 packages/services/src/voice-input/
 packages/ui/src/voice-input/
+
+# 0021-dot-grid-surfaces: Showcase surfaces: the brand's dot grid instead of blue meshes
+packages/ui/src/onboarding/OnboardingMeshBackground.tsx
+packages/ui/src/onboarding/onboardingLogoSweep.css
+packages/ui/src/onboarding/onboardingMeshRenderer.ts

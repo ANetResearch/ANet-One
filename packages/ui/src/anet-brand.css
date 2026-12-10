@@ -92,6 +92,13 @@ html:root :is(h1, h2, h3, h4) {
   font-weight: 600;
 }
 
+/* 点阵背景（品牌标准：24 像素网格、1.5 像素圆点），用于引导页与登录页等展示区域。 */
+html:root .anet-dot-grid {
+  background-color: var(--color-background);
+  background-image: radial-gradient(circle, var(--anet-dot-color) 0.75px, transparent 0.8px);
+  background-size: 24px 24px;
+}
+
 /* Lucide 图标线宽 1.75（默认 2 的图标；显式指定其他线宽的保持不变）。 */
 html:root svg.lucide[stroke-width="2"] {
   stroke-width: 1.75;
@@ -99,6 +106,7 @@ html:root svg.lucide[stroke-width="2"] {
 
 /* 深色（缺省）：画布 #0A0B0D，表面 #111316，文字 #F9FAFB，边框 #292C30。 */
 html.theme-zai-dark {
+  --anet-dot-color: rgba(249, 250, 251, 0.08);
   --animated-gradient-text-strong: rgba(249, 250, 251, 1);
   --animated-gradient-text-soft: rgba(249, 250, 251, 0.22);
   --color-background: #0a0b0d;
@@ -237,6 +245,7 @@ html.theme-zai-dark {
 
 /* 浅色：画布 #FFFFFF，表面 #F9FAFB，文字 #111316，边框 #E4E6E9。 */
 html.theme-zai-light {
+  --anet-dot-color: rgba(17, 19, 22, 0.08);
   --animated-gradient-text-strong: rgba(17, 19, 22, 1);
   --animated-gradient-text-soft: rgba(17, 19, 22, 0.22);
   --color-background: #ffffff;
