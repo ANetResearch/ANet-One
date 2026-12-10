@@ -5,10 +5,12 @@ import {
   ANET_ONE_PRODUCT,
   ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
   ANET_ONE_PRODUCT_SERVICE_ENV,
+  buildConfigServiceUrl,
   buildPluginAssetUrl,
   isEndpointConfigured,
   requireConfiguredEndpoint,
   resolveANetOneProductServices,
+  resolveConfigServiceUrl,
 } from "../src/anetOneProduct";
 
 describe("ANet One product module", () => {
@@ -51,6 +53,33 @@ describe("ANet One product module", () => {
     expect(requireConfiguredEndpoint(" https://feed.example.com ", "Update feed")).toBe(
       "https://feed.example.com",
     );
+  });
+
+  it("builds no config service address unless an http(s) base is configured", () => {
+    expect(buildConfigServiceUrl("/api/v1/client/configs", "")).toBeNull();
+    expect(buildConfigServiceUrl("/api/v1/client/configs", "   ")).toBeNull();
+    expect(buildConfigServiceUrl("/api/v1/client/configs", undefined)).toBeNull();
+    expect(buildConfigServiceUrl("/api/v1/client/configs", "control.example.com")).toBeNull();
+    expect(buildConfigServiceUrl("/api/v1/client/configs", "wss://relay.example.com")).toBeNull();
+    expect(
+      buildConfigServiceUrl("/api/v1/client/configs", "https://user:secret@control.example.com"),
+    ).toBeNull();
+    expect(resolveConfigServiceUrl({})).toBe("");
+    expect(resolveConfigServiceUrl({ ANET_ONE_CONFIG_SERVICE_URL: "ftp://control.example.com" })).toBe(
+      "",
+    );
+  });
+
+  it("keeps the configured base path and drops its query", () => {
+    expect(
+      buildConfigServiceUrl("/api/v1/client/configs", "https://control.example.com")?.toString(),
+    ).toBe("https://control.example.com/api/v1/client/configs");
+    expect(
+      buildConfigServiceUrl("api/v1/client/scenes", " https://example.com/anet/?x=1#y ")?.toString(),
+    ).toBe("https://example.com/anet/api/v1/client/scenes");
+    expect(
+      resolveConfigServiceUrl({ ANET_ONE_CONFIG_SERVICE_URL: " http://127.0.0.1:8080/base " }),
+    ).toBe("http://127.0.0.1:8080/base");
   });
 
   it("builds no plugin icon address without an asset host", () => {

@@ -1,13 +1,11 @@
 import {
-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+  ANET_ONE_PRODUCT,
   ANET_ONE_VERSION,
-  buildANetOneEndpointUrls,
+  buildConfigServiceUrl,
   getForceUpdateMinimalVersionFromConfig,
   resolveForceUpdateRequirement,
-  resolveOptionalANetOneAuthorization,
   type ForceUpdateRequirement,
   type Locale,
-  type ANetOneJwtTokenResolver,
 } from "@anet-one/shared";
 import { requestForceAutoUpdate, type ForceAutoUpdateState } from "./autoUpdater.js";
 import { showForceUpdatePrompt } from "./forceUpdatePrompt.js";
@@ -38,21 +36,21 @@ export interface ForceUpdateGuardResult {
 export interface ForceUpdateGuardOptions {
   locale: Locale;
   logger: ForceUpdateGuardLogger;
-  endpointOrigin?: string;
+  /** 产品配置服务基址；为空时不读取远端配置，也不拦截启动。 */
+  configServiceUrl?: string;
   fetchRemoteConfig?: () => Promise<unknown>;
-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
   requestAutoUpdate?: (
     onStateChange?: (state: ForceAutoUpdateState) => void,
   ) => (() => void) | void;
   onBlocked?: (requirement: ForceUpdateRequirement) => void;
 }
 
-export function resolveForceUpdateClientConfigUrl(
-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-): string {
-  const url = new URL(
-    `${buildANetOneEndpointUrls(endpointOrigin).origin}${ANET_ONE_CLIENT_CONFIG_API_PATH}`,
-  );
+/** 配置服务下的 client/configs 地址；配置服务未配置时返回 null。 */
+export function resolveForceUpdateClientConfigUrl(configServiceUrl: string | undefined): string | null {
+  const url = buildConfigServiceUrl(ANET_ONE_CLIENT_CONFIG_API_PATH, configServiceUrl);
+  if (!url) {
+    return null;
+  }
   url.searchParams.set("app_version", ANET_ONE_VERSION);
   url.searchParams.set("platform", `${process.platform}-${process.arch}`);
   return url.toString();
@@ -76,17 +74,8 @@ function getForceUpdateMinimalVersionFromClientConfig(config: unknown): string |
   return getForceUpdateMinimalVersionFromConfig(envelope.data?.configs);
 }
 
-async function fetchRemoteForceUpdateConfig(
-  endpointOrigin?: string,
-  fetchRemoteConfig?: () => Promise<unknown>,
-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver,
-): Promise<unknown> {
-  if (fetchRemoteConfig) {
-    return fetchRemoteConfig();
-  }
-
+async function fetchRemoteForceUpdateConfig(configUrl: string): Promise<unknown> {
   const { net } = await import("electron");
-  const authorization = await resolveOptionalANetOneAuthorization(resolveAnetOneJwtToken);
   return new Promise<unknown>((resolve, reject) => {
     let request: ReturnType<typeof net.request>;
     let timer: ReturnType<typeof setTimeout>;
@@ -118,10 +107,9 @@ async function fetchRemoteForceUpdateConfig(
     }, FORCE_UPDATE_CONFIG_REQUEST_TIMEOUT_MS);
     timer.unref?.();
 
-    request = net.request(resolveForceUpdateClientConfigUrl(endpointOrigin));
-    // 同一 URL 可返回不同身份的配置，不能由 Chromium 的匿名 HTTP 缓存绕过本次登录头。
+    request = net.request(configUrl);
+    // 启动前的强更判断必须拿到配置服务的最新结果，不复用 Chromium 的 HTTP 缓存。
     request.setHeader("Cache-Control", "no-cache");
-    if (authorization) request.setHeader("Authorization", authorization);
     request.on("redirect", () => fail(new Error("force update config redirect rejected")));
     request.on("response", (response) => {
       const statusCode = response.statusCode ?? 0;
@@ -160,9 +148,8 @@ async function fetchRemoteForceUpdateConfig(
 
 export async function resolveDesktopForceUpdateRequirement(options: {
   logger: ForceUpdateGuardLogger;
-  endpointOrigin?: string;
+  configServiceUrl?: string;
   fetchRemoteConfig?: () => Promise<unknown>;
-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
 }): Promise<ForceUpdateRequirement | null> {
   const resolveFromConfig = (config: unknown) =>
     resolveForceUpdateRequirement({
@@ -175,12 +162,17 @@ export async function resolveDesktopForceUpdateRequirement(options: {
       },
     });
 
+  const configUrl = resolveForceUpdateClientConfigUrl(options.configServiceUrl);
+  const fetchRemoteConfig =
+    options.fetchRemoteConfig ??
+    (configUrl ? () => fetchRemoteForceUpdateConfig(configUrl) : undefined);
+  if (!fetchRemoteConfig) {
+    options.logger.info("[force-update] 未配置配置服务，跳过强制升级校验");
+    return null;
+  }
+
   try {
-    const remoteConfig = await fetchRemoteForceUpdateConfig(
-      options.endpointOrigin,
-      options.fetchRemoteConfig,
-      options.resolveAnetOneJwtToken,
-    );
+    const remoteConfig = await fetchRemoteConfig();
     const remoteRequirement = resolveFromConfig(remoteConfig);
     if (remoteRequirement) {
       return remoteRequirement;
@@ -194,12 +186,9 @@ export async function resolveDesktopForceUpdateRequirement(options: {
   return null;
 }
 
-export function resolveForceUpdateDownloadUrl(
-  locale: Locale,
-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-): string {
-  const origin = buildANetOneEndpointUrls(endpointOrigin).origin;
-  return locale === "zh-CN" ? `${origin}/cn` : `${origin}/en`;
+/** 手动升级打开产品的发布页。 */
+export function resolveForceUpdateDownloadUrl(): string {
+  return ANET_ONE_PRODUCT.releasesUrl;
 }
 
 export function formatForceUpdateDialogText(
@@ -230,10 +219,7 @@ export function formatForceUpdateDialogText(
 export async function maybeBlockStartupForForceUpdate(
   options: ForceUpdateGuardOptions,
 ): Promise<ForceUpdateGuardResult> {
-  const requirement = await resolveDesktopForceUpdateRequirement({
-    ...options,
-    endpointOrigin: options.endpointOrigin,
-  });
+  const requirement = await resolveDesktopForceUpdateRequirement(options);
   if (!requirement) {
     return { blocked: false };
   }
@@ -256,7 +242,7 @@ export async function maybeBlockStartupForForceUpdate(
   }
 
   if (action === "manual") {
-    const url = resolveForceUpdateDownloadUrl(options.locale, options.endpointOrigin);
+    const url = resolveForceUpdateDownloadUrl();
     options.logger.info(`[force-update] 用户选择手动升级：${url}`);
     await shell.openExternal(url);
   }

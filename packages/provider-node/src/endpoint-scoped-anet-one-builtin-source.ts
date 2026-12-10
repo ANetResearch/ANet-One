@@ -1,6 +1,7 @@
 import type { ProviderConfigLayerSnapshot, ProviderSource } from "@anet-one/provider";
+import { buildConfigServiceUrl } from "@anet-one/shared";
 import {
-  normalizeANetOneBuiltinEndpointOrigin,
+  normalizeANetOneBuiltinConfigServiceUrl,
   resolveANetOneBuiltinCachePaths,
 } from "./anet-one-builtin-cache-paths.js";
 import { NodeANetOneBuiltinProviderConfigSource } from "./anet-one-builtin-provider-config-source.js";
@@ -15,15 +16,17 @@ export interface EndpointScopedANetOneBuiltinSourceOptions {
   readonly environmentConfigRoot: string;
   readonly platform: string;
   readonly appVersion: string;
-  readonly resolveEndpointOrigin: () => string | Promise<string>;
+  /** 产品配置服务基址；为空（或不是 http(s) 地址）时只用随包目录，不刷新。 */
+  readonly resolveConfigServiceUrl: () => string | Promise<string>;
   readonly fetchRelease: ANetOneBuiltinRemoteSynchronizerOptions["fetchRelease"];
   readonly onRefreshResult?: ANetOneBuiltinRemoteSynchronizerOptions["onRefreshResult"];
   readonly watch?: boolean;
 }
 
 /**
- * 让 Environment 的 ANet One 控制面 Endpoint 同时决定 Active/LKG 与刷新控制路径。
- * Endpoint 切换只替换当前 Source，不读取上一 Endpoint 的缓存。
+ * 让产品配置服务地址同时决定 Active/LKG 与刷新控制路径。
+ * 地址切换只替换当前 Source，不读取上一地址的缓存。未配置时落在固定的未配置缓存段，
+ * 只读随包目录，不建立刷新。
  */
 export class EndpointScopedANetOneBuiltinSource implements ProviderSource<ProviderConfigLayerSnapshot> {
   readonly #options: EndpointScopedANetOneBuiltinSourceOptions;
@@ -47,7 +50,8 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
   }
 
   async refresh(options?: { readonly force?: boolean }): Promise<ANetOneBuiltinRefreshResult> {
-    return (await this.#ensureCurrent()).synchronizer.refresh(options);
+    const { synchronizer } = await this.#ensureCurrent();
+    return synchronizer ? synchronizer.refresh(options) : "skipped";
   }
 
   /** 返回当前 Environment Endpoint 对应、已完成物化的 Active Config 路径。 */
@@ -73,15 +77,19 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
     return ensure;
   }
 
+  /** 规范化后的配置服务基址；未配置或不可用时为空串，不抛出。 */
+  async #resolveConfigServiceUrl(): Promise<string> {
+    const raw = await this.#options.resolveConfigServiceUrl();
+    return buildConfigServiceUrl("/", raw) ? normalizeANetOneBuiltinConfigServiceUrl(raw) : "";
+  }
+
   async #resolveCurrent(): Promise<CurrentEndpointSource> {
-    const endpointOrigin = normalizeANetOneBuiltinEndpointOrigin(
-      await this.#options.resolveEndpointOrigin(),
-    );
+    const configServiceUrl = await this.#resolveConfigServiceUrl();
     const paths = resolveANetOneBuiltinCachePaths({
       environmentConfigRoot: this.#options.environmentConfigRoot,
       platform: this.#options.platform,
       appVersion: this.#options.appVersion,
-      anetOneEndpointOrigin: endpointOrigin,
+      configServiceUrl,
     });
     if (this.#current?.activeFilePath === paths.activeFilePath) return this.#current;
 
@@ -91,20 +99,21 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
       watch: this.#options.watch,
     });
     const sourceDispose = source.onDidChange((reason) => this.#emit(reason));
-    const synchronizer = new ANetOneBuiltinRemoteSynchronizer({
-      source,
-      controlFilePath: paths.controlFilePath,
-      resolveEndpointKey: async () =>
-        normalizeANetOneBuiltinEndpointOrigin(await this.#options.resolveEndpointOrigin()),
-      fetchRelease: this.#options.fetchRelease,
-      onRefreshResult: this.#options.onRefreshResult,
-    });
+    const synchronizer = configServiceUrl
+      ? new ANetOneBuiltinRemoteSynchronizer({
+          source,
+          controlFilePath: paths.controlFilePath,
+          resolveEndpointKey: () => this.#resolveConfigServiceUrl(),
+          fetchRelease: this.#options.fetchRelease,
+          onRefreshResult: this.#options.onRefreshResult,
+        })
+      : null;
     try {
       await source.read();
       this.#assertNotDisposed();
     } catch (error) {
       sourceDispose();
-      synchronizer.dispose();
+      synchronizer?.dispose();
       source.dispose();
       throw error;
     }
@@ -136,13 +145,13 @@ class CurrentEndpointSource {
   constructor(
     readonly activeFilePath: string,
     readonly source: NodeANetOneBuiltinProviderConfigSource,
-    readonly synchronizer: ANetOneBuiltinRemoteSynchronizer,
+    readonly synchronizer: ANetOneBuiltinRemoteSynchronizer | null,
     readonly sourceDispose: () => void,
   ) {}
 
   dispose(): void {
     this.sourceDispose();
-    this.synchronizer.dispose();
+    this.synchronizer?.dispose();
     this.source.dispose();
   }
 }

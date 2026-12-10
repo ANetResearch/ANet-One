@@ -11,6 +11,8 @@ const CODING_PLAN_COMMON_ENV_KEYS = [
   "ANET_ONE_BASE_URL",
   "ANET_ONE_ENDPOINT_ORIGIN",
   "ANET_ONE_TEST_BASE_URL",
+  // mock 同时提供 /api/v1/client/configs；该接口只从产品配置服务读取。
+  "ANET_ONE_CONFIG_SERVICE_URL",
   "BIGMODEL_API_BASE_URL",
   "ANET_ONE_E2E_CODING_PLAN_MOCK_URL",
 ] as const;

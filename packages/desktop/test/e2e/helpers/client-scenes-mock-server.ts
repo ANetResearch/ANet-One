@@ -155,13 +155,20 @@ export function applyClientScenesMockEnv(
   environment.ANET_ONE_BASE_URL = baseUrl;
   environment.ANET_ONE_TEST_BASE_URL = baseUrl;
   environment.ANET_ONE_ENDPOINT_ORIGIN = baseUrl;
+  // client/configs 与 client/scenes 只从产品配置服务读取。
+  environment.ANET_ONE_CONFIG_SERVICE_URL = baseUrl;
 }
 
 export function clearClientScenesMockEnv(
   environment: Record<string, string | undefined>,
   baseUrl: string,
 ): void {
-  for (const key of ["ANET_ONE_BASE_URL", "ANET_ONE_TEST_BASE_URL", "ANET_ONE_ENDPOINT_ORIGIN"] as const) {
+  for (const key of [
+    "ANET_ONE_BASE_URL",
+    "ANET_ONE_TEST_BASE_URL",
+    "ANET_ONE_ENDPOINT_ORIGIN",
+    "ANET_ONE_CONFIG_SERVICE_URL",
+  ] as const) {
     if (environment[key] === baseUrl) {
       delete environment[key];
     }

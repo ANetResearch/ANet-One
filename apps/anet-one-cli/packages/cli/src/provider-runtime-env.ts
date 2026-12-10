@@ -12,7 +12,7 @@ import {
   ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV,
   type ANetOneBuiltinRefreshEvent,
 } from "@anet-one/provider-node";
-import { resolveRuntimeANetOneEndpointOrigin, ANET_ONE_VERSION } from "@anet-one/shared";
+import { resolveConfigServiceUrl, ANET_ONE_VERSION } from "@anet-one/shared";
 import type { CliEnv } from "./env.js";
 
 export const SEA_ANET_ONE_BUILTIN_PROVIDER_CONFIG_ASSET_KEY = "anet-one-provider/anet-one-builtin.json";
@@ -76,12 +76,13 @@ export async function prepareCliProviderRuntimeEnv(
     explicitPersonal ?? join(dataBaseDir, ".anet-one", "v2", PERSONAL_PROVIDER_CONFIG_FILE_NAME);
   const appVersion = options.appVersion ?? ANET_ONE_VERSION;
   const platform = options.platform ?? resolveANetOneBuiltinClientPlatform();
-  const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(options.env);
+  // 缓存段按产品配置服务地址划分；未配置时落在固定的未配置段，不抛出。
+  const configServiceUrl = resolveConfigServiceUrl(options.env);
   const cachePaths = resolveANetOneBuiltinCachePaths({
     environmentConfigRoot: join(dataBaseDir, ".anet-one", "v2"),
     platform,
     appVersion,
-    anetOneEndpointOrigin,
+    configServiceUrl,
   });
   const source = new NodeANetOneBuiltinProviderConfigSource({
     bundledFilePath: anetOneBuiltinFilePath,

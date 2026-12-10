@@ -59,16 +59,17 @@ describe("process provider registry runtime", () => {
       releaseDownload = resolve;
     });
     const request = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
-      expect(new Headers(init?.headers).get("authorization")).toBe(
-        String(url).includes("/api/v1/client/configs?") ? "Bearer fixture-cli-config" : null,
-      );
-      if (String(url).includes("/api/v1/client/configs?"))
+      // 配置服务与 CDN 请求都不带登录凭据。
+      expect(new Headers(init?.headers).get("authorization")).toBeNull();
+      if (String(url).includes("/api/v1/client/configs?")) {
+        expect(String(url)).toMatch(/^https:\/\/control\.example\.test\/base\/api\/v1\/client\/configs\?/);
         return new Response(
           JSON.stringify({
             code: 0,
             data: { configs: { builtin_provider_config_json: "https://cdn.example.com/new.json" } },
           }),
         );
+      }
       await wait;
       return new Response(JSON.stringify(builtin));
     });
@@ -80,6 +81,7 @@ describe("process provider registry runtime", () => {
       [ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: active,
       [ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(root, "personal.json"),
       ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE: bundled,
+      ANET_ONE_CONFIG_SERVICE_URL: "https://control.example.test/base/",
     };
     const runtime = await startProcessProviderRegistryRuntime(env, {
       standalone: {

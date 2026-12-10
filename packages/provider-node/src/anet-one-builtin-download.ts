@@ -1,9 +1,5 @@
 import { z } from "zod";
-import {
-  resolveClientConfigRefreshIntervalMs,
-  resolveOptionalANetOneAuthorization,
-  type ANetOneJwtTokenResolver,
-} from "@anet-one/shared";
+import { buildConfigServiceUrl, resolveClientConfigRefreshIntervalMs } from "@anet-one/shared";
 import { decodeANetOneBuiltinRelease, type ANetOneBuiltinRelease } from "./anet-one-builtin-release.js";
 
 const clientConfigSchema = z
@@ -34,12 +30,12 @@ const clientConfigSchema = z
   .passthrough();
 
 export interface ANetOneBuiltinDownloadOptions {
-  readonly endpointOrigin: string;
+  /** 产品配置服务基址；调用方只在已配置时下载。 */
+  readonly configServiceUrl: string;
   readonly appVersion: string;
   readonly platform: string;
   readonly request: (url: string | URL, init: RequestInit) => Promise<Response>;
   readonly signal?: AbortSignal;
-  readonly resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
   /** 第一跳下发的地址与它相同时不请求 CDN；何时需要兜底重下由调用方决定。 */
   readonly reuseUrl?: string;
 }
@@ -55,7 +51,7 @@ export type ANetOneBuiltinDownloadResult =
   | { readonly kind: "not-modified"; readonly url: string; readonly refreshIntervalMs: number }
   | { readonly kind: "missing"; readonly refreshIntervalMs: number };
 
-/** App/CLI 共用下载边界。总预算包含两次请求正文，不依赖 ApiClient 的响应头超时。 */
+/** App/CLI 共用下载边界。总预算包含两次请求正文，不依赖 ApiClient 的响应头超时。两次请求都不带登录凭据。 */
 export async function downloadANetOneBuiltinRelease(
   options: ANetOneBuiltinDownloadOptions,
 ): Promise<ANetOneBuiltinDownloadResult> {
@@ -71,11 +67,11 @@ export async function downloadANetOneBuiltinRelease(
     : controller.signal;
   let stage = "client-config";
   try {
-    const url = new URL("/api/v1/client/configs", options.endpointOrigin);
+    const url = buildConfigServiceUrl("/api/v1/client/configs", options.configServiceUrl);
+    if (!url) throw new DownloadBoundaryError("config service not configured");
     url.searchParams.set("app_version", options.appVersion);
     url.searchParams.set("platform", options.platform);
-    const authorization = await resolveOptionalANetOneAuthorization(options.resolveAnetOneJwtToken);
-    const payload = clientConfigSchema.parse(await readJson(url, authorization));
+    const payload = clientConfigSchema.parse(await readJson(url));
     // 间隔与地址各自校验：间隔写错只回落默认值，不能让整次 Built-in 刷新失败。
     const refreshIntervalMs = resolveClientConfigRefreshIntervalMs(payload.data.configs);
     const downloadUrl = payload.data.configs.builtin_provider_config_json;
@@ -102,9 +98,8 @@ export async function downloadANetOneBuiltinRelease(
     clearTimeout(timer);
   }
 
-  async function readJson(url: URL, authorization?: string | null): Promise<unknown> {
+  async function readJson(url: URL): Promise<unknown> {
     signal.throwIfAborted();
-    // 只有第一跳配置请求接收可选登录头；CDN 调用不传入，避免向资源源站泄露 JWT。
     const response = await abortable(
       options
         .request(url, {
@@ -112,7 +107,6 @@ export async function downloadANetOneBuiltinRelease(
           signal,
           credentials: "omit",
           redirect: "error",
-          ...(authorization ? { headers: { Authorization: authorization } } : {}),
         })
         .then((value) => {
           if (signal.aborted) {

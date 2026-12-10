@@ -7,7 +7,7 @@ import {
 } from "@anet-one/provider";
 import {
   isBuiltinModelProviderId,
-  resolveRuntimeANetOneEndpointOrigin,
+  resolveConfigServiceUrl,
   ANET_ONE_VERSION,
 } from "@anet-one/shared";
 import { dirname, join } from "node:path";
@@ -59,30 +59,35 @@ export async function startProcessProviderRegistryRuntime(
   const bundledFile = options.standalone
     ? env[ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE_ENV]?.trim()
     : undefined;
+  // 内置模型目录只从产品配置服务刷新；未配置时只用随包目录，不建立刷新。
+  const remoteRefresh = isBuiltinRemoteRefreshEnabled(env);
   const runtime = new NodeProviderRegistryRuntime({
     ...paths,
     ...(bundledFile
       ? {
           anetOneBuiltinFilePath: bundledFile,
           anetOneBuiltinActiveFilePath: paths.anetOneBuiltinFilePath,
-          anetOneBuiltinRemote: {
-            controlFilePath: join(
-              dirname(paths.anetOneBuiltinFilePath),
-              "anet-one-builtin-refresh.json",
-            ),
-            resolveEndpointKey: () => resolveRuntimeANetOneEndpointOrigin(env),
-            fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
-              downloadANetOneBuiltinRelease({
-                endpointOrigin,
-                signal,
-                appVersion: ANET_ONE_VERSION,
-                platform: resolveANetOneBuiltinClientPlatform(),
-                request: options.standalone?.request ?? globalThis.fetch,
-                resolveAnetOneJwtToken: () => credentialStore?.load("anetonejwttoken"),
-                ...(reuseUrl ? { reuseUrl } : {}),
-              }),
-            onRefreshResult: options.standalone?.onBuiltinRefreshResult,
-          },
+          ...(remoteRefresh
+            ? {
+                anetOneBuiltinRemote: {
+                  controlFilePath: join(
+                    dirname(paths.anetOneBuiltinFilePath),
+                    "anet-one-builtin-refresh.json",
+                  ),
+                  resolveEndpointKey: () => resolveConfigServiceUrl(env),
+                  fetchRelease: (configServiceUrl, signal, { reuseUrl }) =>
+                    downloadANetOneBuiltinRelease({
+                      configServiceUrl,
+                      signal,
+                      appVersion: ANET_ONE_VERSION,
+                      platform: resolveANetOneBuiltinClientPlatform(),
+                      request: options.standalone?.request ?? globalThis.fetch,
+                      ...(reuseUrl ? { reuseUrl } : {}),
+                    }),
+                  onRefreshResult: options.standalone?.onBuiltinRefreshResult,
+                },
+              }
+            : {}),
         }
       : {}),
     onANetOneBuiltinRefreshError: options.standalone?.onBuiltinRefreshError,
@@ -232,4 +237,14 @@ export function parseProcessAccountProviderConfigSnapshot(input: {
     // 与 Overlay 属于同一快照；不能只更新 revision 却丢掉当前连接事实。
     ...(input.states ? { states: input.states } : {}),
   });
+}
+
+/**
+ * 是否从产品配置服务刷新内置模型目录：只有 ANET_ONE_CONFIG_SERVICE_URL 是 http(s) 地址时才刷新。
+ * 目录与随包配置取 revision 较高者生效；未配置时不发请求，随包目录即最终目录。
+ */
+export function isBuiltinRemoteRefreshEnabled(
+  env: Readonly<Record<string, string | undefined>>,
+): boolean {
+  return resolveConfigServiceUrl(env) !== "";
 }

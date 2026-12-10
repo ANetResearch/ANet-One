@@ -1,12 +1,10 @@
 import {
-  buildANetOneEndpointUrls,
+  buildConfigServiceUrl,
   clientConfigReadOptionsSchema,
   parseClientConfigResponse,
-  resolveOptionalANetOneAuthorization,
   type ApiClient,
   type ClientConfigResponse,
   type ClientConfigSnapshot,
-  type ANetOneJwtTokenResolver,
 } from "@anet-one/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import type { IClientConfigService } from "./clientConfig.js";
@@ -20,7 +18,8 @@ const FAILURE_RETRY_MS = 60_000;
 const log = createServiceLogger("client-config");
 
 interface RequestContext {
-  endpointOrigin: string;
+  /** 产品配置服务基址；为空时不发请求，返回默认快照。 */
+  configServiceUrl: string;
   appVersion: string;
   platform: string;
 }
@@ -36,18 +35,19 @@ interface CacheEntry {
   failing: boolean;
 }
 
-/** 只返回已裁剪的配置；不同请求身份不共用快照或在飞请求。 */
+/** 配置服务未配置时的快照：与服务端未下发任何配置项时相同。 */
+function createDefaultClientConfigSnapshot(): ClientConfigSnapshot {
+  return parseClientConfigResponse({ code: 0, data: null }).snapshot;
+}
+
+/** 只返回已裁剪的配置；不同配置服务地址不共用快照或在飞请求。请求不带登录凭据。 */
 export function createClientConfigService(dependencies: {
   apiClient: ApiClient;
   resolveRequestContext: () => RequestContext | Promise<RequestContext>;
-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
 }): IClientConfigService {
   const entries = new Map<string, CacheEntry>();
 
-  async function fetchResponse(
-    url: URL,
-    authorization: string | null,
-  ): Promise<ClientConfigResponse> {
+  async function fetchResponse(url: URL): Promise<ClientConfigResponse> {
     const controller = new AbortController();
     let timer: ReturnType<typeof setTimeout> | undefined;
     const timedOut = new Promise<never>((_, reject) => {
@@ -62,13 +62,12 @@ export function createClientConfigService(dependencies: {
         (async () => {
           const response = await dependencies.apiClient.request(url, {
             method: "GET",
-            ...(authorization ? { headers: { Authorization: authorization } } : {}),
             credentials: "omit",
             redirect: "error",
             signal: controller.signal,
           });
           if (!response.ok) throw new Error(`Public client config HTTP ${response.status}`);
-          // 设置中的 endpoint 可能在两次 await 之间变化；不能把新地址的响应缓存到旧地址。
+          // 重定向后的响应不属于本次请求地址，不能缓存到该地址名下。
           if (response.url && response.url !== url.toString()) {
             throw new Error("Public client config request context changed");
           }
@@ -81,12 +80,8 @@ export function createClientConfigService(dependencies: {
     }
   }
 
-  function refresh(
-    entry: CacheEntry,
-    url: URL,
-    authorization: string | null,
-  ): Promise<ClientConfigSnapshot> {
-    const pending = fetchResponse(url, authorization)
+  function refresh(entry: CacheEntry, url: URL): Promise<ClientConfigSnapshot> {
+    const pending = fetchResponse(url)
       .then(
         ({ snapshot, refreshIntervalMs }) => {
           entry.snapshot = snapshot;
@@ -123,19 +118,13 @@ export function createClientConfigService(dependencies: {
     async getSnapshot(options = {}) {
       const { forceRefresh } = clientConfigReadOptionsSchema.parse(options);
       const context = await dependencies.resolveRequestContext();
-      const authorization = await resolveOptionalANetOneAuthorization(
-        dependencies.resolveAnetOneJwtToken,
-      );
-      const url = new URL(
-        "/api/v1/client/configs",
-        buildANetOneEndpointUrls(context.endpointOrigin).origin,
-      );
+      const url = buildConfigServiceUrl("/api/v1/client/configs", context.configServiceUrl);
+      if (!url) return createDefaultClientConfigSnapshot();
       url.searchParams.set("app_version", context.appVersion);
       url.searchParams.set("platform", context.platform);
-      // 登录、换号或退出后不能继续复用上一身份的配置响应。
-      const key = JSON.stringify([url.toString(), authorization]);
+      const key = url.toString();
       const now = Date.now();
-      // 身份切换会增加缓存项；清理其他上下文的过期项，避免旧 JWT 和快照长期驻留。
+      // 清理其他上下文的过期项，避免旧快照长期驻留。
       // 当前上下文的旧快照保留作失败兜底；在飞项保留，避免同身份并发读取重复请求。
       for (const [cacheKey, cached] of entries) {
         if (cacheKey !== key && !cached.pending && cached.freshUntil <= now)
@@ -147,7 +136,7 @@ export function createClientConfigService(dependencies: {
       if (!forceRefresh && stale && (entry.freshUntil > now || entry.retryAfter > now)) {
         return structuredClone(stale);
       }
-      const request = entry.pending ?? refresh(entry, url, authorization);
+      const request = entry.pending ?? refresh(entry, url);
       if (forceRefresh || !stale) return structuredClone(await request);
       // Bug 原因：旧实现过期即删除快照，接口一挂所有读取都拒绝，业务只能退回默认值。
       // 过期快照只等待刷新片刻；超时或失败返回旧快照，请求在后台继续并写回所属上下文。

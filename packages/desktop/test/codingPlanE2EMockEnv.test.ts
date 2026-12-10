@@ -175,6 +175,7 @@ describe("Coding Plan E2E mock env", () => {
     expect(environment.ANET_ONE_BASE_URL).toBe(teamBaseUrl);
     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(teamBaseUrl);
     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(teamBaseUrl);
+    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(teamBaseUrl);
   });
 
   it("does not clear an active upgrade mock when a non-team worker drops the prepared team mock", () => {
@@ -189,6 +190,7 @@ describe("Coding Plan E2E mock env", () => {
     expect(environment.ANET_ONE_BASE_URL).toBe(upgradeBaseUrl);
     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(upgradeBaseUrl);
     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(upgradeBaseUrl);
+    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(upgradeBaseUrl);
   });
 
   it("prepares the team mock for targeted login, provider transition, and off-peak cases", () => {

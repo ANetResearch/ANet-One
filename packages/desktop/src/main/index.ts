@@ -100,6 +100,7 @@ import {
   buildANetOneEndpointUrls,
   resolveWebRemoteControlRelayWsUrl,
   resolveANetOneEndpointOrigin,
+  resolveConfigServiceUrl,
   type UpdateStatePayload,
   HostMessageTypes,
   InternalChannels,
@@ -951,7 +952,6 @@ const UPDATE_STATUS_WINDOW_READY_HEIGHT = UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT -
 const UPDATE_STATUS_WINDOW_TRAFFIC_LIGHT_POSITION = { x: 10, y: 10 } as const;
 const mainSettingService = createSettingService();
 const webRemoteControlCredentialService = createCredentialService();
-const autoUpdateCredentialService = createCredentialService();
 async function resolveCurrentANetOneEndpointOrigin() {
   return resolveANetOneEndpointOrigin({
     env: ANET_ONE_ENV,
@@ -1039,14 +1039,14 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
   logger,
 });
 const deviceMid = ensureDesktopDeviceMidSync();
-// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数与鉴权完全一致，
+// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数一致，
 // 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
+// 配置服务地址（ANET_ONE_CONFIG_SERVICE_URL）与 Host 读同一组环境；为空时 fetcher 为 null，灰度用默认值。
+const configServiceUrl = resolveConfigServiceUrl({ ...hostProcessLocalEnv, ...process.env });
 const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
-  resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
   appVersion: ANET_ONE_VERSION || app.getVersion(),
-  deviceMid,
+  configServiceUrl,
   getClientLanguage: () => currentApplicationLocale,
-  resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
 });
 desktopContextPromptRollout = createDesktopContextPromptRollout({
   fetchConfig: electronClientConfigsFetcher,
@@ -2934,10 +2934,9 @@ app.whenReady().then(async () => {
   const forceUpdateGuardResult =
     ANET_ONE_PRODUCT_FLAVOR === "production" && !skipForceUpdateForLocalDevRuntime
       ? await maybeBlockStartupForForceUpdate({
-          resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
           locale: currentApplicationLocale,
           logger,
-          endpointOrigin: await resolveCurrentANetOneEndpointOrigin(),
+          configServiceUrl,
           onBlocked: () => {
             forceUpdateMainWindowCreationBlocked = true;
           },

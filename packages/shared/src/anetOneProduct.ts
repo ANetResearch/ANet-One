@@ -131,6 +131,34 @@ export function resolveANetOneProductServices(
 }
 
 /**
+ * 配置服务（configServiceUrl）下某个接口的地址。基址可以带路径前缀，接口路径接在其后。
+ * 基址为空、不是 http(s) 绝对地址或带用户信息时返回 null，调用方据此不发请求。
+ */
+export function buildConfigServiceUrl(
+  path: string,
+  configServiceUrl: string | null | undefined,
+): URL | null {
+  const base = configServiceUrl?.trim();
+  if (!base || !isEndpointConfigured(base)) {
+    return null;
+  }
+  const url = new URL(base);
+  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
+    return null;
+  }
+  url.pathname = `${url.pathname.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
+  url.search = "";
+  url.hash = "";
+  return url;
+}
+
+/** 进程环境中可用的配置服务基址；未配置或不可用时返回空字符串。 */
+export function resolveConfigServiceUrl(env: Record<string, string | undefined> = {}): string {
+  const { configServiceUrl } = resolveANetOneProductServices(env);
+  return buildConfigServiceUrl("/", configServiceUrl) ? configServiceUrl.trim() : "";
+}
+
+/**
  * 插件图标地址。图标基址未配置时返回 undefined，调用方按“没有图标”处理，
  * 不拼出指向第三方 CDN 的地址。
  */

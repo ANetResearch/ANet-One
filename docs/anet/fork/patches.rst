@@ -177,3 +177,6 @@ Current patches
    * - ``0028-no-vendor-feedback.patch``
      - Feedback upload and support tickets are removed; Help offers "Report an
        issue" and the local log export (:doc:`services`).
+   * - ``0029-config-service.patch``
+     - Client configuration, scenes and the built-in model catalogue are read
+       only from the configured config service (:doc:`services`).

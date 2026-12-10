@@ -19,7 +19,6 @@ import {
   seedSettings,
   readSettings,
 } from "#e2e/helpers/desktop-app";
-import { startHelpConfigFixture } from "#e2e/helpers/help-client-config-fixture";
 
 // Node 侧 shared 常量没有 renderer 的编译 define，不能据此跳过 production 分支。
 // 默认正式套件构建 Preview；production 用显式参数独立验证，不能静默跳过。
@@ -154,16 +153,13 @@ async function assertAboutWindow() {
 
 describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
   let originalSettings: Awaited<ReturnType<typeof readSettings>>;
-  let helpConfig: Awaited<ReturnType<typeof startHelpConfigFixture>>;
   before(async () => {
     await enterWorkspace();
     originalSettings = await readSettings();
-    // 动态漏洞入口由配置决定；固定本地配置，避免远端配置或加载占位影响菜单顺序断言。
-    helpConfig = await startHelpConfigFixture({});
+    // 漏洞入口来自配置服务；E2E 不配置配置服务，该入口不出现，菜单顺序固定。
     await seedSettings({
       locale: "en-US",
       localePreference: "en-US",
-      anetOneEndpointOrigin: helpConfig.origin,
     });
     await browser.refresh();
     await enterWorkspace();
@@ -175,11 +171,7 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
     await publishState({ kind: "idle", enabled: true });
   });
   after(async () => {
-    try {
-      await seedSettings(originalSettings);
-    } finally {
-      await helpConfig?.close();
-    }
+    await seedSettings(originalSettings);
   });
 
   it("HM-01 英文草稿菜单顺序、导出日志和关于窗口", async function () {

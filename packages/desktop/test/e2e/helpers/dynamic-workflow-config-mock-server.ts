@@ -75,6 +75,8 @@ export function applyDynamicWorkflowConfigMockEnv(
   environment.ANET_ONE_BASE_URL = baseUrl;
   environment.ANET_ONE_TEST_BASE_URL = baseUrl;
   environment.ANET_ONE_ENDPOINT_ORIGIN = baseUrl;
+  // client/configs 与 client/scenes 只从产品配置服务读取。
+  environment.ANET_ONE_CONFIG_SERVICE_URL = baseUrl;
   // 未打包 dev 档位下 Main 会把开发者 shell 里的合法 ANET_ONE_DYNAMIC_WORKFLOW_MODE 透传给 Host
   // （docs/dynamic-workflow/launch.md「The local override」），那会盖掉本用例的服务端判定。
   // worker 进程一轮只跑一个 spec 文件，这里直接删掉即可，不需要回填。
@@ -85,7 +87,12 @@ export function clearDynamicWorkflowConfigMockEnv(
   environment: Record<string, string | undefined>,
   baseUrl: string,
 ): void {
-  for (const key of ["ANET_ONE_BASE_URL", "ANET_ONE_TEST_BASE_URL", "ANET_ONE_ENDPOINT_ORIGIN"] as const) {
+  for (const key of [
+    "ANET_ONE_BASE_URL",
+    "ANET_ONE_TEST_BASE_URL",
+    "ANET_ONE_ENDPOINT_ORIGIN",
+    "ANET_ONE_CONFIG_SERVICE_URL",
+  ] as const) {
     if (environment[key] === baseUrl) {
       delete environment[key];
     }

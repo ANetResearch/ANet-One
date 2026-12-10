@@ -54,6 +54,22 @@ The product module
 ``http``, ``https``, ``ws`` or ``wss`` address); code that may only run with a
 configured service calls ``requireConfiguredEndpoint``.
 
+Configuration
+=============
+
+Client configuration (rollouts, plugin store order and recommendations, the
+vulnerability report link), scenes and the built-in model catalogue are read
+from ``<configServiceUrl>/api/v1/client/configs`` and ``.../client/scenes``; a
+path in the address is kept. The requests carry no credential and no device
+identifier.
+
+With ``ANET_ONE_CONFIG_SERVICE_URL`` empty, nothing is requested: rollouts keep
+their default values, the force-update guard does not block, scenes are empty,
+and the built-in model catalogue is the copy bundled with the application,
+which is never refreshed. The address is read at run time from the
+environment, so a packaged application needs the variable at launch; the
+setting for the backend address does not change it.
+
 Updates
 =======
 

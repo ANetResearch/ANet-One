@@ -124,9 +124,9 @@ describe("Built-in 远端刷新节奏", () => {
       controlFilePath: remote.controlFile,
       resolveEndpointKey: () => ENDPOINT,
       now: () => clock.now,
-      fetchRelease: (endpointOrigin, signal, options) =>
+      fetchRelease: (configServiceUrl, signal, options) =>
         downloadANetOneBuiltinRelease({
-          endpointOrigin,
+          configServiceUrl,
           signal,
           appVersion: "0.0.0-test",
           platform: "test",
@@ -317,6 +317,8 @@ describe("Built-in 远端刷新节奏", () => {
       [ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: remote.active,
       [ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(remote.root, "personal.json"),
       [ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE_ENV]: remote.bundled,
+      // 只有配置了产品配置服务，独立 CLI 运行时才建立刷新。
+      ANET_ONE_CONFIG_SERVICE_URL: ENDPOINT,
     };
     const start = () =>
       startProcessProviderRegistryRuntime(env, {

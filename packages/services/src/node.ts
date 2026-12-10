@@ -537,6 +537,7 @@ import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
 import { createCodingPlanSubscriptionService } from "./coding-plan-subscription/codingPlanSubscriptionService.js";
 import { createClientConfigService } from "./client-config/clientConfigService.js";
 import { IClientConfigService } from "./client-config/clientConfig.js";
+import { resolveConfigServiceUrl } from "@anet-one/shared";
 import { createClientScenesService } from "./client-scenes/clientScenesService.js";
 import { createSkillsService } from "./skills/skillsService.js";
 import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
@@ -1626,17 +1627,16 @@ export function createLocalServices(options: {
       environmentConfigRoot: resolveAppConfigDir(),
       platform: clientConfigPlatform,
       appVersion: ANET_ONE_VERSION,
-      resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
+      resolveConfigServiceUrl: () => resolveConfigServiceUrl(process.env),
       onRefreshResult: (event) => {
         if (event.result === "updated")
           providerConfigLog.info(undefined, "ANet One Built-in CDN 配置已更新", event);
         else providerConfigLog.debug(undefined, "ANet One Built-in 刷新检查", event);
       },
-      fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
+      fetchRelease: (configServiceUrl, signal, { reuseUrl }) =>
         fetchANetOneBuiltinRemoteRelease({
           apiClient,
-          resolveAnetOneJwtToken: () => credentialService.load("anetonejwttoken"),
-          endpointOrigin,
+          configServiceUrl,
           signal,
           appVersion: ANET_ONE_VERSION,
           platform: clientConfigPlatform,
@@ -2990,9 +2990,8 @@ export function createLocalServices(options: {
       IClientConfigService,
       createClientConfigService({
         apiClient,
-        resolveAnetOneJwtToken: () => credentialService.load("anetonejwttoken"),
-        resolveRequestContext: async () => ({
-          endpointOrigin: await resolveCurrentANetOneEndpointOrigin(),
+        resolveRequestContext: () => ({
+          configServiceUrl: resolveConfigServiceUrl(process.env),
           appVersion: ANET_ONE_VERSION,
           platform: `${process.platform}-${process.arch}`,
         }),

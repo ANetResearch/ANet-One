@@ -60,7 +60,7 @@ export function resolveRendererActionTraceConfig(
 }
 
 export function createRendererActionTraceRollout(options: {
-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
+  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
   logger: SingleFeatureRolloutLogger;
   timeoutMs?: number;
   cacheTtlMs?: number;

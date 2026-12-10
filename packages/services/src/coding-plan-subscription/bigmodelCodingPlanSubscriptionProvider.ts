@@ -4,7 +4,8 @@ import {
 } from "#src/oauth/repo/oauthCredentialRepo.js";
 import {
   ApiError,
-  resolveOptionalANetOneAuthorization,
+  buildConfigServiceUrl,
+  resolveConfigServiceUrl,
   readValidatedRequestVerificationConfig,
   requestVerificationClaimHeaders,
   isRequestVerificationMessage,
@@ -446,6 +447,10 @@ export class BigModelCodingPlanSubscriptionProvider {
     if (normalizeDynamicWorkflowMode(process.env[ANET_ONE_DYNAMIC_WORKFLOW_MODE_ENV])) {
       return resolveDynamicWorkflowClientConfig({ remote: undefined, env: process.env });
     }
+    // 配置服务未配置时没有服务端判定，与读取失败相同按需加载提供，工作流入口保留。
+    if (!resolveCodingPlanClientConfigUrl(process.env)) {
+      return createDynamicWorkflowClientConfig(DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE, "default");
+    }
     if (options?.forceRefresh) {
       this.clientConfigSnapshot = null;
       this.clientConfigSnapshotExpiresAt = 0;
@@ -839,14 +844,13 @@ export class BigModelCodingPlanSubscriptionProvider {
   }
 
   private async getClientConfigs(): Promise<ANetOneClientConfigEnvelope> {
-    const authorization = await resolveOptionalANetOneAuthorization(() =>
-      this.credentialService.load(ANET_ONE_JWT_TOKEN_KEY),
-    );
     const url = resolveCodingPlanClientConfigUrl(process.env);
+    // 配置服务未配置：等同服务端未下发任何配置项，不发请求。
+    if (!url) return { code: 0, data: { configs: {} } };
     url.searchParams.set("app_version", ANET_ONE_VERSION);
     url.searchParams.set("platform", resolveClientPlatformKey());
-    const key = JSON.stringify([url.toString(), authorization]);
-    // 登录、换号、退出或切换 endpoint 后不能沿用上一上下文的套餐配置。
+    const key = url.toString();
+    // 切换配置服务地址后不能沿用上一地址的配置。请求不带登录凭据。
     if (this.clientConfigKey !== key) {
       this.clientConfigKey = key;
       this.clientConfigSnapshot = null;
@@ -862,7 +866,6 @@ export class BigModelCodingPlanSubscriptionProvider {
       method: "GET",
       redirect: "error",
       timeoutMs: REQUEST_TIMEOUT_MS,
-      ...(authorization ? { headers: { Authorization: authorization } } : {}),
     });
     this.clientConfigRequest = request;
     try {
@@ -1063,8 +1066,9 @@ export class BigModelCodingPlanSubscriptionProvider {
   }
 }
 
-export function resolveCodingPlanClientConfigUrl(env: NodeJS.ProcessEnv): URL {
-  return new URL(buildRuntimeANetOneApiUrl(env, ANET_ONE_CLIENT_CONFIG_API_PREFIX));
+/** 产品配置服务下的 client/configs 地址；配置服务未配置时返回 null。 */
+export function resolveCodingPlanClientConfigUrl(env: NodeJS.ProcessEnv): URL | null {
+  return buildConfigServiceUrl(ANET_ONE_CLIENT_CONFIG_API_PREFIX, resolveConfigServiceUrl(env));
 }
 
 function resolveFallbackEnterpriseTeamPlanProduct(

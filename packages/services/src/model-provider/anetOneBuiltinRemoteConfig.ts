@@ -1,13 +1,13 @@
 import { downloadANetOneBuiltinRelease, type ANetOneBuiltinDownloadResult } from "@anet-one/provider-node";
-import type { ApiClient, ANetOneJwtTokenResolver } from "@anet-one/shared";
+import type { ApiClient } from "@anet-one/shared";
 
 export interface FetchANetOneBuiltinRemoteReleaseOptions {
   readonly apiClient: ApiClient;
-  readonly endpointOrigin: string;
+  /** 产品配置服务基址（已配置时才会调用）。 */
+  readonly configServiceUrl: string;
   readonly appVersion: string;
   readonly platform: string;
   readonly signal?: AbortSignal;
-  readonly resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
   readonly reuseUrl?: string;
 }
 
@@ -16,11 +16,10 @@ export async function fetchANetOneBuiltinRemoteRelease(
   options: FetchANetOneBuiltinRemoteReleaseOptions,
 ): Promise<ANetOneBuiltinDownloadResult> {
   return downloadANetOneBuiltinRelease({
-    endpointOrigin: options.endpointOrigin,
+    configServiceUrl: options.configServiceUrl,
     appVersion: options.appVersion,
     platform: options.platform,
     signal: options.signal,
-    resolveAnetOneJwtToken: options.resolveAnetOneJwtToken,
     request: (url, init) => options.apiClient.request(url, init),
     ...(options.reuseUrl ? { reuseUrl: options.reuseUrl } : {}),
   });
