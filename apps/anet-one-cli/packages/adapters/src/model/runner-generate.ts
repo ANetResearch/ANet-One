@@ -6,9 +6,7 @@ import {
   ModelTransportKind as ModelTransportKindValue,
 } from "@anet-one/contracts";
 import { classifyModelFailure, inspectProviderFailure } from "./failure-classifier.js";
-import type { ClassifiedModelFailure } from "./failure-classifier.js";
 import { getResponseHeaders, unwrapRetryError } from "./failure-inspection.js";
-import { offPeakTicketExpiredMessage, resolveOffPeakFailureDecision } from "./offpeak-retry.js";
 import { AiSdkModelAdapterError } from "./errors.js";
 import { resolveAnthropicRequestMetadataUserId } from "./anthropic-request-metadata.js";
 import { createGenerateTextOptions } from "./runner-options.js";
@@ -371,28 +369,11 @@ export async function runGenerateText(input: {
       )
         throw error;
       const completedAt = Date.now();
-      const classified = classifyModelFailure(error, input.request.abortSignal);
+      const failure = classifyModelFailure(error, input.request.abortSignal);
       if (error instanceof RuntimeHeadersRefreshError) {
-        classified.message = error.message;
-        classified.retryable = error.retryable;
+        failure.message = error.message;
+        failure.retryable = error.retryable;
       }
-      // off-peak 特判（仅 idle plan provider，见 offpeak-retry.ts）：排队 429 豁免预算、
-      // 3102（兼容旧 3001）以稳定标记落败触发 desktop 侧续跑。
-      const offPeak = resolveOffPeakFailureDecision({
-        offPeak: resolved.accountAccess?.mode === "off-peak",
-        failure: classified,
-        error: unwrapRetryError(error),
-      });
-      const failure: ClassifiedModelFailure =
-        offPeak?.kind === "ticketExpired"
-          ? {
-              ...classified,
-              retryable: false,
-              message: offPeakTicketExpiredMessage(classified.message),
-            }
-          : offPeak?.kind === "queued"
-            ? { ...classified, retryable: true, retryReason: ModelRetryReason.OffpeakQueued }
-            : classified;
       const providerCode = inspectProviderFailure(error).providerErrorCode;
       unrecognizedCodeStreak = nextUnrecognizedCodeStreak(
         unrecognizedCodeStreak,
@@ -418,11 +399,9 @@ export async function runGenerateText(input: {
         };
       }
       const canRetryWithFailurePolicy =
-        offPeak?.kind === "queued"
-          ? true
-          : retryBudgetAllows(retryBudget, retryBudgetAttempt, input.retry.maxAttempts) &&
-            // workflow 流量（无上限预算）读策略表而不是分类器的 retryable；有界预算逐字不变。
-            retryAllowedByFailurePolicy(failure, retryBudget, providerCode, unrecognizedCodeStreak);
+        retryBudgetAllows(retryBudget, retryBudgetAttempt, input.retry.maxAttempts) &&
+        // workflow 流量（无上限预算）读策略表而不是分类器的 retryable；有界预算逐字不变。
+        retryAllowedByFailurePolicy(failure, retryBudget, providerCode, unrecognizedCodeStreak);
       const retryWithAuth = authRetry.claim(error, options === undefined);
       if (retryWithAuth)
         statusContext = {
@@ -530,16 +509,13 @@ export async function runGenerateText(input: {
         continue;
       }
 
-      // off-peak 排队有自己的服务端协议，等待不叠加冷却；普通重试取 max(本地退避, 准入端口的剩余冷却)。
-      const { admissionCooldownMs, backoffMs, delayMs } =
-        offPeak?.kind === "queued"
-          ? { admissionCooldownMs: 0, backoffMs: offPeak.delayMs, delayMs: offPeak.delayMs }
-          : retryDelayWithAdmissionCooldown({
-              admission: input.request.modelRequestAdmission,
-              backoffMs: calculateRetryDelay(input.retry, retryBudgetAttempt, failure.retryAfterMs),
-              jitter: input.retry.jitter,
-              statusContext,
-            });
+      // 重试等待取 max(本地退避, 准入端口的剩余冷却)。
+      const { admissionCooldownMs, backoffMs, delayMs } = retryDelayWithAdmissionCooldown({
+        admission: input.request.modelRequestAdmission,
+        backoffMs: calculateRetryDelay(input.retry, retryBudgetAttempt, failure.retryAfterMs),
+        jitter: input.retry.jitter,
+        statusContext,
+      });
       logRetryDelayDecision({
         admissionCooldownMs,
         attempt,
@@ -597,10 +573,6 @@ export async function runGenerateText(input: {
         throw toAdapterError(sleepError, sleepFailure, statusContext, attempt, {
           errorPhase: "connect",
         });
-      }
-      if (offPeak?.kind === "queued") {
-        // 排队等待不消耗重试预算：回退计数让 for 自增后原地重试，无限探测。
-        attempt -= 1;
       }
     } finally {
       admission.release();

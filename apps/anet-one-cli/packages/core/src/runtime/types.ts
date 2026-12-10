@@ -81,7 +81,6 @@ import type {
   BrowserControlPort,
   ExecutionShellSelection,
   AutomationPort,
-  OffPeakPort,
   TopicResourcePort,
   PluginDiscoveryPort,
   FileSystemPort,
@@ -453,9 +452,6 @@ export interface AgentRuntimeDeps {
    * 缺席时子 runtime 沿用父的 `modelRequestAdmission`。
    */
   subagentModelRequestAdmission?: (parentSessionId: string) => ModelRequestAdmission;
-  onOffPeakLifecycleEvent?: (
-    event: import("./off-peak/lifecycle.js").OffPeakLifecycleEvent,
-  ) => void;
   workflowPort?: WorkflowPort;
   /** workflow run 的提交/观察/取消端口；存在即 CreateWorkflow 真启动，缺席则回占位诊断。 */
   dynamicWorkflowRunPort?: DynamicWorkflowRunPort;
@@ -466,7 +462,6 @@ export interface AgentRuntimeDeps {
   artifactStore?: ToolArtifactStorePort;
   sessionControl?: SessionControlBinding;
   automationPort?: AutomationPort;
-  offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
   pluginDiscoveryPort?: PluginDiscoveryPort;
   contextSourcePort?: ContextSourcePort;
@@ -527,7 +522,6 @@ export interface TurnResult {
  * 也不会成为 Session Selection 的第二份来源。
  */
 export interface ModelExecutionContext {
-  offPeak?: { executionId: string; ticketId: string; providerErrorCode: string };
   /** 仅当前 Turn 跳过自动 Project Memory Extraction；不修改 Session Memory 配置。 */
   memoryExtraction?: "skip";
   selectionScope: "execution";
@@ -539,9 +533,6 @@ export interface ModelExecutionContext {
 }
 
 export interface ExecuteTurnOptionsBase {
-  /** 内存后台命令归属；不进入 canonical intent 或持久化模型默认。 */
-  offPeakExecutionId?: string;
-  executionSelection?: ModelSelection;
   abortSignal?: AbortSignal;
   browserAmbientContext?: {
     tabCount: number;
@@ -884,7 +875,6 @@ export interface ExecuteToolsOptions {
   responseId?: string;
   automationTurn?: boolean;
   automationId?: string;
-  offPeakTurn?: boolean;
   signal?: AbortSignal;
   traceContext?: TraceContext;
   /** 仅透传给当前 turn 同步等待的 Agent child。 */

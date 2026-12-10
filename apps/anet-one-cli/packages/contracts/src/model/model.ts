@@ -79,7 +79,7 @@ const MODEL_DESCRIPTOR_KEYS = {
 
 /**
  * 包装 Model 的装饰器用它复制全部数据字段，只自己实现调用方法。
- * 修复原因：装饰器逐字段手抄时，闲时包装漏了后加的 requestCapabilities，闲时轮不并入
+ * 修复原因：装饰器逐字段手抄时，包装层漏了后加的 requestCapabilities，经包装的请求不并入
  * tool_result、ToolSearch 按协议不支持处理，同一会话出现两种请求形态。
  */
 export function modelDescriptorOf(model: Model): ModelDescriptor {

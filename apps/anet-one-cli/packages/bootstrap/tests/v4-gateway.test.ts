@@ -934,7 +934,7 @@ describe("订阅与帧调度", () => {
     );
   });
 
-  it("Off-Peak TurnStarted 只透传稳定 task attribution，不透传正文", () => {
+  it("TurnStarted 上已下线的闲时任务字段不进入 strict telemetry fact，也不透传正文", () => {
     const host = makeHost();
     const gateway = makeGateway(host);
     const log = new EventLog();
@@ -945,26 +945,20 @@ describe("订阅与帧调度", () => {
         SessionEventType.TurnStarted,
         {
           turnNumber: 1,
-          input: "闲时任务 prompt 不能进入 fact",
-          inputId: "message-offpeak-run-1",
+          input: "旧任务 prompt 不能进入 fact",
+          inputId: "message-legacy-run-1",
           offPeakTaskId: "offpeak-stable-1",
           offPeakRunType: "init",
         },
-        { turnId: "turn-offpeak" },
+        { turnId: "turn-legacy" },
       ),
     );
 
-    expect(host.telemetryFacts).toEqual(
-      expect.arrayContaining([
-        expect.objectContaining({
-          kind: "turn.started",
-          sourceCommandId: "message-offpeak-run-1",
-          offPeakTaskId: "offpeak-stable-1",
-          offPeakRunType: "init",
-        }),
-      ]),
-    );
-    expect(JSON.stringify(host.telemetryFacts)).not.toContain("闲时任务 prompt 不能进入 fact");
+    const started = host.telemetryFacts.find((fact) => fact.kind === "turn.started");
+    expect(started).toMatchObject({ sourceCommandId: "message-legacy-run-1" });
+    expect(started).not.toHaveProperty("offPeakTaskId");
+    expect(started).not.toHaveProperty("offPeakRunType");
+    expect(JSON.stringify(host.telemetryFacts)).not.toContain("旧任务 prompt 不能进入 fact");
   });
 
   it("manual run 无调度字段；非 runId 输入与 CronCreate 解析失败只降级不误标", () => {

@@ -39,13 +39,11 @@ export function maybeStartSessionTitleGeneration(
   options?: {
     deferIfProviderRuntimeHeadersRefresh?: boolean;
     goalSummaryTargetID?: string;
-    offPeakExecutionId?: string;
   },
 ): boolean {
   return maybeStartSessionTitleGenerationFromSeed.call(this, input, {
     deferIfProviderRuntimeHeadersRefresh: options?.deferIfProviderRuntimeHeadersRefresh,
     goalSummaryTargetID: options?.goalSummaryTargetID,
-    offPeakExecutionId: options?.offPeakExecutionId,
     messageID,
     traceContext,
   });
@@ -56,12 +54,10 @@ export function maybeStartDeferredSessionTitleGeneration(
   input: string,
   messageID: MessageId,
   traceContext: TraceContext,
-  offPeakExecutionId?: string,
 ): boolean {
   return maybeStartSessionTitleGenerationFromSeed.call(this, input, {
     messageID,
     traceContext,
-    offPeakExecutionId,
   });
 }
 
@@ -88,7 +84,6 @@ function maybeStartSessionTitleGenerationFromSeed(
     messageID?: MessageId;
     traceContext: TraceContext;
     bypassShortInputGuard?: boolean;
-    offPeakExecutionId?: string;
   },
 ): boolean {
   if (
@@ -110,7 +105,7 @@ function maybeStartSessionTitleGenerationFromSeed(
   // 标题任务会越过当前 Turn 的生命周期。入队时冻结 causation，避免后续 await、
   // 调度器或实现重构使后台 Trace 静默丢失指向触发 Span 的 Link。
   const causation = this.agentTelemetry.captureCausation();
-  const modelContext = retainTitleModelContext(this, options.offPeakExecutionId);
+  const modelContext = retainTitleModelContext(this);
 
   const generation = generateAndPersistSessionTitle
     .call(this, input, options.messageID, options.traceContext, {
@@ -134,8 +129,7 @@ function maybeStartSessionTitleGenerationFromSeed(
           traceContext: options.traceContext,
         });
       }
-    })
-    .finally(() => modelContext.release());
+    });
   void this.trackResidencyBlockingWork(generation).catch((error) => {
     this.logger?.warn("Session title fallback persistence failed", {
       ...traceContextToLogContext(options.traceContext),

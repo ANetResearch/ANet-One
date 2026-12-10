@@ -29,7 +29,7 @@ export interface MoveGroupNode {
   anchor?: { node: GroupNode; side: "before" | "after" };
 }
 export type GroupTaskFact = GroupTaskRef &
-  Pick<ANetOneTaskMeta, "cronAutomationId" | "offPeakTaskId"> & {
+  Pick<ANetOneTaskMeta, "cronAutomationId"> & {
     createdAt?: number;
     archived?: boolean;
     deleted?: boolean;

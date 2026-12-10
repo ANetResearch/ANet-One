@@ -350,7 +350,7 @@ function AutomationActionsMenu({
   );
 }
 
-/** 状态筛选命中 0 条时的占位；复用闲时空态卡的描边样式，文案与「还没有任务」区分开。 */
+/** 状态筛选命中 0 条时的占位；复用空态卡的描边样式，文案与「还没有任务」区分开。 */
 function AutomationStatusFilterEmpty() {
   const { intl } = useANetOneIntl();
   return (

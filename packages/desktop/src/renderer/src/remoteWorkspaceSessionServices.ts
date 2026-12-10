@@ -1,29 +1,11 @@
 import type { IServiceAccessor } from "@anet-one/services";
 import type { RemoteTarget } from "@anet-one/shared";
 
-/**
- * 闲时任务只在本地生效（2026-10-21 产品决定），远程 workspace 一律不得路由到远端。
- *
- * Bug 原因：3.16 起已识别 Source 的远程 workspace 整套使用远端服务，远端合同没有
- * off-peak-task 频道，闲时通知轮询每 30s 等满 Host ChannelServer 的未知频道超时。
- * 修复：闲时任务只属于本地项目，固定取本地服务。
- */
-
-function withLocalOnlyAccountServices(
-  baseServices: IServiceAccessor,
-  services: IServiceAccessor,
-): IServiceAccessor {
-  return {
-    ...services,
-    offPeakTaskService: baseServices.offPeakTaskService,
-  };
-}
-
 export function buildRemoteWorkspaceSessionServices(
   baseServices: IServiceAccessor,
   remoteServices: IServiceAccessor,
 ): IServiceAccessor {
-  return withLocalOnlyAccountServices(baseServices, {
+  return {
     ...baseServices,
     fileService: remoteServices.fileService,
     // 根因：遗漏此覆盖会用本机输出根目录校验远端 HTML，合法文件也被判越界。
@@ -72,16 +54,7 @@ export function buildRemoteWorkspaceSessionServices(
     // 无法读取远端待审 Hook。
     // hooks 读写（loadHooks/saveHooks）与 grantWorkspaceHookTrust 授权都必须打到远端 host。
     hooksService: remoteServices.hooksService,
-  });
-}
-
-export function buildServerRemoteWorkspaceSessionServices(
-  baseServices: IServiceAccessor,
-  remoteServices: IServiceAccessor,
-): IServiceAccessor {
-  // Server remote 连接的是完整运行中的 ANet One server；workspace/runtime/model-provider
-  // 等状态以 server 为准，本地 renderer 只保留窗口与 UI shell 状态。
-  return withLocalOnlyAccountServices(baseServices, remoteServices);
+  };
 }
 
 export function buildRemoteWorkspaceSessionServicesForRegistration(params: {
@@ -93,7 +66,9 @@ export function buildRemoteWorkspaceSessionServicesForRegistration(params: {
   // Bug 根因：Source Server 可以通过 SSH/WSL/Docker transport 到达，target.kind 仍描述
   // 线路而不是服务权威。Host 注入 sourceServerId 后必须使用完整远端服务集合；只有尚未
   // 识别为 Source 的 legacy attachment 才保留 desktop-attached mixed services。
+  // Server remote 连接的是完整运行中的 ANet One server；workspace/runtime/model-provider
+  // 等状态以 server 为准，本地 renderer 只保留窗口与 UI shell 状态。
   return params.targetKind === "server" || params.sourceServerId?.trim()
-    ? buildServerRemoteWorkspaceSessionServices(params.baseServices, params.remoteServices)
+    ? params.remoteServices
     : buildRemoteWorkspaceSessionServices(params.baseServices, params.remoteServices);
 }

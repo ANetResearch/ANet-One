@@ -157,13 +157,11 @@ describe(`${CASE_MARKER}: SSH remote workspace P0`, () => {
     await assertTaskRow(taskA, { active: false, running: false });
     await assertTaskRow(taskB, { active: true, running: false });
     expect(await readHostProcesses()).toEqual(initialHosts);
-    // Bug 回归（3.16.2 远程发送卡顿）：远程 workspace 曾把闲时任务请求发到远端，
+    // Bug 回归（3.16.2 远程发送卡顿）：远程 workspace 曾把本地专属请求发到远端，
     // 远端没有该频道，每次发送先等满 Host ChannelServer 的 1000ms 未知频道超时。
-    // 两者只在本地生效：worktree 创建记录也必须读 base Host，不能因切到远程任务而误发订阅。
-    // 四次远程发送与期间的后台查询不得出现这些未知频道超时。
-    expect(
-      await runtimeLogCursor.newLines(/Unknown channel: (?:off-peak-task|managed-worktrees)\b/u),
-    ).toEqual([]);
+    // worktree 创建记录只在本地生效，必须读 base Host，不能因切到远程任务而误发订阅。
+    // 四次远程发送与期间的后台查询不得出现这类未知频道超时。
+    expect(await runtimeLogCursor.newLines(/Unknown channel: managed-worktrees\b/u)).toEqual([]);
 
     expect(runningRowMismatches).toEqual([]);
   });

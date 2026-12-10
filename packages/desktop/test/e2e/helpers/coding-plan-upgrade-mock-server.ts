@@ -695,10 +695,6 @@ async function handleRequest(
     return;
   }
 
-  if (request.method === "GET" && url.pathname === "/api/v1/off-peak/ticket/availability") {
-    sendJson(response, { can_take_number: true });
-    return;
-  }
   if (request.method === "GET" && url.pathname === "/api/v1/coding-plan/reset/status") {
     sendJson(response, {
       code: 0,

@@ -18,7 +18,6 @@ import {
   telemetryInputOrigin,
   TELEMETRY_INPUT_ORIGIN_ATTRIBUTE,
 } from "./input-intent-persistence.js";
-import { prepareOffPeakTurn } from "../off-peak/runtime.js";
 import {
   CoreErrorType,
   HookEventName,
@@ -143,13 +142,7 @@ export async function executeTurnCommand(
   // 普通 Turn 过去在异步初始化完成后才读取 Session Selection/输出样式，
   // 初始化期间发生的切模会越过 admission 边界，错误影响已经开始的 Turn。
   // 这里在任何 await 之前冻结本轮事实；后续配置变化只作用于下一轮。
-  const offPeakTurn = prepareOffPeakTurn(this, options);
-  options = offPeakTurn.options;
-  const admittedModelSelection =
-    options?.intent?.modelSelection ??
-    (options && "executionSelection" in options
-      ? options.executionSelection
-      : this.getSessionModelSelection());
+  const admittedModelSelection = options?.intent?.modelSelection ?? this.getSessionModelSelection();
   const admittedOutputStyle = this.config.outputStyle;
   // Only an already-resolved text intent suppresses legacy slash parsing. The standalone
   // CLI also adds a sendText intent to freeze its model, before raw slash interpretation.
@@ -370,7 +363,7 @@ export async function executeTurnCommand(
       await commitPendingSessionStartContext(this, turnTraceContext);
       await this.persistPendingWorktreeCreationTimeline(turnTraceContext);
       await ensureGroupTaskPermissionScope(this.sessionStore, this.sessionId, options?.intent);
-      // execution-scoped 临时 Provider（例如闲时任务）拥有本轮自己的模型，不改写
+      // execution-scoped 临时 Provider 拥有本轮自己的模型，不改写
       // Session Selection；普通 Submission 才在真正开跑时应用其原子选择。
       // 创建失败轮不再应用：重复建模会在主 try 之外再次抛错；也不改写选择、mode、plan，
       // 不占用目标轮次。
@@ -421,14 +414,7 @@ export async function executeTurnCommand(
           input: displayInput,
           messageId: userMessageId,
           inputId: options?.inputId,
-          ...(options?.automationId
-            ? { automationId: options.automationId }
-            : options?.offPeakTaskId
-              ? {
-                  offPeakTaskId: options.offPeakTaskId,
-                  ...(options.offPeakRunType ? { offPeakRunType: options.offPeakRunType } : {}),
-                }
-              : {}),
+          ...(options?.automationId ? { automationId: options.automationId } : {}),
           foregroundExecutionId: this.activeForegroundExecution?.foregroundExecutionId,
           queryId,
           inputSource: options?.inputSource,
@@ -694,10 +680,7 @@ export async function executeTurnCommand(
             displayInput,
             userMessageId,
             turnTraceContext,
-            {
-              deferIfProviderRuntimeHeadersRefresh: true,
-              offPeakExecutionId: options?.offPeakExecutionId,
-            },
+            { deferIfProviderRuntimeHeadersRefresh: true },
           );
           shouldRetryTitleGenerationAfterTurn = !titleGenerationStarted;
         }
@@ -719,11 +702,6 @@ export async function executeTurnCommand(
         loopState = {
           activeTurn,
           ...(options?.automationId ? { automationId: options.automationId } : {}),
-          // 闲时派发轮的身份进入 loop state，供工具执行边界 deny OffPeakCreate。
-          ...(options?.offPeakTaskId ? { offPeakTaskId: options.offPeakTaskId } : {}),
-          ...(options?.offPeakExecutionId
-            ? { offPeakExecutionId: options.offPeakExecutionId }
-            : {}),
           anomalyWarningsInjected: 0,
           backgroundSubagentResultConsumed: options?.backgroundSubagentResultConsumed === true,
           workflowResultConsumed: options?.workflowResultConsumed === true,
@@ -851,7 +829,6 @@ export async function executeTurnCommand(
             displayInput,
             userMessageId,
             turnTraceContext,
-            options?.offPeakExecutionId,
           );
         }
         this.turnNumber++;
@@ -1040,13 +1017,6 @@ export async function executeTurnCommand(
     this.releaseTurnStart(turnId);
     clearBrowserTurnState(this.sessionId, turnId);
     this.finishActiveTurn(activeTurn);
-    offPeakTurn.release(
-      turnAbortSignal.aborted
-        ? "stopped"
-        : events.some((event) => event.type === SessionEventType.TurnError)
-          ? "failed"
-          : "succeeded",
-    );
     turnAbortScope.dispose();
     try {
       await this.browserControlPort?.turnEnded?.({

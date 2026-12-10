@@ -1435,34 +1435,6 @@ describe("bashHandler", () => {
     ).rejects.toThrow("resize aborted");
   });
 
-  it("闲时轮复用显式后台及超时自动后台的 Bash 生命周期", async () => {
-    const runBashWithBackgroundLifecycle = vi.fn(async () => ({
-      kind: "completed" as const,
-      result: executionResult({ status: "completed", exitCode: 0 }),
-    }));
-    const run = vi.fn(async () => executionResult({ status: "completed", exitCode: 0 }));
-    const executionPort: BashBackgroundLifecycleExecutionPort = {
-      run,
-      runBashWithBackgroundLifecycle,
-    };
-
-    await expect(
-      bashHandler(
-        { command: "long-running command", run_in_background: true } satisfies BashInput,
-        contextWith(executionPort, { offPeakTurn: true }),
-      ),
-    ).resolves.toBeDefined();
-    expect(runBashWithBackgroundLifecycle).toHaveBeenCalledTimes(1);
-
-    const output = (await bashHandler(
-      { command: "long-running command" } satisfies BashInput,
-      contextWith(executionPort, { offPeakTurn: true }),
-    )) as BashOutput;
-    expect(runBashWithBackgroundLifecycle).toHaveBeenCalledTimes(2);
-    expect(run).not.toHaveBeenCalled();
-    expect(output.status).toBe("completed");
-  });
-
   it("starts background execution when requested", async () => {
     let capturedRequest: ExecutionRequest | undefined;
     let capturedMode: string | undefined;
@@ -2989,7 +2961,6 @@ function contextWith(
     fileSystemPort?: FileSystemPort;
     imageProcessorPort?: ImageProcessorPort;
     logger?: ToolExecutionContext["logger"];
-    offPeakTurn?: boolean;
     readFileState?: ReadFileStateMap;
     runtimeScope?: ToolExecutionContext["runtimeScope"];
     setWorkingDirectory?: ToolExecutionContext["setWorkingDirectory"];
@@ -3010,7 +2981,6 @@ function contextWith(
     fileSystemPort: options.fileSystemPort,
     imageProcessorPort: options.imageProcessorPort,
     logger: options.logger,
-    offPeakTurn: options.offPeakTurn,
     readFileState: options.readFileState,
     runtimeScope: options.runtimeScope,
     setWorkingDirectory: options.setWorkingDirectory,

@@ -83,7 +83,6 @@ export async function executeTools(
     pluginDiscoveryUi: options?.pluginDiscoveryUi,
     automationTurn: options?.automationTurn,
     automationId: options?.automationId,
-    offPeakTurn: options?.offPeakTurn,
     signal: options?.signal,
     traceContext,
     subagentModelOverride: options?.subagentModelOverride,

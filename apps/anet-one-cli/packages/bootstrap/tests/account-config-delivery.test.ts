@@ -105,16 +105,17 @@ describe("托管 Worker 账号交付", () => {
     ).toThrow("current");
   });
 
-  it.each([
-    { providerId: "account:bigmodel-individual-coding-plan", entitled: false },
-    { providerId: "account:bigmodel-offpeak-idle-plan", entitled: true },
-  ])("初始 fail-closed 和闲时不被强加 current：$providerId", ({ providerId, entitled }) => {
+  it("初始 fail-closed 不被强加 current", () => {
     expect(() =>
       parseProcessAccountProviderConfigSnapshot({
         revision: "allowed",
         basedOnANetOneBuiltinRevision: "builtin-A",
         states: {},
-        providers: { [providerId]: { access: { type: "zhipu-account", entitled } } },
+        providers: {
+          "account:bigmodel-individual-coding-plan": {
+            access: { type: "zhipu-account", entitled: false },
+          },
+        },
       }),
     ).not.toThrow();
   });

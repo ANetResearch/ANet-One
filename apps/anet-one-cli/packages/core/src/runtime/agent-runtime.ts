@@ -3,7 +3,6 @@ import {
   isBorrowedMcpPort,
 } from "../subagent/borrowed-mcp-port.js";
 import { createMcpSession, type McpSession } from "../mcp/runtime/session.js";
-import { configureOffPeakRuntime, controlOffPeakRuntime } from "./off-peak/runtime.js";
 import {
   createTurnAgentDefinitions,
   createAgentDefinitionsReader,
@@ -167,14 +166,6 @@ const MCP_CHILD_SERVER_WAIT_MS = 30_000;
 
 // oxlint-disable typescript-eslint/no-unsafe-declaration-merging
 export class AgentRuntime {
-  controlOffPeakExecution(
-    input: import("@anet-one/shared").OffPeakControlParams,
-  ): Promise<import("@anet-one/shared").OffPeakControlResult> {
-    return controlOffPeakRuntime(
-      this as unknown as import("./internal.js").AgentRuntimeInternal,
-      input,
-    );
-  }
   private sessionId: SessionId;
   private turnNumber: number;
   private config: AgentRuntimeConfig;
@@ -366,10 +357,6 @@ export class AgentRuntime {
     this.readReplyLanguage = deps.readReplyLanguage;
     this.browserControlPort = deps.browserControlPort;
     this.modelRequestAdmission = deps.modelRequestAdmission;
-    configureOffPeakRuntime(
-      this as unknown as import("./internal.js").AgentRuntimeInternal,
-      deps.onOffPeakLifecycleEvent,
-    );
     // 旧会话的选择缺失不能阻断历史恢复；不在这里制造默认模型。
     this.sessionModelSelection =
       config.modelSelection && cloneModelSelection(config.modelSelection);

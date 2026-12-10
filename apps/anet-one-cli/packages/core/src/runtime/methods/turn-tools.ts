@@ -28,11 +28,7 @@ import { mcpToolPartMetadata } from "./tool-part-metadata.js";
 import { drainInlineGuideForNextRequest } from "./turn-guide-drain.js";
 import { handleToolCallAnomalyWarnings } from "./turn-tool-warnings.js";
 import type { RegularTurnLoopState } from "./turn-loop-state.js";
-import {
-  isAutomationMutationRestrictedTurn,
-  isOffPeakCreateRestrictedTurn,
-  recordCompletedToolBatch,
-} from "./turn-loop-state.js";
+import { isAutomationMutationRestrictedTurn, recordCompletedToolBatch } from "./turn-loop-state.js";
 import type { ToolCallInput } from "../../agent/message-history.js";
 import {
   settleToolResults,
@@ -198,7 +194,6 @@ export async function executeToolCallsForModelStep(
       pluginDiscoveryUi: state.pluginDiscoveryUi,
       automationTurn: isAutomationMutationRestrictedTurn(state),
       automationId: state.automationId,
-      offPeakTurn: isOffPeakCreateRestrictedTurn(state),
       signal: state.turnAbortSignal,
       traceContext: options.modelTraceContext,
       subagentModelOverride: state.subagentModelOverride,

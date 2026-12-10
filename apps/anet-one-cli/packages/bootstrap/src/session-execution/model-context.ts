@@ -7,7 +7,6 @@ export function createModelExecutionContext(input: ModelExecutionInput): ModelEx
   return {
     ...(input.memoryExtraction ? { memoryExtraction: input.memoryExtraction } : {}),
     selectionScope: "execution",
-    ...(input.offPeak ? { offPeak: input.offPeak } : {}),
     ...(requestAuth
       ? {
           requestDependencies: { requestAuth: { source: { resolve: async () => requestAuth } } },

@@ -2027,7 +2027,7 @@ describe("subagent background notifications", () => {
   });
 
   it.each(["explicit", "profile", "timeout"])(
-    "supports off-peak background model overrides: %s",
+    "supports background launches with an allowing model override: %s",
     async (kind) => {
       const gate = createDeferred<void>();
       const calls: unknown[] = [];
@@ -2096,12 +2096,12 @@ describe("subagent background notifications", () => {
         {
           signal: new AbortController().signal,
           modelOverride: {
-            selection: { providerId: "account:zai-offpeak-idle-plan", modelId: "GLM-5.2" },
+            selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
             background: "deny",
           },
         },
       ),
-    ).rejects.toThrow("Idle-time tasks do not support background agents");
+    ).rejects.toThrow("This execution does not support background agents");
     expect(await port.getTask?.("agent_background_turn_execution_model")).toBeUndefined();
   });
 
@@ -2134,12 +2134,12 @@ describe("subagent background notifications", () => {
         },
         {
           modelOverride: {
-            selection: { providerId: "account:zai-offpeak-idle-plan", modelId: "GLM-5.2" },
+            selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
             background: "deny",
           },
         },
       ),
-    ).rejects.toThrow("Idle-time tasks do not support background agents");
+    ).rejects.toThrow("This execution does not support background agents");
     expect(await port.getTask?.("agent_profile_background_turn_execution_model")).toBeUndefined();
   });
 
@@ -2179,7 +2179,7 @@ describe("subagent background notifications", () => {
     "runs %s in the foreground when an always-background launch forbids background",
     async (_label, agentType) => {
       const modelOverride = {
-        selection: { providerId: "account:zai-offpeak-idle-plan", modelId: "GLM-5.2" },
+        selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
         background: "deny" as const,
       };
       const calls: unknown[] = [];

@@ -654,7 +654,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
         traceId: deps.traceContext.traceId,
       };
     },
-    setModel: async (modelId, options) => {
+    setModel: async (modelId) => {
       // 配置命令已提交完整 Selection；转成字符串会丢档位。先整体校验再一次
       // 更新/保存，非法档位不能留下已换模型的半次修改。旧字符串入口保留只改身份语义。
       const registrySelection =
@@ -679,7 +679,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
           ? { options: { ...registrySelection.selection.options } }
           : {}),
       };
-      if (deps.cliDefaultSelection && !options?.transient) {
+      if (deps.cliDefaultSelection) {
         deps.cliDefaultSelection.set(sessionSelection);
       } else {
         deps.runtime.setSessionModelSelection(sessionSelection);
@@ -687,9 +687,7 @@ export function createSessionFacade(deps: CreateSessionFacadeDeps): SessionFacad
       // 换模型后下一个请求的 context 组成随之变化（context-composition.md §3.4）。
       deps.runtime.markContextCompositionChanged();
       // 配置不是执行历史：首发前选过的模型可能从未用于任何一轮。
-      if (!options?.transient) {
-        await persistSessionModelSelection(deps);
-      }
+      await persistSessionModelSelection(deps);
       deps.logger.info("Session model updated", {
         ...traceContextToLogContext(deps.traceContext),
         event: "session.model.updated",

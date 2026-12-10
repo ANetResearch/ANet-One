@@ -5,7 +5,6 @@ import {
   persistAnnouncements,
 } from "./context-refresh.js";
 import { getTurnTools } from "./turn-tool-visibility.js";
-import { refreshOffPeakTurnAfterTakeover } from "../off-peak/turn.js";
 import { appendRuntimeAgentListing } from "../helpers/agent-listing.js";
 import { beginLocalTurnPreparation } from "@anet-one/contracts";
 import { createLiveToolSearchContext, latchMcpServerWait } from "./mcp.js";
@@ -48,7 +47,6 @@ import { formatTotalTokensReminder } from "../../context/total-tokens.js";
 import {
   evaluateRapidRefill,
   isAutomationMutationRestrictedTurn,
-  isOffPeakCreateRestrictedTurn,
   MAX_CONSECUTIVE_RAPID_REFILLS,
   RAPID_REFILL_TOOL_TURN_THRESHOLD,
   recordCompactHistoryRound,
@@ -71,7 +69,6 @@ export async function runRegularTurnLoop(
 ): Promise<void> {
   while (true) {
     throwIfTurnAborted(state.turnAbortSignal);
-    refreshOffPeakTurnAfterTakeover(this, state);
     const outputTokenRecoveryActive = state.turnRequestState.outputTokenContinuationCount > 0;
     // guide 只允许由完整 tool result batch 设置这个一次性诊断；普通 queue 不在
     // model roundtrip 起点消费，避免把未来 turn 错并入当前 product turn。
@@ -102,11 +99,9 @@ export async function runRegularTurnLoop(
     const finishMcp = beginLocalTurnPreparation(state.turnTraceContext, "mcp");
     // 只有正常新请求才应用最新 MCP 列表；断流重试、准入重试、续写等恢复请求沿用原请求的工具列表。
     const mcpToolListRefreshed = state.normalInputPreparationPending;
-    // 自动任务（automation / 闲时）无人交互，即使会话策略是 background 也等启动结束。
+    // 自动任务（automation）无人交互，即使会话策略是 background 也等启动结束。
     const mcpBackground =
-      this.mcpStartupPolicy === "background" &&
-      !isAutomationMutationRestrictedTurn(state) &&
-      !isOffPeakCreateRestrictedTurn(state);
+      this.mcpStartupPolicy === "background" && !isAutomationMutationRestrictedTurn(state);
     if (mcpToolListRefreshed) {
       const view = await this.initializeMcp(state.turnTraceContext, { background: mcpBackground });
       if (state.pluginReferenceInput !== undefined) {
@@ -130,7 +125,7 @@ export async function runRegularTurnLoop(
     // 输入附件在 compaction 之前运行：本轮输入或上一批工具结果产生的项属于 compaction
     // 保留或摘要的历史。只在有新输入时收集（轮首、完整工具批次之后、文本回复后续上 guide）；
     // 新轮通知的首个请求跳过。
-    // Stop hook 续跑、模型降级、流恢复、Start Plan 排队重试、上下文超限恢复、闲时换票
+    // Stop hook 续跑、模型降级、流恢复、Start Plan 排队重试、上下文超限恢复
     // 都重发同一份输入，不收集：每次收集都会多出一条 output_style 等不去重的附件。
     const collectionReason = state.normalInputPreparationPending;
     if (collectionReason) {

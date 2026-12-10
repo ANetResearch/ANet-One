@@ -42,7 +42,7 @@ export class AccountRequestRetry {
         const recover = this.#pending;
         this.#pending = false;
         this.#auth = undefined;
-        const token = previous && this.#token(previous);
+        const token = previous?.apiKey;
         const result = await refresh({
           ...input,
           ...(recover && token && previous?.accountScope
@@ -82,21 +82,13 @@ export class AccountRequestRetry {
       this.#used ||
       this.request.abortSignal?.aborted ||
       !this.request.refreshRuntimeHeadersBeforeAttempt ||
-      !["individual-coding-plan", "team-coding-plan", "off-peak"].includes(mode ?? "") ||
+      !["individual-coding-plan", "team-coding-plan"].includes(mode ?? "") ||
       !this.#auth?.accountScope ||
-      !this.#token(this.#auth) ||
+      !this.#auth.apiKey ||
       !isProjectTokenRejection(error)
     )
       return false;
     return true;
-  }
-
-  #token(auth: ModelRequestAuth): string | undefined {
-    return this.model.accountAccess?.mode === "off-peak"
-      ? Object.entries(auth.headers ?? {}).find(
-          ([key]) => key.toLowerCase() === "x-coding-plan-api-key",
-        )?.[1]
-      : auth.apiKey;
   }
 }
 

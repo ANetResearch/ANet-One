@@ -3,9 +3,7 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import {
   AUTOMATION_MUTATION_TOOL_NAMES,
   AUTOMATION_SELF_PAUSE_TOOL_NAME,
-  OFF_PEAK_MUTATION_TOOL_NAMES,
   isAutomationMutationRestrictedTurn,
-  isOffPeakCreateRestrictedTurn,
   type RegularTurnLoopState,
 } from "./turn-loop-state.js";
 
@@ -35,13 +33,6 @@ function buildTurnDisallowedTools(state: RegularTurnLoopState): Set<string> | nu
     // 只有 denylist / queryId 兜底信号的轮都没有可暂停的任务，必须在 provider 边界隐藏。
     // 不并入 AUTOMATION_MUTATION_TOOL_NAMES：那组是“执行轮隐藏”，这里是“非执行轮隐藏”。
     tools.add(AUTOMATION_SELF_PAUSE_TOOL_NAME);
-  }
-  if (isOffPeakCreateRestrictedTurn(state)) {
-    // D49：闲时执行轮禁止再创建闲时任务（免费池自我放大）；OffPeakList 只读保留。
-    // 注意 automation 执行轮不进此分支——cron turn 按 D49-3 放行 OffPeakCreate。
-    for (const toolName of OFF_PEAK_MUTATION_TOOL_NAMES) {
-      tools.add(toolName);
-    }
   }
   return tools.size > 0 ? tools : null;
 }

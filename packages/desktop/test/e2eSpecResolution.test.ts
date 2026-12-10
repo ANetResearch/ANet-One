@@ -103,7 +103,7 @@ describe("E2E spec scheduling resolution", () => {
 });
 
 // 回归（评审 CR-01，2026-11-18）：worker 共用 .e2e-home（beforeSession 递归删除）与 launcher 的账号
-// mock 状态（case-mode、Team 闲时灰度等），并行时后写入的 worker 会改掉先启动 worker 读到的配置。
+// mock 状态（case-mode 等），并行时后写入的 worker 会改掉先启动 worker 读到的配置。
 // 串行是这些共享资源的前提，所以在调度前拒绝其他取值，而不是运行中出现交错。
 describe("resolveE2EMaxInstances", () => {
   it("defaults to one serial worker", () => {

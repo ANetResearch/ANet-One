@@ -180,7 +180,7 @@ it("无人应答在总时限后失败并取消，迟到响应失效且下一请�
   }
 });
 
-it("闲时 scope 经过执行投影和私有反向 RPC 保留，SSH workspace 身份不变", async () => {
+it("执行作用域 scope 经过执行投影和私有反向 RPC 保留，SSH workspace 身份不变", async () => {
   const { createModelExecutionContext } = await import("../src/anet-one-protocol/model-execution.js");
   const {
     anetOneSessionSendParamsSchema,
@@ -192,16 +192,16 @@ it("闲时 scope 经过执行投影和私有反向 RPC 保留，SSH workspace �
     anetOneSessionSendParamsSchema.parse({
       sessionId: "session",
       content: "continue",
-      modelSelection: { providerId: "idle", modelId: "glm" },
+      modelSelection: { providerId: "provider-a", modelId: "glm" },
       modelExecution: {
         selectionScope: "execution",
-        requestAuth: { apiKey: "jwt", accountScope, headers: { "X-Off-Peak-Ticket-ID": "ticket" } },
+        requestAuth: { apiKey: "jwt", accountScope },
       },
     }).modelExecution!,
   );
   const auth = await execution.requestDependencies!.requestAuth!.source!.resolve({
     attempt: 1,
-    providerId: "idle",
+    providerId: "provider-a",
     modelId: "glm",
   });
   expect(auth?.accountScope).toBe(accountScope);
@@ -223,7 +223,7 @@ it("闲时 scope 经过执行投影和私有反向 RPC 保留，SSH workspace �
   await expect(
     port.refreshBeforeModelRequest({
       sessionId: "session",
-      providerId: "account:bigmodel-off-peak",
+      providerId: "account:bigmodel-individual-coding-plan",
       modelId: "glm",
       reason: "model-request",
       traceContext: { traceId: "test-trace" },
@@ -232,7 +232,7 @@ it("闲时 scope 经过执行投影和私有反向 RPC 保留，SSH workspace �
       accountAccess: {
         type: "zhipu-account",
         accountType: "bigmodel",
-        mode: "off-peak",
+        mode: "individual-coding-plan",
         entitled: true,
       },
     }),

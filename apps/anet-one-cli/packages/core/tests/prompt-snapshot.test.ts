@@ -193,7 +193,7 @@ describe("prompt snapshot", () => {
     expect(snapshotOf(coldStore)?.model).toEqual({ providerId: "test", modelId: "other-model" });
     expect(snapshotOf(coldStore)?.model).not.toEqual(recordedModel);
 
-    // 固定执行模型（例如闲时执行）不写快照，也不改已有的快照。
+    // 执行作用域的固定模型不写快照，也不改已有的快照。
     const before = structuredClone(snapshotOf(coldStore));
     await recordPromptSnapshot(internal, {
       model: { providerId: "test", modelId: "temporary" } as never,

@@ -8,7 +8,6 @@ describe("ToolSearch provider capability", () => {
     [{ type: "zhipu-account", mode: "team-coding-plan" }, true],
     [{ type: "api-key" }, false],
     [{ type: "zhipu-account", mode: "start-plan" }, false],
-    [{ type: "zhipu-account", mode: "off-peak" }, false],
   ])("derives policy from access %j", (access, enabled) => {
     expect(resolveToolSearchCapability("anthropic-messages", access)).toEqual({
       protocolSupported: true,

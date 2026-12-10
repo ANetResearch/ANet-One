@@ -36,7 +36,6 @@ vi.mock("../src/runtime/methods/background-notifications.js", () => ({
   })),
   shouldSuppressTaskNotificationRuntimeCommand: () => false,
 }));
-vi.mock("../src/runtime/off-peak/runtime.js", () => ({ refreshOffPeakWork: vi.fn() }));
 
 beforeEach(() => vi.mocked(executeTargetContinuationCommand).mockReset());
 

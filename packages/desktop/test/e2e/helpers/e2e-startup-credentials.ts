@@ -21,11 +21,7 @@ export function createE2EStartupCredentialSeed(
       isRequestSecuritySpec(fileName) ||
       fileName === "coding-plan-upgrade-webview-refresh-provider.test.ts" ||
       fileName === "start-plan-manual-claim-experience.test.ts" ||
-      fileName === "provider-family-responsive.test.ts" ||
-      fileName === "conversation-session-offpeak-subagent-model-inheritance.test.ts" ||
-      // Team 回归只替代 HTTP，仍走真实凭据解析；缺少 JWT 会在创建前被拒绝。
-      fileName === "conversation-session-off-peak-team-plan.test.ts" ||
-      fileName === "conversation-session-off-peak-invalid-ticket.test.ts"
+      fileName === "provider-family-responsive.test.ts"
     );
   });
   // Bug 原因：默认假 OAuth 即使没有 JWT，仍会访问真实账号控制面并触发过期弹窗。

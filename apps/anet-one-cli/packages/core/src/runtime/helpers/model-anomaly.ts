@@ -16,7 +16,6 @@ const REPEATED_TOOL_RESULT_EXEMPT_TOOL_NAMES: ReadonlySet<string> = new Set([
   "TodoRead",
   "TodoWrite",
   "CronList",
-  "OffPeakList",
   "GetWorkflowRun",
   "ListWorkflowRuns",
   "WaitForMcpServers",

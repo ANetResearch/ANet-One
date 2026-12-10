@@ -11,42 +11,24 @@ import type {
   SessionEvent,
   TraceContext,
 } from "../deps.js";
-import type { AgentTelemetryCausation, ModelRequestDependencies } from "@anet-one/contracts";
+import type { AgentTelemetryCausation } from "@anet-one/contracts";
 import type { AgentRuntimeInternal } from "../internal.js";
 import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import { cloneModelSelection } from "../model-selection.js";
 import { auxiliaryModelOptions } from "../../model/auxiliary-model-options.js";
-import { getOffPeakExecution } from "../off-peak/runtime.js";
 import { latestAnnouncedLanguage } from "./context-refresh.js";
 
 export interface TitleModelContext {
   selection: ModelSelection | undefined;
-  requestDependencies?: ModelRequestDependencies;
-  release(): void;
 }
 
-export function retainTitleModelContext(
-  runtime: AgentRuntimeInternal,
-  offPeakExecutionId?: string,
-): TitleModelContext {
-  const explicitSelection = runtime.config.titleGeneration?.modelSelection;
-  const execution = getOffPeakExecution(runtime);
-  const idle = execution && !execution.lifecycle.terminal && !execution.lifecycle.ownedByUser;
-  // 标题先异步读库，主轮可能在此期间结束；必须在入队时冻结选择并独立保留票据。
-  if (!explicitSelection && idle && execution.executionId === offPeakExecutionId) {
-    const binding = execution.authority.createBinding();
-    return {
-      selection: cloneModelSelection(execution.selection),
-      requestDependencies: binding.requestDependencies,
-      release: () => binding.release(),
-    };
-  }
-  // 独立标题遵循自己的配置；未归属闲时执行的调用不能借用临时 Session 闲时模型。
+export function retainTitleModelContext(runtime: AgentRuntimeInternal): TitleModelContext {
+  // 标题先异步读库，主轮可能在此期间结束；必须在入队时冻结选择。
   const selection =
-    explicitSelection ?? (idle ? execution.ordinarySelection : runtime.getSessionModelSelection());
-  return { selection: selection && cloneModelSelection(selection), release() {} };
+    runtime.config.titleGeneration?.modelSelection ?? runtime.getSessionModelSelection();
+  return { selection: selection && cloneModelSelection(selection) };
 }
 
 export const SESSION_TITLE_QUERY_SOURCE = "session_title";
@@ -130,10 +112,7 @@ async function generateTitleCandidateImpl(
   const context = options.modelContext ?? retainTitleModelContext(this);
   const requestedModelSelection = context.selection;
   if (!requestedModelSelection) return null;
-  const baseModel = createRuntimeModel(this, {
-    selection: requestedModelSelection,
-    requestDependencies: context.requestDependencies,
-  });
+  const baseModel = createRuntimeModel(this, { selection: requestedModelSelection });
   const model = baseModel.bind(auxiliaryModelOptions(baseModel));
   const modelSelection = cloneModelSelection(requestedModelSelection);
   const modelTraceContext = createChildTraceContext(options.traceContext, {

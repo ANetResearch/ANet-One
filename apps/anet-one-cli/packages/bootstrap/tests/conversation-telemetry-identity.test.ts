@@ -250,8 +250,6 @@ const legacyStarted = frozenLegacySchema([
   "inputSource",
   "backgroundSource",
   "automationId",
-  "offPeakTaskId",
-  "offPeakRunType",
   "taskTrigger",
   "scheduledAt",
 ]);

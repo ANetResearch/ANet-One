@@ -227,6 +227,13 @@ named in each entry lists what it deletes.
      - Turns use the selected model provider. Stored conversations that contain
        accelerated turns load as ordinary turns; a stored model selection that
        names a removed card provider falls back to the session's selection.
+   * - Off-peak plan: tasks that the vendor's gateway ran at discounted
+       hours with tickets from the vendor account
+       (``0027-no-off-peak-ui.patch``, ``0037-no-off-peak-services.patch``)
+     - Automations holds scheduled tasks only, and the agent no longer offers
+       the tools that created off-peak tasks. The database table and column
+       that held them stay, unused; stored tasks and conversations that refer
+       to them load as ordinary history.
    * - Feedback upload, support tickets and the vendor's community links
        (``0028-no-vendor-feedback.patch``)
      - Help > Export logs still writes the logs to a local archive. Help >

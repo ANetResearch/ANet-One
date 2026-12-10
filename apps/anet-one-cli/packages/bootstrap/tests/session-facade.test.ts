@@ -279,9 +279,9 @@ describe("session facade model selection", () => {
     expect(facade.getDefaultThoughtLevel()).toBeUndefined();
     expect(facade.getThoughtLevel()).toBe("high");
     expect(facade.listThoughtLevels()).toEqual(["low", "high"]);
-    await expect(
-      facade.setModel("temporary-provider/temporary-model", { transient: true }),
-    ).resolves.not.toHaveProperty("thoughtLevel");
+    await expect(facade.setModel("temporary-provider/temporary-model")).resolves.not.toHaveProperty(
+      "thoughtLevel",
+    );
     // 跨模型切换只更新模型身份；Reasoning 没有默认值，必须由用户另行选择。
     expect(modelSelection).toEqual({
       providerId: "temporary-provider",

@@ -1,5 +1,4 @@
 import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migrations.js";
-import { cancelConflictingOffPeakBindings } from "#src/session/offPeakWorkspaceIdentityMigration.js";
 import { runSessionDatabaseIdentityMigration } from "@anet-one/shared/sqlite-migrations";
 /* eslint-disable max-lines -- R3 canonical alias、双库备份、ledger 与幂等合并属于同一迁移事务边界。 */
 import { createHash, randomUUID } from "node:crypto";
@@ -136,12 +135,7 @@ interface WorkspaceActivityDigestBaseline {
 
 type SessionConfigEntries = Map<string, { kind: "directory" } | { kind: "file"; content: Buffer }>;
 
-const WORKSPACE_PATH_TABLES = [
-  "tasks",
-  "task_group_members",
-  "automations",
-  "off_peak_tasks",
-] as const;
+const WORKSPACE_PATH_TABLES = ["tasks", "task_group_members", "automations"] as const;
 const MAX_FOLLOW_UP_MIGRATIONS = 3;
 
 interface ActiveWorkspaceMigration {
@@ -192,7 +186,6 @@ function rollbackQuietly(db: Database): void {
 
 const TASK_IDENTITY_META_FIELDS = [
   ["cronAutomationId", "cron_automation_id"],
-  ["offPeakTaskId", "off_peak_task_id"],
   ["forkedFromTaskId", "forked_from_task_id"],
 ] as const;
 
@@ -236,7 +229,6 @@ interface WorkspaceTaskMetaRow {
   meta_json: string;
   updated_at: number;
   cron_automation_id: string | null;
-  off_peak_task_id: string | null;
   forked_from_task_id: string | null;
 }
 
@@ -1566,6 +1558,8 @@ export class SourceServerWorkspaceAliasRepo {
         taskDb,
         workspacePath,
         variant,
+        // 摘要算法按版本固定：off_peak_tasks 已无业务读写，但仍计入摘要，
+        // 否则升级本身会让存量 abandoned 记录误判为 divergence。
         version === 1
           ? [
               "tasks",
@@ -1749,7 +1743,6 @@ export class SourceServerWorkspaceAliasRepo {
       "task_group_workspace_bootstraps",
       "automations",
       "automation_runs",
-      "off_peak_tasks",
     ] as const) {
       if (
         hasTable(taskDb, table) &&
@@ -1849,10 +1842,10 @@ export class SourceServerWorkspaceAliasRepo {
         throw new SourceServerWorkspaceIdentityConflictError(workspacePath, conflicts);
       }
       const listTasks = db.prepare(
-        "SELECT task_id, title, created_at, updated_at, pinned, archived, deleted, title_overridden, searchable_text, unread_at, last_unread_at, task_status, provider, mode, model, migration_source, forked_from_task_id, cron_automation_id, off_peak_task_id, meta_json FROM tasks WHERE workspace_key = ? AND workspace_path = ?",
+        "SELECT task_id, title, created_at, updated_at, pinned, archived, deleted, title_overridden, searchable_text, unread_at, last_unread_at, task_status, provider, mode, model, migration_source, forked_from_task_id, cron_automation_id, meta_json FROM tasks WHERE workspace_key = ? AND workspace_path = ?",
       );
       const findCanonical = db.prepare(
-        "SELECT task_id, title, created_at, updated_at, pinned, archived, deleted, title_overridden, searchable_text, unread_at, last_unread_at, task_status, provider, mode, model, migration_source, forked_from_task_id, cron_automation_id, off_peak_task_id, meta_json FROM tasks WHERE workspace_key = ? AND task_id = ?",
+        "SELECT task_id, title, created_at, updated_at, pinned, archived, deleted, title_overridden, searchable_text, unread_at, last_unread_at, task_status, provider, mode, model, migration_source, forked_from_task_id, cron_automation_id, meta_json FROM tasks WHERE workspace_key = ? AND task_id = ?",
       );
       const moveTask = db.prepare(
         "UPDATE tasks SET workspace_key = ?, workspace_identity = ?, meta_json = ? WHERE workspace_key = ? AND task_id = ?",
@@ -1876,7 +1869,6 @@ export class SourceServerWorkspaceAliasRepo {
           migration_source = ?,
           forked_from_task_id = ?,
           cron_automation_id = ?,
-          off_peak_task_id = ?,
           meta_json = ?
         WHERE workspace_key = ? AND task_id = ?
       `);
@@ -1913,7 +1905,6 @@ export class SourceServerWorkspaceAliasRepo {
           migration_source: string | null;
           forked_from_task_id: string | null;
           cron_automation_id: string | null;
-          off_peak_task_id: string | null;
           meta_json: string;
         }>;
         for (const row of rows) {
@@ -1967,7 +1958,6 @@ export class SourceServerWorkspaceAliasRepo {
             project("migrationSource", newer.migration_source ?? older.migration_source),
             project("forkedFromTaskId", newer.forked_from_task_id ?? older.forked_from_task_id),
             project("cronAutomationId", newer.cron_automation_id ?? older.cron_automation_id),
-            project("offPeakTaskId", newer.off_peak_task_id ?? older.off_peak_task_id),
             metaMerge.metaJson,
             canonicalKey,
             row.task_id,
@@ -2031,8 +2021,6 @@ export class SourceServerWorkspaceAliasRepo {
         this.migrateTaskNodeOrders(db, sourceKey, canonicalKey);
         this.updateWorkspaceIdentityColumns(db, "automations", sourceKey, canonicalKey);
         this.updateWorkspaceIdentityColumns(db, "automation_runs", sourceKey, canonicalKey);
-        cancelConflictingOffPeakBindings(db, sourceKey, canonicalKey, this.now());
-        this.updateWorkspaceIdentityColumns(db, "off_peak_tasks", sourceKey, canonicalKey);
       }
       db.exec("COMMIT");
     } catch (error) {
@@ -2074,7 +2062,7 @@ export class SourceServerWorkspaceAliasRepo {
 
   private updateWorkspaceIdentityColumns(
     db: Database,
-    table: "automations" | "automation_runs" | "off_peak_tasks",
+    table: "automations" | "automation_runs",
     sourceKey: string,
     canonicalKey: string,
   ): void {
@@ -2099,10 +2087,10 @@ export class SourceServerWorkspaceAliasRepo {
   ): WorkspaceTaskIdentityConflict[] {
     if (!hasTable(db, "tasks")) return [];
     const listTasks = db.prepare(
-      "SELECT task_id, meta_json, updated_at, cron_automation_id, off_peak_task_id, forked_from_task_id FROM tasks WHERE workspace_key = ? AND workspace_path = ?",
+      "SELECT task_id, meta_json, updated_at, cron_automation_id, forked_from_task_id FROM tasks WHERE workspace_key = ? AND workspace_path = ?",
     );
     const findCanonical = db.prepare(
-      "SELECT task_id, meta_json, updated_at, cron_automation_id, off_peak_task_id, forked_from_task_id FROM tasks WHERE workspace_key = ? AND task_id = ?",
+      "SELECT task_id, meta_json, updated_at, cron_automation_id, forked_from_task_id FROM tasks WHERE workspace_key = ? AND task_id = ?",
     );
     // Bug 原因：写事务按 mergedKeys 顺序把 source 逐个并入 canonical，后一个 source 比较的是
     // 已累积的合并结果；预检只比 canonical 快照，canonical 缺该 task 或缺身份字段时会漏掉
@@ -2132,7 +2120,6 @@ export class SourceServerWorkspaceAliasRepo {
           meta_json: result.metaJson,
           updated_at: Math.max(target.updated_at, row.updated_at),
           cron_automation_id: target.cron_automation_id ?? row.cron_automation_id,
-          off_peak_task_id: target.off_peak_task_id ?? row.off_peak_task_id,
           forked_from_task_id: target.forked_from_task_id ?? row.forked_from_task_id,
         });
       }

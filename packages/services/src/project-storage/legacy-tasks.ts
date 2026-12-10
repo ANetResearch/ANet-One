@@ -144,31 +144,29 @@ export function initializeLegacyTaskIdentity(
 }
 
 function initializeLegacyDefinitions(db: DatabaseSync, ownerHostId?: string): void {
-  for (const table of ["automations", "off_peak_tasks"]) {
-    if (!tableExists(db, table)) continue;
-    const rows = db
-      .prepare(
-        `SELECT DISTINCT workspace_key,workspace_path,project_id FROM ${table} WHERE host_id IS NULL`,
-      )
-      .all() as {
-      workspace_key: string;
-      workspace_path: string;
-      project_id: string | null;
-    }[];
-    const update =
-      db.prepare(`UPDATE ${table} SET host_id=?,project_id=?,additional_directories=coalesce(additional_directories,'[]')
-      WHERE workspace_key=? AND workspace_path=? AND host_id IS NULL`);
-    for (const row of rows) {
-      const hostId = ensureHost(db, row.workspace_key, ownerHostId);
-      // 原因：旧版本新增定义不会重跑 v3 migration；host_id 标识一次性交接，不能重算合法 NULL 归属。
-      // 旧版只有 cwd，附加目录保持 []，不因当前项目 roots 扩大既有自动执行范围。
-      update.run(
-        hostId,
-        row.project_id ?? uniqueRootProject(db, hostId, row.workspace_path),
-        row.workspace_key,
-        row.workspace_path,
-      );
-    }
+  if (!tableExists(db, "automations")) return;
+  const rows = db
+    .prepare(
+      "SELECT DISTINCT workspace_key,workspace_path,project_id FROM automations WHERE host_id IS NULL",
+    )
+    .all() as {
+    workspace_key: string;
+    workspace_path: string;
+    project_id: string | null;
+  }[];
+  const update =
+    db.prepare(`UPDATE automations SET host_id=?,project_id=?,additional_directories=coalesce(additional_directories,'[]')
+    WHERE workspace_key=? AND workspace_path=? AND host_id IS NULL`);
+  for (const row of rows) {
+    const hostId = ensureHost(db, row.workspace_key, ownerHostId);
+    // 原因：旧版本新增定义不会重跑 v3 migration；host_id 标识一次性交接，不能重算合法 NULL 归属。
+    // 旧版只有 cwd，附加目录保持 []，不因当前项目 roots 扩大既有自动执行范围。
+    update.run(
+      hostId,
+      row.project_id ?? uniqueRootProject(db, hostId, row.workspace_path),
+      row.workspace_key,
+      row.workspace_path,
+    );
   }
 }
 

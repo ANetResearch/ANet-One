@@ -83,15 +83,6 @@ export interface AccountProviderConfigSourceOptions extends AccountProviderConne
 }
 
 /**
- * off-peak 不是独立套餐，而是「已连接的个人/团队 Coding Plan」派生出的执行入口：
- * 请求期鉴权来自 ticket，本身没有可校验的套餐 Key。
- * 因此它既不进入 Coding Plan availability 校验，也不按 selection.kind 直接比对模式。
- */
-function isCodingPlanDerivedMode(mode: string | undefined): mode is "off-peak" {
-  return mode === "off-peak";
-}
-
-/**
  * Start 是否属于当前账号访问上下文。已初始化家族时仍按 providerFamilyDomain。
  * Bug 原因：国内登录未关联 BigModel 时 providerFamilyDomain 一直为空，Start 永远不是 current，
  * Registry 不发布其模型。此时按登录渠道对应的 Start 家族判断，同一时刻只有一个 Start 为当前。
@@ -152,8 +143,7 @@ export function createAccountProviderConnectionResolver(
         .flatMap(([providerId, config]) =>
           config.access?.type === "zhipu-account" &&
           config.access.accountType === family &&
-          config.access.mode &&
-          !isCodingPlanDerivedMode(config.access.mode)
+          config.access.mode
             ? [{ providerId, config, planKind: config.access.mode }]
             : [],
         );
@@ -229,42 +219,13 @@ export function createAccountProviderConnectionResolver(
       // last-known-good 只对同账号、同 Team 身份成立。切账号后的网络失败不能复活旧权益。
       const scope = JSON.stringify([
         identity,
-        // 派生入口跟随当前套餐；它的 last-known-good 作用域也必须包含完整 Team 身份。
-        // 否则切 Team 后母体会 fail-closed，派生入口却可能沿用旧 Team 权益。
-        (access.mode === "team-coding-plan" || isCodingPlanDerivedMode(access.mode)) &&
-        selection?.kind === "team-coding-plan"
+        access.mode === "team-coding-plan" && selection?.kind === "team-coding-plan"
           ? [selection.organizationId, selection.projectId, selection.productId]
           : null,
       ]);
       scopes.set(providerId, scope);
       const resetPrevious =
         previousScopes.has(providerId) && previousScopes.get(providerId) !== scope;
-      if (isCodingPlanDerivedMode(access.mode)) {
-        const selectedPlanKind = selection?.kind;
-        const entitlementSource =
-          settings.providerFamilyDomain === access.accountType &&
-          (selectedPlanKind === "individual-coding-plan" || selectedPlanKind === "team-coding-plan")
-            ? configuredProviders
-                .entries()
-                .find(
-                  ([, candidate]) =>
-                    candidate.access?.type === "zhipu-account" &&
-                    candidate.access.accountType === access.accountType &&
-                    candidate.access.mode === selectedPlanKind,
-                )
-            : undefined;
-        const sourceProviderId = entitlementSource?.[0];
-        const availability = sourceProviderId
-          ? (availabilityByProviderId.get(sourceProviderId) ?? { kind: "unknown" as const })
-          : undefined;
-        connections.push({
-          providerId,
-          status: availability?.kind ?? "unavailable",
-          ...(sourceProviderId ? { entitlementSourceProviderId: sourceProviderId } : {}),
-          ...(resetPrevious ? { resetPrevious: true } : {}),
-        });
-        continue;
-      }
       const availability = availabilityByProviderId.get(providerId) ?? {
         kind: "unknown" as const,
       };
@@ -431,13 +392,7 @@ export async function resolveCurrentAccountAccess(input: {
   if (settings.providerFamilyDomain !== accountType) return null;
   const selection = settings.selections[accountType];
   if (!selection) return null;
-  if (isCodingPlanDerivedMode(mode)) {
-    if (selection.kind !== "individual-coding-plan" && selection.kind !== "team-coding-plan") {
-      return null;
-    }
-  } else if (selection.kind !== mode) {
-    return null;
-  }
+  if (selection.kind !== mode) return null;
   if (!(await input.loadAccountIdentity(accountType))?.trim()) return null;
   if (selection.kind === "team-coding-plan") {
     return {

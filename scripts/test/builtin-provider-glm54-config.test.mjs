@@ -10,7 +10,7 @@ const { decodeANetOneBuiltinRelease } = await tsImport(
   pathToFileURL(resolve(root, "packages/provider-node/src/anet-one-builtin-release.ts")).href,
   import.meta.url,
 );
-// 2026-12-02 按量 API 恢复 GLM-5.4（revision 48 曾撤下），闲时仍不列入。
+// 2026-12-02 按量 API 恢复 GLM-5.4（revision 48 曾撤下）。
 const templateIds = ["zai-api", "bigmodel-api", "zai-standard-api", "bigmodel-standard-api"];
 // revision 49：GLM-5.4 上下文按维护者确认收窄为 500,000，其余有效配置仍与 GLM-5.3-Flash 相同。
 const GLM54_CONTEXT_WINDOW = 500000;
@@ -44,18 +44,6 @@ for (const filename of ["anet-one-builtin.json", "anet-one-builtin.test.json"]) 
         actual,
         withGlm54Context(rules.resolve({ ...input, modelId: "GLM-5.3-Flash" }).toJSON()),
       );
-    }
-  });
-  test(`${filename}: off-peak catalogs omit GLM-5.4 and its exact enable rule`, () => {
-    const accounts = providers.providerRules.filter((p) => p.config.access.mode === "off-peak");
-    assert.equal(accounts.length, 2);
-    for (const p of accounts) {
-      assert.equal(p.config.builtinModelIds[0], "GLM-5.3");
-      assert.ok(!p.config.builtinModelIds.includes("GLM-5.4"));
-      const exact = data.config.modelConfigRules.builtinProviderModelRules.filter(
-        (r) => r.providerId === p.providerId,
-      );
-      assert.ok(!exact.some((r) => r.modelId === "GLM-5.4"));
     }
   });
   test(`${filename}: GLM prefix defaults to the current model capabilities, with known exceptions`, () => {

@@ -42,7 +42,6 @@ import type {
   ModelSelection,
   ModelToolCall,
   ModelUsage,
-  OffPeakPort,
   TopicResourcePort,
   PdfDocumentPort,
   PermissionBrokerPort,
@@ -231,7 +230,6 @@ export interface ANetOneAppOptions {
   mcpPortFactory?: (input: { workingDirectory?: string }) => McpPort;
   permissionBroker?: PermissionBrokerPort;
   eventSink?: SessionEventSink;
-  onOffPeakLifecycleEvent?: (event: import("@anet-one/shared").OffPeakLifecycleNotification) => void;
   env?: NodeJS.ProcessEnv;
   platform?: NodeJS.Platform | string;
   projectConfigPath?: string;
@@ -243,7 +241,6 @@ export interface ANetOneAppOptions {
   /** 可信启动装配，不能从项目配置或模型输入填充。 */
   sessionControl?: SessionControlBinding;
   automationPort?: AutomationPort;
-  offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
   pluginDiscoveryPort?: PluginDiscoveryPort;
   /** 首次真实用户执行或 cold-resume fallback 时解析一次，之后由 app 生命周期缓存。 */
@@ -758,16 +755,7 @@ export interface ANetOneApp {
     traceId: TraceContext["traceId"];
   }>;
   setModelIoFullRetentionEnabled?(enabled: boolean): void;
-  setModel(
-    modelId: string | ModelSelection,
-    options?: {
-      /**
-       * per-turn（off-peak idle plan）：true = 仅切运行态——不写磁盘模型选择、
-       * 不产出 modelChange 聊天通知。用于 turn 级临时切换（应用/还原成对出现）。
-       */
-      transient?: boolean;
-    },
-  ): Promise<{
+  setModel(modelId: string | ModelSelection): Promise<{
     model: string;
     previousModel: string;
     thoughtLevel?: string;

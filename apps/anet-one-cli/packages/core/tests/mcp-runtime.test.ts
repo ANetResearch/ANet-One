@@ -917,10 +917,7 @@ describe("AgentRuntime MCP integration", () => {
     expect(toolNames[0]).toContain("mcp__local__ping");
   });
 
-  it.each([
-    ["automation", { automationId: "automation-1" }],
-    ["off-peak", { offPeakTaskId: "offpeak-1" }],
-  ] as const)(
+  it.each([["automation", { automationId: "automation-1" }]] as const)(
     "waits for MCP startup on a background-policy %s turn",
     async (label, attribution) => {
       const sessionId = createSessionId(`runtime-mcp-auto-${label}`);

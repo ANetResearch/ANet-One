@@ -42,7 +42,7 @@ export const AUTOMATION_FORM_FIELD_CLASSNAME = "flex flex-col gap-1.5";
 
 export type AutomationSettingsHistoryTab = "settings" | "history";
 
-/** 定时与闲时共用运行历史空态，防止透明留白与卡片容器样式再次漂移。 */
+/** 定时任务运行历史空态，防止透明留白与卡片容器样式再次漂移。 */
 export function AutomationHistoryEmptyState({
   children,
 }: {
@@ -55,7 +55,7 @@ export function AutomationHistoryEmptyState({
   );
 }
 
-/** 定时与闲时设置页复用 Hooks scope tabs 的 pill 视觉，避免详情页分段样式漂移。 */
+/** 定时任务设置页复用 Hooks scope tabs 的 pill 视觉，避免详情页分段样式漂移。 */
 export function AutomationSettingsHistoryTabs({
   value,
   settingsLabel,

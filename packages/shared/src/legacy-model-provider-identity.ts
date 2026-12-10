@@ -4,7 +4,7 @@ import {
 } from "./model-provider-types.js";
 import { normalizeOfficialGlmModelId } from "./official-glm-model-id.js";
 
-// 不凭用户自定义 Provider 的名字猜所属站点；闲时 Ticket 的绑定身份也不能改。
+// 不凭用户自定义 Provider 的名字猜所属站点。
 export function migrateLegacyOfficialGlmModelId(providerId: string, modelId: string): string {
   return /^(?:builtin:(?:zai|bigmodel)(?:-start-plan|-coding-plan)?|account:(?:zai|bigmodel)-(?:start-plan|individual-coding-plan|team-coding-plan))$/.test(
     providerId,

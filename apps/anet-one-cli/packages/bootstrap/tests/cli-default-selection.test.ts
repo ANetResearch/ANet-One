@@ -71,7 +71,7 @@ describe("CLI 默认选择与 Session 续跑选择", () => {
     }
   });
 
-  it("恢复已保存的 CLI 默认，忽略后来改变的全局默认与未持久化的闲时选择", async () => {
+  it("恢复已保存的 CLI 默认，忽略后来改变的全局默认与未持久化的运行态选择", async () => {
     const root = await mkdtemp(join(tmpdir(), "cli-default-resume-"));
     const initial = {
       providerId: "provider-a",

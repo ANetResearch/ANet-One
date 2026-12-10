@@ -24,7 +24,7 @@ export interface AccountRequestAuthInput {
   accountAccess: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   expectedAccountScope?: string;
   rejectedProjectTokenFingerprint?: string;
-  reason: RequestVerificationReason | "off-peak" | "usage";
+  reason: RequestVerificationReason | "usage";
 }
 
 export interface AccountAccessIdentityInput {
@@ -110,7 +110,7 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
             input.rejectedProjectTokenFingerprint,
           );
     if (scoped) {
-      // 换证 IO 前后校验原请求身份，避免 401 重试或闲时票据串用新账号/项目。
+      // 换证 IO 前后校验原请求身份，避免 401 重试串用新账号/项目。
       const latest = await this.#resolveAccess(input.accountAccess);
       if (!latest || accountScope !== (await this.#scope(latest)))
         throw new Error("project_token_scope_invalidated");
@@ -128,7 +128,7 @@ class AccountProviderRequestAuthService implements AccountRequestAuthResolver {
       throw new AccountRequestCredentialUnavailableError(access.family);
     // Bug 原因（ZCT-2124505410504851456 等）：作用域曾包含关联 BigModel access token 和
     // session_revision。手机配对、桌面启动等会调用 refreshAccountProfile 补关联，同一账号的
-    // token 轮换后 commitSession 会同时改写这两项，运行中的闲时任务被误判为换了账号，报
+    // token 轮换后 commitSession 会同时改写这两项，运行中的任务被误判为换了账号，报
     // project_token_scope_invalidated 且不可重试。作用域只取稳定身份：登录生命周期由 ANet One JWT
     // 表示（重新登录必定换新 JWT），账号由 accountIdentity / anetOneUserId 表示；PAT 每次按当前
     // access token 重新签发，不需要把它放进作用域。

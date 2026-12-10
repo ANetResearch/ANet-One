@@ -18,8 +18,6 @@ import {
   type ANetOneProtocolSessionRecord,
 } from "./server-types.js";
 import { createProviderRuntimeHeadersPort } from "./provider-runtime-headers.js";
-import { offPeakLifecycleNotificationSchema } from "@anet-one/shared";
-import { V4_NOTIFICATIONS } from "@anet-one/shared/anet-one-protocol-v4";
 
 export async function readWorkspacePresentation(
   context: ANetOneProtocolAgentServerContext,
@@ -87,11 +85,6 @@ export async function createWorkspaceANetOneApp(
     ...options,
     // Hook Trust 等对外字段用会话所属 workspace 的 key；受管 worktree 会话 = 项目 key。
     workspaceKey: workspace.workspaceKey,
-    onOffPeakLifecycleEvent: (event) =>
-      context.notify({
-        method: V4_NOTIFICATIONS.offPeakLifecycle,
-        params: offPeakLifecycleNotificationSchema.parse(event),
-      }),
     includeVisualize: true,
     platform: context.deps.platform,
     providerRuntimeHeadersPort,

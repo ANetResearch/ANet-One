@@ -1062,9 +1062,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       mcpToolCatalogPort: options.mcpToolCatalogPort,
       mcpStartupPolicy: options.mcpStartupPolicy,
       eventSink: options.eventSink,
-      onOffPeakLifecycleEvent: options.onOffPeakLifecycleEvent
-        ? (event) => options.onOffPeakLifecycleEvent!({ ...event, sessionId })
-        : undefined,
       modelFactory,
       modelIoDir,
       providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
@@ -1080,7 +1077,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       modelCatalogPort,
       sessionControl,
       automationPort: options.automationPort,
-      offPeakPort: options.offPeakPort,
       topicResourcePort: options.topicResourcePort,
       pluginDiscoveryPort: options.pluginDiscoveryPort,
       appVersion,

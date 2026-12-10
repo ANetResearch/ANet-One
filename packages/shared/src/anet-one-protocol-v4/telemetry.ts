@@ -72,8 +72,6 @@ const turnStartedFactSchema = z
     // `workflow`：dynamic-workflow run 的完成 / 提问通知唤起的独立轮。
     backgroundSource: z.enum(["bash", "subagent", "workflow"]).optional(),
     automationId: z.string().min(1).optional(),
-    offPeakTaskId: z.string().min(1).optional(),
-    offPeakRunType: z.enum(["init", "resume"]).optional(),
     taskTrigger: z.enum(["schedule", "manual"]).optional(),
     scheduledAt: timestampSchema.optional(),
   })
@@ -291,7 +289,7 @@ const pluginDiscoveryFactSchema = z
  * CLI 经 `v4/telemetry/event` 上送的实时会话事实，供桌面埋点与运行中会话统计消费。
  * 每个分支都 strict，避免新增 runtime 字段时把 prompt、工具输入或 provider URL 意外外带。
  */
-const conversationTelemetryFactRuntimeSchema = z
+export const conversationTelemetryFactSchema = z
   .discriminatedUnion("kind", [
     turnStartedFactSchema,
     modelRequestStatusFactSchema,
@@ -306,19 +304,6 @@ const conversationTelemetryFactRuntimeSchema = z
     pluginDiscoveryFactSchema,
   ])
   .superRefine((fact, context) => {
-    if (fact.kind === "turn.started" && fact.automationId && fact.offPeakTaskId) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "automationId and offPeakTaskId are mutually exclusive",
-      });
-    }
-    if (fact.kind === "turn.started" && fact.offPeakRunType && !fact.offPeakTaskId) {
-      context.addIssue({
-        code: z.ZodIssueCode.custom,
-        message: "offPeakRunType requires offPeakTaskId",
-        path: ["offPeakRunType"],
-      });
-    }
     // discriminatedUnion 的成员必须是裸 ZodObject，按 phase 的条件必填只能写在这里。
     if (
       fact.kind === "workflow.lifecycle" &&
@@ -339,20 +324,7 @@ const conversationTelemetryFactRuntimeSchema = z
     }
   });
 
-type ConversationTelemetryFactBase = z.infer<typeof conversationTelemetryFactRuntimeSchema>;
-type TurnStartedConversationTelemetryFact = Extract<
-  ConversationTelemetryFactBase,
-  { kind: "turn.started" }
-> &
-  import("../anet-one-task-types-core.js").ANetOneBackgroundTurnAttribution;
-
-export type ConversationTelemetryFact =
-  | Exclude<ConversationTelemetryFactBase, { kind: "turn.started" }>
-  | TurnStartedConversationTelemetryFact;
-
-export const conversationTelemetryFactSchema = conversationTelemetryFactRuntimeSchema.transform(
-  (fact): ConversationTelemetryFact => fact as ConversationTelemetryFact,
-);
+export type ConversationTelemetryFact = z.infer<typeof conversationTelemetryFactSchema>;
 
 /**
  * 模型请求指标：一次成功完成的模型请求的耗时与服务商 usage，供扩展进程算生成速率。

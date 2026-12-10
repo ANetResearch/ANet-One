@@ -4,13 +4,10 @@ import {
   ModelConfig,
   ModelOptionSpecsConfig,
   ModelPropertiesConfig,
-  ProviderApiConfig,
-  ProviderConfig,
   ProviderRegistry,
-  ZhipuAccountAccessConfig,
   type Provider,
 } from "@anet-one/provider";
-import { describe, expect, it, vi } from "vitest";
+import { describe, expect, it } from "vitest";
 import { ApiProviderModelRuntime } from "../src/app/provider-registry-model-runtime.js";
 import {
   createAccountProviderConfig,
@@ -153,50 +150,6 @@ describe("ApiProviderModelRuntime", () => {
     expect(created[0]?.providerConfig.access).toMatchObject({
       type: "zhipu-account",
     });
-  });
-
-  it("Off-Peak Provider 绑定调用方提供的请求鉴权 Source", () => {
-    const requestProvider = provider(
-      "request-provider",
-      new ProviderConfig({
-        access: new ZhipuAccountAccessConfig({ accountType: "zai", mode: "off-peak" }),
-        api: new ProviderApiConfig({
-          type: "anthropic-messages",
-          baseUrl: "https://request.example.com",
-        }),
-        builtinModelIds: ["model-a"],
-        personalModelIds: [],
-        visibility: "hidden",
-      }),
-    );
-    const source = { resolve: vi.fn() };
-    const { created, runtime } = captureRuntime(new ProviderRegistry([requestProvider]));
-    runtime.modelFactory({
-      selection: selection("request-provider"),
-      requestDependencies: { requestAuth: { source } },
-    });
-    expect(created[0]?.requestDependencies?.requestAuth?.source).toBe(source);
-  });
-
-  it("非 Off-Peak 的账号模式不转发执行作用域 Source", () => {
-    // 门禁边界：Coding Plan 等静态鉴权模式不消费执行作用域 requestAuth，避免把 source
-    // 无条件透传给所有账号 Provider（防止门禁被误放宽成永远转发）。
-    const codingPlanProvider = provider(
-      "coding-plan-provider",
-      createAccountProviderConfig({
-        apiFormat: "anthropic-messages",
-        baseURL: "https://coding-plan.example.com",
-        models: ["model-a"],
-        mode: "individual-coding-plan",
-      }),
-    );
-    const source = { resolve: vi.fn() };
-    const { created, runtime } = captureRuntime(new ProviderRegistry([codingPlanProvider]));
-    runtime.modelFactory({
-      selection: selection("coding-plan-provider"),
-      requestDependencies: { requestAuth: { source } },
-    });
-    expect(created[0]?.requestDependencies).toBeUndefined();
   });
 
   it("Registry 拥有 Provider 时，缺失 Model 不回退旧事实源", () => {

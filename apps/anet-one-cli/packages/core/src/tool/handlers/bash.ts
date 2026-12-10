@@ -206,7 +206,6 @@ async function executeBashHandler(
     commandTelemetry,
     processLog,
   );
-  // 闲时后台归属由 Runtime 生命周期保留，Bash 复用普通显式/超时后台路径。
   const eligibleForAutoBackground = isBashAutoBackgroundEligible(parsed);
   const backgroundLifecyclePort = supportsBashBackgroundLifecycle(executionPort)
     ? executionPort

@@ -43,7 +43,6 @@ export async function executeToolBatch(
           pluginDiscoveryUi: options?.pluginDiscoveryUi,
           automationTurn: options?.automationTurn,
           automationId: options?.automationId,
-          offPeakTurn: options?.offPeakTurn,
           signal: options?.signal,
           traceContext: options?.traceContext,
           subagentModelOverride: options?.subagentModelOverride,

@@ -208,3 +208,7 @@ Current patches
      - The document, PDF, presentation and spreadsheet skills no longer write
        the vendor as author into users' files; their manifests state the
        Apache-2.0 licence that their LICENSE files carry (:doc:`brand`).
+   * - ``0037-no-off-peak-services.patch``
+     - The off-peak plan is removed from the services, shared contracts, the
+       desktop host and scheduler, the provider configuration and the
+       command-line agent; stored data stays readable (:doc:`services`).

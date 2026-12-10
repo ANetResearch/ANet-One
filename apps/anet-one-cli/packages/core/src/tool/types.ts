@@ -32,7 +32,6 @@ import type {
   ModelContentProtection,
   ModelMessageContent,
   ModelToolSideEffectScope,
-  OffPeakPort,
   TopicResourcePort,
   PdfDocumentPort,
   PermissionBrokerReasonSource,
@@ -203,8 +202,6 @@ export interface ToolExecutionContext {
   automationTurn?: boolean;
   /** Host 准入注入的本轮 automationId；CronPauseSelf 唯一的暂停目标，不来自模型输入。 */
   automationId?: string;
-  /** 当前工具调用是否属于闲时任务派发轮；OffPeakCreate handler 用它做最终拒绝。 */
-  offPeakTurn?: boolean;
   traceContext?: TraceContext;
   traceId: TraceId;
   spanId?: string;
@@ -243,7 +240,6 @@ export interface ToolExecutionContext {
   /** 仅可信根会话装配；子代理不继承此控制权。 */
   sessionControl?: SessionControlBinding;
   automationPort?: AutomationPort;
-  offPeakPort?: OffPeakPort;
   topicResourcePort?: TopicResourcePort;
   pluginDiscoveryPort?: PluginDiscoveryPort;
   sessionStore?: SessionStorePort;

@@ -3,11 +3,7 @@ import { classifyLocalSessionDirectory, resolveManagedWorktreeRoots } from "@ane
 import { resolveModelSelectionAtAdmission } from "../anet-one-protocol-v4/commands/input-admission.js";
 import { subscribeSessionContextComposition } from "./context-composition/index.js";
 
-import {
-  isAuxiliarySessionKind,
-  isReadonlyAgentSessionKind,
-  OFF_PEAK_EXECUTION_TOOL_DENYLIST,
-} from "@anet-one/shared";
+import { isAuxiliarySessionKind, isReadonlyAgentSessionKind } from "@anet-one/shared";
 /* eslint-disable max-lines -- ANet One Protocol 的 session/workspace 方法共享同一个 server context 与 snapshot helpers，迁移期先集中维护。 */
 import { observeSessionDebug } from "./session-debug.js";
 import { createProtocolPluginDiscoveryPort } from "./plugin-discovery-port.js";
@@ -140,7 +136,6 @@ import { buildAppUsageSnapshot, resolveTzOffsetMs } from "./usage-stats-builder.
 import { createProtocolInteractionBroker } from "./interaction-broker.js";
 import { createProtocolAutomationPort } from "./automation-port.js";
 import { createAppSessionControlBinding } from "../session-control/index.js";
-import { createProtocolOffPeakPort } from "./offpeak-port.js";
 import { createProtocolTopicResourcePort } from "./topic-resource-port.js";
 import { createProtocolBrowserControlBroker } from "./browser-control-broker.js";
 import { mapComputerUseOperationEvent } from "./computer-use-operation-event.js";
@@ -2379,14 +2374,7 @@ export async function sendPrompt(context: ANetOneProtocolAgentServerContext, raw
         : undefined,
       queryId: (params.queryId ?? inputId) as QueryId | undefined,
       content: params.content,
-      ...(params.automationId
-        ? { automationId: params.automationId }
-        : params.offPeakTaskId
-          ? {
-              offPeakTaskId: params.offPeakTaskId,
-              ...(params.offPeakRunType ? { offPeakRunType: params.offPeakRunType } : {}),
-            }
-          : {}),
+      ...(params.automationId ? { automationId: params.automationId } : {}),
       toolDenylist: params.toolDenylist,
       botDeliveryTarget: params.botDeliveryTarget,
     }),
@@ -2817,23 +2805,13 @@ async function runPromptTurnInBackground(
   });
   let mutationReason = "prompt_completed";
   const previousAutomationId = record.activeAutomationId;
-  const previousOffPeakTaskId = record.activeOffPeakTaskId;
   const previousBotDeliveryTarget = record.activeBotDeliveryTarget;
   const activeAutomationId = resolvePromptTurnAutomationId(params);
-  const activeOffPeakTaskId = resolvePromptTurnOffPeakTaskId(params);
-  const turnToolDisallowlist = buildPromptTurnToolDisallowlist(
-    params,
-    activeAutomationId,
-    activeOffPeakTaskId,
-  );
+  const turnToolDisallowlist = buildPromptTurnToolDisallowlist(params, activeAutomationId);
   if (activeAutomationId) {
     // automation 身份只接受 Host 调度派发显式注入。inputId 是调用方可控的追踪字段，
     // 不能用于恢复权限身份，否则普通用户轮可伪造 CronPauseSelf 的暂停目标。
     record.activeAutomationId = activeAutomationId;
-  }
-  if (activeOffPeakTaskId) {
-    // 闲时派发轮同型兜底标记，供 offpeak-port 拒绝递归 OffPeakCreate。
-    record.activeOffPeakTaskId = activeOffPeakTaskId;
   }
   record.activeBotDeliveryTarget = params.botDeliveryTarget;
   try {
@@ -2850,14 +2828,7 @@ async function runPromptTurnInBackground(
         inputId: params.inputId,
         queryId: params.queryId,
         // 只透传 Host 显式注入的任务身份；inputId 只用于追踪和幂等。
-        ...(activeAutomationId
-          ? { automationId: activeAutomationId }
-          : activeOffPeakTaskId
-            ? {
-                offPeakTaskId: activeOffPeakTaskId,
-                ...(params.offPeakRunType ? { offPeakRunType: params.offPeakRunType } : {}),
-              }
-            : {}),
+        ...(activeAutomationId ? { automationId: activeAutomationId } : {}),
         // legacy session/send 同样可能复用 active runtime；只做 port 拒绝时模型仍看得到
         // CronCreate，并可能在失败后改调 CronDelete。automation turn 与 cron task 会话后续输入
         // 都直接从本轮 provider 工具面移除。
@@ -2900,7 +2871,6 @@ async function runPromptTurnInBackground(
       });
     }
     record.activeAutomationId = previousAutomationId;
-    record.activeOffPeakTaskId = previousOffPeakTaskId;
     // Bug 原因：legacy record 会跨 turn 复用；必须恢复 Bot 地址，避免后续普通 UI turn
     // 创建的定时任务错误继承上一轮 Bot 会话。
     record.activeBotDeliveryTarget = previousBotDeliveryTarget;
@@ -2927,42 +2897,19 @@ function resolveSessionToolDenylist(
 function buildPromptTurnToolDisallowlist(
   params: {
     automationId?: string;
-    offPeakTaskId?: string;
     inputId?: string;
     toolDenylist?: readonly string[];
   },
   activeAutomationId = params.automationId,
-  activeOffPeakTaskId = params.offPeakTaskId,
 ): readonly string[] | undefined {
   const tools = new Set(params.toolDenylist ?? []);
   if (activeAutomationId) tools.add("CronCreate");
-  // 闲时派发轮隐藏 OffPeakCreate（防递归自我派生）；OffPeakList 只读保留。
-  // 注意 automation 轮不加 OffPeakCreate——cron 轮放行（定时派生闲时任务）。
-  // SendMessage / Workflow 同样隐藏，与 V4 prompt-turn 及 core turn-loop-state 同值。
-  if (activeOffPeakTaskId) {
-    for (const toolName of OFF_PEAK_EXECUTION_TOOL_DENYLIST) tools.add(toolName);
-  }
   return tools.size > 0 ? [...tools] : undefined;
 }
 
 function resolvePromptTurnAutomationId(params: { automationId?: string }): string | undefined {
   // Bug 原因：inputId 可由 session/send 调用方指定，不能把追踪字段提升为授权身份。
   return params.automationId?.trim() || undefined;
-}
-
-function resolvePromptTurnOffPeakTaskId(params: {
-  offPeakTaskId?: string;
-  inputId?: string;
-}): string | undefined {
-  const explicit = params.offPeakTaskId?.trim();
-  if (explicit) return explicit;
-  // 兜底：续跑派发的 inputId 形如 `offpeak-<uuid>:resume:<uuid>`（首段 traceId 无固定前缀，
-  // 主信号必须是显式 offPeakTaskId）。
-  const inputId = params.inputId?.trim();
-  if (!inputId?.startsWith("offpeak-")) return undefined;
-  const separatorIndex = inputId.indexOf(":");
-  const offPeakTaskId = separatorIndex >= 0 ? inputId.slice(0, separatorIndex) : inputId;
-  return offPeakTaskId.length > "offpeak-".length ? offPeakTaskId : undefined;
 }
 
 interface LegacyGoalContinuation {
@@ -3900,8 +3847,7 @@ async function createRecord(
       parentSessionId,
       taskType,
       // 动态工作流灰度门（docs/dynamic-workflow/launch.md「Gray release」「On demand: activation」）：
-      // 与 offPeakPort 同一套读法——本次 create/resume 参数优先，缺席时读 Host 同步到进程的
-      // workspace 级结论。取值与「必须显式布尔」的理由收在 resolveDynamicWorkflowRuntimeGate。
+      // 本次 create/resume 参数优先，缺席时读 Host 同步到进程的 workspace 级结论。取值与「必须显式布尔」的理由收在 resolveDynamicWorkflowRuntimeGate。
       ...resolveDynamicWorkflowRuntimeGate(
         {
           dynamicWorkflowEnabled:
@@ -3979,12 +3925,6 @@ async function createRecord(
             };
           })(),
         }
-      : {}),
-    // 只接入 Host 已开放的工具面；缺省不注入。复用现行异步工厂，
-    // 不恢复旧 deferred ModelAdapter/Registry overlay，也不改变 Session Selection。
-    ...(("offPeakToolEnabled" in params && params.offPeakToolEnabled === true) ||
-    context.appRuntimePreferences.offPeakToolEnabled === true
-      ? { offPeakPort: createProtocolOffPeakPort(context, () => ownSessionRecord) }
       : {}),
     resolveInitialBashShellSelection: startupPreferences.resolveInitialBashShellSelection,
     // 修复：这里曾按 workspace 身份排除远程，远端 Host 有快照也接不上，推送的子智能体要新建 task 才能用。

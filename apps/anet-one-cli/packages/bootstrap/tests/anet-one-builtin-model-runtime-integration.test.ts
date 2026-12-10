@@ -15,7 +15,7 @@ import {
   NodeANetOneBuiltinProviderConfigSource,
   type ANetOneBuiltinProviderConfigSnapshot,
 } from "@anet-one/provider-node";
-import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ApiProviderModelRuntime } from "../src/app/provider-registry-model-runtime.js";
 
 const anetOneBuiltinProviderConfigFilePath = fileURLToPath(
@@ -112,39 +112,6 @@ describe("真实 ANet One Built-in Config 到 Active Model", () => {
         mode: "start-plan",
       },
     });
-    expect(capture.created[0]?.modelConfig).toBe(registry.getModel(providerId, modelId)?.config);
-  });
-
-  it("隐藏 Request Auth Provider 仍由普通 Registry 精确创建 Model", () => {
-    const providerId = "account:zai-offpeak-idle-plan";
-    const modelId = "GLM-5.3";
-    const registry = resolveOneBuiltinProvider(providerId, {
-      accountProviders: new ProviderConfigMap([
-        [
-          providerId,
-          new ProviderConfig({
-            access: new ZhipuAccountAccessConfig({ entitled: true }),
-          }),
-        ],
-      ]),
-    });
-    const capture = captureRuntime(registry);
-    const requestAuthSource = { resolve: vi.fn() };
-
-    capture.runtime.modelFactory({
-      selection: selectionWithHighestReasoning(registry, providerId, modelId),
-      requestDependencies: { requestAuth: { source: requestAuthSource } },
-    });
-
-    expect(registry.getView().providers[0]).toMatchObject({
-      providerId,
-      config: {
-        visibility: "hidden",
-        access: { type: "zhipu-account", accountType: "zai", mode: "off-peak" },
-      },
-    });
-    expect(capture.created[0]?.requestDependencies?.requestAuth?.source).toBe(requestAuthSource);
-    expect(capture.created[0]?.providerConfig).toBe(registry.getProvider(providerId)?.config);
     expect(capture.created[0]?.modelConfig).toBe(registry.getModel(providerId, modelId)?.config);
   });
 });

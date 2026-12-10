@@ -272,7 +272,7 @@ export function createExploreSubagentPort(options: ExploreSubagentPortOptions): 
           // 单次执行的模型与动态鉴权不能脱离父 loop 生命周期进入后台。
           throw createCoreError(
             CoreErrorType.ToolExecutionFailed,
-            "Idle-time tasks do not support background agents. Run this agent in the foreground.",
+            "This execution does not support background agents. Run this agent in the foreground.",
             {
               context: {
                 code: AgentErrorCode.BACKGROUND_UNAVAILABLE,

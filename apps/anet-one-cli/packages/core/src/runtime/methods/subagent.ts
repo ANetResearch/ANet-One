@@ -75,8 +75,6 @@ import {
 } from "../../subagent/computer-use-policy.js";
 import { computeOfficialCuaServerNames } from "./mcp.js";
 import { persistRuntimeModelSelection, sameModelSelection } from "./turn-model.js";
-import { getOffPeakExecution, markTemporaryRuntimeSelection } from "../off-peak/runtime.js";
-import { getOffPeakModelBinding } from "../off-peak/model-binding.js";
 import { noteSubagentActivity } from "../../subagent/background-stall.js";
 
 export function createDefaultSubagentPort(
@@ -132,22 +130,6 @@ export function createDefaultSubagentPort(
       });
     },
     runExploreAgent: async (request, options) => {
-      const offPeak = getOffPeakExecution(this);
-      const childBinding = offPeak?.createChildBinding();
-      if (offPeak && !offPeak.lifecycle.terminal) {
-        const selection = offPeak.lifecycle.ownedByUser
-          ? this.getSessionModelSelection()
-          : offPeak.selection;
-        if (selection)
-          options = {
-            ...options,
-            modelOverride: {
-              selection,
-              requestDependencies: childBinding?.requestDependencies,
-              background: "allow",
-            },
-          };
-      }
       // child runtime 的关闭：在下面的 finally 里开始，不等它完成就返回执行结果。
       let cleanup: Promise<void> | undefined;
       try {
@@ -508,11 +490,6 @@ export function createDefaultSubagentPort(
         ownedRuntimes.add(childRuntime);
         try {
           const resumesExistingChild = request.resumeFromStore === true;
-          if (childBinding)
-            markTemporaryRuntimeSelection(
-              childRuntime as unknown as AgentRuntimeInternal,
-              offPeak?.ordinarySelection,
-            );
           let previousSelection: ModelSelection | undefined;
           if (resumesExistingChild) {
             const persistedMessages = await this.sessionStore?.messages({
@@ -601,15 +578,6 @@ export function createDefaultSubagentPort(
             }),
           );
           const firstTurn = await childRuntime.executeTurn(request.prompt, undefined, {
-            ...(childBinding
-              ? {
-                  offPeakTaskId: offPeak!.offPeakTaskId,
-                  modelExecution: {
-                    selectionScope: "execution" as const,
-                    memoryExtraction: "skip" as const,
-                  },
-                }
-              : { offPeakTaskId: undefined }),
             abortSignal: options?.signal,
             // 子 Runtime 的首轮输入来自父 Agent，而不是真实用户直接输入；保留源事实，避免
             // Subagent Turn 在 Trace 和成功率报表里被误归类为 user。
@@ -677,11 +645,6 @@ export function createDefaultSubagentPort(
       } finally {
         // 在返回执行结果之前同步交出：runner 读到这次执行结束时，一定也读到还在进行的关闭。
         if (cleanup) request.registerCleanup?.(cleanup);
-        // 闲时绑定在开始关闭时释放，不等关闭完（07-subagent.md「子代理自己的后台工作」）：绑定只管模型请求，
-        // close() 一开始就中止了 child 正在跑的一轮；等关闭完再释放，关闭卡住时闲时任务一直不能完成。
-        // 提前释放不会让闲时任务提前完成：runner 认领终态之前，registry 记录一直是 running 并带闲时执行的 id。
-        // child runtime 创建之前就失败时没有关闭，也在这里释放。
-        childBinding?.release();
       }
     },
   });
@@ -727,14 +690,12 @@ function createSubagentOverrideModelFactory(
   override: NonNullable<SubagentRunOptions["modelOverride"]>,
   fallbackFactory: AgentRuntimeDeps["modelFactory"],
 ): AgentRuntimeDeps["modelFactory"] {
-  return (target) => {
-    const model = fallbackFactory({
+  return (target) =>
+    fallbackFactory({
       ...target,
       selection: override.selection,
       requestDependencies: override.requestDependencies,
     });
-    return getOffPeakModelBinding(override.requestDependencies)?.wrap(model) ?? model;
-  };
 }
 
 function resolveSubagentPermissionMode(

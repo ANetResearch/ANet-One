@@ -50,7 +50,6 @@ interface TestCreateModelOptions {
   readonly optionSpecs?: RegistryModelConfig["optionSpecs"];
   readonly options?: ModelOptions;
   readonly properties?: ModelProperties;
-  readonly requestDependencies?: CreateAiSdkModelOptions["requestDependencies"];
 }
 
 /**
@@ -128,17 +127,8 @@ export class TestAiSdkModelAdapter extends ProductionAiSdkModelAdapter {
     if (!fixture) throw new Error("Test Provider Config fixture is required");
     const resolved = fixture.resolveConfig(
       { providerId: options.providerId, modelId: options.modelId },
-      options.accountMode ?? (options.requestDependencies?.requestAuth ? "off-peak" : undefined),
+      options.accountMode,
     );
-    const requestDependencies =
-      options.requestDependencies ??
-      (options.accountMode === "off-peak"
-        ? {
-            requestAuth: {
-              source: { resolve: async () => ({ apiKey: "test-off-peak-key" }) },
-            },
-          }
-        : undefined);
     const modelConfig = createRegistryModelConfig(options, resolved.providerConfig.api.type);
     const reasoningValues = modelConfig.optionSpecs.reasoningLevel.values;
     return super.createModel({
@@ -151,7 +141,6 @@ export class TestAiSdkModelAdapter extends ProductionAiSdkModelAdapter {
         reasoningLevel: reasoningValues.at(-1) ?? "disabled",
         ...options.options,
       },
-      ...(requestDependencies ? { requestDependencies } : {}),
     });
   }
 }

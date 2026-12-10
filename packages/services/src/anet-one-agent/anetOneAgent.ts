@@ -1142,13 +1142,6 @@ export interface IANetOneAgentService {
    * 带 usage 与首内容时间；按 querySource 区分主轮与旁路。旧 CLI 不发。
    */
   onDynamicModelRequestMetrics?(target: ANetOneAgentWorkspaceTarget): Event<ModelRequestMetricsFact>;
-  /** Host 消费驻留 CLI 的闲时生命周期；不参与聊天快照恢复。 */
-  onDynamicOffPeakLifecycle(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<import("@anet-one/shared").OffPeakLifecycleNotification>;
-  controlOffPeakExecutionV4(
-    params: ANetOneAgentWorkspaceTarget & { control: import("@anet-one/shared").OffPeakControlParams },
-  ): Promise<import("@anet-one/shared").OffPeakControlResult>;
   /** 当前窗口全部本地 live task 的 CUA 权限观察；历史、远程与 replayable 不在此事件面。 */
   onDynamicCuaPermissionObservation(): Event<ANetOneAgentCuaPermissionObservation>;
   /** 本地桌面窗口创建插件页面，不依赖 conversation 订阅。 */

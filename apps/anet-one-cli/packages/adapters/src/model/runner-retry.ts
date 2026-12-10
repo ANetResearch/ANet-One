@@ -81,7 +81,7 @@ export function applyAdmissionRetryCooldown(backoffMs: number, cooldownMs: numbe
 }
 
 /**
- * 普通重试（非 off-peak 排队）的最终等待：本地退避叠加准入端口的剩余冷却。三处重试点（generate、stream
+ * 重试的最终等待：本地退避叠加准入端口的剩余冷却。三处重试点（generate、stream
  * 外层、stream 内 SSE error chunk）共用；冷却按本次请求的模型身份（与准入同一个 key）读。
  *
  * 冷却拉长了等待时（`retry.jitter` 开启）再往后加一段正向抖动，档位与 Retry-After 相同
