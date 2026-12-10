@@ -1,0 +1,13 @@
+# Upstream files that ANet One does not carry. One path per line, relative to the
+# renamed tree; a path ending in "/" is a directory. "!path" keeps a path inside a
+# removed directory. Every line must match at least one file.
+# See docs/anet/fork/patches.rst.
+
+# Upstream's internal engineering documents. docs/testing/ stays: the end-to-end
+# tooling reads and writes its coverage matrices and plans.
+docs/
+!docs/testing/
+apps/anet-one-cli/docs/
+
+# A development skill that describes the upstream vendor's subscription plans.
+.agents/skills/guide-coding-plan/

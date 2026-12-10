@@ -25,11 +25,13 @@ Taking over an upstream release
       (cd ../anet-one-upstream && pnpm install --frozen-lockfile)   # provides typescript
       node scripts/anet-sync.mjs --upstream ../anet-one-upstream --to ../anet-one-next
 
-   The script renames, copies the fork's own files, applies the patches in
-   order and runs the checks against the baseline. It stops at the first patch
-   that does not apply; rewrite that patch against the renamed tree and run it
-   again. If a correction in the rename script no longer matches, adjust its
-   entry (:doc:`rename`).
+   The script renames, removes the upstream files listed in
+   ``patches/anet/remove.txt``, copies the fork's own files, applies the
+   patches in order and runs the checks against the baseline. It stops at the
+   first patch that does not apply; rewrite that patch against the renamed tree
+   and run it again. It also stops when a line of ``remove.txt`` or a
+   correction in the rename script no longer matches anything; adjust that
+   entry (:doc:`patches`, :doc:`rename`).
 
 4. Look at the rename report for occurrences that no rule covered, and at the
    checks for new findings: an upstream release may bring a new vendor address

@@ -1,6 +1,7 @@
 #!/usr/bin/env node
-// Builds the ANet One tree for an upstream release: rename, add the fork's own files,
-// apply the patch series, run the checks.
+// Builds the ANet One tree for an upstream release: rename, remove the upstream files
+// that the fork does not carry, add the fork's own files, apply the patch series, run
+// the checks.
 //
 //   node scripts/anet-sync.mjs --upstream <checkout of the upstream branch> --to <new directory>
 //
@@ -33,6 +34,13 @@ const to = path.resolve(args.to);
 const report = path.join(os.tmpdir(), `anet-rebrand-report-${process.pid}.json`);
 
 run(process.execPath, [path.join(repo, "scripts/anet-rebrand.mjs"), "--from", upstream, "--to", to, "--report", report]);
+
+// Upstream files that the fork does not carry.
+const removeList = path.join(repo, "patches/anet/remove.txt");
+if (fs.existsSync(removeList)) {
+  const removed = removePaths(to, fs.readFileSync(removeList, "utf8"));
+  console.log(`removed ${removed} upstream files (patches/anet/remove.txt)`);
+}
 
 for (const entry of KIT) {
   const source = path.join(repo, entry);
@@ -67,6 +75,49 @@ try {
 }
 fs.rmSync(path.join(to, ".git"), { recursive: true, force: true });
 console.log(`tree ready in ${to} (${patches.length} patches); rename report in ${report}`);
+
+// remove.txt: one path per line, relative to the renamed tree; a path ending in "/"
+// is a directory. "!path" keeps a path inside a removed directory. Every line must
+// match at least one file, so that an upstream move is noticed.
+function removePaths(root, text) {
+  const entries = text
+    .split("\n")
+    .map((line) => line.trim())
+    .filter((line) => line && !line.startsWith("#"))
+    .map((line) => ({ keep: line.startsWith("!"), path: line.replace(/^!/, "") }));
+  const matches = (file, entry) => (entry.path.endsWith("/") ? file.startsWith(entry.path) : file === entry.path);
+  const files = listFiles(root);
+  const used = new Set();
+  const doomed = [];
+  for (const file of files) {
+    const hits = entries.filter((entry) => matches(file, entry));
+    for (const entry of hits) used.add(entry);
+    if (hits.some((entry) => !entry.keep) && !hits.some((entry) => entry.keep)) doomed.push(file);
+  }
+  const unused = entries.filter((entry) => !used.has(entry));
+  if (unused.length > 0) {
+    fail(`remove.txt lines that match no file: ${unused.map((e) => (e.keep ? "!" : "") + e.path).join(", ")}`);
+  }
+  for (const file of doomed) fs.rmSync(path.join(root, file));
+  for (const dir of [...new Set(doomed.map((file) => path.dirname(file)))].sort((a, b) => b.length - a.length)) {
+    for (let d = dir; d !== "."; d = path.dirname(d)) {
+      const abs = path.join(root, d);
+      if (!fs.existsSync(abs) || fs.readdirSync(abs).length > 0) break;
+      fs.rmdirSync(abs);
+    }
+  }
+  return doomed.length;
+}
+
+function listFiles(root, dir = "") {
+  const out = [];
+  for (const entry of fs.readdirSync(path.join(root, dir), { withFileTypes: true })) {
+    const rel = dir ? `${dir}/${entry.name}` : entry.name;
+    if (entry.isDirectory()) out.push(...listFiles(root, rel));
+    else out.push(rel);
+  }
+  return out;
+}
 
 function run(command, argv, options = {}) {
   execFileSync(command, argv, { stdio: "inherit", ...options });

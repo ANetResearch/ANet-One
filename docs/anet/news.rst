@@ -18,6 +18,9 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
 * ``scripts/anet-sync.mjs`` builds the tree for an upstream release.
 * The first patch adds the derivation statement to ``NOTICE.md``; the second
   adjusts a test and two pinned hashes that the rename changes.
+* ``patches/anet/remove.txt`` lists the upstream files that the fork does not
+  carry: upstream's internal engineering documents (``docs/`` except
+  ``docs/testing/``, and ``apps/anet-one-cli/docs/``), 2,701 files.
 * Verified on Linux against ZCode 4.2.0 on the same host: the renamed
   lockfile installs unchanged; ``pnpm typecheck`` passes; the engineering
   tests (1 176), the adapter tests (583) and the bootstrap tests (237) give

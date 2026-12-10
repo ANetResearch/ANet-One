@@ -6,6 +6,28 @@ The patch series
 patches apply in the order of their numbers to the renamed tree, after the
 fork's own files have been added.
 
+Removed upstream files
+======================
+
+``patches/anet/remove.txt`` lists the upstream files that ANet One does not
+carry, one path per line; a path ending in ``/`` is a directory, and a line
+starting with ``!`` keeps a path inside a removed directory. The sync script
+deletes them after the rename and before the fork's own files are added and the
+patches applied, so a patch never has to carry the full text of a deleted file.
+Every line must match at least one file; when an upstream release moves or
+deletes a listed path, the script stops.
+
+The list currently removes:
+
+* ``docs/``, except ``docs/testing/``: upstream's internal engineering
+  documents (about 2,500 files), which describe the vendor's services and plans
+  and are not part of the product. ``docs/testing/`` stays because the
+  end-to-end tooling reads and updates the coverage matrices and plans kept
+  there. The unchanged documents remain on the ``upstream`` branch.
+* ``apps/anet-one-cli/docs/``: the same for the command-line application.
+* ``.agents/skills/guide-coding-plan/``: a development skill about the vendor's
+  subscription plans.
+
 Rules
 =====
 
