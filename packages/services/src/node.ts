@@ -296,6 +296,13 @@ export {
   type ANetInboxClient,
   type ANetInboxServiceOptions,
 } from "./anet-inbox/node.js";
+export {
+  ANET_ONE_COMPONENTS_BUNDLE_DIR_ENV,
+  createANetComponentsHost,
+  createANetComponentsService,
+  type ANetComponentsHost,
+  type ANetComponentsServiceOptions,
+} from "./anet-components/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
 export { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
@@ -389,6 +396,8 @@ import {
   type ANetInboxPermissionBridge,
 } from "./anet-inbox/node.js";
 import { createHostCommandEnvelope } from "./anet-one-agent/anetOneV4HostCommand.js";
+import { IANetComponentsService } from "./anet-components/index.js";
+import { createANetComponentsService } from "./anet-components/node.js";
 import { IClientScenesService } from "./client-scenes/clientScenes.js";
 import { ISkillsService } from "./skills/skills.js";
 import { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -2693,6 +2702,15 @@ export function createLocalServices(options: {
   }
   if (anetInboxPermissionBridge)
     anetInboxPermissionBridges.set(services, anetInboxPermissionBridge);
+
+  // 随包 ANet 组件（specs/anet-components.md）：只在桌面本机 Host 注册；远端 Host、Web Server 与手机不提供。
+  // 首次启动（及带来更新版本的升级后）的自动安装在 Host 就绪 5 秒后于后台进行，不推迟窗口。
+  if (options?.serviceAuthorityMode === "desktop-local") {
+    services.register(
+      IANetComponentsService,
+      createANetComponentsService({ automaticRunDelayMs: 5_000 }),
+    );
+  }
 
   // 即使初始配置关闭也必须登记 lifecycle disposer：terminal fence 需要早于任意延迟 setting/acquire
   // 恢复，不能把"当前还没有 Helper"误当成"不需要生命周期所有者"。dispose 时串行 stop host。

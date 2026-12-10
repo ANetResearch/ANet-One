@@ -13,6 +13,11 @@
 #     packages/desktop/build/entitlements.helper.plist (JIT, unsigned executable memory).
 #   Nested .app bundles (Computer Use Helper):   verified only; they are signed and
 #     stapled separately and re-signing would invalidate the stapled ticket.
+#   ANet components (Contents/Resources/anet-components, scripts/components-bundle.mjs):
+#     the anet and anet-inbox binaries with hardened runtime and their own identifier;
+#     ANet Local.app inside-out (nested code first, then the bundle) with hardened runtime,
+#     keeping the application's own entitlements; then the manifest is refreshed so that
+#     it records the signed files.
 #
 # Usage:
 #   scripts/mac-presign.sh [--arch arm64|x64] [--ad-hoc | --login-keychain | --keychain <path>]
@@ -35,7 +40,7 @@ while [ "$#" -gt 0 ]; do
       shift
       ;;
     -h | --help)
-      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) mac_die "unknown argument: $1 (see --help)" ;;
@@ -70,6 +75,7 @@ fi
 missing=0
 signed_libraries=0
 signed_executables=0
+signed_components=0
 TAB="$(printf '\t')"
 while IFS="$TAB" read -r kind path; do
   [ -n "$kind" ] || continue
@@ -92,6 +98,20 @@ while IFS="$TAB" read -r kind path; do
     bundle-verify)
       mac_run codesign --verify --deep --strict "$path"
       ;;
+    component-binary)
+      mac_run "${MAC_CODESIGN_BASE[@]}" --identifier "cn.org.agentnetwork.$(basename "$path")" "$path"
+      signed_components=$((signed_components + 1))
+      ;;
+    component-app-code)
+      mac_run "${MAC_CODESIGN_BASE[@]}" --preserve-metadata=entitlements "$path"
+      ;;
+    component-app)
+      mac_run "${MAC_CODESIGN_BASE[@]}" --preserve-metadata=entitlements "$path"
+      signed_components=$((signed_components + 1))
+      ;;
+    components-manifest)
+      mac_run node "$MAC_SIGNING_LIB_DIR/components-bundle.mjs" refresh --dir "$path"
+      ;;
     *) mac_die "unexpected plan entry: $kind" ;;
   esac
 done <"$PLAN_FILE"
@@ -107,7 +127,16 @@ if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
       library | other | executable)
         codesign --verify --strict "$path" || mac_die "signature does not verify: $path"
         ;;
+      component-binary)
+        codesign --verify --strict "$path" || mac_die "signature does not verify: $path"
+        ;;
+      component-app)
+        codesign --verify --deep --strict "$path" || mac_die "signature does not verify: $path"
+        ;;
     esac
   done <"$PLAN_FILE"
 fi
 mac_log "pre-signed $signed_libraries libraries and $signed_executables executables for darwin-$ARCH"
+if [ "$signed_components" -gt 0 ]; then
+  mac_log "signed $signed_components ANet component(s) for darwin-$ARCH"
+fi

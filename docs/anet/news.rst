@@ -2,6 +2,30 @@
 Release notes
 =============
 
+4.4.0 (unreleased)
+==================
+
+* ANet components: the desktop package carries the anet daemon, ANet Inbox
+  and, on macOS, ANet Local. On first launch, and after an update that
+  carries newer versions, ANet One installs the absent or older components in
+  the background and shows a notice with the progress. Equal or newer
+  versions are never replaced.
+* The ANet page has a section "Components" that lists each component with its
+  version, state and location, and offers Install, Update, Repair and
+  Uninstall. The switch "Install and update ANet components automatically" is
+  on by default; a component uninstalled there is not installed again
+  automatically.
+* The components are installed for the current user without administrator
+  rights: ``~/.local/bin/anet``, ``~/.local/bin/anet-inbox`` (registered with
+  its own ``install --service`` command) and ``/Applications/ANet Local.app``.
+  Previous versions are kept (``*.anet-one-prev``, and
+  ``~/Library/Application Support/ANet One/component-backups`` for ANet
+  Local). ANet One does not create the node identity, start the daemon or
+  change its configuration.
+* Release builds take the components from ``ANET_ONE_COMPONENTS_DIR``
+  (``scripts/components-bundle.mjs``); the macOS build signs them with the
+  application's identity before notarisation. See :doc:`fork/release`.
+
 4.3.0 (2026-12-10)
 ==================
 

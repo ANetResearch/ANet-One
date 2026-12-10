@@ -1,6 +1,7 @@
 [
   ".agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.test.mjs",
   "packages/desktop/scripts/gen-ui-runtime-assets.test.ts",
+  "packages/desktop/test/anetComponentsPackaging.test.ts",
   "packages/desktop/test/app-asar-repack.test.ts",
   "packages/desktop/test/build-native-search-tools.test.ts",
   "packages/desktop/test/bundleMirrorFallback.test.ts",
@@ -170,6 +171,7 @@
   "packages/provider-node/test/provider-config-file-migration.test.ts",
   "packages/server/test/remoteOfficialPluginAssets.test.ts",
   "packages/server/test/tsupConfig.test.ts",
+  "packages/services/test/anetComponentsService.test.ts",
   "packages/services/test/anetInboxClient.test.ts",
   "packages/services/test/anetInboxService.test.ts",
   "packages/services/test/anetInboxPermissionAsk.test.ts",
@@ -182,6 +184,7 @@
   "packages/shared/test/removedAccountSettingsCompatibility.test.ts",
   "packages/shared/test/themeIds.test.ts",
   "packages/shared/test/webRemoteControlEndpoints.test.ts",
+  "packages/ui/test/anetComponents.test.ts",
   "packages/ui/test/anetLink.test.ts",
   "packages/ui/test/anetLinkRemoteControl.test.ts",
   "packages/ui/test/modelProviderDetailView.test.ts",

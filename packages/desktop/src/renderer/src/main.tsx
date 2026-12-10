@@ -358,6 +358,8 @@ function initializeBusinessRoot(port: MessagePort): void {
     extensionsService: true,
     // 本机 ANet Inbox（specs/anet-inbox-link.md）：只在 base attachment 声明，远端 workspace 不创建。
     anetInboxService: true,
+    // 随包 ANet 组件（specs/anet-components.md）：只在桌面本机 Host 注册。
+    anetComponentsService: true,
   });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);

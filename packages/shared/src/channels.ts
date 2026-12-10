@@ -161,6 +161,8 @@ export const ServiceChannels = {
   UsageStats: "usage-stats",
   /** 本机 ANet Inbox 的设备、待决请求与会话（specs/anet-inbox-link.md；不进手机白名单） */
   ANetInbox: "anet-inbox",
+  /** 随 ANet One 携带的 ANet 组件：状态、安装、修复、卸载（specs/anet-components.md；仅桌面本机 Host，不进手机白名单） */
+  ANetComponents: "anet-components",
   ClientConfig: "client-config",
   /** ANet One 客户端场景配置服务 */
   ClientScenes: "client-scenes",

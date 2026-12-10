@@ -32,6 +32,7 @@ import {
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
   IANetInboxService,
+  IANetComponentsService,
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
@@ -111,6 +112,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
    * （specs/anet-inbox-link.md）；手机远控得到的是 Host 的受限实例。
    */
   readonly anetInboxService?: IANetInboxService;
+  /** 随包 ANet 组件（specs/anet-components.md）：只有桌面 base attachment 声明后才创建。 */
+  readonly anetComponentsService?: IANetComponentsService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
   readonly extensionViewsService?: IExtensionViewsService;
@@ -147,6 +150,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       managedWorktreeInventoryService?: boolean;
       windowProjectDirectory?: boolean;
       anetInboxService?: boolean;
+      anetComponentsService?: boolean;
     } = {},
   ) {
     // 远端工作区的 project 必须保留 Source 语义；只有显式能力才创建完整窗口目录组。
@@ -298,6 +302,12 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.anetInboxService = options.anetInboxService
       ? ProxyChannel.toService<IANetInboxService>(
           channelClient.getChannel(IANetInboxService.channelName),
+        )
+      : undefined;
+    // 组件服务只在桌面本机 Host 注册：远端 workspace、Web 与手机 relay 不创建代理。
+    this.anetComponentsService = options.anetComponentsService
+      ? ProxyChannel.toService<IANetComponentsService>(
+          channelClient.getChannel(IANetComponentsService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(

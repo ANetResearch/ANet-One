@@ -268,6 +268,24 @@ export {
   IANetInboxService,
   scopeANetInboxServiceForRemoteControl,
 } from "./anet-inbox/index.js";
+// ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
+export { ANET_COMPONENT_IDS, IANetComponentsService } from "./anet-components/index.js";
+export type {
+  ANetComponentAction,
+  ANetComponentActionResult,
+  ANetComponentComparison,
+  ANetComponentId,
+  ANetComponentKind,
+  ANetComponentRequest,
+  ANetComponentStatus,
+  ANetComponentStep,
+  ANetComponentStepId,
+  ANetComponentsActivity,
+  ANetComponentsActivityItem,
+  ANetComponentsActivityReply,
+  ANetComponentsAvailability,
+  ANetComponentsStatus,
+} from "./anet-components/index.js";
 export type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,

@@ -1282,6 +1282,40 @@ modules:
       ui: .
     layerOrder: [contract, domain, app, ui]
     owner: anet
+  # anet-components：随包 ANet 组件的 Host 服务——状态、安装、修复、卸载（specs/anet-components.md）
+  - id: anet-components
+    roots:
+      - packages/services/src/anet-components
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/anet-components/index.ts
+      - packages/services/src/anet-components/contract.ts
+      - packages/services/src/anet-components/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # anet-components-ui：ANet 页「组件」分区与首次启动提示（specs/anet-components.md）
+  - id: anet-components-ui
+    roots:
+      - packages/ui/src/anet-components
+    managed: true
+    requires:
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/anet-components/index.ts
+      - packages/ui/src/anet-components/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
   # data-sync：设置页「数据同步」与同步弹窗（docs/remote/data-sync.md）
   - id: data-sync
     roots:

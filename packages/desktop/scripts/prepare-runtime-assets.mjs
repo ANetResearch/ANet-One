@@ -39,6 +39,8 @@ const localRuntimeScripts = [
   // 预装工具的 Windows 入口都由这个 shim 提供；缺失时入口无法写入。
   ...(target.os === "win32" ? ["prepare:preinstalled-entry-shim"] : []),
   ...(shouldPrepareMacosWindowBounds ? ["prepare:macos-window-bounds"] : []),
+  // ANet 组件（specs/anet-components.md）：从 ANET_ONE_COMPONENTS_DIR 组装；未设置时写空 manifest，不下载。
+  ...(target.os === "darwin" || target.os === "linux" ? ["prepare:anet-components"] : []),
 ];
 
 function runTimedPnpmScript(scriptName) {

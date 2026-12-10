@@ -7,6 +7,11 @@
 #   3. runs electron-builder with ANET_ONE_ENABLE_MAC_SIGN=1, which signs the .app,
 #   4. with --notarize, notarises, staples and verifies (scripts/mac-notarize.sh).
 #
+# ANet components (scripts/components-bundle.mjs): the desktop build stages anet, anet-inbox
+# and ANet Local.app from ANET_ONE_COMPONENTS_DIR; step 2 signs them (the application
+# inside-out) and records the signed files in their manifest; the copies inside the built
+# application are verified against the manifest and with codesign before notarisation.
+#
 # Ad-hoc build (--ad-hoc): the same steps with an ad-hoc signature. Needs no Apple
 # account or certificate; the result runs on the build Mac only and cannot be notarised.
 #
@@ -21,6 +26,8 @@
 #   ELECTRON_MIRROR                 Electron download mirror (default: npmmirror).
 #   ELECTRON_BUILDER_BINARIES_MIRROR  electron-builder tool mirror (default: npmmirror).
 #   ANET_ONE_DESKTOP_DIST_DIR       Output directory below packages/desktop (default: dist).
+#   ANET_ONE_COMPONENTS_DIR         Local directory with the ANet components to carry
+#                                   (docs/anet/fork/release.rst); unset: none are carried.
 
 set -eo pipefail
 
@@ -43,7 +50,7 @@ while [ "$#" -gt 0 ]; do
     --notarize | --notarise) NOTARIZE=1 ;;
     --skip-build) SKIP_BUILD=1 ;;
     -h | --help)
-      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
+      sed -n '2,30p' "$0" | sed 's/^# \{0,1\}//'
       exit 0
       ;;
     *) mac_die "unknown argument: $1 (see --help)" ;;
@@ -122,6 +129,13 @@ if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
   app_path="$(find "$app_dir" -maxdepth 1 -name '*.app' -type d 2>/dev/null | head -n 1 || true)"
   [ -n "$app_path" ] || mac_die "no .app found in $app_dir"
   mac_run codesign --verify --deep --strict --verbose=2 "$app_path"
+  # The ANet components carried by the application must match their manifest and carry a
+  # valid signature: the Host installs exactly these files (specs/anet-components.md).
+  components_dir="$app_path/Contents/Resources/anet-components"
+  if [ -f "$components_dir/manifest.json" ]; then
+    mac_run node "$MAC_SIGNING_LIB_DIR/components-bundle.mjs" verify --dir "$components_dir" \
+      --os darwin --arch "$ARCH" --codesign
+  fi
   mac_log "application: $app_path"
 fi
 
