@@ -66,7 +66,6 @@ import type {
   EmbeddedBrowserSitePermissionResetRequest,
   EmbeddedBrowserSitePermissionsSnapshot,
   Locale,
-  OAuthStateRegistration,
   WebRemoteControlAuthStateChange,
   OpenInEditorOptions,
   FileApplicationTarget,
@@ -110,7 +109,6 @@ import {
   formatANetOneRendererProcessName,
   scopedServicePortPayloadSchema,
 } from "@anet-one/shared";
-import { createOAuthCallbackHandler } from "./oauthCallbackBridge.js";
 
 const updateReadyCallbacks = new Set<(version: string) => void>();
 const updateStateCallbacks = new Set<(payload: UpdateStatePayload) => void>();
@@ -759,7 +757,7 @@ contextBridge.exposeInMainWorld("anetone", {
   sendAppControlNavigation: (payload: unknown) => {
     ipcRenderer.send(APP_NAVIGATION_IPC, appNavigationRendererIpcSchema.parse(payload));
   },
-  /** 打开外部 URL（用于 OAuth 跳转浏览器） */
+  /** 在系统浏览器中打开外部 URL */
   openExternal: (url: string) => ipcRenderer.send(PlatformChannels.OpenExternal, url),
   /** 读取产品配置的反馈表单地址；未配置时为 null */
   getFeedbackFormUrl: (): Promise<string | null> =>
@@ -784,15 +782,6 @@ contextBridge.exposeInMainWorld("anetone", {
     ipcRenderer.send(PlatformChannels.StartCuaHelperPermissionDrag),
   notifyWebRemoteControlAuthStateChanged: (change: WebRemoteControlAuthStateChange) =>
     ipcRenderer.send(PlatformChannels.WebRemoteControlAuthStateChanged, change),
-  /** 上报 OAuth state 用于 deep link 路由 */
-  registerOAuthState: (payload: OAuthStateRegistration) =>
-    ipcRenderer.send(PlatformChannels.OAuthRegisterState, payload),
-  /** 注册 OAuth deep link 回调，返回 disposer */
-  onOAuthCallback: (cb: (url: string) => void): (() => void) => {
-    const handler = createOAuthCallbackHandler(cb);
-    ipcRenderer.on(PlatformChannels.OAuthCallback, handler);
-    return () => ipcRenderer.removeListener(PlatformChannels.OAuthCallback, handler);
-  },
   /** 注册支付 deep link 回调，返回 disposer */
   onPaymentCallback: (callback: (url: string) => void): (() => void) => {
     const handler = (_event: unknown, url: string) => callback(url);

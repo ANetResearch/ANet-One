@@ -1,5 +1,4 @@
 interface RootStartupGateState {
-  isResolvingStartupAuthState: boolean;
   isResolvingProviderStartupState: boolean;
   isRestoring: boolean;
   isBootstrappingInitialWorkspace: boolean;
@@ -7,7 +6,6 @@ interface RootStartupGateState {
 
 interface RootStartupLoadingVisibilityState extends RootStartupGateState {
   isDesktop: boolean | undefined;
-  welcomeScreenOpen: boolean;
 }
 
 interface FallbackWorkspaceCreateState {
@@ -20,7 +18,7 @@ interface ProviderStartupSyncState {
   modelSelectionViewHydrated: boolean;
 }
 
-interface ProviderAvailabilityLoginEntryGuardState {
+interface FirstRunProviderSetupState {
   isWebRemoteControlRoot: boolean;
 }
 
@@ -32,7 +30,6 @@ interface ProviderStartupResolutionState {
 
 export function shouldBlockRootRender(state: RootStartupGateState): boolean {
   return (
-    state.isResolvingStartupAuthState ||
     state.isResolvingProviderStartupState ||
     state.isRestoring ||
     state.isBootstrappingInitialWorkspace
@@ -42,16 +39,12 @@ export function shouldBlockRootRender(state: RootStartupGateState): boolean {
 export function shouldShowRootStartupLoading(
   state: RootStartupLoadingVisibilityState,
 ): boolean {
-  // 修复原因：登录入口是启动门禁的结果，不是可继续被门禁遮挡的后台状态。
-  // 如果 WelcomeScreen 已经打开，继续返回启动 loading 会把未登录用户卡在黑屏 logo。
-  return Boolean(state.isDesktop) && !state.welcomeScreenOpen && shouldBlockRootRender(state);
+  return Boolean(state.isDesktop) && shouldBlockRootRender(state);
 }
 
-export function shouldEnableProviderAvailabilityLoginEntryGuard(
-  state: ProviderAvailabilityLoginEntryGuardState,
-): boolean {
-  // 修复原因：手机 Web 远控只 attachment 到桌面已有 host，不能用本地空 provider
-  // 快照触发登录页，否则断连/home-only 首页会被 WelcomeScreen 覆盖。
+export function shouldEnableFirstRunProviderSetup(state: FirstRunProviderSetupState): boolean {
+  // 手机 Web 远控只 attachment 到桌面已有 host，不能用本地空 provider 快照打开设置页，
+  // 否则断连/home-only 首页会被设置页覆盖。
   return !state.isWebRemoteControlRoot;
 }
 

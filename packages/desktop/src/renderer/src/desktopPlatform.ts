@@ -98,8 +98,6 @@ export function createDesktopPlatform(options: {
       : undefined,
     notifyWebRemoteControlAuthStateChanged: (change) =>
       window.anetone.notifyWebRemoteControlAuthStateChanged(change),
-    registerOAuthState: (payload) => window.anetone.registerOAuthState(payload),
-    onOAuthCallback: (callback) => window.anetone.onOAuthCallback(callback),
     onPaymentCallback: (callback) => window.anetone.onPaymentCallback(callback),
     onShareImport: (callback) => window.anetone.onShareImport?.(callback) ?? (() => {}),
     notifyRendererReady: () => window.anetone.notifyRendererReady(),

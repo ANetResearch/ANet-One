@@ -228,3 +228,7 @@ Current patches
    * - ``0042-no-vendor-sign-in-cli.patch``
      - The command-line agent and its terminal interface no longer sign in to
        the vendor; models come from configured providers (:doc:`services`).
+   * - ``0043-no-vendor-sign-in.patch``
+     - The desktop application, the web client and the shared services no
+       longer sign in to the vendor; first run opens the model provider
+       settings (:doc:`services`).

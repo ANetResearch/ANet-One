@@ -2,23 +2,16 @@ import { getPluginSandboxHost } from "./pluginSandbox/index.js";
 /* eslint-disable max-lines -- 桌面命令分发需要共享窗口与平台上下文，集中维护更便于一致性 */
 import { readANetOneStdioTapDevState, setANetOneStdioTapDevEnabled } from "@anet-one/services/node";
 import {
-  buildANetOneEndpointUrls,
-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   DesktopCommandIds,
-  TEST_ANET_ONE_ENDPOINT_ORIGIN,
   isEndpointConfigured,
-  normalizeANetOneEndpointOrigin,
   PlatformChannels,
-  resolveANetOneEndpointOrigin,
   resolveANetOneProductServices,
-  ANET_ONE_ENV,
   ANET_ONE_PRODUCT,
   ANET_ONE_PRODUCT_FLAVOR,
   type AppSettings,
   type DesktopCommandId,
   type Locale,
 } from "@anet-one/shared";
-import type { MessageBoxOptions } from "electron";
 import { app, BrowserWindow, dialog, session, shell } from "electron";
 import { showAboutDialog } from "./about.js";
 import { checkForUpdateMenuClick } from "./autoUpdater.js";
@@ -38,8 +31,6 @@ import { openResourceManager } from "./resourceManagerWindow.js";
 
 export const HELP_TOGGLE_DEV_TOOLS_MENU_ID = "help.toggle-dev-tools";
 export const HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID = "help.toggle-anet-one-stdio-tap";
-const ANET_ONE_ENDPOINT_PROMPT_WIDTH = 460;
-const ANET_ONE_ENDPOINT_PROMPT_HEIGHT = 210;
 const CODING_PLAN_WEBVIEW_PARTITION = "persist:anet-one-coding-plan";
 
 let crashRestartRequested = false;
@@ -201,14 +192,6 @@ export function updateDesktopZoomLevel(
   return nextLevel;
 }
 
-function showMessageBoxWithOptionalParent(
-  parentWindow: BrowserWindow | null | undefined,
-  options: MessageBoxOptions,
-) {
-  return parentWindow
-    ? dialog.showMessageBox(parentWindow, options)
-    : dialog.showMessageBox(options);
-}
 async function clearAllDataAndRelaunch(options: {
   credentialsDir: string;
   beforeClearAllData: () => Promise<void>;
@@ -305,139 +288,6 @@ async function openFeedbackForm(logger: { warn: (...args: unknown[]) => void }) 
   await shell.openExternal(feedbackFormUrl);
 }
 
-async function promptCustomANetOneEndpoint(
-  targetWindow: BrowserWindow | null | undefined,
-  currentValue: string,
-): Promise<string | undefined> {
-  return showANetOneEndpointPromptWindow({
-    currentValue,
-    parentWindow: targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined,
-  });
-}
-
-function escapeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function buildANetOneEndpointPromptHtml(currentValue: string): string {
-  const value = escapeHtmlAttribute(currentValue);
-  return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>ANet One Endpoint</title>
-    <style>
-      :root { color-scheme: light dark; }
-      body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-      label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
-      input { box-sizing: border-box; width: 100%; height: 34px; padding: 6px 8px; font: inherit; }
-      .hint { margin-top: 8px; color: #6b7280; font-size: 12px; }
-      .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-      button { min-width: 78px; height: 30px; font: inherit; }
-    </style>
-  </head>
-  <body>
-    <form id="form">
-      <label for="endpoint">ANet One endpoint origin</label>
-      <input id="endpoint" value="${value}" placeholder="https://control.example.com" spellcheck="false" />
-      <div class="hint">Use an http or https origin, for example https://control.example.com.</div>
-      <div class="actions">
-        <button id="cancel" type="button">Cancel</button>
-        <button type="submit">Save</button>
-      </div>
-    </form>
-    <script>
-      const input = document.getElementById("endpoint");
-      const submit = (value) => { document.title = "anet-one-endpoint-submit:" + encodeURIComponent(value); };
-      document.getElementById("form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        submit(input.value);
-      });
-      document.getElementById("cancel").addEventListener("click", () => {
-        document.title = "anet-one-endpoint-cancel";
-      });
-      input.focus();
-      input.select();
-    </script>
-  </body>
-</html>`;
-}
-
-function showANetOneEndpointPromptWindow(options: {
-  currentValue: string;
-  parentWindow?: BrowserWindow;
-}): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const promptWindow = new BrowserWindow({
-      width: ANET_ONE_ENDPOINT_PROMPT_WIDTH,
-      height: ANET_ONE_ENDPOINT_PROMPT_HEIGHT,
-      parent: options.parentWindow,
-      modal: Boolean(options.parentWindow),
-      resizable: false,
-      minimizable: false,
-      maximizable: false,
-      title: "ANet One Endpoint",
-      webPreferences: {
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-
-    const finish = (value: string | undefined) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      resolve(value);
-      if (!promptWindow.isDestroyed()) {
-        promptWindow.close();
-      }
-    };
-
-    promptWindow.on("closed", () => finish(undefined));
-    promptWindow.on("page-title-updated", (event, title) => {
-      if (title === "anet-one-endpoint-cancel") {
-        event.preventDefault();
-        finish(undefined);
-        return;
-      }
-      if (!title.startsWith("anet-one-endpoint-submit:")) {
-        return;
-      }
-      event.preventDefault();
-      finish(decodeURIComponent(title.slice("anet-one-endpoint-submit:".length)));
-    });
-
-    // Electron 菜单命令在主进程触发，调用 renderer 的 window.prompt 可能被禁用或没有焦点，表现为点击无反应。
-    // 这里改为主进程创建受控 modal 输入窗，确保 Custom... 始终有可见交互入口。
-    void promptWindow.loadURL(
-      `data:text/html;charset=utf-8,${encodeURIComponent(
-        buildANetOneEndpointPromptHtml(options.currentValue),
-      )}`,
-    );
-  });
-}
-
-async function setANetOneEndpointOverride(options: {
-  value: string | undefined;
-  settingService: { update(patch: { anetOneEndpointOrigin?: string | undefined }): Promise<void> };
-  onANetOneEndpointChanged: () => Promise<void> | void;
-  logger: { warn: (...args: unknown[]) => void };
-}) {
-  if (ANET_ONE_ENV === "production") {
-    return;
-  }
-  const normalized = options.value ? normalizeANetOneEndpointOrigin(options.value) : undefined;
-  await options.settingService.update({ anetOneEndpointOrigin: normalized });
-  await options.onANetOneEndpointChanged();
-}
-
 async function persistDesktopZoomLevel(options: {
   zoomLevel: number;
   logger: { warn: (...args: unknown[]) => void };
@@ -471,18 +321,6 @@ export async function openChangelog() {
   await shell.openExternal(ANET_ONE_PRODUCT.releasesUrl);
 }
 
-async function resolveCurrentANetOneEndpointOrigin(settingService: {
-  get(): Promise<{ anetOneEndpointOrigin?: string }>;
-  envBaseOrigin?: string | null;
-}): Promise<string> {
-  const settings = await settingService.get();
-  return resolveANetOneEndpointOrigin({
-    env: ANET_ONE_ENV,
-    envBaseOrigin: settingService.envBaseOrigin,
-    overrideOrigin: settings.anetOneEndpointOrigin,
-  });
-}
-
 export async function executeDesktopCommand(options: {
   command: DesktopCommandId;
   senderWindow?: BrowserWindow | null;
@@ -493,16 +331,12 @@ export async function executeDesktopCommand(options: {
   };
   updateANetOneStdioTapDevMenuState: () => void;
   onDesktopZoomChanged?: (zoomLevel: number) => Promise<void> | void;
-  onANetOneEndpointChanged: () => Promise<void> | void;
   onRelaunchApp: () => Promise<void>;
   beforeClearAllData: () => Promise<void>;
   settingService: {
-    get(): Promise<Pick<AppSettings, "anetOneEndpointOrigin" | "desktopZoomLevel">>;
-    update(
-      patch: Partial<Pick<AppSettings, "anetOneEndpointOrigin" | "desktopZoomLevel">>,
-    ): Promise<void>;
+    get(): Promise<Pick<AppSettings, "desktopZoomLevel">>;
+    update(patch: Partial<Pick<AppSettings, "desktopZoomLevel">>): Promise<void>;
   };
-  anetOneEndpointEnvBaseOrigin?: string | null;
   credentialsDir: string;
   currentApplicationLocale: Locale;
   /** 远控诊断：向已配对手机拉取日志并导出（窗口 id 为命令来源窗口）。 */
@@ -629,54 +463,6 @@ export async function executeDesktopCommand(options: {
       toggleANetOneStdioTapDevProxy({
         logger: options.logger,
         updateANetOneStdioTapDevMenuState: options.updateANetOneStdioTapDevMenuState,
-      });
-      return;
-    case DesktopCommandIds.SetANetOneEndpointProduction:
-      await setANetOneEndpointOverride({
-        value: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-        settingService: options.settingService,
-        onANetOneEndpointChanged: options.onANetOneEndpointChanged,
-        logger: options.logger,
-      });
-      return;
-    case DesktopCommandIds.SetANetOneEndpointTest:
-      await setANetOneEndpointOverride({
-        value: TEST_ANET_ONE_ENDPOINT_ORIGIN,
-        settingService: options.settingService,
-        onANetOneEndpointChanged: options.onANetOneEndpointChanged,
-        logger: options.logger,
-      });
-      return;
-    case DesktopCommandIds.SetANetOneEndpointCustom: {
-      const current =
-        (await options.settingService.get()).anetOneEndpointOrigin ?? DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
-      const value = await promptCustomANetOneEndpoint(targetWindow, current);
-      if (!value) {
-        return;
-      }
-      try {
-        await setANetOneEndpointOverride({
-          value,
-          settingService: options.settingService,
-          onANetOneEndpointChanged: options.onANetOneEndpointChanged,
-          logger: options.logger,
-        });
-      } catch (error) {
-        await showMessageBoxWithOptionalParent(targetWindow, {
-          type: "error",
-          title: "ANet One Endpoint",
-          message: "Endpoint 无效",
-          detail: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return;
-    }
-    case DesktopCommandIds.ResetANetOneEndpoint:
-      await setANetOneEndpointOverride({
-        value: undefined,
-        settingService: options.settingService,
-        onANetOneEndpointChanged: options.onANetOneEndpointChanged,
-        logger: options.logger,
       });
       return;
     case DesktopCommandIds.ClearAllData:

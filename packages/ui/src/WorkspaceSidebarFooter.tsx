@@ -1,25 +1,23 @@
 import { useSetInterfaceModeWithTelemetry } from "@/lib/appTelemetry.js";
-import { SidebarNativeTooltip, ControlHintTooltip } from "@/ControlHintTooltip.js";
-/* oxlint-disable eslint(max-lines) -- footer 聚合账户、主题、模式和快捷键菜单。 */
-import type { Locale, UserInfo } from "@anet-one/shared";
+import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+/* oxlint-disable eslint(max-lines) -- footer 聚合偏好、主题、模式和快捷键菜单。 */
+import type { Locale } from "@anet-one/shared";
 import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
 import {
+  ANET_ONE_PRODUCT,
   DesktopCommandIds,
   LOCALE_NATIVE_NAMES,
   SUPPORTED_LOCALES,
   normalizeProviderFamilyDomain,
 } from "@anet-one/shared";
 import {
-  TID_LOGIN_MENU_ITEM,
   TID_LOGIN_TRIGGER,
-  TID_LOGOUT_BUTTON,
   TID_SIDEBAR_CODING_PLAN_USAGE_BUTTON,
   TID_TASK_SETTINGS_BUTTON,
 } from "@anet-one/shared/test-ids";
-import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
+import { Avatar, AvatarFallback } from "@/components/ui/avatar.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
-import { toast } from "@/components/ui/toast.js";
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -35,12 +33,8 @@ import {
 } from "@/components/ui/dropdown-menu.js";
 import {
   BarChart3Icon,
-  Copy,
   PencilRuler,
   Globe,
-  LoaderCircle,
-  LogInIcon,
-  LogOut,
   Maximize,
   Palette,
   RocketIcon,
@@ -137,36 +131,6 @@ function WorkspaceSidebarFooterUsageMenuItems({
 const DESKTOP_ZOOM_MIN_LEVEL = -3;
 const DESKTOP_ZOOM_MAX_LEVEL = 5;
 
-function getSidebarProfileName(user?: UserInfo | null): string {
-  const displayName = user?.displayName?.trim();
-  if (displayName) {
-    return displayName;
-  }
-
-  const username = user?.username?.trim();
-  if (username) {
-    return username;
-  }
-
-  return "ANet One";
-}
-
-function getSidebarProfileBadge(
-  user: UserInfo | null | undefined,
-  formatMessage: ReturnType<typeof useANetOneIntl>["intl"]["formatMessage"],
-): string {
-  if (user) {
-    return getSidebarProfileName(user);
-  }
-
-  return formatMessage({ id: "sidebar.profile.notLoggedIn" });
-}
-
-function getAvatarFallbackText(user: UserInfo | null | undefined): string {
-  const source = user?.displayName?.trim() || user?.username?.trim() || "Z";
-  return source[0]?.toUpperCase() ?? "Z";
-}
-
 export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterComponent({
   theme,
   localeMenuValue,
@@ -175,10 +139,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   onSettingsButtonClick,
   onUsageClick,
   onUpgradeClick,
-  onLogin,
-  onLogout,
   settingsButtonMode = "settings",
-  user,
   workspacePath,
   workspaceIdentity,
   workspaceRemoteSessionId,
@@ -194,10 +155,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   onSettingsButtonClick?: () => void;
   onUsageClick?: () => void;
   onUpgradeClick?: SidebarCodingPlanUpgradeClick;
-  onLogin?: () => void;
-  onLogout?: () => void;
   settingsButtonMode?: "settings" | "back";
-  user?: UserInfo | null;
   workspacePath?: string;
   workspaceIdentity?: string;
   workspaceRemoteSessionId?: string;
@@ -213,38 +171,13 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
   const zoomOutShortcutLabel = useShortcutCommandLabel("zoomOut");
   const resetZoomShortcutLabel = useShortcutCommandLabel("resetZoom");
-  const isRestoringOAuthSession = useANetOneStore((state) => state.isRestoringOAuthSession);
-  const profileBadge = getSidebarProfileBadge(user, intl.formatMessage);
-  const avatarFallbackText = getAvatarFallbackText(user);
-  const avatarKey = user?.avatarUrl ?? user?.id ?? "guest";
-  const showAuthRestoreLoading = !user && isRestoringOAuthSession;
-  const copyUserId = async () => {
-    if (!user?.id) return;
-    try {
-      await navigator.clipboard.writeText(user.id);
-      toast(intl.formatMessage({ id: "sidebar.profile.userIdCopied" }));
-    } catch {
-      toast(intl.formatMessage({ id: "sidebar.profile.userIdCopyFailed" }));
-    }
-  };
+  // ANet One 不需要登录：菜单入口显示产品名，不显示账号信息。
+  const profileBadge = ANET_ONE_PRODUCT.name;
   const profileContent = (
     <>
-      <Avatar key={avatarKey} size="default">
-        {user?.avatarUrl ? <AvatarImage src={user.avatarUrl} alt={profileBadge} /> : null}
+      <Avatar size="default">
         <AvatarFallback className="bg-background text-foreground">
-          {user ? (
-            avatarFallbackText
-          ) : showAuthRestoreLoading ? (
-            <>
-              {/* Bugfix: OAuth 启动恢复未落定前，footer 之前会直接显示未登录头像，
-                  用户很容易把“还在校验”误判成“已经退出”。
-                  这里用 loading 图标明确表达“状态确认中”，等恢复成功或失败后再展示最终状态。 */}
-              <LoaderCircle className="size-4 animate-spin" />
-              <span className="sr-only">{intl.formatMessage({ id: "common.loading" })}</span>
-            </>
-          ) : (
-            <User className="size-4" />
-          )}
+          <User className="size-4" />
         </AvatarFallback>
       </Avatar>
       <div className="min-w-0 flex-1 overflow-hidden text-left">
@@ -306,8 +239,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
       <div className="flex min-w-0 gap-2">
         <DropdownMenu open={profileMenuOpen} onOpenChange={setProfileMenuOpen}>
           <DropdownMenuTrigger asChild>
-            {/* Bugfix: 头像和 Login 之前直接绑定到登录动作，导致用户无法从这里打开偏好设置。
-              现在把这一块改成统一的设置菜单入口，登录/退出留在菜单项里，交互职责更清晰。 */}
+            {/* 头像区域是偏好设置菜单的入口。 */}
             <Button
               type="button"
               variant="ghost"
@@ -316,8 +248,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
               data-testid={TID_LOGIN_TRIGGER}
               aria-label={profileBadge}
             >
-              {/* Bugfix: Button 默认 shrink-0 且带 whitespace-nowrap，超长用户名会把 footer 撑出 sidebar。
-                这里让触发按钮和文本列都允许收缩，并只在用户名自身做单行截断。 */}
+              {/* Button 默认 shrink-0 且带 whitespace-nowrap；触发按钮和文本列都允许收缩，文本单行截断。 */}
               {profileContent}
             </Button>
           </DropdownMenuTrigger>
@@ -327,63 +258,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
             className="w-max min-w-50 max-w-[calc(100vw-2rem)]"
             forceMount
           >
-            {user ? (
-              <>
-                <div
-                  data-testid="profile-menu-header"
-                  className="flex max-w-80 items-center gap-2 px-2 py-1.5"
-                >
-                  <Avatar key={avatarKey} size="default">
-                    {user.avatarUrl ? (
-                      <AvatarImage src={user.avatarUrl} alt={profileBadge} />
-                    ) : null}
-                    <AvatarFallback className="bg-background text-foreground">
-                      {avatarFallbackText}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div className="flex min-w-0 flex-1 flex-col">
-                    <div className="flex min-w-0 items-center gap-1.5">
-                      <span
-                        data-testid="profile-menu-name"
-                        className="truncate text-ui-base font-medium"
-                      >
-                        {profileBadge}
-                      </span>
-                    </div>
-                    {user.id ? (
-                      <div className="flex min-w-0 items-center gap-1 text-ui-sm text-foreground-subtle">
-                        <span data-testid="profile-menu-id" className="min-w-0 truncate">
-                          {intl.formatMessage({ id: "sidebar.profile.accountId" }, { id: user.id })}
-                        </span>
-                        <DropdownMenuItem
-                          asChild
-                          className="data-[highlighted]:bg-transparent data-[highlighted]:hover:bg-menu-hover data-[highlighted]:focus-visible:bg-menu-hover"
-                          onSelect={(event) => {
-                            event.preventDefault();
-                            void copyUserId();
-                          }}
-                        >
-                          <SidebarNativeTooltip>
-                            <Button
-                              type="button"
-                              variant="ghost"
-                              size="icon-xs"
-                              data-testid="copy-user-id"
-                              className="min-h-0 p-0 text-foreground-subtle"
-                              aria-label={intl.formatMessage({ id: "sidebar.profile.copyUserId" })}
-                              title={intl.formatMessage({ id: "sidebar.profile.copyUserId" })}
-                            >
-                              <Copy className="size-3" />
-                            </Button>
-                          </SidebarNativeTooltip>
-                        </DropdownMenuItem>
-                      </div>
-                    ) : null}
-                  </div>
-                </div>
-                <DropdownMenuSeparator />
-              </>
-            ) : null}
             <DropdownMenuSub>
               <DropdownMenuSubTrigger>
                 <Globe className="size-4" />
@@ -493,22 +367,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
               onUsageClick={usageButtonClick}
               onUpgradeClick={onUpgradeClick}
             />
-            {onLogin && !user ? (
-              <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem onSelect={onLogin} data-testid={TID_LOGIN_MENU_ITEM}>
-                  <LogInIcon className="size-4" />
-                  {intl.formatMessage({ id: "app.login" })}
-                </DropdownMenuItem>
-              </>
-            ) : null}
-            {onLogout ? <DropdownMenuSeparator /> : null}
-            {onLogout ? (
-              <DropdownMenuItem onSelect={onLogout} data-testid={TID_LOGOUT_BUTTON}>
-                <LogOut className="size-4" />
-                {intl.formatMessage({ id: "app.logout" })}
-              </DropdownMenuItem>
-            ) : null}
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex shrink-0 items-center gap-1.5">

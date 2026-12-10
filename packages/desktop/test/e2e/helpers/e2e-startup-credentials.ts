@@ -17,7 +17,6 @@ export function createE2EStartupCredentialSeed(
     const fileName = spec.replaceAll("\\", "/").split("/").at(-1);
     return (
       fileName === "conversation-session-share-popover.test.ts" ||
-      fileName === "jwt-401-auto-logout.test.ts" ||
       isRequestSecuritySpec(fileName) ||
       fileName === "coding-plan-upgrade-webview-refresh-provider.test.ts" ||
       fileName === "start-plan-manual-claim-experience.test.ts" ||

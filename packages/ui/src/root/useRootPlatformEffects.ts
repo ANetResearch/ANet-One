@@ -56,7 +56,7 @@ export function useRootPlatformEffects({
   webRemoteControlFeatureEnabled = false,
   hasCompletedFullTabRestore = true,
   intl,
-  isRestoringOAuthSession,
+  isProviderStartupPending,
 }: {
   initialWorkspaceAbsPath?: string;
   initialWorkspaceIdentity?: string;
@@ -97,7 +97,7 @@ export function useRootPlatformEffects({
   webRemoteControlFeatureEnabled?: boolean;
   hasCompletedFullTabRestore?: boolean;
   intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useANetOneIntl>["intl"];
-  isRestoringOAuthSession: boolean;
+  isProviderStartupPending: boolean;
 }) {
   const didBootstrapInitialWorkspaceRef = useRef(false);
   const baseServices = useOptionalBaseWorkspaceServices();
@@ -110,8 +110,7 @@ export function useRootPlatformEffects({
   const importToastIdRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // 启动时必须先判断 OAuth 本地会话，再恢复历史/初始 workspace。
-    // 如果这里抢先 addTab，未登录用户会先看到主界面，之后才被登录页覆盖。
+    // 启动时必须先完成 provider 启动检查，再恢复历史/初始 workspace。
     if (!canBootstrapInitialWorkspace || didBootstrapInitialWorkspaceRef.current) {
       return;
     }
@@ -357,7 +356,7 @@ export function useRootPlatformEffects({
     if (!pending || !baseServices || activeShareImportRef.current || importOperationRef.current) {
       return;
     }
-    if (isRestoringOAuthSession) {
+    if (isProviderStartupPending) {
       return;
     }
 
@@ -559,7 +558,7 @@ export function useRootPlatformEffects({
     addTab,
     baseServices,
     intl,
-    isRestoringOAuthSession,
+    isProviderStartupPending,
     locale,
     shareImportRevision,
     composerClientNamespace,

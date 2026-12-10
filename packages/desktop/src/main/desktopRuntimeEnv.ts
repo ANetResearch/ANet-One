@@ -19,8 +19,6 @@ import {
   resolveRuntimeANetOneEndpointOrigin,
   resolveRuntimeANetOneProductServices,
   resolveZaiBusinessBaseUrl,
-  resolveZaiOAuthClientId,
-  resolveZaiOAuthOrigin,
   normalizeDynamicWorkflowMode,
   readANetOneAgentTelemetryEnv,
   sanitizeANetOneRuntimeEnv,
@@ -171,7 +169,7 @@ export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
     ...(workspaceRoot
       ? [resolve(workspaceRoot, ".env"), resolve(workspaceRoot, ".env.local")]
       : []),
-    // 开发态 host process 不经过 Vite，自行加载相同的 .env 文件以保持 OAuth 配置一致。
+    // 开发态 host process 不经过 Vite，自行加载相同的 .env 文件以保持服务地址配置一致。
     ...(workspaceRoot && isLocalDevelopmentRuntime
       ? [
           resolve(workspaceRoot, ".env.development"),
@@ -274,23 +272,6 @@ function resolveEnvValue(envName: string, localEnv: LocalRuntimeEnv = {}): strin
   return process.env[envName]?.trim() || localEnv[envName]?.trim() || undefined;
 }
 
-export function resolveANetOneEndpointEnvBaseOrigin(
-  localEnv: LocalRuntimeEnv = {},
-): string | undefined {
-  const scopedEnvName =
-    ANET_ONE_ENV === "production" ? "ANET_ONE_PRODUCTION_BASE_URL" : "ANET_ONE_TEST_BASE_URL";
-  // Bugfix: main 进程临时验证更新服务时不会重新写 .env，命令行传入的 endpoint 必须优先于本地文件。
-  return (
-    process.env["ANET_ONE_BASE_URL"]?.trim() ||
-    process.env["ANET_ONE_ENDPOINT_ORIGIN"]?.trim() ||
-    process.env[scopedEnvName]?.trim() ||
-    localEnv.ANET_ONE_BASE_URL?.trim() ||
-    localEnv.ANET_ONE_ENDPOINT_ORIGIN?.trim() ||
-    localEnv[scopedEnvName]?.trim() ||
-    undefined
-  );
-}
-
 function readDefinedProcessEnv(): Record<string, string> {
   const values: Record<string, string> = {};
   for (const [key, value] of Object.entries(process.env)) {
@@ -310,9 +291,7 @@ function applySelectedANetOneEnvLinks(env: Record<string, string>): Record<strin
   return {
     ...env,
     ANET_ONE_BASE_URL: env.ANET_ONE_BASE_URL ?? resolveRuntimeANetOneEndpointOrigin(endpointEnv),
-    ZAI_OAUTH_ORIGIN: env.ZAI_OAUTH_ORIGIN ?? resolveZaiOAuthOrigin(endpointEnv),
     ZAI_BUSINESS_BASE_URL: env.ZAI_BUSINESS_BASE_URL ?? resolveZaiBusinessBaseUrl(endpointEnv),
-    ZAI_OAUTH_CLIENT_ID: env.ZAI_OAUTH_CLIENT_ID ?? resolveZaiOAuthClientId(endpointEnv),
   };
 }
 

@@ -5,7 +5,6 @@ import {
   getDesktopMenuMessage,
   isValidShortcutBinding,
   resolveLocaleFromLanguageTag,
-  ANET_ONE_ENV,
   type DesktopCommandId,
   type Locale,
 } from "@anet-one/shared";
@@ -25,9 +24,6 @@ import {
   HELP_TOGGLE_DEV_TOOLS_MENU_ID,
   resolveFeedbackFormUrl,
 } from "./desktopCommandHandlers.js";
-
-export const HELP_ANET_ONE_ENDPOINT_PRODUCTION_MENU_ID = "help.anet-one-endpoint.production";
-export const HELP_ANET_ONE_ENDPOINT_TEST_MENU_ID = "help.anet-one-endpoint.test";
 
 export function getDesktopMenuLabel(
   locale: Locale,
@@ -89,7 +85,6 @@ function resolveMenuAccelerator(
 
 function buildApplicationMenuTemplate(options: {
   currentApplicationLocale: Locale;
-  anetOneEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -297,45 +292,6 @@ function buildApplicationMenuTemplate(options: {
               { type: "separator" as const },
             ]
           : []),
-        ...(ANET_ONE_ENV === "test"
-          ? [
-              {
-                label: getLabel(desktopMenuMessageIds.helpANetOneEndpoint),
-                submenu: [
-                  {
-                    id: HELP_ANET_ONE_ENDPOINT_PRODUCTION_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpANetOneEndpointProduction),
-                    type: "radio" as const,
-                    checked: (options.anetOneEndpointSelection ?? "production") === "production",
-                    click: () =>
-                      void options.executeDesktopCommand(
-                        DesktopCommandIds.SetANetOneEndpointProduction,
-                      ),
-                  },
-                  {
-                    id: HELP_ANET_ONE_ENDPOINT_TEST_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpANetOneEndpointTest),
-                    type: "radio" as const,
-                    checked: options.anetOneEndpointSelection === "test",
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetANetOneEndpointTest),
-                  },
-                  { type: "separator" as const },
-                  {
-                    label: getLabel(desktopMenuMessageIds.helpANetOneEndpointCustom),
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetANetOneEndpointCustom),
-                  },
-                  {
-                    label: getLabel(desktopMenuMessageIds.helpANetOneEndpointReset),
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.ResetANetOneEndpoint),
-                  },
-                ],
-              },
-              { type: "separator" as const },
-            ]
-          : []),
         {
           id: HELP_TOGGLE_DEV_TOOLS_MENU_ID,
           label: getLabel(desktopMenuMessageIds.helpToggleDevTools),
@@ -378,7 +334,6 @@ function buildApplicationMenuTemplate(options: {
 
 export function rebuildApplicationMenu(options: {
   currentApplicationLocale: Locale;
-  anetOneEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -392,7 +347,6 @@ export function rebuildApplicationMenu(options: {
     Menu.buildFromTemplate(
       buildApplicationMenuTemplate({
         currentApplicationLocale: options.currentApplicationLocale,
-        anetOneEndpointSelection: options.anetOneEndpointSelection,
         executeDesktopCommand: options.executeDesktopCommand,
         currentZoomLevel: options.currentZoomLevel,
         shortcutBindings: options.shortcutBindings,

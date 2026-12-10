@@ -173,8 +173,10 @@ library and font CDNs; the vendor host is removed from that list.
 Model providers
 ===============
 
-In Settings > Model providers a user adds a provider from the "Presets" group
-and enters only an API key, or chooses a custom provider (group "Other") for any OpenAI-compatible or
+ANet One needs no account. On first run, while no usable model provider
+exists, the application opens Settings at the model provider section. There a
+user adds a provider from the "Presets" group and enters only an API key, or
+chooses a custom provider (group "Other") for any OpenAI-compatible or
 Anthropic-compatible service with its base URL and key.
 
 * gravitex: always offered. It uses the OpenAI-compatible Chat Completions API
@@ -253,6 +255,16 @@ named in each entry lists what it deletes.
      - Turns use the selected model provider. Stored conversations that contain
        accelerated turns load as ordinary turns; a stored model selection that
        names a removed card provider falls back to the session's selection.
+   * - Vendor sign-in: the browser and API-key sign-in to the vendor's
+       accounts, the welcome screen that required it, the endpoint switcher of
+       test builds, and the ``login`` and ``logout`` commands of the
+       command-line agent (``0042-no-vendor-sign-in-cli.patch``,
+       ``0043-no-vendor-sign-in.patch``)
+     - The application starts without an account and opens the model provider
+       settings while no provider is usable. Credentials and sign-in state
+       saved by earlier versions are ignored, not deleted; an account provider
+       whose key came from the vendor sign-in is not entitled and drops out of
+       the model list. The credential store and its recovery dialog stay.
    * - Off-peak plan: tasks that the vendor's gateway ran at discounted
        hours with tickets from the vendor account
        (``0027-no-off-peak-ui.patch``, ``0037-no-off-peak-services.patch``)

@@ -13,7 +13,7 @@
       "kind": "main",
       "source": "synthetic",
       "timingPolicy": "fast-text",
-      "syntheticReason": "A fixed reply creates a persisted task so WelcomeScreen remounts can return to the same side pane owner. Model output quality is outside this lifecycle regression."
+      "syntheticReason": "A fixed reply creates a persisted task so onboarding-page remounts can return to the same side pane owner. Model output quality is outside this lifecycle regression."
     }
   ]
 }

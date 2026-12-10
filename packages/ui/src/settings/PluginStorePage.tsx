@@ -41,14 +41,11 @@ import {
   isPluginVisibleForLoginRegion,
   isStoreItemInstallBlocked,
   resolveItemDisplayName,
-  resolvePluginLoginRegion,
   resolvePluginDisplayName,
   type PluginLoginRegion,
   type StorePluginItem,
 } from "@/settings/pluginStoreListing.js";
 import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
-import { useOAuth } from "@/hooks/useOAuth.js";
-import { useANetOneStore } from "@/store/StoreProvider.js";
 import { PluginUninstallConfirmDialog } from "@/settings/PluginUninstallConfirmDialog.js";
 import { usePluginUninstall } from "@/settings/usePluginUninstall.js";
 import { claimMarketplaceAutoRefresh } from "@/settings/officialMarketplaceAutoRefresh.js";
@@ -851,31 +848,8 @@ export function PluginStorePage({
 /**
  * 插件商店的登录区域（docs/plugin-marketplace-ui-ux.md「按登录区域定向展示」）。
  *
- * 区域只从 useOAuth 的读取状态（activeProvider、loadingProviders、activeProviderReadFailed）派生，
- * 不另外缓存；读取中或失败为 unknown。useOAuth 只在挂载时读一次
- * activeProvider；商店页常驻时用户可能退出、换号或换入口，所以订阅 store 里现成的登录信号
- * （用户身份与 OAuth 成功序号），变化时重新读取。不用超时或轮询。
+ * ANet One 不提供账号登录，区域固定为 none：不按区域过滤，营销跳转也无需等待。
  */
 function usePluginLoginRegion(): { region: PluginLoginRegion; pending: boolean } {
-  const { activeProvider, activeProviderReadFailed, loadingProviders, refreshProviders } =
-    useOAuth();
-  const userId = useANetOneStore((state) => state.user?.id ?? null);
-  const oauthSuccessSeq = useANetOneStore((state) => state.oauthSuccessSeq);
-  // 挂载时 useOAuth 已经读过一次，这里只响应之后的登录状态变化。
-  const observedRef = useRef({ userId, oauthSuccessSeq });
-  useEffect(() => {
-    const observed = observedRef.current;
-    if (observed.userId === userId && observed.oauthSuccessSeq === oauthSuccessSeq) return;
-    observedRef.current = { userId, oauthSuccessSeq };
-    void refreshProviders();
-  }, [oauthSuccessSeq, refreshProviders, userId]);
-  return {
-    region: resolvePluginLoginRegion({
-      activeProvider,
-      loading: loadingProviders,
-      readFailed: activeProviderReadFailed,
-    }),
-    // 只有读取中才让营销跳转等待；读取失败是确定的结果，不等。
-    pending: loadingProviders,
-  };
+  return { region: "none", pending: false };
 }

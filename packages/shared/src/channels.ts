@@ -8,7 +8,6 @@ import type {
   MigrateLegacyCommonMcpResult,
   SaveCliMcpToUserDirectoryRequest,
 } from "./index.js";
-import type { OAuthStateRegistration } from "./oauth.js";
 import type {
   WebRemoteControlContext,
   WebRemoteControlReconnectWorkspaceRequest,
@@ -397,10 +396,6 @@ export const PlatformChannels = {
    * 立刻消失可能打断正在进行的拖拽。
    */
   NotifyCuaHelperPermissionDragEnded: "anet-one:notify-cua-helper-permission-drag-ended",
-  /** Renderer → Main：上报 OAuth state 用于 deep link 路由 */
-  OAuthRegisterState: "anet-one:oauth-register-state",
-  /** Main → Renderer：转发 deep link URL */
-  OAuthCallback: "anet-one:oauth-callback",
   /** Main → Renderer：转发支付 deep link URL */
   PaymentCallback: "anet-one:payment-callback",
   /** Main → Renderer：外部分享页请求导入 share code。 */
@@ -1144,14 +1139,6 @@ export interface PlatformChannelMap {
   };
   [PlatformChannels.CancelCuaPermissionOnboarding]: {
     request: { operationId: string };
-    response: void;
-  };
-  [PlatformChannels.OAuthRegisterState]: {
-    request: OAuthStateRegistration;
-    response: void;
-  };
-  [PlatformChannels.OAuthCallback]: {
-    request: string;
     response: void;
   };
   [PlatformChannels.PaymentCallback]: {

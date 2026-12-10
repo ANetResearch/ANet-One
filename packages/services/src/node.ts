@@ -466,12 +466,6 @@ export type { BotProjectConnection } from "#src/bot-project-runtime/contract.js"
 import type { SessionMessageSendRequested } from "#src/session/sessionMailbox.js";
 import { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 import { createOAuthService } from "./oauth/oauthService.js";
-import {
-  isOAuthBusinessRequest,
-  resolveOAuthBusinessCredentialValidationRequest,
-  isCurrentOAuthCredentialRequest,
-  resolveAssociatedOAuthCredentialRequest,
-} from "#src/oauth/oauthUnauthorizedRequest.js";
 import { createOAuthProviderLogoutHandler } from "./oauth/oauthProviderLogout.js";
 import { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
 import { readLegacyANetOneConfigProviders } from "./model-provider/legacyANetOneConfigProviderReader.js";
@@ -604,14 +598,12 @@ import { HELPER_APP_NAME } from "@anet-one/anet-one-cua/broker/helperConstants";
 import { resolveBrokerSocketPath } from "@anet-one/anet-one-cua/broker/socketPath";
 import {
   DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY,
-  ANET_ONE_JWT_INVALID_BROADCAST_CHANNEL,
   formatLogPrefix,
   isCredentialDecryptError,
   isBuiltinOAuthProvider,
   isStartPlanModelProviderId,
   BIGMODEL_PROVIDER_ID,
   type ProviderFamilyDomain,
-  type OAuthAccountAvailability,
   type ServiceAuthorityMode,
   resolveRuntimeANetOneEndpointOrigin,
   type BrowserBackendDescriptor,
@@ -1343,10 +1335,9 @@ export function createLocalServices(options: {
   const settingService = createObservableSettingService(
     options?.settingService ?? localSettings!.service,
   );
+  // 设置项 anetOneEndpointOrigin 已无写入入口（端点切换菜单随厂商账号服务一起移除），不再读取。
   const resolveCurrentANetOneEndpointOrigin = async () =>
-    resolveRuntimeANetOneEndpointOrigin(process.env, {
-      overrideOrigin: (await settingService.get()).anetOneEndpointOrigin,
-    });
+    resolveRuntimeANetOneEndpointOrigin(process.env);
   let invalidateProjectTokens = () => {};
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
@@ -1387,40 +1378,9 @@ export function createLocalServices(options: {
         caCertPath: settings.httpProxyCaCertPath,
       };
     });
-  const anetOneJwtLogoutHandlerRef: {
-    current: ((input: string | URL, headers: Headers) => void) | null;
-  } = { current: null };
-  const associatedProfileRefreshRef: {
-    current:
-      | ((
-          expected: Pick<OAuthAccountAvailability, "loginProvider" | "userId" | "sessionRevision">,
-        ) => Promise<void>)
-      | null;
-  } = { current: null };
+  // 不提供厂商账号登录：API 客户端不再观察 401 以退出登录或刷新账号关联。
   const apiClient = createNodeApiClient({
     fetchImpl: hostApiNetworkTransport.fetch,
-    resolveAssociatedCredentialRefresh: async (input, headers) => {
-      const material = await resolveAssociatedOAuthCredentialRequest({
-        input,
-        headers,
-        loadMaterial: () => oauthCredentialRepo.loadFamilyMaterial("bigmodel"),
-      });
-      if (!material) return null;
-      return async () => {
-        await associatedProfileRefreshRef.current?.({
-          loginProvider: material.loginProvider,
-          userId: material.anetOneUserId,
-          sessionRevision: material.sessionRevision,
-        });
-      };
-    },
-    onAnetOneJwtInvalid: (input, headers) => anetOneJwtLogoutHandlerRef.current?.(input, headers),
-    isAnetOneJwtRequest: (input, headers) =>
-      isCurrentOAuthCredentialRequest({ input, headers, credentialService }),
-    isBusinessUnauthorizedRequest: (input, _headers) =>
-      isOAuthBusinessRequest({ input, credentialService }),
-    resolveBusinessCredentialValidationRequest: (input, headers) =>
-      resolveOAuthBusinessCredentialValidationRequest({ input, headers, credentialService }),
     resolveANetOneEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
     resolveClientLanguage: options?.resolveClientLanguage,
   });
@@ -2758,32 +2718,7 @@ export function createLocalServices(options: {
         warn: (message) => botLog.warn(message),
       })
     : undefined;
-  const oauthService = createOAuthService(credentialService, {
-    captureCredentialGuard: () => credentialService.captureRecoveryGuard(),
-    apiClient,
-    onProviderLogout: handleOAuthProviderLogout,
-  });
-  associatedProfileRefreshRef.current = async (expected) => {
-    await oauthService.refreshAccountProfile(expected);
-  };
-  const anetOneJwtLogoutLogger = createServiceLogger("anet-one-jwt-logout");
-  anetOneJwtLogoutHandlerRef.current = (input, headers) => {
-    // 条件退出本身已串行去重；不能丢弃等待旧候选期间到来的新凭据 401。
-    void oauthService
-      .logoutIfCurrentCredentialRequest(input, headers)
-      .then((invalidated) => {
-        // 401 分类后可能已完成新登录；只有队列内真正清理的旧会话才广播过期。
-        if (invalidated) {
-          void broadcastService.send({
-            channel: ANET_ONE_JWT_INVALID_BROADCAST_CHANNEL,
-            payload: {},
-          });
-        }
-      })
-      .catch((error) => {
-        anetOneJwtLogoutLogger.warn("ANet One JWT logout failed", { error });
-      });
-  };
+  const oauthService = createOAuthService();
   const fileService = createFileService({
     workspaceFileSearchFilter: options?.workspaceFileSearchFilter,
   });

@@ -1,4 +1,4 @@
-import type { Locale, RemoteTarget, UserInfo } from "@anet-one/shared";
+import type { Locale, RemoteTarget } from "@anet-one/shared";
 import type { LucideIcon } from "lucide-react";
 import type {
   AppProps,
@@ -145,9 +145,6 @@ export interface ProjectSidebarProps {
   ) => Promise<void>;
   onCancelRemoteProject: (sessionId: string) => Promise<void>;
   onReconnectRemoteWorkspace: (workspaceKey: string) => Promise<void>;
-  onLogout?: () => void;
-  onLogin?: () => void;
-  user?: UserInfo | null;
   reconnectingRemoteWorkspaceKeys: string[];
   remoteWorkspaceRecoveryByWorkspaceKey?: Record<string, RemoteWorkspaceRecoveryStatus>;
   remoteWorkspaceErrorByWorkspaceKey: Record<string, string>;

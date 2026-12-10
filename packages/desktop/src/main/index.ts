@@ -93,12 +93,9 @@ import {
   resolveConversationShareEndpoints,
   resolveRuntimeANetOneProductServices,
   resolveWebRemoteControlEndpoints,
-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
   toZhOrEnLocale,
-  TEST_ANET_ONE_ENDPOINT_ORIGIN,
   ANET_ONE_VERSION,
-  resolveANetOneEndpointOrigin,
   resolveConfigServiceUrl,
   type UpdateStatePayload,
   HostMessageTypes,
@@ -198,7 +195,6 @@ import {
   loadHostProcessEnvFromLocalFiles,
   resolveBundledGlmBinaryPath,
   resolveRemoteAssetDirs,
-  resolveANetOneEndpointEnvBaseOrigin,
   desktopRuntimeEnv,
   resolvePreinstalledEntryShimPath,
   runtimeApplicationName,
@@ -217,7 +213,7 @@ import {
 import { spawnCronScheduler, type CronSchedulerHandle } from "./desktopCronScheduler.js";
 import { createExtensionHostSupervisor } from "#src/main/extensionHostSupervisor.js";
 import {
-  clearOAuthRoutesForWindow,
+  clearDeepLinkRoutesForWindow,
   handleDeepLink,
   handleOpenAttachmentPaths,
   handleOpenWorkspacePath,
@@ -952,13 +948,6 @@ const UPDATE_STATUS_WINDOW_READY_HEIGHT = UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT -
 const UPDATE_STATUS_WINDOW_TRAFFIC_LIGHT_POSITION = { x: 10, y: 10 } as const;
 const mainSettingService = createSettingService();
 const webRemoteControlCredentialService = createCredentialService();
-async function resolveCurrentANetOneEndpointOrigin() {
-  return resolveANetOneEndpointOrigin({
-    env: ANET_ONE_ENV,
-    envBaseOrigin: resolveANetOneEndpointEnvBaseOrigin(hostProcessLocalEnv),
-    overrideOrigin: (await mainSettingService.get()).anetOneEndpointOrigin,
-  });
-}
 let desktopContextPromptRollout: ReturnType<typeof createDesktopContextPromptRollout> | undefined;
 function resolveDesktopContextPromptEnabledForHost(): boolean {
   const rollout = desktopContextPromptRollout;
@@ -1845,8 +1834,6 @@ async function executeDesktopCommandForApp(
       rebuildMenu();
     },
     settingService: mainSettingService,
-    onANetOneEndpointChanged: handleANetOneEndpointChanged,
-    anetOneEndpointEnvBaseOrigin: resolveANetOneEndpointEnvBaseOrigin(hostProcessLocalEnv),
     onRelaunchApp: async () => {
       if (quitConfirmationOpen || (activeDataBaseDirMigration && !confirmAppQuit(senderWindow))) {
         return;
@@ -1881,27 +1868,6 @@ async function executeDesktopCommandForApp(
         logger,
       }),
   });
-}
-
-async function resolveANetOneEndpointSelection(): Promise<"production" | "test" | "custom"> {
-  if (ANET_ONE_ENV === "production") {
-    return "production";
-  }
-  const origin = await resolveCurrentANetOneEndpointOrigin();
-  if (origin === DEFAULT_ANET_ONE_ENDPOINT_ORIGIN) {
-    return "production";
-  }
-  if (origin === TEST_ANET_ONE_ENDPOINT_ORIGIN) {
-    return "test";
-  }
-  return "custom";
-}
-
-async function handleANetOneEndpointChanged() {
-  rebuildMenu();
-  for (const win of getApplicationWindowsExcludingCuaIndicator()) {
-    await webRemoteControlManagerRef.current?.suspend(win.id, "endpoint-changed");
-  }
 }
 
 /** 快捷键设置页录制态（renderer 经 SetShortcutRecordingActive 同步）；true 时菜单摘除可配置 accelerator。 */
@@ -1939,11 +1905,10 @@ function resetShortcutRecordingForWebContents(webContentsId: number) {
 }
 
 function rebuildMenu() {
-  void Promise.all([resolveANetOneEndpointSelection(), mainSettingService.get()]).then(
-    ([anetOneEndpointSelection, settings]) => {
+  void mainSettingService.get().then(
+    (settings) => {
       rebuildApplicationMenu({
         currentApplicationLocale,
-        anetOneEndpointSelection,
         executeDesktopCommand: executeDesktopCommandForApp,
         currentZoomLevel: resolveFocusedDesktopZoomLevel(),
         // 菜单 accelerator 跟随用户快捷键设置（shortcutBindings 用户覆盖）
@@ -2956,8 +2921,8 @@ app.on("browser-window-created", (_, win) => {
     }
     // Electron 进入 closed 回调时，win.webContents 可能已经被销毁。
     // 之前这里现取 win.webContents.id，会在关窗收尾阶段抛出 "Object has been destroyed"。
-    // 改为在窗口创建时缓存 webContents id，确保清理 OAuth 路由时不再访问已销毁对象。
-    clearOAuthRoutesForWindow(windowWebContentsId);
+    // 改为在窗口创建时缓存 webContents id，确保清理 deep link 路由时不再访问已销毁对象。
+    clearDeepLinkRoutesForWindow(windowWebContentsId);
     // 录制中关窗/崩溃时 renderer 不会发复位 IPC，这里按发起 webContents 复位录制态，
     // 防止菜单 accelerator 被永久摘除。
     resetShortcutRecordingForWebContents(windowWebContentsId);

@@ -6,6 +6,7 @@ import { chmod, mkdir, readFile, readdir, rm, writeFile } from "node:fs/promises
 import { basename, dirname, join } from "node:path";
 import {
   getE2EAppDataPaths,
+  waitForDefaultWorkspaceReady,
   waitForTestIdByDom,
   clickTestIdByDom,
   readE2ECredentialValue,
@@ -37,44 +38,7 @@ async function selectRecoveryLocale(locale: string) {
   }, locale);
 }
 
-/**
- * 单入口登录按区域选择渠道：中文默认国内 zai_cn，其轮询只受夹具 cn-ready 控制。
- * 恢复用例依赖 hold-poll / enable-poll 挂起与放行旧流程，因此登录前显式选全球区 zai。
- */
-async function selectGlobalLoginRegion() {
-  // 切换区域会同时切换界面语言并重渲染，每次从 DOM 重新读取，避免持有失效节点。
-  const readRegion = () =>
-    browser.execute(
-      () => document.querySelector('[data-testid="login-region-switch"]')?.textContent ?? "",
-    );
-  await waitForTestIdByDom("login-region-switch", { timeout: 30000 });
-  if ((await readRegion()).includes("Global")) await clickTestIdByDom("login-region-switch");
-  let text = "";
-  await browser.waitUntil(async () => (text = await readRegion()).includes("中国"), {
-    timeoutMsg: `登录区域未切到全球区，当前开关文案：${text}`,
-  });
-}
-
 describe("凭据容器确认恢复", () => {
-  it("整库恢复后拒绝旧纯归因回调，新流程和归因去重仍有效", async function () {
-    this.timeout(30_000);
-    const fixture = fileURLToPath(
-      new URL("../../../../fixtures/credential-recovery/oauth-attribution.ts", import.meta.url),
-    );
-    const result = join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "oauth-attribution-recovery.json");
-    await promisify(execFile)(process.execPath, ["--import", "tsx", fixture, result], {
-      timeout: 25_000,
-    });
-    expect(JSON.parse(await readFile(result, "utf8")).results).toEqual(
-      ["zai", "bigmodel"].map((provider) => ({
-        provider,
-        staleAttributionRejected: true,
-        emptyStorePreserved: true,
-        freshAttributionPreserved: true,
-        duplicateRejected: true,
-      })),
-    );
-  });
   it("恢复期间排队的条件写入或删除拒绝旧代次，新请求保持比较语义", async function () {
     this.timeout(30_000);
     const fixture = fileURLToPath(
@@ -131,9 +95,7 @@ describe("凭据容器确认恢复", () => {
       }
     }
   });
-  it("取消保留原件、备份失败不覆盖，确认后可恢复登录入口", async () => {
-    const openExternal = await browser.electron.mock("shell", "openExternal");
-    await openExternal.mockResolvedValue(undefined);
+  it("取消保留原件、备份失败不覆盖，确认后重新进入工作区", async () => {
     const file = getE2EAppDataPaths().credentialsFile;
     const original = await readFile(file);
     const backup = `${file}.corrupt-${createHash("sha256").update(original).digest("hex").slice(0, 24)}.bak`;
@@ -163,15 +125,10 @@ describe("凭据容器确认恢复", () => {
       join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "credential-recovered.png"),
     );
     await clickTestIdByDom("credential-store-recovery-reload");
-    await waitForTestIdByDom("oauth-login-button", { timeout: 30000 });
+    // 恢复后的空库不再阻断启动：重新加载直接进入工作区，且不会再次触发恢复。
+    await waitForDefaultWorkspaceReady(30000);
+    expect(await browser.$('[data-testid="credential-store-recovery"]').isExisting()).toBe(false);
     expect(await readFile(`${file}.recovery-generation`, "utf8")).toBe(generation);
-    await selectGlobalLoginRegion();
-    await clickTestIdByDom("oauth-login-button");
-    // 主 JWT 与渠道无关；写入即证明恢复后的空库可以重新完成 OAuth 登录。
-    await browser.waitUntil(
-      async () => Boolean(JSON.parse(await readFile(file, "utf8"))["anetonejwttoken"]),
-      { timeout: 15000, timeoutMsg: "空库恢复后未能重新 OAuth 登录并保存凭据" },
-    );
     await writeFile(
       join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "credential-recovery.json"),
       JSON.stringify({
@@ -219,7 +176,7 @@ describe("凭据容器确认恢复", () => {
     expect(await readFile(file, "utf8")).toBe(valid);
     expect(await readFile(`${file}.recovery-generation`, "utf8")).toBe(generation);
     await clickTestIdByDom("credential-store-recovery-reload");
-    await waitForTestIdByDom("oauth-login-button", { timeout: 30000 });
+    await waitForDefaultWorkspaceReady(30000);
     expect(await browser.$('[data-testid="credential-store-recovery"]').isExisting()).toBe(false);
   });
   it("两个 Host 的重复确认不能覆盖恢复后保存的凭据", async () => {
@@ -247,37 +204,6 @@ describe("凭据容器确认恢复", () => {
       expect(await readE2ECredentialValue("bot:new")).toBe("new-credential");
       expect(await readFile(`${file}.recovery-generation`, "utf8")).toBe(generation);
     } finally {
-      await browser.electron.execute(
-        (electron, id) => electron.BrowserWindow.fromId(id)?.close(),
-        second.windowId,
-      );
-      await browser.switchToWindow(main);
-    }
-  });
-  it("另一 Host 恢复后，旧 OAuth 响应不得重新写入凭据", async () => {
-    const file = getE2EAppDataPaths().credentialsFile;
-    const baseUrl = process.env.ANET_ONE_E2E_OAUTH_RACE_URL!;
-    await writeFile(file, "{}");
-    await browser.refresh();
-    await waitForTestIdByDom("oauth-login-button", { timeout: 30000 });
-    await selectGlobalLoginRegion();
-    await fetch(`${baseUrl}/__e2e/hold-poll`, { method: "POST" });
-    await clickTestIdByDom("oauth-login-button");
-    await waitForTestIdByDom("oauth-cancel");
-    const main = await browser.getWindowHandle();
-    await writeFile(file, '{"unfinished":');
-    const second = await openSubagentHostWindow();
-    try {
-      await waitForTestIdByDom("credential-store-recovery", { timeout: 30000 });
-      await clickTestIdByDom("credential-store-recovery-open");
-      await clickTestIdByDom("credential-store-recovery-confirm");
-      await waitForTestIdByDom("credential-store-recovery-reload");
-      await fetch(`${baseUrl}/__e2e/enable-poll`, { method: "POST" });
-      await browser.switchToWindow(main);
-      await waitForTestIdByDom("oauth-error", { timeout: 15000 });
-      expect(JSON.parse(await readFile(file, "utf8"))).toEqual({});
-    } finally {
-      await fetch(`${baseUrl}/__e2e/enable-poll`, { method: "POST" });
       await browser.electron.execute(
         (electron, id) => electron.BrowserWindow.fromId(id)?.close(),
         second.windowId,
@@ -350,7 +276,7 @@ describe("凭据容器确认恢复", () => {
       }
       await rm(file);
       await browser.refresh();
-      await waitForTestIdByDom("oauth-login-button", { timeout: 30000 });
+      await waitForDefaultWorkspaceReady(30000);
       expect(await browser.$('[data-testid="credential-store-recovery"]').isExisting()).toBe(false);
       await mkdir(file);
       const logDir = await browser.electron.execute(() => process.env.ANET_ONE_E2E_RUNTIME_LOG_DIR!);

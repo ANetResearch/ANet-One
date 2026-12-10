@@ -1,17 +1,8 @@
 import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import {
-  TID_LOGIN_API_KEY_SKIP_BUTTON,
-  TID_LOGIN_USE_API_KEY_BUTTON,
-  TID_TASK_ITEM,
-  testId,
-} from "@anet-one/shared/test-ids";
-import {
-  clearAppData,
-  clickTestIdByDom,
-  waitForDefaultWorkspaceReady,
-  waitForTestIdByDom,
-} from "#e2e/helpers/desktop-app";
+import { TID_CHAT_ERROR_BANNER, TID_TASK_ITEM, testId } from "@anet-one/shared/test-ids";
+import { clearAppData, waitForTestIdByDom } from "#e2e/helpers/desktop-app";
+import { expectFirstRunProviderSettingsThenReturn } from "#e2e/helpers/first-run-provider-setup";
 import {
   PROVIDER_READINESS_HISTORY_SESSION_ID,
   PROVIDER_READINESS_HISTORY_TITLE,
@@ -38,16 +29,9 @@ windowsDescribe("Windows Agent 指标采集 main process 门禁", () => {
   it("PERF-RES-01: 真实 Agent 注册后的资源采样日志只记录 skipped，不启动外部 probe", async function () {
     this.timeout(90000);
 
-    await waitForTestIdByDom(TID_LOGIN_USE_API_KEY_BUTTON, {
-      timeout: 30000,
-      timeoutMsg: "空 auth/provider 冷启动后没有展示 API Key 配置入口",
-    });
-    await clickTestIdByDom(TID_LOGIN_USE_API_KEY_BUTTON);
-    await clickTestIdByDom(TID_LOGIN_API_KEY_SKIP_BUTTON, {
-      timeout: 15000,
-      timeoutMsg: "API Key 登录页没有可用的暂时跳过入口",
-    });
-    await waitForDefaultWorkspaceReady(30000);
+    // 首次启动不需要登录：没有可用 provider 时直接打开设置页的模型服务分区，返回后进入工作区。
+    await expectFirstRunProviderSettingsThenReturn(30000);
+    await waitForModelConfigMissingBanner();
     await waitForSeededHistory();
 
     const runtimeLogDir = process.env.ANET_ONE_E2E_RUNTIME_LOG_DIR?.trim();
@@ -81,6 +65,19 @@ windowsDescribe("Windows Agent 指标采集 main process 门禁", () => {
     expect(desktopLogs.toLowerCase()).not.toContain(POWERSHELL_MARKER);
   });
 });
+
+async function waitForModelConfigMissingBanner(): Promise<void> {
+  await waitForTestIdByDom(TID_CHAT_ERROR_BANNER, {
+    timeout: 15000,
+    timeoutMsg: "未配置模型的工作区没有展示 modelConfigMissing banner",
+  });
+  const errorCode = await browser.execute(
+    (bannerTestId) =>
+      document.querySelector<HTMLElement>(`[data-testid="${bannerTestId}"]`)?.dataset.errorCode,
+    TID_CHAT_ERROR_BANNER,
+  );
+  expect(errorCode).toBe("model_config_missing");
+}
 
 async function waitForSeededHistory(): Promise<void> {
   const itemTestId = testId(TID_TASK_ITEM, PROVIDER_READINESS_HISTORY_SESSION_ID);

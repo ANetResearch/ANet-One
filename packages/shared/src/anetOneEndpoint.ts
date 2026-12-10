@@ -5,12 +5,8 @@ export const TEST_ANET_ONE_ENDPOINT_ORIGIN = "https://zcode.z.ai";
 export const CODING_PLAN_LOCAL_WEBVIEW_ORIGIN = "http://localhost:3000";
 export const DEFAULT_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
 export const TEST_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
-export const DEFAULT_ZAI_OAUTH_ORIGIN = "https://chat.z.ai";
-export const TEST_ZAI_OAUTH_ORIGIN = "https://chat.z.ai";
 export const DEFAULT_ZAI_BUSINESS_BASE_URL = "https://api.z.ai";
 export const TEST_ZAI_BUSINESS_BASE_URL = "https://api.z.ai";
-export const DEFAULT_ZAI_OAUTH_CLIENT_ID = "client_P8X5CMWmlaRO9gyO-KSqtg";
-export const TEST_ZAI_OAUTH_CLIENT_ID = "client_P8X5CMWmlaRO9gyO-KSqtg";
 export const DEFAULT_WEB_REMOTE_CONTROL_RELAY_WS_URL = "wss://zcode.z.ai/api/v1/remote/ws2";
 export const WEB_REMOTE_CONTROL_V4_MIN_APP_VERSION = "3.4.0";
 
@@ -93,29 +89,9 @@ export interface RuntimeBigModelApiEnv {
 export interface RuntimeZaiEndpointEnv {
   [key: string]: string | undefined;
   ANET_ONE_ENV?: string;
-  ZAI_OAUTH_ORIGIN?: string;
-  ZAI_TEST_OAUTH_ORIGIN?: string;
-  ZAI_PRODUCTION_OAUTH_ORIGIN?: string;
   ZAI_BUSINESS_BASE_URL?: string;
   ZAI_TEST_BUSINESS_BASE_URL?: string;
   ZAI_PRODUCTION_BUSINESS_BASE_URL?: string;
-  ZAI_OAUTH_CLIENT_ID?: string;
-  ZAI_TEST_OAUTH_CLIENT_ID?: string;
-  ZAI_PRODUCTION_OAUTH_CLIENT_ID?: string;
-  ZAI_OAUTH_APP_ID?: string;
-}
-
-export interface RuntimeProductEndpointEnv
-  extends RuntimeANetOneEndpointEnv, RuntimeBigModelApiEnv, RuntimeZaiEndpointEnv {}
-
-export interface RuntimeProductEndpointConfig {
-  anetOneEnv: ANetOneEnv;
-  anetOneEndpointOrigin: string;
-  anetOneEndpointUrls: ANetOneEndpointUrls;
-  zaiOAuthOrigin: string;
-  zaiBusinessBaseUrl: string;
-  zaiOAuthClientId: string;
-  bigModelApiOrigin: string;
 }
 
 function readRuntimeEnvValue(
@@ -278,22 +254,6 @@ export function buildBigModelCodingPlanTeamManageUrl(env: RuntimeBigModelApiEnv 
   return buildBigModelApiUrl(env, "/coding-plan/team/plans");
 }
 
-export function resolveZaiOAuthOrigin(env: RuntimeZaiEndpointEnv = {}): string {
-  const anetOneEnv = resolveRuntimeANetOneEnv(env);
-  const scopedOrigin = readRuntimeANetOneEnvScopedValue(
-    env,
-    anetOneEnv,
-    "ZAI_TEST_OAUTH_ORIGIN",
-    "ZAI_PRODUCTION_OAUTH_ORIGIN",
-  );
-  const fallbackOrigin =
-    anetOneEnv === "production" ? DEFAULT_ZAI_OAUTH_ORIGIN : TEST_ZAI_OAUTH_ORIGIN;
-
-  return normalizeANetOneEndpointOrigin(
-    readRuntimeEnvValue(env, "ZAI_OAUTH_ORIGIN") ?? scopedOrigin ?? fallbackOrigin,
-  );
-}
-
 export function resolveZaiBusinessBaseUrl(env: RuntimeZaiEndpointEnv = {}): string {
   const anetOneEnv = resolveRuntimeANetOneEnv(env);
   const scopedOrigin = readRuntimeANetOneEnvScopedValue(
@@ -310,54 +270,9 @@ export function resolveZaiBusinessBaseUrl(env: RuntimeZaiEndpointEnv = {}): stri
   );
 }
 
-export function resolveZaiOAuthClientId(env: RuntimeZaiEndpointEnv = {}): string {
-  const anetOneEnv = resolveRuntimeANetOneEnv(env);
-  const scopedClientId = readRuntimeANetOneEnvScopedValue(
-    env,
-    anetOneEnv,
-    "ZAI_TEST_OAUTH_CLIENT_ID",
-    "ZAI_PRODUCTION_OAUTH_CLIENT_ID",
-  );
-  const fallbackClientId =
-    anetOneEnv === "production" ? DEFAULT_ZAI_OAUTH_CLIENT_ID : TEST_ZAI_OAUTH_CLIENT_ID;
-
-  return (
-    readRuntimeEnvValue(env, "ZAI_OAUTH_CLIENT_ID") ??
-    scopedClientId ??
-    readRuntimeEnvValue(env, "ZAI_OAUTH_APP_ID") ??
-    fallbackClientId
-  );
-}
-
-export function buildZaiOAuthUrl(origin: string, path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${normalizeANetOneEndpointOrigin(origin)}${normalizedPath}`;
-}
-
-export function buildRuntimeZaiOAuthUrl(env: RuntimeZaiEndpointEnv = {}, path: string): string {
-  return buildZaiOAuthUrl(resolveZaiOAuthOrigin(env), path);
-}
-
 export function buildRuntimeZaiBusinessUrl(env: RuntimeZaiEndpointEnv = {}, path: string): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${resolveZaiBusinessBaseUrl(env)}${normalizedPath}`;
-}
-
-export function resolveRuntimeProductEndpointConfig(
-  env: RuntimeProductEndpointEnv = {},
-): RuntimeProductEndpointConfig {
-  const anetOneEnv = resolveRuntimeANetOneEnv(env);
-  const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(env);
-
-  return {
-    anetOneEnv,
-    anetOneEndpointOrigin,
-    anetOneEndpointUrls: buildANetOneEndpointUrls(anetOneEndpointOrigin),
-    zaiOAuthOrigin: resolveZaiOAuthOrigin(env),
-    zaiBusinessBaseUrl: resolveZaiBusinessBaseUrl(env),
-    zaiOAuthClientId: resolveZaiOAuthClientId(env),
-    bigModelApiOrigin: resolveBigModelApiOrigin(env),
-  };
 }
 
 export function buildANetOneEndpointUrls(

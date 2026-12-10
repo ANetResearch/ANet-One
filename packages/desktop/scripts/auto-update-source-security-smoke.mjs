@@ -180,7 +180,7 @@ async function listen(label) {
       Object.defineProperty(process, 'platform', realPlatform);
     }
   }
-  const callbacks = ['anet-one://oauth/callback?state=example&code=test', 'anet-one://payment/callback?provider=example&channel=web&status=success', 'anet-one://workspace/open?path=%2Ftmp%2Fexample', 'anet-one://share/import?code=example'];
+  const callbacks = ['anet-one://payment/callback?provider=example&channel=web&status=success', 'anet-one://workspace/open?path=%2Ftmp%2Fexample', 'anet-one://share/import?code=example'];
   const result = { cachedInstallChecks, signatureChecks, scenario: scenario.name, updaterType: autoUpdater.constructor.name, requests, autoDownload: autoUpdater.autoDownload, autoInstallOnAppQuit: autoUpdater.autoInstallOnAppQuit, callbacks: callbacks.map(url => extractDeepLinkUrlFromArgs(['app', '--', url]) === url) };
   await writeFile(resolve(root, 'result.json'), JSON.stringify(result, null, 2));
   console.log('UPDATE_SECURITY_RESULT=' + JSON.stringify(result));

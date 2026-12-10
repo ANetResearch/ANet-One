@@ -4,37 +4,23 @@
  * 并且每个都需要中文注释
  */
 
-// Login entry
-/** 右上角登录触发按钮 */
+// Preferences menu
+/** 侧栏底部偏好设置菜单的触发按钮（历史名称保留，供 E2E 定位） */
 export const TID_LOGIN_TRIGGER = "login-trigger";
-/** 用户菜单中的登录操作 */
+// 以下登录页标识对应的界面已移除（ANet One 不提供账号登录）。仍被部分 E2E 用例与辅助函数引用，
+// 这些用例改为通过模型服务设置页配置 provider 后删除。
+/** 已移除：用户菜单中的登录操作 */
 export const TID_LOGIN_MENU_ITEM = "login-menu-item";
-/** 登录页切换到 API Key 登录方式按钮 */
+/** 已移除：登录页切换到 API Key 登录方式按钮 */
 export const TID_LOGIN_USE_API_KEY_BUTTON = "login-use-api-key-button";
-/** 登录页国内/海外登录区域切换按钮 */
-export const TID_LOGIN_REGION_SWITCH = "login-region-switch";
-/** API Key 登录 provider 选择触发器 */
-export const TID_LOGIN_API_KEY_PROVIDER_TRIGGER = "login-api-key-provider-trigger";
-/** API Key 登录 provider 选择项（动态后缀为 provider choice） */
-export const TID_LOGIN_API_KEY_PROVIDER_ITEM = "login-api-key-provider-item";
-/** API Key 登录密钥输入框 */
+/** 已移除：API Key 登录密钥输入框 */
 export const TID_LOGIN_API_KEY_INPUT = "login-api-key-input";
-/** API Key 登录继续按钮 */
+/** 已移除：API Key 登录继续按钮 */
 export const TID_LOGIN_API_KEY_CONTINUE_BUTTON = "login-api-key-continue-button";
-/** API Key 登录取消按钮 */
-export const TID_LOGIN_API_KEY_CANCEL_BUTTON = "login-api-key-cancel-button";
-/** API Key 登录暂时跳过按钮 */
+/** 已移除：API Key 登录暂时跳过按钮 */
 export const TID_LOGIN_API_KEY_SKIP_BUTTON = "login-api-key-skip-button";
-/** API Key 登录错误提示 */
-export const TID_LOGIN_API_KEY_ERROR = "login-api-key-error";
-/** OAuth 弹窗内的登录按钮 */
+/** 已移除：OAuth 登录按钮 */
 export const TID_OAUTH_LOGIN_BUTTON = "oauth-login-button";
-/** OAuth 弹窗取消按钮 */
-export const TID_OAUTH_CANCEL = "oauth-cancel";
-/** OAuth 等待态复制登录链接按钮 */
-export const TID_OAUTH_COPY_LOGIN_LINK = "oauth-copy-login-link";
-/** OAuth 错误提示文本 */
-export const TID_OAUTH_ERROR = "oauth-error";
 
 // App
 /** 顶部导航栏 */
@@ -43,7 +29,7 @@ export const TID_APP_HEADER = "app-header";
 export const TID_LOCALE_TOGGLE = "locale-toggle";
 /** 主题切换按钮 */
 export const TID_THEME_TOGGLE = "theme-toggle";
-/** 退出登录按钮 */
+/** 已移除：退出登录按钮（仍被部分 E2E 用例引用） */
 export const TID_LOGOUT_BUTTON = "logout-button";
 /** 终端显隐切换按钮 */
 export const TID_TERMINAL_TOGGLE = "terminal-toggle";
