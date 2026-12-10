@@ -171,6 +171,7 @@
   "packages/plugin-api/test/version.test.ts",
   "packages/server/test/remoteOfficialPluginAssets.test.ts",
   "packages/server/test/tsupConfig.test.ts",
+  "packages/shared/test/anetOneProduct.test.ts",
   "packages/web/test/viteConfigLoad.test.ts",
   "packages/anet-one-server-cli/test/packaging.test.ts",
   "packages/anet-one-server-cli/test/stageRemoteAssetsCli.test.ts",

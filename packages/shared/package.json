@@ -21,6 +21,7 @@
     "./node": "./src/node.ts",
     "./sqlite-migrations": "./src/sqlite-migrations/index.ts",
     "./anetOneEndpoint": "./src/anetOneEndpoint.ts",
+    "./anetOneProduct": "./src/anetOneProduct.ts",
     "./workspaceFileSearch": "./src/workspaceFileSearch.ts",
     "./workspaceFileEntriesCodec": "./src/workspaceFileEntriesCodec.ts",
     "./anet-one-protocol-v4": "./src/anet-one-protocol-v4/index.ts",

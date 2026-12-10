@@ -1,0 +1,146 @@
+/**
+ * ANet One 的产品标识、链接与在线服务地址。
+ *
+ * 上游把产品名、主页、文档链接与各项在线服务的地址分散写在各处，并指向上游厂商的域名。
+ * 本分发把它们集中在这里：链接指向本分发自己的页面；在线服务（配置下发、更新、分享、
+ * 远程控制、插件市场等）的地址缺省为空。地址为空表示该功能关闭，不发出任何请求。
+ * 自建服务时用环境变量填入地址（见 ANET_ONE_PRODUCT_SERVICE_ENV）。
+ *
+ * `config/product.json` 是给构建脚本（electron-builder、Gradle）读取的同内容副本，
+ * 由 `packages/shared/test/anetOneProduct.test.ts` 保证两者一致。
+ */
+
+export const ANET_ONE_PRODUCT = {
+  name: "ANet One",
+  homepageUrl: "https://github.com/ANetResearch/ANet-One",
+  releasesUrl: "https://github.com/ANetResearch/ANet-One/releases",
+  docsUrl: "https://github.com/ANetResearch/ANet-One/blob/main/README.md",
+  issuesUrl: "https://github.com/ANetResearch/ANet-One/issues",
+  maintainerName: "Agent Network",
+  maintainerEmail: "dev@anet.chat",
+} as const;
+
+/** 在线服务地址。空字符串（或空列表）表示未配置，对应功能关闭且不发请求。 */
+export interface ANetOneProductServices {
+  /** 客户端配置、场景与内置模型目录的下发服务。 */
+  readonly configServiceUrl: string;
+  /** 应用更新清单的地址。 */
+  readonly releaseFeedUrl: string;
+  /** 会话分享的 API 源与网页地址。 */
+  readonly shareServiceOrigin: string;
+  readonly shareWebUrl: string;
+  /** 远程控制的中继（WebSocket）与网页地址。 */
+  readonly remoteRelayWsUrl: string;
+  readonly remoteWebUrl: string;
+  /** 官方插件市场清单与插件图标的静态资源基址。 */
+  readonly pluginMarketplaceUrl: string;
+  readonly pluginAssetsBaseUrl: string;
+  /** 预装工具的下载基址。 */
+  readonly preinstalledToolsBaseUrl: string;
+  /** SSH 远端服务端安装包的下载根地址，按顺序尝试。 */
+  readonly remoteAssetReleaseRoots: readonly string[];
+  /** 外部反馈表单。 */
+  readonly feedbackFormUrl: string;
+}
+
+export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.freeze({
+  configServiceUrl: "",
+  releaseFeedUrl: "",
+  shareServiceOrigin: "",
+  shareWebUrl: "",
+  remoteRelayWsUrl: "",
+  remoteWebUrl: "",
+  pluginMarketplaceUrl: "",
+  pluginAssetsBaseUrl: "",
+  preinstalledToolsBaseUrl: "",
+  remoteAssetReleaseRoots: Object.freeze([]) as readonly string[],
+  feedbackFormUrl: "",
+});
+
+/** 各服务地址对应的环境变量；列表型取值以逗号分隔。 */
+export const ANET_ONE_PRODUCT_SERVICE_ENV: Readonly<Record<keyof ANetOneProductServices, string>> =
+  Object.freeze({
+    configServiceUrl: "ANET_ONE_CONFIG_SERVICE_URL",
+    releaseFeedUrl: "ANET_ONE_RELEASE_FEED_URL",
+    shareServiceOrigin: "ANET_ONE_SHARE_SERVICE_ORIGIN",
+    shareWebUrl: "ANET_ONE_SHARE_WEB_URL",
+    remoteRelayWsUrl: "ANET_ONE_REMOTE_RELAY_WS_URL",
+    remoteWebUrl: "ANET_ONE_REMOTE_WEB_URL",
+    pluginMarketplaceUrl: "ANET_ONE_PLUGIN_MARKETPLACE_URL",
+    pluginAssetsBaseUrl: "ANET_ONE_PLUGIN_ASSETS_BASE_URL",
+    preinstalledToolsBaseUrl: "ANET_ONE_PREINSTALLED_TOOLS_BASE_URL",
+    remoteAssetReleaseRoots: "ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS",
+    feedbackFormUrl: "ANET_ONE_FEEDBACK_FORM_URL",
+  });
+
+/** 地址是否已配置：非空，且是 http(s) 或 ws(s) 的绝对地址。 */
+export function isEndpointConfigured(value: string | null | undefined): value is string {
+  const trimmed = value?.trim();
+  if (!trimmed) {
+    return false;
+  }
+  try {
+    const parsed = new URL(trimmed);
+    return ["https:", "http:", "wss:", "ws:"].includes(parsed.protocol);
+  } catch {
+    return false;
+  }
+}
+
+/** 取已配置的地址；未配置时抛出，供只能在功能开启后调用的代码使用。 */
+export function requireConfiguredEndpoint(value: string | null | undefined, feature: string): string {
+  if (!isEndpointConfigured(value)) {
+    throw new Error(`${feature} is not configured in this distribution`);
+  }
+  return value.trim();
+}
+
+/** 缺省值叠加环境变量；空白值视为未设置。 */
+export function resolveANetOneProductServices(
+  env: Record<string, string | undefined> = {},
+): ANetOneProductServices {
+  const read = (key: keyof ANetOneProductServices): string | undefined => {
+    const value = env[ANET_ONE_PRODUCT_SERVICE_ENV[key]]?.trim();
+    return value ? value : undefined;
+  };
+  const roots = read("remoteAssetReleaseRoots");
+  return Object.freeze({
+    configServiceUrl: read("configServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.configServiceUrl,
+    releaseFeedUrl: read("releaseFeedUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.releaseFeedUrl,
+    shareServiceOrigin:
+      read("shareServiceOrigin") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.shareServiceOrigin,
+    shareWebUrl: read("shareWebUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.shareWebUrl,
+    remoteRelayWsUrl: read("remoteRelayWsUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteRelayWsUrl,
+    remoteWebUrl: read("remoteWebUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteWebUrl,
+    pluginMarketplaceUrl:
+      read("pluginMarketplaceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.pluginMarketplaceUrl,
+    pluginAssetsBaseUrl:
+      read("pluginAssetsBaseUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.pluginAssetsBaseUrl,
+    preinstalledToolsBaseUrl:
+      read("preinstalledToolsBaseUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.preinstalledToolsBaseUrl,
+    remoteAssetReleaseRoots: roots
+      ? Object.freeze(
+          roots
+            .split(",")
+            .map((root) => root.trim())
+            .filter(Boolean),
+        )
+      : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteAssetReleaseRoots,
+    feedbackFormUrl: read("feedbackFormUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.feedbackFormUrl,
+  });
+}
+
+/**
+ * 插件图标地址。图标基址未配置时返回 undefined，调用方按“没有图标”处理，
+ * 不拼出指向第三方 CDN 的地址。
+ */
+export function buildPluginAssetUrl(
+  relativePath: string,
+  services: Pick<ANetOneProductServices, "pluginAssetsBaseUrl"> = ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
+): string | undefined {
+  const base = services.pluginAssetsBaseUrl.trim();
+  if (!base) {
+    return undefined;
+  }
+  return `${base.replace(/\/+$/, "")}/${relativePath.replace(/^\/+/, "")}`;
+}

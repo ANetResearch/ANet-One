@@ -1,0 +1,9 @@
+{
+  "name": "ANet One",
+  "homepageUrl": "https://github.com/ANetResearch/ANet-One",
+  "releasesUrl": "https://github.com/ANetResearch/ANet-One/releases",
+  "docsUrl": "https://github.com/ANetResearch/ANet-One/blob/main/README.md",
+  "issuesUrl": "https://github.com/ANetResearch/ANet-One/issues",
+  "maintainerName": "Agent Network",
+  "maintainerEmail": "dev@anet.chat"
+}

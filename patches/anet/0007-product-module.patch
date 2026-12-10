@@ -1,0 +1,298 @@
+Subject: Product module: identity, links and service addresses
+
+Adds packages/shared/src/anetOneProduct.ts. It holds the product name, the
+fork's own links (repository, releases, documentation, issues) and the
+maintainer, and the addresses of every online service the application can
+use: configuration, update feed, sharing, remote control, plugin
+marketplace and icons, preinstalled tools, remote server assets, feedback
+form. The service addresses are empty by default; an empty address means
+the feature is off and sends nothing. Each can be set through an
+ANET_ONE_* environment variable for a self-hosted service.
+
+config/product.json is a plain copy of the identity for build scripts that
+cannot import TypeScript; a test keeps the two equal. No behaviour changes
+in this patch; later patches move the services onto this module.
+
+Files: packages/shared/src/anetOneProduct.ts (new),
+ packages/shared/test/anetOneProduct.test.ts (new), config/product.json (new),
+ packages/shared/src/index.ts, packages/shared/package.json,
+ scripts/engineering-test-files.json
+---
+diff --git a/config/product.json b/config/product.json
+new file mode 100644
+index 00000000..b754c863
+--- /dev/null
++++ b/config/product.json
+@@ -0,0 +1,9 @@
++{
++  "name": "ANet One",
++  "homepageUrl": "https://github.com/ANetResearch/ANet-One",
++  "releasesUrl": "https://github.com/ANetResearch/ANet-One/releases",
++  "docsUrl": "https://github.com/ANetResearch/ANet-One/blob/main/README.md",
++  "issuesUrl": "https://github.com/ANetResearch/ANet-One/issues",
++  "maintainerName": "Agent Network",
++  "maintainerEmail": "dev@anet.chat"
++}
+diff --git a/packages/shared/package.json b/packages/shared/package.json
+index bbcbdcba..f4294395 100644
+--- a/packages/shared/package.json
++++ b/packages/shared/package.json
+@@ -21,6 +21,7 @@
+     "./node": "./src/node.ts",
+     "./sqlite-migrations": "./src/sqlite-migrations/index.ts",
+     "./anetOneEndpoint": "./src/anetOneEndpoint.ts",
++    "./anetOneProduct": "./src/anetOneProduct.ts",
+     "./workspaceFileSearch": "./src/workspaceFileSearch.ts",
+     "./workspaceFileEntriesCodec": "./src/workspaceFileEntriesCodec.ts",
+     "./anet-one-protocol-v4": "./src/anet-one-protocol-v4/index.ts",
+diff --git a/packages/shared/src/anetOneProduct.ts b/packages/shared/src/anetOneProduct.ts
+new file mode 100644
+index 00000000..fcdba198
+--- /dev/null
++++ b/packages/shared/src/anetOneProduct.ts
+@@ -0,0 +1,146 @@
++/**
++ * ANet One 的产品标识、链接与在线服务地址。
++ *
++ * 上游把产品名、主页、文档链接与各项在线服务的地址分散写在各处，并指向上游厂商的域名。
++ * 本分发把它们集中在这里：链接指向本分发自己的页面；在线服务（配置下发、更新、分享、
++ * 远程控制、插件市场等）的地址缺省为空。地址为空表示该功能关闭，不发出任何请求。
++ * 自建服务时用环境变量填入地址（见 ANET_ONE_PRODUCT_SERVICE_ENV）。
++ *
++ * `config/product.json` 是给构建脚本（electron-builder、Gradle）读取的同内容副本，
++ * 由 `packages/shared/test/anetOneProduct.test.ts` 保证两者一致。
++ */
++
++export const ANET_ONE_PRODUCT = {
++  name: "ANet One",
++  homepageUrl: "https://github.com/ANetResearch/ANet-One",
++  releasesUrl: "https://github.com/ANetResearch/ANet-One/releases",
++  docsUrl: "https://github.com/ANetResearch/ANet-One/blob/main/README.md",
++  issuesUrl: "https://github.com/ANetResearch/ANet-One/issues",
++  maintainerName: "Agent Network",
++  maintainerEmail: "dev@anet.chat",
++} as const;
++
++/** 在线服务地址。空字符串（或空列表）表示未配置，对应功能关闭且不发请求。 */
++export interface ANetOneProductServices {
++  /** 客户端配置、场景与内置模型目录的下发服务。 */
++  readonly configServiceUrl: string;
++  /** 应用更新清单的地址。 */
++  readonly releaseFeedUrl: string;
++  /** 会话分享的 API 源与网页地址。 */
++  readonly shareServiceOrigin: string;
++  readonly shareWebUrl: string;
++  /** 远程控制的中继（WebSocket）与网页地址。 */
++  readonly remoteRelayWsUrl: string;
++  readonly remoteWebUrl: string;
++  /** 官方插件市场清单与插件图标的静态资源基址。 */
++  readonly pluginMarketplaceUrl: string;
++  readonly pluginAssetsBaseUrl: string;
++  /** 预装工具的下载基址。 */
++  readonly preinstalledToolsBaseUrl: string;
++  /** SSH 远端服务端安装包的下载根地址，按顺序尝试。 */
++  readonly remoteAssetReleaseRoots: readonly string[];
++  /** 外部反馈表单。 */
++  readonly feedbackFormUrl: string;
++}
++
++export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.freeze({
++  configServiceUrl: "",
++  releaseFeedUrl: "",
++  shareServiceOrigin: "",
++  shareWebUrl: "",
++  remoteRelayWsUrl: "",
++  remoteWebUrl: "",
++  pluginMarketplaceUrl: "",
++  pluginAssetsBaseUrl: "",
++  preinstalledToolsBaseUrl: "",
++  remoteAssetReleaseRoots: Object.freeze([]) as readonly string[],
++  feedbackFormUrl: "",
++});
++
++/** 各服务地址对应的环境变量；列表型取值以逗号分隔。 */
++export const ANET_ONE_PRODUCT_SERVICE_ENV: Readonly<Record<keyof ANetOneProductServices, string>> =
++  Object.freeze({
++    configServiceUrl: "ANET_ONE_CONFIG_SERVICE_URL",
++    releaseFeedUrl: "ANET_ONE_RELEASE_FEED_URL",
++    shareServiceOrigin: "ANET_ONE_SHARE_SERVICE_ORIGIN",
++    shareWebUrl: "ANET_ONE_SHARE_WEB_URL",
++    remoteRelayWsUrl: "ANET_ONE_REMOTE_RELAY_WS_URL",
++    remoteWebUrl: "ANET_ONE_REMOTE_WEB_URL",
++    pluginMarketplaceUrl: "ANET_ONE_PLUGIN_MARKETPLACE_URL",
++    pluginAssetsBaseUrl: "ANET_ONE_PLUGIN_ASSETS_BASE_URL",
++    preinstalledToolsBaseUrl: "ANET_ONE_PREINSTALLED_TOOLS_BASE_URL",
++    remoteAssetReleaseRoots: "ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS",
++    feedbackFormUrl: "ANET_ONE_FEEDBACK_FORM_URL",
++  });
++
++/** 地址是否已配置：非空，且是 http(s) 或 ws(s) 的绝对地址。 */
++export function isEndpointConfigured(value: string | null | undefined): value is string {
++  const trimmed = value?.trim();
++  if (!trimmed) {
++    return false;
++  }
++  try {
++    const parsed = new URL(trimmed);
++    return ["https:", "http:", "wss:", "ws:"].includes(parsed.protocol);
++  } catch {
++    return false;
++  }
++}
++
++/** 取已配置的地址；未配置时抛出，供只能在功能开启后调用的代码使用。 */
++export function requireConfiguredEndpoint(value: string | null | undefined, feature: string): string {
++  if (!isEndpointConfigured(value)) {
++    throw new Error(`${feature} is not configured in this distribution`);
++  }
++  return value.trim();
++}
++
++/** 缺省值叠加环境变量；空白值视为未设置。 */
++export function resolveANetOneProductServices(
++  env: Record<string, string | undefined> = {},
++): ANetOneProductServices {
++  const read = (key: keyof ANetOneProductServices): string | undefined => {
++    const value = env[ANET_ONE_PRODUCT_SERVICE_ENV[key]]?.trim();
++    return value ? value : undefined;
++  };
++  const roots = read("remoteAssetReleaseRoots");
++  return Object.freeze({
++    configServiceUrl: read("configServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.configServiceUrl,
++    releaseFeedUrl: read("releaseFeedUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.releaseFeedUrl,
++    shareServiceOrigin:
++      read("shareServiceOrigin") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.shareServiceOrigin,
++    shareWebUrl: read("shareWebUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.shareWebUrl,
++    remoteRelayWsUrl: read("remoteRelayWsUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteRelayWsUrl,
++    remoteWebUrl: read("remoteWebUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteWebUrl,
++    pluginMarketplaceUrl:
++      read("pluginMarketplaceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.pluginMarketplaceUrl,
++    pluginAssetsBaseUrl:
++      read("pluginAssetsBaseUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.pluginAssetsBaseUrl,
++    preinstalledToolsBaseUrl:
++      read("preinstalledToolsBaseUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.preinstalledToolsBaseUrl,
++    remoteAssetReleaseRoots: roots
++      ? Object.freeze(
++          roots
++            .split(",")
++            .map((root) => root.trim())
++            .filter(Boolean),
++        )
++      : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteAssetReleaseRoots,
++    feedbackFormUrl: read("feedbackFormUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.feedbackFormUrl,
++  });
++}
++
++/**
++ * 插件图标地址。图标基址未配置时返回 undefined，调用方按“没有图标”处理，
++ * 不拼出指向第三方 CDN 的地址。
++ */
++export function buildPluginAssetUrl(
++  relativePath: string,
++  services: Pick<ANetOneProductServices, "pluginAssetsBaseUrl"> = ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
++): string | undefined {
++  const base = services.pluginAssetsBaseUrl.trim();
++  if (!base) {
++    return undefined;
++  }
++  return `${base.replace(/\/+$/, "")}/${relativePath.replace(/^\/+/, "")}`;
++}
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index ef0700e0..fa437b0c 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -127,6 +127,7 @@ export * from "./anet-one-session-content-profile.js";
+ export * from "./anet-one-tool-projection-memory.js";
+ export * from "./anet-one-slash-command-help.js";
+ export * from "./anetOneEndpoint.js";
++export * from "./anetOneProduct.js";
+ export * from "./anet-one-source-headers.js";
+ export * from "./anet-one-agent-policy.js";
+ export * from "./anet-one-media-policy.js";
+diff --git a/packages/shared/test/anetOneProduct.test.ts b/packages/shared/test/anetOneProduct.test.ts
+new file mode 100644
+index 00000000..c703afa6
+--- /dev/null
++++ b/packages/shared/test/anetOneProduct.test.ts
+@@ -0,0 +1,69 @@
++import { readFileSync } from "node:fs";
++import { resolve } from "node:path";
++import { describe, expect, it } from "vitest";
++import {
++  ANET_ONE_PRODUCT,
++  ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
++  ANET_ONE_PRODUCT_SERVICE_ENV,
++  buildPluginAssetUrl,
++  isEndpointConfigured,
++  requireConfiguredEndpoint,
++  resolveANetOneProductServices,
++} from "../src/anetOneProduct";
++
++describe("ANet One product module", () => {
++  it("leaves every online service unconfigured by default", () => {
++    for (const [key, value] of Object.entries(ANET_ONE_PRODUCT_SERVICE_DEFAULTS)) {
++      expect(Array.isArray(value) ? value.length : value, key).toEqual(Array.isArray(value) ? 0 : "");
++    }
++    expect(resolveANetOneProductServices({})).toEqual(ANET_ONE_PRODUCT_SERVICE_DEFAULTS);
++  });
++
++  it("names an environment variable for every service", () => {
++    expect(Object.keys(ANET_ONE_PRODUCT_SERVICE_ENV).sort()).toEqual(
++      Object.keys(ANET_ONE_PRODUCT_SERVICE_DEFAULTS).sort(),
++    );
++  });
++
++  it("takes configured addresses from the environment and ignores blank values", () => {
++    const services = resolveANetOneProductServices({
++      ANET_ONE_CONFIG_SERVICE_URL: " https://control.example.com ",
++      ANET_ONE_RELEASE_FEED_URL: "   ",
++      ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS: "https://a.example.com/r, ,https://b.example.com/r",
++    });
++    expect(services.configServiceUrl).toBe("https://control.example.com");
++    expect(services.releaseFeedUrl).toBe("");
++    expect(services.remoteAssetReleaseRoots).toEqual([
++      "https://a.example.com/r",
++      "https://b.example.com/r",
++    ]);
++  });
++
++  it("treats only absolute http(s) and ws(s) addresses as configured", () => {
++    expect(isEndpointConfigured("")).toBe(false);
++    expect(isEndpointConfigured("   ")).toBe(false);
++    expect(isEndpointConfigured(undefined)).toBe(false);
++    expect(isEndpointConfigured("control.example.com")).toBe(false);
++    expect(isEndpointConfigured("file:///tmp/feed.json")).toBe(false);
++    expect(isEndpointConfigured("https://control.example.com")).toBe(true);
++    expect(isEndpointConfigured("wss://relay.example.com/ws")).toBe(true);
++    expect(() => requireConfiguredEndpoint("", "Update feed")).toThrow(/not configured/);
++    expect(requireConfiguredEndpoint(" https://feed.example.com ", "Update feed")).toBe(
++      "https://feed.example.com",
++    );
++  });
++
++  it("builds no plugin icon address without an asset host", () => {
++    expect(buildPluginAssetUrl("icons/a.png")).toBeUndefined();
++    expect(
++      buildPluginAssetUrl("/icons/a.png", { pluginAssetsBaseUrl: "https://assets.example.com/" }),
++    ).toBe("https://assets.example.com/icons/a.png");
++  });
++
++  it("keeps config/product.json equal to the product identity", () => {
++    const json = JSON.parse(
++      readFileSync(resolve(import.meta.dirname, "../../../config/product.json"), "utf8"),
++    );
++    expect(json).toEqual({ ...ANET_ONE_PRODUCT });
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index c85f5a08..c2b0060b 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -171,6 +171,7 @@
+   "packages/plugin-api/test/version.test.ts",
+   "packages/server/test/remoteOfficialPluginAssets.test.ts",
+   "packages/server/test/tsupConfig.test.ts",
++  "packages/shared/test/anetOneProduct.test.ts",
+   "packages/web/test/viteConfigLoad.test.ts",
+   "packages/anet-one-server-cli/test/packaging.test.ts",
+   "packages/anet-one-server-cli/test/stageRemoteAssetsCli.test.ts",

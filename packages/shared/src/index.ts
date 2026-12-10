@@ -127,6 +127,7 @@ export * from "./anet-one-session-content-profile.js";
 export * from "./anet-one-tool-projection-memory.js";
 export * from "./anet-one-slash-command-help.js";
 export * from "./anetOneEndpoint.js";
+export * from "./anetOneProduct.js";
 export * from "./anet-one-source-headers.js";
 export * from "./anet-one-agent-policy.js";
 export * from "./anet-one-media-policy.js";
