@@ -369,7 +369,7 @@ describe("Workspace Hook Trust (HK05–HK07, HK18–HK19, HK21)", () => {
       expect(unboundBox).not.toBeNull();
       expect(unboundBox!.x + unboundBox!.width).toBeLessThanOrEqual(390);
       expect(await row.locator('[data-testid="workspace-hook-unbound-notice"]').count()).toBe(0);
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await page.evaluate((value) => {
           (
             window as typeof window & { __testActions: { setTheme(value: string): void } }
@@ -499,7 +499,7 @@ async function withLayoutMatrix(
           mobile: false,
         });
       }, width);
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         for (const locale of ["zh-CN", "en-US"]) {
           await browser.execute(
             ({ theme, locale }) => {

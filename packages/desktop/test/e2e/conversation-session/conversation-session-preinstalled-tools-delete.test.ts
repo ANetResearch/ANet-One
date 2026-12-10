@@ -152,7 +152,7 @@ describe("预装工具删除与存储（待审核）", () => {
       );
       await setPluginPresentation({
         locale: "en-US",
-        theme: "zai-light",
+        theme: "anet-light",
         width: 1000,
         height: 760,
       });
@@ -164,7 +164,12 @@ describe("预装工具删除与存储（待审核）", () => {
       );
       await screenshot("confirm-auto-off-light");
       await $('[data-testid="preinstalled-tools-delete-confirm-cancel"]').click();
-      await setPluginPresentation({ locale: "zh-CN", theme: "zai-dark", width: 1000, height: 760 });
+      await setPluginPresentation({
+        locale: "zh-CN",
+        theme: "anet-dark",
+        width: 1000,
+        height: 760,
+      });
 
       holder = await nativeHolder(join(record.installationDir, "bin"));
       await attemptDelete();

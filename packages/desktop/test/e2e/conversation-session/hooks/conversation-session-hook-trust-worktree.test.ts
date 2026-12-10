@@ -184,7 +184,7 @@ async function verifyWorktreeNoticeLayouts(): Promise<void> {
           mobile: false,
         });
       }, width);
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         for (const locale of ["zh-CN", "en-US"]) {
           await apply({ theme, locale });
           const notice = $(WORKTREE_NOTICE_SELECTOR);

@@ -191,12 +191,12 @@ async function assertEventually(predicate) {
 
 try {
   for (const options of [
-    { width: 390, theme: "zai-light", locale: "zh-CN" },
-    { width: 390, theme: "zai-dark", locale: "en-US" },
-    { width: 1280, theme: "zai-light", locale: "en-US" },
-    { width: 1280, theme: "zai-dark", locale: "zh-CN" },
-    { width: 390, theme: "zai-dark", locale: "zh-CN", missingVersion: true },
-    { width: 390, theme: "zai-dark", locale: "zh-CN", oldDesktop: true },
+    { width: 390, theme: "anet-light", locale: "zh-CN" },
+    { width: 390, theme: "anet-dark", locale: "en-US" },
+    { width: 1280, theme: "anet-light", locale: "en-US" },
+    { width: 1280, theme: "anet-dark", locale: "zh-CN" },
+    { width: 390, theme: "anet-dark", locale: "zh-CN", missingVersion: true },
+    { width: 390, theme: "anet-dark", locale: "zh-CN", oldDesktop: true },
   ]) {
     await scenario(options);
     console.log("PASS RV01–RV03", options);

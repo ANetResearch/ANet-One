@@ -170,8 +170,8 @@ describe("v4 M4/B09 门禁：queue 单项管理与冻结编辑", () => {
   });
 
   for (const [label, text, theme, held] of [
-    ["short", "E2E_V4_QUEUE_ITEM 排队原文", "zai-light", false],
-    ["multiline", "E2E_V4_QUEUE_ITEM 第一行\n第二行\n第三行\n第四行\n第五行", "zai-dark", true],
+    ["short", "E2E_V4_QUEUE_ITEM 排队原文", "anet-light", false],
+    ["multiline", "E2E_V4_QUEUE_ITEM 第一行\n第二行\n第三行\n第四行\n第五行", "anet-dark", true],
   ] as const) {
     it(`B09g：单条队列冻结编辑不闪动：${label} / ${theme} / ${held ? "held" : "running"}`, async () => {
       await prepareV4ConversationE2E();
@@ -250,7 +250,7 @@ describe("v4 M4/B09 门禁：queue 单项管理与冻结编辑", () => {
       // 配对耗时不应消耗 controlled stream 的运行窗口。
       await sendV4Prompt("E2E_V4_QUEUE_SLOW 慢慢回答");
       await waitForV4Pane((snapshot) => snapshot.canStop, "手机编辑前启动慢流", 30000);
-      for (const theme of ["zai-light", "zai-dark"] as const) {
+      for (const theme of ["anet-light", "anet-dark"] as const) {
         await page.evaluate(setQueueTestTheme, theme);
         const text = `E2E_V4_QUEUE_ITEM ${theme}\n第二行\n第三行`;
         await sendV4Prompt(text);

@@ -150,10 +150,10 @@ describe("选区注释 manual review", () => {
     await browser.execute(() => {
       (
         window as typeof window & { __testActions: { setTheme(value: string): void } }
-      ).__testActions.setTheme("zai-light");
+      ).__testActions.setTheme("anet-light");
     });
     await browser.waitUntil(() =>
-      browser.execute(() => document.documentElement.classList.contains("theme-zai-light")),
+      browser.execute(() => document.documentElement.classList.contains("theme-anet-light")),
     );
     await dragSelectMainTimelineText(ANSWER_ONE);
     await browser.saveScreenshot(join(artifacts(), "scm01-light-selection-menu.png"));

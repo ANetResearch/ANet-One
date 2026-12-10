@@ -194,29 +194,29 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
 {
   // 分享页没有本地主题配置时使用浅色，已有配置仍然沿用；其他 Web 页面继续默认深色。
   const saved = resolveWebThemePreference(
-    isConversationSharePath(window.location.pathname) ? "zai-light" : undefined,
+    isConversationSharePath(window.location.pathname) ? "anet-light" : undefined,
   );
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"
-      : saved === "dark" || saved === "zai-dark"
+      : saved === "dark" || saved === "anet-dark"
         ? "dark"
         : "light";
   const appliedTheme =
     saved === "system"
       ? resolved === "dark"
-        ? "zai-dark"
-        : "zai-light"
+        ? "anet-dark"
+        : "anet-light"
       : saved === "dark"
-        ? "zai-dark"
+        ? "anet-dark"
         : saved === "light"
-          ? "zai-light"
+          ? "anet-light"
           : saved;
   document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
+  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
 }
 
 const root = createRoot(document.getElementById("root")!);
@@ -311,7 +311,7 @@ async function renderConversationSharePage(): Promise<void> {
       shareCode={shareCode}
       client={client}
       locale={routeLocale}
-      theme={resolveWebThemePreference("zai-light")}
+      theme={resolveWebThemePreference("anet-light")}
     />,
   );
 }

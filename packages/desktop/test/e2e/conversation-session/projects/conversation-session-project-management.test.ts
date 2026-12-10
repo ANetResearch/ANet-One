@@ -186,7 +186,7 @@ describe("项目管理", () => {
       },
     });
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 45000);
-    await setLocaleAndTheme("zh-CN", "zai-light");
+    await setLocaleAndTheme("zh-CN", "anet-light");
     // 在进入设置前从首页配对；设置页和首页各有 footer，不能用全局定位器猜测当前入口。
     pairingUrl = await obtainUnreadPairingUrl(new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin);
   });
@@ -376,10 +376,10 @@ describe("项目管理", () => {
           });
         }, width);
         for (const [locale, theme] of [
-          ["zh-CN", "zai-light"],
-          ["zh-CN", "zai-dark"],
-          ["en-US", "zai-light"],
-          ["en-US", "zai-dark"],
+          ["zh-CN", "anet-light"],
+          ["zh-CN", "anet-dark"],
+          ["en-US", "anet-light"],
+          ["en-US", "anet-dark"],
         ] as const) {
           await setLocaleAndTheme(locale, theme);
           await expect($('[data-testid="project-management-sort"]')).toHaveText(
@@ -460,7 +460,7 @@ describe("项目管理", () => {
         )!;
         await target.webContents.debugger.sendCommand("Emulation.clearDeviceMetricsOverride");
       });
-      await setLocaleAndTheme("zh-CN", "zai-light");
+      await setLocaleAndTheme("zh-CN", "anet-light");
     }
   });
 
@@ -531,7 +531,7 @@ describe("项目管理", () => {
       const mobileRow = page.locator(
         '[data-testid="project-management-row"][data-project-id="pjm-active"]',
       );
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await page.evaluate((value) => {
           (
             window as Window & { __testActions?: { setTheme(value: string): void } }
@@ -553,12 +553,12 @@ describe("项目管理", () => {
           );
         });
         expect(await name.inputValue()).toBe(
-          theme === "zai-light" ? "PJM 编辑完成" : "PJM 手机编辑",
+          theme === "anet-light" ? "PJM 编辑完成" : "PJM 手机编辑",
         );
         await page.screenshot({
           path: join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `PJM09-mobile-${theme}.png`),
         });
-        if (theme === "zai-light") {
+        if (theme === "anet-light") {
           await name.fill("PJM 手机编辑");
           await page.getByTestId("virtual-project-save").tap();
           await page.getByTestId("virtual-project-name").waitFor({ state: "hidden" });

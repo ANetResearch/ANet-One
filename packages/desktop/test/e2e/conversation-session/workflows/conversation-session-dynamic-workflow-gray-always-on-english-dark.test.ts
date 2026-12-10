@@ -28,7 +28,7 @@ const RUN_PHASES = '[data-testid="workflow-run-phases"]';
 // 确认窗没有自己的 testid：取包住「Permission required」选项列表的 popover。aria-label 本身也是英文断言。
 const PERMISSION_WINDOW = '.bg-popover:has([role="listbox"][aria-label="Permission required"])';
 
-type ThemeName = "zai-light" | "zai-dark";
+type ThemeName = "anet-light" | "anet-dark";
 // DESIGN.md「Text colors」的三档：Primary 是主要阅读文字，其余两档是设计上有意减弱的辅助文字。
 const TEXT_TOKENS = [
   "--color-foreground",
@@ -185,10 +185,10 @@ async function readSettledPaint(selector: string, anchor: string, theme: ThemeNa
 
 /** 在当前界面上就地读两个主题的颜色，读完回到浅色，后面的文案断言不受影响。 */
 async function captureThemes(surface: Surface, selector: string, anchor: string, token: TextToken) {
-  const light = await readSettledPaint(selector, anchor, "zai-light");
-  const dark = await readSettledPaint(selector, anchor, "zai-dark");
-  await setThemeAndWait("zai-light");
-  paints.set(surface, { token, "zai-light": light, "zai-dark": dark });
+  const light = await readSettledPaint(selector, anchor, "anet-light");
+  const dark = await readSettledPaint(selector, anchor, "anet-dark");
+  await setThemeAndWait("anet-light");
+  paints.set(surface, { token, "anet-light": light, "anet-dark": dark });
 }
 
 /** 收集某个界面可见文字与可读属性里所有含 CJK 的片段；空数组才算没有漏翻译。 */
@@ -240,7 +240,7 @@ describe("动态工作流 · 英文界面与深色主题", () => {
     await prepareV4ConversationE2E();
     // 本 spec 专门验证英文文案：固定界面语言，不跟随宿主系统语言。
     await pinE2ELocale("en-US");
-    await setThemeAndWait("zai-light");
+    await setThemeAndWait("anet-light");
   });
   after(async () => {
     await browser.electron.restoreAllMocks();
@@ -430,7 +430,7 @@ describe("动态工作流 · 英文界面与深色主题", () => {
       "window",
     ]);
     const failures: string[] = [];
-    for (const [surface, { token, "zai-light": light, "zai-dark": dark }] of paints) {
+    for (const [surface, { token, "anet-light": light, "anet-dark": dark }] of paints) {
       const describePaint = JSON.stringify({ light, dark });
       if (!dark.rootClass.split(" ").includes("dark")) {
         failures.push(`${surface}: 深色下根节点没有 dark class ${describePaint}`);
@@ -465,7 +465,7 @@ describe("动态工作流 · 英文界面与深色主题", () => {
     }
     // 确认窗是不透明的 `bg-popover`：背景应当正好解析成当前主题的 token，而不是写死的颜色。
     const windowPaint = paints.get("window")!;
-    for (const paint of [windowPaint["zai-light"], windowPaint["zai-dark"]]) {
+    for (const paint of [windowPaint["anet-light"], windowPaint["anet-dark"]]) {
       if (paint.background.some((channel, index) => channel !== paint.popoverToken[index])) {
         failures.push(`window: 背景不等于 --color-popover ${JSON.stringify(paint)}`);
       }

@@ -30,6 +30,7 @@ import {
   type LaunchMarks,
   DEFAULT_LOCALE,
   isLocale,
+  migrateLegacyThemeId,
 } from "@anet-one/shared";
 import type { Locale } from "@anet-one/shared";
 import type { IServiceAccessor } from "@anet-one/services";
@@ -80,28 +81,29 @@ function registerE2EStoreBridgesIfEnabled() {
 
 // 初始化主题：默认深色主题，后续由 useTheme hook 接管
 {
-  const saved = localStorage.getItem("anet-one-theme") || "zai-dark";
+  // 早期版本保存的主题标识在读取时映射到当前标识，下次写入时改写。
+  const saved = migrateLegacyThemeId(localStorage.getItem("anet-one-theme")) || "anet-dark";
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"
-      : saved === "dark" || saved === "zai-dark"
+      : saved === "dark" || saved === "anet-dark"
         ? "dark"
         : "light";
   const appliedTheme =
     saved === "system"
       ? resolved === "dark"
-        ? "zai-dark"
-        : "zai-light"
+        ? "anet-dark"
+        : "anet-light"
       : saved === "dark"
-        ? "zai-dark"
+        ? "anet-dark"
         : saved === "light"
-          ? "zai-light"
+          ? "anet-light"
           : saved;
   if (resolved === "dark") document.documentElement.classList.add("dark");
-  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
+  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
 }
 
 const isMacDesktop = navigator.userAgent.includes("Mac");

@@ -334,7 +334,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
       afterElectronProcessExit: () => log.mark(),
     });
     await prepareV4ConversationE2E();
-    await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
+    await setPluginPresentation({ locale: "zh-CN", theme: "anet-light", width: 1400, height: 900 });
     await log.waitFor(
       (line) => line.includes(`[${EXT_PLUGIN}] activated in`),
       "the entries extension should activate",
@@ -366,10 +366,10 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
     expect(evidence.navAfterPluginStore).toBe(true);
     const screenshots: string[] = [];
     for (const [locale, theme] of [
-      ["zh-CN", "zai-light"],
-      ["zh-CN", "zai-dark"],
-      ["en-US", "zai-light"],
-      ["en-US", "zai-dark"],
+      ["zh-CN", "anet-light"],
+      ["zh-CN", "anet-dark"],
+      ["en-US", "anet-light"],
+      ["en-US", "anet-dark"],
     ] as const) {
       await setPluginPresentation({ locale, theme, width: 1400, height: 900 });
       const items = await waitForNavItems(
@@ -383,7 +383,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
       expect(items.map((item) => item.id)).toEqual(await expectedNavOrder(items, locale));
       screenshots.push(await capture(`nav-${locale}-${theme}`));
     }
-    await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
+    await setPluginPresentation({ locale: "zh-CN", theme: "anet-light", width: 1400, height: 900 });
 
     // (b) 导航 → 扩展视图标签；不切换主视图、没有选中态。
     await clickNavItem(NAV_VIEW_ITEM);
@@ -487,13 +487,13 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
     expect(stoppedView.label).toContain("扩展已停止");
     expect(stoppedItems.find((item) => item.id === NAV_SURFACE_ITEM)?.stopped).toBe(false);
     for (const [locale, theme] of [
-      ["zh-CN", "zai-light"],
-      ["en-US", "zai-dark"],
+      ["zh-CN", "anet-light"],
+      ["en-US", "anet-dark"],
     ] as const) {
       await setPluginPresentation({ locale, theme, width: 1400, height: 900 });
       screenshots.push(await capture(`nav-stopped-${locale}-${theme}`));
     }
-    await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
+    await setPluginPresentation({ locale: "zh-CN", theme: "anet-light", width: 1400, height: 900 });
     await openLauncher();
     await clickNavItem(NAV_SURFACE_ITEM);
     await browser.waitUntil(

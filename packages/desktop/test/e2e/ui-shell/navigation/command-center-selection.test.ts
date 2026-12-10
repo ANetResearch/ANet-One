@@ -91,7 +91,7 @@ describe("Command Center 重名任务选中", () => {
     // 最近任务按当前项目过滤；首次启动的全局草稿不属于索引 fixture 的项目。
     await startDraftFromProject(DEFAULT_WORKSPACE);
     const evidence = [];
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         const actions = (
           window as typeof window & {

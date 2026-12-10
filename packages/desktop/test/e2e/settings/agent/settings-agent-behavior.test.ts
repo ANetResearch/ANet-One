@@ -118,7 +118,7 @@ describe("Agent 行为与工具设置", () => {
           width,
           classes,
         );
-        for (const theme of ["zai-light", "zai-dark"]) {
+        for (const theme of ["anet-light", "anet-dark"]) {
           for (const locale of ["zh-CN", "en-US"]) {
             await browser.execute(
               (theme, locale) => {

@@ -7,7 +7,7 @@ import type { IServiceAccessor } from "@anet-one/services";
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
 document.documentElement.classList.add(
-  params.get("theme") === "light" ? "theme-zai-light" : "theme-zai-dark",
+  params.get("theme") === "light" ? "theme-anet-light" : "theme-anet-dark",
 );
 const services = {
   anetOneAgentService: {

@@ -218,7 +218,7 @@ describe("凭据容器确认恢复", () => {
     const credentials = await readFile(credentialsFile);
     try {
       await writeFile(credentialsFile, '{"unfinished":');
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         for (const locale of ["en-US", "zh-CN"]) {
           for (const width of [1280, 390]) {
             // 手改文件不会清除浏览器已保存的语言偏好；使用设置页相同的真实切换入口。

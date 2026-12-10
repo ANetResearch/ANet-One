@@ -1041,8 +1041,8 @@ export function SettingsPage({
       if (
         value === "light" ||
         value === "dark" ||
-        value === "zai-light" ||
-        value === "zai-dark" ||
+        value === "anet-light" ||
+        value === "anet-dark" ||
         value === "system"
       ) {
         runUserAction({

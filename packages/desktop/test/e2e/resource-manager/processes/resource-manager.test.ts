@@ -119,7 +119,7 @@ describe("资源管理器", () => {
       locale: localStorage.getItem("anet-one-locale-preference"),
     }));
     try {
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         for (const [width, locale, title] of [
           [640, "zh-CN", "任务进程"],
           [1200, "en-US", "Task processes"],

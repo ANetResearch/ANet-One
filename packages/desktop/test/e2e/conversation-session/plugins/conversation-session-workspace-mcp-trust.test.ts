@@ -198,7 +198,7 @@ describe("WMT-01 workspace MCP manual trust", () => {
     await writeFile(configPath, JSON.stringify(config));
     const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
     if (!artifactDir) throw new Error("isolated artifact directory required");
-    await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1280, height: 660 });
+    await setPluginPresentation({ locale: "zh-CN", theme: "anet-light", width: 1280, height: 660 });
     const recording = await startElectronWindowRecording({
       outputPath: join(artifactDir, "WMT-01-desktop-full-flow.mp4"),
       frameIntervalMs: 200,
@@ -258,8 +258,8 @@ describe("WMT-01 workspace MCP manual trust", () => {
       expect(await exists(marker)).toBe(false);
       await pause(REVIEW_PAUSE_MS);
       for (const [locale, theme] of [
-        ["zh-CN", "zai-dark"],
-        ["en-US", "zai-light"],
+        ["zh-CN", "anet-dark"],
+        ["en-US", "anet-light"],
       ] as const) {
         await setPluginPresentation({ locale, theme, width: 1280, height: 660 });
         await waitTrusted(false);
@@ -268,7 +268,7 @@ describe("WMT-01 workspace MCP manual trust", () => {
       }
       await setPluginPresentation({
         locale: "zh-CN",
-        theme: "zai-light",
+        theme: "anet-light",
         width: 1280,
         height: 660,
       });
@@ -286,7 +286,7 @@ describe("WMT-01 workspace MCP manual trust", () => {
       await browser.keys("Enter");
       await reviewTrustCode();
       await waitTrusted(false);
-      for (const theme of ["zai-dark", "zai-light"] as const) {
+      for (const theme of ["anet-dark", "anet-light"] as const) {
         await setPluginPresentation({ locale: "zh-CN", theme, width: 1280, height: 660 });
         await reviewTrustCode();
         await browser.saveScreenshot(join(artifactDir, `WMT-01-json-${theme}.png`));
@@ -412,7 +412,7 @@ describe("WMT-01 workspace MCP manual trust", () => {
       await page.getByTestId(testId("mcp-workspace-trust", name)).click();
       await pause(REVIEW_PAUSE_MS);
       await reviewTrustCode(page);
-      for (const theme of ["zai-dark", "zai-light"] as const) {
+      for (const theme of ["anet-dark", "anet-light"] as const) {
         await page.evaluate((theme) => {
           (
             window as typeof window & { __testActions: { setTheme(theme: string): void } }
@@ -449,8 +449,8 @@ describe("WMT-01 workspace MCP manual trust", () => {
       await page.locator(`[data-plugin-scope-key="${paths.workspace}"]`).click();
       await page.getByTestId(rowId).waitFor({ state: "visible" });
       for (const [locale, theme] of [
-        ["zh-CN", "zai-dark"],
-        ["en-US", "zai-light"],
+        ["zh-CN", "anet-dark"],
+        ["en-US", "anet-light"],
       ] as const) {
         await page.evaluate(
           ({ locale, theme }) => {
@@ -563,7 +563,7 @@ describe("WMT-01 workspace MCP manual trust", () => {
     try {
       await setPluginPresentation({
         locale: "zh-CN",
-        theme: "zai-light",
+        theme: "anet-light",
         width: 1280,
         height: 660,
       });

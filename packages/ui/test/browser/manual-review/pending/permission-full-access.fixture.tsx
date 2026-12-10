@@ -18,7 +18,7 @@ const params = new URLSearchParams(location.search);
 const requestedLocale = params.get("locale");
 const scopeGate = Promise.withResolvers<void>();
 document.documentElement.classList.add(
-  params.get("theme") === "light" ? "theme-zai-light" : "theme-zai-dark",
+  params.get("theme") === "light" ? "theme-anet-light" : "theme-anet-dark",
 );
 const request: ANetOnePermissionRequest = {
   type: "permission_request",

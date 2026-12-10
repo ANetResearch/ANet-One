@@ -510,7 +510,7 @@ describe("Side Pane 完整视图（SPFV）", () => {
 async function saveThemeScreenshots(name: string) {
   const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
   if (!artifactDir) return;
-  for (const theme of ["zai-light", "zai-dark"]) {
+  for (const theme of ["anet-light", "anet-dark"]) {
     await browser.execute((value) => {
       const actions = (
         window as typeof window & { __testActions?: { setTheme(theme: string): void } }

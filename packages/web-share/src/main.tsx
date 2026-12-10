@@ -32,7 +32,7 @@ const root = {
 
 function resolveThemePreference(): Theme {
   const saved = localStorage.getItem("anet-one-theme");
-  return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme: "zai-light" });
+  return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme: "anet-light" });
 }
 
 // Share 是独立入口，不会经过完整 Web 的 bootstrap；必须在渲染前同步根主题 class，

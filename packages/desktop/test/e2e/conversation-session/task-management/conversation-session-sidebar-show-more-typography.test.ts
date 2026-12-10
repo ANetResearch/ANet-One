@@ -126,7 +126,7 @@ describe("侧栏显示更多文字", () => {
         );
         await $('button[aria-label="Toggle sidebar"], button[aria-label="切换侧边栏"]').click();
       }
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await browser.execute((value) => {
           (
             window as Window & { __testActions?: { setTheme(theme: string): void } }

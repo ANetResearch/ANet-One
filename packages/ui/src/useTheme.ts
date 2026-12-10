@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { migrateLegacyThemeId } from "@anet-one/shared";
 
-export type Theme = "light" | "dark" | "zai-light" | "zai-dark" | "system";
+export type Theme = "light" | "dark" | "anet-light" | "anet-dark" | "system";
 export type ResolvedTheme = "light" | "dark";
 
 const STORAGE_KEY = "anet-one-theme";
@@ -18,7 +19,8 @@ export function resolveTheme(theme: Theme): ResolvedTheme {
     return getSystemTheme();
   }
 
-  return theme === "dark" || theme === "zai-dark" ? "dark" : "light";
+  const themeId = migrateLegacyThemeId(theme);
+  return themeId === "dark" || themeId === "anet-dark" ? "dark" : "light";
 }
 
 function readAppliedTheme(): ResolvedTheme {
@@ -70,10 +72,16 @@ export function useResolvedTheme(theme: Theme): ResolvedTheme {
   return useSyncExternalStore(subscribe, getSnapshot, getServerSnapshot);
 }
 
+/**
+ * 把主题偏好收敛到写入用的标识：浅色/深色映射到品牌主题，早期版本保存的主题标识映射到
+ * 当前标识（映射表见 `@anet-one/shared` 的 theme-ids）。调用方会把未经校验的存储值或广播值
+ * 传进来，未知值原样返回，由调用方沿用各自原有的兜底。
+ */
 export function normalizeThemePreference(theme: Theme): Theme {
-  if (theme === "dark") return "zai-dark";
-  if (theme === "light") return "zai-light";
-  return theme;
+  const themeId = migrateLegacyThemeId(theme) as Theme;
+  if (themeId === "dark") return "anet-dark";
+  if (themeId === "light") return "anet-light";
+  return themeId;
 }
 
 function setThemeMetaContent(name: "theme-color" | "color-scheme", content: string) {
@@ -112,12 +120,12 @@ export function applyTheme(theme: Theme) {
   const appliedTheme =
     theme === "system"
       ? resolved === "dark"
-        ? "zai-dark"
-        : "zai-light"
+        ? "anet-dark"
+        : "anet-light"
       : normalizeThemePreference(theme);
   document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
+  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
   syncBrowserThemeSurface(resolved);
 }
 
@@ -125,17 +133,17 @@ function isTheme(value: string | null): value is Theme {
   return (
     value === "light" ||
     value === "dark" ||
-    value === "zai-light" ||
-    value === "zai-dark" ||
+    value === "anet-light" ||
+    value === "anet-dark" ||
     value === "system"
   );
 }
 
 export function useTheme() {
   const [theme, setThemeState] = useState<Theme>(() => {
-    const saved = localStorage.getItem(STORAGE_KEY);
+    const saved = migrateLegacyThemeId(localStorage.getItem(STORAGE_KEY));
     // 默认主题统一收敛到品牌深色主题，避免旧 hook 兜底值和 Zustand store 默认值分叉。
-    return isTheme(saved) ? normalizeThemePreference(saved) : "zai-dark";
+    return isTheme(saved) ? normalizeThemePreference(saved) : "anet-dark";
   });
 
   const setTheme = useCallback((t: Theme) => {

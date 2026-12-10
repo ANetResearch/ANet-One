@@ -409,7 +409,7 @@ describe("New tab launcher", () => {
   });
   it("NTL-004 fits narrow and wide panes in both themes and languages", async () => {
     await $('[data-testid="side-pane-full-view-toggle"]').click();
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       for (const width of [1200, 390]) {
         await setRendererViewport(width, 900);
         await browser.execute(

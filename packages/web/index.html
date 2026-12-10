@@ -18,20 +18,17 @@
         // Bugfix: Web 远控跨 workspace 跳转时，JS bundle 还没执行前就会先渲染启动壳。
         // 这里提前按本地主题偏好决定首屏底色，避免 dark 用户在这一帧看到白底闪烁。
         const STORAGE_KEY = "anet-one-theme";
-        const DEFAULT_THEME = "zai-dark";
+        const DEFAULT_THEME = "anet-dark";
         const BROWSER_THEME_COLORS = {
           dark: "#0a0b0d",
           light: "#ffffff",
         };
         const BOOTSTRAP_SNAPSHOT_KEY = "anet-one:web-remote-control:bootstrap-shell";
 
-        const normalizeResolvedTheme = (theme) => {
-          if (theme === "dark") return "dark";
-          if (theme === "light") return "light";
-          if (theme === "zai-dark") return "dark";
-          if (theme === "zai-light") return "light";
-          return theme;
-        };
+        // 这段脚本先于 bundle 执行，只需判断明暗。深色内置主题的标识，包括早期版本保存的标识
+        // （映射表见 packages/shared/src/theme-ids.ts），都以 -dark 结尾；其余值按浅色处理。
+        const normalizeResolvedTheme = (theme) =>
+          theme === "dark" || theme.endsWith("-dark") ? "dark" : "light";
 
         const syncBrowserThemeSurface = (theme) => {
           document.documentElement.setAttribute("data-anet-one-browser-theme-surface", theme);

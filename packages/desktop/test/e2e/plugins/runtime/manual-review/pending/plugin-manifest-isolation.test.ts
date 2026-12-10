@@ -59,9 +59,9 @@ describe("PLM-MANIFEST-ISOLATION 插件清单兼容候选 E2E", () => {
         (item) => item.id === PLUGIN_LIFECYCLE_EXTRA_ID,
       ),
     ).toBe(true);
-    for (const theme of ["zai-dark", "zai-light"] as const) {
+    for (const theme of ["anet-dark", "anet-light"] as const) {
       await setPluginPresentation({
-        locale: theme === "zai-dark" ? "zh-CN" : "en-US",
+        locale: theme === "anet-dark" ? "zh-CN" : "en-US",
         theme,
         width: 1200,
         height: 900,

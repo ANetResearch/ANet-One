@@ -134,9 +134,9 @@ describe("消息代码块跟随深浅主题", () => {
 
     // 路径一：应用手动换肤。
     for (const [step, theme, scheme] of [
-      ["manual-1", "zai-light", "light"],
-      ["manual-2", "zai-dark", "dark"],
-      ["manual-3", "zai-light", "light"],
+      ["manual-1", "anet-light", "light"],
+      ["manual-2", "anet-dark", "dark"],
+      ["manual-3", "anet-light", "light"],
     ] as const) {
       await setAppTheme(theme);
       await expectCodeBlockFollows(scheme, step);

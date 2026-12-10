@@ -82,10 +82,19 @@ Interface tokens
 
 ``packages/ui/src/anet-brand.css`` sets the brand values on upstream's design
 tokens. It does not change upstream's styles: its selectors, which qualify the
-theme classes with the element (``html.theme-zai-dark``,
-``html.theme-zai-light``, ``html:root``), outrank upstream's unqualified ones,
+theme classes with the element (``html.theme-anet-dark``,
+``html.theme-anet-light``, ``html:root``), outrank upstream's unqualified ones,
 so the order of import does not matter and an upstream release that adds or
 changes tokens rarely conflicts with it.
+
+The two built-in themes have the ids ``anet-light`` and ``anet-dark``, and the
+root element carries the class ``theme-`` followed by the id. Releases 4.2.0
+and 4.3.0 stored the ids inherited from upstream. ANet One maps them to the
+current ids wherever it reads a theme preference (local storage, the broadcast
+between windows, the theme of a mobile remote control session) and writes
+only the current ids, so a stored preference is rewritten the next time the
+theme is changed. The mapping is kept in ``packages/shared/src/theme-ids.ts``
+and remains in place for preferences written by earlier releases.
 
 .. list-table::
    :header-rows: 1

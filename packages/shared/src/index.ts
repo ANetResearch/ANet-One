@@ -336,6 +336,7 @@ export * from "#src/web-remote-relay/index.js";
 
 export * from "./web-remote-control-rpc-transport.js";
 export * from "./settings-sync.js";
+export * from "./theme-ids.js";
 export * from "./uuid.js";
 export * from "./usage-stats.js";
 export * from "./forceUpdate.js";

@@ -810,10 +810,10 @@ async function captureArchiveLayouts() {
         });
       }, width);
       for (const [locale, theme] of [
-        ["zh-CN", "zai-light"],
-        ["zh-CN", "zai-dark"],
-        ["en-US", "zai-light"],
-        ["en-US", "zai-dark"],
+        ["zh-CN", "anet-light"],
+        ["zh-CN", "anet-dark"],
+        ["en-US", "anet-light"],
+        ["en-US", "anet-dark"],
       ] as const) {
         await browser.execute(
           ({ locale, theme }) => {

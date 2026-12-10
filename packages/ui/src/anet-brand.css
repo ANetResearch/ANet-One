@@ -105,7 +105,7 @@ html:root svg.lucide[stroke-width="2"] {
 }
 
 /* 深色（缺省）：画布 #0A0B0D，表面 #111316，文字 #F9FAFB，边框 #292C30。 */
-html.theme-zai-dark {
+html.theme-anet-dark {
   --anet-dot-color: rgba(249, 250, 251, 0.08);
   --animated-gradient-text-strong: rgba(249, 250, 251, 1);
   --animated-gradient-text-soft: rgba(249, 250, 251, 0.22);
@@ -243,7 +243,7 @@ html.theme-zai-dark {
 }
 
 /* 浅色：画布 #FFFFFF，表面 #F9FAFB，文字 #111316，边框 #E4E6E9。 */
-html.theme-zai-light {
+html.theme-anet-light {
   --anet-dot-color: rgba(17, 19, 22, 0.08);
   --animated-gradient-text-strong: rgba(17, 19, 22, 1);
   --animated-gradient-text-soft: rgba(17, 19, 22, 0.22);

@@ -8,7 +8,7 @@ describe("桌面侧栏主导航", () => {
   });
 
   it("SNAV01：桌面保留自动化和插件市场入口及导航", async () => {
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       for (const locale of ["zh-CN", "en-US"]) {
         await browser.execute(
           (theme, locale) => {

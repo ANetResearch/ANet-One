@@ -11,11 +11,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useANetOneStore } from "@/store/StoreProvider.js";
 import type { Theme } from "@/useTheme.js";
 
-const MOBILE_THEME_OPTIONS: Theme[] = [
-  "system",
-  "zai-dark",
-  "zai-light",
-];
+const MOBILE_THEME_OPTIONS: Theme[] = ["system", "anet-dark", "anet-light"];
 
 export function WebRemoteControlThemeMenu() {
   const { intl } = useANetOneIntl();

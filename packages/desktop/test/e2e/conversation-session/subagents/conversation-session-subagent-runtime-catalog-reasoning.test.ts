@@ -604,7 +604,7 @@ async function assertBuiltInLayoutAcrossThemes() {
   await assertBuiltInRowsFit();
   try {
     await setRendererViewport(390, 844);
-    for (const theme of ["zai-light", "zai-dark"] as const) {
+    for (const theme of ["anet-light", "anet-dark"] as const) {
       await setSettingsTheme(theme);
       await assertBuiltInRowsFit();
     }
@@ -664,7 +664,7 @@ async function assertCustomFormLayoutAcrossThemes() {
   await assertCustomFormControlsFit();
   try {
     await setRendererViewport(390, 844);
-    for (const theme of ["zai-light", "zai-dark"] as const) {
+    for (const theme of ["anet-light", "anet-dark"] as const) {
       await setSettingsTheme(theme);
       await assertCustomFormControlsFit();
     }
@@ -707,7 +707,7 @@ async function assertCustomFormControlsFit() {
   });
 }
 
-async function setSettingsTheme(theme: "zai-light" | "zai-dark") {
+async function setSettingsTheme(theme: "anet-light" | "anet-dark") {
   const changed = await browser.execute((nextTheme) => {
     const actions = (window as typeof window & { __testActions?: Record<string, unknown> })
       .__testActions;

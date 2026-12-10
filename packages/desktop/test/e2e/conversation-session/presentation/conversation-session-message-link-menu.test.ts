@@ -64,8 +64,8 @@ describe("消息正文链接菜单", () => {
     );
 
     for (const width of [1200, 390]) {
-      for (const theme of ["zai-light", "zai-dark"] as const) {
-        const locale = theme === "zai-dark" ? "zh-CN" : "en-US";
+      for (const theme of ["anet-light", "anet-dark"] as const) {
+        const locale = theme === "anet-dark" ? "zh-CN" : "en-US";
         await setCurrentElectronRendererContentSize(width, 800);
         await browser.execute(
           (next) => {

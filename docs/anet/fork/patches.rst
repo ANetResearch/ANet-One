@@ -257,3 +257,8 @@ Current patches
      - The ANet page and the Host service that reads ANet Inbox on the same
        computer: devices, pending approvals and agent conversations
        (``specs/anet-inbox-link.md``). Version 4.3.0.
+   * - ``0051-theme-ids.patch``
+     - The built-in theme ids are ``anet-light`` and ``anet-dark``; ids
+       saved by 4.2.0 and 4.3.0 are still read (:doc:`brand`).
+   * - ``0052-unused-ui-dependencies.patch``
+     - Eight dependencies of ``packages/ui`` that nothing imports removed.

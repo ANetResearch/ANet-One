@@ -407,8 +407,8 @@ try {
   await vite.listen();
   browser = await chromium.launch({ channel: "chrome", headless: true });
   for (const scenario of [
-    { width: 390, theme: "zai-light", locale: "zh-CN" },
-    { width: 1440, theme: "zai-dark", locale: "en-US" },
+    { width: 390, theme: "anet-light", locale: "zh-CN" },
+    { width: 1440, theme: "anet-dark", locale: "en-US" },
   ])
     await browserScenario(browser, vite.resolvedUrls.local[0], scenario);
   transportChecks();

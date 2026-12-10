@@ -361,7 +361,7 @@ async function verifyRepositoryHoverRoundTrip(sessionId: string) {
     return original;
   }, windowSize.windowId);
   try {
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       for (const width of [1400, 1000, 600]) {
         await setCurrentElectronRendererContentSize(width, 900);
         await browser.execute(

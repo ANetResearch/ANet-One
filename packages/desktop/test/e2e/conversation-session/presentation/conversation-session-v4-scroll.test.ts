@@ -66,7 +66,7 @@ describe("v4 M5④ 门禁：长会话虚拟滚动", () => {
     expect(anchored.scrollHeight).toBeGreaterThan(anchored.clientHeight * 2);
 
     // SRM11：用原生 wheel 验证快速滚动期间的裁剪边界，不能只在 scroll 回调收口后取样。
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         const actions = (window as Window & { __testActions?: { setTheme(theme: string): void } })
           .__testActions;

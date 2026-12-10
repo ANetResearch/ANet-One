@@ -326,7 +326,7 @@ describe("CST Composer 首发结算与提示交接", () => {
         join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, "composer-settlement-mobile.json"),
         JSON.stringify({ newTaskPlaceholder, frames }, null, 2),
       );
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await page.evaluate(
           (theme) =>
             (

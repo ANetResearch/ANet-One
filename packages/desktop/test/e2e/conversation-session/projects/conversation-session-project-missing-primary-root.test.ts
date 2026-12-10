@@ -119,7 +119,7 @@ describe("项目主目录失效", () => {
       expect(await empty.$('[data-testid="virtual-project-toggle"]').isEnabled()).toBe(true);
       expect(await empty.$('[data-testid="virtual-project-create-task"]').isEnabled()).toBe(true);
       expect(await empty.$('[data-testid="virtual-project-files"]').isEnabled()).toBe(false);
-      for (const theme of ["zai-dark", "zai-light"]) {
+      for (const theme of ["anet-dark", "anet-light"]) {
         await browser.execute(
           (value) => (window as TestWindow).__testActions!.setTheme(value),
           theme,
@@ -203,7 +203,7 @@ describe("项目主目录失效", () => {
         );
         const reason =
           locale === "zh-CN" ? REASON : "This project's main folder has been deleted or moved";
-        for (const theme of ["zai-dark", "zai-light"]) {
+        for (const theme of ["anet-dark", "anet-light"]) {
           await browser.execute(
             (value) => (window as TestWindow).__testActions!.setTheme(value),
             theme,
@@ -319,7 +319,7 @@ describe("项目主目录失效", () => {
           );
         }),
       );
-      for (const theme of ["zai-dark", "zai-light"]) {
+      for (const theme of ["anet-dark", "anet-light"]) {
         await browser.execute(
           (value) => (window as TestWindow).__testActions!.setTheme(value),
           theme,

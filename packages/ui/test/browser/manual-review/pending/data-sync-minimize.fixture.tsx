@@ -14,7 +14,7 @@ const params = new URLSearchParams(location.search);
 const locale = params.get("locale") ?? "zh-CN";
 localStorage.setItem("anet-one-locale-preference", locale);
 document.documentElement.className =
-  params.get("theme") === "dark" ? "theme-zai-dark dark" : "theme-zai-light";
+  params.get("theme") === "dark" ? "theme-anet-dark dark" : "theme-anet-light";
 const sibling = params.get("scenario") === "sibling";
 const sourceServerId = "00000000-0000-4000-8000-000000000018";
 const events: string[] = [];

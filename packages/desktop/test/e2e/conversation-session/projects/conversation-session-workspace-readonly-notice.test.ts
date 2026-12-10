@@ -82,7 +82,7 @@ describe("VP-ROOT-02：目录失效时的会话输入区提示", () => {
           );
         }
         await emulateViewport(width);
-        for (const theme of ["zai-light", "zai-dark"]) {
+        for (const theme of ["anet-light", "anet-dark"]) {
           for (const locale of ["zh-CN", "en-US"] as const) {
             await browser.execute(
               ({ theme, locale }) => {

@@ -169,7 +169,7 @@ try {
         for (const theme of ["light", "dark"]) {
           await page.evaluate((theme) => {
             document.documentElement.classList.toggle("dark", theme === "dark");
-            document.documentElement.classList.remove("theme-zai-light", "theme-zai-dark");
+            document.documentElement.classList.remove("theme-anet-light", "theme-anet-dark");
             document.documentElement.classList.add(`theme-zai-${theme}`);
           }, theme);
           await page.screenshot({ path: resolve(artifacts, `${target}-${theme}-${width}.png`) });

@@ -231,7 +231,7 @@ describe("v4 Conversation Turn Navigator", () => {
         String(total),
       );
       const lastPrompt = navHistoryPrompt(total);
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await browser.execute((value) => {
           const actions = (window as Window & { __testActions?: { setTheme(theme: string): void } })
             .__testActions;

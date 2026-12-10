@@ -59,7 +59,7 @@ async function openDialog() {
 }
 async function captureUpgradePresentation() {
   for (const locale of ["zh-CN", "en-US"] as const) {
-    for (const theme of ["zai-dark", "zai-light"] as const) {
+    for (const theme of ["anet-dark", "anet-light"] as const) {
       await setPluginPresentation({ locale, theme, width: 760, height: 640 });
       await browser.waitUntil(
         async () =>
@@ -82,7 +82,7 @@ async function captureUpgradePresentation() {
       );
     }
   }
-  await setPluginPresentation({ locale: "zh-CN", theme: "zai-dark", width: 1000, height: 760 });
+  await setPluginPresentation({ locale: "zh-CN", theme: "anet-dark", width: 1000, height: 760 });
   await browser.waitUntil(
     async () =>
       (await $(`${card()} [data-testid="preinstalled-tools-status"]`).getText()) === "可更新",
