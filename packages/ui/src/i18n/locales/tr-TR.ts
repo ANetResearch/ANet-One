@@ -4011,7 +4011,6 @@ const trTR: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "Açık ve koyu tema arasında geçiş yap",
   "settings.shortcuts.command.toggleSidePane": "Yan paneli göster/gizle",
   "settings.shortcuts.command.toggleSidePaneFullView": "Tam görünüme geç veya tam görünümden çık",
-  "settings.shortcuts.command.toggleVoiceInput": "Sesli girişi başlat/durdur",
   "settings.shortcuts.command.toggleTerminal": "Terminali göster/gizle",
   "settings.shortcuts.command.previousConversation": "Önceki görev",
   "settings.shortcuts.command.nextConversation": "Sonraki görev",
@@ -9385,54 +9384,6 @@ const trTR: Record<string, string> = {
   "remoteSync.providers.error.sessionUnavailable": "Uzak bağlantı artık kullanılamıyor",
   "remoteSync.providers.error.hostExecutionFailed": "Eşitleme bu cihazda çalıştırılamadı",
   "remoteSync.providers.error.unknown": "Bilinmeyen hata",
-  "voiceInput.button.start": "Sesle giriş",
-  "voiceInput.button.connecting": "Konuşma tanıma hizmetine bağlanılıyor...",
-  "voiceInput.button.stop": "Kaydı durdur",
-  "voiceInput.button.recognizing": "Konuşma tanınıyor...",
-  "voiceInput.action.openPrivacySettings": "Sistem Ayarları’nı aç",
-  "voiceInput.action.openSoundSettings": "Ses ayarlarını aç",
-  "voiceInput.permission.title": "Mikrofon erişimi gerekiyor",
-  "voiceInput.permission.description.mac":
-    "“Yeniden iste” düğmesine tıklayın, ardından sistem iletişim kutusunda “İzin Ver”i seçin. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon bölümünde ANet One için erişimi de açabilirsiniz.",
-  "voiceInput.permission.reauthorize": "Yeniden iste",
-  "voiceInput.permission.restartTitle": "ANet One’u yeniden başlat",
-  "voiceInput.permission.restartDescription":
-    "Mikrofon izni sıfırlandı. ANet One’u yeniden başlatın, mikrofona tıklayın ve sistem iletişim kutusunda “İzin Ver”i seçin.",
-  "voiceInput.permission.relaunch": "ANet One’u yeniden başlat",
-  "voiceInput.permission.granted":
-    "Mikrofon erişimi açık. Sesle girişi başlatmak için mikrofona tıklayın.",
-  "voiceInput.permission.description.windows":
-    "Ayarlar › Gizlilik ve güvenlik › Mikrofon bölümünde hem “Mikrofon erişimi” hem de “Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin” seçeneğini açın.",
-  "voiceInput.error.permissionDenied.linux":
-    "Mikrofona erişilemiyor. Sistemdeki mikrofon iznini ve PulseAudio / PipeWire giriş cihazını kontrol edin.",
-  "voiceInput.error.silent":
-    "Mikrofondan ses alınamadı. Bunun nedeni genellikle sistemde mikrofon erişiminin kapalı olması veya yanlış giriş cihazının seçilmesidir.",
-  "voiceInput.error.silent.linux":
-    "Mikrofondan ses alınamadı. PulseAudio / PipeWire giriş cihazını ve ses düzeyini kontrol edin.",
-  "voiceInput.error.noDevice": "Mikrofon bulunamadı. Bir mikrofon bağlayıp tekrar deneyin.",
-  "voiceInput.error.noDevice.linux":
-    "Mikrofon bulunamadı. Bir mikrofon bağlayın ve PulseAudio / PipeWire giriş cihazını kontrol edin.",
-  "voiceInput.error.deviceBusy":
-    "Mikrofon kullanılamıyor. Başka bir uygulama mikrofonu kullanıyor olabilir.",
-  "voiceInput.error.deviceBusy.linux":
-    "Mikrofon kullanılamıyor. Başka bir uygulama mikrofonu kullanıyor olabilir. PulseAudio / PipeWire giriş cihazını kontrol edin.",
-  "voiceInput.error.device_ended": "Mikrofonun bağlantısı kesildi. Sesle giriş iptal edildi.",
-  "voiceInput.error.too_quiet":
-    "Ses algılanmadı. Mikrofonun sessize alınmadığından ve çok uzakta olmadığından emin olun.",
-  "voiceInput.error.audio_too_short": "Kayıt çok kısa. Tekrar deneyin.",
-  "voiceInput.error.no_speech": "Konuşma tanınamadı. Mikrofona yaklaşıp tekrar deneyin.",
-  "voiceInput.error.network":
-    "Konuşma tanıma hizmetine bağlanılamıyor. Ağ bağlantınızı kontrol edin.",
-  "voiceInput.error.proxy":
-    "HTTP proxy üzerinden konuşma tanıma hizmetine bağlanılamıyor. Proxy’nin WebSocket desteği olduğundan emin olun veya hizmet adresini “Proxy kullanılmayacak adresler” listesine ekleyin. Ardından uygulamayı yeniden başlatın.",
-  "voiceInput.error.rate_limited": "Konuşma tanıma hizmeti meşgul. Daha sonra tekrar deneyin.",
-  "voiceInput.error.unavailable":
-    "Konuşma tanıma hizmeti kullanılamıyor. Daha sonra tekrar deneyin.",
-  "voiceInput.error.upstream_timeout":
-    "Konuşma tanıma işlemi zaman aşımına uğradı. Tekrar deneyin.",
-  "voiceInput.error.audio_limit_exceeded":
-    "Kayıt süresi üst sınırına ulaşıldı. Tanınan metin korundu.",
-  "voiceInput.error.failed": "Konuşma tanıma başarısız oldu. Tekrar deneyin.",
 };
 
 export default trTR;

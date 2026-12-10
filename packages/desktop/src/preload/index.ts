@@ -87,9 +87,6 @@ import type {
   SaveFileRequest,
   SaveFileResult,
   PrintPageToPdfResult,
-  MicrophoneAccessResetResult,
-  MicrophoneAccessResult,
-  MicrophoneSettingsTarget,
   CaptureBrowserGuestPageRequest,
   CaptureBrowserGuestPageResult,
   SSHConfigAliasOption,
@@ -370,15 +367,6 @@ contextBridge.exposeInMainWorld("anetone", {
   /** 将当前页面的 print 媒体版面导出为 PDF（Chromium 打印引擎，矢量文本） */
   printPageToPdf: (): Promise<PrintPageToPdfResult> =>
     ipcRenderer.invoke(PlatformChannels.PrintToPdf),
-  /** 语音输入：检查并按需请求系统麦克风权限 */
-  ensureMicrophoneAccess: (): Promise<MicrophoneAccessResult> =>
-    ipcRenderer.invoke(PlatformChannels.MicrophoneAccess),
-  /** 语音输入：macOS 重置本 App 的麦克风授权记录并重新请求 */
-  resetMicrophoneAccess: (): Promise<MicrophoneAccessResetResult> =>
-    ipcRenderer.invoke(PlatformChannels.ResetMicrophoneAccess),
-  /** 语音输入：打开系统麦克风权限 / 声音输入设置页 */
-  openMicrophoneSettings: (target: MicrophoneSettingsTarget): Promise<boolean> =>
-    ipcRenderer.invoke(PlatformChannels.OpenMicrophoneSettings, target),
   /** 在 main 截取内置浏览器 guest 当前视口为 PNG（renderer 侧 <webview>.capturePage 会崩溃） */
   captureBrowserGuestPage: (
     payload: CaptureBrowserGuestPageRequest,

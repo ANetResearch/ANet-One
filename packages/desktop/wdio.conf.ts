@@ -145,7 +145,6 @@ import { getE2EProviderEndpointEnv } from "#e2e/helpers/e2e-provider-endpoint";
 import { prepareOAuthCompletionRaceFixture } from "./test/e2e/helpers/oauth-completion-race-fixture.js";
 import { prepareWebRemoteControlAuthGateFixture } from "./test/e2e/helpers/web-remote-control-auth-gate-fixture.js";
 import { prepareAccessToken401Fixture } from "./test/e2e/helpers/access-token-401-fixture.js";
-import { prepareVoiceInputFixture } from "./test/e2e/helpers/asr-mock-server.js";
 import { prepareFeedbackApiFixture } from "./test/e2e/helpers/feedback-api-mock-server.js";
 import { prepareOfficialMcpAuthRoutingFixture } from "#e2e/helpers/mcp-official-auth-routing-fixture";
 import { prepareMcpFailureGuidanceFixture } from "#e2e/helpers/mcp-failure-guidance-fixture";
@@ -743,7 +742,6 @@ let stopOAuthCompletionRaceFixture: (() => Promise<void>) | null = null;
 let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
 let stopWebRemoteControlAuthGateFixture: (() => Promise<void>) | null = null;
 let stopAccessToken401Fixture: (() => Promise<void>) | null = null;
-let stopVoiceInputFixture: (() => Promise<void>) | null = null;
 let stopFeedbackApiFixture: (() => Promise<void>) | null = null;
 let stopOfficialMcpAuthRoutingFixture: (() => Promise<void>) | null = null;
 let stopMcpFailureGuidanceFixture: (() => Promise<void>) | null = null;
@@ -5357,8 +5355,8 @@ export const config: WebdriverIO.Config = {
         appArgs: [
           ...(E2E_PACKAGED_APP_BINARY_PATH ? [] : [`--app=${E2E_APP_ENTRY_POINT}`]),
           "--no-sandbox",
-          // 语音输入 E2E（docs/chat/composer-voice-input.md）：用 Chromium 假麦克风设备，
-          // 不访问真实设备，也不弹出系统授权；其他用例不调用 getUserMedia，不受影响。
+          // 用 Chromium 假媒体设备：内置浏览器权限用例调用 getUserMedia 时不访问真实设备，
+          // 也不弹出系统授权。
           "--use-fake-device-for-media-stream",
           "--use-fake-ui-for-media-stream",
           // 修复原因：环境变量不会出现在进程命令行；同时传 runId 与 HOME identity，
@@ -5807,7 +5805,6 @@ export const config: WebdriverIO.Config = {
           credentialsFile: E2E_APP_CREDENTIALS_FILE,
           settingsFile: E2E_APP_SETTINGS_FILE,
         });
-        stopVoiceInputFixture = await prepareVoiceInputFixture(specs);
         stopFeedbackApiFixture = await prepareFeedbackApiFixture(specs);
         stopWebRemoteControlAuthGateFixture = await prepareWebRemoteControlAuthGateFixture({
           specs,
@@ -5978,8 +5975,6 @@ export const config: WebdriverIO.Config = {
           stopWebRemoteControlAuthGateFixture = null;
           await stopAccessToken401Fixture?.();
           stopAccessToken401Fixture = null;
-          await stopVoiceInputFixture?.();
-          stopVoiceInputFixture = null;
           await stopFeedbackApiFixture?.();
           stopFeedbackApiFixture = null;
           await stopOfficialMcpAuthRoutingFixture?.();
@@ -6073,8 +6068,6 @@ export const config: WebdriverIO.Config = {
           stopWebRemoteControlAuthGateFixture = null;
           await stopAccessToken401Fixture?.();
           stopAccessToken401Fixture = null;
-          await stopVoiceInputFixture?.();
-          stopVoiceInputFixture = null;
           await stopFeedbackApiFixture?.();
           stopFeedbackApiFixture = null;
           await stopOfficialMcpAuthRoutingFixture?.();

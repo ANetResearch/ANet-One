@@ -103,11 +103,6 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { Spinner } from "@/components/ui/spinner.js";
-import {
-  useComposerVoiceInput,
-  useVoiceInputShortcut,
-  VoiceInputButton,
-} from "@/voice-input/index.js";
 import { ImagePreviewDialog } from "@/components/ai-elements/image-preview-dialog.js";
 import {
   ChatMediaAttachmentPreviewDialog,
@@ -461,11 +456,6 @@ export interface ConversationComposerProps {
    * 竖切多 pane 时由宿主传入 SessionPane.focused，仅焦点 pane 聚焦、后台 pane 不抢焦点。
    */
   autoFocusEnabled?: boolean;
-  /**
-   * 窗口级快捷键（语音输入）是否归本 Composer 处理，由 SessionPane 按事件目标所在的对话区域判定。
-   * 缺省时本 Composer 不响应这类快捷键。
-   */
-  ownsKeyboardShortcut?: (event: KeyboardEvent) => boolean;
   /** 当前 composer 是否运行在手机 Web 远控壳中。 */
   isWebRemoteControl?: boolean;
   workspacePath: string;
@@ -613,7 +603,6 @@ function ConversationComposerImpl({
   highspeedActivationCardId = null,
   onHighspeedActivationApplied,
   autoFocusEnabled = true,
-  ownsKeyboardShortcut,
   isWebRemoteControl = false,
   workspacePath,
   workspaceIdentity,
@@ -772,38 +761,12 @@ function ConversationComposerImpl({
   const snapshotRef = useRef(snapshot);
   snapshotRef.current = snapshot;
   // 指向最新渲染的 submit：等待语音识别后由它重新读取最新的附件、引用和可发送状态。
-  const latestSubmitRef = useRef<ComposerSubmit | null>(null);
   // 这条线断过一次：composer 原本读一个平行的 sharedContextImport prop，而 SessionPane 从没
   // 传过它（全仓 `sharedContextImport=` 零命中），于是首条消息永远不带 sharedContextRefs。
   // 现在从必然拿到的 snapshot 推导，理由与边界见 resolveAttachableShareContext。
   const activeShareContext = resolveAttachableShareContext(snapshot?.sharedContextImport);
   const pendingShareContext = activeShareContext?.status === "pending" ? activeShareContext : null;
   const inputApiRef = useRef<LexicalChatInputHandle | null>(null);
-  // 语音输入只在桌面本机可用（docs/chat/composer-voice-input.md）；手机远控不显示。
-  // 输入框不可用（禁用，或被审批/问答卡片隐藏）时语音输入一起不可用：按钮禁用、快捷键不注册、
-  // 进行中的录音取消。按钮、快捷键与 hook 共用这一个值。
-  const voiceInputBlocked = disabled || blockingRequestId !== null;
-  const voiceInput = useComposerVoiceInput({
-    inputApiRef,
-    sessionId,
-    enabled: !isWebRemoteControl,
-    blocked: voiceInputBlocked,
-  });
-  const settleVoiceInput = voiceInput.settle;
-  const voiceInputShortcut = useVoiceInputShortcut({
-    enabled: voiceInput.available && remoteAvailable && !voiceInputBlocked,
-    ownsEvent: ownsKeyboardShortcut,
-    inputApiRef,
-    state: voiceInput.state,
-    toggle: voiceInput.toggle,
-  });
-  const composerMountedRef = useRef(true);
-  useEffect(() => {
-    composerMountedRef.current = true;
-    return () => {
-      composerMountedRef.current = false;
-    };
-  }, []);
   const commandResolutionCleanupsRef = useRef(new Set<() => void>());
   const reportedErrorKeysRef = useRef(new Set<string>());
   const isMobileTextInputViewport = useIsMobileTextInputViewport();
@@ -1525,38 +1488,6 @@ function ConversationComposerImpl({
       // 连接 pending 同步进入 ref，覆盖菜单点击后 React 尚未提交的一帧及快捷键提交。
       // 只阻止新输入，不取消正在执行或已排队消息，也不清空草稿。
       if (connectionPendingRef.current) return;
-      // 发送时与点击停止一致：先等语音识别的最终结果写入编辑器，再读取草稿发送。
-      // 等待期间重复发送会在下面的 pendingRef 检查处被拦下（后续读取到 pending 前没有 await）。
-      // 没有进行中的语音输入时不等待，普通发送的同步路径不变。
-      const voiceSettled = settleVoiceInput("submit");
-      if (voiceSettled) {
-        // 修复原因：Composer 跨会话复用，等待期间切换会话后，旧提交闭包仍持有 A 的发送函数，
-        // 而 draftScopeRef 已指向 B、编辑器正被恢复成 B 的草稿（运行时日志：scope=B、sessionId=A）。
-        // 继续执行可能串发或清错草稿，所以等待前冻结目标，目标变化或已卸载就中止本次发送。
-        const target = draftTargetRef.current;
-        await voiceSettled;
-        const current = draftTargetRef.current;
-        if (
-          !composerMountedRef.current ||
-          current.scopeId !== target.scopeId ||
-          current.scopeToken !== target.scopeToken ||
-          current.workspacePath !== target.workspacePath ||
-          current.workspaceIdentity !== target.workspaceIdentity
-        ) {
-          logger.lifecycle.info("[voice-input] submit aborted", { reason: "target-changed" });
-          return;
-        }
-        // 修复原因：本闭包里的附件、网页元素等引用以及 remoteAvailable / runtimeBlocked 都是点击那次
-        // 渲染的值；等待期间用户新增的附件会随消息发出（prepareForSend 读最新存储），却因旧 id 列表
-        // 没被交接和清理（运行时日志：closureIds=0、preparedRefs=1）。交给最新渲染的 submit 重新读取；
-        // 此时 attempt 已结束，settle 返回 undefined，不会再次等待。
-        return latestSubmitRef.current?.(
-          heldQueueDisposition,
-          expectedHeldQueueItemIds,
-          existingTelemetrySeed,
-          requestedDelivery,
-        );
-      }
       const submittedAt = performance.timeOrigin + performance.now();
       // IME 候选期间 textRef 尚未接收最终 onChange；提交必须与 claim/恢复共用 Lexical 快照。
       const submittedDraft = snapshotDraftOfEditor();
@@ -1974,7 +1905,6 @@ function ConversationComposerImpl({
       }
     },
     [
-      settleVoiceInput,
       recoveryCommand,
       recoveryAllowed,
       uiStore,
@@ -2014,7 +1944,6 @@ function ConversationComposerImpl({
       onSubmissionSettled,
     ],
   );
-  latestSubmitRef.current = submit;
 
   const lastEditSubmitRequestRef = useRef(editSubmitRequest);
   useEffect(() => {
@@ -2042,9 +1971,7 @@ function ConversationComposerImpl({
 
   const handleUserInputStart = useCallback(() => {
     conversationTelemetry?.recordComposerInputStart();
-    // 用户一修改输入框就结束录音（与点击停止一致），不再写临时结果，最终结果写入时不移动光标。
-    void settleVoiceInput("user-input");
-  }, [conversationTelemetry, settleVoiceInput]);
+  }, [conversationTelemetry]);
 
   // Lexical onChange（首字符也稳定回传，见 LexicalChatInput.TextContentPlugin）。
   const handleEditorChange = useCallback(
@@ -2825,16 +2752,6 @@ function ConversationComposerImpl({
             />
           </span>
         ) : null}
-        {voiceInput.available && remoteAvailable ? (
-          <VoiceInputButton
-            state={voiceInput.state}
-            onToggle={voiceInput.toggle}
-            subscribeLevel={voiceInput.subscribeLevel}
-            permissionGuide={voiceInput.permissionGuide}
-            shortcut={voiceInputShortcut}
-            disabled={voiceInputBlocked}
-          />
-        ) : null}
         {showStopControl ? (
           <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
             <Button
@@ -2877,13 +2794,6 @@ function ConversationComposerImpl({
       canSend,
       activeConfigPicker,
       composerPhase,
-      voiceInput.available,
-      voiceInput.state,
-      voiceInput.toggle,
-      voiceInput.subscribeLevel,
-      voiceInput.permissionGuide,
-      voiceInputShortcut,
-      voiceInputBlocked,
       composerUsage,
       disabled,
       modelSelectionPending,

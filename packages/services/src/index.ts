@@ -283,8 +283,6 @@ export {
   IExtensionViewsService,
   type ExtensionsContributionsMessage,
 } from "./extensions/index.js";
-export { IVoiceInputService } from "./voice-input/index.js";
-export type { VoiceInputErrorCode, VoiceInputEvent } from "./voice-input/index.js";
 export { IMcpSyncService } from "./mcp-sync/mcpSync.js";
 export { IPluginSyncService } from "./plugin-sync/pluginSync.js";
 export {

@@ -3878,7 +3878,6 @@ const hiIN: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "लाइट और डार्क थीम के बीच स्विच करें",
   "settings.shortcuts.command.toggleSidePane": "साइड पैनल दिखाएँ या छिपाएँ",
   "settings.shortcuts.command.toggleSidePaneFullView": "पूर्ण दृश्य खोलें या उससे बाहर निकलें",
-  "settings.shortcuts.command.toggleVoiceInput": "वॉइस इनपुट शुरू या बंद करें",
   "settings.shortcuts.command.toggleTerminal": "टर्मिनल दिखाएँ या छिपाएँ",
   "settings.shortcuts.command.previousConversation": "पिछला टास्क",
   "settings.shortcuts.command.nextConversation": "अगला टास्क",
@@ -9030,51 +9029,6 @@ const hiIN: Record<string, string> = {
   "remoteSync.providers.error.sessionUnavailable": "रिमोट कनेक्शन अब उपलब्ध नहीं है",
   "remoteSync.providers.error.hostExecutionFailed": "इस डिवाइस पर सिंक नहीं चल सका",
   "remoteSync.providers.error.unknown": "अज्ञात त्रुटि",
-  "voiceInput.button.start": "वॉइस इनपुट",
-  "voiceInput.button.connecting": "स्पीच रिकग्निशन सेवा से कनेक्ट हो रहा है...",
-  "voiceInput.button.stop": "रिकॉर्डिंग रोकें",
-  "voiceInput.button.recognizing": "बोले गए शब्द पहचाने जा रहे हैं...",
-  "voiceInput.action.openPrivacySettings": "सिस्टम सेटिंग्स खोलें",
-  "voiceInput.action.openSoundSettings": "साउंड सेटिंग्स खोलें",
-  "voiceInput.permission.title": "माइक्रोफ़ोन इस्तेमाल करने की अनुमति चाहिए",
-  "voiceInput.permission.description.mac":
-    '"फिर से अनुरोध करें" पर क्लिक करें, फिर सिस्टम डायलॉग में "अनुमति दें" चुनें। आप सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा › माइक्रोफ़ोन में ANet One का स्विच भी चालू कर सकते हैं।',
-  "voiceInput.permission.reauthorize": "फिर से अनुरोध करें",
-  "voiceInput.permission.restartTitle": "ANet One रीस्टार्ट करें",
-  "voiceInput.permission.restartDescription":
-    'माइक्रोफ़ोन की अनुमति रीसेट हो गई है। ANet One रीस्टार्ट करें, माइक्रोफ़ोन पर क्लिक करें, फिर सिस्टम डायलॉग में "अनुमति दें" चुनें।',
-  "voiceInput.permission.relaunch": "ANet One रीस्टार्ट करें",
-  "voiceInput.permission.granted":
-    "माइक्रोफ़ोन इस्तेमाल करने की अनुमति मिल गई है। वॉइस इनपुट शुरू करने के लिए माइक्रोफ़ोन पर क्लिक करें।",
-  "voiceInput.permission.description.windows":
-    'सेटिंग्स › गोपनीयता और सुरक्षा › माइक्रोफ़ोन में "माइक्रोफ़ोन का ऐक्सेस" और "डेस्कटॉप ऐप्स को अपना माइक्रोफ़ोन इस्तेमाल करने दें", दोनों विकल्प चालू करें।',
-  "voiceInput.error.permissionDenied.linux":
-    "माइक्रोफ़ोन का ऐक्सेस नहीं मिल रहा है। सिस्टम में माइक्रोफ़ोन की अनुमति और PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
-  "voiceInput.error.silent":
-    "माइक्रोफ़ोन से कोई आवाज़ नहीं आई। आम तौर पर ऐसा तब होता है जब सिस्टम में माइक्रोफ़ोन की अनुमति बंद हो या गलत इनपुट डिवाइस चुना गया हो।",
-  "voiceInput.error.silent.linux":
-    "माइक्रोफ़ोन से कोई आवाज़ नहीं आई। PulseAudio / PipeWire का इनपुट डिवाइस और वॉल्यूम जाँचें।",
-  "voiceInput.error.noDevice": "कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन कनेक्ट करके फिर कोशिश करें।",
-  "voiceInput.error.noDevice.linux":
-    "कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन कनेक्ट करें और PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
-  "voiceInput.error.deviceBusy":
-    "माइक्रोफ़ोन इस्तेमाल नहीं किया जा सकता। हो सकता है कोई दूसरा ऐप इसे इस्तेमाल कर रहा हो।",
-  "voiceInput.error.deviceBusy.linux":
-    "माइक्रोफ़ोन इस्तेमाल नहीं किया जा सकता। हो सकता है कोई दूसरा ऐप इसे इस्तेमाल कर रहा हो। PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
-  "voiceInput.error.device_ended": "माइक्रोफ़ोन डिस्कनेक्ट हो गया। वॉइस इनपुट रद्द कर दिया गया।",
-  "voiceInput.error.too_quiet":
-    "कोई आवाज़ नहीं मिली। जाँचें कि माइक्रोफ़ोन म्यूट तो नहीं है या आपसे बहुत दूर तो नहीं है।",
-  "voiceInput.error.audio_too_short": "रिकॉर्डिंग बहुत छोटी है। फिर कोशिश करें।",
-  "voiceInput.error.no_speech": "कोई शब्द पहचाना नहीं जा सका। माइक्रोफ़ोन के पास आकर फिर कोशिश करें।",
-  "voiceInput.error.network": "स्पीच रिकग्निशन सेवा से कनेक्ट नहीं हो पा रहा है। अपना नेटवर्क जाँचें।",
-  "voiceInput.error.proxy":
-    'HTTP प्रॉक्सी के ज़रिए स्पीच रिकग्निशन सेवा से कनेक्ट नहीं हो पा रहा है। जाँचें कि प्रॉक्सी WebSocket का समर्थन करती है, या सेवा का पता "प्रॉक्सी का इस्तेमाल न करें" में जोड़कर ऐप रीस्टार्ट करें।',
-  "voiceInput.error.rate_limited": "स्पीच रिकग्निशन सेवा व्यस्त है। थोड़ी देर बाद फिर कोशिश करें।",
-  "voiceInput.error.unavailable": "स्पीच रिकग्निशन सेवा उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
-  "voiceInput.error.upstream_timeout": "स्पीच रिकग्निशन का समय समाप्त हो गया। फिर कोशिश करें।",
-  "voiceInput.error.audio_limit_exceeded":
-    "रिकॉर्डिंग अपनी अधिकतम अवधि तक पहुँच गई। अब तक पहचाना गया टेक्स्ट सुरक्षित है।",
-  "voiceInput.error.failed": "स्पीच रिकग्निशन विफल रहा। फिर कोशिश करें।",
 };
 
 export default hiIN;

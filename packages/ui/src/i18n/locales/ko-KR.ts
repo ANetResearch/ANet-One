@@ -3491,7 +3491,6 @@ const koKR: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "라이트/다크 테마 전환",
   "settings.shortcuts.command.toggleSidePane": "사이드 패널 전환",
   "settings.shortcuts.command.toggleSidePaneFullView": "전체 보기 전환/종료",
-  "settings.shortcuts.command.toggleVoiceInput": "음성 입력 시작/종료",
   "settings.shortcuts.command.toggleTerminal": "터미널 전환",
   "settings.shortcuts.command.previousConversation": "이전 작업",
   "settings.shortcuts.command.nextConversation": "다음 작업",

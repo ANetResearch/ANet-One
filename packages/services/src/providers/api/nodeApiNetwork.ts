@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { rootCertificates } from "node:tls";
-import { Agent, ProxyAgent, WebSocket, fetch as undiciFetch, type Dispatcher } from "undici";
+import { Agent, ProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
 
 export interface HostApiNetworkOptions {
   httpProxy?: string;
@@ -8,19 +8,8 @@ export interface HostApiNetworkOptions {
   caCertPath?: string;
 }
 
-export interface HostWebSocketConnection {
-  socket: WebSocket;
-  /** 本次连接是否经 HTTP 代理（来自与 fetch 相同的选路结果） */
-  viaProxy: boolean;
-}
-
 export interface HostApiNetworkTransport {
   fetch: typeof fetch;
-  /**
-   * 按与 fetch 相同的代理、No Proxy 与自定义 CA 建立 WebSocket（ws:// 按 http、wss:// 按 https 选路）。
-   * 连接复用 fetch 的 dispatcher，transport 释放时随 dispatcher 一起关闭；配置无效时 fail-closed。
-   */
-  createWebSocket(url: string): Promise<HostWebSocketConnection>;
   dispose(): void;
   disposeAndWait(): Promise<void>;
 }
@@ -126,11 +115,8 @@ export function createHostApiNetworkTransport(
 
   /**
    * 返回请求应使用的 dispatcher；dispatcher 为 undefined 表示直连且无自定义 CA，沿用默认网络栈。
-   * viaProxy 是本次选路结果，调用方据此区分代理导致的失败，不再自行解析代理设置。
    */
-  const resolveDispatcher = async (
-    requestUrl: string,
-  ): Promise<{ dispatcher?: Dispatcher; viaProxy: boolean }> => {
+  const resolveDispatcher = async (requestUrl: string): Promise<{ dispatcher?: Dispatcher }> => {
     if (disposed) {
       throw new Error("Host API network transport has been disposed");
     }
@@ -152,7 +138,7 @@ export function createHostApiNetworkTransport(
       throw new Error(route.reason);
     }
     if (route.kind === "direct" && !options.caCertPath) {
-      return { viaProxy: false };
+      return {};
     }
 
     const dispatcherKey = `${route.kind}:${route.kind === "proxy" ? route.proxyUrl : "direct"}:${options.caCertPath ?? ""}`;
@@ -199,7 +185,7 @@ export function createHostApiNetworkTransport(
     if (disposed || generation !== requestGeneration) {
       throw new Error("Host API network transport has been disposed");
     }
-    return { dispatcher, viaProxy: route.kind === "proxy" };
+    return { dispatcher };
   };
 
   const fetch: typeof globalThis.fetch = async (input, init) => {
@@ -249,21 +235,8 @@ export function createHostApiNetworkTransport(
     return disposePromise;
   };
 
-  // 修复原因：语音输入的 WebSocket 曾用 Node 全局 WebSocket 直连，绕过用户配置的代理和 CA，
-  // 在只能经代理出网的环境里 ticket 能申请成功、音频连接却失败。改为与 fetch 共用选路和 dispatcher。
-  const createWebSocket = async (url: string): Promise<HostWebSocketConnection> => {
-    const routeUrl = new URL(url);
-    if (routeUrl.protocol === "ws:") routeUrl.protocol = "http:";
-    else if (routeUrl.protocol === "wss:") routeUrl.protocol = "https:";
-    else throw new Error(`Unsupported WebSocket URL protocol: ${routeUrl.protocol}`);
-    const { dispatcher, viaProxy } = await resolveDispatcher(routeUrl.href);
-    const socket = dispatcher ? new WebSocket(url, { dispatcher }) : new WebSocket(url);
-    return { socket, viaProxy };
-  };
-
   return {
     fetch,
-    createWebSocket,
     dispose() {
       void startDispose("destroy");
     },

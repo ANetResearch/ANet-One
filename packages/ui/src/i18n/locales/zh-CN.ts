@@ -3741,7 +3741,6 @@ const zhCN: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "切换深色/浅色主题",
   "settings.shortcuts.command.toggleSidePane": "切换右侧面板",
   "settings.shortcuts.command.toggleSidePaneFullView": "进入或退出全视图",
-  "settings.shortcuts.command.toggleVoiceInput": "开始或结束语音输入",
   "settings.shortcuts.command.toggleTerminal": "切换终端",
   "settings.shortcuts.command.previousConversation": "上一个任务",
   "settings.shortcuts.command.nextConversation": "下一个任务",
@@ -8819,46 +8818,6 @@ const zhCN: Record<string, string> = {
   "remoteSync.providers.error.sessionUnavailable": "远端连接已失效",
   "remoteSync.providers.error.hostExecutionFailed": "本机执行同步失败",
   "remoteSync.providers.error.unknown": "未知错误",
-  "voiceInput.button.start": "语音输入",
-  "voiceInput.button.connecting": "正在连接语音识别…",
-  "voiceInput.button.stop": "停止录音",
-  "voiceInput.button.recognizing": "正在识别…",
-  "voiceInput.action.openPrivacySettings": "打开系统设置",
-  "voiceInput.action.openSoundSettings": "打开声音设置",
-  "voiceInput.permission.title": "需要麦克风权限",
-  "voiceInput.permission.description.mac":
-    "点击「重新授权」，然后在系统弹框中选择「允许」。也可以在「系统设置 › 隐私与安全性 › 麦克风」中打开 ANet One。",
-  "voiceInput.permission.reauthorize": "重新授权",
-  "voiceInput.permission.restartTitle": "需要重启 ANet One",
-  "voiceInput.permission.restartDescription":
-    "已重置麦克风授权。重启 ANet One 后点击麦克风，在系统弹框中选择「允许」。",
-  "voiceInput.permission.relaunch": "重启 ANet One",
-  "voiceInput.permission.granted": "已开启麦克风权限，点击麦克风开始语音输入。",
-  "voiceInput.permission.description.windows":
-    "请在「设置 › 隐私和安全性 › 麦克风」中同时打开「麦克风访问权限」和「允许桌面应用访问麦克风」。",
-  "voiceInput.error.permissionDenied.linux":
-    "无法访问麦克风。请检查系统的麦克风权限和 PulseAudio / PipeWire 输入设备。",
-  "voiceInput.error.silent": "没有收到麦克风声音。通常是系统麦克风权限未开启或选错了输入设备。",
-  "voiceInput.error.silent.linux":
-    "没有收到麦克风声音。请检查 PulseAudio / PipeWire 的输入设备和音量。",
-  "voiceInput.error.noDevice": "未检测到麦克风，请连接麦克风后重试。",
-  "voiceInput.error.noDevice.linux":
-    "未检测到麦克风。请连接麦克风，并检查 PulseAudio / PipeWire 输入设备。",
-  "voiceInput.error.deviceBusy": "麦克风无法使用，可能被其他应用占用。",
-  "voiceInput.error.deviceBusy.linux":
-    "麦克风无法使用，可能被其他应用占用。请检查 PulseAudio / PipeWire 输入设备。",
-  "voiceInput.error.device_ended": "麦克风已断开，本次识别已取消。",
-  "voiceInput.error.too_quiet": "没有检测到声音，请检查麦克风是否静音或离得太远。",
-  "voiceInput.error.audio_too_short": "说话时间太短，请重试。",
-  "voiceInput.error.no_speech": "没有识别到内容，请靠近麦克风再说一次。",
-  "voiceInput.error.network": "无法连接语音识别服务，请检查网络。",
-  "voiceInput.error.proxy":
-    "无法通过 HTTP 代理连接语音识别服务。请确认代理支持 WebSocket，或把服务地址加入「不使用代理的地址」后重启应用。",
-  "voiceInput.error.rate_limited": "语音识别繁忙，请稍后再试。",
-  "voiceInput.error.unavailable": "语音识别服务暂不可用，请稍后再试。",
-  "voiceInput.error.upstream_timeout": "语音识别超时，请重试。",
-  "voiceInput.error.audio_limit_exceeded": "已达到单次录音时长上限，已保留识别到的文字。",
-  "voiceInput.error.failed": "语音识别失败，请重试。",
   ...requestSecurityMessagesZhCN,
 };
 

@@ -91,3 +91,7 @@ named in each entry lists what it deletes.
        (``0016-no-marketing-rewards.patch``)
      - Nothing. The sidebar slot that showed marketing banners shows the
        application's own notices.
+   * - Voice input in the composer, which streamed microphone audio to the
+       vendor's speech recognition service (``0017-no-voice-input.patch``)
+     - Nothing. Websites in the embedded browser and plugins may still request
+       the microphone; the macOS permission text says so.

@@ -3999,7 +3999,6 @@ const idID: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "Beralih antara tema terang dan gelap",
   "settings.shortcuts.command.toggleSidePane": "Tampilkan atau sembunyikan panel samping",
   "settings.shortcuts.command.toggleSidePaneFullView": "Masuk atau keluar dari tampilan penuh",
-  "settings.shortcuts.command.toggleVoiceInput": "Mulai atau hentikan input suara",
   "settings.shortcuts.command.toggleTerminal": "Tampilkan atau sembunyikan terminal",
   "settings.shortcuts.command.previousConversation": "Tugas sebelumnya",
   "settings.shortcuts.command.nextConversation": "Tugas berikutnya",
@@ -9368,52 +9367,6 @@ const idID: Record<string, string> = {
   "remoteSync.providers.error.hostExecutionFailed":
     "Sinkronisasi gagal dijalankan di perangkat ini",
   "remoteSync.providers.error.unknown": "Kesalahan tidak diketahui",
-  "voiceInput.button.start": "Input suara",
-  "voiceInput.button.connecting": "Menghubungkan ke layanan pengenalan ucapan…",
-  "voiceInput.button.stop": "Hentikan perekaman",
-  "voiceInput.button.recognizing": "Mengenali ucapan…",
-  "voiceInput.action.openPrivacySettings": "Buka Pengaturan Sistem",
-  "voiceInput.action.openSoundSettings": "Buka Pengaturan Suara",
-  "voiceInput.permission.title": "Akses mikrofon diperlukan",
-  "voiceInput.permission.description.mac":
-    'Klik "Minta lagi", lalu pilih "Izinkan" di dialog sistem. Anda juga dapat mengaktifkan akses untuk ANet One di Pengaturan Sistem › Privasi & Keamanan › Mikrofon.',
-  "voiceInput.permission.reauthorize": "Minta lagi",
-  "voiceInput.permission.restartTitle": "Mulai ulang ANet One",
-  "voiceInput.permission.restartDescription":
-    'Izin mikrofon telah diatur ulang. Mulai ulang ANet One, klik mikrofon, lalu pilih "Izinkan" di dialog sistem.',
-  "voiceInput.permission.relaunch": "Mulai ulang ANet One",
-  "voiceInput.permission.granted":
-    "Akses mikrofon sudah aktif. Klik mikrofon untuk memulai input suara.",
-  "voiceInput.permission.description.windows":
-    'Di Pengaturan › Privasi & keamanan › Mikrofon, aktifkan "Akses mikrofon" dan "Izinkan aplikasi desktop mengakses mikrofon Anda".',
-  "voiceInput.error.permissionDenied.linux":
-    "Tidak dapat mengakses mikrofon. Periksa izin mikrofon di sistem dan perangkat input PulseAudio / PipeWire.",
-  "voiceInput.error.silent":
-    "Tidak ada suara dari mikrofon. Biasanya, akses mikrofon di sistem belum diaktifkan atau perangkat input yang dipilih keliru.",
-  "voiceInput.error.silent.linux":
-    "Tidak ada suara dari mikrofon. Periksa perangkat input PulseAudio / PipeWire dan volumenya.",
-  "voiceInput.error.noDevice": "Mikrofon tidak ditemukan. Hubungkan mikrofon dan coba lagi.",
-  "voiceInput.error.noDevice.linux":
-    "Mikrofon tidak ditemukan. Hubungkan mikrofon dan periksa perangkat input PulseAudio / PipeWire.",
-  "voiceInput.error.deviceBusy":
-    "Mikrofon tidak dapat digunakan. Aplikasi lain mungkin sedang menggunakannya.",
-  "voiceInput.error.deviceBusy.linux":
-    "Mikrofon tidak dapat digunakan. Aplikasi lain mungkin sedang menggunakannya. Periksa perangkat input PulseAudio / PipeWire.",
-  "voiceInput.error.device_ended": "Koneksi mikrofon terputus. Input suara dibatalkan.",
-  "voiceInput.error.too_quiet":
-    "Tidak ada suara yang terdeteksi. Pastikan mikrofon tidak dibisukan atau terlalu jauh.",
-  "voiceInput.error.audio_too_short": "Rekaman terlalu singkat. Coba lagi.",
-  "voiceInput.error.no_speech": "Tidak ada ucapan yang dikenali. Dekati mikrofon dan coba lagi.",
-  "voiceInput.error.network":
-    "Tidak dapat terhubung ke layanan pengenalan ucapan. Periksa koneksi jaringan Anda.",
-  "voiceInput.error.proxy":
-    'Tidak dapat terhubung ke layanan pengenalan ucapan melalui proksi HTTP. Pastikan proksi mendukung WebSocket atau tambahkan alamat layanan ke "Tanpa proksi", lalu mulai ulang aplikasi.',
-  "voiceInput.error.rate_limited": "Layanan pengenalan ucapan sedang sibuk. Coba lagi nanti.",
-  "voiceInput.error.unavailable": "Layanan pengenalan ucapan tidak tersedia. Coba lagi nanti.",
-  "voiceInput.error.upstream_timeout": "Pengenalan ucapan kehabisan waktu. Coba lagi.",
-  "voiceInput.error.audio_limit_exceeded":
-    "Rekaman telah mencapai durasi maksimum. Teks yang sudah dikenali tetap disimpan.",
-  "voiceInput.error.failed": "Pengenalan ucapan gagal. Coba lagi.",
 };
 
 export default idID;

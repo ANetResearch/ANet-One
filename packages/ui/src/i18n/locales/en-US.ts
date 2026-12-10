@@ -4021,7 +4021,6 @@ const enUS: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "Toggle Light/Dark Theme",
   "settings.shortcuts.command.toggleSidePane": "Toggle Side Pane",
   "settings.shortcuts.command.toggleSidePaneFullView": "Enter or Exit Full View",
-  "settings.shortcuts.command.toggleVoiceInput": "Start or Stop Voice Input",
   "settings.shortcuts.command.toggleTerminal": "Toggle Terminal",
   "settings.shortcuts.command.previousConversation": "Previous Task",
   "settings.shortcuts.command.nextConversation": "Next Task",
@@ -9354,51 +9353,6 @@ const enUS: Record<string, string> = {
   "remoteSync.providers.error.sessionUnavailable": "The remote connection is no longer available",
   "remoteSync.providers.error.hostExecutionFailed": "The sync could not run on this device",
   "remoteSync.providers.error.unknown": "Unknown error",
-  "voiceInput.button.start": "Voice input",
-  "voiceInput.button.connecting": "Connecting to speech recognition…",
-  "voiceInput.button.stop": "Stop recording",
-  "voiceInput.button.recognizing": "Recognizing…",
-  "voiceInput.action.openPrivacySettings": "Open System Settings",
-  "voiceInput.action.openSoundSettings": "Open Sound Settings",
-  "voiceInput.permission.title": "Microphone access needed",
-  "voiceInput.permission.description.mac":
-    'Click "Request again", then choose "Allow" in the system dialog. You can also turn on ANet One in System Settings › Privacy & Security › Microphone.',
-  "voiceInput.permission.reauthorize": "Request again",
-  "voiceInput.permission.restartTitle": "Restart ANet One",
-  "voiceInput.permission.restartDescription":
-    'The microphone permission was reset. Restart ANet One, click the microphone, then choose "Allow" in the system dialog.',
-  "voiceInput.permission.relaunch": "Restart ANet One",
-  "voiceInput.permission.granted":
-    "Microphone access is on. Click the microphone to start voice input.",
-  "voiceInput.permission.description.windows":
-    'In Settings › Privacy & security › Microphone, turn on both "Microphone access" and "Let desktop apps access your microphone".',
-  "voiceInput.error.permissionDenied.linux":
-    "Cannot access the microphone. Check the system microphone permission and the PulseAudio / PipeWire input device.",
-  "voiceInput.error.silent":
-    "No sound came from the microphone. Usually the system microphone permission is off or the wrong input device is selected.",
-  "voiceInput.error.silent.linux":
-    "No sound came from the microphone. Check the PulseAudio / PipeWire input device and volume.",
-  "voiceInput.error.noDevice": "No microphone found. Connect a microphone and try again.",
-  "voiceInput.error.noDevice.linux":
-    "No microphone found. Connect a microphone and check the PulseAudio / PipeWire input device.",
-  "voiceInput.error.deviceBusy": "The microphone cannot be used. Another app may be using it.",
-  "voiceInput.error.deviceBusy.linux":
-    "The microphone cannot be used. Another app may be using it. Check the PulseAudio / PipeWire input device.",
-  "voiceInput.error.device_ended": "The microphone was disconnected. Voice input was cancelled.",
-  "voiceInput.error.too_quiet":
-    "No sound detected. Check that the microphone is not muted or too far away.",
-  "voiceInput.error.audio_too_short": "The recording is too short. Try again.",
-  "voiceInput.error.no_speech":
-    "No speech was recognized. Move closer to the microphone and try again.",
-  "voiceInput.error.network": "Cannot connect to speech recognition. Check your network.",
-  "voiceInput.error.proxy":
-    'Cannot connect to speech recognition through the HTTP proxy. Make sure the proxy supports WebSocket, or add the service address to "No proxy", then restart the app.',
-  "voiceInput.error.rate_limited": "Speech recognition is busy. Try again later.",
-  "voiceInput.error.unavailable": "Speech recognition is unavailable. Try again later.",
-  "voiceInput.error.upstream_timeout": "Speech recognition timed out. Try again.",
-  "voiceInput.error.audio_limit_exceeded":
-    "The recording reached the maximum length. The recognized text was kept.",
-  "voiceInput.error.failed": "Speech recognition failed. Try again.",
   ...requestSecurityMessagesEnUS,
 };
 

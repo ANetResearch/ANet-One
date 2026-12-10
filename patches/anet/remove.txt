@@ -132,3 +132,12 @@ scripts/marketing-touch-coverage-audit.mjs
 scripts/test/marketing-executable-lines.test.mjs
 scripts/test/marketing-source-map-evidence.test.mjs
 scripts/test/marketing-touch-coverage-audit.test.mjs
+
+# 0017-no-voice-input: Remove composer voice input
+packages/desktop/src/main/microphone-access/
+packages/desktop/test/e2e/fixtures/cases/ui-shell/composer-voice-input.json
+packages/desktop/test/e2e/fixtures/upstream/ui-shell/composer-voice-input.json
+packages/desktop/test/e2e/helpers/asr-mock-server.ts
+packages/desktop/test/e2e/ui-shell/composer/composer-voice-input.test.ts
+packages/services/src/voice-input/
+packages/ui/src/voice-input/

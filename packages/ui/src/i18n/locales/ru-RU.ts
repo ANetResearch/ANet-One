@@ -3562,7 +3562,6 @@ const ruRU: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "Переключить светлую/тёмную тему",
   "settings.shortcuts.command.toggleSidePane": "Показать/скрыть боковую панель справа",
   "settings.shortcuts.command.toggleSidePaneFullView": "Войти в полноэкранный вид или выйти",
-  "settings.shortcuts.command.toggleVoiceInput": "Начать или завершить голосовой ввод",
   "settings.shortcuts.command.toggleTerminal": "Показать/скрыть терминал",
   "settings.shortcuts.command.previousConversation": "Предыдущая задача",
   "settings.shortcuts.command.nextConversation": "Следующая задача",

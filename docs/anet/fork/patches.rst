@@ -139,3 +139,6 @@ Current patches
    * - ``0016-no-marketing-rewards.patch``
      - Marketing messages, published content bundles and the rewards website
        are removed (:doc:`services`).
+   * - ``0017-no-voice-input.patch``
+     - Voice input in the composer, which streamed microphone audio to the
+       vendor's speech recognition service, is removed (:doc:`services`).

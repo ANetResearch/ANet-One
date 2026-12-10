@@ -45,7 +45,6 @@ import type {
   IExtensionsService,
   IExtensionViewsService,
 } from "./extensions/index.js";
-import type { IVoiceInputService } from "./voice-input/index.js";
 import type { IMcpSyncService } from "./mcp-sync/mcpSync.js";
 import type { IPluginSyncService } from "./plugin-sync/pluginSync.js";
 import type { IPluginsService } from "./plugins/plugins.js";
@@ -115,7 +114,6 @@ export interface IServiceAccessor {
   /** 仅桌面本机 Host 注册：扩展授权（与 extensionsService 同一开关，§17.7）。Web / 手机 / 远端不提供。 */
   readonly extensionGrantsService?: IExtensionGrantsService;
   /** 语音输入；只在桌面 base 连接存在 */
-  readonly voiceInputService?: IVoiceInputService;
   readonly usageStatsService: IUsageStatsService;
   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
   readonly clientConfigService: IClientConfigService;

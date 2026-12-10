@@ -95,8 +95,6 @@ export {
   materializeANetOneBuiltinProviderConfig,
   ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
 } from "@anet-one/provider-node";
-import { IVoiceInputService } from "#src/voice-input/contract.js";
-import { createVoiceInputService } from "#src/voice-input/voiceInputService.js";
 import type { IChannel } from "@anet-one/rpc";
 import {
   readTopicResourceFromRelay,
@@ -2989,15 +2987,6 @@ export function createLocalServices(options: {
   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
   const sqliteReposToClose: Array<{ close(): void }> = [];
   const services = new ServiceCollection()
-    .register(
-      IVoiceInputService,
-      createVoiceInputService({
-        apiClient,
-        getToken: () => credentialService.load("anetonejwttoken"),
-        resolveOrigin: resolveCurrentANetOneEndpointOrigin,
-        createSocket: (url) => hostApiNetworkTransport.createWebSocket(url),
-      }),
-    )
     .register(IFileService, fileService)
     .register(IMediaPreviewService, mediaPreviewService)
     .register(IGitService, gitService)

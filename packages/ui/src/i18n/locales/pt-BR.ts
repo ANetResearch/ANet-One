@@ -4033,7 +4033,6 @@ const ptBR: Record<string, string> = {
   "settings.shortcuts.command.switchTheme": "Alternar tema claro/escuro",
   "settings.shortcuts.command.toggleSidePane": "Alternar painel lateral",
   "settings.shortcuts.command.toggleSidePaneFullView": "Entrar ou sair da visualização completa",
-  "settings.shortcuts.command.toggleVoiceInput": "Iniciar ou parar entrada de voz",
   "settings.shortcuts.command.toggleTerminal": "Alternar terminal",
   "settings.shortcuts.command.previousConversation": "Tarefa anterior",
   "settings.shortcuts.command.nextConversation": "Próxima tarefa",
@@ -9428,57 +9427,6 @@ const ptBR: Record<string, string> = {
   "remoteSync.providers.error.hostExecutionFailed":
     "Não foi possível executar a sincronização neste dispositivo",
   "remoteSync.providers.error.unknown": "Erro desconhecido",
-  "voiceInput.button.start": "Entrada de voz",
-  "voiceInput.button.connecting": "Conectando ao reconhecimento de fala…",
-  "voiceInput.button.stop": "Parar gravação",
-  "voiceInput.button.recognizing": "Reconhecendo…",
-  "voiceInput.action.openPrivacySettings": "Abrir Ajustes do Sistema",
-  "voiceInput.action.openSoundSettings": "Abrir configurações de som",
-  "voiceInput.permission.title": "Acesso ao microfone necessário",
-  "voiceInput.permission.description.mac":
-    'Clique em "Solicitar novamente" e escolha "Permitir" na caixa de diálogo do sistema. Você também pode ativar o ANet One em Ajustes do Sistema › Privacidade e Segurança › Microfone.',
-  "voiceInput.permission.reauthorize": "Solicitar novamente",
-  "voiceInput.permission.restartTitle": "Reiniciar o ANet One",
-  "voiceInput.permission.restartDescription":
-    'A permissão do microfone foi redefinida. Reinicie o ANet One, clique no microfone e escolha "Permitir" na caixa de diálogo do sistema.',
-  "voiceInput.permission.relaunch": "Reiniciar o ANet One",
-  "voiceInput.permission.granted":
-    "O acesso ao microfone está ativado. Clique no microfone para iniciar a entrada de voz.",
-  "voiceInput.permission.description.windows":
-    'Em Configurações › Privacidade e segurança › Microfone, ative "Acesso ao microfone" e "Permitir que aplicativos da área de trabalho acessem o microfone".',
-  "voiceInput.error.permissionDenied.linux":
-    "Não é possível acessar o microfone. Verifique a permissão de microfone do sistema e o dispositivo de entrada do PulseAudio / PipeWire.",
-  "voiceInput.error.silent":
-    "Nenhum som foi captado pelo microfone. Geralmente, a permissão de microfone do sistema está desativada ou o dispositivo de entrada errado está selecionado.",
-  "voiceInput.error.silent.linux":
-    "Nenhum som foi captado pelo microfone. Verifique o dispositivo de entrada e o volume do PulseAudio / PipeWire.",
-  "voiceInput.error.noDevice":
-    "Nenhum microfone encontrado. Conecte um microfone e tente novamente.",
-  "voiceInput.error.noDevice.linux":
-    "Nenhum microfone encontrado. Conecte um microfone e verifique o dispositivo de entrada do PulseAudio / PipeWire.",
-  "voiceInput.error.deviceBusy":
-    "Não é possível usar o microfone. Outro aplicativo pode estar usando-o.",
-  "voiceInput.error.deviceBusy.linux":
-    "Não é possível usar o microfone. Outro aplicativo pode estar usando-o. Verifique o dispositivo de entrada do PulseAudio / PipeWire.",
-  "voiceInput.error.device_ended": "O microfone foi desconectado. A entrada de voz foi cancelada.",
-  "voiceInput.error.too_quiet":
-    "Nenhum som detectado. Verifique se o microfone não está silenciado nem muito longe.",
-  "voiceInput.error.audio_too_short": "A gravação é muito curta. Tente novamente.",
-  "voiceInput.error.no_speech":
-    "Nenhuma fala foi reconhecida. Aproxime-se do microfone e tente novamente.",
-  "voiceInput.error.network":
-    "Não é possível conectar ao reconhecimento de fala. Verifique sua rede.",
-  "voiceInput.error.proxy":
-    'Não é possível conectar ao reconhecimento de fala pelo proxy HTTP. Verifique se o proxy oferece suporte a WebSocket ou adicione o endereço do serviço a "Sem proxy" e reinicie o aplicativo.',
-  "voiceInput.error.rate_limited":
-    "O reconhecimento de fala está ocupado. Tente novamente mais tarde.",
-  "voiceInput.error.unavailable":
-    "O reconhecimento de fala está indisponível. Tente novamente mais tarde.",
-  "voiceInput.error.upstream_timeout":
-    "O tempo limite do reconhecimento de fala se esgotou. Tente novamente.",
-  "voiceInput.error.audio_limit_exceeded":
-    "A gravação atingiu a duração máxima. O texto reconhecido foi mantido.",
-  "voiceInput.error.failed": "Falha no reconhecimento de fala. Tente novamente.",
 };
 
 export default ptBR;

@@ -34,7 +34,6 @@ import {
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
-  IVoiceInputService,
   IUsageStatsService,
   ICodingPlanSubscriptionService,
   IClientConfigService,
@@ -114,7 +113,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly extensionsService?: IExtensionsService;
   readonly extensionViewsService?: IExtensionViewsService;
   readonly extensionGrantsService?: IExtensionGrantsService;
-  readonly voiceInputService?: IVoiceInputService;
   readonly usageStatsService: IUsageStatsService;
   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
   readonly clientConfigService: IClientConfigService;
@@ -294,13 +292,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.providerProvisioningStatusService = options.deviceSyncStateService
       ? ProxyChannel.toService<IProviderProvisioningStatusService>(
           channelClient.getChannel(IProviderProvisioningStatusService.channelName),
-        )
-      : undefined;
-    // 语音输入只连接本机 Host（docs/chat/composer-voice-input.md）：与数据同步同一开关，
-    // 只在桌面 base 连接打开，Web / 手机远控 / 远程 workspace 连接不创建代理。
-    this.voiceInputService = options.deviceSyncStateService
-      ? ProxyChannel.toService<IVoiceInputService>(
-          channelClient.getChannel(IVoiceInputService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(
