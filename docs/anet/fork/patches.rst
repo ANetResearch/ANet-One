@@ -127,3 +127,6 @@ Current patches
    * - ``0013-product-metadata.patch``
      - Homepage, author, maintainer and copyright from ``config/product.json``;
        the development build's Windows id (:doc:`brand`).
+   * - ``0014-readme.patch``
+     - README header: product links, the relationship to upstream and the
+       release history, in both languages.

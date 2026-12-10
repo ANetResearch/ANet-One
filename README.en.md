@@ -4,31 +4,27 @@
   <img src="public/logo/icons/1024x1024.png" alt="ANet One" width="128" height="128" />
 </div>
 <p align="center">
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">Feishu community</a> ·
-  <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
+  <a href="https://github.com/ANetResearch/ANet-One/releases">Releases</a> ·
+  <a href="docs/anet/index.rst">Documentation</a> ·
+  <a href="https://github.com/ANetResearch/ANet-One/issues">Issues</a>
 </p>
 <p align="center">
   <a href="README.md">简体中文</a> | English
 </p>
 
-ANet One is an AI coding workspace with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code.
+ANet One is an AI coding workspace maintained by Agent Network, with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code.
 
-## Updates
+## Relationship to upstream
 
-- **2026-12-07**: Updated to ANet One v4.2.0.
-- 2026-12-07: Updated to ANet One v4.1.2.
-- 2026-11-23: Updated to ANet One v4.0.0.
-- 2026-11-12: Updated to ANet One v3.18.2.
-- 2026-11-12: Updated to ANet One v3.18.1.
-- 2026-11-11: Updated to ANet One v3.18.0.
-- 2026-11-03: Updated to ANet One v3.17.2.
-- 2026-10-30: Updated to ANet One v3.17.1.
-- 2026-10-29: Updated to ANet One v3.17.0.
-- 2026-10-19: Updated to ANet One v3.16.2.
-- 2026-10-16: Updated to ANet One v3.16.1.
-- 2026-10-16: Updated to ANet One v3.15.4.
-- 2026-10-10: Updated to ANet One v3.15.1.
-- 2026-9-23: Updated to ANet One v3.14.3.
+ANet One is a modified distribution of ZCode. The current version is based on ZCode 4.2.0 and is released under the Apache License 2.0.
+
+- The upstream source is first renamed by `scripts/anet-rebrand.mjs` according to fixed rules; the numbered patches in `patches/anet/` are then applied in order. `scripts/anet-sync.mjs` rebuilds this source tree from any upstream release. The rules, the patch list and the synchronisation procedure are described in [docs/anet/fork/](docs/anet/fork/).
+- The unmodified upstream source is kept on the `upstream` branch, with one tag per upstream release (for example `upstream/v4.2.0`).
+- The addresses of online services (updates, sharing, remote control, plugin marketplace and others) are held in the product module; their defaults and configuration are described in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
+
+## Release history
+
+- **4.2.0** (unreleased): based on ZCode 4.2.0. See [docs/anet/news.rst](docs/anet/news.rst) for the changes.
 
 ## Setup
 
@@ -134,7 +130,6 @@ This entry runs the Agent CLI directly and does not handle the distribution's `-
 
 See the [UI Plugin guide](UI_PLUGIN.en.md) for the Excalidraw workflow, supported APIs, plugin installation and updates, and host debugging.
 
-**Plugin PRs in `anet-one-plugins` must declare whether they affect a UI Plugin and list the plugin names in the PR template.** See the [required plugin-type declaration](UI_PLUGIN.en.md#declare-the-plugin-type-in-pull-requests).
 
 ## Configuration
 
@@ -229,4 +224,4 @@ Open `http://127.0.0.1:3030` to validate the complete flow, with one backend ser
 
 ## Project Notice
 
-See [NOTICE.md](NOTICE.md) for feature and promotion scope, maintenance policy, execution and data risks, licensing, and third-party copyright information.
+See [NOTICE.md](NOTICE.md) for the derivation statement, execution and data risks, licensing, and third-party copyright information.

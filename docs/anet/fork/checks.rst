@@ -27,8 +27,11 @@ Naming checks
        ``codegeex``, and the company name in Chinese), case-insensitive.
      - Licence texts, ``NOTICE.md`` files, ``THIRD-PARTY-NOTICES.md``,
        ``third-party/``, ``patches/`` (the result of a patch is checked in the
-       tree), the tables in the rename and check scripts, and the pages of this
-       documentation that describe the derivation.
+       tree), the tables in the rename and check scripts, the pages of this
+       documentation that describe the derivation, and two statements wherever
+       they occur: "Modified by ZCode and ANet One" in third-party files, and
+       the derivation statement of the README ("a modified distribution of
+       ZCode", "based on ZCode 4.2.0", and the same in Chinese).
    * - ``noVendorEndpoints``
      - No source, configuration or documentation file names a vendor host
        (``*.z.ai``, ``zcode.ai``, ``zcode.dev``, ``zcode-ai.com``,

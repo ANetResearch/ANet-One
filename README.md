@@ -4,31 +4,27 @@
   <img src="public/logo/icons/1024x1024.png" alt="ANet One" width="128" height="128" />
 </div>
 <p align="center">
-  <a href="https://applink.feishu.cn/client/chat/chatter/add_by_link?link_token=47ag983c-8fcb-4d6d-814b-5395193a712c&amp;qr_code=true">飞书社群</a> ·
-  <a href="https://discord.gg/z9aBcQXZQ3">Discord</a>
+  <a href="https://github.com/ANetResearch/ANet-One/releases">发布版本</a> ·
+  <a href="docs/anet/index.rst">项目文档</a> ·
+  <a href="https://github.com/ANetResearch/ANet-One/issues">问题反馈</a>
 </p>
 <p align="center">
   简体中文 | <a href="README.en.md">English</a>
 </p>
 
-ANet One 是 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码。
+ANet One 是 Agent Network 维护的 AI 编程工作台，提供桌面应用、浏览器界面和终端 Agent。本仓库包含客户端、后端服务、共享 UI，以及 Agent CLI 与运行时源码。
 
-## 更新
+## 与上游的关系
 
-- **2026-12-07**：更新至 ANet One v4.2.0 版本。
-- 2026-12-07：更新至 ANet One v4.1.2 版本。
-- 2026-11-23：更新至 ANet One v4.0.0 版本。
-- 2026-11-12：更新至 ANet One v3.18.2 版本。
-- 2026-11-12：更新至 ANet One v3.18.1 版本。
-- 2026-11-11：更新至 ANet One v3.18.0 版本。
-- 2026-11-03：更新至 ANet One v3.17.2 版本。
-- 2026-10-30：更新至 ANet One v3.17.1 版本。
-- 2026-10-29：更新至 ANet One v3.17.0 版本。
-- 2026-10-19：更新至 ANet One v3.16.2 版本。
-- 2026-10-16：更新至 ANet One v3.16.1 版本。
-- 2026-10-16：更新至 ANet One v3.15.4 版本。
-- 2026-10-10：更新至 ANet One v3.15.1 版本。
-- 2026-9-23：更新至 ANet One v3.14.3 版本。
+ANet One 是 ZCode 的修改分发版，当前版本基于 ZCode 4.2.0，依照 Apache License 2.0 发布。
+
+- 上游源码先由 `scripts/anet-rebrand.mjs` 按固定规则改名，再按编号应用 `patches/anet/` 中的补丁；`scripts/anet-sync.mjs` 可从任一上游版本重建本仓库的源码树。规则、补丁清单与同步流程见 [docs/anet/fork/](docs/anet/fork/)。
+- 未经修改的上游源码保存在 `upstream` 分支，每个上游版本对应一个标签（如 `upstream/v4.2.0`）。
+- 在线服务（更新、分享、远程控制、插件市场等）的地址集中在产品模块中，默认值与配置方法见 [docs/anet/fork/services.rst](docs/anet/fork/services.rst)。
+
+## 版本记录
+
+- **4.2.0**（未发布）：基于 ZCode 4.2.0。变更说明见 [docs/anet/news.rst](docs/anet/news.rst)。
 
 ## 初始化
 
@@ -138,7 +134,6 @@ node apps/anet-one-cli/packages/cli/dist/anet-one.cjs --help
 
 参见 [UI Plugin：能力、API 与调试](UI_PLUGIN.md)，从 Excalidraw 的画布协作示例开始，了解插件安装更新、页面 API 和宿主联调入口。
 
-**向 `anet-one-plugins` 提交插件 PR 时，必须在 PR 模板中声明是否为 UI Plugin，并填写插件名称。** 判断标准见[提交 PR 时声明插件类型](UI_PLUGIN.md#提交-pr-时声明插件类型)。
 
 ## 配置
 
@@ -239,4 +234,4 @@ node dist/anet-one/debug/anet-one/bin/anet-one.mjs --web \
 
 ## 项目声明
 
-功能与优惠范围、维护规则、执行与数据风险，以及许可和第三方版权说明，详见 [NOTICE.md](NOTICE.md)。
+派生说明、执行与数据风险，以及许可和第三方版权说明，详见 [NOTICE.md](NOTICE.md)。

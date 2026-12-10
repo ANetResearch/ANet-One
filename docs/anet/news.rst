@@ -21,7 +21,14 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
 * The application id is ``chat.anet.one`` (``chat.anet.one.preview`` for
   the preview build); helper bundle ids, the server's service units and the MCP
   ``_meta`` namespace use the same prefix. Release files are named
-  ``ANet-One-<version>-<platform>-<arch>``.
+  ``ANet-One-<version>-<platform>-<arch>``. Development builds use
+  ``chat.anet.one.development`` on macOS and Windows.
+* The browser extension has an ANet One key pair and therefore its own
+  extension id, and its bridge uses ports 47851 to 47854, so ANet One and the
+  upstream product can be installed and run side by side.
+* Package metadata names Agent Network as maintainer
+  (``dev@anet.chat``) and the GitHub repository as homepage; the About window
+  states "Copyright (c) <year> Agent Network".
 * Brand: the application icons, the favicon, the browser extension icons and
   the installer window are drawn from the ANet speech-bubble mark and the
   Agent Network badge (``scripts/anet-brand-assets.mjs``); the interface
@@ -34,7 +41,8 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
   longer carry device, system, language or time zone information.
 * ``patches/anet/remove.txt`` lists the upstream files that the fork does not
   carry: upstream's internal engineering documents (``docs/`` except
-  ``docs/testing/``, and ``apps/anet-one-cli/docs/``), 2,701 files.
+  ``docs/testing/`` and the conversation case catalog, and
+  ``apps/anet-one-cli/docs/``), 2,700 files.
 * Verified on Linux against ZCode 4.2.0 on the same host: the renamed
   lockfile installs unchanged; ``pnpm typecheck`` passes; the engineering
   tests (1 176), the adapter tests (583) and the bootstrap tests (237) give

@@ -37,8 +37,10 @@ const ATTRIBUTION = [
   /^docs\/anet\/(index\.rst|news\.rst|fork\/)/,
 ];
 // The modification statement in third-party files changed by upstream and then by the
-// rename (scripts/anet-rebrand.mjs keeps the upstream name in it).
-const ATTRIBUTION_LINE = /Modified by ZCode and ANet One/g;
+// rename (scripts/anet-rebrand.mjs keeps the upstream name in it), and the derivation
+// statement in the README ("a modified distribution of ZCode", "based on ZCode 4.2.0").
+const ATTRIBUTION_LINE =
+  /Modified by ZCode and ANet One|(?:modified distribution of|based on|基于) ZCode(?: \d+(?:\.\d+)*)?|ZCode 的修改分发版/g;
 // Tests and fixtures may name a vendor host to assert what happens when one appears.
 const TESTS = [/(^|\/)tests?\//, /(^|\/)__tests__\//, /\.(test|spec)\.[cm]?[jt]sx?$/, /(^|\/)fixtures?\//, /(^|\/)wdio\.conf\.ts$/];
 const LOCK_HASH_LINE = /integrity|resolved|tarball|[Hh]ash|sha(1|256|384|512)/;
