@@ -65,7 +65,7 @@ describe("WorkflowEngine — 派发不经任何槽位", () => {
     const actor = engine.createActor("actor#1");
     const p = engine.ask("ask#1", actor, "A");
     await flush();
-    const stop = new WorkflowError("ProviderStop", "Sign-in to BigModel expired.", {
+    const stop = new WorkflowError("ProviderStop", "Sign-in to Example Provider expired.", {
       providerStop: {
         kind: "auth",
         reason: "auth_failed",
@@ -106,7 +106,7 @@ describe("WorkflowEngine — 派发不经任何槽位", () => {
     void engine.ask("ask#1", actor, "A").catch(() => {});
     await flush();
     engine.stopRun(
-      new WorkflowError("ProviderStop", "Model GLM-5.3 is not available.", {
+      new WorkflowError("ProviderStop", "Model Model-A is not available.", {
         providerStop: { kind: "model_unavailable", reason: "invalid_request", subagent: "actor#1@1" },
       }),
     );

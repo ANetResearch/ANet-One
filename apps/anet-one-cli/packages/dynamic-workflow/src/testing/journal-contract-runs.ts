@@ -43,12 +43,12 @@ export function registerRunCases(factory: () => JournalStorePort): void {
     store.createRun(baseRun("r1"));
     const failure = {
       code: "ProviderStop" as const,
-      message: "Sign-in to BigModel expired.",
+      message: "Sign-in to Example Provider expired.",
       providerStop: {
         kind: "auth" as const,
         reason: "auth_failed",
-        providerId: "account:bigmodel-coding-plan",
-        modelId: "GLM-5.3",
+        providerId: "example-account",
+        modelId: "Model-A",
         providerCode: "1006",
         subagent: "verify@2",
         phase: "Verify",

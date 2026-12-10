@@ -212,3 +212,6 @@ Current patches
      - The off-peak plan is removed from the services, shared contracts, the
        desktop host and scheduler, the provider configuration and the
        command-line agent; stored data stays readable (:doc:`services`).
+   * - ``0038-neutral-test-fixtures.patch``
+     - Tests of generic features use neutral provider, model and repository
+       names instead of the vendor's.

@@ -22,8 +22,8 @@ describe("persisted conversation input intent", () => {
         requestedDelivery: "queue",
         admittedDelivery: "queue",
         modelSelection: {
-          providerId: "account:bigmodel-team-coding-plan",
-          modelId: "GLM-5.3",
+          providerId: "example-team",
+          modelId: "Model-A",
           options: { reasoningLevel: "high" },
         },
         mode,

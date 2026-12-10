@@ -1200,7 +1200,7 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
   }
 
   const CATALOG = catalogOf(
-    entry("bigmodel", "GLM-4.6", {
+    entry("example", "Model-B", {
       reasoningLevels: ["low", "high"],
       defaultReasoningLevel: "high",
       current: true,
@@ -1227,8 +1227,8 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
   it("rewrites the model the user named into the canonical picker form", async () => {
     // 用户说的是裸名、大小写也不同；窗上与 handler 看到的必须是注册表的那一个。
     expect(
-      (await resolved({ script: "return 1;", subagent_model: "glm-4.6" }, CATALOG)).subagent_model,
-    ).toBe("bigmodel/GLM-4.6$high");
+      (await resolved({ script: "return 1;", subagent_model: "model-b" }, CATALOG)).subagent_model,
+    ).toBe("example/Model-B$high");
   });
 
   it("leaves an already-canonical inline call byte-identical", async () => {
@@ -1253,13 +1253,13 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
   it("fails before the confirmation window and lists the ids the model could have used", async () => {
     // 裸名只在别的 provider 下有：边界挡回，窗不开，文案把「用户点名才写全称」说给模型听。
     const crossing = await failed({ script: "return 1;", subagent_model: "gpt-5" }, CATALOG);
-    expect(crossing.message).toContain("session's provider (bigmodel)");
+    expect(crossing.message).toContain("session's provider (example)");
     expect(crossing.message).toContain("openai/gpt-5");
     expect(crossing.message).toContain("ask the user first");
 
     const failure = await failed({ script: "return 1;", subagent_model: "gemini-3" }, CATALOG);
     expect(failure.message).toContain("No configured model matches `gemini-3`");
-    expect(failure.message).toContain("bigmodel/GLM-4.6 [current]");
+    expect(failure.message).toContain("example/Model-B [current]");
     expect(failure.message).toContain("openai/gpt-5");
     expect(failure.message).toContain("call ListModels");
   });
@@ -1279,7 +1279,7 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
     const cwd = mkdtempSync(join(tmpdir(), "dwf-subagent-model-"));
     try {
       saveSavedWorkflow({ cwd, name: "nightly", meta: { description: "d" }, script: "return 1;" });
-      // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
+      // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
       const input = await resolved(
         { saved: { name: "nightly" }, subagent_model: "openai/GPT-5" },
         CATALOG,
@@ -1310,11 +1310,11 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
 
   it("clamps the limit and canonicalises the model in the same rewrite", async () => {
     const input = await resolved(
-      { script: "return 1;", max_concurrency: 3, subagent_model: "glm-4.6" },
+      { script: "return 1;", max_concurrency: 3, subagent_model: "model-b" },
       CATALOG,
     );
     expect(input.max_concurrency).toBe(3);
-    expect(input.subagent_model).toBe("bigmodel/GLM-4.6$high");
+    expect(input.subagent_model).toBe("example/Model-B$high");
   });
 });
 

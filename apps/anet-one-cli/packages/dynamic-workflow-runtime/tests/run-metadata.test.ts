@@ -78,7 +78,7 @@ describe("run metadata through the real entry point", () => {
         return driver;
       },
       timeoutMs: 20000,
-      launch: { inputId: "input-origin", subagentModel: "zhipu/glm-5.3-flash$high" },
+      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
     });
 
     const launched = journal
@@ -88,7 +88,7 @@ describe("run metadata through the real entry point", () => {
       type: "run-launched",
       inputId: "input-origin",
       // 档位段原样带着走：`$high` 是选择的一部分，宿主从这条事件读回整串。
-      subagentModel: "zhipu/glm-5.3-flash$high",
+      subagentModel: "example/model-a-lite$high",
     });
     // 行上没有这条事实：它不是 dwf_run 的列（用户裁决不做迁移）。
     expect("subagentModel" in journal.getRun(RUN)!).toBe(false);

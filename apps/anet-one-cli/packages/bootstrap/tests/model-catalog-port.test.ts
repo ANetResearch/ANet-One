@@ -76,12 +76,12 @@ function fakeRegistry(providers: FakeProvider[]): {
   };
 }
 
-const ZHIPU: FakeProvider = {
-  providerId: "zhipu",
-  providerName: "Zhipu",
+const EXAMPLE: FakeProvider = {
+  providerId: "example",
+  providerName: "Example Provider",
   models: [
-    { modelId: "glm-5.3", reasoningLevels: ["low", "medium", "high"], contextWindow: 200_000 },
-    { modelId: "glm-5.3-flash", reasoningLevels: [] },
+    { modelId: "model-a", reasoningLevels: ["low", "medium", "high"], contextWindow: 200_000 },
+    { modelId: "model-a-lite", reasoningLevels: [] },
   ],
 };
 
@@ -89,10 +89,10 @@ describe("createModelCatalogPort", () => {
   it("re-reads the live registry view on every call (2026-09-02 stale provider incident)", () => {
     // 判别用例：构造之后注册表才变。一份构造期冻结的目录会让第二次列举给出旧答案，
     // 而 `subagent_model` 的解析正是据它挑模型。
-    const fake = fakeRegistry([ZHIPU]);
+    const fake = fakeRegistry([EXAMPLE]);
     const port = createModelCatalogPort({ registry: fake.registry, currentSelection: () => undefined });
 
-    expect(port.listModels().map((entry) => entry.modelId)).toEqual(["glm-5.3", "glm-5.3-flash"]);
+    expect(port.listModels().map((entry) => entry.modelId)).toEqual(["model-a", "model-a-lite"]);
     expect(fake.viewReads()).toBe(1);
 
     fake.setProviders([
@@ -107,13 +107,13 @@ describe("createModelCatalogPort", () => {
 
   it("flags exactly the entry that matches the session selection, ignoring reasoning options", () => {
     const fake = fakeRegistry([
-      ZHIPU,
-      { providerId: "anthropic", models: [{ modelId: "glm-5.3", reasoningLevels: [] }] },
+      EXAMPLE,
+      { providerId: "anthropic", models: [{ modelId: "model-a", reasoningLevels: [] }] },
     ]);
     // 选择带 reasoning 选项，条目按身份两段匹配（options 不是身份的一部分）。
     const selection: ModelSelection = {
-      providerId: "zhipu",
-      modelId: "glm-5.3",
+      providerId: "example",
+      modelId: "model-a",
       options: { reasoningLevel: "high" },
     };
     const port = createModelCatalogPort({
@@ -124,15 +124,15 @@ describe("createModelCatalogPort", () => {
     const entries = port.listModels();
     expect(entries.filter((entry) => entry.current)).toHaveLength(1);
     expect(entries.find((entry) => entry.current)).toMatchObject({
-      providerId: "zhipu",
-      modelId: "glm-5.3",
+      providerId: "example",
+      modelId: "model-a",
     });
     // 同名模型挂在另一个 provider 下**不**为真：判据是 provider + model，不是裸 id。
     expect(entries.find((entry) => entry.providerId === "anthropic")?.current).toBe(false);
   });
 
   it("no session selection at all: every entry is current: false", () => {
-    const fake = fakeRegistry([ZHIPU]);
+    const fake = fakeRegistry([EXAMPLE]);
     const port = createModelCatalogPort({
       registry: fake.registry,
       currentSelection: () => undefined,
@@ -141,16 +141,16 @@ describe("createModelCatalogPort", () => {
   });
 
   it("defaults the reasoning level to the last value (same rule as the GUI picker's toModelOption)", () => {
-    const fake = fakeRegistry([ZHIPU]);
+    const fake = fakeRegistry([EXAMPLE]);
     const port = createModelCatalogPort({
       registry: fake.registry,
       currentSelection: () => undefined,
     });
     const [levelled] = port.listModels();
     expect(levelled).toMatchObject({
-      providerId: "zhipu",
-      modelId: "glm-5.3",
-      providerLabel: "Zhipu",
+      providerId: "example",
+      modelId: "model-a",
+      providerLabel: "Example Provider",
       reasoningLevels: ["low", "medium", "high"],
       defaultReasoningLevel: "high",
       contextWindow: 200_000,
@@ -160,12 +160,12 @@ describe("createModelCatalogPort", () => {
   it("a model with no reasoning levels gets an empty array and no default", () => {
     // 空数组而不是缺席（端口契约），而默认档位整个键不出——一个 `defaultReasoningLevel:
     // undefined` 读起来像「有默认但没算出来」。
-    const fake = fakeRegistry([ZHIPU]);
+    const fake = fakeRegistry([EXAMPLE]);
     const port = createModelCatalogPort({
       registry: fake.registry,
       currentSelection: () => undefined,
     });
-    const flash = port.listModels().find((entry) => entry.modelId === "glm-5.3-flash")!;
+    const flash = port.listModels().find((entry) => entry.modelId === "model-a-lite")!;
     expect(flash.reasoningLevels).toEqual([]);
     expect("defaultReasoningLevel" in flash).toBe(false);
     expect("contextWindow" in flash).toBe(false);
@@ -198,7 +198,7 @@ describe("createModelCatalogPort", () => {
       { providerId: "blank", providerName: "   ", models: [{ modelId: "m", reasoningLevels: [] }] },
       {
         providerId: "named",
-        providerName: "  Zhipu  ",
+        providerName: "  Example Provider  ",
         models: [{ modelId: "m", reasoningLevels: [] }],
       },
     ]);
@@ -210,7 +210,7 @@ describe("createModelCatalogPort", () => {
     expect("providerLabel" in cleared!).toBe(false);
     expect("providerLabel" in blank!).toBe(false);
     // 取过名字的照常在场，且顺手去掉两端空白（读侧拿到的就是要显示的那个词）。
-    expect(named!.providerLabel).toBe("Zhipu");
+    expect(named!.providerLabel).toBe("Example Provider");
   });
 
   it("copies the reasoning level array so the caller cannot mutate the registry's view", () => {

@@ -1756,13 +1756,13 @@ describe("ProductProjection 黄金测试（L1）", () => {
       toolName: "ListModels",
       display: {
         kind: "list_models",
-        current: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
+        current: "example-team/Model-A-Lite",
         models: [
           {
-            id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
-            providerId: "account:bigmodel-team-coding-plan",
-            modelId: "GLM-5.3-Flash",
-            providerLabel: "BigModel",
+            id: "example-team/Model-A-Lite",
+            providerId: "example-team",
+            modelId: "Model-A-Lite",
+            providerLabel: "Example Provider",
             reasoningLevels: ["low", "medium", "high"],
             defaultReasoningLevel: "high",
             contextWindow: 128_000,
@@ -3743,7 +3743,7 @@ describe("V4 API 重试状态投影", () => {
       timestamp: "2026-07-14T07:25:25.985Z",
       traceId: "trace-1",
       requestId: "request-retry-1",
-      model: { providerId: "bigmodel", modelId: "glm-5.2" },
+      model: { providerId: "example", modelId: "model-c" },
       transport: "sse",
       attempt: 1,
       maxAttempts: 11,
@@ -5921,7 +5921,7 @@ describe("fork / modelChange marker", () => {
     const log = new EventLog();
     log.push(SessionEventType.SessionCreated, { mode: "default", contextWindow: 1000 });
     log.push(SessionEventType.ModelSelected, {
-      modelSelection: { providerId: "zhipu", modelId: "glm-5.2-highspeed" },
+      modelSelection: { providerId: "example", modelId: "model-c-fast" },
     });
     log.push(
       SessionEventType.TurnStarted,
@@ -7273,7 +7273,7 @@ describe("fork / modelChange marker", () => {
     expect(projection.getSnapshot().usage.contextWindow).toBeNull();
     projection.applyEvent(
       log.push(SessionEventType.ModelSelected, {
-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
+        modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
         contextWindow: 1_000_000,
       }),
     );
@@ -7287,7 +7287,7 @@ describe("fork / modelChange marker", () => {
     const log = new EventLog();
     log.push(SessionEventType.SessionCreated, { mode: "default" });
     log.push(SessionEventType.ModelSelected, {
-      modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
+      modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
       contextWindow: null,
     });
     log.push(SessionEventType.ModelComplete, {
@@ -7302,7 +7302,7 @@ describe("fork / modelChange marker", () => {
     });
     projection.applyEvent(
       log.push(SessionEventType.ModelSelected, {
-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
+        modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
         contextWindow: 1_000_000,
       }),
     );

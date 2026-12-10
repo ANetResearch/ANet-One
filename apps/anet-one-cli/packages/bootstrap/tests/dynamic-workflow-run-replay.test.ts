@@ -204,7 +204,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
   // 规范串并挂在 `run-started` 载荷上，冷回放从同一条事件读回。两侧必须给出同一个键，
   // 否则重启前后的投影就不再逐字节一致。
   it("run-launched 上的 subagentModel 进 run-started 载荷；冷回放与 live 逐字节相等", () => {
-    const SUBAGENT = "zhipu/glm-5.3-flash$high";
+    const SUBAGENT = "example/model-a-lite$high";
     createRun("dwfrun-subagent");
     journal.appendEvent("dwfrun-subagent", {
       type: "run-launched",
@@ -265,7 +265,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
   // 绑定表同住 `run-launched`；actor-created 的派生 `model` 据它把 persona 的名字映射成规范串。
   // 冷回放从同一条事件读回同一张表，两侧载荷逐字节相等。
   it("actor-created 载荷的派生 model 来自 run-launched 的绑定表；冷回放与 live 逐字节相等", () => {
-    const BINDINGS = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" };
+    const BINDINGS = { "Model-A-Lite": "example/Model-A-Lite" };
     createRun("dwfrun-bindings");
     journal.appendEvent("dwfrun-bindings", {
       type: "run-launched",
@@ -276,7 +276,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
       type: "actor-created",
       actor: { siteId: "actor#7", ordinal: 1 },
       name: "评审员",
-      persona: { name: "评审员", model: "GLM-5.3-Flash" },
+      persona: { name: "评审员", model: "Model-A-Lite" },
     } as RunEvent);
     journal.appendEvent("dwfrun-bindings", {
       type: "actor-created",
@@ -293,7 +293,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
         payload.eventType === "actor-created" &&
         ["评审员", "旁观者"].includes(String(payload.payload.name)),
     );
-    expect(created[0]?.payload).toMatchObject({ model: "zhipu/GLM-5.3-Flash" });
+    expect(created[0]?.payload).toMatchObject({ model: "example/Model-A-Lite" });
     expect("model" in created[1]!.payload).toBe(false);
 
     const live = journal

@@ -8,12 +8,12 @@ import { describe, expect, it } from "vitest";
 import { WorkflowError } from "@anet-one/dynamic-workflow";
 import { runScript } from "./helpers.js";
 
-const PROVIDER_STOP = new WorkflowError("ProviderStop", "Sign-in to BigModel expired.", {
+const PROVIDER_STOP = new WorkflowError("ProviderStop", "Sign-in to Example Provider expired.", {
   providerStop: {
     kind: "auth",
     reason: "auth_failed",
-    providerId: "account:bigmodel-coding-plan",
-    modelId: "GLM-5.3",
+    providerId: "example-account",
+    modelId: "Model-A",
     providerCode: "1006",
     subagent: "ask#1@1",
     rawMessage: "[1006] token expired",

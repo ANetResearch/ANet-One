@@ -1698,11 +1698,11 @@ describe("dynamic workflow run service — AmendWorkflow 就地 retune（端到�
 describe("dynamic workflow run service — 本 run 的子代理模型", () => {
   /** 带档位的选择：`$level` 是选择的一部分，规范串里必须带着它走完全程。 */
   const FLASH: ModelSelection = {
-    providerId: "zhipu",
-    modelId: "glm-5.3-flash",
+    providerId: "example",
+    modelId: "model-a-lite",
     options: { reasoningLevel: "high" },
   };
-  const FLASH_CANONICAL = "zhipu/glm-5.3-flash$high";
+  const FLASH_CANONICAL = "example/model-a-lite$high";
   /** 不带档位的选择：规范串因此只有两段。 */
   const HAIKU: ModelSelection = { providerId: "anthropic", modelId: "haiku" };
 
@@ -2041,16 +2041,16 @@ describe("dynamic workflow run service — 本 run 的子代理模型", () => {
 // persona 的 `model` 名字 → run-launched 上的绑定表 → 建会话时查表、压过 run 的子代理模型 →
 // dwf_actor.resolved_model 记下实际用上的那一个。resume 从同一条事件读回同一张表。
 describe("dynamic workflow run service — 脚本点名的模型", () => {
-  const LIGHT: ModelSelection = { providerId: "zhipu", modelId: "GLM-5.3-Flash" };
+  const LIGHT: ModelSelection = { providerId: "example", modelId: "Model-A-Lite" };
   const STRONG: ModelSelection = {
-    providerId: "zhipu",
-    modelId: "GLM-5.3",
+    providerId: "example",
+    modelId: "Model-A",
     options: { reasoningLevel: "high" },
   };
   const RUN_DEFAULT: ModelSelection = { providerId: "anthropic", modelId: "haiku" };
   const ROUTED_SCRIPT = [
     "interface Answer { text: string }",
-    'const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3$high") };',
+    'const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A$high") };',
     'const judge = await agent("评审员", { model: MODELS.light }).ask<Answer>("judge");',
     'const writer = await agent("写手", { model: MODELS.strong }).ask<Answer>("write");',
     'const plain = await agent("旁观者").ask<Answer>("watch");',
@@ -2069,7 +2069,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
       cwd: TEST_CWD,
       scriptText: ROUTED_SCRIPT,
       subagentModel: RUN_DEFAULT,
-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
+      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
       trace: traceFor("script-models-routed"),
     });
     await settle(harness, runId);
@@ -2078,8 +2078,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     const launched = launchedOf(harness, runId);
     expect(launched).toMatchObject({
       modelBindings: {
-        "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
-        "GLM-5.3$high": "zhipu/GLM-5.3$high",
+        "Model-A-Lite": "example/Model-A-Lite",
+        "Model-A$high": "example/Model-A$high",
       },
     });
     // 工厂收到的是整条选择（档位在内），没点名模型的子代理没有这一键。
@@ -2091,13 +2091,13 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     expect("actorModel" in byActor.get("actor#3@1")!).toBe(false);
     // 落库的是 runtime 实际拿到的那一个：persona 的模型压过 run 的子代理模型。
     expect(harness.journal.getActor(runId, "actor#1", 1)?.resolvedModel).toBe(
-      "zhipu/GLM-5.3-Flash",
+      "example/Model-A-Lite",
     );
-    expect(harness.journal.getActor(runId, "actor#2", 1)?.resolvedModel).toBe("zhipu/GLM-5.3");
+    expect(harness.journal.getActor(runId, "actor#2", 1)?.resolvedModel).toBe("example/Model-A");
     expect(harness.journal.getActor(runId, "actor#3", 1)?.resolvedModel).toBe("anthropic/haiku");
     // persona 里记的是脚本逐字写下的名字（ModelRef 在 lowering 里已抹成名字）。
     expect(harness.journal.getActor(runId, "actor#2", 1)?.persona).toMatchObject({
-      model: "GLM-5.3$high",
+      model: "Model-A$high",
     });
   });
 
@@ -2106,7 +2106,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     const runId = await submitRun(harness, {
       cwd: TEST_CWD,
       scriptText: ROUTED_SCRIPT,
-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
+      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
       trace: traceFor("script-models-payload"),
     });
     await settle(harness, runId);
@@ -2114,8 +2114,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
       (event) => event.runId === runId && event.eventType === "actor-created",
     );
     expect(created.map((event) => event.payload.model)).toEqual([
-      "zhipu/GLM-5.3-Flash",
-      "zhipu/GLM-5.3$high",
+      "example/Model-A-Lite",
+      "example/Model-A$high",
       undefined,
     ]);
     expect("model" in created[2]!.payload).toBe(false);
@@ -2130,8 +2130,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     expect(
       dispatched.map((event) => [event.payload.actorPersonaModel, event.payload.actorModel]),
     ).toEqual([
-      ["GLM-5.3-Flash", "zhipu/GLM-5.3-Flash"],
-      ["GLM-5.3$high", "zhipu/GLM-5.3$high"],
+      ["Model-A-Lite", "example/Model-A-Lite"],
+      ["Model-A$high", "example/Model-A$high"],
       [undefined, undefined],
     ]);
   });
@@ -2142,7 +2142,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
       cwd: TEST_CWD,
       scriptText: [
         "interface Answer { text: string }",
-        'const name = "GLM-9" as unknown as ModelRef;',
+        'const name = "Model-Z" as unknown as ModelRef;',
         'const a = await agent("评审员", { model: name }).ask<Answer>("judge");',
         "return a.text;",
       ].join("\n"),
@@ -2152,11 +2152,11 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     await settle(harness, runId);
     const snapshot = await harness.service.getTask(runId);
     expect(snapshot?.runStatus).toBe("errored");
-    expect(JSON.stringify(snapshot)).toContain('\\"GLM-9\\"');
+    expect(JSON.stringify(snapshot)).toContain('\\"Model-Z\\"');
     expect(harness.actorRuntimeInputs).toHaveLength(0);
   });
 
-  const TABLE = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", "GLM-5.3$high": "zhipu/GLM-5.3$high" };
+  const TABLE = { "Model-A-Lite": "example/Model-A-Lite", "Model-A$high": "example/Model-A$high" };
 
   it("快照与详情带出绑定表：热路径读条目，冷行扫事件头", async () => {
     await withSqliteJournal(async (journal) => {
@@ -2165,7 +2165,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
         cwd: projectCwd,
         parentSessionId: HARNESS_PARENT_SESSION,
         scriptText: ROUTED_SCRIPT,
-        modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
+        modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
         trace: traceFor("script-models-read"),
       });
       await settle(harness, runId);
@@ -2187,7 +2187,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
     const runId = await submitRun(harness, {
       cwd: TEST_CWD,
       scriptText: ROUTED_SCRIPT,
-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
+      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
       trace: traceFor("script-models-resume"),
     });
     await vi.waitFor(() => {
@@ -8652,7 +8652,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
   });
 
   describe("函数体点名的模型只能取本 run 的绑定表（MR !2837 评审 CR-01）", () => {
-    const LIGHT: ModelSelection = { providerId: "zhipu", modelId: "GLM-5.3-Flash" };
+    const LIGHT: ModelSelection = { providerId: "example", modelId: "Model-A-Lite" };
     const judgeBody = (name: string) =>
       [
         `const j = await agent("judge", { model: model(${JSON.stringify(name)}) }).ask<{ text: string }>("judge it");`,
@@ -8662,17 +8662,17 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
     it("表外的名字是 9011 拒绝：落在函数体坐标上，什么都没写，留白照旧在等", async () => {
       const harness = makeHarness();
       const runId = await submitAndReachHole(harness, "hole-model-unbound", {
-        modelBindings: { "GLM-5.3-Flash": LIGHT },
+        modelBindings: { "Model-A-Lite": LIGHT },
       });
       const before = harness.journal.getRun(runId)?.scriptText;
-      const refused = await fill(harness, runId, judgeBody("GLM-5.3$high"));
+      const refused = await fill(harness, runId, judgeBody("Model-A$high"));
       if (refused.ok) throw new Error("expected compile_failed");
       expect(refused.reason).toBe("compile_failed");
       expect(refused.diagnostics).toEqual([
         expect.objectContaining({ inFill: true, line: 1, code: 9011 }),
       ]);
-      expect(refused.diagnostics?.[0]?.message).toContain('"GLM-5.3$high"');
-      expect(refused.diagnostics?.[0]?.message).toContain('"GLM-5.3-Flash" = zhipu/GLM-5.3-Flash');
+      expect(refused.diagnostics?.[0]?.message).toContain('"Model-A$high"');
+      expect(refused.diagnostics?.[0]?.message).toContain('"Model-A-Lite" = example/Model-A-Lite');
       expect(harness.journal.getRun(runId)?.scriptText).toBe(before);
       expect((await harness.service.getTask(runId))?.holes?.[0]?.state).toBe("waiting");
       expect(harness.runEvents.some((event) => event.eventType === "hole-filled")).toBe(false);
@@ -8682,7 +8682,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
     it("run 没点名过任何模型时，函数体点名模型同样被拒", async () => {
       const harness = makeHarness();
       const runId = await submitAndReachHole(harness, "hole-model-no-table");
-      const refused = await fill(harness, runId, judgeBody("GLM-5.3-Flash"));
+      const refused = await fill(harness, runId, judgeBody("Model-A-Lite"));
       if (refused.ok) throw new Error("expected compile_failed");
       expect(refused.diagnostics).toEqual([expect.objectContaining({ inFill: true, code: 9011 })]);
       expect(refused.diagnostics?.[0]?.message).toContain("without naming any model");
@@ -8696,9 +8696,9 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () => 
         },
       });
       const runId = await submitAndReachHole(harness, "hole-model-bound", {
-        modelBindings: { "GLM-5.3-Flash": LIGHT },
+        modelBindings: { "Model-A-Lite": LIGHT },
       });
-      expect(await fill(harness, runId, judgeBody("GLM-5.3-Flash"))).toMatchObject({ ok: true });
+      expect(await fill(harness, runId, judgeBody("Model-A-Lite"))).toMatchObject({ ok: true });
       await settle(harness, runId);
       expect((await harness.service.getTask(runId))?.output).toBe("judged");
       const judge = harness.actorRuntimeInputs.find(

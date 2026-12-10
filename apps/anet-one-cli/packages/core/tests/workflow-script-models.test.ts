@@ -41,15 +41,15 @@ function entry(
 
 const CATALOG: ModelCatalogPort = {
   listModels: () => [
-    entry("zhipu", "GLM-5.3", {
+    entry("example", "Model-A", {
       reasoningLevels: ["low", "high"],
       defaultReasoningLevel: "high",
       current: true,
     }),
-    entry("zhipu", "GLM-5.3-Flash"),
-    entry("team", "GLM-5.3-Flash"),
-    // `gpt-5` 在会话的 provider 下也有：裸名落到 zhipu，acme 那条只能靠全称点到。
-    entry("zhipu", "gpt-5"),
+    entry("example", "Model-A-Lite"),
+    entry("team", "Model-A-Lite"),
+    // `gpt-5` 在会话的 provider 下也有：裸名落到 example，acme 那条只能靠全称点到。
+    entry("example", "gpt-5"),
     entry("acme", "gpt-5"),
     // 只在别的 provider 下有：裸名撞 provider 边界。
     entry("acme", "atlas"),
@@ -57,7 +57,7 @@ const CATALOG: ModelCatalogPort = {
 };
 
 const ROUTING_SCRIPT = [
-  `const MODELS = { light: model("gpt-5"), strong: model("GLM-5.3") };`,
+  `const MODELS = { light: model("gpt-5"), strong: model("Model-A") };`,
   `interface Route { tier: "light" | "strong" }`,
   `const route = await agent("分诊", { model: MODELS.light }).ask<Route>("pick");`,
   `const answer = await agent("答复者", { model: MODELS[route.tier] }).ask("go");`,
@@ -159,18 +159,18 @@ async function resolveCreate(
 describe("resolving the names a script uses", () => {
   it("resolves each distinct name once, in first-occurrence order", () => {
     const analysis = analyzeScript(ROUTING_SCRIPT);
-    expect(distinctModelNames(analysis.modelReferences)).toEqual(["gpt-5", "GLM-5.3"]);
-    expect(resolveScriptModelBindings(["gpt-5", "GLM-5.3"], CATALOG)).toEqual({
-      "gpt-5": "zhipu/gpt-5",
+    expect(distinctModelNames(analysis.modelReferences)).toEqual(["gpt-5", "Model-A"]);
+    expect(resolveScriptModelBindings(["gpt-5", "Model-A"], CATALOG)).toEqual({
+      "gpt-5": "example/gpt-5",
       // 默认档位写进规范串：窗与 journal 读到的是将要生效的整条选择。
-      "GLM-5.3": "zhipu/GLM-5.3$high",
+      "Model-A": "example/Model-A$high",
     });
   });
 
   it("keeps an inherited binding (the model the predecessor ran the name on)", () => {
     expect(
-      resolveScriptModelBindings(["gpt-5"], CATALOG, { "gpt-5": "zhipu/GLM-5.3$low" }),
-    ).toEqual({ "gpt-5": "zhipu/GLM-5.3$low" });
+      resolveScriptModelBindings(["gpt-5"], CATALOG, { "gpt-5": "example/Model-A$low" }),
+    ).toEqual({ "gpt-5": "example/Model-A$low" });
   });
 
   it("reports one 9011 per unbound name, at its first occurrence, with the resolver's candidates", () => {
@@ -179,12 +179,12 @@ describe("resolving the names a script uses", () => {
     expect(diagnostics).toHaveLength(1);
     expect(diagnostics[0]).toMatchObject({ code: MODEL_UNRESOLVED_CODE, line: 1 });
     expect(diagnostics[0]!.message).toContain('The model "gemini-3" named in the script');
-    expect(diagnostics[0]!.message).toContain("zhipu/GLM-5.3 [current]");
+    expect(diagnostics[0]!.message).toContain("example/Model-A [current]");
   });
 
   it("a bare id the session's provider has resolves there, whatever other providers also have it", () => {
-    expect(resolveScriptModelBindings(["GLM-5.3-Flash"], CATALOG)).toEqual({
-      "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
+    expect(resolveScriptModelBindings(["Model-A-Lite"], CATALOG)).toEqual({
+      "Model-A-Lite": "example/Model-A-Lite",
     });
   });
 
@@ -192,7 +192,7 @@ describe("resolving the names a script uses", () => {
     const analysis = analyzeScript(`agent("a", { model: "atlas" });\nreturn 1;`);
     const [diagnostic] = unresolvedScriptModelDiagnostics(analysis, {}, CATALOG);
     expect(diagnostic).toMatchObject({ code: MODEL_UNRESOLVED_CODE, line: 1 });
-    expect(diagnostic!.message).toContain("session's provider (zhipu)");
+    expect(diagnostic!.message).toContain("session's provider (example)");
     expect(diagnostic!.message).toContain("acme/atlas");
     expect(diagnostic!.message).toContain("never moves the subagents to another provider");
     // 全称仍然过：那是用户点名了别处模型时的写法。
@@ -218,8 +218,8 @@ describe("resolving the names a script uses", () => {
 
   it("describes the table in the canonical spelling the model can paste back", () => {
     expect(describeScriptModelBindings({})).toBe("");
-    expect(describeScriptModelBindings({ "gpt-5": "zhipu/gpt-5", x: "zhipu/GLM-5.3$high" })).toBe(
-      ' Models named in the script: "gpt-5" = zhipu/gpt-5; "x" = zhipu/GLM-5.3$high.',
+    expect(describeScriptModelBindings({ "gpt-5": "example/gpt-5", x: "example/Model-A$high" })).toBe(
+      ' Models named in the script: "gpt-5" = example/gpt-5; "x" = example/Model-A$high.',
     );
   });
 });
@@ -232,8 +232,8 @@ describe("CreateWorkflow — models the script names", () => {
       resolutionContext(port),
     );
     expect(input.model_bindings).toEqual({
-      "gpt-5": "zhipu/gpt-5",
-      "GLM-5.3": "zhipu/GLM-5.3$high",
+      "gpt-5": "example/gpt-5",
+      "Model-A": "example/Model-A$high",
     });
     expect(CreateWorkflowInputSchema.safeParse(input).success).toBe(true);
   });
@@ -282,11 +282,11 @@ describe("CreateWorkflow — models the script names", () => {
     expect(output.ok).toBe(true);
     expect(submits).toHaveLength(1);
     expect(submits[0]!.modelBindings).toEqual({
-      "gpt-5": { providerId: "zhipu", modelId: "gpt-5" },
-      "GLM-5.3": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "high" } },
+      "gpt-5": { providerId: "example", modelId: "gpt-5" },
+      "Model-A": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "high" } },
     });
     expect(output.response).toContain(
-      'Models named in the script: "gpt-5" = zhipu/gpt-5; "GLM-5.3" = zhipu/GLM-5.3$high.',
+      'Models named in the script: "gpt-5" = example/gpt-5; "Model-A" = example/Model-A$high.',
     );
   });
 
@@ -304,7 +304,7 @@ describe("the window's settings adjustment", () => {
   const context = resolutionContext(undefined);
   const input = {
     script: ROUTING_SCRIPT,
-    model_bindings: { "gpt-5": "zhipu/gpt-5", "GLM-5.3": "zhipu/GLM-5.3$high" },
+    model_bindings: { "gpt-5": "example/gpt-5", "Model-A": "example/Model-A$high" },
   };
 
   // 确认窗不逐名列出脚本点名的模型（docs/dynamic-workflow/launch.md「The window」）：应答里没有改它们的
@@ -314,7 +314,7 @@ describe("the window's settings adjustment", () => {
       input,
       parseWorkflowSettingsAdjustment({
         max_concurrency: 3,
-        model_bindings: { "gpt-5": "zhipu/GLM-5.3$low" },
+        model_bindings: { "gpt-5": "example/Model-A$low" },
       }),
       context,
       OPTIONS,
@@ -338,15 +338,15 @@ describe("AmendWorkflow — models the script names", () => {
   }
 
   it("keeps the predecessor's binding for a name it already used and resolves new names", async () => {
-    const { port } = fakePort({ modelBindings: { "gpt-5": "zhipu/GLM-5.3$low" } });
-    const script = ROUTING_SCRIPT.replace(`model("GLM-5.3")`, `model("GLM-5.3-Flash$x")`).replace(
-      `model("GLM-5.3-Flash$x")`,
-      `model("zhipu/GLM-5.3-Flash")`,
+    const { port } = fakePort({ modelBindings: { "gpt-5": "example/Model-A$low" } });
+    const script = ROUTING_SCRIPT.replace(`model("Model-A")`, `model("Model-A-Lite$x")`).replace(
+      `model("Model-A-Lite$x")`,
+      `model("example/Model-A-Lite")`,
     );
     const input = await resolveAmend({ run_id: "dwfrun-prev", script }, resolutionContext(port));
     expect(input.model_bindings).toEqual({
-      "gpt-5": "zhipu/GLM-5.3$low",
-      "zhipu/GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
+      "gpt-5": "example/Model-A$low",
+      "example/Model-A-Lite": "example/Model-A-Lite",
     });
     expect(AmendWorkflowInputSchema.safeParse(input).success).toBe(true);
   });
@@ -374,7 +374,7 @@ describe("AmendWorkflow — models the script names", () => {
 
   it("hands the resolved table to port.amend", async () => {
     const cwd = makeCwd();
-    const { port, amends } = fakePort({ modelBindings: { "gpt-5": "zhipu/GLM-5.3$low" } });
+    const { port, amends } = fakePort({ modelBindings: { "gpt-5": "example/Model-A$low" } });
     const input = await resolveAmend(
       { run_id: "dwfrun-prev", script: ROUTING_SCRIPT },
       resolutionContext(port),
@@ -382,8 +382,8 @@ describe("AmendWorkflow — models the script names", () => {
     await amendWorkflowToolEntry.handler(input, executionContext(cwd, port));
     expect(amends).toHaveLength(1);
     expect(amends[0]!.modelBindings).toEqual({
-      "gpt-5": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "low" } },
-      "GLM-5.3": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "high" } },
+      "gpt-5": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "low" } },
+      "Model-A": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "high" } },
     });
   });
 });

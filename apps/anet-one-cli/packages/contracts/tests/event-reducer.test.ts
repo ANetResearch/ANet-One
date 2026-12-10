@@ -127,7 +127,7 @@ describe("EventReducer", () => {
         createSessionEvent(
           SessionEventType.TurnStarted,
           sessionId,
-          { turnNumber: 1, input: "Use GLM-5.2" },
+          { turnNumber: 1, input: "Use Model-C" },
           { turnId: "turn_1" as any },
         ),
         createSessionEvent(
@@ -136,7 +136,7 @@ describe("EventReducer", () => {
           {
             error: {
               type: "1220",
-              message: "[1220][您无权访问glm-5.2。][trace-a]",
+              message: "[1220][您无权访问model-c。][trace-a]",
             },
             turnPhase: "model",
           },
@@ -145,7 +145,7 @@ describe("EventReducer", () => {
         createSessionEvent(
           SessionEventType.TurnStarted,
           sessionId,
-          { turnNumber: 2, input: "Continue with GLM-5.1" },
+          { turnNumber: 2, input: "Continue with Model-I" },
           { turnId: "turn_2" as any },
         ),
       ];
@@ -238,7 +238,7 @@ describe("EventReducer", () => {
               attribution: {
                 source: "provider",
                 reason: "unknown",
-                providerId: "account:bigmodel-individual-coding-plan",
+                providerId: "example-individual",
                 providerErrorCode: "1301",
               },
             },
@@ -254,7 +254,7 @@ describe("EventReducer", () => {
         attribution: {
           source: "provider",
           reason: "unknown",
-          providerId: "account:bigmodel-individual-coding-plan",
+          providerId: "example-individual",
           providerErrorCode: "1301",
         },
       });

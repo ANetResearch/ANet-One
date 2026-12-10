@@ -24,47 +24,47 @@ function namesOf(scriptText: string): string[] {
 describe("persona model: accepted forms", () => {
   it("an inline string literal", () => {
     expect(
-      namesOf(`const a = agent("评审员", { system: "s", model: "GLM-5.3-Flash" });\nreturn 1;`),
-    ).toEqual(["GLM-5.3-Flash"]);
+      namesOf(`const a = agent("评审员", { system: "s", model: "Model-A-Lite" });\nreturn 1;`),
+    ).toEqual(["Model-A-Lite"]);
   });
 
   it("keeps the name verbatim, reasoning level and provider included", () => {
     expect(
       namesOf(
-        `agent("a", { model: "zhipu/GLM-5.3$high" });\nagent("b", { model: " GLM-5.3 " });\nreturn 1;`,
+        `agent("a", { model: "example/Model-A$high" });\nagent("b", { model: " Model-A " });\nreturn 1;`,
       ),
-    ).toEqual(["zhipu/GLM-5.3$high", " GLM-5.3 "]);
+    ).toEqual(["example/Model-A$high", " Model-A "]);
   });
 
   it("a const bound to a literal, and a ternary between two literals", () => {
     const names = namesOf(
-      `const FLASH = "GLM-5.3-Flash";\n` +
+      `const FLASH = "Model-A-Lite";\n` +
         `const hard = args.hard === true;\n` +
         `agent("a", { model: FLASH });\n` +
-        `agent("b", { model: hard ? "GLM-5.3$high" : FLASH });\n` +
+        `agent("b", { model: hard ? "Model-A$high" : FLASH });\n` +
         `return 1;`,
     );
     // 联合成员的顺序是 checker 的（类型 id 序），不是源码序：只断言集合与次数。
-    expect([...names].sort()).toEqual(["GLM-5.3$high", "GLM-5.3-Flash", "GLM-5.3-Flash"]);
+    expect([...names].sort()).toEqual(["Model-A$high", "Model-A-Lite", "Model-A-Lite"]);
   });
 
   it("a shorthand property bound to a literal const", () => {
-    expect(namesOf(`const model = "GLM-5.3-Flash";\nagent("a", { model });\nreturn 1;`)).toEqual([
-      "GLM-5.3-Flash",
+    expect(namesOf(`const model = "Model-A-Lite";\nagent("a", { model });\nreturn 1;`)).toEqual([
+      "Model-A-Lite",
     ]);
   });
 
   it("a persona object declared as const", () => {
     expect(
       namesOf(
-        `const persona = { system: "s", model: "GLM-5.3-Flash" } as const;\nagent("a", persona);\nreturn 1;`,
+        `const persona = { system: "s", model: "Model-A-Lite" } as const;\nagent("a", persona);\nreturn 1;`,
       ),
-    ).toEqual(["GLM-5.3-Flash"]);
+    ).toEqual(["Model-A-Lite"]);
   });
 
   it("routing through a model() table: every declared name is collected once per call", () => {
     const script =
-      `const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3$high") };\n` +
+      `const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A$high") };\n` +
       `interface Route { tier: "light" | "strong" }\n` +
       `const route = await agent("分诊", { model: MODELS.light }).ask<Route>("pick");\n` +
       `const answer = await agent("答复者", { model: MODELS[route.tier] }).ask("go");\n` +
@@ -73,8 +73,8 @@ describe("persona model: accepted forms", () => {
     expect(result.diagnostics).toEqual([]);
     expect(result.ok).toBe(true);
     expect(result.modelReferences).toEqual([
-      { name: "GLM-5.3-Flash", line: 1, column: 31 },
-      { name: "GLM-5.3$high", line: 1, column: 63 },
+      { name: "Model-A-Lite", line: 1, column: 31 },
+      { name: "Model-A$high", line: 1, column: 62 },
     ]);
     // 分析照常产出图：模型不是图的一部分。
     expect(result.graph).toBeDefined();
@@ -82,22 +82,22 @@ describe("persona model: accepted forms", () => {
 
   it("a ModelRef passed through a helper function parameter", () => {
     const names = namesOf(
-      `const LIGHT = model("GLM-5.3-Flash");\n` +
+      `const LIGHT = model("Model-A-Lite");\n` +
         `function judge(name: string, m: ModelRef) { return agent(name, { model: m }); }\n` +
         `await judge("a", LIGHT).ask("x");\n` +
         `return 1;`,
     );
-    expect(names).toEqual(["GLM-5.3-Flash"]);
+    expect(names).toEqual(["Model-A-Lite"]);
   });
 
   it("a literal union answered by a router (the schema pins the enum)", () => {
     const names = namesOf(
-      `interface Route { model: "GLM-5.3" | "GLM-5.3-Flash" }\n` +
+      `interface Route { model: "Model-A" | "Model-A-Lite" }\n` +
         `const r = await agent("分诊").ask<Route>("pick");\n` +
         `await agent("答复者", { model: r.model }).ask("go");\n` +
         `return 1;`,
     );
-    expect([...names].sort()).toEqual(["GLM-5.3", "GLM-5.3-Flash"]);
+    expect([...names].sort()).toEqual(["Model-A", "Model-A-Lite"]);
   });
 
   it("no model anywhere: nothing collected, string personas skipped", () => {
@@ -109,9 +109,9 @@ describe("persona model: accepted forms", () => {
   it("a spread persona whose model is a literal type", () => {
     expect(
       namesOf(
-        `const base = { model: "GLM-5.3-Flash" } as const;\nagent("a", { ...base, system: "s" });\nreturn 1;`,
+        `const base = { model: "Model-A-Lite" } as const;\nagent("a", { ...base, system: "s" });\nreturn 1;`,
       ),
-    ).toEqual(["GLM-5.3-Flash"]);
+    ).toEqual(["Model-A-Lite"]);
   });
 });
 
@@ -127,14 +127,14 @@ describe("persona model: rejected forms (9010)", () => {
   };
 
   it("a let binding widens to string", () => {
-    const hit = expectRejected(`let m = "GLM-5.3-Flash";\nagent("a", { model: m });\nreturn 1;`, 2);
+    const hit = expectRejected(`let m = "Model-A-Lite";\nagent("a", { model: m });\nreturn 1;`, 2);
     expect(hit.message).toContain("'string'");
     expect(hit.message).toContain("model(");
   });
 
   it("a persona object built into a variable (its model widens)", () => {
     const hit = expectRejected(
-      `const persona = { system: "s", model: "GLM-5.3-Flash" };\nagent("a", persona);\nreturn 1;`,
+      `const persona = { system: "s", model: "Model-A-Lite" };\nagent("a", persona);\nreturn 1;`,
       2,
     );
     expect(hit.message).toContain("as const");
@@ -142,7 +142,7 @@ describe("persona model: rejected forms (9010)", () => {
 
   it("a template with a hole", () => {
     expectRejected(
-      `const v = args.v as string;\nagent("a", { model: \`GLM-\${v}\` });\nreturn 1;`,
+      `const v = args.v as string;\nagent("a", { model: \`Model-\${v}\` });\nreturn 1;`,
       2,
     );
   });
@@ -163,7 +163,7 @@ describe("persona model: rejected forms (9010)", () => {
 
   it("one bad branch of a conditional persona is enough", () => {
     expectRejected(
-      `const s = args.s as string;\nagent("a", args.x ? { model: "GLM-5.3" } : { model: s });\nreturn 1;`,
+      `const s = args.s as string;\nagent("a", args.x ? { model: "Model-A" } : { model: s });\nreturn 1;`,
       2,
     );
   });
@@ -183,7 +183,7 @@ describe("persona model: rejected forms (9010)", () => {
 
   it("ModelRef used as a value (it does not exist at run time)", () => {
     const { hits } = analyze(
-      `const m = model("GLM-5.3");\nconst isRef = (m as unknown) instanceof ModelRef;\nreturn isRef;`,
+      `const m = model("Model-A");\nconst isRef = (m as unknown) instanceof ModelRef;\nreturn isRef;`,
     );
     expect(hits).toHaveLength(1);
     expect(hits[0]?.line).toBe(2);
@@ -210,33 +210,33 @@ describe("persona model: rejected forms (9010)", () => {
 
   it("names are still collected next to other authoring diagnostics", () => {
     const { result } = analyze(
-      `let m = "x" as string;\nagent("a", { model: m });\nagent("b", { model: "GLM-5.3" });\nreturn 1;`,
+      `let m = "x" as string;\nagent("a", { model: m });\nagent("b", { model: "Model-A" });\nreturn 1;`,
     );
     expect(result.ok).toBe(false);
-    expect(result.modelReferences.map((r) => r.name)).toEqual(["GLM-5.3"]);
+    expect(result.modelReferences.map((r) => r.name)).toEqual(["Model-A"]);
   });
 });
 
 describe("lowering model()", () => {
   it('erases model("x") to the string itself and leaves the persona object alone', () => {
     const result = lowerWorkflowScript(
-      `const MODELS = { light: model("GLM-5.3-Flash") };\n` +
+      `const MODELS = { light: model("Model-A-Lite") };\n` +
         `const a = agent("评审员", { system: "s", model: MODELS.light });\n` +
-        `const b = agent("写手", { model: "GLM-5.3$high" });\n` +
+        `const b = agent("写手", { model: "Model-A$high" });\n` +
         `return 1;`,
     );
     expect(result.ok).toBe(true);
     const code = result.lowered!.code;
-    expect(code).toContain(`light: "GLM-5.3-Flash"`);
+    expect(code).toContain(`light: "Model-A-Lite"`);
     expect(code).not.toMatch(/\bmodel\(/);
     expect(code).toContain(`model: MODELS.light`);
-    expect(code).toContain(`model: "GLM-5.3$high"`);
+    expect(code).toContain(`model: "Model-A$high"`);
     expect(code).not.toContain("ModelRef");
   });
 
   it("the lowered code runs: a ModelRef is its name at run time", async () => {
     const result = lowerWorkflowScript(
-      `const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3") };\n` +
+      `const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A") };\n` +
         `const pick: "light" | "strong" = args.hard === true ? "strong" : "light";\n` +
         `agent("答复者", { model: MODELS[pick] });\n` +
         `return 1;`,
@@ -254,6 +254,6 @@ describe("lowering model()", () => {
       ...params: string[]
     ) => (host: unknown) => Promise<unknown>;
     await new AsyncFunction("__host", result.lowered!.code)(host);
-    expect(personas).toEqual([{ model: "GLM-5.3" }]);
+    expect(personas).toEqual([{ model: "Model-A" }]);
   });
 });

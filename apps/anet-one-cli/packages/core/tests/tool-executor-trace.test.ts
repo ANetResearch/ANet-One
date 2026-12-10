@@ -347,8 +347,8 @@ describe("ToolExecutor trace propagation", () => {
     const capturedModels: ToolExecutionContext["model"][] = [];
     const activeModel = createTestRuntimeModel({
       generateText: async () => ({ finishReason: "stop", text: "" }),
-      providerId: "智谱",
-      modelId: "glm-4.7",
+      providerId: "example",
+      modelId: "model-e",
     });
 
     registry.register({

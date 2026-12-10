@@ -35,8 +35,8 @@ const PARENT = selection("anthropic", "sonnet");
 const OTHER = selection("anthropic", "haiku");
 /** run 级选择带档位：`subagent_model` 的 `$level` 是选择的一部分，绝不能在策略里掉。 */
 const RUN_CHOICE: ModelSelection = {
-  providerId: "zhipu",
-  modelId: "glm-5.3-flash",
+  providerId: "example",
+  modelId: "model-a-lite",
   options: { reasoningLevel: "high" },
 };
 
@@ -83,7 +83,7 @@ describe("workflowActorModelPolicy (run-level subagent model)", () => {
     // 采用**更完整**的那一份——否则一次 resume 会静默把 `$high` 降级成模型的默认档位。
     const policy = workflowActorModelPolicy(
       { parentSelection: PARENT, runSelection: RUN_CHOICE },
-      "zhipu/glm-5.3-flash",
+      "example/model-a-lite",
     );
     expect(policy.configOverrides).toEqual({ modelSelection: RUN_CHOICE });
   });
@@ -125,8 +125,8 @@ describe("workflowActorModelPolicy (run-level subagent model)", () => {
 // 绑定表解析，排在 run 选择与 pin 之上。
 describe("workflowActorModelPolicy (persona model)", () => {
   const ACTOR_CHOICE: ModelSelection = {
-    providerId: "zhipu",
-    modelId: "GLM-5.3",
+    providerId: "example",
+    modelId: "Model-A",
     options: { reasoningLevel: "low" },
   };
 
@@ -147,17 +147,17 @@ describe("workflowActorModelPolicy (persona model)", () => {
 });
 
 describe("resolveActorPersonaModel", () => {
-  const BINDINGS = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", "GLM-5.3$low": "zhipu/GLM-5.3$low" };
+  const BINDINGS = { "Model-A-Lite": "example/Model-A-Lite", "Model-A$low": "example/Model-A$low" };
 
   it("looks the name up verbatim and returns the whole selection", () => {
-    expect(resolveActorPersonaModel("GLM-5.3$low", BINDINGS)).toEqual({
-      providerId: "zhipu",
-      modelId: "GLM-5.3",
+    expect(resolveActorPersonaModel("Model-A$low", BINDINGS)).toEqual({
+      providerId: "example",
+      modelId: "Model-A",
       options: { reasoningLevel: "low" },
     });
-    expect(resolveActorPersonaModel("GLM-5.3-Flash", BINDINGS)).toEqual({
-      providerId: "zhipu",
-      modelId: "GLM-5.3-Flash",
+    expect(resolveActorPersonaModel("Model-A-Lite", BINDINGS)).toEqual({
+      providerId: "example",
+      modelId: "Model-A-Lite",
     });
   });
 
@@ -168,12 +168,12 @@ describe("resolveActorPersonaModel", () => {
 
   it("an unbound name fails loudly, naming it and what the run did bind", () => {
     // 只有绕过 9010 的类型断言走得到这里；悄悄退回 run 的模型就是跑一个没人批准过的模型。
-    expect(() => resolveActorPersonaModel("glm-5.3-flash", BINDINGS)).toThrow(
+    expect(() => resolveActorPersonaModel("model-a-lite", BINDINGS)).toThrow(
       WorkflowActorModelUnboundError,
     );
     expect(() => resolveActorPersonaModel("x", undefined)).toThrow(/the script named no models/);
     expect(() => resolveActorPersonaModel("x", BINDINGS)).toThrow(
-      /"GLM-5.3-Flash", "GLM-5.3\$low"/,
+      /"Model-A-Lite", "Model-A\$low"/,
     );
   });
 });

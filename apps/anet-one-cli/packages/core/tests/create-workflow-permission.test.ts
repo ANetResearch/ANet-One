@@ -997,7 +997,7 @@ describe("CreateWorkflow subagent_model", () => {
 
   const CATALOG: ModelCatalogPort = {
     listModels: () => [
-      entry("bigmodel", "GLM-4.6", {
+      entry("example", "Model-B", {
         reasoningLevels: ["low", "high"],
         defaultReasoningLevel: "high",
         current: true,
@@ -1015,24 +1015,24 @@ describe("CreateWorkflow subagent_model", () => {
       name: "create-workflow-subagent-model",
       script: cleanScript("subagent-model"),
       // 用户说的是裸名，大小写也不同。
-      subagentModel: "glm-4.6",
+      subagentModel: "model-b",
     });
 
     // 用户批准的必须是将要生效的那个模型：确认窗读的是归一化后的入参。
     expect(outcome.permissionRequested[0]!.input).toMatchObject({
-      subagent_model: "bigmodel/GLM-4.6$high",
+      subagent_model: "example/Model-B$high",
     });
     expect(submits).toHaveLength(1);
     expect(submits[0]!.subagentModel).toEqual({
-      providerId: "bigmodel",
-      modelId: "GLM-4.6",
+      providerId: "example",
+      modelId: "Model-B",
       options: { reasoningLevel: "high" },
     });
 
     const output = outcome.result.output as CreateWorkflowOutput;
     // 括号里那半句是给模型自己听的：它最容易把「子代理换了模型」读成「我也换了」。
     expect(output.response).toContain(
-      "Subagents run on bigmodel/GLM-4.6$high (the main agent stays on the session model).",
+      "Subagents run on example/Model-B$high (the main agent stays on the session model).",
     );
   });
 
@@ -1089,8 +1089,8 @@ describe("CreateWorkflow settings adjusted in the confirmation window", () => {
   const CATALOG: ModelCatalogPort = {
     listModels: () => [
       {
-        providerId: "bigmodel",
-        modelId: "GLM-4.6",
+        providerId: "example",
+        modelId: "Model-B",
         reasoningLevels: ["low", "high"],
         defaultReasoningLevel: "high",
         current: true,
@@ -1177,7 +1177,7 @@ describe("CreateWorkflow settings adjusted in the confirmation window", () => {
       modelCatalogPort: CATALOG,
       name: "create-workflow-adjusted-null",
       script: cleanScript("adjusted-null"),
-      subagentModel: "glm-4.6",
+      subagentModel: "model-b",
     });
 
     expect("subagentModel" in submits[0]!).toBe(false);

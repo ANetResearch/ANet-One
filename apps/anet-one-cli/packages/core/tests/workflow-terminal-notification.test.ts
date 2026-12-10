@@ -31,9 +31,9 @@ function providerStop(
     providerStop: {
       kind: "auth",
       reason: "auth_failed",
-      providerId: "account:bigmodel-coding-plan",
-      providerLabel: "BigModel",
-      modelId: "GLM-5.3",
+      providerId: "example-account",
+      providerLabel: "Example Provider",
+      modelId: "Model-A",
       providerCode: "1006",
       subagent: "verify@2",
       subagentName: "verifier",
@@ -78,10 +78,10 @@ describe("formatTaskNotification（local_workflow）：三终态词", () => {
     });
     expect(text).toContain("<stop-reason>provider</stop-reason>");
     expect(text).toContain("<error>\n");
-    expect(text).toContain("Sign-in to BigModel (account:bigmodel-coding-plan) expired");
+    expect(text).toContain("Sign-in to Example Provider (example-account) expired");
     expect(text).toContain('then call ResumeWorkflowRun with run_id="dwfrun-1"');
     expect(text).toContain(
-      "provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=1006",
+      "provider=example-account model=Model-A subagent=verify@2 phase=Verify code=1006",
     );
     expect(text).toContain("raw: [1006] token expired");
     // 原文只出现在 raw 行，不再另贴一遍 message。
@@ -219,34 +219,34 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
     {
       kind: "auth",
       first:
-        /Sign-in to BigModel \(account:bigmodel-coding-plan\) expired while subagent verifier \(phase "Verify"\) was running\./,
+        /Sign-in to Example Provider \(example-account\) expired while subagent verifier \(phase "Verify"\) was running\./,
       second:
-        /Ask the user to sign in to BigModel again, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Finished steps are kept\./,
+        /Ask the user to sign in to Example Provider again, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Finished steps are kept\./,
     },
     {
       kind: "not_configured",
       first:
-        /Provider account:bigmodel-coding-plan is not configured on this machine, so subagent verifier \(phase "Verify"\) could not send its request\./,
+        /Provider example-account is not configured on this machine, so subagent verifier \(phase "Verify"\) could not send its request\./,
       second:
         /configure the provider or switch this session to another model, then call ResumeWorkflowRun/,
     },
     {
       kind: "model_unavailable",
-      first: /Model GLM-5\.3 is not available on BigModel \(not in the user's plan, or retired\)\./,
+      first: /Model Model-A is not available on Example Provider \(not in the user's plan, or retired\)\./,
       second:
         /switch this session to a model the plan includes, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Subagents follow the session's model\./,
     },
     {
       kind: "invalid_request",
       first:
-        /BigModel rejected subagent verifier \(phase "Verify"\)'s request as invalid \(code 3001\)\./,
+        /Example Provider rejected subagent verifier \(phase "Verify"\)'s request as invalid \(code 3001\)\./,
       second:
         /Switching the session to another model usually clears this; then call ResumeWorkflowRun/,
       extra: { providerCode: "3001", reason: "invalid_request" },
     },
     {
       kind: "quota",
-      first: /BigModel reports the user's quota is exhausted \(code 1005\)\./,
+      first: /Example Provider reports the user's quota is exhausted \(code 1005\)\./,
       second:
         /top up or upgrade the plan, or switch to another provider, then call ResumeWorkflowRun/,
       extra: { providerCode: "1005", reason: "invalid_request" },
@@ -254,7 +254,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
     {
       kind: "quota",
       first:
-        /BigModel reports the user's usage cap is reached \(code 1308\); it resets at 2026-09-13T12:00:00\.000Z\./,
+        /Example Provider reports the user's usage cap is reached \(code 1308\); it resets at 2026-09-13T12:00:00\.000Z\./,
       // 有重置时刻的额度停止会自动续跑（bootstrap 的 dynamic-workflow-quota-resume.ts）：
       // 主代理该做的是告诉用户、别抢先 Resume。
       second:
@@ -264,7 +264,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
     {
       kind: "other",
       first:
-        /BigModel refused subagent verifier \(phase "Verify"\)'s request with a permanent error \(code 1314\)\./,
+        /Example Provider refused subagent verifier \(phase "Verify"\)'s request with a permanent error \(code 1314\)\./,
       second:
         /Resolve it with the user \(the raw message below says what the provider wants\), then call ResumeWorkflowRun/,
       extra: { providerCode: "1314", reason: "unknown" },
@@ -279,7 +279,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
       expect(lines[0]).toMatch(first);
       expect(lines[1]).toMatch(second);
       expect(lines[2]).toBe(
-        `provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=${extra?.providerCode ?? "1006"}`,
+        `provider=example-account model=Model-A subagent=verify@2 phase=Verify code=${extra?.providerCode ?? "1006"}`,
       );
       expect(lines[3]).toBe("raw: [1006] token expired");
       expect(lines).toHaveLength(4);

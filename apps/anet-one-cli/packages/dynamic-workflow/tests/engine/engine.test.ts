@@ -1033,12 +1033,12 @@ describe("WorkflowEngine — actor persona and resolved model", () => {
     const { engine, driver, journal } = setup();
     const actor = engine.createActor("actor#1", "judge", {
       system: "You judge.",
-      model: "GLM-5.3-Flash$high",
+      model: "Model-A-Lite$high",
     });
     const p = engine.ask("ask#1", actor, "judge it");
     await flush();
 
-    const expected = { name: "judge", system: "You judge.", model: "GLM-5.3-Flash$high" };
+    const expected = { name: "judge", system: "You judge.", model: "Model-A-Lite$high" };
     expect(driver.sessionPersonas[0]).toEqual(expected);
     expect(driver.events.find((e) => e.type === "actor-created")).toMatchObject({
       persona: expected,
@@ -1047,7 +1047,7 @@ describe("WorkflowEngine — actor persona and resolved model", () => {
     // 派发重复出生事实，persona 的模型名也在其中（读面收回表的子代理要带着它）。
     expect(driver.events.find((e) => e.type === "node-dispatched")).toMatchObject({
       actorName: "judge",
-      actorPersonaModel: "GLM-5.3-Flash$high",
+      actorPersonaModel: "Model-A-Lite$high",
     });
 
     engine.askTurnEnded(inst("ask#1"), "ok");
@@ -1481,7 +1481,7 @@ describe("WorkflowEngine — world reads", () => {
 
 describe("WorkflowEngine — lenient submit decode (real-model stringifies tool args)", () => {
   // 用真实子集校验器：这些场景要真正的类型判定（object/number/anyOf），fake 的 required-only
-  // 校验器表达不了。真实模型（实盘 GLM-5.3）常把 submit_result 的 result 传成 JSON 字符串而非对象，
+  // 校验器表达不了。真实模型（实盘 Model-A）常把 submit_result 的 result 传成 JSON 字符串而非对象，
   // 引擎需 schema-aware 地宽松解析——见 scheduler.normalizeSubmit。
   const realValidate: ValidateFn = (schema, value) => validate(schema as JsonSchema, value);
 
@@ -2381,14 +2381,14 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
         caps: { maxConcurrency: 16 },
         askSpecs: untypedSpecs("ask#1"),
         validate: () => [],
-        launch: { inputId: "launch-input-3", subagentModel: "zhipu/glm-5.3-flash$high" },
+        launch: { inputId: "launch-input-3", subagentModel: "example/model-a-lite$high" },
       });
     withModel();
     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
       type: "run-launched",
       inputId: "launch-input-3",
       // 档位段原样带着走：`$high` 是用户说出口的那一半，引擎逐字转录、不解析。
-      subagentModel: "zhipu/glm-5.3-flash$high",
+      subagentModel: "example/model-a-lite$high",
     });
 
     // 续跑那一世不再记（与锚点同一道门）：同一个 run 的子代理模型因此跨生命周期唯一。
@@ -2405,8 +2405,8 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
   it("launch 携 modelBindings 时 run-launched 原样带上整张表，resume 不再记第二条", () => {
     const journal = new InMemoryJournalStore();
     const bindings = {
-      "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash$high",
-      "GLM-5.3$high": "zhipu/GLM-5.3$high",
+      "Model-A-Lite": "example/Model-A-Lite$high",
+      "Model-A$high": "example/Model-A$high",
     };
     const withBindings = () =>
       new WorkflowEngine({
@@ -2502,7 +2502,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       launch: {
         inputId: "launch-input-5",
         phaseNames: ["Research"],
-        subagentModel: "zhipu/glm-5.3-flash$high",
+        subagentModel: "example/model-a-lite$high",
         scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
       },
     });
@@ -2510,7 +2510,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
       type: "run-launched",
       inputId: "launch-input-5",
       phaseNames: ["Research"],
-      subagentModel: "zhipu/glm-5.3-flash$high",
+      subagentModel: "example/model-a-lite$high",
       scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
     });
   });

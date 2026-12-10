@@ -379,7 +379,7 @@ describe("命令 actions 的物化时机", () => {
         timestamp: "2026-10-29T00:00:00.000Z",
         traceId: "trace-1",
         requestId: "request-retry",
-        model: { providerId: "bigmodel", modelId: "glm-5.2" },
+        model: { providerId: "example", modelId: "model-c" },
         transport: "sse",
         attempt: 1,
         maxAttempts: 11,

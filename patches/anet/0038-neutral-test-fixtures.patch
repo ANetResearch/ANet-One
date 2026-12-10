@@ -1,0 +1,2567 @@
+Subject: Neutral names in test fixtures of generic features
+
+Tests of generic features (dynamic workflow engine and runtime, workflow
+contracts, model references, script model bindings, ListModels, workflow
+settings and amendments, terminal notifications, tool result display, the
+model catalogue port, product projection, the sidebar request list) used
+vendor names as arbitrary fixture values. They now use neutral values,
+consistently within each file: provider id "example" (and "sample" where a
+test needs a second provider), label "Example Provider", account-style ids
+"example-account", "example-team", "example-individual" and
+"example-highspeed", and models "Model-A" / "model-a" with the "-Lite" and
+"-Fast" variants (other model versions map to further letters). Case
+patterns, prefixes and reasoning-level suffixes are preserved, so the
+case-insensitive matching under test is exercised as before. One expected
+column in actor-models.test.ts moves by one character because the new name
+is shorter. The fixture helper dynamic-workflow/src/testing/journal-contract-runs.ts
+follows the same naming.
+
+The source code under test does not special-case these names. Tests that
+exercise vendor-specific behaviour are unchanged: the Coding Plan default
+Flash rule (subagent-default-flash-model, subagent-effective-selection,
+subagent-effective-execution, subagent-selection-error-runner), the Start
+Plan busy retry (runtime-tool-loop, workspace-generate-text-streaming),
+vendor sign-in, account providers, usage quota, off-peak and the built-in
+provider configuration.
+
+No production behaviour or stored data is affected.
+
+
+The changelog writer test used the upstream organisation and repository
+names as fixture values for commit links. It now uses "example-org" and
+"example-app" on the existing example.invalid host. The writer itself is
+unchanged; no stored data is affected.
+
+
+Files: 36 modified
+---
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-replay.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-replay.test.ts
+index 6e669576..658d230e 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-replay.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-replay.test.ts
+@@ -204,7 +204,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
+   // 规范串并挂在 `run-started` 载荷上，冷回放从同一条事件读回。两侧必须给出同一个键，
+   // 否则重启前后的投影就不再逐字节一致。
+   it("run-launched 上的 subagentModel 进 run-started 载荷；冷回放与 live 逐字节相等", () => {
+-    const SUBAGENT = "zhipu/glm-5.3-flash$high";
++    const SUBAGENT = "example/model-a-lite$high";
+     createRun("dwfrun-subagent");
+     journal.appendEvent("dwfrun-subagent", {
+       type: "run-launched",
+@@ -265,7 +265,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
+   // 绑定表同住 `run-launched`；actor-created 的派生 `model` 据它把 persona 的名字映射成规范串。
+   // 冷回放从同一条事件读回同一张表，两侧载荷逐字节相等。
+   it("actor-created 载荷的派生 model 来自 run-launched 的绑定表；冷回放与 live 逐字节相等", () => {
+-    const BINDINGS = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" };
++    const BINDINGS = { "Model-A-Lite": "example/Model-A-Lite" };
+     createRun("dwfrun-bindings");
+     journal.appendEvent("dwfrun-bindings", {
+       type: "run-launched",
+@@ -276,7 +276,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
+       type: "actor-created",
+       actor: { siteId: "actor#7", ordinal: 1 },
+       name: "评审员",
+-      persona: { name: "评审员", model: "GLM-5.3-Flash" },
++      persona: { name: "评审员", model: "Model-A-Lite" },
+     } as RunEvent);
+     journal.appendEvent("dwfrun-bindings", {
+       type: "actor-created",
+@@ -293,7 +293,7 @@ describe("replayRunProgress — 结算按行铸造", () => {
+         payload.eventType === "actor-created" &&
+         ["评审员", "旁观者"].includes(String(payload.payload.name)),
+     );
+-    expect(created[0]?.payload).toMatchObject({ model: "zhipu/GLM-5.3-Flash" });
++    expect(created[0]?.payload).toMatchObject({ model: "example/Model-A-Lite" });
+     expect("model" in created[1]!.payload).toBe(false);
+ 
+     const live = journal
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-roster.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-roster.test.ts
+index 414a5712..94edcae5 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-roster.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-roster.test.ts
+@@ -264,7 +264,7 @@ describe("情势截面 — 在飞的 run", () => {
+       10_000,
+       {
+         type: "concurrency-changed",
+-        key: "zhipu/glm-4",
++        key: "example/model-f",
+         previous: 4,
+         next: 2,
+         reason: "rate_limited",
+@@ -469,7 +469,7 @@ describe("情势截面 — 什么算进度", () => {
+         4_000,
+         {
+           type: "concurrency-changed",
+-          key: "zhipu/glm-4",
++          key: "example/model-f",
+           previous: 4,
+           next: 1,
+           reason: "rate_limited",
+@@ -492,7 +492,7 @@ describe("情势截面 — 并发", () => {
+       1_000,
+       {
+         type: "concurrency-changed",
+-        key: "zhipu/glm-4",
++        key: "example/model-f",
+         previous: 6,
+         next: 2,
+         reason: "rate_limited",
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-service.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-service.test.ts
+index d36b19b1..056207ca 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-service.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/dynamic-workflow-run-service.test.ts
+@@ -1698,11 +1698,11 @@ describe("dynamic workflow run service — AmendWorkflow 就地 retune（端到
+ describe("dynamic workflow run service — 本 run 的子代理模型", () => {
+   /** 带档位的选择：`$level` 是选择的一部分，规范串里必须带着它走完全程。 */
+   const FLASH: ModelSelection = {
+-    providerId: "zhipu",
+-    modelId: "glm-5.3-flash",
++    providerId: "example",
++    modelId: "model-a-lite",
+     options: { reasoningLevel: "high" },
+   };
+-  const FLASH_CANONICAL = "zhipu/glm-5.3-flash$high";
++  const FLASH_CANONICAL = "example/model-a-lite$high";
+   /** 不带档位的选择：规范串因此只有两段。 */
+   const HAIKU: ModelSelection = { providerId: "anthropic", modelId: "haiku" };
+ 
+@@ -2041,16 +2041,16 @@ describe("dynamic workflow run service — 本 run 的子代理模型", () => {
+ // persona 的 `model` 名字 → run-launched 上的绑定表 → 建会话时查表、压过 run 的子代理模型 →
+ // dwf_actor.resolved_model 记下实际用上的那一个。resume 从同一条事件读回同一张表。
+ describe("dynamic workflow run service — 脚本点名的模型", () => {
+-  const LIGHT: ModelSelection = { providerId: "zhipu", modelId: "GLM-5.3-Flash" };
++  const LIGHT: ModelSelection = { providerId: "example", modelId: "Model-A-Lite" };
+   const STRONG: ModelSelection = {
+-    providerId: "zhipu",
+-    modelId: "GLM-5.3",
++    providerId: "example",
++    modelId: "Model-A",
+     options: { reasoningLevel: "high" },
+   };
+   const RUN_DEFAULT: ModelSelection = { providerId: "anthropic", modelId: "haiku" };
+   const ROUTED_SCRIPT = [
+     "interface Answer { text: string }",
+-    'const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3$high") };',
++    'const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A$high") };',
+     'const judge = await agent("评审员", { model: MODELS.light }).ask<Answer>("judge");',
+     'const writer = await agent("写手", { model: MODELS.strong }).ask<Answer>("write");',
+     'const plain = await agent("旁观者").ask<Answer>("watch");',
+@@ -2069,7 +2069,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+       cwd: TEST_CWD,
+       scriptText: ROUTED_SCRIPT,
+       subagentModel: RUN_DEFAULT,
+-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
++      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
+       trace: traceFor("script-models-routed"),
+     });
+     await settle(harness, runId);
+@@ -2078,8 +2078,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     const launched = launchedOf(harness, runId);
+     expect(launched).toMatchObject({
+       modelBindings: {
+-        "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
+-        "GLM-5.3$high": "zhipu/GLM-5.3$high",
++        "Model-A-Lite": "example/Model-A-Lite",
++        "Model-A$high": "example/Model-A$high",
+       },
+     });
+     // 工厂收到的是整条选择（档位在内），没点名模型的子代理没有这一键。
+@@ -2091,13 +2091,13 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     expect("actorModel" in byActor.get("actor#3@1")!).toBe(false);
+     // 落库的是 runtime 实际拿到的那一个：persona 的模型压过 run 的子代理模型。
+     expect(harness.journal.getActor(runId, "actor#1", 1)?.resolvedModel).toBe(
+-      "zhipu/GLM-5.3-Flash",
++      "example/Model-A-Lite",
+     );
+-    expect(harness.journal.getActor(runId, "actor#2", 1)?.resolvedModel).toBe("zhipu/GLM-5.3");
++    expect(harness.journal.getActor(runId, "actor#2", 1)?.resolvedModel).toBe("example/Model-A");
+     expect(harness.journal.getActor(runId, "actor#3", 1)?.resolvedModel).toBe("anthropic/haiku");
+     // persona 里记的是脚本逐字写下的名字（ModelRef 在 lowering 里已抹成名字）。
+     expect(harness.journal.getActor(runId, "actor#2", 1)?.persona).toMatchObject({
+-      model: "GLM-5.3$high",
++      model: "Model-A$high",
+     });
+   });
+ 
+@@ -2106,7 +2106,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     const runId = await submitRun(harness, {
+       cwd: TEST_CWD,
+       scriptText: ROUTED_SCRIPT,
+-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
++      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
+       trace: traceFor("script-models-payload"),
+     });
+     await settle(harness, runId);
+@@ -2114,8 +2114,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+       (event) => event.runId === runId && event.eventType === "actor-created",
+     );
+     expect(created.map((event) => event.payload.model)).toEqual([
+-      "zhipu/GLM-5.3-Flash",
+-      "zhipu/GLM-5.3$high",
++      "example/Model-A-Lite",
++      "example/Model-A$high",
+       undefined,
+     ]);
+     expect("model" in created[2]!.payload).toBe(false);
+@@ -2130,8 +2130,8 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     expect(
+       dispatched.map((event) => [event.payload.actorPersonaModel, event.payload.actorModel]),
+     ).toEqual([
+-      ["GLM-5.3-Flash", "zhipu/GLM-5.3-Flash"],
+-      ["GLM-5.3$high", "zhipu/GLM-5.3$high"],
++      ["Model-A-Lite", "example/Model-A-Lite"],
++      ["Model-A$high", "example/Model-A$high"],
+       [undefined, undefined],
+     ]);
+   });
+@@ -2142,7 +2142,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+       cwd: TEST_CWD,
+       scriptText: [
+         "interface Answer { text: string }",
+-        'const name = "GLM-9" as unknown as ModelRef;',
++        'const name = "Model-Z" as unknown as ModelRef;',
+         'const a = await agent("评审员", { model: name }).ask<Answer>("judge");',
+         "return a.text;",
+       ].join("\n"),
+@@ -2152,11 +2152,11 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     await settle(harness, runId);
+     const snapshot = await harness.service.getTask(runId);
+     expect(snapshot?.runStatus).toBe("errored");
+-    expect(JSON.stringify(snapshot)).toContain('\\"GLM-9\\"');
++    expect(JSON.stringify(snapshot)).toContain('\\"Model-Z\\"');
+     expect(harness.actorRuntimeInputs).toHaveLength(0);
+   });
+ 
+-  const TABLE = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", "GLM-5.3$high": "zhipu/GLM-5.3$high" };
++  const TABLE = { "Model-A-Lite": "example/Model-A-Lite", "Model-A$high": "example/Model-A$high" };
+ 
+   it("快照与详情带出绑定表：热路径读条目，冷行扫事件头", async () => {
+     await withSqliteJournal(async (journal) => {
+@@ -2165,7 +2165,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+         cwd: projectCwd,
+         parentSessionId: HARNESS_PARENT_SESSION,
+         scriptText: ROUTED_SCRIPT,
+-        modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
++        modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
+         trace: traceFor("script-models-read"),
+       });
+       await settle(harness, runId);
+@@ -2187,7 +2187,7 @@ describe("dynamic workflow run service — 脚本点名的模型", () => {
+     const runId = await submitRun(harness, {
+       cwd: TEST_CWD,
+       scriptText: ROUTED_SCRIPT,
+-      modelBindings: { "GLM-5.3-Flash": LIGHT, "GLM-5.3$high": STRONG },
++      modelBindings: { "Model-A-Lite": LIGHT, "Model-A$high": STRONG },
+       trace: traceFor("script-models-resume"),
+     });
+     await vi.waitFor(() => {
+@@ -8652,7 +8652,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () =>
+   });
+ 
+   describe("函数体点名的模型只能取本 run 的绑定表（MR !2837 评审 CR-01）", () => {
+-    const LIGHT: ModelSelection = { providerId: "zhipu", modelId: "GLM-5.3-Flash" };
++    const LIGHT: ModelSelection = { providerId: "example", modelId: "Model-A-Lite" };
+     const judgeBody = (name: string) =>
+       [
+         `const j = await agent("judge", { model: model(${JSON.stringify(name)}) }).ask<{ text: string }>("judge it");`,
+@@ -8662,17 +8662,17 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () =>
+     it("表外的名字是 9011 拒绝：落在函数体坐标上，什么都没写，留白照旧在等", async () => {
+       const harness = makeHarness();
+       const runId = await submitAndReachHole(harness, "hole-model-unbound", {
+-        modelBindings: { "GLM-5.3-Flash": LIGHT },
++        modelBindings: { "Model-A-Lite": LIGHT },
+       });
+       const before = harness.journal.getRun(runId)?.scriptText;
+-      const refused = await fill(harness, runId, judgeBody("GLM-5.3$high"));
++      const refused = await fill(harness, runId, judgeBody("Model-A$high"));
+       if (refused.ok) throw new Error("expected compile_failed");
+       expect(refused.reason).toBe("compile_failed");
+       expect(refused.diagnostics).toEqual([
+         expect.objectContaining({ inFill: true, line: 1, code: 9011 }),
+       ]);
+-      expect(refused.diagnostics?.[0]?.message).toContain('"GLM-5.3$high"');
+-      expect(refused.diagnostics?.[0]?.message).toContain('"GLM-5.3-Flash" = zhipu/GLM-5.3-Flash');
++      expect(refused.diagnostics?.[0]?.message).toContain('"Model-A$high"');
++      expect(refused.diagnostics?.[0]?.message).toContain('"Model-A-Lite" = example/Model-A-Lite');
+       expect(harness.journal.getRun(runId)?.scriptText).toBe(before);
+       expect((await harness.service.getTask(runId))?.holes?.[0]?.state).toBe("waiting");
+       expect(harness.runEvents.some((event) => event.eventType === "hole-filled")).toBe(false);
+@@ -8682,7 +8682,7 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () =>
+     it("run 没点名过任何模型时，函数体点名模型同样被拒", async () => {
+       const harness = makeHarness();
+       const runId = await submitAndReachHole(harness, "hole-model-no-table");
+-      const refused = await fill(harness, runId, judgeBody("GLM-5.3-Flash"));
++      const refused = await fill(harness, runId, judgeBody("Model-A-Lite"));
+       if (refused.ok) throw new Error("expected compile_failed");
+       expect(refused.diagnostics).toEqual([expect.objectContaining({ inFill: true, code: 9011 })]);
+       expect(refused.diagnostics?.[0]?.message).toContain("without naming any model");
+@@ -8696,9 +8696,9 @@ describe("dynamic workflow run service — 留白（FillWorkflowHole）", () =>
+         },
+       });
+       const runId = await submitAndReachHole(harness, "hole-model-bound", {
+-        modelBindings: { "GLM-5.3-Flash": LIGHT },
++        modelBindings: { "Model-A-Lite": LIGHT },
+       });
+-      expect(await fill(harness, runId, judgeBody("GLM-5.3-Flash"))).toMatchObject({ ok: true });
++      expect(await fill(harness, runId, judgeBody("Model-A-Lite"))).toMatchObject({ ok: true });
+       await settle(harness, runId);
+       expect((await harness.service.getTask(runId))?.output).toBe("judged");
+       const judge = harness.actorRuntimeInputs.find(
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/model-catalog-port.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/model-catalog-port.test.ts
+index 9f1f8c10..381e8e7a 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/model-catalog-port.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/model-catalog-port.test.ts
+@@ -76,12 +76,12 @@ function fakeRegistry(providers: FakeProvider[]): {
+   };
+ }
+ 
+-const ZHIPU: FakeProvider = {
+-  providerId: "zhipu",
+-  providerName: "Zhipu",
++const EXAMPLE: FakeProvider = {
++  providerId: "example",
++  providerName: "Example Provider",
+   models: [
+-    { modelId: "glm-5.3", reasoningLevels: ["low", "medium", "high"], contextWindow: 200_000 },
+-    { modelId: "glm-5.3-flash", reasoningLevels: [] },
++    { modelId: "model-a", reasoningLevels: ["low", "medium", "high"], contextWindow: 200_000 },
++    { modelId: "model-a-lite", reasoningLevels: [] },
+   ],
+ };
+ 
+@@ -89,10 +89,10 @@ describe("createModelCatalogPort", () => {
+   it("re-reads the live registry view on every call (2026-09-02 stale provider incident)", () => {
+     // 判别用例：构造之后注册表才变。一份构造期冻结的目录会让第二次列举给出旧答案，
+     // 而 `subagent_model` 的解析正是据它挑模型。
+-    const fake = fakeRegistry([ZHIPU]);
++    const fake = fakeRegistry([EXAMPLE]);
+     const port = createModelCatalogPort({ registry: fake.registry, currentSelection: () => undefined });
+ 
+-    expect(port.listModels().map((entry) => entry.modelId)).toEqual(["glm-5.3", "glm-5.3-flash"]);
++    expect(port.listModels().map((entry) => entry.modelId)).toEqual(["model-a", "model-a-lite"]);
+     expect(fake.viewReads()).toBe(1);
+ 
+     fake.setProviders([
+@@ -107,13 +107,13 @@ describe("createModelCatalogPort", () => {
+ 
+   it("flags exactly the entry that matches the session selection, ignoring reasoning options", () => {
+     const fake = fakeRegistry([
+-      ZHIPU,
+-      { providerId: "anthropic", models: [{ modelId: "glm-5.3", reasoningLevels: [] }] },
++      EXAMPLE,
++      { providerId: "anthropic", models: [{ modelId: "model-a", reasoningLevels: [] }] },
+     ]);
+     // 选择带 reasoning 选项，条目按身份两段匹配（options 不是身份的一部分）。
+     const selection: ModelSelection = {
+-      providerId: "zhipu",
+-      modelId: "glm-5.3",
++      providerId: "example",
++      modelId: "model-a",
+       options: { reasoningLevel: "high" },
+     };
+     const port = createModelCatalogPort({
+@@ -124,15 +124,15 @@ describe("createModelCatalogPort", () => {
+     const entries = port.listModels();
+     expect(entries.filter((entry) => entry.current)).toHaveLength(1);
+     expect(entries.find((entry) => entry.current)).toMatchObject({
+-      providerId: "zhipu",
+-      modelId: "glm-5.3",
++      providerId: "example",
++      modelId: "model-a",
+     });
+     // 同名模型挂在另一个 provider 下**不**为真：判据是 provider + model，不是裸 id。
+     expect(entries.find((entry) => entry.providerId === "anthropic")?.current).toBe(false);
+   });
+ 
+   it("no session selection at all: every entry is current: false", () => {
+-    const fake = fakeRegistry([ZHIPU]);
++    const fake = fakeRegistry([EXAMPLE]);
+     const port = createModelCatalogPort({
+       registry: fake.registry,
+       currentSelection: () => undefined,
+@@ -141,16 +141,16 @@ describe("createModelCatalogPort", () => {
+   });
+ 
+   it("defaults the reasoning level to the last value (same rule as the GUI picker's toModelOption)", () => {
+-    const fake = fakeRegistry([ZHIPU]);
++    const fake = fakeRegistry([EXAMPLE]);
+     const port = createModelCatalogPort({
+       registry: fake.registry,
+       currentSelection: () => undefined,
+     });
+     const [levelled] = port.listModels();
+     expect(levelled).toMatchObject({
+-      providerId: "zhipu",
+-      modelId: "glm-5.3",
+-      providerLabel: "Zhipu",
++      providerId: "example",
++      modelId: "model-a",
++      providerLabel: "Example Provider",
+       reasoningLevels: ["low", "medium", "high"],
+       defaultReasoningLevel: "high",
+       contextWindow: 200_000,
+@@ -160,12 +160,12 @@ describe("createModelCatalogPort", () => {
+   it("a model with no reasoning levels gets an empty array and no default", () => {
+     // 空数组而不是缺席（端口契约），而默认档位整个键不出——一个 `defaultReasoningLevel:
+     // undefined` 读起来像「有默认但没算出来」。
+-    const fake = fakeRegistry([ZHIPU]);
++    const fake = fakeRegistry([EXAMPLE]);
+     const port = createModelCatalogPort({
+       registry: fake.registry,
+       currentSelection: () => undefined,
+     });
+-    const flash = port.listModels().find((entry) => entry.modelId === "glm-5.3-flash")!;
++    const flash = port.listModels().find((entry) => entry.modelId === "model-a-lite")!;
+     expect(flash.reasoningLevels).toEqual([]);
+     expect("defaultReasoningLevel" in flash).toBe(false);
+     expect("contextWindow" in flash).toBe(false);
+@@ -198,7 +198,7 @@ describe("createModelCatalogPort", () => {
+       { providerId: "blank", providerName: "   ", models: [{ modelId: "m", reasoningLevels: [] }] },
+       {
+         providerId: "named",
+-        providerName: "  Zhipu  ",
++        providerName: "  Example Provider  ",
+         models: [{ modelId: "m", reasoningLevels: [] }],
+       },
+     ]);
+@@ -210,7 +210,7 @@ describe("createModelCatalogPort", () => {
+     expect("providerLabel" in cleared!).toBe(false);
+     expect("providerLabel" in blank!).toBe(false);
+     // 取过名字的照常在场，且顺手去掉两端空白（读侧拿到的就是要显示的那个词）。
+-    expect(named!.providerLabel).toBe("Zhipu");
++    expect(named!.providerLabel).toBe("Example Provider");
+   });
+ 
+   it("copies the reasoning level array so the caller cannot mutate the registry's view", () => {
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/product-projection-streaming-actions.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/product-projection-streaming-actions.test.ts
+index 49be2b35..81799e88 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/product-projection-streaming-actions.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/product-projection-streaming-actions.test.ts
+@@ -379,7 +379,7 @@ describe("命令 actions 的物化时机", () => {
+         timestamp: "2026-10-29T00:00:00.000Z",
+         traceId: "trace-1",
+         requestId: "request-retry",
+-        model: { providerId: "bigmodel", modelId: "glm-5.2" },
++        model: { providerId: "example", modelId: "model-c" },
+         transport: "sse",
+         attempt: 1,
+         maxAttempts: 11,
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/product-projection.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/product-projection.test.ts
+index 7aad74a2..ae623eb9 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/product-projection.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/product-projection.test.ts
+@@ -1756,13 +1756,13 @@ describe("ProductProjection 黄金测试（L1）", () => {
+       toolName: "ListModels",
+       display: {
+         kind: "list_models",
+-        current: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
++        current: "example-team/Model-A-Lite",
+         models: [
+           {
+-            id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
+-            providerId: "account:bigmodel-team-coding-plan",
+-            modelId: "GLM-5.3-Flash",
+-            providerLabel: "BigModel",
++            id: "example-team/Model-A-Lite",
++            providerId: "example-team",
++            modelId: "Model-A-Lite",
++            providerLabel: "Example Provider",
+             reasoningLevels: ["low", "medium", "high"],
+             defaultReasoningLevel: "high",
+             contextWindow: 128_000,
+@@ -3743,7 +3743,7 @@ describe("V4 API 重试状态投影", () => {
+       timestamp: "2026-07-14T07:25:25.985Z",
+       traceId: "trace-1",
+       requestId: "request-retry-1",
+-      model: { providerId: "bigmodel", modelId: "glm-5.2" },
++      model: { providerId: "example", modelId: "model-c" },
+       transport: "sse",
+       attempt: 1,
+       maxAttempts: 11,
+@@ -5921,7 +5921,7 @@ describe("fork / modelChange marker", () => {
+     const log = new EventLog();
+     log.push(SessionEventType.SessionCreated, { mode: "default", contextWindow: 1000 });
+     log.push(SessionEventType.ModelSelected, {
+-      modelSelection: { providerId: "zhipu", modelId: "glm-5.2-highspeed" },
++      modelSelection: { providerId: "example", modelId: "model-c-fast" },
+     });
+     log.push(
+       SessionEventType.TurnStarted,
+@@ -7273,7 +7273,7 @@ describe("fork / modelChange marker", () => {
+     expect(projection.getSnapshot().usage.contextWindow).toBeNull();
+     projection.applyEvent(
+       log.push(SessionEventType.ModelSelected, {
+-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
++        modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
+         contextWindow: 1_000_000,
+       }),
+     );
+@@ -7287,7 +7287,7 @@ describe("fork / modelChange marker", () => {
+     const log = new EventLog();
+     log.push(SessionEventType.SessionCreated, { mode: "default" });
+     log.push(SessionEventType.ModelSelected, {
+-      modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
++      modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
+       contextWindow: null,
+     });
+     log.push(SessionEventType.ModelComplete, {
+@@ -7302,7 +7302,7 @@ describe("fork / modelChange marker", () => {
+     });
+     projection.applyEvent(
+       log.push(SessionEventType.ModelSelected, {
+-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Flash" },
++        modelSelection: { providerId: "example", modelId: "Model-A-Lite" },
+         contextWindow: 1_000_000,
+       }),
+     );
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/workflow-actor-model.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/workflow-actor-model.test.ts
+index 6d14ca7c..0661b605 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/workflow-actor-model.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/workflow-actor-model.test.ts
+@@ -35,8 +35,8 @@ const PARENT = selection("anthropic", "sonnet");
+ const OTHER = selection("anthropic", "haiku");
+ /** run 级选择带档位：`subagent_model` 的 `$level` 是选择的一部分，绝不能在策略里掉。 */
+ const RUN_CHOICE: ModelSelection = {
+-  providerId: "zhipu",
+-  modelId: "glm-5.3-flash",
++  providerId: "example",
++  modelId: "model-a-lite",
+   options: { reasoningLevel: "high" },
+ };
+ 
+@@ -83,7 +83,7 @@ describe("workflowActorModelPolicy (run-level subagent model)", () => {
+     // 采用**更完整**的那一份——否则一次 resume 会静默把 `$high` 降级成模型的默认档位。
+     const policy = workflowActorModelPolicy(
+       { parentSelection: PARENT, runSelection: RUN_CHOICE },
+-      "zhipu/glm-5.3-flash",
++      "example/model-a-lite",
+     );
+     expect(policy.configOverrides).toEqual({ modelSelection: RUN_CHOICE });
+   });
+@@ -125,8 +125,8 @@ describe("workflowActorModelPolicy (run-level subagent model)", () => {
+ // 绑定表解析，排在 run 选择与 pin 之上。
+ describe("workflowActorModelPolicy (persona model)", () => {
+   const ACTOR_CHOICE: ModelSelection = {
+-    providerId: "zhipu",
+-    modelId: "GLM-5.3",
++    providerId: "example",
++    modelId: "Model-A",
+     options: { reasoningLevel: "low" },
+   };
+ 
+@@ -147,17 +147,17 @@ describe("workflowActorModelPolicy (persona model)", () => {
+ });
+ 
+ describe("resolveActorPersonaModel", () => {
+-  const BINDINGS = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", "GLM-5.3$low": "zhipu/GLM-5.3$low" };
++  const BINDINGS = { "Model-A-Lite": "example/Model-A-Lite", "Model-A$low": "example/Model-A$low" };
+ 
+   it("looks the name up verbatim and returns the whole selection", () => {
+-    expect(resolveActorPersonaModel("GLM-5.3$low", BINDINGS)).toEqual({
+-      providerId: "zhipu",
+-      modelId: "GLM-5.3",
++    expect(resolveActorPersonaModel("Model-A$low", BINDINGS)).toEqual({
++      providerId: "example",
++      modelId: "Model-A",
+       options: { reasoningLevel: "low" },
+     });
+-    expect(resolveActorPersonaModel("GLM-5.3-Flash", BINDINGS)).toEqual({
+-      providerId: "zhipu",
+-      modelId: "GLM-5.3-Flash",
++    expect(resolveActorPersonaModel("Model-A-Lite", BINDINGS)).toEqual({
++      providerId: "example",
++      modelId: "Model-A-Lite",
+     });
+   });
+ 
+@@ -168,12 +168,12 @@ describe("resolveActorPersonaModel", () => {
+ 
+   it("an unbound name fails loudly, naming it and what the run did bind", () => {
+     // 只有绕过 9010 的类型断言走得到这里；悄悄退回 run 的模型就是跑一个没人批准过的模型。
+-    expect(() => resolveActorPersonaModel("glm-5.3-flash", BINDINGS)).toThrow(
++    expect(() => resolveActorPersonaModel("model-a-lite", BINDINGS)).toThrow(
+       WorkflowActorModelUnboundError,
+     );
+     expect(() => resolveActorPersonaModel("x", undefined)).toThrow(/the script named no models/);
+     expect(() => resolveActorPersonaModel("x", BINDINGS)).toThrow(
+-      /"GLM-5.3-Flash", "GLM-5.3\$low"/,
++      /"Model-A-Lite", "Model-A\$low"/,
+     );
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/contracts/tests/amend-workflow.test.ts b/apps/anet-one-cli/packages/contracts/tests/amend-workflow.test.ts
+index 4b84b72b..d1fded6b 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/amend-workflow.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/amend-workflow.test.ts
+@@ -86,8 +86,8 @@ describe("AmendWorkflowInputSchema", () => {
+       subagent_model: null,
+     });
+     expect(
+-      AmendWorkflowInputSchema.parse({ ...input, subagent_model: "  zhipu/glm-5.3  " }),
+-    ).toEqual({ ...input, subagent_model: "zhipu/glm-5.3" });
++      AmendWorkflowInputSchema.parse({ ...input, subagent_model: "  example/model-a  " }),
++    ).toEqual({ ...input, subagent_model: "example/model-a" });
+     expect(AmendWorkflowInputSchema.safeParse({ ...input, subagent_model: "   " }).success).toBe(
+       false,
+     );
+diff --git a/apps/anet-one-cli/packages/contracts/tests/event-reducer.test.ts b/apps/anet-one-cli/packages/contracts/tests/event-reducer.test.ts
+index 200015b7..187f54d3 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/event-reducer.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/event-reducer.test.ts
+@@ -127,7 +127,7 @@ describe("EventReducer", () => {
+         createSessionEvent(
+           SessionEventType.TurnStarted,
+           sessionId,
+-          { turnNumber: 1, input: "Use GLM-5.2" },
++          { turnNumber: 1, input: "Use Model-C" },
+           { turnId: "turn_1" as any },
+         ),
+         createSessionEvent(
+@@ -136,7 +136,7 @@ describe("EventReducer", () => {
+           {
+             error: {
+               type: "1220",
+-              message: "[1220][您无权访问glm-5.2。][trace-a]",
++              message: "[1220][您无权访问model-c。][trace-a]",
+             },
+             turnPhase: "model",
+           },
+@@ -145,7 +145,7 @@ describe("EventReducer", () => {
+         createSessionEvent(
+           SessionEventType.TurnStarted,
+           sessionId,
+-          { turnNumber: 2, input: "Continue with GLM-5.1" },
++          { turnNumber: 2, input: "Continue with Model-I" },
+           { turnId: "turn_2" as any },
+         ),
+       ];
+@@ -238,7 +238,7 @@ describe("EventReducer", () => {
+               attribution: {
+                 source: "provider",
+                 reason: "unknown",
+-                providerId: "account:bigmodel-individual-coding-plan",
++                providerId: "example-individual",
+                 providerErrorCode: "1301",
+               },
+             },
+@@ -254,7 +254,7 @@ describe("EventReducer", () => {
+         attribution: {
+           source: "provider",
+           reason: "unknown",
+-          providerId: "account:bigmodel-individual-coding-plan",
++          providerId: "example-individual",
+           providerErrorCode: "1301",
+         },
+       });
+diff --git a/apps/anet-one-cli/packages/contracts/tests/get-workflow-run.test.ts b/apps/anet-one-cli/packages/contracts/tests/get-workflow-run.test.ts
+index b25a10dd..a0ffcf6d 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/get-workflow-run.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/get-workflow-run.test.ts
+@@ -84,9 +84,9 @@ describe("GetWorkflowRun output schema", () => {
+   it("round-trips a subagent model and keeps it absent when the run inherits the session model", () => {
+     const withModel = GetWorkflowRunOutputSchema.parse({
+       ...RUNNING,
+-      subagentModel: "zhipu/glm-5.3$high",
++      subagentModel: "example/model-a$high",
+     });
+-    expect(withModel.subagentModel).toBe("zhipu/glm-5.3$high");
++    expect(withModel.subagentModel).toBe("example/model-a$high");
+     expect("subagentModel" in GetWorkflowRunOutputSchema.parse(RUNNING)).toBe(false);
+   });
+ 
+@@ -146,8 +146,8 @@ describe("GetWorkflowRun output schema", () => {
+         providerStop: {
+           kind: "auth" as const,
+           reason: "auth_failed",
+-          providerId: "account:bigmodel-coding-plan",
+-          modelId: "GLM-5.3",
++          providerId: "example-account",
++          modelId: "Model-A",
+           providerCode: "1006",
+           subagent: "verify@2",
+           rawMessage: "[1006] token expired",
+diff --git a/apps/anet-one-cli/packages/contracts/tests/list-models.test.ts b/apps/anet-one-cli/packages/contracts/tests/list-models.test.ts
+index 3a588e6b..14e7598b 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/list-models.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/list-models.test.ts
+@@ -13,7 +13,7 @@ describe("ListModels contract", () => {
+     expect(LIST_MODELS_TOOL_NAME).toBe("ListModels");
+     expect(ListModelsInputSchema.parse({})).toEqual({});
+     // 没有过滤 / 分页旋钮：多一个就多一处让模型以为「没列全」的地方。
+-    expect(ListModelsInputSchema.safeParse({ provider: "zhipu" }).success).toBe(false);
++    expect(ListModelsInputSchema.safeParse({ provider: "example" }).success).toBe(false);
+     const schema = ListModelsInputJsonSchema as {
+       properties?: Record<string, unknown>;
+       additionalProperties?: boolean;
+@@ -24,13 +24,13 @@ describe("ListModels contract", () => {
+ 
+   it("round-trips a catalog with a current model and keeps optional facts absent", () => {
+     const output = {
+-      current: "zhipu/glm-5.3",
++      current: "example/model-a",
+       models: [
+         {
+-          id: "zhipu/glm-5.3",
+-          providerId: "zhipu",
+-          modelId: "glm-5.3",
+-          providerLabel: "Zhipu",
++          id: "example/model-a",
++          providerId: "example",
++          modelId: "model-a",
++          providerLabel: "Example Provider",
+           reasoningLevels: ["low", "high"],
+           defaultReasoningLevel: "high",
+           contextWindow: 200_000,
+diff --git a/apps/anet-one-cli/packages/contracts/tests/tool-result-metadata.test.ts b/apps/anet-one-cli/packages/contracts/tests/tool-result-metadata.test.ts
+index 8ea978dc..61586da0 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/tool-result-metadata.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/tool-result-metadata.test.ts
+@@ -263,7 +263,7 @@ describe("tool result display metadata", () => {
+         providerStop: {
+           kind: "quota",
+           reason: "rate_limited",
+-          providerId: "bigmodel",
++          providerId: "example",
+           providerCode: "1308",
+         },
+       },
+diff --git a/apps/anet-one-cli/packages/contracts/tests/workflow-settings.test.ts b/apps/anet-one-cli/packages/contracts/tests/workflow-settings.test.ts
+index 4d196f6e..192e0f43 100644
+--- a/apps/anet-one-cli/packages/contracts/tests/workflow-settings.test.ts
++++ b/apps/anet-one-cli/packages/contracts/tests/workflow-settings.test.ts
+@@ -73,7 +73,7 @@ describe("parseWorkflowSettingsAdjustment", () => {
+ 
+ // docs/dynamic-workflow/launch.md「Models the script names」
+ describe("model_bindings on the workflow tools' input (never in the window's answer)", () => {
+-  const bindings = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", " spaced ": "acme/gpt-5" };
++  const bindings = { "Model-A-Lite": "example/Model-A-Lite", " spaced ": "acme/gpt-5" };
+ 
+   it("is accepted by both runtime schemas, keys kept verbatim, and never offered to the model", () => {
+     const create = CreateWorkflowInputSchema.safeParse({ script: "x", model_bindings: bindings });
+@@ -101,12 +101,12 @@ describe("model_bindings on the workflow tools' input (never in the window's ans
+ 
+   it("an answer cannot carry model_bindings: the window never offers them, so the key is dropped", () => {
+     expect(
+-      parseWorkflowSettingsAdjustment({ model_bindings: { a: "zhipu/GLM-5.3" } }),
++      parseWorkflowSettingsAdjustment({ model_bindings: { a: "example/Model-A" } }),
+     ).toBeUndefined();
+     expect(
+       parseWorkflowSettingsAdjustment({
+         max_concurrency: 3,
+-        model_bindings: { a: "zhipu/GLM-5.3" },
++        model_bindings: { a: "example/Model-A" },
+       }),
+     ).toEqual({ max_concurrency: 3 });
+   });
+diff --git a/apps/anet-one-cli/packages/core/tests/amend-workflow-permission.test.ts b/apps/anet-one-cli/packages/core/tests/amend-workflow-permission.test.ts
+index 0925229d..987ea7af 100644
+--- a/apps/anet-one-cli/packages/core/tests/amend-workflow-permission.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/amend-workflow-permission.test.ts
+@@ -615,7 +615,7 @@ describe("AmendWorkflow — subagent_model", () => {
+   }
+ 
+   const CATALOG: ModelCatalogPort = {
+-    listModels: () => [entry("bigmodel", "GLM-4.6", { current: true }), entry("openai", "gpt-5")],
++    listModels: () => [entry("example", "Model-B", { current: true }), entry("openai", "gpt-5")],
+   };
+ 
+   /** 目录里只剩一个模型：前驱选过的那一个已经不在了。 */
+@@ -655,7 +655,7 @@ describe("AmendWorkflow — subagent_model", () => {
+   it("a model id is resolved to its canonical form and named in the result", async () => {
+     const { amends, outcome } = await amendWith("amend-model-set", {
+       catalog: CATALOG,
+-      // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
++      // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
+       requested: "openai/gpt-5",
+     });
+     // 换到前驱没用过的 provider：本会话的 run 也要开窗（下一组用例），桩 broker 默认 Allow。
+@@ -669,7 +669,7 @@ describe("AmendWorkflow — subagent_model", () => {
+   it("null puts the subagents back on the session model: the key is gone, not blanked", async () => {
+     const { amends, outcome } = await amendWith("amend-model-null", {
+       catalog: CATALOG,
+-      inherited: "bigmodel/GLM-4.6",
++      inherited: "example/Model-B",
+       requested: null,
+     });
+     expect(amends).toHaveLength(1);
+@@ -682,11 +682,11 @@ describe("AmendWorkflow — subagent_model", () => {
+   it("omitting the field inherits the predecessor's model", async () => {
+     const { amends, outcome } = await amendWith("amend-model-inherit", {
+       catalog: CATALOG,
+-      inherited: "bigmodel/GLM-4.6",
++      inherited: "example/Model-B",
+     });
+-    expect(amends[0]?.subagentModel).toEqual({ providerId: "bigmodel", modelId: "GLM-4.6" });
++    expect(amends[0]?.subagentModel).toEqual({ providerId: "example", modelId: "Model-B" });
+     expect((outcome.result.output as CreateWorkflowOutput).response).toContain(
+-      "Subagents run on bigmodel/GLM-4.6",
++      "Subagents run on example/Model-B",
+     );
+   });
+ 
+@@ -703,7 +703,7 @@ describe("AmendWorkflow — subagent_model", () => {
+   it("fails now, not at the first ask, when the inherited model has vanished from the catalog", async () => {
+     const { amends, outcome } = await amendWith("amend-model-vanished", {
+       catalog: SHRUNK_CATALOG,
+-      inherited: "bigmodel/GLM-4.6",
++      inherited: "example/Model-B",
+     });
+     expect(outcome.result.success).toBe(false);
+     expect(amends).toHaveLength(0);
+@@ -711,7 +711,7 @@ describe("AmendWorkflow — subagent_model", () => {
+     const message = String(outcome.result.error?.message ?? "");
+     // 文案必须说清它是**继承来的**：这次调用压根没提模型名。
+     expect(message).toContain("inherited the predecessor run's subagent model");
+-    expect(message).toContain("bigmodel/GLM-4.6");
++    expect(message).toContain("example/Model-B");
+     expect(message).toContain("subagent_model: null");
+     expect(message).toContain("Nothing was stopped or created.");
+   });
+@@ -733,7 +733,7 @@ describe("AmendWorkflow — subagent_model", () => {
+       snapshot: {
+         parentSessionId: "sess_someone-else",
+         status: "running",
+-        subagentModel: "bigmodel/GLM-4.6",
++        subagentModel: "example/Model-B",
+       },
+     });
+     const outcome = await run({
+@@ -744,7 +744,7 @@ describe("AmendWorkflow — subagent_model", () => {
+     });
+     expect(outcome.permissionRequested).toHaveLength(1);
+     expect(outcome.permissionRequested[0]!.input).toMatchObject({
+-      subagent_model: "bigmodel/GLM-4.6",
++      subagent_model: "example/Model-B",
+     });
+   });
+ 
+@@ -769,7 +769,7 @@ describe("AmendWorkflow — subagent_model", () => {
+       input: {
+         run_id: "dwfrun-prev",
+         script: cleanScript("amend-model-no-port"),
+-        // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
++        // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
+         subagent_model: "openai/gpt-5",
+       },
+     });
+@@ -803,8 +803,8 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
+ 
+   const CATALOG: ModelCatalogPort = {
+     listModels: () => [
+-      entry("bigmodel", "GLM-4.6", true),
+-      entry("bigmodel", "GLM-4.5"),
++      entry("example", "Model-B", true),
++      entry("example", "Model-D"),
+       entry("openai", "gpt-5"),
+       entry("acme", "atlas"),
+     ],
+@@ -891,10 +891,10 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
+ 
+   it("stays window-free for another model under the session's provider", async () => {
+     const { amends, outcome } = await amendOwn("amend-provider-same", {
+-      requested: "bigmodel/GLM-4.5",
++      requested: "example/Model-D",
+     });
+     expect(outcome.permissionRequested).toHaveLength(0);
+-    expect(amends[0]?.subagentModel).toEqual({ providerId: "bigmodel", modelId: "GLM-4.5" });
++    expect(amends[0]?.subagentModel).toEqual({ providerId: "example", modelId: "Model-D" });
+   });
+ 
+   it("stays window-free when the provider is one the run already used", async () => {
+@@ -921,7 +921,7 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
+     const { outcome } = await amendOwn("amend-provider-two", {
+       requested: "acme/atlas",
+       script: personaScript("amend-provider-two", "openai/gpt-5"),
+-      inherited: "bigmodel/GLM-4.5",
++      inherited: "example/Model-D",
+     });
+     expect(outcome.permissionRequested).toHaveLength(1);
+     const predecessor = (outcome.permissionRequested[0]!.input as Record<string, unknown>)
+diff --git a/apps/anet-one-cli/packages/core/tests/create-workflow-permission.test.ts b/apps/anet-one-cli/packages/core/tests/create-workflow-permission.test.ts
+index 5e73f2b3..d7f74ad0 100644
+--- a/apps/anet-one-cli/packages/core/tests/create-workflow-permission.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/create-workflow-permission.test.ts
+@@ -997,7 +997,7 @@ describe("CreateWorkflow subagent_model", () => {
+ 
+   const CATALOG: ModelCatalogPort = {
+     listModels: () => [
+-      entry("bigmodel", "GLM-4.6", {
++      entry("example", "Model-B", {
+         reasoningLevels: ["low", "high"],
+         defaultReasoningLevel: "high",
+         current: true,
+@@ -1015,24 +1015,24 @@ describe("CreateWorkflow subagent_model", () => {
+       name: "create-workflow-subagent-model",
+       script: cleanScript("subagent-model"),
+       // 用户说的是裸名，大小写也不同。
+-      subagentModel: "glm-4.6",
++      subagentModel: "model-b",
+     });
+ 
+     // 用户批准的必须是将要生效的那个模型：确认窗读的是归一化后的入参。
+     expect(outcome.permissionRequested[0]!.input).toMatchObject({
+-      subagent_model: "bigmodel/GLM-4.6$high",
++      subagent_model: "example/Model-B$high",
+     });
+     expect(submits).toHaveLength(1);
+     expect(submits[0]!.subagentModel).toEqual({
+-      providerId: "bigmodel",
+-      modelId: "GLM-4.6",
++      providerId: "example",
++      modelId: "Model-B",
+       options: { reasoningLevel: "high" },
+     });
+ 
+     const output = outcome.result.output as CreateWorkflowOutput;
+     // 括号里那半句是给模型自己听的：它最容易把「子代理换了模型」读成「我也换了」。
+     expect(output.response).toContain(
+-      "Subagents run on bigmodel/GLM-4.6$high (the main agent stays on the session model).",
++      "Subagents run on example/Model-B$high (the main agent stays on the session model).",
+     );
+   });
+ 
+@@ -1089,8 +1089,8 @@ describe("CreateWorkflow settings adjusted in the confirmation window", () => {
+   const CATALOG: ModelCatalogPort = {
+     listModels: () => [
+       {
+-        providerId: "bigmodel",
+-        modelId: "GLM-4.6",
++        providerId: "example",
++        modelId: "Model-B",
+         reasoningLevels: ["low", "high"],
+         defaultReasoningLevel: "high",
+         current: true,
+@@ -1177,7 +1177,7 @@ describe("CreateWorkflow settings adjusted in the confirmation window", () => {
+       modelCatalogPort: CATALOG,
+       name: "create-workflow-adjusted-null",
+       script: cleanScript("adjusted-null"),
+-      subagentModel: "glm-4.6",
++      subagentModel: "model-b",
+     });
+ 
+     expect("subagentModel" in submits[0]!).toBe(false);
+diff --git a/apps/anet-one-cli/packages/core/tests/create-workflow-tool.test.ts b/apps/anet-one-cli/packages/core/tests/create-workflow-tool.test.ts
+index 99c6b8b1..8acc6192 100644
+--- a/apps/anet-one-cli/packages/core/tests/create-workflow-tool.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/create-workflow-tool.test.ts
+@@ -1200,7 +1200,7 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
+   }
+ 
+   const CATALOG = catalogOf(
+-    entry("bigmodel", "GLM-4.6", {
++    entry("example", "Model-B", {
+       reasoningLevels: ["low", "high"],
+       defaultReasoningLevel: "high",
+       current: true,
+@@ -1227,8 +1227,8 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
+   it("rewrites the model the user named into the canonical picker form", async () => {
+     // 用户说的是裸名、大小写也不同；窗上与 handler 看到的必须是注册表的那一个。
+     expect(
+-      (await resolved({ script: "return 1;", subagent_model: "glm-4.6" }, CATALOG)).subagent_model,
+-    ).toBe("bigmodel/GLM-4.6$high");
++      (await resolved({ script: "return 1;", subagent_model: "model-b" }, CATALOG)).subagent_model,
++    ).toBe("example/Model-B$high");
+   });
+ 
+   it("leaves an already-canonical inline call byte-identical", async () => {
+@@ -1253,13 +1253,13 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
+   it("fails before the confirmation window and lists the ids the model could have used", async () => {
+     // 裸名只在别的 provider 下有：边界挡回，窗不开，文案把「用户点名才写全称」说给模型听。
+     const crossing = await failed({ script: "return 1;", subagent_model: "gpt-5" }, CATALOG);
+-    expect(crossing.message).toContain("session's provider (bigmodel)");
++    expect(crossing.message).toContain("session's provider (example)");
+     expect(crossing.message).toContain("openai/gpt-5");
+     expect(crossing.message).toContain("ask the user first");
+ 
+     const failure = await failed({ script: "return 1;", subagent_model: "gemini-3" }, CATALOG);
+     expect(failure.message).toContain("No configured model matches `gemini-3`");
+-    expect(failure.message).toContain("bigmodel/GLM-4.6 [current]");
++    expect(failure.message).toContain("example/Model-B [current]");
+     expect(failure.message).toContain("openai/gpt-5");
+     expect(failure.message).toContain("call ListModels");
+   });
+@@ -1279,7 +1279,7 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
+     const cwd = mkdtempSync(join(tmpdir(), "dwf-subagent-model-"));
+     try {
+       saveSavedWorkflow({ cwd, name: "nightly", meta: { description: "d" }, script: "return 1;" });
+-      // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
++      // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
+       const input = await resolved(
+         { saved: { name: "nightly" }, subagent_model: "openai/GPT-5" },
+         CATALOG,
+@@ -1310,11 +1310,11 @@ describe("CreateWorkflow resolveInput — subagent_model", () => {
+ 
+   it("clamps the limit and canonicalises the model in the same rewrite", async () => {
+     const input = await resolved(
+-      { script: "return 1;", max_concurrency: 3, subagent_model: "glm-4.6" },
++      { script: "return 1;", max_concurrency: 3, subagent_model: "model-b" },
+       CATALOG,
+     );
+     expect(input.max_concurrency).toBe(3);
+-    expect(input.subagent_model).toBe("bigmodel/GLM-4.6$high");
++    expect(input.subagent_model).toBe("example/Model-B$high");
+   });
+ });
+ 
+diff --git a/apps/anet-one-cli/packages/core/tests/dynamic-workflow-run-settings.test.ts b/apps/anet-one-cli/packages/core/tests/dynamic-workflow-run-settings.test.ts
+index dd6183f1..26115f73 100644
+--- a/apps/anet-one-cli/packages/core/tests/dynamic-workflow-run-settings.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/dynamic-workflow-run-settings.test.ts
+@@ -97,8 +97,8 @@ function createRecordingStore(): RecordingStore & Record<string, unknown> {
+ 
+ const CATALOG: ModelCatalogPort = {
+   listModels: () => [
+-    { providerId: "bigmodel", modelId: "GLM-5.3", reasoningLevels: [], current: true },
+-    { providerId: "bigmodel", modelId: "GLM-5.3-Flash", reasoningLevels: [] },
++    { providerId: "example", modelId: "Model-A", reasoningLevels: [], current: true },
++    { providerId: "example", modelId: "Model-A-Lite", reasoningLevels: [] },
+   ],
+ };
+ 
+@@ -239,20 +239,20 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
+     [
+       "model_unavailable：目录里没有这个模型",
+       {},
+-      { subagentModel: "bigmodel/GLM-9" },
++      { subagentModel: "example/Model-Z" },
+       "model_unavailable",
+     ],
+     [
+       "model_unavailable：没有目录却要换模型",
+       { catalog: null },
+-      { subagentModel: "bigmodel/GLM-5.3-Flash" },
++      { subagentModel: "example/Model-A-Lite" },
+       "model_unavailable",
+     ],
+     ["unchanged：什么都没传", {}, {}, "unchanged"],
+     [
+       "unchanged：设成现在的值",
+-      { snapshot: { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" } },
+-      { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" },
++      { snapshot: { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" } },
++      { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" },
+       "unchanged",
+     ],
+     [
+@@ -292,7 +292,7 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
+     const unknown = makeRuntime({ name: "diag-model" });
+     const model = await unknown.runtime.amendWorkflowRunSettings({
+       runId: PREVIOUS,
+-      subagentModel: "bigmodel/GLM-9",
++      subagentModel: "example/Model-Z",
+     });
+     expect((model as { message?: string }).message).toBeTruthy();
+   });
+@@ -332,7 +332,7 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
+ describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
+   const JUDGED_SCRIPT = [
+     'phase("judge");',
+-    'const verdict = await agent("评审员", { model: "GLM-5.3-Flash" }).ask<string>("judge");',
++    'const verdict = await agent("评审员", { model: "Model-A-Lite" }).ask<string>("judge");',
+     "return verdict;",
+   ].join("\n");
+ 
+@@ -340,13 +340,13 @@ describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
+     const { runtime, amends } = makeRuntime({
+       name: "models-kept",
+       script: JUDGED_SCRIPT,
+-      // 用户在前驱确认窗里把 "GLM-5.3-Flash" 这一行换成了 GLM-5.3。
+-      snapshot: { modelBindings: { "GLM-5.3-Flash": "bigmodel/GLM-5.3" } },
++      // 用户在前驱确认窗里把 "Model-A-Lite" 这一行换成了 Model-A。
++      snapshot: { modelBindings: { "Model-A-Lite": "example/Model-A" } },
+     });
+     const result = await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 4 });
+     expect(result).toMatchObject({ ok: true });
+     expect(amends[0]!.modelBindings).toEqual({
+-      "GLM-5.3-Flash": { providerId: "bigmodel", modelId: "GLM-5.3" },
++      "Model-A-Lite": { providerId: "example", modelId: "Model-A" },
+     });
+   });
+ 
+@@ -354,11 +354,11 @@ describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
+     const { runtime, amends, store } = makeRuntime({
+       name: "models-gone",
+       script: JUDGED_SCRIPT,
+-      snapshot: { modelBindings: { "GLM-5.3-Flash": "retired/GLM-4" } },
++      snapshot: { modelBindings: { "Model-A-Lite": "retired/Model-F" } },
+     });
+     const result = await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 4 });
+     expect(result).toMatchObject({ ok: false, reason: "model_unavailable" });
+-    expect((result as { message?: string }).message).toContain("retired/GLM-4");
++    expect((result as { message?: string }).message).toContain("retired/Model-F");
+     expect(amends).toHaveLength(0);
+     expect(store.savedMessages).toHaveLength(0);
+   });
+@@ -373,7 +373,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+ 
+     const result = await runtime.amendWorkflowRunSettings({
+       runId: PREVIOUS,
+-      subagentModel: "bigmodel/GLM-5.3-Flash",
++      subagentModel: "example/Model-A-Lite",
+       maxConcurrency: 4,
+     });
+ 
+@@ -388,7 +388,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+       parentSessionId: sessionId,
+       toolCallId,
+       maxConcurrency: 4,
+-      subagentModel: { providerId: "bigmodel", modelId: "GLM-5.3-Flash" },
++      subagentModel: { providerId: "example", modelId: "Model-A-Lite" },
+       inheritArgs: true,
+       phaseNames: ["plan"],
+     });
+@@ -415,7 +415,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+       name: "triage",
+       amend: {
+         predecessorRunId: PREVIOUS,
+-        subagentModel: { to: "bigmodel/GLM-5.3-Flash" },
++        subagentModel: { to: "example/Model-A-Lite" },
+         maxConcurrency: { from: 8, to: 4 },
+         ceiling: 13,
+       },
+@@ -443,7 +443,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+   it("null 回到默认：模型回会话模型、界回默认并发；端口两个键都缺席", async () => {
+     const { runtime, amends, store, events } = makeRuntime({
+       name: "reset",
+-      snapshot: { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" },
++      snapshot: { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" },
+     });
+ 
+     const result = await runtime.amendWorkflowRunSettings({
+@@ -460,7 +460,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+       ?.workflowLaunch as { amend?: Record<string, unknown> } | undefined;
+     expect(meta?.amend).toEqual({
+       predecessorRunId: PREVIOUS,
+-      subagentModel: { from: "bigmodel/GLM-5.3-Flash" },
++      subagentModel: { from: "example/Model-A-Lite" },
+       maxConcurrency: { from: 4 },
+       ceiling: 13,
+     });
+@@ -469,14 +469,14 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
+   it("只改并发时模型沿用前驱的那一个（重新解析一遍），设置轮只记改了的那一项", async () => {
+     const { runtime, amends, store, events } = makeRuntime({
+       name: "keep-model",
+-      snapshot: { subagentModel: "bigmodel/GLM-5.3-Flash" },
++      snapshot: { subagentModel: "example/Model-A-Lite" },
+     });
+ 
+     await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 2 });
+ 
+     expect(amends[0]).toMatchObject({
+       maxConcurrency: 2,
+-      subagentModel: { providerId: "bigmodel", modelId: "GLM-5.3-Flash" },
++      subagentModel: { providerId: "example", modelId: "Model-A-Lite" },
+     });
+     await settleQueue(events);
+     const meta = store.savedMessages.find((m) => m.source === "workflow_launch")?.metadata
+@@ -732,7 +732,7 @@ describe("amendWorkflowRunSettings — 只改并发即就地生效", () => {
+     const result = await runtime.amendWorkflowRunSettings({
+       runId: PREVIOUS,
+       maxConcurrency: 4,
+-      subagentModel: "bigmodel/GLM-5.3-Flash",
++      subagentModel: "example/Model-A-Lite",
+     });
+ 
+     expect(retunes).toHaveLength(0);
+@@ -762,7 +762,7 @@ describe("buildSettingsMessageText", () => {
+       superseded: false,
+       amend: {
+         predecessorRunId: "dwfrun-a",
+-        subagentModel: { from: "bigmodel/GLM-5.3" },
++        subagentModel: { from: "example/Model-A" },
+         maxConcurrency: { from: 4 },
+       },
+     });
+diff --git a/apps/anet-one-cli/packages/core/tests/fill-workflow-hole-tool.test.ts b/apps/anet-one-cli/packages/core/tests/fill-workflow-hole-tool.test.ts
+index af40a9fc..1c63f01b 100644
+--- a/apps/anet-one-cli/packages/core/tests/fill-workflow-hole-tool.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/fill-workflow-hole-tool.test.ts
+@@ -710,14 +710,14 @@ describe("FillWorkflowHole — approval gate for models the body names", () => {
+   }
+ 
+   it("opens the window when every model the body names is in the run's table", async () => {
+-    expect(await gateFor("GLM-5.3-Flash", { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" })).toBe("ask");
++    expect(await gateFor("Model-A-Lite", { "Model-A-Lite": "example/Model-A-Lite" })).toBe("ask");
+   });
+ 
+   it("skips the window when the body names a model outside the table, or the run bound none", async () => {
+-    expect(await gateFor("GLM-5.3$high", { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" })).toBe(
++    expect(await gateFor("Model-A$high", { "Model-A-Lite": "example/Model-A-Lite" })).toBe(
+       "proceed",
+     );
+-    expect(await gateFor("GLM-5.3-Flash")).toBe("proceed");
++    expect(await gateFor("Model-A-Lite")).toBe("proceed");
+   });
+ });
+ 
+diff --git a/apps/anet-one-cli/packages/core/tests/get-workflow-run-tool.test.ts b/apps/anet-one-cli/packages/core/tests/get-workflow-run-tool.test.ts
+index d5632ff2..a7169e73 100644
+--- a/apps/anet-one-cli/packages/core/tests/get-workflow-run-tool.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/get-workflow-run-tool.test.ts
+@@ -222,7 +222,7 @@ describe("GetWorkflowRun handler — running snapshot", () => {
+   it("carries the run's own subagent model when it chose one", async () => {
+     const detail: DynamicWorkflowRunDetail = {
+       ...RUNNING_DETAIL,
+-      subagentModel: "bigmodel/GLM-4.6$high",
++      subagentModel: "example/Model-B$high",
+     };
+     const output = await call("dwfrun-running", stubDetailPort({ "dwfrun-running": detail }));
+ 
+@@ -663,9 +663,9 @@ describe("GetWorkflowRun handler — terminal failure", () => {
+         providerStop: {
+           kind: "auth",
+           reason: "auth_failed",
+-          providerId: "account:bigmodel-coding-plan",
+-          providerLabel: "BigModel",
+-          modelId: "GLM-5.3",
++          providerId: "example-account",
++          providerLabel: "Example Provider",
++          modelId: "Model-A",
+           providerCode: "1006",
+           subagent: "verify@2",
+           phase: "Verify",
+@@ -720,10 +720,10 @@ describe("GetWorkflowRun model content", () => {
+     const chosen = String(
+       getWorkflowRunToolEntry.formatModelContent?.({
+         ...RUNNING_OUTPUT,
+-        subagentModel: "bigmodel/GLM-4.6$high",
++        subagentModel: "example/Model-B$high",
+       }),
+     );
+-    expect(chosen).toContain("<subagent_model>bigmodel/GLM-4.6$high</subagent_model>");
++    expect(chosen).toContain("<subagent_model>example/Model-B$high</subagent_model>");
+     expect(String(getWorkflowRunToolEntry.formatModelContent?.(RUNNING_OUTPUT))).not.toContain(
+       "subagent_model",
+     );
+@@ -734,15 +734,15 @@ describe("GetWorkflowRun model content", () => {
+     const bound = String(
+       getWorkflowRunToolEntry.formatModelContent?.({
+         ...RUNNING_OUTPUT,
+-        subagentModel: "bigmodel/GLM-4.6$high",
++        subagentModel: "example/Model-B$high",
+         modelBindings: {
+-          "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
+-          "GLM-5.3$high": "zhipu/GLM-5.3$high",
++          "Model-A-Lite": "example/Model-A-Lite",
++          "Model-A$high": "example/Model-A$high",
+         },
+       }),
+     );
+     expect(bound).toContain(
+-      '<script_models>\n"GLM-5.3-Flash" = zhipu/GLM-5.3-Flash\n"GLM-5.3$high" = zhipu/GLM-5.3$high\n</script_models>',
++      '<script_models>\n"Model-A-Lite" = example/Model-A-Lite\n"Model-A$high" = example/Model-A$high\n</script_models>',
+     );
+     expect(bound.indexOf("<subagent_model>")).toBeLessThan(bound.indexOf("<script_models>"));
+     expect(String(getWorkflowRunToolEntry.formatModelContent?.(RUNNING_OUTPUT))).not.toContain(
+@@ -832,9 +832,9 @@ describe("GetWorkflowRun model content", () => {
+           providerStop: {
+             kind: "auth",
+             reason: "auth_failed",
+-            providerId: "account:bigmodel-coding-plan",
+-            providerLabel: "BigModel",
+-            modelId: "GLM-5.3",
++            providerId: "example-account",
++            providerLabel: "Example Provider",
++            modelId: "Model-A",
+             providerCode: "1006",
+             subagent: "verify@2",
+             phase: "Verify",
+@@ -846,10 +846,10 @@ describe("GetWorkflowRun model content", () => {
+ 
+     expect(content).toContain("<stop_reason>provider</stop_reason>");
+     expect(content).toContain('<error code="ProviderStop">');
+-    expect(content).toContain("Sign-in to BigModel (account:bigmodel-coding-plan) expired");
++    expect(content).toContain("Sign-in to Example Provider (example-account) expired");
+     expect(content).toContain(`ResumeWorkflowRun with run_id="${RUNNING_OUTPUT.runId}"`);
+     expect(content).toContain(
+-      "provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=1006",
++      "provider=example-account model=Model-A subagent=verify@2 phase=Verify code=1006",
+     );
+     expect(content).toContain("raw: [1006] token expired");
+     // 可恢复提示要先让模型去解决原因，而不是盲目续跑。
+@@ -1156,7 +1156,7 @@ const SITREP_BASE: Omit<GetWorkflowRunOutput, "summary"> = {
+   updatedAt: Date.UTC(2026, 7, 21, 9, 5, 0),
+   generatedAt: NOW,
+   maxConcurrency: 3,
+-  subagentModel: "bigmodel/GLM-4.6$high",
++  subagentModel: "example/Model-B$high",
+   // 计数与花名册互相对齐：活相位的子代理各占一条还在跑的 ask 行（executing / waiting /
+   // parked 各一），所以 nodesRunning = 3；nodesObserved 是三态之和 = 5 + 3。
+   usage: {
+diff --git a/apps/anet-one-cli/packages/core/tests/input-intent-persistence.test.ts b/apps/anet-one-cli/packages/core/tests/input-intent-persistence.test.ts
+index 031c1d32..50fed178 100644
+--- a/apps/anet-one-cli/packages/core/tests/input-intent-persistence.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/input-intent-persistence.test.ts
+@@ -22,8 +22,8 @@ describe("persisted conversation input intent", () => {
+         requestedDelivery: "queue",
+         admittedDelivery: "queue",
+         modelSelection: {
+-          providerId: "account:bigmodel-team-coding-plan",
+-          modelId: "GLM-5.3",
++          providerId: "example-team",
++          modelId: "Model-A",
+           options: { reasoningLevel: "high" },
+         },
+         mode,
+diff --git a/apps/anet-one-cli/packages/core/tests/list-models-tool.test.ts b/apps/anet-one-cli/packages/core/tests/list-models-tool.test.ts
+index f2f46768..3c1d8f43 100644
+--- a/apps/anet-one-cli/packages/core/tests/list-models-tool.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/list-models-tool.test.ts
+@@ -92,8 +92,8 @@ async function run(name: string, entries: ModelCatalogEntry[] | undefined): Prom
+ describe("ListModels", () => {
+   it("lists the catalog without asking for permission, and marks the session's model", async () => {
+     const outcome = await run("list-models-basic", [
+-      entry("bigmodel", "glm-4.6", {
+-        providerLabel: "BigModel",
++      entry("example", "model-b", {
++        providerLabel: "Example Provider",
+         reasoningLevels: ["low", "high"],
+         defaultReasoningLevel: "high",
+         contextWindow: 200_000,
+@@ -107,14 +107,14 @@ describe("ListModels", () => {
+     expect(outcome.listCalls).toBe(1);
+ 
+     const output = outcome.result.output as ListModelsOutput;
+-    expect(output.current).toBe("bigmodel/glm-4.6");
++    expect(output.current).toBe("example/model-b");
+     expect(output.models).toHaveLength(2);
+     // `id` 是可以逐字抄进 `subagent_model` 的那一半：不带档位。
+     expect(output.models[0]).toEqual({
+-      id: "bigmodel/glm-4.6",
+-      providerId: "bigmodel",
+-      modelId: "glm-4.6",
+-      providerLabel: "BigModel",
++      id: "example/model-b",
++      providerId: "example",
++      modelId: "model-b",
++      providerLabel: "Example Provider",
+       reasoningLevels: ["low", "high"],
+       defaultReasoningLevel: "high",
+       contextWindow: 200_000,
+@@ -127,8 +127,8 @@ describe("ListModels", () => {
+ 
+   it("projects one line per model with its levels, the current marker and the disabled reason", async () => {
+     const outcome = await run("list-models-projection", [
+-      entry("bigmodel", "glm-4.6", {
+-        providerLabel: "BigModel",
++      entry("example", "model-b", {
++        providerLabel: "Example Provider",
+         reasoningLevels: ["low", "medium", "high"],
+         defaultReasoningLevel: "high",
+         current: true,
+@@ -142,7 +142,7 @@ describe("ListModels", () => {
+     const modelContent = String(outcome.result.modelContent ?? "");
+     expect(modelContent).toContain('<models count="2">');
+     expect(modelContent).toContain(
+-      "bigmodel/glm-4.6 — BigModel; levels: low,medium,high (default high) [current]",
++      "example/model-b — Example Provider; levels: low,medium,high (default high) [current]",
+     );
+     expect(modelContent).toContain("openai/gpt-5 — OpenAI [disabled: no API key configured]");
+     // 只有一条能是当前项，禁用那条不该跟着被标上。
+diff --git a/apps/anet-one-cli/packages/core/tests/model-reference.test.ts b/apps/anet-one-cli/packages/core/tests/model-reference.test.ts
+index bda4651d..552616eb 100644
+--- a/apps/anet-one-cli/packages/core/tests/model-reference.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/model-reference.test.ts
+@@ -33,132 +33,132 @@ function expectFailure(resolution: ReturnType<typeof resolveModelReference>) {
+ 
+ describe("resolveModelReference — 三档匹配", () => {
+   it("第 1 档：全称精确命中，哪怕裸名在别处也唯一", () => {
+-    const entries = [entry("zhipu", "glm-4.6"), entry("openai", "glm-4.6")];
+-    const resolved = expectOk(resolveModelReference("openai/glm-4.6", entries));
+-    expect(resolved.canonical).toBe("openai/glm-4.6");
+-    expect(resolved.selection).toEqual({ providerId: "openai", modelId: "glm-4.6" });
++    const entries = [entry("example", "model-b"), entry("openai", "model-b")];
++    const resolved = expectOk(resolveModelReference("openai/model-b", entries));
++    expect(resolved.canonical).toBe("openai/model-b");
++    expect(resolved.selection).toEqual({ providerId: "openai", modelId: "model-b" });
+     expect(resolved.entry).toBe(entries[1]);
+   });
+ 
+   it("第 2 档：裸模型名在当前会话的 provider 下有就取它", () => {
+-    const entries = [entry("zhipu", "glm-4.6", { current: true }), entry("zhipu", "glm-4.6-flash")];
+-    expect(expectOk(resolveModelReference("glm-4.6-flash", entries)).canonical).toBe(
+-      "zhipu/glm-4.6-flash",
++    const entries = [entry("example", "model-b", { current: true }), entry("example", "model-b-lite")];
++    expect(expectOk(resolveModelReference("model-b-lite", entries)).canonical).toBe(
++      "example/model-b-lite",
+     );
+   });
+ 
+   it("第 3 档：裸名只在别的 provider 下有 → other_provider，绝不悄悄跨账单", () => {
+-    // 事故形状：会话跑在 team plan 上，`GLM-5.3-Flash` 只配在个人 key 下；旧规则「唯一就取」
++    // 事故形状：会话跑在 team plan 上，`Model-A-Lite` 只配在个人 key 下；旧规则「唯一就取」
+     // 让主代理自作主张的一个「轻量模型」把子代理全送去了另一张账单。
+     const entries = [
+-      entry("team", "glm-5.3", { current: true }),
+-      entry("personal", "glm-5.3-flash"),
++      entry("team", "model-a", { current: true }),
++      entry("personal", "model-a-lite"),
+     ];
+-    const failed = expectFailure(resolveModelReference("glm-5.3-flash", entries));
++    const failed = expectFailure(resolveModelReference("model-a-lite", entries));
+     expect(failed.reason).toBe("other_provider");
+     expect(failed.message).toContain("session's provider (team)");
+-    expect(failed.message).toContain("personal/glm-5.3-flash");
++    expect(failed.message).toContain("personal/model-a-lite");
+     expect(failed.message).toContain("ask the user first");
+     expect(failed.candidates).toHaveLength(1);
+   });
+ 
+   it("全称照常跨 provider：那是用户点名时的写法", () => {
+     const entries = [
+-      entry("team", "glm-5.3", { current: true }),
+-      entry("personal", "glm-5.3-flash"),
++      entry("team", "model-a", { current: true }),
++      entry("personal", "model-a-lite"),
+     ];
+-    expect(expectOk(resolveModelReference("personal/glm-5.3-flash", entries)).canonical).toBe(
+-      "personal/glm-5.3-flash",
++    expect(expectOk(resolveModelReference("personal/model-a-lite", entries)).canonical).toBe(
++      "personal/model-a-lite",
+     );
+   });
+ 
+   it("当前 provider 下的同名条目被禁用时，裸名同样不溜去别的 provider", () => {
+     const entries = [
+-      entry("team", "glm-5.3", { current: true }),
+-      entry("team", "glm-5.3-flash", { disabledReason: "no key" }),
+-      entry("personal", "glm-5.3-flash"),
++      entry("team", "model-a", { current: true }),
++      entry("team", "model-a-lite", { disabledReason: "no key" }),
++      entry("personal", "model-a-lite"),
+     ];
+-    expect(expectFailure(resolveModelReference("glm-5.3-flash", entries)).reason).toBe(
++    expect(expectFailure(resolveModelReference("model-a-lite", entries)).reason).toBe(
+       "other_provider",
+     );
+   });
+ 
+   it("目录里没有 current 条目时没有边界可守：裸名唯一就取", () => {
+-    const entries = [entry("zhipu", "glm-4.6"), entry("openai", "gpt-5")];
++    const entries = [entry("example", "model-b"), entry("openai", "gpt-5")];
+     expect(expectOk(resolveModelReference("gpt-5", entries)).canonical).toBe("openai/gpt-5");
+   });
+ 
+   it("第 2 档：裸名撞多个 provider 时，当前会话那一条胜出", () => {
+     const entries = [
+-      entry("zhipu", "glm-4.6"),
+-      entry("bigmodel", "glm-4.6", { current: true }),
+-      entry("openrouter", "glm-4.6"),
++      entry("example", "model-b"),
++      entry("sample", "model-b", { current: true }),
++      entry("openrouter", "model-b"),
+     ];
+-    const resolved = expectOk(resolveModelReference("glm-4.6", entries));
+-    expect(resolved.canonical).toBe("bigmodel/glm-4.6");
++    const resolved = expectOk(resolveModelReference("model-b", entries));
++    expect(resolved.canonical).toBe("sample/model-b");
+   });
+ 
+   it("无当前项且裸名撞多个 provider：回 ambiguous 并列出撞上的全部全称", () => {
+-    const entries = [entry("zhipu", "glm-4.6"), entry("openrouter", "glm-4.6")];
+-    const failed = expectFailure(resolveModelReference("glm-4.6", entries));
++    const entries = [entry("example", "model-b"), entry("openrouter", "model-b")];
++    const failed = expectFailure(resolveModelReference("model-b", entries));
+     expect(failed.reason).toBe("ambiguous");
+-    expect(failed.message).toContain("zhipu/glm-4.6");
+-    expect(failed.message).toContain("openrouter/glm-4.6");
++    expect(failed.message).toContain("example/model-b");
++    expect(failed.message).toContain("openrouter/model-b");
+     expect(failed.message).toContain("providerId/modelId");
+     expect(failed.candidates).toHaveLength(2);
+   });
+ 
+   it("三档比较一律大小写不敏感，且规范形用注册表自己的拼写", () => {
+-    const entries = [entry("BigModel", "GLM-4.6")];
++    const entries = [entry("Sample", "Model-B")];
+     // 用户打什么大小写都行；回填进 `subagent_model` 的那一个必须是目录里的原样拼写。
+-    expect(expectOk(resolveModelReference("bigmodel/glm-4.6", entries)).canonical).toBe(
+-      "BigModel/GLM-4.6",
++    expect(expectOk(resolveModelReference("sample/model-b", entries)).canonical).toBe(
++      "Sample/Model-B",
+     );
+-    expect(expectOk(resolveModelReference("GLM-4.6", entries)).canonical).toBe("BigModel/GLM-4.6");
+-    expect(expectOk(resolveModelReference("  glm-4.6  ", entries)).canonical).toBe(
+-      "BigModel/GLM-4.6",
++    expect(expectOk(resolveModelReference("Model-B", entries)).canonical).toBe("Sample/Model-B");
++    expect(expectOk(resolveModelReference("  model-b  ", entries)).canonical).toBe(
++      "Sample/Model-B",
+     );
+   });
+ });
+ 
+ describe("resolveModelReference — 禁用条目", () => {
+   it("只匹配到禁用条目时回 disabled，并把每条的理由说出来", () => {
+-    const entries = [entry("zhipu", "glm-4.6", { disabledReason: "no API key configured" })];
+-    const failed = expectFailure(resolveModelReference("glm-4.6", entries));
++    const entries = [entry("example", "model-b", { disabledReason: "no API key configured" })];
++    const failed = expectFailure(resolveModelReference("model-b", entries));
+     expect(failed.reason).toBe("disabled");
+     expect(failed.message).toContain("no API key configured");
+-    expect(failed.message).toContain("zhipu/glm-4.6");
++    expect(failed.message).toContain("example/model-b");
+     expect(failed.candidates).toEqual(entries);
+   });
+ 
+   it("禁用条目绝不参与第 3 档的歧义：同名的可用条目照常胜出", () => {
+     const entries = [
+-      entry("zhipu", "glm-4.6", { disabledReason: "disabled by policy" }),
+-      entry("bigmodel", "glm-4.6"),
++      entry("example", "model-b", { disabledReason: "disabled by policy" }),
++      entry("sample", "model-b"),
+     ];
+     // 只有一条可用，所以不需要 current 兜底也不该是 ambiguous。
+-    expect(expectOk(resolveModelReference("glm-4.6", entries)).canonical).toBe("bigmodel/glm-4.6");
++    expect(expectOk(resolveModelReference("model-b", entries)).canonical).toBe("sample/model-b");
+   });
+ 
+   it("not_found 的清单里不出现禁用条目：挑了也用不了的名字只会换来第二次失败", () => {
+     const entries = [
+-      entry("zhipu", "glm-4.6", { disabledReason: "no API key configured" }),
++      entry("example", "model-b", { disabledReason: "no API key configured" }),
+       entry("openai", "gpt-5"),
+     ];
+     const failed = expectFailure(resolveModelReference("claude-opus-5", entries));
+     expect(failed.message).toContain("openai/gpt-5");
+-    expect(failed.message).not.toContain("zhipu/glm-4.6");
++    expect(failed.message).not.toContain("example/model-b");
+     expect(failed.candidates).toEqual([entries[1]]);
+   });
+ });
+ 
+ describe("resolveModelReference — not_found 的文案", () => {
+   it("点名给的那个字符串、列出可用 id 并标出当前项，末尾给出 ListModels 这条路", () => {
+-    const entries = [entry("zhipu", "glm-4.6", { current: true }), entry("openai", "gpt-5")];
++    const entries = [entry("example", "model-b", { current: true }), entry("openai", "gpt-5")];
+     const failed = expectFailure(resolveModelReference("gemini-3", entries));
+     expect(failed.reason).toBe("not_found");
+     expect(failed.message).toContain("`gemini-3`");
+-    expect(failed.message).toContain("zhipu/glm-4.6 [current]");
++    expect(failed.message).toContain("example/model-b [current]");
+     expect(failed.message).toContain("openai/gpt-5");
+     expect(failed.message).not.toContain("openai/gpt-5 [current]");
+     expect(failed.message).toContain("Pass one of these ids, or call ListModels.");
+@@ -183,25 +183,25 @@ describe("resolveModelReference — not_found 的文案", () => {
+ });
+ 
+ describe("resolveModelReference — $reasoningLevel", () => {
+-  const LEVELED = entry("bigmodel", "glm-4.6", {
++  const LEVELED = entry("sample", "model-b", {
+     reasoningLevels: ["low", "medium", "high"],
+     defaultReasoningLevel: "high",
+   });
+ 
+   it("给了合法档位就带进选型，并用注册表的拼写", () => {
+-    const resolved = expectOk(resolveModelReference("bigmodel/glm-4.6$LOW", [LEVELED]));
++    const resolved = expectOk(resolveModelReference("sample/model-b$LOW", [LEVELED]));
+     expect(resolved.selection.options).toEqual({ reasoningLevel: "low" });
+-    expect(resolved.canonical).toBe("bigmodel/glm-4.6$low");
++    expect(resolved.canonical).toBe("sample/model-b$low");
+   });
+ 
+   it("裸名加档位同样走第 2 档", () => {
+-    expect(expectOk(resolveModelReference("glm-4.6$medium", [LEVELED])).canonical).toBe(
+-      "bigmodel/glm-4.6$medium",
++    expect(expectOk(resolveModelReference("model-b$medium", [LEVELED])).canonical).toBe(
++      "sample/model-b$medium",
+     );
+   });
+ 
+   it("档位不认识时回 reasoning_level_unknown，并列出这个模型的档位与默认档", () => {
+-    const failed = expectFailure(resolveModelReference("glm-4.6$ultra", [LEVELED]));
++    const failed = expectFailure(resolveModelReference("model-b$ultra", [LEVELED]));
+     expect(failed.reason).toBe("reasoning_level_unknown");
+     expect(failed.message).toContain("`ultra`");
+     expect(failed.message).toContain("low, medium, high");
+@@ -217,7 +217,7 @@ describe("resolveModelReference — $reasoningLevel", () => {
+   });
+ 
+   it("不给档位时用注册表默认档", () => {
+-    expect(expectOk(resolveModelReference("glm-4.6", [LEVELED])).selection.options).toEqual({
++    expect(expectOk(resolveModelReference("model-b", [LEVELED])).selection.options).toEqual({
+       reasoningLevel: "high",
+     });
+   });
+@@ -237,28 +237,28 @@ describe("resolveModelReference — $reasoningLevel", () => {
+ describe("规范形的读写", () => {
+   it("describeWorkflowSubagentModel 只在设了模型时出现，并说明主代理没换", () => {
+     expect(describeWorkflowSubagentModel(undefined)).toBe("");
+-    expect(describeWorkflowSubagentModel("bigmodel/glm-4.6$high")).toBe(
+-      " Subagents run on bigmodel/glm-4.6$high (the main agent stays on the session model).",
++    expect(describeWorkflowSubagentModel("sample/model-b$high")).toBe(
++      " Subagents run on sample/model-b$high (the main agent stays on the session model).",
+     );
+   });
+ 
+   it("parseWorkflowSubagentModel 把规范形拆回选型，缺席即缺席", () => {
+     expect(parseWorkflowSubagentModel(undefined)).toBeUndefined();
+-    expect(parseWorkflowSubagentModel("bigmodel/glm-4.6$high")).toEqual({
+-      providerId: "bigmodel",
+-      modelId: "glm-4.6",
++    expect(parseWorkflowSubagentModel("sample/model-b$high")).toEqual({
++      providerId: "sample",
++      modelId: "model-b",
+       options: { reasoningLevel: "high" },
+     });
+   });
+ 
+   it("parseWorkflowSubagentModel 对没归一化过的字符串喊出来，而不是静默丢掉用户要的模型", () => {
+     // 走到 handler 的字符串一定过了 resolveInput，所以这里的失败是接线故障。
+-    expect(() => parseWorkflowSubagentModel("glm-4.6")).toThrow(/un-canonicalised/u);
++    expect(() => parseWorkflowSubagentModel("model-b")).toThrow(/un-canonicalised/u);
+   });
+ 
+   it("formatModelCatalogId 不带档位：id 是可以逐字抄进 subagent_model 的那一半", () => {
+-    expect(formatModelCatalogId(entry("bigmodel", "glm-4.6", { reasoningLevels: ["high"] }))).toBe(
+-      "bigmodel/glm-4.6",
++    expect(formatModelCatalogId(entry("sample", "model-b", { reasoningLevels: ["high"] }))).toBe(
++      "sample/model-b",
+     );
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/core/tests/tool-executor-trace.test.ts b/apps/anet-one-cli/packages/core/tests/tool-executor-trace.test.ts
+index d583c7ed..6abc9460 100644
+--- a/apps/anet-one-cli/packages/core/tests/tool-executor-trace.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/tool-executor-trace.test.ts
+@@ -347,8 +347,8 @@ describe("ToolExecutor trace propagation", () => {
+     const capturedModels: ToolExecutionContext["model"][] = [];
+     const activeModel = createTestRuntimeModel({
+       generateText: async () => ({ finishReason: "stop", text: "" }),
+-      providerId: "智谱",
+-      modelId: "glm-4.7",
++      providerId: "example",
++      modelId: "model-e",
+     });
+ 
+     registry.register({
+diff --git a/apps/anet-one-cli/packages/core/tests/tool-result-display.test.ts b/apps/anet-one-cli/packages/core/tests/tool-result-display.test.ts
+index ddb59a8f..b4191011 100644
+--- a/apps/anet-one-cli/packages/core/tests/tool-result-display.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/tool-result-display.test.ts
+@@ -933,8 +933,8 @@ describe("workflow observation tool displays", () => {
+         providerStop: {
+           kind: "quota",
+           reason: "rate_limited",
+-          providerId: "bigmodel",
+-          modelId: "glm-4.6",
++          providerId: "example",
++          modelId: "model-b",
+           providerCode: "1308",
+           subagent: "agent#1",
+           subagentName: "scout",
+@@ -1050,21 +1050,21 @@ describe("workflow observation tool displays", () => {
+   // 「当前」保留，超 100 行截断并打 truncated。
+   it("projects ListModels rows and keeps the session's current model", () => {
+     const display = createToolResultDisplay("ListModels", {
+-      current: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
++      current: "example-team/Model-A-Lite",
+       models: [
+         {
+-          id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
+-          providerId: "account:bigmodel-team-coding-plan",
+-          modelId: "GLM-5.3-Flash",
+-          providerLabel: "BigModel",
++          id: "example-team/Model-A-Lite",
++          providerId: "example-team",
++          modelId: "Model-A-Lite",
++          providerLabel: "Example Provider",
+           reasoningLevels: ["low", "medium", "high"],
+           defaultReasoningLevel: "high",
+           contextWindow: 128_000,
+         },
+         {
+-          id: "custom:myproxy/glm-4.7",
++          id: "custom:myproxy/model-e",
+           providerId: "custom:myproxy",
+-          modelId: "glm-4.7",
++          modelId: "model-e",
+           reasoningLevels: [],
+           disabledReason: "no API key",
+         },
+@@ -1073,13 +1073,13 @@ describe("workflow observation tool displays", () => {
+     if (display?.kind !== "list_models") {
+       throw new Error("Expected list_models display payload");
+     }
+-    expect(display.current).toBe("account:bigmodel-team-coding-plan/GLM-5.3-Flash");
++    expect(display.current).toBe("example-team/Model-A-Lite");
+     expect(display.models).toHaveLength(2);
+     expect(display.models[0]).toEqual({
+-      id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
+-      providerId: "account:bigmodel-team-coding-plan",
+-      modelId: "GLM-5.3-Flash",
+-      providerLabel: "BigModel",
++      id: "example-team/Model-A-Lite",
++      providerId: "example-team",
++      modelId: "Model-A-Lite",
++      providerLabel: "Example Provider",
+       reasoningLevels: ["low", "medium", "high"],
+       defaultReasoningLevel: "high",
+       contextWindow: 128_000,
+diff --git a/apps/anet-one-cli/packages/core/tests/workflow-script-models.test.ts b/apps/anet-one-cli/packages/core/tests/workflow-script-models.test.ts
+index 90c7f257..8a6b88f6 100644
+--- a/apps/anet-one-cli/packages/core/tests/workflow-script-models.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/workflow-script-models.test.ts
+@@ -41,15 +41,15 @@ function entry(
+ 
+ const CATALOG: ModelCatalogPort = {
+   listModels: () => [
+-    entry("zhipu", "GLM-5.3", {
++    entry("example", "Model-A", {
+       reasoningLevels: ["low", "high"],
+       defaultReasoningLevel: "high",
+       current: true,
+     }),
+-    entry("zhipu", "GLM-5.3-Flash"),
+-    entry("team", "GLM-5.3-Flash"),
+-    // `gpt-5` 在会话的 provider 下也有：裸名落到 zhipu，acme 那条只能靠全称点到。
+-    entry("zhipu", "gpt-5"),
++    entry("example", "Model-A-Lite"),
++    entry("team", "Model-A-Lite"),
++    // `gpt-5` 在会话的 provider 下也有：裸名落到 example，acme 那条只能靠全称点到。
++    entry("example", "gpt-5"),
+     entry("acme", "gpt-5"),
+     // 只在别的 provider 下有：裸名撞 provider 边界。
+     entry("acme", "atlas"),
+@@ -57,7 +57,7 @@ const CATALOG: ModelCatalogPort = {
+ };
+ 
+ const ROUTING_SCRIPT = [
+-  `const MODELS = { light: model("gpt-5"), strong: model("GLM-5.3") };`,
++  `const MODELS = { light: model("gpt-5"), strong: model("Model-A") };`,
+   `interface Route { tier: "light" | "strong" }`,
+   `const route = await agent("分诊", { model: MODELS.light }).ask<Route>("pick");`,
+   `const answer = await agent("答复者", { model: MODELS[route.tier] }).ask("go");`,
+@@ -159,18 +159,18 @@ async function resolveCreate(
+ describe("resolving the names a script uses", () => {
+   it("resolves each distinct name once, in first-occurrence order", () => {
+     const analysis = analyzeScript(ROUTING_SCRIPT);
+-    expect(distinctModelNames(analysis.modelReferences)).toEqual(["gpt-5", "GLM-5.3"]);
+-    expect(resolveScriptModelBindings(["gpt-5", "GLM-5.3"], CATALOG)).toEqual({
+-      "gpt-5": "zhipu/gpt-5",
++    expect(distinctModelNames(analysis.modelReferences)).toEqual(["gpt-5", "Model-A"]);
++    expect(resolveScriptModelBindings(["gpt-5", "Model-A"], CATALOG)).toEqual({
++      "gpt-5": "example/gpt-5",
+       // 默认档位写进规范串：窗与 journal 读到的是将要生效的整条选择。
+-      "GLM-5.3": "zhipu/GLM-5.3$high",
++      "Model-A": "example/Model-A$high",
+     });
+   });
+ 
+   it("keeps an inherited binding (the model the predecessor ran the name on)", () => {
+     expect(
+-      resolveScriptModelBindings(["gpt-5"], CATALOG, { "gpt-5": "zhipu/GLM-5.3$low" }),
+-    ).toEqual({ "gpt-5": "zhipu/GLM-5.3$low" });
++      resolveScriptModelBindings(["gpt-5"], CATALOG, { "gpt-5": "example/Model-A$low" }),
++    ).toEqual({ "gpt-5": "example/Model-A$low" });
+   });
+ 
+   it("reports one 9011 per unbound name, at its first occurrence, with the resolver's candidates", () => {
+@@ -179,12 +179,12 @@ describe("resolving the names a script uses", () => {
+     expect(diagnostics).toHaveLength(1);
+     expect(diagnostics[0]).toMatchObject({ code: MODEL_UNRESOLVED_CODE, line: 1 });
+     expect(diagnostics[0]!.message).toContain('The model "gemini-3" named in the script');
+-    expect(diagnostics[0]!.message).toContain("zhipu/GLM-5.3 [current]");
++    expect(diagnostics[0]!.message).toContain("example/Model-A [current]");
+   });
+ 
+   it("a bare id the session's provider has resolves there, whatever other providers also have it", () => {
+-    expect(resolveScriptModelBindings(["GLM-5.3-Flash"], CATALOG)).toEqual({
+-      "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
++    expect(resolveScriptModelBindings(["Model-A-Lite"], CATALOG)).toEqual({
++      "Model-A-Lite": "example/Model-A-Lite",
+     });
+   });
+ 
+@@ -192,7 +192,7 @@ describe("resolving the names a script uses", () => {
+     const analysis = analyzeScript(`agent("a", { model: "atlas" });\nreturn 1;`);
+     const [diagnostic] = unresolvedScriptModelDiagnostics(analysis, {}, CATALOG);
+     expect(diagnostic).toMatchObject({ code: MODEL_UNRESOLVED_CODE, line: 1 });
+-    expect(diagnostic!.message).toContain("session's provider (zhipu)");
++    expect(diagnostic!.message).toContain("session's provider (example)");
+     expect(diagnostic!.message).toContain("acme/atlas");
+     expect(diagnostic!.message).toContain("never moves the subagents to another provider");
+     // 全称仍然过：那是用户点名了别处模型时的写法。
+@@ -218,8 +218,8 @@ describe("resolving the names a script uses", () => {
+ 
+   it("describes the table in the canonical spelling the model can paste back", () => {
+     expect(describeScriptModelBindings({})).toBe("");
+-    expect(describeScriptModelBindings({ "gpt-5": "zhipu/gpt-5", x: "zhipu/GLM-5.3$high" })).toBe(
+-      ' Models named in the script: "gpt-5" = zhipu/gpt-5; "x" = zhipu/GLM-5.3$high.',
++    expect(describeScriptModelBindings({ "gpt-5": "example/gpt-5", x: "example/Model-A$high" })).toBe(
++      ' Models named in the script: "gpt-5" = example/gpt-5; "x" = example/Model-A$high.',
+     );
+   });
+ });
+@@ -232,8 +232,8 @@ describe("CreateWorkflow — models the script names", () => {
+       resolutionContext(port),
+     );
+     expect(input.model_bindings).toEqual({
+-      "gpt-5": "zhipu/gpt-5",
+-      "GLM-5.3": "zhipu/GLM-5.3$high",
++      "gpt-5": "example/gpt-5",
++      "Model-A": "example/Model-A$high",
+     });
+     expect(CreateWorkflowInputSchema.safeParse(input).success).toBe(true);
+   });
+@@ -282,11 +282,11 @@ describe("CreateWorkflow — models the script names", () => {
+     expect(output.ok).toBe(true);
+     expect(submits).toHaveLength(1);
+     expect(submits[0]!.modelBindings).toEqual({
+-      "gpt-5": { providerId: "zhipu", modelId: "gpt-5" },
+-      "GLM-5.3": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "high" } },
++      "gpt-5": { providerId: "example", modelId: "gpt-5" },
++      "Model-A": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "high" } },
+     });
+     expect(output.response).toContain(
+-      'Models named in the script: "gpt-5" = zhipu/gpt-5; "GLM-5.3" = zhipu/GLM-5.3$high.',
++      'Models named in the script: "gpt-5" = example/gpt-5; "Model-A" = example/Model-A$high.',
+     );
+   });
+ 
+@@ -304,7 +304,7 @@ describe("the window's settings adjustment", () => {
+   const context = resolutionContext(undefined);
+   const input = {
+     script: ROUTING_SCRIPT,
+-    model_bindings: { "gpt-5": "zhipu/gpt-5", "GLM-5.3": "zhipu/GLM-5.3$high" },
++    model_bindings: { "gpt-5": "example/gpt-5", "Model-A": "example/Model-A$high" },
+   };
+ 
+   // 确认窗不逐名列出脚本点名的模型（docs/dynamic-workflow/launch.md「The window」）：应答里没有改它们的
+@@ -314,7 +314,7 @@ describe("the window's settings adjustment", () => {
+       input,
+       parseWorkflowSettingsAdjustment({
+         max_concurrency: 3,
+-        model_bindings: { "gpt-5": "zhipu/GLM-5.3$low" },
++        model_bindings: { "gpt-5": "example/Model-A$low" },
+       }),
+       context,
+       OPTIONS,
+@@ -338,15 +338,15 @@ describe("AmendWorkflow — models the script names", () => {
+   }
+ 
+   it("keeps the predecessor's binding for a name it already used and resolves new names", async () => {
+-    const { port } = fakePort({ modelBindings: { "gpt-5": "zhipu/GLM-5.3$low" } });
+-    const script = ROUTING_SCRIPT.replace(`model("GLM-5.3")`, `model("GLM-5.3-Flash$x")`).replace(
+-      `model("GLM-5.3-Flash$x")`,
+-      `model("zhipu/GLM-5.3-Flash")`,
++    const { port } = fakePort({ modelBindings: { "gpt-5": "example/Model-A$low" } });
++    const script = ROUTING_SCRIPT.replace(`model("Model-A")`, `model("Model-A-Lite$x")`).replace(
++      `model("Model-A-Lite$x")`,
++      `model("example/Model-A-Lite")`,
+     );
+     const input = await resolveAmend({ run_id: "dwfrun-prev", script }, resolutionContext(port));
+     expect(input.model_bindings).toEqual({
+-      "gpt-5": "zhipu/GLM-5.3$low",
+-      "zhipu/GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
++      "gpt-5": "example/Model-A$low",
++      "example/Model-A-Lite": "example/Model-A-Lite",
+     });
+     expect(AmendWorkflowInputSchema.safeParse(input).success).toBe(true);
+   });
+@@ -374,7 +374,7 @@ describe("AmendWorkflow — models the script names", () => {
+ 
+   it("hands the resolved table to port.amend", async () => {
+     const cwd = makeCwd();
+-    const { port, amends } = fakePort({ modelBindings: { "gpt-5": "zhipu/GLM-5.3$low" } });
++    const { port, amends } = fakePort({ modelBindings: { "gpt-5": "example/Model-A$low" } });
+     const input = await resolveAmend(
+       { run_id: "dwfrun-prev", script: ROUTING_SCRIPT },
+       resolutionContext(port),
+@@ -382,8 +382,8 @@ describe("AmendWorkflow — models the script names", () => {
+     await amendWorkflowToolEntry.handler(input, executionContext(cwd, port));
+     expect(amends).toHaveLength(1);
+     expect(amends[0]!.modelBindings).toEqual({
+-      "gpt-5": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "low" } },
+-      "GLM-5.3": { providerId: "zhipu", modelId: "GLM-5.3", options: { reasoningLevel: "high" } },
++      "gpt-5": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "low" } },
++      "Model-A": { providerId: "example", modelId: "Model-A", options: { reasoningLevel: "high" } },
+     });
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/core/tests/workflow-terminal-notification.test.ts b/apps/anet-one-cli/packages/core/tests/workflow-terminal-notification.test.ts
+index f9602b82..50800e19 100644
+--- a/apps/anet-one-cli/packages/core/tests/workflow-terminal-notification.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/workflow-terminal-notification.test.ts
+@@ -31,9 +31,9 @@ function providerStop(
+     providerStop: {
+       kind: "auth",
+       reason: "auth_failed",
+-      providerId: "account:bigmodel-coding-plan",
+-      providerLabel: "BigModel",
+-      modelId: "GLM-5.3",
++      providerId: "example-account",
++      providerLabel: "Example Provider",
++      modelId: "Model-A",
+       providerCode: "1006",
+       subagent: "verify@2",
+       subagentName: "verifier",
+@@ -78,10 +78,10 @@ describe("formatTaskNotification（local_workflow）：三终态词", () => {
+     });
+     expect(text).toContain("<stop-reason>provider</stop-reason>");
+     expect(text).toContain("<error>\n");
+-    expect(text).toContain("Sign-in to BigModel (account:bigmodel-coding-plan) expired");
++    expect(text).toContain("Sign-in to Example Provider (example-account) expired");
+     expect(text).toContain('then call ResumeWorkflowRun with run_id="dwfrun-1"');
+     expect(text).toContain(
+-      "provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=1006",
++      "provider=example-account model=Model-A subagent=verify@2 phase=Verify code=1006",
+     );
+     expect(text).toContain("raw: [1006] token expired");
+     // 原文只出现在 raw 行，不再另贴一遍 message。
+@@ -219,34 +219,34 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
+     {
+       kind: "auth",
+       first:
+-        /Sign-in to BigModel \(account:bigmodel-coding-plan\) expired while subagent verifier \(phase "Verify"\) was running\./,
++        /Sign-in to Example Provider \(example-account\) expired while subagent verifier \(phase "Verify"\) was running\./,
+       second:
+-        /Ask the user to sign in to BigModel again, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Finished steps are kept\./,
++        /Ask the user to sign in to Example Provider again, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Finished steps are kept\./,
+     },
+     {
+       kind: "not_configured",
+       first:
+-        /Provider account:bigmodel-coding-plan is not configured on this machine, so subagent verifier \(phase "Verify"\) could not send its request\./,
++        /Provider example-account is not configured on this machine, so subagent verifier \(phase "Verify"\) could not send its request\./,
+       second:
+         /configure the provider or switch this session to another model, then call ResumeWorkflowRun/,
+     },
+     {
+       kind: "model_unavailable",
+-      first: /Model GLM-5\.3 is not available on BigModel \(not in the user's plan, or retired\)\./,
++      first: /Model Model-A is not available on Example Provider \(not in the user's plan, or retired\)\./,
+       second:
+         /switch this session to a model the plan includes, then call ResumeWorkflowRun with run_id="dwfrun-1"\. Subagents follow the session's model\./,
+     },
+     {
+       kind: "invalid_request",
+       first:
+-        /BigModel rejected subagent verifier \(phase "Verify"\)'s request as invalid \(code 3001\)\./,
++        /Example Provider rejected subagent verifier \(phase "Verify"\)'s request as invalid \(code 3001\)\./,
+       second:
+         /Switching the session to another model usually clears this; then call ResumeWorkflowRun/,
+       extra: { providerCode: "3001", reason: "invalid_request" },
+     },
+     {
+       kind: "quota",
+-      first: /BigModel reports the user's quota is exhausted \(code 1005\)\./,
++      first: /Example Provider reports the user's quota is exhausted \(code 1005\)\./,
+       second:
+         /top up or upgrade the plan, or switch to another provider, then call ResumeWorkflowRun/,
+       extra: { providerCode: "1005", reason: "invalid_request" },
+@@ -254,7 +254,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
+     {
+       kind: "quota",
+       first:
+-        /BigModel reports the user's usage cap is reached \(code 1308\); it resets at 2026-09-13T12:00:00\.000Z\./,
++        /Example Provider reports the user's usage cap is reached \(code 1308\); it resets at 2026-09-13T12:00:00\.000Z\./,
+       // 有重置时刻的额度停止会自动续跑（bootstrap 的 dynamic-workflow-quota-resume.ts）：
+       // 主代理该做的是告诉用户、别抢先 Resume。
+       second:
+@@ -264,7 +264,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
+     {
+       kind: "other",
+       first:
+-        /BigModel refused subagent verifier \(phase "Verify"\)'s request with a permanent error \(code 1314\)\./,
++        /Example Provider refused subagent verifier \(phase "Verify"\)'s request with a permanent error \(code 1314\)\./,
+       second:
+         /Resolve it with the user \(the raw message below says what the provider wants\), then call ResumeWorkflowRun/,
+       extra: { providerCode: "1314", reason: "unknown" },
+@@ -279,7 +279,7 @@ describe("formatWorkflowProviderStopError：按 kind 的文案表", () => {
+       expect(lines[0]).toMatch(first);
+       expect(lines[1]).toMatch(second);
+       expect(lines[2]).toBe(
+-        `provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=${extra?.providerCode ?? "1006"}`,
++        `provider=example-account model=Model-A subagent=verify@2 phase=Verify code=${extra?.providerCode ?? "1006"}`,
+       );
+       expect(lines[3]).toBe("raw: [1006] token expired");
+       expect(lines).toHaveLength(4);
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/child-spawn-args.test.ts b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/child-spawn-args.test.ts
+index 17ea5ab3..bfb941c7 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/child-spawn-args.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/child-spawn-args.test.ts
+@@ -141,7 +141,7 @@ describe("sandbox child spawn strategy", () => {
+     //
+     // 五个都真的传下去，否则「不在 payload 里」是一句废话。
+     const { settlement, cwd } = await runOnce({
+-      launch: { inputId: "input-origin", subagentModel: "zhipu/glm-5.3-flash$high" },
++      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
+       resumedFrom: "run-predecessor",
+       toolCallId: "call-origin",
+       parentSessionId: "sess_parent",
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/provider-stop.test.ts b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/provider-stop.test.ts
+index 4c3f5514..3fafa2ff 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/provider-stop.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/provider-stop.test.ts
+@@ -8,12 +8,12 @@ import { describe, expect, it } from "vitest";
+ import { WorkflowError } from "@anet-one/dynamic-workflow";
+ import { runScript } from "./helpers.js";
+ 
+-const PROVIDER_STOP = new WorkflowError("ProviderStop", "Sign-in to BigModel expired.", {
++const PROVIDER_STOP = new WorkflowError("ProviderStop", "Sign-in to Example Provider expired.", {
+   providerStop: {
+     kind: "auth",
+     reason: "auth_failed",
+-    providerId: "account:bigmodel-coding-plan",
+-    modelId: "GLM-5.3",
++    providerId: "example-account",
++    modelId: "Model-A",
+     providerCode: "1006",
+     subagent: "ask#1@1",
+     rawMessage: "[1006] token expired",
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/run-metadata.test.ts b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/run-metadata.test.ts
+index e9c3fd43..87309770 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/run-metadata.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow-runtime/tests/run-metadata.test.ts
+@@ -78,7 +78,7 @@ describe("run metadata through the real entry point", () => {
+         return driver;
+       },
+       timeoutMs: 20000,
+-      launch: { inputId: "input-origin", subagentModel: "zhipu/glm-5.3-flash$high" },
++      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
+     });
+ 
+     const launched = journal
+@@ -88,7 +88,7 @@ describe("run metadata through the real entry point", () => {
+       type: "run-launched",
+       inputId: "input-origin",
+       // 档位段原样带着走：`$high` 是选择的一部分，宿主从这条事件读回整串。
+-      subagentModel: "zhipu/glm-5.3-flash$high",
++      subagentModel: "example/model-a-lite$high",
+     });
+     // 行上没有这条事实：它不是 dwf_run 的列（用户裁决不做迁移）。
+     expect("subagentModel" in journal.getRun(RUN)!).toBe(false);
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow/src/testing/journal-contract-runs.ts b/apps/anet-one-cli/packages/dynamic-workflow/src/testing/journal-contract-runs.ts
+index facbe33b..01d68c93 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow/src/testing/journal-contract-runs.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow/src/testing/journal-contract-runs.ts
+@@ -43,12 +43,12 @@ export function registerRunCases(factory: () => JournalStorePort): void {
+     store.createRun(baseRun("r1"));
+     const failure = {
+       code: "ProviderStop" as const,
+-      message: "Sign-in to BigModel expired.",
++      message: "Sign-in to Example Provider expired.",
+       providerStop: {
+         kind: "auth" as const,
+         reason: "auth_failed",
+-        providerId: "account:bigmodel-coding-plan",
+-        modelId: "GLM-5.3",
++        providerId: "example-account",
++        modelId: "Model-A",
+         providerCode: "1006",
+         subagent: "verify@2",
+         phase: "Verify",
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow/tests/actor-models.test.ts b/apps/anet-one-cli/packages/dynamic-workflow/tests/actor-models.test.ts
+index ab756972..463065ea 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow/tests/actor-models.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow/tests/actor-models.test.ts
+@@ -24,47 +24,47 @@ function namesOf(scriptText: string): string[] {
+ describe("persona model: accepted forms", () => {
+   it("an inline string literal", () => {
+     expect(
+-      namesOf(`const a = agent("评审员", { system: "s", model: "GLM-5.3-Flash" });\nreturn 1;`),
+-    ).toEqual(["GLM-5.3-Flash"]);
++      namesOf(`const a = agent("评审员", { system: "s", model: "Model-A-Lite" });\nreturn 1;`),
++    ).toEqual(["Model-A-Lite"]);
+   });
+ 
+   it("keeps the name verbatim, reasoning level and provider included", () => {
+     expect(
+       namesOf(
+-        `agent("a", { model: "zhipu/GLM-5.3$high" });\nagent("b", { model: " GLM-5.3 " });\nreturn 1;`,
++        `agent("a", { model: "example/Model-A$high" });\nagent("b", { model: " Model-A " });\nreturn 1;`,
+       ),
+-    ).toEqual(["zhipu/GLM-5.3$high", " GLM-5.3 "]);
++    ).toEqual(["example/Model-A$high", " Model-A "]);
+   });
+ 
+   it("a const bound to a literal, and a ternary between two literals", () => {
+     const names = namesOf(
+-      `const FLASH = "GLM-5.3-Flash";\n` +
++      `const FLASH = "Model-A-Lite";\n` +
+         `const hard = args.hard === true;\n` +
+         `agent("a", { model: FLASH });\n` +
+-        `agent("b", { model: hard ? "GLM-5.3$high" : FLASH });\n` +
++        `agent("b", { model: hard ? "Model-A$high" : FLASH });\n` +
+         `return 1;`,
+     );
+     // 联合成员的顺序是 checker 的（类型 id 序），不是源码序：只断言集合与次数。
+-    expect([...names].sort()).toEqual(["GLM-5.3$high", "GLM-5.3-Flash", "GLM-5.3-Flash"]);
++    expect([...names].sort()).toEqual(["Model-A$high", "Model-A-Lite", "Model-A-Lite"]);
+   });
+ 
+   it("a shorthand property bound to a literal const", () => {
+-    expect(namesOf(`const model = "GLM-5.3-Flash";\nagent("a", { model });\nreturn 1;`)).toEqual([
+-      "GLM-5.3-Flash",
++    expect(namesOf(`const model = "Model-A-Lite";\nagent("a", { model });\nreturn 1;`)).toEqual([
++      "Model-A-Lite",
+     ]);
+   });
+ 
+   it("a persona object declared as const", () => {
+     expect(
+       namesOf(
+-        `const persona = { system: "s", model: "GLM-5.3-Flash" } as const;\nagent("a", persona);\nreturn 1;`,
++        `const persona = { system: "s", model: "Model-A-Lite" } as const;\nagent("a", persona);\nreturn 1;`,
+       ),
+-    ).toEqual(["GLM-5.3-Flash"]);
++    ).toEqual(["Model-A-Lite"]);
+   });
+ 
+   it("routing through a model() table: every declared name is collected once per call", () => {
+     const script =
+-      `const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3$high") };\n` +
++      `const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A$high") };\n` +
+       `interface Route { tier: "light" | "strong" }\n` +
+       `const route = await agent("分诊", { model: MODELS.light }).ask<Route>("pick");\n` +
+       `const answer = await agent("答复者", { model: MODELS[route.tier] }).ask("go");\n` +
+@@ -73,8 +73,8 @@ describe("persona model: accepted forms", () => {
+     expect(result.diagnostics).toEqual([]);
+     expect(result.ok).toBe(true);
+     expect(result.modelReferences).toEqual([
+-      { name: "GLM-5.3-Flash", line: 1, column: 31 },
+-      { name: "GLM-5.3$high", line: 1, column: 63 },
++      { name: "Model-A-Lite", line: 1, column: 31 },
++      { name: "Model-A$high", line: 1, column: 62 },
+     ]);
+     // 分析照常产出图：模型不是图的一部分。
+     expect(result.graph).toBeDefined();
+@@ -82,22 +82,22 @@ describe("persona model: accepted forms", () => {
+ 
+   it("a ModelRef passed through a helper function parameter", () => {
+     const names = namesOf(
+-      `const LIGHT = model("GLM-5.3-Flash");\n` +
++      `const LIGHT = model("Model-A-Lite");\n` +
+         `function judge(name: string, m: ModelRef) { return agent(name, { model: m }); }\n` +
+         `await judge("a", LIGHT).ask("x");\n` +
+         `return 1;`,
+     );
+-    expect(names).toEqual(["GLM-5.3-Flash"]);
++    expect(names).toEqual(["Model-A-Lite"]);
+   });
+ 
+   it("a literal union answered by a router (the schema pins the enum)", () => {
+     const names = namesOf(
+-      `interface Route { model: "GLM-5.3" | "GLM-5.3-Flash" }\n` +
++      `interface Route { model: "Model-A" | "Model-A-Lite" }\n` +
+         `const r = await agent("分诊").ask<Route>("pick");\n` +
+         `await agent("答复者", { model: r.model }).ask("go");\n` +
+         `return 1;`,
+     );
+-    expect([...names].sort()).toEqual(["GLM-5.3", "GLM-5.3-Flash"]);
++    expect([...names].sort()).toEqual(["Model-A", "Model-A-Lite"]);
+   });
+ 
+   it("no model anywhere: nothing collected, string personas skipped", () => {
+@@ -109,9 +109,9 @@ describe("persona model: accepted forms", () => {
+   it("a spread persona whose model is a literal type", () => {
+     expect(
+       namesOf(
+-        `const base = { model: "GLM-5.3-Flash" } as const;\nagent("a", { ...base, system: "s" });\nreturn 1;`,
++        `const base = { model: "Model-A-Lite" } as const;\nagent("a", { ...base, system: "s" });\nreturn 1;`,
+       ),
+-    ).toEqual(["GLM-5.3-Flash"]);
++    ).toEqual(["Model-A-Lite"]);
+   });
+ });
+ 
+@@ -127,14 +127,14 @@ describe("persona model: rejected forms (9010)", () => {
+   };
+ 
+   it("a let binding widens to string", () => {
+-    const hit = expectRejected(`let m = "GLM-5.3-Flash";\nagent("a", { model: m });\nreturn 1;`, 2);
++    const hit = expectRejected(`let m = "Model-A-Lite";\nagent("a", { model: m });\nreturn 1;`, 2);
+     expect(hit.message).toContain("'string'");
+     expect(hit.message).toContain("model(");
+   });
+ 
+   it("a persona object built into a variable (its model widens)", () => {
+     const hit = expectRejected(
+-      `const persona = { system: "s", model: "GLM-5.3-Flash" };\nagent("a", persona);\nreturn 1;`,
++      `const persona = { system: "s", model: "Model-A-Lite" };\nagent("a", persona);\nreturn 1;`,
+       2,
+     );
+     expect(hit.message).toContain("as const");
+@@ -142,7 +142,7 @@ describe("persona model: rejected forms (9010)", () => {
+ 
+   it("a template with a hole", () => {
+     expectRejected(
+-      `const v = args.v as string;\nagent("a", { model: \`GLM-\${v}\` });\nreturn 1;`,
++      `const v = args.v as string;\nagent("a", { model: \`Model-\${v}\` });\nreturn 1;`,
+       2,
+     );
+   });
+@@ -163,7 +163,7 @@ describe("persona model: rejected forms (9010)", () => {
+ 
+   it("one bad branch of a conditional persona is enough", () => {
+     expectRejected(
+-      `const s = args.s as string;\nagent("a", args.x ? { model: "GLM-5.3" } : { model: s });\nreturn 1;`,
++      `const s = args.s as string;\nagent("a", args.x ? { model: "Model-A" } : { model: s });\nreturn 1;`,
+       2,
+     );
+   });
+@@ -183,7 +183,7 @@ describe("persona model: rejected forms (9010)", () => {
+ 
+   it("ModelRef used as a value (it does not exist at run time)", () => {
+     const { hits } = analyze(
+-      `const m = model("GLM-5.3");\nconst isRef = (m as unknown) instanceof ModelRef;\nreturn isRef;`,
++      `const m = model("Model-A");\nconst isRef = (m as unknown) instanceof ModelRef;\nreturn isRef;`,
+     );
+     expect(hits).toHaveLength(1);
+     expect(hits[0]?.line).toBe(2);
+@@ -210,33 +210,33 @@ describe("persona model: rejected forms (9010)", () => {
+ 
+   it("names are still collected next to other authoring diagnostics", () => {
+     const { result } = analyze(
+-      `let m = "x" as string;\nagent("a", { model: m });\nagent("b", { model: "GLM-5.3" });\nreturn 1;`,
++      `let m = "x" as string;\nagent("a", { model: m });\nagent("b", { model: "Model-A" });\nreturn 1;`,
+     );
+     expect(result.ok).toBe(false);
+-    expect(result.modelReferences.map((r) => r.name)).toEqual(["GLM-5.3"]);
++    expect(result.modelReferences.map((r) => r.name)).toEqual(["Model-A"]);
+   });
+ });
+ 
+ describe("lowering model()", () => {
+   it('erases model("x") to the string itself and leaves the persona object alone', () => {
+     const result = lowerWorkflowScript(
+-      `const MODELS = { light: model("GLM-5.3-Flash") };\n` +
++      `const MODELS = { light: model("Model-A-Lite") };\n` +
+         `const a = agent("评审员", { system: "s", model: MODELS.light });\n` +
+-        `const b = agent("写手", { model: "GLM-5.3$high" });\n` +
++        `const b = agent("写手", { model: "Model-A$high" });\n` +
+         `return 1;`,
+     );
+     expect(result.ok).toBe(true);
+     const code = result.lowered!.code;
+-    expect(code).toContain(`light: "GLM-5.3-Flash"`);
++    expect(code).toContain(`light: "Model-A-Lite"`);
+     expect(code).not.toMatch(/\bmodel\(/);
+     expect(code).toContain(`model: MODELS.light`);
+-    expect(code).toContain(`model: "GLM-5.3$high"`);
++    expect(code).toContain(`model: "Model-A$high"`);
+     expect(code).not.toContain("ModelRef");
+   });
+ 
+   it("the lowered code runs: a ModelRef is its name at run time", async () => {
+     const result = lowerWorkflowScript(
+-      `const MODELS = { light: model("GLM-5.3-Flash"), strong: model("GLM-5.3") };\n` +
++      `const MODELS = { light: model("Model-A-Lite"), strong: model("Model-A") };\n` +
+         `const pick: "light" | "strong" = args.hard === true ? "strong" : "light";\n` +
+         `agent("答复者", { model: MODELS[pick] });\n` +
+         `return 1;`,
+@@ -254,6 +254,6 @@ describe("lowering model()", () => {
+       ...params: string[]
+     ) => (host: unknown) => Promise<unknown>;
+     await new AsyncFunction("__host", result.lowered!.code)(host);
+-    expect(personas).toEqual([{ model: "GLM-5.3" }]);
++    expect(personas).toEqual([{ model: "Model-A" }]);
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine-concurrency-observations.test.ts b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine-concurrency-observations.test.ts
+index c6f1857b..3e885f9a 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine-concurrency-observations.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine-concurrency-observations.test.ts
+@@ -65,7 +65,7 @@ describe("WorkflowEngine — 派发不经任何槽位", () => {
+     const actor = engine.createActor("actor#1");
+     const p = engine.ask("ask#1", actor, "A");
+     await flush();
+-    const stop = new WorkflowError("ProviderStop", "Sign-in to BigModel expired.", {
++    const stop = new WorkflowError("ProviderStop", "Sign-in to Example Provider expired.", {
+       providerStop: {
+         kind: "auth",
+         reason: "auth_failed",
+@@ -106,7 +106,7 @@ describe("WorkflowEngine — 派发不经任何槽位", () => {
+     void engine.ask("ask#1", actor, "A").catch(() => {});
+     await flush();
+     engine.stopRun(
+-      new WorkflowError("ProviderStop", "Model GLM-5.3 is not available.", {
++      new WorkflowError("ProviderStop", "Model Model-A is not available.", {
+         providerStop: { kind: "model_unavailable", reason: "invalid_request", subagent: "actor#1@1" },
+       }),
+     );
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine.test.ts b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine.test.ts
+index 7c8fba0a..a031892f 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/engine.test.ts
+@@ -1033,12 +1033,12 @@ describe("WorkflowEngine — actor persona and resolved model", () => {
+     const { engine, driver, journal } = setup();
+     const actor = engine.createActor("actor#1", "judge", {
+       system: "You judge.",
+-      model: "GLM-5.3-Flash$high",
++      model: "Model-A-Lite$high",
+     });
+     const p = engine.ask("ask#1", actor, "judge it");
+     await flush();
+ 
+-    const expected = { name: "judge", system: "You judge.", model: "GLM-5.3-Flash$high" };
++    const expected = { name: "judge", system: "You judge.", model: "Model-A-Lite$high" };
+     expect(driver.sessionPersonas[0]).toEqual(expected);
+     expect(driver.events.find((e) => e.type === "actor-created")).toMatchObject({
+       persona: expected,
+@@ -1047,7 +1047,7 @@ describe("WorkflowEngine — actor persona and resolved model", () => {
+     // 派发重复出生事实，persona 的模型名也在其中（读面收回表的子代理要带着它）。
+     expect(driver.events.find((e) => e.type === "node-dispatched")).toMatchObject({
+       actorName: "judge",
+-      actorPersonaModel: "GLM-5.3-Flash$high",
++      actorPersonaModel: "Model-A-Lite$high",
+     });
+ 
+     engine.askTurnEnded(inst("ask#1"), "ok");
+@@ -1481,7 +1481,7 @@ describe("WorkflowEngine — world reads", () => {
+ 
+ describe("WorkflowEngine — lenient submit decode (real-model stringifies tool args)", () => {
+   // 用真实子集校验器：这些场景要真正的类型判定（object/number/anyOf），fake 的 required-only
+-  // 校验器表达不了。真实模型（实盘 GLM-5.3）常把 submit_result 的 result 传成 JSON 字符串而非对象，
++  // 校验器表达不了。真实模型（实盘 Model-A）常把 submit_result 的 result 传成 JSON 字符串而非对象，
+   // 引擎需 schema-aware 地宽松解析——见 scheduler.normalizeSubmit。
+   const realValidate: ValidateFn = (schema, value) => validate(schema as JsonSchema, value);
+ 
+@@ -2381,14 +2381,14 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
+         caps: { maxConcurrency: 16 },
+         askSpecs: untypedSpecs("ask#1"),
+         validate: () => [],
+-        launch: { inputId: "launch-input-3", subagentModel: "zhipu/glm-5.3-flash$high" },
++        launch: { inputId: "launch-input-3", subagentModel: "example/model-a-lite$high" },
+       });
+     withModel();
+     expect(journal.listEvents(RUN, { types: "all", reportItems: "all" })[1]?.event).toEqual({
+       type: "run-launched",
+       inputId: "launch-input-3",
+       // 档位段原样带着走：`$high` 是用户说出口的那一半，引擎逐字转录、不解析。
+-      subagentModel: "zhipu/glm-5.3-flash$high",
++      subagentModel: "example/model-a-lite$high",
+     });
+ 
+     // 续跑那一世不再记（与锚点同一道门）：同一个 run 的子代理模型因此跨生命周期唯一。
+@@ -2405,8 +2405,8 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
+   it("launch 携 modelBindings 时 run-launched 原样带上整张表，resume 不再记第二条", () => {
+     const journal = new InMemoryJournalStore();
+     const bindings = {
+-      "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash$high",
+-      "GLM-5.3$high": "zhipu/GLM-5.3$high",
++      "Model-A-Lite": "example/Model-A-Lite$high",
++      "Model-A$high": "example/Model-A$high",
+     };
+     const withBindings = () =>
+       new WorkflowEngine({
+@@ -2502,7 +2502,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
+       launch: {
+         inputId: "launch-input-5",
+         phaseNames: ["Research"],
+-        subagentModel: "zhipu/glm-5.3-flash$high",
++        subagentModel: "example/model-a-lite$high",
+         scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
+       },
+     });
+@@ -2510,7 +2510,7 @@ describe("run-launched：发起 run 那一轮的锚点（docs/execution-engine.m
+       type: "run-launched",
+       inputId: "launch-input-5",
+       phaseNames: ["Research"],
+-      subagentModel: "zhipu/glm-5.3-flash$high",
++      subagentModel: "example/model-a-lite$high",
+       scriptPath: "/repo/.anet-one/workflow-drafts/audit.dwf.ts",
+     });
+   });
+diff --git a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/imported-cache.test.ts b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/imported-cache.test.ts
+index 5d2f740e..b958e2be 100644
+--- a/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/imported-cache.test.ts
++++ b/apps/anet-one-cli/packages/dynamic-workflow/tests/engine/imported-cache.test.ts
+@@ -84,7 +84,7 @@ function candidate(
+     persona: { name: "planner" },
+     entries,
+     transcriptSourceSessionId: "sess-a",
+-    resolvedModel: "zhipu/glm-5.3",
++    resolvedModel: "example/model-a",
+     ...overrides,
+   };
+ }
+@@ -265,7 +265,7 @@ describe("导入缓存 — 分歧", () => {
+     expect(driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 4,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     // actor 串行：分歧后的两个 ask 依次 live 派发，第二个绝不吃 entries[2]。
+@@ -299,7 +299,7 @@ describe("导入缓存 — 分歧", () => {
+     expect(driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 7,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live");
+@@ -343,7 +343,7 @@ describe("导入缓存 — actor 附着", () => {
+       [
+         "planner",
+         candidate([entry("s0", "r0", 4)], {
+-          persona: { name: "planner", system: "你负责规划。", model: "GLM-5.3" },
++          persona: { name: "planner", system: "你负责规划。", model: "Model-A" },
+         }),
+       ],
+     ]);
+@@ -351,14 +351,14 @@ describe("导入缓存 — actor 附着", () => {
+ 
+     const planner = engine.createActor("actor#1", "planner", {
+       system: "你负责规划。",
+-      model: "GLM-5.3-Flash",
++      model: "Model-A-Lite",
+     });
+     await expect(engine.ask("ask#1", planner, "s0")).resolves.toBe("r0");
+     expect(driver.startAskCount()).toBe(0);
+     expect(journal.getActor(RUN, "actor#1", 1)?.persona).toEqual({
+       name: "planner",
+       system: "你负责规划。",
+-      model: "GLM-5.3-Flash",
++      model: "Model-A-Lite",
+     });
+   });
+ 
+@@ -369,8 +369,8 @@ describe("导入缓存 — actor 附着", () => {
+     ]);
+     const { engine, driver } = setup({ importedCache: cache });
+ 
+-    const planner = engine.createActor("actor#1", "planner", { model: "GLM-5.3-Flash" });
+-    const judge = engine.createActor("actor#2", "judge", { system: "新", model: "GLM-5.3-Flash" });
++    const planner = engine.createActor("actor#1", "planner", { model: "Model-A-Lite" });
++    const judge = engine.createActor("actor#2", "judge", { system: "新", model: "Model-A-Lite" });
+     await expect(engine.ask("ask#1", planner, "s0")).resolves.toBe("r0");
+     const live = engine.ask("ask#2", judge, "j0");
+     await flush();
+@@ -545,7 +545,7 @@ describe("导入缓存 — 崩溃后 resume 的分歧重建", () => {
+     expect(driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 4,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     engine.askTurnEnded({ siteId: "ask#4", ordinal: 1 }, "live-3");
+@@ -666,7 +666,7 @@ describe("导入缓存 — 关闭（第一笔写入之前，不是第一个 live
+     expect(driver.startAskCount()).toBe(2);
+     expect(driver.startAsks[1]?.instance.siteId).toBe("ask#4");
+     const reviewerSeed = driver.sessionSeeds[driver.sessionCreations.findIndex((ref) => ref.siteId === "actor#3")];
+-    expect(reviewerSeed).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "zhipu/glm-5.3" });
++    expect(reviewerSeed).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "example/model-a" });
+ 
+     // summarizer 是纯 ask（toolCalls 0）：两条都在关门后命中——它只依赖指令与转录前缀，与工作区无关。
+     await expect(engine.ask("ask#5", summarizer, "summarize")).resolves.toBe("r-sum");
+@@ -862,7 +862,7 @@ describe("导入缓存 — 关闭（第一笔写入之前，不是第一个 live
+     await flush();
+     expect(driver.startAskCount()).toBe(1);
+     expect(driver.startAsks[0]?.instance.siteId).toBe("ask#5");
+-    expect(driver.sessionSeeds[0]).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "zhipu/glm-5.3" });
++    expect(driver.sessionSeeds[0]).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "example/model-a" });
+     engine.askTurnEnded({ siteId: "ask#5", ordinal: 1 }, "reviewed");
+     await expect(review3).resolves.toBe("reviewed");
+   });
+@@ -933,7 +933,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+     expect(driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 12,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live-1");
+@@ -955,7 +955,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+     expect(driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 6,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     engine.askTurnEnded({ siteId: "ask#1", ordinal: 1 }, "live-0");
+@@ -974,7 +974,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+     expect(first.driver.sessionSeeds[0]).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 4,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+     first.engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live");
+     await expect(p1).resolves.toBe("live");
+@@ -1017,7 +1017,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+     expect(plannerSeed).toEqual({
+       sourceSessionId: "sess-a",
+       messageCount: 4,
+-      resolvedModel: "zhipu/glm-5.3",
++      resolvedModel: "example/model-a",
+     });
+ 
+     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live-1");
+@@ -1124,7 +1124,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+       expect(driver.sessionSeeds[0]).toEqual({
+         sourceSessionId: "sess-a",
+         messageCount: 12,
+-        resolvedModel: "zhipu/glm-5.3",
++        resolvedModel: "example/model-a",
+       });
+       engine.askTurnEnded({ siteId: "ask#3", ordinal: 1 }, "live-2");
+       await expect(p2).resolves.toBe("live-2");
+@@ -1144,7 +1144,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md
+       expect(driver.sessionSeeds[0]).toEqual({
+         sourceSessionId: "sess-a",
+         messageCount: 4,
+-        resolvedModel: "zhipu/glm-5.3",
++        resolvedModel: "example/model-a",
+       });
+       engine.askTurnEnded({ siteId: "ask#3", ordinal: 1 }, "live-2");
+       await expect(p2).resolves.toBe("live-2");
+diff --git a/apps/anet-one-cli/packages/tui/tests/tui-sidebar.test.ts b/apps/anet-one-cli/packages/tui/tests/tui-sidebar.test.ts
+index e3a14cfc..2ee655f4 100644
+--- a/apps/anet-one-cli/packages/tui/tests/tui-sidebar.test.ts
++++ b/apps/anet-one-cli/packages/tui/tests/tui-sidebar.test.ts
+@@ -56,7 +56,7 @@ test("compacts UUID-like provider labels in API request rows", () => {
+           startedAt: "2026-05-19T00:00:00.000Z",
+           status: "complete",
+           updatedAt: "2026-05-19T00:00:01.000Z",
+-          url: "https://open.bigmodel.cn/api/paas/v4/chat/completions",
++          url: "https://api.example.invalid/provider/v1/chat/completions",
+         },
+       ],
+     }),
+diff --git a/packages/desktop/test/releaseChangelogWriter.test.ts b/packages/desktop/test/releaseChangelogWriter.test.ts
+index cf4205f8..8c2c793e 100644
+--- a/packages/desktop/test/releaseChangelogWriter.test.ts
++++ b/packages/desktop/test/releaseChangelogWriter.test.ts
+@@ -40,8 +40,8 @@ plain paragraph
+       },
+       {
+         host: "https://git.example.invalid",
+-        owner: "codegeex",
+-        repository: "z-code",
++        owner: "example-org",
++        repository: "example-app",
+       },
+     );
+ 
+@@ -62,8 +62,8 @@ plain paragraph
+       {
+         version: "1.10.0",
+         host: "https://git.example.invalid",
+-        owner: "codegeex",
+-        repository: "z-code",
++        owner: "example-org",
++        repository: "example-app",
+         commit: "commit",
+         linkCompare: false,
+         linkReferences: true,
+@@ -111,11 +111,11 @@ plain paragraph
+ 
+     expect(output).toContain(
+       "* **ci:** resolve Linux build images via CI_REGISTRY_IMAGE " +
+-        "([5e136a9](https://git.example.invalid/codegeex/z-code/commit/5e136a9a0c9c5bb3db1d75972d956d6626a3fcef))",
++        "([5e136a9](https://git.example.invalid/example-org/example-app/commit/5e136a9a0c9c5bb3db1d75972d956d6626a3fcef))",
+     );
+     expect(output).toContain(
+       "* **web-remote:** harden mobile reconnect flow " +
+-        "([38dd68b](https://git.example.invalid/codegeex/z-code/commit/38dd68bc37234cdecb2e11276b7f715a56bf3e06))\n" +
++        "([38dd68b](https://git.example.invalid/example-org/example-app/commit/38dd68bc37234cdecb2e11276b7f715a56bf3e06))\n" +
+         "  * add safe home-only services\n" +
+         "  * extend workspace reconnect timeout\n" +
+         "  * bump package version to 1.10.0\n",

@@ -615,7 +615,7 @@ describe("AmendWorkflow — subagent_model", () => {
   }
 
   const CATALOG: ModelCatalogPort = {
-    listModels: () => [entry("bigmodel", "GLM-4.6", { current: true }), entry("openai", "gpt-5")],
+    listModels: () => [entry("example", "Model-B", { current: true }), entry("openai", "gpt-5")],
   };
 
   /** 目录里只剩一个模型：前驱选过的那一个已经不在了。 */
@@ -655,7 +655,7 @@ describe("AmendWorkflow — subagent_model", () => {
   it("a model id is resolved to its canonical form and named in the result", async () => {
     const { amends, outcome } = await amendWith("amend-model-set", {
       catalog: CATALOG,
-      // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
+      // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
       requested: "openai/gpt-5",
     });
     // 换到前驱没用过的 provider：本会话的 run 也要开窗（下一组用例），桩 broker 默认 Allow。
@@ -669,7 +669,7 @@ describe("AmendWorkflow — subagent_model", () => {
   it("null puts the subagents back on the session model: the key is gone, not blanked", async () => {
     const { amends, outcome } = await amendWith("amend-model-null", {
       catalog: CATALOG,
-      inherited: "bigmodel/GLM-4.6",
+      inherited: "example/Model-B",
       requested: null,
     });
     expect(amends).toHaveLength(1);
@@ -682,11 +682,11 @@ describe("AmendWorkflow — subagent_model", () => {
   it("omitting the field inherits the predecessor's model", async () => {
     const { amends, outcome } = await amendWith("amend-model-inherit", {
       catalog: CATALOG,
-      inherited: "bigmodel/GLM-4.6",
+      inherited: "example/Model-B",
     });
-    expect(amends[0]?.subagentModel).toEqual({ providerId: "bigmodel", modelId: "GLM-4.6" });
+    expect(amends[0]?.subagentModel).toEqual({ providerId: "example", modelId: "Model-B" });
     expect((outcome.result.output as CreateWorkflowOutput).response).toContain(
-      "Subagents run on bigmodel/GLM-4.6",
+      "Subagents run on example/Model-B",
     );
   });
 
@@ -703,7 +703,7 @@ describe("AmendWorkflow — subagent_model", () => {
   it("fails now, not at the first ask, when the inherited model has vanished from the catalog", async () => {
     const { amends, outcome } = await amendWith("amend-model-vanished", {
       catalog: SHRUNK_CATALOG,
-      inherited: "bigmodel/GLM-4.6",
+      inherited: "example/Model-B",
     });
     expect(outcome.result.success).toBe(false);
     expect(amends).toHaveLength(0);
@@ -711,7 +711,7 @@ describe("AmendWorkflow — subagent_model", () => {
     const message = String(outcome.result.error?.message ?? "");
     // 文案必须说清它是**继承来的**：这次调用压根没提模型名。
     expect(message).toContain("inherited the predecessor run's subagent model");
-    expect(message).toContain("bigmodel/GLM-4.6");
+    expect(message).toContain("example/Model-B");
     expect(message).toContain("subagent_model: null");
     expect(message).toContain("Nothing was stopped or created.");
   });
@@ -733,7 +733,7 @@ describe("AmendWorkflow — subagent_model", () => {
       snapshot: {
         parentSessionId: "sess_someone-else",
         status: "running",
-        subagentModel: "bigmodel/GLM-4.6",
+        subagentModel: "example/Model-B",
       },
     });
     const outcome = await run({
@@ -744,7 +744,7 @@ describe("AmendWorkflow — subagent_model", () => {
     });
     expect(outcome.permissionRequested).toHaveLength(1);
     expect(outcome.permissionRequested[0]!.input).toMatchObject({
-      subagent_model: "bigmodel/GLM-4.6",
+      subagent_model: "example/Model-B",
     });
   });
 
@@ -769,7 +769,7 @@ describe("AmendWorkflow — subagent_model", () => {
       input: {
         run_id: "dwfrun-prev",
         script: cleanScript("amend-model-no-port"),
-        // 全称：`gpt-5` 不在会话的 provider（bigmodel）下，裸名会被 provider 边界挡回。
+        // 全称：`gpt-5` 不在会话的 provider（example）下，裸名会被 provider 边界挡回。
         subagent_model: "openai/gpt-5",
       },
     });
@@ -803,8 +803,8 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
 
   const CATALOG: ModelCatalogPort = {
     listModels: () => [
-      entry("bigmodel", "GLM-4.6", true),
-      entry("bigmodel", "GLM-4.5"),
+      entry("example", "Model-B", true),
+      entry("example", "Model-D"),
       entry("openai", "gpt-5"),
       entry("acme", "atlas"),
     ],
@@ -891,10 +891,10 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
 
   it("stays window-free for another model under the session's provider", async () => {
     const { amends, outcome } = await amendOwn("amend-provider-same", {
-      requested: "bigmodel/GLM-4.5",
+      requested: "example/Model-D",
     });
     expect(outcome.permissionRequested).toHaveLength(0);
-    expect(amends[0]?.subagentModel).toEqual({ providerId: "bigmodel", modelId: "GLM-4.5" });
+    expect(amends[0]?.subagentModel).toEqual({ providerId: "example", modelId: "Model-D" });
   });
 
   it("stays window-free when the provider is one the run already used", async () => {
@@ -921,7 +921,7 @@ describe("AmendWorkflow — a new provider on this session's run", () => {
     const { outcome } = await amendOwn("amend-provider-two", {
       requested: "acme/atlas",
       script: personaScript("amend-provider-two", "openai/gpt-5"),
-      inherited: "bigmodel/GLM-4.5",
+      inherited: "example/Model-D",
     });
     expect(outcome.permissionRequested).toHaveLength(1);
     const predecessor = (outcome.permissionRequested[0]!.input as Record<string, unknown>)

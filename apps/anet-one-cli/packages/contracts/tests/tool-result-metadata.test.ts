@@ -263,7 +263,7 @@ describe("tool result display metadata", () => {
         providerStop: {
           kind: "quota",
           reason: "rate_limited",
-          providerId: "bigmodel",
+          providerId: "example",
           providerCode: "1308",
         },
       },

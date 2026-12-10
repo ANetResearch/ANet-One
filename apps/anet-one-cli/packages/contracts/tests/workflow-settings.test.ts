@@ -73,7 +73,7 @@ describe("parseWorkflowSettingsAdjustment", () => {
 
 // docs/dynamic-workflow/launch.md「Models the script names」
 describe("model_bindings on the workflow tools' input (never in the window's answer)", () => {
-  const bindings = { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash", " spaced ": "acme/gpt-5" };
+  const bindings = { "Model-A-Lite": "example/Model-A-Lite", " spaced ": "acme/gpt-5" };
 
   it("is accepted by both runtime schemas, keys kept verbatim, and never offered to the model", () => {
     const create = CreateWorkflowInputSchema.safeParse({ script: "x", model_bindings: bindings });
@@ -101,12 +101,12 @@ describe("model_bindings on the workflow tools' input (never in the window's ans
 
   it("an answer cannot carry model_bindings: the window never offers them, so the key is dropped", () => {
     expect(
-      parseWorkflowSettingsAdjustment({ model_bindings: { a: "zhipu/GLM-5.3" } }),
+      parseWorkflowSettingsAdjustment({ model_bindings: { a: "example/Model-A" } }),
     ).toBeUndefined();
     expect(
       parseWorkflowSettingsAdjustment({
         max_concurrency: 3,
-        model_bindings: { a: "zhipu/GLM-5.3" },
+        model_bindings: { a: "example/Model-A" },
       }),
     ).toEqual({ max_concurrency: 3 });
   });

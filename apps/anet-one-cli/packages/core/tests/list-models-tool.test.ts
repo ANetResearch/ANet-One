@@ -92,8 +92,8 @@ async function run(name: string, entries: ModelCatalogEntry[] | undefined): Prom
 describe("ListModels", () => {
   it("lists the catalog without asking for permission, and marks the session's model", async () => {
     const outcome = await run("list-models-basic", [
-      entry("bigmodel", "glm-4.6", {
-        providerLabel: "BigModel",
+      entry("example", "model-b", {
+        providerLabel: "Example Provider",
         reasoningLevels: ["low", "high"],
         defaultReasoningLevel: "high",
         contextWindow: 200_000,
@@ -107,14 +107,14 @@ describe("ListModels", () => {
     expect(outcome.listCalls).toBe(1);
 
     const output = outcome.result.output as ListModelsOutput;
-    expect(output.current).toBe("bigmodel/glm-4.6");
+    expect(output.current).toBe("example/model-b");
     expect(output.models).toHaveLength(2);
     // `id` 是可以逐字抄进 `subagent_model` 的那一半：不带档位。
     expect(output.models[0]).toEqual({
-      id: "bigmodel/glm-4.6",
-      providerId: "bigmodel",
-      modelId: "glm-4.6",
-      providerLabel: "BigModel",
+      id: "example/model-b",
+      providerId: "example",
+      modelId: "model-b",
+      providerLabel: "Example Provider",
       reasoningLevels: ["low", "high"],
       defaultReasoningLevel: "high",
       contextWindow: 200_000,
@@ -127,8 +127,8 @@ describe("ListModels", () => {
 
   it("projects one line per model with its levels, the current marker and the disabled reason", async () => {
     const outcome = await run("list-models-projection", [
-      entry("bigmodel", "glm-4.6", {
-        providerLabel: "BigModel",
+      entry("example", "model-b", {
+        providerLabel: "Example Provider",
         reasoningLevels: ["low", "medium", "high"],
         defaultReasoningLevel: "high",
         current: true,
@@ -142,7 +142,7 @@ describe("ListModels", () => {
     const modelContent = String(outcome.result.modelContent ?? "");
     expect(modelContent).toContain('<models count="2">');
     expect(modelContent).toContain(
-      "bigmodel/glm-4.6 — BigModel; levels: low,medium,high (default high) [current]",
+      "example/model-b — Example Provider; levels: low,medium,high (default high) [current]",
     );
     expect(modelContent).toContain("openai/gpt-5 — OpenAI [disabled: no API key configured]");
     // 只有一条能是当前项，禁用那条不该跟着被标上。

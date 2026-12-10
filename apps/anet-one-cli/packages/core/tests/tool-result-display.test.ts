@@ -933,8 +933,8 @@ describe("workflow observation tool displays", () => {
         providerStop: {
           kind: "quota",
           reason: "rate_limited",
-          providerId: "bigmodel",
-          modelId: "glm-4.6",
+          providerId: "example",
+          modelId: "model-b",
           providerCode: "1308",
           subagent: "agent#1",
           subagentName: "scout",
@@ -1050,21 +1050,21 @@ describe("workflow observation tool displays", () => {
   // 「当前」保留，超 100 行截断并打 truncated。
   it("projects ListModels rows and keeps the session's current model", () => {
     const display = createToolResultDisplay("ListModels", {
-      current: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
+      current: "example-team/Model-A-Lite",
       models: [
         {
-          id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
-          providerId: "account:bigmodel-team-coding-plan",
-          modelId: "GLM-5.3-Flash",
-          providerLabel: "BigModel",
+          id: "example-team/Model-A-Lite",
+          providerId: "example-team",
+          modelId: "Model-A-Lite",
+          providerLabel: "Example Provider",
           reasoningLevels: ["low", "medium", "high"],
           defaultReasoningLevel: "high",
           contextWindow: 128_000,
         },
         {
-          id: "custom:myproxy/glm-4.7",
+          id: "custom:myproxy/model-e",
           providerId: "custom:myproxy",
-          modelId: "glm-4.7",
+          modelId: "model-e",
           reasoningLevels: [],
           disabledReason: "no API key",
         },
@@ -1073,13 +1073,13 @@ describe("workflow observation tool displays", () => {
     if (display?.kind !== "list_models") {
       throw new Error("Expected list_models display payload");
     }
-    expect(display.current).toBe("account:bigmodel-team-coding-plan/GLM-5.3-Flash");
+    expect(display.current).toBe("example-team/Model-A-Lite");
     expect(display.models).toHaveLength(2);
     expect(display.models[0]).toEqual({
-      id: "account:bigmodel-team-coding-plan/GLM-5.3-Flash",
-      providerId: "account:bigmodel-team-coding-plan",
-      modelId: "GLM-5.3-Flash",
-      providerLabel: "BigModel",
+      id: "example-team/Model-A-Lite",
+      providerId: "example-team",
+      modelId: "Model-A-Lite",
+      providerLabel: "Example Provider",
       reasoningLevels: ["low", "medium", "high"],
       defaultReasoningLevel: "high",
       contextWindow: 128_000,

@@ -13,7 +13,7 @@ describe("ListModels contract", () => {
     expect(LIST_MODELS_TOOL_NAME).toBe("ListModels");
     expect(ListModelsInputSchema.parse({})).toEqual({});
     // 没有过滤 / 分页旋钮：多一个就多一处让模型以为「没列全」的地方。
-    expect(ListModelsInputSchema.safeParse({ provider: "zhipu" }).success).toBe(false);
+    expect(ListModelsInputSchema.safeParse({ provider: "example" }).success).toBe(false);
     const schema = ListModelsInputJsonSchema as {
       properties?: Record<string, unknown>;
       additionalProperties?: boolean;
@@ -24,13 +24,13 @@ describe("ListModels contract", () => {
 
   it("round-trips a catalog with a current model and keeps optional facts absent", () => {
     const output = {
-      current: "zhipu/glm-5.3",
+      current: "example/model-a",
       models: [
         {
-          id: "zhipu/glm-5.3",
-          providerId: "zhipu",
-          modelId: "glm-5.3",
-          providerLabel: "Zhipu",
+          id: "example/model-a",
+          providerId: "example",
+          modelId: "model-a",
+          providerLabel: "Example Provider",
           reasoningLevels: ["low", "high"],
           defaultReasoningLevel: "high",
           contextWindow: 200_000,

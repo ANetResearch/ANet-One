@@ -141,7 +141,7 @@ describe("sandbox child spawn strategy", () => {
     //
     // 五个都真的传下去，否则「不在 payload 里」是一句废话。
     const { settlement, cwd } = await runOnce({
-      launch: { inputId: "input-origin", subagentModel: "zhipu/glm-5.3-flash$high" },
+      launch: { inputId: "input-origin", subagentModel: "example/model-a-lite$high" },
       resumedFrom: "run-predecessor",
       toolCallId: "call-origin",
       parentSessionId: "sess_parent",

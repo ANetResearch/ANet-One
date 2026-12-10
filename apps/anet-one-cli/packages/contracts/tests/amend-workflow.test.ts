@@ -86,8 +86,8 @@ describe("AmendWorkflowInputSchema", () => {
       subagent_model: null,
     });
     expect(
-      AmendWorkflowInputSchema.parse({ ...input, subagent_model: "  zhipu/glm-5.3  " }),
-    ).toEqual({ ...input, subagent_model: "zhipu/glm-5.3" });
+      AmendWorkflowInputSchema.parse({ ...input, subagent_model: "  example/model-a  " }),
+    ).toEqual({ ...input, subagent_model: "example/model-a" });
     expect(AmendWorkflowInputSchema.safeParse({ ...input, subagent_model: "   " }).success).toBe(
       false,
     );

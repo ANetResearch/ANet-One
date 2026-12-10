@@ -97,8 +97,8 @@ function createRecordingStore(): RecordingStore & Record<string, unknown> {
 
 const CATALOG: ModelCatalogPort = {
   listModels: () => [
-    { providerId: "bigmodel", modelId: "GLM-5.3", reasoningLevels: [], current: true },
-    { providerId: "bigmodel", modelId: "GLM-5.3-Flash", reasoningLevels: [] },
+    { providerId: "example", modelId: "Model-A", reasoningLevels: [], current: true },
+    { providerId: "example", modelId: "Model-A-Lite", reasoningLevels: [] },
   ],
 };
 
@@ -239,20 +239,20 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
     [
       "model_unavailable：目录里没有这个模型",
       {},
-      { subagentModel: "bigmodel/GLM-9" },
+      { subagentModel: "example/Model-Z" },
       "model_unavailable",
     ],
     [
       "model_unavailable：没有目录却要换模型",
       { catalog: null },
-      { subagentModel: "bigmodel/GLM-5.3-Flash" },
+      { subagentModel: "example/Model-A-Lite" },
       "model_unavailable",
     ],
     ["unchanged：什么都没传", {}, {}, "unchanged"],
     [
       "unchanged：设成现在的值",
-      { snapshot: { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" } },
-      { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" },
+      { snapshot: { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" } },
+      { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" },
       "unchanged",
     ],
     [
@@ -292,7 +292,7 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
     const unknown = makeRuntime({ name: "diag-model" });
     const model = await unknown.runtime.amendWorkflowRunSettings({
       runId: PREVIOUS,
-      subagentModel: "bigmodel/GLM-9",
+      subagentModel: "example/Model-Z",
     });
     expect((model as { message?: string }).message).toBeTruthy();
   });
@@ -332,7 +332,7 @@ describe("amendWorkflowRunSettings — 拒绝在 port.amend 之前", () => {
 describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
   const JUDGED_SCRIPT = [
     'phase("judge");',
-    'const verdict = await agent("评审员", { model: "GLM-5.3-Flash" }).ask<string>("judge");',
+    'const verdict = await agent("评审员", { model: "Model-A-Lite" }).ask<string>("judge");',
     "return verdict;",
   ].join("\n");
 
@@ -340,13 +340,13 @@ describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
     const { runtime, amends } = makeRuntime({
       name: "models-kept",
       script: JUDGED_SCRIPT,
-      // 用户在前驱确认窗里把 "GLM-5.3-Flash" 这一行换成了 GLM-5.3。
-      snapshot: { modelBindings: { "GLM-5.3-Flash": "bigmodel/GLM-5.3" } },
+      // 用户在前驱确认窗里把 "Model-A-Lite" 这一行换成了 Model-A。
+      snapshot: { modelBindings: { "Model-A-Lite": "example/Model-A" } },
     });
     const result = await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 4 });
     expect(result).toMatchObject({ ok: true });
     expect(amends[0]!.modelBindings).toEqual({
-      "GLM-5.3-Flash": { providerId: "bigmodel", modelId: "GLM-5.3" },
+      "Model-A-Lite": { providerId: "example", modelId: "Model-A" },
     });
   });
 
@@ -354,11 +354,11 @@ describe("amendWorkflowRunSettings — 脚本点名的模型", () => {
     const { runtime, amends, store } = makeRuntime({
       name: "models-gone",
       script: JUDGED_SCRIPT,
-      snapshot: { modelBindings: { "GLM-5.3-Flash": "retired/GLM-4" } },
+      snapshot: { modelBindings: { "Model-A-Lite": "retired/Model-F" } },
     });
     const result = await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 4 });
     expect(result).toMatchObject({ ok: false, reason: "model_unavailable" });
-    expect((result as { message?: string }).message).toContain("retired/GLM-4");
+    expect((result as { message?: string }).message).toContain("retired/Model-F");
     expect(amends).toHaveLength(0);
     expect(store.savedMessages).toHaveLength(0);
   });
@@ -373,7 +373,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
 
     const result = await runtime.amendWorkflowRunSettings({
       runId: PREVIOUS,
-      subagentModel: "bigmodel/GLM-5.3-Flash",
+      subagentModel: "example/Model-A-Lite",
       maxConcurrency: 4,
     });
 
@@ -388,7 +388,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
       parentSessionId: sessionId,
       toolCallId,
       maxConcurrency: 4,
-      subagentModel: { providerId: "bigmodel", modelId: "GLM-5.3-Flash" },
+      subagentModel: { providerId: "example", modelId: "Model-A-Lite" },
       inheritArgs: true,
       phaseNames: ["plan"],
     });
@@ -415,7 +415,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
       name: "triage",
       amend: {
         predecessorRunId: PREVIOUS,
-        subagentModel: { to: "bigmodel/GLM-5.3-Flash" },
+        subagentModel: { to: "example/Model-A-Lite" },
         maxConcurrency: { from: 8, to: 4 },
         ceiling: 13,
       },
@@ -443,7 +443,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
   it("null 回到默认：模型回会话模型、界回默认并发；端口两个键都缺席", async () => {
     const { runtime, amends, store, events } = makeRuntime({
       name: "reset",
-      snapshot: { maxConcurrency: 4, subagentModel: "bigmodel/GLM-5.3-Flash" },
+      snapshot: { maxConcurrency: 4, subagentModel: "example/Model-A-Lite" },
     });
 
     const result = await runtime.amendWorkflowRunSettings({
@@ -460,7 +460,7 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
       ?.workflowLaunch as { amend?: Record<string, unknown> } | undefined;
     expect(meta?.amend).toEqual({
       predecessorRunId: PREVIOUS,
-      subagentModel: { from: "bigmodel/GLM-5.3-Flash" },
+      subagentModel: { from: "example/Model-A-Lite" },
       maxConcurrency: { from: 4 },
       ceiling: 13,
     });
@@ -469,14 +469,14 @@ describe("amendWorkflowRunSettings — 成功路径", () => {
   it("只改并发时模型沿用前驱的那一个（重新解析一遍），设置轮只记改了的那一项", async () => {
     const { runtime, amends, store, events } = makeRuntime({
       name: "keep-model",
-      snapshot: { subagentModel: "bigmodel/GLM-5.3-Flash" },
+      snapshot: { subagentModel: "example/Model-A-Lite" },
     });
 
     await runtime.amendWorkflowRunSettings({ runId: PREVIOUS, maxConcurrency: 2 });
 
     expect(amends[0]).toMatchObject({
       maxConcurrency: 2,
-      subagentModel: { providerId: "bigmodel", modelId: "GLM-5.3-Flash" },
+      subagentModel: { providerId: "example", modelId: "Model-A-Lite" },
     });
     await settleQueue(events);
     const meta = store.savedMessages.find((m) => m.source === "workflow_launch")?.metadata
@@ -732,7 +732,7 @@ describe("amendWorkflowRunSettings — 只改并发即就地生效", () => {
     const result = await runtime.amendWorkflowRunSettings({
       runId: PREVIOUS,
       maxConcurrency: 4,
-      subagentModel: "bigmodel/GLM-5.3-Flash",
+      subagentModel: "example/Model-A-Lite",
     });
 
     expect(retunes).toHaveLength(0);
@@ -762,7 +762,7 @@ describe("buildSettingsMessageText", () => {
       superseded: false,
       amend: {
         predecessorRunId: "dwfrun-a",
-        subagentModel: { from: "bigmodel/GLM-5.3" },
+        subagentModel: { from: "example/Model-A" },
         maxConcurrency: { from: 4 },
       },
     });

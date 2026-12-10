@@ -84,7 +84,7 @@ function candidate(
     persona: { name: "planner" },
     entries,
     transcriptSourceSessionId: "sess-a",
-    resolvedModel: "zhipu/glm-5.3",
+    resolvedModel: "example/model-a",
     ...overrides,
   };
 }
@@ -265,7 +265,7 @@ describe("导入缓存 — 分歧", () => {
     expect(driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 4,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     // actor 串行：分歧后的两个 ask 依次 live 派发，第二个绝不吃 entries[2]。
@@ -299,7 +299,7 @@ describe("导入缓存 — 分歧", () => {
     expect(driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 7,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live");
@@ -343,7 +343,7 @@ describe("导入缓存 — actor 附着", () => {
       [
         "planner",
         candidate([entry("s0", "r0", 4)], {
-          persona: { name: "planner", system: "你负责规划。", model: "GLM-5.3" },
+          persona: { name: "planner", system: "你负责规划。", model: "Model-A" },
         }),
       ],
     ]);
@@ -351,14 +351,14 @@ describe("导入缓存 — actor 附着", () => {
 
     const planner = engine.createActor("actor#1", "planner", {
       system: "你负责规划。",
-      model: "GLM-5.3-Flash",
+      model: "Model-A-Lite",
     });
     await expect(engine.ask("ask#1", planner, "s0")).resolves.toBe("r0");
     expect(driver.startAskCount()).toBe(0);
     expect(journal.getActor(RUN, "actor#1", 1)?.persona).toEqual({
       name: "planner",
       system: "你负责规划。",
-      model: "GLM-5.3-Flash",
+      model: "Model-A-Lite",
     });
   });
 
@@ -369,8 +369,8 @@ describe("导入缓存 — actor 附着", () => {
     ]);
     const { engine, driver } = setup({ importedCache: cache });
 
-    const planner = engine.createActor("actor#1", "planner", { model: "GLM-5.3-Flash" });
-    const judge = engine.createActor("actor#2", "judge", { system: "新", model: "GLM-5.3-Flash" });
+    const planner = engine.createActor("actor#1", "planner", { model: "Model-A-Lite" });
+    const judge = engine.createActor("actor#2", "judge", { system: "新", model: "Model-A-Lite" });
     await expect(engine.ask("ask#1", planner, "s0")).resolves.toBe("r0");
     const live = engine.ask("ask#2", judge, "j0");
     await flush();
@@ -545,7 +545,7 @@ describe("导入缓存 — 崩溃后 resume 的分歧重建", () => {
     expect(driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 4,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     engine.askTurnEnded({ siteId: "ask#4", ordinal: 1 }, "live-3");
@@ -666,7 +666,7 @@ describe("导入缓存 — 关闭（第一笔写入之前，不是第一个 live
     expect(driver.startAskCount()).toBe(2);
     expect(driver.startAsks[1]?.instance.siteId).toBe("ask#4");
     const reviewerSeed = driver.sessionSeeds[driver.sessionCreations.findIndex((ref) => ref.siteId === "actor#3")];
-    expect(reviewerSeed).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "zhipu/glm-5.3" });
+    expect(reviewerSeed).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "example/model-a" });
 
     // summarizer 是纯 ask（toolCalls 0）：两条都在关门后命中——它只依赖指令与转录前缀，与工作区无关。
     await expect(engine.ask("ask#5", summarizer, "summarize")).resolves.toBe("r-sum");
@@ -862,7 +862,7 @@ describe("导入缓存 — 关闭（第一笔写入之前，不是第一个 live
     await flush();
     expect(driver.startAskCount()).toBe(1);
     expect(driver.startAsks[0]?.instance.siteId).toBe("ask#5");
-    expect(driver.sessionSeeds[0]).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "zhipu/glm-5.3" });
+    expect(driver.sessionSeeds[0]).toEqual({ sourceSessionId: "sess-a", messageCount: 6, resolvedModel: "example/model-a" });
     engine.askTurnEnded({ siteId: "ask#5", ordinal: 1 }, "reviewed");
     await expect(review3).resolves.toBe("reviewed");
   });
@@ -933,7 +933,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
     expect(driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 12,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live-1");
@@ -955,7 +955,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
     expect(driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 6,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     engine.askTurnEnded({ siteId: "ask#1", ordinal: 1 }, "live-0");
@@ -974,7 +974,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
     expect(first.driver.sessionSeeds[0]).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 4,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
     first.engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live");
     await expect(p1).resolves.toBe("live");
@@ -1017,7 +1017,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
     expect(plannerSeed).toEqual({
       sourceSessionId: "sess-a",
       messageCount: 4,
-      resolvedModel: "zhipu/glm-5.3",
+      resolvedModel: "example/model-a",
     });
 
     engine.askTurnEnded({ siteId: "ask#2", ordinal: 1 }, "live-1");
@@ -1124,7 +1124,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
       expect(driver.sessionSeeds[0]).toEqual({
         sourceSessionId: "sess-a",
         messageCount: 12,
-        resolvedModel: "zhipu/glm-5.3",
+        resolvedModel: "example/model-a",
       });
       engine.askTurnEnded({ siteId: "ask#3", ordinal: 1 }, "live-2");
       await expect(p2).resolves.toBe("live-2");
@@ -1144,7 +1144,7 @@ describe("导入缓存 — 续跑前驱的在飞 ask（docs/execution-engine.md�
       expect(driver.sessionSeeds[0]).toEqual({
         sourceSessionId: "sess-a",
         messageCount: 4,
-        resolvedModel: "zhipu/glm-5.3",
+        resolvedModel: "example/model-a",
       });
       engine.askTurnEnded({ siteId: "ask#3", ordinal: 1 }, "live-2");
       await expect(p2).resolves.toBe("live-2");

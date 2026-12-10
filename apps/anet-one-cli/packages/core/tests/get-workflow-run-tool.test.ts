@@ -222,7 +222,7 @@ describe("GetWorkflowRun handler — running snapshot", () => {
   it("carries the run's own subagent model when it chose one", async () => {
     const detail: DynamicWorkflowRunDetail = {
       ...RUNNING_DETAIL,
-      subagentModel: "bigmodel/GLM-4.6$high",
+      subagentModel: "example/Model-B$high",
     };
     const output = await call("dwfrun-running", stubDetailPort({ "dwfrun-running": detail }));
 
@@ -663,9 +663,9 @@ describe("GetWorkflowRun handler — terminal failure", () => {
         providerStop: {
           kind: "auth",
           reason: "auth_failed",
-          providerId: "account:bigmodel-coding-plan",
-          providerLabel: "BigModel",
-          modelId: "GLM-5.3",
+          providerId: "example-account",
+          providerLabel: "Example Provider",
+          modelId: "Model-A",
           providerCode: "1006",
           subagent: "verify@2",
           phase: "Verify",
@@ -720,10 +720,10 @@ describe("GetWorkflowRun model content", () => {
     const chosen = String(
       getWorkflowRunToolEntry.formatModelContent?.({
         ...RUNNING_OUTPUT,
-        subagentModel: "bigmodel/GLM-4.6$high",
+        subagentModel: "example/Model-B$high",
       }),
     );
-    expect(chosen).toContain("<subagent_model>bigmodel/GLM-4.6$high</subagent_model>");
+    expect(chosen).toContain("<subagent_model>example/Model-B$high</subagent_model>");
     expect(String(getWorkflowRunToolEntry.formatModelContent?.(RUNNING_OUTPUT))).not.toContain(
       "subagent_model",
     );
@@ -734,15 +734,15 @@ describe("GetWorkflowRun model content", () => {
     const bound = String(
       getWorkflowRunToolEntry.formatModelContent?.({
         ...RUNNING_OUTPUT,
-        subagentModel: "bigmodel/GLM-4.6$high",
+        subagentModel: "example/Model-B$high",
         modelBindings: {
-          "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash",
-          "GLM-5.3$high": "zhipu/GLM-5.3$high",
+          "Model-A-Lite": "example/Model-A-Lite",
+          "Model-A$high": "example/Model-A$high",
         },
       }),
     );
     expect(bound).toContain(
-      '<script_models>\n"GLM-5.3-Flash" = zhipu/GLM-5.3-Flash\n"GLM-5.3$high" = zhipu/GLM-5.3$high\n</script_models>',
+      '<script_models>\n"Model-A-Lite" = example/Model-A-Lite\n"Model-A$high" = example/Model-A$high\n</script_models>',
     );
     expect(bound.indexOf("<subagent_model>")).toBeLessThan(bound.indexOf("<script_models>"));
     expect(String(getWorkflowRunToolEntry.formatModelContent?.(RUNNING_OUTPUT))).not.toContain(
@@ -832,9 +832,9 @@ describe("GetWorkflowRun model content", () => {
           providerStop: {
             kind: "auth",
             reason: "auth_failed",
-            providerId: "account:bigmodel-coding-plan",
-            providerLabel: "BigModel",
-            modelId: "GLM-5.3",
+            providerId: "example-account",
+            providerLabel: "Example Provider",
+            modelId: "Model-A",
             providerCode: "1006",
             subagent: "verify@2",
             phase: "Verify",
@@ -846,10 +846,10 @@ describe("GetWorkflowRun model content", () => {
 
     expect(content).toContain("<stop_reason>provider</stop_reason>");
     expect(content).toContain('<error code="ProviderStop">');
-    expect(content).toContain("Sign-in to BigModel (account:bigmodel-coding-plan) expired");
+    expect(content).toContain("Sign-in to Example Provider (example-account) expired");
     expect(content).toContain(`ResumeWorkflowRun with run_id="${RUNNING_OUTPUT.runId}"`);
     expect(content).toContain(
-      "provider=account:bigmodel-coding-plan model=GLM-5.3 subagent=verify@2 phase=Verify code=1006",
+      "provider=example-account model=Model-A subagent=verify@2 phase=Verify code=1006",
     );
     expect(content).toContain("raw: [1006] token expired");
     // 可恢复提示要先让模型去解决原因，而不是盲目续跑。
@@ -1156,7 +1156,7 @@ const SITREP_BASE: Omit<GetWorkflowRunOutput, "summary"> = {
   updatedAt: Date.UTC(2026, 7, 21, 9, 5, 0),
   generatedAt: NOW,
   maxConcurrency: 3,
-  subagentModel: "bigmodel/GLM-4.6$high",
+  subagentModel: "example/Model-B$high",
   // 计数与花名册互相对齐：活相位的子代理各占一条还在跑的 ask 行（executing / waiting /
   // parked 各一），所以 nodesRunning = 3；nodesObserved 是三态之和 = 5 + 3。
   usage: {

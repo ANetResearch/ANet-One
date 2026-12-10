@@ -264,7 +264,7 @@ describe("情势截面 — 在飞的 run", () => {
       10_000,
       {
         type: "concurrency-changed",
-        key: "zhipu/glm-4",
+        key: "example/model-f",
         previous: 4,
         next: 2,
         reason: "rate_limited",
@@ -469,7 +469,7 @@ describe("情势截面 — 什么算进度", () => {
         4_000,
         {
           type: "concurrency-changed",
-          key: "zhipu/glm-4",
+          key: "example/model-f",
           previous: 4,
           next: 1,
           reason: "rate_limited",
@@ -492,7 +492,7 @@ describe("情势截面 — 并发", () => {
       1_000,
       {
         type: "concurrency-changed",
-        key: "zhipu/glm-4",
+        key: "example/model-f",
         previous: 6,
         next: 2,
         reason: "rate_limited",

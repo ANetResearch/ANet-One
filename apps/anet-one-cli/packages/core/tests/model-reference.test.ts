@@ -33,132 +33,132 @@ function expectFailure(resolution: ReturnType<typeof resolveModelReference>) {
 
 describe("resolveModelReference — 三档匹配", () => {
   it("第 1 档：全称精确命中，哪怕裸名在别处也唯一", () => {
-    const entries = [entry("zhipu", "glm-4.6"), entry("openai", "glm-4.6")];
-    const resolved = expectOk(resolveModelReference("openai/glm-4.6", entries));
-    expect(resolved.canonical).toBe("openai/glm-4.6");
-    expect(resolved.selection).toEqual({ providerId: "openai", modelId: "glm-4.6" });
+    const entries = [entry("example", "model-b"), entry("openai", "model-b")];
+    const resolved = expectOk(resolveModelReference("openai/model-b", entries));
+    expect(resolved.canonical).toBe("openai/model-b");
+    expect(resolved.selection).toEqual({ providerId: "openai", modelId: "model-b" });
     expect(resolved.entry).toBe(entries[1]);
   });
 
   it("第 2 档：裸模型名在当前会话的 provider 下有就取它", () => {
-    const entries = [entry("zhipu", "glm-4.6", { current: true }), entry("zhipu", "glm-4.6-flash")];
-    expect(expectOk(resolveModelReference("glm-4.6-flash", entries)).canonical).toBe(
-      "zhipu/glm-4.6-flash",
+    const entries = [entry("example", "model-b", { current: true }), entry("example", "model-b-lite")];
+    expect(expectOk(resolveModelReference("model-b-lite", entries)).canonical).toBe(
+      "example/model-b-lite",
     );
   });
 
   it("第 3 档：裸名只在别的 provider 下有 → other_provider，绝不悄悄跨账单", () => {
-    // 事故形状：会话跑在 team plan 上，`GLM-5.3-Flash` 只配在个人 key 下；旧规则「唯一就取」
+    // 事故形状：会话跑在 team plan 上，`Model-A-Lite` 只配在个人 key 下；旧规则「唯一就取」
     // 让主代理自作主张的一个「轻量模型」把子代理全送去了另一张账单。
     const entries = [
-      entry("team", "glm-5.3", { current: true }),
-      entry("personal", "glm-5.3-flash"),
+      entry("team", "model-a", { current: true }),
+      entry("personal", "model-a-lite"),
     ];
-    const failed = expectFailure(resolveModelReference("glm-5.3-flash", entries));
+    const failed = expectFailure(resolveModelReference("model-a-lite", entries));
     expect(failed.reason).toBe("other_provider");
     expect(failed.message).toContain("session's provider (team)");
-    expect(failed.message).toContain("personal/glm-5.3-flash");
+    expect(failed.message).toContain("personal/model-a-lite");
     expect(failed.message).toContain("ask the user first");
     expect(failed.candidates).toHaveLength(1);
   });
 
   it("全称照常跨 provider：那是用户点名时的写法", () => {
     const entries = [
-      entry("team", "glm-5.3", { current: true }),
-      entry("personal", "glm-5.3-flash"),
+      entry("team", "model-a", { current: true }),
+      entry("personal", "model-a-lite"),
     ];
-    expect(expectOk(resolveModelReference("personal/glm-5.3-flash", entries)).canonical).toBe(
-      "personal/glm-5.3-flash",
+    expect(expectOk(resolveModelReference("personal/model-a-lite", entries)).canonical).toBe(
+      "personal/model-a-lite",
     );
   });
 
   it("当前 provider 下的同名条目被禁用时，裸名同样不溜去别的 provider", () => {
     const entries = [
-      entry("team", "glm-5.3", { current: true }),
-      entry("team", "glm-5.3-flash", { disabledReason: "no key" }),
-      entry("personal", "glm-5.3-flash"),
+      entry("team", "model-a", { current: true }),
+      entry("team", "model-a-lite", { disabledReason: "no key" }),
+      entry("personal", "model-a-lite"),
     ];
-    expect(expectFailure(resolveModelReference("glm-5.3-flash", entries)).reason).toBe(
+    expect(expectFailure(resolveModelReference("model-a-lite", entries)).reason).toBe(
       "other_provider",
     );
   });
 
   it("目录里没有 current 条目时没有边界可守：裸名唯一就取", () => {
-    const entries = [entry("zhipu", "glm-4.6"), entry("openai", "gpt-5")];
+    const entries = [entry("example", "model-b"), entry("openai", "gpt-5")];
     expect(expectOk(resolveModelReference("gpt-5", entries)).canonical).toBe("openai/gpt-5");
   });
 
   it("第 2 档：裸名撞多个 provider 时，当前会话那一条胜出", () => {
     const entries = [
-      entry("zhipu", "glm-4.6"),
-      entry("bigmodel", "glm-4.6", { current: true }),
-      entry("openrouter", "glm-4.6"),
+      entry("example", "model-b"),
+      entry("sample", "model-b", { current: true }),
+      entry("openrouter", "model-b"),
     ];
-    const resolved = expectOk(resolveModelReference("glm-4.6", entries));
-    expect(resolved.canonical).toBe("bigmodel/glm-4.6");
+    const resolved = expectOk(resolveModelReference("model-b", entries));
+    expect(resolved.canonical).toBe("sample/model-b");
   });
 
   it("无当前项且裸名撞多个 provider：回 ambiguous 并列出撞上的全部全称", () => {
-    const entries = [entry("zhipu", "glm-4.6"), entry("openrouter", "glm-4.6")];
-    const failed = expectFailure(resolveModelReference("glm-4.6", entries));
+    const entries = [entry("example", "model-b"), entry("openrouter", "model-b")];
+    const failed = expectFailure(resolveModelReference("model-b", entries));
     expect(failed.reason).toBe("ambiguous");
-    expect(failed.message).toContain("zhipu/glm-4.6");
-    expect(failed.message).toContain("openrouter/glm-4.6");
+    expect(failed.message).toContain("example/model-b");
+    expect(failed.message).toContain("openrouter/model-b");
     expect(failed.message).toContain("providerId/modelId");
     expect(failed.candidates).toHaveLength(2);
   });
 
   it("三档比较一律大小写不敏感，且规范形用注册表自己的拼写", () => {
-    const entries = [entry("BigModel", "GLM-4.6")];
+    const entries = [entry("Sample", "Model-B")];
     // 用户打什么大小写都行；回填进 `subagent_model` 的那一个必须是目录里的原样拼写。
-    expect(expectOk(resolveModelReference("bigmodel/glm-4.6", entries)).canonical).toBe(
-      "BigModel/GLM-4.6",
+    expect(expectOk(resolveModelReference("sample/model-b", entries)).canonical).toBe(
+      "Sample/Model-B",
     );
-    expect(expectOk(resolveModelReference("GLM-4.6", entries)).canonical).toBe("BigModel/GLM-4.6");
-    expect(expectOk(resolveModelReference("  glm-4.6  ", entries)).canonical).toBe(
-      "BigModel/GLM-4.6",
+    expect(expectOk(resolveModelReference("Model-B", entries)).canonical).toBe("Sample/Model-B");
+    expect(expectOk(resolveModelReference("  model-b  ", entries)).canonical).toBe(
+      "Sample/Model-B",
     );
   });
 });
 
 describe("resolveModelReference — 禁用条目", () => {
   it("只匹配到禁用条目时回 disabled，并把每条的理由说出来", () => {
-    const entries = [entry("zhipu", "glm-4.6", { disabledReason: "no API key configured" })];
-    const failed = expectFailure(resolveModelReference("glm-4.6", entries));
+    const entries = [entry("example", "model-b", { disabledReason: "no API key configured" })];
+    const failed = expectFailure(resolveModelReference("model-b", entries));
     expect(failed.reason).toBe("disabled");
     expect(failed.message).toContain("no API key configured");
-    expect(failed.message).toContain("zhipu/glm-4.6");
+    expect(failed.message).toContain("example/model-b");
     expect(failed.candidates).toEqual(entries);
   });
 
   it("禁用条目绝不参与第 3 档的歧义：同名的可用条目照常胜出", () => {
     const entries = [
-      entry("zhipu", "glm-4.6", { disabledReason: "disabled by policy" }),
-      entry("bigmodel", "glm-4.6"),
+      entry("example", "model-b", { disabledReason: "disabled by policy" }),
+      entry("sample", "model-b"),
     ];
     // 只有一条可用，所以不需要 current 兜底也不该是 ambiguous。
-    expect(expectOk(resolveModelReference("glm-4.6", entries)).canonical).toBe("bigmodel/glm-4.6");
+    expect(expectOk(resolveModelReference("model-b", entries)).canonical).toBe("sample/model-b");
   });
 
   it("not_found 的清单里不出现禁用条目：挑了也用不了的名字只会换来第二次失败", () => {
     const entries = [
-      entry("zhipu", "glm-4.6", { disabledReason: "no API key configured" }),
+      entry("example", "model-b", { disabledReason: "no API key configured" }),
       entry("openai", "gpt-5"),
     ];
     const failed = expectFailure(resolveModelReference("claude-opus-5", entries));
     expect(failed.message).toContain("openai/gpt-5");
-    expect(failed.message).not.toContain("zhipu/glm-4.6");
+    expect(failed.message).not.toContain("example/model-b");
     expect(failed.candidates).toEqual([entries[1]]);
   });
 });
 
 describe("resolveModelReference — not_found 的文案", () => {
   it("点名给的那个字符串、列出可用 id 并标出当前项，末尾给出 ListModels 这条路", () => {
-    const entries = [entry("zhipu", "glm-4.6", { current: true }), entry("openai", "gpt-5")];
+    const entries = [entry("example", "model-b", { current: true }), entry("openai", "gpt-5")];
     const failed = expectFailure(resolveModelReference("gemini-3", entries));
     expect(failed.reason).toBe("not_found");
     expect(failed.message).toContain("`gemini-3`");
-    expect(failed.message).toContain("zhipu/glm-4.6 [current]");
+    expect(failed.message).toContain("example/model-b [current]");
     expect(failed.message).toContain("openai/gpt-5");
     expect(failed.message).not.toContain("openai/gpt-5 [current]");
     expect(failed.message).toContain("Pass one of these ids, or call ListModels.");
@@ -183,25 +183,25 @@ describe("resolveModelReference — not_found 的文案", () => {
 });
 
 describe("resolveModelReference — $reasoningLevel", () => {
-  const LEVELED = entry("bigmodel", "glm-4.6", {
+  const LEVELED = entry("sample", "model-b", {
     reasoningLevels: ["low", "medium", "high"],
     defaultReasoningLevel: "high",
   });
 
   it("给了合法档位就带进选型，并用注册表的拼写", () => {
-    const resolved = expectOk(resolveModelReference("bigmodel/glm-4.6$LOW", [LEVELED]));
+    const resolved = expectOk(resolveModelReference("sample/model-b$LOW", [LEVELED]));
     expect(resolved.selection.options).toEqual({ reasoningLevel: "low" });
-    expect(resolved.canonical).toBe("bigmodel/glm-4.6$low");
+    expect(resolved.canonical).toBe("sample/model-b$low");
   });
 
   it("裸名加档位同样走第 2 档", () => {
-    expect(expectOk(resolveModelReference("glm-4.6$medium", [LEVELED])).canonical).toBe(
-      "bigmodel/glm-4.6$medium",
+    expect(expectOk(resolveModelReference("model-b$medium", [LEVELED])).canonical).toBe(
+      "sample/model-b$medium",
     );
   });
 
   it("档位不认识时回 reasoning_level_unknown，并列出这个模型的档位与默认档", () => {
-    const failed = expectFailure(resolveModelReference("glm-4.6$ultra", [LEVELED]));
+    const failed = expectFailure(resolveModelReference("model-b$ultra", [LEVELED]));
     expect(failed.reason).toBe("reasoning_level_unknown");
     expect(failed.message).toContain("`ultra`");
     expect(failed.message).toContain("low, medium, high");
@@ -217,7 +217,7 @@ describe("resolveModelReference — $reasoningLevel", () => {
   });
 
   it("不给档位时用注册表默认档", () => {
-    expect(expectOk(resolveModelReference("glm-4.6", [LEVELED])).selection.options).toEqual({
+    expect(expectOk(resolveModelReference("model-b", [LEVELED])).selection.options).toEqual({
       reasoningLevel: "high",
     });
   });
@@ -237,28 +237,28 @@ describe("resolveModelReference — $reasoningLevel", () => {
 describe("规范形的读写", () => {
   it("describeWorkflowSubagentModel 只在设了模型时出现，并说明主代理没换", () => {
     expect(describeWorkflowSubagentModel(undefined)).toBe("");
-    expect(describeWorkflowSubagentModel("bigmodel/glm-4.6$high")).toBe(
-      " Subagents run on bigmodel/glm-4.6$high (the main agent stays on the session model).",
+    expect(describeWorkflowSubagentModel("sample/model-b$high")).toBe(
+      " Subagents run on sample/model-b$high (the main agent stays on the session model).",
     );
   });
 
   it("parseWorkflowSubagentModel 把规范形拆回选型，缺席即缺席", () => {
     expect(parseWorkflowSubagentModel(undefined)).toBeUndefined();
-    expect(parseWorkflowSubagentModel("bigmodel/glm-4.6$high")).toEqual({
-      providerId: "bigmodel",
-      modelId: "glm-4.6",
+    expect(parseWorkflowSubagentModel("sample/model-b$high")).toEqual({
+      providerId: "sample",
+      modelId: "model-b",
       options: { reasoningLevel: "high" },
     });
   });
 
   it("parseWorkflowSubagentModel 对没归一化过的字符串喊出来，而不是静默丢掉用户要的模型", () => {
     // 走到 handler 的字符串一定过了 resolveInput，所以这里的失败是接线故障。
-    expect(() => parseWorkflowSubagentModel("glm-4.6")).toThrow(/un-canonicalised/u);
+    expect(() => parseWorkflowSubagentModel("model-b")).toThrow(/un-canonicalised/u);
   });
 
   it("formatModelCatalogId 不带档位：id 是可以逐字抄进 subagent_model 的那一半", () => {
-    expect(formatModelCatalogId(entry("bigmodel", "glm-4.6", { reasoningLevels: ["high"] }))).toBe(
-      "bigmodel/glm-4.6",
+    expect(formatModelCatalogId(entry("sample", "model-b", { reasoningLevels: ["high"] }))).toBe(
+      "sample/model-b",
     );
   });
 });

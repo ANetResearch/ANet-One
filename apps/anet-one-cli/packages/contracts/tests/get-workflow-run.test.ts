@@ -84,9 +84,9 @@ describe("GetWorkflowRun output schema", () => {
   it("round-trips a subagent model and keeps it absent when the run inherits the session model", () => {
     const withModel = GetWorkflowRunOutputSchema.parse({
       ...RUNNING,
-      subagentModel: "zhipu/glm-5.3$high",
+      subagentModel: "example/model-a$high",
     });
-    expect(withModel.subagentModel).toBe("zhipu/glm-5.3$high");
+    expect(withModel.subagentModel).toBe("example/model-a$high");
     expect("subagentModel" in GetWorkflowRunOutputSchema.parse(RUNNING)).toBe(false);
   });
 
@@ -146,8 +146,8 @@ describe("GetWorkflowRun output schema", () => {
         providerStop: {
           kind: "auth" as const,
           reason: "auth_failed",
-          providerId: "account:bigmodel-coding-plan",
-          modelId: "GLM-5.3",
+          providerId: "example-account",
+          modelId: "Model-A",
           providerCode: "1006",
           subagent: "verify@2",
           rawMessage: "[1006] token expired",

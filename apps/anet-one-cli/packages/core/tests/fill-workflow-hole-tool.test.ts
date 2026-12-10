@@ -710,14 +710,14 @@ describe("FillWorkflowHole — approval gate for models the body names", () => {
   }
 
   it("opens the window when every model the body names is in the run's table", async () => {
-    expect(await gateFor("GLM-5.3-Flash", { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" })).toBe("ask");
+    expect(await gateFor("Model-A-Lite", { "Model-A-Lite": "example/Model-A-Lite" })).toBe("ask");
   });
 
   it("skips the window when the body names a model outside the table, or the run bound none", async () => {
-    expect(await gateFor("GLM-5.3$high", { "GLM-5.3-Flash": "zhipu/GLM-5.3-Flash" })).toBe(
+    expect(await gateFor("Model-A$high", { "Model-A-Lite": "example/Model-A-Lite" })).toBe(
       "proceed",
     );
-    expect(await gateFor("GLM-5.3-Flash")).toBe("proceed");
+    expect(await gateFor("Model-A-Lite")).toBe("proceed");
   });
 });
 
