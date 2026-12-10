@@ -50,6 +50,8 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.ModelSelection,
   // ProviderProvisioningTarget 携带跨 Environment 凭据写入，只允许受信 Desktop Host 调用，绝不进手机 allowlist。
   ServiceChannels.SourceServerWorkspace,
+  // ANetInbox 不进手机 allowlist（specs/anet-inbox-link.md）：经 Host 的回答算作本机的回答，
+  // 可以批准高风险请求；手机必须以自己的身份、在自己的应用里回答，Inbox 才能按手机的上限仲裁。
   ServiceChannels.UsageStats,
   ServiceChannels.ClientScenes,
   // 手机此前被白名单挡住，插件推荐、草稿模型迁移规则都读不到公开配置。

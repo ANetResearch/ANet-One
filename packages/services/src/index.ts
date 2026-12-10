@@ -262,6 +262,25 @@ export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
+// ANet Inbox（specs/anet-inbox-link.md）：浏览器安全的合同与数据类型。
+export { IANetInboxService } from "./anet-inbox/index.js";
+export type {
+  ANetInboxAnswerRequest,
+  ANetInboxAnswerResult,
+  ANetInboxAsk,
+  ANetInboxDevice,
+  ANetInboxFailure,
+  ANetInboxIdentity,
+  ANetInboxMessage,
+  ANetInboxOffline,
+  ANetInboxPanel,
+  ANetInboxRecipient,
+  ANetInboxReply,
+  ANetInboxSendRequest,
+  ANetInboxSendResult,
+  ANetInboxUpstream,
+  ANetInboxVerdict,
+} from "./anet-inbox/index.js";
 export {
   IExtensionGrantsService,
   IExtensionsService,

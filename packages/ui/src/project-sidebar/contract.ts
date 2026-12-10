@@ -168,6 +168,9 @@ export interface ProjectSidebarProps {
   onOpenPluginStore?: () => void;
   automationsActive?: boolean;
   pluginStoreActive?: boolean;
+  /** 打开「ANet」页（specs/anet-inbox-link.md）；本机没有 ANet Inbox 服务时不提供，入口隐藏。 */
+  onOpenANet?: () => void;
+  anetActive?: boolean;
   /** 「插件市场」之后的扩展导航条目（docs/plugins/extension-host.md §16.4）；Shell 提供打开入口。 */
   navPrimarySlot?: import("@/extension-slots/contract.js").NavPrimarySlotHost;
   onFileTreeOpenChange?: (open: boolean) => void;

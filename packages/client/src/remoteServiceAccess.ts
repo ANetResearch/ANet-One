@@ -31,6 +31,7 @@ import {
   ISourceServerManagementService,
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
+  IANetInboxService,
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
@@ -105,6 +106,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
   /** 仅 desktop base attachment 注册：数据同步页的设备同步状态。 */
   readonly deviceSyncStateService?: IDeviceSyncStateService;
   readonly providerProvisioningStatusService?: IProviderProvisioningStatusService;
+  /** 本机 ANet Inbox：桌面 base attachment 与 anet-one --web 连接声明后才创建（specs/anet-inbox-link.md）。 */
+  readonly anetInboxService?: IANetInboxService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
   readonly extensionViewsService?: IExtensionViewsService;
@@ -140,6 +143,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       managedWorktreeService?: boolean;
       managedWorktreeInventoryService?: boolean;
       windowProjectDirectory?: boolean;
+      anetInboxService?: boolean;
     } = {},
   ) {
     // 远端工作区的 project 必须保留 Source 语义；只有显式能力才创建完整窗口目录组。
@@ -284,6 +288,13 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.providerProvisioningStatusService = options.deviceSyncStateService
       ? ProxyChannel.toService<IProviderProvisioningStatusService>(
           channelClient.getChannel(IProviderProvisioningStatusService.channelName),
+        )
+      : undefined;
+    // 本机 ANet Inbox 只由声明能力的连接创建：远端 workspace 与手机 relay 的 Host 没有这个频道，
+    // 惰性代理会让入口误以为可用。
+    this.anetInboxService = options.anetInboxService
+      ? ProxyChannel.toService<IANetInboxService>(
+          channelClient.getChannel(IANetInboxService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(
