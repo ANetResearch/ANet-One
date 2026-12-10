@@ -32,12 +32,12 @@ test("uses a blank provider placeholder for bare model ids", () => {
     Sidebar({
       ...baseSidebarState,
       developerMode: true,
-      model: "glm-4.6",
+      model: "model-a",
     }),
   );
 
   assert.ok(lines.includes("Provider  -"));
-  assert.ok(lines.includes("Model     glm-4.6"));
+  assert.ok(lines.includes("Model     model-a"));
 });
 
 test("compacts UUID-like provider labels in API request rows", () => {
@@ -369,7 +369,7 @@ const baseSidebarState: SidebarState = {
     servers: {},
   },
   mode: "build",
-  model: "glm-4.6",
+  model: "model-a",
   modifiedFiles: [],
   networkRequests: [],
   status: "Ready.",

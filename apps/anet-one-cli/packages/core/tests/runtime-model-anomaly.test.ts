@@ -133,7 +133,7 @@ describe("AgentRuntime model anomaly guards", () => {
           modelFactory: createTestModelFactory({
             async generateText() {
               calls += 1;
-              // GLM 在思考中途触发输出审核：只有 reasoning，无正文、usage 全零。
+              // 模型在思考中途触发输出审核：只有 reasoning，无正文、usage 全零。
               return {
                 finishReason,
                 providerMetadata: rawFinishReason ? { rawFinishReason } : undefined,

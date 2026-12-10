@@ -17,7 +17,7 @@ describe("deriveTrajectoriesFromModelIoEntries", () => {
         request: {
           body: {
             messages: [{ role: "user", content: [{ type: "text", text: "first" }] }],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 1,
           bodyMessageOffset: 0,
@@ -41,7 +41,7 @@ describe("deriveTrajectoriesFromModelIoEntries", () => {
               },
               { role: "user", content: [{ type: "text", text: "second" }] },
             ],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 3,
           bodyMessageOffset: 1,
@@ -75,7 +75,7 @@ describe("deriveTrajectoriesFromModelIoEntries", () => {
         request: {
           body: {
             messages: [{ role: "user", content: [{ type: "text", text: "first" }] }],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 1,
           bodyMessageOffset: 0,
@@ -93,7 +93,7 @@ describe("deriveTrajectoriesFromModelIoEntries", () => {
         request: {
           body: {
             messages: [{ role: "user", content: "Generate a title" }],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 1,
           bodyMessageOffset: 0,
@@ -128,7 +128,7 @@ describe("deriveTrajectoriesFromModelIoEntries", () => {
                 ],
               },
             ],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 3,
           bodyMessageOffset: 0,
@@ -157,7 +157,7 @@ describe("writeModelIoAnthropicTrajectory", () => {
         request: {
           body: {
             messages: [{ role: "user", content: "Generate a title" }],
-            model: "glm-test",
+            model: "model-test",
           },
           bodyMessageCount: 1,
           bodyMessageOffset: 0,
@@ -171,7 +171,7 @@ describe("writeModelIoAnthropicTrajectory", () => {
         request: {
           body: {
             messages: [{ role: "user", content: [{ type: "text", text: "hello" }] }],
-            model: "glm-test",
+            model: "model-test",
             system: [{ type: "text", text: "stable system" }],
           },
           bodyMessageCount: 1,
@@ -192,7 +192,7 @@ describe("writeModelIoAnthropicTrajectory", () => {
 
     const anthropic = JSON.parse(await readFile(join(root, "anthropic_trajectory.json"), "utf8"));
     deepStrictEqual(anthropic, {
-      model: "glm-test",
+      model: "model-test",
       system: [{ type: "text", text: "stable system" }],
       messages: [
         { role: "user", content: [{ type: "text", text: "hello" }] },
@@ -215,7 +215,7 @@ describe("writeModelIoAnthropicTrajectory", () => {
               { role: "assistant", content: [{ type: "text", text: "hi" }] },
               { role: "user", content: [{ type: "text", text: "continue" }] },
             ],
-            model: "glm-test",
+            model: "model-test",
             system: [{ type: "text", text: "stable system" }],
           },
           bodyMessageCount: 4,

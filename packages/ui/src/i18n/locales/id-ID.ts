@@ -1883,8 +1883,8 @@ const idID: Record<string, string> = {
   "login.credentialStore.failed":
     "Pemulihan tidak dapat diselesaikan atau dikonfirmasi. Periksa koneksi, ruang disk yang tersedia, dan izin file, lalu coba lagi.",
   "login.credentialStore.reload": "Muat ulang",
-  "login.oauth.regionTag.zai": "Global",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Masuk lagi",
   "settings.onboarding": "Panduan awal",
   "settings.onboardingDescription":
@@ -4548,7 +4548,6 @@ const idID: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "Gagal menyimpan {provider} / {model}: {error}",
   "settings.modelProvider.cancel": "Batal",
   "settings.modelProvider.name": "Nama",
-  "settings.modelProvider.namePlaceholder": "mis. Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "Tambahkan penyedia model",
   "settings.modelProvider.addProviderDescription":
     "Konfigurasikan endpoint API kustom dan model awal.",
@@ -4744,8 +4743,6 @@ const idID: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Besaran kuota mengikuti panduan penggunaan saat ini dan dapat berubah sesuai kebijakan platform.",
   "settings.usage.entitlementLoginRequired": "Perlu masuk",
-  "settings.usage.entitlementNotConfigured":
-    "Belum ada akun Coding Plan Z.ai atau BigModel yang terhubung untuk memeriksa kuota. Hubungkan akun Coding Plan terlebih dahulu.",
   "settings.usage.entitlementStatusActive": "Aktif",
   "settings.usage.entitlementStatusError": "Kesalahan",
   "settings.usage.entitlementStatusLoading": "Memuat",
@@ -4853,9 +4850,6 @@ const idID: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Penggunaan alat",
   "settings.usage.tokenTotal": "Total penggunaan token",
   "settings.usage.timesUnit": " kali",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan belum terhubung",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Hubungkan penyedia Coding Plan Z.ai atau BigModel di Pengaturan Model untuk melihat kuota paket, penggunaan model, dan penggunaan alat.",
   "settings.usage.modelChartDescription":
     "{model} saat ini memiliki porsi penggunaan terbesar, sekitar {share}.",
   "settings.usage.modelChart.other": "Model lainnya",
@@ -4868,8 +4862,6 @@ const idID: Record<string, string> = {
   "settings.usage.dayLabel.mon": "Sen",
   "settings.usage.dayLabel.wed": "Rab",
   "settings.usage.dayLabel.fri": "Jum",
-  "settings.modelProvider.presetDescription":
-    "Penyedia bawaan Z.ai dan BigModel dengan konfigurasi berbantuan OAuth.",
   "settings.modelProvider.customTitle": "Penyedia kustom",
   "settings.modelProvider.refresh": "Segarkan",
   "settings.modelProvider.reorderProvider": "Seret untuk mengubah urutan penyedia",
@@ -4929,7 +4921,6 @@ const idID: Record<string, string> = {
   "settings.skills.delete.title": "Hapus skill",
   "settings.skills.delete.description":
     'Hapus "{name}"? Tindakan ini menghapus folder skill dari disk dan tidak dapat dibatalkan.',
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "Sumber tidak dikenal",
   "settings.skills.create.open": "Skill baru",
   "settings.skills.create.taskCreateFailed":
@@ -5104,8 +5095,7 @@ const idID: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "Tingkat upaya penalaran tidak tersedia",
   "settings.subagents.model.inherit": "Warisi",
   "settings.subagents.model.defaultBuiltIn": "Default",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "Memakai GLM-5.3-Flash saat sesi memakai GLM-5.4 / GLM-5.3 di Coding Plan; selain itu mengikuti model utama",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Mengikuti model utama sesi",
   "settings.subagents.model.followMain": "Ikuti model utama",
   "settings.subagents.model.defaultMain": "Warisi pengaturan default",
   "settings.subagents.model.select": "Pilih model",
@@ -7321,12 +7311,12 @@ const idID: Record<string, string> = {
   "mode.default": "Default",
   "mode.plan": "Rencana",
   "mode.acceptEdits": "Terima perubahan",
-  "mode.label.glm.default": "Default",
-  "mode.label.glm.build": "Minta konfirmasi sebelum mengubah",
-  "mode.label.glm.edit": "Edit otomatis",
-  "mode.label.glm.plan": "Mode perencanaan",
-  "mode.label.glm.guarded": "Mode otonom",
-  "mode.description.glm.guarded": "Minta konfirmasi jika ada risiko",
+  "mode.label.agent.default": "Default",
+  "mode.label.agent.build": "Minta konfirmasi sebelum mengubah",
+  "mode.label.agent.edit": "Edit otomatis",
+  "mode.label.agent.plan": "Mode perencanaan",
+  "mode.label.agent.guarded": "Mode otonom",
+  "mode.description.agent.guarded": "Minta konfirmasi jika ada risiko",
   "mode.yoloConfirmation.title": "Aktifkan akses penuh?",
   "mode.yoloConfirmation.description":
     "Tugas dapat melakukan tindakan berikut tanpa meminta persetujuan Anda setiap kali.",
@@ -7344,12 +7334,12 @@ const idID: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "Saya memahami risikonya dan bertanggung jawab atas keamanan data saya.",
   "mode.yoloConfirmation.confirm": "Konfirmasi",
-  "mode.label.glm.yolo": "Akses penuh",
-  "mode.description.glm.default": "Gunakan pengaturan konfirmasi default.",
-  "mode.description.glm.build": "Minta konfirmasi sebelum mengubah file.",
-  "mode.description.glm.edit": "Edit file secara otomatis.",
-  "mode.description.glm.plan": "Susun rencana sebelum mengedit.",
-  "mode.description.glm.yolo": "Jalankan dengan lebih sedikit konfirmasi.",
+  "mode.label.agent.yolo": "Akses penuh",
+  "mode.description.agent.default": "Gunakan pengaturan konfirmasi default.",
+  "mode.description.agent.build": "Minta konfirmasi sebelum mengubah file.",
+  "mode.description.agent.edit": "Edit file secara otomatis.",
+  "mode.description.agent.plan": "Susun rencana sebelum mengedit.",
+  "mode.description.agent.yolo": "Jalankan dengan lebih sedikit konfirmasi.",
   "todo.panel.title": "Todo",
   "todo.panel.currentTask": "Tugas saat ini",
   "todo.panel.completed": "Todo selesai",
@@ -7387,8 +7377,6 @@ const idID: Record<string, string> = {
     "Lampiran video saat ini terlalu besar. Hapus sebagian video atau kompres video, lalu coba lagi.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "Model saat ini sudah tidak tersedia. Untuk melanjutkan, pilih model yang tersedia dari daftar model saat ini.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "Model saat ini tidak tersedia. Periksa apakah akun yang sedang digunakan sudah ditambahkan ke daftar anggota proyek.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code tidak mengenali {command}. Periksa nama perintah atau beralih ke Agent atau skill yang mendukung perintah tersebut, lalu coba lagi.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

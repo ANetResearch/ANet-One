@@ -191,8 +191,8 @@ describe("inspectWorkflowModelFailure", () => {
           reason: "rate_limited",
           retryable: false,
           providerCode: 1308,
-          providerId: "account:bigmodel-coding-plan",
-          modelId: "glm-5.3",
+          providerId: "provider-a",
+          modelId: "model-a",
           retryAfterMs: 60_000,
         },
       },
@@ -202,8 +202,8 @@ describe("inspectWorkflowModelFailure", () => {
       policy: { decision: "stop", kind: "quota" },
       reason: "rate_limited",
       providerCode: "1308",
-      providerId: "account:bigmodel-coding-plan",
-      modelId: "glm-5.3",
+      providerId: "provider-a",
+      modelId: "model-a",
       rawMessage: "[1308] 已达到 5 小时的使用上限",
     });
     expect(direct?.resetAt).toBeGreaterThan(Date.now());
@@ -350,7 +350,7 @@ describe("unrecognized provider codes", () => {
 
 // 额度停止的重置时刻（docs/dynamic-workflow/... 「Resuming after a quota reset」）：Retry-After 优先；
 // 没有时从 provider 原文里读「您的限额将在 YYYY-MM-DD HH:MM:SS 重置」。时刻按北京时间解释——
-// 文案来自 bigmodel 服务端，时间不带时区（2026-10 线上样本，如「将在 2026-10-15 18:50:42 重置」）。
+// 文案来自上游服务端，时间不带时区（2026-10 线上样本，如「将在 2026-10-15 18:50:42 重置」）。
 describe("quota reset time", () => {
   const now = Date.parse("2026-10-15T08:00:00.000Z"); // 北京时间 16:00
 

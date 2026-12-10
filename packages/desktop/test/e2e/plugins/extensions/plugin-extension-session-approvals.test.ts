@@ -401,7 +401,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
       "插件项目里的会话：插件还能替您批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。",
     );
     expect(reconsent).not.toContain("完全访问：");
-    screenshots.push(await capturePluginManualReview(CASE_ID, "reconsent-dialog-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "reconsent-dialog-zh-CN-light"));
     await confirmGrantDialog();
     await browser.waitUntil(
       async () => (await readGrantRecord())?.consentRevision === EXTENSION_SESSION_CONSENT_REVISION,
@@ -466,7 +466,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
       "the rows mirror should show the Write tool row waiting for approval",
     );
     evidence.allowRowsPending = pendingRows;
-    screenshots.push(await capturePluginManualReview(CASE_ID, "host-panel-before-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "host-panel-before-zh-CN-light"));
     const allowAnswer = await runStep("allow-answer", [
       {
         name: "resolveInteraction",
@@ -637,9 +637,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
     expect(dialog).toContain(`允许「${PLUGIN}」读取和操作会话？`);
     expect(dialog).toContain("插件项目里的会话：插件还能替您批准或拒绝工具调用");
     expect(dialog).toContain("完全访问：插件可以把它项目里的会话切到完全访问");
-    screenshots.push(
-      await capturePluginManualReview(CASE_ID, "full-access-dialog-zh-CN-zai-light"),
-    );
+    screenshots.push(await capturePluginManualReview(CASE_ID, "full-access-dialog-zh-CN-light"));
     await confirmGrantDialog();
     const grantedFrom = (await log.lines()).length;
     const granted = await runStep("full-granted", [
@@ -708,7 +706,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
     await waitForV4AssistantMessageContaining("E2E_P3E_FULL_DONE", 90000);
     expect(await exists(outputPath("full.txt"))).toBe(true);
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    screenshots.push(await capturePluginManualReview(CASE_ID, "after-full-access-en-US-zai-dark"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "after-full-access-en-US-dark"));
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (i) 插件会话都在插件项目里；插件只看到 permission 与 userInput 两种交互。

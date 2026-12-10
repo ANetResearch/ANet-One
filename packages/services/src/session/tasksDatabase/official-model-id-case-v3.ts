@@ -1,6 +1,8 @@
 // 冻结本次改名表与 SQL：不能改旧 migration 或引用会随发布变化的实时目录。
 // 只改当前选择，旧字段/历史来源/闲时绑定原样保留；坏 JSON 不影响启动。
-export const OFFICIAL_GLM_SELECTION_MIGRATION_SQL = `
+// SQL 文本是已发布迁移的 checksum 输入，其中的 Provider ID 与模型 ID 是早期版本写入的数据，
+// 必须逐字保留。
+export const OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL = `
 UPDATE automations
 SET model_selection = json_set(model_selection, '$.modelId',
   CASE lower(json_extract(model_selection, '$.modelId'))

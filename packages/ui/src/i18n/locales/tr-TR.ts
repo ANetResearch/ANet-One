@@ -1908,8 +1908,8 @@ const trTR: Record<string, string> = {
   "login.credentialStore.failed":
     "Kurtarma işlemi tamamlanamadı veya sonucu doğrulanamadı. Bağlantıyı, kullanılabilir disk alanını ve dosya izinlerini kontrol edip yeniden deneyin.",
   "login.credentialStore.reload": "Yeniden yükle",
-  "login.oauth.regionTag.zai": "Küresel",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Küresel",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Yeniden oturum aç",
   "settings.onboarding": "Başlangıç sihirbazı",
   "settings.onboardingDescription":
@@ -4564,7 +4564,6 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "{provider} / {model} kaydedilemedi: {error}",
   "settings.modelProvider.cancel": "İptal",
   "settings.modelProvider.name": "Ad",
-  "settings.modelProvider.namePlaceholder": "Örn. Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "Model sağlayıcısı ekle",
   "settings.modelProvider.addProviderDescription":
     "Özel bir API uç noktası ve bir başlangıç modeli yapılandırın.",
@@ -4758,8 +4757,6 @@ const trTR: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Kota değerleri güncel kullanım kılavuzuna dayanır ve platform politikasına göre değişebilir.",
   "settings.usage.entitlementLoginRequired": "Oturum açmanız gerekiyor",
-  "settings.usage.entitlementNotConfigured":
-    "Kota sorgulamak için bağlı bir Z.ai veya BigModel Coding Plan hesabı bulunamadı. Önce bir Coding Plan hesabı bağlayın.",
   "settings.usage.entitlementStatusActive": "Etkin",
   "settings.usage.entitlementStatusError": "Hata",
   "settings.usage.entitlementStatusLoading": "Yükleniyor",
@@ -4868,9 +4865,6 @@ const trTR: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Araç kullanımı",
   "settings.usage.tokenTotal": "Toplam token kullanımı",
   "settings.usage.timesUnit": " kez",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan bağlı değil",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Plan kotasını, model kullanımını ve araç kullanımını görmek için Model Ayarları'nda Z.ai veya BigModel Coding Plan sağlayıcısını bağlayın.",
   "settings.usage.modelChartDescription":
     "Şu anda en yüksek kullanım payı yaklaşık {share} ile {model} modelinde.",
   "settings.usage.modelChart.other": "Diğer modeller",
@@ -4883,8 +4877,6 @@ const trTR: Record<string, string> = {
   "settings.usage.dayLabel.mon": "Pzt",
   "settings.usage.dayLabel.wed": "Çar",
   "settings.usage.dayLabel.fri": "Cum",
-  "settings.modelProvider.presetDescription":
-    "OAuth destekli yapılandırma sunan yerleşik Z.ai ve BigModel sağlayıcıları.",
   "settings.modelProvider.customTitle": "Özel sağlayıcılar",
   "settings.modelProvider.refresh": "Yenile",
   "settings.modelProvider.reorderProvider": "Sırasını değiştirmek için sağlayıcıyı sürükleyin",
@@ -4944,7 +4936,6 @@ const trTR: Record<string, string> = {
   "settings.skills.delete.title": "Beceriyi sil",
   "settings.skills.delete.description":
     '"{name}" silinsin mi? Beceri klasörü diskten silinir. Bu işlem geri alınamaz.',
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "Bilinmeyen kaynak",
   "settings.skills.create.open": "Yeni beceri",
   "settings.skills.create.taskCreateFailed":
@@ -5119,8 +5110,7 @@ const trTR: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "Akıl yürütme düzeyi kullanılamıyor",
   "settings.subagents.model.inherit": "Devral",
   "settings.subagents.model.defaultBuiltIn": "Varsayılan",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "Oturum Coding Plan'da GLM-5.4 / GLM-5.3 kullanıyorsa GLM-5.3-Flash; aksi halde ana modeli izler",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Oturumun ana modelini izler",
   "settings.subagents.model.followMain": "Ana modeli izle",
   "settings.subagents.model.defaultMain": "Varsayılanı devral",
   "settings.subagents.model.select": "Model seç",
@@ -7344,12 +7334,12 @@ const trTR: Record<string, string> = {
   "mode.default": "Varsayılan",
   "mode.plan": "Plan",
   "mode.acceptEdits": "Düzenlemeleri kabul et",
-  "mode.label.glm.default": "Varsayılan",
-  "mode.label.glm.build": "Değişiklik yapmadan önce sor",
-  "mode.label.glm.edit": "Otomatik düzenle",
-  "mode.label.glm.plan": "Plan modu",
-  "mode.label.glm.guarded": "Özerk mod",
-  "mode.description.glm.guarded": "Risk varsa sor",
+  "mode.label.agent.default": "Varsayılan",
+  "mode.label.agent.build": "Değişiklik yapmadan önce sor",
+  "mode.label.agent.edit": "Otomatik düzenle",
+  "mode.label.agent.plan": "Plan modu",
+  "mode.label.agent.guarded": "Özerk mod",
+  "mode.description.agent.guarded": "Risk varsa sor",
   "mode.yoloConfirmation.title": "Tam erişim etkinleştirilsin mi?",
   "mode.yoloConfirmation.description":
     "Görevler her seferinde onayınızı istemeden aşağıdaki işlemleri gerçekleştirebilir.",
@@ -7367,12 +7357,12 @@ const trTR: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "Riskleri anlıyorum ve verilerimin güvenliğinden sorumlu olduğumu kabul ediyorum.",
   "mode.yoloConfirmation.confirm": "Onayla",
-  "mode.label.glm.yolo": "Tam erişim",
-  "mode.description.glm.default": "Varsayılan onay ayarlarını kullan.",
-  "mode.description.glm.build": "Dosyaları değiştirmeden önce sor.",
-  "mode.description.glm.edit": "Dosyaları otomatik olarak düzenle.",
-  "mode.description.glm.plan": "Düzenlemeye başlamadan önce plan yap.",
-  "mode.description.glm.yolo": "Daha az onay isteyerek çalış.",
+  "mode.label.agent.yolo": "Tam erişim",
+  "mode.description.agent.default": "Varsayılan onay ayarlarını kullan.",
+  "mode.description.agent.build": "Dosyaları değiştirmeden önce sor.",
+  "mode.description.agent.edit": "Dosyaları otomatik olarak düzenle.",
+  "mode.description.agent.plan": "Düzenlemeye başlamadan önce plan yap.",
+  "mode.description.agent.yolo": "Daha az onay isteyerek çalış.",
   "todo.panel.title": "Yapılacaklar",
   "todo.panel.currentTask": "Geçerli görev",
   "todo.panel.completed": "Yapılacak iş tamamlandı",
@@ -7408,8 +7398,6 @@ const trTR: Record<string, string> = {
     "Eklenen videolar çok büyük. Bazı videoları kaldırın veya sıkıştırın ve tekrar deneyin.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "Seçili model artık kullanılamıyor. Devam etmek için güncel model listesinden kullanılabilir bir model seçin.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "Seçili model kullanılamıyor. Kullandığınız hesabın proje üyeleri listesine eklenip eklenmediğini kontrol edin.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code, {command} komutunu tanımıyor. Komut adını kontrol edin veya komutu destekleyen bir ajana ya da beceriye geçip tekrar deneyin.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

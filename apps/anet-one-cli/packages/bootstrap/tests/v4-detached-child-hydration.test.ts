@@ -82,7 +82,7 @@ async function saveUserTextMessage(
     role: "user",
     time: { created },
     agent: "anet-one-agent",
-    model: { providerID: "glm" as ModelProviderId, modelID: "glm-4-air" as ModelId },
+    model: { providerID: "provider-x" as ModelProviderId, modelID: "model-flash" as ModelId },
     tools: {},
   });
   await store.savePart({
@@ -109,8 +109,8 @@ async function saveAssistantTextMessage(
     role: "assistant",
     time: { created, completed: created },
     parentID: parentMessageId,
-    providerID: "glm" as ModelProviderId,
-    modelID: "glm-4-air" as ModelId,
+    providerID: "provider-x" as ModelProviderId,
+    modelID: "model-flash" as ModelId,
     mode: "build",
     agent: "anet-one-agent",
     path: { cwd: WORKSPACE_PATH, root: WORKSPACE_PATH },
@@ -160,7 +160,7 @@ function makeBackingRecord(eventStore: SessionEventStorePort): ANetOneProtocolSe
     app: {
       readToolResultArtifact: async () => ({ content: "" }),
       runtime: {
-        getSessionModelSelection: () => ({ providerId: "glm", modelId: "glm-4-air" }),
+        getSessionModelSelection: () => ({ providerId: "provider-x", modelId: "model-flash" }),
         // listSessionSubagents 只在会话**自身**有 record 时读它（subagent 投影的 live 补充）；
         // 这里没有 subagent，返回空投影即可。
         // readSessionContextUsage（staging 6d4c3cc571 起在 loadPersistedEvents 里同步读容量种子）要读

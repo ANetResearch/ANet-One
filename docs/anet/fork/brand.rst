@@ -81,11 +81,11 @@ Interface tokens
 ================
 
 ``packages/ui/src/anet-brand.css`` sets the brand values on upstream's design
-tokens. It does not change upstream's styles: its selectors
-(``html.theme-zai-dark``, ``html.theme-zai-light``, ``html:root``) outrank
-upstream's (``.theme-zai-*``, ``:root``), so the order of import does not
-matter and an upstream release that adds or changes tokens rarely conflicts
-with it.
+tokens. It does not change upstream's styles: its selectors, which qualify the
+theme classes with the element (``html.theme-zai-dark``,
+``html.theme-zai-light``, ``html:root``), outrank upstream's unqualified ones,
+so the order of import does not matter and an upstream release that adds or
+changes tokens rarely conflicts with it.
 
 .. list-table::
    :header-rows: 1
@@ -159,7 +159,7 @@ identifies upstream may identify ANet One.
   in ``LICENSE`` and ``NOTICE.md``.
 * Built-in plugins (``apps/anet-one-cli/packages/*-plugin``) name Agent Network,
   with the repository address, as author; ``NOTICE.md`` records that they
-  derive from ZCode. Third-party plugins keep their authors.
+  derive from the upstream product. Third-party plugins keep their authors.
 * Browser extension (ANet One Browser Bridge): the ``key`` in
   ``packages/desktop/resources/chrome-extension/manifest.json`` is the public
   key of an ANet One key pair, which gives the extension the id

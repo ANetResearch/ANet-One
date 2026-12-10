@@ -5,8 +5,8 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadANetOneAgentProfiles } from "../src/subagents.js";
 
 const OLD_OVERRIDE = {
-  providerId: "custom-glm",
-  modelId: "GLM-5.4",
+  providerId: "custom-provider",
+  modelId: "model-pro",
   options: { reasoningLevel: "high" },
 };
 const PLUGIN_OVERRIDE = { providerId: "custom:p", modelId: "plugin-model" };
@@ -50,7 +50,7 @@ describe("内置模型默认值修订（一次性重置）", () => {
 
   it("旧双 map（未发布的中间格式）同样在缺少标记时被重置", async () => {
     const { load, read } = await setup({
-      builtInModelOverrides: { Explore: "builtin:zai-coding-plan/glm-4.6" },
+      builtInModelOverrides: { Explore: "builtin:retired-plan/model-main" },
       builtInThoughtLevelOverrides: { Explore: "high" },
     });
     expect((await load()).builtInModelSelectionOverrides).toEqual({});

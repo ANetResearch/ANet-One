@@ -357,8 +357,8 @@ describe("provider-visible WebSearch wrapper", () => {
     const sessionId = createSessionId("runtime-websearch-refresh-runtime-headers");
     const eventStore = createTestSessionEventStore();
     const runtimeHeadersModelSelection: ModelSelection = {
-      providerId: "custom-glm" as never,
-      modelId: "GLM-5.1" as never,
+      providerId: "custom-provider" as never,
+      modelId: "model-a" as never,
     };
     const refreshes: string[] = [];
     const requests: any[] = [];
@@ -369,8 +369,7 @@ describe("provider-visible WebSearch wrapper", () => {
       {
         eventStore,
         providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) =>
-            providerId === "custom-glm",
+          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-provider",
           async refreshBeforeModelRequest(input) {
             refreshes.push(`${input.providerId}:${input.reason}`);
             return {
@@ -455,7 +454,7 @@ describe("provider-visible WebSearch wrapper", () => {
     expect(
       typeof innerRequest?.observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt,
     ).toBe("function");
-    expect(refreshes).toEqual(["custom-glm:model-request"]);
+    expect(refreshes).toEqual(["custom-provider:model-request"]);
   });
 
   it("formats WebSearch tool results with markdown sources reminder", () => {

@@ -3006,15 +3006,15 @@ describe("AgentRuntime tool loop", () => {
       {
         mode: "yolo",
         modelSelection: createTestModelSelection({
-          providerId: "custom-glm",
-          modelId: "glm-5.1",
+          providerId: "custom-provider",
+          modelId: "model-a",
         }),
       },
       {
         eventStore,
         toolRegistry: registry,
         providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-glm",
+          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-provider",
           async refreshBeforeModelRequest(input) {
             refreshes.push(`${input.providerId}:${input.reason}`);
             return {
@@ -3061,7 +3061,7 @@ describe("AgentRuntime tool loop", () => {
     await runtime.executeTurn("read marker then answer");
 
     expect(modelCallCount).toBe(2);
-    expect(refreshes).toEqual(["custom-glm:model-request", "custom-glm:model-request"]);
+    expect(refreshes).toEqual(["custom-provider:model-request", "custom-provider:model-request"]);
   });
 
   it("continues an active target when idle and accounts usage", async () => {

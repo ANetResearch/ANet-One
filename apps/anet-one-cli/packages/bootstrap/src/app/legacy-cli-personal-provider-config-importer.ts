@@ -68,9 +68,9 @@ export function importLegacyCliPersonalProviderConfig(
     // 与 Desktop 导入一致：旧内置静态配置和账号凭据不迁，按量 API 只留下 Key。
     const templateId =
       providerId === "builtin:bigmodel"
-        ? BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel
+        ? BUILTIN_PROVIDER_TEMPLATE_IDS.cnSite
         : providerId === "builtin:zai"
-          ? BUILTIN_PROVIDER_TEMPLATE_IDS.zai
+          ? BUILTIN_PROVIDER_TEMPLATE_IDS.globalSite
           : undefined;
     if (templateId) {
       const apiKey = provider.options?.apiKey?.trim();

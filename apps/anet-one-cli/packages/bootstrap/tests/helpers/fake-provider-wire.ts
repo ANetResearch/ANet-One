@@ -262,7 +262,7 @@ export function streamErrorFrame(route: WireFormat, code: string, message: strin
   return sseFrame(undefined, { error: { code, message } });
 }
 
-/** 非 2xx 的业务错误体：`error-object`（BigModel 两种端点共同的形状）或 Start Plan 网关的 `top-level`。 */
+/** 非 2xx 的业务错误体：`error-object`（兼容端点常见的 `error` 对象形状）或部分网关使用的顶层 `code` / `msg` 形状 `top-level`。 */
 export function businessErrorBody(verdict: {
   status: number;
   code?: string;

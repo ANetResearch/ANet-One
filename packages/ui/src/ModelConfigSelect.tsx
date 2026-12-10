@@ -62,7 +62,7 @@ import { RollingToolbarLabel } from "@/chat-input-toolbar/RollingToolbarLabel.js
 import {
   ComposerModelMenu,
   ComposerThoughtIndicator,
-  isGlmHighspeedModel,
+  isHighspeedModel,
   type ComposerModelOptions,
 } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { ModelInputCapabilityBadge } from "@/components/ModelInputCapabilityBadge.js";
@@ -619,7 +619,7 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
     return actions;
   }, [composerOptions, footerActions, manageModelsLabel, onManageModels, showManageModelsAction]);
 
-  const highspeed = isGlmHighspeedModel(
+  const highspeed = isHighspeedModel(
     modelGroups.flatMap((group) => group.items).find((item) => item.value === normalizedValue)
       ?.name ?? "",
   );

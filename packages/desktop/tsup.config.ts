@@ -46,9 +46,6 @@ function loadEnvFiles(): Record<string, string> {
   if (process.env.ANET_ONE_ENV) vars.ANET_ONE_ENV = process.env.ANET_ONE_ENV;
   if (process.env.ANET_ONE_BASE_URL) vars.ANET_ONE_BASE_URL = process.env.ANET_ONE_BASE_URL;
   if (process.env.VITE_ANET_ONE_BASE_URL) vars.VITE_ANET_ONE_BASE_URL = process.env.VITE_ANET_ONE_BASE_URL;
-  if (process.env.ZAI_BUSINESS_BASE_URL) {
-    vars.ZAI_BUSINESS_BASE_URL = process.env.ZAI_BUSINESS_BASE_URL;
-  }
   if (process.env.CDN_DOMAIN) vars.CDN_DOMAIN = process.env.CDN_DOMAIN;
   if (process.env.OSS_PATH_PREFIX) vars.OSS_PATH_PREFIX = process.env.OSS_PATH_PREFIX;
   return vars;

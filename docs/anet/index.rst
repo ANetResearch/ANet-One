@@ -3,10 +3,10 @@ ANet One 4.2 documentation
 ==========================
 
 ANet One is the ANet workbench for the desktop, the browser and the terminal.
-It is a modified distribution of ZCode (Apache License 2.0): the source tree is
-produced from an unmodified ZCode release by a deterministic rename script and a
-numbered patch series, so that each new upstream release can be taken over by
-running the same steps again.
+It is a modified distribution of an upstream product released under the Apache
+License 2.0: the source tree is produced from an unmodified upstream release by
+a deterministic rename script and a numbered patch series, so that each new
+upstream release can be taken over by running the same steps again.
 
 This documentation covers how the tree is derived and maintained. The product
 documentation follows as the patch series adds the ANet features.

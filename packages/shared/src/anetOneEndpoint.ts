@@ -1,12 +1,12 @@
 import type { ANetOneEnv } from "./env.js";
 
-export const DEFAULT_ANET_ONE_ENDPOINT_ORIGIN = "https://zcode.z.ai";
-export const TEST_ANET_ONE_ENDPOINT_ORIGIN = "https://zcode.z.ai";
-export const DEFAULT_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
-export const TEST_BIGMODEL_API_ORIGIN = "https://bigmodel.cn";
-export const DEFAULT_ZAI_BUSINESS_BASE_URL = "https://api.z.ai";
-export const TEST_ZAI_BUSINESS_BASE_URL = "https://api.z.ai";
-export const DEFAULT_WEB_REMOTE_CONTROL_RELAY_WS_URL = "wss://zcode.z.ai/api/v1/remote/ws2";
+/**
+ * 控制面服务端的缺省源。本分发不提供该服务，缺省值使用保留顶级域 `.invalid`（RFC 6761）下的地址：
+ * 该域名不会解析到任何主机，未配置时请求不会到达任何外部服务。自建服务时通过 ANET_ONE_BASE_URL、
+ * ANET_ONE_ENDPOINT_ORIGIN 或按环境区分的 ANET_ONE_TEST_BASE_URL / ANET_ONE_PRODUCTION_BASE_URL 指定。
+ */
+export const DEFAULT_ANET_ONE_ENDPOINT_ORIGIN = "https://anet-one.invalid";
+export const TEST_ANET_ONE_ENDPOINT_ORIGIN = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
 export const WEB_REMOTE_CONTROL_V4_MIN_APP_VERSION = "3.4.0";
 
 export interface BuildANetOneEndpointUrlsOptions {
@@ -77,37 +77,12 @@ export interface RuntimeANetOneEndpointEnv {
   ANET_ONE_PRODUCTION_BASE_URL?: string;
 }
 
-export interface RuntimeBigModelApiEnv {
-  [key: string]: string | undefined;
-  ANET_ONE_ENV?: string;
-  BIGMODEL_API_BASE_URL?: string;
-  BIGMODEL_TEST_API_BASE_URL?: string;
-  BIGMODEL_PRODUCTION_API_BASE_URL?: string;
-}
-
-export interface RuntimeZaiEndpointEnv {
-  [key: string]: string | undefined;
-  ANET_ONE_ENV?: string;
-  ZAI_BUSINESS_BASE_URL?: string;
-  ZAI_TEST_BUSINESS_BASE_URL?: string;
-  ZAI_PRODUCTION_BUSINESS_BASE_URL?: string;
-}
-
 function readRuntimeEnvValue(
   env: Record<string, string | undefined>,
   key: string,
 ): string | undefined {
   const value = env[key]?.trim();
   return value ? value : undefined;
-}
-
-function readRuntimeANetOneEnvScopedValue(
-  env: Record<string, string | undefined>,
-  anetOneEnv: ANetOneEnv,
-  testKey: string,
-  productionKey: string,
-): string | undefined {
-  return readRuntimeEnvValue(env, anetOneEnv === "production" ? productionKey : testKey);
 }
 
 export function normalizeANetOneEndpointOrigin(value: string): string {
@@ -141,7 +116,9 @@ export function resolveANetOneEndpointOrigin(options?: {
     return normalizeANetOneEndpointOrigin(overrideOrigin);
   }
 
-  return envBaseOrigin ? normalizeANetOneEndpointOrigin(envBaseOrigin) : TEST_ANET_ONE_ENDPOINT_ORIGIN;
+  return envBaseOrigin
+    ? normalizeANetOneEndpointOrigin(envBaseOrigin)
+    : TEST_ANET_ONE_ENDPOINT_ORIGIN;
 }
 
 export function resolveRuntimeANetOneEnv(env: RuntimeANetOneEndpointEnv = {}): ANetOneEnv {
@@ -175,7 +152,10 @@ export function buildRuntimeANetOneEndpointUrls(
   return buildANetOneEndpointUrls(resolveRuntimeANetOneEndpointOrigin(env));
 }
 
-export function buildRuntimeANetOneApiUrl(env: RuntimeANetOneEndpointEnv = {}, path: string): string {
+export function buildRuntimeANetOneApiUrl(
+  env: RuntimeANetOneEndpointEnv = {},
+  path: string,
+): string {
   const normalizedPath = path.startsWith("/") ? path : `/${path}`;
   return `${resolveRuntimeANetOneEndpointOrigin(env)}${normalizedPath}`;
 }
@@ -190,51 +170,13 @@ export function resolveWebRemoteControlRelayWsUrl(options?: {
   }
 
   const origin = new URL(
-    normalizeANetOneEndpointOrigin(options?.endpointOrigin?.trim() || DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
+    normalizeANetOneEndpointOrigin(
+      options?.endpointOrigin?.trim() || DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+    ),
   );
   origin.protocol = origin.protocol === "https:" ? "wss:" : "ws:";
   origin.pathname = "/api/v1/remote/ws2";
   return origin.toString();
-}
-
-export function resolveBigModelApiOrigin(env: RuntimeBigModelApiEnv = {}): string {
-  const anetOneEnv = resolveRuntimeANetOneEnv(env);
-  const scopedBaseOrigin =
-    anetOneEnv === "production"
-      ? readRuntimeEnvValue(env, "BIGMODEL_PRODUCTION_API_BASE_URL")
-      : readRuntimeEnvValue(env, "BIGMODEL_TEST_API_BASE_URL");
-  const fallbackOrigin =
-    anetOneEnv === "production" ? DEFAULT_BIGMODEL_API_ORIGIN : TEST_BIGMODEL_API_ORIGIN;
-
-  return normalizeANetOneEndpointOrigin(
-    readRuntimeEnvValue(env, "BIGMODEL_API_BASE_URL") ?? scopedBaseOrigin ?? fallbackOrigin,
-  );
-}
-
-export function buildBigModelApiUrl(env: RuntimeBigModelApiEnv = {}, path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${resolveBigModelApiOrigin(env)}${normalizedPath}`;
-}
-
-export function resolveZaiBusinessBaseUrl(env: RuntimeZaiEndpointEnv = {}): string {
-  const anetOneEnv = resolveRuntimeANetOneEnv(env);
-  const scopedOrigin = readRuntimeANetOneEnvScopedValue(
-    env,
-    anetOneEnv,
-    "ZAI_TEST_BUSINESS_BASE_URL",
-    "ZAI_PRODUCTION_BUSINESS_BASE_URL",
-  );
-  const fallbackOrigin =
-    anetOneEnv === "production" ? DEFAULT_ZAI_BUSINESS_BASE_URL : TEST_ZAI_BUSINESS_BASE_URL;
-
-  return normalizeANetOneEndpointOrigin(
-    readRuntimeEnvValue(env, "ZAI_BUSINESS_BASE_URL") ?? scopedOrigin ?? fallbackOrigin,
-  );
-}
-
-export function buildRuntimeZaiBusinessUrl(env: RuntimeZaiEndpointEnv = {}, path: string): string {
-  const normalizedPath = path.startsWith("/") ? path : `/${path}`;
-  return `${resolveZaiBusinessBaseUrl(env)}${normalizedPath}`;
 }
 
 export function buildANetOneEndpointUrls(
@@ -262,7 +204,10 @@ export function buildANetOneEndpointUrls(
   };
 }
 
-export function rewriteANetOneEndpointUrl(input: string | URL, endpointOrigin: string): string | URL {
+export function rewriteANetOneEndpointUrl(
+  input: string | URL,
+  endpointOrigin: string,
+): string | URL {
   const originalUrl = typeof input === "string" ? input : input.toString();
   let parsed: URL;
   try {

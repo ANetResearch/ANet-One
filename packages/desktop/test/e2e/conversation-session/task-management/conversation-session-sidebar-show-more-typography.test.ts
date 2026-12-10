@@ -95,7 +95,7 @@ describe("侧栏显示更多文字", () => {
   it("VP-MORE-01：与标题/空态同字号、空态同色，hover/focus 提亮且分页可用", async function () {
     this.timeout(120_000);
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 45_000);
-    // 旧夹具未写 provider，被 readTree 的 glm 过滤排除；补齐元数据并在停机后播种。
+    // 旧夹具未写 provider，会被 readTree 按运行时 provider 过滤排除；补齐元数据并在停机后播种。
     await restartIntoWorkspacePreservingProfile(DEFAULT_WORKSPACE, {
       afterElectronProcessExit: seedRows,
     });

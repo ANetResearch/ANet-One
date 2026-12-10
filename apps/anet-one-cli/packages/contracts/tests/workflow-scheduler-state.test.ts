@@ -297,7 +297,7 @@ describe("deriveWorkflowSchedulerState", () => {
           completedAt: "2026-05-06T00:00:02.000Z",
           inputArtifactPaths: [],
           kind: "agent_session",
-          model: "zai/glm-main",
+          model: "provider-a/model-main",
           nodeId: "task:scan",
           outputArtifactPaths: [],
           phase: "exec",
@@ -350,7 +350,7 @@ describe("deriveWorkflowSchedulerState", () => {
       expect.objectContaining({
         activityId: "act-1",
         attempt: 1,
-        model: "zai/glm-main",
+        model: "provider-a/model-main",
         sessionId: "sess-1",
         status: "failed",
       }),

@@ -3,8 +3,8 @@ import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
 import { createFakeRelayV2 } from "@anet-one/shared/testing/fake-relay-v2";
-import { CODING_PLAN_TEAM_MOCK_BASE_URL_ENV } from "#e2e/helpers/coding-plan-mock-env";
 
+// 凭据键名与账号 id 沿用早期版本写入凭据库的格式；应用仍按这些键读取已保存的账号身份。
 export const WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS = {
   "oauth:active_provider": "zai",
   "oauth:zai:access_token": "mock-token",
@@ -26,7 +26,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
   /** 上次启用远控时的 workspace；缺省为启动后会恢复的 workspacePath。 */
   lastEnabledWorkspacePath?: string;
 }): Promise<() => Promise<void>> {
-  let linkedProfileEnabled = false;
   // 用例经 /__e2e/client-configs 追加的公开配置（如草稿模型迁移规则），只合并进 client/configs。
   let extraClientConfigs: Record<string, unknown> = {};
   const relay = await createFakeRelayV2({
@@ -41,22 +40,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
         extraClientConfigs = configs as Record<string, unknown>;
         return { status: 200, body: { ok: true } };
       }
-      if (call.path === "/__e2e/linked-profile") {
-        linkedProfileEnabled = true;
-        return { status: 200, body: { ok: true } };
-      }
-      if (linkedProfileEnabled && call.path === "/api/v1/oauth/profile")
-        return {
-          status: 200,
-          body: {
-            code: 0,
-            data: {
-              user: { user_id: "anet-one-e2e-user", name: "ANet One E2E" },
-              bigmodel: { customer_id: "associated-customer", access_token: "linked-refreshed" },
-            },
-          },
-        };
-
       if (options.mobilePush && call.path === "/api/v1/remote/notification/status")
         return {
           status: 200,
@@ -113,14 +96,8 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
     },
   });
   const envPatch = {
-    // 账号后台请求也必须走 loopback；合成凭据发到默认业务 API 会触发401并提前登出。
     ...(options.webUrl ? { VITE_ANET_ONE_E2E_STORE_BRIDGE: "1" } : {}),
-    ZAI_BUSINESS_BASE_URL: relay.httpUrl,
-    // Bug 原因：团队套餐用例也复用此手机夹具，团队 mock 已接管 BigModel 业务 API；
-    // 无条件改指 relay 会让团队入口校验收到 503，模型菜单没有团队行。两者都是本地 loopback。
-    ...(process.env[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]
-      ? {}
-      : { BIGMODEL_API_BASE_URL: relay.httpUrl }),
+    // 后台服务请求也必须走 loopback；合成凭据不能发往默认服务。
     ANET_ONE_E2E_REMOTE_AUTH_GATE_URL: relay.httpUrl,
     ANET_ONE_BASE_URL: relay.httpUrl,
     ANET_ONE_ENDPOINT_ORIGIN: relay.httpUrl,

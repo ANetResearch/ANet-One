@@ -23,20 +23,20 @@ describe("shared ANet One credentials", () => {
     const store = createSharedANetOneCredentialStore({ baseDir: dir, env: TEST_ENV });
     try {
       await store.saveMany({
-        "oauth:active_provider": "zai",
+        "oauth:active_provider": "example",
         anetonejwttoken: "old",
-        "oauth:zai:user_info": "same-user",
+        "oauth:example:user_info": "same-user",
       });
       const expected = await store.loadMany([
         "oauth:active_provider",
         "anetonejwttoken",
-        "oauth:zai:user_info",
-        "oauth:zai:refresh_token",
+        "oauth:example:user_info",
+        "oauth:example:refresh_token",
       ]);
       await store.save("anetonejwttoken", "new");
       expect(
         await store.updateMany(
-          { "oauth:active_provider": null, anetonejwttoken: null, "oauth:zai:user_info": null },
+          { "oauth:active_provider": null, anetonejwttoken: null, "oauth:example:user_info": null },
           { expected },
         ),
       ).toBe(false);
@@ -288,7 +288,11 @@ describe("shared ANet One credentials path", () => {
     const dir = await mkdtemp(join(tmpdir(), "anet-one-auth-assigned-file-"));
     const assigned = join(dir, "server", "credentials", "credentials.json");
     const dataBaseDir = join(dir, "home");
-    const env = { ...TEST_ENV, [credentialsFileEnv]: assigned, ANET_ONE_DATA_BASE_DIR: dataBaseDir };
+    const env = {
+      ...TEST_ENV,
+      [credentialsFileEnv]: assigned,
+      ANET_ONE_DATA_BASE_DIR: dataBaseDir,
+    };
     try {
       await mkdir(join(dir, "server", "credentials"), { recursive: true });
       const store = createSharedANetOneCredentialStore({ env });

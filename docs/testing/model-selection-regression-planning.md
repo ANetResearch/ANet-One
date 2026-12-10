@@ -153,7 +153,7 @@ YAML 中已经放入完整 seed cases。最先应落地的主线为：
 | MSR-REG-001      | Personal custom Provider 选择并首发       | UI、Registry、真实 request body、持久化 |
 | MSR-REG-002      | 两个 Provider 下同名模型                  | provider/model 完整身份                 |
 | MSR-REG-003      | Remote Registry loading 不 fallback 本地  | target Host authority                   |
-| MSR-REASON-001   | GLM-5.2 max/high/nothink                  | reasoning wire mapping                  |
+| MSR-REASON-001   | Model-5.2 max/high/nothink                | reasoning wire mapping                  |
 | MSR-REASON-002   | Qwen/Kimi/MiMo toggle                     | extra-body minimal projection           |
 | MSR-REASON-003   | Anthropic fixed/adaptive budget           | max output 与 thinking budget           |
 | MSR-REQ-001      | modality/tool/structured output           | adapter preflight + request body        |

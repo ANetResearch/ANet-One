@@ -5,31 +5,6 @@
  * 不再包含登录流程（发起、回调、会话恢复）的类型。
  */
 
-/** 内置 BigModel provider id */
-export const BIGMODEL_PROVIDER_ID = "bigmodel" as const;
-
-/** 内置 ZAI provider id */
-export const ZAI_PROVIDER_ID = "zai" as const;
-export const ZAI_CN_PROVIDER_ID = "zai_cn" as const;
-export const OAUTH_LINKED_BIGMODEL_KEY = "oauth:linked_bigmodel" as const;
-
-/** OAuth 账号可关联的站点家族。 */
-export type ProviderFamilyDomain = "zai" | "bigmodel";
-
-export function isZaiOAuthProvider(provider: string | null | undefined): boolean {
-  return provider === ZAI_PROVIDER_ID || provider === ZAI_CN_PROVIDER_ID;
-}
-
-export function isBuiltinOAuthProvider(provider: string): boolean {
-  return isZaiOAuthProvider(provider) || provider === BIGMODEL_PROVIDER_ID;
-}
-
-/** 同一 ANet One 主体的关联业务凭据，仅供 Host 内部使用。 */
-export interface OAuthLinkedBigModel {
-  customerId: string;
-  accessToken: string;
-}
-
 /** 当前受支持的 Host/CLI 写入方共同维护，用于识别同账号重复登录的不同提交。 */
 export const OAUTH_SESSION_REVISION_KEY = "oauth:session_revision" as const;
 
@@ -75,10 +50,7 @@ function readCredentialErrorMessage(error: unknown): string {
 }
 
 /** OAuth provider 标识 */
-export type OAuthProviderId =
-  | typeof BIGMODEL_PROVIDER_ID
-  | typeof ZAI_PROVIDER_ID
-  | (string & { readonly __oauthProviderBrand?: never });
+export type OAuthProviderId = string & { readonly __oauthProviderBrand?: never };
 
 /** OAuth 登录归因参数：来自官网中转页或投放链接 */
 export interface OAuthLoginAttribution {
@@ -93,7 +65,6 @@ export interface OAuthTokenSet {
   refreshToken?: string;
   expiresAt?: number;
   anetOneJwtToken?: string;
-  linkedBigModel?: OAuthLinkedBigModel;
 }
 
 export interface UserInfo {
@@ -108,7 +79,8 @@ export interface OAuthAccountAvailability {
   loginProvider: OAuthProviderId | null;
   userId: string | null;
   sessionRevision: string | null;
-  families: ProviderFamilyDomain[];
+  /** 早期版本账号可关联的站点家族；本分发不提供账号登录，取值恒为空。 */
+  families: string[];
 }
 
 /** 受信任嵌入网页的主会话交接。关联业务凭据仍留在 Host，不包含中国区上游 token。 */

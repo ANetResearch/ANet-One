@@ -633,7 +633,7 @@ describe("AiSdkModelAdapter provider business network retries", () => {
     });
   });
 
-  it("retries SSE BigModel bracket-coded message errors before visible output", async () => {
+  it("retries SSE bracket-coded provider message errors before visible output", async () => {
     const events: ModelNetworkStatusEvent[] = [];
     let attempts = 0;
     const runtime: AiSdkModelRuntime = {

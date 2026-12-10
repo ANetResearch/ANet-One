@@ -3,7 +3,6 @@ import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import {
   providerProvisioningEnvelopeSchema,
-  OAUTH_LINKED_BIGMODEL_KEY,
   OAUTH_SESSION_REVISION_KEY,
   type ProviderProvisioningCredentialEntry,
   type ProviderProvisioningEnvelope,
@@ -14,7 +13,12 @@ import type {
 } from "@anet-one/provider";
 import { decodeProviderConfigFile, encodeProviderConfigFile } from "@anet-one/provider-node";
 import { type CredentialCipherProvider } from "../credential/providers/credentialCipherProvider.js";
+import { LINKED_ACCOUNT_CREDENTIAL_KEY } from "../oauth/repo/oauthCredentialRepo.js";
 
+/**
+ * 旧信封的 OAuth 会话组。键名是早期版本登录写入的凭据 key 与已发布信封格式的一部分，
+ * 必须保持原值。
+ */
 export const PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS = [
   "oauth:active_provider",
   "oauth:zai:access_token",
@@ -30,7 +34,7 @@ export const PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS = [
 export const PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS = [
   ...PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS,
   OAUTH_SESSION_REVISION_KEY,
-  OAUTH_LINKED_BIGMODEL_KEY,
+  LINKED_ACCOUNT_CREDENTIAL_KEY,
   "oauth:zai_cn:access_token",
   "oauth:zai_cn:refresh_token",
   "oauth:zai_cn:user_info",

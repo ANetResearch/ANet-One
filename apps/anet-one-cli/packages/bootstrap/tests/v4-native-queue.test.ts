@@ -85,8 +85,8 @@ function makeApp(overrides: Record<string, unknown> = {}) {
 
 /** 已移除的加速卡在旧队列项里留下的隐藏 Provider Selection。 */
 const LEGACY_HIGHSPEED_MODEL_SELECTION = {
-  providerId: "account:bigmodel-highspeed-card",
-  modelId: "GLM-5.3",
+  providerId: "account:beta-highspeed-card",
+  modelId: "model-pro",
 };
 
 function queueItem(overrides: Partial<QueueItem> = {}): QueueItem {
@@ -563,8 +563,8 @@ describe("v4 queue 冻结编辑（composer 编辑态）", () => {
 describe("v4 原生 sendQueuedNow", () => {
   it("旧队列项持久化的已移除加速 Provider 在提升时迁移回会话普通模型", async () => {
     const sessionSelection = {
-      providerId: "custom-glm",
-      modelId: "GLM-5.3",
+      providerId: "custom-provider",
+      modelId: "model-pro",
     };
     const app = makeApp({
       runtime: { getSessionModelSelection: vi.fn().mockReturnValue(sessionSelection) },

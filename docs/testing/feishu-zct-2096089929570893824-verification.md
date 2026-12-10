@@ -5,7 +5,7 @@
 > 本轮 Bot 重接与新证据见 `../working-memory/provider-refactor/research/todo103-staging-integration-ledger.md` 第 20 节。
 
 日期：2026-09-07。环境：macOS arm64、本地生产环境配置的 ANet One Dev、验收机器人的飞书私聊、
-OpenAI-compatible 供应商 / GLM-5.3-Flash。操作通过 Computer Use 完成，未向群聊发送测试消息。
+OpenAI-compatible 供应商及其对话模型。操作通过 Computer Use 完成，未向群聊发送测试消息。
 
 ## 修复范围
 

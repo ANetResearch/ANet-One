@@ -493,7 +493,7 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
     const parentRuntime = createTestAgentRuntime(
       parentSessionId,
       {
-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Highspeed" },
+        modelSelection: { providerId: "provider-a", modelId: "model-fast" },
         workingDirectory: tempRoot,
       },
       {
@@ -514,8 +514,8 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
       traceContext: createRootTraceContext({ sessionId: parentSessionId }),
     });
     expect(actorRuntime.getSessionModelSelection()).toEqual({
-      providerId: "glm",
-      modelId: "GLM-5.3-Highspeed",
+      providerId: "provider-a",
+      modelId: "model-fast",
     });
     await actorRuntime.ensureSessionPersistedForExternalActivity("workflow actor a#1@1");
     await actorRuntime.executeTurn("go");
@@ -523,7 +523,7 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
     expect(
       parentModelFactory.mock.calls.some(
         ([target]) =>
-          target.selection.providerId === "glm" && target.selection.modelId === "GLM-5.3-Highspeed",
+          target.selection.providerId === "provider-a" && target.selection.modelId === "model-fast",
       ),
     ).toBe(true);
   });
@@ -532,7 +532,7 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
     const parentRuntime = createTestAgentRuntime(
       parentSessionId,
       {
-        modelSelection: { providerId: "glm", modelId: "GLM-5.3-Highspeed" },
+        modelSelection: { providerId: "provider-a", modelId: "model-fast" },
         workingDirectory: tempRoot,
       },
       {
@@ -550,7 +550,7 @@ describe("script workflow child runtime — 与父会话共享 model factory", (
       createScriptWorkflowAgentRuntime({
         childSessionId: createSessionId("dwf-actor-model-bare"),
         deps,
-        request: { opts: { model: "GLM-5.3-Highspeed" } } as never,
+        request: { opts: { model: "model-fast" } } as never,
         traceContext: createRootTraceContext({ sessionId: parentSessionId }),
       }),
     ).rejects.toThrow(/provider-qualified/);

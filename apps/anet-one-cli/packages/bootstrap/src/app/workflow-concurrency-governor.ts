@@ -128,8 +128,8 @@ interface Bucket {
    * 还要拒多久，取更晚者。**只给主代理（observer）的重试等待参考**（`retryCooldownMs`），不进控制器：
    * 闸门、排队者的冷却唤醒、cap 的增减都不读它，subagent 与 workflow 的准入行为不变。
    *
-   * 为什么要它：线上 1302 的 Retry-After 时有时无（2026-11 按服务端看到的重试间隔推断：glm-5.3 的大多带、
-   * glm-5.3-flash 的大多不带），不带时控制器的 `cooldownUntil` 永远不被设置，主代理的重试只能看见自己的本地退避。
+   * 为什么要它：上游限流响应的 Retry-After 时有时无（按服务端看到的重试间隔推断：同一 provider 的不同模型
+   * 有的大多带、有的大多不带），不带时控制器的 `cooldownUntil` 永远不被设置，主代理的重试只能看见自己的本地退避。
    */
   estimatedCooldownUntil?: number;
 }

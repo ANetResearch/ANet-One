@@ -4,13 +4,14 @@ import { join } from "node:path";
 import { expect, it } from "vitest";
 import { mapClientScenesToDraftSuggestedPromptItems } from "@/v4/draftSuggestedPromptItems.js";
 import { prepareWebRemoteControlAuthGateFixture } from "#e2e/helpers/web-remote-control-auth-gate-fixture";
+import { WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS } from "#e2e/helpers/web-remote-control-session-events-fixture";
 
-it("keeps cached-account business requests inside the auth-gate fixture and restores its environment", async () => {
+it("keeps control-plane requests inside the auth-gate fixture and restores its environment", async () => {
   const root = await mkdtemp(join(tmpdir(), "remote-auth-fixture-"));
   const credentialsFile = join(root, "credentials.json");
   const settingsFile = join(root, "setting.json");
-  const previous = process.env.ZAI_BUSINESS_BASE_URL;
-  process.env.ZAI_BUSINESS_BASE_URL = "https://business.example.invalid";
+  const previous = process.env.ANET_ONE_BASE_URL;
+  process.env.ANET_ONE_BASE_URL = "https://control.example.invalid";
   let close: (() => Promise<void>) | null = null;
   try {
     await writeFile(settingsFile, "{}");
@@ -21,7 +22,7 @@ it("keeps cached-account business requests inside the auth-gate fixture and rest
       workspacePath: root,
     });
     expect(close).not.toBeNull();
-    expect(process.env.ZAI_BUSINESS_BASE_URL).toBe(process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL);
+    expect(process.env.ANET_ONE_BASE_URL).toBe(process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL);
     const scenes = await (
       await fetch(`${process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL}/api/v1/client/scenes`)
     ).json();
@@ -29,11 +30,11 @@ it("keeps cached-account business requests inside the auth-gate fixture and rest
     expect(mapClientScenesToDraftSuggestedPromptItems(scenes.data)).toEqual([]);
     await close!();
     close = null;
-    expect(process.env.ZAI_BUSINESS_BASE_URL).toBe("https://business.example.invalid");
+    expect(process.env.ANET_ONE_BASE_URL).toBe("https://control.example.invalid");
   } finally {
     await close?.();
-    if (previous === undefined) delete process.env.ZAI_BUSINESS_BASE_URL;
-    else process.env.ZAI_BUSINESS_BASE_URL = previous;
+    if (previous === undefined) delete process.env.ANET_ONE_BASE_URL;
+    else process.env.ANET_ONE_BASE_URL = previous;
     await rm(root, { recursive: true, force: true });
   }
 });
@@ -58,7 +59,9 @@ it("seeds a last-enabled target that the startup-restore case does not reopen", 
       workspacePath: `${workspacePath}-previous`,
     });
     const credentials = JSON.parse(await readFile(credentialsFile, "utf8"));
-    expect(credentials["oauth:active_provider"]).toBe("zai");
+    expect(credentials["oauth:active_provider"]).toBe(
+      WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS["oauth:active_provider"],
+    );
   } finally {
     await close?.();
     await rm(root, { recursive: true, force: true });
@@ -110,9 +113,11 @@ it.each([
       expect(webUrl.pathname).toBe("/remote/v4");
       const origin = process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL!;
       expect(new URL(origin).hostname).toBe("127.0.0.1");
-      expect(process.env.ZAI_BUSINESS_BASE_URL).toBe(origin);
+      expect(process.env.ANET_ONE_BASE_URL).toBe(origin);
       const credentials = JSON.parse(await readFile(credentialsFile, "utf8"));
-      expect(credentials["oauth:active_provider"]).toBe("zai");
+      expect(credentials["oauth:active_provider"]).toBe(
+        WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS["oauth:active_provider"],
+      );
       const token = await fetch(new URL("/api/v1/remote/token", origin), {
         method: "POST",
         headers: {

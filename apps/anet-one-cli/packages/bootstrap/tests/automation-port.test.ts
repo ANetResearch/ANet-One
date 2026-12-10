@@ -24,9 +24,9 @@ describe("createProtocolAutomationPort", () => {
             activeAutomationId: "automation-parent",
             app: {
               runtime: {
-                getSessionModelSelection: () => ({ providerId: "zai-api", modelId: "GLM-5" }),
+                getSessionModelSelection: () => ({ providerId: "provider-a", modelId: "model-a" }),
               },
-              getModel: () => "zai-api/GLM-5",
+              getModel: () => "provider-a/model-a",
               getMode: () => "yolo",
               getThoughtLevel: () => "nothink",
               setCustomSessionTitle: vi.fn(async () => undefined),
@@ -678,7 +678,7 @@ describe("createProtocolAutomationPort", () => {
         title: "daily report",
         cronExpr: "0 9 * * *",
         prompt: "write daily report",
-        model: "zai-api/GLM-5",
+        model: "provider-a/model-a",
         provider: "glm",
         mode: "yolo" as const,
         thoughtLevel: "nothink",
@@ -697,12 +697,12 @@ describe("createProtocolAutomationPort", () => {
             app: {
               runtime: {
                 getSessionModelSelection: () => ({
-                  providerId: "zai-api",
-                  modelId: "GLM-5",
+                  providerId: "provider-a",
+                  modelId: "model-a",
                   options: { reasoningLevel: "nothink" },
                 }),
               },
-              getModel: () => "zai-api/GLM-5",
+              getModel: () => "provider-a/model-a",
               getMode: () => "yolo",
               getThoughtLevel: () => "nothink",
               setCustomSessionTitle,
@@ -731,8 +731,8 @@ describe("createProtocolAutomationPort", () => {
         title: "daily report",
         recurring: true,
         modelSelection: {
-          providerId: "zai-api",
-          modelId: "GLM-5",
+          providerId: "provider-a",
+          modelId: "model-a",
           options: { reasoningLevel: "nothink" },
         },
         mode: "yolo",
@@ -840,7 +840,7 @@ describe("createProtocolAutomationPort", () => {
         title: "daily report",
         cronExpr: "0 9 * * *",
         prompt: "write daily report",
-        model: "zai-api/GLM-5",
+        model: "provider-a/model-a",
         provider: "glm",
         mode: "plan" as const,
         thoughtLevel: "think-hard",
@@ -854,12 +854,12 @@ describe("createProtocolAutomationPort", () => {
       app: {
         runtime: {
           getSessionModelSelection: () => ({
-            providerId: "zai-api",
-            modelId: "GLM-5",
+            providerId: "provider-a",
+            modelId: "model-a",
             options: { reasoningLevel: "think-hard" },
           }),
         },
-        getModel: () => "zai-api/GLM-5",
+        getModel: () => "provider-a/model-a",
         getMode: () => "plan",
         getThoughtLevel: () => "think-hard",
         setCustomSessionTitle,
@@ -893,8 +893,8 @@ describe("createProtocolAutomationPort", () => {
         title: "daily report",
         recurring: true,
         modelSelection: {
-          providerId: "zai-api",
-          modelId: "GLM-5",
+          providerId: "provider-a",
+          modelId: "model-a",
           options: { reasoningLevel: "think-hard" },
         },
         mode: "plan",

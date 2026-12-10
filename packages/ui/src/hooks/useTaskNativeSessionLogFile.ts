@@ -41,7 +41,7 @@ const INITIAL_STATE: TaskNativeSessionLogFileState = {
 export function supportsTaskNativeSessionLogFile(
   _provider: ANetOneProvider | null | undefined,
 ): boolean {
-  // 仅剩 glm provider，始终支持读取原生会话日志。
+  // 仅剩内置 Agent 运行时，始终支持读取原生会话日志。
   return true;
 }
 

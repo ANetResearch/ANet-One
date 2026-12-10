@@ -9,10 +9,10 @@ document.documentElement.className =
   params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const name =
   params.get("name") === "short"
-    ? "GLM"
+    ? "Model"
     : params.get("name") === "extreme"
-      ? `GLM-${"LongModelName".repeat(20)}`
-      : "GLM-5.3-Highspeed";
+      ? `Model-${"LongModelName".repeat(20)}`
+      : "Model-5.3-Highspeed";
 function Fixture() {
   const [selected, setSelected] = useState("text");
   return (

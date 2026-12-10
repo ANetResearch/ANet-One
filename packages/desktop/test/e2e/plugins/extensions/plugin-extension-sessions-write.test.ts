@@ -491,13 +491,13 @@ describe("PLM-EXT-P3C 扩展经 ctx.sessions.* 写会话", () => {
     await waitForLabels(4, "the forged send should not add a user row");
 
     // (i) 桌面截图：四条用户行都带标识（中文浅色、英文深色）。
-    await capture("labels-zh-CN-zai-light");
+    await capture("labels-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     await browser.waitUntil(
       async () => (await readLabels()).every((label) => label === LABELS["en-US"]),
       { timeout: 15000, timeoutMsg: "the labels should switch to English" },
     );
-    await capture("labels-en-US-zai-dark");
+    await capture("labels-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (j) 插件详情页「最近操作」：最近 10 行里有整理、打开与中断；全部成功。
@@ -522,13 +522,13 @@ describe("PLM-EXT-P3C 扩展经 ctx.sessions.* 写会话", () => {
     const permissionsUi = permissions as PermissionsUi | null;
     expect(permissionsUi!.actions.every((action) => action.outcome === "ok")).toBe(true);
     expect(permissionsUi!.text).toContain("重命名会话");
-    await capture("recent-actions-zh-CN-zai-light");
+    await capture("recent-actions-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     await browser.waitUntil(
       async () => ((await readPermissions())?.text ?? "").includes("Renamed a session"),
       { timeout: 15000, timeoutMsg: "recent actions should switch to English" },
     );
-    await capture("recent-actions-en-US-zai-dark");
+    await capture("recent-actions-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
     await leaveSettings();
 

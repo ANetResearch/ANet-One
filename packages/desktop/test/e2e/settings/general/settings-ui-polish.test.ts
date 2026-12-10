@@ -44,7 +44,7 @@ const EMPTY_MODELS_PROVIDER_ID = "e2e-empty-models-provider";
 const REORDER_MODELS_PROVIDER_ID = "e2e-reorder-models-provider";
 const REORDER_MODEL_IDS = ["e2e-reorder-first", "e2e-reorder-second"] as const;
 const REASONING_EDITOR_PROVIDER_ID = "e2e-reasoning-editor-provider";
-const REASONING_EDITOR_MODEL_ID = "gateway/team/glm-5.3-20260907";
+const REASONING_EDITOR_MODEL_ID = "gateway/team/model-5.3-20260907";
 const DELETE_PROVIDER_ID = "e2e-delete-provider";
 
 describe("设置页 UI polish E2E", () => {
@@ -464,9 +464,9 @@ describe("设置页 UI polish E2E", () => {
       // 正式 E2E 的退出写回可能覆盖 fixture。必须在进程退出屏障后写入持久态。
       afterElectronProcessExit: async () => {
         await seedReplayProvider({
-          apiKey: "e2e-bigmodel-empty-models-token",
+          apiKey: "e2e-empty-models-token",
           id: EMPTY_MODELS_PROVIDER_ID,
-          models: ["glm-empty-models-e2e"],
+          models: ["model-empty-models-e2e"],
           name: "Empty Models E2E",
         });
       },

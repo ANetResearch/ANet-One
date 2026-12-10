@@ -141,7 +141,7 @@ describe(`${CASE_MARKER}: 远端 Agent、工作流 actor 与辅助对话的项�
     // 主/子模型在同一次刷新、首连同步前配置，确保远端 Agent 启动时拥有完整 provider 配置。
     await seedCustomAnthropicMessagesProvider({
       baseURL: `${provider.tunnel.baseURL}/anthropic`,
-      modelId: "GLM-5.3",
+      modelId: "Model-5.3",
       providerId: "e2e-workflow-actors",
       providerName: "Workflow actors",
     });
@@ -418,10 +418,10 @@ describe(`${CASE_MARKER}: 远端 Agent、工作流 actor 与辅助对话的项�
     });
     expect(
       actorRequests.some(
-        (request) => (request.requestJson as { model?: string })?.model === "GLM-5.3",
+        (request) => (request.requestJson as { model?: string })?.model === "Model-5.3",
       ),
     ).toBe(true);
-    facts.workflowActor = { actorSessionId, model: "GLM-5.3", panes: await readPanes() };
+    facts.workflowActor = { actorSessionId, model: "Model-5.3", panes: await readPanes() };
 
     // 辅助对话也继承项目，但保留用户输入；不能跟工作流一起被设为只读。
     await sendV4Prompt("/side E2E_R3_SIDE_CHAT");

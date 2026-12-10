@@ -5,11 +5,11 @@ Release notes
 4.2.0 (unreleased)
 ==================
 
-The ANet One tree is derived again, from ZCode 4.2.0, by script.
+The ANet One tree is derived again, from upstream release 4.2.0, by script.
 
-* The ``upstream`` branch holds ZCode 4.2.0 unchanged (tag
-  ``upstream/v4.2.0``). The snapshot derived from ZCode 3.18.0 is kept as the
-  tag ``legacy/3.18.0``.
+* The ``upstream`` branch holds upstream release 4.2.0 unchanged (tag
+  ``upstream/v4.2.0``). The snapshot derived from upstream release 3.18.0 is
+  kept as the tag ``legacy/3.18.0``.
 * ``scripts/anet-rebrand.mjs`` renames the tree: package scope ``@anet-one/``,
   command ``anet-one``, data directory ``.anet-one``, environment variables
   ``ANET_ONE_*``, URL scheme ``anet-one``.
@@ -43,7 +43,7 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
   carry: upstream's internal engineering documents (``docs/`` except
   ``docs/testing/`` and the conversation case catalog, and
   ``apps/anet-one-cli/docs/``), 2,700 files.
-* Verified on Linux against ZCode 4.2.0 on the same host: the renamed
-  lockfile installs unchanged; ``pnpm typecheck`` passes; the engineering
-  tests (1 176), the adapter tests (583) and the bootstrap tests (237) give
-  the same result as upstream, test by test.
+* Verified on Linux against upstream release 4.2.0 on the same host: the
+  renamed lockfile installs unchanged; ``pnpm typecheck`` passes; the
+  engineering tests (1 176), the adapter tests (583) and the bootstrap tests
+  (237) give the same result as upstream, test by test.

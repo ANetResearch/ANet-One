@@ -40,7 +40,7 @@ import { lowerHoleCall, printHoleBodies, TRANSPILE_OPTIONS } from "./lower-hole.
  *        artifact.chart(id, spec)    -> __host.declareArtifact("artifact#2", "chart", [id, spec])
  *        log(msg)                    -> __host.log(msg)
  *        phase("gate")               -> __host.enterPhase("gate")（无站点；引擎只发一条事件）
- *        model("GLM-5.3-Flash")      -> "GLM-5.3-Flash"（无站点、无 host 调用：ModelRef 运行期即名字）
+ *        model("model-flash")        -> "model-flash"（无站点、无 host 调用：ModelRef 运行期即名字）
  *        channel<T>("facts")         -> __host.channel("facts")（无站点；队列在 cell 内构造）
  *        future(async () => {...})   -> __host.future(async () => {...})（无站点；cell 立即调用）
  *        hole<T>(n, p?, body?)       -> __host.hole("hole#1", n, p ?? void 0, (__src) => eval(__src), body?)

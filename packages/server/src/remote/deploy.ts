@@ -142,7 +142,7 @@ export async function deployServer(
   const getLocalManifestRef = (): Promise<RemoteAssetManifestRef | null> => {
     // deploy lock 可能等待较久；在获锁前就启动 fresh manifest
     // 会让等待者用旧 SHA 覆盖新 owner 的部署。改为锁内首次需要时才固定，
-    // 后续 GLM 身份判断与 release materialize 仍复用同一份快照。
+    // 后续 Agent 运行时组件的身份判断与 release materialize 仍复用同一份快照。
     localManifestRefPromise ??= resolveFreshAssetManifestRef();
     return localManifestRefPromise;
   };
@@ -262,8 +262,8 @@ export async function deployServer(
       (serverDeployDecision.shouldDeploy && serverDeployDecision.appVersionChanged === true);
 
     if (shouldForceRefreshContentAddressedAssets) {
-      // server 会先于 GLM 更新；若后续步骤失败，下次连接时 server 版本
-      // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 GLM 成功覆盖 marker。
+      // server 会先于 Agent 运行时组件更新；若后续步骤失败，下次连接时 server 版本
+      // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 Agent 运行时组件成功覆盖 marker。
       await markRemoteAssetComponentRefreshPending(backend, {
         componentId: "glm",
         platformArch,
@@ -275,7 +275,7 @@ export async function deployServer(
     if (!serverDeployDecision.shouldDeploy) {
       log("skipped — remote version matches");
       // 主 server 版本相同只证明 node/anet-one-server.cjs 可启动，不代表随包工具仍存在。
-      // glm 内容跟随 app/server 版本刷新；但 wrapper/bundle 被清理或开发态 bundle 变化时仍要按实体检查修复。
+      // Agent 运行时组件内容跟随 app/server 版本刷新；但 wrapper/bundle 被清理或开发态 bundle 变化时仍要按实体检查修复。
       if (shouldDeployResourcePackage("node-pty")) {
         await deployNodePtyPrebuilds(
           backend,
@@ -338,7 +338,7 @@ export async function deployServer(
       sourceRelativePath: "server/anet-one-server.cjs",
       remotePath: `${REMOTE_BASE}/anet-one-server.cjs`,
       // App 版本变化是新的发布边界，不能只凭历史 cache 的 `.ready`
-      // 判断 server-bundle 可复用；与 GLM 一致，必须重新下载并校验当前 manifest 制品。
+      // 判断 server-bundle 可复用；与 Agent 运行时组件一致，必须重新下载并校验当前 manifest 制品。
       forceRefresh: shouldForceRefreshContentAddressedAssets,
     });
     if (expectedServerBundleSha256) {
@@ -378,7 +378,7 @@ export async function deployServer(
         ...assetDeployOptions,
         platformArch,
         installer,
-        // 旧版 App 会覆盖 agents/glm，却不会同步新版引入的 GLM SHA marker。
+        // 旧版 App 会覆盖 Agent 运行时目录，却不会同步新版引入的 SHA marker。
         // App 版本变化后该 marker 可能与实际 bundle 不一致，必须绕过 marker 与远端 cache，
         // 按当前 App 的 manifest 重新下载并部署；同 App 版本内仍按 SHA 精确判断。
         force: shouldForceRefreshContentAddressedAssets,

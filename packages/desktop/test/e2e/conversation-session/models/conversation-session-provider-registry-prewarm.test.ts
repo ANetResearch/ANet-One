@@ -30,7 +30,7 @@ import {
 
 const PROVIDER_ID = "e2e-provider-registry-prewarm";
 const PROVIDER_NAME = "Provider Registry Prewarm E2E";
-const MODEL_ID = "GLM-5.2";
+const MODEL_ID = "Model-5.2";
 let modelProviderReplayServer: Awaited<
   ReturnType<typeof startConversationModelProviderReplayServer>
 > | null = null;

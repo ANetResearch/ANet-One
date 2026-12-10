@@ -22,7 +22,7 @@ import {
   createTestProviderRegistry,
 } from "./helpers/registry-backed-test-app.js";
 
-const RETIRED_PROVIDER_ID = "account:zai-offpeak-idle-plan";
+const RETIRED_PROVIDER_ID = "account:retired-offpeak-plan";
 const CREATE_OUTPUT = JSON.stringify({
   task: { offPeakTaskId: "offpeak-legacy-1", title: "Refactor utils", status: "queued" },
   message: "Idle-time task queued.",
@@ -80,7 +80,7 @@ function retiredAssistant(
     agent: "anet-one-agent",
     time: { created, completed: created + 5 },
     providerId: RETIRED_PROVIDER_ID as ModelProviderId,
-    modelId: "GLM-5.2" as ModelId,
+    modelId: "model-retired" as ModelId,
     finish: "off_peak_request_replaced",
     mode: "build",
     path: { cwd: "/", root: "/" },
@@ -104,7 +104,7 @@ describe("已下线闲时任务的会话历史", () => {
           time: { created: 10 },
           modelSelection: {
             providerId: RETIRED_PROVIDER_ID as ModelProviderId,
-            modelId: "GLM-5.2" as ModelId,
+            modelId: "model-retired" as ModelId,
           },
         },
         parts: [
@@ -187,7 +187,7 @@ describe("已下线闲时任务的会话历史", () => {
         time: { created: lastCreated + 10 },
         modelSelection: {
           providerId: RETIRED_PROVIDER_ID as ModelProviderId,
-          modelId: "GLM-5.2" as ModelId,
+          modelId: "model-retired" as ModelId,
         },
       });
       await store.savePart({

@@ -39,8 +39,8 @@ Persisted Model Selection         |
 | I36 / MP-T02 | Turbo enabled 重启并首发                    | 完整 persisted selection 为 Turbo/enabled                                | 重启并发送                        | toolbar/draft/request 均为 Turbo + enabled         | accepted |
 | I37 / MP-T03 | Turbo 二态连续切换                          | Turbo deferred draft                                                     | off→enabled→off                   | 模型不横跳；选项始终为二态                         | accepted |
 | I38 / MP-T04 | 隔离 workspace default 迟到回包             | Turbo deferred draft                                                     | 切换 reasoning 后等待异步配置同步 | draft 能力不被其它模型污染                         | accepted |
-| I39 / MP-T05 | GLM-5.2 切 Turbo 原子更新能力               | 当前 GLM-5.2 三态草稿                                                    | 选择 Turbo                        | model 与 reasoning options 一次性收敛到 Turbo 二态 | accepted |
-| I42 / MP-T06 | Turbo 切 GLM-5.2 丢弃源档位                 | 当前 Turbo/enabled                                                       | 选择 GLM-5.2                      | 使用目标模型默认档位，不继承 Turbo/enabled         | accepted |
+| I39 / MP-T05 | Model-5.2 切 Turbo 原子更新能力             | 当前 Model-5.2 三态草稿                                                  | 选择 Turbo                        | model 与 reasoning options 一次性收敛到 Turbo 二态 | accepted |
+| I42 / MP-T06 | Turbo 切 Model-5.2 丢弃源档位               | 当前 Turbo/enabled                                                       | 选择 Model-5.2                    | 使用目标模型默认档位，不继承 Turbo/enabled         | accepted |
 
 ## Fixture contract
 

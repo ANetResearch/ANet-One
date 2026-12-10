@@ -16,7 +16,7 @@ describe("deriveTrajectoriesFromEntries", () => {
         kind: "request",
         requestIndex: 1,
         bodyWithoutMessages: {
-          model: "glm-test",
+          model: "model-test",
           temperature: 0.2,
         },
       },
@@ -35,7 +35,7 @@ describe("deriveTrajectoriesFromEntries", () => {
         kind: "request",
         requestIndex: 2,
         bodyWithoutMessages: {
-          model: "glm-test",
+          model: "model-test",
           temperature: 0.2,
         },
       },
@@ -69,7 +69,7 @@ describe("deriveTrajectoriesFromEntries", () => {
     equal(result.trajectories.length, 1);
     equal(result.trajectories[0]?.id, "0001");
     deepStrictEqual(result.trajectories[0]?.requestBody, {
-      model: "glm-test",
+      model: "model-test",
       temperature: 0.2,
       messages: [
         { role: "user", content: "hello" },
@@ -85,7 +85,7 @@ describe("deriveTrajectoriesFromEntries", () => {
       {
         kind: "request",
         requestIndex: 1,
-        bodyWithoutMessages: { model: "glm-test" },
+        bodyWithoutMessages: { model: "model-test" },
       },
       {
         kind: "message",
@@ -104,7 +104,7 @@ describe("deriveTrajectoriesFromEntries", () => {
       {
         kind: "request",
         requestIndex: 2,
-        bodyWithoutMessages: { model: "glm-test" },
+        bodyWithoutMessages: { model: "model-test" },
       },
       {
         kind: "message",
@@ -158,7 +158,7 @@ describe("deriveTrajectoriesFromEntries", () => {
       {
         kind: "request",
         requestIndex: 1,
-        bodyWithoutMessages: { model: "glm-test" },
+        bodyWithoutMessages: { model: "model-test" },
       },
       {
         kind: "message",
@@ -174,7 +174,7 @@ describe("deriveTrajectoriesFromEntries", () => {
       {
         kind: "request",
         requestIndex: 2,
-        bodyWithoutMessages: { model: "glm-test" },
+        bodyWithoutMessages: { model: "model-test" },
       },
       {
         kind: "message",
@@ -216,7 +216,7 @@ describe("deriveTrajectoriesFromEntries", () => {
           temperature: 0.2,
           tools: [{ type: "function", function: { name: "read_file" } }],
           tool_choice: "auto",
-          model: "glm-test",
+          model: "model-test",
           stream: true,
         },
       },
@@ -249,7 +249,7 @@ describe("deriveTrajectoriesFromEntries", () => {
         kind: "request",
         requestIndex: 1,
         bodyWithoutMessages: {
-          model: "glm-test",
+          model: "model-test",
           tools: [{ type: "function", function: { name: "Read" } }],
         },
       },

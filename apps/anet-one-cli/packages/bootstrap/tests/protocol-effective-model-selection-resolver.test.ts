@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolveEffectiveModelSelection, type ModelSelection } from "@anet-one/provider";
 import { createProtocolEffectiveModelSelectionResolver } from "../src/anet-one-protocol-entrypoint.js";
 
-const PROVIDER = "custom-glm";
+const PROVIDER = "custom-provider";
 
 function model(modelId: string, values: string[]) {
   return { modelId, config: { optionSpecs: { reasoningLevel: { values } } } };
@@ -17,8 +17,8 @@ function createFacade() {
         providerId: PROVIDER,
         config: { visibility: "visible" },
         models: [
-          model("GLM-5.4", ["low", "high", "max"]),
-          model("GLM-5.3-Flash", ["low", "high"]),
+          model("model-pro", ["low", "high", "max"]),
+          model("model-flash", ["low", "high"]),
           model("no-levels", []),
         ],
       },
@@ -39,7 +39,7 @@ function createFacade() {
 }
 
 describe("Agent 的模型解析能力（anet-one-protocol 入口注入）", () => {
-  const flash = { providerId: PROVIDER, modelId: "GLM-5.3-Flash" };
+  const flash = { providerId: PROVIDER, modelId: "model-flash" };
 
   it("不补档位：缺档位照旧回 reasoning-level-missing（用户已存的显式选择）", () => {
     const facade = createFacade();

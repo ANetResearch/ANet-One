@@ -21,7 +21,7 @@ function createDataPlaneTurnResponder(
         id: options.title.id,
         type: "message",
         role: "assistant",
-        model: "GLM-5.2",
+        model: "Model-5.2",
         content: [{ type: "text", text: options.title.text }],
         stop_reason: "end_turn",
         usage: { input_tokens: 10, output_tokens: 4 },

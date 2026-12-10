@@ -591,7 +591,6 @@ nodes:
       - "模型配置"
       - "模型启停"
       - "Model ID 冲突"
-      - "GLM-x-preview-f"
       - "x-preview-f-free"
     docs:
       - "docs/product-capability-map.md"
@@ -611,9 +610,7 @@ nodes:
       - "docs/working-memory/provider-refactor/steps/todo-55-provider-template-inheritance-cutover.md"
       - "docs/model-provider-opencode-config.md"
       - "docs/model-request-output-tokens.md"
-      - "docs/superpowers/specs/2026-07-10-glm-52-suffixed-variant-media-fallback-design.md"
       - "docs/superpowers/specs/2026-07-17-kimi-k3-model-adapter-design.md"
-      - "docs/superpowers/specs/2026-08-14-glm-5-3-model-adapter-design.md"
       - "docs/superpowers/specs/2026-08-21-model-provider-modality-settings-design.md"
     codeSeeds:
       - symbol: "ModelInputFormatConfig"

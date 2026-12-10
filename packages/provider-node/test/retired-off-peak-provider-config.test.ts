@@ -9,9 +9,10 @@ import { decodeANetOneBuiltinRelease } from "../src/anet-one-builtin-release.js"
 import { decodeProviderConfigFile } from "../src/provider-config-file-codec.js";
 
 /* 闲时套餐退出产品后，旧版本写下的个人配置和 Built-in 缓存仍留在用户目录里。
-   个人配置必须照常加载，指向已删除 Provider 的规则只是失去目标；缓存里的旧 Release
-   带有已删除的 access mode，必须整份拒绝并回落到随包 Release，不能阻断 Registry 启动。 */
-const RETIRED_PROVIDER_ID = "account:zai-offpeak-idle-plan";
+   个人配置必须照常加载，指向已删除账号 Provider 的规则、排序和默认选择在 schemaVersion 1 → 2
+   迁移时移除；缓存里的旧 Release 带有已删除的分组与 access 类型，必须整份拒绝并回落到随包
+   Release，不能阻断 Registry 启动。 */
+const RETIRED_PROVIDER_ID = "account:offpeak-idle-plan";
 const BUNDLED_FILE_PATH = fileURLToPath(
   new URL("../../../config/provider/anet-one-builtin.json", import.meta.url),
 );
@@ -30,16 +31,16 @@ async function readBundledDocument(): Promise<{
 }
 
 describe("已删除的闲时 Provider 的存量配置", () => {
-  it("个人配置里指向该 Provider 的规则、排序和默认选择照常加载，Registry 不发布该 Provider", async () => {
+  it("个人配置照常加载，指向该 Provider 的规则、排序和默认选择被移除，Registry 不发布该 Provider", async () => {
     const personal = decodeProviderConfigFile({
       schemaVersion: 1,
       config: {
-        providerOrder: [RETIRED_PROVIDER_ID, "account:zai-start-plan"],
+        providerOrder: [RETIRED_PROVIDER_ID, "account:start-plan"],
         providerConfigRules: {
           providerRules: [
             {
               providerId: RETIRED_PROVIDER_ID,
-              config: { modelOrder: ["GLM-5.3-Flash", "GLM-5.3"] },
+              config: { modelOrder: ["model-flash", "model-a"] },
             },
           ],
         },
@@ -47,7 +48,7 @@ describe("已删除的闲时 Provider 的存量配置", () => {
           providerModelRules: [
             {
               providerId: RETIRED_PROVIDER_ID,
-              modelId: "GLM-5.3",
+              modelId: "model-a",
               config: { enabled: false },
             },
           ],
@@ -55,15 +56,13 @@ describe("已删除的闲时 Provider 的存量配置", () => {
         },
         defaultModelSelection: {
           providerId: RETIRED_PROVIDER_ID,
-          modelId: "GLM-5.3",
+          modelId: "model-a",
         },
       },
     });
-    expect(personal.providers.has(RETIRED_PROVIDER_ID)).toBe(true);
-    expect(personal.defaultModelSelection).toEqual({
-      providerId: RETIRED_PROVIDER_ID,
-      modelId: "GLM-5.3",
-    });
+    expect(personal.providers.has(RETIRED_PROVIDER_ID)).toBe(false);
+    expect(personal.providerOrder).toEqual([]);
+    expect(personal.defaultModelSelection).toBeUndefined();
 
     const bundled = decodeANetOneBuiltinRelease(await readBundledDocument());
     expect(bundled.config.providers.has(RETIRED_PROVIDER_ID)).toBe(false);
@@ -93,15 +92,15 @@ describe("已删除的闲时 Provider 的存量配置", () => {
       providerId: RETIRED_PROVIDER_ID,
       providerName: "Idle plan",
       config: {
+        // 分组与 access 类型为旧版本写下的已下线取值。
         group: "zai-family",
-        builtinModelIds: ["GLM-5.3"],
+        builtinModelIds: ["model-a"],
         visibility: "hidden",
-        access: { type: "zhipu-account", mode: "off-peak", accountType: "zai" },
+        access: { type: "zhipu-account", mode: "off-peak" },
         api: {
           type: "anthropic-messages",
           baseUrl: "https://legacy.example.test/anthropic",
         },
-        logo: { type: "builtin", key: "zai" },
       },
     });
     await writeFile(activeFilePath, JSON.stringify(legacyRelease));

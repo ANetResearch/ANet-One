@@ -152,7 +152,7 @@ describe("isAnthropicFirstPartyModelId", () => {
   it.each(["claude-opus-5"])("accepts %s", (id) => {
     expect(isAnthropicFirstPartyModelId(id)).toBe(true);
   });
-  it.each(["glm-5.3", "anthropic/claude-opus-5", undefined])("rejects %s", (id) => {
+  it.each(["deepseek-v4.1-flash", "anthropic/claude-opus-5", undefined])("rejects %s", (id) => {
     expect(isAnthropicFirstPartyModelId(id)).toBe(false);
   });
 });
@@ -180,7 +180,7 @@ describe("toAiSdkTools — strict forwarding", () => {
   it("sends the original schema without strict when the model is not first-party Claude", () => {
     const tools = toAiSdkTools([submitContract(REVIEW_SCHEMA)], {
       providerKind: "anthropic",
-      modelId: "glm-5.3",
+      modelId: "deepseek-v4.1-flash",
     });
     const tool = tools?.submit_result as { strict?: boolean } | undefined;
     expect(tool?.strict).toBeUndefined();

@@ -82,7 +82,7 @@ async function fixture(
             });
         },
       },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: {
         workingDirectory: input.cwd,
         taskType: input.resume ? "fork" : "interactive",
@@ -227,7 +227,7 @@ describe("CLI session control runtime", () => {
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: f.cwd },
       modelExecutor: { generateText: async () => answer },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: f.cwd },
     });
     cleanup.push(async () => {

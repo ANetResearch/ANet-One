@@ -7,11 +7,11 @@ import { modelContentForToolResult } from "../src/runtime/helpers/tool-result.js
 
 describe("显式 Subagent 选择使用注入的公共解析", () => {
   const original = Object.freeze({
-    providerId: "custom-glm",
-    modelId: "GLM-5.3",
+    providerId: "custom-main",
+    modelId: "model-main",
     options: Object.freeze({ reasoningLevel: "high" }),
   });
-  const effective = { ...original, providerId: "custom-glm-backup" };
+  const effective = { ...original, providerId: "custom-main-backup" };
 
   it.each([
     "selection-missing",

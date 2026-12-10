@@ -10,7 +10,7 @@
         "kind": "common",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "标题生成不是本 case 的产品语义，只需要稳定返回，防止标题请求误命中图片历史或 GLM follow-up 业务 fixture。"
+        "syntheticReason": "标题生成不是本 case 的产品语义，只需要稳定返回，防止标题请求误命中图片历史或 follow-up 业务 fixture。"
       },
       "match": {
         "method": "POST",
@@ -33,7 +33,7 @@
         "kind": "main",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "核心断言发生在后续切到第三方 GLM 的 provider-visible 请求；首轮响应只需稳定完成并保留含 image + local path 的 user 历史。"
+        "syntheticReason": "核心断言发生在后续切到第三方纯文本模型的 provider-visible 请求；首轮响应只需稳定完成并保留含 image + local path 的 user 历史。"
       },
       "maxMatches": 1,
       "match": {
@@ -59,13 +59,13 @@
       }
     },
     {
-      "id": "model-switch-image-strip-glm-followup",
-      "description": "N08 切到第三方 GLM-5.2 后续发普通文本的固定最终回复，配合抓包断言历史图片变为 omitted 文本但仍保留原 absolute path。",
+      "id": "model-switch-image-strip-text-only-followup",
+      "description": "N08 切到第三方 Model-5.2 后续发普通文本的固定最终回复，配合抓包断言历史图片变为 omitted 文本但仍保留原 absolute path。",
       "metadata": {
         "kind": "main",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "核心断言在第三方 GLM provider-visible request 不再包含历史 image block/data URL，而是包含不支持图片输入的 omitted 文本和普通 path text；响应只需稳定完成并包含约定文本。"
+        "syntheticReason": "核心断言在第三方纯文本模型的 provider-visible request 不再包含历史 image block/data URL，而是包含不支持图片输入的 omitted 文本和普通 path text；响应只需稳定完成并包含约定文本。"
       },
       "maxMatches": 1,
       "match": {
@@ -74,7 +74,7 @@
         "lastUserMessageIncludes": ["E2E_MODEL_SWITCH_IMAGE_FOLLOWUP"],
         "bodyIncludes": [
           "E2E_MODEL_SWITCH_IMAGE_FOLLOWUP",
-          "GLM-5.2",
+          "Model-5.2",
           "[Attached image/png:",
           "model-switch-image-strip-",
           "Media omitted from provider request because the selected model does not support image input.",
@@ -92,7 +92,7 @@
         "headers": {
           "content-type": "text/event-stream; charset=utf-8"
         },
-        "body": "data: {\"id\":\"chatcmpl-model-switch-image-strip-glm-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-model-switch-image-strip-glm-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-model-switch-image-strip-glm-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":168,\"completion_tokens\":12,\"total_tokens\":180}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"chatcmpl-model-switch-image-strip-text-only-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-model-switch-image-strip-text-only-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-model-switch-image-strip-text-only-followup\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":168,\"completion_tokens\":12,\"total_tokens\":180}}\n\ndata: [DONE]\n\n"
       }
     }
   ]

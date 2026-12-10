@@ -129,7 +129,7 @@ describe("v4 原生 compact", () => {
     await expect(
       new V4CommandExecutor(makeHost(record)).execute(
         envelope("compact", {
-          modelSelection: { providerId: "account:bigmodel-start-plan", modelId: "glm-5" },
+          modelSelection: { providerId: "account:retired-plan", modelId: "model-retired" },
         }),
       ),
     ).rejects.toMatchObject({ reasonCode: "modelUnavailable" });
@@ -403,7 +403,7 @@ describe("v4 原生 sendGoalCommand", () => {
       new V4CommandExecutor(makeHost(record)).execute(
         envelope("sendGoalCommand", {
           text: "新目标",
-          modelSelection: { providerId: "account:bigmodel-start-plan", modelId: "glm-5" },
+          modelSelection: { providerId: "account:retired-plan", modelId: "model-retired" },
         }),
       ),
     ).rejects.toMatchObject({ reasonCode: "modelUnavailable" });
@@ -526,8 +526,8 @@ describe("v4 原生 resumeGoal", () => {
       runtime: {
         getActiveTurnInfo: vi.fn().mockReturnValue(undefined),
         getSessionModelSelection: () => ({
-          providerId: "account:bigmodel-start-plan",
-          modelId: "glm-5",
+          providerId: "account:retired-plan",
+          modelId: "model-retired",
         }),
       },
     });

@@ -269,7 +269,7 @@ describe(`${CASE_MARKER}: 同一 target 的多个等待者与连接中项目入�
     expect(entryPresent(projectAId)).toBe(true);
     expect(entryPresent(projectBId)).toBe(false);
     expect(await readHostProcesses()).toEqual(initialHosts);
-    // agent spawnArgs 恒为 "app-server --stdio"(3.12+ release 优先 glm 原生二进制,
+    // agent spawnArgs 恒为 "app-server --stdio"(3.12+ release 优先 Agent 运行时原生二进制,
     // 旧 dev 态才是 node anet-one.cjs);按 args 匹配与实现形态无关。
     const remoteAgents = await runSSHCommand(
       direct,

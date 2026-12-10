@@ -55,7 +55,6 @@ const LOCALIZED_ERROR_CODES = new Set([
   // 服务层错误 message 是跨进程兜底，不能作为最终 UI 语言来源。
   // 历史任务模型不可用要按稳定 code 本地化，避免英文界面显示中文提示。
   "ANET_ONE_RUNTIME_MODEL_UNAVAILABLE",
-  "ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED",
 ]);
 
 const MODEL_CONFIG_MISSING_CODES = new Set([
@@ -65,8 +64,8 @@ const MODEL_CONFIG_MISSING_CODES = new Set([
 ]);
 
 // Core 建模阶段的目录错误码（子代理、目标续跑等不经发送前准入的路径仍会产生）。
-// Bug 根因：体验套餐到期后 Provider 下架，这类 TurnError 曾把 Registry 内部文案
-// "Provider Registry 中不存在 Provider: account:bigmodel-start-plan" 原样展示给用户。
+// Bug 根因：Provider 从目录下架后，这类 TurnError 曾把 Registry 内部文案
+// "Provider Registry 中不存在 Provider: <provider id>" 原样展示给用户。
 // 按稳定 code 复用「当前模型已不可用，请重新选择」的本地化文案，不再透出内部实现。
 const MODEL_NOT_IN_REGISTRY_CODES = new Set(["provider_not_found", "model_not_found"]);
 

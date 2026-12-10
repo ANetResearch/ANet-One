@@ -13,8 +13,8 @@ import { createTestProviderRegistry } from "./helpers/registry-backed-test-app.j
 
 const SESSION_ID = "sess_restore" as SessionId;
 const LEGACY_HIGHSPEED_PROVIDER_IDS = [
-  "account:zai-highspeed-card",
-  "account:bigmodel-highspeed-card",
+  "account:alpha-highspeed-card",
+  "account:beta-highspeed-card",
 ] as const;
 
 function storeWithEntryData(data: unknown): Pick<SessionStorePort, "sessionEntries"> {
@@ -35,7 +35,7 @@ describe("恢复会话常驻 Selection", () => {
         readSessionModelSelection(
           storeWithEntryData({
             providerId,
-            modelId: "GLM-5.3",
+            modelId: "model-pro",
             options: { reasoningLevel: "max" },
           }),
           SESSION_ID,
@@ -48,15 +48,15 @@ describe("恢复会话常驻 Selection", () => {
     await expect(
       readSessionModelSelection(
         storeWithEntryData({
-          providerId: "custom-glm",
-          modelId: "GLM-5.3",
+          providerId: "custom-provider",
+          modelId: "model-pro",
           options: { reasoningLevel: "max" },
         }),
         SESSION_ID,
       ),
     ).resolves.toEqual({
-      providerId: "custom-glm",
-      modelId: "GLM-5.3",
+      providerId: "custom-provider",
+      modelId: "model-pro",
       options: { reasoningLevel: "max" },
     });
   });
@@ -66,8 +66,8 @@ describe("恢复会话常驻 Selection", () => {
     await expect(
       readSessionModelSelection(
         storeWithEntryData({
-          providerId: "account:bigmodel-highspeed-card",
-          modelId: "GLM-5.3",
+          providerId: "account:beta-highspeed-card",
+          modelId: "model-pro",
           options: { reasoningLevel: 3 },
         }),
         SESSION_ID,
@@ -76,28 +76,28 @@ describe("恢复会话常驻 Selection", () => {
     await expect(
       readSessionModelSelection(
         storeWithEntryData({
-          providerId: "custom-glm",
-          modelId: "GLM-5.3",
+          providerId: "custom-provider",
+          modelId: "model-pro",
           options: { reasoningLevel: 3 },
         }),
         SESSION_ID,
       ),
-    ).resolves.toEqual({ providerId: "custom-glm", modelId: "GLM-5.3" });
+    ).resolves.toEqual({ providerId: "custom-provider", modelId: "model-pro" });
   });
 
   it("已下线账号 Provider 的选型原样恢复、不改写，Registry 判为模型不可用", async () => {
     // 迁移 0020 会把旧 Coding Plan 选择写成 account:*；账号 Provider 已下线，不再映射到任何
     // 现存 Provider，恢复后由 Registry 判为 provider-not-found，由用户重新选择模型。
     const stored = {
-      providerId: "account:bigmodel-individual-coding-plan",
-      modelId: "GLM-5.3",
+      providerId: "account:retired-coding-plan",
+      modelId: "model-pro",
       options: { reasoningLevel: "max" },
     };
     const restored = await readSessionModelSelection(storeWithEntryData(stored), SESSION_ID);
     expect(restored).toEqual(stored);
     expect(
       createTestProviderRegistry([
-        { providerId: "custom-glm", modelId: "GLM-5.3" },
+        { providerId: "custom-provider", modelId: "model-pro" },
       ]).validateSelection(restored!),
     ).toEqual({ ok: false, code: "provider-not-found", providerId: stored.providerId });
   });

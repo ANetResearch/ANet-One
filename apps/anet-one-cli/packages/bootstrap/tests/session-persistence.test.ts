@@ -97,7 +97,9 @@ describe("session persistence", () => {
               };
             },
           } as never,
-          providerRegistry: createTestProviderRegistry([{ providerId: "zai", modelId: "glm-4.7" }]),
+          providerRegistry: createTestProviderRegistry([
+            { providerId: "provider-y", modelId: "model-alt" },
+          ]),
           runtimeConfig: { workingDirectory: tempRoot },
           sessionId,
           sessionStore: store,
@@ -113,8 +115,8 @@ describe("session persistence", () => {
 
         // 与工单时序一致：会话刚创建、首条消息前 App 依次下发选型与思考档位。
         await app.setModel({
-          providerId: "zai",
-          modelId: "glm-4.7",
+          providerId: "provider-y",
+          modelId: "model-alt",
           options: { reasoningLevel: "high" },
         });
         await app.setThoughtLevel("low");
@@ -132,7 +134,7 @@ describe("session persistence", () => {
             .filter((part) => part.type === "timeline" && part.timelineType === "model_change"),
         ).toHaveLength(0);
         expect(await readSelections()).toEqual([
-          { providerId: "zai", modelId: "glm-4.7", options: { reasoningLevel: "low" } },
+          { providerId: "provider-y", modelId: "model-alt", options: { reasoningLevel: "low" } },
         ]);
 
         // 会话持久化后改档位直接覆盖同一 entry，不再出现 deferred/failed 日志。
@@ -140,7 +142,7 @@ describe("session persistence", () => {
         await app.setThoughtLevel("deep");
         expect(selectionLogs).toEqual([]);
         expect(await readSelections()).toEqual([
-          { providerId: "zai", modelId: "glm-4.7", options: { reasoningLevel: "deep" } },
+          { providerId: "provider-y", modelId: "model-alt", options: { reasoningLevel: "deep" } },
         ]);
       } finally {
         store.close();
@@ -1281,8 +1283,8 @@ describe("session persistence", () => {
       let app: Awaited<ReturnType<typeof createANetOneApp>>;
       app = await createANetOneApp({
         configuredDefaultModelSelection: {
-          providerId: "zai",
-          modelId: "glm-main",
+          providerId: "provider-y",
+          modelId: "model-primary",
           options: { reasoningLevel: "high" },
         },
         env: {
@@ -1315,7 +1317,7 @@ describe("session persistence", () => {
           },
         } as never,
         providerRegistry: createTestProviderRegistry([
-          { providerId: "zai", modelId: "glm-main" },
+          { providerId: "provider-y", modelId: "model-primary" },
           { providerId: "deepseek", modelId: "deepseek-v4-pro" },
         ]),
         runtimeConfig: {
@@ -1331,7 +1333,7 @@ describe("session persistence", () => {
       });
 
       expect(result.status).toBe("completed");
-      expect(requestModels[0]).toBe("zai/glm-main");
+      expect(requestModels[0]).toBe("provider-y/model-primary");
       expect(requestModels.slice(1)).toContain("deepseek/deepseek-v4-pro");
       expect(result.snapshot?.sessionLinks.map((link) => link.model)).toContain(
         "deepseek/deepseek-v4-pro",
@@ -1359,18 +1361,18 @@ describe("session persistence", () => {
         configPath,
         JSON.stringify({
           provider: {
-            zai: {
+            "provider-y": {
               kind: "openai-compatible",
               options: {
-                apiKey: "zai-secret",
-                baseURL: "https://api.z.ai/api/coding/v1",
+                apiKey: "provider-secret",
+                baseURL: "https://provider.example.test/v1",
               },
               models: {
-                "glm-main": {},
+                "model-primary": {},
               },
             },
           },
-          model: "zai/glm-main",
+          model: "provider-y/model-primary",
         }),
       );
 
@@ -2975,7 +2977,7 @@ describe("session persistence", () => {
         capturedMessages.find((message) => message.content.includes(marker))?.content ?? "";
       // 冷恢复保留首次会话保存的模型，不用启动参数覆盖；模型公告随实际恢复的 Model 渲染。
       expect(messageWith("You are powered by the model named")).toContain(
-        "You are powered by the model named zai/glm-4.6.",
+        "You are powered by the model named provider-y/model-main.",
       );
       expect(providerText).not.toContain("legacy/persisted-model");
       // 原始 git snapshot 是首轮持久化的 session_context 公告；恢复后沿用，不被新快照覆盖。

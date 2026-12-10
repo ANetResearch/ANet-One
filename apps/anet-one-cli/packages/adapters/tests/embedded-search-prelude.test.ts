@@ -48,16 +48,16 @@ describe("embedded search bash prelude", () => {
       kind: "embedded-search",
       backend: {
         kind: "internal-cli",
-        command: "/tmp/z code",
+        command: "/tmp/search tool",
         args: ["__internal-search", "quoted'value"],
       },
     });
 
     expect(command).toContain(
-      'command -v \'/tmp/z code\' >/dev/null 2>&1 || { command grep "$@"; return; }',
+      'command -v \'/tmp/search tool\' >/dev/null 2>&1 || { command grep "$@"; return; }',
     );
     expect(command).toContain(
-      'command \'/tmp/z code\' __internal-search \'quoted\'\\\'\'value\' grep "$@"',
+      'command \'/tmp/search tool\' __internal-search \'quoted\'\\\'\'value\' grep "$@"',
     );
   });
 

@@ -47,7 +47,7 @@ function makeApp(overrides: Record<string, unknown> = {}) {
       queueLength: 1,
       turnId: "turn-1",
     }),
-    getModel: vi.fn().mockReturnValue("custom-glm/glm-5"),
+    getModel: vi.fn().mockReturnValue("custom-provider/model-a"),
     readTarget: vi.fn().mockResolvedValue(null),
     updateTargetStatus: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -885,7 +885,7 @@ describe("v4 原生 sendText", () => {
     expect(app.steerTurn).not.toHaveBeenCalled();
   });
 
-  it.each(["custom-glm/glm-5", "custom-openai/gpt-5", "anthropic/claude-sonnet-4-5"])(
+  it.each(["custom-provider/model-a", "custom-openai/gpt-5", "anthropic/claude-sonnet-4-5"])(
     "guide eligible：running + 无普通 queue 时模型 %s 按 guide 投递",
     async (model) => {
       const app = makeApp({

@@ -3480,7 +3480,7 @@ describe("AgentRuntime session persistence", () => {
   });
 
   it("uses the lowest public reasoning level and the auxiliary output budget for Git commit generation", async () => {
-    const modelSelection = createTestModelSelection("custom-provider/GLM-5.2", {});
+    const modelSelection = createTestModelSelection("custom-provider/model-main", {});
     let capturedFactoryInput: TestModelExecutionObservation["factoryInput"] | undefined;
     let capturedModel: TestModelExecutionObservation["model"] | undefined;
     let capturedRequestOptions: ModelRequest["options"] | undefined;
@@ -3824,7 +3824,7 @@ describe("AgentRuntime session persistence", () => {
     const store = createRecordingSessionStore();
     const modelRequests: string[] = [];
     const refreshes: string[] = [];
-    const defaultModel = createTestModelSelection("custom-glm/glm-5.1", {});
+    const defaultModel = createTestModelSelection("custom-provider/model-a", {});
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -3862,7 +3862,7 @@ describe("AgentRuntime session persistence", () => {
           },
         } as never),
         providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-glm",
+          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-provider",
           async refreshBeforeModelRequest(input) {
             refreshes.push(input.providerId);
             return {
@@ -3881,7 +3881,7 @@ describe("AgentRuntime session persistence", () => {
     });
 
     expect(modelRequests).toEqual(["agent_step", "session_title_generation"]);
-    expect(refreshes).toEqual(["custom-glm", "custom-glm"]);
+    expect(refreshes).toEqual(["custom-provider", "custom-provider"]);
   });
 
   it("starts generated title after the first user query even when the main turn is cancelled", async () => {

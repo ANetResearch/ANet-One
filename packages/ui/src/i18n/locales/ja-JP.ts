@@ -1479,8 +1479,8 @@ const jaJP: Record<string, string> = {
   "welcome.login": "サインイン",
   "welcome.loggingIn": "サインイン中...",
   "welcome.loginFailed": "サインインに失敗しました",
-  "login.oauth.regionTag.zai": "Global",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "再度サインイン",
   "settings.onboarding": "オンボーディング",
   "settings.onboardingDescription":
@@ -4155,7 +4155,6 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "{provider} / {model}を保存できませんでした: {error}",
   "settings.modelProvider.cancel": "キャンセル",
   "settings.modelProvider.name": "名前",
-  "settings.modelProvider.namePlaceholder": "例: Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "モデルプロバイダーを追加",
   "settings.modelProvider.addProviderDescription":
     "カスタム API エンドポイントと初期モデルを構成します。",
@@ -4347,8 +4346,6 @@ const jaJP: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "クォータの値は現在の利用ガイドに基づいており、プラットフォームのポリシーにより変更される場合があります。",
   "settings.usage.entitlementLoginRequired": "サインインが必要です",
-  "settings.usage.entitlementNotConfigured":
-    "クォータを照会できる Z.ai または BigModel の Coding Plan アカウントが接続されていません。先に Coding Plan アカウントを接続してください。",
   "settings.usage.entitlementStatusActive": "有効",
   "settings.usage.entitlementStatusError": "エラー",
   "settings.usage.entitlementStatusLoading": "読み込み中",
@@ -4457,9 +4454,6 @@ const jaJP: Record<string, string> = {
   "settings.usage.toolUsageTitle": "ツールの使用状況",
   "settings.usage.tokenTotal": "合計トークン使用量",
   "settings.usage.timesUnit": " 回",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan が接続されていません",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "モデル設定で Z.ai または BigModel の Coding Plan プロバイダーを接続すると、プランのクォータ、モデルの使用状況、ツールの使用状況を表示できます。",
   "settings.usage.modelChartDescription": "現在最も割合が高いのは {model}で、約 {share}です。",
   "settings.usage.modelChart.other": "その他のモデル",
   "settings.usage.modelChart.input": "入力",
@@ -4471,8 +4465,6 @@ const jaJP: Record<string, string> = {
   "settings.usage.dayLabel.mon": "月",
   "settings.usage.dayLabel.wed": "水",
   "settings.usage.dayLabel.fri": "金",
-  "settings.modelProvider.presetDescription":
-    "Z.ai と BigModel の組み込みプロバイダー。OAuth による構成支援付きです。",
   "settings.modelProvider.customTitle": "カスタムプロバイダー",
   "settings.modelProvider.refresh": "更新",
   "settings.modelProvider.reorderProvider": "ドラッグしてプロバイダーを並べ替え",
@@ -4532,7 +4524,6 @@ const jaJP: Record<string, string> = {
   "settings.skills.delete.title": "スキルを削除",
   "settings.skills.delete.description":
     "「{name}」を削除しますか？スキルのフォルダがディスクから削除され、元に戻すことはできません。",
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "不明なソース",
   "settings.skills.create.open": "新しいスキル",
   "settings.skills.create.taskCreateFailed":
@@ -4709,8 +4700,7 @@ const jaJP: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "推論の強度は利用できません",
   "settings.subagents.model.inherit": "継承",
   "settings.subagents.model.defaultBuiltIn": "デフォルト",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "セッションがコーディングプランの GLM-5.4 / GLM-5.3 の場合は GLM-5.3-Flash、それ以外はメインモデルに従う",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "セッションのメインモデルに従う",
   "settings.subagents.model.followMain": "メインモデルに従う",
   "settings.subagents.model.defaultMain": "デフォルトを継承",
   "settings.subagents.model.select": "モデルを選択",
@@ -6928,12 +6918,12 @@ const jaJP: Record<string, string> = {
   "mode.default": "デフォルト",
   "mode.plan": "プラン",
   "mode.acceptEdits": "編集を承認",
-  "mode.label.glm.default": "デフォルト",
-  "mode.label.glm.build": "変更前に確認",
-  "mode.label.glm.edit": "自動で編集",
-  "mode.label.glm.plan": "プランモード",
-  "mode.label.glm.guarded": "自律モード",
-  "mode.description.glm.guarded": "リスクがあるときに確認",
+  "mode.label.agent.default": "デフォルト",
+  "mode.label.agent.build": "変更前に確認",
+  "mode.label.agent.edit": "自動で編集",
+  "mode.label.agent.plan": "プランモード",
+  "mode.label.agent.guarded": "自律モード",
+  "mode.description.agent.guarded": "リスクがあるときに確認",
   "mode.yoloConfirmation.title": "フルアクセスを有効にしますか？",
   "mode.yoloConfirmation.description":
     "タスクは、毎回あなたの承認を求めることなく次の操作を実行できるようになります。",
@@ -6950,12 +6940,12 @@ const jaJP: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "リスクを理解し、自分のデータセキュリティに責任を持ちます。",
   "mode.yoloConfirmation.confirm": "確認",
-  "mode.label.glm.yolo": "フルアクセス",
-  "mode.description.glm.default": "デフォルトの確認を使用します。",
-  "mode.description.glm.build": "ファイルを変更する前に確認します。",
-  "mode.description.glm.edit": "ファイルを自動的に編集します。",
-  "mode.description.glm.plan": "編集前に計画を立てます。",
-  "mode.description.glm.yolo": "確認を減らして実行します。",
+  "mode.label.agent.yolo": "フルアクセス",
+  "mode.description.agent.default": "デフォルトの確認を使用します。",
+  "mode.description.agent.build": "ファイルを変更する前に確認します。",
+  "mode.description.agent.edit": "ファイルを自動的に編集します。",
+  "mode.description.agent.plan": "編集前に計画を立てます。",
+  "mode.description.agent.yolo": "確認を減らして実行します。",
   "todo.panel.title": "ToDo",
   "todo.panel.currentTask": "現在のタスク",
   "todo.panel.completed": "ToDo が完了しました",
@@ -6993,8 +6983,6 @@ const jaJP: Record<string, string> = {
     "現在の動画の添付ファイルが大きすぎます。動画を削除または圧縮してから、もう一度お試しください。",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "現在のモデルは利用できなくなりました。続行するには、現在のモデル一覧から利用可能なモデルを選択してください。",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "現在のモデルは利用できません。現在のアカウントがプロジェクトのメンバー一覧に追加されているか確認してください。",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code は {command}を認識できません。コマンド名を確認するか、このコマンドをサポートするエージェント/スキルに切り替えてから、もう一度お試しください。",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

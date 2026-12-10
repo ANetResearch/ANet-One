@@ -4259,7 +4259,7 @@ describe("v4/command 收口", () => {
           commandId: "cmd-pending-projection",
           payload: {
             text: "你好",
-            modelSelection: { providerId: "glm", modelId: "glm-4-air" },
+            modelSelection: { providerId: "provider-x", modelId: "model-flash" },
             mode: "build",
           },
         }),
@@ -4428,7 +4428,7 @@ describe("v4/command 收口", () => {
         baseRevision: snapshot!.revision,
         payload: {
           text: "你好",
-          modelSelection: { providerId: "glm", modelId: "glm-4-air" },
+          modelSelection: { providerId: "provider-x", modelId: "model-flash" },
           mode: "build",
         },
       }),

@@ -238,7 +238,7 @@ P0-02 已满足当前目标中的“详细描述、实际验证、promotion 转�
 
 ### 测试场景
 
-桌面端本地默认 workspace 启动时，E2E 种子同时提供可用 provider、隐藏 provider、含隐藏 model 的可见 provider、disabled/incomplete provider，以及真实 `builtin:zai/glm-5.3` 与同身份 Personal Overlay。用户打开聊天框模型列表时，隐藏或不可执行成员不应出现；Built-in 与 Personal 重名时，Built-in 模型仍应保持可选择、可执行，并使用 Overlay 后的 Effective Endpoint 完成真实发送。
+桌面端本地默认 workspace 启动时，E2E 种子同时提供可用 provider、隐藏 provider、含隐藏 model 的可见 provider、disabled/incomplete provider，以及模板 Provider `e2e-template-provider/model-5.3` 与同身份 Personal Overlay。用户打开聊天框模型列表时，隐藏或不可执行成员不应出现；Built-in 与 Personal 重名时，Built-in 模型仍应保持可选择、可执行，并使用 Overlay 后的 Effective Endpoint 完成真实发送。
 
 这条 case 只覆盖“模型列表可见性过滤 + 可见模型可发送”。它不覆盖设置页新增 provider、provider 保存、remote、queue、stop、edit/fork 或多 session 恢复。
 
@@ -247,15 +247,15 @@ P0-02 已满足当前目标中的“详细描述、实际验证、promotion 转�
 ### 操作步骤
 
 1. 清理并准备 E2E app data，启动桌面端本地默认工作区。
-2. WDIO seed 为本 spec 注入可用 DeepSeek provider、可用 alt provider、隐藏 provider、含隐藏 model 的可见 provider、disabled/incomplete provider，以及 `builtin:zai/glm-5.3` 的 Personal Overlay。
+2. WDIO seed 为本 spec 注入可用 DeepSeek provider、可用 alt provider、隐藏 provider、含隐藏 model 的可见 provider、disabled/incomplete provider，以及模板 Provider `e2e-template-provider/model-5.3` 的 Personal Overlay。
 3. 打开聊天框模型列表。
 4. 检查可用 provider 分组和目标模型项存在。
 5. 检查隐藏 provider、disabled、缺 API Key、缺 endpoint provider 分组和模型项均不存在。
 6. 展开可见 provider，检查可见 companion model 存在、隐藏 model 不存在。
-7. 展开 `builtin:zai`，检查 `glm-5.3` 没有被同身份 Personal Overlay 隔离。
-8. 精确选择 `builtin:zai/glm-5.3`，确认工具栏保留复合 Provider/Model 身份。
+7. 展开 `e2e-template-provider`，检查 `model-5.3` 没有被同身份 Personal Overlay 隔离。
+8. 精确选择 `e2e-template-provider/model-5.3`，确认工具栏保留复合 Provider/Model 身份。
 9. 发送带 `E2E_MODEL_PROVIDER_LIST_FILTER` marker 的普通文本。
-10. 等待请求抓包、assistant 回复和最终 idle 状态，并确认请求使用 `glm-5.3` 与 Overlay 后的 case-local Endpoint。
+10. 等待请求抓包、assistant 回复和最终 idle 状态，并确认请求使用 `model-5.3` 与 Overlay 后的 case-local Endpoint。
 
 ### 验证条目
 
@@ -269,9 +269,9 @@ P0-02 已满足当前目标中的“详细描述、实际验证、promotion 转�
 | P0-03-F | disabled provider 不展示                                      | 证明 `enabled=false` 被菜单过滤                        | `assertModelListFiltering()`                                         |
 | P0-03-G | 缺 API Key provider 不展示                                    | 证明需要凭据的 provider 未配置时不进入聊天选择         | `assertModelListFiltering()`                                         |
 | P0-03-H | 缺 endpoint provider 不展示                                   | 证明没有可发送 endpoint 的 provider 不进入聊天选择     | `assertModelListFiltering()`                                         |
-| P0-03-I | Built-in/Personal 同身份时 `builtin:zai/glm-5.3` 仍展示       | 证明 Personal Overlay 不会把 Built-in 成员误隔离       | `assertModelListFiltering()`                                         |
-| P0-03-J | 选择后工具栏 currentValue 保留 `builtin:zai/glm-5.3` 复合身份 | 证明选择动作不退化为裸 modelId                         | `assertSelectedProviderModel()`                                      |
-| P0-03-K | 请求使用 `glm-5.3` 且命中 `/builtin-personal-conflict`        | 证明 Built-in 模型沿 Effective Provider Config 执行    | `assertUpstreamRequestCapture()`、请求 URL 断言                      |
+| P0-03-I | Built-in/Personal 同身份时 `e2e-template-provider/model-5.3` 仍展示 | 证明 Personal Overlay 不会把 Built-in 成员误隔离       | `assertModelListFiltering()`                                         |
+| P0-03-J | 选择后工具栏 currentValue 保留 `e2e-template-provider/model-5.3` 复合身份 | 证明选择动作不退化为裸 modelId                         | `assertSelectedProviderModel()`                                      |
+| P0-03-K | 请求使用 `model-5.3` 且命中 `/builtin-personal-conflict`      | 证明 Built-in 模型沿 Effective Provider Config 执行    | `assertUpstreamRequestCapture()`、请求 URL 断言                      |
 | P0-03-L | assistant 回复包含约定 token，首轮完成后 idle 且 queue=0      | 证明过滤后的可见模型发送链路完整收口                   | `waitForAssistantMessageContaining()`、`waitForChatState()`          |
 
 ### Fixture 合同
@@ -781,54 +781,54 @@ P0-09 已满足当前目标中的“详细描述、实际验证、promotion 转�
 
 P0-10 已满足当前目标中的“详细描述、实际验证、promotion 转正、转正后重新确认”要求。Docker 准入按本轮约定暂不执行。
 
-## P0-11: GLM-5.2 OpenAI-compatible 思考档位请求字段
+## P0-11: Model-5.2 OpenAI-compatible 思考档位请求字段
 
 ### Case 定义
 
 | 字段             | 内容                                                                                                                       |
 | ---------------- | -------------------------------------------------------------------------------------------------------------------------- |
 | Catalog          | `I14`                                                                                                                      |
-| Spec             | `packages/desktop/test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts`                |
-| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-glm52-reasoning-request-shape.json`    |
-| Provider fixture | `packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-glm52-reasoning-request-shape.json` |
+| Spec             | `packages/desktop/test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts`              |
+| Fixture manifest | `packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-model52-reasoning-request-shape.json`  |
+| Provider fixture | `packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-model52-reasoning-request-shape.json` |
 | 当前状态         | 已转正，正式路径 replay case                                                                                               |
 
 ### 测试场景
 
-用户在桌面端本地默认 workspace 中添加一个 custom OpenAI-compatible provider，模型 ID 为 `GLM-5.2`，Base URL 指向本地 replay server，API Key 使用 E2E dummy key。用户回到聊天框，从模型列表选择该 provider 下的 `GLM-5.2`，先选择 `max` 思考档位并发送普通文本；首轮完成后，用户将思考档位切到 `nothink`，再发送第二条普通文本。
+用户在桌面端本地默认 workspace 中添加一个 custom OpenAI-compatible provider，模型 ID 为 `Model-5.2`，Base URL 指向本地 replay server，API Key 使用 E2E dummy key。用户回到聊天框，从模型列表选择该 provider 下的 `Model-5.2`，先选择 `max` 思考档位并发送普通文本；首轮完成后，用户将思考档位切到 `nothink`，再发送第二条普通文本。
 
-这条 case 验证 GLM-5.2 的思考强度直接映射为顶层 `reasoning_effort`，其中 UI 档位 `nothink` 映射为 provider 值 `none`。它只覆盖“UI 选择 -> session 配置 -> agent providerOptions -> OpenAI-compatible request body”的正向合同，不验证真实线上服务可用性，不与 queue、stop、edit/fork、remote 或 compact 叉乘。
+这条 case 验证 Model-5.2 的思考强度直接映射为顶层 `reasoning_effort`，其中 UI 档位 `nothink` 映射为 provider 值 `none`。它只覆盖“UI 选择 -> session 配置 -> agent providerOptions -> OpenAI-compatible request body”的正向合同，不验证真实线上服务可用性，不与 queue、stop、edit/fork、remote 或 compact 叉乘。
 
 ### 操作步骤
 
 1. 清理并准备 E2E app data，启动桌面端本地默认 workspace。
-2. 通过设置页添加 custom provider，API 格式选择 `openai-chat-completions`，模型为 `GLM-5.2`。
-3. 返回聊天框，打开模型列表，选择新增 provider 下的 `GLM-5.2`。
+2. 通过设置页添加 custom provider，API 格式选择 `openai-chat-completions`，模型为 `Model-5.2`。
+3. 返回聊天框，打开模型列表，选择新增 provider 下的 `Model-5.2`。
 4. 选择 `max` 思考档位。
-5. 发送带 `E2E_GLM52_REASONING_MAX` marker 的普通文本，等待回复完成。
+5. 发送带 `E2E_MODEL52_REASONING_MAX` marker 的普通文本，等待回复完成。
 6. 选择 `nothink` 思考档位。
-7. 发送带 `E2E_GLM52_REASONING_NOTHINK` marker 的普通文本，等待回复完成。
+7. 发送带 `E2E_MODEL52_REASONING_NOTHINK` marker 的普通文本，等待回复完成。
 
 ### 验证条目
 
 | 编号    | 验证项                                                                                  | 有效性说明                                                                | 当前断言位置                                                                        |
 | ------- | --------------------------------------------------------------------------------------- | ------------------------------------------------------------------------- | ----------------------------------------------------------------------------------- |
-| P0-11-A | 新增 provider 被保存为 OpenAI-compatible / Chat Completions 格式，且包含 `GLM-5.2` 模型 | 证明 case 的前置供应商事实正确，不是误用默认 DeepSeek/Anthropic provider  | `createCustomGlm52Provider()` 读取 provider store 校验 `apiFormat`、endpoint、model |
-| P0-11-B | 聊天框模型列表能按新增 provider 身份选择 `GLM-5.2`                                      | 证明模型选择来自目标 provider，不是裸模型名或其他 provider 命中           | `selectUpstreamProviderModelById(...providerId...)` + `assertSelectedGlm52Model()`  |
+| P0-11-A | 新增 provider 被保存为 OpenAI-compatible / Chat Completions 格式，且包含 `Model-5.2` 模型 | 证明 case 的前置供应商事实正确，不是误用默认 DeepSeek/Anthropic provider  | `createCustomOpenAIChatCompletionsProvider()` 读取 provider store 校验 `apiFormat`、endpoint、model |
+| P0-11-B | 聊天框模型列表能按新增 provider 身份选择 `Model-5.2`                                    | 证明模型选择来自目标 provider，不是裸模型名或其他 provider 命中           | `selectUpstreamProviderModelById(...providerId...)` + `assertSelectedCustomModel()` |
 | P0-11-C | 选择 `max` 后工具栏/store 当前思考档位为 `max`                                          | 证明发送前 session 配置已经更新到目标档位                                 | `assertSelectedThoughtLevel("max")`                                                 |
-| P0-11-D | `max` 首发请求 path 使用 `/chat/completions`，body 中 `model=GLM-5.2` 且包含用户 marker | 证明请求走 OpenAI-compatible Chat Completions transport，并且 prompt 没丢 | `assertUpstreamRequestCapture`、`assertGlm52MaxRequest`                             |
-| P0-11-E | `max` 首发请求写入顶层 `reasoning_effort=max`                                           | 证明 GLM-5.2 深度档位映射到正确 provider-visible 字段                     | `assertGlm52MaxRequest`                                                             |
+| P0-11-D | `max` 首发请求 path 使用 `/chat/completions`，body 中 `model=Model-5.2` 且包含用户 marker | 证明请求走 OpenAI-compatible Chat Completions transport，并且 prompt 没丢 | `assertUpstreamRequestCapture`、`assertMaxReasoningRequest`                         |
+| P0-11-E | `max` 首发请求写入顶层 `reasoning_effort=max`                                           | 证明 Model-5.2 深度档位映射到正确 provider-visible 字段                   | `assertMaxReasoningRequest`                                                         |
 | P0-11-F | `max` 首轮 assistant 回复可见，完成后 `idle && queue=0`                                 | 证明 replay 响应被 UI 正确消费，链路完整收口                              | `waitForAssistantMessageContaining`、`waitForChatState`                             |
 | P0-11-G | 切到 `nothink` 后工具栏/store 当前思考档位为 `nothink`                                  | 证明关闭思考不是仅菜单项可见，而是真实写入配置                            | `assertSelectedThoughtLevel("nothink")`                                             |
-| P0-11-H | `nothink` 后续请求仍使用同一 provider/model，且 body 包含第二个用户 marker              | 证明同一 session completed 后切思考档位只影响后续请求，不丢 provider 身份 | `assertUpstreamRequestCapture`、`assertGlm52NoThinkRequest`                         |
-| P0-11-I | `nothink` 请求写入顶层 `reasoning_effort=none`，且不残留 `max/high`                     | 证明 UI 关闭档位映射到 provider 的 canonical `none`                       | `assertGlm52NoThinkRequest`                                                         |
+| P0-11-H | `nothink` 后续请求仍使用同一 provider/model，且 body 包含第二个用户 marker              | 证明同一 session completed 后切思考档位只影响后续请求，不丢 provider 身份 | `assertUpstreamRequestCapture`、`assertNoThinkReasoningRequest`                     |
+| P0-11-I | `nothink` 请求写入顶层 `reasoning_effort=none`，且不残留 `max/high`                     | 证明 UI 关闭档位映射到 provider 的 canonical `none`                       | `assertNoThinkReasoningRequest`                                                     |
 | P0-11-J | 第二轮 assistant 回复可见，完成后 `idle && queue=0`                                     | 证明关闭思考请求也能完整完成，未残留 busy 或 queue                        | `waitForAssistantMessageContaining`、`waitForChatState`                             |
 
 ### Fixture 合同
 
-- 标题生成请求使用 `common` synthetic 响应，同时由 matcher 验证 GLM-5.2 title sidecar
+- 标题生成请求使用 `common` synthetic 响应，同时由 matcher 验证 Model-5.2 title sidecar
   写入顶层 `reasoning_effort=none`，且不包含 `extra_body`、`chat_template_kwargs` 或 `thinking`。
-- `max` 与 `nothink` 两个主请求各有一条 `main` synthetic fixture，matcher 分别包含 `E2E_GLM52_REASONING_MAX` 和 `E2E_GLM52_REASONING_NOTHINK`。
+- `max` 与 `nothink` 两个主请求各有一条 `main` synthetic fixture，matcher 分别包含 `E2E_MODEL52_REASONING_MAX` 和 `E2E_MODEL52_REASONING_NOTHINK`。
 - 主响应使用 OpenAI Chat Completions SSE 形状，避免用 Anthropic Messages SSE 快捷响应污染 transport 语义。
 - 正式 replay 必须只依赖 `common.json` 和本 case fixture，不能依赖 legacy `provider-basic.json` 的专用兜底。
 
@@ -840,32 +840,32 @@ P0-10 已满足当前目标中的“详细描述、实际验证、promotion 转�
 
 - `pnpm --filter @anet-one/adapters test -- tests/runner-options.test.ts`
   - 结果：通过，40 个 test file passed，540 个 tests passed，2 个 skipped。
-  - 结论：补充的 adapter 单测先复现了 `openaiCompatible.extra_body` 没有进入 OpenAI-compatible SDK provider namespace 的问题；修复后证明 GLM-5.2 的请求级 providerOptions 会同时保留 `openaiCompatible` 并复制到 SDK 实际读取的 provider namespace。
+  - 结论：补充的 adapter 单测先复现了 `openaiCompatible.extra_body` 没有进入 OpenAI-compatible SDK provider namespace 的问题；修复后证明 Model-5.2 的请求级 providerOptions 会同时保留 `openaiCompatible` 并复制到 SDK 实际读取的 provider namespace。
 - `pnpm --filter @anet-one/adapters build && pnpm --filter @anet-one/cli build`
   - 结果：通过。
   - 结论：桌面 E2E 使用 `apps/anet-one-cli/packages/cli/dist/anet-one.cjs`，必须重建 agent bundle 后 formal replay 才能验证最新 adapter 行为。
 - `pnpm --filter @anet-one/desktop typecheck:e2e`
   - 结果：通过。
-- `pnpm --filter @anet-one/desktop e2e:fixture:check -- --spec ./test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts`
+- `pnpm --filter @anet-one/desktop e2e:fixture:check -- --spec ./test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts`
   - 结果：通过。
-  - 备注：`glm52-reasoning-request-shape-title` 没有 E2E marker，符合标题生成 common fixture 的非业务语义。
-- `E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json,packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-glm52-reasoning-request-shape.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts'`
+  - 备注：`model52-reasoning-request-shape-title` 没有 E2E marker，符合标题生成 common fixture 的非业务语义。
+- `E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json,packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-model52-reasoning-request-shape.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts'`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-142931-535/summary.md`。
   - 结论：严格只加载 common + case-local fixture 时，P0-11-A 到 P0-11-J 均由正式 spec 断言覆盖；`max` 请求体实际包含 `extra_body.chat_template_kwargs.reasoning_effort=max`，`nothink` 请求体实际包含 `extra_body.chat_template_kwargs.enable_thinking=false` 且未残留 `reasoning_effort=max/high`，两轮最终均回到 `idle` 且 `queueCount=0`。
-- `pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts'`
+- `pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts'`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-142959-372/summary.md`。
-  - 结论：默认 replay 路径下同一组新增 OpenAI-compatible provider、GLM-5.2 provider 身份、`max`/`nothink` 请求字段、assistant 回复和 session 终态验证仍有效。
-- `E2E_SPEC=./test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts pnpm run test:e2e:container`
+  - 结论：默认 replay 路径下同一组新增 OpenAI-compatible provider、Model-5.2 provider 身份、`max`/`nothink` 请求字段、assistant 回复和 session 终态验证仍有效。
+- `E2E_SPEC=./test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts pnpm run test:e2e:container`
   - 结果：未完成，Docker build 在拉取 `docker.io/docker/dockerfile:1.7` 时 TLS handshake timeout。
   - 结论：这是 Docker Hub 网络问题，按本轮约定忽略；未作为 case 行为失败处理。
 
 #### 当前 direct-field 回归（2026-07-22）
 
-- `pnpm --filter @anet-one/desktop e2e:fixture:check -- --spec ./test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts`
+- `pnpm --filter @anet-one/desktop e2e:fixture:check -- --spec ./test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts`
   - 结果：通过。
-- `E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json,packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-glm52-reasoning-request-shape.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-glm52-reasoning-request-shape.test.ts'`
+- `E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json,packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-model52-reasoning-request-shape.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-model52-reasoning-request-shape.test.ts'`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260722-124706-346/summary.md`。
   - 结论：P0-11-A 到 P0-11-J 均由当前 spec 断言覆盖；主请求的 `max` / `nothink`
@@ -891,7 +891,7 @@ P0-11 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 用户在桌面端本地默认 workspace 中添加一个 case-local custom DeepSeek OpenAI-compatible provider，目标模型为 `deepseek-v4-flash`，Base URL 指向本地 replay server，API Key 使用 E2E dummy key。表单保存的模型记录不携带 reasoning metadata；用户从聊天框模型列表选择该 provider 下的模型，以 Agent resolver 的默认 `max` 首发。首轮完成并建立会话投影后，用户将思考档位切到 `high`，再发送第二条普通文本。
 
-这条 case 验证 DeepSeek V4 的思考强度是 OpenAI-compatible Chat Completions 请求上的 provider 参数：深度值写入顶层 `reasoning_effort`，同时通过顶层 `thinking.type=enabled` 保持思考开启。它不覆盖 GLM-5.2 的 `reasoning_effort=none`，不覆盖 Anthropic-compatible 的 `thinking.budget_tokens`，不验证真实 DeepSeek 线上服务可用性，也不与 queue、stop、edit/fork、remote 或 compact 叉乘。
+这条 case 验证 DeepSeek V4 的思考强度是 OpenAI-compatible Chat Completions 请求上的 provider 参数：深度值写入顶层 `reasoning_effort`，同时通过顶层 `thinking.type=enabled` 保持思考开启。它不覆盖 Model-5.2 的 `reasoning_effort=none`，不覆盖 Anthropic-compatible 的 `thinking.budget_tokens`，不验证真实 DeepSeek 线上服务可用性，也不与 queue、stop、edit/fork、remote 或 compact 叉乘。
 
 ### 操作步骤
 
@@ -941,7 +941,7 @@ P0-11 已满足当前目标中的“详细描述、实际验证、转正后重�
 - `E2E_PROVIDER_REPLAY_FIXTURE_PATH=packages/desktop/test/e2e/fixtures/upstream/common.json,packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-deepseek-v4-reasoning-request-shape.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-deepseek-v4-reasoning-request-shape.test.ts'`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-143724-458/summary.md`。
-  - 结论：严格只加载 common + case-local fixture 时，P0-12-A 到 P0-12-M 均由正式 spec 断言覆盖；`high` 请求体实际包含 `reasoning_effort=high` 与 `extra_body.thinking.type=enabled`，`max` 请求体实际包含 `reasoning_effort=max` 与 `extra_body.thinking.type=enabled`，两轮均未误写 GLM-5.2 专属 `extra_body.chat_template_kwargs`，最终均回到 `idle` 且 `queueCount=0`。
+  - 结论：严格只加载 common + case-local fixture 时，P0-12-A 到 P0-12-M 均由正式 spec 断言覆盖；`high` 请求体实际包含 `reasoning_effort=high` 与 `extra_body.thinking.type=enabled`，`max` 请求体实际包含 `reasoning_effort=max` 与 `extra_body.thinking.type=enabled`，两轮均未误写 Model-5.2 专属 `extra_body.chat_template_kwargs`，最终均回到 `idle` 且 `queueCount=0`。
 - `pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec './test/e2e/conversation-session/models/conversation-session-deepseek-v4-reasoning-request-shape.test.ts'`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-143753-439/summary.md`。
@@ -980,7 +980,7 @@ P0-12 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 用户在桌面端本地默认 workspace 中添加一个 case-local custom Anthropic Messages provider，目标模型为 `claude-sonnet-4`，Base URL 指向本 case 自己启动的本地 replay server，API Key 使用 E2E dummy key。用户从聊天框模型列表选择该 provider 下的模型，先选择 `low` 思考档位并发送普通文本；首轮完成后，用户将思考档位切到 `xhigh`，再发送第二条普通文本。
 
-这条 case 验证 Claude 系模型的 fixed budget 思考强度是 Anthropic Messages 请求上的 provider 参数：`thinking.type=enabled`、`thinking.budget_tokens` 和 `output_config.effort` 必须按档位变化。它不覆盖 OpenAI-compatible 的 `reasoning_effort`，不覆盖 GLM-5.2 的 `chat_template_kwargs`，不验证真实 Anthropic 线上服务可用性，也不与 queue、stop、edit/fork、remote 或 compact 叉乘。
+这条 case 验证 Claude 系模型的 fixed budget 思考强度是 Anthropic Messages 请求上的 provider 参数：`thinking.type=enabled`、`thinking.budget_tokens` 和 `output_config.effort` 必须按档位变化。它不覆盖 OpenAI-compatible 的 `reasoning_effort`，不覆盖 Model-5.2 的 `chat_template_kwargs`，不验证真实 Anthropic 线上服务可用性，也不与 queue、stop、edit/fork、remote 或 compact 叉乘。
 
 ### 操作步骤
 
@@ -1025,7 +1025,7 @@ P0-12 已满足当前目标中的“详细描述、实际验证、转正后重�
 - `E2E_PROVIDER_REPLAY_FIXTURE_PATH=./test/e2e/fixtures/upstream/common.json,./test/e2e/fixtures/upstream/conversation-session/conversation-session-claude-anthropic-reasoning-budget.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec ./test/e2e/conversation-session/models/conversation-session-claude-anthropic-reasoning-budget.test.ts`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-150003-655/summary.md`。
-  - 结论：严格只加载 common + case-local fixture 时，P0-13-A 到 P0-13-H 均由正式 spec 断言覆盖；`low` 请求体实际包含 `thinking.type=enabled`、`thinking.budget_tokens=4000`、`output_config.effort=low`，`xhigh` 请求体实际包含 `thinking.budget_tokens=32000`、`output_config.effort=xhigh`，两轮均未误写 OpenAI-compatible 或 GLM 专属字段，最终均回到 `idle` 且 `queueCount=0`。
+  - 结论：严格只加载 common + case-local fixture 时，P0-13-A 到 P0-13-H 均由正式 spec 断言覆盖；`low` 请求体实际包含 `thinking.type=enabled`、`thinking.budget_tokens=4000`、`output_config.effort=low`，`xhigh` 请求体实际包含 `thinking.budget_tokens=32000`、`output_config.effort=xhigh`，两轮均未误写 OpenAI-compatible 或 Model-5.2 专属字段，最终均回到 `idle` 且 `queueCount=0`。
 
 P0-13 已满足当前目标中的“详细描述、实际验证、转正后重新确认”要求。该 case 已在正式路径；Docker 准入受网络问题影响暂不执行。
 
@@ -1045,7 +1045,7 @@ P0-13 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 用户在桌面端本地默认 workspace 中添加一个 case-local custom OpenAI-compatible provider，目标模型为 `gpt-5`，Base URL 指向本 case 自己启动的本地 replay server，API Key 使用 E2E dummy key。用户从聊天框模型列表选择该 provider 下的模型，先选择 `low` 思考档位并发送普通文本；首轮完成后，用户将思考档位切到 `xhigh`，再发送第二条普通文本。
 
-这条 case 验证 GPT 系模型在 OpenAI-compatible Chat Completions transport 下只使用顶层 `reasoning_effort` 表达思考强度。它不覆盖 DeepSeek V4 的顶层 `thinking.type`、GLM-5.2 的 `reasoning_effort=none` 或 Claude 的 `thinking/output_config`，不验证真实 OpenAI 或兼容供应商线上服务可用性。
+这条 case 验证 GPT 系模型在 OpenAI-compatible Chat Completions transport 下只使用顶层 `reasoning_effort` 表达思考强度。它不覆盖 DeepSeek V4 的顶层 `thinking.type`、Model-5.2 的 `reasoning_effort=none` 或 Claude 的 `thinking/output_config`，不验证真实 OpenAI 或兼容供应商线上服务可用性。
 
 ### 验证条目
 
@@ -1077,7 +1077,7 @@ P0-13 已满足当前目标中的“详细描述、实际验证、转正后重�
 - `E2E_PROVIDER_REPLAY_FIXTURE_PATH=./test/e2e/fixtures/upstream/common.json,./test/e2e/fixtures/upstream/conversation-session/conversation-session-gpt-openai-compatible-reasoning-effort.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec ./test/e2e/conversation-session/models/conversation-session-gpt-openai-compatible-reasoning-effort.test.ts`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-150414-009/summary.md`。
-  - 结论：严格只加载 common + case-local fixture 时，P0-14-A 到 P0-14-F 均由正式 spec 断言覆盖；`low` 请求体实际包含 `reasoning_effort=low`，`xhigh` 请求体实际包含 `reasoning_effort=xhigh`，两轮均未误写 DeepSeek、GLM 或 Claude 专属字段，最终均回到 `idle` 且 `queueCount=0`。
+  - 结论：严格只加载 common + case-local fixture 时，P0-14-A 到 P0-14-F 均由正式 spec 断言覆盖；`low` 请求体实际包含 `reasoning_effort=low`，`xhigh` 请求体实际包含 `reasoning_effort=xhigh`，两轮均未误写 DeepSeek、Model-5.2 或 Claude 专属字段，最终均回到 `idle` 且 `queueCount=0`。
 
 P0-14 已满足当前目标中的“详细描述、实际验证、转正后重新确认”要求。该 case 已在正式路径；Docker 准入受网络问题影响暂不执行。
 
@@ -1097,7 +1097,7 @@ P0-14 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 用户在桌面端本地默认 workspace 中添加一个 case-local custom Anthropic Messages provider，目标模型为 `claude-opus-4-7`，Base URL 指向本 case 自己启动的本地 replay server，API Key 使用 E2E dummy key。用户从聊天框模型列表选择该 provider 下的模型，先选择 `medium` 思考档位并发送普通文本；首轮完成后，用户将思考档位切到 `max`，再发送第二条普通文本。
 
-这条 case 验证 Opus 4.7 这类 adaptive thinking 模型不会沿用 Sonnet fixed budget 合同。Anthropic Messages 请求只应包含 `thinking.type=adaptive` 和 `output_config.effort`，不应生成 `thinking.budget_tokens`。它不覆盖 OpenAI-compatible 的 `reasoning_effort`、DeepSeek V4 的顶层 `thinking.type` 或 GLM-5.2 的 `reasoning_effort=none`，不验证真实 Anthropic 线上服务可用性。
+这条 case 验证 Opus 4.7 这类 adaptive thinking 模型不会沿用 Sonnet fixed budget 合同。Anthropic Messages 请求只应包含 `thinking.type=adaptive` 和 `output_config.effort`，不应生成 `thinking.budget_tokens`。它不覆盖 OpenAI-compatible 的 `reasoning_effort`、DeepSeek V4 的顶层 `thinking.type` 或 Model-5.2 的 `reasoning_effort=none`，不验证真实 Anthropic 线上服务可用性。
 
 ### 验证条目
 
@@ -1130,7 +1130,7 @@ P0-14 已满足当前目标中的“详细描述、实际验证、转正后重�
 - `E2E_PROVIDER_REPLAY_FIXTURE_PATH=./test/e2e/fixtures/upstream/common.json,./test/e2e/fixtures/upstream/conversation-session/conversation-session-opus47-anthropic-adaptive-reasoning.json pnpm --filter @anet-one/desktop exec wdio run wdio.conf.ts --spec ./test/e2e/conversation-session/models/conversation-session-opus47-anthropic-adaptive-reasoning.test.ts`
   - 结果：通过，1 个 spec / 1 个 case passed。
   - Artifact：`packages/desktop/.e2e-artifacts/desktop-e2e-20260702-150714-538/summary.md`。
-  - 结论：严格只加载 common + case-local fixture 时，P0-15-A 到 P0-15-G 均由正式 spec 断言覆盖；`medium` 请求体实际包含 `thinking.type=adaptive`、`output_config.effort=medium`，`max` 请求体实际包含 `thinking.type=adaptive`、`output_config.effort=max`，两轮均未写入 `thinking.budget_tokens`，也未误写 OpenAI-compatible、DeepSeek 或 GLM 专属字段，最终均回到 `idle` 且 `queueCount=0`。
+  - 结论：严格只加载 common + case-local fixture 时，P0-15-A 到 P0-15-G 均由正式 spec 断言覆盖；`medium` 请求体实际包含 `thinking.type=adaptive`、`output_config.effort=medium`，`max` 请求体实际包含 `thinking.type=adaptive`、`output_config.effort=max`，两轮均未写入 `thinking.budget_tokens`，也未误写 OpenAI-compatible、DeepSeek 或 Model-5.2 专属字段，最终均回到 `idle` 且 `queueCount=0`。
 
 P0-15 已满足当前目标中的“详细描述、实际验证、转正后重新确认”要求。该 case 已在正式路径；Docker 准入受网络问题影响暂不执行。
 
@@ -1148,7 +1148,7 @@ P0-15 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 ### 测试场景
 
-用户在桌面端本地默认 workspace 中分别对 `glm-5.2` 与 `deepseek-v4-flash` 构造 primary/alternate 两个 custom provider，同一模型的两个 provider 使用不同 Base URL。每个模型族先用 primary provider 完成一个会话；随后点击新建任务进入空草稿，在聊天框模型列表选择 alternate provider 下同名模型，并发送一条普通文本。
+用户在桌面端本地默认 workspace 中分别对 `model-5.2` 与 `deepseek-v4-flash` 构造 primary/alternate 两个 custom provider，同一模型的两个 provider 使用不同 Base URL。每个模型族先用 primary provider 完成一个会话；随后点击新建任务进入空草稿，在聊天框模型列表选择 alternate provider 下同名模型，并发送一条普通文本。
 
 这条 case 钉住 workspace default 回包边界和真实请求路由：草稿默认模型写入后，toolbar `currentValue`、再次打开的模型菜单选中态和 workspace draft config 必须保留 alternate provider id + 当前模型；发送后的 provider 请求 URL 也必须命中 alternate provider Base URL，不能因为同 workspace 仍有 active session 就回弹到上一个 provider。它不覆盖 queue、stop、edit/fork、remote workspace 或真实模型服务可用性。
 
@@ -1156,7 +1156,7 @@ P0-15 已满足当前目标中的“详细描述、实际验证、转正后重�
 
 | 编号    | 验证项                                                                                                                        | 有效性说明                                                                                                            | 当前断言位置                             |
 | ------- | ----------------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- | ---------------------------------------- |
-| P0-16-A | `glm-5.2` 与 `deepseek-v4-flash` 各自都有 primary/alternate 两个 case-local provider，且同模型两个 provider 使用不同 Base URL | 复现同 modelId 跨 provider 的触发条件，并让请求 URL 能区分供应商                                                      | `createScenarioProviders()`              |
+| P0-16-A | `model-5.2` 与 `deepseek-v4-flash` 各自都有 primary/alternate 两个 case-local provider，且同模型两个 provider 使用不同 Base URL | 复现同 modelId 跨 provider 的触发条件，并让请求 URL 能区分供应商                                                      | `createScenarioProviders()`              |
 | P0-16-B | 每个模型族先用 primary provider 完成首轮并留下 active session                                                                 | 复现 workspace state builder 会看到 active session 的状态                                                             | `runSameModelProviderIdentityScenario()` |
 | P0-16-C | 新建空草稿后选择 alternate provider 下同名模型                                                                                | 覆盖真实聊天框模型菜单选择路径                                                                                        | `selectUpstreamProviderModelById()`      |
 | P0-16-D | toolbar `data-model-current-value` 保留 alternate provider/model 编码                                                         | 证明 UI 不按裸 modelId 回显到旧 provider                                                                              | `assertSelectedProviderModel()`          |
@@ -1167,7 +1167,7 @@ P0-15 已满足当前目标中的“详细描述、实际验证、转正后重�
 ### Fixture 合同
 
 - 标题生成请求是 `common` synthetic fixture，只用于稳定会话标题，不属于本 case 产品语义。
-- `glm-5.2` 与 `deepseek-v4-flash` 各有 primary seed 和 alternate send 两类 `main` synthetic fixture，matcher 分别包含稳定 `E2E_*_PRIMARY` / `E2E_*_ALTERNATE` marker。
+- `model-5.2` 与 `deepseek-v4-flash` 各有 primary seed 和 alternate send 两类 `main` synthetic fixture，matcher 分别包含稳定 `E2E_*_PRIMARY` / `E2E_*_ALTERNATE` marker。
 - alternate 草稿切换本身不应产生 provider 请求；切换后的发送请求是真实路由断言入口，必须校验 `record.url` 命中 alternate provider Base URL。
 - 当前 spec 放在 `manual-review/pending`，待人工 review 后再用 promotion 流程转正。
 
@@ -1183,11 +1183,11 @@ I62: 选择 OpenRouter modelId(:free)
        -> V4 draft intent
        -> provider request.model(:free)
 
-I64: Personal Config(custom GLM)
+I64: Personal Config(custom Model-5.2)
        -> Host Process Registry ready
        -> Worker Process Registry ready
-       -> V4 createSession(custom GLM)
-       -> first prewarm projection / toolbar / request = custom GLM
+       -> V4 createSession(custom Model-5.2)
+       -> first prewarm projection / toolbar / request = custom Model-5.2
                                       X no DeepSeek fallback preference write
 ```
 
@@ -1253,7 +1253,7 @@ queue、fork、重启、remote、主题或 locale 叉乘；I64 只跑 desktop lo
 
 ### 测试场景
 
-先让版本化 Personal Config 与 Renderer 全局 last-selected 持有 case-local custom GLM-5.2，再完整冷重启
+先让版本化 Personal Config 与 Renderer 全局 last-selected 持有 case-local custom Model-5.2，再完整冷重启
 Desktop/Host/Worker。Host 和 Worker 各自从同一 Environment Config 初始化 Process Registry；草稿自动
 预热的 V4 `createSession` 必须等待 Registry 就绪，不能依赖 Host 下发旧 Provider Snapshot。
 
@@ -1261,18 +1261,18 @@ Desktop/Host/Worker。Host 和 Worker 各自从同一 Environment Config 初始�
 
 | 编号    | 验证项                                                                                                | 有效性说明                                                |
 | ------- | ----------------------------------------------------------------------------------------------------- | --------------------------------------------------------- |
-| P0-18-A | 冷重启前版本化 Personal Config 包含 custom GLM                                                        | Host 与 Worker 由同一 Environment 事实独立初始化 Registry |
-| P0-18-B | 冷重启后首个可观察 V4 draft config 为 `source=prewarm-projection` 且 provider/model 精确为 custom GLM | 证明预热没有先用 runtime 缺省 DeepSeek 建 session         |
-| P0-18-C | toolbar currentValue 保持 custom provider + GLM-5.2                                                   | 证明 UI 权威选择没有发生 fallback 回弹                    |
-| P0-18-D | renderer 原子 last-selected 元组仍为 custom GLM                                                       | 证明暂态 DeepSeek 没有覆盖用户全局偏好                    |
-| P0-18-E | 首发请求命中 case-local provider，request body `model=GLM-5.2`                                        | 证明预热 session 的真实 runtime provider/model 正确       |
+| P0-18-A | 冷重启前版本化 Personal Config 包含 custom Model-5.2                                                  | Host 与 Worker 由同一 Environment 事实独立初始化 Registry |
+| P0-18-B | 冷重启后首个可观察 V4 draft config 为 `source=prewarm-projection` 且 provider/model 精确为 custom Model-5.2 | 证明预热没有先用 runtime 缺省 DeepSeek 建 session         |
+| P0-18-C | toolbar currentValue 保持 custom provider + Model-5.2                                                 | 证明 UI 权威选择没有发生 fallback 回弹                    |
+| P0-18-D | renderer 原子 last-selected 元组仍为 custom Model-5.2                                                 | 证明暂态 DeepSeek 没有覆盖用户全局偏好                    |
+| P0-18-E | 首发请求命中 case-local provider，request body `model=Model-5.2`                                      | 证明预热 session 的真实 runtime provider/model 正确       |
 | P0-18-F | assistant 回复可见且 pane 回到不可停止状态                                                            | 证明冷启动后的会话链路完整收口                            |
 
 ### Fixture 合同
 
 - 标题请求复用 `common.json`，不属于本 case 产品语义。
 - 唯一 `main` synthetic fixture 以 `E2E_PROVIDER_REGISTRY_PREWARM` marker 严格匹配，并要求 request body
-  包含 `GLM-5.2`；响应只负责稳定返回 `upstream-e2e-ok`。
+  包含 `Model-5.2`；响应只负责稳定返回 `upstream-e2e-ok`。
 - Process Registry focused 测试保留初始化屏障证明；本 spec 不用 UI mock 代替该层证据。
 - spec 保留在 `manual-review/pending`，人工确认实际冷启动行为和 artifact 后再 promotion。
 
@@ -1281,7 +1281,7 @@ Desktop/Host/Worker。Host 和 Worker 各自从同一 Environment Config 初始�
 2026-07-22 已完成 fixture check、E2E TypeScript 检查和真实 Electron 冷重启 replay。最终运行结果为 1 个
 spec / 1 个 case passed；artifact 位于
 `packages/desktop/.e2e-artifacts/desktop-e2e-20260722-133902-332/summary.md`。运行日志中的实际模型身份为
-`e2e-provider-registry-prewarm/GLM-5.2`，首发请求和 UI 收口断言均通过。当前等待人工 review，尚未
+`e2e-provider-registry-prewarm/Model-5.2`，首发请求和 UI 收口断言均通过。当前等待人工 review，尚未
 promotion。
 
 ## P0-19: 普通流式响应中切模型不改变当前请求的用量归属

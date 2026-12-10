@@ -30,18 +30,18 @@ import { createCustomOpenAIChatCompletionsProvider } from "#e2e/helpers/custom-o
 import { startConversationModelProviderReplayServer } from "#e2e/helpers/model-provider-replay";
 import { sel } from "#e2e/helpers/selectors";
 
-const GLM52_MODEL = "GLM-5.2";
-const GLM52_PROVIDER_NAME_PREFIX = "GLM 5.2 E2E";
-const GLM52_MAX_LEVEL = "max";
-const GLM52_DISABLED_LEVEL = "disabled";
+const MODEL_ID = "Model-5.2";
+const PROVIDER_NAME_PREFIX = "Model 5.2 E2E";
+const MAX_LEVEL = "max";
+const DISABLED_LEVEL = "disabled";
 let modelProviderReplayServer: Awaited<
   ReturnType<typeof startConversationModelProviderReplayServer>
 > | null = null;
 
-describe("会话区 GLM-5.2 思考档位请求字段 E2E", () => {
+describe("会话区 Model-5.2 思考档位请求字段 E2E", () => {
   before(async () => {
     modelProviderReplayServer = await startConversationModelProviderReplayServer(
-      "conversation-session-glm52-reasoning-request-shape",
+      "conversation-session-model52-reasoning-request-shape",
     );
   });
 
@@ -52,16 +52,16 @@ describe("会话区 GLM-5.2 思考档位请求字段 E2E", () => {
     modelProviderReplayServer = null;
   });
 
-  it("I14: GLM-5.2 max/disabled 应生成对应 OpenAI-compatible 请求字段", async function () {
+  it("I14: Model-5.2 max/disabled 应生成对应 OpenAI-compatible 请求字段", async function () {
     this.timeout(240000);
 
     await prepareV4ConversationE2E({ skipProvider: true });
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
 
     const runId = Date.now();
-    const providerName = `${GLM52_PROVIDER_NAME_PREFIX} ${runId}`;
+    const providerName = `${PROVIDER_NAME_PREFIX} ${runId}`;
     const provider = await createCustomOpenAIChatCompletionsProvider({
-      modelId: GLM52_MODEL,
+      modelId: MODEL_ID,
       providerName,
     });
 
@@ -71,70 +71,70 @@ describe("会话区 GLM-5.2 思考档位请求字段 E2E", () => {
     });
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
 
-    await selectUpstreamProviderModelById(GLM52_MODEL, {
+    await selectUpstreamProviderModelById(MODEL_ID, {
       includePlainModelFallback: false,
       providerId: provider.id,
       providerName,
     });
-    await assertSelectedGlm52Model(provider);
+    await assertSelectedCustomModel(provider);
 
-    await selectUpstreamThoughtLevelValue(GLM52_MAX_LEVEL);
-    await assertSelectedThoughtLevel(GLM52_MAX_LEVEL);
+    await selectUpstreamThoughtLevelValue(MAX_LEVEL);
+    await assertSelectedThoughtLevel(MAX_LEVEL);
 
-    const maxMarker = `E2E_GLM52_REASONING_MAX_${runId}`;
+    const maxMarker = `E2E_MODEL52_REASONING_MAX_${runId}`;
     const maxPrompt = `${maxMarker}: Reply with exactly "${E2E_REPLY_TOKEN}" and no other text.`;
     await sendV4Prompt(maxPrompt);
-    await waitForV4ComposerText("", "GLM-5.2 max 首发后输入框没有清空");
+    await waitForV4ComposerText("", "Model-5.2 max 首发后输入框没有清空");
     await waitForV4UserMessageContaining(maxMarker);
 
     const maxRecord = await waitForUpstreamNetworkCapture(maxMarker);
     assertUpstreamRequestCapture(maxRecord, {
       expectedText: maxPrompt,
-      model: GLM52_MODEL,
+      model: MODEL_ID,
     });
-    assertGlm52MaxRequest(maxRecord.requestJson);
+    assertMaxReasoningRequest(maxRecord.requestJson);
 
     await waitForV4AssistantMessageContaining(E2E_REPLY_TOKEN);
     await waitForV4ConversationState(
       (snapshot) => snapshot.state === "idle" && snapshot.queueCount === 0,
-      "GLM-5.2 max 首轮完成后没有回到 idle",
+      "Model-5.2 max 首轮完成后没有回到 idle",
       90000,
     );
 
-    await selectUpstreamThoughtLevelValue(GLM52_DISABLED_LEVEL);
-    await assertSelectedThoughtLevel(GLM52_DISABLED_LEVEL);
+    await selectUpstreamThoughtLevelValue(DISABLED_LEVEL);
+    await assertSelectedThoughtLevel(DISABLED_LEVEL);
 
-    const noThinkMarker = `E2E_GLM52_REASONING_NOTHINK_${runId}`;
+    const noThinkMarker = `E2E_MODEL52_REASONING_NOTHINK_${runId}`;
     const noThinkPrompt = `${noThinkMarker}: Reply with exactly "${E2E_REPLY_TOKEN}" and no other text.`;
     await sendV4Prompt(noThinkPrompt);
-    await waitForV4ComposerText("", "GLM-5.2 nothink 发送后输入框没有清空");
+    await waitForV4ComposerText("", "Model-5.2 nothink 发送后输入框没有清空");
     await waitForV4UserMessageContaining(noThinkMarker);
 
     const noThinkRecord = await waitForUpstreamNetworkCapture(noThinkMarker);
     assertUpstreamRequestCapture(noThinkRecord, {
       expectedText: noThinkPrompt,
-      model: GLM52_MODEL,
+      model: MODEL_ID,
     });
-    assertGlm52NoThinkRequest(noThinkRecord.requestJson);
+    assertNoThinkReasoningRequest(noThinkRecord.requestJson);
 
     await waitForV4AssistantMessageContaining(E2E_REPLY_TOKEN);
     await waitForV4ConversationState(
       (snapshot) => snapshot.state === "idle" && snapshot.queueCount === 0,
-      "GLM-5.2 nothink 第二轮完成后没有回到 idle",
+      "Model-5.2 nothink 第二轮完成后没有回到 idle",
       90000,
     );
   });
 });
 
-async function assertSelectedGlm52Model(provider: E2EModelProviderSnapshot) {
+async function assertSelectedCustomModel(provider: E2EModelProviderSnapshot) {
   const label = await getSelectedUpstreamModelLabel();
-  const acceptedValues = getUpstreamProviderModelValues(GLM52_MODEL, {
+  const acceptedValues = getUpstreamProviderModelValues(MODEL_ID, {
     includePlainModelFallback: false,
     providerId: provider.id,
   });
   if (!acceptedValues.includes(label.currentValue)) {
     throw new Error(
-      `聊天工具栏当前模型没有保留 GLM provider 身份: ${JSON.stringify({
+      `聊天工具栏当前模型没有保留自定义 provider 身份: ${JSON.stringify({
         acceptedValues,
         label,
         providerId: provider.id,
@@ -154,7 +154,7 @@ async function assertSelectedThoughtLevel(expectedLevel: string) {
   ].map((value) => value.replace(/\s+/g, " ").trim().toLowerCase());
   if (!candidates.some((candidate) => candidate === expectedLevel)) {
     throw new Error(
-      `GLM-5.2 当前思考档位不是 ${expectedLevel}: ${JSON.stringify({
+      `Model-5.2 当前思考档位不是 ${expectedLevel}: ${JSON.stringify({
         candidates,
         thoughtLabel,
       })}`,
@@ -163,8 +163,8 @@ async function assertSelectedThoughtLevel(expectedLevel: string) {
 }
 
 // 当前通用 Chat Completions 映射显式展开开关和 effort，禁止套 extra_body。
-function assertGlm52MaxRequest(requestJson: unknown) {
-  expect(readNestedString(requestJson, ["reasoning_effort"])).toBe(GLM52_MAX_LEVEL);
+function assertMaxReasoningRequest(requestJson: unknown) {
+  expect(readNestedString(requestJson, ["reasoning_effort"])).toBe(MAX_LEVEL);
   expect(readNestedValue(requestJson, ["chat_template_kwargs"])).toBeUndefined();
   expect(readNestedValue(requestJson, ["thinking"])).toEqual({ type: "enabled" });
   expect(readNestedValue(requestJson, ["enable_thinking"])).toBe(true);
@@ -172,7 +172,7 @@ function assertGlm52MaxRequest(requestJson: unknown) {
   expect(readNestedValue(requestJson, ["extra_body"])).toBeUndefined();
 }
 
-function assertGlm52NoThinkRequest(requestJson: unknown) {
+function assertNoThinkReasoningRequest(requestJson: unknown) {
   expect(readNestedString(requestJson, ["reasoning_effort"])).toBe("none");
   expect(readNestedValue(requestJson, ["chat_template_kwargs"])).toBeUndefined();
   expect(readNestedValue(requestJson, ["thinking"])).toEqual({ type: "disabled" });

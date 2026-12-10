@@ -713,8 +713,8 @@ async function saveTextMessage(
     ...(role === "assistant"
       ? {
           parentID: parentMessageId,
-          providerID: "glm" as ModelProviderId,
-          modelID: "glm-4-air" as ModelId,
+          providerID: "provider-x" as ModelProviderId,
+          modelID: "model-flash" as ModelId,
           mode: "build",
           path: { cwd: WORKSPACE_PATH, root: WORKSPACE_PATH },
           cost: 0,
@@ -722,8 +722,8 @@ async function saveTextMessage(
         }
       : {
           model: {
-            providerID: "glm" as ModelProviderId,
-            modelID: "glm-4-air" as ModelId,
+            providerID: "provider-x" as ModelProviderId,
+            modelID: "model-flash" as ModelId,
           },
           tools: {},
         }),

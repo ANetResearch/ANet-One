@@ -144,8 +144,8 @@ describe("v4 native selection side chat", () => {
         firstInput: {
           text: "你好",
           modelSelection: {
-            providerId: "custom-glm",
-            modelId: "glm-5",
+            providerId: "custom-provider",
+            modelId: "model-a",
             options: { reasoningLevel: "high" },
           },
         },
@@ -156,8 +156,8 @@ describe("v4 native selection side chat", () => {
       "parent-1",
       expect.objectContaining({
         modelSelection: {
-          providerId: "custom-glm",
-          modelId: "glm-5",
+          providerId: "custom-provider",
+          modelId: "model-a",
           options: { reasoningLevel: "high" },
         },
       }),
@@ -182,8 +182,8 @@ describe("v4 native selection side chat", () => {
           firstInput: {
             text: "你好",
             modelSelection: {
-              providerId: "custom-glm",
-              modelId: "glm-5",
+              providerId: "custom-provider",
+              modelId: "model-a",
               options: { reasoningLevel: "high" },
             },
           },

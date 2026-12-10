@@ -64,7 +64,7 @@ describe("automation run keeps the first-input session title", () => {
     });
     await setInputValueByTestIdDom(TID_AUTOMATION_FORM_TITLE, AUTOMATION_TITLE);
     await setInputValueByTestIdDom(TID_AUTOMATION_FORM_PROMPT, INITIAL_PROMPT);
-    // 账号 mock 会提供默认 GLM；表单明确选择 case 的回放模型，不能依赖工作区默认值。
+    // 测试环境可能提供其他默认模型；表单明确选择 case 的回放模型，不能依赖工作区默认值。
     await selectUpstreamModelById(UPSTREAM_MODEL, { afterModelItemClick: () => true });
     // 新建态默认无日程；显式添加每天，确保 case 验证的是 Run now 工具边界。
     await clickTestIdByWebDriver(TID_AUTOMATION_SCHEDULE_ADD, {

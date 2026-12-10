@@ -297,14 +297,14 @@ describe("PLM-EXT-H3 扩展进程的网络跟随设置页", () => {
       async () => (await readSettings()).httpProxyCaCertPath === proxy?.caCertPath,
       { timeout: 15000, timeoutMsg: "the custom certificate should be saved in setting.json" },
     );
-    await capturePluginManualReview(CASE_ID, "network-settings-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "network-settings-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     await browser.execute((hint) => {
       Array.from(document.querySelectorAll<HTMLInputElement>("input"))
         .find((element) => (element.placeholder ?? "").includes(hint))
         ?.scrollIntoView({ block: "center" });
     }, CA_PLACEHOLDER);
-    await capturePluginManualReview(CASE_ID, "network-settings-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "network-settings-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
     await closeSettings();
     const linesBeforeCa = (await log.lines()).length;

@@ -3183,8 +3183,8 @@ describe("transcript 附件合成（M5④）", () => {
       // 加速轮持久化的 Selection 指向隐藏的加速卡内建 Provider，冷恢复必须按 Family 谓词
       // 识别并跳过，不能参与 modelChange 基线。
       userMessageWithModel("u2", "加速执行", 2000, {
-        providerId: "account:bigmodel-highspeed-card",
-        modelId: "GLM-5.3",
+        providerId: "account:beta-highspeed-card",
+        modelId: "model-pro",
       }),
       assistantMessage("a2", "u2", "加速完成", 2001),
       userMessageWithModel("u3", "继续使用普通模型", 3000, {
@@ -3210,8 +3210,8 @@ describe("transcript 附件合成（M5④）", () => {
       userMessageWithModel("u1", "普通模型 A", 1000, { providerId: "p1", modelId: "m1" }),
       assistantMessage("a1", "u1", "完成", 1001),
       userMessageWithModel("u2", "加速执行", 2000, {
-        providerId: "account:bigmodel-highspeed-card",
-        modelId: "GLM-5.3",
+        providerId: "account:beta-highspeed-card",
+        modelId: "model-pro",
       }),
       assistantMessage("a2", "u2", "加速完成", 2001),
       userMessageWithModel("u3", "切换普通模型 B", 3000, {

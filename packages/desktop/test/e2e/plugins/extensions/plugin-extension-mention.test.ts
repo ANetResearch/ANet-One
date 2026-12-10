@@ -342,7 +342,7 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
     // (b1) 拒绝：组内显示「已拒绝调用插件工具」，不影响扩展分组。
     await writeMentionQuery(MCP_DENIED_QUERY);
     await waitForV4PermissionDialog();
-    await capture("mcp-mention-approval-zh-CN-zai-light");
+    await capture("mcp-mention-approval-zh-CN-light");
     await focusAppWindow();
     expect(await denyV4PermissionWithFeedback("")).toBe(true);
     evidence.deniedLog = await log.waitFor(
@@ -373,7 +373,7 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
         .then(() => true)
         .catch(() => false),
     ).toBe(false);
-    await capture("mcp-mention-denied-zh-CN-zai-light");
+    await capture("mcp-mention-denied-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     await reopenMentionQuery(MCP_DENIED_QUERY);
     await waitForMentionGroup(
@@ -381,7 +381,7 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
       (group) => group.statusText.includes("denied"),
       "the denied state should follow en-US",
     );
-    await capture("mcp-mention-denied-en-US-zai-dark");
+    await capture("mcp-mention-denied-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (b2) 始终允许：候选项出现；之后的查询不再询问。
@@ -452,7 +452,7 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
     evidence.pendingGroup = pending;
     expect(pending.header).toContain("E2E 条目");
     expect(pending.options.some((option) => option.id.includes(`:${SLOW_QUERY}-`))).toBe(false);
-    await capture("mention-pending-zh-CN-zai-light");
+    await capture("mention-pending-zh-CN-light");
 
     // (a2) 快速输入：新查询立即返回，组显示它的候选项。
     await setMentionQuery(FAST_QUERY);
@@ -529,7 +529,7 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
     const composer = await readComposer();
     evidence.composerAfterChoose = composer;
     expect(composer.chips).toEqual([`E2E ${FAST_QUERY} #2`]);
-    await capture("mention-chip-zh-CN-zai-light");
+    await capture("mention-chip-zh-CN-light");
 
     // (a5) 发送（replay）：provider 请求里有 insertText 原文。
     await typeAtComposerEnd(REPLY_PROMPT);
@@ -554,6 +554,6 @@ describe("PLM-EXT-P2C 输入框 @ 面板的插件分组", () => {
       "the sent message with the mention should appear in the timeline",
       60000,
     );
-    await capture("mention-sent-zh-CN-zai-light");
+    await capture("mention-sent-zh-CN-light");
   });
 });

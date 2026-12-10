@@ -4,7 +4,7 @@ import type { DatabaseSync, SQLInputValue } from "node:sqlite";
 export function seedUnrelatedProviderTables(db: DatabaseSync, sessionId: string): string[] {
   const json = JSON.stringify({
     keep: "正文/附件引用",
-    model: "builtin:zai/legacy",
+    model: "builtin:legacy/legacy",
     file: "/asset/a",
   });
   const rows: Record<string, Record<string, SQLInputValue>> = {
@@ -80,7 +80,7 @@ export function seedUnrelatedProviderTables(db: DatabaseSync, sessionId: string)
       child_session_id: sessionId,
       role: "child",
       path: "1",
-      model: "builtin:zai/legacy",
+      model: "builtin:legacy/legacy",
       status: "completed",
     },
     model_usage: {
@@ -88,7 +88,7 @@ export function seedUnrelatedProviderTables(db: DatabaseSync, sessionId: string)
       logical_request_id: "request",
       session_id: sessionId,
       query_source: "agent",
-      provider_id: "builtin:zai",
+      provider_id: "builtin:legacy",
       model_id: "legacy",
       variant: "high",
       status: "completed",

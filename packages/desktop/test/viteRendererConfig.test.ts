@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer, loadConfigFromFile } from "vite";
+import { resolveANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
 import { desktopRendererDependencyAliases } from "../vite.config";
 
 describe("desktop renderer Vite dependency aliases", () => {
@@ -51,9 +52,11 @@ describe("desktop renderer Vite dependency aliases", () => {
         "silent",
       );
 
+      // 未配置地址覆盖时，renderer 注入测试档位的默认控制面地址。
+      const testEndpointOrigin = resolveANetOneEndpointOrigin({ env: "test" });
       expect(result?.config.define).toMatchObject({
-        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
-        "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify("https://zcode.z.ai"),
+        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(testEndpointOrigin),
+        "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(testEndpointOrigin),
         __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
       });
     },

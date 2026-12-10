@@ -1,4 +1,7 @@
-import { anetOneProtocolTraceSchema, type ANetOneProtocolTrace } from "./anet-one-protocol/trace.js";
+import {
+  anetOneProtocolTraceSchema,
+  type ANetOneProtocolTrace,
+} from "./anet-one-protocol/trace.js";
 import { channelContentPartsSchema, type ChannelContentPart } from "./channel-mention.js";
 /* oxlint-disable eslint(max-lines) -- Bot 共享合约集中维护 provider、状态和 schema，保持类型与校验就近。 */
 import { z } from "zod";
@@ -730,8 +733,9 @@ export const botAllowedCommandsSchema = z
 
 export const botCommandPolicySchema = botAllowedCommandsSchema;
 
-// 修复原因：第三方 CLI provider 已移除，ANetOneProvider 只剩 glm，但旧 bot 配置与状态文件里可能仍存有
-// 已移除 provider 的历史值。改成严格 literal 会让整份文件 parse 失败、Bot 全部不可用；
+// 修复原因：第三方 CLI provider 已移除，ANetOneProvider 只剩内置 Agent 运行时，
+// 但旧 bot 配置与状态文件里可能仍存有已移除 provider 的历史值。改成严格 literal 会让整份文件
+// parse 失败、Bot 全部不可用；
 // 因此解析时继续接受这些历史值，并统一归一到当前唯一的 agent provider。
 const legacyBotAgentProviderSchema = z
   .enum(["codex", "claude", "opencode", "gemini", "glm"])

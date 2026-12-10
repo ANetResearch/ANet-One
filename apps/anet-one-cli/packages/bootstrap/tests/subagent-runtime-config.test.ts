@@ -141,8 +141,8 @@ describe("subagent initialization source", () => {
             mode: "yolo",
             mcp: { enabled: false, servers: {} },
             modelSelection: {
-              providerId: "zai",
-              modelId: "glm-4.6",
+              providerId: "provider-y",
+              modelId: "model-main",
               options: { reasoningLevel: "low" },
             },
           },

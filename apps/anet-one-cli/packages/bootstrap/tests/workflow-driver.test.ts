@@ -225,7 +225,7 @@ describe("workflow driver — untyped ask", () => {
 
 describe("workflow driver — lenient stringified submit", () => {
   it("accepts a submit whose result is a stringified JSON object and journals the parsed object", async () => {
-    // 实盘发现：真实模型（GLM-5.3 经 Anthropic 兼容端点）常把 submit_result 的 result 传成 JSON
+    // 实盘发现：真实模型（经 Anthropic 兼容端点）常把 submit_result 的 result 传成 JSON
     // 字符串而非对象。引擎 schema-aware 地宽松解析（scheduler.normalizeSubmit），端到端应 accept
     // 并把解析后的对象落 journal。
     const artifact = { title: "The Repo", points: ["a", "b"] };

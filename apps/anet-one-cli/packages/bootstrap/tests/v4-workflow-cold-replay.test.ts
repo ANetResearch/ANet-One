@@ -103,7 +103,7 @@ function makeRecord(
       readToolResultArtifact: async () => ({ content: "" }),
       ...(replay === undefined ? {} : { replayDynamicWorkflowRuns: replay }),
       runtime: {
-        getSessionModelSelection: () => ({ providerId: "glm", modelId: "glm-4-air" }),
+        getSessionModelSelection: () => ({ providerId: "provider-x", modelId: "model-flash" }),
         // readSessionContextUsage（staging 6d4c3cc571 起在 loadPersistedEvents 里同步读容量种子）要读
         // projection.contextWindow / contextUsed；给一份最小投影即可，子代理投影本就为空。
         getProjection: async () => ({ contextUsed: 0, contextWindow: 200_000 }) as never,
@@ -277,7 +277,7 @@ describe("v4 冷物化 · dwf run 的冷回放", () => {
         time: { created: 1 },
         agent: "anet-one-agent",
         tools: {},
-        model: { providerID: "glm" as ModelProviderId, modelID: "glm-4-air" as ModelId },
+        model: { providerID: "provider-x" as ModelProviderId, modelID: "model-flash" as ModelId },
       });
       await store.savePart({
         id: "persisted-text" as MessagePart["id"],

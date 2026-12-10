@@ -213,7 +213,7 @@ type ANetOneTerminalStreamEvent =
   | Extract<ANetOneStreamEvent, { type: "task_complete" }>
   | Extract<ANetOneStreamEvent, { type: "task_error" }>;
 
-const GLM_PROVIDER: ANetOneProvider = ANET_ONE_AGENT_PROVIDER;
+const AGENT_RUNTIME_PROVIDER: ANetOneProvider = ANET_ONE_AGENT_PROVIDER;
 const EMPTY_SLASH_COMMANDS: ANetOneSlashCommand[] = [];
 const logger = createServiceLogger("anet-one-task-service");
 const ASK_USER_QUESTION_TOOL_NAME = "AskUserQuestion";
@@ -1217,7 +1217,7 @@ export function createANetOneTaskServiceAdapter(
         title: indexedMeta?.title ?? legacyFile.meta.title,
         updatedAt: indexedMeta?.updatedAt ?? legacyFile.meta.updatedAt,
         mode: legacyFile.meta.mode ?? indexedMeta?.mode ?? "default",
-        provider: legacyFile.meta.provider ?? indexedMeta?.provider ?? GLM_PROVIDER,
+        provider: legacyFile.meta.provider ?? indexedMeta?.provider ?? AGENT_RUNTIME_PROVIDER,
         status: legacyFile.meta.status ?? indexedMeta?.status ?? "completed",
         lastError: legacyFile.meta.lastError ?? indexedMeta?.lastError,
       };
@@ -1327,7 +1327,7 @@ export function createANetOneTaskServiceAdapter(
       mode: fromANetOneMode(snapshot.session.mode),
       model: formatTaskMetaModelSelectionFromSnapshot(snapshot),
       thoughtLevel: snapshot.settings.thoughtLevel.current,
-      provider: GLM_PROVIDER,
+      provider: AGENT_RUNTIME_PROVIDER,
       status: deriveANetOneTaskStatusFromSessionSnapshot(snapshot),
       lastError: snapshot.projection.lastError
         ? {
@@ -2477,7 +2477,7 @@ export function createANetOneTaskServiceAdapter(
       const tasks = await taskIndexRepo.listTaskMetas({
         workspacePath: params.workspacePath,
         workspaceIdentity: params.workspaceIdentity,
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
         pinned: false,
         archived: false,
       });
@@ -2486,7 +2486,7 @@ export function createANetOneTaskServiceAdapter(
 
     async listPinnedTaskIds(): Promise<string[]> {
       const tasks = await taskIndexRepo.listTaskMetas({
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
         pinned: true,
         archived: false,
       });
@@ -2497,7 +2497,7 @@ export function createANetOneTaskServiceAdapter(
       const tasks = await taskIndexRepo.listTaskMetas({
         workspacePath: params.workspacePath,
         workspaceIdentity: params.workspaceIdentity,
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
         pinned: true,
         archived: false,
       });
@@ -2508,7 +2508,7 @@ export function createANetOneTaskServiceAdapter(
       return taskIndexRepo.listDeletedTaskIds({
         workspacePath: params.workspacePath,
         workspaceIdentity: params.workspaceIdentity,
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
       });
     },
 
@@ -2528,7 +2528,7 @@ export function createANetOneTaskServiceAdapter(
     async listTaskList(params: ANetOneTaskListQuery): Promise<ANetOneTaskListResult> {
       const result = await taskIndexRepo.queryTaskList({
         ...params,
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
       });
       return {
         ...result,
@@ -2540,7 +2540,7 @@ export function createANetOneTaskServiceAdapter(
       const tasks = await taskIndexRepo.listTaskMetas({
         workspacePath: params.workspacePath,
         workspaceIdentity: params.workspaceIdentity,
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
         archived: true,
       });
       return tasks.map(rememberIndexedTaskMeta);
@@ -2900,7 +2900,7 @@ export function createANetOneTaskServiceAdapter(
 
     async getWorkspaceProviderConfigFile(params) {
       return {
-        provider: GLM_PROVIDER,
+        provider: AGENT_RUNTIME_PROVIDER,
         path: params.workspacePath,
         exists: false,
       };
@@ -2909,7 +2909,7 @@ export function createANetOneTaskServiceAdapter(
     async getTaskNativeSessionLogFile() {
       const path = resolveANetOneAgentCurrentLogFilePath();
       // 返回 ANet One Agent 的结构化日志 JSONL；日志行中的 sessionId 用于按当前任务排查。
-      return { provider: GLM_PROVIDER, path, exists: existsSync(path) };
+      return { provider: AGENT_RUNTIME_PROVIDER, path, exists: existsSync(path) };
     },
 
     async getModelTrajectory(params) {
@@ -3340,7 +3340,7 @@ function parseModelPickerValue(value: string): ModelSelection {
   const customModel = decodeCustomModelValue(value);
   if (customModel?.providerId && customModel.modelName) {
     // UI 下拉的 custom:provider:model 只是展示态，不能原样传给 anet-one-cli。
-    // 旧解析会先按冒号截断成 custom，最终下发 glm/custom，触发 Unsupported model。
+    // 旧解析会先按冒号截断成 custom，最终以 Agent 运行时 provider 加 custom 的形式下发，触发 Unsupported model。
     return {
       providerId: customModel.providerId,
       modelId: customModel.modelName,

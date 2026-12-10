@@ -206,7 +206,7 @@ describe("Bot model selection admission", () => {
     options: { reasoningLevel: "high" },
   };
   const newSelection = {
-    providerId: "bigmodel",
+    providerId: "provider-b",
     modelId: "same",
     options: { reasoningLevel: "high" },
   };

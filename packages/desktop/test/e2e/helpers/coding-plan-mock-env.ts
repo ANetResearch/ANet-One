@@ -8,7 +8,6 @@ const CODING_PLAN_COMMON_ENV_KEYS = [
   "ANET_ONE_TEST_BASE_URL",
   // mock 同时提供 /api/v1/client/configs；该接口只从产品配置服务读取。
   "ANET_ONE_CONFIG_SERVICE_URL",
-  "BIGMODEL_API_BASE_URL",
   "ANET_ONE_E2E_CODING_PLAN_MOCK_URL",
 ] as const;
 
@@ -34,9 +33,6 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-share-popover.test.ts",
   "conversation-session-automation-run-title-stable.test.ts",
   "provider-builtin-refresh-failure.test.ts",
-  // 商店登录区域用例依次播种 bigmodel / zai / zai_cn 合成登录；账号旁路请求必须留在本地，
-  // 否则线上 401 会弹出登录过期对话框并遮挡商店。
-  "plugin-store-login-region.test.ts",
   "conversation-session-model-provider-restart-recovery.test.ts",
   "conversation-session-model-provider-turbo-recovery.test.ts",
   // Bug 原因：连续切模回放也播种了模拟登录态；未隔离控制面时，线上 401
@@ -73,38 +69,6 @@ export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, base
   }
   environment[CONVERSATION_SHARE_SERVICE_ORIGIN_ENV] = baseUrl;
   environment[CONVERSATION_SHARE_WEB_URL_ENV] = `${baseUrl}/cn/share`;
-}
-
-/**
- * Bug 原因：team mock 只接管 ANet One / BigModel 控制面，ANET_ONE_ENV=test 时 Z.ai 渠道的业务请求
- * （项目 token、套餐、换证）仍带着合成 token 打到真实测试业务域。CI 机器能连上，被拒的 401 命中
- * 「当前凭据请求」后清掉登录态，冷启动随即弹「登录已过期」（PLM-REGION-001 在 macOS / Windows 复现；
- * 任务容器连不上该域，只得到网络错误，所以 Linux 本地一直是绿的）。
- * 修法：播种 zai 合成登录的用例把 Z.ai 业务域也指到同一个 team mock；mock 对未覆盖路径回 404，
- * 不会被当成登录失效。必须在 Electron 启动前写进 worker 环境：应用由 ChromeDriver 拉起，
- * 用例里再改 process.env 传不到冷启动的应用。只对名单内用例生效，避免改变其他用例的业务域。
- */
-const ZAI_BUSINESS_TEAM_MOCK_SPEC_MARKERS = ["plugin-store-login-region.test.ts"] as const;
-
-export function applyZaiBusinessTeamMockEnv(
-  environment: MutableEnvironment,
-  baseUrl: string,
-  specs: readonly string[],
-) {
-  const owned = {
-    ZAI_BUSINESS_BASE_URL: baseUrl,
-    ZAI_BUSINESS_LOGIN_URL: `${baseUrl}/api/auth/z/login`,
-    ZAI_OAUTH_USERINFO_URL: `${baseUrl}/api/oauth/userinfo`,
-  };
-  const needed = specs.some((spec) =>
-    ZAI_BUSINESS_TEAM_MOCK_SPEC_MARKERS.some((marker) =>
-      spec.replaceAll("\\", "/").includes(marker),
-    ),
-  );
-  for (const [key, value] of Object.entries(owned)) {
-    if (needed) environment[key] = value;
-    else if (environment[key] === value) delete environment[key];
-  }
 }
 
 export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {

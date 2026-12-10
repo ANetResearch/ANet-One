@@ -1980,10 +1980,6 @@ global:
   acceptedUpstreamSnapshot: scripts/architecture/upstream-snapshot.json
 
 exceptions:
-  - id: official-glm54-model-id-catalog-edit
-    rule: unmanaged-new-file
-    paths: [packages/shared/src/official-glm-model-id.ts]
-    reason: 已有官方型号清单仅追加 GLM-5.4，供权益响应大小写归一与既有统计白名单复用（docs/builtin-provider-maintenance/glm-5-4.md）；不改归一函数、请求 ID 或模块边界，不为枚举维护接管整个 shared 包。
   - id: region-copy-suggested-prompts-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/v4/featureSuggestedPrompts.ts]

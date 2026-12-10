@@ -43,13 +43,13 @@ describe("resolveMcpNodeFallbackProvider", () => {
   it("uses the Electron executable and the staged npm next to the agent bundle", async () => {
     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-node-fallback-"));
     tempRoots.push(root);
-    const glmDir = join(root, "resources", "glm");
-    await writeNpmPackage(join(glmDir, "node-runtime", "npm"));
+    const agentResourceDir = join(root, "resources", "glm");
+    await writeNpmPackage(join(agentResourceDir, "node-runtime", "npm"));
 
     const provider = resolveMcpNodeFallbackProvider({
       cliStorageRoot: join(root, "cli"),
       runtime: {
-        baseDirs: [join(root, "missing"), glmDir],
+        baseDirs: [join(root, "missing"), agentResourceDir],
         electronVersion: "44.7.0",
         execPath: process.execPath,
       },
@@ -59,7 +59,7 @@ describe("resolveMcpNodeFallbackProvider", () => {
       binDir: join(root, "cli", "node-fallback", "v1"),
       env: {
         ANET_ONE_NODE_FALLBACK_EXEC_PATH: process.execPath,
-        ANET_ONE_NODE_FALLBACK_NPM_ROOT: join(glmDir, "node-runtime", "npm"),
+        ANET_ONE_NODE_FALLBACK_NPM_ROOT: join(agentResourceDir, "node-runtime", "npm"),
       },
     });
   });

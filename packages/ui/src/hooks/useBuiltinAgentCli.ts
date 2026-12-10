@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- 内置 Agent CLI 的安装/卸载状态、随机进度模板与设置同步目前集中在同一 hook，先保持收口，避免把同一条交互链拆散。 */
 import { useCallback, useMemo, useState } from "react";
-import type { ANetOneProvider } from "@anet-one/shared";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneProvider } from "@anet-one/shared";
 import { useSettings } from "@/hooks/useSettingService.js";
 import {
   resolveBuiltinAgentCliStatus,
@@ -468,9 +468,9 @@ export function useBuiltinAgentCli() {
 
         // Bugfix: 卸载内置 CLI 后如果仍保留 localStorage 里的“最近一次选中的 provider”，
         // 新建 workspace / 新建草稿时默认 provider 还是会回到这个已卸载的值，
-        // 菜单触发器看起来就像“它依然可用”。这里同步把持久化偏好回退到始终可用的 glm。
+        // 菜单触发器看起来就像“它依然可用”。这里同步把持久化偏好回退到始终可用的内置 Agent 运行时。
         if (readLastSelectedAgentProvider() === provider) {
-          persistLastSelectedAgentProvider("glm");
+          persistLastSelectedAgentProvider(ANET_ONE_AGENT_PROVIDER);
         }
       } catch (uninstallError) {
         setError(

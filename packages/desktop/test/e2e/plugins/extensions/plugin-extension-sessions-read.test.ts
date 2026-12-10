@@ -448,14 +448,14 @@ describe("PLM-EXT-P3B 扩展的会话读连接与商店安装后的激活确认"
     // 行与会话状态都不记正文：日志里不能有提示词原文。
     const readLines = (await log.lines()).filter((line) => line.includes("E2E_READS_"));
     expect(JSON.stringify(readLines)).not.toContain("Reply with exactly");
-    await capture("reads-view-zh-CN-zai-light");
+    await capture("reads-view-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     await waitForViewPage(
       VIEW_ID,
       (view) => view.text.includes(REPLY),
       "the rows view should stay after switching presentation",
     );
-    await capture("reads-view-en-US-zai-dark");
+    await capture("reads-view-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (d) 杀掉扩展进程：新一代重新激活、重新订阅，第一个事件是 reset，镜像里有完整的行。
@@ -577,7 +577,7 @@ describe("PLM-EXT-P3B 扩展的会话读连接与商店安装后的激活确认"
     );
     evidence.rowA = await readActivationRow(STORE_A);
     expect(String(evidence.rowA)).toContain("需要确认");
-    await capture("activation-row-zh-CN-zai-light");
+    await capture("activation-row-zh-CN-light");
 
     // (b) 对话框列出持有者；「不激活」→ declined，行消失，扩展代码不运行，技能照常。
     await clickActivationRow(STORE_A);
@@ -585,7 +585,7 @@ describe("PLM-EXT-P3B 扩展的会话读连接与商店安装后的激活确认"
     expect(String(evidence.dialogA)).toContain("的扩展代码？");
     expect(String(evidence.dialogA)).toContain(PLUGIN);
     expect(String(evidence.dialogA)).toContain("不激活时，插件的技能与 MCP 照常可用。");
-    await capture("activation-dialog-zh-CN-zai-light");
+    await capture("activation-dialog-zh-CN-light");
     await clickDialogButton("不激活");
     await waitForDialogClosed("the activation dialog should close after declining");
     await browser.waitUntil(async () => (await activationOf(STORE_A)) === "declined", {
@@ -619,11 +619,11 @@ describe("PLM-EXT-P3B 扩展的会话读连接与商店安装后的激活确认"
     await waitForVisibleActivationRow(STORE_B, "the launcher should show the row for B");
     evidence.rowB = await readActivationRow(STORE_B);
     expect(String(evidence.rowB)).toContain("Needs confirmation");
-    await capture("activation-row-en-US-zai-dark");
+    await capture("activation-row-en-US-dark");
     await clickActivationRow(STORE_B);
     evidence.dialogB = await waitForDialog("the activation row for B should open the dialog");
     expect(String(evidence.dialogB)).toContain("Activate the extension code of");
-    await capture("activation-dialog-en-US-zai-dark");
+    await capture("activation-dialog-en-US-dark");
     await browser.keys("Escape");
     await waitForDialogClosed("the activation dialog should close on Escape");
     expect(await activationOf(STORE_B)).toBe("pending");

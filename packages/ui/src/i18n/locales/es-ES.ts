@@ -1933,8 +1933,8 @@ const esES: Record<string, string> = {
   "login.credentialStore.failed":
     "No se pudo completar ni confirmar la recuperación. Comprueba la conexión, el espacio disponible en disco y los permisos de archivo, y vuelve a intentarlo.",
   "login.credentialStore.reload": "Recargar",
-  "login.oauth.regionTag.zai": "Global",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Volver a iniciar sesión",
   "settings.onboarding": "Introducción",
   "settings.onboardingDescription":
@@ -4635,7 +4635,6 @@ const esES: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "No se pudo guardar {provider} / {model}: {error}",
   "settings.modelProvider.cancel": "Cancelar",
   "settings.modelProvider.name": "Nombre",
-  "settings.modelProvider.namePlaceholder": "p. ej., Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "Añadir proveedor de modelos",
   "settings.modelProvider.addProviderDescription":
     "Configura un endpoint de API personalizado y un modelo inicial.",
@@ -4831,8 +4830,6 @@ const esES: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Los valores de cuota siguen la guía de uso actual y pueden cambiar según la política de la plataforma.",
   "settings.usage.entitlementLoginRequired": "Inicio de sesión requerido",
-  "settings.usage.entitlementNotConfigured":
-    "No hay ninguna cuenta de Coding Plan de Z.ai o BigModel conectada para consultar la cuota. Conecta primero una cuenta de Coding Plan.",
   "settings.usage.entitlementStatusActive": "Activo",
   "settings.usage.entitlementStatusError": "Error",
   "settings.usage.entitlementStatusLoading": "Cargando",
@@ -4943,9 +4940,6 @@ const esES: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Uso de herramientas",
   "settings.usage.tokenTotal": "Uso total de tokens",
   "settings.usage.timesUnit": " veces",
-  "settings.usage.codingPlanNotConfiguredTitle": "El Coding Plan no está conectado",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Conecta un proveedor de Coding Plan de Z.ai o BigModel en la configuración de modelos para ver la cuota del plan, el uso por modelo y el uso de herramientas.",
   "settings.usage.modelChartDescription":
     "{model} tiene actualmente la mayor proporción, con aproximadamente {share}.",
   "settings.usage.modelChart.other": "Otros modelos",
@@ -4958,8 +4952,6 @@ const esES: Record<string, string> = {
   "settings.usage.dayLabel.mon": "lun",
   "settings.usage.dayLabel.wed": "mié",
   "settings.usage.dayLabel.fri": "vie",
-  "settings.modelProvider.presetDescription":
-    "Proveedores integrados de Z.ai y BigModel con configuración asistida mediante OAuth.",
   "settings.modelProvider.customTitle": "Proveedores personalizados",
   "settings.modelProvider.refresh": "Actualizar",
   "settings.modelProvider.reorderProvider": "Arrastra para reordenar el proveedor",
@@ -5019,7 +5011,6 @@ const esES: Record<string, string> = {
   "settings.skills.delete.title": "Eliminar habilidad",
   "settings.skills.delete.description":
     "¿Eliminar «{name}»? Se borrará la carpeta de la habilidad del disco y no se podrá deshacer.",
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "Origen desconocido",
   "settings.skills.create.open": "Nueva habilidad",
   "settings.skills.create.taskCreateFailed":
@@ -5197,8 +5188,7 @@ const esES: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "Nivel de razonamiento no disponible",
   "settings.subagents.model.inherit": "Heredar",
   "settings.subagents.model.defaultBuiltIn": "Predeterminado",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "Usa GLM-5.3-Flash cuando la sesión usa GLM-5.4 / GLM-5.3 en Coding Plan; si no, sigue al modelo principal",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Sigue al modelo principal de la sesión",
   "settings.subagents.model.followMain": "Seguir el modelo principal",
   "settings.subagents.model.defaultMain": "Heredar predeterminado",
   "settings.subagents.model.select": "Seleccionar modelo",
@@ -7441,12 +7431,12 @@ const esES: Record<string, string> = {
   "mode.default": "Predeterminado",
   "mode.plan": "Planificar",
   "mode.acceptEdits": "Aceptar ediciones",
-  "mode.label.glm.default": "Predeterminado",
-  "mode.label.glm.build": "Preguntar antes de cambiar",
-  "mode.label.glm.edit": "Editar automáticamente",
-  "mode.label.glm.plan": "Modo Plan",
-  "mode.label.glm.guarded": "Modo autónomo",
-  "mode.description.glm.guarded": "Preguntar cuando haya riesgo",
+  "mode.label.agent.default": "Predeterminado",
+  "mode.label.agent.build": "Preguntar antes de cambiar",
+  "mode.label.agent.edit": "Editar automáticamente",
+  "mode.label.agent.plan": "Modo Plan",
+  "mode.label.agent.guarded": "Modo autónomo",
+  "mode.description.agent.guarded": "Preguntar cuando haya riesgo",
   "mode.yoloConfirmation.title": "¿Activar acceso completo?",
   "mode.yoloConfirmation.description":
     "Las tareas podrán realizar las siguientes acciones sin pedir tu aprobación cada vez.",
@@ -7464,12 +7454,12 @@ const esES: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "Entiendo los riesgos y asumo la responsabilidad de la seguridad de mis datos.",
   "mode.yoloConfirmation.confirm": "Confirmar",
-  "mode.label.glm.yolo": "Acceso completo",
-  "mode.description.glm.default": "Usar las confirmaciones predeterminadas.",
-  "mode.description.glm.build": "Preguntar antes de modificar archivos.",
-  "mode.description.glm.edit": "Editar archivos automáticamente.",
-  "mode.description.glm.plan": "Planificar antes de editar.",
-  "mode.description.glm.yolo": "Ejecutar con menos confirmaciones.",
+  "mode.label.agent.yolo": "Acceso completo",
+  "mode.description.agent.default": "Usar las confirmaciones predeterminadas.",
+  "mode.description.agent.build": "Preguntar antes de modificar archivos.",
+  "mode.description.agent.edit": "Editar archivos automáticamente.",
+  "mode.description.agent.plan": "Planificar antes de editar.",
+  "mode.description.agent.yolo": "Ejecutar con menos confirmaciones.",
   "todo.panel.title": "Pendientes",
   "todo.panel.currentTask": "Tarea actual",
   "todo.panel.completed": "Pendientes completados",
@@ -7507,8 +7497,6 @@ const esES: Record<string, string> = {
     "Los vídeos adjuntos actuales son demasiado grandes. Quita o comprime algunos vídeos e inténtalo de nuevo.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "El modelo actual ya no está disponible. Selecciona un modelo disponible de la lista actual para continuar.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "El modelo actual no está disponible. Comprueba si la cuenta actual se ha añadido a la lista de miembros del proyecto.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code no reconoce {command}. Comprueba el nombre del comando o cambia a un agente o habilidad que lo admita e inténtalo de nuevo.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

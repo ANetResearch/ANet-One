@@ -15,13 +15,11 @@ import {
 // 名字写死而不从被测常量取：从常量取的写法挡不住「从名单里漏掉一项」，漏掉的同时也漏掉了对它的检查。
 const VENDOR_HOSTED_PLUGIN_NAMES = ["image-search", "anet-one-site"] as const;
 
-// 厂商托管服务的特征：官方鉴权类型、控制面 origin 模板变量与厂商域名。
+// 厂商托管服务的特征：官方鉴权类型与控制面 origin 模板变量。厂商域名由 scripts/anet-checks.mjs 在全仓检查。
 const VENDOR_HOSTED_MARKERS = [
   /"auth"\s*:/,
   /anet_one_official/,
   /\$\{ANET_ONE_BASE_URL\}/,
-  /(^|[./"])z\.ai\b/,
-  /bigmodel\.cn/,
 ] as const;
 
 const packagesRoot = fileURLToPath(new URL("../../", import.meta.url));

@@ -17,8 +17,8 @@ import type { ANetOneApp, ANetOneAppOptions } from "../../src/app/types.js";
 import { createApiKeyProviderConfig } from "../provider-config-fixtures.js";
 
 const DEFAULT_TEST_MODEL = {
-  providerId: "zai",
-  modelId: "glm-4.6",
+  providerId: "provider-y",
+  modelId: "model-main",
 } as const;
 
 export interface RegistryBackedTestModelExecution {

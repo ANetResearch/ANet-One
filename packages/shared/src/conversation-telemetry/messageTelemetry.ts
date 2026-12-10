@@ -217,7 +217,7 @@ function resolvePromptTelemetryModelProvider(params: {
 }): string {
   const { modelName, provider, selectedSupplierKey } = params;
   // Bugfix: send_btn 的 model_name 已按 UI model value 修正，但 selectedSupplierKey
-  // 偶尔仍停留在上一个 supplier，导致出现 `uuid/model` 搭配 `glm` provider。
+  // 偶尔仍停留在上一个 supplier，导致出现 `uuid/model` 搭配内置 Agent 运行时 provider。
   // 当 model value 自身带 provider 维度时，provider 必须与同一份 UI selection 对齐。
   const providerFromModelName = readProviderIdFromModelValue(modelName);
   if (providerFromModelName) {

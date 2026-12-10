@@ -33,9 +33,10 @@ describe(CASE_MARKER, () => {
     const hosts = await readHostProcesses();
     const paths = getE2EAppDataPaths();
     const invalidCredential = "enc:v1:E2E_INVALID_PROVISIONING_CREDENTIAL";
+    // Provisioning 源按 allowlist 读取早期版本保存的会话凭据；其中任一条目密文损坏都会使读取失败。
     await withCredentialFault(
       paths.credentialsFile,
-      "oauth:bigmodel:refresh_token",
+      "anetonejwttoken",
       invalidCredential,
       async () => {
         await openSSHRemoteDialog(CASE_MARKER);

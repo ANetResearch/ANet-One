@@ -88,7 +88,7 @@
           "input": {
             "name": "Remote workflow regression",
             "script": "return await agent(\"remote-reviewer\").ask(\"E2E_R3_WORKFLOW_CHILD: Reply exactly R3_WORKFLOW_CHILD_DONE\");",
-            "subagent_model": "e2e-workflow-actors/GLM-5.3"
+            "subagent_model": "e2e-workflow-actors/Model-5.3"
           }
         }
       }

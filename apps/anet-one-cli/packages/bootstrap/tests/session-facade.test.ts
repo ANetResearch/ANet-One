@@ -88,7 +88,7 @@ describe("session facade shutdown", () => {
           calls.push("browser");
         },
         closeOwnedWork,
-        getModelRef: () => ({ providerId: "builtin:zai", modelId: "GLM-5" }),
+        getModelRef: () => ({ providerId: "provider-a", modelId: "model-a" }),
       } as unknown as AgentRuntime,
       sessionId: createSessionId("session-facade-memory-drain"),
       sessionStore: {

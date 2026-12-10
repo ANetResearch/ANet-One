@@ -20,7 +20,7 @@ describe("Todo89 Provider 配置修复入口", () => {
   it("W89-05 / W89-08：不完整个人模型可修复；添加失败保留草稿", async function () {
     this.timeout(120_000);
     const providerId = "todo89-repair";
-    const modelId = "glm-todo89-repair";
+    const modelId = "model-todo89-repair";
     await prepareV4ConversationE2E({ skipProvider: true });
     const repository = new NodePersonalProviderConfigRepository({
       filePath: getE2EAppDataPaths().configFile,

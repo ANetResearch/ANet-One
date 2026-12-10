@@ -220,7 +220,11 @@ describe("SID01–SID05: 会话 ID 创建、历史引用和完整重启恢复", 
           .waitFor({ timeout: 60000 });
         await waitForUpstreamRequest(
           {
-            includes: [`E2E_SID_MOBILE_${index}`, "The user referenced prior ANet One session(s)", id],
+            includes: [
+              `E2E_SID_MOBILE_${index}`,
+              "The user referenced prior ANet One session(s)",
+              id,
+            ],
             excludes: ["Generate a concise title"],
           },
           "手机未透传原 ID 的引用提醒",
@@ -529,14 +533,6 @@ async function withRetryProxy<T>(run: () => Promise<T>): Promise<T> {
   const proxy = await startE2ENetworkCaptureProxy({
     artifactPath: join(artifactDir, "session-retry-network.json"),
     caDir: join(paths.homeDir, "session-retry-ca"),
-    responseMocks: [
-      {
-        host: "open.bigmodel.cn",
-        method: "POST",
-        path: "/api/paas/c1f3a7e2/v2/client",
-        body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
-      },
-    ],
   });
   const previous = Object.fromEntries(Object.keys(proxy.env).map((key) => [key, process.env[key]]));
   Object.assign(process.env, proxy.env);

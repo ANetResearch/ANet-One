@@ -23,7 +23,7 @@ function createStreamingModel(overrides?: {
 }): Model {
   const model: Model = {
     providerId: "test-provider",
-    modelId: "glm-test",
+    modelId: "model-test",
     properties: {
       contextWindow: 128_000,
       ...createTestModelFormatProperties(),
@@ -72,7 +72,7 @@ function createRuntimeWithModel(model: Model, taskType: SessionTaskType = "inter
     {
       taskType,
       modelSelection: createTestModelSelection(
-        createTestModelSelection("test-provider/glm-test", {}),
+        createTestModelSelection("test-provider/model-test", {}),
       ),
     },
     {
@@ -102,7 +102,7 @@ describe("workspace generateText streaming aggregation", () => {
         return { text: "ok", finishReason: "stop" };
       };
       const runtime = createRuntimeWithModel(model, taskType);
-      const selection = { providerId: "test-provider", modelId: "glm-test" };
+      const selection = { providerId: "test-provider", modelId: "model-test" };
       await Promise.all([
         runtime.testModelConnectivity({ selection }),
         runtime.generateWorkspaceText({
@@ -139,7 +139,7 @@ describe("workspace generateText streaming aggregation", () => {
     const runtime = createRuntimeWithModel(model);
 
     await runtime.testModelConnectivity({
-      selection: { providerId: "test-provider", modelId: "glm-test" },
+      selection: { providerId: "test-provider", modelId: "model-test" },
     });
 
     expect(streamConsumed).toBe(true);
@@ -159,7 +159,7 @@ describe("workspace generateText streaming aggregation", () => {
     const runtime = createRuntimeWithModel(model);
 
     await runtime.testModelConnectivity({
-      selection: { providerId: "test-provider", modelId: "glm-test" },
+      selection: { providerId: "test-provider", modelId: "model-test" },
     });
 
     expect(boundOptions).toEqual({ maxOutputTokens: 512, reasoningLevel: "low" });
@@ -186,7 +186,7 @@ describe("workspace generateText streaming aggregation", () => {
       const runtime = createRuntimeWithModel(model);
 
       await runtime.testModelConnectivity({
-        selection: { providerId: "test-provider", modelId: "glm-test" },
+        selection: { providerId: "test-provider", modelId: "model-test" },
       });
 
       expect(boundOptions).toEqual({ maxOutputTokens: expectedBudget, reasoningLevel: "disabled" });
@@ -202,7 +202,7 @@ describe("workspace generateText streaming aggregation", () => {
     });
     await expect(
       createRuntimeWithModel(model).testModelConnectivity({
-        selection: { providerId: "test-provider", modelId: "glm-test" },
+        selection: { providerId: "test-provider", modelId: "model-test" },
       }),
     ).resolves.toBeUndefined();
   });
@@ -220,7 +220,7 @@ describe("workspace generateText streaming aggregation", () => {
     const runtime = createRuntimeWithModel(model);
 
     await runtime.testModelConnectivity({
-      selection: { providerId: "test-provider", modelId: "glm-test" },
+      selection: { providerId: "test-provider", modelId: "model-test" },
     });
 
     expect(receivedRequest?.messages).toEqual([
@@ -244,7 +244,7 @@ describe("workspace generateText streaming aggregation", () => {
       });
       await expect(
         createRuntimeWithModel(model).testModelConnectivity({
-          selection: { providerId: "test-provider", modelId: "glm-test" },
+          selection: { providerId: "test-provider", modelId: "model-test" },
         }),
       ).rejects.toThrow(failure === "no-finish" ? "finish" : "probe rejected");
     },
@@ -271,7 +271,7 @@ describe("workspace generateText streaming aggregation", () => {
     const runtime = createRuntimeWithModel(model);
 
     const result = await runtime.generateWorkspaceText({
-      selection: { providerId: "test-provider", modelId: "glm-test" },
+      selection: { providerId: "test-provider", modelId: "model-test" },
       prompt: "Generate a commit message",
       querySource: "git_commit_message",
       maxOutputTokens: 256,

@@ -2698,7 +2698,7 @@ export function createBotsService(
       return;
     }
     // Bugfix: workspace configOptions 描述的是切换前的工作区模型，不能用来校验新 task 的配置。
-    // 例如 GLM 的 enabled 会被误下发给刚切换到的其他 provider 模型，导致首条微信消息回调失败。
+    // 例如上一模型的 enabled 会被误下发给刚切换到的其他 provider 模型，导致首条微信消息回调失败。
     const configOptions = await listActiveTaskConfigOptions(context, taskId);
     const modeOption = configOptions.find(
       (option) => option.category === "mode" && option.type === "select",
@@ -9324,7 +9324,7 @@ export function createBotsService(
             const targetIdentity = customModel?.modelName
               ? {
                   // Bugfix: bot /model 选择 custom provider 时，targetModel 会被降成纯模型名。
-                  // legacy task facade 必须额外拿到原始 provider 身份，否则同名模型会退回 glm/native。
+                  // legacy task facade 必须额外拿到原始 provider 身份，否则同名模型会退回 Agent 运行时自带的模型身份。
                   providerId: customModel.providerId,
                   modelId: customModel.modelName,
                 }

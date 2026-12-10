@@ -27,7 +27,7 @@ import { orderGeneratedContent } from "../src/model/runner-normalization.js";
 import { createTestModelProperties } from "./test-model-format.js";
 import { AgentRuntime } from "../../core/src/runtime.js";
 
-const MODEL_ID = createModelId("GLM-5.3");
+const MODEL_ID = createModelId("model-a");
 const USER_ID = createMessageId("old-user");
 const ASSISTANT_ID = createMessageId("old-assistant");
 const SIGNATURE = "fixture-signature\nopaque ";
@@ -39,7 +39,7 @@ describe.each(["off", "on"] as const)(
     it("keeps reasoning removed by a repair out of later requests and after cold resume", async () => {
       const root = await mkdtemp(join(tmpdir(), "anet-one-reasoning-repair-"));
       const sessionID = createSessionId("reasoning-repair");
-      const providerId = "custom-glm";
+      const providerId = "custom-model";
       const store = await createSqliteSessionStore({ dbPath: join(root, "session.sqlite") });
       const db = new DatabaseSync(join(root, "session.sqlite"));
       const runtimes: AgentRuntime[] = [];

@@ -40,7 +40,7 @@
         "method": "POST",
         "pathIncludes": "/builtin-personal-conflict",
         "lastUserMessageIncludes": ["E2E_MODEL_PROVIDER_LIST_FILTER"],
-        "bodyIncludes": ["E2E_MODEL_PROVIDER_LIST_FILTER", "upstream-e2e-ok", "glm-5.3"],
+        "bodyIncludes": ["E2E_MODEL_PROVIDER_LIST_FILTER", "upstream-e2e-ok", "model-5.3"],
         "bodyExcludes": ["Generate a concise title", "CRITICAL: Respond with TEXT ONLY"]
       },
       "response": {

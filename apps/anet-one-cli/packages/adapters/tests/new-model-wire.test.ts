@@ -14,8 +14,6 @@ describe("新目录通过真实 SDK 发出的请求", () => {
     ["gpt-6-astra", "openai-responses", "https://api.openai.com/v1", ["low", "max"]],
     ["claude-fable-5-1", "anthropic-messages", "https://api.anthropic.com/v1", ["low", "max"]],
     // 厂商的无预算 enabled 不能穿透到 OpenRouter；验证最终 SDK wire 而非只编译 Map。
-    ["z-ai/glm-5.3", "anthropic-messages", "https://openrouter.ai/api", ["low", "max"]],
-    ["z-ai/glm-5.3-flash", "anthropic-messages", "https://openrouter.ai/api", ["high"]],
     [
       "deepseek/deepseek-v4.1-flash",
       "anthropic-messages",
@@ -52,12 +50,14 @@ describe("新目录通过真实 SDK 发出的请求", () => {
             "utf8",
           ),
         );
-        const config = parseANetOneBuiltinModelConfigRules(release.config.modelConfigRules).resolve({
-          providerId: "fixture",
-          modelId,
-          apiType,
-          baseUrl,
-        });
+        const config = parseANetOneBuiltinModelConfigRules(release.config.modelConfigRules).resolve(
+          {
+            providerId: "fixture",
+            modelId,
+            apiType,
+            baseUrl,
+          },
+        );
         const modelConfig = createRegistryModelConfig(config);
         const providerConfig = createRegistryProviderConfig(
           parseProviderConfig({

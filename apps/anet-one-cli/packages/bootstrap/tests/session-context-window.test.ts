@@ -7,8 +7,8 @@ import type {
 
 describe("恢复容量身份边界", () => {
   it("Runtime 当前选择优先，清除恢复候选后不能复活", () => {
-    const old = { providerId: "old", modelId: "GLM-5.3" };
-    const current = { providerId: "new", modelId: "GLM-5.3-Flash" };
+    const old = { providerId: "old", modelId: "model-pro" };
+    const current = { providerId: "new", modelId: "model-flash" };
     const getSessionModelSelection = vi.fn<() => typeof current | undefined>(() => current);
     const getModelOption = vi.fn(() => ({ contextWindow: 1_000_000 }));
     const record = {

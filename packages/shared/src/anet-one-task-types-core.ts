@@ -31,27 +31,27 @@ export type InputId = string;
 export type QueryId = string;
 // ---- ANet One Provider ----
 
-/** 支持的 ANet One agent 提供方；当前仅保留 glm。 */
+/** 支持的 ANet One agent 提供方；当前仅保留内置 Agent 运行时一项。 */
 export type ANetOneProvider = "glm";
-export type ANetOneGlmAgentModelStateUpdateReason =
+export type ANetOneAgentModelStateUpdateReason =
   | "session_initialized"
   | "model_changed"
   | "thought_level_changed";
-export interface ANetOneGlmAgentModelStateOption {
+export interface ANetOneAgentModelStateOption {
   value: string;
   name: string;
 }
-export interface ANetOneGlmAgentModelStateUpdatePayload {
+export interface ANetOneAgentModelStateUpdatePayload {
   version: 1;
   sessionId: string;
-  reason: ANetOneGlmAgentModelStateUpdateReason;
+  reason: ANetOneAgentModelStateUpdateReason;
   model: {
     currentValue: string;
   };
   thoughtLevel: {
     enabled: boolean;
     currentValue?: string;
-    options: ANetOneGlmAgentModelStateOption[];
+    options: ANetOneAgentModelStateOption[];
   };
   contextWindow: {
     tokens: number;
@@ -323,7 +323,7 @@ export interface ANetOneTaskMeta {
    * 这里记录 runtimeEpoch，用来区分“task 自身模型保持”与“runtime 基线确实变更后需要收敛”。
    */
   runtimeEpoch?: number;
-  /** 创建此 task 时使用的 agent provider，缺省视为 "glm"（旧数据兼容） */
+  /** 创建此 task 时使用的 agent provider，缺省视为内置 Agent 运行时（旧数据兼容） */
   provider?: ANetOneProvider;
   /** 迁移来源；普通新建任务为空，用于识别 Claude Code 原生历史导入。 */
   migrationSource?: ANetOneTaskMigrationSource;
@@ -450,7 +450,7 @@ export type TaskStreamMirrorableEvent = (
 ) & { inputId?: InputId };
 export type ANetOneStreamEvent = (
   | TaskStreamMirrorableEvent
-  | ANetOneGlmAgentModelStateUpdate
+  | ANetOneAgentModelStateUpdate
   | ANetOneGoalIterationStarted
   | ANetOneTurnSteerQueued
   | ANetOneTurnSteerStatus
@@ -855,8 +855,8 @@ export interface ANetOneConfigOptionUpdate {
   inputId?: InputId;
   configOptions: ANetOneConfigOption[];
 }
-/** anet-one-cli/GLM agent 专属：模型变化后同步思考等级选项和上下文窗口。 */
-export interface ANetOneGlmAgentModelStateUpdate extends ANetOneGlmAgentModelStateUpdatePayload {
+/** anet-one-cli（ANet One Agent）专属：模型变化后同步思考等级选项和上下文窗口。 */
+export interface ANetOneAgentModelStateUpdate extends ANetOneAgentModelStateUpdatePayload {
   type: "glm_agent_model_state_update";
   taskId: string;
   traceId: TraceId;

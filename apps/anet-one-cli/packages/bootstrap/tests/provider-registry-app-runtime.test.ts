@@ -230,7 +230,7 @@ describe("ANet One App Provider Registry runtime", () => {
       sessionID: unavailableSessionId,
       type: SESSION_ENTRY_MODEL_SELECTION,
       time: { created: 1, updated: 1 },
-      data: { providerId: "provider-a", modelId: "glm-5.2" },
+      data: { providerId: "provider-a", modelId: "model-retired" },
     });
     const unavailable = await createANetOneApp({
       configuredDefaultModelSelection: {

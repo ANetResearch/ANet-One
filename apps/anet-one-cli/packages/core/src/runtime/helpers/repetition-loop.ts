@@ -1,7 +1,7 @@
 import { deflateSync } from "node:zlib";
 
 // 单轮回复重复循环检测（docs/design/v2/loop/model-anomaly-fallbacks.md §5）。
-// 阈值在 GLM-5.x 的评测与线上样本上调定：窗口太短会把规整的表格、长代码误判成重复，
+// 阈值在评测与线上样本上调定：窗口太短会把规整的表格、长代码误判成重复，
 // 压缩比阈值放宽后召回几乎不变、误报增加；改动前需用新样本重新评估召回与误报。
 const REPETITION_WINDOW_CHARS = 4_000;
 const REPETITION_CHECK_STEP_CHARS = 256;

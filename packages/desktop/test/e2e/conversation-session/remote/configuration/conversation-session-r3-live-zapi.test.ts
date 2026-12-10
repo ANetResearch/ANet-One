@@ -27,12 +27,12 @@ import {
   waitForV4ConversationState,
 } from "#e2e/helpers/v4-conversation";
 
-const CASE_MARKER = "E2E_R3_LIVE_ZAPI";
-const artifactDir = resolve(process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? ".e2e-artifacts/r3-live-zapi");
-const LIVE_PROVIDER_ID = "e2e-r3-live-zapi";
-const LIVE_PROVIDER_NAME = "R3 Live ZAPI";
-const LIVE_MODEL_ID = "GLM-5.3";
-const USER_ZAPI_PROVIDER_ID = "84916fff-3839-4e1c-a59d-64923669a665";
+const CASE_MARKER = "E2E_R3_LIVE_API";
+const artifactDir = resolve(process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? ".e2e-artifacts/r3-live-api");
+const LIVE_PROVIDER_ID = "e2e-r3-live-api";
+const LIVE_PROVIDER_NAME = "R3 Live API";
+const LIVE_MODEL_ID = "Model-5.3";
+const SOURCE_PROVIDER_ID = "84916fff-3839-4e1c-a59d-64923669a665";
 const run = promisify(execFile);
 
 /** 用户输入含相同标记；必须在 assistant 正文中等待，并容许模型插入空白。 */
@@ -48,8 +48,8 @@ async function waitForLiveReply(marker: string): Promise<string> {
   return text;
 }
 
-/** 只从本机正式 Personal 配置读取 ZAPI 的 baseURL 与 key（内存），经产品 Personal 写入口导入隔离 profile；key 不写入任何记录。 */
-async function seedLiveZapiProvider(): Promise<{ baseURL: string; keyLength: number }> {
+/** 只从本机正式 Personal 配置读取 live Provider 的 baseURL 与 key（内存），经产品 Personal 写入口导入隔离 profile；key 不写入任何记录。 */
+async function seedLiveApiProvider(): Promise<{ baseURL: string; keyLength: number }> {
   // WDIO worker 的 HOME 已被 E2E 隔离目录覆盖，真实 Personal 配置路径由启动方显式传入。
   const sourcePath = process.env.R3_LIVE_PERSONAL_CONFIG?.trim();
   if (!sourcePath)
@@ -67,7 +67,7 @@ async function seedLiveZapiProvider(): Promise<{ baseURL: string; keyLength: num
   let sourceModelIds: readonly string[] | undefined;
   try {
     const snapshot = await sourceRepository.read();
-    const rule = snapshot.providers.getRule(USER_ZAPI_PROVIDER_ID);
+    const rule = snapshot.providers.getRule(SOURCE_PROVIDER_ID);
     // snapshot 字段可能为 null（显式清空），统一归一成 undefined 走下方缺失判定。
     sourceApiKey = rule?.config.access?.apiKey ?? undefined;
     sourceBaseURL = rule?.config.api?.baseUrl ?? undefined;
@@ -83,7 +83,7 @@ async function seedLiveZapiProvider(): Promise<{ baseURL: string; keyLength: num
     !sourceModelIds?.includes(LIVE_MODEL_ID)
   ) {
     throw new Error(
-      `${CASE_MARKER}: 本机 ZAPI provider（${USER_ZAPI_PROVIDER_ID}, anthropic-messages, ${LIVE_MODEL_ID}）配置不可用——live 材料缺失，需在本机 Personal 配置中导入 ZAPI provider`,
+      `${CASE_MARKER}: 本机 live provider（${SOURCE_PROVIDER_ID}, anthropic-messages, ${LIVE_MODEL_ID}）配置不可用——live 材料缺失，需在本机 Personal 配置中导入该 provider`,
     );
   }
   const repository = new NodePersonalProviderConfigRepository({
@@ -100,7 +100,7 @@ async function seedLiveZapiProvider(): Promise<{ baseURL: string; keyLength: num
           group: "standard-personal",
           access: new ApiKeyAccessConfig({ apiKey: sourceApiKey }),
           api: new ProviderApiConfig({ type: "anthropic-messages", baseUrl: sourceBaseURL }),
-          // 模型规则全部继承 Built-in 的 glm-5.3 规则，不写 Personal 覆盖。
+          // 不写 Personal 模型覆盖，模型规则由 Registry 按模型 ID 解析。
           personalModelIds: [LIVE_MODEL_ID],
         }),
       }),
@@ -186,17 +186,17 @@ async function readRemoteModelRequests(
     });
 }
 
-describe(`${CASE_MARKER}: API Key 代表（ZAPI / GLM-5.3）经 Provisioning 到达 SSH 目标并真实请求`, () => {
+describe(`${CASE_MARKER}: API Key 代表（live provider / Model-5.3）经 Provisioning 到达 SSH 目标并真实请求`, () => {
   const facts: Record<string, unknown> = {};
 
   after(async () => {
     await mkdir(artifactDir, { recursive: true });
-    await writeFile(resolve(artifactDir, "live-zapi.json"), JSON.stringify(facts, null, 2));
+    await writeFile(resolve(artifactDir, "live-api.json"), JSON.stringify(facts, null, 2));
     await browser.electron.restoreAllMocks();
     await clearAppData();
   });
 
-  it("R3A-LIVE-01/03 本机导入 → 真实 SSH 同步 → 远端首发/续发 → 断线恢复后新请求仍命中 GLM-5.3", async function () {
+  it("R3A-LIVE-01/03 本机导入 → 真实 SSH 同步 → 远端首发/续发 → 断线恢复后新请求仍命中 Model-5.3", async function () {
     this.timeout(30 * 60_000);
     const container = process.env.ANET_ONE_E2E_SSH_CONTAINER?.trim();
     if (!container) throw new Error(`${CASE_MARKER}: 缺少 ANET_ONE_E2E_SSH_CONTAINER`);
@@ -204,7 +204,7 @@ describe(`${CASE_MARKER}: API Key 代表（ZAPI / GLM-5.3）经 Provisioning 到
     const workspaceA = config.workspacePaths[0];
     await prepareV4ConversationE2E({ skipProvider: true });
     const initialHosts = await readHostProcesses();
-    const seeded = await seedLiveZapiProvider();
+    const seeded = await seedLiveApiProvider();
     facts.provider = {
       id: LIVE_PROVIDER_ID,
       model: LIVE_MODEL_ID,
@@ -221,7 +221,10 @@ describe(`${CASE_MARKER}: API Key 代表（ZAPI / GLM-5.3）经 Provisioning 到
       workspacePath: workspaceA,
     });
     // 同步后的远端 Personal 配置必须含该 provider 与 baseURL；secret 不落入本记录。
-    const remoteConfig = await runSSHCommand(config, 'cat "$HOME/.anet-one/v2/provider_config.json"');
+    const remoteConfig = await runSSHCommand(
+      config,
+      'cat "$HOME/.anet-one/v2/provider_config.json"',
+    );
     expect(remoteConfig.stdout).toContain(LIVE_PROVIDER_NAME);
     expect(remoteConfig.stdout).toContain(seeded.baseURL);
     facts.remoteConfigHasProvider = true;

@@ -23,7 +23,7 @@ Naming checks
      - Exceptions
    * - ``noUpstreamBrand``
      - No path or text contains the upstream product, company or model
-       platform names (``zcode``, ``z.ai``, ``zhipu``, ``bigmodel``,
+       platform names (``zcode``, ``z code``, ``z.ai``, ``zhipu``, ``bigmodel``,
        ``codegeex``, and the company name in Chinese), case-insensitive.
      - Licence texts, ``NOTICE.md`` files, ``THIRD-PARTY-NOTICES.md``,
        ``third-party/``, ``patches/`` (the result of a patch is checked in the

@@ -12,7 +12,7 @@ function supportsRegistryApiFormat(
   apiFormat: string | null | undefined,
 ): boolean {
   if (!apiFormat) return false;
-  // 仅剩 glm（ANet One Agent）provider；三方 CLI 的 api format 差异已随 provider 下线。
+  // 仅剩 ANet One Agent 运行时；三方 CLI 的 api format 差异已随 provider 下线。
   return isANetOneAgentProvider(selectedProvider);
 }
 

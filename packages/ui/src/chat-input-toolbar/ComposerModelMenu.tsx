@@ -63,9 +63,9 @@ export function getComposerThoughtDisplay(options: ComposerModelOptions) {
   return { label: current?.label, empty: !current && options.levels.length > 0, progress };
 }
 
-export function isGlmHighspeedModel(name: string) {
-  // GLM FlashX 与 Highspeed 共用视觉；只按显示名称判定，避免误命中其他品牌。
-  return /glm/i.test(name) && /highspeed|flashx/i.test(name);
+export function isHighspeedModel(name: string) {
+  // FlashX 与 Highspeed 档模型共用视觉；只按显示名称判定，不看供应商名或内部 value。
+  return /highspeed|flashx/i.test(name);
 }
 
 export function ComposerThoughtIndicator({
@@ -146,7 +146,7 @@ export function ComposerModelMenu({
   const searchRef = useRef<HTMLInputElement>(null);
   // 视觉只由选中模型名称派生，避免供应商名或内部 value 含 highspeed 时误触发。
   const modelName = selected?.items.find((item) => item.value === normalizedValue)?.name ?? "";
-  const highspeed = isGlmHighspeedModel(modelName);
+  const highspeed = isHighspeedModel(modelName);
   const currentGroupSelected = group?.key === selected?.key && Boolean(selected);
   const currentIndex = options.levels.findIndex((level) => level.value === options.value);
   const { label } = getComposerThoughtDisplay(options);

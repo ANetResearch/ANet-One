@@ -9,7 +9,7 @@ Taking over an upstream release
       git worktree add ../anet-one-upstream upstream
       # replace the worktree contents with the new release
       git -C ../anet-one-upstream add -A
-      git -C ../anet-one-upstream commit -m "ZCode vX.Y.Z (upstream commit <id>, Apache-2.0)"
+      git -C ../anet-one-upstream commit -m "Upstream vX.Y.Z (upstream commit <id>, Apache-2.0)"
       git -C ../anet-one-upstream tag upstream/vX.Y.Z
 
    Read the upstream difference on this branch (``git diff upstream/v<old>
@@ -54,4 +54,4 @@ Taking over an upstream release
       git rm -r -q .
       cp -a ../anet-one-next/. .
       git add -A
-      git commit -m "Take over ZCode vX.Y.Z"
+      git commit -m "Take over upstream vX.Y.Z"

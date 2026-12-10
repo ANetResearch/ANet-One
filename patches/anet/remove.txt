@@ -611,3 +611,27 @@ packages/ui/src/v4/sessionQuotaBannerDismissalStore.ts
 packages/ui/src/v4/sessionQuotaBannerState.ts
 packages/ui/src/v4/useV4SessionQuotaBanner.ts
 packages/ui/test/browser/manual-review/pending/provider-app-icon-cases.mjs
+
+# 0048-no-vendor-descriptions: Upstream product, vendor and model family names removed
+apps/anet-one-cli/.env.template
+config/provider/regression/providers.glm54.example.json
+config/provider/regression/test-list.glm54.json
+packages/desktop/test/e2e/conversation-session/remote/configuration/manual-review/pending/conversation-session-ssh-remote-share-authority.test.ts
+packages/desktop/test/e2e/conversation-session/remote/execution/manual-review/
+packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-glm52-reasoning-request-shape.json
+packages/desktop/test/e2e/helpers/live-bigmodel-profile.ts
+packages/desktop/test/e2e/helpers/start-plan-cn-unlinked-fixture.ts
+packages/desktop/test/liveBigmodelProfileFixture.test.ts
+packages/services/src/model-provider/accountProviderApiTypes.ts
+packages/services/src/providers/api/apiEndpoints.ts
+packages/services/src/providers/zaiBusinessTokenResolver.ts
+packages/shared/src/official-glm-model-id.ts
+packages/ui/src/assets/cli-icons/
+packages/ui/src/assets/provider-icons/logo-bigmodel.svg
+packages/ui/src/assets/provider-icons/logo-zai-square.svg
+packages/ui/src/assets/provider-icons/logo-zai.svg
+packages/ui/src/assets/provider-icons/model-provider-zai-app.png
+packages/ui/src/assets/provider-icons/model-provider-zai.png
+packages/ui/src/components/ui/GlmMonochromeIcon.tsx
+scripts/test/builtin-provider-glm53-context.test.mjs
+scripts/test/builtin-provider-glm54-config.test.mjs

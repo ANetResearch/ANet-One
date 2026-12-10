@@ -84,8 +84,8 @@ Current patches
      - Topic
    * - ``0001-notice-derivation.patch``
      - The derivation statement at the top of ``NOTICE.md``: ANet One is a
-       modified distribution of ZCode 4.2.0; how the files were changed; where
-       the unmodified source is kept.
+       modified distribution of upstream release 4.2.0; how the files were
+       changed; where the unmodified source is kept.
    * - ``0002-rename-consequences.patch``
      - Changes that follow from the rename and that no rule can make: a test
        that lists sorted plugin names (``anet-one-guide`` now sorts second), and
@@ -246,3 +246,7 @@ Current patches
      - Account providers removed from the built-in catalogue, the services,
        the application, the provider layer and the command-line agent;
        provider configuration schema version 2 (:doc:`services`).
+   * - ``0048-no-vendor-descriptions.patch``
+     - The names of the upstream product, its vendor and the vendor's model
+       family removed from comments, copy, documentation, tests, the built-in
+       catalogue and model request headers (:doc:`checks`).

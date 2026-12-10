@@ -39,7 +39,7 @@ describe("deriveChildClientPorts", () => {
     const refresh = createRefreshRuntimeHeadersBeforeModelAttempt(
       { sessionId: childSessionId, ...ports } as never,
       {
-        model: { providerId: "custom-glm", modelId: "glm" } as never,
+        model: { providerId: "custom-provider", modelId: "model-a" } as never,
         traceContext: { traceId: createTraceId() },
       },
     )!;
@@ -47,8 +47,8 @@ describe("deriveChildClientPorts", () => {
     expect(received).toEqual([
       expect.objectContaining({
         sessionId: rootSessionId,
-        providerId: "custom-glm",
-        modelId: "glm",
+        providerId: "custom-provider",
+        modelId: "model-a",
       }),
     ]);
   });

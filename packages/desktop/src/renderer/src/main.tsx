@@ -78,7 +78,7 @@ function registerE2EStoreBridgesIfEnabled() {
   });
 }
 
-// 初始化主题：默认 Zai dark，后续由 useTheme hook 接管
+// 初始化主题：默认深色主题，后续由 useTheme hook 接管
 {
   const saved = localStorage.getItem("anet-one-theme") || "zai-dark";
   const resolved =

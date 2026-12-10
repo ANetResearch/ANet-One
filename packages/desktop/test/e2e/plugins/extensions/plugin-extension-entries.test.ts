@@ -8,7 +8,11 @@
 // 视图与 MCP App 页面的 DOM、MCP server 写的调用记录。
 import { cp, mkdir, readFile, writeFile } from "node:fs/promises";
 import { join, resolve } from "node:path";
-import { TID_NAV_PRIMARY_ITEM, TID_WORKSPACE_FILE_TREE_ROW, testId } from "@anet-one/shared/test-ids";
+import {
+  TID_NAV_PRIMARY_ITEM,
+  TID_WORKSPACE_FILE_TREE_ROW,
+  testId,
+} from "@anet-one/shared/test-ids";
 import { DEFAULT_WORKSPACE, clearAppData, getE2EAppDataPaths } from "#e2e/helpers/desktop-app";
 import { restartIntoWorkspacePreservingProfile } from "#e2e/helpers/model-provider-restart-runtime";
 import {
@@ -404,7 +408,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
       "the nav view instance should open without input",
     );
     expect((await readNavItems()).every((item) => !item.pressable)).toBe(true);
-    screenshots.push(await capture("nav-view-zh-CN-zai-light"));
+    screenshots.push(await capture("nav-view-zh-CN-light"));
 
     // (c) 导航 → MCP App 页面，根草稿路径：停在插件市场（没有对话窗格的会话）时点击，
     // 先进根草稿、回到对话，再在预热会话就绪后打开页面。
@@ -437,7 +441,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
     evidence.draftPanelTab = draftTab;
     expect(draftTab.startsWith("plugin-ui:")).toBe(true);
     expect(draftTab).toContain(encodeURIComponent(MCP_PLUGIN));
-    screenshots.push(await capture("nav-surface-draft-zh-CN-zai-light"));
+    screenshots.push(await capture("nav-surface-draft-zh-CN-light"));
 
     // (d) 导航 → MCP App 页面，正式会话：发送一条 replay 消息后，在焦点窗格的正式会话里打开。
     await sendV4Prompt(PROMPT);
@@ -553,7 +557,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
         line.includes("E2E_ENTRY_VIEW_OPEN view=file") && line.includes(`"path":"${VIEW_FILE}"`),
       "the file viewer instance should receive view.input",
     );
-    screenshots.push(await capture("file-view-zh-CN-zai-light"));
+    screenshots.push(await capture("file-view-zh-CN-light"));
 
     // (f) file.viewer 的 surface：.e2edoc → MCP App 页面（每个文件一个标签），页面就绪后宿主调 open_document。
     await activateFileManagerTab();
@@ -569,7 +573,7 @@ describe("PLM-EXT-P2B 插件入口：主导航与文件查看器", () => {
     evidence.docPanelTab = docTab;
     expect(docTab.startsWith("plugin-ui:")).toBe(true);
     expect(docTab).toContain("report.e2edoc");
-    screenshots.push(await capture("file-surface-zh-CN-zai-light"));
+    screenshots.push(await capture("file-surface-zh-CN-light"));
 
     // (g) .xlsx 仍先走内置的官方路由：官方 spreadsheets 插件接管，插件声明的查看器不接管。
     // 修复原因：这条断言最初写成「没有官方插件、走回退」，是因为开发机仓库根目录的本地

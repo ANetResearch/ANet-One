@@ -3,7 +3,7 @@ export type { SqliteMigration } from "@anet-one/shared/sqlite-migrations";
 import { PROVIDER_MODEL_SELECTION_MIGRATION_SQL } from "./migrations/0020-provider-model-selection.js";
 import { SESSION_DATABASE_IDENTITY_MIGRATION } from "@anet-one/shared/sqlite-migrations";
 
-import { OFFICIAL_GLM_SELECTION_MIGRATION_SQL } from "./migrations/0021-official-glm-selection.js";
+import { OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL } from "./migrations/0021-official-glm-selection.js";
 import { BACKFILLED_SESSION_REASONING_MIGRATION_SQL } from "./migrations/0022-backfilled-session-reasoning.js";
 
 export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
@@ -953,7 +953,7 @@ export const SQLITE_MIGRATIONS: readonly SqliteMigration[] = [
   {
     appVersion: "0.16.5",
     id: "0021_official_glm_selection",
-    sql: OFFICIAL_GLM_SELECTION_MIGRATION_SQL,
+    sql: OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL,
     touchedTables: ["session_entry"],
   },
   {

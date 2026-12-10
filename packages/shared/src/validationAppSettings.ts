@@ -365,7 +365,7 @@ function migrateLegacyBuiltinAgentCliProviders(value: unknown): unknown {
   };
 
   // Bugfix: 单 ANet One Agent 迁移后，旧 setting.json 可能还保存已移除的第三方 CLI provider
-  // 的启用状态。若这些值继续进入 UI / bot 的 provider 选项，会和 server 侧唯一 glm 状态打架。
+  // 的启用状态。若这些值继续进入 UI / bot 的 provider 选项，会和 server 侧唯一的 Agent 运行时状态冲突。
   // 这里在 schema 入口统一归一到 ANet One Agent，让核心 provider 状态只有一个事实源。
   return {
     ...raw,

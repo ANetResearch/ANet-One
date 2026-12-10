@@ -20,12 +20,6 @@ async function scenario({ width, theme, locale, missingVersion = false, oldDeskt
   await context.addInitScript((value) => {
     localStorage.setItem("anet-one-theme", value);
     localStorage.setItem("anetonejwttoken", "e2e-jwt");
-    localStorage.setItem("oauth:active_provider", "zai");
-    localStorage.setItem("oauth:zai:access_token", "e2e-access");
-    localStorage.setItem(
-      "oauth:zai:user_info",
-      JSON.stringify({ user_id: "e2e-user", name: "E2E" }),
-    );
   }, theme);
   await page.route("**/api/v1/remote/token", (route) =>
     route.fulfill({

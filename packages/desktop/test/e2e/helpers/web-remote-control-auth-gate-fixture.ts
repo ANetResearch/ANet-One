@@ -173,7 +173,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const envPatch = {
     // 缓存账号会触发独立业务 API；必须同样隔离，避免合成凭据收到线上401并提前登出。
-    ZAI_BUSINESS_BASE_URL: baseUrl,
     ANET_ONE_E2E_REMOTE_AUTH_GATE_URL: baseUrl,
     ANET_ONE_BASE_URL: baseUrl,
     ANET_ONE_ENDPOINT_ORIGIN: baseUrl,

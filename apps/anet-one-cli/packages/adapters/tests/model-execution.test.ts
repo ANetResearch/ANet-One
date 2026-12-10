@@ -246,11 +246,13 @@ describe("AI SDK Provider execution", () => {
         );
         return originalResponse;
       },
-      providerId: "zai",
+      providerId: "provider-a",
       providerKind: "anthropic",
     });
 
-    await expect(fetch("https://api.z.ai/api/anthropic/v1/messages")).rejects.toMatchObject({
+    await expect(
+      fetch("https://api.provider.example.test/anthropic/v1/messages"),
+    ).rejects.toMatchObject({
       providerCode: "1305",
       responseHeaders: {
         "retry-after": "41",
@@ -273,11 +275,13 @@ describe("AI SDK Provider execution", () => {
       fetch: async () => {
         throw new TypeError("fetch failed", { cause: tlsCause });
       },
-      providerId: "zai",
+      providerId: "provider-a",
       providerKind: "anthropic",
     });
 
-    await expect(fetch("https://api.z.ai/api/anthropic/v1/messages")).rejects.toMatchObject({
+    await expect(
+      fetch("https://api.provider.example.test/anthropic/v1/messages"),
+    ).rejects.toMatchObject({
       cause: { cause: tlsCause },
       code: "MODEL_TLS_VALIDATION_FAILED",
     });
@@ -314,11 +318,11 @@ describe("AI SDK Provider execution", () => {
       });
       const fetch = createProviderBusinessErrorFetch({
         fetch: async () => response,
-        providerId: "zai",
+        providerId: "provider-a",
         providerKind: "anthropic",
       });
 
-      const request = fetch("https://api.z.ai/api/anthropic/v1/messages");
+      const request = fetch("https://api.provider.example.test/anthropic/v1/messages");
       const rejection = expect(request).rejects.toMatchObject({
         message: "平台流量限制，请稍后重试",
         name: "ProviderBusinessError",
@@ -375,7 +379,7 @@ describe("AI SDK Provider execution", () => {
             status: 200,
           },
         ),
-      providerId: "zai",
+      providerId: "provider-a",
       providerKind: "openai-compatible",
     });
 
@@ -384,7 +388,7 @@ describe("AI SDK Provider execution", () => {
       message: "404 NOT_FOUND",
       name: "ProviderBusinessError",
       providerCode: 500,
-      providerId: "zai",
+      providerId: "provider-a",
       responseStatus: 200,
       statusCode: 500,
     } satisfies Partial<ProviderBusinessError>);
@@ -397,13 +401,13 @@ describe("AI SDK Provider execution", () => {
           sseFrame("error", {
             error: {
               code: "1311",
-              message: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+              message: "当前订阅套餐暂未开放该模型的访问权限",
             },
             request_id: "20260505201906b147bc4aa7cd4e58",
           }),
           "data: [DONE]\n\n",
         ]),
-      providerId: "zai",
+      providerId: "provider-a",
       providerKind: "openai-compatible",
     });
 
@@ -417,10 +421,10 @@ describe("AI SDK Provider execution", () => {
 
     expect(error).toMatchObject({
       code: "PROVIDER_BUSINESS_ERROR",
-      message: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+      message: "当前订阅套餐暂未开放该模型的访问权限",
       name: "ProviderBusinessError",
       providerCode: "1311",
-      providerId: "zai",
+      providerId: "provider-a",
       providerRequestId: "20260505201906b147bc4aa7cd4e58",
       responseStatus: 200,
     } satisfies Partial<ProviderBusinessError>);
@@ -479,7 +483,7 @@ describe("AI SDK Provider execution", () => {
           headers: { "content-type": "application/json" },
           status: 403,
         }),
-      providerId: "account:zai-individual-coding-plan",
+      providerId: "provider-a",
       providerKind: "openai-compatible",
     });
     const fetchWithoutContentType = createProviderBusinessErrorFetch({
@@ -488,7 +492,7 @@ describe("AI SDK Provider execution", () => {
           headers: { "content-length": String(body.length) },
           status: 403,
         }),
-      providerId: "account:zai-individual-coding-plan",
+      providerId: "provider-a",
       providerKind: "openai-compatible",
     });
 
@@ -580,7 +584,7 @@ describe("AI SDK Provider execution", () => {
       const response = await fetch(`${upstreamBaseUrl}/v1/chat/completions?stream=true`, {
         headers: { "content-type": "application/json" },
         method: "POST",
-        body: JSON.stringify({ model: "glm-5.1" }),
+        body: JSON.stringify({ model: "model-a" }),
       });
 
       await expect(response.json()).resolves.toEqual({
@@ -621,7 +625,7 @@ describe("AI SDK Provider execution", () => {
       const response = await fetch(`${upstreamBaseUrl}/v1/chat/completions`, {
         headers: { "content-type": "application/json" },
         method: "POST",
-        body: JSON.stringify({ model: "glm-5.1" }),
+        body: JSON.stringify({ model: "model-a" }),
       });
 
       await expect(response.json()).resolves.toEqual({ direct: true, success: true });
@@ -643,7 +647,7 @@ describe("createAnthropicCompatFetch", () => {
             id: "msg_1",
             type: "message",
             role: "assistant",
-            model: "glm-5.1",
+            model: "model-a",
             content: [],
             stop_reason: null,
             stop_sequence: null,
@@ -813,7 +817,7 @@ describe("createAnthropicCompatFetch", () => {
         id: "msg_json",
         type: "message",
         role: "assistant",
-        model: "glm-5.3",
+        model: "model-a",
         content: [
           { type: "text", text: "先看图。" },
           { type: "text", text: "**🌐 Built-in Tool: analyze_image**" },
@@ -1048,7 +1052,7 @@ describe("createAnthropicCompatFetch", () => {
       id: "msg_1",
       type: "message",
       role: "assistant",
-      model: "glm-0606",
+      model: "model-a",
       content: [
         { type: "thinking", thinking: "internal trace" },
         { type: "text", text: "Visible answer" },

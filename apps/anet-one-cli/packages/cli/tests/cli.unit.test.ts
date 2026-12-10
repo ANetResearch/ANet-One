@@ -1698,7 +1698,7 @@ test("filters the known AI SDK Anthropic thinking budget warnings from stderr", 
     "AI SDK Warning System: To turn off warning logging, set the AI_SDK_LOG_WARNINGS global to false.\n",
   );
   stderr.write(
-    'AI SDK Warning (anthropic.messages / glm-5.1): The feature "extended thinking" is used in a compatibility mode. thinking budget is required when thinking is enabled. using default budget of 1024 tokens.\n',
+    'AI SDK Warning (anthropic.messages / model-a): The feature "extended thinking" is used in a compatibility mode. thinking budget is required when thinking is enabled. using default budget of 1024 tokens.\n',
   );
   stderr.write("AI SDK Warning (openai.responses / gpt-test): unrelated warning\n");
   stderr.write("runtime error remains visible\n");

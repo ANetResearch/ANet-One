@@ -17,13 +17,13 @@
 
 合并目录首次折叠回归：从未加载的 `chat` 行单击展开，等待其懒加载合并为 `chat/transport`；每轮只单击一次，断言合并行 `aria-expanded=false` 且两个子文件消失，再单击重开并检查缩进与引导线。连续执行两轮，分别覆盖仅前段路径和末段路径有展开标记的状态；保留外层重开、双主题和吸顶断言。验证状态：`covered`（macOS Electron）。旧 renderer 在 `packages/desktop/.e2e-artifacts/desktop-e2e-20261106114300018-p51607-73f7d6bd7c085075` 中单击后仍为 `expanded=true`、`visibleChildren=2`，用例失败；修复后 `packages/desktop/.e2e-artifacts/desktop-e2e-20261106114736489-p72251-bc49516ff1b6c4c9` 通过，两轮内层折叠和外层折叠均记录到 `expanded=false`、`visibleChildren=0`。
 
-嵌套目录合并回归：在既有 `workspace-file-tree-compact-hierarchy` 用例中，构造 `api/architecture` → `chat/transport` → 两个兄弟文件。断言展示 depth 为 `1/2`、子文件比父行增加 `12px` padding、父/子引导线宽度为 `12px/24px`、引导线覆盖行高且可见；折叠并重开外层目录后重复检查，在 Zai Light / Zai Dark 下记录几何数据和截图，保留滚动吸顶断言。验证状态：`covered`（macOS Electron）。通过产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261106113041924-p96201-3eef9f5ba5331a99`；其中 `nested-hierarchy-zai-light.json` / `nested-hierarchy-zai-dark.json` 与同名 PNG 保留实际几何和截图。旧 renderer 在 `desktop-e2e-20261106112454061-p72820-af2d16da0ea1cd92` 中已因子文件缺少层级引导线失败。
+嵌套目录合并回归：在既有 `workspace-file-tree-compact-hierarchy` 用例中，构造 `api/architecture` → `chat/transport` → 两个兄弟文件。断言展示 depth 为 `1/2`、子文件比父行增加 `12px` padding、父/子引导线宽度为 `12px/24px`、引导线覆盖行高且可见；折叠并重开外层目录后重复检查，在浅色 / 深色主题下记录几何数据和截图，保留滚动吸顶断言。验证状态：`covered`（macOS Electron）。通过产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261106113041924-p96201-3eef9f5ba5331a99`；其中浅色与深色主题各一份的 `nested-hierarchy-*.json` 与同名 PNG 保留实际几何和截图。旧 renderer 在 `desktop-e2e-20261106112454061-p72820-af2d16da0ea1cd92` 中已因子文件缺少层级引导线失败。
 
 | Decision                                              | Status   | Reason                                                                                                                                                               |
 | ----------------------------------------------------- | -------- | -------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 本地 desktop + 多段 compact folders + 展开 + 向下滚动 | accepted | 同时覆盖物理 depth、展示 offset、虚拟滚动和 sticky ancestor 选择，是本次回归的最小完整链路。                                                                         |
 | 普通目录（不发生 compact）                            | pruned   | 现有文件树展开路径和 helper/unit 覆盖普通 depth；不能证明本次 compact offset 回归。                                                                                  |
-| Zai Light / Zai Dark 分别执行                         | accepted | 两种主题下检查缩进与引导线实际几何和可见性，保存截图以检查语义色渲染。                                                                                               |
+| 浅色 / 深色主题分别执行                               | accepted | 两种主题下检查缩进与引导线实际几何和可见性，保存截图以检查语义色渲染。                                                                                               |
 | Web / 手机 Web 重复执行                               | pruned   | `WorkspaceFileTreeRowView` 为共享渲染实现；本 case 不涉及平台服务、remote delivery 或触控专属行为。                                                                  |
 | SSH / WSL / Docker workspace                          | pruned   | 本次缺陷位于 renderer 展示 depth；远端文件读取和 `workspaceIdentity` 隔离不在该 case 的行为边界内。                                                                  |
 | 完整默认过滤器矩阵                                    | pruned   | `.git`、`node_modules`、`.env`、隐藏目录后代和编译产物过滤由 service 单测与文件搜索过滤 E2E 覆盖；文件树共享搜索 case 只证明它复用同一索引和排序，不复制黑名单断言。 |
@@ -36,4 +36,4 @@
 - 操作系统底层 `fs.watch` 漏事件后的兜底轮询不是本轮语义。
 - 大量展开目录的 watcher 上限和资源退避另行评估。
 
-2026-11-25 吸顶遮挡：移除虚拟列表顶部 mask 和 scrollTop 偏移同步，改用吸顶组合容器实色背景及底部分割线。既有 compact hierarchy 用例增加深浅主题背景不透明、列表 mask 为 none、背景覆盖目录行及无间隙断言。macOS Electron 1/1 通过：`packages/desktop/.e2e-artifacts/desktop-e2e-20261125-061836-720`，截图 `sticky-background-zai-light.png` / `sticky-background-zai-dark.png`。类型、Lint、E2E 类型、架构检查通过；手机 Web、物理手机及原生 Windows/Linux 未验证。
+2026-11-25 吸顶遮挡：移除虚拟列表顶部 mask 和 scrollTop 偏移同步，改用吸顶组合容器实色背景及底部分割线。既有 compact hierarchy 用例增加深浅主题背景不透明、列表 mask 为 none、背景覆盖目录行及无间隙断言。macOS Electron 1/1 通过：`packages/desktop/.e2e-artifacts/desktop-e2e-20261125-061836-720`，浅色与深色主题各一张截图 `sticky-background-*.png`。类型、Lint、E2E 类型、架构检查通过；手机 Web、物理手机及原生 Windows/Linux 未验证。

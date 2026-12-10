@@ -24,6 +24,7 @@ process.emitWarning = function filterSqliteExperimentalWarning(warning, ...args)
 const { DatabaseSync } = await import("node:sqlite");
 process.emitWarning = originalEmitWarning;
 
+// ANet One Agent 运行时的 provider id：任务列表按它过滤，已有数据也以它写入；改名需要数据迁移。
 const ANET_ONE_PROVIDER = "glm";
 const defaultTaskIndexPath = join(homedir(), ".anet-one", "v2", "tasks-index.sqlite");
 const defaultCliDbPath = join(homedir(), ".anet-one", "cli", "db", "db.sqlite");
@@ -299,7 +300,7 @@ function buildRestorePlan(snapshotPath) {
   const createdAt = optionalNumber(meta.createdAt) ?? Date.now();
   const updatedAt = optionalNumber(meta.updatedAt) ?? createdAt;
 
-  // 旧 ACP provider 只代表来源。恢复后的新 ANet One 任务必须按 glm 写入，否则任务列表会被过滤掉。
+  // 旧 ACP provider 只代表来源。恢复后的新 ANet One 任务必须按 ANET_ONE_PROVIDER 写入，否则任务列表会被过滤掉。
   const normalizedMeta = removeUndefined({
     ...meta,
     taskId: restoredTaskId,

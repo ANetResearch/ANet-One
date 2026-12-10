@@ -1,5 +1,5 @@
 import type { ANetOneConfigOption, ANetOneTaskMeta } from "@anet-one/shared";
-import { getANetOneAgentModeSelectOptions } from "@anet-one/shared";
+import { ANET_ONE_AGENT_PROVIDER, getANetOneAgentModeSelectOptions } from "@anet-one/shared";
 import {
   decodeCustomModelValue,
   encodeCustomModelValue,
@@ -27,7 +27,7 @@ function isSyntheticModelPlaceholder(model: string): boolean {
   return model.trim().toLocaleLowerCase() === "<synthetic>";
 }
 
-export function resolveGlmRecoveredTaskModelValue(
+export function resolveAgentRecoveredTaskModelValue(
   taskModel: string | undefined,
 ): string | null {
   const normalizedTaskModel = taskModel?.trim();
@@ -59,8 +59,8 @@ export function resolveRecoveredTaskModelValue(
     return null;
   }
 
-  if (taskMeta.provider === "glm") {
-    return resolveGlmRecoveredTaskModelValue(normalizedTaskModel);
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER) {
+    return resolveAgentRecoveredTaskModelValue(normalizedTaskModel);
   }
 
   return normalizedTaskModel;
@@ -221,7 +221,7 @@ export function resolveTaskRestorePreloadConfigOptions({
   }
 
   const mode = taskMeta.mode?.trim();
-  if (taskMeta.provider === "glm" && mode) {
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER && mode) {
     let hasModeOption = false;
     cachedOptions = cachedOptions.map((option) => {
       if (option.category !== "mode" || option.type !== "select") {
@@ -238,7 +238,7 @@ export function resolveTaskRestorePreloadConfigOptions({
   }
 
   const thoughtLevel = taskMeta.thoughtLevel?.trim();
-  if (taskMeta.provider === "glm" && thoughtLevel) {
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER && thoughtLevel) {
     let hasThoughtOption = false;
     cachedOptions = cachedOptions.map((option) => {
       if (option.category !== "thought_level" || option.type !== "select") {
@@ -261,14 +261,14 @@ export function resolveTaskRestorePreloadConfigOptions({
   return cachedOptions;
 }
 
-export function mergeGlmRecoveredTaskModelConfigOptions({
+export function mergeAgentRecoveredTaskModelConfigOptions({
   taskMeta,
   configOptions,
 }: {
   taskMeta: Pick<ANetOneTaskMeta, "provider" | "model">;
   configOptions: readonly ANetOneConfigOption[];
 }): ANetOneConfigOption[] | null {
-  if (taskMeta.provider !== "glm") {
+  if (taskMeta.provider !== ANET_ONE_AGENT_PROVIDER) {
     return null;
   }
 

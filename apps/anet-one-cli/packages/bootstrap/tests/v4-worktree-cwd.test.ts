@@ -46,7 +46,7 @@ import { answerReplyLanguageRequest } from "./helpers/fake-host-requests.js";
 const execFileAsync = promisify(execFile);
 const BUCKET = "3f2a";
 const REPO = "repo";
-const MODEL = { providerId: "zai", modelId: "glm-4.6" };
+const MODEL = { providerId: "provider-y", modelId: "model-main" };
 const WORKTREE_CREATION_OUTPUT = "Preparing worktree (detached HEAD)\nHEAD is now at abc\n";
 
 const PARENT_SESSION_ID = "sess_worktree_fork_parent";

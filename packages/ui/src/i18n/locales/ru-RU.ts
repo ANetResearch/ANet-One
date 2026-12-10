@@ -1461,8 +1461,8 @@ const ruRU: Record<string, string> = {
   "welcome.login": "Войти",
   "welcome.loggingIn": "Вход...",
   "welcome.loginFailed": "Не удалось войти",
-  "login.oauth.regionTag.zai": "Global",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Войти снова",
   "settings.onboarding": "Знакомство",
   "settings.onboardingDescription":
@@ -4138,7 +4138,6 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "Не удалось сохранить {provider} / {model}: {error}",
   "settings.modelProvider.cancel": "Отмена",
   "settings.modelProvider.name": "Имя",
-  "settings.modelProvider.namePlaceholder": "например, Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "Добавить провайдера моделей",
   "settings.modelProvider.addProviderDescription":
     "Настройте свой API endpoint и начальную модель.",
@@ -4330,8 +4329,6 @@ const ruRU: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Значения квот соответствуют текущему руководству по использованию и могут меняться в зависимости от политики платформы.",
   "settings.usage.entitlementLoginRequired": "Требуется вход",
-  "settings.usage.entitlementNotConfigured":
-    "Нет подключённого аккаунта Z.ai или BigModel Coding Plan для проверки квоты. Сначала подключите аккаунт Coding Plan.",
   "settings.usage.entitlementStatusActive": "Активен",
   "settings.usage.entitlementStatusError": "Ошибка",
   "settings.usage.entitlementStatusLoading": "Загрузка",
@@ -4440,9 +4437,6 @@ const ruRU: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Использование инструментов",
   "settings.usage.tokenTotal": "Общее использование токенов",
   "settings.usage.timesUnit": " раз",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan не подключён",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Подключите провайдера Z.ai или BigModel Coding Plan в настройках моделей, чтобы видеть квоту тарифа, использование моделей и инструментов.",
   "settings.usage.modelChartDescription": "Сейчас наибольшая доля у {model}: около {share}.",
   "settings.usage.modelChart.other": "Другие модели",
   "settings.usage.modelChart.input": "Вход",
@@ -4454,8 +4448,6 @@ const ruRU: Record<string, string> = {
   "settings.usage.dayLabel.mon": "Пн",
   "settings.usage.dayLabel.wed": "Ср",
   "settings.usage.dayLabel.fri": "Пт",
-  "settings.modelProvider.presetDescription":
-    "Встроенные провайдеры Z.ai и BigModel с настройкой через OAuth.",
   "settings.modelProvider.customTitle": "Пользовательские провайдеры",
   "settings.modelProvider.refresh": "Обновить",
   "settings.modelProvider.reorderProvider": "Перетащите, чтобы изменить порядок провайдеров",
@@ -4515,7 +4507,6 @@ const ruRU: Record<string, string> = {
   "settings.skills.delete.title": "Удалить навык",
   "settings.skills.delete.description":
     "Удалить «{name}»? Папка навыка будет удалена с диска. Это действие нельзя отменить.",
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "Неизвестный источник",
   "settings.skills.create.open": "Новый навык",
   "settings.skills.create.taskCreateFailed":
@@ -4689,8 +4680,7 @@ const ruRU: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "Уровень рассуждения недоступен",
   "settings.subagents.model.inherit": "Наследовать",
   "settings.subagents.model.defaultBuiltIn": "По умолчанию",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "GLM-5.3-Flash, если в сессии GLM-5.4 / GLM-5.3 по Coding Plan; иначе — как основная модель",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Как основная модель сессии",
   "settings.subagents.model.followMain": "Как основная модель",
   "settings.subagents.model.defaultMain": "Наследовать по умолчанию",
   "settings.subagents.model.select": "Выбрать модель",
@@ -6892,12 +6882,12 @@ const ruRU: Record<string, string> = {
   "mode.default": "По умолчанию",
   "mode.plan": "Планирование",
   "mode.acceptEdits": "Принимать правки",
-  "mode.label.glm.default": "По умолчанию",
-  "mode.label.glm.build": "С подтверждением",
-  "mode.label.glm.edit": "Править автоматически",
-  "mode.label.glm.plan": "Режим планирования",
-  "mode.label.glm.guarded": "Автономный режим",
-  "mode.description.glm.guarded": "Спрашивать при риске",
+  "mode.label.agent.default": "По умолчанию",
+  "mode.label.agent.build": "С подтверждением",
+  "mode.label.agent.edit": "Править автоматически",
+  "mode.label.agent.plan": "Режим планирования",
+  "mode.label.agent.guarded": "Автономный режим",
+  "mode.description.agent.guarded": "Спрашивать при риске",
   "mode.yoloConfirmation.title": "Включить полный доступ?",
   "mode.yoloConfirmation.description":
     "Задачи смогут выполнять следующие действия, не запрашивая каждый раз вашего одобрения.",
@@ -6915,12 +6905,12 @@ const ruRU: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "Я понимаю риски и беру на себя ответственность за безопасность своих данных.",
   "mode.yoloConfirmation.confirm": "Подтвердить",
-  "mode.label.glm.yolo": "Полный доступ",
-  "mode.description.glm.default": "Стандартные подтверждения.",
-  "mode.description.glm.build": "Спрашивать перед изменением файлов.",
-  "mode.description.glm.edit": "Править файлы автоматически.",
-  "mode.description.glm.plan": "Планировать перед правками.",
-  "mode.description.glm.yolo": "Работать с меньшим числом подтверждений.",
+  "mode.label.agent.yolo": "Полный доступ",
+  "mode.description.agent.default": "Стандартные подтверждения.",
+  "mode.description.agent.build": "Спрашивать перед изменением файлов.",
+  "mode.description.agent.edit": "Править файлы автоматически.",
+  "mode.description.agent.plan": "Планировать перед правками.",
+  "mode.description.agent.yolo": "Работать с меньшим числом подтверждений.",
   "todo.panel.title": "Список дел",
   "todo.panel.currentTask": "Текущая задача",
   "todo.panel.completed": "Все пункты выполнены",
@@ -6957,8 +6947,6 @@ const ruRU: Record<string, string> = {
     "Текущие видео слишком велики. Удалите или сожмите видео и повторите попытку.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "Текущая модель больше недоступна. Чтобы продолжить, выберите доступную модель из текущего списка.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "Текущая модель недоступна. Проверьте, добавлен ли текущий аккаунт в список участников проекта.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code не распознаёт {command}. Проверьте имя команды или переключитесь на агент/навык, который её поддерживает, и повторите попытку.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

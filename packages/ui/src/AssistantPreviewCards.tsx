@@ -304,7 +304,7 @@ function AssistantPreviewCardRow({
             } as CSSProperties
           }
         >
-          {/* 修复：hover token 在深色与 Zai 主题中是半透明色，不能直接覆盖 bg-card；
+          {/* 修复：hover token 在深色与品牌主题中是半透明色，不能直接覆盖 bg-card；
               用独立叠加层保留卡片底色，才能得到 card + hover 的合成效果。 */}
           <div
             aria-hidden="true"

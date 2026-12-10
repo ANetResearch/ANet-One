@@ -97,7 +97,7 @@ describe("protocol slash command surface", () => {
       expect(prompt).toContain("Run custom command /review.");
       expect(prompt).toContain("Command source: user/anet-one.");
       expect(prompt).toContain("Review src packages.");
-      await expect(resolveANetOneCustomCommandPrompt("/model glm-5", options)).resolves.toBe(
+      await expect(resolveANetOneCustomCommandPrompt("/model model-a", options)).resolves.toBe(
         undefined,
       );
       await expect(resolveANetOneCustomCommandPrompt("/plan task", options)).resolves.toBe(undefined);

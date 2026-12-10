@@ -142,7 +142,7 @@ dimensions:
       - id: legacy-opencode
       - id: legacy-gemini
       - id: legacy-codex
-      - id: legacy-glm
+      - id: legacy-anet-one-agent
 
   - id: provider-source
     category: provider
@@ -298,8 +298,8 @@ dimensions:
       - id: unsupported
       - id: fixed-single-level
       - id: generic-effort
-      - id: glm52-max-high-nothink
-      - id: glm53-low-high-max
+      - id: model52-max-high-nothink
+      - id: model53-low-high-max
       - id: kimi-k3-low-high-max
       - id: upstream-v4-special
       - id: qwen-enable-thinking
@@ -843,7 +843,7 @@ caseSeeds:
 
   - id: MSR-REASON-001
     status: accepted
-    state: GLM-5.2-like model exposes max/high/nothink
+    state: Model-5.2-like model exposes max/high/nothink
     event: select each level and send
     target: chat-draft
     guard: exact model reasoning mapping

@@ -93,7 +93,7 @@ async function remoteAgentAlive(config: SSHConnectionConfig, workspacePath: stri
   const script = [
     "r=none",
     'for d in /proc/[0-9]*; do c=$(tr "\\0" " " < "$d/cmdline" 2>/dev/null) || continue',
-    // agent spawnArgs 恒为 "app-server --stdio"(3.12+ release 优先 glm 原生二进制,
+    // agent spawnArgs 恒为 "app-server --stdio"(3.12+ release 优先 Agent 运行时原生二进制,
     // 旧 dev 态才是 node anet-one.cjs);按 args 匹配与实现形态无关。
     `case "$c" in *"app-server --stdi"[o]*) [ "$(readlink $d/cwd)" = "${workspacePath}" ] && r=$(basename "$d");; esac; done`,
     "echo $r",

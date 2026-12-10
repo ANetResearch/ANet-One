@@ -46,8 +46,8 @@ const MODEL_REFERENCE_CANDIDATE_LINES = 40;
  *   3. 裸 `modelId` 只在别的 provider 下有 → `other_provider`，列出它们的全称。
  *
  * 第 2、3 档是 provider 边界：裸名绝不悄悄落到另一个 provider 上。曾经的规则是「裸名只挂在
- * 一个 provider 下就直接命中」，结果主代理照着技能里的示例写一个 `GLM-5.3-Flash`，会话跑在
- * team plan 上而这个 id 恰好只配在个人 key 下，子代理就全跑去了另一张账单——用户没要过。
+ * 一个 provider 下就直接命中」，结果主代理照着技能里的示例写一个裸模型名，会话所在的 provider
+ * 恰好没有这个 id 而另一个 provider 有，子代理就全跑去了另一张账单——用户没要过。
  * 跨 provider 从此只有一种写法：全称，而技能只允许在用户点名了那个模型时才写它。
  *
  * 目录里没有 `current` 条目（会话模型不在注册表里）时没有边界可守：裸名退回「唯一就取、
@@ -147,7 +147,7 @@ function splitReasoningLevel(text: string): { reference: string; level?: string 
   const providerSeparatorIndex = text.indexOf("/");
   const searchFrom = providerSeparatorIndex + 1;
   const index = text.indexOf(ANET_ONE_MODEL_REASONING_SEPARATOR, searchFrom);
-  // 空的一侧（`$high`、`glm$`）不算档位：那是拼错，让它落到 not_found 去列清单。
+  // 空的一侧（`$high`、`model$`）不算档位：那是拼错，让它落到 not_found 去列清单。
   if (index <= searchFrom || index >= text.length - 1) return { reference: text };
   return { reference: text.slice(0, index), level: text.slice(index + 1) };
 }

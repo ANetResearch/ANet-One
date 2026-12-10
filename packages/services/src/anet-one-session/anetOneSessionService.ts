@@ -285,7 +285,7 @@ export function createANetOneSessionService({
           })
         ) {
           // 恢复历史 task 时，模型已经被切回 task-local 模型，但旧 task config
-          // 仍可能带着上一模型的 thoughtLevel，例如 GLM-5-Turbo 被传入 max。
+          // 仍可能带着上一模型的 thoughtLevel，例如不支持 max 档位的模型被传入 max。
           // snapshot.settings.thoughtLevel.available 是当前模型能力事实源，不支持时不能再重放给 agent。
           thoughtLevelOverride = undefined;
           logger.warn(

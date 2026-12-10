@@ -54,18 +54,8 @@ const FAKE_CDN_HOST = "remote-assets.e2e.invalid";
 // 从 remote/installation 场景目录回到 packages/desktop。
 const DESKTOP_ROOT = resolve(import.meta.dirname, "../../../../..");
 const MOCK_CDN_ROOT = join(DESKTOP_ROOT, "mock-cdn");
-const PROXY_NO_PROXY = [
-  "localhost",
-  "127.0.0.1",
-  "::1",
-  ".aminer.cn",
-  ".bigmodel.cn",
-  ".z.ai",
-  ".codegeex.cn",
-  ".z.ai",
-  ".anet-one-ai.com",
-  "js.stripe.com",
-].join(",");
+// 只绕过本机回环；夹具 CDN 主机不在列表中，下载必须经过应用代理。
+const PROXY_NO_PROXY = ["localhost", "127.0.0.1", "::1"].join(",");
 // 约 90MB 的 archive 按 1 MiB/s 需要一分多钟，足够观察本机阶段并点击取消。
 const SLOW_ARCHIVE_BYTES_PER_SECOND = 1024 * 1024;
 // 03/04 还要等远端断线被检测、再发第二次更新；按 256 KiB/s 约六分钟，确保这些步骤都落在本机阶段内。

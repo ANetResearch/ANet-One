@@ -61,12 +61,12 @@ export function buildCleanEnv(
     }
   }
   if (provider === "glm") {
-    const glmHome = getDataBaseDir();
-    // Bugfix: GLM agent 会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
+    const agentHome = getDataBaseDir();
+    // Bugfix: Agent 运行时会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
     // 这里统一把子进程 HOME 切到 dataBaseDir，保证“写入目录”和“运行时读取目录”始终一致。
-    env.HOME = glmHome;
+    env.HOME = agentHome;
     if (process.platform === "win32") {
-      env.USERPROFILE = glmHome;
+      env.USERPROFILE = agentHome;
     }
   }
   Object.assign(env, buildRuntimeProcessEnvPatch(env));
@@ -140,10 +140,10 @@ export function findANetOneAgentRuntimeBinary(): string | null {
 }
 
 /**
- * 查找 agent 的 JS bundle（resources/glm/anet-one.cjs）。
+ * 查找 agent 的 JS bundle（Agent 运行时资源目录下的 anet-one.cjs）。
  * 桌面打包态用 app 内置的 Electron Node runtime 直接执行这个 bundle，不再随包内置独立 Node 二进制。
  * 候选目录与 findANetOneAgentRuntimeBinary 完全平行，只是入口换成平台无关的 nodeBundleEntryFile。
- * 不查 GLM_BINARY_PATH——那个 env 指向原生二进制，语义不同。
+ * 不查 runtime.binaryEnvVar 指定的环境变量——它指向原生二进制，语义不同。
  */
 export function findANetOneAgentRuntimeNodeBundle(): string | null {
   const runtime = ANET_ONE_AGENT_RUNTIME;
@@ -172,8 +172,8 @@ export function findBinary(provider: string): string | null {
   if (provider !== "glm") {
     return null;
   }
-  // GLM 开发态：ANET_ONE_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"
-  const devEntry = findGlmDevEntry();
+  // Agent 运行时开发态：ANET_ONE_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"
+  const devEntry = findAgentDevEntry();
   if (devEntry) {
     return devEntry.agentPath;
   }
@@ -181,17 +181,17 @@ export function findBinary(provider: string): string | null {
 }
 
 /**
- * GLM 开发态源码入口发现。
+ * Agent 运行时开发态源码入口发现。
  * 优先读取 ANET_ONE_AGENT_WORKDIR。
- * 未设置时在 cwd 相邻目录查找 anet-one-cli / glm。
+ * 未设置时在仓库根或 cwd 的相邻目录查找 anet-one-cli。
  */
-interface GlmDevEntry {
+interface AgentDevEntry {
   workdir: string;
   entryArg: string;
   agentPath: string;
 }
 
-function resolveGlmDevEntry(workdir: string): GlmDevEntry | null {
+function resolveAgentDevEntry(workdir: string): AgentDevEntry | null {
   const candidates = [
     ["packages", "cli", "src", "main.ts"],
     ["src", "cli.ts"],
@@ -209,23 +209,23 @@ function resolveGlmDevEntry(workdir: string): GlmDevEntry | null {
   return null;
 }
 
-function findGlmDevEntry(): GlmDevEntry | null {
+function findAgentDevEntry(): AgentDevEntry | null {
   const workdir = process.env[ANET_ONE_AGENT_WORKDIR_ENV];
   if (workdir) {
-    const entry = resolveGlmDevEntry(workdir);
+    const entry = resolveAgentDevEntry(workdir);
     if (entry) {
       return entry;
     }
   }
   // Bugfix: desktop dev 进程的 cwd 是 packages/desktop，旧逻辑只查 cwd 的父级，
   // 会误找 packages/anet-one-cli，而不是仓库旁边的 ../anet-one-cli。这里先向上定位仓库根，
-  // 再按“仓库相邻目录”发现本地 GLM 源码，同时保留 cwd 相邻目录作为非 monorepo 兜底。
+  // 再按“仓库相邻目录”发现本地 Agent 运行时源码，同时保留 cwd 相邻目录作为非 monorepo 兜底。
   const repoRoot = findWorkspaceRoot(process.cwd());
   const anchorDirs = [repoRoot, process.cwd()].filter((anchor): anchor is string =>
     Boolean(anchor),
   );
   // 历史研发目录会意外抢占发行入口；自定义目录统一由 ANET_ONE_AGENT_WORKDIR 显式指定。
-  const candidates = ["anet-one-cli", "glm"];
+  const candidates = ["anet-one-cli"];
   const seen = new Set<string>();
   for (const anchorDir of anchorDirs) {
     for (const name of candidates) {
@@ -234,7 +234,7 @@ function findGlmDevEntry(): GlmDevEntry | null {
         continue;
       }
       seen.add(candidate);
-      const entry = resolveGlmDevEntry(candidate);
+      const entry = resolveAgentDevEntry(candidate);
       if (entry) {
         return entry;
       }

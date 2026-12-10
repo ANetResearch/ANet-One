@@ -38,7 +38,7 @@ describe("standalone session tools bootstrap", () => {
       sessionStore: store,
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: cwd },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
       modelExecutor: {
         generateText: async () => {
@@ -100,7 +100,7 @@ describe("standalone session tools bootstrap", () => {
         sessionStore: store,
         skipUserConfig: true,
         env: { ANET_ONE_STORAGE_DIR: cwd },
-        configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+        configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
         runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
         modelExecutor: {
           generateText: async () => ({
@@ -191,7 +191,7 @@ describe("standalone session tools bootstrap", () => {
       sessionStore: store,
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: cwd },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
       modelExecutor: {
         generateText: async (request) => {
@@ -279,7 +279,7 @@ describe("standalone session tools bootstrap", () => {
         sessionStore: store,
         skipUserConfig: true,
         env: { ANET_ONE_STORAGE_DIR: cwd },
-        configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+        configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
         runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
         permissionBroker: {
           requestPermission: async (request) => {
@@ -396,7 +396,7 @@ describe("standalone session tools bootstrap", () => {
       sessionStore: store,
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: cwd },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
       permissionBroker: {
         requestPermission: async (request) => {
@@ -520,7 +520,7 @@ describe("standalone session tools bootstrap", () => {
       sessionStore: store,
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: cwd },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
       permissionBroker: {
         requestPermission: (request, options) =>
@@ -592,7 +592,7 @@ describe("standalone session tools bootstrap", () => {
       standaloneSessionControl: true,
       skipUserConfig: true,
       env: { ANET_ONE_STORAGE_DIR: cwd },
-      configuredDefaultModelSelection: { providerId: "zai", modelId: "glm-4.6" },
+      configuredDefaultModelSelection: { providerId: "provider-y", modelId: "model-main" },
       runtimeConfig: { workingDirectory: cwd, mode: "yolo" },
       modelExecutor: {
         generateText: async () => {

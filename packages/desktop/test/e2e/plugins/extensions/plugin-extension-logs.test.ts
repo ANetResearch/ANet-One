@@ -242,7 +242,7 @@ describe("PLM-EXT-P2E 扩展日志控制台", () => {
       document.querySelector(`[data-testid="${rowTestId}"]`)?.scrollIntoView({ block: "center" });
     }, TID_SIDE_PANE_EXTENSION_LOGS_ITEM);
     const screenshots: string[] = [
-      await capturePluginManualReview(CASE_ID, "launcher-zh-CN-zai-light"),
+      await capturePluginManualReview(CASE_ID, "launcher-zh-CN-light"),
     ];
     await openLogsFromLauncher();
 
@@ -464,7 +464,7 @@ describe("PLM-EXT-P2E 扩展日志控制台", () => {
     evidence.afterCrash = afterCrash
       .filter((row) => row.pluginId === null || row.gen === 2)
       .map((row) => `${row.seq} gen=${row.gen} ${row.level} ${row.pluginId ?? "-"} ${row.message}`);
-    screenshots.push(await capturePluginManualReview(CASE_ID, "after-crash-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "after-crash-zh-CN-light"));
 
     // (j) 命令中心「打开扩展日志」：关闭标签后重新打开，取新快照；清空的位置仍然保留。
     await closeLogsTab();

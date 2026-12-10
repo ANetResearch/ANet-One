@@ -65,7 +65,7 @@ Run the platform-appropriate setup script:
 | Runtime | Python 3 + pip | Post-processing scripts |
 | Python pkg | defusedxml | Safe XML parsing for validation |
 | On demand (not substitutable) | LibreOffice | `.doc`→`.docx`, DOCX→PDF, visual verification — install it; do not swap in local Word/WPS/Pages |
-| Font | CJK fonts (from CDN) | Chinese text in documents |
+| Font | CJK fonts (from a configured font mirror or the system) | Chinese text in documents |
 
 ### Manual Install by Platform
 
@@ -110,16 +110,18 @@ Alternative Windows package managers:
 
 ## Step 3: Font Installation
 
-Fonts are downloaded individually from CDN on first setup.
+No font source is built in. The setup scripts download fonts only when the environment variable `ANET_ONE_FONT_BASE_URL` names a font mirror. When the variable is not set, the font download is skipped and the fonts already installed on the system are used.
 
-- **CDN base**: `https://z-cdn.chatglm.cn/office-skill/fonts/`
+- **Mirror base**: the value of `ANET_ONE_FONT_BASE_URL`, for example `https://fonts.example.com/office-skill/fonts`
 - **Font list**: `env_setup/font_list.txt` (78 fonts, one relative path per line)
 - **Marker file**: `.office-skill-fonts-installed` in the user font directory prevents re-download
 - Special characters in filenames (e.g., `[`, `]`) are URL-encoded automatically by the setup script
 
-The setup scripts read `font_list.txt`, check which fonts are already installed, and download only the missing ones. Each font is saved flat (filename only) to the user font directory.
+The setup scripts read `font_list.txt`, check which fonts are already installed, and download only the missing ones from `$ANET_ONE_FONT_BASE_URL/<relative path>`. Each font is saved flat (filename only) to the user font directory.
 
-### CDN Directory Structure (78 fonts)
+### Mirror Directory Structure (78 fonts)
+
+The mirror must serve every path listed in `font_list.txt`:
 
 | Directory | Count | Description |
 |-----------|-------|-------------|
@@ -146,11 +148,11 @@ The setup scripts read `font_list.txt`, check which fonts are already installed,
 
 ### Manual Font Installation
 
-If CDN is unreachable, download fonts manually. Example:
+Without a mirror, install the CJK fonts with the system package manager (for example `fonts-noto-cjk` on Debian or Ubuntu) or copy the font files into the user font directory. With a mirror that the setup script cannot reach, download the fonts manually. Example:
 
 ```bash
 # Download a single font
-curl -fSLO "https://z-cdn.chatglm.cn/office-skill/fonts/chinese/NotoSansSC%5Bwght%5D.ttf"
+curl -fSLO "$ANET_ONE_FONT_BASE_URL/chinese/NotoSansSC%5Bwght%5D.ttf"
 # Copy to user font dir
 cp "NotoSansSC[wght].ttf" ~/Library/Fonts/   # macOS
 ```
@@ -160,7 +162,7 @@ Or download all fonts listed in `font_list.txt`:
 ```bash
 while read f; do
     encoded=$(echo "$f" | sed 's/\[/%5B/g; s/\]/%5D/g')
-    curl -fSLO "https://z-cdn.chatglm.cn/office-skill/fonts/$encoded"
+    curl -fSLO "$ANET_ONE_FONT_BASE_URL/$encoded"
 done < env_setup/font_list.txt
 ```
 

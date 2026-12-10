@@ -6,14 +6,14 @@ import { expect, it } from "vitest";
 import { startE2ENetworkCaptureProxy } from "./e2e/helpers/network-capture-proxy.js";
 import { startUpstreamReplayServer } from "#e2e/helpers/upstream-replay-server";
 
-it("GLM-5.2 的标题夹具接纳明确关闭思考的实际请求字段", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "glm52-title-replay-"));
+it("思考档位用例的标题夹具接纳明确关闭思考的实际请求字段", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "reasoning-title-replay-"));
   const upstream = await startUpstreamReplayServer({
     artifactPath: join(dir, "capture.json"),
     fixturePaths: [
       join(
         import.meta.dirname,
-        "e2e/fixtures/upstream/conversation-session/conversation-session-glm52-reasoning-request-shape.json",
+        "e2e/fixtures/upstream/conversation-session/conversation-session-model52-reasoning-request-shape.json",
       ),
     ],
   });
@@ -22,13 +22,13 @@ it("GLM-5.2 的标题夹具接纳明确关闭思考的实际请求字段", async
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "GLM-5.2",
+        model: "Model-5.2",
         thinking: { type: "disabled" },
         enable_thinking: false,
         reasoning_effort: "none",
         messages: [
           { role: "system", content: "Generate a concise title for this coding session." },
-          { role: "user", content: "E2E_GLM52_REASONING_MAX" },
+          { role: "user", content: "E2E_MODEL52_REASONING_MAX" },
         ],
       }),
     });

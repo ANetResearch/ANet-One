@@ -154,7 +154,7 @@ function findInstalled(overview: ANetOnePluginsOverviewResult, id: string) {
 const screenshots: string[] = [];
 
 /** 列表与两个详情页：中文浅色、英文深色各一组。 */
-async function captureStoreViews(label: "zh-CN-zai-light" | "en-US-zai-dark"): Promise<void> {
+async function captureStoreViews(label: "zh-CN-light" | "en-US-dark"): Promise<void> {
   await waitForPluginCard(FUTURE);
   screenshots.push(await capturePluginManualReview(CASE_ID, `store-list-${label}`));
   await openPluginCard(FUTURE);
@@ -260,9 +260,9 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     expect(await readExtensionNotice(PLAIN)).toBeNull();
     await backToStoreList();
 
-    await captureStoreViews("zh-CN-zai-light");
+    await captureStoreViews("zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    await captureStoreViews("en-US-zai-dark");
+    await captureStoreViews("en-US-dark");
     await openPluginCard(FUTURE);
     expect(await readInstallButton(FUTURE)).toMatchObject({
       disabled: true,
@@ -320,7 +320,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
         .querySelector<HTMLElement>(`[data-testid="plugin-store-card"][data-plugin-id="${id}"]`)
         ?.scrollIntoView({ block: "center" });
     }, PLAIN);
-    screenshots.push(await capturePluginManualReview(CASE_ID, "updates-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "updates-zh-CN-light"));
     await openPluginCard(INSTALLED);
     expect(await hasPluginControl("plugin-store-card-update", { pluginId: INSTALLED })).toBe(false);
     expect(await hasPluginControl("plugin-store-detail-update")).toBe(false);
@@ -331,7 +331,7 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
     await selectPluginSettingsScope("user");
     await waitForPluginControl("plugin-settings-update-all");
     expect(await getPluginControlText("plugin-settings-update-all")).toContain("（1）");
-    screenshots.push(await capturePluginManualReview(CASE_ID, "update-all-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "update-all-zh-CN-light"));
     await clickPluginControl("plugin-settings-update-all");
     await waitUntilPluginOverview(
       (overview) => findInstalled(overview, PLAIN)?.version === "2.0.0",
@@ -349,6 +349,6 @@ describe("PLM-EXT-STORE 商店按插件 API 版本挡住不兼容的扩展插件
       updateStatus: "update-available",
     });
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    screenshots.push(await capturePluginManualReview(CASE_ID, "after-update-all-en-US-zai-dark"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "after-update-all-en-US-dark"));
   });
 });

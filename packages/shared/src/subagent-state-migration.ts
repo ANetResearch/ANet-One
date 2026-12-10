@@ -1,7 +1,7 @@
 import { modelSelectionSchema } from "./model-selection.js";
 import {
   migrateLegacyModelProviderId,
-  migrateLegacyOfficialGlmModelId,
+  migrateLegacyOfficialModelId,
 } from "./legacy-model-provider-identity.js";
 import { parseSubagentMarkdownSelection } from "./subagent-markdown-selection.js";
 import {
@@ -46,7 +46,7 @@ export function importSubagentStateSelections(input: Record<string, unknown>): R
           providerId,
           modelId: current
             ? selection.modelId
-            : migrateLegacyOfficialGlmModelId(selection.providerId, selection.modelId),
+            : migrateLegacyOfficialModelId(selection.providerId, selection.modelId),
         }
       : selection;
   }
@@ -71,17 +71,14 @@ export function importSubagentStateSelections(input: Record<string, unknown>): R
                 ? {
                     ...selection,
                     providerId,
-                    modelId: migrateLegacyOfficialGlmModelId(
-                      selection.providerId,
-                      selection.modelId,
-                    ),
+                    modelId: migrateLegacyOfficialModelId(selection.providerId, selection.modelId),
                   }
                 : selection,
             ],
           ];
         }),
       );
-  // 新增「编程套餐默认用 GLM-5.3-Flash」后，老用户在旧默认下留下的内置覆盖会让新默认不生效。
+  // 内置子代理默认模型调整后，老用户在旧默认下留下的内置覆盖会让新默认不生效。
   // 产品确认全部重置：文件缺少修订标记时清空内置覆盖并写入标记，之后用户新存的选择不再被清。
   // 只清内置覆盖；插件覆盖、禁用列表、跟随主模型列表都不动。重置放在这个唯一的存储导入边界，
   // 读取方不各自判断，也不依赖时间或启动次数。

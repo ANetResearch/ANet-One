@@ -27,7 +27,7 @@ Options:
   --legacy-dir <path>   Legacy snapshot root. Default: ${defaultLegacyDir}
   --task-index <path>   Task index sqlite path. Default: ${defaultTaskIndexPath}
   --cli-db <path>       New ANet One session sqlite path. Default: ${defaultCliDbPath}
-  --agent <provider>    Filter by provider, such as glm, claude, codex, opencode.
+  --agent <provider>    Filter by provider, such as glm (ANet One Agent), claude, codex, opencode.
   --workspace <path>    Filter by exact workspace path.
   --query <text>        Filter conversations by title, ids, or visible message text.
   --conversation <id>   Filter by restored task id, legacy task id, or ACP session id.

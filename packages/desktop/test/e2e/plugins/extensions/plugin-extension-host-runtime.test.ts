@@ -420,9 +420,7 @@ describe("PLM-EXT-2A 扩展进程基础设施与插槽", () => {
     );
     evidence.envNotAllowlisted = envKeys.filter((key) => !ENV_ALLOWLIST.has(key));
     expect(unexpected).toEqual([]);
-    expect(envKeys.some((key) => /OTEL|TELEMETRY|OAUTH|SECRET|TOKEN|BIGMODEL/i.test(key))).toBe(
-      false,
-    );
+    expect(envKeys.some((key) => /OTEL|TELEMETRY|OAUTH|SECRET|TOKEN/i.test(key))).toBe(false);
     expect(envKeys).toContain("ANET_ONE_PROCESS_LABEL");
 
     // (d) 启动页「扩展」分区：清单非法（悬停带字段路径）、版本不兼容、条目不可用。
@@ -491,7 +489,7 @@ describe("PLM-EXT-2A 扩展进程基础设施与插槽", () => {
       ),
     );
     evidence.narrowCollapse = collapse;
-    screenshots.push(await capturePluginManualReview(CASE_ID, "composer-narrow-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "composer-narrow-zh-CN-light"));
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (b) 杀掉扩展进程：gen + 1 重启，插槽文字由扩展重新设置（动态值随进程清空）。

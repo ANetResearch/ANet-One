@@ -69,7 +69,7 @@ const baseSidebarState: SidebarState = {
     servers: {},
   },
   mode: "build",
-  model: "glm-4.6",
+  model: "model-a",
   modifiedFiles: [],
   networkRequests: [],
   status: "Ready.",

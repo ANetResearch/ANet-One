@@ -36,11 +36,11 @@ function history(): MessageWithParts[] {
         agent: "build",
         tools: {},
         ...(user
-          ? { modelSelection: { providerId: "glm", modelId: "glm-4-air" } }
+          ? { modelSelection: { providerId: "provider-x", modelId: "model-flash" } }
           : {
               parentID: ids[index - 1],
-              providerId: "glm",
-              modelId: "glm-4-air",
+              providerId: "provider-x",
+              modelId: "model-flash",
               cost: 0,
               tokens: { input: 1, output: 1, reasoning: 0, cache: { read: 0, write: 0 } },
             }),
@@ -76,8 +76,8 @@ function timelineMessage(
       role: "assistant",
       time: { created, completed: created },
       parentID: id,
-      providerId: "glm",
-      modelId: "glm-4-air",
+      providerId: "provider-x",
+      modelId: "model-flash",
       agent: "build",
       cost: 0,
       tokens: { input: 0, output: 0, reasoning: 0, cache: { read: 0, write: 0 } },
@@ -205,7 +205,7 @@ describe("selection side chat SQLite fork integration", () => {
           activeTurn: state === "active" ? { turnId: "turn-1" } : null,
           rootTraceContext: { traceId: "trace-fork-sql" },
           config: { agentName: "build", mode: "build" },
-          getSessionModelSelection: () => ({ providerId: "glm", modelId: "glm-4-air" }),
+          getSessionModelSelection: () => ({ providerId: "provider-x", modelId: "model-flash" }),
           workingDirectory: "/workspace",
           workspaceRoot: "/workspace",
         };
@@ -321,7 +321,7 @@ describe("selection side chat SQLite fork integration", () => {
         activeTurn: null,
         rootTraceContext: { traceId: "trace-fork-sql-timeline" },
         config: { agentName: "build", mode: "build" },
-        getSessionModelSelection: () => ({ providerId: "glm", modelId: "glm-4-air" }),
+        getSessionModelSelection: () => ({ providerId: "provider-x", modelId: "model-flash" }),
         workingDirectory: worktreeCreation.path,
         workspaceRoot: worktreeCreation.path,
       };
@@ -336,7 +336,7 @@ describe("selection side chat SQLite fork integration", () => {
         role: "user",
         time: { created: 20 },
         agent: "build",
-        modelSelection: { providerId: "glm", modelId: "glm-4-air" },
+        modelSelection: { providerId: "provider-x", modelId: "model-flash" },
       } as MessageWithParts["info"]);
       await store.savePart({
         id: "side-question-text",

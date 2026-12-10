@@ -42,7 +42,7 @@ describe("importLegacyCliPersonalProviderConfig", () => {
             models: { old: {} },
           },
           "builtin:zai": { kind: "anthropic", source: "builtin", options: { apiKey: "" } },
-          "account:zai-start-plan": {
+          "account:retired-plan": {
             kind: "anthropic",
             source: "custom",
             options: { apiKey: "discard" },

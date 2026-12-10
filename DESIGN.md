@@ -5,8 +5,8 @@ Portable design system for AI-assisted UI work in this repository.
 This document is the single source of truth for design rules and token intent.
 Theme values are defined in [styles.css](packages/ui/src/styles.css); the ANet One brand
 tokens in [anet-brand.css](packages/ui/src/anet-brand.css) override the active light and dark
-themes (theme ids `zai-light` and `zai-dark`, kept from upstream). Do not maintain a separate
-copy of their numeric color values in documentation. The brand rules are explained in
+themes (stored theme ids `zai-light` and `zai-dark`, retained so that saved preferences remain
+valid). Do not maintain a separate copy of their numeric color values in documentation. The brand rules are explained in
 [docs/anet/fork/brand.rst](docs/anet/fork/brand.rst).
 
 This file is meant for coding agents. When generating or editing UI in this repo, follow this file before inventing new visual rules.

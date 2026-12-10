@@ -18,7 +18,6 @@ import {
   buildANetOneToolEnvPassthroughEnv,
   resolveRuntimeANetOneEndpointOrigin,
   resolveRuntimeANetOneProductServices,
-  resolveZaiBusinessBaseUrl,
   normalizeDynamicWorkflowMode,
   readANetOneAgentTelemetryEnv,
   sanitizeANetOneRuntimeEnv,
@@ -291,7 +290,6 @@ function applySelectedANetOneEnvLinks(env: Record<string, string>): Record<strin
   return {
     ...env,
     ANET_ONE_BASE_URL: env.ANET_ONE_BASE_URL ?? resolveRuntimeANetOneEndpointOrigin(endpointEnv),
-    ZAI_BUSINESS_BASE_URL: env.ZAI_BUSINESS_BASE_URL ?? resolveZaiBusinessBaseUrl(endpointEnv),
   };
 }
 
@@ -343,7 +341,7 @@ export function resolveRemoteAssetDirs(
   };
 }
 
-function resolveBundledANetOneAgentBinaryPath(): string | undefined {
+export function resolveBundledANetOneAgentBinaryPath(): string | undefined {
   const runtime = ANET_ONE_AGENT_RUNTIME;
   const entrySegments = runtime.resolveEntrySegments(process.platform);
   const platformKey = resolvePlatformKeyForPackagedApp();
@@ -440,17 +438,13 @@ function resolveBundledLarkCliBinaryPath(): string | undefined {
   return resolveBundledRuntimeToolBinaryPath("lark-cli", "lark-cli");
 }
 
-export function resolveBundledGlmBinaryPath(): string | undefined {
-  return resolveBundledANetOneAgentBinaryPath();
-}
-
 function resolveHostProcessBinaryEnv(
   envVar: string,
   hostProcessLocalEnv: Record<string, string>,
   bundledPath: string | undefined,
 ): string | undefined {
   // ANet One Agent 与 app 协议适配强绑定版本，生产包必须优先使用随包携带的固定 runtime。
-  // 用户机器或本地 .env 里残留的 GLM_BINARY_PATH 即使存在，也可能版本不兼容。
+  // 用户机器或本地 .env 里残留的 Agent 二进制路径变量即使存在，也可能版本不兼容。
   // 只有 bundled runtime 缺失时才把显式路径作为兜底，避免用户本机 CLI 覆盖内嵌版本。
   if (bundledPath) {
     return bundledPath;
@@ -510,12 +504,13 @@ export function resolveDynamicWorkflowModeHostEnv(options: {
 }
 
 export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>) {
-  const glmBinaryPath = resolveBundledGlmBinaryPath();
+  const agentBinaryEnvVar = ANET_ONE_AGENT_RUNTIME.binaryEnvVar;
+  const agentBinaryPath = resolveBundledANetOneAgentBinaryPath();
   const larkCliBinaryPath = resolveBundledLarkCliBinaryPath();
-  const resolvedGlmBinaryPath = resolveHostProcessBinaryEnv(
-    "GLM_BINARY_PATH",
+  const resolvedAgentBinaryPath = resolveHostProcessBinaryEnv(
+    agentBinaryEnvVar,
     hostProcessLocalEnv,
-    glmBinaryPath,
+    agentBinaryPath,
   );
   const resolvedLarkCliBinaryPath = resolveHostProcessBinaryEnv(
     "ANET_ONE_LARK_CLI_BINARY",
@@ -589,7 +584,7 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
     // 这里显式下发 ANET_ONE_RUNTIME_ENV，并在继承环境里清掉 NODE_ENV，避免 host/agent/Bash 被污染。
     [ANET_ONE_RUNTIME_ENV_KEY]: resolveHostProcessNodeEnv(),
     // 显式注入编译期产品身份，保证主进程与 host 的身份语义一致；地址独立解析。
-    // inheritedEnv 从 .env 通用变量补齐 ANetOne/ZAI 链接，未覆盖时统一使用线上默认值。
+    // inheritedEnv 从 .env 通用变量补齐 ANet One 链接，未覆盖时统一使用线上默认值。
     ANET_ONE_ENV,
     // Preview 与生产版共享任务、配置和凭据，但不同版本的 Helper 不能互相覆盖或触发降级保护。
     // 只隔离 computer-use 下的运行组件，不改写 ANET_ONE_HOME / ANET_ONE_DATA_BASE_DIR 业务数据根。
@@ -607,7 +602,7 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
     ...(bundledCuaHelperAppPath
       ? { [ANET_ONE_CUA_BUNDLED_HELPER_APP_PATH_ENV]: bundledCuaHelperAppPath }
       : {}),
-    ...(resolvedGlmBinaryPath ? { GLM_BINARY_PATH: resolvedGlmBinaryPath } : {}),
+    ...(resolvedAgentBinaryPath ? { [agentBinaryEnvVar]: resolvedAgentBinaryPath } : {}),
     ...(resolvedLarkCliBinaryPath ? { ANET_ONE_LARK_CLI_BINARY: resolvedLarkCliBinaryPath } : {}),
   };
 }

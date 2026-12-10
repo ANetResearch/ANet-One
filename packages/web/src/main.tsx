@@ -189,7 +189,7 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
   return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme });
 }
 
-// 初始化主题：默认 Zai dark，后续由 useTheme hook 接管
+// 初始化主题：默认深色主题，后续由 useTheme hook 接管
 // system 模式下需要查询系统偏好；非 system 模式直接用存储值
 {
   // 分享页没有本地主题配置时使用浅色，已有配置仍然沿用；其他 Web 页面继续默认深色。
@@ -500,34 +500,36 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
   // Bugfix: 手机端只有断开的远程 workspace 时，不能为了进入任务首页强行创建 bridge。
   // 这里提供只读/空结果服务，吸收 Root 首屏 OAuth、模型供应商、Git、技能等后台初始化，
   // 避免断连这种预期状态被误报成未处理异常；真正聊天能力仍需重连成功后切到 bridge services。
-  const homeOnlyANetOneTaskService = createEmptyHomeOnlyService<RootServices["anetOneTaskService"]>({
-    initialize: async () => ({ available: false }),
-    releaseWorkspacePreparation: async () => {},
-    checkCodexConnectivity: async () => ({ ok: true }),
-    listTasks: async () => [],
-    listPinnedTaskIds: async () => [],
-    listPinnedTasks: async () => [],
-    listTaskList: async () => ({ items: [], total: 0, hasMore: false }),
-    getTaskTokenUsage: async (params: { taskId: string }) => ({
-      sessionId: params.taskId,
-      totalTokens: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      reasoningTokens: 0,
-      cacheCreationTokens: 0,
-      cacheReadTokens: 0,
-      modelRequestCount: 0,
-      modelErrorCount: 0,
-      inputBaselineBySource: {},
-    }),
-    listArchivedTasks: async () => [],
-    getTaskSnapshot: async () => null,
-    getTaskSnapshotWithEtag: async () => ({ snapshot: null }),
-    getTaskSnapshotBody: async () => null,
-    getTaskSnapshotRef: async () => null,
-    getTaskSnapshotToolCallsSlice: async () => null,
-    getTaskMeta: async () => null,
-  });
+  const homeOnlyANetOneTaskService = createEmptyHomeOnlyService<RootServices["anetOneTaskService"]>(
+    {
+      initialize: async () => ({ available: false }),
+      releaseWorkspacePreparation: async () => {},
+      checkCodexConnectivity: async () => ({ ok: true }),
+      listTasks: async () => [],
+      listPinnedTaskIds: async () => [],
+      listPinnedTasks: async () => [],
+      listTaskList: async () => ({ items: [], total: 0, hasMore: false }),
+      getTaskTokenUsage: async (params: { taskId: string }) => ({
+        sessionId: params.taskId,
+        totalTokens: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+        cacheCreationTokens: 0,
+        cacheReadTokens: 0,
+        modelRequestCount: 0,
+        modelErrorCount: 0,
+        inputBaselineBySource: {},
+      }),
+      listArchivedTasks: async () => [],
+      getTaskSnapshot: async () => null,
+      getTaskSnapshotWithEtag: async () => ({ snapshot: null }),
+      getTaskSnapshotBody: async () => null,
+      getTaskSnapshotRef: async () => null,
+      getTaskSnapshotToolCallsSlice: async () => null,
+      getTaskMeta: async () => null,
+    },
+  );
   return {
     fileService: {
       readdir: unsupported("fileService.readdir"),

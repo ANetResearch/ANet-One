@@ -246,7 +246,7 @@ case-local replay 验证 Agent 工具执行 -> 官方目录 -> 确认卡片 -> �
 ### 服务端 UI 推荐（2026-10-13）
 
 - `side-pane-plugin-menu.test.mjs` 不再替换静态名单模块，改为请求配置响应并通过真实公开配置解析器。
-- 1200px / 英文 / Zai Light 和 390px / 中文 / Zai Dark 两组通过：推荐交集、重复项去重、未收录开发插件与未知面板排除、启动页/菜单、键盘打开，以及空配置/请求失败回归。
+- 1200px / 英文 / 浅色主题和 390px / 中文 / 深色主题两组通过：推荐交集、重复项去重、未收录开发插件与未知面板排除、启动页/菜单、键盘打开，以及空配置/请求失败回归。
 - 可选 `ANET_ONE_UI_RECOMMENDATIONS_LIVE_CONFIG_URL` 接入真实测试环境配置；本次接口返回 5 条推荐并完成展示和打开参数断言。工作区面板仍由 fixture 提供，不代表真实安装或沙箱运行验收。
 - 真实 Host 配置服务连接测试接口：并行读取仅发一次请求，后续读取命中缓存，5 条插件/面板身份与已校验发布包一致。
 - Nacos 测试配置保留原有 16 项，只追加 `uiPluginRecommendations`；使用原 MD5 发布、精确回读，并核对公共接口返回。生产配置未修改。
@@ -539,8 +539,8 @@ PLM-LC-021 新断言：安装后保留任务、自动换代、没有额外用户
 | f 中断                           | covered | `readSession(summary)` 拿到 `executionId`；`interruptSession` → `applied`；时间线显示「已停止」，只有第一段流式文本                                                                                  |
 | g 整理与打开                     | covered | 改名、置顶、归档、取消归档 → `applied`，打开 → `opened`；项目树 `title: E2E P3C 已改名`、`pinned: true`、`archived: false`                                                                           |
 | h 拒绝伪造来源                   | covered | 渲染进程 RPC 端口上的 `sendConversationCommandV4` 报 `fault.command.extensionSourceUntrusted`；标识仍是 4 条                                                                                         |
-| i 截图                           | covered | `labels-zh-CN-zai-light`、`labels-en-US-zai-dark`                                                                                                                                                    |
-| j 最近操作                       | covered | 最近 10 行依次是打开、归档 ×2、置顶、改名、中断、发送 ×4，`data-outcome` 都是 `ok`；中文「重命名会话」、英文「Renamed a session」；`recent-actions-zh-CN-zai-light`、`recent-actions-en-US-zai-dark` |
+| i 截图                           | covered | `labels-zh-CN`（浅色）、`labels-en-US`（深色）                                                                                                                                                       |
+| j 最近操作                       | covered | 最近 10 行依次是打开、归档 ×2、置顶、改名、中断、发送 ×4，`data-outcome` 都是 `ok`；中文「重命名会话」、英文「Renamed a session」；`recent-actions-zh-CN`（浅色）、`recent-actions-en-US`（深色）    |
 | k 审计                           | covered | 13 行写动作；`createSession` 行 `requestId: e2e-p3c-create`、`promptChars: 45`、`target.projectId`；`sendToSession` 行带 `commandId`；审计文件里没有 `E2E_P3C_*` 提示词与新标题                      |
 | l 手机                           | covered | 390px 手机页面四条标识都是「来自插件 e2e-ext-writes」，`overflow: false`；`plm-ext-p3c-mobile-labels-zh-CN-light.png`                                                                                |
 | m 流式期间逐段到达（2026-11-07） | covered | `watchRows` 的 `rows` 事件在本轮 `running` 时助手字数 22 → 44 → 66，结束时 `completedSuccess`、85（等于完整回复）；夹具 `p3c-stream` 四段间隔 1.5 秒                                                 |
@@ -586,7 +586,7 @@ macOS arm64 回放 1/1 通过，无重试、无跳过，产物 `desktop-e2e-2026
 | e 扩展进程换代           | covered | 新 pid；`gen=2 [jarvis@inline] brain rows reset rows=10`；页面恢复 4 条消息，大脑 id 不变                                                                                                                                                                            |
 | f 重启 App               | covered | `Jarvis ready brain=stored`；视图显示同一个大脑与 `E2E_JARVIS_SECOND_DONE`                                                                                                                                                                                           |
 | g 往上翻页               | covered | 导入 40 轮的会话：尾部窗口 40 条消息、没有第一轮；滚到顶后 `historyPages` 为 `["40", "74", "80"]`，读出第一轮，`hasMore` 为假                                                                                                                                        |
-| h 截图                   | covered | `needs-grant-zh-CN-zai-light`、`welcome-zh-CN-zai-light`、`first-reply-zh-CN-zai-light`、`first-reply-en-US-zai-dark`、`history-zh-CN-zai-light`                                                                                                                     |
+| h 截图                   | covered | `needs-grant-zh-CN`（浅色）、`welcome-zh-CN`（浅色）、`first-reply-zh-CN`（浅色）、`first-reply-en-US`（深色）、`history-zh-CN`（浅色）                                                                                                                              |
 
 运行产物：改名后（2026-11-06）`packages/desktop/.e2e-artifacts/desktop-e2e-20261106115613656-p5519-2994dabc370dca6d`（macOS，1/1 通过，`plm-jarvis-1-evidence.json`）。截图：`.e2e-artifacts/plugin-management/plm-jarvis-1/`。改名前用例叫 PLM-DOT-1：`desktop-e2e-20261105192801062-p27370-9d04fd4ef50c9965`（`plm-dot-1-evidence.json`）。
 
@@ -626,7 +626,7 @@ macOS arm64 回放 1/1 通过，无重试、无跳过，产物 `desktop-e2e-2026
 | c 之后再建复用         | covered | 第三个会话的 `projectId` 不变，项目树里仍只有一个插件项目                                                                                                              |
 | d 移除后重新创建       | covered | 侧栏「更多 → 删除」后项目 `deleted: true`；下一个会话在新项目里，新项目名字仍是 `e2e-ext-projects`，侧栏显示它                                                         |
 | e 日志                 | covered | 两行 `plugin project created plugin=e2e-ext-projects@inline project=…`，不含数据目录路径                                                                               |
-| f 截图                 | covered | `plugin-project-zh-CN-zai-light`、`plugin-project-en-US-zai-dark`                                                                                                      |
+| f 截图                 | covered | `plugin-project-zh-CN`（浅色）、`plugin-project-en-US`（深色）                                                                                                         |
 
 运行产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261105174558519-p55569-03e68c4c910cb3c1`（macOS，1/1 通过，`plm-ext-p3c2-evidence.json`）。截图：`.e2e-artifacts/plugin-management/plm-ext-p3c2/`。
 
@@ -649,7 +649,7 @@ macOS arm64 回放 1/1 通过，无重试、无跳过，产物 `desktop-e2e-2026
 | h 允许并切完全访问 | covered | 审批带 `fullAccess:fullAccess`；选它后事件 `mode=yolo`、交互为空；`full.txt` 写出，回复 `E2E_P3E_FULL_DONE`；宿主输入框显示 Full access                                                                                                                                                                                                                                                                                   |
 | i 范围与种类       | covered | 六个插件会话的 `projectId` 都在插件 workspace 的项目里；`interactionKinds` 只有 `permission`、`userInput`                                                                                                                                                                                                                                                                                                                 |
 | j 审计             | covered | `auditAnswers` 的 `choice` 有 `allowOnce`、`deny`、`answer`（`interactionKind: userInput`）、`fullAccess`，一行 `result.stale`；`auditSwitches` 有 `guarded` 成功、`not-declared`、`yolo` 成功；不含问题、答案与提示词                                                                                                                                                                                                    |
-| k 截图             | covered | `reconsent-dialog-zh-CN-zai-light`、`host-panel-before-zh-CN-zai-light`、`full-access-dialog-zh-CN-zai-light`、`after-full-access-en-US-zai-dark`                                                                                                                                                                                                                                                                         |
+| k 截图             | covered | `reconsent-dialog-zh-CN`（浅色）、`host-panel-before-zh-CN`（浅色）、`full-access-dialog-zh-CN`（浅色）、`after-full-access-en-US`（深色）                                                                                                                                                                                                                                                                                |
 
 运行产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261106094009533-p60802-b489253918550274`（macOS，1/1 通过，`plm-ext-p3e-evidence.json`）。加上子项 0（重新确认）之后：`desktop-e2e-20261106114646693-p70050-5d0d5e5cb9db6754`（1/1 通过）。截图：`.e2e-artifacts/plugin-management/plm-ext-p3e/`。示例迁出后（2026-11-07，d 的选项与 g 的切回 build）：`desktop-e2e-20261107070546508-p27724-60a4cc362c5fff2e`（1/1 通过）。加 b 的工具行状态（2026-11-07）：`desktop-e2e-20261107073143230-p88575-23430e831cba3fcc`（1/1 通过）。
 
@@ -694,9 +694,9 @@ f 的时机：首跑（`desktop-e2e-20261106091604741-p7841-a9d94834325c4557`）
 | e H12 `grants.request`                  | covered | 对话框列出读取会话与系统通知；取消返回 `granted=`（空），确认后 `granted=sessions.read,notifications`                                                                                                                                            |
 | f H8 `notifications.show`               | covered | 依次 `focused`、`disabled`、`muted`、弹出（标题「e2e-ext-jarvis-host：E2E title」）、`rate-limited`；点击记录的通知后打开该插件的视图（`notification click … opened: true`）                                                                     |
 | g 截图                                  | covered | `app-view`、`nav-badge-count`、`nav-badge-dot`、`grants-request-dialog`、`notifications-switch`（中文浅色、英文深色）                                                                                                                            |
-| h 换代后的 App 作用域视图（2026-11-07） | covered | 杀掉扩展进程：gen 1 → 2，实例 id 换新，作用域仍是 `app`，页面 `data-ready=1`；`app-view-after-kill-zh-CN-zai-light`                                                                                                                              |
+| h 换代后的 App 作用域视图（2026-11-07） | covered | 杀掉扩展进程：gen 1 → 2，实例 id 换新，作用域仍是 `app`，页面 `data-ready=1`；`app-view-after-kill-zh-CN`（浅色）                                                                                                                                |
 | i H6 重启后的数据（2026-11-07）         | covered | 重启前 `E2E_JARVISHOST_DATA previous=1 count=2`（杀进程那次激活），重启后 `previous=2 count=3`                                                                                                                                                   |
-| j H12 申请完全访问（2026-11-07）        | covered | 清单加 `sessions.fullAccess` 并重新加载后，`grants.request` 的对话框标题「允许「e2e-ext-jarvis-host」读取和操作会话？」，有「完全访问：…」一行；确认后 `granted=sessions.fullAccess,notifications`；`grants-request-full-access-zh-CN-zai-light` |
+| j H12 申请完全访问（2026-11-07）        | covered | 清单加 `sessions.fullAccess` 并重新加载后，`grants.request` 的对话框标题「允许「e2e-ext-jarvis-host」读取和操作会话？」，有「完全访问：…」一行；确认后 `granted=sessions.fullAccess,notifications`；`grants-request-full-access-zh-CN`（浅色）   |
 
 运行产物：集成分支上的 `packages/desktop/.e2e-artifacts/desktop-e2e-20261105163831764-p13048-bf839ba7f3d46c8c`（H5 跨工作区之后，1/1 通过）与 P3c-1 合入后的复跑 `desktop-e2e-20261105165939536-p31668-1783b55531e5be13`（1/1 通过，`plm-ext-dothost-evidence.json`，改名前用例叫 PLM-EXT-DOTHOST）。改名后（2026-11-06）：`desktop-e2e-20261106115855131-p13801-870de5507ce77b66`（1/1 通过，`plm-ext-jarvishost-evidence.json`）。截图：`.e2e-artifacts/plugin-management/plm-ext-jarvishost/`。加 h–j 与 c 的第二个模型（2026-11-07）：`desktop-e2e-20261107073551376-p98448-c2e1709e06efa7d5`（2/2 通过）。
 
@@ -900,7 +900,7 @@ P3a 之后复跑（macOS）：PLM-EXT-2B、2C、P2B、P2C（replay）`desktop-e2
 | a 当前工作区   | covered | `E2E_START_DRAFT ok click=1 workspace=current`；`[extensions] workbench.startDraft requested … chars=92 workspace=current` → `[extension-slots] workbench.startDraft {…"ok":true}` → `acked … ok=true`；输入框是预填文字；没有用户消息；任务数 0 → 0；日志里没有预填文字 |
 | b 入参不合规   | covered | `E2E_START_DRAFT_INVALID too-long code=invalid-input`、`E2E_START_DRAFT_INVALID blank code=invalid-input`；输入框不变                                                                                                                                                    |
 | c 显式传工作区 | covered | `E2E_START_DRAFT ok click=2 workspace=explicit`；输入框是第二段预填文字；没有用户消息；任务数不变                                                                                                                                                                        |
-| d 截图         | covered | `.e2e-artifacts/plugin-management/plm-ext-h2/` 下 draft-prefilled-zh-CN-zai-light、draft-prefilled-en-US-zai-dark                                                                                                                                                        |
+| d 截图         | covered | `.e2e-artifacts/plugin-management/plm-ext-h2/` 下 draft-prefilled-zh-CN（浅色）、draft-prefilled-en-US（深色）                                                                                                                                                           |
 
 运行产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261105105206563-p15044-8317d5193f4d5e12`（macOS，1/1 通过，`plm-ext-h2-evidence.json`）。前一轮 `desktop-e2e-20261105104600794-p81075-6d2ee41208b9ff60` 也通过，但 fixture 的文字以 `#1` 结尾，`#` 是会话提及的触发符，截图里打开了提及面板；改成 `(click N)` 后重跑。
 
@@ -917,7 +917,7 @@ P3a 之后复跑（macOS）：PLM-EXT-2B、2C、P2B、P2C（replay）`desktop-e2
 | c 再填自定义证书          | covered | `gen=3 network proxy=settings noProxy=settings ca=settings`；`E2E_NETWORK_FETCH ok status=200 body={"version":"E2E_GITLAB_VERSION"}`；代理记录 `https GET gitlab.e2e.example.invalid/api/v4/version` complete 200；两张设置页截图                  |
 | d 日志不带地址            | covered | `networkLines` 六行都只有来源，没有代理地址与证书路径                                                                                                                                                                                              |
 
-运行产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261105112035319-p91114-7b64f257591cfa78`（macOS，1/1 通过，`plm-ext-h3-evidence.json`、`plm-ext-h3-network-capture.json`）。截图：`.e2e-artifacts/plugin-management/plm-ext-h3/` 下 network-settings-zh-CN-zai-light、network-settings-en-US-zai-dark（截图里留着前面保存时弹出的中文提示）。
+运行产物：`packages/desktop/.e2e-artifacts/desktop-e2e-20261105112035319-p91114-7b64f257591cfa78`（macOS，1/1 通过，`plm-ext-h3-evidence.json`、`plm-ext-h3-network-capture.json`）。截图：`.e2e-artifacts/plugin-management/plm-ext-h3/` 下 network-settings-zh-CN（浅色）、network-settings-en-US（深色）（截图里留着前面保存时弹出的中文提示）。
 
 调试中发现的事实（都有运行时证据）：
 

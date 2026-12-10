@@ -20,7 +20,7 @@
       "kind": "main",
       "source": "synthetic",
       "timingPolicy": "fast-text",
-      "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom GLM，响应仅用于稳定收口。"
+      "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom provider 模型，响应仅用于稳定收口。"
     }
   ]
 }

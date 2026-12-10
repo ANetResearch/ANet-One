@@ -24,13 +24,13 @@ function migrate(input: unknown) {
 }
 
 const customProvider = {
-  providerId: "custom-glm",
-  providerName: "Custom GLM",
+  providerId: "custom-provider",
+  providerName: "Custom Provider",
   config: {
     group: "standard-personal",
     access: { type: "api-key", apiKey: "sk-custom" },
     api: { type: "openai-chat-completions", baseUrl: "https://llm.example.test/v1" },
-    personalModelIds: ["glm-custom"],
+    personalModelIds: ["model-custom"],
     modelOrder: [],
   },
 };
@@ -39,12 +39,12 @@ describe("Provider Config schemaVersion 1 → 2", () => {
   it("账号 Provider：删除个人规则、模型规则、排序项与指向它的默认选择", () => {
     const migrated = migrate(
       v1File({
-        providerOrder: ["account:zai-individual-coding-plan", "custom-glm"],
+        providerOrder: ["account:individual-coding-plan", "custom-provider"],
         providerConfigRules: {
           providerRules: [
             {
-              providerId: "account:zai-individual-coding-plan",
-              config: { modelOrder: ["GLM-5.3", "GLM-5.4"] },
+              providerId: "account:individual-coding-plan",
+              config: { modelOrder: ["model-a", "model-b"] },
             },
             customProvider,
           ],
@@ -52,25 +52,25 @@ describe("Provider Config schemaVersion 1 → 2", () => {
         modelConfigRules: {
           providerModelRules: [
             {
-              providerId: "account:bigmodel-team-coding-plan",
-              modelId: "GLM-5.3",
+              providerId: "account:team-coding-plan",
+              modelId: "model-a",
               config: { enabled: false },
             },
           ],
           manualProviderModelRules: [],
         },
-        defaultModelSelection: { providerId: "account:zai-start-plan", modelId: "GLM-5.3" },
+        defaultModelSelection: { providerId: "account:start-plan", modelId: "model-a" },
       }),
     );
     expect(migrated.schemaVersion).toBe(2);
-    expect(migrated.config.providerOrder).toEqual(["custom-glm"]);
+    expect(migrated.config.providerOrder).toEqual(["custom-provider"]);
     expect(migrated.config.providerConfigRules.providerRules).toEqual([customProvider]);
     expect(migrated.config.modelConfigRules.providerModelRules).toEqual([]);
     expect(migrated.config).not.toHaveProperty("defaultModelSelection");
   });
 
   it("其他 Provider 的默认选择保留", () => {
-    const selection = { providerId: "custom-glm", modelId: "glm-custom" };
+    const selection = { providerId: "custom-provider", modelId: "model-custom" };
     const migrated = migrate(
       v1File({
         providerConfigRules: { providerRules: [customProvider] },
@@ -101,7 +101,8 @@ describe("Provider Config schemaVersion 1 → 2", () => {
     expect(rule?.config.api).toEqual(customProvider.config.api);
   });
 
-  it.each(["zai-family", "bigmodel-family"])("账号分组 %s 归入个人分组", (group) => {
+  // 分组取值为旧版本写下的已下线账号分组。
+  it.each(["zai-family", "bigmodel-family"])("已下线的账号分组 %$ 归入个人分组", (group) => {
     const migrated = migrate(
       v1File({
         providerConfigRules: {
@@ -123,7 +124,7 @@ describe("Provider Config schemaVersion 1 → 2", () => {
               ...customProvider,
               config: {
                 ...customProvider.config,
-                access: { type: "zhipu-account", accountType: "zai", mode: "start-plan" },
+                access: { type: "zhipu-account", mode: "start-plan" },
               },
             },
           ],
@@ -135,6 +136,7 @@ describe("Provider Config schemaVersion 1 → 2", () => {
     );
   });
 
+  // 模板 ID、接口、图标与默认启用模型为旧版本内置模板的取值，迁移必须按原值还原。
   it.each([
     {
       templateId: "zai-api",
@@ -160,52 +162,51 @@ describe("Provider Config schemaVersion 1 → 2", () => {
       logo: "bigmodel",
       enabled: ["GLM-5.4", "GLM-5.3", "GLM-5.3-Flash"],
     },
-  ])(
-    "模板 $templateId 派生的 Provider 改为自定义 Provider",
-    ({ templateId, api, logo, enabled }) => {
-      const providerId = `${templateId}-2`;
-      const migrated = migrate(
-        v1File({
-          providerConfigRules: {
-            providerRules: [
-              {
-                providerId,
-                templateId,
-                providerName: "GLM",
-                config: {
-                  group: "standard-personal",
-                  access: { type: "zhipu-coding-plan-api-key", apiKey: "sk-template" },
-                  personalModelIds: ["glm-extra"],
-                  modelOrder: [],
-                },
+  ])("已下线模板 %$ 派生的 Provider 改为自定义 Provider", ({ templateId, api, logo, enabled }) => {
+    const providerId = `${templateId}-2`;
+    // 用户停用了一个模板默认启用的模型。
+    const templateDefault = enabled[0];
+    const migrated = migrate(
+      v1File({
+        providerConfigRules: {
+          providerRules: [
+            {
+              providerId,
+              templateId,
+              providerName: "Template Provider",
+              config: {
+                group: "standard-personal",
+                access: { type: "zhipu-coding-plan-api-key", apiKey: "sk-template" },
+                personalModelIds: ["model-extra"],
+                modelOrder: [],
               },
-            ],
-          },
-          modelConfigRules: {
-            providerModelRules: [
-              { providerId, modelId: "GLM-4.7", config: { enabled: true } },
-              { providerId, modelId: "GLM-5.4", config: { enabled: false } },
-            ],
-            manualProviderModelRules: [],
-          },
-        }),
-      );
-      const [rule] = migrated.config.providerConfigRules.providerRules;
-      expect(rule).not.toHaveProperty("templateId");
-      // 模板默认启用的模型、用户启用过的模型与原有个人模型都保留为成员；停用选择保持不变。
-      expect(rule?.config).toMatchObject({
-        group: "standard-personal",
-        access: { type: "api-key", apiKey: "sk-template" },
-        api,
-        logo: { type: "builtin", key: logo },
-        personalModelIds: [...enabled, "GLM-4.7", "glm-extra"],
-      });
-      expect(migrated.config.modelConfigRules.providerModelRules).toEqual([
-        { providerId, modelId: "GLM-4.7", config: { enabled: true } },
-        { providerId, modelId: "GLM-5.4", config: { enabled: false } },
-      ]);
-    },
-  );
+            },
+          ],
+        },
+        modelConfigRules: {
+          providerModelRules: [
+            { providerId, modelId: "model-user-enabled", config: { enabled: true } },
+            { providerId, modelId: templateDefault, config: { enabled: false } },
+          ],
+          manualProviderModelRules: [],
+        },
+      }),
+    );
+    const [rule] = migrated.config.providerConfigRules.providerRules;
+    expect(rule).not.toHaveProperty("templateId");
+    // 模板默认启用的模型、用户启用过的模型与原有个人模型都保留为成员；停用选择保持不变。
+    expect(rule?.config).toMatchObject({
+      group: "standard-personal",
+      access: { type: "api-key", apiKey: "sk-template" },
+      api,
+      logo: { type: "builtin", key: logo },
+      personalModelIds: [...enabled, "model-user-enabled", "model-extra"],
+    });
+    expect(migrated.config.modelConfigRules.providerModelRules).toEqual([
+      { providerId, modelId: "model-user-enabled", config: { enabled: true } },
+      { providerId, modelId: templateDefault, config: { enabled: false } },
+    ]);
+  });
 
   it("迁移后的规范文件再次读取保持不变", () => {
     const migrated = migrate(v1File({ providerConfigRules: { providerRules: [customProvider] } }));

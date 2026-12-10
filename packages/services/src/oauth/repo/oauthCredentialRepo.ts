@@ -1,25 +1,12 @@
-/* eslint-disable max-lines -- OAuth 凭据仓储集中维护 ZAI/BigModel 登录镜像 key 边界，拆分会让鉴权事实源更难追踪。 */
 import { Buffer } from "node:buffer";
 import { randomUUID } from "node:crypto";
 import type {
   OAuthLoginAttribution,
-  OAuthAccountAvailability,
-  OAuthWebsiteSession,
   OAuthProviderId,
   OAuthTokenSet,
   OAuthUserProfile,
-  ProviderFamilyDomain,
 } from "@anet-one/shared";
-import {
-  BIGMODEL_PROVIDER_ID,
-  isCredentialDecryptError,
-  OAUTH_SESSION_REVISION_KEY,
-  ZAI_PROVIDER_ID,
-  ZAI_CN_PROVIDER_ID,
-  OAUTH_LINKED_BIGMODEL_KEY,
-  isZaiOAuthProvider,
-  isBuiltinOAuthProvider,
-} from "@anet-one/shared";
+import { isCredentialDecryptError, OAUTH_SESSION_REVISION_KEY } from "@anet-one/shared";
 import type { ICredentialService } from "../../credential/credential.js";
 import type { LocalCredentialService } from "#src/credential/credentialService.js";
 import { createServiceLogger } from "../../logger/serviceLogger.js";
@@ -28,11 +15,18 @@ const ACTIVE_PROVIDER_KEY = "oauth:active_provider";
 const LOGIN_ATTRIBUTION_KEY = "oauth:login_attribution";
 const ANET_ONE_JWT_TOKEN_KEY = "anetonejwttoken";
 const SESSION_REVISION_KEY = OAUTH_SESSION_REVISION_KEY;
-const KNOWN_OAUTH_PROVIDER_IDS = [
-  BIGMODEL_PROVIDER_ID,
-  ZAI_PROVIDER_ID,
-  ZAI_CN_PROVIDER_ID,
-] as const;
+/**
+ * 早期版本登录时写入凭据所用的 provider id。ANet One 不提供厂商账号登录，
+ * 这些取值只用于读取与清理已存储的会话凭据，属于已存储数据，必须保持原值。
+ */
+const KNOWN_OAUTH_PROVIDER_IDS = ["bigmodel", "zai", "zai_cn"] as const;
+/** 早期版本按上游原始结构保存 user_info 的 provider id；其余 provider 保存归一化结构。 */
+const RAW_USER_INFO_PROVIDER_IDS: ReadonlySet<string> = new Set(["zai", "zai_cn"]);
+/**
+ * 早期版本登录时写入的关联账号凭据。键名属于已存储数据，必须保持原值；
+ * 该凭据仅限 Host 内部使用，Renderer 不得读写，清理会话时一并删除。
+ */
+export const LINKED_ACCOUNT_CREDENTIAL_KEY = "oauth:linked_bigmodel" as const;
 const log = createServiceLogger("oauthCredentialRepo");
 
 interface OAuthCredentialRepoOptions {
@@ -50,6 +44,15 @@ function refreshTokenKey(provider: OAuthProviderId): string {
 
 function userInfoKey(provider: OAuthProviderId): string {
   return `oauth:${provider}:user_info`;
+}
+
+/** 判断取值是否为早期版本登录写入的 provider id。 */
+export function isKnownOAuthProviderId(provider: string): boolean {
+  return (KNOWN_OAUTH_PROVIDER_IDS as readonly string[]).includes(provider);
+}
+
+function storesRawUserInfo(provider: OAuthProviderId | null | undefined): boolean {
+  return typeof provider === "string" && RAW_USER_INFO_PROVIDER_IDS.has(provider);
 }
 
 function collectKnownOAuthProviderIds(
@@ -111,7 +114,7 @@ function toBase64ImageDataUrl(raw: string): string | null {
   return `data:${inferBase64ImageMimeType(decoded)};base64,${normalized}`;
 }
 
-function normalizeStoredZaiAvatarUrl(avatar: string | undefined): string | undefined {
+function normalizeStoredAvatarUrl(avatar: string | undefined): string | undefined {
   const trimmed = avatar?.trim();
   if (!trimmed) {
     return undefined;
@@ -129,12 +132,12 @@ function normalizeStoredZaiAvatarUrl(avatar: string | undefined): string | undef
   return trimmed;
 }
 
-function toOAuthUserProfileFromRawZaiUser(raw: Record<string, unknown>): OAuthUserProfile | null {
+function toOAuthUserProfileFromRawUserInfo(raw: Record<string, unknown>): OAuthUserProfile | null {
   const id = typeof raw.user_id === "string" ? raw.user_id : "unknown";
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   const email = typeof raw.email === "string" ? raw.email : "";
   const username = name || email || id;
-  const avatarUrl = normalizeStoredZaiAvatarUrl(
+  const avatarUrl = normalizeStoredAvatarUrl(
     typeof raw.avatar === "string" ? raw.avatar : undefined,
   );
 
@@ -151,30 +154,12 @@ function toOAuthUserProfileFromRawZaiUser(raw: Record<string, unknown>): OAuthUs
   };
 }
 
-/** Host 私有的请求期套餐材料，不作为 App 登录或 Renderer 返回值。 */
 /** Host 内部身份快照，不含套餐选择；仅主业务 JWT 可用于 ANet One 请求。 */
 export interface OAuthIdentityMaterial {
   loginProvider: OAuthProviderId;
   anetOneUserId: string;
   sessionRevision: string | null;
   anetOneJwtToken: string;
-}
-
-export interface OAuthAccountMaterial {
-  family: ProviderFamilyDomain;
-  loginProvider: OAuthProviderId;
-  anetOneUserId: string;
-  sessionRevision: string | null;
-  accountIdentity: string;
-  accessToken: string;
-  anetOneJwtToken: string | null;
-}
-
-export function isSameOAuthAccountMaterial(
-  left: OAuthAccountMaterial | null,
-  right: OAuthAccountMaterial | null,
-): boolean {
-  return JSON.stringify(left) === JSON.stringify(right);
 }
 
 /** OAuth 凭据仓储：统一 provider 命名空间 */
@@ -212,7 +197,7 @@ export class OAuthCredentialRepo {
       ACTIVE_PROVIDER_KEY,
       ANET_ONE_JWT_TOKEN_KEY,
       SESSION_REVISION_KEY,
-      OAUTH_LINKED_BIGMODEL_KEY,
+      LINKED_ACCOUNT_CREDENTIAL_KEY,
       ...this.knownProviderIds.flatMap((provider) => [
         accessTokenKey(provider),
         refreshTokenKey(provider),
@@ -245,25 +230,8 @@ export class OAuthCredentialRepo {
         if (
           snapshot[ACTIVE_PROVIDER_KEY] === provider &&
           snapshot[SESSION_REVISION_KEY] === identity[SESSION_REVISION_KEY]
-        ) {
-          if (!provider || !isBuiltinOAuthProvider(provider)) return snapshot;
-          try {
-            const full = await this.localStore.loadMany([...keys, OAUTH_LINKED_BIGMODEL_KEY]);
-            if (
-              full[ACTIVE_PROVIDER_KEY] === provider &&
-              full[SESSION_REVISION_KEY] === snapshot[SESSION_REVISION_KEY]
-            )
-              return full;
-          } catch (error) {
-            if (!isCredentialDecryptError(error)) throw error;
-            // 关联材料损坏只能清理该关联，不能注销仍有效的主登录。
-            await this.localStore.deleteUnreadable([OAUTH_LINKED_BIGMODEL_KEY], {
-              expected: snapshot,
-              removeKeys: [OAUTH_LINKED_BIGMODEL_KEY],
-              replacements: { [SESSION_REVISION_KEY]: randomUUID() },
-            });
-          }
-        }
+        )
+          return snapshot;
       } catch (error) {
         if (!isCredentialDecryptError(error)) throw error;
         // 清理也比较原身份与 revision；旧渠道的坏密文不能删除已切换的新登录。
@@ -281,24 +249,8 @@ export class OAuthCredentialRepo {
     if (!accessToken) return null;
     const refreshToken = snapshot[refreshTokenKey(provider)];
     const anetOneJwtToken = snapshot[ANET_ONE_JWT_TOKEN_KEY];
-    let linkedBigModel: OAuthTokenSet["linkedBigModel"];
-    try {
-      const raw = JSON.parse(snapshot[OAUTH_LINKED_BIGMODEL_KEY] ?? "null");
-      if (
-        typeof raw?.userId === "string" &&
-        raw.userId === this.profileFromSnapshot(snapshot, provider)?.id &&
-        typeof raw?.customerId === "string" &&
-        raw.customerId.trim() &&
-        typeof raw?.accessToken === "string" &&
-        raw.accessToken.trim()
-      )
-        linkedBigModel = { customerId: raw.customerId, accessToken: raw.accessToken };
-    } catch {
-      /* 非法关联不作为主身份失效证据。 */
-    }
     return {
       accessToken,
-      ...(linkedBigModel ? { linkedBigModel } : {}),
       ...(refreshToken ? { refreshToken } : {}),
       ...(anetOneJwtToken ? { anetOneJwtToken } : {}),
     };
@@ -325,67 +277,6 @@ export class OAuthCredentialRepo {
     };
   }
 
-  async loadFamilyMaterial(family: ProviderFamilyDomain): Promise<OAuthAccountMaterial | null> {
-    return this.materialFromSnapshot(await this.loadSessionSnapshot(), family);
-  }
-
-  async loadWebsiteSession(): Promise<OAuthWebsiteSession | null> {
-    const snapshot = await this.loadSessionSnapshot();
-    const provider = snapshot[ACTIVE_PROVIDER_KEY];
-    const profile = provider ? this.profileFromSnapshot(snapshot, provider) : null;
-    const tokens = provider ? this.tokenSetFromSnapshot(snapshot, provider) : null;
-    if (!provider || !profile || !tokens) return null;
-    return {
-      loginProvider: provider,
-      userId: profile.id,
-      sessionRevision: snapshot[SESSION_REVISION_KEY] ?? null,
-      anetOneJwtToken: tokens.anetOneJwtToken ?? null,
-      // 中国区 OAuth 仅用于上游授权；网页通过主 JWT 的 profile 取得关联，不能误投全球接口。
-      legacyOAuthToken:
-        provider === ZAI_PROVIDER_ID || provider === BIGMODEL_PROVIDER_ID
-          ? tokens.accessToken
-          : null,
-    };
-  }
-
-  async loadAccountAvailability(): Promise<OAuthAccountAvailability> {
-    const snapshot = await this.loadSessionSnapshot();
-    const provider = snapshot[ACTIVE_PROVIDER_KEY];
-    const profile = provider ? this.profileFromSnapshot(snapshot, provider) : null;
-    return {
-      loginProvider: profile ? (provider ?? null) : null,
-      userId: profile?.id ?? null,
-      sessionRevision: snapshot[SESSION_REVISION_KEY] ?? null,
-      families: (["zai", "bigmodel"] as const).filter(
-        (family) => this.materialFromSnapshot(snapshot, family) !== null,
-      ),
-    };
-  }
-
-  private materialFromSnapshot(
-    snapshot: Readonly<Record<string, string | null>>,
-    family: ProviderFamilyDomain,
-  ): OAuthAccountMaterial | null {
-    const loginProvider = snapshot[ACTIVE_PROVIDER_KEY];
-    if (!loginProvider) return null;
-    const profile = this.profileFromSnapshot(snapshot, loginProvider);
-    const tokens = this.tokenSetFromSnapshot(snapshot, loginProvider);
-    if (!profile || !tokens) return null;
-    const direct = loginProvider === family;
-    const linked = family === "bigmodel" ? tokens.linkedBigModel : undefined;
-    if (!direct && !linked) return null;
-    // 中国区 OAuth 不能被当成全球区业务凭据；关联也必须已经绑定当前 ANet One 主体。
-    return {
-      family,
-      loginProvider,
-      anetOneUserId: profile.id,
-      sessionRevision: snapshot[SESSION_REVISION_KEY] ?? null,
-      accountIdentity: linked?.customerId ?? profile.id,
-      accessToken: linked?.accessToken ?? tokens.accessToken,
-      anetOneJwtToken: tokens.anetOneJwtToken ?? null,
-    };
-  }
-
   async commitSession(
     expected: Readonly<Record<string, string | null>>,
     provider: OAuthProviderId,
@@ -400,13 +291,10 @@ export class OAuthCredentialRepo {
       [ACTIVE_PROVIDER_KEY]: provider,
       [SESSION_REVISION_KEY]: randomUUID(),
       [ANET_ONE_JWT_TOKEN_KEY]: tokenSet.anetOneJwtToken ?? null,
-      [OAUTH_LINKED_BIGMODEL_KEY]: tokenSet.linkedBigModel
-        ? JSON.stringify({ userId: profile.id, ...tokenSet.linkedBigModel })
-        : null,
       [accessTokenKey(provider)]: tokenSet.accessToken,
       [refreshTokenKey(provider)]: tokenSet.refreshToken ?? null,
       [userInfoKey(provider)]: JSON.stringify(
-        isZaiOAuthProvider(provider) && profile.rawProfile ? profile.rawProfile : profile,
+        storesRawUserInfo(provider) && profile.rawProfile ? profile.rawProfile : profile,
       ),
     });
     return this.localStore.updateMany(changes, { expected, assertCurrent });
@@ -616,12 +504,12 @@ export class OAuthCredentialRepo {
         };
       }
 
-      if (isZaiOAuthProvider(provider) && typeof parsed === "object" && parsed !== null) {
-        // ZAI user_info 现在按后端 data.user 原样持久化，
-        // 启动恢复时需要从 user_id/name/avatar 重新映射展示字段。
-        const zaiProfile = toOAuthUserProfileFromRawZaiUser(parsed as Record<string, unknown>);
-        if (zaiProfile) {
-          return zaiProfile;
+      if (storesRawUserInfo(provider) && typeof parsed === "object" && parsed !== null) {
+        // 早期版本对这类 provider 按上游返回的 data.user 原样持久化 user_info，
+        // 读取时需要从 user_id/name/avatar 重新映射展示字段。
+        const rawProfile = toOAuthUserProfileFromRawUserInfo(parsed as Record<string, unknown>);
+        if (rawProfile) {
+          return rawProfile;
         }
       }
     } catch {
@@ -636,10 +524,10 @@ export class OAuthCredentialRepo {
     profile: OAuthUserProfile,
     expected?: Readonly<Record<string, string | null>>,
   ): Promise<boolean> {
-    // ZAI 后端返回的 data.user 是后续账号态排查与恢复的源数据，
-    // 之前只保存归一化展示字段会丢失 email/name/avatar 原始结构。
+    // 按原始结构保存 user_info 的 provider 继续写入原始结构，与已存储数据及读取逻辑保持一致，
+    // 避免只保存归一化展示字段而丢失 email/name/avatar 原始结构。
     const persistProfile =
-      isZaiOAuthProvider(provider) && profile.rawProfile ? profile.rawProfile : profile;
+      storesRawUserInfo(provider) && profile.rawProfile ? profile.rawProfile : profile;
 
     return this.localStore.updateMany(
       {

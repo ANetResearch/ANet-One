@@ -27,10 +27,6 @@ const LHM = ["low", "high", "max"];
 const spec = (cn) => [
   ...(cn ? [["minimax-m4", 1000000, 262144, true, true, FIVE, MINIMAX]] : []),
   ["minimax-m3.1-flash", 1000000, 524288, true, true, FIVE, MINIMAX],
-  ["glm-5.4", 500000, 128000, true, true, LHM, EFFORT],
-  ["glm-5.3", 500000, 128000, false, false, LHM, EFFORT],
-  ["glm-5.3-flash", 1000000, 128000, true, true, LHM, EFFORT],
-  ["glm-5.3-flashx", 1000000, 128000, true, true, LHM, EFFORT],
   ["kimi-k3.1-pro", 1000000, 131072, true, false, LHM, EFFORT],
   ["kimi-k3.1-pro-highspeed", 1000000, 131072, true, false, LHM, EFFORT],
   ["kimi-k3", 1000000, 131072, cn, false, LHM, EFFORT],

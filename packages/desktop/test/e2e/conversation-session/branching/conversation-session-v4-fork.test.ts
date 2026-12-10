@@ -33,9 +33,9 @@ describe("v4 M4 门禁：forkAssistant", () => {
   });
 
   it("完成态 assistant 行 fork → 切到 child session，历史含父内容", async () => {
-    // 该 case 创建一个 case-local GLM-5.2 provider，既保留真实三档能力目录，
+    // 该 case 创建一个 case-local Model-5.2 provider，既保留真实三档能力目录，
     // 又让模型请求严格命中本用例 replay fixture。
-    await prepareGlm52Draft();
+    await prepareModel52Draft();
 
     await sendV4Prompt("E2E_V4_FORK_PARENT 说一句话");
     await waitForV4TimelineContaining("V4_FORK_PARENT_REPLY", 60000);
@@ -46,7 +46,7 @@ describe("v4 M4 门禁：forkAssistant", () => {
     );
     const parentSessionId = parent.sessionId;
 
-    // E11/FX11：父会话的 runtime 模型是 GLM-5.2，case-local provider 的能力是
+    // E11/FX11：父会话的 runtime 模型是 Model-5.2，case-local provider 的能力是
     // 非通用三档。先固定父侧基线，避免 child 与同一个错误 fallback 相等时产生假绿。
     const parentThoughtLevels = await readThoughtLevelValues();
     expect(parentThoughtLevels).toHaveLength(3);
@@ -86,10 +86,10 @@ describe("v4 M4 门禁：forkAssistant", () => {
     const childRequest = await waitForUpstreamNetworkCapture("E2E_V4_FORK_CHILD");
     assertUpstreamRequestCapture(childRequest, {
       expectedText: childPrompt,
-      model: "GLM-5.2",
+      model: "Model-5.2",
     });
-    // 修复原因：GLM-5.2 的 OpenAI-compatible 合同使用 reasoning_effort，
-    // upstream capture 默认的 Anthropic Messages thinking.type 断言会把已成功返回的 GLM 请求误判为失败。
+    // 修复原因：Model-5.2 的 OpenAI-compatible 合同使用 reasoning_effort，
+    // upstream capture 默认的 Anthropic Messages thinking.type 断言会把已成功返回的请求误判为失败。
     const childRequestJson = childRequest.requestJson as Record<string, unknown>;
     expect(childRequestJson.reasoning_effort).toBe("high");
     expect(childRequestJson.thinking).toBeUndefined();
@@ -119,10 +119,10 @@ describe("v4 M4 门禁：forkAssistant", () => {
   });
 });
 
-async function prepareGlm52Draft(): Promise<void> {
-  const modelId = "GLM-5.2";
-  const providerId = "e2e-v4-fork-glm52-provider";
-  const providerName = `V4 Fork GLM 5.2 E2E ${Date.now()}`;
+async function prepareModel52Draft(): Promise<void> {
+  const modelId = "Model-5.2";
+  const providerId = "e2e-v4-fork-model52-provider";
+  const providerName = `V4 Fork Model 5.2 E2E ${Date.now()}`;
   await prepareV4ConversationE2E({ skipProvider: true });
   await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
   // 修复原因：设置页保存完成与 active workspace registry 刷新不是同一屏障，
@@ -139,7 +139,7 @@ async function prepareGlm52Draft(): Promise<void> {
       },
     },
   ]);
-  if (!provider) throw new Error("V4 fork GLM-5.2 replay provider seed 失败");
+  if (!provider) throw new Error("V4 fork Model-5.2 replay provider seed 失败");
   await prepareV4ConversationE2E({ skipProvider: true });
   await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
   await selectUpstreamProviderModelById(modelId, {

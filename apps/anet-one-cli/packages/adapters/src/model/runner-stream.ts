@@ -1386,7 +1386,7 @@ async function handleStreamErrorEvent(
   }
 
   // 重试等待取 max(本地退避, 准入端口的剩余冷却)。
-  // BigModel 的 1302 常以 SSE error chunk 到达，走的就是这里。
+  // 上游的 1302 等限流业务码常以 SSE error chunk 到达，走的就是这里。
   const { admissionCooldownMs, backoffMs, delayMs } = retryDelayWithAdmissionCooldown({
     admission: input.input.request.modelRequestAdmission,
     backoffMs: calculateRetryDelay(

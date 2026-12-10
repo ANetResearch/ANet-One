@@ -17,7 +17,7 @@ const result: OpenAiMessage = {
 function record(messages: OpenAiMessage[], response = false): ModelIoJsonlEntry {
   return {
     querySource: "main_turn",
-    request: { body: { model: "glm-test", messages } },
+    request: { body: { model: "model-test", messages } },
     ...(response
       ? {
           response: {
@@ -79,7 +79,7 @@ describe("model-io response continuity", () => {
     const next: ModelIoJsonlEntry = {
       querySource: "subagent",
       request: {
-        body: { model: "glm-test", messages: [assistant, result] },
+        body: { model: "model-test", messages: [assistant, result] },
         bodyMessagesKind: "delta",
         bodyMessageOffset: 1,
       },

@@ -2,7 +2,7 @@ import { SUPPORTED_LOCALES, type Locale, type LocalePreference } from "./protoco
 
 /**
  * 各语言的本名，用于语言选择 UI；不进 i18n 文案表，任何界面语言下都显示本名。
- * 写法与 Z.ai 手机 App 语言选择器一致。
+ * 写法与手机 App 的语言选择器一致。
  */
 export const LOCALE_NATIVE_NAMES: Record<Locale, string> = {
   "zh-CN": "简体中文",
@@ -27,7 +27,7 @@ export function isLocalePreference(value: unknown): value is LocalePreference {
 
 /**
  * 把系统/浏览器语言标签（如 navigator.language、app.getLocale()、Intl locale）映射到支持的界面语言。
- * 「跟随系统」统一走这里，规则与 Z.ai 手机 App 一致：
+ * 「跟随系统」统一走这里，规则与手机 App 一致：
  * zh*→zh-CN（含繁体）、ja*→ja-JP、ko*→ko-KR、es*→es-ES、ru*→ru-RU、id* 和 in*→id-ID、hi*→hi-IN、tr*→tr-TR；
  * pt 只认巴西或不带地区（pt-PT 等其它地区→en-US）；其它和空值→en-US。
  * 以前各处各自写 `startsWith("zh") ? "zh-CN" : "en-US"`，新增语言时容易漏改。

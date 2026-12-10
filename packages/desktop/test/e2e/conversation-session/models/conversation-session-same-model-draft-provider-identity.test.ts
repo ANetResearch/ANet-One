@@ -42,16 +42,16 @@ import { startConversationModelProviderReplayServer } from "#e2e/helpers/model-p
 import { startDraftFromProject } from "#e2e/helpers/project-sidebar";
 
 const CASE_NAME = "conversation-session-same-model-draft-provider-identity";
-const GLM52_MODEL = "glm-5.2";
+const MODEL_52 = "model-5.2";
 const UPSTREAM_FLASH_MODEL = UPSTREAM_MODEL;
 
 const SCENARIOS = [
   {
-    basePath: "glm52-provider-identity",
-    label: "GLM-5.2",
-    markerPrefix: "GLM52_PROVIDER_IDENTITY",
-    modelId: GLM52_MODEL,
-    providerNamePrefix: "GLM 5.2 Provider Identity E2E",
+    basePath: "model52-provider-identity",
+    label: "Model-5.2",
+    markerPrefix: "MODEL52_PROVIDER_IDENTITY",
+    modelId: MODEL_52,
+    providerNamePrefix: "Model 5.2 Provider Identity E2E",
   },
   {
     basePath: "upstream-flash-provider-identity",

@@ -157,7 +157,7 @@ describe("ToolExecutor trace propagation", () => {
       traceContext,
     });
 
-    // 真实样本：GLM 把工具调用标记泄漏进参数名，strict schema 因而拒绝整个调用。
+    // 真实样本：模型把工具调用标记泄漏进参数名，strict schema 因而拒绝整个调用。
     const result = await executor.execute(
       {
         id: toolCallId,

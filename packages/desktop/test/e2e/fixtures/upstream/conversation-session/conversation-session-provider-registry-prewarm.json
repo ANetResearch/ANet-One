@@ -23,24 +23,24 @@
         "headers": {
           "content-type": "application/json; charset=utf-8"
         },
-        "body": "{\"id\":\"provider-registry-prewarm-title\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Provider prewarm\\\"}\"},\"finish_reason\":\"stop\"}]}"
+        "body": "{\"id\":\"provider-registry-prewarm-title\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Provider prewarm\\\"}\"},\"finish_reason\":\"stop\"}]}"
       }
     },
     {
       "id": "provider-registry-prewarm-main",
-      "description": "I64 registry revision 屏障后的 custom GLM 首发固定响应。",
+      "description": "I64 registry revision 屏障后的 custom provider 模型首发固定响应。",
       "metadata": {
         "kind": "main",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom GLM，响应仅用于稳定收口。"
+        "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom provider 模型，响应仅用于稳定收口。"
       },
       "maxMatches": 1,
       "match": {
         "method": "POST",
         "pathIncludes": "/chat/completions",
         "lastUserMessageIncludes": ["E2E_PROVIDER_REGISTRY_PREWARM"],
-        "bodyIncludes": ["E2E_PROVIDER_REGISTRY_PREWARM", "GLM-5.2"],
+        "bodyIncludes": ["E2E_PROVIDER_REGISTRY_PREWARM", "Model-5.2"],
         "bodyExcludes": ["Generate a concise title"]
       },
       "response": {
@@ -49,7 +49,7 @@
         "headers": {
           "content-type": "text/event-stream; charset=utf-8"
         },
-        "body": "data: {\"id\":\"provider-registry-prewarm-main\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"provider-registry-prewarm-main\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"GLM-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"provider-registry-prewarm-main\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"provider-registry-prewarm-main\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"Model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
       }
     }
   ]

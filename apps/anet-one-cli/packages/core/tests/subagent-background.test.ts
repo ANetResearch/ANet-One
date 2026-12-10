@@ -2096,7 +2096,7 @@ describe("subagent background notifications", () => {
         {
           signal: new AbortController().signal,
           modelOverride: {
-            selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
+            selection: { providerId: "execution-provider", modelId: "model-main" },
             background: "deny",
           },
         },
@@ -2134,7 +2134,7 @@ describe("subagent background notifications", () => {
         },
         {
           modelOverride: {
-            selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
+            selection: { providerId: "execution-provider", modelId: "model-main" },
             background: "deny",
           },
         },
@@ -2179,7 +2179,7 @@ describe("subagent background notifications", () => {
     "runs %s in the foreground when an always-background launch forbids background",
     async (_label, agentType) => {
       const modelOverride = {
-        selection: { providerId: "execution-provider", modelId: "GLM-5.2" },
+        selection: { providerId: "execution-provider", modelId: "model-main" },
         background: "deny" as const,
       };
       const calls: unknown[] = [];

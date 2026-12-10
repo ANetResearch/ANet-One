@@ -1,5 +1,5 @@
 import { openWorkspaceDraftFromSidebar } from "#e2e/helpers/workspace-agent-warmup";
-import { BUILTIN_PROVIDER_TEMPLATE_IDS, decodeCustomModelValue } from "@anet-one/shared";
+import { decodeCustomModelValue } from "@anet-one/shared";
 import {
   TID_CHAT_ERROR_BANNER,
   TID_CHAT_MODEL_SELECT_TRIGGER,
@@ -47,6 +47,8 @@ import {
 } from "#e2e/helpers/resource-manager";
 
 const E2E_PROVIDER_API_KEY = "e2e-login-api-key";
+// 内置的 API Key 模板，自带 Registry 模型成员，保存 API Key 后即可水合草稿模型。
+const API_KEY_PROVIDER_TEMPLATE_ID = "gravitex";
 
 describe("Provider/model readiness 只门禁模型执行", () => {
   after(async () => {
@@ -177,9 +179,7 @@ async function createApiKeyProviderFromTemplate(): Promise<string> {
   await clickTestIdByDom(testId(TID_SETTINGS_SECTION_NAV, "modelProvider"));
   const existingIds = new Set((await readModelProviders()).map((provider) => provider.id));
   await clickTestIdByDom(TID_MODEL_PROVIDER_ADD_PROVIDER_BUTTON);
-  await clickTestIdByDom(
-    testId(TID_MODEL_PROVIDER_TEMPLATE_ITEM, BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel),
-  );
+  await clickTestIdByDom(testId(TID_MODEL_PROVIDER_TEMPLATE_ITEM, API_KEY_PROVIDER_TEMPLATE_ID));
   let providerId = "";
   await browser.waitUntil(
     async () => {
@@ -187,7 +187,10 @@ async function createApiKeyProviderFromTemplate(): Promise<string> {
         (await readModelProviders()).find((provider) => !existingIds.has(provider.id))?.id ?? "";
       return Boolean(providerId);
     },
-    { timeout: 15_000, timeoutMsg: "BigModel Template 没有创建 Personal Provider" },
+    {
+      timeout: 15_000,
+      timeoutMsg: `${API_KEY_PROVIDER_TEMPLATE_ID} Template 没有创建 Personal Provider`,
+    },
   );
   await clickTestIdByDom(testId(TID_MODEL_PROVIDER_NAV_ITEM, `custom:${providerId}`));
   return providerId;
@@ -204,11 +207,11 @@ async function waitForSavedApiKeyProvider(providerId: string) {
     {
       timeout: 15000,
       interval: 250,
-      timeoutMsg: "API Key 登录后没有保存结构可用的 BigModel provider/model",
+      timeoutMsg: `API Key 保存后没有得到结构可用的 ${API_KEY_PROVIDER_TEMPLATE_ID} provider/model`,
     },
   );
   if (!latest) {
-    throw new Error("API Key 登录后没有读取到 BigModel provider");
+    throw new Error(`API Key 保存后没有读取到 ${API_KEY_PROVIDER_TEMPLATE_ID} provider`);
   }
   return latest;
 }

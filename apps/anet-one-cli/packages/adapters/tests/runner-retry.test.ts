@@ -68,8 +68,8 @@ describe("calculateRetryDelay", () => {
 describe("toAdapterError attribution context", () => {
   const statusContext = {
     maxAttempts: 3,
-    providerId: "account:zai-individual-coding-plan",
-    modelId: "glm-5",
+    providerId: "provider-a",
+    modelId: "model-a",
     modelCall: {} as never,
     providerKind: "anthropic",
     requestId: "request-secret",
@@ -394,7 +394,7 @@ describe("TerminalStreamChunkError", () => {
       failureForTerminalTest(),
       {
         maxAttempts: 2,
-        model: { modelId: "glm-5", providerId: "builtin:zai-coding-plan" },
+        model: { modelId: "model-a", providerId: "provider-a" },
         modelCall: {} as never,
         providerKind: "openai-compatible",
         requestId: "request-1",

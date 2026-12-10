@@ -1,9 +1,9 @@
-import { DEFAULT_ANET_ONE_ENDPOINT_ORIGIN } from "./anetOneEndpoint.js";
+import { ANET_ONE_PRODUCT } from "./anetOneProduct.js";
 
 export const ANET_ONE_SOURCE_HEADERS = {
   "User-Agent": "ANetOne/unknown",
-  "HTTP-Referer": DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-  "X-Title": "Z Code@electron",
+  "HTTP-Referer": ANET_ONE_PRODUCT.homepageUrl,
+  "X-Title": "ANet One@electron",
 } as const;
 
 export interface BuildANetOneSourceHeadersFromContextOptions {
@@ -36,7 +36,7 @@ export function buildANetOneSourceHeadersFromContext(
   const clientTimezone = normalizeANetOneSourceHeaderValue(options.clientTimezone) ?? "unknown";
   const deviceMid = normalizeANetOneSourceHeaderValue(options.deviceMid);
   const endpointOrigin =
-    normalizeANetOneSourceHeaderValue(options.endpointOrigin) ?? DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
+    normalizeANetOneSourceHeaderValue(options.endpointOrigin) ?? ANET_ONE_PRODUCT.homepageUrl;
   const osVersion = normalizeANetOneSourceHeaderValue(options.osVersion);
   const platform = normalizeANetOneSourceHeaderValue(options.platform);
   const releaseChannel = normalizeANetOneSourceHeaderValue(options.releaseChannel);
@@ -47,7 +47,7 @@ export function buildANetOneSourceHeadersFromContext(
     "HTTP-Referer": endpointOrigin,
     "User-Agent": `ANetOne/${appVersion ?? "unknown"}`,
     ...(appVersion ? { "X-ANet-One-App-Version": appVersion } : {}),
-    "X-Title": `Z Code@${sourceTitle}`,
+    "X-Title": `ANet One@${sourceTitle}`,
     ...(platform && arch ? { "X-Platform": `${platform}-${arch}` } : {}),
     ...(releaseChannel ? { "X-Release-Channel": releaseChannel } : {}),
     "X-Client-Language": clientLanguage,

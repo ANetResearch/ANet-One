@@ -193,7 +193,7 @@ import {
   listAvailableDockerContainers,
   listAvailableWSLDistros,
   loadHostProcessEnvFromLocalFiles,
-  resolveBundledGlmBinaryPath,
+  resolveBundledANetOneAgentBinaryPath,
   resolveRemoteAssetDirs,
   desktopRuntimeEnv,
   resolvePreinstalledEntryShimPath,
@@ -1607,7 +1607,7 @@ function logWindowsBundledRuntimeIntegrityDiagnostic() {
   }
 
   const binaryPaths = {
-    glm: resolveBundledGlmBinaryPath(),
+    glm: resolveBundledANetOneAgentBinaryPath(),
   };
   const missingProviders = Object.entries(binaryPaths)
     .filter(([, binaryPath]) => !binaryPath)
@@ -1815,7 +1815,7 @@ function confirmAppQuit(originWindow?: BrowserWindow | null) {
   return showQuitConfirmation(targetWindow, {
     buttons: isZh ? ["退出", "取消"] : ["Quit", "Cancel"],
     title: isZh ? "退出确认" : "Confirm Quit",
-    message: isZh ? "确认退出 Z Code?" : "Quit Z Code?",
+    message: isZh ? "确认退出 ANet One？" : "Quit ANet One?",
     detail: detailLines.join("\n"),
   });
 }

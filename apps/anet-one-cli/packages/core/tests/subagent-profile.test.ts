@@ -313,7 +313,7 @@ Review carefully.`,
         builtInModelSelectionOverrides: {
           Explore: {
             providerId: "custom-openai",
-            modelId: "glm-5.2",
+            modelId: "model-b",
             options: { reasoningLevel: "max" },
           },
         },
@@ -366,7 +366,7 @@ Review carefully.`,
         builtInModelSelectionOverrides: {
           Explore: {
             providerId: "custom-openai",
-            modelId: "glm-5.2",
+            modelId: "model-b",
             options: { reasoningLevel: "max" },
           },
           "general-purpose": {
@@ -385,7 +385,7 @@ Review carefully.`,
     });
     expect(profiles.find((profile) => profile.name === "Explore")?.modelSelection).toEqual({
       providerId: "custom-openai",
-      modelId: "glm-5.2",
+      modelId: "model-b",
       options: { reasoningLevel: "max" },
     });
     expect(profiles.find((profile) => profile.name === "code-reviewer")?.modelSelection).toEqual({

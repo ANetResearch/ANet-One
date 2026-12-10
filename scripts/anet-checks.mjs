@@ -45,7 +45,7 @@ const ATTRIBUTION_LINE =
 const TESTS = [/(^|\/)tests?\//, /(^|\/)__tests__\//, /\.(test|spec)\.[cm]?[jt]sx?$/, /(^|\/)fixtures?\//, /(^|\/)wdio\.conf\.ts$/];
 const LOCK_HASH_LINE = /integrity|resolved|tarball|[Hh]ash|sha(1|256|384|512)/;
 
-const BRAND_WORDS = /zcode|z\.ai\b|智谱|zhipu|bigmodel|codegeex/i;
+const BRAND_WORDS = /zcode|\bz code\b|z\.ai\b|智谱|zhipu|bigmodel|codegeex/i;
 const VENDOR_HOSTS = [
   "zcode.z.ai",
   "cdn-zcode.z.ai",

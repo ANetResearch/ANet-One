@@ -91,8 +91,8 @@ test("splits model refs consistently for composer and sidebar status", () => {
     model: "openai/gpt-5.5",
     provider: "gateway",
   });
-  assert.deepEqual(inputComposerStatusParts("glm-4.6", "max"), {
-    model: "glm-4.6",
+  assert.deepEqual(inputComposerStatusParts("model-a", "max"), {
+    model: "model-a",
     provider: "-",
     thought: "max",
   });

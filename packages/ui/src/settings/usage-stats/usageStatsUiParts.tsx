@@ -44,7 +44,7 @@ export function formatDay(locale: string, dateKey: string | null): string {
   }
   const date = new Date(`${dateKey}T00:00:00.000Z`);
   if (Number.isNaN(date.getTime())) {
-    // BigModel monitor 接口偶尔返回空字符串或非 yyyy-MM-dd 格式的日期,
+    // 用量监控接口偶尔返回空字符串或非 yyyy-MM-dd 格式的日期,
     // 之前直接交给 Intl.DateTimeFormat 会抛 RangeError 把整个图表炸掉。
     return dateKey;
   }

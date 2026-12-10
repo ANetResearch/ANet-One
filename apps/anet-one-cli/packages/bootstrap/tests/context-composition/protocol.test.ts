@@ -25,7 +25,11 @@ import {
 } from "../helpers/registry-backed-test-app.js";
 import { answerReplyLanguageRequest } from "../helpers/fake-host-requests.js";
 
-const MODEL = { providerId: "zai", modelId: "glm-4.6", options: { reasoningLevel: "low" } };
+const MODEL = {
+  providerId: "provider-y",
+  modelId: "model-main",
+  options: { reasoningLevel: "low" },
+};
 
 async function bootServer(root: string) {
   const store = await createSqliteSessionStore({ dbPath: join(root, "sessions.db") });

@@ -56,8 +56,8 @@ function userMessage(id: MessageId, text: string, created: number): MessageWithP
       time: { created },
       agent: "anet-one-agent",
       modelSelection: {
-        modelId: "glm-4-air" as never,
-        providerId: "glm" as never,
+        modelId: "model-a" as never,
+        providerId: "provider-a" as never,
       },
       tools: {},
     },
@@ -82,8 +82,8 @@ function compactSummaryMessage(id: MessageId, created: number): MessageWithParts
       time: { created },
       agent: "anet-one-agent",
       modelSelection: {
-        modelId: "glm-4-air" as never,
-        providerId: "glm" as never,
+        modelId: "model-a" as never,
+        providerId: "provider-a" as never,
       },
       summary: {
         body: "历史摘要",
@@ -132,9 +132,9 @@ function assistantMessage(
       agent: "anet-one-agent",
       cost: 0,
       mode: "build",
-      modelId: "glm-4-air" as never,
+      modelId: "model-a" as never,
       path: { cwd: "/tmp", root: "/tmp" },
-      providerId: "glm" as never,
+      providerId: "provider-a" as never,
       tokens: {
         cache: { read: 0, write: 0 },
         input: 0,
@@ -187,7 +187,7 @@ function goalVerificationEntry(
 }
 
 /** 已移除的加速卡在旧会话里留下的隐藏 Provider id。 */
-const LEGACY_HIGHSPEED_PROVIDER_ID = "account:zai-highspeed-card";
+const LEGACY_HIGHSPEED_PROVIDER_ID = "account:legacy-highspeed-card";
 
 describe("session fork history", () => {
   it("selection side chat 在生成中只复制稳定 user input 边界", () => {
@@ -255,8 +255,8 @@ describe("session fork history", () => {
       config: { agentName: "anet-one-agent", mode: "build" },
       createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
       getSessionModelSelection: () => ({
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
         options: { reasoningLevel: "high" },
       }),
       rootTraceContext: { traceId: "trace_selection_side_chat" },
@@ -297,8 +297,8 @@ describe("session fork history", () => {
         type: SESSION_ENTRY_MODEL_SELECTION,
         touchSession: false,
         data: {
-          modelId: "glm-4-air",
-          providerId: "glm",
+          modelId: "model-a",
+          providerId: "provider-a",
           options: { reasoningLevel: "high" },
         },
       }),
@@ -443,7 +443,7 @@ describe("session fork history", () => {
         appendEvent: async () => undefined,
         config: { agentName: "anet-one-agent", mode: "build" },
         createEvent: () => ({ type: "session.forked" }),
-        getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+        getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
         rootTraceContext: { traceId: `trace_selection_side_chat_${status}` },
         sessionId: SESSION_ID,
         sessionStore: {
@@ -480,7 +480,7 @@ describe("session fork history", () => {
           sessionID: committedBundle!.child.id,
           type: SESSION_ENTRY_MODEL_SELECTION,
           touchSession: false,
-          data: { modelId: "glm-4-air", providerId: "glm" },
+          data: { modelId: "model-a", providerId: "provider-a" },
         }),
         expect.objectContaining({
           type: "runtime/execution_state",
@@ -519,7 +519,7 @@ describe("session fork history", () => {
     });
     const runtime = {
       config: { agentName: "anet-one-agent", mode: "build" },
-      getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+      getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
       sessionId: SESSION_ID,
       workingDirectory: "/workspace",
       workspaceRoot: "/workspace",
@@ -678,7 +678,7 @@ describe("session fork history", () => {
         appendEvent: async () => undefined,
         createEvent: (_type: unknown, payload: unknown) => ({ payload }),
         config: { agentName: "anet-one-agent", mode: "build" },
-        getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+        getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
         sessionId: SESSION_ID,
         rootTraceContext: { traceId: "trace-fork-guard" },
         workingDirectory: "/workspace",
@@ -734,8 +734,8 @@ describe("session fork history", () => {
     assistant.info.reasoningLevel = "max";
     const target = userMessage("msg_marker_target" as MessageId, "edit me", 4);
     const runtimeSelection = {
-      modelId: "glm-4-air",
-      providerId: "glm",
+      modelId: "model-a",
+      providerId: "provider-a",
       options: { reasoningLevel: "high" },
     };
     // 停止后写的中断标记：只记 provider/model，不带 options。
@@ -817,7 +817,7 @@ describe("session fork history", () => {
     // 取 fork 点之前最后一条对话消息（assistant）的选型，而不是中断标记或 runtime 当前值。
     expect(
       committedBundle!.entries.find((entry) => entry.type === SESSION_ENTRY_MODEL_SELECTION)?.data,
-    ).toEqual({ modelId: "glm-4-air", providerId: "glm", options: { reasoningLevel: "max" } });
+    ).toEqual({ modelId: "model-a", providerId: "provider-a", options: { reasoningLevel: "max" } });
   });
 
   it("V4 stable fork 只通过 commitForkBundle 一次发布完整 child", async () => {
@@ -847,7 +847,7 @@ describe("session fork history", () => {
       null;
     let legacyCreateCount = 0;
     const promptSnapshot = {
-      model: { providerId: "glm", modelId: "glm-4-air" },
+      model: { providerId: "provider-a", modelId: "model-a" },
       system: [{ role: "system" as const, content: "parent system" }],
     };
     const runtime = {
@@ -855,8 +855,8 @@ describe("session fork history", () => {
       config: { agentName: "anet-one-agent", mode: "build" },
       createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
       getSessionModelSelection: () => ({
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
         options: { reasoningLevel: "high" },
       }),
       promptSnapshot,
@@ -926,16 +926,16 @@ describe("session fork history", () => {
       type: SESSION_ENTRY_MODEL_SELECTION,
       touchSession: false,
       data: {
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
         options: { reasoningLevel: "max" },
       },
     });
     const forkNoticeAssistant = committedBundle!.messages.at(-1)?.info;
     expect(forkNoticeAssistant).toMatchObject({
       role: "assistant",
-      modelId: "glm-4-air",
-      providerId: "glm",
+      modelId: "model-a",
+      providerId: "provider-a",
       reasoningLevel: "max",
     });
     expect(committedBundle!.commandFact.ack.result).toEqual({
@@ -1044,7 +1044,7 @@ describe("session fork history", () => {
       appendEvent: async () => undefined,
       config,
       createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
-      getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+      getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
       // 是否在 Desktop 由 context builder 有没有 Desktop 段决定，与普通环境公告相同。
       latestContextBuildResult: { sections: [{ source: "desktop_context" }] },
       rootTraceContext: { traceId: "trace_env_fork" },
@@ -1210,11 +1210,11 @@ describe("session fork history", () => {
     if (user.info.role !== "user" || assistant.info.role !== "assistant") return;
     // 已移除的加速卡曾在 user/assistant 上记录本轮真实执行的隐藏 Provider（单轮执行事实）。
     user.info.modelSelection = {
-      modelId: "glm-4.6" as never,
+      modelId: "model-b" as never,
       providerId: LEGACY_HIGHSPEED_PROVIDER_ID as never,
     };
     assistant.info.providerId = LEGACY_HIGHSPEED_PROVIDER_ID as never;
-    assistant.info.modelId = "glm-4.6" as never;
+    assistant.info.modelId = "model-b" as never;
     assistant.info.reasoningLevel = "max";
     const parentSession = {
       directory: "/workspace",
@@ -1235,8 +1235,8 @@ describe("session fork history", () => {
       createEvent: (_type: unknown, payload: Record<string, unknown>) => ({ payload }),
       // 加速是 `selectionScope=execution`，从不改写常驻 Selection：它就是用户的原模型。
       getSessionModelSelection: () => ({
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
         options: { reasoningLevel: "high" },
       }),
       rootTraceContext: { traceId: "trace_highspeed_fork" },
@@ -1260,7 +1260,7 @@ describe("session fork history", () => {
     // 不带显式选型（回落历史/常驻）与调用方显式传入加速选型，child 结果必须一致。
     const explicitCases: (ModelSelection | undefined)[] = [
       undefined,
-      { modelId: "glm-4.6" as never, providerId: LEGACY_HIGHSPEED_PROVIDER_ID as never },
+      { modelId: "model-b" as never, providerId: LEGACY_HIGHSPEED_PROVIDER_ID as never },
     ];
     for (const [index, explicit] of explicitCases.entries()) {
       committedBundle = null;
@@ -1282,12 +1282,12 @@ describe("session fork history", () => {
         committedBundle!.entries.find((entry) => entry.type === SESSION_ENTRY_MODEL_SELECTION),
       ).toMatchObject({
         sessionID: `sess_highspeed_child_${index}`,
-        data: { modelId: "glm-4-air", providerId: "glm", options: { reasoningLevel: "high" } },
+        data: { modelId: "model-a", providerId: "provider-a", options: { reasoningLevel: "high" } },
       });
       expect(committedBundle!.messages.at(-1)!.info).toMatchObject({
         role: "assistant",
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
       });
       expect(JSON.stringify(committedBundle!.entries)).not.toContain(LEGACY_HIGHSPEED_PROVIDER_ID);
     }
@@ -1538,7 +1538,7 @@ describe("session fork history", () => {
       appendEvent: async () => undefined,
       config: { agentName: "anet-one-agent", mode: "build" },
       createEvent: () => ({ type: "session.forked" }),
-      getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+      getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
       rootTraceContext: { traceId: "trace-golden" },
       sessionId: SESSION_ID,
       sessionStore: {
@@ -1968,8 +1968,8 @@ describe("session fork history", () => {
       config: { agentName: "anet-one-agent", mode: "build" },
       createEvent: () => ({ type: "session.forked" }),
       getSessionModelSelection: () => ({
-        modelId: "glm-4-air",
-        providerId: "glm",
+        modelId: "model-a",
+        providerId: "provider-a",
       }),
       logger: { warn: () => undefined },
       rootTraceContext: { traceId: "trace_committed_child" },
@@ -2055,7 +2055,7 @@ describe("session fork history", () => {
         eventPayloads.push(payload);
         return { payload };
       },
-      getSessionModelSelection: () => ({ modelId: "glm-4-air", providerId: "glm" }),
+      getSessionModelSelection: () => ({ modelId: "model-a", providerId: "provider-a" }),
       rootTraceContext: { traceId: "trace_duplicate_child" },
       sessionId: SESSION_ID,
       sessionStore: {

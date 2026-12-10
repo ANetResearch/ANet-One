@@ -27,18 +27,8 @@ const FAKE_CDN_HOST = "source-server-e2e.invalid";
 // 从当前 spec 回到 desktop，避免把 mock-cdn 定位到仓库根目录。
 const DESKTOP_ROOT = resolve(import.meta.dirname, "../../../../..");
 const MOCK_CDN_ROOT = join(DESKTOP_ROOT, "mock-cdn");
-const PROXY_NO_PROXY = [
-  "localhost",
-  "127.0.0.1",
-  "::1",
-  ".aminer.cn",
-  ".bigmodel.cn",
-  ".z.ai",
-  ".codegeex.cn",
-  ".z.ai",
-  ".anet-one-ai.com",
-  "js.stripe.com",
-].join(",");
+// 只绕过本机回环；夹具 CDN 主机不在列表中，下载必须经过应用代理。
+const PROXY_NO_PROXY = ["localhost", "127.0.0.1", "::1"].join(",");
 
 describe(`${CASE_MARKER}: SSH 本地下载遵循应用代理`, () => {
   let proxy: RemoteAssetHttpProxy | null = null;
@@ -117,7 +107,10 @@ describe(`${CASE_MARKER}: SSH 本地下载遵循应用代理`, () => {
     this.timeout(20 * 60_000);
     const config = readSSHRuntimeConfig(CASE_MARKER);
     const workspacePath = config.workspacePaths[0];
-    const cleanTarget = await runSSHCommand(config, 'test ! -e "$HOME/.anet-one/server/current.json"');
+    const cleanTarget = await runSSHCommand(
+      config,
+      'test ! -e "$HOME/.anet-one/server/current.json"',
+    );
     expect(cleanTarget.code).toBe(0);
     const { version } = JSON.parse(
       await readFile(resolve(DESKTOP_ROOT, "../../package.json"), "utf8"),

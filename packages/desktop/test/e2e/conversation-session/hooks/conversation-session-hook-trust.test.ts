@@ -473,7 +473,7 @@ async function verifyHookReminderLayouts(): Promise<void> {
   });
 }
 
-/** 1200/390 视口 × Zai 深浅主题 × 中英文逐一回调；结束后恢复视口、主题与语言。 */
+/** 1200/390 视口 × 品牌深浅主题 × 中英文逐一回调；结束后恢复视口、主题与语言。 */
 async function withLayoutMatrix(
   check: (layout: { width: number; theme: string; locale: string }) => Promise<void>,
 ): Promise<void> {

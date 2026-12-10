@@ -19,7 +19,7 @@ Use `restoredTaskId = meta.acpSessionId || meta.taskId`. The legacy snapshot fil
 
 The scan script defaults to the live legacy source `~/.anet-one/v2/sessions`; pass `--legacy-dir <path>` only when the user explicitly asks to inspect another source directory.
 
-Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must be `glm`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
+Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must carry the ANet One Agent runtime provider id `glm`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
 
 ## Selection Workflow
 

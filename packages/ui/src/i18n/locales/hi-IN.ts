@@ -1820,8 +1820,8 @@ const hiIN: Record<string, string> = {
   "login.credentialStore.failed":
     "रिकवरी पूरी होने की पुष्टि नहीं हो सकी या रिकवरी अधूरी रही। कनेक्शन, डिस्क पर उपलब्ध जगह और फ़ाइल की अनुमतियाँ जाँचें, फिर कोशिश करें।",
   "login.credentialStore.reload": "रीलोड करें",
-  "login.oauth.regionTag.zai": "ग्लोबल",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "ग्लोबल",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "दोबारा लॉगिन करें",
   "settings.onboarding": "शुरुआती सेटअप",
   "settings.onboardingDescription":
@@ -4409,7 +4409,6 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "{provider} / {model} सहेजा नहीं जा सका: {error}",
   "settings.modelProvider.cancel": "रद्द करें",
   "settings.modelProvider.name": "नाम",
-  "settings.modelProvider.namePlaceholder": "जैसे Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "मॉडल प्रोवाइडर जोड़ें",
   "settings.modelProvider.addProviderDescription": "कस्टम API एंडपॉइंट और शुरुआती मॉडल कॉन्फ़िगर करें।",
   "settings.modelProvider.addFromCatalog": "प्रोवाइडर कैटलॉग",
@@ -4598,8 +4597,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "कोटे की सीमाएँ मौजूदा उपयोग गाइड के अनुसार हैं और प्लेटफ़ॉर्म की नीति के साथ बदल सकती हैं।",
   "settings.usage.entitlementLoginRequired": "लॉगिन आवश्यक है",
-  "settings.usage.entitlementNotConfigured":
-    "कोटा देखने के लिए Z.ai या BigModel का कोई Coding Plan खाता कनेक्ट नहीं है। पहले एक Coding Plan खाता कनेक्ट करें।",
   "settings.usage.entitlementStatusActive": "सक्रिय",
   "settings.usage.entitlementStatusError": "त्रुटि",
   "settings.usage.entitlementStatusLoading": "लोड हो रहा है",
@@ -4707,9 +4704,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.toolUsageTitle": "टूल उपयोग",
   "settings.usage.tokenTotal": "कुल टोकन उपयोग",
   "settings.usage.timesUnit": " बार",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan जुड़ा नहीं है",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "प्लान का कोटा, मॉडल उपयोग और टूल उपयोग देखने के लिए मॉडल सेटिंग्स में Z.ai या BigModel का Coding Plan प्रोवाइडर जोड़ें।",
   "settings.usage.modelChartDescription": "फ़िलहाल {model} की हिस्सेदारी सबसे ज़्यादा है, लगभग {share}।",
   "settings.usage.modelChart.other": "अन्य मॉडल",
   "settings.usage.modelChart.input": "इनपुट",
@@ -4721,8 +4715,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.dayLabel.mon": "सोम",
   "settings.usage.dayLabel.wed": "बुध",
   "settings.usage.dayLabel.fri": "शुक्र",
-  "settings.modelProvider.presetDescription":
-    "Z.ai और BigModel के बिल्ट-इन प्रोवाइडर, जिन्हें OAuth की मदद से कॉन्फ़िगर किया जा सकता है।",
   "settings.modelProvider.customTitle": "कस्टम प्रोवाइडर",
   "settings.modelProvider.refresh": "रीफ़्रेश करें",
   "settings.modelProvider.reorderProvider": "प्रोवाइडर का क्रम बदलने के लिए खींचें",
@@ -4783,7 +4775,6 @@ const hiIN: Record<string, string> = {
   "settings.skills.delete.title": "स्किल हटाएँ",
   "settings.skills.delete.description":
     "“{name}” हटाएँ? स्किल का फ़ोल्डर डिस्क से हट जाएगा। इस कार्रवाई को वापस नहीं लिया जा सकता।",
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "अज्ञात स्रोत",
   "settings.skills.create.open": "नई स्किल",
   "settings.skills.create.taskCreateFailed":
@@ -4949,8 +4940,7 @@ const hiIN: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "रीजनिंग का स्तर उपलब्ध नहीं है",
   "settings.subagents.model.inherit": "इनहेरिट करें",
   "settings.subagents.model.defaultBuiltIn": "डिफ़ॉल्ट",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "जब सेशन Coding Plan पर GLM-5.4 / GLM-5.3 चलाता है तब GLM-5.3-Flash; अन्यथा मुख्य मॉडल का पालन",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "सेशन के मुख्य मॉडल का पालन करता है",
   "settings.subagents.model.followMain": "मुख्य मॉडल का पालन करें",
   "settings.subagents.model.defaultMain": "डिफ़ॉल्ट इनहेरिट करें",
   "settings.subagents.model.select": "मॉडल चुनें",
@@ -7086,12 +7076,12 @@ const hiIN: Record<string, string> = {
   "mode.default": "डिफ़ॉल्ट",
   "mode.plan": "प्लान",
   "mode.acceptEdits": "बदलाव स्वीकार करें",
-  "mode.label.glm.default": "डिफ़ॉल्ट",
-  "mode.label.glm.build": "बदलाव से पहले पूछें",
-  "mode.label.glm.edit": "अपने आप संपादित करें",
-  "mode.label.glm.plan": "प्लान मोड",
-  "mode.label.glm.guarded": "स्वायत्त मोड",
-  "mode.description.glm.guarded": "जोखिम होने पर पूछें",
+  "mode.label.agent.default": "डिफ़ॉल्ट",
+  "mode.label.agent.build": "बदलाव से पहले पूछें",
+  "mode.label.agent.edit": "अपने आप संपादित करें",
+  "mode.label.agent.plan": "प्लान मोड",
+  "mode.label.agent.guarded": "स्वायत्त मोड",
+  "mode.description.agent.guarded": "जोखिम होने पर पूछें",
   "mode.yoloConfirmation.title": "पूरा ऐक्सेस चालू करें?",
   "mode.yoloConfirmation.description": "टास्क हर बार आपकी मंज़ूरी लिए बिना ये कार्रवाइयाँ कर सकते हैं।",
   "mode.yoloConfirmation.files": "फ़ाइलें और फ़ोल्डर",
@@ -7106,12 +7096,12 @@ const hiIN: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "मुझे जोखिमों की समझ है और मेरे डेटा की सुरक्षा की ज़िम्मेदारी मेरी है।",
   "mode.yoloConfirmation.confirm": "पुष्टि करें",
-  "mode.label.glm.yolo": "पूरा ऐक्सेस",
-  "mode.description.glm.default": "पुष्टि के लिए डिफ़ॉल्ट सेटिंग्स इस्तेमाल करें।",
-  "mode.description.glm.build": "फ़ाइलों में बदलाव से पहले पूछें।",
-  "mode.description.glm.edit": "फ़ाइलें अपने आप संपादित करें।",
-  "mode.description.glm.plan": "संपादन से पहले प्लान बनाएँ।",
-  "mode.description.glm.yolo": "टास्क चलाते समय कम बार पुष्टि माँगें।",
+  "mode.label.agent.yolo": "पूरा ऐक्सेस",
+  "mode.description.agent.default": "पुष्टि के लिए डिफ़ॉल्ट सेटिंग्स इस्तेमाल करें।",
+  "mode.description.agent.build": "फ़ाइलों में बदलाव से पहले पूछें।",
+  "mode.description.agent.edit": "फ़ाइलें अपने आप संपादित करें।",
+  "mode.description.agent.plan": "संपादन से पहले प्लान बनाएँ।",
+  "mode.description.agent.yolo": "टास्क चलाते समय कम बार पुष्टि माँगें।",
   "todo.panel.title": "टू-डू",
   "todo.panel.currentTask": "मौजूदा टास्क",
   "todo.panel.completed": "टू-डू पूरा हुआ",
@@ -7146,8 +7136,6 @@ const hiIN: Record<string, string> = {
     "अटैच किए गए वीडियो का आकार बहुत बड़ा है। कुछ वीडियो हटाएँ या कंप्रेस करें और फिर कोशिश करें।",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "मौजूदा मॉडल अब उपलब्ध नहीं है। जारी रखने के लिए मौजूदा मॉडल सूची से कोई उपलब्ध मॉडल चुनें।",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "मौजूदा मॉडल उपलब्ध नहीं है। जाँचें कि मौजूदा खाता प्रोजेक्ट की सदस्य सूची में जोड़ा गया है या नहीं।",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code ने {command} को नहीं पहचाना। कमांड का नाम जाँचें या ऐसा एजेंट या स्किल चुनें जो इस कमांड का समर्थन करता हो, फिर कोशिश करें।",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

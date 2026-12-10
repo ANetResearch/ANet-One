@@ -193,7 +193,7 @@ function resolveActiveTaskConfigOptionsOnSwitch(
   const taskMeta = getTaskMeta(current, taskId);
   // 切到历史 task 时，工具栏模型和 context 用量来自不同状态桶。
   // 没有 task 级 settings 缓存时先用 task meta 预热模型，并进入 loading 等待运行态 settings 回填，
-  // 避免继续展示上一条任务的模型（例如 glm-0531[1m]）配上当前任务的 contextWindow。
+  // 避免继续展示上一条任务的模型（例如 model-a[1m]）配上当前任务的 contextWindow。
   const preloadedOptions = normalizeConfigOptions(
     resolveTaskRestorePreloadConfigOptions({
       taskMeta: {
@@ -626,7 +626,7 @@ export function createWorkspaceSlice(set: SetFn) {
               draftCreateSource: options?.createSource ?? "session",
               draftRuntime: { status: "idle", error: null },
               // 从已有 task 点 New Task 时，草稿输入框必须继承当前 task 的完整配置。
-              // 否则后续 workspace prepare 会按 Team Plan / 默认模型重建草稿，把已选的其他模型回弹成 GLM。
+              // 否则后续 workspace prepare 会按默认模型重建草稿，把已选的其他模型回弹成默认模型。
               ...(inheritedDraftConfigOptions
                 ? {
                     configOptions: inheritedDraftConfigOptions,

@@ -6,8 +6,9 @@
 // `node_modules/sharp` resolves fine. In the installed ANet One.app the server
 // runs from `<Resources>/glm/packages/browser-use-plugin/dist/mcp/server.js` and
 // Node walks up looking for `node_modules/sharp`. Nothing in that walk reaches
-// the Electron app.asar tree, so without staging sharp into the glm/ tree the
-// server fails at top-level ESM resolution and product CUA never comes up.
+// the Electron app.asar tree, so without staging sharp into the agent runtime
+// tree the server fails at top-level ESM resolution and product CUA never comes
+// up.
 //
 // What we do: copy `sharp` + the per-triplet prebuild packages into each official
 // plugin's `node_modules/` (including `anet-one-cua-plugin`, which is CUA's native
@@ -19,8 +20,8 @@
 //
 // Mirrors node-pty-package-assets.mjs in spirit (per-triplet prebuild staging
 // into the packaged app) but writes into the bundled-agents tree instead of
-// before afterPack because extraResources already ships the whole glm/
-// directory; afterPack then verifies the final app tree.
+// before afterPack because extraResources already ships the whole agent
+// runtime directory; afterPack then verifies the final app tree.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
@@ -353,8 +354,9 @@ if (entryHref === import.meta.url) {
   const glmDir =
     args["glm-dir"] ?? resolve(desktopPackageRoot, "bundled-agents", targetPlatform.key, "glm");
   stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform });
-  // verifyStagedSharp expects resourcesDir to be the parent of `glm/`, i.e.
-  // `<Resources>/` in the packaged app or `dirname(glmDir)` for ad-hoc tests.
+  // verifyStagedSharp expects resourcesDir to be the parent of the agent runtime
+  // directory, i.e. `<Resources>/` in the packaged app or `dirname(glmDir)` for
+  // ad-hoc tests.
   const problems = verifyStagedSharp({
     resourcesDir: resolve(glmDir, ".."),
     targetPlatform,

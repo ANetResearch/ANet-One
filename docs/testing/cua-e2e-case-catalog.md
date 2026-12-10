@@ -74,7 +74,7 @@ model-visible raster -> integer x/y only
 | CU-43 |  P1 | macOS background element action works; Windows app-scoped keyboard requires foreground                                                                             | macOS native workflows + Windows foreground gates                                              | live-macos + live-windows                     |
 | CU-44 |  P2 | Locale/theme/narrow layout keeps entry/tool cards and macOS permission onboarding readable; permission-panel copy follows the active ANet One locale                   | UI component tests, `cua-permission-panel-i18n.test.ts`, plus visual desktop sweep              | desktop-e2e visual                            |
 | CU-45 |  P1 | Linux standalone AT-SPI is tested without claiming ANet One Linux product support                                                                                     | LAV01-LAV68 and Linux readiness docs                                                           | live-linux standalone                         |
-| CU-46 |  P0 | A multimodal model clicks a canvas-only target from the delivered raster without AX/DOM coordinates, model-side frame-token relay, or ancestor-raster fallback     | producer internal-frame binding contracts plus `glm-x-preview-f` canvas live lane              | mcp-e2e + live-macos model lane               |
+| CU-46 |  P0 | A multimodal model clicks a canvas-only target from the delivered raster without AX/DOM coordinates, model-side frame-token relay, or ancestor-raster fallback     | producer internal-frame binding contracts plus a live multimodal-model canvas lane             | mcp-e2e + live-macos model lane               |
 | CU-47 |  P0 | `open_application` launches the named app deterministically: ordinary placeholder window ids are ignored, bundle identity outranks display name, localized name-only launch resolves uniquely, and the model never substitutes apps or loops over guessed names | producer ZGE M17-M20 direct/model lanes plus trajectory-step contract tests | mcp-e2e + live-macos model lane |
 | CU-48 |  P0 | Anthropic transport preserves real CUA observation/action block order; an unavailable raster exposes neither image_ref nor coordinate guidance                     | deterministic adapter/core golden tests; producer MaaS echo smoke is advisory                  | consumer integration + live-provider advisory |
 | CU-49 |  P0 | A concrete direct-PID identity conflict is never washed into success by a weaker application-list fallback; absent direct data may still use an exact PID fallback | producer identity conjunction tests                                                            | contract + live-macos activation              |
@@ -181,9 +181,9 @@ Dev Helper:
   pre-existing `v4ConversationDraftSuggestedPrompts` style assertions outside
   the CUA diff;
 - consumer typecheck, desktop E2E typecheck, and lint: 0 errors;
-- real `glm-x-preview-f` 12px lane: M1..M5 all hit once using image-first
+- real multimodal-model 12px lane: M1..M5 all hit once using image-first
   screenshot/Zoom and `{type:"coordinate",x,y}` only;
-- real `glm-x-preview-f` canvas lane: a 15×15 Safari canvas received seven
+- real multimodal-model canvas lane: a 15×15 Safari canvas received seven
   coordinate clicks through `window_event` with no AX/DOM target. Tengen,
   bottom-right, top-edge midpoint, two half-pitch probes, a +4 raster-pixel
   probe, and an explicit `strategy="event"` point all snapped to the intended
@@ -194,8 +194,8 @@ Dev Helper:
   model emitted a different remembered value. The internal-binding path hit the
   correct point; explicit wrong/stale ids were rejected with
   `action_sent=false`, so the fail-closed boundary remained intact;
-- 0820 consumer live replay delivered the screenshot to `glm-x-preview-f` as
-  `[image, image_ref, hint]` with the 151,676-byte JPEG first. An initial
+- 0820 consumer live replay delivered the screenshot to the live multimodal
+  model as `[image, image_ref, hint]` with the 151,676-byte JPEG first. An initial
   live-owner change failed with `action_sent=false`; the raster-only recovery
   path recaptured and clicked `{x:132,y:214}` via `window_event`, and the page
   oracle reported CSS `(198,200)` at intersection `(5,5)`;

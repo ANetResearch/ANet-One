@@ -5,7 +5,6 @@ import {
   applyCodingPlanTeamMockEnv,
   clearCodingPlanTeamMockEnv,
   shouldPrepareCodingPlanTeamMock,
-  applyZaiBusinessTeamMockEnv,
 } from "./e2e/helpers/coding-plan-mock-env.js";
 
 describe("Coding Plan E2E mock env", () => {
@@ -19,30 +18,6 @@ describe("Coding Plan E2E mock env", () => {
       ).toBe(true);
     },
   );
-  it("商店登录区域用例把 Z.ai 业务域也留在 team mock，换用例时只清理自己写入的值", () => {
-    const baseUrl = "http://127.0.0.1:43123";
-    const environment: Record<string, string | undefined> = {};
-    applyZaiBusinessTeamMockEnv(environment, baseUrl, [
-      "./test/e2e/plugins/marketplace/plugin-store-login-region.test.ts",
-    ]);
-    expect(environment).toMatchObject({
-      ZAI_BUSINESS_BASE_URL: baseUrl,
-      ZAI_BUSINESS_LOGIN_URL: `${baseUrl}/api/auth/z/login`,
-      ZAI_OAUTH_USERINFO_URL: `${baseUrl}/api/oauth/userinfo`,
-    });
-
-    applyZaiBusinessTeamMockEnv(environment, baseUrl, [
-      "./test/e2e/settings/general/settings-ui-polish.test.ts",
-    ]);
-    expect(environment.ZAI_BUSINESS_BASE_URL).toBeUndefined();
-    expect(environment.ZAI_BUSINESS_LOGIN_URL).toBeUndefined();
-    expect(environment.ZAI_OAUTH_USERINFO_URL).toBeUndefined();
-
-    const foreign = { ZAI_BUSINESS_BASE_URL: "http://127.0.0.1:9" };
-    applyZaiBusinessTeamMockEnv(foreign, baseUrl, ["./test/e2e/other.test.ts"]);
-    expect(foreign.ZAI_BUSINESS_BASE_URL).toBe("http://127.0.0.1:9");
-  });
-
   it("只有显式跳过构建时才复用父构建", () => {
     expect(shouldReuseDesktopE2EBuild({})).toBe(false);
     expect(shouldReuseDesktopE2EBuild({ ANET_ONE_E2E_SKIP_BUILD: "1" })).toBe(true);

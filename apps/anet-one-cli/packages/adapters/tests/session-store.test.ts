@@ -558,8 +558,8 @@ function createSharedContextImportBundle(params: {
         time: { created: now },
         agent: "anet-one-agent",
         model: {
-          providerID: "glm" as ModelProviderId,
-          modelID: "glm-5" as ModelId,
+          providerID: "provider-a" as ModelProviderId,
+          modelID: "model-a" as ModelId,
         },
         synthetic: true,
         source: "shared_context",
@@ -1445,9 +1445,9 @@ describe("SQLite session store", () => {
         time: { created: entryOnlyTimestamp - 1, updated: entryOnlyTimestamp },
         touchSession: false,
         data: {
-          modelId: "zai/glm-main",
+          modelId: "provider-a/model-main",
           options: { reasoningLevel: "max" },
-          providerId: "zai",
+          providerId: "provider-a",
         },
       });
 
@@ -1476,9 +1476,9 @@ describe("SQLite session store", () => {
       ).resolves.toMatchObject([
         {
           data: {
-            modelId: "zai/glm-main",
+            modelId: "provider-a/model-main",
             options: { reasoningLevel: "max" },
-            providerId: "zai",
+            providerId: "provider-a",
           },
           id: "entry_model_selection",
           time: { created: entryOnlyTimestamp - 1, updated: entryOnlyTimestamp },

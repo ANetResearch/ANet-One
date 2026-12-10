@@ -22,7 +22,10 @@ import {
 // 两个 Provider 能力相同，只用来验证同一会话跨 Provider 切换；请求都落到同一个 replay 端点。
 export const TOOLSEARCH_PRIMARY_PROVIDER = "toolsearch-anthropic-primary-e2e";
 export const TOOLSEARCH_PLAIN_PROVIDER = "toolsearch-anthropic-e2e";
-export const TOOLSEARCH_MODEL = "GLM-5.3";
+export const TOOLSEARCH_MODEL = "Model-5.3";
+// capture proxy 按主机名就地应答（见 wdio.conf.ts 的 ToolSearch responseMocks），请求不会离开本机；
+// 保留域名 .invalid 保证即使绕过代理也不会解析到外部服务。
+export const TOOLSEARCH_PROVIDER_HOST = "toolsearch-provider.e2e.invalid";
 
 export async function setupToolSearchDesktop() {
   // 批量运行可能沿用测试账号；新 profile 的职业引导仍需通过 UI 完成。
@@ -39,7 +42,7 @@ export async function setupToolSearchDesktop() {
           label,
           apiFormat: "anthropic-messages",
           apiKey: "e2e-toolsearch.test-secret",
-          baseURL: "https://open.bigmodel.cn/api/anthropic",
+          baseURL: `https://${TOOLSEARCH_PROVIDER_HOST}/api/anthropic`,
           models: [{ id: TOOLSEARCH_MODEL }],
         });
       }

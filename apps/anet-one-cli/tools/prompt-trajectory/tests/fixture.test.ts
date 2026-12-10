@@ -16,7 +16,7 @@ describe("prompt trajectory model config", () => {
           apiKey: "secret",
           apiKeyRequired: true,
           headers: { "X-Test": "1" },
-          id: "glm/glm-4.6",
+          id: "provider-a/model-a",
           kind: "openai-compatible",
           upstreamBaseURL: "https://api.example.test/v1",
         },
@@ -28,21 +28,24 @@ describe("prompt trajectory model config", () => {
     const fixture = {
       name: "x",
       model: {
-        id: "glm/glm-4.6",
+        id: "provider-a/model-a",
         upstreamBaseURL: "https://api.example.test/v1",
       },
       steps: [],
     };
     equal(resolveUpstreamBaseURL({ fixture }), "https://api.example.test/v1");
-    deepStrictEqual(resolveModelSelection(fixture), { modelId: "glm-4.6", providerId: "glm" });
+    deepStrictEqual(resolveModelSelection(fixture), {
+      modelId: "model-a",
+      providerId: "provider-a",
+    });
     deepStrictEqual(modelConfig.main, {
       apiKey: "secret",
       apiKeyRequired: true,
       baseURL: "http://127.0.0.1:1234/v1",
       headers: { "X-Test": "1" },
       kind: "openai-compatible",
-      model: "glm-4.6",
-      provider: "glm",
+      model: "model-a",
+      provider: "provider-a",
     });
   });
 

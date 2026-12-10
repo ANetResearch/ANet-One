@@ -217,7 +217,7 @@ describe("Todo90/92 添加与编辑共享智能配置", () => {
     this.timeout(150_000);
     await prepareV4ConversationE2E({ skipProvider: true });
     const providerId = "todo98-format";
-    const modelId = "GLM-5-Turbo";
+    const modelId = "Model-5-Turbo";
     const file = getE2EAppDataPaths().configFile;
     await restartIntoWorkspace({
       afterElectronProcessExit: () =>
@@ -314,7 +314,7 @@ describe("Todo90/92 添加与编辑共享智能配置", () => {
 
       const beforeAdd = await readFile(file, "utf8");
       await clickTestIdByDom(TID_MODEL_PROVIDER_ADD_MODEL_BUTTON);
-      await idInput().setValue("GLM-5.1");
+      await idInput().setValue("Model-5.1");
       await browser.waitUntil(
         async () => (await editor().getAttribute("placeholder")) === expected,
       );

@@ -189,9 +189,12 @@ if [ ${#MISSING_PY[@]} -gt 0 ]; then
 fi
 echo ""
 
-# ── Step 2f: Font Installation (from CDN) ──
+# ── Step 2f: Font Installation (from a configured font mirror) ──
 echo "--- [6/7] Font Installation ---"
-FONT_CDN_BASE="https://z-cdn.chatglm.cn/office-skill/fonts"
+# No font source is built in. Fonts are downloaded only when ANET_ONE_FONT_BASE_URL names a
+# mirror that serves every path listed in font_list.txt.
+FONT_BASE_URL="${ANET_ONE_FONT_BASE_URL:-}"
+FONT_BASE_URL="${FONT_BASE_URL%/}"
 FONT_LIST="$SCRIPT_DIR/font_list.txt"
 
 if [ "$PLATFORM" = "mac" ]; then
@@ -204,6 +207,8 @@ mkdir -p "$USER_FONT_DIR"
 MARKER="$USER_FONT_DIR/.office-skill-fonts-installed"
 if [ -f "$MARKER" ]; then
     ok "Fonts already installed (marker found). To re-install, delete $MARKER"
+elif [ -z "$FONT_BASE_URL" ]; then
+    info "Font download skipped: ANET_ONE_FONT_BASE_URL is not set. Fonts already installed on this system are used."
 else
     if [ ! -f "$FONT_LIST" ]; then
         fail "Font list not found: $FONT_LIST"
@@ -213,7 +218,7 @@ else
         INSTALLED=0
         SKIPPED=0
         FAILED=0
-        info "Downloading $TOTAL fonts from CDN..."
+        info "Downloading $TOTAL fonts from $FONT_BASE_URL..."
         
         while IFS= read -r rel_path || [ -n "$rel_path" ]; do
             [ -z "$rel_path" ] && continue
@@ -226,7 +231,7 @@ else
             
             # URL-encode special chars (brackets)
             encoded=$(echo "$rel_path" | sed 's/\[/%5B/g; s/\]/%5D/g; s/ /%20/g')
-            url="$FONT_CDN_BASE/$encoded"
+            url="$FONT_BASE_URL/$encoded"
             
             if curl -fSL --connect-timeout 15 --retry 2 -o "$USER_FONT_DIR/$fname" "$url" 2>/dev/null; then
                 INSTALLED=$((INSTALLED + 1))

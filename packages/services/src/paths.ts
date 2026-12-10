@@ -293,8 +293,8 @@ export function getLegacyDeletedTaskSessionSnapshotPath(
 }
 
 /**
- * GLM（唯一 agent provider）的配置目录：~/.anet-one/cli。
- * Bugfix：GLM 配置改为直接读写新版 anet-one-cli 的全局配置目录，不做 workspace 隔离，
+ * Agent 运行时（唯一 agent provider）的配置目录：~/.anet-one/cli。
+ * Bugfix：Agent 运行时配置改为直接读写新版 anet-one-cli 的全局配置目录，不做 workspace 隔离，
  * 避免同机不同工作区配置漂移。
  */
 export function getProviderWorkspaceConfigDir(): string {

@@ -17,8 +17,8 @@ import { hydrateMessageHistoryFromSession } from "../../src/agent/session-histor
 const sessionID = createSessionId("provider-round-hydration");
 const userID = createMessageId("provider-round-user");
 const assistantID = createMessageId("provider-round-assistant");
-const modelID = createModelId("glm-test");
-const providerID = createModelProviderId("zai");
+const modelID = createModelId("model-test");
+const providerID = createModelProviderId("provider-a");
 const tokens = {
   input: 36_999,
   output: 277,

@@ -38,7 +38,7 @@ import {
 } from "./helpers/registry-backed-test-app.js";
 import { answerReplyLanguageRequest } from "./helpers/fake-host-requests.js";
 
-const MODEL_IDENTITY = { providerId: "zai", modelId: "glm-4.6" };
+const MODEL_IDENTITY = { providerId: "provider-y", modelId: "model-main" };
 // 测试模型声明了思考档位，执行入口要求完整选择，缺档位会在 model_creation 失败。
 const MODEL = { ...MODEL_IDENTITY, options: { reasoningLevel: "medium" } };
 const FIRST_SOURCE = { kind: "extension", pluginId: "gitlab@anet-one-plugins-example" } as const;

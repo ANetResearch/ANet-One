@@ -88,7 +88,7 @@ for (const width of [390, 1200]) {
               element.getAnimations().every((animation) => animation.playState !== "running")
             );
           });
-          const label = menu.locator("span[title]").filter({ hasText: "GLM" }).last();
+          const label = menu.locator("span[title]").filter({ hasText: "Model" }).last();
           const metrics = await label.evaluate((element) => {
             const menu = element.closest('[data-slot="dropdown-menu-sub-content"]');
             const rect = menu.getBoundingClientRect();

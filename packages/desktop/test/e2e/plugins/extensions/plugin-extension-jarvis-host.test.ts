@@ -393,7 +393,10 @@ async function readPermissionActions(pluginId: string): Promise<string[]> {
 describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
   after(async () => {
     await writeFile(
-      join(process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? process.cwd(), "plm-ext-jarvishost-evidence.json"),
+      join(
+        process.env.ANET_ONE_E2E_ARTIFACT_DIR ?? process.cwd(),
+        "plm-ext-jarvishost-evidence.json",
+      ),
       JSON.stringify(evidence, null, 2),
     ).catch(() => undefined);
     await restoreMainNotificationProbe();
@@ -495,7 +498,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
       "onDidOpen should run for the app-scoped view",
     );
     expect(opened).toContain("scope=app session=none");
-    await capturePluginManualReview(CASE_ID, "app-view-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "app-view-zh-CN-light");
 
     // 同一工作区的第二个会话：导入历史建会话，不调模型；从任务列表切过去，焦点会话变了，实例不重建。
     await installHandoffRpcProbe();
@@ -604,7 +607,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
     evidence.viewOpens = opens;
     expect(opens).toHaveLength(1);
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    await capturePluginManualReview(CASE_ID, "app-view-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "app-view-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (d) H11：导航条目的未读标记。激活时扩展设为 3。
@@ -633,7 +636,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
     evidence.dotBadge = dotBadge;
     expect(dotBadge.hasDot).toBe(true);
     expect(dotBadge.label).toContain("有新内容");
-    await capturePluginManualReview(CASE_ID, "nav-badge-dot-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "nav-badge-dot-zh-CN-light");
     await callViewTool(sandbox, "setBadge", { badge: 5 });
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
     const englishBadge = await waitForNavBadge(
@@ -642,7 +645,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
       "the nav badge should be localized",
     );
     evidence.englishBadge = englishBadge;
-    await capturePluginManualReview(CASE_ID, "nav-badge-count-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "nav-badge-count-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
     await callViewTool(sandbox, "setBadge", { badge: null });
     const cleared = await waitForNavBadge(
@@ -663,7 +666,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
     );
     evidence.grantDialog = dialogText;
     expect(dialogText).toContain(`允许「${PLUGIN}」读取会话？`);
-    await capturePluginManualReview(CASE_ID, "grants-request-dialog-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "grants-request-dialog-zh-CN-light");
     await closeDialog(TID_EXTENSION_GRANT_DIALOG, false);
     await browser.waitUntil(async () => (await grantLines()).length === 1, {
       timeout: 15000,
@@ -735,9 +738,9 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
       timeout: 15000,
       timeoutMsg: "the notifications switch should default to on",
     });
-    await capturePluginManualReview(CASE_ID, "notifications-switch-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "notifications-switch-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    await capturePluginManualReview(CASE_ID, "notifications-switch-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "notifications-switch-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
     await browser.execute(
       (switchTestId, id) =>
@@ -841,7 +844,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
       (page) => page.dataset.ready === "1",
       "the rebuilt app-scoped view page should be ready",
     );
-    await capturePluginManualReview(CASE_ID, "app-view-after-kill-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "app-view-after-kill-zh-CN-light");
 
     // (i) H6：重启 App 后，dataPath 里上一次写的数据还在（激活时读到的 previous 等于重启前的 count）。
     const beforeRestart = parseDataLine(
@@ -903,7 +906,7 @@ describe("PLM-EXT-JARVISHOST Jarvis 要的宿主能力", () => {
     expect(fullDialog).toContain(`允许「${PLUGIN}」读取和操作会话？`);
     expect(fullDialog).toContain("完全访问：插件可以把它项目里的会话切到完全访问");
     expect(fullDialog).toContain("系统通知");
-    await capturePluginManualReview(CASE_ID, "grants-request-full-access-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "grants-request-full-access-zh-CN-light");
     await closeDialog(TID_EXTENSION_GRANT_DIALOG, true);
     await browser.waitUntil(async () => (await grantLines()).length === 1, {
       timeout: 15000,

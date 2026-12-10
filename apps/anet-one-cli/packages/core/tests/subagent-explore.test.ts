@@ -3935,7 +3935,7 @@ describe("Explore subagent", () => {
         workingDirectory: "/workspace/project",
         subagents: {
           builtInModelSelectionOverrides: {
-            Explore: { providerId: "custom-openai", modelId: "glm-5.2" },
+            Explore: { providerId: "custom-openai", modelId: "model-b" },
           },
         },
       },
@@ -3998,11 +3998,11 @@ describe("Explore subagent", () => {
     expect(childRequests).toHaveLength(1);
     expect(childObservations[0].model).toMatchObject({
       providerId: "custom-openai",
-      modelId: "glm-5.2",
+      modelId: "model-b",
     });
     expect(spawnEvent?.payload).toMatchObject({
       agentType: "Explore",
-      model: "custom-openai/glm-5.2",
+      model: "custom-openai/model-b",
     });
     expect(childToolNames).toEqual([
       "Bash",

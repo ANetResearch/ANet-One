@@ -40,7 +40,7 @@ import {
 // 期望：界面给出「当前使用的模型已不可用」横幅、发送被阻止；重选可用模型后横幅消失、可以继续发送。
 // Provider 下架用删除自定义 Provider + 设置页刷新模拟，不依赖账号套餐接口。
 const CASE_NAME = "conversation-session-model-unavailable-reselect";
-const MODEL_ID = "glm-5.2";
+const MODEL_ID = "model-5.2";
 const UNAVAILABLE_BANNER_TEXT = "当前使用的模型已不可用";
 // 与 case-local fixture 的 400 响应正文一致；用于区分历史投影错误横幅与模型失效横幅。
 const PRIOR_ERROR_BANNER_TEXT = "synthetic prior failure before provider removal";

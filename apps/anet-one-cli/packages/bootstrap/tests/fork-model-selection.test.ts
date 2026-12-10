@@ -8,13 +8,13 @@ import {
 } from "../src/anet-one-protocol/fork-model-selection.js";
 
 const LEGACY_HIGHSPEED_PROVIDER_IDS = [
-  "account:zai-highspeed-card",
-  "account:bigmodel-highspeed-card",
+  "account:alpha-highspeed-card",
+  "account:beta-highspeed-card",
 ] as const;
 
 const sessionSelection = {
-  providerId: "custom-glm",
-  modelId: "glm-4.6",
+  providerId: "custom-provider",
+  modelId: "model-main",
   options: { reasoningLevel: "high" },
 };
 
@@ -22,7 +22,7 @@ describe("派生会话的常驻 Selection", () => {
   it("分叉点是旧加速轮时退回父会话常驻 Selection，不继承加速 Provider", () => {
     for (const providerId of LEGACY_HIGHSPEED_PROVIDER_IDS) {
       const derived = derivedSessionModelSelection(
-        { providerId, modelId: "glm-5", options: { reasoningLevel: "max" } },
+        { providerId, modelId: "model-fast", options: { reasoningLevel: "max" } },
         sessionSelection,
       );
 
@@ -35,7 +35,7 @@ describe("派生会话的常驻 Selection", () => {
   it("父会话也没有常驻 Selection 时宁可留空，也不把加速 Provider 写进 child", () => {
     expect(
       derivedSessionModelSelection(
-        { providerId: LEGACY_HIGHSPEED_PROVIDER_IDS[0], modelId: "glm-5" },
+        { providerId: LEGACY_HIGHSPEED_PROVIDER_IDS[0], modelId: "model-fast" },
         undefined,
       ),
     ).toBeUndefined();

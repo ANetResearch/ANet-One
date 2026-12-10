@@ -1428,8 +1428,8 @@ const koKR: Record<string, string> = {
   "welcome.login": "로그인",
   "welcome.loggingIn": "로그인 중...",
   "welcome.loginFailed": "로그인 실패",
-  "login.oauth.regionTag.zai": "글로벌",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "글로벌",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "다시 로그인",
   "settings.onboarding": "온보딩",
   "settings.onboardingDescription":
@@ -4049,7 +4049,6 @@ const koKR: Record<string, string> = {
     "{provider} / {model}을(를) 저장하지 못했습니다: {error}",
   "settings.modelProvider.cancel": "취소",
   "settings.modelProvider.name": "이름",
-  "settings.modelProvider.namePlaceholder": "예: Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "모델 공급자 추가",
   "settings.modelProvider.addProviderDescription":
     "사용자 지정 API 엔드포인트와 초기 모델을 구성합니다.",
@@ -4239,8 +4238,6 @@ const koKR: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "할당량 값은 현재 사용 가이드를 따르며 플랫폼 정책에 따라 변경될 수 있습니다.",
   "settings.usage.entitlementLoginRequired": "로그인 필요",
-  "settings.usage.entitlementNotConfigured":
-    "할당량 조회에 사용할 수 있는 Z.ai 또는 BigModel Coding Plan 계정이 연결되어 있지 않습니다. 먼저 Coding Plan 계정을 연결하세요.",
   "settings.usage.entitlementStatusActive": "활성",
   "settings.usage.entitlementStatusError": "오류",
   "settings.usage.entitlementStatusLoading": "불러오는 중",
@@ -4347,9 +4344,6 @@ const koKR: Record<string, string> = {
   "settings.usage.toolUsageTitle": "도구 사용량",
   "settings.usage.tokenTotal": "총 토큰 사용량",
   "settings.usage.timesUnit": "회",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan이 연결되어 있지 않습니다",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "플랜 할당량, 모델 사용량, 도구 사용량을 보려면 모델 설정에서 Z.ai 또는 BigModel Coding Plan 공급자를 연결하세요.",
   "settings.usage.modelChartDescription": "현재 {model}의 점유율이 약 {share}(으)로 가장 높습니다.",
   "settings.usage.modelChart.other": "기타 모델",
   "settings.usage.modelChart.input": "입력",
@@ -4361,8 +4355,6 @@ const koKR: Record<string, string> = {
   "settings.usage.dayLabel.mon": "월",
   "settings.usage.dayLabel.wed": "수",
   "settings.usage.dayLabel.fri": "금",
-  "settings.modelProvider.presetDescription":
-    "OAuth 지원 구성을 제공하는 Z.ai 및 BigModel 내장 공급자입니다.",
   "settings.modelProvider.customTitle": "사용자 지정 공급자",
   "settings.modelProvider.refresh": "새로고침",
   "settings.modelProvider.reorderProvider": "드래그하여 공급자 순서 변경",
@@ -4421,7 +4413,6 @@ const koKR: Record<string, string> = {
   "settings.skills.delete.title": "스킬 삭제",
   "settings.skills.delete.description":
     '"{name}"을(를) 삭제하시겠습니까? 디스크에서 스킬 폴더가 삭제되며 되돌릴 수 없습니다.',
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "알 수 없는 출처",
   "settings.skills.create.open": "새 스킬",
   "settings.skills.create.taskCreateFailed":
@@ -4595,8 +4586,7 @@ const koKR: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "추론 강도를 사용할 수 없음",
   "settings.subagents.model.inherit": "상속",
   "settings.subagents.model.defaultBuiltIn": "기본값",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "세션이 코딩 플랜의 GLM-5.4 / GLM-5.3이면 GLM-5.3-Flash, 그 외에는 메인 모델을 따름",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "세션의 메인 모델을 따름",
   "settings.subagents.model.followMain": "메인 모델 따르기",
   "settings.subagents.model.defaultMain": "기본값 상속",
   "settings.subagents.model.select": "모델 선택",
@@ -6761,12 +6751,12 @@ const koKR: Record<string, string> = {
   "mode.default": "기본",
   "mode.plan": "계획",
   "mode.acceptEdits": "편집 수락",
-  "mode.label.glm.default": "기본",
-  "mode.label.glm.build": "변경 전에 묻기",
-  "mode.label.glm.edit": "자동으로 편집",
-  "mode.label.glm.plan": "계획 모드",
-  "mode.label.glm.guarded": "자율 모드",
-  "mode.description.glm.guarded": "위험이 있을 때 묻기",
+  "mode.label.agent.default": "기본",
+  "mode.label.agent.build": "변경 전에 묻기",
+  "mode.label.agent.edit": "자동으로 편집",
+  "mode.label.agent.plan": "계획 모드",
+  "mode.label.agent.guarded": "자율 모드",
+  "mode.description.agent.guarded": "위험이 있을 때 묻기",
   "mode.yoloConfirmation.title": "전체 액세스를 사용하시겠습니까?",
   "mode.yoloConfirmation.description":
     "작업이 매번 승인을 요청하지 않고 다음 작업을 수행할 수 있습니다.",
@@ -6784,12 +6774,12 @@ const koKR: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "위험을 이해하며 데이터 보안에 대한 책임은 본인에게 있음을 확인합니다.",
   "mode.yoloConfirmation.confirm": "확인",
-  "mode.label.glm.yolo": "전체 액세스",
-  "mode.description.glm.default": "기본 확인 절차를 사용합니다.",
-  "mode.description.glm.build": "파일을 변경하기 전에 묻습니다.",
-  "mode.description.glm.edit": "파일을 자동으로 편집합니다.",
-  "mode.description.glm.plan": "편집하기 전에 계획합니다.",
-  "mode.description.glm.yolo": "확인 절차를 줄여 실행합니다.",
+  "mode.label.agent.yolo": "전체 액세스",
+  "mode.description.agent.default": "기본 확인 절차를 사용합니다.",
+  "mode.description.agent.build": "파일을 변경하기 전에 묻습니다.",
+  "mode.description.agent.edit": "파일을 자동으로 편집합니다.",
+  "mode.description.agent.plan": "편집하기 전에 계획합니다.",
+  "mode.description.agent.yolo": "확인 절차를 줄여 실행합니다.",
   "todo.panel.title": "할 일",
   "todo.panel.currentTask": "현재 작업",
   "todo.panel.completed": "할 일 완료",
@@ -6825,8 +6815,6 @@ const koKR: Record<string, string> = {
     "현재 동영상 첨부 파일이 너무 큽니다. 동영상을 제거하거나 압축한 후 다시 시도하세요.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "현재 모델을 더 이상 사용할 수 없습니다. 계속하려면 현재 모델 목록에서 사용 가능한 모델을 선택하세요.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "현재 모델을 사용할 수 없습니다. 현재 계정이 프로젝트 구성원 목록에 추가되었는지 확인하세요.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code가 {command}을(를) 인식하지 못합니다. 명령 이름을 확인하거나, 이를 지원하는 에이전트/스킬로 전환한 후 다시 시도하세요.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

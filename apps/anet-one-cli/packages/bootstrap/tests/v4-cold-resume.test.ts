@@ -846,8 +846,8 @@ async function saveUserTextMessage(
     time: { created },
     agent: "anet-one-agent",
     model: {
-      providerID: "glm" as ModelProviderId,
-      modelID: "glm-4-air" as ModelId,
+      providerID: "provider-x" as ModelProviderId,
+      modelID: "model-flash" as ModelId,
     },
     tools: {},
   });
@@ -875,8 +875,8 @@ async function saveAssistantTextMessage(
     role: "assistant",
     time: { created, completed: created },
     parentID: parentMessageId,
-    providerID: "glm" as ModelProviderId,
-    modelID: "glm-4-air" as ModelId,
+    providerID: "provider-x" as ModelProviderId,
+    modelID: "model-flash" as ModelId,
     mode: "build",
     agent: "anet-one-agent",
     path: { cwd: WORKSPACE_PATH, root: WORKSPACE_PATH },
@@ -918,11 +918,11 @@ function createColdFakeApp(
   let mode = options?.runtimeConfig?.mode ?? "build";
   let model = options?.runtimeConfig?.modelSelection
     ? `${options.runtimeConfig.modelSelection.providerId}/${options.runtimeConfig.modelSelection.modelId}`
-    : "glm/glm-4.6";
+    : "provider-x/model-main";
   let thoughtLevel = options?.runtimeConfig?.modelSelection?.options?.reasoningLevel ?? "medium";
   const providerRegistry = options?.providerRegistry;
-  const initialProviderId = options?.runtimeConfig?.modelSelection?.providerId ?? "glm";
-  const initialModelId = options?.runtimeConfig?.modelSelection?.modelId ?? "glm-4.6";
+  const initialProviderId = options?.runtimeConfig?.modelSelection?.providerId ?? "provider-x";
+  const initialModelId = options?.runtimeConfig?.modelSelection?.modelId ?? "model-main";
   let runtimeContextWindow =
     options?.runtimeConfig?.contextWindow ??
     providerRegistry?.getModel(initialProviderId, initialModelId)?.config.properties
@@ -940,15 +940,15 @@ function createColdFakeApp(
   } as const;
   const baseModels = [
     {
-      ref: { providerId: "glm", modelId: "glm-4.6" },
-      label: "GLM 4.6",
-      providerLabel: "glm",
+      ref: { providerId: "provider-x", modelId: "model-main" },
+      label: "Model Main",
+      providerLabel: "provider-x",
       properties: modelProperties,
     },
     {
-      ref: { providerId: "glm", modelId: "glm-4-air" },
-      label: "GLM 4 Air",
-      providerLabel: "glm",
+      ref: { providerId: "provider-x", modelId: "model-flash" },
+      label: "Model Flash",
+      providerLabel: "provider-x",
       properties: modelProperties,
     },
   ];
@@ -1171,16 +1171,16 @@ function createColdProviderRegistry(): ProviderRegistry {
     }),
   });
   const provider: Provider = {
-    providerId: "glm",
+    providerId: "provider-x",
     config: createApiKeyProviderConfig({
       apiFormat: "openai-chat-completions",
       apiKey: "sk-test",
       baseURL: "https://api.example.test/v1",
-      models: ["glm-4-air", "glm-4.6"],
+      models: ["model-flash", "model-main"],
     }),
     models: [
-      { modelId: "glm-4-air", config: modelConfig },
-      { modelId: "glm-4.6", config: modelConfig },
+      { modelId: "model-flash", config: modelConfig },
+      { modelId: "model-main", config: modelConfig },
     ],
   };
   return new ProviderRegistry([provider]);
@@ -1294,8 +1294,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
         summary: { title: "Compact summary", body: "压缩后的摘要", diffs: [] },
         agent: "anet-one-agent",
         model: {
-          providerID: "glm" as ModelProviderId,
-          modelID: "glm-4-air" as ModelId,
+          providerID: "provider-x" as ModelProviderId,
+          modelID: "model-flash" as ModelId,
         },
         tools: {},
       });
@@ -1652,7 +1652,7 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
       const dbPath = join(tempRoot, "missing-reasoning.db");
       await seedPersistedSession(dbPath);
       const store = await createSqliteSessionStore({ dbPath });
-      const selection = { providerId: "glm", modelId: "glm-4-air" };
+      const selection = { providerId: "provider-x", modelId: "model-flash" };
       await store.saveSessionEntry({
         id: "entry_missing_reasoning",
         sessionID: SESSION_ID,
@@ -3621,7 +3621,11 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
         sessionID: SESSION_ID,
         type: SESSION_ENTRY_MODEL_SELECTION,
         time: { created: 5, updated: 5 },
-        data: { modelId: "glm-4.6", providerId: "glm", options: { reasoningLevel: "deep" } },
+        data: {
+          modelId: "model-main",
+          providerId: "provider-x",
+          options: { reasoningLevel: "deep" },
+        },
       });
     } finally {
       seedStore.close();
@@ -3645,8 +3649,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
       );
       if (frame.payload.kind !== "snapshot") throw new Error("Expected snapshot frame");
       expect(frame.payload.snapshot.config).toMatchObject({
-        model: "glm-4.6",
-        provider: "glm",
+        model: "model-main",
+        provider: "provider-x",
         thought: "deep",
         thoughtLevels: ["medium", "deep"],
       });
@@ -3683,8 +3687,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
         time: { created: 1 },
         agent: "anet-one-agent",
         model: {
-          providerID: "glm" as ModelProviderId,
-          modelID: "glm-4-air" as ModelId,
+          providerID: "provider-x" as ModelProviderId,
+          modelID: "model-flash" as ModelId,
           variant: "deep",
         },
         metadata: { forkOrigin },
@@ -3715,8 +3719,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
         role: "assistant",
         time: { created: 2, completed: 2 },
         parentID: hiddenMessageId,
-        providerID: "glm" as ModelProviderId,
-        modelID: "glm-4-air" as ModelId,
+        providerID: "provider-x" as ModelProviderId,
+        modelID: "model-flash" as ModelId,
         mode: "build",
         agent: "anet-one-agent",
         path: { cwd: WORKSPACE_PATH, root: WORKSPACE_PATH },
@@ -3764,8 +3768,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
       );
       if (frame.payload.kind !== "snapshot") throw new Error("Expected snapshot frame");
       expect(frame.payload.snapshot.config).toMatchObject({
-        model: "glm-4-air",
-        provider: "glm",
+        model: "model-flash",
+        provider: "provider-x",
         thought: "",
       });
     } finally {
@@ -3946,8 +3950,8 @@ describe("v4 冷恢复（集成：真 sqlite + server + binder）", () => {
       );
       if (frame.payload.kind !== "snapshot") throw new Error("Expected snapshot frame");
       expect(frame.payload.snapshot.config).toMatchObject({
-        model: "glm-4-air",
-        provider: "glm",
+        model: "model-flash",
+        provider: "provider-x",
         thought: "",
         thoughtLevels: ["medium", "deep"],
       });

@@ -4,7 +4,7 @@ import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { renderMarkerPng } from "./multimodal-marker-png.mjs";
 
-const MODEL = process.env.ANET_ONE_MODEL?.trim() || "glm-x-preview-f";
+const MODEL = process.env.ANET_ONE_MODEL?.trim() || "claude-sonnet-5-5";
 // Anthropic 兼容端点须显式给出；没有默认地址。
 const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() ?? "")
   .replace(/\/+$/u, "")

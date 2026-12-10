@@ -1232,7 +1232,7 @@ export const stdioTrafficFrames: StdioTrafficFrame[] = [
     sessionId: "sess_6b6a",
     summary: "agent stderr 只作为旁路观察，不进入协议解析",
     bytes: 118,
-    raw: "[anet-one-agent] model provider ready provider=glm model=glm-4.7",
+    raw: "[anet-one-agent] model provider ready provider=gravitex model=deepseek-v4.1-flash",
   },
   {
     id: "frame-007",

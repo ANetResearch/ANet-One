@@ -101,8 +101,8 @@ describe("CreateWorkflowInputSchema — no predecessor field", () => {
   it("takes subagent_model as an optional trimmed non-empty string", () => {
     expect(CreateWorkflowInputSchema.parse({ script: SCRIPT })).toEqual({ script: SCRIPT });
     expect(
-      CreateWorkflowInputSchema.parse({ script: SCRIPT, subagent_model: "  glm-5.3-flash  " }),
-    ).toEqual({ script: SCRIPT, subagent_model: "glm-5.3-flash" });
+      CreateWorkflowInputSchema.parse({ script: SCRIPT, subagent_model: "  model-flash  " }),
+    ).toEqual({ script: SCRIPT, subagent_model: "model-flash" });
     expect(
       CreateWorkflowInputSchema.safeParse({ script: SCRIPT, subagent_model: "   " }).success,
     ).toBe(false);

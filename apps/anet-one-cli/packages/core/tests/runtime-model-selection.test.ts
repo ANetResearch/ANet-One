@@ -135,7 +135,7 @@ describe("AgentRuntime model selection event", () => {
         kind: "sendText",
         modelSelection: {
           providerId: "execution-provider",
-          modelId: "GLM-5.2",
+          modelId: "model-main",
           options: { reasoningLevel: "high" },
         },
         requestedDelivery: "start-now",
@@ -147,9 +147,9 @@ describe("AgentRuntime model selection event", () => {
     expect(requests).toHaveLength(1);
     expect(requests[0]).toMatchObject({
       providerId: "execution-provider",
-      modelId: "GLM-5.2",
+      modelId: "model-main",
     });
-    expect(requests[0]?.text).toContain("execution-provider/GLM-5.2");
+    expect(requests[0]?.text).toContain("execution-provider/model-main");
     expect(requests[0]?.text).not.toContain("provider-a/model-a");
     expect(runtime.getSessionModelSelection()).toEqual(sessionSelection);
   });
@@ -431,7 +431,7 @@ describe("AgentRuntime model selection event", () => {
         requestedDelivery: "start-now",
         modelSelection: {
           providerId: "execution-provider",
-          modelId: "GLM-5.2",
+          modelId: "model-main",
           options: { reasoningLevel: "high" },
         },
       },
@@ -446,11 +446,11 @@ describe("AgentRuntime model selection event", () => {
     expect(childExecutions.slice(0, 2).map((execution) => execution.model)).toEqual([
       expect.objectContaining({
         providerId: "execution-provider",
-        modelId: "GLM-5.2",
+        modelId: "model-main",
       }),
       expect.objectContaining({
         providerId: "execution-provider",
-        modelId: "GLM-5.2",
+        modelId: "model-main",
       }),
     ]);
     expect(
@@ -537,7 +537,7 @@ describe("AgentRuntime model selection event", () => {
             requestedDelivery: "start-now",
             modelSelection: {
               providerId: "execution-provider",
-              modelId: "GLM-5.2",
+              modelId: "model-main",
             },
           },
           modelExecution: {
@@ -554,7 +554,7 @@ describe("AgentRuntime model selection event", () => {
       expect(requests[0]?.model).toEqual(
         expect.objectContaining({
           providerId: "execution-provider",
-          modelId: "GLM-5.2",
+          modelId: "model-main",
         }),
       );
       expect(requests[1]?.model).toEqual(

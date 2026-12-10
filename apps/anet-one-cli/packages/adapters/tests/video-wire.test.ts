@@ -153,7 +153,7 @@ async function captureProviderBody(
           ? {
               content: [{ text: "ok", type: "text" }],
               id: "msg_video_wire",
-              model: "glm-5v-turbo",
+              model: "model-video",
               role: "assistant",
               stop_reason: "end_turn",
               stop_sequence: null,
@@ -163,7 +163,7 @@ async function captureProviderBody(
           : {
               choices: [{ finish_reason: "stop", message: { content: "ok", role: "assistant" } }],
               id: "chatcmpl-video-wire",
-              model: "glm-5v-turbo",
+              model: "model-video",
             },
       ),
       { headers: { "content-type": "application/json" } },
@@ -171,13 +171,13 @@ async function captureProviderBody(
   };
   const model =
     providerKind === "anthropic"
-      ? createAnthropic({ apiKey: "fake-ak", baseURL, fetch: captureFetch })("glm-5v-turbo")
+      ? createAnthropic({ apiKey: "fake-ak", baseURL, fetch: captureFetch })("model-video")
       : createOpenAICompatible({
           apiKey: "fake-ak",
           baseURL,
           name: "video wire",
           fetch: captureFetch,
-        })("glm-5v-turbo");
+        })("model-video");
   const options = createGenerateTextOptions({
     includeModelIO: false,
     request: {
@@ -189,11 +189,11 @@ async function captureProviderBody(
       model,
       providerKind,
       providerId,
-      modelId: "glm-5v-turbo",
+      modelId: "model-video",
     } as ResolvedAiSdkModel,
     statusContext: {
       providerId,
-      modelId: "glm-5v-turbo",
+      modelId: "model-video",
       providerKind,
       requestId: `req_video_wire_${providerKind}`,
       sessionId: `sess_video_wire_${providerKind}`,

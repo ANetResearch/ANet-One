@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# 下载并整理 GLM 平台二进制。
+# 下载并整理 Agent 运行时的平台二进制。
 #
 # 开发态优先走 ANET_ONE_AGENT_WORKDIR / 同级仓库源码启动；只有打包态、生产态和无源码的开发环境
 # 才需要依赖这个脚本提前准备平台二进制。目录布局统一服务本机打包与远程部署：
@@ -26,7 +26,7 @@ esac
 
 SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/.." && pwd)"
-GLM_RUNTIME_VERSION="$(node -e "const fs=require('fs');const source=fs.readFileSync('$REPO_ROOT/packages/shared/src/anet-one-agent-runtime.ts','utf8');const match=source.match(/version:\\s*['\"]([^'\"]+)['\"]/);if(!match){throw new Error('Unable to parse ANet One Agent runtime version');}process.stdout.write(match[1]);")"
+AGENT_RUNTIME_VERSION="$(node -e "const fs=require('fs');const source=fs.readFileSync('$REPO_ROOT/packages/shared/src/anet-one-agent-runtime.ts','utf8');const match=source.match(/version:\\s*['\"]([^'\"]+)['\"]/);if(!match){throw new Error('Unable to parse ANet One Agent runtime version');}process.stdout.write(match[1]);")"
 LOCAL_PLATFORM="${ANET_ONE_TARGET_OS:-$(uname -s | tr '[:upper:]' '[:lower:]')}"
 LOCAL_ARCH="${ANET_ONE_TARGET_ARCH:-$(uname -m)}"
 
@@ -55,8 +55,8 @@ if [ "$PLATFORM" = "win32" ]; then
   BINARY_NAME="anet-one-agent.exe"
 fi
 
-# Bugfix: GLM 二进制按 anet-one-cli 版本发布，默认下载目录必须跟随 shared runtime 里的 glm.version。
-DOWNLOAD_BASE_URL="${GLM_BINARY_DOWNLOAD_BASE_URL:-http://${INTRANET_MACHINE_HOST}:12345/anet-one/deps/anet-one-cli-${GLM_RUNTIME_VERSION}}"
+# Agent 运行时二进制按 anet-one-cli 版本发布，默认下载目录必须跟随 shared runtime 定义中的版本。
+DOWNLOAD_BASE_URL="${ANET_ONE_AGENT_BINARY_DOWNLOAD_BASE_URL:-http://${INTRANET_MACHINE_HOST}:12345/anet-one/deps/anet-one-cli-${AGENT_RUNTIME_VERSION}}"
 # Bugfix：Windows 制品命名恢复为 anet-one-windows-*.exe，避免继续请求错误文件名。
 DOWNLOAD_NAME="anet-one-${PLATFORM}-${ARCH}"
 if [ "$PLATFORM" = "win32" ]; then
@@ -64,7 +64,7 @@ if [ "$PLATFORM" = "win32" ]; then
 fi
 DOWNLOAD_URL="${DOWNLOAD_BASE_URL}/${DOWNLOAD_NAME}"
 
-echo "==> glm binary download"
+echo "==> Agent runtime binary download"
 echo "    platform: ${PLATFORM_KEY}"
 echo "    target:   ${OUTPUT_DIR}/${BINARY_NAME}"
 
@@ -75,7 +75,7 @@ fi
 
 mkdir -p "$OUTPUT_DIR"
 # Bugfix: /tmp 与仓库目录跨挂载时 mv 会 EXDEV；临时文件放在输出目录内。
-TMPFILE="$(mktemp "${OUTPUT_DIR}/.glm-dl-XXXXXXXXXX.part")"
+TMPFILE="$(mktemp "${OUTPUT_DIR}/.agent-dl-XXXXXXXXXX.part")"
 trap 'rm -f "$TMPFILE"' EXIT
 
 echo "    [download] ${DOWNLOAD_URL}"
@@ -87,4 +87,4 @@ if [ "$PLATFORM" != "win32" ]; then
   chmod +x "$OUTPUT_DIR/$BINARY_NAME" 2>/dev/null || true
 fi
 
-echo "==> Done! glm (${PLATFORM_KEY}) -> ${OUTPUT_DIR}/${BINARY_NAME}"
+echo "==> Done! Agent runtime (${PLATFORM_KEY}) -> ${OUTPUT_DIR}/${BINARY_NAME}"

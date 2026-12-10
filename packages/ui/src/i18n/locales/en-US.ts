@@ -1903,8 +1903,8 @@ const enUS: Record<string, string> = {
   "login.credentialStore.failed":
     "Recovery could not be completed or confirmed. Check the connection, available disk space and file permissions, then try again.",
   "login.credentialStore.reload": "Reload",
-  "login.oauth.regionTag.zai": "Global",
-  "login.oauth.regionTag.bigmodel": "CN",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Sign in again",
   "settings.onboarding": "Onboard",
   "settings.onboardingDescription":
@@ -4553,7 +4553,6 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "Failed to save {provider} / {model}: {error}",
   "settings.modelProvider.cancel": "Cancel",
   "settings.modelProvider.name": "Name",
-  "settings.modelProvider.namePlaceholder": "e.g. Z.ai GLM",
   "settings.modelProvider.addProviderTitle": "Add model provider",
   "settings.modelProvider.addProviderDescription":
     "Configure a custom API endpoint and initial model.",
@@ -4743,8 +4742,6 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Quota values follow the current usage guide and may change with platform policy.",
   "settings.usage.entitlementLoginRequired": "Login required",
-  "settings.usage.entitlementNotConfigured":
-    "No connected Z.ai or BigModel Coding Plan account is available for quota lookup. Connect a Coding Plan account first.",
   "settings.usage.entitlementStatusActive": "Active",
   "settings.usage.entitlementStatusError": "Error",
   "settings.usage.entitlementStatusLoading": "Loading",
@@ -4852,9 +4849,6 @@ const enUS: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Tool usage",
   "settings.usage.tokenTotal": "Total token usage",
   "settings.usage.timesUnit": " times",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan is not connected",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Connect a Z.ai or BigModel Coding Plan provider in Model Settings to view plan quota, model usage, and tool usage.",
   "settings.usage.modelChartDescription":
     "{model} currently has the highest share at about {share}.",
   "settings.usage.modelChart.other": "Other models",
@@ -4867,8 +4861,6 @@ const enUS: Record<string, string> = {
   "settings.usage.dayLabel.mon": "Mon",
   "settings.usage.dayLabel.wed": "Wed",
   "settings.usage.dayLabel.fri": "Fri",
-  "settings.modelProvider.presetDescription":
-    "Built-in Z.ai and BigModel providers with OAuth-assisted configuration.",
   "settings.modelProvider.customTitle": "Custom providers",
   "settings.modelProvider.refresh": "Refresh",
   "settings.modelProvider.reorderProvider": "Drag to reorder provider",
@@ -4928,7 +4920,6 @@ const enUS: Record<string, string> = {
   "settings.skills.delete.title": "Delete skill",
   "settings.skills.delete.description":
     'Delete "{name}"? This removes the skill folder from disk and cannot be undone.',
-  "settings.skills.agent.glm": "ANet One Agent",
   "settings.skills.agent.unknown": "Unknown source",
   "settings.skills.create.open": "New skill",
   "settings.skills.create.taskCreateFailed":
@@ -5097,8 +5088,7 @@ const enUS: Record<string, string> = {
   "settings.subagents.reasoningUnavailable": "Reasoning effort unavailable",
   "settings.subagents.model.inherit": "Inherit",
   "settings.subagents.model.defaultBuiltIn": "Default",
-  "settings.subagents.model.defaultBuiltIn.tooltip":
-    "Uses GLM-5.3-Flash when the session runs GLM-5.4 / GLM-5.3 on Coding Plan; otherwise follows the main model",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Follows the main model of the session",
   "settings.subagents.model.followMain": "Follow main model",
   "settings.subagents.model.defaultMain": "Inherit default",
   "settings.subagents.model.select": "Select model",
@@ -7328,12 +7318,12 @@ const enUS: Record<string, string> = {
   "mode.default": "Default",
   "mode.plan": "Plan",
   "mode.acceptEdits": "Accept edits",
-  "mode.label.glm.default": "Default",
-  "mode.label.glm.build": "Ask before changes",
-  "mode.label.glm.edit": "Edit automatically",
-  "mode.label.glm.plan": "Plan mode",
-  "mode.label.glm.guarded": "Autonomous mode",
-  "mode.description.glm.guarded": "Ask when there’s risk",
+  "mode.label.agent.default": "Default",
+  "mode.label.agent.build": "Ask before changes",
+  "mode.label.agent.edit": "Edit automatically",
+  "mode.label.agent.plan": "Plan mode",
+  "mode.label.agent.guarded": "Autonomous mode",
+  "mode.description.agent.guarded": "Ask when there’s risk",
   "mode.yoloConfirmation.title": "Enable full access?",
   "mode.yoloConfirmation.description":
     "Tasks can perform the following actions without asking for your approval each time.",
@@ -7350,12 +7340,12 @@ const enUS: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "I understand the risks and take responsibility for my data security.",
   "mode.yoloConfirmation.confirm": "Confirm",
-  "mode.label.glm.yolo": "Full access",
-  "mode.description.glm.default": "Use default confirmations.",
-  "mode.description.glm.build": "Ask before file changes.",
-  "mode.description.glm.edit": "Edit files automatically.",
-  "mode.description.glm.plan": "Plan before editing.",
-  "mode.description.glm.yolo": "Run with fewer confirmations.",
+  "mode.label.agent.yolo": "Full access",
+  "mode.description.agent.default": "Use default confirmations.",
+  "mode.description.agent.build": "Ask before file changes.",
+  "mode.description.agent.edit": "Edit files automatically.",
+  "mode.description.agent.plan": "Plan before editing.",
+  "mode.description.agent.yolo": "Run with fewer confirmations.",
   "todo.panel.title": "Todo",
   "todo.panel.currentTask": "Current task",
   "todo.panel.completed": "Todo completed",
@@ -7392,8 +7382,6 @@ const enUS: Record<string, string> = {
     "Current video attachments are too large. Remove or compress videos and try again.",
   "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "The current model is no longer available. Select an available model from the current model list to continue.",
-  "anet-one.error.ANET_ONE_BIGMODEL_TEAM_PLAN_MEMBER_REQUIRED":
-    "The current model is unavailable. Check whether the current account has been added to the project member list.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code does not recognize {command}. Check the command name, or switch to an Agent/skill that supports it and try again.",
   "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":

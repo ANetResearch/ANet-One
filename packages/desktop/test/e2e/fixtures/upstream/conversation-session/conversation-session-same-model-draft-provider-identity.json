@@ -23,24 +23,24 @@
         "headers": {
           "content-type": "application/json; charset=utf-8"
         },
-        "body": "{\"id\":\"chatcmpl-same-model-provider-title\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Provider Identity\\\"}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":64,\"completion_tokens\":8,\"total_tokens\":72}}"
+        "body": "{\"id\":\"chatcmpl-same-model-provider-title\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Provider Identity\\\"}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":64,\"completion_tokens\":8,\"total_tokens\":72}}"
       }
     },
     {
-      "id": "same-model-provider-identity-glm52-primary-main",
-      "description": "I22 先用 primary provider 下 glm-5.2 建立 active session，为后续空草稿切 alternate provider 的 workspace default 回包竞态提供前置状态。",
+      "id": "same-model-provider-identity-model52-primary-main",
+      "description": "I22 先用 primary provider 下 model-5.2 建立 active session，为后续空草稿切 alternate provider 的 workspace default 回包竞态提供前置状态。",
       "metadata": {
         "kind": "main",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "核心断言在 GLM-5.2 primary active session 存在后，workspace default 回包和后续请求不能把同名模型拉回旧 provider；seed 响应只需稳定完成。"
+        "syntheticReason": "核心断言在 Model-5.2 primary active session 存在后，workspace default 回包和后续请求不能把同名模型拉回旧 provider；seed 响应只需稳定完成。"
       },
       "maxMatches": 1,
       "match": {
         "method": "POST",
         "pathIncludes": "/chat/completions",
-        "lastUserMessageIncludes": ["E2E_GLM52_PROVIDER_IDENTITY_PRIMARY"],
-        "bodyIncludes": ["E2E_GLM52_PROVIDER_IDENTITY_PRIMARY", "upstream-e2e-ok", "glm-5.2"],
+        "lastUserMessageIncludes": ["E2E_MODEL52_PROVIDER_IDENTITY_PRIMARY"],
+        "bodyIncludes": ["E2E_MODEL52_PROVIDER_IDENTITY_PRIMARY", "upstream-e2e-ok", "model-5.2"],
         "bodyExcludes": ["Generate a concise title"]
       },
       "response": {
@@ -49,24 +49,24 @@
         "headers": {
           "content-type": "text/event-stream; charset=utf-8"
         },
-        "body": "data: {\"id\":\"chatcmpl-same-model-glm52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-glm52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-glm52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":128,\"completion_tokens\":12,\"total_tokens\":140}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"chatcmpl-same-model-model52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-model52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-model52-primary\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":128,\"completion_tokens\":12,\"total_tokens\":140}}\n\ndata: [DONE]\n\n"
       }
     },
     {
-      "id": "same-model-provider-identity-glm52-alternate-main",
-      "description": "I22 切到 alternate provider 下同名 glm-5.2 后发送，验证真实请求 URL 命中 alternate provider Base URL。",
+      "id": "same-model-provider-identity-model52-alternate-main",
+      "description": "I22 切到 alternate provider 下同名 model-5.2 后发送，验证真实请求 URL 命中 alternate provider Base URL。",
       "metadata": {
         "kind": "main",
         "timingPolicy": "fast-text",
         "source": "synthetic",
-        "syntheticReason": "GLM-5.2 alternate 发送用于验证真实请求 URL 命中 alternate provider Base URL；响应只需稳定完成。"
+        "syntheticReason": "Model-5.2 alternate 发送用于验证真实请求 URL 命中 alternate provider Base URL；响应只需稳定完成。"
       },
       "maxMatches": 1,
       "match": {
         "method": "POST",
         "pathIncludes": "/chat/completions",
-        "lastUserMessageIncludes": ["E2E_GLM52_PROVIDER_IDENTITY_ALTERNATE"],
-        "bodyIncludes": ["E2E_GLM52_PROVIDER_IDENTITY_ALTERNATE", "upstream-e2e-ok", "glm-5.2"],
+        "lastUserMessageIncludes": ["E2E_MODEL52_PROVIDER_IDENTITY_ALTERNATE"],
+        "bodyIncludes": ["E2E_MODEL52_PROVIDER_IDENTITY_ALTERNATE", "upstream-e2e-ok", "model-5.2"],
         "bodyExcludes": ["Generate a concise title"]
       },
       "response": {
@@ -75,12 +75,12 @@
         "headers": {
           "content-type": "text/event-stream; charset=utf-8"
         },
-        "body": "data: {\"id\":\"chatcmpl-same-model-glm52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-glm52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-glm52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"glm-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":128,\"completion_tokens\":12,\"total_tokens\":140}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"chatcmpl-same-model-model52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-model52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"chatcmpl-same-model-model52-alternate\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":128,\"completion_tokens\":12,\"total_tokens\":140}}\n\ndata: [DONE]\n\n"
       }
     },
     {
       "id": "same-model-provider-identity-upstream-flash-primary-main",
-      "description": "I22 先用 primary provider 下 deepseek-v4-flash 建立 active session，为后续空草稿切 alternate provider 的 workspace default 回包竞态提供非 GLM 前置状态。",
+      "description": "I22 先用 primary provider 下 deepseek-v4-flash 建立 active session，为后续空草稿切 alternate provider 的 workspace default 回包竞态提供另一模型的前置状态。",
       "metadata": {
         "kind": "main",
         "timingPolicy": "fast-text",

@@ -60,14 +60,14 @@ describe("loadANetOneAgentProfiles", () => {
       await writeFile(
         join(storageRoot, "v2", "agents-state.json"),
         JSON.stringify({
-          pluginAgentModelOverrides: { [agentId]: "custom:builtin%3Azai-coding-plan:GLM" },
+          pluginAgentModelOverrides: { [agentId]: "custom:builtin%3Azai-coding-plan:model-a" },
           pluginAgentThoughtLevelOverrides: { [agentId]: "high" },
         }),
       );
       const state = await loadANetOneAgentProfiles({ storageRoot, workingDirectory: root });
       const selection = {
         providerId: "account:zai-individual-coding-plan",
-        modelId: "GLM",
+        modelId: "model-a",
         options: { reasoningLevel: "high" },
       };
       expect(state.pluginAgentModelSelectionOverrides).toEqual({ [agentId]: selection });
@@ -283,7 +283,7 @@ description: 用户级运行 agent
           builtInModelSelectionOverrides: {
             Explore: {
               providerId: "custom-openai",
-              modelId: "glm-5.2",
+              modelId: "model-pro",
               options: { reasoningLevel: "max" },
             },
             "general-purpose": {
@@ -308,7 +308,7 @@ description: 用户级运行 agent
       expect(result.builtInModelSelectionOverrides).toEqual({
         Explore: {
           providerId: "custom-openai",
-          modelId: "glm-5.2",
+          modelId: "model-pro",
           options: { reasoningLevel: "max" },
         },
         "general-purpose": {
@@ -400,7 +400,7 @@ describe("loadPluginAgentProfiles", () => {
       join(storageRoot, "agents", "legacy-cli", "vendor", "code-architect.markdown"),
     ];
     const markdown =
-      "---\r\nname: code-architect\r\ndescription: review\r\n# 保留备注\r\nmodel: builtin:zai-coding-plan/GLM\r\nthoughtLevel: high\r\n---\r\n正文 builtin:zai-coding-plan/GLM\r\n";
+      "---\r\nname: code-architect\r\ndescription: review\r\n# 保留备注\r\nmodel: builtin:zai-coding-plan/model-a\r\nthoughtLevel: high\r\n---\r\n正文 builtin:zai-coding-plan/model-a\r\n";
     try {
       for (const directory of [
         join(storageRoot, "agents"),
@@ -429,7 +429,7 @@ describe("loadPluginAgentProfiles", () => {
         for (const profile of plugins.profiles)
           expect(profile.modelSelection).toEqual({
             providerId: "builtin:zai-coding-plan",
-            modelId: "GLM",
+            modelId: "model-a",
             options: { reasoningLevel: "high" },
           });
         expect(plugins.profiles.length).toBeGreaterThan(0);
@@ -570,7 +570,7 @@ thoughtLevel: low
         JSON.stringify({
           pluginAgentModelOverrides: {
             "plugin:document-skills@anet-one-plugins-official:code-architect":
-              "custom:custom-openai:glm-5.2",
+              "custom:custom-openai:model-pro",
             "plugin:other@anet-one-plugins-official:code-architect": "custom:custom-openai:ignored",
           },
           pluginAgentThoughtLevelOverrides: {
@@ -594,7 +594,7 @@ thoughtLevel: low
       });
       const selection = {
         providerId: "custom-openai",
-        modelId: "glm-5.2",
+        modelId: "model-pro",
         options: { reasoningLevel: "high" },
       };
       // 规范名与裸名别名是同一文件的两个调用入口，必须共享同一覆盖。
@@ -619,7 +619,7 @@ thoughtLevel: low
         JSON.stringify({
           pluginAgentModelOverrides: {
             "plugin:document-skills@anet-one-plugins-official:code-architect":
-              "custom:custom-openai:glm-5.2",
+              "custom:custom-openai:model-pro",
           },
         }),
         "utf8",
@@ -631,7 +631,7 @@ thoughtLevel: low
       });
       expect(modelOnly.profiles[0]?.modelSelection).toEqual({
         providerId: "custom-openai",
-        modelId: "glm-5.2",
+        modelId: "model-pro",
       });
     } finally {
       await rm(root, { force: true, recursive: true });

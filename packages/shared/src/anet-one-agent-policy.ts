@@ -8,7 +8,7 @@ export const ANET_ONE_COMMAND_AGENT_SOURCE = "anetOneAgent" satisfies CommandAge
 
 /**
  * 解析持久化/relay 数据时的 provider 归一 schema：
- * 已移除的第三方 provider 历史值仅作为归一化输入保留，统一收敛为 glm；
+ * 已移除的第三方 provider 历史值仅作为归一化输入保留，统一收敛为 ANET_ONE_AGENT_PROVIDER；
  * 其它非法值保持拒绝，与收窄前的校验边界一致。
  */
 export const legacyANetOneProviderSchema = z

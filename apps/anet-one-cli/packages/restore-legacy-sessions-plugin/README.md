@@ -28,7 +28,7 @@ Changes apply to new sessions. After enabling, use:
 - Task index destination: `~/.anet-one/v2/tasks-index.sqlite`
 - CLI session DB destination: `~/.anet-one/cli/db/db.sqlite`
 
-The restore scripts create timestamped DB backups before writing. Restored ACP-era conversations are persisted as normal `glm` ANet One Agent history and do not write `migration_source`.
+The restore scripts create timestamped DB backups before writing. Restored ACP-era conversations are persisted as normal ANet One Agent history and do not write `migration_source`.
 
 ## Development
 

@@ -39,8 +39,8 @@ function appendANetOneAgentIndexedProviderFilter(
   args: Array<string | number>,
   provider: ANetOneProvider,
 ): void {
-  // Bugfix: ANet One Agent 列表入口只展示当前 glm runtime 产生的 task。
-  // 旧 Claude Code 导入也不再例外，否则非 glm 历史数据仍会混入项目树与任务区。
+  // Bugfix: ANet One Agent 列表入口只展示当前 Agent 运行时产生的 task。
+  // 旧 Claude Code 导入也不再例外，否则其他运行时的历史数据仍会混入项目树与任务区。
   where.push("provider = ?");
   args.push(provider);
 }
@@ -194,7 +194,7 @@ function readPresentation(row: TaskIndexRow): ANetOneTaskMeta {
     updatedAt: 0,
     mode: row.mode as ANetOneTaskMeta["mode"],
     model: row.model ?? undefined,
-    // 旧行 provider 列可能残留三方 CLI 值；meta 回退投影时统一归一为 glm。
+    // 旧行 provider 列可能残留三方 CLI 值；meta 回退投影时统一归一为当前 Agent 运行时 provider。
     provider: row.provider
       ? normalizeAgentProviderToANetOneAgent(row.provider as ANetOneTaskMeta["provider"])
       : undefined,
@@ -1235,7 +1235,7 @@ export class TaskIndexRepo {
         WHERE (@workspace_key IS NULL OR workspace_key = @workspace_key)
           AND cli_created_at IS NOT NULL
           AND (@include_deleted = 1 OR (deleted = 0 AND coalesce(cli_deleted,0) = 0))
-          -- Bugfix: ANet One Agent 列表只接受当前 glm provider；Claude Code 导入也属于非 glm 历史数据。
+          -- Bugfix: ANet One Agent 列表只接受当前 Agent 运行时 provider；Claude Code 导入也属于其他运行时的历史数据。
           AND (@provider IS NULL OR provider = @provider)
           AND (@pinned IS NULL OR pinned = @pinned)
           AND (@archived IS NULL OR archived = @archived)

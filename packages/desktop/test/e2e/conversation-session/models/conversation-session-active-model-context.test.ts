@@ -27,7 +27,7 @@ import {
 } from "#e2e/helpers/v4-conversation";
 
 const CASE_NAME = "conversation-session-active-model-context";
-const MODEL_ID = "glm-5.2";
+const MODEL_ID = "model-5.2";
 let replay: Awaited<ReturnType<typeof startConversationModelProviderReplayServer>>;
 
 describe("Todo 68: 同名模型连续切换首请求", () => {
@@ -121,7 +121,7 @@ describe("Todo 68: 同名模型连续切换首请求", () => {
           .map((message) => JSON.stringify(message.content))
           .join("\n")
           .matchAll(/powered by the model named ([^\s"\\]+)/gu),
-        // 模型 ID 本身可以带点号（glm-5.2）；句末的点号单独去掉。
+        // 模型 ID 本身可以带点号（model-5.2）；句末的点号单独去掉。
         (match) => match[1]!.replace(/\.$/u, ""),
       );
       expect(identities.at(-1)).toBe(`${provider.id}/${MODEL_ID}`);

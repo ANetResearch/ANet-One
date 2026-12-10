@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfigFromFile } from "vite";
+import { DEFAULT_ANET_ONE_ENDPOINT_ORIGIN } from "@anet-one/shared/anetOneEndpoint";
 
 describe("web Vite config", () => {
   afterEach(() => {
@@ -61,8 +62,9 @@ describe("web Vite config", () => {
     );
   });
 
-  it("显式 ANET_ONE_ENV=production 时注入生产 API 链接，不注入 OAuth 配置", async () => {
+  it("显式 ANET_ONE_ENV=production 时注入缺省控制面源，不注入 OAuth 配置", async () => {
     vi.stubEnv("ANET_ONE_ENV", "production");
+    vi.stubEnv("ANET_ONE_BASE_URL", "");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -78,7 +80,7 @@ describe("web Vite config", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
     });
     const defineKeys = Object.keys(result?.config.define ?? {});
     expect(defineKeys.filter((key) => /OAUTH/u.test(key))).toEqual([]);
@@ -134,14 +136,14 @@ describe("web Vite config", () => {
       );
 
       expect(result?.config.define).toMatchObject({
-        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
+        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
       });
     },
   );
 
   it("uses shared ANet One endpoint env override for renderer injection", async () => {
     vi.stubEnv("ANET_ONE_ENV", "test");
-    vi.stubEnv("ANET_ONE_BASE_URL", "https://zcode.z.ai/custom/path");
+    vi.stubEnv("ANET_ONE_BASE_URL", "https://control.example.com/custom/path");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -157,8 +159,10 @@ describe("web Vite config", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
-      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify("https://zcode.z.ai"),
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://control.example.com"),
+      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(
+        "https://control.example.com",
+      ),
     });
   });
 });

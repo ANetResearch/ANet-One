@@ -35,7 +35,7 @@ export interface McpServerConfig {
   env?: Record<string, string>; // stdio server environment variables
   environment?: Record<string, string>; // 兼容导入配置；执行时统一为 env
   headers?: Record<string, string>; // HTTP/SSE server request headers
-  http_headers?: Record<string, string>; // 兼容旧配置字段，历史 BigModel MCP 配置会把鉴权头写在这里
+  http_headers?: Record<string, string>; // 兼容旧配置字段，早期版本的内置 MCP 配置会把鉴权头写在这里
   oauth?: McpOAuthConfig; // HTTP/SSE OAuth 机器凭据配置
   // Linear specific fields
   apiKey?: string;

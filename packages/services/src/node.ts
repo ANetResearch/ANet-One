@@ -83,7 +83,6 @@ import {
 } from "./onboarding/localUsageEvidence.js";
 import {
   buildLocalMediaPreviewUrl,
-  OAUTH_LINKED_BIGMODEL_KEY,
   type DynamicWorkflowMode,
   type ProviderProvisioningSourceTrigger,
   toBearerAuthorization,
@@ -430,7 +429,11 @@ export type { BotProjectConnection } from "#src/bot-project-runtime/contract.js"
 import type { SessionMessageSendRequested } from "#src/session/sessionMailbox.js";
 import { createFileWatcherService } from "./fileWatcher/fileWatcherService.js";
 import { createOAuthService } from "./oauth/oauthService.js";
-import { OAuthCredentialRepo } from "./oauth/repo/oauthCredentialRepo.js";
+import {
+  isKnownOAuthProviderId,
+  LINKED_ACCOUNT_CREDENTIAL_KEY,
+  OAuthCredentialRepo,
+} from "./oauth/repo/oauthCredentialRepo.js";
 import { readLegacyANetOneConfigProviders } from "./model-provider/legacyANetOneConfigProviderReader.js";
 import { createProviderConfigRuntime } from "./model-provider/providerConfigRuntime.js";
 import { fetchANetOneBuiltinRemoteRelease } from "./model-provider/anetOneBuiltinRemoteConfig.js";
@@ -545,7 +548,6 @@ import {
   DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY,
   formatLogPrefix,
   isCredentialDecryptError,
-  isBuiltinOAuthProvider,
   type ServiceAuthorityMode,
   resolveRuntimeANetOneEndpointOrigin,
   type BrowserBackendDescriptor,
@@ -2522,15 +2524,15 @@ export function createLocalServices(options: {
       inspectStore: () => credentialService.inspectStore(),
       recoverStore: (fingerprint) => credentialService.recoverStore(fingerprint),
       load: (key) => {
-        if (key === OAUTH_LINKED_BIGMODEL_KEY) throw new Error("Host private credential");
+        if (key === LINKED_ACCOUNT_CREDENTIAL_KEY) throw new Error("Host private credential");
         return credentialService.load(key);
       },
       save: (key, value) => {
-        if (key === OAUTH_LINKED_BIGMODEL_KEY) throw new Error("Host private credential");
+        if (key === LINKED_ACCOUNT_CREDENTIAL_KEY) throw new Error("Host private credential");
         return credentialService.save(key, value);
       },
       delete: (key) => {
-        if (key === OAUTH_LINKED_BIGMODEL_KEY) throw new Error("Host private credential");
+        if (key === LINKED_ACCOUNT_CREDENTIAL_KEY) throw new Error("Host private credential");
         return credentialService.delete(key);
       },
     })
@@ -2713,8 +2715,8 @@ export function createTelemetryAuthorizationLoader(
     if (!userId) return null;
     try {
       const provider = (await credentialService.load("oauth:active_provider"))?.trim();
-      // 中国区同样持有 ANet One 主 JWT；不能用旧的两渠道白名单阻断远控和上报。
-      if (!provider || !isBuiltinOAuthProvider(provider)) return null;
+      // 早期版本的各登录渠道都持有 ANet One 主 JWT；不能用旧的渠道白名单阻断远控和上报。
+      if (!provider || !isKnownOAuthProviderId(provider)) return null;
       const readUserId = async () =>
         readTelemetryOAuthUserId(await credentialService.load(`oauth:${provider}:user_info`));
       if ((await readUserId()) !== userId) return null;
@@ -2886,7 +2888,7 @@ export async function createServerHostServices(options: {
   if (!projectStorageHostId) throw new Error("Invalid Source Server storage identity");
   // Bug 原因：billing/balance 把 X-Device-Mid 当必填，而独立 Server 主机没有 Desktop main 写设备身份，
   // buildANetOneSourceHeaders() 又只读不生成。原修复只放在旧 stdio entry，SSH/WSL/Docker 的 Core 与
-  // Lite HTTP 入口共用本装配却没有确保，首次 Start Plan 权益查询返回 400，Start 模型被判为不可用。
+  // Lite HTTP 入口共用本装配却没有确保，首次权益查询返回 400，相关模型被判为不可用。
   // 收口到本装配，所有独立 Server 入口在创建 services 前得到本机自己的 deviceMid；失败只告警、不阻断启动、不伪造 ID。
   await ensureTelemetryDeviceMid().catch((error: unknown) => {
     createServiceLogger("server-host").warn(

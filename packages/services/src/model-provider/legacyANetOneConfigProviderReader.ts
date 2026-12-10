@@ -3,10 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
-  resolveBigModelApiOrigin,
-  resolveRuntimeANetOneEnv,
-} from "@anet-one/shared";
-import {
   createModelProviderModelConfig,
   getDefaultModelSupportedFormatsFromApiFormat,
   getDefaultModelSupportedFormatsFromEndpoints,
@@ -47,49 +43,21 @@ import {
 } from "./legacyModelProviderSerialized.js";
 import { getAppConfigDir } from "../paths.js";
 
-const LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID = "account:bigmodel-individual-coding-plan";
-
-const LEGACY_PRESET_GLM_PROVIDER_IDS = new Set<string>([
+/**
+ * 早期版本预置的 provider id。它们是旧 config.json 中的已存储数据，必须保持原值；
+ * 读取时据此按已知 runtime URL 校正运行协议。
+ */
+const LEGACY_PRESET_PROVIDER_IDS = new Set<string>([
   "zai-api",
   "account:zai-individual-coding-plan",
   "account:zai-start-plan",
   "bigmodel-api",
-  LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID,
+  "account:bigmodel-individual-coding-plan",
   "account:bigmodel-start-plan",
 ]);
 
-function isLegacyPresetGlmProviderId(providerId: string): boolean {
-  return LEGACY_PRESET_GLM_PROVIDER_IDS.has(providerId);
-}
-
-const BIGMODEL_CODING_PLAN_ANTHROPIC_BASE_URL = "https://open.bigmodel.cn/api/anthropic";
-
-function normalizeBigModelCodingPlanAnthropicBaseUrlForEnv(
-  baseUrl: string | undefined,
-  env: Record<string, string | undefined> = process.env,
-): string {
-  const fallbackBaseUrl =
-    resolveRuntimeANetOneEnv(env) === "production"
-      ? BIGMODEL_CODING_PLAN_ANTHROPIC_BASE_URL
-      : `${resolveBigModelApiOrigin(env)}/api/anthropic`;
-  const normalizedBaseUrl = normalizeModelProviderBaseUrlForKind(
-    baseUrl ?? fallbackBaseUrl,
-    "anthropic",
-  );
-  if (resolveRuntimeANetOneEnv(env) === "production") {
-    return normalizedBaseUrl || fallbackBaseUrl;
-  }
-
-  try {
-    const parsed = new URL(normalizedBaseUrl || fallbackBaseUrl);
-    const productionParsed = new URL(BIGMODEL_CODING_PLAN_ANTHROPIC_BASE_URL);
-    // 旧配置可能保存生产域名；测试环境的 Team Plan Key 无法调用生产网关。
-    return parsed.origin === productionParsed.origin
-      ? fallbackBaseUrl
-      : normalizedBaseUrl || fallbackBaseUrl;
-  } catch {
-    return fallbackBaseUrl;
-  }
+function isLegacyPresetProviderId(providerId: string): boolean {
+  return LEGACY_PRESET_PROVIDER_IDS.has(providerId);
 }
 
 function getANetOneConfigFilePath(): string {
@@ -431,12 +399,12 @@ function resolvePresetProviderKindFromRuntimeBaseUrl(
   providerId: string,
   baseURL: string | undefined,
 ): ModelProviderKind | undefined {
-  if (!baseURL || !isLegacyPresetGlmProviderId(providerId)) {
+  if (!baseURL || !isLegacyPresetProviderId(providerId)) {
     return undefined;
   }
 
   // 历史 config.json 可能保存成 kind=anthropic 但 baseURL 指向
-  // /coding/paas/v4。ZAI/BigModel 这组内置 provider 的运行协议必须和已知
+  // /coding/paas/v4。早期版本预置的这组 provider 的运行协议必须和已知
   // runtime URL 对齐，否则 agent 会用 Anthropic adapter 请求 OpenAI Chat endpoint。
   const normalized = baseURL.trim().toLowerCase();
   if (!normalized) {
@@ -444,12 +412,6 @@ function resolvePresetProviderKindFromRuntimeBaseUrl(
   }
 
   const path = resolveRuntimeBaseUrlPath(normalized);
-
-  if (isBigModelCodingPlanLegacyOpenAiRuntime(providerId, normalized)) {
-    // BigModel Coding Plan 的默认 runtime 已统一回 Anthropic。
-    // 历史落盘的 /coding/paas/v4 不能继续把该内置 provider 推断成 OpenAI-compatible。
-    return "anthropic";
-  }
   if (path.includes("/coding/paas/v4")) {
     return "openai-compatible";
   }
@@ -468,45 +430,12 @@ function resolveRuntimeBaseUrlPath(baseURL: string): string {
   }
 }
 
-function isBigModelCodingPlanLegacyOpenAiRuntime(
-  providerId: string,
-  baseURL: string | undefined,
-): boolean {
-  if (providerId !== LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID) {
-    return false;
-  }
-  const normalized = baseURL?.trim().toLowerCase() ?? "";
-  if (!normalized) {
-    return false;
-  }
-  return resolveRuntimeBaseUrlPath(normalized).includes("/coding/paas/v4");
-}
-
 function resolveOpenCodeProviderEndpoints(
   provider: ANetOneOpenCodeProviderConfig,
   defaultKind: ModelProviderKind,
-  providerId: string,
 ): ModelProviderEndpoints {
   const baseURL = readString(provider.options?.baseURL) ?? readString(provider.api);
   if (baseURL) {
-    if (isBigModelCodingPlanLegacyOpenAiRuntime(providerId, baseURL)) {
-      // 旧版本把 BigModel Coding Plan 保存到 OpenAI Chat 的 coding endpoint。
-      // 现在该内置 provider 默认使用 Anthropic endpoint，读取时需要把 baseURL 一并迁移。
-      return {
-        baseURL: normalizeBigModelCodingPlanAnthropicBaseUrlForEnv(undefined),
-        paths: {
-          anthropic: "/v1/messages",
-        },
-      };
-    }
-    if (providerId === LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID) {
-      return {
-        baseURL: normalizeBigModelCodingPlanAnthropicBaseUrlForEnv(baseURL),
-        paths: {
-          anthropic: "/v1/messages",
-        },
-      };
-    }
     // config.json 新结构的 options.baseURL 是用户配置的 runtime baseURL。
     // 读取时不能按 kind 删除 /v1、/responses 等路径段，否则设置页失焦/刷新会改写用户输入。
     const normalizedBaseURL = normalizeModelProviderConfiguredBaseUrl(baseURL);
@@ -651,7 +580,7 @@ function openCodeProviderToModelProviderConfig(
   const defaultKind =
     resolvePresetProviderKindFromRuntimeBaseUrl(providerId, configuredRuntimeBaseURL) ??
     configuredDefaultKind;
-  const endpoints = resolveOpenCodeProviderEndpoints(provider, defaultKind, providerId);
+  const endpoints = resolveOpenCodeProviderEndpoints(provider, defaultKind);
   const apiKey = readString(options.apiKey) ?? "";
   const now = Date.now();
   const models = Object.entries(provider.models ?? {}).map(([modelId, model]) =>

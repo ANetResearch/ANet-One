@@ -181,19 +181,19 @@ async function closeComposerPicker() {
   await waitForNoComposerPickerOpen("Escape");
 }
 
-const ACK_PROVIDER = "e2e-ack-glm";
+const ACK_PROVIDER = "e2e-ack-model";
 async function seedAckProvider() {
   const upstream = await readModelProvider(UPSTREAM_PROVIDER_ID);
   if (!upstream) throw new Error("缺少回放 Provider");
   await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
     id: ACK_PROVIDER,
-    label: "ACK GLM",
+    label: "ACK Model",
     apiFormat: "anthropic-messages",
     apiKey: upstream.apiKey,
     baseURL: upstream.endpoints.anthropic ?? upstream.endpoints.baseURL!,
     models: [
       {
-        id: "GLM-5.3",
+        id: "Model-5.3",
         reasoningLevel: {
           values: ["high", "max"],
           map: '{"thinking":{"type":"enabled"},"output_config":{"effort":reasoningLevel}}',
@@ -775,7 +775,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
     await switchV4Model(UPSTREAM_PROVIDER_ID, UPSTREAM_SECONDARY_MODEL, "max");
     if (highspeed) {
       // 回放请求继续使用录制模型；命名模型只验证展示，不发送请求。
-      const model = process.env.E2E_COMPOSER_ANIMATION_MODEL || "GLM-5.3-FlashX";
+      const model = process.env.E2E_COMPOSER_ANIMATION_MODEL || "Model-5.3-FlashX";
       await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
         id: "e2e-animation-model",
         label: "Animation Fixture",
@@ -1282,9 +1282,9 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
     const taskB = (
       await waitForV4Pane((p) => !p.canStop && Boolean(p.sessionId), "B 未完成", 45000)
     ).sessionId!;
-    await switchV4Model(ACK_PROVIDER, "GLM-5.3", "max");
+    await switchV4Model(ACK_PROVIDER, "Model-5.3", "max");
     await selectV4TaskById(taskA);
-    await switchV4Model(ACK_PROVIDER, "GLM-5.3", "max");
+    await switchV4Model(ACK_PROVIDER, "Model-5.3", "max");
     await setV4ComposerText(marker);
     await browser.execute(() => {
       const original = MessagePort.prototype.postMessage;
@@ -1418,7 +1418,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
             2,
           ),
         );
-      assertUpstreamRequestCapture(capture, { expectedText: marker, model: "GLM-5.3" });
+      assertUpstreamRequestCapture(capture, { expectedText: marker, model: "Model-5.3" });
       assertUpstreamThoughtLevelCapture(capture, "high");
       expect(displayed.thought).toBe("high");
     } finally {
@@ -1716,7 +1716,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
             2,
           ),
         );
-      assertUpstreamRequestCapture(capture, { expectedText: marker, model: "GLM-5.3" });
+      assertUpstreamRequestCapture(capture, { expectedText: marker, model: "Model-5.3" });
       assertUpstreamThoughtLevelCapture(capture, "high");
     } finally {
       release();

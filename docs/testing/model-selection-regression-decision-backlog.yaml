@@ -500,7 +500,7 @@ entries:
     evidence:
       [
         "planning: provider reasoning wire profile",
-        "seed: Anthropic fixed/adaptive budget and GLM max/high",
+        "seed: Anthropic fixed/adaptive budget and Model-5.2 max/high",
       ]
     blockingCases: [MSR-REASON-003, MSR-REASON-009]
 
@@ -518,7 +518,7 @@ entries:
     evidence:
       [
         "factor: reasoning profile and provider wire profile are separate",
-        "seed: Qwen/Kimi/MiMo and GLM mappings differ",
+        "seed: Qwen/Kimi/MiMo and Model-5.2 mappings differ",
       ]
     blockingCases: [MSR-REASON-001, MSR-REASON-002]
 
@@ -574,7 +574,7 @@ entries:
       ["按 provider wire contract 映射，默认最小请求", "统一发送 false", "统一发送 zero budget"]
     recommendation: "按 provider contract；不得用通用 false/zero 覆盖不支持该字段的 adapter。"
     evidence:
-      ["seed: GLM-5.2 max/high/nothink", "seed: Qwen/Kimi/MiMo extra-body minimal projection"]
+      ["seed: Model-5.2 max/high/nothink", "seed: Qwen/Kimi/MiMo extra-body minimal projection"]
     blockingCases: [MSR-REASON-001, MSR-REQ-003]
 
   - id: DEC-040

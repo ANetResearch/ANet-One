@@ -9,7 +9,7 @@ describe("env model config", () => {
     const config = parseEnvConfig({
       ANET_ONE_API_KEY: "secret",
       ANET_ONE_BASE_URL: "https://api.example.test/anthropic",
-      ANET_ONE_MODEL: "glm-5.1",
+      ANET_ONE_MODEL: "model-a",
     });
 
     expect(config).not.toHaveProperty("model");

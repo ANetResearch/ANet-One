@@ -210,8 +210,8 @@ describe("projectExecutionErrorPayload", () => {
       code: "invalid_model_request",
       context: {
         providerCode: "3006",
-        providerId: "account:zai-individual-coding-plan",
-        modelId: "glm-5",
+        providerId: "provider-a",
+        modelId: "model-a",
         requestId: "request-allowed-models",
         source: "provider",
       },
@@ -223,12 +223,12 @@ describe("projectExecutionErrorPayload", () => {
 
     expect(projection.code).toBe("3006");
     expect(projection.detail).toContain("provider_code=3006");
-    expect(projection.detail).toContain("provider=account:zai-individual-coding-plan");
-    expect(projection.detail).toContain("model=glm-5");
+    expect(projection.detail).toContain("provider=provider-a");
+    expect(projection.detail).toContain("model=model-a");
     expect(projection.attribution).toEqual({
       source: "provider",
-      providerId: "account:zai-individual-coding-plan",
-      modelId: "glm-5",
+      providerId: "provider-a",
+      modelId: "model-a",
       providerErrorCode: "3006",
     });
   });

@@ -107,7 +107,7 @@ describe("PLM-EXT-H2 workbench.startDraft 开预填草稿", () => {
     expect(JSON.stringify(evidence.firstWindowLogs)).not.toContain("E2E_START_DRAFT review");
     expect(await getV4Messages("user")).toEqual([]);
     expect(await countTaskItems()).toBe(tasksBefore);
-    await capturePluginManualReview(CASE_ID, "draft-prefilled-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "draft-prefilled-zh-CN-light");
 
     // (b) 入参不合规：超长、空白都在扩展进程内报 invalid-input，输入框不变。
     evidence.tooLongLog = await log.waitFor(
@@ -138,6 +138,6 @@ describe("PLM-EXT-H2 workbench.startDraft 开预填草稿", () => {
     expect(await countTaskItems()).toBe(tasksBefore);
     evidence.tasksAfter = await countTaskItems();
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    await capturePluginManualReview(CASE_ID, "draft-prefilled-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "draft-prefilled-en-US-dark");
   });
 });

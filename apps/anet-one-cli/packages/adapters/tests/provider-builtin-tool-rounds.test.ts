@@ -1,4 +1,4 @@
-// 服务端内置工具（analyze_image）多轮回放：真实 GLM 流（脱敏 fixture）经 compat → AI SDK → Runtime，
+// 服务端内置工具（analyze_image）多轮回放：真实上游流（脱敏 fixture）经 compat → AI SDK → Runtime，
 // 验证下一次请求、持久化顺序和冷恢复回放。背景见 docs/design/v2/model/anthropic-stream-compat.md。
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -32,7 +32,7 @@ import { compactActiveConversation } from "../../core/src/runtime/methods/compac
 import { buildProviderRequestMessages } from "../../core/src/runtime/helpers/provider-request-messages.js";
 import { findLatestCommittedAssistantUsage } from "../../core/src/runtime/methods/turn-model-step-usage.js";
 
-const MODEL_ID = createModelId("GLM-5.3");
+const MODEL_ID = createModelId("model-a");
 const FIXTURE = join(import.meta.dirname, "fixtures", "provider-builtin-analyze-image.sse");
 // 服务端新格式（直接下发 mcp_tool_use / mcp_tool_result）：由 FIXTURE 按服务端文档改造，其余帧相同。
 const MCP_FIXTURE = join(import.meta.dirname, "fixtures", "provider-builtin-analyze-image-mcp.sse");
@@ -64,7 +64,7 @@ function plainReply(text: string): Response {
         id: "msg_reply",
         type: "message",
         role: "assistant",
-        model: "glm-5.3",
+        model: "model-a",
         content: [],
         stop_reason: null,
         stop_sequence: null,
@@ -115,7 +115,7 @@ function createRuntime(
       modelStreaming: "on",
       workingDirectory: root,
       modelSelection: {
-        providerId: createModelProviderId("account:zai-individual-coding-plan"),
+        providerId: createModelProviderId("fixture-provider"),
         modelId: MODEL_ID,
         options: { reasoningLevel: "disabled" },
       },
@@ -470,7 +470,7 @@ describe("provider built-in tool rounds (review regressions)", () => {
           id: "msg_mcp",
           type: "message",
           role: "assistant",
-          model: "glm-5.3",
+          model: "model-a",
           content: [],
           stop_reason: null,
           stop_sequence: null,

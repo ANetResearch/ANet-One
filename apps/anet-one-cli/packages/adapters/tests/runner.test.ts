@@ -2389,7 +2389,7 @@ describe("AiSdkModelAdapter", () => {
         if (attempts <= 10) {
           throw new ProviderBusinessError({
             providerCode: "1302",
-            providerId: "account:bigmodel-individual-coding-plan",
+            providerId: "provider-a",
             providerKind: "anthropic",
             providerMessage:
               "[1302][您的账户已达到速率限制，请您控制请求频率][20260605191846d4c0880887ed4c8d]",
@@ -2470,7 +2470,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         if (attempts <= 10) {
           throw new ProviderBusinessError({
-            providerId: "account:bigmodel-individual-coding-plan",
+            providerId: "provider-a",
             providerKind: "anthropic",
             providerMessage: "Internal Network Failure",
             providerRequestId: "20260605180401a5d2482ebda148a5",
@@ -2881,7 +2881,7 @@ describe("AiSdkModelAdapter", () => {
     expect(attempts).toBe(1);
   });
 
-  it("does not automatically retry Start Plan concurrency failures", async () => {
+  it("does not automatically retry provider concurrency business failures", async () => {
     const events: ModelNetworkStatusEvent[] = [];
     let attempts = 0;
     const runtime: AiSdkModelRuntime = {
@@ -2889,7 +2889,7 @@ describe("AiSdkModelAdapter", () => {
         attempts += 1;
         throw new ProviderBusinessError({
           providerCode: "3010",
-          providerId: "account:zai-start-plan",
+          providerId: "provider-a",
           providerKind: "openai-compatible",
           providerMessage: "当前系统繁忙，请稍后再试或升级账户。",
           responseBodySummary: {
@@ -3036,7 +3036,7 @@ describe("AiSdkModelAdapter", () => {
         if (attempts < 3) {
           throw new ProviderBusinessError({
             providerCode: 500,
-            providerId: "zai",
+            providerId: "provider-a",
             providerKind: "openai-compatible",
             providerMessage: "操作失败",
             responseBodySummary: {
@@ -3124,7 +3124,7 @@ describe("AiSdkModelAdapter", () => {
             fullStream: failingStream(
               new ProviderBusinessError({
                 providerCode: "500",
-                providerId: "zai",
+                providerId: "provider-a",
                 providerKind: "openai-compatible",
                 providerMessage: "操作失败",
                 providerRequestId: "202605071534036305f9b2224c4c1f",
@@ -3223,14 +3223,14 @@ describe("AiSdkModelAdapter", () => {
           fullStream: failingStream(
             new ProviderBusinessError({
               providerCode: "1311",
-              providerId: "zai",
+              providerId: "provider-a",
               providerKind: "openai-compatible",
-              providerMessage: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+              providerMessage: "当前订阅套餐暂未开放该模型的访问权限",
               providerRequestId: "20260505201906b147bc4aa7cd4e58",
               responseBodySummary: {
                 error: {
                   code: "1311",
-                  message: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+                  message: "当前订阅套餐暂未开放该模型的访问权限",
                 },
                 request_id: "20260505201906b147bc4aa7cd4e58",
               },
@@ -3274,7 +3274,7 @@ describe("AiSdkModelAdapter", () => {
         providerRequestId: "20260505201906b147bc4aa7cd4e58",
         responseStatus: 200,
       },
-      message: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+      message: "当前订阅套餐暂未开放该模型的访问权限",
       name: "AiSdkModelAdapterError",
     } satisfies Partial<AiSdkModelAdapterError>);
 
@@ -3283,7 +3283,7 @@ describe("AiSdkModelAdapter", () => {
       "model_request_failed",
     ]);
     expect(events[1]).toMatchObject({
-      message: "当前订阅套餐暂未开放GLM-5V-Turbo权限",
+      message: "当前订阅套餐暂未开放该模型的访问权限",
       reason: "unknown",
       retryable: false,
     });

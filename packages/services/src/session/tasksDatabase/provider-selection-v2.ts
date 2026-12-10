@@ -3,6 +3,7 @@ import type { ModelSelection } from "@anet-one/shared";
 
 // 冻结 0002 的发布前已裁决编码；不能调用将来可能修改的运行时 parser/身份表。
 // 保持与旧 decodeCustomModelValue / parseModelPickerValue 的转义和分隔优先级一致。
+// 映射两侧的 Provider ID 是早期版本写入的已存储数据，必须逐字保留。
 const providerNames: Readonly<Record<string, string>> = {
   "builtin:bigmodel": "bigmodel-api",
   "builtin:zai": "zai-api",
@@ -55,7 +56,7 @@ function decodeLegacySelection(row: LegacySelectionRow): ModelSelection | undefi
       model = model.slice(0, levelSeparator);
     }
   } else if (["glm", "anetone"].includes(provider)) {
-    // 旧 provider=glm/anet-one 是执行后端，不是供应商身份。
+    // 旧 provider 列中的运行时取值是执行后端，不是供应商身份。
     return undefined;
   }
   provider = provider.trim();

@@ -244,9 +244,11 @@ if ($PyCmd) {
     Write-Fail "LibreOffice check - skipped (Python not found)"
 }
 
-# ── Step 2h: Font Installation (from CDN) ──
+# ── Step 2h: Font Installation (from a configured font mirror) ──
 Write-Host "--- [8/9] Font Installation ---"
-$FontCdnBase = "https://z-cdn.chatglm.cn/office-skill/fonts"
+# No font source is built in. Fonts are downloaded only when ANET_ONE_FONT_BASE_URL names a
+# mirror that serves every path listed in font_list.txt.
+$FontBaseUrl = "$env:ANET_ONE_FONT_BASE_URL".TrimEnd('/')
 $FontList = Join-Path $ScriptDir "font_list.txt"
 
 $UserFontDir = Join-Path $env:LOCALAPPDATA "Microsoft\Windows\Fonts"
@@ -255,6 +257,8 @@ if (-not (Test-Path $UserFontDir)) { New-Item -ItemType Directory -Path $UserFon
 $Marker = Join-Path $UserFontDir ".office-skill-fonts-installed"
 if (Test-Path $Marker) {
     Write-Ok "Fonts already installed (marker found). To re-install, delete $Marker"
+} elseif (-not $FontBaseUrl) {
+    Write-Info "Font download skipped: ANET_ONE_FONT_BASE_URL is not set. Fonts already installed on this system are used."
 } else {
     if (-not (Test-Path $FontList)) {
         Write-Fail "Font list not found: $FontList"
@@ -263,7 +267,7 @@ if (Test-Path $Marker) {
         $lines = Get-Content $FontList | Where-Object { $_.Trim() -ne "" }
         $Total = $lines.Count
         $Installed = 0; $Skipped = 0; $Failed = 0
-        Write-Info "Downloading $Total fonts from CDN..."
+        Write-Info "Downloading $Total fonts from $FontBaseUrl..."
         
         foreach ($relPath in $lines) {
             $fname = Split-Path $relPath -Leaf
@@ -275,7 +279,7 @@ if (Test-Path $Marker) {
             }
             
             $encoded = $relPath -replace '\[','%5B' -replace '\]','%5D' -replace ' ','%20'
-            $url = "$FontCdnBase/$encoded"
+            $url = "$FontBaseUrl/$encoded"
             
             try {
                 Invoke-WebRequest -Uri $url -OutFile $dest -TimeoutSec 30 -ErrorAction Stop

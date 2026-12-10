@@ -13,7 +13,7 @@
       "kind": "main",
       "source": "synthetic",
       "timingPolicy": "fault-stream",
-      "syntheticReason": "复现探针需要稳定制造失败态，避免依赖真实 GLM 额度。"
+      "syntheticReason": "复现探针需要稳定制造失败态，避免依赖真实上游额度。"
     },
     {
       "id": "upstream-conversation-model-switch-restore-repro-success",

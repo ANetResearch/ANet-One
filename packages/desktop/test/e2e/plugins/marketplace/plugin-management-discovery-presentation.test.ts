@@ -73,12 +73,12 @@ describe("PLM-LC-001/002 插件商店发现、入口与展示 E2E", () => {
     await clickPluginControl("plugin-store-manage-back");
 
     await assertPluginStoreFitsViewport();
-    await capturePluginManualReview("PLM-LC-002", "zh-zai-light-wide");
+    await capturePluginManualReview("PLM-LC-002", "zh-light-wide");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 720, height: 720 });
     await assertPluginStoreFitsViewport();
     expect(await hasPluginControl("plugin-store-create")).toBe(true);
     expect(await hasPluginControl("plugin-store-sources-open")).toBe(true);
-    await capturePluginManualReview("PLM-LC-002", "en-zai-dark-narrow");
+    await capturePluginManualReview("PLM-LC-002", "en-dark-narrow");
     await clickPluginControl("desktop-top-nav-back");
     await browser.waitUntil(async () => !(await hasPluginControl("plugin-store-root")), {
       timeout: 15000,

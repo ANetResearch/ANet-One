@@ -20,8 +20,8 @@ import {
   waitForV4TimelineContaining,
 } from "#e2e/helpers/v4-conversation";
 
-const PROVIDER_ID = "e2e-glm52-cold-resume";
-const MODEL_ID = "GLM-5.2";
+const PROVIDER_ID = "e2e-model52-cold-resume";
+const MODEL_ID = "Model-5.2";
 const THOUGHT_LEVEL = "max";
 let replayServer: Awaited<ReturnType<typeof startConversationModelProviderReplayServer>> | null =
   null;
@@ -40,12 +40,12 @@ describe("历史 session 思考深度冷恢复 E2E", () => {
     replayServer = null;
   });
 
-  it("I63: Desktop/Host/CLI 冷重启后同一 completed task 仍保持 GLM-5.2 max", async function () {
+  it("I63: Desktop/Host/CLI 冷重启后同一 completed task 仍保持 Model-5.2 max", async function () {
     this.timeout(260000);
     await prepareV4ConversationE2E({ skipProvider: true });
     await seedReplayProvider({
       id: PROVIDER_ID,
-      // 个人 Provider 不能依赖旧内建 GLM metadata 补齐；明确声明被验证的合法档位和 wire map。
+      // 个人 Provider 不能依赖内建模型 metadata 补齐；明确声明被验证的合法档位和 wire map。
       models: [
         {
           id: MODEL_ID,
@@ -55,7 +55,7 @@ describe("历史 session 思考深度冷恢复 E2E", () => {
           },
         },
       ],
-      name: "GLM-5.2 Cold Resume E2E",
+      name: "Model-5.2 Cold Resume E2E",
     });
     try {
       await restartIntoWorkspace();
@@ -90,11 +90,11 @@ describe("历史 session 思考深度冷恢复 E2E", () => {
     await waitForV4TimelineContaining(E2E_REPLY_TOKEN, 60000);
     const seedRequest = await waitForUpstreamNetworkCapture(seedMarker);
     assertUpstreamRequestCapture(seedRequest, { expectedText: seedPrompt, model: MODEL_ID });
-    assertGlm52MaxRequest(seedRequest.requestJson);
+    assertMaxReasoningRequest(seedRequest.requestJson);
     const completed = await waitForV4Pane(
       (snapshot) =>
         snapshot.sessionId !== null && snapshot.sessionId !== "draft" && !snapshot.canStop,
-      "GLM-5.2 max 首轮没有完成",
+      "Model-5.2 max 首轮没有完成",
       90000,
     );
     const sessionId = completed.sessionId;
@@ -111,7 +111,7 @@ describe("历史 session 思考深度冷恢复 E2E", () => {
     await sendV4Prompt(followPrompt);
     const followRequest = await waitForUpstreamNetworkCapture(followMarker);
     assertUpstreamRequestCapture(followRequest, { expectedText: followPrompt, model: MODEL_ID });
-    assertGlm52MaxRequest(followRequest.requestJson);
+    assertMaxReasoningRequest(followRequest.requestJson);
     await waitForV4TimelineContaining(E2E_REPLY_TOKEN, 60000);
   });
 });
@@ -133,12 +133,12 @@ async function waitForModelConfig() {
     },
     {
       timeout: 30000,
-      timeoutMsg: `V4 历史配置没有恢复 GLM-5.2/max: ${JSON.stringify(latest)}`,
+      timeoutMsg: `V4 历史配置没有恢复 Model-5.2/max: ${JSON.stringify(latest)}`,
     },
   );
 }
 
-function assertGlm52MaxRequest(requestJson: unknown) {
+function assertMaxReasoningRequest(requestJson: unknown) {
   expect(readNested(requestJson, ["chat_template_kwargs", "reasoning_effort"])).toBe(THOUGHT_LEVEL);
   expect(readNested(requestJson, ["chat_template_kwargs", "enable_thinking"])).toBeUndefined();
   expect(readNested(requestJson, ["extra_body"])).toBeUndefined();

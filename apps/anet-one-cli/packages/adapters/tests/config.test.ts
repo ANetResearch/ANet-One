@@ -997,7 +997,9 @@ describe("config adapters", () => {
     const path = join(dir, "config.json");
     await writeFile(
       path,
-      JSON.stringify({ plugins: { suppressedBuiltins: ["skill-creator@anet-one-plugins-official"] } }),
+      JSON.stringify({
+        plugins: { suppressedBuiltins: ["skill-creator@anet-one-plugins-official"] },
+      }),
     );
     const loaded = loadFileConfig(path);
     expect(loaded.config.plugins.suppressedBuiltins).toEqual([
@@ -1550,7 +1552,7 @@ describe("config adapters", () => {
             servers: {
               web_search_prime: {
                 type: "http",
-                url: "https://bigmodel.example.test/mcp",
+                url: "https://mcp.example.test/mcp",
                 http_headers: {
                   Authorization: "Bearer token",
                 },
@@ -1585,23 +1587,23 @@ describe("config adapters", () => {
         JSON.stringify({
           mcp: {
             servers: {
-              "GLM-Image-MCP": {
+              "Image-MCP": {
                 enabled: true,
                 environment: {
-                  Z_AI_API_KEY: "test-key",
-                  Z_AI_MODE: "ZHIPU",
+                  EXAMPLE_API_KEY: "test-key",
+                  EXAMPLE_MODE: "STANDARD",
                 },
                 command: "npx",
-                args: ["-y", "@z_ai/mcp-server"],
+                args: ["-y", "@example/mcp-server"],
                 type: "stdio",
               },
-              "GLM-WebReader-MCP": {
+              "WebReader-MCP": {
                 enabled: true,
                 headers: {
                   Authorization: "Bearer token",
                 },
                 type: "remote",
-                url: "https://open.bigmodel.cn/api/mcp/web_reader/mcp",
+                url: "https://mcp.example.test/web_reader/mcp",
               },
             },
           },
@@ -1619,20 +1621,20 @@ describe("config adapters", () => {
 
       expect(result.loaded).toBe(true);
       expect(result.diagnostics).toEqual([]);
-      expect(result.config.mcp?.servers?.["GLM-Image-MCP"]).toMatchObject({
+      expect(result.config.mcp?.servers?.["Image-MCP"]).toMatchObject({
         type: "stdio",
         env: {
-          Z_AI_API_KEY: "test-key",
-          Z_AI_MODE: "ZHIPU",
+          EXAMPLE_API_KEY: "test-key",
+          EXAMPLE_MODE: "STANDARD",
         },
       });
-      expect(result.config.mcp?.servers?.["GLM-Image-MCP"]).not.toHaveProperty("environment");
-      expect(result.config.mcp?.servers?.["GLM-WebReader-MCP"]).toMatchObject({
+      expect(result.config.mcp?.servers?.["Image-MCP"]).not.toHaveProperty("environment");
+      expect(result.config.mcp?.servers?.["WebReader-MCP"]).toMatchObject({
         headers: {
           Authorization: "Bearer token",
         },
         type: "http",
-        url: "https://open.bigmodel.cn/api/mcp/web_reader/mcp",
+        url: "https://mcp.example.test/web_reader/mcp",
       });
       expect(merged.config.plugins.enabledPlugins).toMatchObject({
         "skill-creator@anet-one-plugins-official": false,
@@ -1695,9 +1697,9 @@ describe("config adapters", () => {
         }),
       ]);
       expect(merged.sources.user.diagnostics).toEqual(result.diagnostics);
-      expect(merged.config.plugins.enabledPlugins["android-emulator@anet-one-plugins-official"]).toBe(
-        true,
-      );
+      expect(
+        merged.config.plugins.enabledPlugins["android-emulator@anet-one-plugins-official"],
+      ).toBe(true);
       await expect(readLogEntries(logDir)).resolves.toEqual([
         expect.objectContaining({
           event: "config.mcp_server.skipped",
@@ -2101,7 +2103,10 @@ describe("config adapters", () => {
           (diagnostic) => diagnostic.code === "config_project_hooks_pending_trust",
         ),
       ).toHaveLength(2);
-      for (const configPath of [join(root, "anet-one.json"), join(root, ".anet-one", "config.json")]) {
+      for (const configPath of [
+        join(root, "anet-one.json"),
+        join(root, ".anet-one", "config.json"),
+      ]) {
         expect(result.sources.project.diagnostics).toContainEqual(
           expect.objectContaining({
             code: "config_project_hooks_pending_trust",

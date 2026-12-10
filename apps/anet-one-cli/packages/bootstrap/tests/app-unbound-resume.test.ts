@@ -158,7 +158,7 @@ describe("App 从真实存储恢复未绑定选择", () => {
     const fixture = await createLegacySelectionStoreFixture();
     const { store } = fixture;
     const sessionID = createSessionId("app-unbound-resume-warn");
-    const stored = { ...complete, providerId: "account:bigmodel-team-coding-plan" };
+    const stored = { ...complete, providerId: "account:retired-team-plan" };
     await store.createSession({
       id: sessionID,
       projectID: createProjectId("app-unbound"),

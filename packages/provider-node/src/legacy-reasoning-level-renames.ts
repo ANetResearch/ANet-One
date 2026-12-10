@@ -1,66 +1,6 @@
 // 一次性改名清单：选择器必须精确匹配 Built-in 原规则，不按模型名猜测。
 export const legacyReasoningLevelRenames = [
   {
-    modelMatch: ".*glm-5(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-5.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*GLM-5\\.2(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*GLM-5\\.2.*",
-    oldLevel: "nothink",
-  },
-  {
-    modelMatch: ".*GLM-5-Turbo(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*GLM-5-Turbo.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-5\\.1(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-5\\.1.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-5\\.1-highspeed(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-5\\.1-highspeed.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-5v-turbo(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-5v-turbo.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.7(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.7.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.7-flashx(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.7-flashx.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.7-flash(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.7-flash.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.6(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.6.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.5(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.5.*",
-    oldLevel: "off",
-  },
-  {
-    modelMatch: ".*glm-4\\.5-air(?:[.\\-:/\\[].*)?",
-    simplifiedModelMatch: ".*glm-4\\.5-air.*",
-    oldLevel: "off",
-  },
-  {
     modelMatch: ".*kimi-k2\\.7-code(?:[.\\-:/\\[].*)?",
     simplifiedModelMatch: ".*kimi-k2\\.7-code.*",
     oldLevel: "off",

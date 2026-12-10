@@ -4,7 +4,12 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { createSessionId, createPartId, createMessageId, createProjectId } from "@anet-one/contracts";
+import {
+  createSessionId,
+  createPartId,
+  createMessageId,
+  createProjectId,
+} from "@anet-one/contracts";
 import { SQLITE_MIGRATIONS } from "../src/storage/session-store/migrations.js";
 import { createSqliteSessionStore } from "../src/storage/session-store/sqlite-session-store.js";
 import { seedUnrelatedProviderTables } from "./fixtures/provider-migration-unrelated-tables.js";
@@ -18,7 +23,7 @@ const sessionID = createSessionId("provider-migration-session");
 const legacyProvider = "builtin:bigmodel-coding-plan";
 const historicalSelection = {
   providerId: legacyProvider,
-  modelId: "GLM-5.3",
+  modelId: "model-a",
   options: { reasoningLevel: "high" },
 };
 const currentSelection = {
@@ -71,7 +76,7 @@ describe("DB109 会话库正式数据迁移", () => {
     db
       .prepare("INSERT INTO session_entry VALUES(?,?,?,?,?,?)")
       .run("selection", sessionID, "runtime/model_selection", 11, 12, JSON.stringify(value));
-  const oldModel = { providerID: legacyProvider, modelID: "GLM-5.3", variant: "high" };
+  const oldModel = { providerID: legacyProvider, modelID: "model-a", variant: "high" };
 
   it("DB109-01/11：22 张业务表全部有覆盖，无关表、账本旧记录与外键关系不变", async () => {
     const unrelated = seedUnrelatedProviderTables(db, sessionID);
@@ -86,7 +91,7 @@ describe("DB109 会话库正式数据迁移", () => {
     expect(allTables).toHaveLength(22);
     const before = unrelated.map((table) => db.prepare(`SELECT * FROM ${table}`).all());
     const ledger = db.prepare("SELECT * FROM schema_migration ORDER BY id").all();
-    entry({ providerId: legacyProvider, modelId: "GLM-5.3" });
+    entry({ providerId: legacyProvider, modelId: "model-a" });
     store = await createSqliteSessionStore({ dbPath: path });
     expect(unrelated.map((table) => db.prepare(`SELECT * FROM ${table}`).all())).toEqual(before);
     expect(
@@ -96,7 +101,7 @@ describe("DB109 会话库正式数据迁移", () => {
   });
 
   it("DB109-04：当前选择保留旧 parser 的 trim 语义，原值本身不修改", async () => {
-    entry({ providerId: ` ${legacyProvider} `, modelId: " GLM-5.3 ", thoughtLevel: " high " });
+    entry({ providerId: ` ${legacyProvider} `, modelId: " model-a ", thoughtLevel: " high " });
     store = await createSqliteSessionStore({ dbPath: path });
     expect(raw("session_entry", "selection").modelSelection).toEqual(currentSelection);
     expect(raw("session_entry", "selection").providerId).toBe(` ${legacyProvider} `);
@@ -114,14 +119,14 @@ describe("DB109 会话库正式数据迁移", () => {
       role: "assistant",
       time: { created: 11 },
       providerID: legacyProvider,
-      modelID: "GLM-5.3",
+      modelID: "model-a",
       variant: "high",
     };
     message("user", oldUser);
     message("assistant", oldAssistant, 2);
     const oldEntry = {
       providerId: legacyProvider,
-      modelId: "GLM-5.3",
+      modelId: "model-a",
       thoughtLevel: "high",
       keep: [1, 2],
     };
@@ -133,7 +138,7 @@ describe("DB109 会话库正式数据迁移", () => {
         value: {
           type: "timeline",
           timelineType: "model_change",
-          toModel: { ...oldModel, label: "GLM" },
+          toModel: { ...oldModel, label: "Model A" },
           fromModel: oldModel,
         },
       },
@@ -170,13 +175,13 @@ describe("DB109 会话库正式数据迁移", () => {
     expect(raw("message", "assistant")).toEqual({
       ...oldAssistant,
       providerId: legacyProvider,
-      modelId: "GLM-5.3",
+      modelId: "model-a",
       reasoningLevel: "high",
     });
     expect(raw("part", "timeline")).toEqual({
       ...parts[1]!.value,
       fromModelSelection: historicalSelection,
-      toModelSelection: { ...historicalSelection, label: "GLM" },
+      toModelSelection: { ...historicalSelection, label: "Model A" },
     });
     expect(raw("part", "subtask")).toMatchObject({
       ...parts[2]!.value,
@@ -192,7 +197,7 @@ describe("DB109 会话库正式数据迁移", () => {
     expect(history[0]?.info).not.toHaveProperty("model");
     expect(history[1]?.info).not.toHaveProperty("providerID");
     expect(history[1]?.parts.find((part) => part.id === "timeline")).toMatchObject({
-      toModel: { ...historicalSelection, label: "GLM" },
+      toModel: { ...historicalSelection, label: "Model A" },
     });
   });
 
@@ -219,7 +224,7 @@ describe("DB109 会话库正式数据迁移", () => {
   it("DB109-04：有明确旧来源时重建目标新字段，未知身份留空而不丢来源", async () => {
     entry({
       providerId: legacyProvider,
-      modelId: "GLM-5.3",
+      modelId: "model-a",
       thoughtLevel: "high",
       modelSelection: null,
     });
@@ -228,7 +233,7 @@ describe("DB109 会话库正式数据迁移", () => {
   });
 
   it("DB109-05：数据写入失败回滚整个 migration，移除故障后可重试", async () => {
-    entry({ providerId: legacyProvider, modelId: "GLM-5.3", thoughtLevel: "high" });
+    entry({ providerId: legacyProvider, modelId: "model-a", thoughtLevel: "high" });
     const before = db.prepare("SELECT * FROM session_entry").all();
     db.exec(
       "CREATE TRIGGER reject_entry BEFORE UPDATE ON session_entry BEGIN SELECT RAISE(ABORT,'db109 write failure'); END",
@@ -262,7 +267,7 @@ describe("DB109 会话库正式数据迁移", () => {
       sessionID,
       type: "timeline" as const,
       timelineType: "model_change" as const,
-      toModel: { ...currentSelection, label: "GLM" },
+      toModel: { ...currentSelection, label: "Model A" },
       time: { start: 11, end: 12 },
     };
     await store.savePart(part);

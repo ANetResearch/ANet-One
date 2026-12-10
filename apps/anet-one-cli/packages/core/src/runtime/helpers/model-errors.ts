@@ -24,7 +24,7 @@ export function isContextExceededFinishReason(
   );
 }
 
-// GLM（MaaS）输出侧安全审核用非标准的 sensitive 终止流；AI SDK 只认 content-filter。
+// 部分 provider 的输出侧安全审核用非标准的 sensitive 终止流；AI SDK 只认 content-filter。
 const CONTENT_FILTER_FINISH_REASONS = new Set(["content-filter", "content_filter", "sensitive"]);
 
 function isContentFilterFinishReason(reason: string | undefined): boolean {
@@ -138,7 +138,7 @@ export function createSuspiciousEmptyModelResultError(
       finishReason,
       ...(model ? { modelId: model.modelId, providerId: model.providerId } : {}),
       rawFinishReason,
-      // UI/turn-errors 需识别空 completion，才能展示中文文案与 Coding Plan 恢复动作。
+      // UI/turn-errors 需识别空 completion，才能展示中文文案与恢复动作。
       // 空响应不能只有展示标记，否则监控无法与 provider/SSE 类故障做结构化聚合。
       reason: "empty_model_response",
       source: "provider",

@@ -50,7 +50,7 @@ export function parseCustomProviderIdFromSupplierKey(supplierKey: string): strin
   }
 
   // custom provider 配置被修改后，当前模型可能处在 ghost
-  // supplier 状态，key 形如 ghost:glm:no-preference:provider=provider-demo...
+  // supplier 状态，key 形如 ghost:<agent provider>:no-preference:provider=provider-demo...
   // 只识别 custom:* 会导致后续 provider registry 刷新无法定位自定义 provider。
   // 这里从 ghost identity 中恢复 provider 元数据，确保保存配置后能刷新对应配置。
   const providerSegment = identity
@@ -120,7 +120,7 @@ export function resolveWorkspaceModelConfigSyncScope(
   }
 
   if (activeTaskProvider === snapshot.selectedProvider) {
-    // Bugfix: 自定义供应商运行中的 ANet One Agent 回包经常只带纯模型名（如 glm-5.1），
+    // Bugfix: 自定义供应商运行中的 ANet One Agent 回包经常只带纯模型名（如 model-a），
     // 直接按模型值推导会误判成 native supplier，导致设置页保存后刷新到错误的 scope。
     // 当前 provider 与 selectedProvider 一致时，纯模型名不能证明 supplier 已变化，所以继续沿用 selectedSupplierKey。
     return {

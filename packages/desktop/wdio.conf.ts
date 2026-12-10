@@ -84,15 +84,10 @@ import {
 import {
   CODING_PLAN_TEAM_MOCK_BASE_URL_ENV,
   applyCodingPlanTeamMockEnv,
-  applyZaiBusinessTeamMockEnv,
   clearCodingPlanTeamMockEnv,
   shouldPrepareCodingPlanTeamMock,
   shouldReuseDesktopE2EBuild,
 } from "./test/e2e/helpers/coding-plan-mock-env.js";
-import {
-  CN_UNLINKED_E2E_ANET_ONE_JWT,
-  buildCnUnlinkedProfileResponse,
-} from "./test/e2e/helpers/start-plan-cn-unlinked-fixture.js";
 import { createCodingPlanDataPlaneResponse } from "./test/e2e/helpers/coding-plan-data-plane-response.js";
 import { createE2ERendererBridgeRootHooks } from "./test/e2e/helpers/e2e-renderer-bridge-root-hook.js";
 import { resetDraftRegenerationResend } from "#e2e/helpers/draft-regeneration-resend";
@@ -140,7 +135,7 @@ import {
   listSpecsRequiringRemoteRelease,
   REMOTE_RELEASE_DIR_ENV,
 } from "./test/e2e/helpers/e2e-remote-release-requirement.js";
-import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV, BIGMODEL_PROVIDER_ID } from "@anet-one/shared";
+import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV } from "@anet-one/shared";
 import {
   seedPersonalProviderConfig,
   seedPersonalDefaultModelSelection,
@@ -396,8 +391,11 @@ const TOOL_ERROR_SURFACE_HEALTHY_AGENT_NAME = "e2e-healthy-error-reviewer";
 // 回放模式使用本地回放服务器，实际生效的地址经 E2E_PROVIDER_RUNTIME_BASE_URL 传给各测试进程。
 const E2E_PROVIDER_UPSTREAM_BASE_URL = process.env.E2E_PROVIDER_BASE_URL?.trim() ?? "";
 const E2E_PROVIDER_REPLAY_API_KEY = "e2e-fixture-key";
+// 与 test/e2e/helpers/toolsearch-desktop.ts 的 TOOLSEARCH_PROVIDER_HOST 保持一致：
+// ToolSearch Provider 指向保留域名，主 capture proxy 按主机名就地应答。
+const TOOLSEARCH_PROVIDER_HOST = "toolsearch-provider.e2e.invalid";
 const CODING_PLAN_MODEL_SSE_BODY =
-  'event: message_start\ndata: {"type":"message_start","message":{"id":"coding-plan-e2e","type":"message","role":"assistant","content":[],"model":"glm-e2e","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":128,"output_tokens":0}}}\n\n' +
+  'event: message_start\ndata: {"type":"message_start","message":{"id":"coding-plan-e2e","type":"message","role":"assistant","content":[],"model":"model-e2e","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":128,"output_tokens":0}}}\n\n' +
   'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n' +
   'event: content_block_delta\ndata: {"type":"content_block_delta","index":0,"delta":{"type":"text_delta","text":"coding-plan-e2e-ok"}}\n\n' +
   'event: content_block_stop\ndata: {"type":"content_block_stop","index":0}\n\n' +
@@ -407,6 +405,7 @@ const codingPlanDefaultDataPlaneResponse = createCodingPlanDataPlaneResponse(nul
   fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
   title: { id: "coding-plan-e2e-title", text: '{"title":"Coding Plan E2E"}' },
 });
+// 早期版本写入凭据库的账号 id；应用仍按 oauth:<id>:* 读取已保存的账号身份。
 const E2E_AUTH_PROVIDER_ID = "zai";
 const E2E_AUTH_TOKEN = "e2e-oauth-token";
 const E2E_USER_PROFILE = {
@@ -414,15 +413,6 @@ const E2E_USER_PROFILE = {
   id: "anet-one-e2e-user",
   username: "anet-one-e2e-user",
 };
-const GLM_HIGHSPEED_E2E_PROVIDER_ID = "e2e-glmhighspeed";
-const GLM_HIGHSPEED_E2E_MODEL = "glm-5.1-highspeed";
-const GLM_HIGHSPEED_E2E_BASE_URL = "https://open.bigmodel.cn/api";
-const BIGMODEL_GLM53_E2E_PROVIDER_ID = "e2e-bigmodel-glm53";
-const BIGMODEL_GLM53_E2E_MODEL = "GLM-5.3";
-const BIGMODEL_GLM53_E2E_BASE_URL = "https://open.bigmodel.cn/api";
-const STAGING_MODEL_E2E_PROVIDER_ID = "e2e-staging-model";
-const STAGING_MODEL_E2E_MODEL = "glm-5.2";
-const STAGING_MODEL_E2E_BASE_URL = "https://open.bigmodel.cn/api";
 const E2E_PROVIDER_PRESETS = {
   env: {
     apiKeyEnvNames: ["E2E_PROVIDER_API_KEY"],
@@ -433,41 +423,6 @@ const E2E_PROVIDER_PRESETS = {
     providerId: E2E_PROVIDER_ID,
     providerName: "Upstream E2E",
     thoughtLevel: "high",
-  },
-  glmhighspeed: {
-    apiKeyEnvNames: [
-      "GLM_HIGHSPEED_E2E_API_KEY",
-      "BIGMODEL_API_KEY",
-      "ZHIPUAI_API_KEY",
-      "E2E_PROVIDER_API_KEY",
-    ],
-    baseUrl: GLM_HIGHSPEED_E2E_BASE_URL,
-    expectedHost: "open.bigmodel.cn",
-    expectedProtocol: "https",
-    model: GLM_HIGHSPEED_E2E_MODEL,
-    providerId: GLM_HIGHSPEED_E2E_PROVIDER_ID,
-    providerName: "GLM Highspeed E2E",
-    thoughtLevel: "",
-  },
-  bigmodel53: {
-    apiKeyEnvNames: ["BIGMODEL_GLM53_E2E_API_KEY"],
-    baseUrl: BIGMODEL_GLM53_E2E_BASE_URL,
-    expectedHost: "open.bigmodel.cn",
-    expectedProtocol: "https",
-    model: BIGMODEL_GLM53_E2E_MODEL,
-    providerId: BIGMODEL_GLM53_E2E_PROVIDER_ID,
-    providerName: "BigModel GLM-5.3 E2E",
-    thoughtLevel: "",
-  },
-  stagingmodel: {
-    apiKeyEnvNames: ["STAGING_MODEL_E2E_API_KEY"],
-    baseUrl: STAGING_MODEL_E2E_BASE_URL,
-    expectedHost: "open.bigmodel.cn",
-    expectedProtocol: "https",
-    model: STAGING_MODEL_E2E_MODEL,
-    providerId: STAGING_MODEL_E2E_PROVIDER_ID,
-    providerName: "stagingModel",
-    thoughtLevel: "",
   },
 } as const;
 type E2EProviderPresetName = keyof typeof E2E_PROVIDER_PRESETS;
@@ -647,7 +602,7 @@ process.env.ANET_ONE_DESKTOP_APPLICATION_NAME = "ANet One E2E";
 process.env.ANET_ONE_DESKTOP_HOME_DIR = E2E_HOME_DIR;
 process.env.ANET_ONE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
 // 修复原因：从 ANet One 客户端拉起的 shell 里带有应用自身环境（ANET_ONE_ENV=production、
-// ANET_ONE_BASE_URL=https://zcode.z.ai）。它们会被 onPrepare 的 agent 构建读走并固化进产物，
+// ANET_ONE_BASE_URL 指向生产域）。它们会被 onPrepare 的 agent 构建读走并固化进产物，
 // 让 E2E 打到生产域、忽略 settings 里的 endpoint，fixture mock server 收不到请求。
 // 桌面包的归一在 ensure-e2e-desktop-build 内完成，这里保证 WDIO 侧构建链路一致。
 process.env.ANET_ONE_ENV = "test";
@@ -875,22 +830,13 @@ function readE2EProviderPresetName(): E2EProviderPresetName {
   const configured =
     process.env.E2E_PROVIDER_PRESET?.trim() || process.env.LLM_E2E_PROVIDER_PRESET?.trim();
   if (!configured) {
-    // 默认使用环境变量配置的上游供应商（E2E_PROVIDER_BASE_URL / API_KEY / MODEL）；
-    // 修复原因：rebase 后默认曾落到 GLM highspeed，会请求 open.bigmodel.cn 且人工验收链路不一致。
+    // 默认使用环境变量配置的上游供应商（E2E_PROVIDER_BASE_URL / API_KEY / MODEL）。
     return "env";
   }
-  if (
-    configured === "env" ||
-    configured === "glmhighspeed" ||
-    configured === "bigmodel53" ||
-    configured === "stagingmodel"
-  ) {
+  if (configured === "env") {
     return configured;
   }
-  throw new Error(
-    `Unsupported E2E_PROVIDER_PRESET=${configured}. ` +
-      "Expected env, glmhighspeed, bigmodel53, or stagingmodel.",
-  );
+  throw new Error(`Unsupported E2E_PROVIDER_PRESET=${configured}. Expected env.`);
 }
 
 function resolveActiveE2EProviderEnv(specs: string[] = configuredE2ESpecs) {
@@ -913,8 +859,8 @@ function applyE2EProviderEnv(specs: string[] = configuredE2ESpecs) {
   process.env.E2E_PROVIDER_ALTERNATE_MODEL = E2E_PROVIDER_SECONDARY_MODEL;
   process.env.E2E_PROVIDER_THOUGHT_LEVEL = providerEnv.thoughtLevel;
   // 修复原因：runnerEnv 只保证 WDIO spec 进程可见，Electron/Host 启动链继承的是
-  // wdio config 进程环境。请求安全 capture 与 live-team 选择的生产控制面只写 runnerEnv
-  // 会让 Agent 继续访问测试域；live-team 的生产 JWT 则会触发 401。
+  // wdio config 进程环境。请求安全 capture 选择的生产控制面只写 runnerEnv
+  // 会让 Agent 继续访问测试域。
   Object.assign(
     process.env,
     getE2EProviderEndpointEnv(specs, e2eProviderPresetName, upstreamE2EHttpMode),
@@ -1337,14 +1283,12 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (await isCodingPlanTeamMockAlive(preparedBaseUrl)) {
       codingPlanTeamMockBaseUrl = preparedBaseUrl;
       applyCodingPlanTeamMockEnv(process.env, preparedBaseUrl);
-      applyZaiBusinessTeamMockEnv(process.env, preparedBaseUrl, specs);
       return;
     }
     delete process.env[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV];
   }
   if (codingPlanTeamMockServer) {
     applyCodingPlanTeamMockEnv(process.env, codingPlanTeamMockBaseUrl);
-    applyZaiBusinessTeamMockEnv(process.env, codingPlanTeamMockBaseUrl, specs);
     return;
   }
   if (process.env.WDIO_WORKER_ID !== undefined) {
@@ -1366,16 +1310,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     }
     if (url.pathname === "/__e2e/coding-plan/team-health" && request.method === "GET") {
       writeJson(response, { ok: true, mock: "team" });
-      return;
-    }
-
-    if (
-      request.method === "GET" &&
-      url.pathname === "/api/v1/oauth/profile" &&
-      request.headers.authorization === `Bearer ${CN_UNLINKED_E2E_ANET_ONE_JWT}`
-    ) {
-      // 国内新账号没有注册 BigModel：profile 成功返回主体，但没有 bigmodel 关联块。
-      writeJson(response, buildCnUnlinkedProfileResponse());
       return;
     }
 
@@ -1498,7 +1432,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
   const address = codingPlanTeamMockServer.address() as AddressInfo;
   codingPlanTeamMockBaseUrl = `http://127.0.0.1:${address.port}`;
   applyCodingPlanTeamMockEnv(process.env, codingPlanTeamMockBaseUrl);
-  applyZaiBusinessTeamMockEnv(process.env, codingPlanTeamMockBaseUrl, specs);
 }
 
 async function isCodingPlanTeamMockAlive(baseUrl: string): Promise<boolean> {
@@ -1570,21 +1503,7 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
   codingPlanDataPlaneProxy = await startE2ENetworkCaptureProxy({
     artifactPath: CODING_PLAN_DATA_PLANE_ARTIFACT_PATH,
     caDir: E2E_CODING_PLAN_DATA_PLANE_CA_DIR,
-    responseMocks: [
-      // 签名默认开启后，Account 用例的测试凭据也会发起握手；本地响应避免访问线上。
-      {
-        host: "open.bigmodel.cn",
-        method: "POST",
-        path: "/api/paas/c1f3a7e2/v2/client",
-        body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
-      },
-      {
-        ...codingPlanDefaultDataPlaneResponse,
-        host: "open.bigmodel.cn",
-        method: "POST",
-        path: "/api/anthropic/v1/messages",
-      },
-    ],
+    responseMocks: [],
   });
   for (const [key, value] of Object.entries(codingPlanDataPlaneProxy.env)) {
     process.env[key] = value;
@@ -1633,20 +1552,13 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
     responseMocks: toolSearchFixture
       ? [
           ...(responseMocks ?? []),
-          // 签名默认开启后，ToolSearch 的假凭据也会握手；与 Account 用例共用本地失败响应边界。
-          {
-            host: "open.bigmodel.cn",
-            method: "POST",
-            path: "/api/paas/c1f3a7e2/v2/client",
-            body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
-          },
           {
             body: (body) =>
               toolSearchResponses!.get(
                 toolSearchResponseStage(JSON.parse(body) as ToolSearchRequest),
               ).response.body,
             headers: { "content-type": "text/event-stream; charset=utf-8" },
-            host: "open.bigmodel.cn",
+            host: TOOLSEARCH_PROVIDER_HOST,
             method: "POST",
             path: "/api/anthropic/v1/messages",
           },
@@ -1712,7 +1624,7 @@ function restoreE2EProviderEndpointEnv() {
     upstreamE2EHttpMode,
   );
   if (Object.keys(endpointEnv).length > 0) {
-    // 修复原因：每轮 beforeSession 都会执行 mock 清理；请求安全 capture 与 live-team
+    // 修复原因：每轮 beforeSession 都会执行 mock 清理；请求安全 capture
     // 的生产控制面选择必须恢复，否则生产凭据会被送到测试域。
     Object.assign(process.env, endpointEnv);
     return;
@@ -2531,8 +2443,6 @@ function seedE2EStartupState(specs: string[] = []) {
   const codingPlanTeamSpec = shouldUseCodingPlanTeamMock(specs);
   const builtInSubagentModelOverridesSpec = isBuiltInSubagentModelSelectionOverridesSpec(specs);
   const providerReadinessColdStartFixture = usesProviderReadinessColdStartFixture(specs);
-  const shouldUseBigmodelAuth = codingPlanTeamSpec;
-  const authProviderId = shouldUseBigmodelAuth ? BIGMODEL_PROVIDER_ID : E2E_AUTH_PROVIDER_ID;
   writeFileSync(
     E2E_APP_SETTINGS_FILE,
     JSON.stringify(
@@ -2614,12 +2524,9 @@ function seedE2EStartupState(specs: string[] = []) {
               remoteProfile: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
               legacyAuthToken: E2E_AUTH_TOKEN,
               restoredOAuthCredentials: {
-                "oauth:active_provider": authProviderId,
-                // 账号 mock 只覆盖选定族；夹带另一个假账号会访问未接管的真实控制面。
-                [`oauth:${authProviderId}:access_token`]: shouldUseBigmodelAuth
-                  ? "e2e-bigmodel-oauth-token"
-                  : E2E_AUTH_TOKEN,
-                [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
+                "oauth:active_provider": E2E_AUTH_PROVIDER_ID,
+                [`oauth:${E2E_AUTH_PROVIDER_ID}:access_token`]: E2E_AUTH_TOKEN,
+                [`oauth:${E2E_AUTH_PROVIDER_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
                 anetonejwttoken: E2E_AUTH_TOKEN,
               },
             }),
@@ -3415,9 +3322,7 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
     values: specs.some((spec) => spec.endsWith("conversation-session-v4-goal.test.ts"))
       ? ["high", "low", "max"]
       : // 默认 env 的准备步骤选择 high；只声明 disabled 会在进入被测流程前失败。
-        e2eProviderPresetName === "env" ||
-          e2eProviderPresetName === "stagingmodel" ||
-          composerToolbarSpec
+        e2eProviderPresetName === "env" || composerToolbarSpec
         ? builtInSubagentModelOverridesSpec
           ? ["off", "low", "high", "max"]
           : ["high", "max"]
@@ -3533,9 +3438,9 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
           }),
           provider({
             baseURL: `${anthropicBaseURL}/builtin-personal-conflict`,
-            id: "e2e-zai-template-provider",
-            label: "Z.ai Template Provider E2E",
-            models: [model("glm-5.3")],
+            id: "e2e-template-provider",
+            label: "Template Provider E2E",
+            models: [model("model-5.3")],
           }),
         ]
       : []),
@@ -3801,7 +3706,7 @@ export const config: WebdriverIO.Config = {
     ANET_ONE_E2E_RUN_ID: E2E_RUN_ID,
     ANET_ONE_ENV: "test",
     // 修复原因：普通 E2E 的 ANET_ONE_ENV=test 会把配置接口路由到测试域；
-    // 请求安全 capture 与独立 live-team 显式覆盖生产控制面，其他用例保持原行为。
+    // 请求安全 capture 显式覆盖生产控制面，其他用例保持原行为。
     ...getE2EProviderEndpointEnv(configuredE2ESpecs, e2eProviderPresetName, upstreamE2EHttpMode),
     ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
       ? {

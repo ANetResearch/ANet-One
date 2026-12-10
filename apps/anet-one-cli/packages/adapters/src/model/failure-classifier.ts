@@ -547,7 +547,7 @@ function resolveProviderBusinessCode(error: ProviderBusinessError): string | und
   }
 
   // ProviderBusinessError 可能被 AI SDK/adapter 二次包装，外层 code 是包装类型，
-  // 真实 BigModel 码（如 1234/1261）只保留在 responseBodySummary 的深层结构里。
+  // 真实的上游业务码（如 1234/1261）只保留在 responseBodySummary 的深层结构里。
   return readNestedProviderCode(error.responseBodySummary);
 }
 
@@ -608,8 +608,8 @@ function firstBracketedProviderCode(
 ): string | undefined {
   for (const record of records) {
     const code =
-      readBigModelBracketedProviderCode(record.message) ??
-      readBigModelBracketedProviderCode(record.providerMessage);
+      readBracketedProviderCode(record.message) ??
+      readBracketedProviderCode(record.providerMessage);
     if (code) {
       return code;
     }
@@ -658,7 +658,7 @@ function normalizeHttpFailureStatus(value: number | undefined): number | undefin
   return value !== undefined && value >= 400 && value <= 599 ? value : undefined;
 }
 
-function readBigModelBracketedProviderCode(value: unknown): string | undefined {
+function readBracketedProviderCode(value: unknown): string | undefined {
   if (typeof value !== "string") {
     return undefined;
   }

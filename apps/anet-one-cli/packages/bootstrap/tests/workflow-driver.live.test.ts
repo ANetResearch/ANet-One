@@ -72,7 +72,7 @@ function pickActiveProviderId(providers: Record<string, any>): string | undefine
     try {
       const s = JSON.parse(readFileSync(settingPath, "utf8"));
       const key: unknown = s.modelProviderFamilySelectedKeys?.[s.providerFamilyDomain];
-      // key 形如 "preset:builtin:bigmodel" / "coding-plan:builtin:zai-coding-plan"：取首个冒号后的 provider id。
+      // key 形如 "<类别>:<provider id>"：取首个冒号后的 provider id。
       if (typeof key === "string") {
         const id = key.slice(key.indexOf(":") + 1);
         if (providers[id]?.options?.apiKey) return id;

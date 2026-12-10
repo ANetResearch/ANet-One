@@ -31,8 +31,8 @@ it("真实工厂同样装配唯一请求端口，透传模型选择而不写旧 
   const port = createANetOneApp.mock.calls[0]![0].providerRuntimeHeadersPort!;
   const input = {
     sessionId: "session",
-    providerId: "custom-glm",
-    modelId: "glm",
+    providerId: "custom-provider",
+    modelId: "model-a",
     traceContext: { traceId: "test-trace" },
     reason: "model-request" as const,
   };
@@ -47,7 +47,7 @@ it("真实工厂同样装配唯一请求端口，透传模型选择而不写旧 
     const second = requestClient.mock.calls[1]![1];
     expect(first).toMatchObject({
       workspace,
-      modelSelection: { providerId: input.providerId, modelId: "glm" },
+      modelSelection: { providerId: input.providerId, modelId: "model-a" },
     });
     expect(first).not.toHaveProperty("modelRef");
     expect(second.requestId).not.toBe(first.requestId);
@@ -74,8 +74,8 @@ it("取消 runtime headers 反向 RPC 后向 Host 发送同一请求的专用取
     traceContext: { traceId: "test-trace" },
     sessionId: "session",
     turnId: "turn",
-    providerId: "custom-glm",
-    modelId: "glm",
+    providerId: "custom-provider",
+    modelId: "model-a",
     reason: "model-request",
     abortSignal: controller.signal,
   });
@@ -108,8 +108,8 @@ it("成功或普通错误不发送取消，保留原始响应和失败原因", a
   const input = {
     traceContext: { traceId: "test-trace" },
     sessionId: "session",
-    providerId: "custom-glm",
-    modelId: "glm",
+    providerId: "custom-provider",
+    modelId: "model-a",
     reason: "model-request" as const,
   };
   expect(await port.refreshBeforeModelRequest(input)).toEqual(response);
@@ -130,8 +130,8 @@ it("无人应答在总时限后失败并取消，迟到响应失效且下一请�
     const input = {
       traceContext: { traceId: "timeout-trace" },
       sessionId: "session",
-      providerId: "custom-glm",
-      modelId: "glm",
+      providerId: "custom-provider",
+      modelId: "model-a",
       reason: "model-request" as const,
     };
     const baselineTimers = vi.getTimerCount();

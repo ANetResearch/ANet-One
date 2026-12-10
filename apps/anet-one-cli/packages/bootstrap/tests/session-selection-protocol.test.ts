@@ -21,8 +21,8 @@ describe("Session 原选择与输入协议", () => {
     });
     const setModel = vi.spyOn(app, "setModel");
     const selection = {
-      providerId: "glm",
-      modelId: "glm-4-air",
+      providerId: "provider-x",
+      modelId: "model-flash",
       options: { reasoningLevel: "deep" },
     };
     const result = await request(server, anetOneProtocolMethods.sessionSetModel, {
@@ -65,7 +65,7 @@ describe("Session 原选择与输入协议", () => {
         sessionId: app.sessionId,
         inputId: "stale-explicit",
         content: "hi",
-        modelSelection: { providerId: "account:bigmodel-start-plan", modelId: "glm-5" },
+        modelSelection: { providerId: "account:retired-plan", modelId: "model-retired" },
       },
     } as ANetOneProtocolMessage);
     expect(explicit).toMatchObject({
@@ -206,7 +206,7 @@ describe("Session 原选择与输入协议", () => {
       workspace: { workspacePath: "/fixture", workspaceKey: "/fixture" },
     });
     const selection = {
-      providerId: "custom-glm",
+      providerId: "custom-provider",
       modelId: "fixture-model",
       options: { reasoningLevel: "high" },
     };
@@ -246,7 +246,7 @@ describe("Session 原选择与输入协议", () => {
     expect(
       await options?.modelExecution?.requestDependencies?.requestAuth?.source.resolve({} as never),
     ).toEqual({ headers: { "x-ticket": "fixture" } });
-    expect(app.runtime.getSessionModelSelection()?.providerId).toBe("glm");
+    expect(app.runtime.getSessionModelSelection()?.providerId).toBe("provider-x");
     try {
       const next = await server.handleMessage({
         id: 2,

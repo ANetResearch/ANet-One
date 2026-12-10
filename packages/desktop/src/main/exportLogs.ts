@@ -842,7 +842,7 @@ export async function createLogArchiveArtifacts(
   await collectLogArchiveFilesFromDirectory(sourceDir, "", visitedDirs, files);
 
   const anetOneCliLogDir = getANetOneCliLogDir();
-  // GLM / anet-one-cli 的运行日志写在 ~/.anet-one/cli/log，不在应用主数据目录 ~/.anet-one/v2 下。
+  // Agent 运行时（anet-one-cli）的运行日志写在 ~/.anet-one/cli/log，不在应用主数据目录 ~/.anet-one/v2 下。
   // 如果导出日志只扫描 v2，定位 agent CLI 启动、协议或崩溃问题时会缺少最关键的原生侧日志。
   await collectLogArchiveFilesFromDirectory(
     anetOneCliLogDir,

@@ -376,7 +376,7 @@ const nodeDefinitions: readonly CapabilityNodeDefinition[] = [
   ["automation-editor", "automation-experience", "定时自动化界面（Automation UI）", "计划、编辑、历史、Run now 和运行结果。", "Renderer automation draft"],
   ["bot-management", "automation-experience", "机器人管理（Bot Management）", "Bot 配置、渠道绑定、workspace 和 task 映射。", "Renderer bot settings"],
   ["design-system", "ui-platform", "设计系统（Design System）", "语义颜色、字体、间距、组件和交互层级。", "Shared UI tokens/components"],
-  ["theme-i18n", "ui-platform", "主题与国际化（Theme & i18n）", "Light/Dark/Zai 主题、locale 与跨窗口同步。", "Renderer store + broadcast"],
+  ["theme-i18n", "ui-platform", "主题与国际化（Theme & i18n）", "Light/Dark 主题、locale 与跨窗口同步。", "Renderer store + broadcast"],
   ["responsive-settings-shell", "ui-platform", "响应式与设置框架（Responsive & Settings Shell）", "Desktop/Web/Mobile 响应式、Settings 和 Onboarding 框架。", "Shared UI shell"],
   ["app-usage-dashboard", "insights-feedback", "应用用量看板（App Usage Dashboard）", "7/30 天指标卡、热力图、每日模型柱图和模型饼图。", "Renderer range/snapshot state"],
   ["resource-manager-ui", "insights-feedback", "资源管理器界面（Resource Manager UI）", "CPU / 内存双层指标卡，按基础服务、内置插件、社区插件分组的进程列表。", "Renderer resource usage snapshot"],

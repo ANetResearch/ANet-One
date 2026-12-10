@@ -3,7 +3,11 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
-import { SESSION_ENTRY_MODEL_SELECTION, createProjectId, createSessionId } from "@anet-one/contracts";
+import {
+  SESSION_ENTRY_MODEL_SELECTION,
+  createProjectId,
+  createSessionId,
+} from "@anet-one/contracts";
 import { createSqliteSessionStore } from "../src/storage/session-store/sqlite-session-store.js";
 
 const sessionID = createSessionId("legacy-selection");
@@ -11,7 +15,7 @@ const oldProvider = "builtin:bigmodel-coding-plan";
 const newProvider = "account:bigmodel-individual-coding-plan";
 const current = {
   providerId: newProvider,
-  modelId: "GLM-5.3",
+  modelId: "model-a",
   options: { reasoningLevel: "high" },
 };
 
@@ -88,7 +92,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
       role: "user",
       agent: "anet-one-agent",
       time: { created: 1 },
-      model: { providerID: oldProvider, modelID: "GLM-5.3", variant: "high" },
+      model: { providerID: oldProvider, modelID: "model-a", variant: "high" },
     });
   const read = async () =>
     (await store.sessionEntries({ sessionID, type: SESSION_ENTRY_MODEL_SELECTION })).at(-1)?.data;
@@ -121,7 +125,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
   it("旧消息身份的损坏 options 不丢失可确定的模型身份", async () => {
     const selection = {
       providerId: oldProvider,
-      modelId: "GLM-5.3",
+      modelId: "model-a",
       options: { reasoningLevel: 42 },
     };
     message({
@@ -132,7 +136,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
     await migrate({
       sessionID,
     });
-    expect(await read()).toEqual({ providerId: newProvider, modelId: "GLM-5.3" });
+    expect(await read()).toEqual({ providerId: newProvider, modelId: "model-a" });
   });
 
   it("重复打开幂等，新保存的选择不被后续启动覆盖", async () => {
@@ -191,7 +195,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
     async (thoughtLevel) => {
       const legacy = {
         providerId: oldProvider,
-        modelId: "GLM-5.3",
+        modelId: "model-a",
         ...(thoughtLevel ? { thoughtLevel } : {}),
         note: { preserve: true },
       };
@@ -200,7 +204,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
       await migrate({ sessionID });
       const migrated = {
         providerId: newProvider,
-        modelId: "GLM-5.3",
+        modelId: "model-a",
         ...(thoughtLevel ? { options: { reasoningLevel: thoughtLevel } } : {}),
       };
       expect(rawEntry()).toEqual({ ...legacy, modelSelection: migrated });
@@ -243,7 +247,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
   it.each([null, {}, { providerId: "new" }])(
     "新选择 %j 不复活保留的旧字段/旧消息",
     async (selection) => {
-      const legacy = { providerId: oldProvider, modelId: "GLM-5.3", thoughtLevel: "high" };
+      const legacy = { providerId: oldProvider, modelId: "model-a", thoughtLevel: "high" };
       legacyEntry(legacy);
       oldMessage();
       await migrate({ sessionID });
@@ -257,7 +261,7 @@ describe("旧 Session 当前选择的单次迁移", () => {
   );
 
   it("数据库写失败不损坏旧快照或留下部分迁移", async () => {
-    legacyEntry({ providerId: oldProvider, modelId: "GLM-5.3", thoughtLevel: "high" });
+    legacyEntry({ providerId: oldProvider, modelId: "model-a", thoughtLevel: "high" });
     const before = db.prepare("select * from session_entry").get();
     db.exec(
       "create trigger block_selection_update before update on session_entry begin select raise(abort, 'fixture write failure'); end",

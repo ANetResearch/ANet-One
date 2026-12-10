@@ -23,8 +23,8 @@ describe("Subagent 选择错误经过真实前后台 runner", () => {
       runExploreAgent: async () => {
         resolveSubagentSelection({
           profileSelection: {
-            providerId: "account:bigmodel-individual-coding-plan",
-            modelId: "GLM-5.3",
+            providerId: "provider-a",
+            modelId: "model-main",
           },
           resolveSelection: () => ({
             effectiveSelection: null,

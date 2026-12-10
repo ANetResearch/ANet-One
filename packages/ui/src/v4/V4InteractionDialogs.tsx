@@ -397,7 +397,7 @@ export function V4InteractionDialogs({
             ? response.committedMode
               ? intl.formatMessage(
                   { id: "chat.permission.retryCommittedMode" },
-                  { mode: intl.formatMessage({ id: `mode.label.glm.${response.committedMode}` }) },
+                  { mode: intl.formatMessage({ id: `mode.label.agent.${response.committedMode}` }) },
                 )
               : intl.formatMessage({ id: "chat.permission.responseFailed" })
             : undefined

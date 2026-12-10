@@ -17,57 +17,59 @@ Replacements
 Every occurrence of the upstream name is replaced according to its spelling and
 its context. The context is decided by syntax in JavaScript and TypeScript (the
 TypeScript parser marks identifiers and string literals) and by the
-neighbouring characters elsewhere.
+neighbouring characters elsewhere. In the examples below, ``<Name>`` stands for
+the upstream name spelt with two initial capitals and ``<name>`` for its
+lower-case spelling.
 
 .. list-table::
    :header-rows: 1
    :widths: 18 30 52
 
-   * - Upstream
+   * - Upstream spelling
      - ANet One
      - Where
-   * - ``ZCODE``
+   * - All capitals
      - ``ANET_ONE``
      - Environment variables, constants, placeholders; ``ANET-ONE`` where a
        hyphen joins it to another word.
-   * - ``Zcode``
+   * - Initial capital only
      - ``AnetOne``
      - Everywhere; ``Anet-One`` where a hyphen joins it to another word.
-   * - ``ZCode``
+   * - Two initial capitals
      - ``ANetOne``
-     - Joined to a word (``useZCodeConfig``), in identifiers, in paths, in
-       qualified names (``Standard.ZCode``, ``ZCode.xba``), as a product token
-       (``ZCode/1.2``) and in files where it can only be a symbol (Basic
+     - Joined to a word (``use<Name>Config``), in identifiers, in paths, in
+       qualified names (``Standard.<Name>``, ``<Name>.xba``), as a product
+       token (``<Name>/1.2``) and in files where it can only be a symbol (Basic
        modules, Kotlin, Swift, C++).
-   * - ``ZCode``
+   * - Two initial capitals
      - ``ANet-One``
-     - Where a hyphen joins it to another word (``X-ZCode-Version``).
-   * - ``ZCode``
+     - Where a hyphen joins it to another word (``X-<Name>-Version``).
+   * - Two initial capitals
      - ANet One
      - Standing alone in prose, comments and user-facing strings, after a path
-       separator and before the extensions of product files (``ZCode.app``).
-   * - ``zcode``
+       separator and before the extensions of product files (``<Name>.app``).
+   * - All lower case
      - ``anet-one``
      - Package scope (``@anet-one/``), kebab-case names, paths, data
        directories (``.anet-one``), commands, URL schemes and other text.
-   * - ``zcode``
+   * - All lower case
      - ``anet_one``
-     - snake_case names (``zcode_mobile``).
-   * - ``zcode``
+     - snake_case names (``<name>_mobile``).
+   * - All lower case
      - ``anetOne`` / ``anetone``
-     - Joined to a following word: ``zcodeJwtToken`` becomes
-       ``anetOneJwtToken``, ``zcodejwttoken`` becomes ``anetonejwttoken``.
-   * - ``zcode``
+     - Joined to a following word: ``<name>JwtToken`` becomes
+       ``anetOneJwtToken``, ``<name>jwttoken`` becomes ``anetonejwttoken``.
+   * - All lower case
      - ``anetone``
-     - A bare identifier or property name (``window.zcode``,
-       ``engines.zcode``), a string whose whole value is ``zcode``, and a JSON
-       key ``"zcode"``.
+     - A bare identifier or property name (``window.<name>``,
+       ``engines.<name>``), a string whose whole value is the name, and a JSON
+       key of that name.
 
-The last rule keeps keys and identifiers in agreement: code that writes
-``{ zcode: ... }`` and code that reads ``value["zcode"]`` or compares a source
-with ``"zcode"`` must end up with the same name, and that name must also be
-valid where the same string serves as a URL scheme, a Linux package name or a
-Chrome native messaging host name. Lower-case ``anetone`` is valid in all of
+The last rule keeps keys and identifiers in agreement: code that writes the
+name as an object key and code that reads ``value["<name>"]`` or compares a
+source with ``"<name>"`` must end up with the same name, and that name must also
+be valid where the same string serves as a URL scheme, a Linux package name or
+a Chrome native messaging host name. Lower-case ``anetone`` is valid in all of
 those places; ``anet-one`` is not an identifier and ``anetOne`` is not a valid
 package or host name.
 
@@ -116,9 +118,9 @@ Further corrections apply to every file in which their text occurs:
   (``C:\ANet One\Node`` and ``c:/anet one/node``).
 * In NSIS scripts, ``File /oname=ANet One.exe`` is quoted as
   ``File "/oname=ANet One.exe"``: the executable name now contains a space.
-* "Modified by ANet One" becomes "Modified by ZCode and ANet One": third-party
-  files that upstream modified keep that statement, and the rename is a
-  further modification.
+* "Modified by ANet One" is corrected to name the upstream product before ANet
+  One: third-party files that upstream modified keep that statement, and the
+  rename is a further modification.
 
 Reverse-DNS identifiers move to the namespace ``chat.anet.one``:
 
@@ -135,7 +137,7 @@ Reverse-DNS identifiers move to the namespace ``chat.anet.one``:
        Windows AppUserModelID).
    * - ``dev.anetone.*``
      - ``chat.anet.one.*``: the computer-use helper and other bundle ids.
-   * - ``com.zhipu.anetone.server``
+   * - ``com.<vendor>.anetone.server``
      - ``chat.anet.one.server``: the service units of the remote server.
    * - ``com.anetone/``
      - ``chat.anet.one/``: the namespace of MCP ``_meta`` keys.
@@ -145,7 +147,7 @@ Tests that pin a renamed value
 
 Some tests pin a value that the rename changes for a reason the rules cannot
 see: the Windows data directory ``ANet One`` contains a space and is quoted
-in shell commands, ``anet-one-`` sorts differently from ``zcode-``, and the
+in shell commands, ``anet-one-`` sorts differently from ``<name>-``, and the
 checksum of a database migration follows its SQL. The behaviour under test is
 unchanged; patch ``0012-rename-test-expectations.patch`` gives these tests
 ANet One's values. The checksum change is safe because ANet One keeps its
@@ -156,18 +158,17 @@ Case and hyphens
 
 Upstream code often compares names without regard to case (HTTP headers,
 Windows paths). The rules keep the lower-case form of each replacement equal
-to the replacement of the lower-case form: ``X-ZCode-Version`` becomes
+to the replacement of the lower-case form: ``X-<Name>-Version`` becomes
 ``X-ANet-One-Version``, which lowercases to ``x-anet-one-version``, the
-replacement of ``x-zcode-version``. A hyphen counts only when it joins two
-words; in ``${NAME:-ZCode Helper}`` it is shell syntax. After a path separator
-(``/Applications/ZCode Helper``, ``AppData\Local\ZCode``) and before the
+replacement of ``x-<name>-version``. A hyphen counts only when it joins two
+words; in ``${NAME:-<Name> Helper}`` it is shell syntax. After a path separator
+(``/Applications/<Name> Helper``, ``AppData\Local\<Name>``) and before the
 extensions ``.app``, ``.exe``, ``.zip``, ``.dmg`` and ``.workflow`` the name is
 the product name, ANet One. Versioned file names take the hyphenated form
-(``ZCode-1.3.0-mac-arm64.dmg`` becomes ``ANet-One-1.3.0-mac-arm64.dmg``):
+(``<Name>-1.3.0-mac-arm64.dmg`` becomes ``ANet-One-1.3.0-mac-arm64.dmg``):
 the release scripts split their arguments on spaces. Before other extensions
-or members
-(``ZCode.xba``, ``ZCode.OpenInZCode``) and as a product token
-(``User-Agent: ZCode/1.2``) it is ``ANetOne``.
+or members (``<Name>.xba``, ``<Name>.OpenIn<Name>``) and as a product token
+(``User-Agent: <Name>/1.2``) it is ``ANetOne``.
 
 Unchanged files and text
 ========================
@@ -176,9 +177,8 @@ Unchanged files and text
   ``THIRD-PARTY-NOTICES.md``, ``third-party/`` and ``patches/`` (patches of
   dependencies) are copied byte for byte. The derivation statement in
   ``NOTICE.md`` is added by the first patch.
-* Vendor host names (``*.z.ai``, ``zcode.ai``, ``zcode.dev``,
-  ``zcode-ai.com``), also in regular-expression form, are left as they are, so
-  that the endpoint check reports them; the patch series removes them.
+* The vendor's host names, also in regular-expression form, are left as they
+  are, so that the endpoint check reports them; the patch series removes them.
 * In lockfiles, lines that carry hashes or download addresses are left as they
   are; the other lines follow the rules, so the renamed lockfile installs
   without resolving any dependency again.
@@ -191,4 +191,4 @@ The report
 With ``--report``, the script writes a JSON file with the number of
 replacements per rule, every string that the bare-string rule changed (file and
 line), every occurrence that no rule covered and the corrections applied. The
-run on ZCode 4.2.0 leaves no occurrence uncovered.
+run on upstream release 4.2.0 leaves no occurrence uncovered.

@@ -2,12 +2,12 @@ import { describe, expect, it } from "vitest";
 import { createModelId, createModelProviderId, type ModelInputMessage } from "@anet-one/contracts";
 import { normalizeReasoningHistory } from "../src/model/reasoning-history-normalization.js";
 
-const MODEL_ID = createModelId("GLM-5.3");
+const MODEL_ID = createModelId("model-a");
 
 describe("reasoning replay provider identity", () => {
   it.each([
     ["custom-a", "custom-b"],
-    ["custom-glm", "custom-glm-team"],
+    ["custom-model", "custom-model-team"],
   ])("keeps distinct providers isolated: %s -> %s", (source, target) => {
     expectStripped(history(source), identity(target));
     expectStripped(history(target), identity(source));
@@ -16,7 +16,7 @@ describe("reasoning replay provider identity", () => {
   it.each([["custom-a", "custom-a"]] as const)(
     "still strips across model IDs: %s -> %s",
     (source, target) => {
-      expectStripped(history(source), { ...identity(target), modelId: createModelId("GLM-5.2") });
+      expectStripped(history(source), { ...identity(target), modelId: createModelId("model-b") });
     },
   );
 

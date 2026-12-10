@@ -58,7 +58,7 @@ function toReferenceCatalogEntry(skill: SkillMetadata): ANetOneSkillReferenceCat
   const scope =
     skill.source === "plugin" ? "plugin" : skill.scope === "project" ? "workspace" : "user";
   return {
-    // `glm:` 是现有 UI provider 过滤契约；路径使同名不同来源仍有稳定行身份。
+    // id 前缀是现有 UI 按运行时 provider 过滤的契约；路径使同名不同来源仍有稳定行身份。
     id: `glm:${scope}:${skill.path}`,
     name: skill.name,
     description: skill.description,

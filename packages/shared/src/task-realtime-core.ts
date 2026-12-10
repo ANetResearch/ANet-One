@@ -62,7 +62,7 @@ const taskMetaRealtimeSchema = z.object({
   mode: z.enum(anetOneTaskModeRealtimeValues),
   model: z.string().optional(),
   runtimeEpoch: z.number().int().nonnegative().optional(),
-  // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为 glm。
+  // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为内置 Agent 运行时。
   provider: legacyANetOneProviderSchema.optional(),
   migrationSource: z.enum(anetOneTaskMigrationSourceRealtimeValues).optional(),
   forkedFromTaskId: nonEmptyString.optional(),

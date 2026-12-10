@@ -69,9 +69,9 @@ export function getBotReplyGranularityEntryForProvider(
 export function getBotProviderRegionTagLabelId(provider: BotProviderEntryId): string | null {
   switch (provider) {
     case "lark":
-      return "login.oauth.regionTag.zai";
+      return "bots.regionTag.global";
     case "feishu":
-      return "login.oauth.regionTag.bigmodel";
+      return "bots.regionTag.china";
     default:
       return null;
   }

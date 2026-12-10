@@ -24,7 +24,8 @@ import { seedReplayProvider } from "#e2e/helpers/model-provider-restart";
 import { restartIntoWorkspacePreservingProfile } from "#e2e/helpers/model-provider-restart-runtime";
 
 const CASE_MARKER = "DMM-10";
-// 与用户从官方模板创建时的默认 ID 相同；归属由 templateId 决定。
+// 早期版本由已下线官方模板创建的 Provider 沿用模板 ID，草稿模型迁移仍按该 templateId 判定官方来源；
+// 字面值须与共享包的官方模板 ID 列表一致，归属由 templateId 决定，不按 ID 猜。
 const OFFICIAL_PROVIDER_ID = "bigmodel-standard-api";
 // 型号用中性名：测试会随开源导出，不能出现任何真实的待发布或迁移计划。
 const SOURCE_MODEL = "e2e-dmm-model-a";
@@ -85,7 +86,7 @@ describe("草稿模型迁移：手机远控", () => {
         await seedReplayProvider({
           id: OFFICIAL_PROVIDER_ID,
           templateId: OFFICIAL_PROVIDER_ID,
-          name: "BigModel API",
+          name: "Legacy Official API",
           baseURL: "http://127.0.0.1:9/v1",
           models: [TARGET_MODEL, SOURCE_MODEL],
         });

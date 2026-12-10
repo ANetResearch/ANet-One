@@ -10,7 +10,7 @@ export function createFakeApp(
   let mode = options?.runtimeConfig?.mode ?? "build";
   let model = options?.runtimeConfig?.modelSelection
     ? `${options.runtimeConfig.modelSelection.providerId}/${options.runtimeConfig.modelSelection.modelId}`
-    : "glm/glm-4.6";
+    : "provider-x/model-main";
   let thoughtLevel = options?.runtimeConfig?.modelSelection?.options?.reasoningLevel ?? "medium";
   let bashShellSelection = options?.runtimeConfig?.bashShellSelection;
   let runtimeContextWindow = options?.runtimeConfig?.contextWindow ?? 128_000;
@@ -27,22 +27,22 @@ export function createFakeApp(
   } as const;
   const baseModels = [
     {
-      ref: { providerId: "glm", modelId: "glm-4.6" },
-      label: "GLM 4.6",
-      providerLabel: "glm",
+      ref: { providerId: "provider-x", modelId: "model-main" },
+      label: "Model Main",
+      providerLabel: "provider-x",
       properties: modelProperties,
     },
     {
-      ref: { providerId: "glm", modelId: "glm-4-air" },
-      label: "GLM 4 Air",
-      providerLabel: "glm",
+      ref: { providerId: "provider-x", modelId: "model-flash" },
+      label: "Model Flash",
+      providerLabel: "provider-x",
       properties: modelProperties,
     },
   ];
   let models = [...baseModels];
   let thoughtLevelsByModel = new Map<string, string[]>([
-    ["glm/glm-4.6", ["medium", "deep"]],
-    ["glm/glm-4-air", ["medium", "deep"]],
+    ["provider-x/model-main", ["medium", "deep"]],
+    ["provider-x/model-flash", ["medium", "deep"]],
   ]);
 
   return {

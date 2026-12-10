@@ -1,4 +1,3 @@
-import { BUILTIN_PROVIDER_TEMPLATE_IDS } from "@anet-one/shared";
 import { readRemovedProviderTemplate } from "@anet-one/provider-node";
 import {
   ApiKeyAccessConfig,
@@ -29,6 +28,15 @@ interface LegacyPersonalModelMember {
 }
 
 /**
+ * 早期版本内置的按量 API Provider id 与其已下线模板 id。两侧取值都是已存储数据，
+ * 必须保持原值；仅用于把旧配置中的 API Key 导入为个人 Provider。
+ */
+const LEGACY_API_PROVIDER_TEMPLATE_IDS: Readonly<Record<string, string>> = {
+  "builtin:bigmodel": "bigmodel-api",
+  "builtin:zai": "zai-api",
+};
+
+/**
  * 从旧 Effective Store 中只提取仍能确认的 Personal 用户意图。
  *
  * 旧 Store 把 Built-in、Catalog enrichment、设置页默认值和用户输入写在同一
@@ -47,12 +55,9 @@ export function importLegacyPersonalProviderConfig(
     // 已发布 config.json 也把 builtin:* 标成 custom；保留身份必须先于 source。
     // 只有按量 API 的 Key 是用户输入；对应模板已下线，按模板曾提供的接口补齐为个人 Provider。
     // 旧文件仅为回滚保留，不持续双写。
-    const apiTemplateId =
-      providerId === "builtin:bigmodel"
-        ? BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel
-        : providerId === "builtin:zai"
-          ? BUILTIN_PROVIDER_TEMPLATE_IDS.zai
-          : undefined;
+    const apiTemplateId = Object.hasOwn(LEGACY_API_PROVIDER_TEMPLATE_IDS, providerId)
+      ? LEGACY_API_PROVIDER_TEMPLATE_IDS[providerId]
+      : undefined;
     const removedTemplate = apiTemplateId ? readRemovedProviderTemplate(apiTemplateId) : undefined;
     if (apiTemplateId && removedTemplate) {
       const apiKey = legacy.apiKey.trim();

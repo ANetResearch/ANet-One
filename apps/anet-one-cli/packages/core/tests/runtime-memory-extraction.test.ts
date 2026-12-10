@@ -92,7 +92,7 @@ describe("AgentRuntime background Memory extraction", () => {
         kind: "sendText",
         modelSelection: {
           providerId: "execution-provider",
-          modelId: "GLM-5.3-Flash",
+          modelId: "model-flash",
         },
         queueItemId: "memory-test-input",
         requestedDelivery: "startNow",
@@ -102,7 +102,7 @@ describe("AgentRuntime background Memory extraction", () => {
     });
     await runtime.drainMemoryExtractions();
 
-    expect(createdSelections).toEqual(["execution-provider/GLM-5.3-Flash"]);
+    expect(createdSelections).toEqual(["execution-provider/model-flash"]);
   });
 
   it("projects unsupported historical video before an Extraction request", async () => {

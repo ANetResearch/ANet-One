@@ -7,7 +7,7 @@ import {
 export const ANET_ONE_AGENT_PROVIDERS: ANetOneProvider[] = [ANET_ONE_AGENT_PROVIDER];
 
 export const ANET_ONE_AGENT_PROVIDER_LABELS: Record<ANetOneProvider, string> = {
-  glm: ANET_ONE_AGENT_PROVIDER_LABEL,
+  [ANET_ONE_AGENT_PROVIDER]: ANET_ONE_AGENT_PROVIDER_LABEL,
 };
 
 export function supportsANetOneSessionFork(provider: ANetOneProvider): boolean {

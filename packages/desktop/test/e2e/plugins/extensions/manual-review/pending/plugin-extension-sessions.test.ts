@@ -401,7 +401,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       "扩展代码与其他扩展在同一个进程运行，彼此没有隔离。",
     );
     expect(String(evidence.grantDialog)).toContain("插件发起的操作会标出来源，并写入审计日志。");
-    await capture("grant-dialog-zh-CN-zai-light");
+    await capture("grant-dialog-zh-CN-light");
     // 取消（Esc）不授权：没有记录，这一行还在。对话框文案在打开时按当时的语言生成，所以换语言后重新打开截图。
     await dismissDialog(TID_EXTENSION_GRANT_DIALOG);
     expect(await readGrantsFile()).toBeNull();
@@ -413,7 +413,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       "the grant row should open the consent dialog again",
     );
     expect(String(evidence.grantDialogEnglish)).toContain(`Allow “${PLUGIN}” to read sessions?`);
-    await capture("grant-dialog-en-US-zai-dark");
+    await capture("grant-dialog-en-US-dark");
     await confirmDialog(TID_EXTENSION_GRANT_DIALOG);
     await browser.waitUntil(
       async () => {
@@ -488,7 +488,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
     expect(String(evidence.enableDialog)).toMatch(/^Enable “.+”\?/u);
     expect(String(evidence.enableDialog)).toContain("its code can use these permissions too");
     expect(String(evidence.enableDialog)).toContain(`“${PLUGIN}” (Read sessions)`);
-    await capture("enable-confirm-en-US-zai-light");
+    await capture("enable-confirm-en-US-light");
     // 取消（Esc）不启用：开关仍是关，扩展没有激活。再换语言重新打开确认。
     await dismissDialog(TID_EXTENSION_ENABLE_CONFIRM_DIALOG);
     expect(await readSwitchChecked(LATE_ID)).toBe(false);
@@ -502,7 +502,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       "enabling again should ask for confirmation again",
     );
     expect(String(evidence.enableDialogChinese)).toContain(`「${PLUGIN}」（读取会话）`);
-    await capture("enable-confirm-zh-CN-zai-dark");
+    await capture("enable-confirm-zh-CN-dark");
     await confirmDialog(TID_EXTENSION_ENABLE_CONFIRM_DIALOG);
     evidence.lateActivated = await log.waitFor(
       (line) => line.includes(`E2E_SESSIONS_LATE_ACTIVATED plugin=${LATE_ID}`),
@@ -518,9 +518,9 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       "the permissions section should show the grant",
     );
     evidence.permissionsGranted = granted;
-    await capture("permissions-granted-zh-CN-zai-dark");
+    await capture("permissions-granted-zh-CN-dark");
     await setPluginPresentation({ locale: "en-US", theme: "zai-light", width: 1400, height: 900 });
-    await capture("permissions-granted-en-US-zai-light");
+    await capture("permissions-granted-en-US-light");
     await clickPluginControl(TID_EXTENSION_PERMISSIONS_REVOKE, { pluginId: PLUGIN_ID });
     const revoked = await waitForPermissions(
       PLUGIN_ID,
@@ -533,7 +533,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       { capability: "grants.revoke", grant: "sessions.read" },
       { capability: "grants.grant", grant: "sessions.read" },
     ]);
-    await capture("permissions-revoked-en-US-zai-light");
+    await capture("permissions-revoked-en-US-light");
     const grantsAfterRevoke = await readGrantsFile();
     evidence.grantsAfterRevoke = grantsAfterRevoke;
     expect(
@@ -559,7 +559,7 @@ describe("PLM-EXT-P3A 扩展的会话读权限、授权与审计", () => {
       PLUGIN_ID,
       "the launcher should show the needs-consent row again after revoking",
     );
-    await capture("launcher-needs-consent-again-zh-CN-zai-light");
+    await capture("launcher-needs-consent-again-zh-CN-light");
 
     // (i) 审计文件：授权与撤销各一行，字段只有标识与结果，不含提示词、标记与正文。
     const audit = await readAudit();

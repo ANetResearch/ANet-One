@@ -1,16 +1,19 @@
-/** 已下线的 Z.ai / BigModel 模板 ID；旧数据迁移与由这些模板创建的 Provider ID 仍沿用它们。 */
+/**
+ * 早期版本两个官方站点（国际站与中国站）的内置模板 ID，均已下线。旧数据迁移与由这些模板创建的
+ * Provider ID 仍沿用它们；字面量须与已保存的数据一致。
+ */
 export const BUILTIN_PROVIDER_TEMPLATE_IDS = {
-  zai: "zai-api",
-  bigmodel: "bigmodel-api",
+  globalSite: "zai-api",
+  cnSite: "bigmodel-api",
 } as const;
 
 /**
- * 已下线的 Z.ai / BigModel 官方模板（含 Coding Plan 与标准 API）。草稿模型迁移仍据此判定官方来源；
- * 模板下线并完成配置迁移后，已无 Provider 带这些模板 ID。
+ * 早期版本已下线的官方模板（含套餐与标准 API）。草稿模型迁移仍据此判定官方来源；
+ * 模板下线并完成配置迁移后，已无 Provider 带这些模板 ID。字面量须与已保存的数据一致。
  */
 export const OFFICIAL_PROVIDER_TEMPLATE_IDS: readonly string[] = [
-  BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel,
-  BUILTIN_PROVIDER_TEMPLATE_IDS.zai,
+  BUILTIN_PROVIDER_TEMPLATE_IDS.cnSite,
+  BUILTIN_PROVIDER_TEMPLATE_IDS.globalSite,
   "bigmodel-standard-api",
   "zai-standard-api",
 ];

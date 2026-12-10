@@ -104,7 +104,7 @@ those rules out. Every subagent has the same tools; what it may do with them is 
 ask: a reviewer that must not touch the code is told "do not edit any file".
 
 **Per-subagent model**, only when the user asked for one, with the name they used:
-`agent("judge", { model: "GLM-5.3-Flash" })`, ids from `ListModels`. A literal or a `model()`
+`agent("judge", { model: "deepseek-v4.1-flash" })`, ids from `ListModels`. A literal or a `model()`
 ModelRef; to route, map the router's typed key to a `model()` table (`patterns.md` #13).
 NEVER move a subagent to a model under another provider on your own — not for a judge, not
 because it looks cheaper; another provider is another bill. When a lighter model would

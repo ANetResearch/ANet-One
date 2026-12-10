@@ -329,12 +329,12 @@ describe("classifyModelFailure TLS errors", () => {
 });
 
 describe("classifyModelFailure provider business codes", () => {
-  it("maps Start Plan concurrency failures to non-retryable rate limits", () => {
+  it("maps provider concurrency business codes to non-retryable rate limits", () => {
     for (const code of ["3008", "3009", "3010"]) {
       const failure = classifyModelFailure(
         new ProviderBusinessError({
           providerCode: code,
-          providerId: "account:zai-start-plan",
+          providerId: "provider-a",
           providerKind: "openai-compatible",
           providerMessage: "当前系统繁忙，请稍后再试或升级账户。",
           responseBodySummary: {
@@ -361,7 +361,7 @@ describe("classifyModelFailure provider business codes", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "2007",
-        providerId: "account:zai-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "upstream temporarily unavailable",
         responseBodySummary: {
@@ -387,7 +387,7 @@ describe("classifyModelFailure provider business codes", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "1302",
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "anthropic",
         providerMessage:
           "[1302][您的账户已达到速率限制，请您控制请求频率][20260605191846d4c0880887ed4c8d]",
@@ -420,7 +420,7 @@ describe("classifyModelFailure provider business codes", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "1305",
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "anthropic",
         providerMessage: "平台流量限制，请稍后重试",
         responseHeaders: {
@@ -443,13 +443,13 @@ describe("classifyModelFailure provider business codes", () => {
 
   it("preserves retry-after headers from provider business error chunks", () => {
     const error = detectProviderBusinessFinishError({
-      providerId: "account:bigmodel-individual-coding-plan",
+      providerId: "provider-a",
       providerKind: "anthropic",
       source: {
         type: "error",
         error: new ProviderBusinessError({
           providerCode: "1305",
-          providerId: "account:bigmodel-individual-coding-plan",
+          providerId: "provider-a",
           providerKind: "anthropic",
           providerMessage: "平台流量限制，请稍后重试",
           responseHeaders: {
@@ -484,7 +484,7 @@ describe("classifyModelFailure provider business codes", () => {
         message: "Cannot connect to API: 平台流量限制，请稍后重试",
         cause: new ProviderBusinessError({
           providerCode: "1305",
-          providerId: "account:bigmodel-individual-coding-plan",
+          providerId: "provider-a",
           providerKind: "anthropic",
           providerMessage: "平台流量限制，请稍后重试",
           responseHeaders: {
@@ -511,7 +511,7 @@ describe("classifyModelFailure provider business codes", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "1305",
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "anthropic",
         providerMessage: "平台流量限制，请稍后重试",
         responseHeaders: {
@@ -533,9 +533,9 @@ describe("classifyModelFailure provider business codes", () => {
     });
   });
 
-  it("detects BigModel bracketed business codes from message-only SSE errors", () => {
+  it("detects bracketed provider business codes from message-only SSE errors", () => {
     const error = detectProviderBusinessFinishError({
-      providerId: "account:zai-individual-coding-plan",
+      providerId: "provider-a",
       providerKind: "anthropic",
       source: {
         type: "error",
@@ -556,7 +556,7 @@ describe("classifyModelFailure provider business codes", () => {
     });
   });
 
-  it("maps BigModel transient business codes to retryable failures", () => {
+  it("maps transient provider business codes to retryable failures", () => {
     const cases = [
       {
         code: "500",
@@ -628,7 +628,7 @@ describe("classifyModelFailure provider business codes", () => {
     }
   });
 
-  it("maps BigModel 1261 prompt-too-long business code to context exceeded", () => {
+  it("maps the provider 1261 prompt-too-long business code to context exceeded", () => {
     const failure = classifyModelFailure(
       providerBusinessError({
         providerCode: "1261",
@@ -648,7 +648,7 @@ describe("classifyModelFailure provider business codes", () => {
     });
   });
 
-  it("keeps BigModel quota, entitlement, and terminal business codes non-retryable", () => {
+  it("keeps provider quota, entitlement, and terminal business codes non-retryable", () => {
     const terminalCodes = ["1113", "1304", "1308", "1309", "1310", "1311", "1313"];
 
     for (const code of terminalCodes) {
@@ -666,11 +666,11 @@ describe("classifyModelFailure provider business codes", () => {
     }
   });
 
-  it("does not retry HTTP 429 BigModel 1113 business code", () => {
+  it("does not retry the HTTP 429 provider 1113 business code", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "1113",
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "anthropic",
         providerMessage: "[1113] provider terminal business error",
         responseHeaders: {
@@ -690,7 +690,7 @@ describe("classifyModelFailure provider business codes", () => {
     });
   });
 
-  it("does not retry HTTP 429 BigModel quota reset business codes", () => {
+  it("does not retry HTTP 429 provider quota reset business codes", () => {
     const failure = classifyModelFailure(
       providerBusinessError({
         providerCode: "1308",
@@ -915,7 +915,7 @@ describe("classifyModelFailure provider business codes", () => {
   it("retries provider business HTTP 429 when no terminal business code is present", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "Provider throttled the request.",
         responseStatus: 429,
@@ -933,11 +933,11 @@ describe("classifyModelFailure provider business codes", () => {
     });
   });
 
-  it("retries nested BigModel 1234 errors hidden behind ProviderBusinessError wrapper code", () => {
+  it("retries nested provider 1234 errors hidden behind ProviderBusinessError wrapper code", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "PROVIDER_BUSINESS_ERROR",
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "网络错误，错误id：202606101326108f72c6d20f7b40d9，请稍后重试",
         responseBodySummary: {
@@ -974,7 +974,7 @@ describe("classifyModelFailure provider business codes", () => {
   it("retries provider business HTTP 5xx even without a provider business code", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "Provider returned an internal error.",
         responseStatus: 500,
@@ -994,7 +994,7 @@ describe("classifyModelFailure provider business codes", () => {
   it("maps HTTP 200 provider api_error internal network failures to retryable network errors", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
-        providerId: "account:bigmodel-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "anthropic",
         providerMessage: "Internal Network Failure",
         providerRequestId: "20260605180401a5d2482ebda148a5",
@@ -1024,7 +1024,7 @@ describe("classifyModelFailure provider business codes", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
         providerCode: "ECONNRESET",
-        providerId: "account:zai-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "Cannot connect to API: socket hang up",
         responseBodySummary: {
@@ -1067,7 +1067,7 @@ describe("classifyModelFailure provider business codes", () => {
       const failure = classifyModelFailure(
         new ProviderBusinessError({
           providerCode: item.providerCode,
-          providerId: "account:zai-individual-coding-plan",
+          providerId: "provider-a",
           providerKind: "openai-compatible",
           providerMessage: item.providerMessage,
           responseBodySummary: {
@@ -1094,7 +1094,7 @@ describe("classifyModelFailure provider business codes", () => {
   it("maps provider business HTTP 408 failures to retryable timeout failures", () => {
     const failure = classifyModelFailure(
       new ProviderBusinessError({
-        providerId: "account:zai-individual-coding-plan",
+        providerId: "provider-a",
         providerKind: "openai-compatible",
         providerMessage: "Provider gateway timed out before response headers.",
         responseStatus: 408,
@@ -1121,7 +1121,7 @@ function providerBusinessError(input: {
 }): ProviderBusinessError {
   return new ProviderBusinessError({
     providerCode: input.providerCode,
-    providerId: "account:bigmodel-individual-coding-plan",
+    providerId: "provider-a",
     providerKind: "anthropic",
     providerMessage: input.providerMessage,
     responseBodySummary: {

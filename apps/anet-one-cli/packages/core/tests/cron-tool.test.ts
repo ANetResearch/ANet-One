@@ -22,8 +22,8 @@ function createContext(port?: AutomationPort): ToolExecutionContext {
     automationPort: port,
     model: createTestRuntimeModel({
       generateText: async () => ({ finishReason: "stop", text: "" }),
-      providerId: "zai-api",
-      modelId: "GLM-5",
+      providerId: "provider-api",
+      modelId: "model-a",
     }),
     workingDirectory: "/workspace",
     workspaceRoot: "/workspace",
@@ -120,7 +120,7 @@ describe("cron tools", () => {
         title: "daily report",
       },
       {
-        model: "zai-api/GLM-5",
+        model: "provider-api/model-a",
         sessionId: "sess-cron",
       },
     );

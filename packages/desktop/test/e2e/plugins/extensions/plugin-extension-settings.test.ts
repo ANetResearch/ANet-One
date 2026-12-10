@@ -300,7 +300,7 @@ describe("PLM-EXT-P2D 插件设置与扩展的 settings 能力", () => {
     evidence.configUiBefore = before;
     expect(before.tokenInputType).toBe("password");
     expect(before.scopes).toMatchObject({ token: "default", region: "default" });
-    await capturePluginManualReview(CASE_ID, "settings-before-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "settings-before-zh-CN-light");
     const linesBeforeSave = (await log.lines()).length;
     await setConfigInput("token", TOKEN);
     await setConfigInput("region", REGION);
@@ -396,7 +396,7 @@ describe("PLM-EXT-P2D 插件设置与扩展的 settings 能力", () => {
       "the token scope marker should fall back to default after clearing",
     );
     evidence.configUiCleared = cleared;
-    await capturePluginManualReview(CASE_ID, "settings-cleared-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "settings-cleared-zh-CN-light");
 
     // (h) settings.update（P4 H1，§18.1）：视图工具 login 写敏感键。只进 plugin-secrets.json，onDidChange 触发。
     // 视图在对话主视图的侧栏里：先关掉设置页。
@@ -450,9 +450,9 @@ describe("PLM-EXT-P2D 插件设置与扩展的 settings 能力", () => {
     expect(JSON.stringify(evidence.updateServiceLog)).toContain(
       `settings update plugin=${PLUGIN_ID} keys=1 cleared=0`,
     );
-    await capturePluginManualReview(CASE_ID, "settings-update-account-view-zh-CN-zai-light");
+    await capturePluginManualReview(CASE_ID, "settings-update-account-view-zh-CN-light");
     await setPluginPresentation({ locale: "en-US", theme: "zai-dark", width: 1400, height: 900 });
-    await capturePluginManualReview(CASE_ID, "settings-update-account-view-en-US-zai-dark");
+    await capturePluginManualReview(CASE_ID, "settings-update-account-view-en-US-dark");
     await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
 
     // (i) 只写自己的插件：第二个扩展写不属于它的 token、写类型不符的 mode，都报 invalid-input，什么都没写。

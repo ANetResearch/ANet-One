@@ -1857,7 +1857,12 @@ export const anetOnePersistedMessageSchema = z.object({
     .optional(),
 });
 
-export const anetOneTaskGoalStatusSchema = z.enum(["active", "paused", "budget_limited", "complete"]);
+export const anetOneTaskGoalStatusSchema = z.enum([
+  "active",
+  "paused",
+  "budget_limited",
+  "complete",
+]);
 
 export const anetOneTaskTargetChangedActionSchema = z.enum([
   "set",
@@ -1916,7 +1921,7 @@ export const anetOneTaskMetaSchema = z.object({
   model: z.string().optional(),
   thoughtLevel: nonEmptyStringSchema.optional(),
   runtimeEpoch: z.number().int().nonnegative().optional(),
-  // meta 直接解析自 tasks-index/旧 session 文件；历史 provider 值在此归一为 glm。
+  // meta 直接解析自 tasks-index/旧 session 文件；历史 provider 值在此归一为内置 Agent 运行时。
   provider: legacyANetOneProviderSchema.optional(),
   migrationSource: anetOneTaskMigrationSourceSchema.optional(),
   forkedFromTaskId: nonEmptyStringSchema.optional(),
@@ -1970,7 +1975,7 @@ export const anetOneTaskSessionBindingStateSchema = z.enum([
 ]);
 
 export const anetOneTaskSessionBindingSchema = z.object({
-  // 绑定状态由 services 从持久化数据投影；旧绑定残留的历史 provider 值在此归一为 glm。
+  // 绑定状态由 services 从持久化数据投影；旧绑定残留的历史 provider 值在此归一为内置 Agent 运行时。
   provider: legacyANetOneProviderSchema,
   sessionId: nonEmptyStringSchema,
   // 绑定锚点需要支持空 task 的 -1，所以这里不能套 nonnegative。

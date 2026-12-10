@@ -4,7 +4,10 @@
 //   pnpm --filter @anet-one/desktop test:e2e -- --spec './test/e2e/feedback/logs/export-logs-jsonl-redaction.test.ts'
 import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { TID_TASK_SETTINGS_BUTTON, TID_WORKSPACE_HELP_MENU_TRIGGER } from "@anet-one/shared/test-ids";
+import {
+  TID_TASK_SETTINGS_BUTTON,
+  TID_WORKSPACE_HELP_MENU_TRIGGER,
+} from "@anet-one/shared/test-ids";
 import yauzl from "yauzl";
 import { DEFAULT_WORKSPACE, waitForWorkspaceApp } from "#e2e/helpers/desktop-app";
 
@@ -92,7 +95,7 @@ const ROLLOUT_LINES = [
     body: JSON.stringify({ headers: { Authorization: `Bearer ${SECRETS[2]}` } }),
     tail: "end",
   },
-  { body: JSON.stringify({ api_key: SECRETS[3], model: "glm" }) },
+  { body: JSON.stringify({ api_key: SECRETS[3], model: "model-a" }) },
   { dsnHint: `postgres://admin:${SECRETS[4]}@db.example.com/app`, email: "dev@example.com" },
   { password: NUMERIC_SECRET },
   { token: [NUMERIC_SECRET] },
@@ -101,7 +104,7 @@ const ROLLOUT_LINES = [
   {
     body: JSON.stringify({
       url: connectionString(`ex"${CONNECTION_PASSWORD_MARKERS.double}`),
-      model: "glm",
+      model: "model-a",
     }),
   },
   {
@@ -112,7 +115,7 @@ const ROLLOUT_LINES = [
     [`https://api.example.com/x?token=${KEY_MARKERS.query}&page=2`]: 1,
     [`Bearer ${KEY_MARKERS.bearer}`]: true,
   },
-  JSON.stringify({ password: TOP_LEVEL_STRING_MARKER, model: "glm" }),
+  JSON.stringify({ password: TOP_LEVEL_STRING_MARKER, model: "model-a" }),
   {
     token: { [SENSITIVE_PARENT_KEY_MARKERS.map]: { expiresAt: 12345 } },
     credentials: [{ [SENSITIVE_PARENT_KEY_MARKERS.array]: true }],
@@ -298,7 +301,7 @@ describe("导出日志 JSONL 脱敏", () => {
     expect(parsed[2]).toMatchObject({ status: 200 });
     expect(parsed[3]).toMatchObject({ tail: "end" });
     // 嵌套 JSON 字符串脱敏后仍可解析。
-    expect(JSON.parse(String(parsed[4]?.body))).toMatchObject({ model: "glm" });
+    expect(JSON.parse(String(parsed[4]?.body))).toMatchObject({ model: "model-a" });
     expect(parsed[5]).toMatchObject({ email: "dev@example.com" });
     // 敏感键下的数字换成字符串占位符，数组元素继承父键的敏感性。
     expect(parsed[6]).toEqual({ password: REDACTED });
@@ -307,7 +310,7 @@ describe("导出日志 JSONL 脱敏", () => {
     expect(parsed[8]).toEqual({ message: REDACTED_CONNECTION_STRING, next: "keep" });
     expect(JSON.parse(String(parsed[9]?.body))).toEqual({
       url: REDACTED_CONNECTION_STRING,
-      model: "glm",
+      model: "model-a",
     });
     expect(parsed[10]).toEqual({ message: `failed: ${REDACTED_CONNECTION_STRING} (retry)` });
     // 对象键里的凭据按值形态脱敏，scheme、host 和非敏感部分保留。
@@ -317,7 +320,7 @@ describe("导出日志 JSONL 脱敏", () => {
       [`Bearer ${REDACTED}`]: true,
     });
     // 顶层 JSON 字符串行：内层 JSON 按结构脱敏后再编码回字符串。
-    expect(JSON.parse(String(parsed[12]))).toEqual({ password: REDACTED, model: "glm" });
+    expect(JSON.parse(String(parsed[12]))).toEqual({ password: REDACTED, model: "model-a" });
     // 敏感父字段下的键也换成占位符（含数组里的对象），重名加序号不互相覆盖；
     // 布尔值照旧保留，非敏感父字段下的普通对象原样不动。
     expect(parsed[13]).toEqual({

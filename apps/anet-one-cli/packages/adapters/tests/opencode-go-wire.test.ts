@@ -27,8 +27,6 @@ const baseUrl = "https://opencode.ai/zen/go/v1";
 // 每种 Go 映射走正式 SDK / transport；只截获假 Key 请求，不消耗用户额度。
 describe("Todo149 OpenCode Go 正式 SDK 请求", () => {
   it.each([
-    ["glm-5.3", "openai-chat-completions", ["low", "high", "max"], "effort"],
-    ["glm-5.3-flash", "openai-chat-completions", ["low", "high", "max"], "effort"],
     ["deepseek-v4-pro", "openai-chat-completions", ["high", "max"], "effort"],
     ["hy3", "openai-chat-completions", ["none", "low", "high"], "effort"],
     ["kimi-k2.7-code", "openai-chat-completions", ["enabled"], "fixed"],
@@ -148,7 +146,7 @@ describe("Todo149 OpenCode Go 正式 SDK 请求", () => {
     expect(requests).toHaveLength(levels.length * 2);
   });
   it.each([
-    ["glm-5.3-flash", "openai-chat-completions", "low"],
+    ["hy3", "openai-chat-completions", "low"],
     ["minimax-m3", "anthropic-messages", "enabled"],
     ["gpt-5.6-luna", "openai-responses", "low"],
   ] as const)(

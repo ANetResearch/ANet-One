@@ -14,6 +14,7 @@ import {
   type ReactNode,
 } from "react";
 import {
+  ANET_ONE_AGENT_PROVIDER,
   OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME,
   WORKFLOW_REFINE_PERMISSION_OPTION_ID,
   type ANetOnePermissionOption,
@@ -192,8 +193,8 @@ function getOptionLabelMessageId(kind: string): string | null {
 const PROVIDER_PERMISSION_OPTION_NAME_LABELS: Partial<
   Record<ANetOneProvider, Record<string, string>>
 > = {
-  glm: {
-    // GLM/ANet One Agent 通过 ANet One Agent 发来的项目级记忆授权文案是英文原文。
+  [ANET_ONE_AGENT_PROVIDER]: {
+    // ANet One Agent 发来的项目级记忆授权文案是英文原文。
     // 这里把已知 provider-native 权限文案统一归一到 i18n，避免被当成自定义选项直出英文。
     "always allow in this project": "chat.permission.allowForProject",
   },
@@ -524,7 +525,7 @@ export function PermissionDialog({
   const targetMode = committedMode ?? (canPickMode ? pickedMode : "yolo");
   const modeLabel = (mode: "guarded" | "yolo") =>
     intl.formatMessage({
-      id: mode === "guarded" ? "mode.label.glm.guarded" : "mode.label.glm.yolo",
+      id: mode === "guarded" ? "mode.label.agent.guarded" : "mode.label.agent.yolo",
     });
   const switchLabel = (mode: string) =>
     intl.formatMessage({ id: "chat.permission.allowAndSwitch" }, { mode });

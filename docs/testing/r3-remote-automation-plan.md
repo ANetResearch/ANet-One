@@ -19,7 +19,7 @@
 - 平台：macOS → Linux SSH 完整回归、Docker 代表、手机浏览器真实 relay；WSL 单独 Windows 执行包，缺环境为 BLOCKED；移动浏览器与手机实机分别登记。
 - 执行方式：WDIO 固定套件 + Agent 探索补漏；新用例首次审阅语义和关键录像，稳定用例重复执行自动收证；保留 dev:desktop 开发入口验收。
 - 基线：clean / premerge R3 / supported-old 三类；旧 App、旧 Server、旧数据分别认证，不以版本号或空 runtime fixture 替代完整旧环境。
-- 真实模型代表：API Key 用本机名为 `ZAPI` 的 Anthropic Messages 配置 / glm-5.3（此前豆包结果保留为历史）。真实请求消耗上限已取消，按覆盖需要执行并记录请求次数、失败、重试与服务返回的 usage。
+- 真实模型代表：API Key 用本机 Personal 配置中的 live Anthropic Messages Provider 及其模型（此前豆包结果保留为历史）。真实请求消耗上限已取消，按覆盖需要执行并记录请求次数、失败、重试与服务返回的 usage。
 - 覆盖策略：行为与状态转换全覆盖，高风险交叉专项，其余 pairwise；不进行全局笛卡尔积，每项剪枝有理由与代表证明。
 - 分档：smoke / full / soak；50 次循环 + 2 小时长稳；首次完整验收包含 soak，耗时由试跑测量，分档不缩减完整验收范围。
 - 缺陷处理：可修测试基础设施；产品缺陷先复现、定位、记录；阻断依赖路径、继续独立路径；产品修复进入独立阶段，设计问题交用户裁决。

@@ -17,7 +17,7 @@ describe("请求期 Key ID 执行上下文", () => {
     const value = await execution.requestDependencies?.requestAuth?.source?.resolve({
       attempt: 1,
       providerId: "provider-a",
-      modelId: "glm",
+      modelId: "model-a",
     });
     expect(value).toEqual(requestAuth);
     expect(Object.isFrozen(value)).toBe(true);

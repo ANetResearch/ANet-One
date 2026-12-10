@@ -10,7 +10,7 @@ import {
   TASK_INDEX_SCHEMA,
 } from "#src/session/tasksDatabase/schema-v1.js";
 import { importLegacyAutomationSelections } from "#src/session/tasksDatabase/provider-selection-v2.js";
-import { OFFICIAL_GLM_SELECTION_MIGRATION_SQL } from "#src/session/tasksDatabase/official-glm-selection-v3.js";
+import { OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL } from "#src/session/tasksDatabase/official-model-id-case-v3.js";
 import { CONTROLLER_REMOTE_SCHEMA_SQL } from "#src/session/tasksDatabase/controller-remote-schema-v4.js";
 import {
   adoptSourceServerWorkspaceSchema,
@@ -90,10 +90,11 @@ const definitions = [
     checksumInput: ["legacy-automation-selection-v1", "no-provider-for-legacy-off-peak-v1"],
   },
   {
+    // 迁移 id 已写入数据库迁移账本，必须保持原值。
     id: "0003_official_glm_selection",
     touchedTables: ["automations"],
-    apply: (db: DatabaseSync) => db.exec(OFFICIAL_GLM_SELECTION_MIGRATION_SQL),
-    checksumInput: [OFFICIAL_GLM_SELECTION_MIGRATION_SQL],
+    apply: (db: DatabaseSync) => db.exec(OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL),
+    checksumInput: [OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL],
   },
   {
     id: "0004_project_execution_scopes",

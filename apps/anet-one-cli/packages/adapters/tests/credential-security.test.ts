@@ -1,4 +1,14 @@
-import { chmod, cp, mkdir, mkdtemp, readFile, readdir, rm, stat, writeFile } from "node:fs/promises";
+import {
+  chmod,
+  cp,
+  mkdir,
+  mkdtemp,
+  readFile,
+  readdir,
+  rm,
+  stat,
+  writeFile,
+} from "node:fs/promises";
 import { dirname, join } from "node:path";
 import { tmpdir } from "node:os";
 import { afterEach, describe, expect, it } from "vitest";
@@ -423,7 +433,10 @@ describe("system credential security", () => {
       `${JSON.stringify({ pid: process.pid, createdAt: Date.now(), token: `${process.pid}-foreign` })}\n`,
     );
     const cipher = createSystemCredentialCipher({ filePath: fixture.file, env: {}, keyStore });
-    await expect(cipher.encrypt("token")).rejects.toHaveProperty("code", "ANET_ONE_FILE_LOCK_TIMEOUT");
+    await expect(cipher.encrypt("token")).rejects.toHaveProperty(
+      "code",
+      "ANET_ONE_FILE_LOCK_TIMEOUT",
+    );
     expect(reads).toBe(0);
     await rm(lock, { recursive: true });
     const encrypted = await cipher.encrypt("token");
@@ -443,7 +456,7 @@ describe("system credential security", () => {
       fixture.file,
       JSON.stringify({
         anetonejwttoken: legacy.encrypt("old-token"),
-        "oauth:active_provider": "zai",
+        "oauth:active_provider": "example",
         unused: "enc:v1:broken",
       }),
     );

@@ -152,7 +152,7 @@ async function closeSettings(): Promise<void> {
   await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30_000);
 }
 
-/** 说明在 1200/390 视口 × Zai 深浅主题 × 中英文下可见且不溢出；结束后恢复。 */
+/** 说明在 1200/390 视口 × 品牌深浅主题 × 中英文下可见且不溢出；结束后恢复。 */
 async function verifyWorktreeNoticeLayouts(): Promise<void> {
   const original = await browser.execute(() => {
     const actions = (

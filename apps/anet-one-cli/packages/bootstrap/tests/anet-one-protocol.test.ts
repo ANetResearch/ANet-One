@@ -359,8 +359,8 @@ describe("ANetOneProtocolAgentServer", () => {
         parentID: "msg_user" as MessageId,
         time: { created: 1, completed: 2 },
         agent: "anet-one-agent",
-        providerId: "glm" as ModelProviderId,
-        modelId: "glm-4.6" as ModelId,
+        providerId: "provider-x" as ModelProviderId,
+        modelId: "model-main" as ModelId,
         cost: 0,
       },
       parts: [
@@ -393,8 +393,8 @@ describe("ANetOneProtocolAgentServer", () => {
         parentID: "msg_user" as MessageId,
         time: { created: 1, completed: 2 },
         agent: "anet-one-agent",
-        providerId: "glm" as ModelProviderId,
-        modelId: "glm-4.6" as ModelId,
+        providerId: "provider-x" as ModelProviderId,
+        modelId: "model-main" as ModelId,
         cost: 0,
       },
       parts: [
@@ -459,8 +459,8 @@ describe("ANetOneProtocolAgentServer", () => {
         parentID: "msg_user" as MessageId,
         time: { created: 1, completed: 2 },
         agent: "anet-one-agent",
-        providerId: "glm" as ModelProviderId,
-        modelId: "glm-4.6" as ModelId,
+        providerId: "provider-x" as ModelProviderId,
+        modelId: "model-main" as ModelId,
         cost: 0,
       },
       parts: [
@@ -895,8 +895,8 @@ describe("ANetOneProtocolAgentServer", () => {
           time: { created: 1 },
           agent: "anet-one-agent",
           modelSelection: {
-            providerId: "glm" as ModelProviderId,
-            modelId: "glm-4.6" as ModelId,
+            providerId: "provider-x" as ModelProviderId,
+            modelId: "model-main" as ModelId,
           },
         },
         parts: [
@@ -2863,15 +2863,15 @@ describe("ANetOneProtocolAgentServer", () => {
           method: anetOneProtocolMethods.sessionSetModel,
           params: {
             sessionId: created.session.sessionId,
-            model: { providerId: "glm", modelId: "glm-4-air" },
+            model: { providerId: "provider-x", modelId: "model-flash" },
           },
         }),
       );
 
       expect(switched.session.sessionId).toBe(created.session.sessionId);
       expect(switched.settings.model.current).toMatchObject({
-        providerId: "glm",
-        modelId: "glm-4-air",
+        providerId: "provider-x",
+        modelId: "model-flash",
       });
       expect(messageTexts(switched.messages)).toEqual(["继续这个导入会话", "可以继续。"]);
 
@@ -3051,7 +3051,7 @@ describe("ANetOneProtocolAgentServer", () => {
       id: "evt_title_model_request" as SessionEvent["id"],
       payload: {
         messages: [],
-        model: "glm/glm-4.6",
+        model: "provider-x/model-main",
         querySource: "session_title",
         toolCount: 0,
       },
@@ -3064,7 +3064,7 @@ describe("ANetOneProtocolAgentServer", () => {
       payload: {
         attempt: 1,
         maxAttempts: 11,
-        model: { modelId: "glm-0606", providerId: "zai" },
+        model: { modelId: "model-0606", providerId: "provider-y" },
         querySource: "session_title",
         requestId: "request_title",
         timestamp: "2026-06-03T10:33:41.048Z",
@@ -3083,7 +3083,7 @@ describe("ANetOneProtocolAgentServer", () => {
         delayMs: 1234,
         maxAttempts: 11,
         message: "Provider returned a server error.",
-        model: { modelId: "glm-0606", providerId: "zai" },
+        model: { modelId: "model-0606", providerId: "provider-y" },
         nextAttempt: 3,
         querySource: "main_turn",
         reason: "server_error",
@@ -3195,7 +3195,7 @@ describe("ANetOneProtocolAgentServer", () => {
       payload: {
         attempt: 1,
         maxAttempts: 11,
-        model: { modelId: "glm-0606", providerId: "zai" },
+        model: { modelId: "model-0606", providerId: "provider-y" },
         requestId: "request_recovery",
         streamRecovery: {
           attemptId: "stream_attempt_1",
@@ -3375,7 +3375,10 @@ describe("ANetOneProtocolAgentServer", () => {
         role: "user",
         agent: "anet-one-agent",
         time: { created: 10 },
-        modelSelection: { providerId: "glm" as ModelProviderId, modelId: "glm-4.6" as ModelId },
+        modelSelection: {
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
+        },
       });
       await store.savePart({
         id: "part_index_user" as never,
@@ -3391,8 +3394,8 @@ describe("ANetOneProtocolAgentServer", () => {
         parentID: userId,
         agent: "anet-one-agent",
         time: { created: 20, completed: 30 },
-        providerId: "glm" as ModelProviderId,
-        modelId: "glm-4.6" as ModelId,
+        providerId: "provider-x" as ModelProviderId,
+        modelId: "model-main" as ModelId,
         mode: "build",
         path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
         cost: 0,
@@ -3615,15 +3618,15 @@ describe("ANetOneProtocolAgentServer", () => {
     const runtimeHeadersPort = createdAppOptions[0]?.providerRuntimeHeadersPort;
     expect(
       runtimeHeadersPort?.shouldRefreshBeforeModelRequest?.({
-        providerId: "custom-glm",
-        modelId: "glm-5.1",
+        providerId: "custom-provider",
+        modelId: "model-5.1",
       }),
     ).toBe(true);
 
     await expect(
       runtimeHeadersPort?.refreshBeforeModelRequest({
-        providerId: "custom-glm",
-        modelId: "glm-5.1",
+        providerId: "custom-provider",
+        modelId: "model-5.1",
         reason: "model-request",
         sessionId: "sess_test" as never,
         traceContext: {} as never,
@@ -3632,8 +3635,8 @@ describe("ANetOneProtocolAgentServer", () => {
     expect(requestClient).toHaveBeenCalledWith(
       anetOneProtocolMethods.interactionRequestProviderRuntimeHeaders,
       expect.objectContaining({
-        providerId: "custom-glm",
-        modelSelection: { providerId: "custom-glm", modelId: "glm-5.1" },
+        providerId: "custom-provider",
+        modelSelection: { providerId: "custom-provider", modelId: "model-5.1" },
         reason: "model-request",
       }),
       expect.anything(),
@@ -3674,8 +3677,8 @@ describe("ANetOneProtocolAgentServer", () => {
 
     await expect(
       createdAppOptions[0]?.providerRuntimeHeadersPort?.refreshBeforeModelRequest({
-        providerId: "custom-glm",
-        modelId: "glm-5.1",
+        providerId: "custom-provider",
+        modelId: "model-5.1",
         reason: "model-request",
         sessionId: "sess_test" as never,
         traceContext: {} as never,
@@ -3692,8 +3695,8 @@ describe("ANetOneProtocolAgentServer", () => {
     try {
       const port = createdAppOptions[0]!.providerRuntimeHeadersPort!;
       const input = {
-        providerId: "custom-glm",
-        modelId: "glm-5.1",
+        providerId: "custom-provider",
+        modelId: "model-5.1",
         reason: "model-request" as const,
         sessionId: "sess_test" as never,
         traceContext: {} as never,
@@ -4748,13 +4751,16 @@ describe("ANetOneProtocolAgentServer", () => {
         method: anetOneProtocolMethods.sessionSetModel,
         params: {
           sessionId: created.session.sessionId,
-          model: { providerId: "glm", modelId: "glm-4-air" },
+          model: { providerId: "provider-x", modelId: "model-flash" },
           expectedRevision: created.runtime.stateRevision,
         },
       }),
     );
 
-    expect(updated.settings.model.current).toEqual({ providerId: "glm", modelId: "glm-4-air" });
+    expect(updated.settings.model.current).toEqual({
+      providerId: "provider-x",
+      modelId: "model-flash",
+    });
     expect(updated.runtime.stateRevision).toBe(created.runtime.stateRevision + 1);
     // 新生命周期合同在 create 时发布 starting/ready；模型状态断言只读取自己的通知域。
     expect(
@@ -4788,16 +4794,16 @@ describe("ANetOneProtocolAgentServer", () => {
       params: {
         workspace,
         model: {
-          providerId: "glm",
-          modelId: "glm-4-air",
+          providerId: "provider-x",
+          modelId: "model-flash",
           options: { reasoningLevel: "deep" },
         },
       },
     });
 
     expect(createdAppOptions[0]?.runtimeConfig?.modelSelection).toEqual({
-      providerId: "glm",
-      modelId: "glm-4-air",
+      providerId: "provider-x",
+      modelId: "model-flash",
       options: { reasoningLevel: "deep" },
     });
   });
@@ -4825,8 +4831,8 @@ describe("ANetOneProtocolAgentServer", () => {
         time: { created: 2 },
         agent: "anet-one-agent",
         modelSelection: {
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4-air" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-flash" as ModelId,
         },
         tools: {},
       });
@@ -4836,8 +4842,8 @@ describe("ANetOneProtocolAgentServer", () => {
         role: "assistant",
         time: { created: 3, completed: 4 },
         parentID: userMessageId,
-        providerId: "glm" as ModelProviderId,
-        modelId: "glm-4-air" as ModelId,
+        providerId: "provider-x" as ModelProviderId,
+        modelId: "model-flash" as ModelId,
         mode: "plan",
         agent: "anet-one-agent",
         path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
@@ -4870,7 +4876,7 @@ describe("ANetOneProtocolAgentServer", () => {
       expect(appOptions[0]?.modelAdapter).toBeUndefined();
       expect(resumed.settings).toMatchObject({
         mode: { current: "plan" },
-        model: { current: { providerId: "glm", modelId: "glm-4.6" } },
+        model: { current: { providerId: "provider-x", modelId: "model-main" } },
       });
       expect(resumed.projection.lastError).toBeUndefined();
       expect(resumed.runtime.contextUsage).toEqual({
@@ -4890,8 +4896,8 @@ describe("ANetOneProtocolAgentServer", () => {
         },
       });
       expect(resumed.messages.map((message) => message.info.model)).toEqual([
-        { providerId: "glm", modelId: "glm-4-air" },
-        { providerId: "glm", modelId: "glm-4-air" },
+        { providerId: "provider-x", modelId: "model-flash" },
+        { providerId: "provider-x", modelId: "model-flash" },
       ]);
 
       const sendResult = await server.handleMessage({
@@ -5047,14 +5053,14 @@ describe("ANetOneProtocolAgentServer", () => {
         method: anetOneProtocolMethods.sessionCreate,
         params: {
           workspace,
-          model: { providerId: "glm", modelId: "glm-4-air" },
+          model: { providerId: "provider-x", modelId: "model-flash" },
           thoughtLevel: "deep",
         },
       }),
     );
 
     expect(created.settings).toMatchObject({
-      model: { current: { providerId: "glm", modelId: "glm-4-air" } },
+      model: { current: { providerId: "provider-x", modelId: "model-flash" } },
       thoughtLevel: { current: "deep" },
     });
   });
@@ -6040,7 +6046,7 @@ describe("ANetOneProtocolAgentServer", () => {
   it("generates workspace text through an active app", async () => {
     const generateWorkspaceText = vi.fn(async (input: { prompt: string; querySource: string }) => ({
       text: `generated:${input.querySource}:${input.prompt}`,
-      selection: { providerId: "glm", modelId: "glm-4.6" },
+      selection: { providerId: "provider-x", modelId: "model-main" },
       finishReason: "length",
       usage: { inputTokens: 3, outputTokens: 256, totalTokens: 259 },
     }));
@@ -6060,7 +6066,7 @@ describe("ANetOneProtocolAgentServer", () => {
         method: anetOneProtocolMethods.workspaceGenerateText,
         params: {
           workspace,
-          selection: { providerId: "glm", modelId: "glm-4.6" },
+          selection: { providerId: "provider-x", modelId: "model-main" },
           prompt: "write a commit message",
           querySource: "git_commit_message",
           maxOutputTokens: 256,
@@ -6070,13 +6076,13 @@ describe("ANetOneProtocolAgentServer", () => {
 
     expect(result).toEqual({
       text: "generated:git_commit_message:write a commit message",
-      selection: { providerId: "glm", modelId: "glm-4.6" },
+      selection: { providerId: "provider-x", modelId: "model-main" },
       finishReason: "length",
       usage: { inputTokens: 3, outputTokens: 256, totalTokens: 259 },
     });
     expect(generateWorkspaceText).toHaveBeenCalledWith(
       expect.objectContaining({
-        selection: { providerId: "glm", modelId: "glm-4.6" },
+        selection: { providerId: "provider-x", modelId: "model-main" },
         prompt: "write a commit message",
         querySource: "git_commit_message",
         maxOutputTokens: 256,
@@ -6187,7 +6193,7 @@ describe("ANetOneProtocolAgentServer", () => {
       method: anetOneProtocolMethods.workspaceGenerateText,
       params: {
         workspace,
-        selection: { providerId: "glm", modelId: "glm-4.6" },
+        selection: { providerId: "provider-x", modelId: "model-main" },
         prompt: "generate text",
         querySource: "test_sidecar",
         operationId: "workspace_model_1",
@@ -6224,7 +6230,7 @@ describe("ANetOneProtocolAgentServer", () => {
         if (invocation > 1) {
           return {
             text: "reused",
-            selection: { providerId: "glm", modelId: "glm-4.6" },
+            selection: { providerId: "provider-x", modelId: "model-main" },
             finishReason: "stop",
           };
         }
@@ -6241,7 +6247,7 @@ describe("ANetOneProtocolAgentServer", () => {
     });
     const params = {
       workspace,
-      selection: { providerId: "glm", modelId: "glm-4.6" },
+      selection: { providerId: "provider-x", modelId: "model-main" },
       prompt: "generate text",
       querySource: "test_sidecar",
       operationId: "workspace_model_duplicate",
@@ -6862,8 +6868,8 @@ describe("ANetOneProtocolAgentServer", () => {
           time: { created: 1_000 },
           agent: "anet-one-agent",
           modelSelection: {
-            providerId: "glm" as ModelProviderId,
-            modelId: "glm-4.6" as ModelId,
+            providerId: "provider-x" as ModelProviderId,
+            modelId: "model-main" as ModelId,
           },
           source: "goal-continuation",
           synthetic: true,
@@ -6888,8 +6894,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_goal_1" as MessageId,
           time: { created: 2_000, completed: 4_500 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -6933,8 +6939,8 @@ describe("ANetOneProtocolAgentServer", () => {
           time: { created: 5_000 },
           agent: "anet-one-agent",
           modelSelection: {
-            providerId: "glm" as ModelProviderId,
-            modelId: "glm-4.6" as ModelId,
+            providerId: "provider-x" as ModelProviderId,
+            modelId: "model-main" as ModelId,
           },
           metadata: { source: "goal-continuation", targetId: "goal_1" },
         },
@@ -6956,8 +6962,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_goal_2" as MessageId,
           time: { created: 5_500, completed: 8_000 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7017,8 +7023,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_assistant_2" as MessageId,
           time: { created: 8_200, completed: 9_400 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7219,8 +7225,8 @@ describe("ANetOneProtocolAgentServer", () => {
           time: { created: 1_000 },
           agent: "anet-one-agent",
           modelSelection: {
-            providerId: "glm" as ModelProviderId,
-            modelId: "glm-4.6" as ModelId,
+            providerId: "provider-x" as ModelProviderId,
+            modelId: "model-main" as ModelId,
           },
           source: "goal-continuation",
           synthetic: true,
@@ -7245,8 +7251,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_goal_1" as MessageId,
           time: { created: 2_000, completed: 3_000 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7290,8 +7296,8 @@ describe("ANetOneProtocolAgentServer", () => {
           time: { created: 4_000 },
           agent: "anet-one-agent",
           modelSelection: {
-            providerId: "glm" as ModelProviderId,
-            modelId: "glm-4.6" as ModelId,
+            providerId: "provider-x" as ModelProviderId,
+            modelId: "model-main" as ModelId,
           },
         },
         parts: [
@@ -7312,8 +7318,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_visible_continue" as MessageId,
           time: { created: 4_500, completed: 5_500 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7366,8 +7372,8 @@ describe("ANetOneProtocolAgentServer", () => {
           parentID: "msg_assistant_2" as MessageId,
           time: { created: 5_800, completed: 7_000 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7499,8 +7505,8 @@ describe("ANetOneProtocolAgentServer", () => {
           role: "assistant",
           time: { created: 1_000, completed: 1_200 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7537,8 +7543,8 @@ describe("ANetOneProtocolAgentServer", () => {
           role: "assistant",
           time: { created: 2_000, completed: 2_200 },
           agent: "anet-one-agent",
-          providerId: "glm" as ModelProviderId,
-          modelId: "glm-4.6" as ModelId,
+          providerId: "provider-x" as ModelProviderId,
+          modelId: "model-main" as ModelId,
           mode: "build",
           path: { cwd: workspace.workspacePath, root: workspace.workspacePath },
           cost: 0,
@@ -7720,7 +7726,7 @@ describe("ANetOneProtocolAgentServer", () => {
         method: anetOneProtocolMethods.sessionSetModel,
         params: {
           sessionId: created.session.sessionId,
-          model: { providerId: "glm", modelId: "glm-4-air" },
+          model: { providerId: "provider-x", modelId: "model-flash" },
         },
       });
       await requestResult(server, {
@@ -7781,7 +7787,7 @@ describe("ANetOneProtocolAgentServer", () => {
       expect(result.snapshot.session.sessionId).toBe("sess_forked");
       expect(result.snapshot.settings).toMatchObject({
         mode: { current: "plan" },
-        model: { current: { providerId: "glm", modelId: "glm-4-air" } },
+        model: { current: { providerId: "provider-x", modelId: "model-flash" } },
         thoughtLevel: { current: "deep" },
       });
       expect(createdAppOptions).toHaveLength(2);
@@ -7989,8 +7995,8 @@ async function saveUserTextMessage(
     time: { created },
     agent: "anet-one-agent",
     model: {
-      providerId: "glm" as ModelProviderId,
-      modelId: "glm-4-air" as ModelId,
+      providerId: "provider-x" as ModelProviderId,
+      modelId: "model-flash" as ModelId,
     },
     tools: {},
   });
@@ -8020,8 +8026,8 @@ async function saveSyntheticForkNotice(
     agent: "anet-one-agent",
     metadata,
     model: {
-      providerId: "glm" as ModelProviderId,
-      modelId: "glm-4-air" as ModelId,
+      providerId: "provider-x" as ModelProviderId,
+      modelId: "model-flash" as ModelId,
     },
     source: "fork",
     synthetic: true,
@@ -8054,8 +8060,8 @@ async function saveCompactSummary(
     time: { created },
     agent: "anet-one-agent",
     model: {
-      providerId: "glm" as ModelProviderId,
-      modelId: "glm-4-air" as ModelId,
+      providerId: "provider-x" as ModelProviderId,
+      modelId: "model-flash" as ModelId,
     },
     summary: {
       body: "历史摘要",
@@ -8094,8 +8100,8 @@ async function saveAssistantTextMessage(
     role: "assistant",
     time: { created, completed: created },
     parentID: parentMessageId,
-    providerId: "glm" as ModelProviderId,
-    modelId: "glm-4-air" as ModelId,
+    providerId: "provider-x" as ModelProviderId,
+    modelId: "model-flash" as ModelId,
     mode: "build",
     agent: "anet-one-agent",
     path: { cwd: workspace.workspacePath, root: workspace.workspacePath },

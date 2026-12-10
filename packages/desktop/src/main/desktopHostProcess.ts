@@ -46,7 +46,7 @@ import { getMainLaunchPartialMarks } from "./desktopLaunchMarks.js";
 import {
   buildHostProcessEnv,
   hostModulePath,
-  resolveBundledGlmBinaryPath,
+  resolveBundledANetOneAgentBinaryPath,
 } from "./desktopRuntimeEnv.js";
 import { ingestHostNetworkCapture } from "./resourceManagerNetwork.js";
 import { buildHostE2ECoverageEnv } from "./e2eCoverage.js";
@@ -257,7 +257,7 @@ export function spawnHostProcess(
   // 系统库只由 Main 访问；路径在 fork 时绑定，Host 不能指定其他凭据目录。
   // 与 Host 凭据服务共用同一路径解析入口，保证 Main 绑定的 cipher 与 Host 读写的文件一致。
   const credentialCipher = createSystemCredentialCipher({ filePath: getCredentialsFilePath() });
-  const glmBinaryPath = resolveBundledGlmBinaryPath();
+  const agentBinaryPath = resolveBundledANetOneAgentBinaryPath();
   const execArgv = [
     ...(RUNTIME_ANET_ONE_DEBUG ? [`--inspect-brk=${RUNTIME_ANET_ONE_DEBUG}`] : []),
     "--no-warnings",
@@ -290,7 +290,9 @@ export function spawnHostProcess(
     `[spawnHostProcess] forked host process for (${label}), pid=${child.pid}`,
   );
   dependencies.logger.info(`[spawnHostProcess] host module path: ${hostModulePath}`);
-  dependencies.logger.info(`[spawnHostProcess] glm binary path: ${glmBinaryPath ?? "<not found>"}`);
+  dependencies.logger.info(
+    `[spawnHostProcess] agent binary path: ${agentBinaryPath ?? "<not found>"}`,
+  );
 
   // 远程连接与本地服务共享 window Host，进程级 stdout 没有请求身份。
   // 连接进度改由 HostResponseTypes.RemoteWorkspaceConnectionLog 按 requestId 上报。

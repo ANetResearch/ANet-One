@@ -23,11 +23,11 @@ import {
 } from "#e2e/helpers/v4-conversation";
 
 const VISION_SEED_MODEL = "e2e-vision-seed-model";
-const GLM52_MODEL = "GLM-5.2";
+const TEXT_ONLY_MODEL = "Model-5.2";
 const VISION_SEED_PROVIDER_ID_PREFIX = "e2e-image-seed";
-const GLM52_PROVIDER_NAME_PREFIX = "GLM 5.2 Image Strip E2E";
+const TEXT_ONLY_PROVIDER_NAME_PREFIX = "Text-only Image Strip E2E";
 const SEED_PROVIDER_NAME_PREFIX = "Image Seed E2E";
-const GLM52_PROVIDER_ID_PREFIX = "e2e-glm52-image-strip";
+const TEXT_ONLY_PROVIDER_ID_PREFIX = "e2e-text-only-image-strip";
 const E2E_REPLY_TOKEN = "upstream-e2e-ok";
 const IMAGE_OMITTED_TEXT =
   "Media omitted from provider request because the selected model does not support image input.";
@@ -54,14 +54,14 @@ describe("会话区模型切换图片输入 strip E2E", () => {
 
   // 修复原因：WDIO wrapper 会在进入 test body 前读取 Mocha Runnable timeout；
   // body 内调用 this.timeout() 已经太晚，必须在返回的 Test 上设置。
-  it("N08: completed 历史含图片后切到第三方 GLM，应在 provider 请求前替换图片为 placeholder", async () => {
+  it("N08: completed 历史含图片后切到第三方纯文本模型，应在 provider 请求前替换图片为 placeholder", async () => {
     const runId = Date.now();
     const imageFilename = `model-switch-image-strip-${runId}.png`;
     const imageLocalPath = join(DEFAULT_WORKSPACE, imageFilename);
     const seedProviderId = `${VISION_SEED_PROVIDER_ID_PREFIX}-${runId}`;
     const seedProviderName = `${SEED_PROVIDER_NAME_PREFIX} ${runId}`;
-    const providerId = `${GLM52_PROVIDER_ID_PREFIX}-${runId}`;
-    const providerName = `${GLM52_PROVIDER_NAME_PREFIX} ${runId}`;
+    const providerId = `${TEXT_ONLY_PROVIDER_ID_PREFIX}-${runId}`;
+    const providerName = `${TEXT_ONLY_PROVIDER_NAME_PREFIX} ${runId}`;
     // 修复原因：WDIO beforeSession 已经给每个 spec 准备隔离 HOME；
     // case 运行中再次 clearAppData 会 quit 当前 Electron，后续 WebDriver 只剩失效 session。
     await prepareV4ConversationE2E({ skipProvider: true });
@@ -76,7 +76,7 @@ describe("会话区模型切换图片输入 strip E2E", () => {
       },
       {
         inputModalities: ["text"],
-        modelId: GLM52_MODEL,
+        modelId: TEXT_ONLY_MODEL,
         providerId,
         providerName,
       },
@@ -120,12 +120,12 @@ describe("会话区模型切换图片输入 strip E2E", () => {
       90_000,
     );
 
-    await selectUpstreamProviderModelById(GLM52_MODEL, {
+    await selectUpstreamProviderModelById(TEXT_ONLY_MODEL, {
       includePlainModelFallback: false,
       providerId: provider.id,
       providerName,
     });
-    await waitForUpstreamModelSelected(GLM52_MODEL, {
+    await waitForUpstreamModelSelected(TEXT_ONLY_MODEL, {
       includePlainModelFallback: false,
       providerId: provider.id,
     });
@@ -137,7 +137,7 @@ describe("会话区模型切换图片输入 strip E2E", () => {
     const followupRecord = await waitForUpstreamNetworkCapture(followupMarker);
     assertUpstreamRequestCapture(followupRecord, {
       expectedText: followupPrompt,
-      model: GLM52_MODEL,
+      model: TEXT_ONLY_MODEL,
     });
     assertHistoricalImageStripped(
       followupRecord.requestJson,
@@ -149,7 +149,7 @@ describe("会话区模型切换图片输入 strip E2E", () => {
     await waitForV4AssistantMessageContaining(E2E_REPLY_TOKEN, 60_000);
     await waitForV4Pane(
       (snapshot) => !snapshot.canStop && snapshot.timelineText.includes(followupMarker),
-      "图片 strip case GLM follow-up 完成后没有回到 idle",
+      "图片 strip case 纯文本模型 follow-up 完成后没有回到 idle",
       90_000,
     );
   }).timeout(260_000);

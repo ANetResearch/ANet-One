@@ -378,7 +378,7 @@ describe("PLM-EXT-2B 扩展视图、context 组成与生成速率", () => {
       (line) => line.includes("[e2e-ext-factory@inline] activating (onView:factory)"),
       "the factory extension should activate on view",
     );
-    screenshots.push(await capturePluginManualReview(CASE_ID, "factory-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "factory-zh-CN-light"));
 
     // (f) 杀掉扩展进程：gen + 1 重启，视图标签按新代际重建。
     await browser.execute((id) => {
@@ -405,7 +405,7 @@ describe("PLM-EXT-2B 扩展视图、context 组成与生成速率", () => {
       "the rebuilt view should render the composition again",
     );
     evidence.rebuiltPage = rebuiltPage.dataset;
-    screenshots.push(await capturePluginManualReview(CASE_ID, "rebuilt-gen2-zh-CN-zai-light"));
+    screenshots.push(await capturePluginManualReview(CASE_ID, "rebuilt-gen2-zh-CN-light"));
     evidence.screenshots = screenshots;
 
     // 原由 PLM-JARVIS-2 断言：关掉视图标签，面板里没有这个视图；扩展收到这个实例的 onDidClose。

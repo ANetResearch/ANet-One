@@ -3,8 +3,8 @@ import type { ProviderEndpointRoutingPort } from "@anet-one/contracts";
 import { createProviderEndpointRoutingFetch } from "../src/model/provider-endpoint-routing-fetch.js";
 import { createProviderBusinessErrorFetch } from "../src/model/model-execution.js";
 
-const SOURCE_ZAI = "https://api.z.ai/api/anthropic/v1/messages";
-const TARGET = "https://zcode.z.ai/api/v1/proxy/anthropic/v1/messages";
+const SOURCE_URL = "https://api.provider.example.test/anthropic/v1/messages";
+const TARGET = "https://gateway.example.test/api/v1/proxy/anthropic/v1/messages";
 
 describe("provider endpoint routing fetch", () => {
   it("preserves request semantics and the streaming response while recalculating Host", async () => {
@@ -26,11 +26,11 @@ describe("provider endpoint routing fetch", () => {
       }),
       routingPort,
     });
-    const input = new Request(`${SOURCE_ZAI}?original=query`, {
+    const input = new Request(`${SOURCE_URL}?original=query`, {
       body: JSON.stringify({ stream: true }),
       headers: {
         Authorization: "Bearer secret",
-        Host: "api.z.ai",
+        Host: "api.provider.example.test",
         "x-api-key": "provider-key",
         "X-ANet-One-Trace-Id": "trace-1",
       },
@@ -41,7 +41,7 @@ describe("provider endpoint routing fetch", () => {
     const response = await fetch(input);
 
     expect(response).toBe(sseResponse);
-    expect(routingPort.resolve).toHaveBeenCalledWith(`${SOURCE_ZAI}?original=query`, {
+    expect(routingPort.resolve).toHaveBeenCalledWith(`${SOURCE_URL}?original=query`, {
       signal: input.signal,
       trace: { traceId: "trace-1" },
     });
@@ -68,14 +68,14 @@ describe("provider endpoint routing fetch", () => {
       routingPort,
     });
 
-    await fetch(SOURCE_ZAI, {
+    await fetch(SOURCE_URL, {
       headers: {
         Authorization: "Bearer provider-key",
         "X-ANet-One-Trace-Id": "trace-authorization-only",
       },
     });
 
-    expect(routingPort.resolve).toHaveBeenCalledWith(SOURCE_ZAI, {
+    expect(routingPort.resolve).toHaveBeenCalledWith(SOURCE_URL, {
       signal: undefined,
       trace: { traceId: "trace-authorization-only" },
     });
@@ -92,7 +92,7 @@ describe("provider endpoint routing fetch", () => {
       fetch: vi.fn<typeof globalThis.fetch>(async () => new Response(null, { status: 204 })),
       routingPort,
     });
-    const input = new Request(SOURCE_ZAI, {
+    const input = new Request(SOURCE_URL, {
       headers: { "x-api-key": "request-key" },
     });
 
@@ -100,7 +100,7 @@ describe("provider endpoint routing fetch", () => {
       headers: { "X-API-Key": "init-key" },
     });
 
-    expect(routingPort.resolve).toHaveBeenCalledWith(SOURCE_ZAI, {
+    expect(routingPort.resolve).toHaveBeenCalledWith(SOURCE_URL, {
       signal: input.signal,
       trace: undefined,
     });
@@ -123,18 +123,18 @@ describe("provider endpoint routing fetch", () => {
       },
       httpProxy: "http://127.0.0.1:1",
       noProxy: "direct.example.test",
-      providerId: "zai",
+      providerId: "provider-a",
       providerKind: "anthropic",
     });
 
-    await expect(fetch(SOURCE_ZAI)).resolves.toMatchObject({ status: 204 });
+    await expect(fetch(SOURCE_URL)).resolves.toMatchObject({ status: 204 });
     expect(capturedUrl).toBe("https://direct.example.test/v1/messages");
   });
 
   it.each([
-    ["Request", () => new Request(SOURCE_ZAI)],
-    ["URL", () => new URL(SOURCE_ZAI)],
-    ["string", () => SOURCE_ZAI],
+    ["Request", () => new Request(SOURCE_URL)],
+    ["URL", () => new URL(SOURCE_URL)],
+    ["string", () => SOURCE_URL],
   ])("applies decision headers to a %s input without RequestInit headers", async (_name, input) => {
     let captured: Request | undefined;
     const fetch = createProviderEndpointRoutingFetch({

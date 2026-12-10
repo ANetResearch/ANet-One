@@ -2,7 +2,7 @@
 // 远端部署时本来就有一份独立 node（用于跑 anet-one-server.cjs），agent 复用它执行 anet-one.cjs 即可。
 //
 // 部署布局：把 anet-one.cjs 放到 agents/<provider>/anet-one.cjs，再写一个同名 wrapper —— 就是 resolver
-// 期望找到的可执行入口（如 agents/glm/anet-one-agent）—— 由它用远端 node 执行 anet-one.cjs。
+// 期望找到的可执行入口（即 agents/<provider>/anet-one-agent）—— 由它用远端 node 执行 anet-one.cjs。
 // 这样 provider runtime resolver 不需要区分原生/JS，照旧找 anet-one-agent 这个可执行文件即可。
 // 开发态与生产态共用同一份 wrapper 语义。
 

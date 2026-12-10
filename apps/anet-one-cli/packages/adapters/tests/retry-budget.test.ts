@@ -1,5 +1,9 @@
 import { describe, expect, it } from "vitest";
-import { ModelFailureReason, ModelRetryBudget, type ModelNetworkStatusEvent } from "@anet-one/contracts";
+import {
+  ModelFailureReason,
+  ModelRetryBudget,
+  type ModelNetworkStatusEvent,
+} from "@anet-one/contracts";
 import type { AiSdkModelRuntime } from "../src/model/runner-runtime.js";
 import { executeAdapterGenerateText, executeAdapterStreamText } from "./test-adapter-model.js";
 import {
@@ -37,7 +41,9 @@ describe("retry budget predicates", () => {
     expect(isUnboundedRetryBudget(ModelRetryBudget.Unbounded)).toBe(true);
     expect(retryBudgetAllows(ModelRetryBudget.Unbounded, 1_000, 3)).toBe(true);
     expect(retryAttemptLoopContinues(ModelRetryBudget.Unbounded, 1_000, 3)).toBe(true);
-    expect(retryBudgetMaxAttempts(ModelRetryBudget.Unbounded, 11)).toBe(UNBOUNDED_RETRY_MAX_ATTEMPTS);
+    expect(retryBudgetMaxAttempts(ModelRetryBudget.Unbounded, 11)).toBe(
+      UNBOUNDED_RETRY_MAX_ATTEMPTS,
+    );
     expect(UNBOUNDED_RETRY_MAX_ATTEMPTS).toBe(0);
   });
 });
@@ -85,8 +91,11 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       }),
     });
     await expect(
-      executeAdapterGenerateText(adapter, { providerId: "test" as never,
-      modelId: "model-a" as never, messages: [{ role: "user", content: "Ping" }] }),
+      executeAdapterGenerateText(adapter, {
+        providerId: "test" as never,
+        modelId: "model-a" as never,
+        messages: [{ role: "user", content: "Ping" }],
+      }),
     ).rejects.toBeInstanceOf(AiSdkModelAdapterError);
     expect(attempts).toBe(RETRY.maxAttempts);
   });
@@ -102,15 +111,14 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       }),
     });
     const rejection = await executeAdapterGenerateText(adapter, {
-        providerId: "test" as never,
-        modelId: "model-a" as never,
-        messages: [{ role: "user", content: "Ping" }],
-        modelRetryBudget: ModelRetryBudget.Unbounded,
-      })
-      .then(
-        () => undefined,
-        (error: unknown) => error,
-      );
+      providerId: "test" as never,
+      modelId: "model-a" as never,
+      messages: [{ role: "user", content: "Ping" }],
+      modelRetryBudget: ModelRetryBudget.Unbounded,
+    }).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
     expect(rejection).toBeInstanceOf(AiSdkModelAdapterError);
     expect((rejection as AiSdkModelAdapterError).context).toMatchObject({
       reason: ModelFailureReason.AuthFailed,
@@ -120,8 +128,8 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
   });
 
   // apps/anet-one-cli/packages/dynamic-workflow/docs/execution-engine.md：无上限预算下不读分类器的 retryable，读策略表。
-  // Start Plan 的 3008（用户级并发上限）在分类器里是 retryable:false，在 workflow 里必须重试。
-  it("generateText retries a Start Plan 3008 concurrency limit when unbounded, and stops on 1006", async () => {
+  // 上游的 3008（用户级并发上限）在分类器里是 retryable:false，在 workflow 里必须重试。
+  it("generateText retries a provider 3008 concurrency limit when unbounded, and stops on 1006", async () => {
     let attempts = 0;
     const statusEvents: ModelNetworkStatusEvent[] = [];
     const adapter = new AiSdkModelAdapter({
@@ -129,7 +137,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       retry: RETRY,
       runtime: generateRuntime(async () => {
         attempts += 1;
-        if (attempts <= 5) throw startPlanBusinessError("3008", "user concurrency limit exceeded");
+        if (attempts <= 5) throw gatewayBusinessError("3008", "user concurrency limit exceeded");
         return { text: "recovered", finishReason: "stop", usage: usage(1, 1) } as never;
       }),
     });
@@ -160,7 +168,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       retry: RETRY,
       runtime: generateRuntime(async () => {
         boundedAttempts += 1;
-        throw startPlanBusinessError("3008", "user concurrency limit exceeded");
+        throw gatewayBusinessError("3008", "user concurrency limit exceeded");
       }),
     });
     await expect(
@@ -179,7 +187,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       retry: RETRY,
       runtime: generateRuntime(async () => {
         authAttempts += 1;
-        throw startPlanBusinessError("1006", "token expired");
+        throw gatewayBusinessError("1006", "token expired");
       }),
     });
     const rejection = await executeAdapterGenerateText(auth, {
@@ -200,7 +208,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
     expect(authAttempts).toBe(1);
   });
 
-  it("streamText retries a Start Plan 3008 before any visible output when unbounded", async () => {
+  it("streamText retries a provider 3008 before any visible output when unbounded", async () => {
     let attempts = 0;
     const statusEvents: ModelNetworkStatusEvent[] = [];
     const adapter = new AiSdkModelAdapter({
@@ -215,7 +223,7 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
           if (attempts <= 5) {
             return {
               fullStream: failingStream(
-                startPlanBusinessError("3008", "user concurrency limit exceeded"),
+                gatewayBusinessError("3008", "user concurrency limit exceeded"),
               ),
             } as never;
           }
@@ -257,16 +265,15 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
       }),
     });
     const rejection = await executeAdapterGenerateText(adapter, {
-        providerId: "test" as never,
-        modelId: "model-a" as never,
-        messages: [{ role: "user", content: "Ping" }],
-        modelRetryBudget: ModelRetryBudget.Unbounded,
-        abortSignal: controller.signal,
-      })
-      .then(
-        () => undefined,
-        (error: unknown) => error,
-      );
+      providerId: "test" as never,
+      modelId: "model-a" as never,
+      messages: [{ role: "user", content: "Ping" }],
+      modelRetryBudget: ModelRetryBudget.Unbounded,
+      abortSignal: controller.signal,
+    }).then(
+      () => undefined,
+      (error: unknown) => error,
+    );
     expect(rejection).toBeInstanceOf(AiSdkModelAdapterError);
     expect((rejection as AiSdkModelAdapterError).context).toMatchObject({
       reason: ModelFailureReason.Cancelled,
@@ -288,7 +295,9 @@ describe("AiSdkModelAdapter with modelRetryBudget = unbounded", () => {
           attempts += 1;
           if (attempts <= TRANSIENT_FAILURES_BEYOND_BUDGET) {
             return {
-              fullStream: failingStream(apiError("overloaded", { isRetryable: true, statusCode: 503 })),
+              fullStream: failingStream(
+                apiError("overloaded", { isRetryable: true, statusCode: 503 }),
+              ),
             } as never;
           }
           return {
@@ -387,11 +396,11 @@ function usage(inputTokens: number, outputTokens: number) {
   };
 }
 
-/** Start Plan 网关的业务码错误（fetch 层原样保留 providerCode 的形状）。 */
-function startPlanBusinessError(providerCode: string, providerMessage: string): Error {
+/** 上游网关的业务码错误（fetch 层原样保留 providerCode 的形状）。 */
+function gatewayBusinessError(providerCode: string, providerMessage: string): Error {
   return new ProviderBusinessError({
     providerCode,
-    providerId: "account:zai-start-plan",
+    providerId: "provider-a",
     providerKind: "openai-compatible",
     providerMessage,
     responseBodySummary: { code: Number(providerCode), msg: providerMessage },

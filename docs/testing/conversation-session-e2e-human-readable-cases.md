@@ -157,14 +157,14 @@
 | provider 列表同时有可用和 disabled/缺凭据/缺 endpoint 项 → 打开模型菜单                 | 只展示真正可用的 provider/model；选择可见模型后能正常首发                                                               | 来源：I09；已覆盖                      |
 | 空草稿 → 切到另一个模型或同名模型的另一个 provider → 立即首发                           | 工具栏、菜单选中态和真实请求都使用目标 provider/model；不能被已有 session 或迟到 workspace default 回弹                 | 来源：I10、I22；已覆盖                 |
 | primary/alternate provider 暴露不同模型 → 选择 alternate 并首发                         | currentValue 保留 alternate provider id；请求 body 和 URL 都命中 alternate provider 的目标模型                          | 来源：I13；已覆盖                      |
-| 分别选择 GLM、DeepSeek、Claude fixed/adaptive、GPT 模型的代表 thought 档位 → 首发或续发 | 请求字段严格使用对应 provider 协议形态，不能串入其它 provider 的 reasoning/thinking 字段                                | 来源：I14-I18；已覆盖                  |
+| 分别选择 Model-5.2、DeepSeek、Claude fixed/adaptive、GPT 模型的代表 thought 档位 → 首发或续发 | 请求字段严格使用对应 provider 协议形态，不能串入其它 provider 的 reasoning/thinking 字段                                | 来源：I14-I18；已覆盖                  |
 | 冷启动时没有任何可用 provider/model → 跳过登录进入草稿 → 随后补齐 provider              | 未配置时不启动会话 Agent，显示模型配置提示；配置变为可用后只启动一次 Agent，水合草稿并清除提示                          | 来源：I23、I24；已覆盖                 |
 | 重启前最后选择是可用外部模型或当前 Provider 内非首个模型 → 重启                 | 可用的完整 Provider/Model/Reasoning 选择继续保留，不能回退到模型列表首项                                                | 来源：I25-I26；已覆盖                  |
-| GLM-5-Turbo 选择 off/enabled → 重启、首发或连续切 thought                               | 始终保持 Turbo 二态能力和正确请求；迟到 workspace 配置不能注入三态选项或改变模型                                        | 来源：I35-I38；已覆盖                  |
+| Model-5-Turbo 选择 off/enabled → 重启、首发或连续切 thought                             | 始终保持 Turbo 二态能力和正确请求；迟到 workspace 配置不能注入三态选项或改变模型                                        | 来源：I35-I38；已覆盖                  |
 | Composer 快速连续切模型、thought 或 mode                                                | 控件立即显示选择并同步保存完整 Draft；最终只保留最后一次选择，迟到目录或 Session 状态不回弹旧值                         | 来源：I50、I51；已计划                 |
 | Composer 刚切到新模型/thought/mode → 立即发送首条消息                                   | 在任何等待前冻结最新选择；真实请求和 session mode 使用冻结值。选择无效时不拿旧配置静默发送，正文和选择保留              | 来源：I52；已计划                      |
 | 模型切换 ACK 已 accepted、目标 projection 尚未到达 → 立即新建草稿                       | 新草稿先继承目标模型且 thought 置空，不能继承源模型 thought；权威 projection 到达后再整体补实际 thought                 | 来源：I54；已计划                      |
-| GLM-5.2/high 与 GLM-5-Turbo/enabled 之间切换                                            | model、thought current 和可选 thought 列表原子切换；不能把源模型档位套到目标模型                                        | 来源：I39、I42；I39 已覆盖，I42 已计划 |
+| Model-5.2/high 与 Model-5-Turbo/enabled 之间切换                                        | model、thought current 和可选 thought 列表原子切换；不能把源模型档位套到目标模型                                        | 来源：I39、I42；I39 已覆盖，I42 已计划 |
 | 只有旧版分离 model/thought 偏好，或打开了另一个历史 session                             | 只迁移能组成合法模型配置的元组；孤立 thought 被忽略；浏览历史 session 不改写最后一次显式选择                            | 来源：I43、I44；已计划                 |
 | Workspace A 的未发送草稿切到 yolo/edit → 打开本地或 SSH Workspace B 新草稿              | B 使用自己的 Root Draft 和默认 mode，不继承 A；返回 A 后仍恢复 A 的选择                                                  | 来源：I45、I46；已计划                 |
 | Root Draft 已设置 mode → 打开历史 session 并切换其 mode → 返回 Root Composer            | Session 与 Root scope 分别保存自己的 mode，互不覆盖                                                                      | 来源：I47；已计划                      |

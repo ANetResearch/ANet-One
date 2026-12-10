@@ -2,9 +2,9 @@ import { describe, expect, it } from "vitest";
 import { createE2EStartupCredentialSeed } from "#e2e/helpers/e2e-startup-credentials";
 
 const restoredOAuthCredentials = {
-  "oauth:active_provider": "zai",
-  "oauth:zai:access_token": "fake-access-token",
-  "oauth:zai:user_info": "{}",
+  "oauth:active_provider": "example",
+  "oauth:example:access_token": "fake-access-token",
+  "oauth:example:user_info": "{}",
   anetonejwttoken: "fake-anet-one-jwt",
 };
 
@@ -38,9 +38,9 @@ describe("desktop e2e startup credentials", () => {
       }),
     ).toEqual({
       auth_token: "fake-auth-token",
-      "oauth:active_provider": "zai",
-      "oauth:zai:access_token": "fake-access-token",
-      "oauth:zai:user_info": "{}",
+      "oauth:active_provider": "example",
+      "oauth:example:access_token": "fake-access-token",
+      "oauth:example:user_info": "{}",
     });
     expect(fixture.anetonejwttoken).toBe("fake-anet-one-jwt");
   });

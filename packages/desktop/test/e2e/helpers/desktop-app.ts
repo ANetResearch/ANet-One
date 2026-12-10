@@ -14,7 +14,6 @@ import {
   NodePersonalProviderConfigRepository,
   PERSONAL_PROVIDER_CONFIG_FILE_NAME,
 } from "@anet-one/provider-node";
-import { ZAI_PROVIDER_ID } from "@anet-one/shared";
 import {
   TID_COMPOSER_WORKSPACE_TRIGGER,
   TID_SETTINGS_BACK_BUTTON,
@@ -57,12 +56,6 @@ const CLI_CONFIG_FILE = join(E2E_STORAGE_ROOT, "cli", "config.json");
 const AGENTS_STATE_FILE = join(E2E_APP_DATA_DIR, "agents-state.json");
 const REMOVE_APP_DATA_RETRY_DELAYS_MS = [200, 500, 1000, 2000, 3000];
 const REMOVE_APP_DATA_MAX_ATTEMPTS = REMOVE_APP_DATA_RETRY_DELAYS_MS.length;
-const E2E_USER_PROFILE = {
-  displayName: "ANet One E2E",
-  id: "anet-one-e2e-user",
-  username: "anet-one-e2e-user",
-};
-
 interface WindowInfo {
   id: number;
   title: string;
@@ -968,16 +961,11 @@ export async function removeSeededCredentials(keys: string[]): Promise<void> {
 
 export async function seedCredentials(authToken = "mock-token") {
   await ensureAppDataDir();
-  // Bugfix: 登录恢复已经迁移到 OAuth 命名空间；只写旧 auth_token
-  // 会让 e2e 在欢迎页等待 workspace，录制 provider 流之前就失败。
   await writeFile(
     CREDENTIALS_FILE,
     JSON.stringify(
       {
         auth_token: authToken,
-        "oauth:active_provider": ZAI_PROVIDER_ID,
-        [`oauth:${ZAI_PROVIDER_ID}:access_token`]: authToken,
-        [`oauth:${ZAI_PROVIDER_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
         anetonejwttoken: authToken,
       },
       null,

@@ -51,13 +51,13 @@ function createConfigResult() {
       model: {
         main: {
           provider: "provider:test",
-          model: "glm-0531",
+          model: "legacy-model",
           kind: "anthropic",
           baseURL: "http://old.example.test/v1",
         },
         lite: {
           provider: "provider:test",
-          model: "glm-0531-lite",
+          model: "legacy-model-lite",
           kind: "anthropic",
           baseURL: "http://old.example.test/v1",
         },
@@ -75,7 +75,7 @@ function createMainOnlyConfigResult() {
       model: {
         main: {
           provider: "provider:test",
-          model: "glm-0531",
+          model: "legacy-model",
           kind: "anthropic",
           baseURL: "http://old.example.test/v1",
         },
@@ -186,7 +186,7 @@ describe("resolveAppRuntimeConfig", () => {
           model: {
             main: {
               provider: "provider:test",
-              model: "glm-0531",
+              model: "legacy-model",
               kind: "anthropic",
               baseURL: "http://old.example.test/v1",
             },
@@ -389,7 +389,7 @@ describe("resolveAppRuntimeConfig", () => {
         model: {
           main: {
             provider: "provider:test",
-            model: "glm-0531",
+            model: "legacy-model",
             kind: "anthropic",
             baseURL: "http://old.example.test/v1",
           },
@@ -428,7 +428,7 @@ describe("resolveAppRuntimeConfig", () => {
         model: {
           main: {
             provider: "provider:test",
-            model: "glm-0531",
+            model: "legacy-model",
             kind: "anthropic",
             baseURL: "http://old.example.test/v1",
           },
@@ -741,7 +741,7 @@ describe("resolveAppRuntimeConfig", () => {
       builtInSubagentModelSelectionOverrides: {
         Explore: {
           providerId: "custom-openai",
-          modelId: "glm-5.2",
+          modelId: "model-explore",
           options: { reasoningLevel: "max" },
         },
         "general-purpose": {
