@@ -40,10 +40,11 @@ describe("App 从真实存储恢复未绑定选择", () => {
       candidate: { ...complete, providerId: "bigmodel-api" },
       bound: { ...complete, providerId: "bigmodel-api" },
     },
+    // 迁移 0020 把旧 Coding Plan 选择写成 account:*；账号 Provider 已下线，选择原样保留、
+    // 不再改写，只是不绑定（模型不可用）。
     {
       stored: { ...complete, providerId: "builtin:bigmodel-coding-plan" },
       candidate: { ...complete, providerId: "account:bigmodel-individual-coding-plan" },
-      bound: { ...complete, providerId: "account:bigmodel-individual-coding-plan" },
     },
     {
       stored: { ...complete, providerId: "removed" },
@@ -112,7 +113,6 @@ describe("App 从真实存储恢复未绑定选择", () => {
         providerRegistry: createTestProviderRegistry([
           identity,
           { ...identity, providerId: "bigmodel-api" },
-          { ...identity, providerId: "account:bigmodel-individual-coding-plan" },
         ]),
         configuredDefaultModelSelection: complete,
         runtimeConfig: { workingDirectory: process.cwd() },
@@ -152,8 +152,9 @@ describe("App 从真实存储恢复未绑定选择", () => {
   );
 
   it("恢复选择在 Registry 中不可解析时不绑定，但必须留下 restore_unbound 告警", async () => {
-    // 回归（2026-10-09 日志复盘）：冷恢复落在 Registry 刚就绪、账号权益未解析的窗口时，持久化选择按
-    // provider-not-found 静默置空；之后只发加速轮不会再绑定，加速失败时找不到退回目标。此前这一步没有日志。
+    // 回归（2026-10-09 日志复盘）：冷恢复时持久化选择在 Registry 中不可解析，按 provider-not-found
+    // 静默置空，此前这一步没有日志。账号 Provider 下线后，存量 account:* 选择走同一路径：
+    // 原样保留、不改写，恢复为模型不可用。
     const fixture = await createLegacySelectionStoreFixture();
     const { store } = fixture;
     const sessionID = createSessionId("app-unbound-resume-warn");
@@ -188,7 +189,7 @@ describe("App 从真实存储恢复未绑定选择", () => {
       sessionId: sessionID,
       sessionStore: store,
       loggerFactory,
-      // Registry 里没有持久化选择指向的 provider（权益未解析时账号 provider 不发布）。
+      // Registry 里没有持久化选择指向的 provider（账号 Provider 已下线，不再发布）。
       providerRegistry: createTestProviderRegistry([identity]),
       configuredDefaultModelSelection: complete,
       runtimeConfig: { workingDirectory: process.cwd() },
@@ -197,6 +198,10 @@ describe("App 从真实存储恢复未绑定选择", () => {
       const result = await app.resume();
       expect(result.modelSelection).toEqual(stored);
       expect(app.runtime.getSessionModelSelection()).toBeUndefined();
+      expect(
+        (await store.sessionEntries({ sessionID, type: SESSION_ENTRY_MODEL_SELECTION })).at(-1)
+          ?.data,
+      ).toEqual(stored);
       expect(warn).toHaveBeenCalledWith(
         "Session model selection restored but not bound to the runtime",
         expect.objectContaining({

@@ -949,7 +949,6 @@ const ptBR: Record<string, string> = {
   "chat.selections.file": "{name} · Seleção",
   "chat.selections.mixedCount": "{count} seleções",
   "chat.previewCards.openExternalFailed": "Não foi possível abrir este arquivo no navegador",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Mudar para o Plano Start",
   "chat.composer.contextSearchHint": "Digite para pesquisar plugins, arquivos e chats",
   "chat.composer.contextShortcut": "Adicionar contexto",
   "chat.composer.capabilityShortcut": "Escolher recursos",
@@ -961,12 +960,6 @@ const ptBR: Record<string, string> = {
   "chat.permission.feedback.placeholder": "Diga ao modelo o que fazer em vez disso...",
   "settings.computerUse.disabledToast":
     "O Computer Use foi desativado. Conversas existentes exigem reiniciar o ANet One para que a alteração tenha efeito.",
-  "settings.modelProvider.connectionUnavailableNotice": "O plano atual não está disponível.",
-  "settings.modelProvider.switchConnection": "Mudar para “{connection}”",
-  "settings.modelProvider.connectionSuggestionStale":
-    "A disponibilidade do plano mudou. Selecione uma conexão nas configurações do modelo.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "Não foi possível mudar de plano. A conexão original não foi alterada. Tente novamente.",
   "workspace.context.pendingSyncChanges": "Alterações pendentes de sincronização",
   "workspace.context.noUpstream": "Sem branch upstream",
   "workspace.context.commitPush": "Commit e push",
@@ -4611,7 +4604,6 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Nenhum provedor encontrado",
   "settings.modelProvider.addProviderAction": "Adicionar provedor",
   "settings.modelProvider.templatePickerTitle": "Adicionar provedor",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Outros",
   "settings.modelProvider.templateGroup.recommended": "Predefinições",
   "settings.modelProvider.templatePickerBack": "Voltar aos detalhes do provedor",
@@ -4649,22 +4641,9 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Ver uso",
   "settings.modelProvider.useSubscription": "Usar assinatura",
   "settings.modelProvider.or": "ou",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "Plano Individual",
-  "settings.modelProvider.connectionMode.startPlan": "Plano Start",
-  "settings.modelProvider.connectionMode.startPlanCount": "Plano Start × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "Mudar para",
-  "settings.modelProvider.connectionMode.teamPlan": "Plano Equipe",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "API por uso",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "Individual",
-  "settings.modelProvider.connectionMode.startPlanBadge": "Grátis",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "Equipe",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "Nenhum plano disponível",
   "settings.modelProvider.remoteOAuthNotReady":
     "Não é possível iniciar o login OAuth diretamente em uma Source remota. Configure uma chave de API ou sincronize a conta conectada a partir da Source local.",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "Para uso individual",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Plano Start",
   "settings.modelProvider.enabledStatus": "Ativado",
   "settings.modelProvider.enableModel": "Ativar",
   "settings.modelProvider.disabledStatus": "Desativado",
@@ -4789,10 +4768,6 @@ const ptBR: Record<string, string> = {
     "Sincronize o nível exato do plano, o pool de prompts de 5 horas, a cota semanal e a cota mensal de ferramentas a partir da conta do Coding Plan conectada.",
   "settings.usage.entitlementError":
     "Não foi possível carregar os benefícios do Coding Plan. Tente novamente mais tarde ou verifique a configuração do provedor.",
-  "usage.error.entitlement.credential":
-    "Nenhum benefício do Coding Plan foi encontrado. Reconecte a conta do Coding Plan ou confirme se a conta tem um plano ativo.",
-  "usage.error.entitlement.generic":
-    "Não foi possível carregar os benefícios do Coding Plan. Tente novamente mais tarde ou verifique a configuração do provedor.",
   "settings.usage.entitlementRemaining": "Uso de ferramentas",
   "settings.usage.entitlementRealtime": "Sincronizado com a API de cotas do provedor",
   "settings.usage.entitlementHidden": "O provedor marcou este saldo como oculto",
@@ -4856,10 +4831,6 @@ const ptBR: Record<string, string> = {
   "chat.planUsage.toolUsed": "{used} / {total} usados · redefine {time}",
   "chat.planUsage.noQuotaLimits":
     "Nenhuma cota do Coding Plan foi encontrada. Confirme se a conta conectada tem um Coding Plan ativo.",
-  "usage.error.chatPlan.credential":
-    "Não foi possível ler a cota do plano. Reconecte a conta do Coding Plan ou confirme se a conta tem um plano ativo.",
-  "usage.error.chatPlan.generic":
-    "Não foi possível ler a cota do plano. Tente novamente mais tarde ou verifique a configuração do provedor.",
   "settings.usage.range.all": "Todo o período",
   "settings.usage.range.7d": "Últimos 7 dias",
   "settings.usage.range.30d": "Últimos 30 dias",
@@ -7278,18 +7249,7 @@ const ptBR: Record<string, string> = {
   "chat.error.sendFailed": "Falha ao enviar. Tente novamente mais tarde.",
   "chat.error.modelSettings": "Configurações do modelo",
   "chat.error.setModels": "Configurar",
-  "chat.quota.startPlan.dailyExhausted":
-    "Sua cota do Plano Start foi usada. Mude para uma assinatura do Coding Plan ou aguarde a cota ser redefinida.",
-  "chat.quota.startPlan.concurrentLimit":
-    "O sistema está ocupado. Troque de modelo, mude para uma assinatura do Coding Plan ou tente novamente mais tarde.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "O sistema está ocupado e as novas tentativas automáticas atingiram o limite máximo. Tente novamente mais tarde ou mude para uma assinatura do Coding Plan.",
-  "chat.quota.providerLimited":
-    "A cota da conta atual ou o limite do plano foi atingido. Faça upgrade ou ajuste o plano para continuar.",
   "chat.quota.action.upgrade": "Fazer upgrade",
-  "chat.quota.action.switchModel": "Trocar modelo",
-  "chat.quota.action.switchProvider": "Trocar provedor",
-  "chat.quota.action.refresh": "Atualizar cota",
   "chat.permission.title": "Permissão necessária",
   "chat.permission.awaitingApproval": "Aguardando aprovação",
   "chat.permission.approve": "Permitir",

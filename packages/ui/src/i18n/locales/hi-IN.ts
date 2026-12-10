@@ -891,7 +891,6 @@ const hiIN: Record<string, string> = {
   "chat.selections.file": "{name} · चयन",
   "chat.selections.mixedCount": "{count} चयन",
   "chat.previewCards.openExternalFailed": "यह फ़ाइल ब्राउज़र में नहीं खुल सकी",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan पर स्विच करें",
   "chat.composer.contextSearchHint": "प्लगइन, फ़ाइलें और चैट खोजने के लिए टाइप करें",
   "chat.composer.contextShortcut": "कॉन्टेक्स्ट जोड़ें",
   "chat.composer.capabilityShortcut": "क्षमताएँ चुनें",
@@ -903,12 +902,6 @@ const hiIN: Record<string, string> = {
   "chat.permission.feedback.placeholder": "मॉडल को बताएँ कि इसके बजाय क्या करना है...",
   "settings.computerUse.disabledToast":
     "Computer Use बंद है। मौजूदा बातचीत में यह बदलाव लागू करने के लिए ANet One रीस्टार्ट करें।",
-  "settings.modelProvider.connectionUnavailableNotice": "मौजूदा प्लान उपलब्ध नहीं है।",
-  "settings.modelProvider.switchConnection": "“{connection}” पर स्विच करें",
-  "settings.modelProvider.connectionSuggestionStale":
-    "प्लान की उपलब्धता बदल गई है। मॉडल सेटिंग्स में कनेक्शन चुनें।",
-  "settings.modelProvider.connectionSwitchFailed":
-    "प्लान नहीं बदला जा सका। मूल कनेक्शन बरकरार है। दोबारा कोशिश करें।",
   "workspace.context.pendingSyncChanges": "सिंक होने वाले बदलाव",
   "workspace.context.noUpstream": "कोई अपस्ट्रीम ब्रांच नहीं है",
   "workspace.context.commitPush": "कमिट और पुश करें",
@@ -4426,7 +4419,6 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "कोई प्रोवाइडर नहीं मिला",
   "settings.modelProvider.addProviderAction": "प्रोवाइडर जोड़ें",
   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "अन्य",
   "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",
@@ -4463,22 +4455,9 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.viewUsage": "उपयोग देखें",
   "settings.modelProvider.useSubscription": "सब्सक्रिप्शन इस्तेमाल करें",
   "settings.modelProvider.or": "या",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "व्यक्तिगत प्लान",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "स्विच करें:",
-  "settings.modelProvider.connectionMode.teamPlan": "टीम प्लान",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "उपयोग-आधारित API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "व्यक्तिगत",
-  "settings.modelProvider.connectionMode.startPlanBadge": "मुफ़्त",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "टीम",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "कोई प्लान उपलब्ध नहीं है",
   "settings.modelProvider.remoteOAuthNotReady":
     "रिमोट Source पर सीधे OAuth लॉगिन शुरू नहीं किया जा सकता। API कुंजी सेट करें या लोकल Source से लॉगिन किया हुआ खाता सिंक करें।",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "व्यक्तिगत उपयोगकर्ताओं के लिए",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
   "settings.modelProvider.enabledStatus": "सक्षम",
   "settings.modelProvider.enableModel": "सक्षम करें",
   "settings.modelProvider.disabledStatus": "अक्षम",
@@ -4599,10 +4578,6 @@ const hiIN: Record<string, string> = {
     "कनेक्ट किए गए Coding Plan खाते से प्लान का वास्तविक स्तर, 5 घंटे का प्रॉम्प्ट कोटा, साप्ताहिक कोटा और मासिक टूल कोटा सिंक करें।",
   "settings.usage.entitlementError":
     "Coding Plan के लाभ लोड नहीं हो सके। बाद में फिर कोशिश करें या प्रोवाइडर का कॉन्फ़िगरेशन जाँचें।",
-  "usage.error.entitlement.credential":
-    "Coding Plan का कोई लाभ नहीं मिला। Coding Plan खाता फिर से कनेक्ट करें या जाँचें कि खाते पर कोई प्लान सक्रिय है।",
-  "usage.error.entitlement.generic":
-    "Coding Plan के लाभ लोड नहीं हो सके। बाद में फिर कोशिश करें या प्रोवाइडर का कॉन्फ़िगरेशन जाँचें।",
   "settings.usage.entitlementRemaining": "टूल का उपयोग",
   "settings.usage.entitlementRealtime": "प्रोवाइडर के कोटा API से सिंक किया गया",
   "settings.usage.entitlementHidden": "प्रोवाइडर ने यह शेष कोटा छिपाया है",
@@ -4666,10 +4641,6 @@ const hiIN: Record<string, string> = {
   "chat.planUsage.toolUsed": "{used} / {total} इस्तेमाल हुआ · {time} पर रीसेट होगा",
   "chat.planUsage.noQuotaLimits":
     "Coding Plan का कोई कोटा नहीं मिला। पुष्टि करें कि जुड़े हुए खाते में Coding Plan सक्रिय है।",
-  "usage.error.chatPlan.credential":
-    "प्लान का कोटा पढ़ा नहीं जा सका। Coding Plan का खाता फिर से जोड़ें या पुष्टि करें कि खाते में प्लान सक्रिय है।",
-  "usage.error.chatPlan.generic":
-    "प्लान का कोटा पढ़ा नहीं जा सका। बाद में फिर कोशिश करें या प्रोवाइडर का कॉन्फ़िगरेशन जाँचें।",
   "settings.usage.range.all": "अब तक",
   "settings.usage.range.7d": "पिछले 7 दिन",
   "settings.usage.range.30d": "पिछले 30 दिन",
@@ -6990,18 +6961,7 @@ const hiIN: Record<string, string> = {
   "chat.error.sendFailed": "भेजा नहीं जा सका। बाद में फिर कोशिश करें।",
   "chat.error.modelSettings": "मॉडल सेटिंग्स",
   "chat.error.setModels": "सेट करें",
-  "chat.quota.startPlan.dailyExhausted":
-    "आपका Start Plan कोटा इस्तेमाल हो गया है। Coding Plan सब्सक्रिप्शन पर स्विच करें या कोटा रीसेट होने का इंतज़ार करें।",
-  "chat.quota.startPlan.concurrentLimit":
-    "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन पर स्विच करें या बाद में फिर कोशिश करें।",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "सिस्टम व्यस्त है और अपने आप दोबारा कोशिश करने की सीमा पूरी हो गई है। बाद में फिर कोशिश करें या Coding Plan सब्सक्रिप्शन पर स्विच करें।",
-  "chat.quota.providerLimited":
-    "मौजूदा खाते का कोटा या प्लान की सीमा पूरी हो गई है। जारी रखने के लिए प्लान अपग्रेड करें या उसमें बदलाव करें।",
   "chat.quota.action.upgrade": "अपग्रेड करें",
-  "chat.quota.action.switchModel": "मॉडल बदलें",
-  "chat.quota.action.switchProvider": "प्रोवाइडर बदलें",
-  "chat.quota.action.refresh": "कोटा रीफ़्रेश करें",
   "chat.permission.title": "अनुमति चाहिए",
   "chat.permission.awaitingApproval": "मंज़ूरी का इंतज़ार है",
   "chat.permission.approve": "अनुमति दें",

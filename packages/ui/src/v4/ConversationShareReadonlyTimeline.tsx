@@ -50,7 +50,7 @@ import type {
 import { TID_V4_ROW, testId } from "@anet-one/shared/test-ids";
 import type { ModelSelectionView } from "@anet-one/services";
 import { resolveProviderLabel } from "@/lib/registryProviderView.js";
-import { formatModelChangeLabel } from "@/v4/composer/modelTriggerDisplay.js";
+import { formatProviderModelLabel } from "@/v4/composer/modelTriggerDisplay.js";
 import { MessageResponse, type MessageFileLinkTarget } from "@/components/ai-elements/message.js";
 import {
   Reasoning,
@@ -316,7 +316,7 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
         // 这里保留 provider ID fallback，并让现有 marker 随目录更新。
         const fromProvider = resolveProviderLabel(marker.fromProvider, modelSelectionView);
         const toProvider = resolveProviderLabel(marker.toProvider, modelSelectionView);
-        const to = formatModelChangeLabel(marker.toProvider, toProvider, marker.toModel, intl);
+        const to = formatProviderModelLabel(toProvider, marker.toModel);
         if (marker.fromProvider === undefined || marker.fromModel === undefined) {
           return {
             // source-less 表示首次使用的模型事实，不是模型切换，因此不显示切换箭头。
@@ -330,12 +330,7 @@ export const ConversationTimelineMarkerDivider = memo(function ConversationTimel
           label: intl.formatMessage(
             { id: "chat.modelChange.switched" },
             {
-              from: formatModelChangeLabel(
-                marker.fromProvider,
-                fromProvider,
-                marker.fromModel,
-                intl,
-              ),
+              from: formatProviderModelLabel(fromProvider, marker.fromModel),
               to,
             },
           ),

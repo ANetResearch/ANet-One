@@ -863,7 +863,6 @@ const zhCN: Record<string, string> = {
   "chat.selections.file": "{name} · 引用",
   "chat.selections.mixedCount": "{count} 条引用",
   "chat.previewCards.openExternalFailed": "无法在浏览器中打开此文件",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "切换至体验套餐",
   "chat.composer.contextSearchHint": "输入内容以搜索插件、文件和对话",
   "chat.composer.contextShortcut": "添加上下文",
   "chat.composer.capabilityShortcut": "选择能力",
@@ -874,10 +873,6 @@ const zhCN: Record<string, string> = {
   "chat.permission.feedback.ariaLabel": "拒绝时给模型的可选反馈",
   "chat.permission.feedback.placeholder": "告诉模型接下来应该怎么做...",
   "settings.computerUse.disabledToast": "电脑控制已关闭，已有对话需重启 ANet One 后生效。",
-  "settings.modelProvider.connectionUnavailableNotice": "当前套餐已不可用。",
-  "settings.modelProvider.switchConnection": "切换至「{connection}」",
-  "settings.modelProvider.connectionSuggestionStale": "套餐状态已变化，请在模型设置中重新选择。",
-  "settings.modelProvider.connectionSwitchFailed": "切换套餐失败，原连接未更改。请重试。",
   "workspace.context.pendingSyncChanges": "待同步",
   "workspace.context.noUpstream": "未关联远端分支",
   "workspace.context.commitPush": "提交并推送",
@@ -4256,7 +4251,6 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "未找到供应商",
   "settings.modelProvider.addProviderAction": "添加供应商",
   "settings.modelProvider.templatePickerTitle": "添加供应商",
-  "settings.modelProvider.templateGroup.zhipu": "智谱",
   "settings.modelProvider.templateGroup.other": "其他",
   "settings.modelProvider.templateGroup.recommended": "预设",
   "settings.modelProvider.templatePickerBack": "返回供应商详情",
@@ -4294,23 +4288,9 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.viewUsage": "查看用量",
   "settings.modelProvider.useSubscription": "使用订阅",
   "settings.modelProvider.or": "或",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "个人套餐",
-  "settings.modelProvider.connectionMode.startPlan": "体验套餐",
-  "settings.modelProvider.connectionMode.startPlanCount": "体验套餐 × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "切换至",
-  "settings.modelProvider.connectionMode.teamPlan": "团队套餐",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "按量 API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "个人",
-  "settings.modelProvider.connectionMode.startPlanBadge": "免费",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "团队",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "无可用套餐",
   "settings.modelProvider.remoteOAuthNotReady":
     "远端 Source 不能直接发起 OAuth 登录。请配置 API Key，或从本机 Source 一键同步当前登录账号。",
-  // Coding Plan 卡片直接使用这些 id，中文漏配会把 key 原样渲染到界面。
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "个人套餐",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "体验套餐",
   "settings.modelProvider.enabledStatus": "已启用",
   "settings.modelProvider.enableModel": "启用",
   "settings.modelProvider.disabledStatus": "未启用",
@@ -4444,9 +4424,6 @@ const zhCN: Record<string, string> = {
   "settings.usage.entitlementDescription":
     "使用已连接的编程套餐账号同步真实套餐等级、5 小时 Prompt 池、每周额度与工具月额度。",
   "settings.usage.entitlementError": "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
-  "usage.error.entitlement.credential":
-    "未找到编程套餐权益。请重新连接编程套餐账号，或确认该账号已开通套餐。",
-  "usage.error.entitlement.generic": "无法读取编程套餐权益。请稍后重试，或检查供应商配置。",
   "settings.usage.entitlementRemaining": "工具调用用量",
   "settings.usage.entitlementRealtime": "来自当前供应商额度接口",
   "settings.usage.entitlementHidden": "服务端标记该额度不展示",
@@ -4508,9 +4485,6 @@ const zhCN: Record<string, string> = {
   "chat.planUsage.toolRemaining": "剩余 {remaining} / {total} · 重置 {time}",
   "chat.planUsage.toolUsed": "已用 {used} / {total} · 重置 {time}",
   "chat.planUsage.noQuotaLimits": "接口暂未返回可展示的额度项。",
-  "usage.error.chatPlan.credential":
-    "无法读取套餐额度。请重新连接编程套餐账号，或确认该账号已开通套餐。",
-  "usage.error.chatPlan.generic": "无法读取套餐额度。请稍后重试，或检查供应商配置。",
   "settings.usage.range.all": "全部时间",
   "settings.usage.range.7d": "近 7 日",
   "settings.usage.range.30d": "近 30 日",
@@ -6835,19 +6809,8 @@ const zhCN: Record<string, string> = {
   "chat.error.modelSettings": "模型设置",
   "chat.error.setModels": "配置",
 
-  // Start Plan 额度与并发提示
-  "chat.quota.startPlan.dailyExhausted":
-    "体验套餐可用额度已用完，请切换到 Coding Plan 订阅或等待额度恢复。",
-  "chat.quota.startPlan.concurrentLimit":
-    "当前系统繁忙，请更换模型、切换到 Coding Plan 订阅，或稍后再试。",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "当前系统繁忙，当前自动重试已达到最大次数，请稍后再试或切换到 Coding Plan 订阅。",
-  "chat.quota.providerLimited": "当前账户额度或套餐已达到使用限制。请升级或调整套餐后继续。",
+  // 错误提示操作
   "chat.quota.action.upgrade": "升级",
-  "chat.quota.action.switchModel": "切换模型",
-  "chat.quota.action.switchProvider": "切换供应商",
-  "chat.quota.action.refresh": "刷新额度",
-
   // 权限请求
   "chat.permission.title": "需要权限",
   "chat.permission.awaitingApproval": "等待确认",

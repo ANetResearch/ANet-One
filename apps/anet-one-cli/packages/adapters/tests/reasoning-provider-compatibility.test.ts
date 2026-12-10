@@ -3,43 +3,17 @@ import { createModelId, createModelProviderId, type ModelInputMessage } from "@a
 import { normalizeReasoningHistory } from "../src/model/reasoning-history-normalization.js";
 
 const MODEL_ID = createModelId("GLM-5.3");
-const PROVIDER_GROUPS = [
-  ["builtin:zai-coding-plan", "account:zai-individual-coding-plan", "account:zai-team-coding-plan"],
-  [
-    "builtin:bigmodel-coding-plan",
-    "account:bigmodel-individual-coding-plan",
-    "account:bigmodel-team-coding-plan",
-  ],
-];
-const compatiblePairs = PROVIDER_GROUPS.flatMap((group) =>
-  group.flatMap((source) => group.map((target) => [source, target] as const)),
-);
 
 describe("reasoning replay provider identity", () => {
-  it.each(compatiblePairs)("preserves history and cache metadata: %s -> %s", (source, target) => {
-    const messages = history(source);
-    const before = structuredClone(messages);
-    expect(normalizeReasoningHistory(messages, identity(target))).toBe(messages);
-    expect(messages).toEqual(before);
-  });
-
   it.each([
-    ["builtin:zai-coding-plan", "account:bigmodel-individual-coding-plan"],
-    ["builtin:bigmodel-coding-plan", "account:zai-team-coding-plan"],
-    ["account:zai-team-coding-plan", "account:bigmodel-team-coding-plan"],
     ["custom-a", "custom-b"],
-    ["custom-zai-coding-plan", "account:zai-individual-coding-plan"],
-    ["account:zai-team-coding-plan-extra", "account:zai-team-coding-plan"],
-    ["builtin:zai-unknown-plan", "account:zai-team-coding-plan"],
-    ["account:zai-start-plan", "account:zai-team-coding-plan"],
-    ["account:zai-off-peak", "account:zai-team-coding-plan"],
-    ["zai-api", "account:zai-team-coding-plan"],
+    ["custom-glm", "custom-glm-team"],
   ])("keeps distinct providers isolated: %s -> %s", (source, target) => {
     expectStripped(history(source), identity(target));
     expectStripped(history(target), identity(source));
   });
 
-  it.each([["builtin:zai-coding-plan", "builtin:zai-coding-plan"]] as const)(
+  it.each([["custom-a", "custom-a"]] as const)(
     "still strips across model IDs: %s -> %s",
     (source, target) => {
       expectStripped(history(source), { ...identity(target), modelId: createModelId("GLM-5.2") });

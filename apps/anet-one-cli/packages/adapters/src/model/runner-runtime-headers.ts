@@ -1,6 +1,5 @@
 import {
   ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR,
-  ANET_ONE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR,
   type RequestVerificationReason,
 } from "@anet-one/shared";
 import type { ModelRequestAuth } from "@anet-one/contracts";
@@ -9,7 +8,7 @@ import type { AiSdkModelTextRequest, ResolvedAiSdkModel } from "./runner-runtime
 
 export class RuntimeHeadersRefreshError extends Error {
   readonly retryable: boolean;
-  /** 请求校验配置读取失败有专属重试文案；项目 Token 传输失败按普通网络错误展示。 */
+  /** 请求校验配置读取失败有专属重试文案。 */
   readonly configNetwork: boolean;
   constructor(cause: unknown) {
     super(cause instanceof Error ? cause.message : String(cause), { cause });
@@ -18,9 +17,7 @@ export class RuntimeHeadersRefreshError extends Error {
     const code =
       typeof cause === "object" && cause !== null && "code" in cause ? cause.code : undefined;
     this.configNetwork = code === ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR;
-    // Bug 原因（ZCT-2122890271808978944 等）：项目 Token 断网/超时原先没有结构化码，
-    // 冷缓存换证失败直接结束整轮。Host 现以 -32033 标出这两类传输故障，并入同一 network_error 预算。
-    this.retryable = this.configNetwork || code === ANET_ONE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR;
+    this.retryable = this.configNetwork;
   }
 }
 

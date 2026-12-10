@@ -3,7 +3,6 @@ import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { z } from "zod";
 import {
-  BUILTIN_MODEL_PROVIDER_IDS,
   resolveBigModelApiOrigin,
   resolveRuntimeANetOneEnv,
 } from "@anet-one/shared";
@@ -48,13 +47,15 @@ import {
 } from "./legacyModelProviderSerialized.js";
 import { getAppConfigDir } from "../paths.js";
 
+const LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID = "account:bigmodel-individual-coding-plan";
+
 const LEGACY_PRESET_GLM_PROVIDER_IDS = new Set<string>([
   "zai-api",
-  BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
-  BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan,
+  "account:zai-individual-coding-plan",
+  "account:zai-start-plan",
   "bigmodel-api",
-  BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-  BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan,
+  LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID,
+  "account:bigmodel-start-plan",
 ]);
 
 function isLegacyPresetGlmProviderId(providerId: string): boolean {
@@ -471,7 +472,7 @@ function isBigModelCodingPlanLegacyOpenAiRuntime(
   providerId: string,
   baseURL: string | undefined,
 ): boolean {
-  if (providerId !== BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan) {
+  if (providerId !== LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID) {
     return false;
   }
   const normalized = baseURL?.trim().toLowerCase() ?? "";
@@ -498,7 +499,7 @@ function resolveOpenCodeProviderEndpoints(
         },
       };
     }
-    if (providerId === BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan) {
+    if (providerId === LEGACY_BIGMODEL_CODING_PLAN_PROVIDER_ID) {
       return {
         baseURL: normalizeBigModelCodingPlanAnthropicBaseUrlForEnv(baseURL),
         paths: {

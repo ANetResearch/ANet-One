@@ -43,19 +43,6 @@ it("imports OAuth without reading an unrelated cached Team key, and re-encrypts 
         [staleKey]: "enc:v2:unrelated-old-cache",
       }),
     );
-    await writeFile(
-      join(sourceDirectory, "setting.json"),
-      JSON.stringify({
-        providerFamilyConnectionSelections: {
-          bigmodel: {
-            kind: "team-coding-plan",
-            productId: "test-product",
-            organizationId: "test-org",
-            projectId: "test-project",
-          },
-        },
-      }),
-    );
     const result = await importLiveBigModelCredentials("E2E_LIVE_PROFILE");
     expect(result.imported.sort()).toEqual(Object.keys(credentials).sort());
     expect(result.refreshTokenPresent).toBe(true);

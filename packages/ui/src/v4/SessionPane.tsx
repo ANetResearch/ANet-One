@@ -117,7 +117,7 @@ import {
 } from "@/v4/composer/useDraftConfigControl.js";
 import { resolveDraftModelMigrationNoticeText } from "@/v4/composer/draftModelMigration.js";
 import type { ModelSelectionSource } from "@/v4/composer/V4ComposerToolbar.js";
-import { formatModelChangeLabel } from "@/v4/composer/modelTriggerDisplay.js";
+import { formatProviderModelLabel } from "@/v4/composer/modelTriggerDisplay.js";
 import { resolveAppFollowupMode } from "@/v4/composer/followupModeSettings.js";
 import {
   createComposerSubmissionConfig,
@@ -166,7 +166,6 @@ import { ConversationDraftSuggestedPromptsContainer } from "@/v4/ConversationDra
 import { ConversationHeader, type PaneWorkspaceBadge } from "@/v4/ConversationHeader.js";
 import { ConversationQueuePanel } from "@/v4/ConversationQueuePanel.js";
 import { projectPendingGuideQueue } from "@/v4/pendingGuideProjection.js";
-import { ConversationQuotaBanner } from "@/v4/ConversationQuotaBanner.js";
 import { PendingCommandRecoveryBanner } from "@/v4/PendingCommandRecoveryBanner.js";
 import { AgentRuntimeExitBanner, useAgentRuntimeExitNotice } from "@/v4/AgentRuntimeExitBanner.js";
 import { ComposerStatusRow, ConversationStatusPanel } from "@/v4/ConversationStatusPanel.js";
@@ -274,7 +273,6 @@ import { useSlashCommands } from "@/hooks/useSlashCommands.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 import { useConversationProjection } from "@/v4/useConversationProjection.js";
 import { usePendingCommandRecovery } from "@/v4/usePendingCommandRecovery.js";
-import { useV4SessionQuotaBanner } from "@/v4/useV4SessionQuotaBanner.js";
 import { shouldFocusTimelineAfterComposerSend } from "@/v4/promptScrollFocusPolicy.js";
 import {
   hasChatLoadingBlockingActiveWork,
@@ -3083,13 +3081,8 @@ export function SessionPane({
 
       const fromProvider = resolveProviderLabel(fromProviderId, modelSelectionView);
       const toProvider = resolveProviderLabel(targetModel.provider, modelSelectionView);
-      const fromModel = formatModelChangeLabel(fromProviderId, fromProvider, fromModelId, intl);
-      const toModel = formatModelChangeLabel(
-        targetModel.provider,
-        toProvider,
-        targetModel.model,
-        intl,
-      );
+      const fromModel = formatProviderModelLabel(fromProvider, fromModelId);
+      const toModel = formatProviderModelLabel(toProvider, targetModel.model);
       toast(intl.formatMessage({ id: "chat.modelChangeNotice.changed" }, { fromModel, toModel }));
     },
     [intl, modelSelectionView, sessionId],
@@ -5072,18 +5065,6 @@ export function SessionPane({
     controlLastError && controlLastErrorKey && !dismissedErrorKeys.includes(controlLastErrorKey)
       ? toComposerUiError(snapshot?.sessionId ?? sessionId, controlLastError)
       : null;
-  const quotaBanner = useV4SessionQuotaBanner({
-    sessionId: snapshot?.sessionId ?? sessionId,
-    error: controlLastError,
-    errorKey: controlLastErrorKey,
-    // 草稿的模型选择尚未提交到会话快照；旧初始快照不能覆盖当前输入框所选供应商。
-    providerId: isDraft
-      ? (draftConfig.modelSelection?.providerId ?? null)
-      : (snapshot?.config.provider ?? null),
-    modelId: isDraft
-      ? (draftConfig.modelSelection?.modelId ?? null)
-      : (snapshot?.config.model ?? null),
-  });
   // Bug 根因：当前显示哪条错误与「关闭」归谁曾在两处分别判断——渲染按「未关闭」状态取横幅，关闭处理却按
   // 原始状态分支；用户关掉模型失效横幅后，后续投影错误横幅的关闭按钮会一直落到已关闭的那条上而失效。
   // 这里把显示与关闭动作在同一处派生，两者不可能再分叉。
@@ -5102,10 +5083,9 @@ export function SessionPane({
     // Core 残余路径（子代理、目标续跑）产生的 provider_not_found / model_not_found 与上面的横幅是同一
     // 事实、同一文案；模型仍失效时不再重复显示，避免关掉一条又弹出一条相同提示。
     const projected =
-      quotaBanner.takesOverError ||
-      (sessionModelUnavailable &&
-        projectedComposerError &&
-        isModelNotInRegistryError(projectedComposerError))
+      sessionModelUnavailable &&
+      projectedComposerError &&
+      isModelNotInRegistryError(projectedComposerError)
         ? null
         : projectedComposerError;
     if (!projected || !controlLastErrorKey) return null;
@@ -5123,7 +5103,6 @@ export function SessionPane({
     dismissedModelUnavailableKey,
     draftModelReadinessError,
     projectedComposerError,
-    quotaBanner.takesOverError,
     sendSubmissionError,
     sessionModelUnavailable,
   ]);
@@ -5546,10 +5525,6 @@ export function SessionPane({
 
   // subagent 右侧 child tab 是观察视图；复用普通 SessionPane 时
   // 若仍创建 composer，会让用户误以为可以直接向 child session 继续输入。
-  const showQuotaBanner =
-    quotaBanner.state.visible &&
-    !quotaBanner.dismissed &&
-    (!projectedComposerError || quotaBanner.takesOverError || quotaBanner.state.blocksSubmit);
   const statusCapsules = !isDraft ? (
     <ConversationStatusPanel
       latestFileChanges={snapshot?.latestFileChanges}
@@ -5643,7 +5618,7 @@ export function SessionPane({
   const composerNode = readOnly ? null : (
     <ConversationComposer
       // 浮窗复用同一会话，只隐藏状态栏投影，不清理快照。
-      statusContent={showQuotaBanner || isFloatingPresentation ? null : statusCapsules}
+      statusContent={isFloatingPresentation ? null : statusCapsules}
       queueContent={blockingInteractionId ? null : queueNode}
       key="conversation-composer"
       // Snapshot 仍服务用量、路由与运行态；工具栏的 mode/model 只读下方 Composer Draft。
@@ -5694,8 +5669,7 @@ export function SessionPane({
       disabled={
         connecting ||
         draftRuntimeRebuilding ||
-        composerEdit.pendingLockQueueItemId !== null ||
-        quotaBanner.state.blocksSubmit
+        composerEdit.pendingLockQueueItemId !== null
       }
       isWebRemoteControl={compactForRemoteControl}
       workspacePath={workspacePath}
@@ -5848,11 +5822,6 @@ export function SessionPane({
     </>
   ) : (
     <>
-      <ConversationQuotaBanner
-        visible={showQuotaBanner}
-        state={quotaBanner.state}
-        onDismiss={quotaBanner.dismiss}
-      />
       {runtimeExitBanner}
       {recoverableCommand ? (
         <PendingCommandRecoveryBanner

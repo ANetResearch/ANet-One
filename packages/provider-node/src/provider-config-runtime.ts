@@ -48,7 +48,6 @@ export class NodeProviderConfigRuntime {
   readonly #onRemoteRefreshError?: (error: unknown) => void;
   #startPromise: Promise<void> | null = null;
   #disposed = false;
-  readonly #checkListeners = new Set<() => Promise<void>>();
   #checkTimer: ReturnType<typeof setInterval> | null = null;
   #checkInFlight: Promise<void> | null = null;
 
@@ -99,12 +98,6 @@ export class NodeProviderConfigRuntime {
     return this.#personalRepository;
   }
 
-  /** Environment 同一周期检查中恢复未对齐依赖，不被下载 TTL 或失败挡住。 */
-  onDidCheckANetOneBuiltin(listener: () => Promise<void>): () => void {
-    this.#checkListeners.add(listener);
-    return () => this.#checkListeners.delete(listener);
-  }
-
   start(): Promise<void> {
     if (this.#disposed) throw new Error("NodeProviderConfigRuntime 已 dispose");
     if (this.#startPromise) return this.#startPromise;
@@ -114,8 +107,7 @@ export class NodeProviderConfigRuntime {
       // Managed Worker 无下载配置也无恢复 owner，不建立周期任务。
       if (
         this.#remoteSynchronizer ||
-        this.#anetOneBuiltinSource instanceof EndpointScopedANetOneBuiltinSource ||
-        this.#checkListeners.size > 0
+        this.#anetOneBuiltinSource instanceof EndpointScopedANetOneBuiltinSource
       ) {
         this.#checkTimer = setInterval(() => {
           void this.#checkBackground();
@@ -141,15 +133,13 @@ export class NodeProviderConfigRuntime {
   #checkBackground(): Promise<void> {
     if (this.#disposed) return Promise.resolve();
     if (this.#checkInFlight) return this.#checkInFlight;
-    const check = Promise.allSettled([
-      this.refreshANetOneBuiltin(),
-      ...[...this.#checkListeners].map((listener) => Promise.resolve().then(listener)),
-    ])
-      .then((results) => {
-        if (this.#disposed) return;
-        for (const result of results)
-          if (result.status === "rejected") this.#onRemoteRefreshError?.(result.reason);
-      })
+    const check = this.refreshANetOneBuiltin()
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          if (!this.#disposed) this.#onRemoteRefreshError?.(error);
+        },
+      )
       .finally(() => {
         if (this.#checkInFlight === check) this.#checkInFlight = null;
       });
@@ -162,7 +152,6 @@ export class NodeProviderConfigRuntime {
     this.#disposed = true;
     if (this.#checkTimer) clearInterval(this.#checkTimer);
     this.#checkTimer = null;
-    this.#checkListeners.clear();
     this.#remoteSynchronizer?.dispose();
     this.configService.dispose();
     this.#personalRepository.dispose();

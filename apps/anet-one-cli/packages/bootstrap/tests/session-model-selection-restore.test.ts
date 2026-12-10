@@ -9,6 +9,7 @@ import {
   type SessionStorePort,
 } from "@anet-one/contracts";
 import { readSessionModelSelection } from "../src/app/session-store.js";
+import { createTestProviderRegistry } from "./helpers/registry-backed-test-app.js";
 
 const SESSION_ID = "sess_restore" as SessionId;
 const LEGACY_HIGHSPEED_PROVIDER_IDS = [
@@ -47,14 +48,14 @@ describe("恢复会话常驻 Selection", () => {
     await expect(
       readSessionModelSelection(
         storeWithEntryData({
-          providerId: "account:bigmodel-team-coding-plan",
+          providerId: "custom-glm",
           modelId: "GLM-5.3",
           options: { reasoningLevel: "max" },
         }),
         SESSION_ID,
       ),
     ).resolves.toEqual({
-      providerId: "account:bigmodel-team-coding-plan",
+      providerId: "custom-glm",
       modelId: "GLM-5.3",
       options: { reasoningLevel: "max" },
     });
@@ -75,13 +76,30 @@ describe("恢复会话常驻 Selection", () => {
     await expect(
       readSessionModelSelection(
         storeWithEntryData({
-          providerId: "account:bigmodel-team-coding-plan",
+          providerId: "custom-glm",
           modelId: "GLM-5.3",
           options: { reasoningLevel: 3 },
         }),
         SESSION_ID,
       ),
-    ).resolves.toEqual({ providerId: "account:bigmodel-team-coding-plan", modelId: "GLM-5.3" });
+    ).resolves.toEqual({ providerId: "custom-glm", modelId: "GLM-5.3" });
+  });
+
+  it("已下线账号 Provider 的选型原样恢复、不改写，Registry 判为模型不可用", async () => {
+    // 迁移 0020 会把旧 Coding Plan 选择写成 account:*；账号 Provider 已下线，不再映射到任何
+    // 现存 Provider，恢复后由 Registry 判为 provider-not-found，由用户重新选择模型。
+    const stored = {
+      providerId: "account:bigmodel-individual-coding-plan",
+      modelId: "GLM-5.3",
+      options: { reasoningLevel: "max" },
+    };
+    const restored = await readSessionModelSelection(storeWithEntryData(stored), SESSION_ID);
+    expect(restored).toEqual(stored);
+    expect(
+      createTestProviderRegistry([
+        { providerId: "custom-glm", modelId: "GLM-5.3" },
+      ]).validateSelection(restored!),
+    ).toEqual({ ok: false, code: "provider-not-found", providerId: stored.providerId });
   });
 
   it("没有 entry 时返回空", async () => {

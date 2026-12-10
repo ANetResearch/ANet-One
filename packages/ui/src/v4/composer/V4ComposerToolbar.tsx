@@ -17,7 +17,6 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  resolveModelProviderFamilySpecByProviderId,
   ANET_ONE_AGENT_PROVIDER,
   type ANetOneConfigOption,
   type ANetOneProvider,
@@ -56,14 +55,10 @@ import type {
   ModelSelectionRefreshResult,
 } from "@/hooks/useModelSelectionView.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
-import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useComposerConnectionSwitch } from "@/hooks/useComposerConnectionSwitch.js";
 import {
-  buildComposerPlanGroups,
-  composerConnectionKey,
   chooseConnectionModel,
-} from "@/lib/composerPlanGroups.js";
-import { useSettings } from "@/hooks/useSettingService.js";
+  useComposerConnectionSwitch,
+} from "@/hooks/useComposerConnectionSwitch.js";
 import { useToolbarConfigOptions } from "@/hooks/useANetOneConfig.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
@@ -174,12 +169,7 @@ function V4ComposerModelControlsImpl({
     workspaceIdentity,
   );
   const providerSettingsRead = useProviderSettingsView();
-  const providerSettingsView =
-    providerSettingsRead.state.status === "ready" ? providerSettingsRead.state.view : null;
   const providerSourcesLoading = providerSettingsRead.state.status !== "ready";
-  // 配置面存活服务读（过渡归宿 = 配置面 v4 化）：连接方式选中键喂 BigModel Team Plan 门控豁免。
-  const baseServices = useBaseWorkspaceServices();
-  const { settings: sharedSettings } = useSettings({ services: baseServices });
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
   // 气泡 Portal 位于 body，工作区的 opacity/inert 隐藏不了它；必须跟随设置标签的可见性。
   const isWorkspaceVisible = useTabStore(
@@ -216,10 +206,6 @@ function V4ComposerModelControlsImpl({
     return resolveDraftDisplayedConfig(draftConfig ?? {});
   }, [draftConfig]);
 
-  const connectionFamily =
-    resolveModelProviderFamilySpecByProviderId(effectiveConfig?.provider ?? "")?.id ??
-    sharedSettings?.providerFamilyDomain ??
-    "bigmodel";
   // 高频交互排障只走 debug，避免生产日志量随每次选择增长。
   useEffect(() => {
     if (!draftMode) return;
@@ -233,27 +219,8 @@ function V4ComposerModelControlsImpl({
 
   const modelGroupLabels = useMemo(
     () => ({
-      apiKeyLabel: intl.formatMessage({ id: "settings.modelProvider.apiKey" }),
       apiKeyBadgeLabel: intl.formatMessage({
         id: "settings.modelProvider.connectionMode.apiKeyBadge",
-      }),
-      codingPlanLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.codingPlan",
-      }),
-      codingPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.codingPlanBadge",
-      }),
-      startPlanLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.startPlan",
-      }),
-      startPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.startPlanBadge",
-      }),
-      teamPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.teamPlanBadge",
-      }),
-      teamPlanFallbackLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.teamPlan",
       }),
     }),
     [intl],
@@ -398,16 +365,6 @@ function V4ComposerModelControlsImpl({
     ],
   );
 
-  const planGroups = useMemo(
-    () =>
-      buildComposerPlanGroups(
-        modelSelectGroups,
-        providerSettingsView,
-        displayProvider,
-        modelGroupLabels,
-      ),
-    [modelSelectGroups, providerSettingsView, displayProvider, modelGroupLabels],
-  );
   const connectionSwitch = useComposerConnectionSwitch({
     scopeId: sessionId ?? undefined,
     onPendingChange: onConnectionPendingChange,
@@ -415,7 +372,6 @@ function V4ComposerModelControlsImpl({
     workspaceIdentity,
     agentProvider: displayProvider,
     normalizedValue: normalizedModelValue,
-    currentReasoningLevel: effectiveConfig?.thought,
     onSelectModel: handleModelValueChange,
     waitForPresentation: true,
     refreshPresentation: modelSelectionRefresh,
@@ -426,25 +382,11 @@ function V4ComposerModelControlsImpl({
         ? modelSelectionState.refreshError?.revision
         : undefined,
   });
-  const selectedProviderId = decodeCustomModelValue(normalizedModelValue)?.providerId;
-  const selectedPlanGroup = planGroups.find((group) => {
-    const connection = group.connection;
-    if (!connection || connection.providerId !== selectedProviderId) return false;
-    const selection = sharedSettings?.providerFamilyConnectionSelections?.[connection.family];
-    return (
-      connection.selection?.kind !== "team-coding-plan" ||
-      (selection && composerConnectionKey(connection.family, selection) === connection.key)
-    );
-  });
-  const selectedPlanKey = connectionSwitch.pending
+  const selectedGroupKey = connectionSwitch.pending
     ? connectionSwitch.previousKey
-    : (selectedPlanGroup?.key ??
-      // 团队共用模型 value；当前过期行隐藏后，不能误选另一团队并阻止用户点击它。
-      planGroups.find(
-        (group) =>
-          group.connection?.selection?.kind !== "team-coding-plan" &&
-          group.items.some((item) => item.value === normalizedModelValue),
-      )?.key);
+    : modelSelectGroups.find((group) =>
+        group.items.some((item) => item.value === normalizedModelValue),
+      )?.key;
 
   const draftModelThoughtOption = useMemo(
     () =>
@@ -526,35 +468,19 @@ function V4ComposerModelControlsImpl({
   const composerOptions = useMemo<ComposerModelOptions>(
     () => ({
       providerMenu: {
-        groups: planGroups,
-        selectedKey: selectedPlanKey,
+        groups: modelSelectGroups,
+        selectedKey: selectedGroupKey,
         pending: connectionSwitch.pending || modelSelectionPending,
-        // 团队目录查询不是用户的连接切换操作，不能把登录错误挂到 API 菜单。
         error: connectionSwitch.error,
         onSelect: (group) => {
-          // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
-          if (group.key === selectedPlanKey && !connectionSwitch.error) return;
-          if (group.connection) {
-            void selectConnection(group.connection, selectedPlanKey);
-          } else {
-            const model = chooseConnectionModel(
-              group.items,
-              decodeCustomModelValue(normalizedModelValue)?.modelName,
-            );
-            const providerId = decodeCustomModelValue(model?.value ?? "")?.providerId;
-            // 原因：普通 API 原先绕过连接切换 owner，缺少 loading 且会暴露旧目录。
-            if (providerId)
-              void selectConnection(
-                {
-                  key: group.key,
-                  label: group.label,
-                  providerId,
-                  family: connectionFamily,
-                  items: group.items,
-                },
-                selectedPlanKey,
-              );
-          }
+          // 原因：展示失败时选择可能已提交；已选供应商仍须允许重试，不能被同 key 短路。
+          if (group.key === selectedGroupKey && !connectionSwitch.error) return;
+          const model = chooseConnectionModel(
+            group.items,
+            decodeCustomModelValue(normalizedModelValue)?.modelName,
+          );
+          const providerId = decodeCustomModelValue(model?.value ?? "")?.providerId;
+          if (providerId) void selectConnection({ key: group.key, providerId }, selectedGroupKey);
         },
       },
       providerLabel: intl.formatMessage({ id: "chat.toolbar.combined.provider" }),
@@ -572,14 +498,13 @@ function V4ComposerModelControlsImpl({
       onValueChange: handleThoughtValueChange,
     }),
     [
-      planGroups,
-      selectedPlanKey,
+      modelSelectGroups,
+      selectedGroupKey,
       connectionSwitch.pending,
       modelSelectionPending,
       connectionSwitch.error,
       selectConnection,
       normalizedModelValue,
-      connectionFamily,
       intl,
       thoughtShortcutLabel,
       thoughtOption,
@@ -677,7 +602,7 @@ function V4ComposerModelControlsImpl({
         </span>
       ) : modelMenuVisible &&
         !providerSourcesLoading &&
-        planGroups.length === 0 &&
+        modelSelectGroups.length === 0 &&
         !connectionSwitch.pending ? (
         // 空配置是正常状态；直接复用 Provider 设置入口，不展开无名称、无模型的菜单。
         <Button

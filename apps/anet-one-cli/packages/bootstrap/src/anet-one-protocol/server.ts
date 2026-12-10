@@ -129,7 +129,7 @@ import {
 } from "./mcp-ui/index.js";
 import { listPluginUiSurfaces } from "./plugin-ui-surfaces.js";
 import { updateInteractionPreferences } from "./interaction-preferences.js";
-import { refreshProviderRegistry, updateAccountProviderConfig } from "./account-provider-config.js";
+import { refreshProviderRegistry } from "./provider-registry-refresh.js";
 import { updateModelIoPreferences } from "./model-io-preferences.js";
 import { updateDynamicWorkflowPolicy } from "./dynamic-workflow-policy.js";
 import { grantWorkspaceHookTrustForProtocol } from "./workspace-hook-trust.js";
@@ -860,8 +860,6 @@ export class ANetOneProtocolAgentServer {
         }
         return grantResult;
       }
-      case anetOneProtocolMethods.providerUpdateAccountConfig:
-        return await updateAccountProviderConfig(this.context, request.params);
       case anetOneProtocolMethods.providerRefreshRegistry:
         return await refreshProviderRegistry(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateInteractionPreferences:

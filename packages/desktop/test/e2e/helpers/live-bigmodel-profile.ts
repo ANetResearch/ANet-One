@@ -16,22 +16,10 @@ const IMPORT_KEYS = [
 /**
  * 从本机正式凭据库解密 BigModel 登录材料（内存），经正式 Credential Service 用隔离 profile
  * 的 cipher 重新保存。默认 cipher 由 platform/homedir/username 派生，两侧显式给出 secret，不猜测 worker 的 HOME。
- *
- * 同时带回本机 setting.json 的 bigmodel 连接选择。0911 修复：裸 `{ kind: "team-coding-plan" }`
- * 不满足 appSettingsSchema（productId/organizationId/projectId 必填），会让 main 侧
- * readStartupSettings 校验失败整份回退默认设置——startupWorkspace 走首启分支落在
- * conversation 工作区，且 providerFamilyDomain 也丢失。产品 UI（ModelProviderSection）
- * 只在三字段齐全时才写该条目，因此这里必须原样拷贝本机真实选择。
  */
 export async function importLiveBigModelCredentials(caseMarker: string): Promise<{
   imported: string[];
   refreshTokenPresent: boolean;
-  teamSelection: {
-    kind: "team-coding-plan";
-    productId: string;
-    organizationId: string;
-    projectId: string;
-  };
 }> {
   const sourceHome = process.env.R3_LIVE_SOURCE_HOME?.trim();
   if (!sourceHome) throw new Error(`${caseMarker}: 需设置 R3_LIVE_SOURCE_HOME（本机真实 HOME）`);
@@ -82,32 +70,8 @@ export async function importLiveBigModelCredentials(caseMarker: string): Promise
   for (const key of values.keys()) {
     if (!(key in written)) throw new Error(`${caseMarker}: 凭据未写入隔离 profile: ${key}`);
   }
-  const sourceSettings = JSON.parse(
-    await readFile(resolve(sourceHome, ".anet-one", "v2", "setting.json"), "utf8"),
-  ) as Record<string, unknown>;
-  const sourceSelection = (
-    sourceSettings.providerFamilyConnectionSelections as Record<string, unknown> | undefined
-  )?.bigmodel as
-    | { kind?: string; productId?: string; organizationId?: string; projectId?: string }
-    | undefined;
-  if (
-    sourceSelection?.kind !== "team-coding-plan" ||
-    !sourceSelection.productId ||
-    !sourceSelection.organizationId ||
-    !sourceSelection.projectId
-  ) {
-    throw new Error(
-      `${caseMarker}: 本机 setting.json 没有 bigmodel team-coding-plan 连接选择（productId/organizationId/projectId 齐全），无法构造合法窄设置`,
-    );
-  }
   return {
     imported: [...values.keys()],
     refreshTokenPresent: values.has("oauth:bigmodel:refresh_token"),
-    teamSelection: {
-      kind: "team-coding-plan",
-      productId: sourceSelection.productId,
-      organizationId: sourceSelection.organizationId,
-      projectId: sourceSelection.projectId,
-    },
   };
 }

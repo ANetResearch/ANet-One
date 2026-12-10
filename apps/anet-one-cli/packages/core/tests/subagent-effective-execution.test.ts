@@ -13,11 +13,11 @@ describe("Subagent 有效选择到实际执行", () => {
     options: { reasoningLevel: "high" },
   };
   const original = {
-    providerId: "account:bigmodel-individual-coding-plan",
+    providerId: "custom-glm",
     modelId: "GLM-5.3",
     options: { reasoningLevel: "high" },
   };
-  const effective = { ...original, providerId: "account:bigmodel-team-coding-plan" };
+  const effective = { ...original, providerId: "custom-glm-backup" };
 
   it.each(["explicit", "inherit", "inherit-plan", "override", "unavailable"] as const)(
     "%s：通过 Agent tool 创建真实 child 并检查请求使用的模型",
@@ -111,7 +111,7 @@ describe("Subagent 有效选择到实际执行", () => {
       expect(resolveEffectiveModelSelection).toHaveBeenCalledTimes(
         kind === "explicit" || kind === "unavailable" ? 1 : 0,
       );
-      expect(original.providerId).toBe("account:bigmodel-individual-coding-plan");
+      expect(original.providerId).toBe("custom-glm");
       expect(runtime.getSessionModelSelection()).toEqual(parent);
       if (kind === "inherit-plan") {
         const child = executeTurnSpy.mock.contexts.find((context) => context !== runtime);

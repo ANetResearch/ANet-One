@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it } from "vitest";
 import { loadANetOneAgentProfiles } from "../src/subagents.js";
 
 const OLD_OVERRIDE = {
-  providerId: "account:zai-individual-coding-plan",
+  providerId: "custom-glm",
   modelId: "GLM-5.4",
   options: { reasoningLevel: "high" },
 };

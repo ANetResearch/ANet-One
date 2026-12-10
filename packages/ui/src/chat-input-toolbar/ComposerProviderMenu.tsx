@@ -33,8 +33,6 @@ export function ComposerProviderMenu({
   groups,
   disabled = false,
   loading = false,
-  isDisabled,
-  separatorBeforeKey,
   group,
   label,
   providerFooter,
@@ -45,8 +43,6 @@ export function ComposerProviderMenu({
   groups: readonly ModelSelectGroup[];
   disabled?: boolean;
   loading?: boolean;
-  isDisabled?: (group: ModelSelectGroup) => boolean;
-  separatorBeforeKey?: string;
   group: ModelSelectGroup | undefined;
   label: string;
   providerFooter?: ReactNode;
@@ -115,22 +111,18 @@ export function ComposerProviderMenu({
           data-composer-provider-list
           className="min-h-0 overflow-y-auto"
         >
-          {groups.map((candidate, index) => (
+          {groups.map((candidate) => (
             <Fragment key={candidate.key}>
-              {index > 0 && candidate.key === separatorBeforeKey ? (
-                // 原因：默认负边距会撑出滚动列表 4px；列表内分隔线必须留在横向边界内。
-                <div role="separator" className="my-1 h-px shrink-0 bg-border/50" />
-              ) : null}
               <RovingFocusGroup.Item
                 asChild
                 active={candidate.key === group?.key}
-                focusable={!disabled && !isDisabled?.(candidate)}
+                focusable={!disabled}
               >
                 <button
                   type="button"
                   role="option"
                   aria-selected={candidate.key === group?.key}
-                  disabled={disabled || isDisabled?.(candidate)}
+                  disabled={disabled}
                   aria-label={[candidate.label, candidate.labelBadge].filter(Boolean).join(" ")}
                   data-testid={testId(TID_CHAT_MODEL_SELECT_GROUP, candidate.key)}
                   data-model-provider-key={candidate.key}

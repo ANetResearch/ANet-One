@@ -1,19 +1,72 @@
 import { z } from "zod";
 import { modelSelectionSchema } from "@anet-one/shared/model-selection";
-import { completeModelConfigDataSchema, modelConfigDataSchema } from "@anet-one/shared/model-config";
+import {
+  completeModelConfigDataSchema,
+  modelConfigDataSchema,
+} from "@anet-one/shared/model-config";
 import {
   parsePersonalModelConfigRules,
   parsePersonalProviderConfigMap,
   extractManualModelConfig,
   manualModelConfigSchema,
+  type ProviderApiType,
   type ProviderConfigLayerUpdate,
 } from "@anet-one/provider";
 
-const CURRENT_SCHEMA_VERSION = 1 as const;
+const CURRENT_SCHEMA_VERSION = 2 as const;
 
 type ProviderConfigFileMigration = (input: unknown) => unknown;
 
-const migrations: ReadonlyMap<number, ProviderConfigFileMigration> = new Map();
+const migrations: ReadonlyMap<number, ProviderConfigFileMigration> = new Map([
+  [1, migrateRemovedAccountProviders],
+]);
+
+const ACCOUNT_PROVIDER_ID_PREFIX = "account:";
+
+export interface RemovedProviderTemplate {
+  apiType: ProviderApiType;
+  baseUrl: string;
+  logoKey: string;
+  /** 模板默认启用的模型；物化为个人模型成员，模型规则的默认启用照常生效。 */
+  enabledModelIds: readonly string[];
+}
+
+/** schemaVersion 1 时内置的厂商模板；派生 Provider 迁移时按此补齐模板曾提供的字段。 */
+const REMOVED_PROVIDER_TEMPLATES: Readonly<Record<string, RemovedProviderTemplate>> = {
+  "zai-api": {
+    apiType: "anthropic-messages",
+    baseUrl: "https://api.z.ai/api/anthropic",
+    logoKey: "zai",
+    enabledModelIds: ["GLM-5.4", "GLM-5.3", "GLM-5.3-Flash"],
+  },
+  "bigmodel-api": {
+    apiType: "anthropic-messages",
+    baseUrl: "https://open.bigmodel.cn/api/anthropic",
+    logoKey: "bigmodel",
+    enabledModelIds: ["GLM-5.4", "GLM-5.3", "GLM-5.3-Flash"],
+  },
+  "zai-standard-api": {
+    apiType: "openai-chat-completions",
+    baseUrl: "https://api.z.ai/api/paas/v4",
+    logoKey: "zai",
+    enabledModelIds: ["GLM-5.4", "GLM-5.3", "GLM-5.3-Flash", "glm-5.3-flashx"],
+  },
+  "bigmodel-standard-api": {
+    apiType: "openai-chat-completions",
+    baseUrl: "https://open.bigmodel.cn/api/paas/v4",
+    logoKey: "bigmodel",
+    enabledModelIds: ["GLM-5.4", "GLM-5.3", "GLM-5.3-Flash"],
+  },
+};
+
+/** 已下线模板派生 Provider 需要补齐的字段；旧配置导入与 schemaVersion 1 迁移共用这一份。 */
+export function readRemovedProviderTemplate(
+  templateId: string,
+): RemovedProviderTemplate | undefined {
+  return Object.hasOwn(REMOVED_PROVIDER_TEMPLATES, templateId)
+    ? REMOVED_PROVIDER_TEMPLATES[templateId]
+    : undefined;
+}
 
 const storedProviderConfigSchema = z
   .object({
@@ -107,6 +160,131 @@ function normalizeLegacyManualRules(input: unknown): unknown {
       return legacy.success ? { ...rule, config: extractManualModelConfig(legacy.data) } : rule;
     }),
   };
+}
+
+/**
+ * schemaVersion 1 → 2：内置账号 Provider 与厂商模板下线。
+ *   - 删除 `account:` Provider 的个人规则、模型规则、排序项，以及指向它的默认选择；
+ *   - 厂商专用 Key 类型改为普通 API Key，Key 与接口地址保持不变；
+ *   - 厂商模板派生的 Provider 改为自定义 Provider，补齐模板曾提供的接口、图标与默认启用模型；
+ *   - 账号分组归入个人分组，账号鉴权从个人规则中移除。
+ * 形状不符的部分原样保留，由随后的严格解析按原有规则处理；迁移本身不抛错。
+ */
+function migrateRemovedAccountProviders(input: unknown): unknown {
+  if (!isRecord(input)) return input;
+  if (!isRecord(input.config)) return { ...input, schemaVersion: 2 };
+  const config = input.config;
+  const next: Record<string, unknown> = { ...config };
+  const providerRules = readArray(config.providerConfigRules, "providerRules");
+  const modelRules = isRecord(config.modelConfigRules) ? config.modelConfigRules : undefined;
+  const smartModelRules = readArray(modelRules, "providerModelRules")?.filter(
+    (rule) => !isAccountProviderRule(rule),
+  );
+  const manualModelRules = readArray(modelRules, "manualProviderModelRules")?.filter(
+    (rule) => !isAccountProviderRule(rule),
+  );
+  if (providerRules) {
+    next.providerConfigRules = {
+      ...(config.providerConfigRules as Record<string, unknown>),
+      providerRules: providerRules
+        .filter((rule) => !isAccountProviderRule(rule))
+        .map((rule) =>
+          migrateProviderRule(
+            materializeTemplateRule(rule, [
+              ...(smartModelRules ?? []),
+              ...(manualModelRules ?? []),
+            ]),
+          ),
+        ),
+    };
+  }
+  if (modelRules) {
+    next.modelConfigRules = {
+      ...modelRules,
+      ...(smartModelRules ? { providerModelRules: smartModelRules } : {}),
+      ...(manualModelRules ? { manualProviderModelRules: manualModelRules } : {}),
+    };
+  }
+  if (Array.isArray(config.providerOrder)) {
+    next.providerOrder = config.providerOrder.filter(
+      (providerId) => !isAccountProviderId(providerId),
+    );
+  }
+  if (
+    isRecord(config.defaultModelSelection) &&
+    isAccountProviderId(config.defaultModelSelection.providerId)
+  ) {
+    delete next.defaultModelSelection;
+  }
+  return { ...input, schemaVersion: 2, config: next };
+}
+
+function migrateProviderRule(rule: unknown): unknown {
+  if (!isRecord(rule) || !isRecord(rule.config)) return rule;
+  const config: Record<string, unknown> = { ...rule.config };
+  if (config.group === "zai-family" || config.group === "bigmodel-family") {
+    config.group = "standard-personal";
+  }
+  if (isRecord(config.access)) {
+    if (config.access.type === "zhipu-coding-plan-api-key") {
+      config.access = { ...config.access, type: "api-key" };
+    } else if (config.access.type === "zhipu-account") {
+      delete config.access;
+    }
+  }
+  return { ...rule, config };
+}
+
+function materializeTemplateRule(rule: unknown, modelRules: readonly unknown[]): unknown {
+  const template =
+    isRecord(rule) && typeof rule.templateId === "string"
+      ? readRemovedProviderTemplate(rule.templateId)
+      : undefined;
+  if (!isRecord(rule) || !template) return rule;
+  const { templateId: _templateId, ...rest } = rule;
+  const config = isRecord(rule.config) ? rule.config : {};
+  const api = isRecord(config.api) ? withoutNullish(config.api) : {};
+  const access = isRecord(config.access) ? config.access : { type: "api-key" };
+  const personalModelIds = Array.isArray(config.personalModelIds) ? config.personalModelIds : [];
+  // 模板默认停用、但用户在个人规则里启用过的模型同样保留为成员。
+  const enabledByUser = modelRules.flatMap((modelRule) =>
+    isRecord(modelRule) &&
+    modelRule.providerId === rule.providerId &&
+    isRecord(modelRule.config) &&
+    modelRule.config.enabled === true
+      ? [modelRule.modelId]
+      : [],
+  );
+  return {
+    ...rest,
+    config: {
+      ...config,
+      logo: config.logo ?? { type: "builtin", key: template.logoKey },
+      access,
+      api: { type: template.apiType, baseUrl: template.baseUrl, ...api },
+      personalModelIds: [
+        ...new Set([...template.enabledModelIds, ...enabledByUser, ...personalModelIds]),
+      ],
+    },
+  };
+}
+
+function isAccountProviderRule(rule: unknown): boolean {
+  return isRecord(rule) && isAccountProviderId(rule.providerId);
+}
+
+function isAccountProviderId(providerId: unknown): boolean {
+  return typeof providerId === "string" && providerId.startsWith(ACCOUNT_PROVIDER_ID_PREFIX);
+}
+
+function readArray(container: unknown, key: string): unknown[] | undefined {
+  if (!isRecord(container)) return undefined;
+  const value = container[key];
+  return Array.isArray(value) ? value : undefined;
+}
+
+function withoutNullish(input: Record<string, unknown>): Record<string, unknown> {
+  return Object.fromEntries(Object.entries(input).filter(([, value]) => value != null));
 }
 
 export function encodeProviderConfigFile(update: ProviderConfigLayerUpdate) {

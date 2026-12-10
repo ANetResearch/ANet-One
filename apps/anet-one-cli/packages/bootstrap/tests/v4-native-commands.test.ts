@@ -47,7 +47,7 @@ function makeApp(overrides: Record<string, unknown> = {}) {
       queueLength: 1,
       turnId: "turn-1",
     }),
-    getModel: vi.fn().mockReturnValue("account:bigmodel-start-plan/glm-5"),
+    getModel: vi.fn().mockReturnValue("custom-glm/glm-5"),
     readTarget: vi.fn().mockResolvedValue(null),
     updateTargetStatus: vi.fn().mockResolvedValue(null),
     ...overrides,
@@ -885,51 +885,50 @@ describe("v4 原生 sendText", () => {
     expect(app.steerTurn).not.toHaveBeenCalled();
   });
 
-  it.each([
-    "account:bigmodel-start-plan/glm-5",
-    "custom-openai/gpt-5",
-    "anthropic/claude-sonnet-4-5",
-  ])("guide eligible：running + 无普通 queue 时模型 %s 按 guide 投递", async (model) => {
-    const app = makeApp({
-      sendInput: vi.fn().mockResolvedValue({
-        kind: "queued",
-        pendingInputId: "pending-guide",
-        queueLength: 1,
-        turnId: "turn-1",
-      }),
-      getModel: vi.fn().mockReturnValue(model),
-      runtime: { getActiveTurnInfo: vi.fn().mockReturnValue({ steerable: true }) },
-    });
-    const record = makeRecord({ app, activeAbortController: new AbortController() });
-    const host = makeHost(record, {
-      getInputRoutingMode: () => "guide",
-      hasQueuedDelivery: () => false,
-    });
+  it.each(["custom-glm/glm-5", "custom-openai/gpt-5", "anthropic/claude-sonnet-4-5"])(
+    "guide eligible：running + 无普通 queue 时模型 %s 按 guide 投递",
+    async (model) => {
+      const app = makeApp({
+        sendInput: vi.fn().mockResolvedValue({
+          kind: "queued",
+          pendingInputId: "pending-guide",
+          queueLength: 1,
+          turnId: "turn-1",
+        }),
+        getModel: vi.fn().mockReturnValue(model),
+        runtime: { getActiveTurnInfo: vi.fn().mockReturnValue({ steerable: true }) },
+      });
+      const record = makeRecord({ app, activeAbortController: new AbortController() });
+      const host = makeHost(record, {
+        getInputRoutingMode: () => "guide",
+        hasQueuedDelivery: () => false,
+      });
 
-    const [providerId, ...modelSegments] = model.split("/");
-    await new V4CommandExecutor(host).execute(
-      envelope("sendText", {
-        text: "引导当前工作",
-        modelSelection: { providerId, modelId: modelSegments.join("/") },
-        mode: "build",
-      }),
-    );
-
-    expect(app.sendInput).toHaveBeenCalledWith(
-      { text: "引导当前工作" },
-      expect.objectContaining({
-        delivery: "start_turn",
-        queueDelivery: "guide",
-        intent: expect.objectContaining({
-          requestedDelivery: "guide",
-          admittedDelivery: "guide",
+      const [providerId, ...modelSegments] = model.split("/");
+      await new V4CommandExecutor(host).execute(
+        envelope("sendText", {
+          text: "引导当前工作",
           modelSelection: { providerId, modelId: modelSegments.join("/") },
           mode: "build",
         }),
-      }),
-    );
-    expect(app.getModel).not.toHaveBeenCalled();
-  });
+      );
+
+      expect(app.sendInput).toHaveBeenCalledWith(
+        { text: "引导当前工作" },
+        expect.objectContaining({
+          delivery: "start_turn",
+          queueDelivery: "guide",
+          intent: expect.objectContaining({
+            requestedDelivery: "guide",
+            admittedDelivery: "guide",
+            modelSelection: { providerId, modelId: modelSegments.join("/") },
+            mode: "build",
+          }),
+        }),
+      );
+      expect(app.getModel).not.toHaveBeenCalled();
+    },
+  );
 
   it.each([
     {

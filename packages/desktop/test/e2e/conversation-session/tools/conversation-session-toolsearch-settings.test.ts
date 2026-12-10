@@ -15,23 +15,13 @@ import {
   readSettings,
 } from "#e2e/helpers/desktop-app";
 import { restartIntoWorkspaceRestoringPreferences } from "#e2e/helpers/model-provider-restart-runtime";
-import {
-  getV4PaneSnapshot,
-  selectV4TaskById,
-  switchV4Model,
-  waitForV4Pane,
-} from "#e2e/helpers/v4-conversation";
+import { getV4PaneSnapshot, selectV4TaskById, waitForV4Pane } from "#e2e/helpers/v4-conversation";
 import {
   setupToolSearchDesktop,
   newToolSearchTask,
   toolSearchTurn,
   expectToolSearchDisabled,
-  expectToolSearchLoaded,
-  expectToolSearchUnloaded,
   expectToolResultPair,
-  TOOLSEARCH_MODEL,
-  TOOLSEARCH_PLAIN_PROVIDER,
-  TOOLSEARCH_PLAN_PROVIDER,
 } from "#e2e/helpers/toolsearch-desktop";
 import {
   toolSearchBlocks,
@@ -47,7 +37,7 @@ describe("ToolSearch Settings 的启动与恢复策略", () => {
     await clearAppData();
   });
 
-  it("TS11: 三值设置、Auto provider 分支、Local 执行、热会话固定及冷恢复", async function () {
+  it("TS11: 三值设置、Auto 回落本地搜索、Local 执行、热会话固定及冷恢复", async function () {
     this.timeout(360_000);
     await newToolSearchTask();
     await openSettings();
@@ -74,29 +64,17 @@ describe("ToolSearch Settings 的启动与恢复策略", () => {
     const [stillOff] = await toolSearchTurn("E2E_TOOLSEARCH_SETTINGS_ACTIVE 当前会话不热更新。");
     expectToolSearchDisabled(stillOff!);
     await newToolSearchTask();
-    const native = await toolSearchTurn(
+    // 没有 Provider 默认启用原生 ToolSearch，Auto 一律回落本地搜索。
+    const auto = await toolSearchTurn(
       `E2E_TOOLSEARCH_SETTINGS_SEARCH 搜索 ${TOOLSEARCH_DEFERRED_TOOL} 并读取。`,
     );
-    expect(native).toHaveLength(3);
-    expectToolSearchUnloaded(native[0]!);
-    expectToolSearchLoaded(native[1]!);
-    expectSuccessfulTodo(native[2]!);
+    expect(auto).toHaveLength(3);
+    for (const request of auto) expectLocal(request);
+    expectSuccessfulTodo(auto[2]!);
     await expectSearchSummary();
     const autoSession = (await getV4PaneSnapshot()).sessionId!;
 
-    await switchV4Model(TOOLSEARCH_PLAIN_PROVIDER, TOOLSEARCH_MODEL, "");
-    const [autoLocal] = await toolSearchTurn(
-      "E2E_TOOLSEARCH_SETTINGS_PLAIN 普通 provider 使用本地搜索。",
-    );
-    expectLocal(autoLocal!);
-    expect(JSON.stringify(autoLocal!.requestJson.messages)).toContain("<functions>");
-    await switchV4Model(TOOLSEARCH_PLAN_PROVIDER, TOOLSEARCH_MODEL, "");
-
     await setMode("local", autoSession);
-    const [stillAuto] = await toolSearchTurn(
-      "E2E_TOOLSEARCH_SETTINGS_ACTIVE_AUTO 当前策略仍为 Auto。",
-    );
-    expectToolSearchLoaded(stillAuto!);
     await newToolSearchTask();
     const local = await toolSearchTurn(
       "E2E_TOOLSEARCH_SETTINGS_SEARCH 搜索后通过包装入口记录完成。",
@@ -140,10 +118,10 @@ describe("ToolSearch Settings 的启动与恢复策略", () => {
     await setMode("auto", localSession);
     await restartIntoWorkspaceRestoringPreferences(localWorkspacePath!);
     await selectV4TaskById(localSession);
-    const [coldAuto] = await toolSearchTurn("E2E_TOOLSEARCH_SETTINGS_COLD_AUTO 恢复真实搜索发现。");
-    expectToolSearchLoaded(coldAuto!);
+    const [coldAuto] = await toolSearchTurn("E2E_TOOLSEARCH_SETTINGS_COLD_AUTO 冷恢复读取 Auto。");
+    expectLocal(coldAuto!);
     expectToolResultPair(coldAuto!, "toolu_settings_search");
-    expect(JSON.stringify(coldAuto!.requestJson.messages)).toContain('"type":"tool_reference"');
+    expectToolResultPair(coldAuto!, "toolu_settings_todo");
   });
 });
 

@@ -13,7 +13,7 @@ const LEGACY_HIGHSPEED_PROVIDER_IDS = [
 ] as const;
 
 const sessionSelection = {
-  providerId: "builtin:zai-coding-plan",
+  providerId: "custom-glm",
   modelId: "glm-4.6",
   options: { reasoningLevel: "high" },
 };

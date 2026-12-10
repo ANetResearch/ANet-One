@@ -11,7 +11,6 @@ vi.mock("#e2e/helpers/request-security-edition/index", () => ({
   requestSecurityEndpointEnv: () => requestSecurityEnv.current,
 }));
 
-const liveTeam = "conversation-session-r3-live-bigmodel-team.test.ts";
 const ordinary = "conversation-session-v4-sendnow.test.ts";
 const liveShare = "conversation-session-share-ssh-artifact.test.ts";
 
@@ -20,7 +19,7 @@ afterEach(() => {
 });
 
 describe("E2E provider endpoint ownership", () => {
-  it.each([liveTeam, liveShare])("生产账号统一使用可沿 SSH 传递的生产环境：%s", (spec) => {
+  it.each([liveShare])("生产账号统一使用可沿 SSH 传递的生产环境：%s", (spec) => {
     const env = {
       ANET_ONE_ENV: "test",
       ...getE2EProviderEndpointEnv([spec], "deepseek", "replay"),
@@ -44,24 +43,20 @@ describe("E2E provider endpoint ownership", () => {
       true,
     );
   });
-  it("SSH share 的真实账号与分享 API 使用同一生产环境", () => {
-    expect(shouldUseProductionE2EProviderEndpoint([liveShare], "deepseek", "replay")).toBe(true);
-  });
-
   it.each([
     [liveShare, ordinary],
-    [liveShare, liveTeam],
+    [ordinary, liveShare],
   ])("真实 share 必须独立运行：%j", (...specs) => {
     expect(() => shouldUseProductionE2EProviderEndpoint(specs, "deepseek", "replay")).toThrow(
       "独立运行",
     );
   });
   it.each([
-    liveTeam,
-    `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${liveTeam}`,
-    `file:///repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${liveTeam}`,
-    `C:\\repo\\packages\\desktop\\test\\e2e\\${liveTeam}`,
-  ])("生产账号材料的独立 live-team 使用生产控制面：%s", (spec) => {
+    liveShare,
+    `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${liveShare}`,
+    `file:///repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${liveShare}`,
+    `C:\\repo\\packages\\desktop\\test\\e2e\\${liveShare}`,
+  ])("生产账号材料的独立 SSH share 使用生产控制面：%s", (spec) => {
     expect(shouldUseProductionE2EProviderEndpoint([spec], "deepseek", "replay")).toBe(true);
   });
 
@@ -71,13 +66,4 @@ describe("E2E provider endpoint ownership", () => {
       expect(shouldUseProductionE2EProviderEndpoint(specs, "deepseek", "replay")).toBe(false);
     },
   );
-
-  it.each([
-    [liveTeam, ordinary],
-    [ordinary, liveTeam],
-  ])("拒绝 live-team 与其他 spec 混跑：%j", (...specs) => {
-    expect(() => shouldUseProductionE2EProviderEndpoint(specs, "deepseek", "replay")).toThrow(
-      "live-team 必须独立运行",
-    );
-  });
 });

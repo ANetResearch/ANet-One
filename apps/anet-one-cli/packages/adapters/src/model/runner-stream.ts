@@ -81,8 +81,10 @@ import type {
   AiSdkModelTextRequest,
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
-import { isRequestVerificationRejection } from "./request-security-edition/recovery.js";
-import { AccountRequestRetry } from "./account-request-retry.js";
+import {
+  isRequestVerificationRejection,
+  RequestVerificationRetry,
+} from "./request-security-edition/recovery.js";
 import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
 import {
   nextUnrecognizedCodeStreak,
@@ -135,7 +137,7 @@ export async function* runStreamText(input: {
     signatureRepairAttempted && event.type === "finish"
       ? { ...event, signedReasoningReset: true }
       : event;
-  const authRetry = new AccountRequestRetry(input.request, input.resolved, input.logger);
+  const authRetry = new RequestVerificationRetry(input.request, input.resolved);
   let emptyCompletionRetryCount = 0;
   // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下，见 workflow-model-failure-policy.ts。
   // 每次失败（外层 catch 与流内错误块两条路径）都经它更新一次。
@@ -333,7 +335,7 @@ export async function* runStreamText(input: {
       resolved = await resolveModelForAttempt({
         attempt,
         reason: authRetry.takeReason(),
-        request: authRetry.prepareRequest(attemptRequest),
+        request: attemptRequest,
         resolveModel: input.resolveModel,
       });
       const anthropicMetadataUserId = await resolveAnthropicRequestMetadataUserId({
@@ -420,7 +422,6 @@ export async function* runStreamText(input: {
             requestHeaderCount,
             requestHeaders,
             repairThinkingSignatureRejection,
-            canRecoverProjectToken: (error) => authRetry.canRecoverProjectToken(error),
             countUnrecognizedCode,
             retryBudgetAttempt,
             startedAt,
@@ -579,7 +580,6 @@ export async function* runStreamText(input: {
               source: diagnostics.lastErrorChunk ?? diagnostics.lastFinishChunk,
             }) ??
             createRequestVerificationEmptyStreamError({
-              accountMode: resolved.accountAccess?.mode,
               headers: resolved.headers,
               providerId: String(statusContext.providerId),
               providerKind: resolved.providerKind,
@@ -1097,7 +1097,6 @@ async function handleStreamChunk(input: {
   };
   pendingRetrySafeEvents: ModelStreamEvent[];
   repairThinkingSignatureRejection: (error: unknown) => boolean;
-  canRecoverProjectToken: (error: unknown) => boolean;
   /** 记一次失败，返回不认识的业务码连续出现的次数（含这一次）。 */
   countUnrecognizedCode: (failure: ClassifiedModelFailure, error: unknown) => number;
   retryBudgetAttempt: number;
@@ -1291,7 +1290,7 @@ async function handleStreamErrorEvent(
   input: Parameters<typeof handleStreamChunk>[0],
   error: unknown,
 ): Promise<Awaited<ReturnType<typeof handleStreamChunk>>> {
-  if (isRequestVerificationRejection(error) || input.canRecoverProjectToken(error)) throw error;
+  if (isRequestVerificationRejection(error)) throw error;
   const retryWithRepairedHistory =
     !input.emittedRetryBoundaryEvent && input.repairThinkingSignatureRejection(error);
   const statusContext = retryWithRepairedHistory

@@ -1,15 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import {
-  BUILTIN_MODEL_PROVIDER_IDS,
-  BUILTIN_PROVIDER_TEMPLATE_IDS,
-  ANET_ONE_AGENT_PROVIDER,
-  encodeCustomModelValue,
-  onboardingRecordFileSchema,
-  type ProviderFamilyConnectionSelection,
-} from "@anet-one/shared";
-import { TID_CHAT_MODEL_SELECT_TRIGGER, TID_V4_MODEL_CONFIG } from "@anet-one/shared/test-ids";
+import { join } from "node:path";
+import { ANET_ONE_AGENT_PROVIDER, encodeCustomModelValue } from "@anet-one/shared";
+import { TID_CHAT_MODEL_SELECT_TRIGGER } from "@anet-one/shared/test-ids";
 import { getE2EAppDataPaths } from "./desktop-app.js";
 import { getUpstreamApiKey } from "./upstream-provider.js";
 import { waitForSqliteTable } from "./e2e-sqlite-readiness.js";
@@ -24,15 +16,8 @@ import {
   type PersonalProviderConfigSeed,
   type SeedReplayProviderModel,
 } from "./model-provider-restart-config.js";
-import { getV4DraftThoughtState } from "./v4-conversation.js";
-import { skipOccupationOnboardingIfPresent } from "./occupation-onboarding.js";
 
 const paths = getE2EAppDataPaths();
-const SETTINGS_FILE = join(paths.appDataDir, "setting.json");
-const CREDENTIALS_FILE = paths.credentialsFile;
-// 设备级引导记录跟随 dataBaseDir，E2E 隔离 HOME 下即 appDataDir。
-const ONBOARDING_RECORD_FILE = join(paths.appDataDir, "onboarding-record.json");
-const BIGMODEL_E2E_USER_ID = "bigmodel-e2e-user";
 async function currentComposerRecentKey(): Promise<string> {
   return browser.execute((workspacePath) => {
     // 首次草稿可能尚无导航缓存；直接读当前草稿 owner，不能用旧 workspace 键或猜测项目。
@@ -49,140 +34,6 @@ async function currentComposerRecentKey(): Promise<string> {
 }
 
 export { seedTurboAgentStartupModel } from "./model-provider-restart-runtime.js";
-
-export const E2E_BIGMODEL_PLAN_PROVIDER_ID = BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan;
-export const E2E_BIGMODEL_START_PROVIDER_ID = BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan;
-export const E2E_BIGMODEL_API_PROVIDER_ID = BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel;
-export const E2E_PLAN_FIRST_MODEL = "GLM-5.3";
-export const E2E_PLAN_DEFAULT_MODEL = "GLM-5.2";
-export const E2E_PLAN_NON_DEFAULT_MODEL = "GLM-5.3-Flash";
-export const E2E_PLAN_TURBO_MODEL = "GLM-5-Turbo";
-
-export async function seedBigModelConnectionSelection(
-  selection: ProviderFamilyConnectionSelection,
-) {
-  await writeJsonPatch(SETTINGS_FILE, {
-    providerFamilyConnectionSelections: {
-      bigmodel: selection,
-    },
-    providerFamilyDomain: "bigmodel",
-    providerFamilyDomainMigrated: true,
-  });
-}
-
-/** 关闭"体验套餐有可用额度"提交前推荐，供不验证该推荐的用例使用。 */
-export async function seedStartPlanRecommendationDismissed() {
-  await writeJsonPatch(SETTINGS_FILE, { startPlanRecommendationDismissed: true });
-}
-
-export async function readBigModelConnectionSelection(): Promise<
-  ProviderFamilyConnectionSelection | undefined
-> {
-  const settings = await readJson(SETTINGS_FILE);
-  const selections = settings.providerFamilyConnectionSelections;
-  if (!selections || typeof selections !== "object" || Array.isArray(selections)) {
-    return undefined;
-  }
-  return (selections as { bigmodel?: ProviderFamilyConnectionSelection }).bigmodel;
-}
-
-/**
- * 修复原因：wdio 默认登录身份是 anet-one-e2e-user，引导记录只属于它；seed 的 BigModel OAuth
- * 换成 bigmodel-e2e-user 后，产品按"新身份未答过引导"在工作区就绪之后迟到弹出职业引导，
- * 覆盖 Provider/模型菜单（Windows CI 的 HS-E2E、I29、SIP、R95C 均停在引导页）。
- * 这些用例不验证引导，seed 身份时一并写入该身份"已关闭引导"的资格决策，与真实用户
- * 关闭过引导等价；文件已存在时沿用其 deviceMid 并保留其他身份的记录。
- */
-async function seedOnboardingDismissedFor(userId: string) {
-  const current = await readJson(ONBOARDING_RECORD_FILE);
-  const entries = Array.isArray(current.entries) ? current.entries : [];
-  const decisions = (Array.isArray(current.decisions) ? current.decisions : []).filter(
-    (decision) => (decision as { userId?: unknown }).userId !== userId,
-  );
-  const record = onboardingRecordFileSchema.parse({
-    version: 2,
-    deviceMid: typeof current.deviceMid === "string" ? current.deviceMid : "anet-one-e2e-device",
-    entries,
-    decisions: [
-      ...decisions,
-      {
-        userId,
-        status: "dismissed",
-        reason: "user_closed",
-        decidedAt: new Date().toISOString(),
-      },
-    ],
-  });
-  await mkdir(dirname(ONBOARDING_RECORD_FILE), { recursive: true });
-  await writeFile(ONBOARDING_RECORD_FILE, JSON.stringify(record, null, 2), "utf-8");
-}
-
-export async function seedBigModelOAuthCredential() {
-  await seedOnboardingDismissedFor(BIGMODEL_E2E_USER_ID);
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    "oauth:active_provider": "bigmodel",
-    "oauth:bigmodel:access_token": "e2e-bigmodel-oauth-token",
-    "oauth:bigmodel:user_info": JSON.stringify({
-      displayName: "BigModel E2E",
-      id: BIGMODEL_E2E_USER_ID,
-      username: "bigmodel-e2e-user",
-    }),
-  });
-}
-
-/**
- * 换成种入的 BigModel 身份重启后，等该身份的职业引导判定落定；需要引导时按真实 UI 跳过。
- * 修复原因：settings 已有职业时主界面不等判定先渲染；新身份没有引导记录也没有本地任务，
- * 判定稍后返回需要引导，引导页整页盖住主界面。Windows 上主界面就绪早于判定结果，
- * 随后点不到模型选择器。判定落定只有两个事实：引导页已出现，或本地引导记录已有该身份
- * （作答、关闭或存量用户）。不能把主界面可见当作就绪，也不能用固定等待猜时序。
- */
-export async function settleBigModelIdentityOnboarding() {
-  await browser.waitUntil(
-    async () =>
-      (await $('[data-testid="onboarding-page"]').isExisting()) ||
-      (await hasOnboardingIdentityRecord(BIGMODEL_E2E_USER_ID)),
-    { timeout: 30_000, timeoutMsg: "BigModel 身份的职业引导判定没有落定" },
-  );
-  await skipOccupationOnboardingIfPresent();
-}
-
-async function hasOnboardingIdentityRecord(userId: string): Promise<boolean> {
-  let raw: string;
-  try {
-    raw = await readFile(ONBOARDING_RECORD_FILE, "utf8");
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return false;
-    throw error;
-  }
-  const record = JSON.parse(raw) as {
-    entries?: { userId?: string | null }[];
-    decisions?: { userId?: string | null }[];
-  };
-  return [...(record.entries ?? []), ...(record.decisions ?? [])].some(
-    (item) => item.userId === userId,
-  );
-}
-
-/**
- * 为需要实际进入 BigModel Start Plan 的 E2E 补齐 anet-one JWT。
- *
- * Start Plan 与个人 Coding Plan 共用 OAuth 用户身份，但请求授权读取的是
- * `anetonejwttoken`；只 seed business access token 会让菜单把 Start Plan 判成未认证。
- */
-export async function seedBigModelStartPlanCredential() {
-  await seedOnboardingDismissedFor(BIGMODEL_E2E_USER_ID);
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    "oauth:active_provider": "bigmodel",
-    "oauth:bigmodel:access_token": "e2e-bigmodel-oauth-token",
-    "oauth:bigmodel:user_info": JSON.stringify({
-      displayName: "BigModel E2E",
-      id: BIGMODEL_E2E_USER_ID,
-      username: "bigmodel-e2e-user",
-    }),
-    anetonejwttoken: "e2e-bigmodel-start-plan-jwt",
-  });
-}
 
 export async function seedReplayProvider(params: {
   apiFormat?: PersonalProviderConfigSeed["apiFormat"];
@@ -202,12 +53,7 @@ export async function seedReplayProvider(params: {
     id: params.id,
     label: params.name,
     ...(params.templateId ? { templateId: params.templateId } : {}),
-    // 内建 account provider 的模型规则按 anthropic-messages 匹配；若用 OpenAI Chat Completions
-    // 格式覆盖连接配置，GLM builtin model rules 不会命中，模型在 Registry 中
-    // 会因缺少完整 option/properties 被过滤，UI 菜单就看不到该计划模型。
-    apiFormat:
-      params.apiFormat ??
-      (params.id.startsWith("account:") ? "anthropic-messages" : "openai-chat-completions"),
+    apiFormat: params.apiFormat ?? "openai-chat-completions",
     apiKey: params.apiKey ?? getUpstreamApiKey(),
     baseURL,
     enabled: params.enabled ?? true,
@@ -289,37 +135,6 @@ export async function readLastSelectedAgentConfig() {
   }, key);
 }
 
-export async function waitForLastSelectedAgentConfig(params: {
-  model: string;
-  thoughtLevel: string;
-}) {
-  let latest: Awaited<ReturnType<typeof readLastSelectedAgentConfig>> = null;
-  try {
-    await browser.waitUntil(
-      async () => {
-        latest = await readLastSelectedAgentConfig();
-        return Boolean(
-          latest?.model.includes(params.model) && latest.thoughtLevel === params.thoughtLevel,
-        );
-      },
-      {
-        timeout: 30000,
-        timeoutMsg: `last-selected 配置没有收敛到 ${params.model}/${params.thoughtLevel}`,
-      },
-    );
-  } catch {
-    const storedAgentPreferences = await browser.execute(() =>
-      Object.fromEntries(
-        Object.entries(window.localStorage).filter(([key]) => key.startsWith("anet-one-last-agent-")),
-      ),
-    );
-    throw new Error(
-      `last-selected 配置没有收敛到 ${params.model}/${params.thoughtLevel}，实际值：${JSON.stringify(latest)}，全部偏好：${JSON.stringify(storedAgentPreferences)}`,
-    );
-  }
-  return latest;
-}
-
 export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
   const databasePath = join(paths.storageRoot, "cli", "db", "db.sqlite");
   // Bug 根因：workspace UI ready 不代表 Agent DB migration ready；直接打开 writable DB
@@ -331,7 +146,7 @@ export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
     db.exec("pragma busy_timeout = 5000");
     // Bug 根因：同一 spec 内 Agent SQLite 会跨 case 保留上一条显式 thought，
     // 只 seed renderer localStorage 不能隔离跨模型默认值。这里固定 Agent 侧前置状态，
-    // 避免 I39 的 GLM high 泄漏到 I42，让用例真正验证 Turbo enabled → GLM 默认值。
+    // 避免上一条 case 的显式档位泄漏到下一条。
     db.prepare(`
       insert into local_setting (
         scope, scope_id, namespace, key, value, schema_version, time_created, time_updated
@@ -353,88 +168,6 @@ export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
   } finally {
     db.close();
   }
-}
-
-export async function waitForDraftThoughtLevelState(params: {
-  current: string;
-  values: readonly string[];
-  timeoutMsg?: string;
-}) {
-  let latest: Awaited<ReturnType<typeof getV4DraftThoughtState>> | null = null;
-  await browser.waitUntil(
-    async () => {
-      // Bugfix：legacy workspace 目录可能仍属于上一模型；当前值与能力集优先读 V4
-      // 当前模型投影，避免把 Turbo 二态误判成旧模型的 off/high/max。
-      latest = await getV4DraftThoughtState(paths.workspace);
-      const actualValues = [...latest.values].sort();
-      const expectedValues = [...params.values].sort();
-      return (
-        latest.current === params.current &&
-        JSON.stringify(actualValues) === JSON.stringify(expectedValues)
-      );
-    },
-    {
-      timeout: 30000,
-      timeoutMsg: params.timeoutMsg ?? `draft thought 没有收敛到 ${params.current}`,
-    },
-  );
-  return latest;
-}
-
-export async function waitForV4DraftModelConfig(params: { model: string; thought: string }) {
-  let latest: { model: string | null; thought: string | null } | null = null;
-  await browser.waitUntil(
-    async () => {
-      latest = await browser.execute((configTestId) => {
-        const config = document.querySelector<HTMLElement>(`[data-testid="${configTestId}"]`);
-        return {
-          model: config?.dataset.model?.trim() || null,
-          thought: config?.dataset.thought?.trim() || null,
-        };
-      }, TID_V4_MODEL_CONFIG);
-      const modelMatches =
-        latest.model === params.model || latest.model?.endsWith(`/${params.model}`) === true;
-      return modelMatches && latest.thought === params.thought;
-    },
-    {
-      timeout: 30000,
-      timeoutMsg: `V4 draft 配置没有收敛到 ${params.model}/${params.thought}`,
-    },
-  );
-  return latest;
-}
-
-export async function waitForPlanModelIoRequest(expectedText: string) {
-  const debugDir = join(paths.homeDir, ".anet-one", "cli", "debug");
-  let matched: { model?: string; thinking?: { type?: string } } | null = null;
-  await browser.waitUntil(
-    async () => {
-      const files = await readdir(debugDir).catch(() => []);
-      for (const file of files.filter(
-        (item) => item.startsWith("model-io-") && item.endsWith(".jsonl"),
-      )) {
-        const content = await readFile(join(debugDir, file), "utf-8").catch(() => "");
-        for (const line of content.split("\n")) {
-          if (!line.includes(expectedText)) continue;
-          try {
-            const record = JSON.parse(line) as {
-              querySource?: string;
-              request?: { body?: { model?: string; thinking?: { type?: string } } };
-            };
-            if (record.querySource === "main_turn" && record.request?.body) {
-              matched = record.request.body;
-              return true;
-            }
-          } catch {
-            // model IO 正在追加时可能读到半行，下一轮重试即可。
-          }
-        }
-      }
-      return false;
-    },
-    { timeout: 30000, timeoutMsg: `没有找到 Plan model IO 请求: ${expectedText}` },
-  );
-  return matched as { model?: string; thinking?: { type?: string } } | null;
 }
 
 export async function restartIntoWorkspace(options: ModelProviderRestartOptions = {}) {
@@ -480,19 +213,5 @@ export async function waitForSelectedModel(providerId: string, modelId: string) 
       `toolbar 没有选择 ${expected}，actual=${actual}，storedConfig=${storedConfig}`,
       { cause: error },
     );
-  }
-}
-
-async function writeJsonPatch(file: string, patch: Record<string, unknown>) {
-  const current = await readJson(file);
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify({ ...current, ...patch }, null, 2), "utf-8");
-}
-
-async function readJson(file: string): Promise<Record<string, unknown>> {
-  try {
-    return JSON.parse(await readFile(file, "utf-8")) as Record<string, unknown>;
-  } catch {
-    return {};
   }
 }

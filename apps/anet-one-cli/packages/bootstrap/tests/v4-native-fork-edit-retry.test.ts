@@ -172,7 +172,7 @@ async function settle() {
  * 提供），只有卡 JWT 与卡 ID 作为本次执行的动态鉴权随 modelExecution 下发。
  */
 const ORDINARY_MODEL_SELECTION = {
-  providerId: "builtin:bigmodel-coding-plan",
+  providerId: "custom-glm",
   modelId: "GLM-5.3",
 };
 
@@ -891,7 +891,7 @@ describe("v4 原生 retryTurn", () => {
     // retry 从 canonical intent 复制历史 Selection；旧加速轮的 Selection 指向已移除的
     // account:*-highspeed-card，必须显式改写回会话常驻 Selection。
     const setModel = vi.fn();
-    const app = makeApp({ getModel: () => "builtin:bigmodel-coding-plan/GLM-5.3", setModel });
+    const app = makeApp({ getModel: () => "custom-glm/GLM-5.3", setModel });
     const record = makeRecord({ app });
     const host = makeHost(record, {
       resolveRowActionTarget: () => ({
@@ -921,7 +921,7 @@ describe("v4 原生 retryTurn", () => {
 
     const options = app.sendInput.mock.calls[0]?.[1];
     expect(options.intent.modelSelection).toEqual({
-      providerId: "builtin:bigmodel-coding-plan",
+      providerId: "custom-glm",
       modelId: "GLM-5.3",
     });
     expect(options.intent).not.toHaveProperty("highspeed");

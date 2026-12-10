@@ -14,7 +14,6 @@ import type {
 } from "@anet-one/provider";
 import { decodeProviderConfigFile, encodeProviderConfigFile } from "@anet-one/provider-node";
 import { type CredentialCipherProvider } from "../credential/providers/credentialCipherProvider.js";
-import type { ISettingService } from "../setting/setting.js";
 
 export const PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS = [
   "oauth:active_provider",
@@ -43,7 +42,6 @@ export interface ProviderProvisioningSource {
 
 export interface ProviderProvisioningSourceOptions {
   readonly personalRepository: PersonalProviderConfigRepository;
-  readonly settingService: ISettingService;
   readonly credentialFilePath: string;
   readonly personalConfigFilePath: string;
   readonly cipherProvider?: CredentialCipherProvider;
@@ -59,22 +57,17 @@ export function createProviderProvisioningSource(
     createSystemCredentialCipher({ filePath: options.credentialFilePath });
   return {
     async read(syncId: string): Promise<ProviderProvisioningEnvelope> {
-      const [personal, settings, credentials] = await Promise.all([
+      const [personal, credentials] = await Promise.all([
         readProvisionablePersonalConfig(options.personalRepository, options.personalConfigFilePath),
-        options.settingService.get(),
         readProvisioningCredentials(options.credentialFilePath, cipher),
       ]);
       // 默认与规则来自同一份持锁读取，不能把两次读取的值拼成不存在的配置版本。
       const personalConfig = encodeProviderConfigFile(personal).config;
-      const accountSettings = {
-        providerFamilyDomain: settings.providerFamilyDomain ?? null,
-        providerFamilyConnectionSelections: settings.providerFamilyConnectionSelections ?? {},
-      };
       return providerProvisioningEnvelopeSchema.parse({
         schemaVersion: 3,
         syncId,
         personalConfig,
-        accountSettings,
+        accountSettings: { providerFamilyDomain: null, providerFamilyConnectionSelections: {} },
         credentials,
       });
     },

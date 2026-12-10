@@ -666,7 +666,6 @@ const ruRU: Record<string, string> = {
   "chat.selections.file": "{name} · Выделение",
   "chat.selections.mixedCount": "Выделений: {count}",
   "chat.previewCards.openExternalFailed": "Не удалось открыть файл в браузере",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Перейти на Start Plan",
   "chat.composer.contextSearchHint": "Начните ввод для поиска плагинов, файлов и чатов",
   "chat.composer.contextShortcut": "Добавить контекст",
   "chat.composer.capabilityShortcut": "Выбрать возможности",
@@ -678,12 +677,6 @@ const ruRU: Record<string, string> = {
   "chat.permission.feedback.placeholder": "Скажите модели, что сделать вместо этого...",
   "settings.computerUse.disabledToast":
     "Computer Use отключён. Для существующих диалогов изменения вступят в силу после перезапуска ANet One.",
-  "settings.modelProvider.connectionUnavailableNotice": "Текущий план недоступен.",
-  "settings.modelProvider.switchConnection": "Переключиться на «{connection}»",
-  "settings.modelProvider.connectionSuggestionStale":
-    "Доступность планов изменилась. Выберите подключение в настройках модели.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "Не удалось сменить план. Исходное подключение не изменено. Повторите попытку.",
   "workspace.context.lastActivity": "Последняя активность {time}",
   "bots.privateDelivery.retry": "Отправить ответ повторно",
   "bots.privateDelivery.retryHint":
@@ -4156,7 +4149,6 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Провайдеры не найдены",
   "settings.modelProvider.addProviderAction": "Добавить провайдера",
   "settings.modelProvider.templatePickerTitle": "Добавить провайдера",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Другие",
   "settings.modelProvider.templateGroup.recommended": "Предустановки",
   "settings.modelProvider.templatePickerBack": "Назад к сведениям о провайдере",
@@ -4194,22 +4186,9 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Посмотреть использование",
   "settings.modelProvider.useSubscription": "Использовать подписку",
   "settings.modelProvider.or": "или",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "Личный тариф",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "Перейти на",
-  "settings.modelProvider.connectionMode.teamPlan": "Командный тариф",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "API с оплатой по использованию",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "Личный",
-  "settings.modelProvider.connectionMode.startPlanBadge": "Бесплатно",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "Команда",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "Нет доступного плана",
   "settings.modelProvider.remoteOAuthNotReady":
     "Вход через OAuth нельзя начать прямо на удалённом Source. Настройте API Key или синхронизируйте аккаунт, вошедший на локальном Source.",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "Для частных пользователей",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
   "settings.modelProvider.enabledStatus": "Включено",
   "settings.modelProvider.enableModel": "Включить",
   "settings.modelProvider.disabledStatus": "Отключено",
@@ -4331,10 +4310,6 @@ const ruRU: Record<string, string> = {
     "Синхронизация уровня тарифа, 5-часового пула запросов, недельной квоты и месячной квоты инструментов из подключённого аккаунта Coding Plan.",
   "settings.usage.entitlementError":
     "Не удалось загрузить доступ к Coding Plan. Повторите попытку позже или проверьте настройки провайдера.",
-  "usage.error.entitlement.credential":
-    "Доступ к Coding Plan не найден. Переподключите аккаунт Coding Plan или убедитесь, что у аккаунта есть активный тариф.",
-  "usage.error.entitlement.generic":
-    "Не удалось загрузить доступ к Coding Plan. Повторите попытку позже или проверьте настройки провайдера.",
   "settings.usage.entitlementRemaining": "Использование инструментов",
   "settings.usage.entitlementRealtime": "Синхронизировано из API квот провайдера",
   "settings.usage.entitlementHidden": "Провайдер скрыл этот баланс",
@@ -4398,10 +4373,6 @@ const ruRU: Record<string, string> = {
   "chat.planUsage.toolUsed": "Использовано {used} / {total} · сброс: {time}",
   "chat.planUsage.noQuotaLimits":
     "Квота Coding Plan не найдена. Убедитесь, что у подключённого аккаунта есть активный Coding Plan.",
-  "usage.error.chatPlan.credential":
-    "Не удалось получить квоту тарифа. Переподключите аккаунт Coding Plan или убедитесь, что у аккаунта есть активный тариф.",
-  "usage.error.chatPlan.generic":
-    "Не удалось получить квоту тарифа. Повторите попытку позже или проверьте настройки провайдера.",
   "settings.usage.range.all": "За всё время",
   "settings.usage.range.7d": "Последние 7 дней",
   "settings.usage.range.30d": "Последние 30 дней",
@@ -6777,19 +6748,8 @@ const ruRU: Record<string, string> = {
   "chat.error.sendFailed": "Не удалось отправить. Повторите попытку позже.",
   "chat.error.modelSettings": "Настройки моделей",
   "chat.error.setModels": "Настроить",
-  // Start Plan quota and concurrency notices
-  "chat.quota.startPlan.dailyExhausted":
-    "Квота Start Plan израсходована. Перейдите на подписку Coding Plan или дождитесь сброса квоты.",
-  "chat.quota.startPlan.concurrentLimit":
-    "Система занята. Смените модель, перейдите на подписку Coding Plan или повторите попытку позже.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "Система занята, а автоматические повторы достигли максимума. Повторите попытку позже или перейдите на подписку Coding Plan.",
-  "chat.quota.providerLimited":
-    "Достигнут лимит квоты или тарифа текущего аккаунта. Повысьте или измените тариф, чтобы продолжить.",
+  // Error notice actions
   "chat.quota.action.upgrade": "Повысить",
-  "chat.quota.action.switchModel": "Сменить модель",
-  "chat.quota.action.switchProvider": "Сменить провайдера",
-  "chat.quota.action.refresh": "Обновить квоту",
   // Permissions
   "chat.permission.title": "Требуется разрешение",
   "chat.permission.awaitingApproval": "Ожидает одобрения",

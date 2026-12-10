@@ -36,7 +36,6 @@ export { conversationQuoteSchema, conversationQuotesSchema } from "../conversati
 // 上述旧协议 client/server 组删除时，本文件整体删除。
 // 注：外部零消费 schema 多为存活 schema 联合的内部依赖，随宿主文件一起处理，勿单删。
 import { z } from "zod";
-import { accountProviderUnavailableReasonSchema } from "../account-provider-state.js";
 import { bashOutputDisplaySchema } from "../bash-output-display.js";
 import { anetOneAutomationBotDeliveryTargetSchema } from "../bots.js";
 import { executionOutputPreviewSchema } from "../execution-output-preview.js";
@@ -1230,45 +1229,6 @@ export const anetOneModelOptionSchema = z
   })
   .strict();
 export type ANetOneModelOption = z.infer<typeof anetOneModelOptionSchema>;
-
-export const anetOneAccountAccessSchema = z.discriminatedUnion("planKind", [
-  z
-    .object({
-      type: z.literal("zhipu-account"),
-      family: z.enum(["zai", "bigmodel"]),
-      planKind: z.literal("start-plan"),
-    })
-    .strict(),
-  z
-    .object({
-      type: z.literal("zhipu-account"),
-      family: z.enum(["zai", "bigmodel"]),
-      planKind: z.literal("individual-coding-plan"),
-    })
-    .strict(),
-  z
-    .object({
-      type: z.literal("zhipu-account"),
-      family: z.enum(["zai", "bigmodel"]),
-      planKind: z.literal("team-coding-plan"),
-      productId: nonEmptyString,
-      organizationId: nonEmptyString,
-      projectId: nonEmptyString,
-    })
-    .strict(),
-]);
-export type ANetOneAccountAccess = z.infer<typeof anetOneAccountAccessSchema>;
-
-/** Active Model 固定的账号访问类别；当前商品和 Team scope 由账号服务在请求期解析。 */
-export const anetOneProviderAccountAccessSchema = z
-  .object({
-    type: z.literal("zhipu-account"),
-    accountType: z.enum(["zai", "bigmodel"]),
-    mode: z.enum(["start-plan", "individual-coding-plan", "team-coding-plan"]),
-    entitled: z.boolean(),
-  })
-  .strict();
-export type ANetOneProviderAccountAccess = z.infer<typeof anetOneProviderAccountAccessSchema>;
 
 export type ANetOneSessionMode = z.infer<typeof anetOneSessionModeSchema>;
 export type ANetOneSessionKind = z.infer<typeof anetOneSessionKindSchema>;
@@ -2629,39 +2589,6 @@ export type ANetOneProviderTestModelConnectivityResult = z.infer<
   typeof anetOneProviderTestModelConnectivityResultSchema
 >;
 
-export const anetOneProviderUpdateAccountConfigParamsSchema = z
-  .object({
-    revision: nonEmptyString,
-    basedOnANetOneBuiltinRevision: nonEmptyString,
-    // Provider Config 的字段校验由 @anet-one/provider 负责；协议层只约束可传输信封。
-    providers: z.record(z.string(), z.unknown()),
-    // 账号状态与 Overlay 必须一起传递，否则 Worker 会丢失非当前套餐的执行门禁。
-    states: z.record(
-      z.string(),
-      z
-        .object({
-          availability: z.enum(["available", "pending", "unavailable", "unknown"]),
-          entitled: z.boolean(),
-          unavailableReason: accountProviderUnavailableReasonSchema.optional(),
-          current: z.boolean().optional(),
-          connectionKey: z.string().optional(),
-          effectiveAt: z.number().finite().optional(),
-        })
-        .strict(),
-    ),
-  })
-  .strict();
-export const anetOneProviderUpdateAccountConfigResultSchema = z
-  .object({
-    // 收到账号结果不代表配套 Built-in 已到达；应用版本只能读取 Registry 快照。
-    receivedRevision: nonEmptyString,
-    providerCount: z.number().int().nonnegative(),
-    status: z.enum(["received", "unchanged"]),
-  })
-  .strict();
-export type ANetOneProviderUpdateAccountConfigResult = z.infer<
-  typeof anetOneProviderUpdateAccountConfigResultSchema
->;
 /** Worker 从所属 Environment 的正式 Config Store 重建进程内 Provider Registry。 */
 export const anetOneProviderRefreshRegistryParamsSchema = z
   .object({
@@ -2870,15 +2797,6 @@ export const anetOneProviderRuntimeHeadersRequestParamsSchema = z
     workspace: anetOneWorkspaceRefSchema,
     modelSelection: modelSelectionSchema,
     providerId: nonEmptyString,
-    accountAccess: anetOneProviderAccountAccessSchema.optional(),
-    expectedAccountScope: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .optional(),
-    rejectedProjectTokenFingerprint: z
-      .string()
-      .regex(/^[a-f0-9]{64}$/)
-      .optional(),
     reason: anetOneProviderRuntimeHeadersRequestReasonSchema,
   })
   .strict();
@@ -2900,11 +2818,6 @@ export type ANetOneProviderRuntimeHeadersCancelled = z.infer<
 
 // 标准 JSON-RPC error 保留旧版 schema 兼容，不向严格校验的 response 增加字段。
 export const ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR = -32032;
-/**
- * 无交互账号鉴权换证最终失败为 project_token_network_error / project_token_timeout 时 Host 的应答码；
- * Agent 据此把本次尝试并入模型 network_error 重试预算。其余换证失败仍以 headersApplied:false 应答。
- */
-export const ANET_ONE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR = -32033;
 
 export const anetOneProviderRuntimeHeadersErrorCode = {
   configNetwork: "request_verification_config_network",
@@ -4260,8 +4173,6 @@ export const anetOneProtocolMethods = {
   sessionSetMode: "session/setMode",
   workspaceReadPresentation: "workspace/readPresentation",
   workspaceHookTrustGrant: "workspace/hooks/trustGrant",
-  // 进程级 Account Provider Config 与 workspace 运行目录分离。
-  providerUpdateAccountConfig: "provider/updateAccountConfig",
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
   workspaceUpdateModelIoPreferences: "workspace/updateModelIoPreferences",

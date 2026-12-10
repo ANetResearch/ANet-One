@@ -4,7 +4,11 @@ import { createModelExecutionContext } from "../src/anet-one-protocol/model-exec
 
 describe("请求期 Key ID 执行上下文", () => {
   it("协议与冻结投影保留真实 ID，不将其加入模型 Header", async () => {
-    const requestAuth = { apiKey: "pat", apiKeyId: "real-key-id", accountScope: "a".repeat(64) };
+    const requestAuth = {
+      apiKey: "request-key",
+      apiKeyId: "real-key-id",
+      accountScope: "a".repeat(64),
+    };
     const execution = createModelExecutionContext(
       anetOneSessionSendParamsSchema.shape.modelExecution
         .unwrap()

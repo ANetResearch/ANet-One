@@ -2,10 +2,8 @@ import assert from "node:assert/strict";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { test } from "node:test";
-import { registerProviderAppIconCases } from "./provider-app-icon-cases.mjs";
 
 export function registerProviderPresentationCases(getEnvironment) {
-  registerProviderAppIconCases(getEnvironment);
   for (const [width, locale, theme] of [
     [390, "zh-CN", "light"],
     [1200, "en-US", "dark"],
@@ -92,7 +90,7 @@ export function registerProviderPresentationCases(getEnvironment) {
       const page = await context.newPage();
       try {
         await page.goto(
-          `${origin}fixture?${new URLSearchParams({ locale, theme, access: "account", selectionError: "1" })}`,
+          `${origin}fixture?${new URLSearchParams({ locale, theme, access: "manual", selectionError: "1" })}`,
         );
         await page
           .getByTestId("subagent-error")
@@ -107,47 +105,12 @@ export function registerProviderPresentationCases(getEnvironment) {
         await detail.locator('button:not([role="tooltip"] button)').click();
         const copied = await page.evaluate(() => navigator.clipboard.readText());
         assert.match(copied, /reason=reasoning-level-missing/);
-        assert.match(copied, /selection=account:bigmodel-team-coding-plan\/GLM-5\.3/);
+        assert.match(copied, /selection=fixture\/deepseek-v4-pro/);
         assert.match(copied, /No reasoning level selected/);
         await mkdir(artifacts, { recursive: true });
         await page.screenshot({ path: join(artifacts, `subagent-error-${width}.png`) });
       } finally {
         await context.close();
-      }
-    });
-  }
-  for (const [width, locale, theme] of [
-    [390, "zh-CN", "light"],
-    [1200, "en-US", "dark"],
-  ]) {
-    test(`coding plan vision badge in settings and picker ${width}/${theme}`, async () => {
-      const { browser, origin, artifacts } = getEnvironment();
-      const page = await browser.newPage({ viewport: { width, height: 1100 } });
-      try {
-        for (const access of ["start-zai", "start-bigmodel", "account", "team", "manual"]) {
-          await page.goto(
-            `${origin}fixture?${new URLSearchParams({ locale, theme, access, vision: "1" })}`,
-          );
-          const label = locale === "zh-CN" ? "视觉" : "Vision";
-          const detail = page.getByTestId("detail");
-          await detail.getByText("GLM-5.3", { exact: true }).waitFor();
-          const main = detail.getByText("GLM-5.3", { exact: true }).locator("..");
-          const flash = detail.getByText("GLM-5.3-Flash", { exact: true }).locator("..");
-          assert.equal(await main.getByText(label, { exact: true }).count(), 0);
-          assert.equal(await flash.getByText(label, { exact: true }).count(), 1);
-          await page.getByRole("button", { name: "Pick model", exact: true }).click();
-          const menu = page.getByRole("menu");
-          await menu.waitFor();
-          const mainItem = menu.getByRole("menuitemradio").filter({ hasText: /^GLM-5\.3$/ });
-          const flashItem = menu.getByRole("menuitemradio").filter({ hasText: /GLM-5\.3-Flash/ });
-          assert.equal(await mainItem.count(), 1);
-          assert.equal(await mainItem.getByText(label, { exact: true }).count(), 0);
-          assert.equal(await flashItem.getByText(label, { exact: true }).count(), 1);
-          await mkdir(artifacts, { recursive: true });
-          await page.screenshot({ path: join(artifacts, `vision-${access}-${width}.png`) });
-        }
-      } finally {
-        await page.close();
       }
     });
   }

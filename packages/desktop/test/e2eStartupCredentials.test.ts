@@ -48,7 +48,7 @@ describe("desktop e2e startup credentials", () => {
   it("远程回放优先保持匿名，不采用本地账号 mock", () => {
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["provider-family-responsive.test.ts"],
+        specs: ["jwt-401-auto-logout.test.ts"],
         remoteProfile: true,
         accountMock: true,
         legacyAuthToken: "fake-auth-token",
@@ -89,31 +89,20 @@ describe("desktop e2e startup credentials", () => {
       }),
     ).toEqual({});
   });
-  it.each([
-    "conversation-session-r3-live-bigmodel-team.test.ts",
-    "conversation-session-share-ssh-artifact.test.ts",
-  ])("真实账号导入 spec %s 不混入默认假 OAuth 身份", (spec) => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: [
-          `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${spec}`,
-        ],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }),
-    ).toEqual({});
-  });
-  it("供应商响应式 spec 保留本地 balance mock 所需的 JWT", () => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: [
-          "/repo/packages/desktop/test/e2e/settings/providers/provider-family-responsive.test.ts",
-        ],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }).anetonejwttoken,
-    ).toBe("fake-anet-one-jwt");
-  });
+  it.each(["conversation-session-share-ssh-artifact.test.ts"])(
+    "真实账号导入 spec %s 不混入默认假 OAuth 身份",
+    (spec) => {
+      expect(
+        createE2EStartupCredentialSeed({
+          specs: [
+            `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${spec}`,
+          ],
+          legacyAuthToken: "fake-auth-token",
+          restoredOAuthCredentials,
+        }),
+      ).toEqual({});
+    },
+  );
   it("纯 Provider 冷恢复 spec 不播种会访问账号控制面的假登录态", () => {
     expect(
       createE2EStartupCredentialSeed({

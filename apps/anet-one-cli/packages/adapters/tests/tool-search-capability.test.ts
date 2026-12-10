@@ -3,19 +3,16 @@ import { resolveToolSearchCapability } from "../src/model/tool-search.js";
 
 describe("ToolSearch provider capability", () => {
   it.each([
-    [{ type: "zhipu-coding-plan-api-key" }, true],
-    [{ type: "zhipu-account", mode: "individual-coding-plan" }, true],
-    [{ type: "zhipu-account", mode: "team-coding-plan" }, true],
-    [{ type: "api-key" }, false],
-    [{ type: "zhipu-account", mode: "start-plan" }, false],
-  ])("derives policy from access %j", (access, enabled) => {
-    expect(resolveToolSearchCapability("anthropic-messages", access)).toEqual({
-      protocolSupported: true,
-      defaultEnabled: enabled,
-    });
-    expect(resolveToolSearchCapability("openai-chat-completions", access)).toEqual({
-      protocolSupported: false,
-      defaultEnabled: false,
-    });
-  });
+    ["anthropic-messages", true],
+    ["openai-chat-completions", false],
+    ["openai-responses", false],
+  ])(
+    "derives protocol support from %s and keeps native ToolSearch off by default",
+    (apiType, supported) => {
+      expect(resolveToolSearchCapability(apiType)).toEqual({
+        protocolSupported: supported,
+        defaultEnabled: false,
+      });
+    },
+  );
 });

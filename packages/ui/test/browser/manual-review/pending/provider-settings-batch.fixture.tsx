@@ -13,8 +13,6 @@ import {
   JsonSlotEditor,
 } from "@/settings/model-provider-section/ProviderModelMetadataFields.js";
 import { ProviderModelInputModalityOptions } from "@/settings/model-provider-section/ProviderModelModalityOptions.js";
-import { ModelConfigSelect } from "@/ModelConfigSelect.js";
-import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
 import { getToolCallErrorText } from "@/lib/toolError.js";
 import { ModelProviderSectionNavigation } from "@/settings/model-provider-section/Navigation.js";
@@ -40,19 +38,6 @@ function createProvider(templateId: string): ProviderSettingsFormProvider {
     group: "standard-personal" as const,
     access: { ...template.config.access, apiKey: "fixture-key" },
   };
-  const startPlan = params.get("access")?.startsWith("start-");
-  if (params.get("access") === "account" || params.get("access") === "team" || startPlan) {
-    config.access = {
-      type: "zhipu-account",
-      accountType: params.get("access") === "start-zai" ? "zai" : "bigmodel",
-      mode: startPlan
-        ? "start-plan"
-        : params.get("access") === "team"
-          ? "team-coding-plan"
-          : "individual-coding-plan",
-      entitled: true,
-    };
-  }
   return {
     providerId: "fixture",
     providerName: "Fixture Provider",
@@ -83,7 +68,7 @@ function createProvider(templateId: string): ProviderSettingsFormProvider {
   };
 }
 function Fixture() {
-  const [provider, setProvider] = useState(() => createProvider("bigmodel-api"));
+  const [provider, setProvider] = useState(() => createProvider("deepseek"));
   const [picker, setPicker] = useState(!params.has("access"));
   const [opened, setOpened] = useState("");
   const [order, setOrder] = useState(["fixture", "second"]);
@@ -109,25 +94,10 @@ function Fixture() {
             statusTooltip={getToolCallErrorText({
               status: "failed",
               error:
-                "Cannot start subagent: No reasoning level selected / 未选择思考档位 [reason=reasoning-level-missing; selection=account:bigmodel-team-coding-plan/GLM-5.3]",
+                "Cannot start subagent: No reasoning level selected / 未选择思考档位 [reason=reasoning-level-missing; selection=fixture/deepseek-v4-pro]",
             })}
           />
         </section>
-      ) : null}
-      {params.has("vision") ? (
-        <ModelConfigSelect
-          modelGroups={buildRegistryModelSelectGroups("glm", {
-            revision: 1,
-            providers: [provider],
-          })}
-          normalizedValue=""
-          triggerLabel="Pick model"
-          showManageModelsAction={false}
-          lockReasonMessage=""
-          isItemLocked={() => false}
-          onValueChange={() => undefined}
-          showProviderLevel={false}
-        />
       ) : null}
       {params.has("tiles") ? (
         <section data-testid="model-tiles" className="mb-4 flex flex-wrap gap-4">

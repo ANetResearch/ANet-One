@@ -1,6 +1,5 @@
 import type { RequestVerificationReason } from "@anet-one/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
-import type { ANetOneProviderAccountAccess } from "@anet-one/shared";
 import type { ModelApiCallObservation } from "../telemetry/index.js";
 import type { TraceContext } from "../tracing/tracer.js";
 import type {
@@ -77,9 +76,6 @@ export interface ModelInvocationContext {
   anomalyGuardMarkers?: readonly ModelAnomalyGuardMarker[];
   preserveProviderStreamBoundaries?: boolean;
   refreshRuntimeHeadersBeforeAttempt?: (input: {
-    accountAccess?: ANetOneProviderAccountAccess;
-    expectedAccountScope?: string;
-    rejectedProjectTokenFingerprint?: string;
     attempt: number;
     reason?: RequestVerificationReason;
     abortSignal?: AbortSignal;

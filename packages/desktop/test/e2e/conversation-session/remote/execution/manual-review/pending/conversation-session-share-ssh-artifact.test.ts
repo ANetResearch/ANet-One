@@ -72,18 +72,16 @@ describe(`${CASE_MARKER}: Desktop SSH 产物分享`, () => {
   it("SHARE18/SHARE-E2E-02 SSH trusted attachment 使用远端 Rows/File 与目标账号 JWT/API", async function () {
     this.timeout(300_000);
     // 根因：API Key 登录没有 OAuth user；假 JWT 又会触发真实控制面的 401。
-    // 沿用 live-team 的显式凭据导入，WDIO 为这个独立用例固定匹配的生产控制面。
-    const imported = await importLiveBigModelCredentials(CASE_MARKER);
+    // 显式导入本机真实 BigModel 登录材料，WDIO 为这个独立用例固定匹配的生产控制面。
+    await importLiveBigModelCredentials(CASE_MARKER);
     const defaultWorkspace = resolve(getE2EAppDataPaths().homeDir, "ANetOneProject");
     await mkdir(defaultWorkspace, { recursive: true });
     await seedSettings({
-      providerFamilyDomain: "bigmodel",
-      providerFamilyConnectionSelections: { bigmodel: imported.teamSelection },
       lastWorkspaceSession: [
         { kind: "local", workspacePath: defaultWorkspace, workspacePurpose: "project" },
       ],
       lastActiveTabIndex: 0,
-    } as never);
+    });
     await reloadElectronSessionPreservingBrowserProfile(browser);
     await prepareV4ConversationE2E({ skipProvider: true });
     // 分享测试仅需要固定工具回放；默认模型已经没有旧 high 选项。

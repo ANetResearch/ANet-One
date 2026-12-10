@@ -1,4 +1,5 @@
 import { BUILTIN_PROVIDER_TEMPLATE_IDS } from "@anet-one/shared";
+import { readRemovedProviderTemplate } from "@anet-one/provider-node";
 import {
   ApiKeyAccessConfig,
   ModelConfig,
@@ -44,22 +45,29 @@ export function importLegacyPersonalProviderConfig(
     const providerId = legacy.id.trim();
     if (!providerId) continue;
     // 已发布 config.json 也把 builtin:* 标成 custom；保留身份必须先于 source。
-    // 只有按量 API 的 Key 是用户输入，模板关联使用当前身份；旧文件仅为回滚保留，不持续双写。
+    // 只有按量 API 的 Key 是用户输入；对应模板已下线，按模板曾提供的接口补齐为个人 Provider。
+    // 旧文件仅为回滚保留，不持续双写。
     const apiTemplateId =
       providerId === "builtin:bigmodel"
         ? BUILTIN_PROVIDER_TEMPLATE_IDS.bigmodel
         : providerId === "builtin:zai"
           ? BUILTIN_PROVIDER_TEMPLATE_IDS.zai
           : undefined;
-    if (apiTemplateId) {
+    const removedTemplate = apiTemplateId ? readRemovedProviderTemplate(apiTemplateId) : undefined;
+    if (apiTemplateId && removedTemplate) {
       const apiKey = legacy.apiKey.trim();
       if (apiKey)
         providers = providers.setRule({
           providerId: apiTemplateId,
-          templateId: apiTemplateId,
           config: new ProviderConfig({
             group: "standard-personal",
+            logo: { type: "builtin", key: removedTemplate.logoKey },
             access: new ApiKeyAccessConfig({ apiKey }),
+            api: new ProviderApiConfig({
+              type: removedTemplate.apiType,
+              baseUrl: removedTemplate.baseUrl,
+            }),
+            personalModelIds: removedTemplate.enabledModelIds,
           }),
         });
       continue;

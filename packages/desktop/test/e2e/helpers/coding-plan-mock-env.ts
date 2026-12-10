@@ -23,9 +23,6 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-ssh-remote-cold-reconnect.test.ts",
   "conversation-session-r3-mixed-entries.test.ts",
   "conversation-session-r3-mobile.test.ts",
-  // 远端 Composer 切回已生效套餐：本机与容器（经 SSH 反向隧道）共用同一账号 mock。
-  "conversation-session-remote-composer-plan-reselect.test.ts",
-  "conversation-session-remote-composer-plan-switch-wait-provisioning.test.ts",
   // 模拟登录态访问线上账号接口会触发 401 弹窗，遮挡 Logo 的真实 hover 和截图。
   "settings-ui-polish.test.ts",
   "settings-ui-polish-ssh.test.ts",
@@ -35,32 +32,16 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-share-publish-import.test.ts",
   // 分享浮窗仅测 Desktop 交互，账号与套餐旁路请求必须留在本地。
   "conversation-session-share-popover.test.ts",
-  "conversation-session-start-plan-independent.test.ts",
   "conversation-session-automation-run-title-stable.test.ts",
-  "provider-family-responsive.test.ts",
   "provider-builtin-refresh-failure.test.ts",
-  // 国内新账号 Start 用例需要 Start balance 与 profile 都落在隔离账号控制面。
-  "start-plan-cn-unlinked-login.test.ts",
   // 商店登录区域用例依次播种 bigmodel / zai / zai_cn 合成登录；账号旁路请求必须留在本地，
   // 否则线上 401 会弹出登录过期对话框并遮挡商店。
   "plugin-store-login-region.test.ts",
-  // Bugfix：登录后刷新子代理 catalog 的 case 与套餐用量 case 共用 team mock。
-  // 抽取 spec 判定时必须保留该入口，否则单跑时 worker 会在业务断言前缺少 mock。
-  "subagent-coding-plan-login-catalog-stale.test.ts",
   "conversation-session-model-provider-restart-recovery.test.ts",
-  "conversation-session-model-provider-settings-transition.test.ts",
-  "conversation-session-model-provider-effective-selection.test.ts",
-  // 草稿模型迁移的账号套餐分支需要已开通的个人/团队套餐与可注入的 client/configs。
-  "conversation-session-draft-model-migration-account-plan.test.ts",
-  "conversation-session-worker-effective-selection.test.ts",
   "conversation-session-model-provider-turbo-recovery.test.ts",
-  "conversation-session-model-provider-turbo-switch.test.ts",
-  "conversation-session-model-provider-plan-surface.test.ts",
   // Bug 原因：连续切模回放也播种了模拟登录态；未隔离控制面时，线上 401
   // 会触发登录过期弹窗，遮住第二轮的模型菜单，导致与切模无关的失败。
   "conversation-session-active-model-context.test.ts",
-  // 项目 Token 断网恢复需要团队账号控制面的换证故障开关与默认套餐数据面回复。
-  "conversation-session-project-token-network-retry.test.ts",
 ] as const;
 
 export function shouldPrepareCodingPlanTeamMock(specs: readonly string[]) {
@@ -68,7 +49,7 @@ export function shouldPrepareCodingPlanTeamMock(specs: readonly string[]) {
     const normalized = spec.replaceAll("\\", "/").replace(/^\.\//u, "");
     return (
       // 场景 glob 在 launcher 尚未展开，需提前启动共用 mock；worker 仍按具体用例决定是否使用。
-      (/^test\/e2e\/(?:\*\*\/|conversation-session\/|settings\/providers\/|automations\/|coding-plan\/|ui-shell\/)/u.test(
+      (/^test\/e2e\/(?:\*\*\/|conversation-session\/|settings\/providers\/|automations\/|ui-shell\/)/u.test(
         normalized,
       ) &&
         /[*?[{]/u.test(normalized)) ||
@@ -90,8 +71,6 @@ export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, base
   for (const key of CODING_PLAN_COMMON_ENV_KEYS) {
     environment[key] = baseUrl;
   }
-  environment.ANET_ONE_BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
-  environment.BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
   environment[CONVERSATION_SHARE_SERVICE_ORIGIN_ENV] = baseUrl;
   environment[CONVERSATION_SHARE_WEB_URL_ENV] = `${baseUrl}/cn/share`;
 }
@@ -131,8 +110,6 @@ export function applyZaiBusinessTeamMockEnv(
 export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {
   clearOwnedEnvironmentValues(environment, baseUrl, [
     ...CODING_PLAN_COMMON_ENV_KEYS,
-    "ANET_ONE_BIGMODEL_USAGE_QUOTA_URL",
-    "BIGMODEL_USAGE_QUOTA_URL",
     CONVERSATION_SHARE_SERVICE_ORIGIN_ENV,
     CONVERSATION_SHARE_WEB_URL_ENV,
   ]);
@@ -151,11 +128,7 @@ function clearOwnedEnvironmentValues(
   baseUrl: string,
   keys: readonly string[],
 ) {
-  const ownedValues = new Set([
-    baseUrl,
-    `${baseUrl}/api/monitor/usage/quota/limit`,
-    `${baseUrl}/cn/share`,
-  ]);
+  const ownedValues = new Set([baseUrl, `${baseUrl}/cn/share`]);
   for (const key of keys) {
     if (ownedValues.has(environment[key] ?? "")) {
       delete environment[key];

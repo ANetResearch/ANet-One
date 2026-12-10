@@ -1,11 +1,6 @@
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@anet-one/shared";
 import { TID_V4_COMPOSER_INPUT } from "@anet-one/shared/test-ids";
 import { getE2EAppDataPaths, setInputValueByTestIdDom } from "./desktop-app.js";
-import {
-  restartIntoWorkspace,
-  seedBigModelConnectionSelection,
-  seedBigModelOAuthCredential,
-} from "./model-provider-restart.js";
+import { restartIntoWorkspace } from "./model-provider-restart.js";
 import { seedPersonalProviderConfig } from "./model-provider-restart-config.js";
 import { skipOccupationOnboardingIfPresent } from "./occupation-onboarding.js";
 import {
@@ -24,7 +19,8 @@ import {
   type ToolSearchRecord,
 } from "./toolsearch-provider.js";
 
-export const TOOLSEARCH_PLAN_PROVIDER = BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan;
+// 两个 Provider 能力相同，只用来验证同一会话跨 Provider 切换；请求都落到同一个 replay 端点。
+export const TOOLSEARCH_PRIMARY_PROVIDER = "toolsearch-anthropic-primary-e2e";
 export const TOOLSEARCH_PLAIN_PROVIDER = "toolsearch-anthropic-e2e";
 export const TOOLSEARCH_MODEL = "GLM-5.3";
 
@@ -34,16 +30,19 @@ export async function setupToolSearchDesktop() {
   await prepareV4ConversationE2E({ skipProvider: true });
   await restartIntoWorkspace({
     afterElectronProcessExit: async () => {
-      await seedBigModelConnectionSelection({ kind: "individual-coding-plan" });
-      await seedBigModelOAuthCredential();
-      await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
-        id: TOOLSEARCH_PLAIN_PROVIDER,
-        label: "ToolSearch Plain Anthropic",
-        apiFormat: "anthropic-messages",
-        apiKey: "e2e-toolsearch.test-secret",
-        baseURL: "https://open.bigmodel.cn/api/anthropic",
-        models: [{ id: TOOLSEARCH_MODEL }],
-      });
+      for (const [id, label] of [
+        [TOOLSEARCH_PRIMARY_PROVIDER, "ToolSearch Primary Anthropic"],
+        [TOOLSEARCH_PLAIN_PROVIDER, "ToolSearch Plain Anthropic"],
+      ] as const) {
+        await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
+          id,
+          label,
+          apiFormat: "anthropic-messages",
+          apiKey: "e2e-toolsearch.test-secret",
+          baseURL: "https://open.bigmodel.cn/api/anthropic",
+          models: [{ id: TOOLSEARCH_MODEL }],
+        });
+      }
     },
   });
 }
@@ -51,7 +50,7 @@ export async function setupToolSearchDesktop() {
 export async function newToolSearchTask() {
   // 冷恢复按项目目录读取夹具；全局新建的独立 cwd 不属于该 fixture。
   await prepareV4ConversationE2E({ skipProvider: true });
-  await switchV4Model(TOOLSEARCH_PLAN_PROVIDER, TOOLSEARCH_MODEL, "");
+  await switchV4Model(TOOLSEARCH_PRIMARY_PROVIDER, TOOLSEARCH_MODEL, "");
 }
 
 export async function toolSearchTurn(prompt: string): Promise<ToolSearchRecord[]> {
@@ -70,20 +69,6 @@ export async function compactToolSearchTask() {
   await clickV4Send();
   await waitForV4CompactMarker({ origin: "manual", status: "success" }, 90_000);
   await waitForV4Pane((s) => !s.canStop, "compact 未结束", 30_000);
-}
-
-export function expectToolSearchLoaded(record: ToolSearchRecord, name = TOOLSEARCH_DEFERRED_TOOL) {
-  expect(record.requestJson.tools?.find((tool) => tool.name === name)?.defer_loading).toBe(true);
-  expect(record.requestHeaders["anthropic-beta"]).toContain("advanced-tool-use-2025-11-20");
-}
-
-export function expectToolSearchUnloaded(
-  record: ToolSearchRecord,
-  name = TOOLSEARCH_DEFERRED_TOOL,
-) {
-  expect(record.requestJson.tools?.some((tool) => tool.name === name)).toBe(false);
-  expect(record.requestJson.tools?.some((tool) => tool.name === "ToolSearch")).toBe(true);
-  expect(JSON.stringify(record.requestJson.messages)).not.toContain(`"tool_name":"${name}"`);
 }
 
 export function expectToolSearchDisabled(record: ToolSearchRecord) {

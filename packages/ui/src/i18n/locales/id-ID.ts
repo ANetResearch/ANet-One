@@ -925,7 +925,6 @@ const idID: Record<string, string> = {
   "chat.selections.file": "{name} · Pilihan",
   "chat.selections.mixedCount": "{count} pilihan",
   "chat.previewCards.openExternalFailed": "Tidak dapat membuka file ini di browser",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Beralih ke Start Plan",
   "chat.composer.contextSearchHint": "Ketik untuk mencari plugin, file, dan percakapan",
   "chat.composer.contextShortcut": "Tambahkan konteks",
   "chat.composer.capabilityShortcut": "Pilih kemampuan",
@@ -938,12 +937,6 @@ const idID: Record<string, string> = {
     "Beri tahu model apa yang harus dilakukan sebagai gantinya...",
   "settings.computerUse.disabledToast":
     "Computer Use dinonaktifkan. Percakapan yang sudah ada memerlukan mulai ulang ANet One agar berlaku.",
-  "settings.modelProvider.connectionUnavailableNotice": "Paket saat ini tidak tersedia.",
-  "settings.modelProvider.switchConnection": "Beralih ke “{connection}”",
-  "settings.modelProvider.connectionSuggestionStale":
-    "Ketersediaan paket telah berubah. Silakan pilih koneksi di pengaturan model.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "Tidak dapat beralih paket. Koneksi asli tidak berubah. Silakan coba lagi.",
   "workspace.context.pendingSyncChanges": "Perubahan menunggu sinkronisasi",
   "workspace.context.noUpstream": "Tidak ada branch upstream",
   "workspace.context.commitPush": "Commit & Push",
@@ -4566,7 +4559,6 @@ const idID: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Tidak ada penyedia yang ditemukan",
   "settings.modelProvider.addProviderAction": "Tambahkan penyedia",
   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Lainnya",
   "settings.modelProvider.templateGroup.recommended": "Prasetel",
   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",
@@ -4605,22 +4597,9 @@ const idID: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Lihat penggunaan",
   "settings.modelProvider.useSubscription": "Gunakan langganan",
   "settings.modelProvider.or": "atau",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "Paket Individu",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "Beralih ke",
-  "settings.modelProvider.connectionMode.teamPlan": "Paket Tim",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "API bayar sesuai penggunaan",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "Individu",
-  "settings.modelProvider.connectionMode.startPlanBadge": "Gratis",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "Tim",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "Tidak ada paket yang tersedia",
   "settings.modelProvider.remoteOAuthNotReady":
     "Proses masuk dengan OAuth tidak dapat dimulai langsung dari Source jarak jauh. Atur kunci API atau sinkronkan akun yang sudah masuk dari Source lokal.",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "Untuk individu",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
   "settings.modelProvider.enabledStatus": "Aktif",
   "settings.modelProvider.enableModel": "Aktifkan",
   "settings.modelProvider.disabledStatus": "Nonaktif",
@@ -4745,10 +4724,6 @@ const idID: Record<string, string> = {
     "Sinkronkan tingkat paket aktual, kuota prompt 5 jam, kuota mingguan, dan kuota alat bulanan dari akun Coding Plan yang terhubung.",
   "settings.usage.entitlementError":
     "Gagal memuat manfaat Coding Plan. Coba lagi nanti atau periksa konfigurasi penyedia.",
-  "usage.error.entitlement.credential":
-    "Manfaat Coding Plan tidak ditemukan. Hubungkan kembali akun Coding Plan atau pastikan akun memiliki paket aktif.",
-  "usage.error.entitlement.generic":
-    "Gagal memuat manfaat Coding Plan. Coba lagi nanti atau periksa konfigurasi penyedia.",
   "settings.usage.entitlementRemaining": "Penggunaan alat",
   "settings.usage.entitlementRealtime": "Disinkronkan dari API kuota penyedia",
   "settings.usage.entitlementHidden": "Penyedia menandai sisa kuota ini sebagai tersembunyi",
@@ -4812,10 +4787,6 @@ const idID: Record<string, string> = {
   "chat.planUsage.toolUsed": "Terpakai {used} / {total} · direset {time}",
   "chat.planUsage.noQuotaLimits":
     "Kuota Coding Plan tidak ditemukan. Pastikan akun yang terhubung memiliki Coding Plan aktif.",
-  "usage.error.chatPlan.credential":
-    "Gagal membaca kuota paket. Hubungkan kembali akun Coding Plan atau pastikan akun tersebut memiliki paket aktif.",
-  "usage.error.chatPlan.generic":
-    "Gagal membaca kuota paket. Coba lagi nanti atau periksa konfigurasi penyedia.",
   "settings.usage.range.all": "Sepanjang waktu",
   "settings.usage.range.7d": "7 hari terakhir",
   "settings.usage.range.30d": "30 hari terakhir",
@@ -7215,18 +7186,7 @@ const idID: Record<string, string> = {
   "chat.error.sendFailed": "Gagal mengirim. Coba lagi nanti.",
   "chat.error.modelSettings": "Pengaturan model",
   "chat.error.setModels": "Atur",
-  "chat.quota.startPlan.dailyExhausted":
-    "Kuota Start Plan Anda telah habis. Beralihlah ke langganan Coding Plan atau tunggu hingga kuota direset.",
-  "chat.quota.startPlan.concurrentLimit":
-    "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "Sistem sedang sibuk dan jumlah percobaan ulang otomatis telah mencapai batas. Coba lagi nanti atau beralihlah ke langganan Coding Plan.",
-  "chat.quota.providerLimited":
-    "Kuota akun ini telah habis atau batas paket telah tercapai. Tingkatkan atau sesuaikan paket untuk melanjutkan.",
   "chat.quota.action.upgrade": "Tingkatkan paket",
-  "chat.quota.action.switchModel": "Ganti model",
-  "chat.quota.action.switchProvider": "Ganti penyedia",
-  "chat.quota.action.refresh": "Segarkan kuota",
   "chat.permission.title": "Izin diperlukan",
   "chat.permission.awaitingApproval": "Menunggu persetujuan",
   "chat.permission.approve": "Izinkan",

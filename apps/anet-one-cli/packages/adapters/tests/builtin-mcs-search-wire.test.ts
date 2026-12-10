@@ -18,20 +18,6 @@ import { AiSdkModelAdapter } from "../src/model/runner.js";
 
 describe("Published MCS and search final Anthropic wire", () => {
   it.each([
-    [
-      "account:zai-start-plan",
-      "https://zcode.z.ai/api/v1/anet-one-plan/anthropic",
-      "GLM-5.3-Flash",
-      true,
-      true,
-    ],
-    [
-      "account:bigmodel-start-plan",
-      "https://zcode.z.ai/api/v1/anet-one-plan/anthropic",
-      "GLM-5.3-Flash",
-      true,
-      true,
-    ],
     ["fixture", "https://api.anthropic.com/v1", "claude-sonnet-5", false, true],
     ["fixture", "https://proxy.invalid/v1", "vendor/claude-opus-4-8", true, false],
     ["personal-off", "https://proxy.invalid/v1", "vendor/claude-opus-4-8", false, false],
@@ -63,7 +49,7 @@ describe("Published MCS and search final Anthropic wire", () => {
     }> = [];
     vi.stubGlobal("fetch", async (url: RequestInfo | URL, init?: RequestInit) => {
       const request = new Request(url, init);
-      expect(request.url).toBe(`${baseUrl}${baseUrl.endsWith("/v1") ? "" : "/v1"}/messages`);
+      expect(request.url).toBe(`${baseUrl}/messages`);
       bodies.push(await request.json());
       return Response.json({
         id: "fixture",

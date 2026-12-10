@@ -122,7 +122,7 @@ describe("v4 原生 compact", () => {
   });
 
   it("compact 的 Selection 不在 Worker Registry 时在接纳前拒绝，不进入 Core 建模", async () => {
-    // Bug 根因：体验套餐到期后 Provider 下架，排队/直接的 /compact 仍按会话常驻选择进入 Core，
+    // Bug 根因：Provider 下架（配置被删除或已停止支持）后，排队/直接的 /compact 仍按会话常驻选择进入 Core，
     // 以 "Provider Registry 中不存在 Provider" 的 TurnError 结束。现在与 sendText 共用同一份准入。
     const app = makeApp({ listModels: () => [] });
     const record = makeRecord({ app });

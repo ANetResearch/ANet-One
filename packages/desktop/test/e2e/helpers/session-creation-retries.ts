@@ -4,14 +4,43 @@ import assert from "node:assert/strict";
 import { createHash, randomUUID } from "node:crypto";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import { BUILTIN_MODEL_PROVIDER_IDS, resolveWorkspaceKey } from "@anet-one/shared";
+import { resolveWorkspaceKey } from "@anet-one/shared";
 import type { CommandAck, CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 import { projectStorage } from "../../../../services/src/project-storage/index.js";
+import { resolveSeededReplayBaseUrl } from "#e2e/helpers/custom-openai-provider-store";
+import { getE2EAppDataPaths } from "#e2e/helpers/desktop-app";
+import { seedPersonalProviderConfig } from "#e2e/helpers/model-provider-restart-config";
+import {
+  UPSTREAM_MODEL,
+  UPSTREAM_PROVIDER_ID,
+  UPSTREAM_PROVIDER_NAME,
+  getUpstreamApiKey,
+} from "#e2e/helpers/upstream-provider";
 import { createWorkerSelectionIntegration } from "#e2e/helpers/worker-selection-integration";
+
+const RETRY_HOST_DIRECTORY = "session-id-retry-host";
+
+/** 独立 Host 不读取 Electron 的 Personal Config；预先写入同一 replay Provider，Worker 才能就绪。 */
+async function seedRetryHostProvider() {
+  const baseURL = await resolveSeededReplayBaseUrl();
+  if (!baseURL) throw new Error("没有可用 replay Base URL，无法准备会话重试 Host");
+  await seedPersonalProviderConfig(
+    join(getE2EAppDataPaths().homeDir, RETRY_HOST_DIRECTORY, ".anet-one/v2/provider_config.json"),
+    {
+      id: UPSTREAM_PROVIDER_ID,
+      label: UPSTREAM_PROVIDER_NAME,
+      apiFormat: "anthropic-messages",
+      apiKey: getUpstreamApiKey(),
+      baseURL,
+      models: [{ id: UPSTREAM_MODEL }],
+    },
+  );
+}
 
 /** 使用真实 Host/stdio CLI；销毁全部 Worker、重开组织库后才重放原始信封。 */
 export async function verifySessionCreationRetries() {
-  let host = await createWorkerSelectionIntegration("session-id-retry-host");
+  await seedRetryHostProvider();
+  let host = await createWorkerSelectionIntegration(RETRY_HOST_DIRECTORY);
   const workspacePath = host.workspacePath;
   const makeCommand = (label: string): CommandEnvelope => ({
     commandId: randomUUID(),
@@ -24,9 +53,10 @@ export async function verifySessionCreationRetries() {
       firstInput: {
         text: `E2E_SID_RETRY_${label}`,
         modelSelection: {
-          providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-          modelId: "GLM-5.3-Flash",
-          options: { reasoningLevel: "high" },
+          providerId: UPSTREAM_PROVIDER_ID,
+          modelId: UPSTREAM_MODEL,
+          // 合成 replay 模型只声明 disabled；与真实 Composer 默认请求一致。
+          options: { reasoningLevel: "disabled" },
         },
       },
     },
@@ -81,7 +111,7 @@ export async function verifySessionCreationRetries() {
   };
   const restart = async () => {
     await host.dispose();
-    host = await createWorkerSelectionIntegration("session-id-retry-host");
+    host = await createWorkerSelectionIntegration(RETRY_HOST_DIRECTORY);
   };
   try {
     const organization = await host.repo.getOrganizationDatabase();

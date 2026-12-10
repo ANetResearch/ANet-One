@@ -207,12 +207,7 @@ describe("workspace generateText streaming aggregation", () => {
     ).resolves.toBeUndefined();
   });
 
-  it.each([
-    "test-provider",
-    "account:bigmodel-start-plan",
-    "account:bigmodel-individual-coding-plan",
-    "account:zai-team-coding-plan",
-  ])("keeps the exact connectivity whitelist messages for %s", async (providerId) => {
+  it("keeps the exact connectivity whitelist messages", async () => {
     let receivedRequest: ModelRequest | undefined;
     const model = createStreamingModel({
       onRequest: (request) => {
@@ -225,7 +220,7 @@ describe("workspace generateText streaming aggregation", () => {
     const runtime = createRuntimeWithModel(model);
 
     await runtime.testModelConnectivity({
-      selection: { providerId, modelId: "glm-test" },
+      selection: { providerId: "test-provider", modelId: "glm-test" },
     });
 
     expect(receivedRequest?.messages).toEqual([

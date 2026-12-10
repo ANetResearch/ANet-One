@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from "vitest";
 import { resolveEffectiveModelSelection, type ModelSelection } from "@anet-one/provider";
 import { createProtocolEffectiveModelSelectionResolver } from "../src/anet-one-protocol-entrypoint.js";
 
-const CODING_PLAN = "account:bigmodel-individual-coding-plan";
+const PROVIDER = "custom-glm";
 
 function model(modelId: string, values: string[]) {
   return { modelId, config: { optionSpecs: { reasoningLevel: { values } } } };
@@ -14,7 +14,7 @@ function createFacade() {
     revision: 1,
     providers: [
       {
-        providerId: CODING_PLAN,
+        providerId: PROVIDER,
         config: { visibility: "visible" },
         models: [
           model("GLM-5.4", ["low", "high", "max"]),
@@ -32,10 +32,6 @@ function createFacade() {
         ...resolveEffectiveModelSelection({
           selection: input?.selection ?? null,
           registry: registry as never,
-          accountStates: {
-            [CODING_PLAN]: { availability: "available", entitled: true, current: true },
-          } as never,
-          classifyProvider: () => "account-plan",
         }),
       }) as never,
   );
@@ -43,9 +39,9 @@ function createFacade() {
 }
 
 describe("Agent 的模型解析能力（anet-one-protocol 入口注入）", () => {
-  const flash = { providerId: CODING_PLAN, modelId: "GLM-5.3-Flash" };
+  const flash = { providerId: PROVIDER, modelId: "GLM-5.3-Flash" };
 
-  it("默认不补档位：缺档位照旧回 reasoning-level-missing（用户已存的显式选择）", () => {
+  it("不补档位：缺档位照旧回 reasoning-level-missing（用户已存的显式选择）", () => {
     const facade = createFacade();
     const resolve = createProtocolEffectiveModelSelectionResolver(facade);
     expect(resolve(flash)).toEqual({
@@ -55,36 +51,23 @@ describe("Agent 的模型解析能力（anet-one-protocol 入口注入）", () =
     expect(facade.getView).toHaveBeenCalledTimes(1);
   });
 
-  it("声明 completeMissingReasoningLevel：补该模型最高档，结果可直接执行", () => {
-    const resolve = createProtocolEffectiveModelSelectionResolver(createFacade());
-    expect(resolve(flash, { completeMissingReasoningLevel: true })).toEqual({
-      effectiveSelection: { ...flash, options: { reasoningLevel: "high" } },
-      selectionIssue: undefined,
-    });
-  });
-
-  it("已带档位时声明也不改档位", () => {
+  it("已带档位时不改档位", () => {
     const resolve = createProtocolEffectiveModelSelectionResolver(createFacade());
     const selection = { ...flash, options: { reasoningLevel: "low" } };
-    expect(resolve(selection, { completeMissingReasoningLevel: true })).toEqual({
+    expect(resolve(selection)).toEqual({
       effectiveSelection: selection,
       selectionIssue: undefined,
     });
   });
 
-  it("模型不存在或没有可选档位：声明了也不伪造档位，问题原样返回", () => {
+  it("模型不存在或没有可选档位：不伪造档位，问题原样返回", () => {
     const resolve = createProtocolEffectiveModelSelectionResolver(createFacade());
-    expect(
-      resolve(
-        { providerId: CODING_PLAN, modelId: "missing" },
-        { completeMissingReasoningLevel: true },
-      ),
-    ).toEqual({ effectiveSelection: null, selectionIssue: "model-not-found" });
-    expect(
-      resolve(
-        { providerId: CODING_PLAN, modelId: "no-levels" },
-        { completeMissingReasoningLevel: true },
-      ).selectionIssue,
-    ).toBe("reasoning-level-missing");
+    expect(resolve({ providerId: PROVIDER, modelId: "missing" })).toEqual({
+      effectiveSelection: null,
+      selectionIssue: "model-not-found",
+    });
+    expect(resolve({ providerId: PROVIDER, modelId: "no-levels" }).selectionIssue).toBe(
+      "reasoning-level-missing",
+    );
   });
 });

@@ -3,7 +3,6 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 import { afterEach, describe, expect, it } from "vitest";
-import type { SharedANetOneCredentialStore } from "@anet-one/adapters/auth";
 import { startProcessProviderRegistryRuntime } from "../src/app/process-provider-registry-runtime.js";
 import { importLegacyCliPersonalProviderConfig } from "../src/app/legacy-cli-personal-provider-config-importer.js";
 
@@ -48,10 +47,8 @@ describe("Todo104 CLI 同文件默认选择", () => {
       ),
       ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE: personalPath,
     };
-    // 不读取测试机账号凭据，只有迁移和正式文件读写参与本用例。
-    const credentialStore = { loadMany: async () => ({}) } as unknown as SharedANetOneCredentialStore;
     const standalone = await startProcessProviderRegistryRuntime(env, {
-      standalone: { legacyCliUserConfigFilePath: legacyPath, credentialStore },
+      standalone: { legacyCliUserConfigFilePath: legacyPath },
     });
     try {
       expect(standalone.configuredDefaultModelSelection).toEqual({
@@ -78,7 +75,7 @@ describe("Todo104 CLI 同文件默认选择", () => {
       protocol.dispose();
     }
     const restart = await startProcessProviderRegistryRuntime(env, {
-      standalone: { legacyCliUserConfigFilePath: legacyPath, credentialStore },
+      standalone: { legacyCliUserConfigFilePath: legacyPath },
     });
     try {
       expect(restart.configuredDefaultModelSelection).toBeUndefined();

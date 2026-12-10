@@ -94,9 +94,7 @@ export function toolSearchResponseStage(body: ToolSearchRequest): string {
     if (results.some((block) => block.tool_use_id === "toolu_settings_todo")) return "done";
     if (!results.some((block) => block.tool_use_id === "toolu_settings_search"))
       return "settings-search";
-    return body.tools?.some((tool) => tool.name === "DeferredToolCall")
-      ? "settings-local-todo"
-      : "settings-todo";
+    return "settings-local-todo";
   }
   if (/E2E_TOOLSEARCH_(COLD|OFF|ON|AFTER|FORK|EDITED)/u.test(text)) return "done";
   if (text.includes("E2E_TOOLSEARCH_CONTINUE")) {

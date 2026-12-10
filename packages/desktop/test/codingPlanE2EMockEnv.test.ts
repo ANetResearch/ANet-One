@@ -32,7 +32,7 @@ describe("Coding Plan E2E mock env", () => {
     });
 
     applyZaiBusinessTeamMockEnv(environment, baseUrl, [
-      "./test/e2e/settings/providers/provider-family-responsive.test.ts",
+      "./test/e2e/settings/general/settings-ui-polish.test.ts",
     ]);
     expect(environment.ZAI_BUSINESS_BASE_URL).toBeUndefined();
     expect(environment.ZAI_BUSINESS_LOGIN_URL).toBeUndefined();
@@ -117,14 +117,6 @@ describe("Coding Plan E2E mock env", () => {
       ]),
     ).toBe(true);
   });
-  it("prepares account APIs for the formal real-app provider responsive case", () => {
-    expect(
-      shouldPrepareCodingPlanTeamMock([
-        "./test/e2e/settings/providers/provider-family-responsive.test.ts",
-      ]),
-    ).toBe(true);
-  });
-
   it("clears the share service together with the team mock", () => {
     const environment: Record<string, string | undefined> = {};
     const teamBaseUrl = "http://127.0.0.1:42001";
@@ -147,16 +139,4 @@ describe("Coding Plan E2E mock env", () => {
     expect(environment.ANET_ONE_SHARE_WEB_URL).toBe(`${teamBaseUrl}/cn/share`);
   });
 
-  it("prepares the team mock for targeted login and provider transition cases", () => {
-    expect(
-      shouldPrepareCodingPlanTeamMock([
-        "./test/e2e/subagents/subagent-coding-plan-login-catalog-stale.test.ts",
-      ]),
-    ).toBe(true);
-    expect(
-      shouldPrepareCodingPlanTeamMock([
-        "./test/e2e/conversation-session/models/conversation-session-model-provider-settings-transition.test.ts",
-      ]),
-    ).toBe(true);
-  });
 });

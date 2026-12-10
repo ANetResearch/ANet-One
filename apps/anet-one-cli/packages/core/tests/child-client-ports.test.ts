@@ -22,12 +22,9 @@ describe("deriveChildClientPorts", () => {
   const childSessionId = createSessionId("child-session");
   const grandchildSessionId = createSessionId("grandchild-session");
 
-  it("子会话 PAT 恢复通过 core 原端口携带作用域和指纹，仍路由到根会话", async () => {
+  it("子会话通过 core 原端口刷新 runtime headers，仍路由到根会话", async () => {
     const received: unknown[] = [];
-    const response = {
-      headersApplied: true,
-      requestAuth: { apiKey: "fresh-pat", accountScope: "a".repeat(64) },
-    };
+    const response = { headersApplied: true };
     const ports = deriveChildClientPorts(
       {
         providerRuntimeHeadersPort: {
@@ -42,21 +39,16 @@ describe("deriveChildClientPorts", () => {
     const refresh = createRefreshRuntimeHeadersBeforeModelAttempt(
       { sessionId: childSessionId, ...ports } as never,
       {
-        model: { providerId: "account", modelId: "glm" } as never,
+        model: { providerId: "custom-glm", modelId: "glm" } as never,
         traceContext: { traceId: createTraceId() },
       },
     )!;
-    const recovery = {
-      attempt: 2,
-      expectedAccountScope: "a".repeat(64),
-      rejectedProjectTokenFingerprint: "b".repeat(64),
-    };
-    expect(await refresh(recovery)).toEqual(response);
+    expect(await refresh({ attempt: 2 })).toEqual(response);
     expect(received).toEqual([
       expect.objectContaining({
         sessionId: rootSessionId,
-        expectedAccountScope: recovery.expectedAccountScope,
-        rejectedProjectTokenFingerprint: recovery.rejectedProjectTokenFingerprint,
+        providerId: "custom-glm",
+        modelId: "glm",
       }),
     ]);
   });

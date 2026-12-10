@@ -563,7 +563,7 @@ describe("v4 queue 冻结编辑（composer 编辑态）", () => {
 describe("v4 原生 sendQueuedNow", () => {
   it("旧队列项持久化的已移除加速 Provider 在提升时迁移回会话普通模型", async () => {
     const sessionSelection = {
-      providerId: "builtin:bigmodel-team-coding-plan",
+      providerId: "custom-glm",
       modelId: "GLM-5.3",
     };
     const app = makeApp({
@@ -1235,7 +1235,7 @@ describe("v4 原生 sendQueuedNow", () => {
   });
 
   it("start barrier 失败：提升时模型已不在 Registry，释放 reservation，原 queue item 不移除", async () => {
-    // 排队期间 Provider 下架（套餐到期/切账号）：提升走与 sendText 相同的模型准入，在 Core 建模前拒绝。
+    // 排队期间 Provider 下架（配置被删除或已停止支持）：提升走与 sendText 相同的模型准入，在 Core 建模前拒绝。
     const app = makeApp({ listModels: () => [] });
     const record = makeRecord({ app });
     const host = makeHost(record);

@@ -22,7 +22,6 @@ import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
-  DropdownMenuLabel,
   DropdownMenuRadioGroup,
   DropdownMenuRadioItem,
   DropdownMenuSeparator,
@@ -92,7 +91,6 @@ export interface ModelSelectGroup {
   label: string;
   labelBadge?: string;
   logo?: ProviderConfigObject["logo"];
-  directItems?: boolean;
   selectedOptionKey?: string;
   connectionOptions?: ModelSelectConnectionOption[];
   items: ModelSelectGroupItem[];
@@ -855,27 +853,6 @@ export const ModelConfigSelect = memo(function ModelConfigSelectComponent({
               ) ? (
                 <DropdownMenuSeparator />
               ) : null;
-              if (group.directItems) {
-                return (
-                  <Fragment key={group.key}>
-                    {groupSeparator}
-                    <div>
-                      <DropdownMenuLabel
-                        className="flex min-h-8 items-center px-2 py-1"
-                        data-testid={testId(TID_CHAT_MODEL_SELECT_GROUP, group.key)}
-                        data-model-provider-key={group.key}
-                      >
-                        {renderGroupLabel(group)}
-                      </DropdownMenuLabel>
-                      {renderProviderConnectionHeader(group)}
-                      <DropdownMenuRadioGroup value={normalizedValue}>
-                        {group.items.map((item) => renderModelItem(item))}
-                      </DropdownMenuRadioGroup>
-                    </div>
-                  </Fragment>
-                );
-              }
-
               const groupSelected = isModelSelectGroupSelected(group, normalizedValue);
               return (
                 <Fragment key={group.key}>

@@ -25,7 +25,6 @@ describe("provider endpoint routing fetch", () => {
         return sseResponse;
       }),
       routingPort,
-      apiKeyId: "real-key-id",
     });
     const input = new Request(`${SOURCE_ZAI}?original=query`, {
       body: JSON.stringify({ stream: true }),
@@ -43,7 +42,6 @@ describe("provider endpoint routing fetch", () => {
 
     expect(response).toBe(sseResponse);
     expect(routingPort.resolve).toHaveBeenCalledWith(`${SOURCE_ZAI}?original=query`, {
-      apiKeyId: "real-key-id",
       signal: input.signal,
       trace: { traceId: "trace-1" },
     });

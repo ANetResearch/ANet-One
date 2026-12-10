@@ -825,7 +825,7 @@ describe("workspace presentation admission", () => {
       const output = new PassThrough();
       const policy = Promise.withResolvers<void>();
       const catalog = Promise.withResolvers<void>();
-      const firstAccount = Promise.withResolvers<void>();
+      const firstRefresh = Promise.withResolvers<void>();
       const entered: string[] = [];
       const replies: Array<{ id: string; result: { revision: number } }> = [];
       const workspace = {
@@ -839,7 +839,7 @@ describe("workspace presentation admission", () => {
         const reply = JSON.parse(chunk.toString("utf8"));
         replies.push(reply);
         // Host 只有在刷新 ACK 后才发历史订阅；目录完成与否不参与这个一致性屏障。
-        if (reply.id === "refresh" && !input.writableEnded) {
+        if (reply.id === "refresh-2" && !input.writableEnded) {
           input.write(
             frame({
               id: "history",
@@ -862,10 +862,10 @@ describe("workspace presentation admission", () => {
             expect(policyApplied).toBe(true);
             expect(message.params).toEqual({ workspace });
             await catalog.promise;
-          } else if (message.id === "account-1") {
-            await firstAccount.promise;
+          } else if (message.id === "refresh-1") {
+            await firstRefresh.promise;
             revision = 1;
-          } else if (message.id === "account-2") {
+          } else if (message.id === "refresh-2") {
             revision = 2;
           } else if (message.id === "history") {
             expect(message.params).toEqual({
@@ -890,35 +890,27 @@ describe("workspace presentation admission", () => {
               method: anetOneProtocolMethods.workspaceReadPresentation,
               params: { workspace },
             }),
-            frame({ id: "account-1", method: anetOneProtocolMethods.providerUpdateAccountConfig }),
-            frame({ id: "account-2", method: anetOneProtocolMethods.providerUpdateAccountConfig }),
-            frame({ id: "refresh", method: anetOneProtocolMethods.providerRefreshRegistry }),
+            frame({ id: "refresh-1", method: anetOneProtocolMethods.providerRefreshRegistry }),
+            frame({ id: "refresh-2", method: anetOneProtocolMethods.providerRefreshRegistry }),
           ].join(""),
         );
         await new Promise<void>((resolve) => setImmediate(resolve));
         expect(entered).toEqual(["policy"]);
         policy.resolve();
         await new Promise<void>((resolve) => setImmediate(resolve));
-        expect(entered).toEqual(["policy", "catalog", "account-1"]);
+        expect(entered).toEqual(["policy", "catalog", "refresh-1"]);
         expect(replies.map((reply) => reply.id)).not.toContain("history");
-        firstAccount.resolve();
+        firstRefresh.resolve();
         await new Promise<void>((resolve) => setImmediate(resolve));
-        expect(entered).toEqual([
-          "policy",
-          "catalog",
-          "account-1",
-          "account-2",
-          "refresh",
-          "history",
-        ]);
-        expect(replies.filter((reply) => ["refresh", "history"].includes(reply.id))).toEqual([
-          { id: "refresh", result: { revision: 2 } },
+        expect(entered).toEqual(["policy", "catalog", "refresh-1", "refresh-2", "history"]);
+        expect(replies.filter((reply) => ["refresh-2", "history"].includes(reply.id))).toEqual([
+          { id: "refresh-2", result: { revision: 2 } },
           { id: "history", result: { revision: 2 } },
         ]);
         expect(replies.map((reply) => reply.id)).not.toContain("catalog");
       } finally {
         policy.resolve();
-        firstAccount.resolve();
+        firstRefresh.resolve();
         catalog.resolve();
         input.end();
         await connection.waitForClose();
@@ -1015,14 +1007,14 @@ describe("workspace presentation admission", () => {
       },
     });
     connection.start();
-    input.write(frame({ id: "config", method: anetOneProtocolMethods.providerUpdateAccountConfig }));
+    input.write(frame({ id: "refresh", method: anetOneProtocolMethods.providerRefreshRegistry }));
     input.write(frame({ id: "catalog", method: anetOneProtocolMethods.workspaceReadPresentation }));
     await new Promise<void>((resolve) => setImmediate(resolve));
     controller.abort();
     await connection.waitForClose();
     gate.resolve();
     await new Promise<void>((resolve) => setImmediate(resolve));
-    expect(entered).toEqual([anetOneProtocolMethods.providerUpdateAccountConfig]);
+    expect(entered).toEqual([anetOneProtocolMethods.providerRefreshRegistry]);
     input.destroy();
   });
 

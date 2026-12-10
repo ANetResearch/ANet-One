@@ -308,33 +308,6 @@ for (const [width, locale, theme] of [
 for (const [width, locale, theme] of [
   [390, "zh-CN", "light"],
   [1200, "en-US", "dark"],
-]) {
-  test(`account has no provider toggle ${width}/${locale}/${theme}`, async () => {
-    const page = await browser.newPage({ viewport: { width, height: 900 } });
-    const mutations = [];
-    await page.route("**/mutation", async (route) => {
-      mutations.push(route.request().postDataJSON());
-      await route.fulfill({ status: 200, body: "{}" });
-    });
-    try {
-      await page.goto(
-        `${origin}fixture?${new URLSearchParams({ locale, theme, access: "account" })}`,
-      );
-      await page.getByTestId("detail").getByText("GLM-5.3", { exact: true }).waitFor();
-      assert.equal(await page.getByTestId("model-provider-enabled-switch").count(), 0);
-      assert.ok(
-        (await page.getByTestId("detail").getByRole("switch").count()) > 0,
-        "model switches remain available",
-      );
-      assert.deepEqual(mutations, [], "rendering must not save an enable override");
-    } finally {
-      await page.close();
-    }
-  });
-}
-for (const [width, locale, theme] of [
-  [390, "zh-CN", "light"],
-  [1200, "en-US", "dark"],
 ])
   test(`provider batch ${width}/${locale}/${theme}`, async () => {
     await mkdir(artifacts, { recursive: true });
@@ -355,21 +328,14 @@ for (const [width, locale, theme] of [
     });
     try {
       await page.goto(`${origin}fixture?${new URLSearchParams({ locale, theme })}`);
-      const group = page.locator('[data-provider-template-group="zhipu"]');
-      await group.waitFor();
-      assert.equal(await group.locator("button").count(), 4);
-      assert.deepEqual(
-        await group.locator("button").evaluateAll((nodes) => nodes.map((n) => n.dataset.testid)),
-        ["bigmodel-api", "zai-api", "bigmodel-standard-api", "zai-standard-api"].map(
-          (id) => "model-provider-template-item-" + id,
-        ),
-      );
+      const template = page.getByTestId("model-provider-template-item-deepseek");
+      await template.waitFor();
       assert.equal(
         await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
         true,
       );
       await page.screenshot({ path: join(artifacts, `templates-${width}.png`) });
-      await group.locator("button").first().click();
+      await template.click();
       const toggle = page.getByTestId("model-provider-enabled-switch");
       await toggle.waitFor();
       assert.equal(await toggle.getAttribute("aria-checked"), "true");
@@ -408,7 +374,7 @@ for (const [width, locale, theme] of [
       await keyLink.click();
       assert.equal(
         await page.getByTestId("opened").textContent(),
-        "https://bigmodel.cn/coding-plan/personal/overview",
+        "https://platform.deepseek.com/api_keys",
       );
       const nav = page.getByRole("button", { name: "fixture", exact: true });
       const before = await nav.boundingBox();
@@ -471,7 +437,7 @@ for (const [width, locale, theme] of [
       await keyLink.click();
       assert.equal(
         await page.getByTestId("opened").textContent(),
-        "https://bigmodel.cn/coding-plan/personal/overview",
+        "https://platform.deepseek.com/api_keys",
       );
       assert.deepEqual(errors, []);
       await page.screenshot({ path: join(artifacts, `detail-${width}.png`) });

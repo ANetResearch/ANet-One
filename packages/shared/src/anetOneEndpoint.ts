@@ -216,16 +216,6 @@ export function buildBigModelApiUrl(env: RuntimeBigModelApiEnv = {}, path: strin
   return `${resolveBigModelApiOrigin(env)}${normalizedPath}`;
 }
 
-export function buildBigModelCodingPlanPersonalManageUrl(env: RuntimeBigModelApiEnv = {}): string {
-  // 修复原因：BigModel Coding Plan 管理页要跟随 ANET_ONE_ENV；
-  // 测试环境如果继续写死 bigmodel.cn，会把测试账号带到生产套餐页。
-  return buildBigModelApiUrl(env, "/coding-plan/personal/overview");
-}
-
-export function buildBigModelCodingPlanTeamManageUrl(env: RuntimeBigModelApiEnv = {}): string {
-  return buildBigModelApiUrl(env, "/coding-plan/team/plans");
-}
-
 export function resolveZaiBusinessBaseUrl(env: RuntimeZaiEndpointEnv = {}): string {
   const anetOneEnv = resolveRuntimeANetOneEnv(env);
   const scopedOrigin = readRuntimeANetOneEnvScopedValue(

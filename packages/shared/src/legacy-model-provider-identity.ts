@@ -1,7 +1,4 @@
-import {
-  BUILTIN_MODEL_PROVIDER_IDS,
-  BUILTIN_PROVIDER_TEMPLATE_IDS,
-} from "./model-provider-types.js";
+import { BUILTIN_PROVIDER_TEMPLATE_IDS } from "./model-provider-types.js";
 import { normalizeOfficialGlmModelId } from "./official-glm-model-id.js";
 
 // 不凭用户自定义 Provider 的名字猜所属站点。
@@ -15,8 +12,8 @@ export function migrateLegacyOfficialGlmModelId(providerId: string, modelId: str
 
 /**
  * 仅供已发布旧数据的单向升级使用，不是运行时 Provider 别名或选择兜底。
- * 依赖当前账号解释旧 Coding Plan 会使离线/SSH 迁移丢失原意图。
- * 同域 Individual 仅是确定性迁移落点，当前账号对应留给有效选择解析，不能据此绑定执行。
+ * 旧套餐身份落到已下线的账号 Provider ID，与会话库迁移写入的取值保持一致；
+ * 这些选择不再有可执行的 Provider，恢复后按模型不可用处理。
  * 迁移不查模型/档位是否可用；普通未知 ID 不构成旧格式证据。
  */
 export function migrateLegacyModelProviderId(providerId: string): string | undefined {
@@ -26,13 +23,13 @@ export function migrateLegacyModelProviderId(providerId: string): string | undef
     case "builtin:zai":
       return BUILTIN_PROVIDER_TEMPLATE_IDS.zai;
     case "builtin:bigmodel-start-plan":
-      return BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan;
+      return "account:bigmodel-start-plan";
     case "builtin:zai-start-plan":
-      return BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan;
+      return "account:zai-start-plan";
     case "builtin:bigmodel-coding-plan":
-      return BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan;
+      return "account:bigmodel-individual-coding-plan";
     case "builtin:zai-coding-plan":
-      return BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan;
+      return "account:zai-individual-coding-plan";
     default:
       return providerId.startsWith("builtin:") ? undefined : providerId;
   }

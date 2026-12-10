@@ -23,8 +23,7 @@ export function createProviderRuntimeHeadersPort(
 ): NonNullable<ANetOneAppOptions["providerRuntimeHeadersPort"]> {
   return {
     shouldRefreshBeforeModelRequest() {
-      // Account 请求由绑定 Model 决定是否进入鉴权，不能把所有账号收窄到旧 Start ID。
-      // 普通 API 不进入此端口；Team/Individual 继续复用请求级鉴权合同。
+      // 是否真正刷新由绑定 Model 决定，端口不按 Provider 收窄。
       return true;
     },
     async refreshBeforeModelRequest(input) {
@@ -41,13 +40,6 @@ export function createProviderRuntimeHeadersPort(
             workspace,
             modelSelection: { providerId: input.providerId, modelId: input.modelId },
             providerId: input.providerId,
-            ...(input.accountAccess ? { accountAccess: input.accountAccess } : {}),
-            ...(input.expectedAccountScope
-              ? { expectedAccountScope: input.expectedAccountScope }
-              : {}),
-            ...(input.rejectedProjectTokenFingerprint
-              ? { rejectedProjectTokenFingerprint: input.rejectedProjectTokenFingerprint }
-              : {}),
             reason: input.reason,
           },
           anetOneProviderRuntimeHeadersResponseSchema,
@@ -90,16 +82,13 @@ export function createProviderRuntimeHeadersPort(
             "Provider runtime headers were not applied before model request attempt.",
           {
             providerId: input.providerId,
-            ...(input.rejectedProjectTokenFingerprint
-              ? { rejectedProjectTokenFingerprint: input.rejectedProjectTokenFingerprint }
-              : {}),
             reason: input.reason,
             workspaceKey: workspace.workspaceKey,
           },
         );
       }
-      // anet-one-plan 的账号鉴权材料是每次请求刷新的运行时配置，
-      // 但 provider registry revision 是 workspace 级全局状态；并发刷新时后一个请求会推进全局 revision，
+      // 运行时 header 是每次请求刷新的材料，但 provider registry revision 是 workspace 级
+      // 全局状态；并发刷新时后一个请求会推进全局 revision，
       // 不能再用全局 revision 不相等误判当前请求的 headers 未应用。
       return result;
     },

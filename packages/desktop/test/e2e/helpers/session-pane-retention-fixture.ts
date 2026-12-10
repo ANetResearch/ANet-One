@@ -105,10 +105,6 @@ export async function seedSessionPaneRetentionFixture(options: {
   await writeFile(
     join(home, ".anet-one/v2/setting.json"),
     JSON.stringify({
-      providerFamilyDomain: "zai",
-      providerFamilyDomainMigrated: true,
-      providerFamilyDomainUpdatedAt: Date.now(),
-      providerFamilyConnectionSelections: {},
       recentProjects: [workspacePath],
       lastWorkspaceSession: [{ kind: "local", workspacePath, workspacePurpose: "project" }],
       lastActiveTabIndex: 0,

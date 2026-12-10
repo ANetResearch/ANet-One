@@ -7,7 +7,6 @@ import { credentialCipherReplySchema, anetOneProtocolMethods } from "@anet-one/s
 import { createConfig, resolvePath } from "@anet-one/adapters/config";
 import type { McpElicitationPort, McpNotificationPort } from "@anet-one/contracts";
 import { createNodeModelSelectionFacade } from "@anet-one/provider-node";
-import { completeNewModelSelection } from "@anet-one/provider";
 import type { EffectiveModelSelectionResolver } from "@anet-one/shared/model-selection";
 import { createNodeLoggerFactory } from "@anet-one/adapters/logging";
 import {
@@ -92,30 +91,13 @@ export function applyProtocolProviderRegistry(
 
 /**
  * 给 Agent 的模型解析能力，只读同进程已应用的 Registry 快照。
- *
- * 缺档位默认不补（用户已保存的显式选择缺档位要报出来）。调用方声明
- * `completeMissingReasoningLevel` 时（系统替用户选的模型，如内置子智能体默认换 Flash），
- * 用 `completeNewModelSelection` 补档位，与用户在界面上主动选这个模型时拿到的档位相同，
- * 然后重新解析，保证补出来的档位仍经过同一套校验。
+ * 缺档位不补：用户已保存的显式选择缺档位要报出来。
  */
 export function createProtocolEffectiveModelSelectionResolver(
   modelSelectionFacade: Pick<ReturnType<typeof createNodeModelSelectionFacade>, "getView">,
 ): EffectiveModelSelectionResolver {
-  const resolve = (selection: ModelSelection) =>
-    modelSelectionFacade.getView(undefined, undefined, { selection });
-  return (selection, options) => {
-    let view = resolve(selection);
-    if (
-      options?.completeMissingReasoningLevel &&
-      view.selectionIssue === "reasoning-level-missing" &&
-      view.effectiveSelection
-    ) {
-      // 用解析后的 Provider 身份找档位表：账号套餐的 Provider 可能在解析时被换成当前生效的那个。
-      const completed = completeNewModelSelection(view, view.effectiveSelection);
-      if (completed) {
-        view = resolve(completed);
-      }
-    }
+  return (selection) => {
+    const view = modelSelectionFacade.getView(undefined, undefined, { selection });
     return {
       effectiveSelection: view.effectiveSelection ?? null,
       selectionIssue: view.selectionIssue,
@@ -237,7 +219,6 @@ export async function runANetOneProtocolAgent(
     });
     options.lifecycle?.signal.throwIfAborted();
     logger.info("Worker Provider Registry 已就绪", {
-      accountRevision: providerRegistryRuntime.snapshot.sourceRevisions.account,
       configRevision: providerRegistryRuntime.snapshot.sourceRevisions.config,
       event: "anet_one_protocol.provider_registry.ready",
       module: "bootstrap.anet_one_protocol",
@@ -381,7 +362,6 @@ export async function runANetOneProtocolAgent(
         memoryRoot: ({ workspacePath, workspaceIdentity }) =>
           getProjectMemoryRoot(protocolCliStorageRoot, workspacePath, workspaceIdentity),
       }),
-      syncAccountProviderConfig: activeProviderRegistryRuntime.syncAccountProviderConfig,
       refreshProviderRegistry: async (reason) => {
         await activeProviderRegistryRuntime.runtime.registryService.refresh(reason);
       },

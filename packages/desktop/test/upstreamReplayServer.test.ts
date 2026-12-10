@@ -398,11 +398,11 @@ describe("Upstream replay server", () => {
     const counts = new Map<string, number>();
     const messages: Array<{ role: string; content: string }> = [];
     const sequence = [
-      ["E2E_MCP_NATIVE_LOAD", "mcp-native-search"],
-      ["tool_reference toolu_native_search", "mcp-native-ping"],
-      ["E2E_MCP_REMOTE_RECOVERY:native:pong", "mcp-native-done"],
-      ["E2E_MCP_NATIVE_RESIDENT", "mcp-native-resident"],
-      ["E2E_MCP_NATIVE_REMOVED", "mcp-native-removed"],
+      ["E2E_MCP_PLUGIN_INSTALLED", "mcp-plugin-installed-search"],
+      ["toolu_plugin_installed_search", "mcp-plugin-installed-call"],
+      ["toolu_plugin_installed_call", "mcp-plugin-installed-done"],
+      ["E2E_MCP_PLUGIN_DISABLED", "mcp-plugin-disabled-search"],
+      ["toolu_plugin_disabled_search", "mcp-plugin-disabled-done"],
     ];
     for (const [content, id] of sequence) {
       messages.push({ role: "user", content: content! });

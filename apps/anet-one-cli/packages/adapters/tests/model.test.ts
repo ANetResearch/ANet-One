@@ -349,72 +349,7 @@ describe("Model", () => {
     expect(model).not.toHaveProperty("headers");
   });
 
-  it("forwards the Model-bound static account access to each account-auth attempt", async () => {
-    const requestAuth = {
-      apiKey: "attempt-key",
-      headers: { "X-Attempt": "attempt-header" },
-    };
-    const refresh = vi.fn(async () => ({ headersApplied: true, requestAuth }));
-    const receivedHeaders: unknown[] = [];
-    const runtime: AiSdkModelRuntime = {
-      async generateText(options) {
-        receivedHeaders.push(options.headers);
-        return {
-          finishReason: "stop",
-          text: "done",
-          totalUsage: {},
-          usage: {},
-        } as never;
-      },
-      streamText() {
-        throw new Error("not used");
-      },
-    };
-    const registry = new TestProviderConfigFixture({
-      providers: {
-        account: {
-          kind: "custom",
-          createLanguageModel: () =>
-            ({ specificationVersion: "v3", provider: "account", modelId: "a" }) as never,
-        },
-      },
-    });
-    const adapter = new AiSdkModelAdapter({
-      registry,
-      runtime,
-    });
-    const model = adapter.createModel({
-      accountMode: "individual-coding-plan",
-      providerId: "account" as never,
-      modelId: "model-a" as never,
-      optionSpecs: {
-        maxOutputTokens: { max: 8_000 },
-      },
-      properties,
-    });
-
-    await runWithModelInvocationContext({ refreshRuntimeHeadersBeforeAttempt: refresh }, () =>
-      model.generateText({ messages: [{ role: "user", content: "hello" }] }),
-    );
-
-    expect(refresh).toHaveBeenCalledWith(
-      expect.objectContaining({
-        accountAccess: {
-          type: "zhipu-account",
-          accountType: "zai",
-          mode: "individual-coding-plan",
-        },
-        attempt: 1,
-        providerId: "account",
-        modelId: "model-a",
-      }),
-    );
-    expect(receivedHeaders[0]).toMatchObject({
-      "X-Attempt": "attempt-header",
-    });
-  });
-
-  it("does not refresh account runtime headers for a model without account access", async () => {
+  it("does not refresh runtime headers for an API-key model", async () => {
     const refresh = vi.fn(async () => ({
       headersApplied: false,
       requestAuth: { headers: { "X-Account": "unexpected" } },
@@ -464,7 +399,7 @@ describe("Model", () => {
     expect(receivedHeaders[0]).toMatchObject({ Authorization: "Bearer personal-key" });
   });
 
-  it("keeps bound provider facts stable while applying request auth", async () => {
+  it("keeps bound provider facts stable after the provider config is replaced", async () => {
     const firstLanguageModel = {
       specificationVersion: "v3",
       provider: "first",
@@ -494,7 +429,7 @@ describe("Model", () => {
     };
     const registry = new TestProviderConfigFixture({
       providers: {
-        account: {
+        personal: {
           kind: "custom",
           headers: { "X-Provider": "first" },
           createLanguageModel: () => firstLanguageModel as never,
@@ -503,8 +438,7 @@ describe("Model", () => {
     });
     const adapter = new AiSdkModelAdapter({ registry, runtime });
     const model = adapter.createModel({
-      accountMode: "individual-coding-plan",
-      providerId: "account" as never,
+      providerId: "personal" as never,
       modelId: "model-a" as never,
       optionSpecs: {
         maxOutputTokens: { max: 8_000 },
@@ -514,7 +448,7 @@ describe("Model", () => {
 
     registry.replaceConfig({
       providers: {
-        account: {
+        personal: {
           kind: "custom",
           headers: { "X-Provider": "second" },
           createLanguageModel: () => secondLanguageModel as never,
@@ -522,27 +456,9 @@ describe("Model", () => {
       },
     });
 
-    await runWithModelInvocationContext(
-      {
-        refreshRuntimeHeadersBeforeAttempt: async () => ({
-          headersApplied: true,
-          requestAuth: { headers: { "X-Request-Auth": "current" } },
-        }),
-      },
-      () => model.generateText({ messages: [{ role: "user", content: "hello" }] }),
-    );
-
-    await runWithModelInvocationContext(
-      {
-        refreshRuntimeHeadersBeforeAttempt: async () => ({
-          headersApplied: true,
-          requestAuth: { apiKey: "next-attempt-key" },
-        }),
-      },
-      () => model.generateText({ messages: [{ role: "user", content: "again" }] }),
-    );
+    await model.generateText({ messages: [{ role: "user", content: "hello" }] });
     const modelCreatedAfterReplacement = adapter.createModel({
-      providerId: "account" as never,
+      providerId: "personal" as never,
       modelId: "model-a" as never,
       optionSpecs: {
         maxOutputTokens: { max: 8_000 },
@@ -553,16 +469,9 @@ describe("Model", () => {
       messages: [{ role: "user", content: "new model" }],
     });
 
-    expect(receivedModels).toHaveLength(3);
-    expect(receivedHeaders[0]).toEqual(
-      expect.objectContaining({
-        "X-Provider": "first",
-        "X-Request-Auth": "current",
-      }),
-    );
-    expect(receivedHeaders[1]).toEqual(expect.objectContaining({ "X-Provider": "first" }));
-    expect(receivedHeaders[1]).not.toHaveProperty("X-Request-Auth");
-    expect(receivedHeaders[2]).toEqual(expect.objectContaining({ "X-Provider": "second" }));
+    expect(receivedModels).toHaveLength(2);
+    expect(receivedHeaders[0]).toEqual(expect.objectContaining({ "X-Provider": "first" }));
+    expect(receivedHeaders[1]).toEqual(expect.objectContaining({ "X-Provider": "second" }));
   });
 
   it("does not duplicate effective model options into AI SDK provider options", async () => {

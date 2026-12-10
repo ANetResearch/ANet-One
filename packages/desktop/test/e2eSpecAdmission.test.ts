@@ -402,7 +402,6 @@ describe("desktop E2E environment-gated formal spec admission", () => {
 
   it.each([
     "configuration/conversation-session-r3-live-zapi.test.ts",
-    "configuration/conversation-session-r3-live-bigmodel-team.test.ts",
     "installation/conversation-session-r3-install-environment.test.ts",
   ])("requires explicit specialized setup for %s", (suffix) => {
     const env = {

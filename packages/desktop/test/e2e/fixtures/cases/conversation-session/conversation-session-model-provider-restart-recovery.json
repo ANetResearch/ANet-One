@@ -37,20 +37,6 @@
       "syntheticReason": "case 验证 provider/model，允许重启恢复阶段使用启动 transport。"
     },
     {
-      "id": "model-provider-restart-r02",
-      "kind": "main",
-      "source": "synthetic",
-      "timingPolicy": "fast-text",
-      "syntheticReason": "核心断言是请求模型，响应仅用于稳定收口。"
-    },
-    {
-      "id": "model-provider-restart-r03",
-      "kind": "main",
-      "source": "synthetic",
-      "timingPolicy": "fast-text",
-      "syntheticReason": "核心断言是失效 Recent 回退后的真实请求模型，响应仅用于稳定收口。"
-    },
-    {
       "id": "model-provider-restart-r04",
       "kind": "main",
       "source": "synthetic",

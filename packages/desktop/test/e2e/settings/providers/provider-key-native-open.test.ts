@@ -19,23 +19,13 @@ describe("Todo116 单一 Key 链接原生打开", () => {
     await clearAppData();
   });
 
-  it("K116-N01：两类手动 Access 从唯一入口打开配置 URL，不修改配置", async function () {
+  it("K116-N01：已填与未填 Key 的模板 Provider 都从唯一入口打开配置 URL，不修改配置", async function () {
     this.timeout(120_000);
     const received = new Set<string>();
     const nonce = randomUUID();
     const variants = [
-      {
-        id: "e2e-key-native-standard",
-        type: "api-key",
-        apiKey: "e2e-only",
-        templateId: "zai-standard-api",
-      },
-      {
-        id: "e2e-key-native-plan",
-        type: "zhipu-coding-plan-api-key",
-        apiKey: "",
-        templateId: "zai-api",
-      },
+      { id: "e2e-key-native-filled", apiKey: "e2e-only", templateId: "deepseek" },
+      { id: "e2e-key-native-empty", apiKey: "", templateId: "openai" },
     ] as const;
     const targets = new Set(variants.map(({ id }) => `/E2E_KEY_NATIVE/${nonce}/${id}`));
     // 只记录本例 canary 路径，不收集默认浏览器的 Cookie、历史或其他页面。
@@ -80,7 +70,6 @@ describe("Todo116 单一 Key 链接原生打开", () => {
                   config: rule.config.overlay(
                     new ProviderConfig({
                       access: new ApiKeyAccessConfig({
-                        type: variant.type,
                         apiKey: variant.apiKey,
                         apiKeyManagementUrl: `http://127.0.0.1:${address.port}/E2E_KEY_NATIVE/${nonce}/${variant.id}`,
                       }),

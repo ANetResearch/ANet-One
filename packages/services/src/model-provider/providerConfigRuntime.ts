@@ -73,10 +73,6 @@ export class ProviderConfigRuntime {
     return this.#runtime.refreshANetOneBuiltin(options);
   }
 
-  onDidCheckANetOneBuiltin(listener: () => Promise<void>): () => void {
-    return this.#runtime.onDidCheckANetOneBuiltin(listener);
-  }
-
   dispose(): void {
     this.#runtime.dispose();
   }

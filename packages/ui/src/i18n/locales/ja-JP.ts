@@ -673,7 +673,6 @@ const jaJP: Record<string, string> = {
   "chat.selections.file": "{name} · 選択範囲",
   "chat.selections.mixedCount": "{count} 件の選択範囲",
   "chat.previewCards.openExternalFailed": "このファイルをブラウザで開けませんでした",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan に切り替え",
   "chat.composer.contextSearchHint": "入力してプラグイン、ファイル、チャットを検索",
   "chat.composer.contextShortcut": "コンテキストを追加",
   "chat.composer.capabilityShortcut": "機能を選択",
@@ -685,12 +684,6 @@ const jaJP: Record<string, string> = {
   "chat.permission.feedback.placeholder": "代わりに何をすべきかモデルに伝えてください...",
   "settings.computerUse.disabledToast":
     "Computer Use を無効にしました。既存の会話に反映するには ANet One の再起動が必要です。",
-  "settings.modelProvider.connectionUnavailableNotice": "現在のプランは利用できません。",
-  "settings.modelProvider.switchConnection": "「{connection}」に切り替え",
-  "settings.modelProvider.connectionSuggestionStale":
-    "プランの利用状況が変わりました。モデル設定で接続を選択してください。",
-  "settings.modelProvider.connectionSwitchFailed":
-    "プランを切り替えられませんでした。元の接続は変更されていません。再試行してください。",
   "workspace.context.lastActivity": "最終アクティブ {time}",
   "bots.privateDelivery.retry": "返信を再送",
   "bots.privateDelivery.retryHint":
@@ -4173,7 +4166,6 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "プロバイダーが見つかりません",
   "settings.modelProvider.addProviderAction": "プロバイダーを追加",
   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "その他",
   "settings.modelProvider.templateGroup.recommended": "プリセット",
   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
@@ -4212,22 +4204,9 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.viewUsage": "使用量を表示",
   "settings.modelProvider.useSubscription": "サブスクリプションを使用",
   "settings.modelProvider.or": "または",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "個人プラン",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "切り替え先:",
-  "settings.modelProvider.connectionMode.teamPlan": "チームプラン",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "従量課金 API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "個人",
-  "settings.modelProvider.connectionMode.startPlanBadge": "無料",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "チーム",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "利用可能なプランはありません",
   "settings.modelProvider.remoteOAuthNotReady":
     "リモートの Source では OAuth サインインを直接開始できません。API Key を設定するか、ローカルの Source からサインイン済みのアカウントを同期してください。",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "個人向け",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
   "settings.modelProvider.enabledStatus": "有効",
   "settings.modelProvider.enableModel": "有効にする",
   "settings.modelProvider.disabledStatus": "無効",
@@ -4348,10 +4327,6 @@ const jaJP: Record<string, string> = {
     "接続済みの Coding Plan アカウントから、正確なプランレベル、5 時間のプロンプトプール、週間クォータ、月間ツールクォータを同期します。",
   "settings.usage.entitlementError":
     "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
-  "usage.error.entitlement.credential":
-    "Coding Plan の利用権が見つかりませんでした。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
-  "usage.error.entitlement.generic":
-    "Coding Plan の利用権を読み込めません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
   "settings.usage.entitlementRemaining": "ツールの使用状況",
   "settings.usage.entitlementRealtime": "プロバイダーのクォータ API から同期",
   "settings.usage.entitlementHidden": "プロバイダーによりこの残高は非表示に設定されています",
@@ -4415,10 +4390,6 @@ const jaJP: Record<string, string> = {
   "chat.planUsage.toolUsed": "{used} / {total} 使用済み · リセット: {time}",
   "chat.planUsage.noQuotaLimits":
     "Coding Plan のクォータが見つかりませんでした。接続しているアカウントに有効な Coding Plan があることを確認してください。",
-  "usage.error.chatPlan.credential":
-    "プランのクォータを読み取れません。Coding Plan アカウントを再接続するか、アカウントに有効なプランがあることを確認してください。",
-  "usage.error.chatPlan.generic":
-    "プランのクォータを読み取れません。しばらくしてからもう一度お試しいただくか、プロバイダーの構成を確認してください。",
   "settings.usage.range.all": "全期間",
   "settings.usage.range.7d": "過去 7 日間",
   "settings.usage.range.30d": "過去 30 日間",
@@ -6811,20 +6782,8 @@ const jaJP: Record<string, string> = {
   "chat.error.modelSettings": "モデル設定",
   "chat.error.setModels": "設定",
 
-  // Start Plan quota and concurrency notices
-  "chat.quota.startPlan.dailyExhausted":
-    "Start Plan のクォータを使い切りました。Coding Plan サブスクリプションに切り替えるか、クォータのリセットをお待ちください。",
-  "chat.quota.startPlan.concurrentLimit":
-    "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "システムが混雑しており、自動再試行が上限回数に達しました。しばらくしてからもう一度お試しいただくか、Coding Plan サブスクリプションに切り替えてください。",
-  "chat.quota.providerLimited":
-    "現在のアカウントのクォータまたはプランの上限に達しました。続行するにはアップグレードするか、プランを調整してください。",
+  // Error notice actions
   "chat.quota.action.upgrade": "アップグレード",
-  "chat.quota.action.switchModel": "モデルを切り替え",
-  "chat.quota.action.switchProvider": "プロバイダーを切り替え",
-  "chat.quota.action.refresh": "クォータを更新",
-
   // Permissions
   "chat.permission.title": "権限が必要です",
   "chat.permission.awaitingApproval": "承認待ち",

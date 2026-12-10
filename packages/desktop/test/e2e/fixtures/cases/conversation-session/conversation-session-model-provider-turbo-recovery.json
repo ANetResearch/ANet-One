@@ -14,13 +14,6 @@
       "source": "synthetic",
       "timingPolicy": "fast-text",
       "syntheticReason": "标题生成不属于 Turbo 重启恢复语义。"
-    },
-    {
-      "id": "model-provider-turbo-recovery-t02",
-      "kind": "main",
-      "source": "synthetic",
-      "timingPolicy": "fast-text",
-      "syntheticReason": "核心断言是首发请求使用 Turbo + enabled，固定响应只用于稳定收口。"
     }
   ]
 }

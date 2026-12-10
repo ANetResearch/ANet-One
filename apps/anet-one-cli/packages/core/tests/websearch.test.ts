@@ -356,8 +356,8 @@ describe("provider-visible WebSearch wrapper", () => {
   it("refreshes provider runtime headers before the WebSearch internal model request", async () => {
     const sessionId = createSessionId("runtime-websearch-refresh-runtime-headers");
     const eventStore = createTestSessionEventStore();
-    const startPlanModelSelection: ModelSelection = {
-      providerId: "account:zai-start-plan" as never,
+    const runtimeHeadersModelSelection: ModelSelection = {
+      providerId: "custom-glm" as never,
       modelId: "GLM-5.1" as never,
     };
     const refreshes: string[] = [];
@@ -365,12 +365,12 @@ describe("provider-visible WebSearch wrapper", () => {
     let mainRequestCount = 0;
     const runtime = createTestAgentRuntime(
       sessionId,
-      { modelSelection: createTestModelSelection(startPlanModelSelection) },
+      { modelSelection: createTestModelSelection(runtimeHeadersModelSelection) },
       {
         eventStore,
         providerRuntimeHeadersPort: {
           shouldRefreshBeforeModelRequest: ({ providerId }) =>
-            providerId === "account:zai-start-plan",
+            providerId === "custom-glm",
           async refreshBeforeModelRequest(input) {
             refreshes.push(`${input.providerId}:${input.reason}`);
             return {
@@ -455,7 +455,7 @@ describe("provider-visible WebSearch wrapper", () => {
     expect(
       typeof innerRequest?.observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt,
     ).toBe("function");
-    expect(refreshes).toEqual(["account:zai-start-plan:model-request"]);
+    expect(refreshes).toEqual(["custom-glm:model-request"]);
   });
 
   it("formats WebSearch tool results with markdown sources reminder", () => {

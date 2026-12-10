@@ -1,4 +1,3 @@
-const MODEL_AUTH_HEADER_NAMES = new Set(["authorization", "x-api-key"]);
 export const MODEL_QUERY_SOURCE_HEADER = "x-anet-one-query-source";
 /** 会话能力标签（docs/design/v2/model/session-features-header.md）。 */
 export const MODEL_SESSION_FEATURES_HEADER = "x-anet-one-session-features";
@@ -18,17 +17,6 @@ export function withoutContextOwnedModelHeaders(
   return Object.fromEntries(
     Object.entries(headers ?? {}).filter(
       ([name]) => !MODEL_CONTEXT_OWNED_HEADER_NAMES.has(name.toLowerCase()),
-    ),
-  );
-}
-
-/** 账号认证由请求期 owner 决定，静态默认值和 Personal 配置不能覆盖新凭据。 */
-export function withoutModelAuthHeaders(
-  headers: Readonly<Record<string, string>> | undefined,
-): Record<string, string> {
-  return Object.fromEntries(
-    Object.entries(headers ?? {}).filter(
-      ([name]) => !MODEL_AUTH_HEADER_NAMES.has(name.toLowerCase()),
     ),
   );
 }

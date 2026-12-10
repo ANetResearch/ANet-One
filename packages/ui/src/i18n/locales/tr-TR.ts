@@ -936,7 +936,6 @@ const trTR: Record<string, string> = {
   "chat.selections.file": "{name} · Seçim",
   "chat.selections.mixedCount": "{count} seçim",
   "chat.previewCards.openExternalFailed": "Bu dosya tarayıcıda açılamadı",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Başlangıç Planı'na geç",
   "chat.composer.contextSearchHint": "Eklenti, dosya ve sohbet aramak için yazın",
   "chat.composer.contextShortcut": "Bağlam ekle",
   "chat.composer.capabilityShortcut": "Yetenekleri seç",
@@ -949,12 +948,6 @@ const trTR: Record<string, string> = {
   "chat.permission.feedback.placeholder": "Modele bunun yerine ne yapacağını söyleyin...",
   "settings.computerUse.disabledToast":
     "Computer Use devre dışı. Değişikliğin mevcut sohbetlerde geçerli olması için ANet One'u yeniden başlatın.",
-  "settings.modelProvider.connectionUnavailableNotice": "Mevcut plan kullanılamıyor.",
-  "settings.modelProvider.switchConnection": "“{connection}” bağlantısına geç",
-  "settings.modelProvider.connectionSuggestionStale":
-    "Planın kullanılabilirliği değişti. Model ayarlarından bir bağlantı seçin.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "Plan değiştirilemedi. Önceki bağlantı korundu. Yeniden deneyin.",
   "workspace.context.pendingSyncChanges": "Senkronizasyon bekleyen değişiklikler",
   "workspace.context.noUpstream": "İzlenen uzak dal yok",
   "workspace.context.commitPush": "İşle ve gönder",
@@ -4582,7 +4575,6 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Sağlayıcı bulunamadı",
   "settings.modelProvider.addProviderAction": "Sağlayıcı ekle",
   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Diğer",
   "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",
@@ -4621,23 +4613,9 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Kullanımı görüntüle",
   "settings.modelProvider.useSubscription": "Aboneliği kullan",
   "settings.modelProvider.or": "veya",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "Bireysel Plan",
-  "settings.modelProvider.connectionMode.startPlan": "Başlangıç Planı",
-  "settings.modelProvider.connectionMode.startPlanCount": "Başlangıç Planı × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "Şu plana geç:",
-  "settings.modelProvider.connectionMode.teamPlan": "Ekip Planı",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "Kullanıma dayalı API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "Bireysel",
-  "settings.modelProvider.connectionMode.startPlanBadge": "Ücretsiz",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "Ekip",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "Kullanılabilir plan yok",
   "settings.modelProvider.remoteOAuthNotReady":
     "Uzak Source üzerinde doğrudan OAuth oturumu başlatılamaz. Bir API anahtarı yapılandırın veya yerel Source üzerinde oturum açtığınız hesabı eşitleyin.",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle":
-    "Bireysel kullanıcılar için",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Başlangıç Planı",
   "settings.modelProvider.enabledStatus": "Etkin",
   "settings.modelProvider.enableModel": "Etkinleştir",
   "settings.modelProvider.disabledStatus": "Devre dışı",
@@ -4760,10 +4738,6 @@ const trTR: Record<string, string> = {
     "Bağlı Coding Plan hesabınızdan tam plan düzeyini, 5 saatlik istem havuzunu, haftalık kotayı ve aylık araç kotasını eşitleyin.",
   "settings.usage.entitlementError":
     "Coding Plan kullanım hakları yüklenemedi. Daha sonra tekrar deneyin veya sağlayıcı yapılandırmasını kontrol edin.",
-  "usage.error.entitlement.credential":
-    "Coding Plan kullanım hakkı bulunamadı. Coding Plan hesabınızı yeniden bağlayın veya hesabınızda etkin bir plan olduğunu doğrulayın.",
-  "usage.error.entitlement.generic":
-    "Coding Plan kullanım hakları yüklenemedi. Daha sonra tekrar deneyin veya sağlayıcı yapılandırmasını kontrol edin.",
   "settings.usage.entitlementRemaining": "Araç kullanımı",
   "settings.usage.entitlementRealtime": "Sağlayıcının kota API’sinden eşitlendi",
   "settings.usage.entitlementHidden": "Sağlayıcı bu bakiyeyi gizli olarak işaretledi",
@@ -4827,10 +4801,6 @@ const trTR: Record<string, string> = {
   "chat.planUsage.toolUsed": "Kullanılan: {used} / {total} · sıfırlama zamanı: {time}",
   "chat.planUsage.noQuotaLimits":
     "Coding Plan kotası bulunamadı. Bağlı hesapta etkin bir Coding Plan olduğunu doğrulayın.",
-  "usage.error.chatPlan.credential":
-    "Plan kotası okunamadı. Coding Plan hesabını yeniden bağlayın veya hesapta etkin bir plan olduğunu doğrulayın.",
-  "usage.error.chatPlan.generic":
-    "Plan kotası okunamadı. Daha sonra yeniden deneyin veya sağlayıcı yapılandırmasını kontrol edin.",
   "settings.usage.range.all": "Tüm zamanlar",
   "settings.usage.range.7d": "Son 7 gün",
   "settings.usage.range.30d": "Son 30 gün",
@@ -7240,18 +7210,7 @@ const trTR: Record<string, string> = {
   "chat.error.sendFailed": "Gönderilemedi. Daha sonra yeniden deneyin.",
   "chat.error.modelSettings": "Model ayarları",
   "chat.error.setModels": "Yapılandır",
-  "chat.quota.startPlan.dailyExhausted":
-    "Başlangıç Planı kotanız tükendi. Coding Plan aboneliğine geçin veya kotanın sıfırlanmasını bekleyin.",
-  "chat.quota.startPlan.concurrentLimit":
-    "Sistem meşgul. Modeli değiştirin, Coding Plan aboneliğine geçin veya daha sonra yeniden deneyin.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "Sistem meşgul ve otomatik yeniden deneme sınırına ulaşıldı. Daha sonra yeniden deneyin veya Coding Plan aboneliğine geçin.",
-  "chat.quota.providerLimited":
-    "Geçerli hesabın kotasına veya plan sınırına ulaşıldı. Devam etmek için planı yükseltin veya düzenleyin.",
   "chat.quota.action.upgrade": "Yükselt",
-  "chat.quota.action.switchModel": "Modeli değiştir",
-  "chat.quota.action.switchProvider": "Sağlayıcıyı değiştir",
-  "chat.quota.action.refresh": "Kotayı yenile",
   "chat.permission.title": "İzin gerekiyor",
   "chat.permission.awaitingApproval": "Onay bekleniyor",
   "chat.permission.approve": "İzin ver",

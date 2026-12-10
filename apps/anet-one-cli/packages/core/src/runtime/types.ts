@@ -27,7 +27,6 @@ import type {
   PendingTurnAttachment,
   WorktreeCreationFact,
 } from "@anet-one/contracts";
-import type { ANetOneProviderAccountAccess } from "@anet-one/shared";
 import type { EffectiveModelSelectionResolver } from "@anet-one/shared/model-selection";
 import type { RuntimeMessageEntry } from "../agent/message-history.js";
 import type { ProviderToolRound } from "./provider-tool-rounds/contract.js";
@@ -492,9 +491,6 @@ export type RuntimeModelFactory = (input: RuntimeModelFactoryInput) => Model;
 export interface ProviderRuntimeHeadersPort {
   shouldRefreshBeforeModelRequest?(input: { providerId: string; modelId: string }): boolean;
   refreshBeforeModelRequest(input: {
-    accountAccess?: ANetOneProviderAccountAccess;
-    expectedAccountScope?: string;
-    rejectedProjectTokenFingerprint?: string;
     abortSignal?: AbortSignal;
     modelId: string;
     providerId: string;

@@ -242,3 +242,7 @@ Current patches
    * - ``0046-no-coding-plans.patch``
      - Coding plan purchase, upgrade and subscription removed from the
        application and the services (:doc:`services`).
+   * - ``0047-no-account-providers.patch``
+     - Account providers removed from the built-in catalogue, the services,
+       the application, the provider layer and the command-line agent;
+       provider configuration schema version 2 (:doc:`services`).

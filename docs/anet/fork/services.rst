@@ -271,6 +271,18 @@ named in each entry lists what it deletes.
        (``0046-no-coding-plans.patch``)
      - Settings lists API-key providers only. Nothing is migrated; the
        removed screens stored no data of their own.
+   * - Account providers: the vendor's Start Plan and individual and team
+       Coding Plan providers, their templates and site rules in the built-in
+       catalogue, the account runtime in the services, the application and the
+       command-line agent, and project access tokens
+       (``0047-no-account-providers.patch``)
+     - Provider configuration files move to schema version 2 on first read:
+       account rules, order entries and a default selection that points at an
+       account provider are dropped, a vendor plan key becomes a plain API
+       key, and providers created from the removed vendor templates become
+       custom providers with the same endpoint and models. Builds older than
+       this version cannot read schema version 2. Sessions bound to an
+       account provider resume with the model reported as unavailable.
    * - Off-peak plan: tasks that the vendor's gateway ran at discounted
        hours with tickets from the vendor account
        (``0027-no-off-peak-ui.patch``, ``0037-no-off-peak-services.patch``)

@@ -41,7 +41,6 @@ describe("custom OpenAI Provider E2E seed", () => {
     const personal = decodeProviderConfigFile(personalConfig);
     const resolved = new ProviderConfigResolver().resolve({
       anetOneBuiltinProviders: new ProviderConfigMap(),
-      accountProviders: new ProviderConfigMap(),
       anetOneBuiltinModelRules: new ModelConfigRules(),
       personalProviders: personal.providers,
       personalModels: personal.models,
@@ -55,7 +54,7 @@ describe("custom OpenAI Provider E2E seed", () => {
       }),
     ).toEqual({ ok: true });
     expect(personalConfig).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       config: {
         providerConfigRules: {
           providerRules: [
@@ -117,7 +116,7 @@ describe("custom OpenAI Provider E2E seed", () => {
     ]);
   });
 
-  it("E2E 观察保留 Coding Plan API Key，而不把已保存凭据投影为空", async () => {
+  it("E2E 观察读取旧版专用 Key 迁移后的 API Key，而不把已保存凭据投影为空", async () => {
     const homeDir = await mkdtemp(join(tmpdir(), "anet-one-provider-key-read-"));
     vi.stubEnv("ANET_ONE_E2E_HOME_DIR", homeDir);
     await writeFileWithParents(

@@ -17,9 +17,7 @@ export function createE2EStartupCredentialSeed(
     const fileName = spec.replaceAll("\\", "/").split("/").at(-1);
     return (
       fileName === "conversation-session-share-popover.test.ts" ||
-      isRequestSecuritySpec(fileName) ||
-      fileName === "start-plan-manual-claim-experience.test.ts" ||
-      fileName === "provider-family-responsive.test.ts"
+      isRequestSecuritySpec(fileName)
     );
   });
   // Bug 原因：默认假 OAuth 即使没有 JWT，仍会访问真实账号控制面并触发过期弹窗。

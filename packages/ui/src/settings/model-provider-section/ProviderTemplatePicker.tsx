@@ -1,7 +1,7 @@
 import type { ProviderSettingsView } from "@anet-one/services";
 import { ArrowLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
 import { resolveProviderTemplateName } from "@anet-one/provider";
-import { OFFICIAL_PROVIDER_TEMPLATE_IDS, toZhOrEnLocale } from "@anet-one/shared";
+import { toZhOrEnLocale } from "@anet-one/shared";
 import type { ReactNode } from "react";
 import {
   TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON,
@@ -42,18 +42,7 @@ export function ProviderTemplatePicker({
   const groups = (
     [
       { id: "recommended", templates: recommended },
-      {
-        id: "zhipu",
-        templates: OFFICIAL_PROVIDER_TEMPLATE_IDS.flatMap((id) =>
-          rest.filter((template) => template.templateId === id),
-        ),
-      },
-      {
-        id: "other",
-        templates: rest.filter(
-          (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
-        ),
-      },
+      { id: "other", templates: rest },
     ] as const
   ).filter((group) => group.id === "other" || group.templates.length > 0);
   const createWithFeedback = async (create: () => Promise<void>) => {

@@ -267,6 +267,7 @@ describe.each(["desktop-continuous", "web-remote-replayable"] as const)(
         model: identity.modelId,
       },
       { stored: {}, provider: "", model: "" },
+      // 迁移 0020 把旧 Coding Plan 选择写成 account:*；账号 Provider 已下线，选择原样保留、不绑定。
       {
         stored: {
           providerId: "builtin:bigmodel-coding-plan",
@@ -327,10 +328,7 @@ describe.each(["desktop-continuous", "web-remote-replayable"] as const)(
             ...options,
             env: {},
             skipUserConfig: true,
-            providerRegistry: createTestProviderRegistry([
-              identity,
-              { providerId: "account:bigmodel-individual-coding-plan", modelId: identity.modelId },
-            ]),
+            providerRegistry: createTestProviderRegistry([identity]),
             configuredDefaultModelSelection: complete,
           });
           apps.push(app);

@@ -1,9 +1,5 @@
 import { ANetOneAgentModelSelectionBasisUnsupportedError } from "@anet-one/services";
-import {
-  BUILTIN_MODEL_PROVIDER_IDS,
-  encodeCustomModelValue,
-  type ModelSelection,
-} from "@anet-one/shared";
+import { encodeCustomModelValue, type ModelSelection } from "@anet-one/shared";
 import {
   createBotModelSelectionView,
   createBotsServiceHarness,
@@ -14,17 +10,21 @@ import {
 } from "#e2e/bots/helpers/bots-service-harness";
 import { resolveE2ERuntimePath } from "#e2e/helpers/e2e-runtime-paths";
 
+// Session 原意图与 View 解析出的有效选择分属两个 Provider，用来区分两者各自的去向。
+const ORIGINAL_PROVIDER_ID = "e2e-glm-original";
+const EFFECTIVE_PROVIDER_ID = "e2e-glm-effective";
+
 describe("BOT-E2E-SR99 绑定 Session 后的有效选择", () => {
   for (const available of [true, false]) {
     it(`下一条空闲输入使用 Session 原意图：${available ? "可用" : "不可用"}`, async () => {
       const original: ModelSelection = {
-        providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
+        providerId: ORIGINAL_PROVIDER_ID,
         modelId: "GLM-5.3",
         options: { reasoningLevel: "high" },
       };
       const effective = {
         ...original,
-        providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
+        providerId: EFFECTIVE_PROVIDER_ID,
       };
       const parsed: Array<ModelSelection | null | undefined> = [];
       const harness = createBotsServiceHarness({
@@ -76,7 +76,7 @@ describe("BOT-E2E-SR99 绑定 Session 后的有效选择", () => {
         expect(parsed).toEqual([original]);
         expect(harness.createTaskCalls).toHaveLength(0);
         expect(harness.readState().bots["feishu-e2e"]?.draftOptions).toBeUndefined();
-        expect(original.providerId).toBe(BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan);
+        expect(original.providerId).toBe(ORIGINAL_PROVIDER_ID);
       } finally {
         harness.service.disposeAll();
       }
@@ -158,13 +158,13 @@ describe("BOT-E2E-SR87 有效选择", () => {
         classification: "synthetic",
       });
       const original: ModelSelection = {
-        providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
+        providerId: ORIGINAL_PROVIDER_ID,
         modelId: "GLM-5.3",
         options: { reasoningLevel: "high" },
       };
       const effective = {
         ...original,
-        providerId: BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
+        providerId: EFFECTIVE_PROVIDER_ID,
       };
       const base = createBotModelSelectionView();
       const provider = base.providers[0]!;

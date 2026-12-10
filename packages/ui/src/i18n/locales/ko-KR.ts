@@ -649,7 +649,6 @@ const koKR: Record<string, string> = {
   "chat.selections.file": "{name} · 선택 영역",
   "chat.selections.mixedCount": "선택 영역 {count}개",
   "chat.previewCards.openExternalFailed": "브라우저에서 이 파일을 열 수 없습니다",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Start Plan으로 전환",
   "chat.composer.contextSearchHint": "입력하여 플러그인, 파일, 채팅 검색",
   "chat.composer.contextShortcut": "컨텍스트 추가",
   "chat.composer.capabilityShortcut": "기능 선택",
@@ -661,12 +660,6 @@ const koKR: Record<string, string> = {
   "chat.permission.feedback.placeholder": "대신 무엇을 해야 할지 모델에 알려 주세요...",
   "settings.computerUse.disabledToast":
     "Computer Use가 비활성화되었습니다. 기존 대화에 적용하려면 ANet One를 다시 시작해야 합니다.",
-  "settings.modelProvider.connectionUnavailableNotice": "현재 플랜을 사용할 수 없습니다.",
-  "settings.modelProvider.switchConnection": "“{connection}”(으)로 전환",
-  "settings.modelProvider.connectionSuggestionStale":
-    "플랜 사용 가능 여부가 변경되었습니다. 모델 설정에서 연결을 선택하세요.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "플랜을 전환할 수 없습니다. 기존 연결은 변경되지 않았습니다. 다시 시도하세요.",
   "workspace.context.lastActivity": "마지막 활동 {time}",
   "bots.privateDelivery.retry": "응답 다시 보내기",
   "bots.privateDelivery.retryHint":
@@ -4067,7 +4060,6 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "공급자를 찾을 수 없습니다",
   "settings.modelProvider.addProviderAction": "공급자 추가",
   "settings.modelProvider.templatePickerTitle": "공급자 추가",
-  "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "기타",
   "settings.modelProvider.templateGroup.recommended": "사전 설정",
   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",
@@ -4105,22 +4097,9 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.viewUsage": "사용량 보기",
   "settings.modelProvider.useSubscription": "구독 사용",
   "settings.modelProvider.or": "또는",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "개인 플랜",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "전환:",
-  "settings.modelProvider.connectionMode.teamPlan": "팀 플랜",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "종량제 API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "개인",
-  "settings.modelProvider.connectionMode.startPlanBadge": "무료",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "팀",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "사용 가능한 플랜 없음",
   "settings.modelProvider.remoteOAuthNotReady":
     "원격 Source에서는 OAuth 로그인을 직접 시작할 수 없습니다. API Key를 구성하거나 로컬 Source에서 로그인된 계정을 동기화하세요.",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "개인용",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
   "settings.modelProvider.enabledStatus": "사용 중",
   "settings.modelProvider.enableModel": "사용",
   "settings.modelProvider.disabledStatus": "사용 안 함",
@@ -4240,10 +4219,6 @@ const koKR: Record<string, string> = {
     "연결된 Coding Plan 계정에서 정확한 플랜 등급, 5시간 프롬프트 풀, 주간 할당량, 월간 도구 할당량을 동기화합니다.",
   "settings.usage.entitlementError":
     "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
-  "usage.error.entitlement.credential":
-    "Coding Plan 이용 권한을 찾을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
-  "usage.error.entitlement.generic":
-    "Coding Plan 이용 권한을 불러올 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
   "settings.usage.entitlementRemaining": "도구 사용량",
   "settings.usage.entitlementRealtime": "공급자 할당량 API에서 동기화됨",
   "settings.usage.entitlementHidden": "공급자가 이 잔액을 숨김으로 표시했습니다",
@@ -4307,10 +4282,6 @@ const koKR: Record<string, string> = {
   "chat.planUsage.toolUsed": "{used} / {total} 사용됨 · 초기화: {time}",
   "chat.planUsage.noQuotaLimits":
     "Coding Plan 할당량을 찾을 수 없습니다. 연결된 계정에 활성 Coding Plan이 있는지 확인하세요.",
-  "usage.error.chatPlan.credential":
-    "플랜 할당량을 읽을 수 없습니다. Coding Plan 계정을 다시 연결하거나 계정에 활성 플랜이 있는지 확인하세요.",
-  "usage.error.chatPlan.generic":
-    "플랜 할당량을 읽을 수 없습니다. 잠시 후 다시 시도하거나 공급자 구성을 확인하세요.",
   "settings.usage.range.all": "전체 기간",
   "settings.usage.range.7d": "최근 7일",
   "settings.usage.range.30d": "최근 30일",
@@ -6649,19 +6620,8 @@ const koKR: Record<string, string> = {
   "chat.error.sendFailed": "보내지 못했습니다. 잠시 후 다시 시도하세요.",
   "chat.error.modelSettings": "모델 설정",
   "chat.error.setModels": "설정",
-  // Start Plan quota and concurrency notices
-  "chat.quota.startPlan.dailyExhausted":
-    "Start Plan 할당량을 모두 사용했습니다. Coding Plan 구독으로 전환하거나 할당량이 초기화될 때까지 기다리세요.",
-  "chat.quota.startPlan.concurrentLimit":
-    "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "시스템이 혼잡하며 자동 재시도가 최대 횟수에 도달했습니다. 잠시 후 다시 시도하거나 Coding Plan 구독으로 전환하세요.",
-  "chat.quota.providerLimited":
-    "현재 계정 할당량 또는 플랜 한도에 도달했습니다. 계속하려면 업그레이드하거나 플랜을 조정하세요.",
+  // Error notice actions
   "chat.quota.action.upgrade": "업그레이드",
-  "chat.quota.action.switchModel": "모델 전환",
-  "chat.quota.action.switchProvider": "공급자 전환",
-  "chat.quota.action.refresh": "할당량 새로고침",
   // Permissions
   "chat.permission.title": "권한 필요",
   "chat.permission.awaitingApproval": "승인 대기 중",

@@ -3,17 +3,13 @@ import { ConfigOverlay, type ConfigValidationIssue } from "../config-overlay.js"
 import type { z } from "zod";
 import {
   completeApiKeyAccessDataSchema,
-  completeZhipuAccountAccessDataSchema,
   completeProviderApiDataSchema,
   completeProviderConfigDataSchema,
   type providerApiTypeDataSchema,
   type providerGroupDataSchema,
-  type zhipuAccountModeDataSchema,
   type providerVisibilityDataSchema,
   type providerLogoDataSchema,
   type apiKeyAccessDataSchema,
-  type zhipuAccountAccessDataSchema,
-  type providerAccessDataSchema,
   type providerApiDataSchema,
   type providerConfigDataSchema,
   type providerTemplateNameMapDataSchema,
@@ -25,7 +21,6 @@ import type { ProviderConfigRuleData } from "./rule-data-schema.js";
 
 export type ProviderApiType = z.infer<typeof providerApiTypeDataSchema>;
 export type ProviderGroup = z.infer<typeof providerGroupDataSchema>;
-export type ZhipuAccountMode = z.infer<typeof zhipuAccountModeDataSchema>;
 
 export type ApiKeyAccessConfigInput = Omit<ApiKeyAccessConfigObject, "type"> & {
   readonly type?: ApiKeyAccessConfigObject["type"];
@@ -69,57 +64,11 @@ export class ApiKeyAccessConfig extends ConfigOverlay<ApiKeyAccessConfig> {
   }
 }
 
-export type ZhipuAccountAccessConfigInput = Omit<ZhipuAccountAccessConfigObject, "type">;
-
-export type ZhipuAccountAccessConfigObject = Readonly<z.infer<typeof zhipuAccountAccessDataSchema>>;
-
-export class ZhipuAccountAccessConfig extends ConfigOverlay<ZhipuAccountAccessConfig> {
-  readonly type = "zhipu-account" as const;
-  readonly accountType?: ZhipuAccountAccessConfigInput["accountType"];
-  readonly mode?: ZhipuAccountAccessConfigInput["mode"];
-  readonly entitled?: ZhipuAccountAccessConfigInput["entitled"];
-
-  constructor(input: ZhipuAccountAccessConfigInput = {}) {
-    super();
-    this.accountType = input.accountType;
-    this.mode = input.mode;
-    this.entitled = input.entitled;
-    Object.freeze(this);
-  }
-
-  overlay(next: ZhipuAccountAccessConfig): ZhipuAccountAccessConfig {
-    return new ZhipuAccountAccessConfig({
-      accountType: this.overlayValue(this.accountType, next.accountType),
-      mode: this.overlayValue(this.mode, next.mode),
-      entitled: this.overlayValue(this.entitled, next.entitled),
-    });
-  }
-
-  validateComplete(path: readonly string[] = []): readonly ConfigValidationIssue[] {
-    return validateConfigSchema(completeZhipuAccountAccessDataSchema, this.toJSON(), path);
-  }
-
-  toJSON(): ZhipuAccountAccessConfigObject {
-    return {
-      type: this.type,
-      ...objectWithoutUndefined({
-        accountType: this.accountType,
-        mode: this.mode,
-        entitled: this.entitled,
-      }),
-    };
-  }
-}
-
-export type ProviderAccessConfig = ApiKeyAccessConfig | ZhipuAccountAccessConfig;
-
-export type ProviderAccessConfigObject = Readonly<z.infer<typeof providerAccessDataSchema>>;
-
-/** 手动 Key 的编辑/保存共用能力判断，不把套餐 Key 误写成普通 API Key。 */
+/** 手动 Key 的编辑/保存共用能力判断。 */
 export function isApiKeyAccess<T extends { readonly type: string }>(
   access: T | null | undefined,
 ): access is Extract<T, { readonly type: ApiKeyAccessConfigObject["type"] }> {
-  return access?.type === "api-key" || access?.type === "zhipu-coding-plan-api-key";
+  return access?.type === "api-key";
 }
 
 export type ProviderVisibility = z.infer<typeof providerVisibilityDataSchema>;
@@ -164,7 +113,7 @@ export class ProviderApiConfig extends ConfigOverlay<ProviderApiConfig> {
 }
 
 export type ProviderConfigInput = Omit<ProviderConfigObject, "access" | "api"> & {
-  readonly access?: ProviderAccessConfig | null;
+  readonly access?: ApiKeyAccessConfig | null;
   readonly api?: ProviderApiConfig | null;
 };
 
@@ -173,7 +122,7 @@ export type ProviderConfigObject = Readonly<z.infer<typeof providerConfigDataSch
 export class ProviderConfig extends ConfigOverlay<ProviderConfig> {
   readonly group?: ProviderConfigObject["group"];
   readonly logo?: ProviderConfigObject["logo"];
-  readonly access?: ProviderAccessConfig | null;
+  readonly access?: ApiKeyAccessConfig | null;
   readonly api?: ProviderApiConfig | null;
   readonly builtinModelIds?: ProviderConfigObject["builtinModelIds"];
   readonly personalModelIds?: ProviderConfigObject["personalModelIds"];
@@ -493,19 +442,12 @@ export class ProviderConfigMap extends ConfigOverlay<ProviderConfigMap> {
 }
 
 function overlayProviderAccess(
-  current: ProviderAccessConfig | null | undefined,
-  next: ProviderAccessConfig | null | undefined,
-): ProviderAccessConfig | null | undefined {
+  current: ApiKeyAccessConfig | null | undefined,
+  next: ApiKeyAccessConfig | null | undefined,
+): ApiKeyAccessConfig | null | undefined {
   if (next === undefined) return current;
   if (next === null || current === undefined || current === null) return next;
-  if (current.type !== next.type) return next;
-  switch (current.type) {
-    case "api-key":
-    case "zhipu-coding-plan-api-key":
-      return current.overlay(next as ApiKeyAccessConfig);
-    case "zhipu-account":
-      return current.overlay(next as ZhipuAccountAccessConfig);
-  }
+  return current.overlay(next);
 }
 
 function objectWithoutUndefined<T extends object>(input: T): T {

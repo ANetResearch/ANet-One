@@ -1,5 +1,3 @@
-import type { ProviderFamilyDomain } from "./model-provider-family.js";
-
 /**
  * 早期版本账号登录留下的凭据类型。
  *
@@ -14,6 +12,9 @@ export const BIGMODEL_PROVIDER_ID = "bigmodel" as const;
 export const ZAI_PROVIDER_ID = "zai" as const;
 export const ZAI_CN_PROVIDER_ID = "zai_cn" as const;
 export const OAUTH_LINKED_BIGMODEL_KEY = "oauth:linked_bigmodel" as const;
+
+/** OAuth 账号可关联的站点家族。 */
+export type ProviderFamilyDomain = "zai" | "bigmodel";
 
 export function isZaiOAuthProvider(provider: string | null | undefined): boolean {
   return provider === ZAI_PROVIDER_ID || provider === ZAI_CN_PROVIDER_ID;

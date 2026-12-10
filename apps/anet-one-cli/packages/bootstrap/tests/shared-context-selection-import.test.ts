@@ -6,7 +6,7 @@ import type { ANetOneProtocolAgentServerContext } from "../src/anet-one-protocol
 import { createFakeApp } from "./helpers/fake-anet-one-app.js";
 
 describe("分享上下文导入与当前选择合同", () => {
-  it.each(["", "account:zai-individual-coding-plan/GLM-5.3"])(
+  it.each(["", "custom-glm/GLM-5.3"])(
     "导入保留完整上下文，不要求可执行模型：%s",
     async (model) => {
       const commitSharedContextImportBundle = vi.fn<
@@ -53,7 +53,7 @@ describe("分享上下文导入与当前选择合同", () => {
         });
         if (model) {
           expect(bundle.contextMessage.info).toHaveProperty("modelSelection", {
-            providerId: "account:zai-individual-coding-plan",
+            providerId: "custom-glm",
             modelId: "GLM-5.3",
           });
         } else {

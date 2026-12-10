@@ -616,7 +616,6 @@ test("injects process provider endpoint routing into headless prompts", async ()
 test("borrows one process provider registry for a headless prompt and disposes it", async () => {
   const ctx = createContext(["--prompt", "registry me"]);
   const providerRegistry = {} as never;
-  const providerRuntimeHeadersPort = {} as never;
   let runtimeStarts = 0;
   let runtimeDisposals = 0;
   let selectionRepositoryDisposals = 0;
@@ -642,7 +641,6 @@ test("borrows one process provider registry for a headless prompt and disposes i
         },
       );
       return {
-        accountSource: {} as never,
         dispose: () => {
           selectionRepositoryDisposals += 1;
           runtimeDisposals += 1;
@@ -654,7 +652,6 @@ test("borrows one process provider registry for a headless prompt and disposes i
           },
           read: async () => ({ providerId: "provider-a", modelId: "model-a" }),
         },
-        providerRuntimeHeadersPort,
         snapshot: {} as never,
         runtime: {
           dispose: () => {
@@ -666,7 +663,6 @@ test("borrows one process provider registry for a headless prompt and disposes i
     },
     createANetOneApp: (options) => {
       assert.equal(options?.providerRegistry, providerRegistry);
-      assert.equal(options?.providerRuntimeHeadersPort, providerRuntimeHeadersPort);
       assert.deepEqual(options?.configuredDefaultModelSelection, {
         providerId: "provider-a",
         modelId: "model-a",
@@ -6311,7 +6307,6 @@ test("injects one managed CDP runtime into TUI app lifecycle and closes it", asy
 test("reuses one process provider registry across TUI app replacements", async () => {
   const ctx = createContext(["tui"]);
   const providerRegistry = {} as never;
-  const providerRuntimeHeadersPort = {} as never;
   let runtimeStarts = 0;
   let runtimeDisposals = 0;
   let selectionRepositoryDisposals = 0;
@@ -6338,7 +6333,6 @@ test("reuses one process provider registry across TUI app replacements", async (
         },
       );
       return {
-        accountSource: {} as never,
         dispose: () => {
           selectionRepositoryDisposals += 1;
           runtimeDisposals += 1;
@@ -6350,7 +6344,6 @@ test("reuses one process provider registry across TUI app replacements", async (
           },
           read: async () => ({ providerId: "provider-a", modelId: "model-a" }),
         },
-        providerRuntimeHeadersPort,
         snapshot: {} as never,
         runtime: {
           dispose: () => {
@@ -6363,7 +6356,6 @@ test("reuses one process provider registry across TUI app replacements", async (
     createANetOneApp: (options) => {
       appCreations += 1;
       assert.equal(options?.providerRegistry, providerRegistry);
-      assert.equal(options?.providerRuntimeHeadersPort, providerRuntimeHeadersPort);
       assert.deepEqual(options?.configuredDefaultModelSelection, {
         providerId: "provider-a",
         modelId: "model-a",

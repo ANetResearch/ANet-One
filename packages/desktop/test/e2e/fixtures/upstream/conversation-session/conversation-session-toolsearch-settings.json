@@ -73,29 +73,6 @@
       }
     },
     {
-      "id": "conversation-session-toolsearch-settings-settings-todo",
-      "stage": "settings-todo",
-      "description": "settings-todo",
-      "metadata": {
-        "kind": "main",
-        "source": "synthetic",
-        "timingPolicy": "fast-text",
-        "syntheticReason": "受控模型响应验证 Settings 保存到真实 Runtime 搜索、执行和请求投影的链路；不模拟生产设置或工具执行。"
-      },
-      "match": {
-        "method": "POST",
-        "pathIncludes": "/messages",
-        "bodyIncludes": ["E2E_TOOLSEARCH_SETTINGS"]
-      },
-      "response": {
-        "statusCode": 200,
-        "headers": {
-          "content-type": "text/event-stream"
-        },
-        "body": "event: message_start\ndata: {\"type\": \"message_start\", \"message\": {\"id\": \"msg_settings_settings-todo\", \"type\": \"message\", \"role\": \"assistant\", \"model\": \"GLM-5.3\", \"content\": [], \"stop_reason\": null, \"stop_sequence\": null, \"usage\": {\"input_tokens\": 100, \"output_tokens\": 0}}}\n\nevent: content_block_start\ndata: {\"type\": \"content_block_start\", \"index\": 0, \"content_block\": {\"type\": \"tool_use\", \"id\": \"toolu_settings_todo\", \"name\": \"TodoRead\", \"input\": {}}}\n\nevent: content_block_delta\ndata: {\"type\": \"content_block_delta\", \"index\": 0, \"delta\": {\"type\": \"input_json_delta\", \"partial_json\": \"{}\"}}\n\nevent: content_block_stop\ndata: {\"type\": \"content_block_stop\", \"index\": 0}\n\nevent: message_delta\ndata: {\"type\": \"message_delta\", \"delta\": {\"stop_reason\": \"tool_use\", \"stop_sequence\": null}, \"usage\": {\"output_tokens\": 30}}\n\nevent: message_stop\ndata: {\"type\": \"message_stop\"}\n\n"
-      }
-    },
-    {
       "id": "conversation-session-toolsearch-settings-settings-local-todo",
       "stage": "settings-local-todo",
       "description": "settings-local-todo",

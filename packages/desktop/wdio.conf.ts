@@ -49,11 +49,6 @@ import {
 } from "./test/e2e/reporting/e2e-source-evidence.js";
 import { config as loadDotenv } from "dotenv";
 import {
-  PROVIDER_RESPONSIVE_TEAM_NAME,
-  buildProviderResponsiveStartBalance,
-} from "./test/e2e/fixtures/provider-family-responsive.js";
-import {
-  findFixtureIndex,
   startUpstreamReplayServer,
   type UpstreamReplayServer,
 } from "./test/e2e/helpers/upstream-replay-server.js";
@@ -98,11 +93,7 @@ import {
   CN_UNLINKED_E2E_ANET_ONE_JWT,
   buildCnUnlinkedProfileResponse,
 } from "./test/e2e/helpers/start-plan-cn-unlinked-fixture.js";
-import {
-  createCodingPlanDataPlaneResponse,
-  dataPlaneResponseHeaders,
-  type DataPlaneTurnFixture,
-} from "./test/e2e/helpers/coding-plan-data-plane-response.js";
+import { createCodingPlanDataPlaneResponse } from "./test/e2e/helpers/coding-plan-data-plane-response.js";
 import { createE2ERendererBridgeRootHooks } from "./test/e2e/helpers/e2e-renderer-bridge-root-hook.js";
 import { resetDraftRegenerationResend } from "#e2e/helpers/draft-regeneration-resend";
 import { installHookTrustFixture } from "./test/e2e/helpers/hook-trust-fixture.js";
@@ -149,11 +140,7 @@ import {
   listSpecsRequiringRemoteRelease,
   REMOTE_RELEASE_DIR_ENV,
 } from "./test/e2e/helpers/e2e-remote-release-requirement.js";
-import {
-  ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV,
-  BUILTIN_MODEL_PROVIDER_IDS,
-  BIGMODEL_PROVIDER_ID,
-} from "@anet-one/shared";
+import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV, BIGMODEL_PROVIDER_ID } from "@anet-one/shared";
 import {
   seedPersonalProviderConfig,
   seedPersonalDefaultModelSelection,
@@ -186,11 +173,6 @@ import {
   startModelContextBudgetConfigMockServer,
   type ModelContextBudgetConfigMockServer,
 } from "./test/e2e/helpers/model-context-budget-config-mock-server.js";
-import {
-  MODEL_PROVIDER_CATALOG_PAYLOAD,
-  resolveSubagentLoginCatalogConfigVersion,
-  resolveSubagentLoginCatalogPayload,
-} from "./test/e2e/helpers/model-provider-catalog-mock-server.js";
 import {
   resolvePluginCdnZipMarketplaceLastUpdated,
   seedPluginCdnZipMarketplaceFixture,
@@ -248,7 +230,10 @@ const E2E_LOCAL_ENV_FILES = [
 loadE2ELocalEnv();
 let preinstalledToolsFixture: Awaited<ReturnType<typeof startPreinstalledToolsFixture>> | undefined;
 const BUILD_DESKTOP_AGENT_SCRIPT = resolve(REPO_ROOT, "scripts/build-desktop-agent-cli.mjs");
-const ANET_ONE_CLI_ENTRYPOINT = resolve(REPO_ROOT, "apps/anet-one-cli/packages/cli/dist/anet-one.cjs");
+const ANET_ONE_CLI_ENTRYPOINT = resolve(
+  REPO_ROOT,
+  "apps/anet-one-cli/packages/cli/dist/anet-one.cjs",
+);
 const E2E_HOME_DIR = resolve(
   process.env.ANET_ONE_E2E_HOME_DIR?.trim() ||
     // 修复原因：多个 WDIO 本地并发时会互相清理默认 .e2e-home，导致窗口白屏、
@@ -332,11 +317,6 @@ const UPSTREAM_PROVIDER_SPEC = "./test/e2e/infrastructure/smoke/upstream-provide
 const PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC = "plugin-no-git-github-archive.test.ts";
 const GIT_COMMIT_DIALOG_UI_FLOW_SPEC = "git-commit-dialog-ui-flow.test.ts";
 const AGENT_ALWAYS_BACKGROUND_SPEC = "conversation-session-agent-always-background.test.ts";
-const SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_SPEC =
-  "subagent-coding-plan-login-catalog-stale.test.ts";
-const SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE = "subagent-login-catalog-stale";
-const SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID = "e2e-subagent-bigmodel-flow";
-const SUBAGENT_CODING_PLAN_OAUTH_STATE = "e2e-subagent-bigmodel-state";
 const PROVIDER_READINESS_AGENT_STARTUP_SPEC = "provider-readiness-agent-startup.test.ts";
 const CONTEXT_WINDOW_COLD_RESUME_SPEC = "conversation-session-context-window-cold-resume.test.ts";
 const PASSIVE_AGENT_STARTUP_SPEC = "workspace-passive-agent-startup.test.ts";
@@ -403,7 +383,6 @@ const APP_CONTROL_CREATE_SESSION_REASONING_LEVEL_SPEC =
   "app-control-create-session-reasoning-level.test.ts";
 const PLUGIN_EXTENSION_SESSIONS_REASONING_LEVEL_SPEC =
   "plugin-extension-sessions-reasoning-level.test.ts";
-const MODEL_PROVIDER_PLAN_SURFACE_SPEC = "conversation-session-model-provider-plan-surface.test.ts";
 const SUBAGENT_TEAM_SCOPE_SPEC = "conversation-session-subagent-team-scope.test.ts";
 const TOOL_ERROR_SURFACE_SPEC = "conversation-session-tool-error-surface.test.ts";
 const MODEL_OUTPUT_TOKEN_BUDGET_SPEC = "conversation-session-model-output-token-budget.test.ts";
@@ -623,7 +602,9 @@ const E2E_SHARED_STAGE =
   process.env.ANET_ONE_E2E_SOURCE_EVIDENCE !== "1" &&
   process.env.ANET_ONE_E2E_SHARED_STAGE !== "0" &&
   !E2E_PACKAGED_APP_BINARY_PATH;
-const E2E_SHARED_PLUGIN_CACHE_KEY = E2E_SHARED_STAGE ? fileSignature(ANET_ONE_CLI_ENTRYPOINT) : null;
+const E2E_SHARED_PLUGIN_CACHE_KEY = E2E_SHARED_STAGE
+  ? fileSignature(ANET_ONE_CLI_ENTRYPOINT)
+  : null;
 const E2E_OFFICIAL_PLUGIN_CACHE_TEMPLATE_HOME = E2E_SHARED_PLUGIN_CACHE_KEY
   ? resolve(E2E_SHARED_STAGE_DIR, "official-plugin-cache", E2E_SHARED_PLUGIN_CACHE_KEY)
   : resolve(E2E_RUN_CACHE_DIR, "official-plugin-cache-home");
@@ -1375,258 +1356,18 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     );
   }
 
-  let caseMode:
-    | "default"
-    | typeof SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-    | "model-provider-plan-surface" = "default";
-  let subagentOAuthTokenIssued = false;
-  let modelProviderCatalogMode: "full" | "partial" | "unavailable" = "full";
-  // 项目 Token 断网恢复（PTN）：短寿命 PAT 让模型请求必须重新签发；断网时直接断开连接，
-  // Host fetch 得到无 HTTP 响应的传输失败（project_token_network_error），与真实断网同类。
-  let projectTokenLifetimeSeconds = 600;
-  let projectTokenNetworkDown = false;
-  let projectTokenIssueAttempts = 0;
-  let projectTokenDroppedAttempts = 0;
-  let projectTokenLatestExpiresAtMs = 0;
-  // 用例经 /__e2e/coding-plan/client-configs 追加的公开配置（如草稿模型迁移规则）；
-  // case-mode 重置时清空，不跨用例残留。
-  let extraClientConfigs: Record<string, unknown> = {};
-  let scenario: "personalOnly" | "teamOnly" | "both" = "both";
-  // Start Plan 独立 case 需要 billing/balance 从首启就返回 Start Plan 权益与模型；
-  // 由每个 worker 在 Electron 启动前经 case-mode 设置，见 configureCodingPlanTeamMockForSpecs。
-  let providerResponsive = false;
-  let faultMode:
-    | "none"
-    | "optionalActivity"
-    | "quotaBusinessFailure"
-    | "quotaFailure"
-    | "startBalance"
-    | "startBalanceFailure"
-    | "unavailableTeam"
-    | "expiredTeam"
-    | "twoTeams" = "none";
-  let resetScenario:
-    | "none"
-    | "emptyThenGrant"
-    | "existingMultiple"
-    | "fiveHourUse"
-    | "multiFiveHourUse"
-    | "multiFiveHourUseLagging"
-    | "urgentOpportunity"
-    | "weekToggle" = "none";
-  let resetScenarioStartedAt = Date.now();
-  let resetOpportunityGranted = false;
-  let resetUseAccepted = false;
-  let resetUseConfirmed = false;
-  // Bugfix：used_at 必须在确认时刻锁存。若每次 /status 都返回新的 Date.now()，
-  // 客户端会把每轮轮询当成新完成，重复 history/read、entitlement 强刷甚至重播动效。
-  let resetUsedAt: number | null = null;
-  // multiFiveHourUse（QR-E2E-14）：FIVE_HOUR 持有 2 张机会，/use 即时核销最早一张（无 confirm
-  // 步骤）。按 idempotency_key 幂等计数，与真实服务端一致：客户端重复发送旧 key 不会再核销一张。
-  const resetMultiUsedKeys = new Set<string>();
-  let resetMultiUnread = false;
-  // multiFiveHourUseLagging（QR-E2E-15）：在 multiFiveHourUse 基础上，/use 核销结果延迟
-  // RESET_USE_VISIBLE_LAG_MS 才在 /status 可见；窗口内 /status 返回核销前快照（上一张 used_at）。
-  const RESET_USE_VISIBLE_LAG_MS = 600;
-  // weekToggle（QR-E2E-16）：FIVE_HOUR、WEEK 各 1 张；WEEK 是否在 /status 里可见由测试经
-  // /__e2e/coding-plan/reset-week-available 切换，模拟周机会被别处核销后又重新发放。
-  let resetWeekAvailable = true;
-  let resetMultiLag: {
-    usedAt: number | null;
-    usedCount: number;
-    unread: boolean;
-    visibleAt: number;
-  } | null = null;
-  const requests: Array<{
-    body?: unknown;
-    headers: Record<string, string | string[] | undefined>;
-    method: string;
-    path: string;
-    query: Record<string, string>;
-  }> = [];
   const shareMockRoute = await createConversationShareMockRoute();
   codingPlanTeamMockServer = createServer(async (request, response) => {
     if (await shareMockRoute(request, response)) return;
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (url.pathname === "/__e2e/coding-plan/case-mode" && request.method === "POST") {
-      const body = await readRequestJson<{
-        mode?: typeof caseMode;
-        providerResponsive?: boolean;
-        projectTokenLifetimeSeconds?: unknown;
-      }>(request);
-      caseMode =
-        body.mode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-          ? SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-          : body.mode === "model-provider-plan-surface"
-            ? "model-provider-plan-surface"
-            : "default";
-      subagentOAuthTokenIssued = false;
-      // Bugfix（mac conversation job，2026-11-16）：原先只在 onPrepare 按 launcher 的 specs 判断，
-      // glob 运行时恒为 false，推荐弹窗不出现；用例经 scenario 改过的值也会漏到后续 worker。
-      providerResponsive = body.providerResponsive === true;
-      modelProviderCatalogMode = "full";
-      extraClientConfigs = {};
-      scenario =
-        caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE ? "personalOnly" : "both";
-      faultMode = "none";
-      projectTokenLifetimeSeconds =
-        typeof body.projectTokenLifetimeSeconds === "number" && body.projectTokenLifetimeSeconds > 0
-          ? body.projectTokenLifetimeSeconds
-          : 600;
-      projectTokenNetworkDown = false;
-      projectTokenIssueAttempts = 0;
-      projectTokenDroppedAttempts = 0;
-      projectTokenLatestExpiresAtMs = 0;
-      resetScenario = "none";
-      resetScenarioStartedAt = Date.now();
-      resetOpportunityGranted = false;
-      resetUseAccepted = false;
-      resetUseConfirmed = false;
-      resetUsedAt = null;
-      resetMultiUsedKeys.clear();
-      resetMultiUnread = false;
-      resetMultiLag = null;
-      requests.length = 0;
-      writeJson(response, { mode: caseMode, ok: true });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/client-configs" && request.method === "POST") {
-      const body = await readRequestJson<{ configs?: unknown }>(request);
-      if (!body.configs || typeof body.configs !== "object" || Array.isArray(body.configs)) {
-        writeJson(response, { code: 400, msg: "configs must be an object" }, 400);
-        return;
-      }
-      extraClientConfigs = body.configs as Record<string, unknown>;
       writeJson(response, { ok: true });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/project-token") {
-      if (request.method === "POST") {
-        const body = await readRequestJson<{ lifetimeSeconds?: unknown; networkDown?: unknown }>(
-          request,
-        );
-        if (typeof body.lifetimeSeconds === "number" && body.lifetimeSeconds > 0)
-          projectTokenLifetimeSeconds = body.lifetimeSeconds;
-        if (typeof body.networkDown === "boolean") projectTokenNetworkDown = body.networkDown;
-      }
-      writeJson(response, {
-        ok: true,
-        lifetimeSeconds: projectTokenLifetimeSeconds,
-        networkDown: projectTokenNetworkDown,
-        issueAttempts: projectTokenIssueAttempts,
-        droppedAttempts: projectTokenDroppedAttempts,
-        latestExpiresAtMs: projectTokenLatestExpiresAtMs,
-      });
       return;
     }
     if (url.pathname === "/__e2e/coding-plan/team-health" && request.method === "GET") {
       writeJson(response, { ok: true, mock: "team" });
       return;
     }
-
-    if (url.pathname === "/__e2e/coding-plan/catalog-mode" && request.method === "POST") {
-      const body = await readRequestJson<{ mode?: string }>(request);
-      if (body.mode !== "full" && body.mode !== "partial" && body.mode !== "unavailable") {
-        writeJson(response, { code: 400, msg: "invalid catalog mode" }, 400);
-        return;
-      }
-      modelProviderCatalogMode = body.mode;
-      writeJson(response, { mode: modelProviderCatalogMode, ok: true });
-      return;
-    }
-
-    if (url.pathname === "/__e2e/coding-plan/scenario" && request.method === "POST") {
-      const body = await readRequestJson<{
-        scenario?: typeof scenario;
-        faultMode?: typeof faultMode;
-        providerResponsive?: boolean;
-      }>(request);
-      providerResponsive = body.providerResponsive === true;
-      if (
-        body.scenario === "personalOnly" ||
-        body.scenario === "teamOnly" ||
-        body.scenario === "both"
-      ) {
-        scenario = body.scenario;
-      }
-      faultMode =
-        body.faultMode === "optionalActivity" ||
-        body.faultMode === "quotaBusinessFailure" ||
-        body.faultMode === "quotaFailure" ||
-        body.faultMode === "startBalance" ||
-        body.faultMode === "unavailableTeam" ||
-        body.faultMode === "expiredTeam" ||
-        body.faultMode === "twoTeams" ||
-        body.faultMode === "startBalanceFailure"
-          ? body.faultMode
-          : "none";
-      requests.length = 0;
-      writeJson(response, { faultMode, ok: true, scenario });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/reset-scenario" && request.method === "POST") {
-      const body = await readRequestJson<{
-        resetScenario?: typeof resetScenario;
-      }>(request);
-      resetScenario =
-        body.resetScenario === "emptyThenGrant" ||
-        body.resetScenario === "existingMultiple" ||
-        body.resetScenario === "fiveHourUse" ||
-        body.resetScenario === "multiFiveHourUse" ||
-        body.resetScenario === "multiFiveHourUseLagging" ||
-        body.resetScenario === "urgentOpportunity" ||
-        body.resetScenario === "weekToggle"
-          ? body.resetScenario
-          : "none";
-      resetOpportunityGranted = false;
-      resetScenarioStartedAt = Date.now();
-      resetUseAccepted = false;
-      resetUseConfirmed = false;
-      resetUsedAt = null;
-      resetMultiUsedKeys.clear();
-      resetMultiUnread = false;
-      resetMultiLag = null;
-      resetWeekAvailable = true;
-      requests.length = 0;
-      writeJson(response, { ok: true, resetScenario });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/reset-week-available" && request.method === "POST") {
-      const body = await readRequestJson<{ available?: unknown }>(request);
-      resetWeekAvailable = body.available === true;
-      writeJson(response, { ok: true, available: resetWeekAvailable });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/reset-confirm-use" && request.method === "POST") {
-      resetUseConfirmed = true;
-      resetUsedAt ??= Date.now();
-      writeJson(response, { ok: true });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/requests") {
-      writeJson(response, { ok: true, requests });
-      return;
-    }
-
-    const isResetMutation =
-      request.method === "POST" &&
-      (url.pathname.endsWith("/coding-plan/reset/opportunity") ||
-        url.pathname.endsWith("/coding-plan/reset/use"));
-    const requestBody = isResetMutation ? await readRequestJson<unknown>(request) : undefined;
-    requests.push({
-      ...(requestBody === undefined ? {} : { body: requestBody }),
-      headers: {
-        // reset 四接口的双 JWT 契约（Authorization=anet-one JWT / X-Bigmodel-Authorization=MaaS JWT）
-        // 由用例断言，必须一并记录。
-        authorization: request.headers.authorization,
-        "bigmodel-organization": request.headers["bigmodel-organization"],
-        "bigmodel-project": request.headers["bigmodel-project"],
-        "x-bigmodel-authorization": request.headers["x-bigmodel-authorization"],
-      },
-      method: request.method ?? "GET",
-      path: url.pathname,
-      query: Object.fromEntries(url.searchParams.entries()),
-    });
 
     if (
       request.method === "GET" &&
@@ -1638,295 +1379,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       return;
     }
 
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "POST" &&
-      url.pathname === "/api/v1/oauth/cli/init"
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: {
-          authorize_url: `https://bigmodel.cn/login?appId=anet-one&redirect=${encodeURIComponent("https://zcode.z.ai/api/v1/oauth/cli/callback/bigmodel")}&state=${SUBAGENT_CODING_PLAN_OAUTH_STATE}`,
-          expires_at: Math.floor(Date.now() / 1000) + 300,
-          flow_id: SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID,
-          poll_interval_sec: 30,
-        },
-        msg: "",
-      });
-      return;
-    }
-
-    if (caseMode === "model-provider-plan-surface" && request.method === "GET") {
-      if (url.pathname === "/api/v2/releases/latest") {
-        writeJson(response, {
-          config_version: "e2e-model-provider-catalog-v1",
-          version: "3.8.1-e2e",
-        });
-        return;
-      }
-      if (url.pathname === "/api/v1/client/configs") {
-        if (modelProviderCatalogMode === "unavailable") {
-          writeJson(
-            response,
-            { code: 503, data: null, msg: "catalog temporarily unavailable" },
-            503,
-          );
-          return;
-        }
-        // 原因：模型目录与团队套餐目录是两份事实；缺少套餐静态目录会让 Composer
-        // 隐去已订阅团队，Automation 的原始 Registry 菜单却仍然可见。
-        const catalogPayload = {
-          ...MODEL_PROVIDER_CATALOG_PAYLOAD,
-          data: {
-            ...MODEL_PROVIDER_CATALOG_PAYLOAD.data,
-            configs: {
-              ...requestSecurityClientConfig(),
-              codingPlanStaticTeamProducts: {
-                [BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan]: [
-                  {
-                    productId: "product-team-a",
-                    productName: "Team",
-                    tier: "PRO",
-                    subscribeMode: "CONTINUOUS",
-                    subscribePeriod: "MONTHLY",
-                    purchaseMethodName: "Monthly",
-                    priceCurrency: "CNY",
-                    payAmount: 598,
-                  },
-                ],
-              },
-            },
-          },
-        };
-        if (modelProviderCatalogMode === "partial") {
-          writeJson(response, {
-            ...catalogPayload,
-            data: {
-              ...catalogPayload.data,
-              builtinModels: catalogPayload.data.builtinModels.slice(0, 1),
-              builtinProviders: catalogPayload.data.builtinProviders.slice(0, 1),
-            },
-          });
-          return;
-        }
-        writeJson(response, catalogPayload);
-        return;
-      }
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === `/api/v1/oauth/cli/poll/${SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID}`
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: { status: "pending" },
-        msg: "",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "POST" &&
-      url.pathname === "/api/v1/oauth/token"
-    ) {
-      subagentOAuthTokenIssued = true;
-      writeJson(response, {
-        code: 0,
-        data: {
-          token: "e2e-subagent-login-anet-one-jwt",
-          bigmodel: {
-            access_token: "e2e-subagent-login-bigmodel-token",
-            refresh_token: "e2e-subagent-login-bigmodel-refresh-token",
-          },
-        },
-        msg: "",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v2/releases/latest"
-    ) {
-      writeJson(response, {
-        config_version: resolveSubagentLoginCatalogConfigVersion(subagentOAuthTokenIssued),
-        version: "3.8.1-e2e",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/client/configs"
-    ) {
-      writeJson(
-        response,
-        resolveSubagentLoginCatalogPayload({
-          configVersion: url.searchParams.get("config_version"),
-          oauthTokenIssued: subagentOAuthTokenIssued,
-        }),
-      );
-      return;
-    }
-
-    if (
-      faultMode === "startBalanceFailure" &&
-      url.pathname === "/api/v1/anet-one-plan/billing/balance"
-    ) {
-      writeJson(response, { code: 429, msg: "Too many requests" }, 429);
-      return;
-    }
-
-    if (
-      providerResponsive &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-one-plan/billing/balance"
-    ) {
-      writeJson(
-        response,
-        // 推荐依赖目标模型的真实额度；与 SIP 使用的当前模型保持一致。
-        // GLM-5-Turbo 已退役，Start balance 固定返回 GLM-5.3，不再按本轮 specs 切换模型。
-        buildProviderResponsiveStartBalance("GLM-5.3"),
-      );
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-one-plan/billing/balance"
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: { balances: [], plans: [] },
-        msg: "",
-        success: true,
-      });
-      return;
-    }
-
-    if (
-      caseMode === "model-provider-plan-surface" &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-one-plan/billing/balance"
-    ) {
-      // 计划交叉用例需要一份确定的 Start Plan 权益；普通 Coding Plan 用例仍按
-      // 自己的订阅接口判定，不把 Start 权益泄漏到其他 spec。
-      // 仅有 plan 元信息、没有模型额度不会形成可执行 Start 候选。
-      writeJson(response, buildProviderResponsiveStartBalance("GLM-5.2"));
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/status") {
-      if (resetScenario === "multiFiveHourUse" || resetScenario === "multiFiveHourUseLagging") {
-        const lag =
-          resetMultiLag !== null && Date.now() < resetMultiLag.visibleAt ? resetMultiLag : null;
-        const usedCount = lag ? lag.usedCount : resetMultiUsedKeys.size;
-        const usedAt = lag ? lag.usedAt : resetUsedAt;
-        writeJson(response, {
-          code: 0,
-          data: {
-            available_five_hour_resets: [
-              { expire_at: resetScenarioStartedAt + 3_600_000 },
-              { expire_at: resetScenarioStartedAt + 7_200_000 },
-            ].slice(usedCount),
-            available_week_resets: [{ expire_at: resetScenarioStartedAt + 86_400_000 }],
-            latest_five_hour_reset_history:
-              usedCount > 0 && usedAt !== null ? { used_at: usedAt } : null,
-            latest_week_reset_history: null,
-            has_unread_history: lag ? lag.unread : resetMultiUnread,
-          },
-        });
-        return;
-      }
-      const useConfirmed = resetUseAccepted && resetUseConfirmed;
-      const hasGrantedOpportunity = resetScenario !== "emptyThenGrant" || resetOpportunityGranted;
-      const availableFiveHourResets =
-        resetScenario === "none" || !hasGrantedOpportunity || useConfirmed
-          ? []
-          : resetScenario === "existingMultiple"
-            ? [
-                { expire_at: resetScenarioStartedAt + 3_600_000 },
-                { expire_at: resetScenarioStartedAt + 7_200_000 },
-              ]
-            : resetScenario === "urgentOpportunity"
-              ? // E2E mock must remain urgent after the Electron restart/build barrier;
-                // anchoring to scenario setup made the opportunity expire before the
-                // renderer finished its first status poll on slower Air runs.
-                [{ expire_at: Date.now() + 120_000 }]
-              : [{ expire_at: resetScenarioStartedAt + 3_600_000 }];
-      const availableWeekResets =
-        resetScenario === "existingMultiple" ||
-        resetScenario === "fiveHourUse" ||
-        (resetScenario === "weekToggle" && resetWeekAvailable)
-          ? [{ expire_at: resetScenarioStartedAt + 86_400_000 }]
-          : [];
-      writeJson(response, {
-        code: 0,
-        data: {
-          available_five_hour_resets: availableFiveHourResets,
-          available_week_resets: availableWeekResets,
-          latest_five_hour_reset_history:
-            useConfirmed && resetUsedAt !== null ? { used_at: resetUsedAt } : null,
-          latest_week_reset_history: null,
-          has_unread_history: useConfirmed,
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/opportunity") {
-      const granted = resetScenario === "emptyThenGrant" || resetScenario === "existingMultiple";
-      resetOpportunityGranted ||= granted;
-      writeJson(response, {
-        code: granted ? 0 : 3301,
-        data: granted ? { granted: true } : { granted: false, next_try_at: Date.now() + 60_000 },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/use") {
-      if (resetScenario === "multiFiveHourUse" || resetScenario === "multiFiveHourUseLagging") {
-        const idempotencyKey = (requestBody as { idempotency_key?: unknown } | null | undefined)
-          ?.idempotency_key;
-        if (
-          typeof idempotencyKey === "string" &&
-          idempotencyKey &&
-          !resetMultiUsedKeys.has(idempotencyKey)
-        ) {
-          if (resetScenario === "multiFiveHourUseLagging") {
-            resetMultiLag = {
-              usedAt: resetUsedAt,
-              usedCount: resetMultiUsedKeys.size,
-              unread: resetMultiUnread,
-              visibleAt: Date.now() + RESET_USE_VISIBLE_LAG_MS,
-            };
-          }
-          resetMultiUsedKeys.add(idempotencyKey);
-          // used_at 严格递增：客户端以 used_at 变化识别“又完成了一次”。
-          resetUsedAt = Math.max(Date.now(), (resetUsedAt ?? 0) + 1);
-          resetMultiUnread = true;
-        }
-        writeJson(response, { code: 0, data: { used: true } });
-        return;
-      }
-      resetUseAccepted = true;
-      resetUseConfirmed = false;
-      writeJson(response, { code: 0, data: { used: true } });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/history/read") {
-      resetMultiUnread = false;
-      writeJson(response, { code: 0, data: null });
-      return;
-    }
-
     // Composer 切换会刷新 Built-in；缺省下载地址保留本轮已种入的目录，不能返回 404。
     if (url.pathname === "/api/v1/client/configs") {
       writeJson(response, {
@@ -1935,7 +1387,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
         data: {
           configs: {
             ...requestSecurityClientConfig(),
-            ...extraClientConfigs,
           },
         },
       });
@@ -1961,50 +1412,16 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       writeJson(response, {
         code: 200,
         data: {
-          ...(caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-            ? {
-                avatar: "",
-                customerName: "Subagent Login E2E",
-                customerNumber: "subagent-login-e2e-user",
-                nickName: "Subagent Login E2E",
-              }
-            : {}),
           organizations: [
-            ...(["expiredTeam", "twoTeams"].includes(faultMode)
-              ? [
-                  {
-                    organizationId: "org-team-b",
-                    organizationName: "Active Team",
-                    projects: [{ projectId: "proj-team-b", projectName: "Team B", projectType: 2 }],
-                  },
-                ]
-              : []),
-            ...(faultMode === "unavailableTeam"
-              ? [
-                  {
-                    organizationId: "org-unavailable",
-                    organizationName: "Unavailable Team",
-                    projects: [
-                      { projectId: "proj-unavailable", projectName: "Unavailable", projectType: 2 },
-                    ],
-                  },
-                ]
-              : []),
             {
               organizationId: "org-team-a",
-              organizationName: providerResponsive ? PROVIDER_RESPONSIVE_TEAM_NAME : "Team Org",
+              organizationName: "Team Org",
               projects: [
-                ...(scenario !== "teamOnly" ||
-                caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE ||
-                caseMode === "model-provider-plan-surface"
-                  ? [
-                      {
-                        projectId: "proj-personal-a",
-                        projectName: "Personal Project",
-                        projectType: 1,
-                      },
-                    ]
-                  : []),
+                {
+                  projectId: "proj-personal-a",
+                  projectName: "Personal Project",
+                  projectType: 1,
+                },
                 {
                   projectId: "proj-team-a",
                   projectName: "Team A",
@@ -2019,17 +1436,10 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     }
 
     if (request.method === "POST" && url.pathname.endsWith("/access_tokens")) {
-      projectTokenIssueAttempts++;
-      if (projectTokenNetworkDown) {
-        projectTokenDroppedAttempts++;
-        request.socket.destroy();
-        return;
-      }
       // 原因：账号 Provider 已改用项目 Token；旧夹具只返回长期 Key，使个人权益一直 unknown。
       const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-      const expiresIn = projectTokenLifetimeSeconds;
+      const expiresIn = 600;
       const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
-      projectTokenLatestExpiresAtMs = Math.max(projectTokenLatestExpiresAtMs, expiresAt * 1000);
       const token = `${encode({ alg: "HS256", typ: "JWT", sign_type: "SIGN" })}.${encode({ token_use: "project_access", api_key: "e2e-key", exp: expiresAt })}.e2e-signature`;
       writeJson(response, {
         code: 200,
@@ -2043,15 +1453,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       // 项目 Key。旧 mock 仅按全局 scenario 返回 Team Key，both 场景即使明确选择
       // 个人 Provider 也拿不到对应凭据。fixture 必须和服务端一样按项目身份返回 Key。
       const personal = url.pathname.includes("/projects/proj-personal-a/");
-      if (faultMode === "unavailableTeam" && url.pathname.includes("/projects/proj-unavailable/")) {
-        writeJson(
-          response,
-          request.method === "POST"
-            ? { code: 200, success: false, msg: "暂无有效的团队套餐授权记录", data: null }
-            : { code: 200, data: [] },
-        );
-        return;
-      }
       writeJson(response, {
         code: 200,
         data: [
@@ -2088,266 +1489,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       return;
     }
 
-    if (
-      url.pathname.endsWith("/api_keys/copy/team-ak") ||
-      url.pathname.endsWith("/api_keys/copy/personal-ak")
-    ) {
-      const personal = url.pathname.endsWith("/api_keys/copy/personal-ak");
-      writeJson(response, {
-        code: 200,
-        data: { secretKey: personal ? "personal-secret" : "team-secret" },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/biz/team/subscribe/product/querySubscribeDetail") {
-      writeJson(response, {
-        code: 200,
-        success: true,
-        data:
-          scenario === "personalOnly"
-            ? { hasSubscription: false }
-            : {
-                hasSubscription: true,
-                status:
-                  faultMode === "expiredTeam" &&
-                  request.headers["bigmodel-project"] !== "proj-team-b"
-                    ? "EXPIRED"
-                    : "EFFECTIVE",
-                memberGrantStatus: "VALID",
-                productId: "product-team-a",
-                productName: "Team Org",
-                subscribeEndTime: "2027-08-25",
-                subscribePeriod: "YEARLY",
-              },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/biz/subscription/list") {
-      writeJson(response, {
-        code: 200,
-        data:
-          scenario === "teamOnly"
-            ? []
-            : [
-                {
-                  productId: "personal-coding",
-                  productName: "Coding Plan",
-                  // Bugfix: provider 可用性校验会要求订阅处于有效期；只给 renewTime 会被判成无个人权益。
-                  inCurrentPeriod: true,
-                  status: "VALID",
-                  renewTime: "2026-08-01T00:00:00.000Z",
-                },
-              ],
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/quota/limit") {
-      if (faultMode === "quotaBusinessFailure") {
-        // CTP-11 第一阶段用业务失败生成 provider/unavailable 快照，验证入口稳定；
-        // 随后的详情 fatal 会显式切换 quotaFailure，避免两种语义互相覆盖。
-        writeJson(response, { code: 500, msg: "e2e quota business failure" });
-        return;
-      }
-      if (faultMode === "quotaFailure") {
-        writeJson(response, { code: 500, msg: "e2e quota transport failure" }, 500);
-        return;
-      }
-      const isTeam = url.searchParams.get("type") === "2";
-      const hasPlan = isTeam ? scenario !== "personalOnly" : scenario !== "teamOnly";
-      if (!hasPlan) {
-        writeJson(response, {
-          code: 500,
-          success: false,
-          msg: "当前用户不存在coding plan",
-        });
-        return;
-      }
-      writeJson(response, {
-        code: 200,
-        data: {
-          level: isTeam ? "team" : "pro",
-          limits: [
-            {
-              type: "TOKENS_LIMIT",
-              unit: 3,
-              number: 5,
-              remaining: isTeam ? 900 : 700,
-              percentage: isTeam ? 10 : 30,
-              nextResetTime: Date.UTC(2026, 6, 4, 10, 0),
-            },
-            {
-              type: "TOKENS_LIMIT",
-              unit: 6,
-              remaining: isTeam ? 8000 : 6000,
-              percentage: isTeam ? 20 : 40,
-              nextResetTime: Date.UTC(2026, 6, 10, 0, 0),
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/credit-usage/activity") {
-      if (faultMode === "optionalActivity") {
-        writeJson(response, { code: 500, msg: "e2e optional activity failure" }, 500);
-        return;
-      }
-      writeJson(response, {
-        code: 200,
-        data: {
-          summary: {
-            totalTokens: 350720,
-            peakDailyTokens: 120000,
-            peakDailyTokensDate: "2026-08-16",
-            totalUsageDurationMs: 5400000,
-            currentStreakDays: 2,
-            longestStreakDays: 4,
-          },
-          series: [
-            {
-              date: "2026-08-16",
-              totalTokens: 350720,
-              modelCallCount: 7,
-              mcpCalls: 3,
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/credit-usage/usage-detail") {
-      const isModel = url.searchParams.get("usageType") === "MODEL";
-      writeJson(response, {
-        code: 200,
-        data: isModel
-          ? {
-              summary: {
-                cacheHitRate: { value: 0.893, trend: 0.12 },
-                totalCredits: { value: 28.95, trend: -0.2 },
-                averageDailyCredits: { value: 4.13, trend: 0 },
-              },
-              modelUsage: {
-                xTime: ["2026-08-16"],
-                modelDataList: [
-                  {
-                    modelName: "glm-credit-e2e",
-                    totalTokens: 350720,
-                    totalCredits: 28.95,
-                    totalCreditsUsage: [28.95],
-                    totalTokensUsage: [350720],
-                    cachedInputCreditsUsage: [17.68],
-                    uncachedInputCreditsUsage: [8.63],
-                    outputCreditsUsage: [2.64],
-                    cachedInputTokensUsage: [200000],
-                    uncachedInputTokensUsage: [100000],
-                    outputTokensUsage: [50720],
-                    sortOrder: 1,
-                  },
-                ],
-              },
-            }
-          : {
-              summary: {
-                cacheHitRate: { value: null },
-                totalCredits: { value: 1, trend: 0.5 },
-                averageDailyCredits: { value: 0.2, trend: 0.1 },
-              },
-              mcpUsage: {
-                xTime: ["2026-08-16"],
-                mcpDataList: [
-                  {
-                    mcpCode: "e2e-search",
-                    mcpName: "E2E Search MCP",
-                    creditsUsage: [1],
-                    mcpCallCount: [3],
-                    totalUsageCount: 3,
-                    totalCredits: 1,
-                    sortOrder: 1,
-                  },
-                ],
-              },
-            },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/model-performance-day") {
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-08-16"],
-          proMaxDecodeSpeed: [125.4],
-          liteDecodeSpeed: [55.2],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/model-usage") {
-      const isTeam = url.searchParams.get("type") === "2";
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-07-01", "2026-07-02"],
-          granularity: "daily",
-          totalUsage: {
-            totalModelCallCount: 2,
-            totalTokensUsage: isTeam ? 3210 : 1230,
-          },
-          modelDataList: [
-            {
-              modelName: isTeam ? "glm-team-e2e" : "glm-personal-e2e",
-              sortOrder: 1,
-              tokensUsage: isTeam ? [1200, 2010] : [500, 730],
-              totalTokens: isTeam ? 3210 : 1230,
-            },
-          ],
-          modelSummaryList: [
-            {
-              modelName: isTeam ? "glm-team-e2e" : "glm-personal-e2e",
-              sortOrder: 1,
-              totalTokens: isTeam ? 3210 : 1230,
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/tool-usage") {
-      const isTeam = url.searchParams.get("type") === "2";
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-07-01", "2026-07-02"],
-          granularity: "daily",
-          toolDataList: [
-            {
-              toolCode: isTeam ? "team-search" : "personal-search",
-              toolName: isTeam ? "Team Search" : "Personal Search",
-              sortOrder: 1,
-              usageCount: isTeam ? [2, 3] : [1, 1],
-              totalUsageCount: isTeam ? 5 : 2,
-            },
-          ],
-          toolSummaryList: [
-            {
-              toolCode: isTeam ? "team-search" : "personal-search",
-              toolName: isTeam ? "Team Search" : "Personal Search",
-              sortOrder: 1,
-              totalUsageCount: isTeam ? 5 : 2,
-            },
-          ],
-        },
-      });
-      return;
-    }
-
     writeJson(response, { code: 404, msg: `Unhandled mock path: ${url.pathname}` }, 404);
   });
 
@@ -2380,35 +1521,14 @@ async function configureCodingPlanTeamMockForSpecs(specs: string[]) {
   if (!baseUrl) {
     throw new Error("coding plan mock case mode 配置失败：mock URL 未初始化");
   }
-  const mode = isSubagentCodingPlanLoginCatalogStaleSpec(specs)
-    ? SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-    : isModelProviderPlanSurfaceSpec(specs)
-      ? "model-provider-plan-surface"
-      : "default";
-  const providerResponsive = workerSpecsContain(
-    specs,
-    "conversation-session-start-plan-independent.test.ts",
-  );
-  // PTN 用例需要从 Electron 首启就签发短寿命 PAT；用例内重启会再次经 case-mode 重置，
-  // 只能随 spec 下发，否则启动期缓存的长寿命 PAT 会让断网走旧 PAT 降级。
-  const projectTokenLifetimeSeconds = workerSpecsContain(
-    specs,
-    "conversation-session-project-token-network-retry.test.ts",
-  )
-    ? 3
-    : undefined;
   const response = await fetch(`${baseUrl}/__e2e/coding-plan/case-mode`, {
-    body: JSON.stringify({
-      mode,
-      providerResponsive,
-      projectTokenLifetimeSeconds,
-    }),
+    body: JSON.stringify({}),
     headers: { "content-type": "application/json" },
     method: "POST",
     signal: AbortSignal.timeout(2_000),
   });
   if (!response.ok) {
-    throw new Error(`coding plan mock case mode 配置失败：status=${response.status} mode=${mode}`);
+    throw new Error(`coding plan mock case mode 配置失败：status=${response.status}`);
   }
 }
 
@@ -2436,24 +1556,7 @@ async function stopCodingPlanTeamMock() {
   clearCodingPlanTeamMockEnv(process.env, ownedBaseUrl);
 }
 
-async function readDataPlaneTurnFixtures(path: string): Promise<DataPlaneTurnFixture[]> {
-  return (
-    JSON.parse(await readFile(resolve(DESKTOP_DIR, path), "utf8")) as {
-      fixtures: DataPlaneTurnFixture[];
-    }
-  ).fixtures;
-}
-
-/** MCP 回放的命中次数按 session 计；修复前复用代理时沿用上一 session 的次数，重试时 fixture 被提前耗尽。 */
-const mcpFixtureCounts = new Map<string, number>();
-/** 回放未命中时返回的 SSE 错误；修复前在请求 end 监听器里 throw，异常落在 runner 进程而不是用例里。 */
-const MCP_FIXTURE_MISS_BODY = `event: error\ndata: ${JSON.stringify({
-  type: "error",
-  error: { type: "invalid_request_error", message: "No matching MCP data-plane fixture" },
-})}\n\n`;
-
 async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
-  mcpFixtureCounts.clear();
   // 数据面按当前 worker 启动；混合批次中的 ToolSearch 不影响其他账号用例。
   if (!shouldPrepareCodingPlanTeamMock(specs)) return;
   // ToolSearch 的多轮应答使用主 capture proxy，避免两个代理覆盖同一网络设置。
@@ -2464,56 +1567,9 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
     }
     return;
   }
-  const startIndependentFixtures = specs.some((spec) =>
-    spec.includes("conversation-session-start-plan-independent.test.ts"),
-  )
-    ? await readDataPlaneTurnFixtures(
-        "test/e2e/fixtures/upstream/conversation-session/conversation-session-start-plan-independent.json",
-      )
-    : null;
-  const mcpFixtures = specs.some((spec) =>
-    spec.includes("conversation-session-mcp-async-startup-wait.test.ts"),
-  )
-    ? await readDataPlaneTurnFixtures(
-        "test/e2e/fixtures/upstream/conversation-session/conversation-session-mcp-async-startup-wait.json",
-      )
-    : null;
-  // Local 仍走主 replay；Native 使用现有 Account HTTPS 捕获链路及同一份 case fixture。
-  const mcpResponse = mcpFixtures
-    ? (body: string) => {
-        const request = JSON.parse(body) as ToolSearchRequest;
-        // 历史会永久保留旧 marker；复用回放规则和次数约束，不能另按全文推断阶段。
-        const index = findFixtureIndex(
-          mcpFixtures,
-          { method: "POST", path: "/api/anthropic/v1/messages" },
-          body,
-          request,
-          mcpFixtureCounts,
-        );
-        const fixture = mcpFixtures[index];
-        if (!fixture) {
-          console.error("[e2e] No matching MCP data-plane fixture");
-          return MCP_FIXTURE_MISS_BODY;
-        }
-        mcpFixtureCounts.set(fixture.id, (mcpFixtureCounts.get(fixture.id) ?? 0) + 1);
-        return fixture.response.body;
-      }
-    : undefined;
   codingPlanDataPlaneProxy = await startE2ENetworkCaptureProxy({
     artifactPath: CODING_PLAN_DATA_PLANE_ARTIFACT_PATH,
     caDir: E2E_CODING_PLAN_DATA_PLANE_CA_DIR,
-    // SR87 直接取首条正文会绕过 matcher，把标题也返回为主请求 SSE；与受控流共用真实回放入口。
-    requestRedirects: specs.some((spec) =>
-      spec.includes("conversation-session-model-provider-effective-selection.test.ts"),
-    )
-      ? [
-          {
-            host: "open.bigmodel.cn",
-            path: "/api/anthropic/v1/messages",
-            targetUrl: `${upstreamE2EBaseUrl}/messages`,
-          },
-        ]
-      : [],
     responseMocks: [
       // 签名默认开启后，Account 用例的测试凭据也会发起握手；本地响应避免访问线上。
       {
@@ -2522,23 +1578,8 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
         path: "/api/paas/c1f3a7e2/v2/client",
         body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
       },
-      ...(startIndependentFixtures
-        ? [
-            {
-              host: "start154-e2e.invalid",
-              method: "POST",
-              path: "/v1/messages",
-              ...createCodingPlanDataPlaneResponse(startIndependentFixtures, {
-                fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
-                title: { id: "start154-title", text: "Start154 checks" },
-              }),
-            },
-          ]
-        : []),
       {
-        ...(mcpResponse
-          ? { body: mcpResponse, headers: dataPlaneResponseHeaders }
-          : codingPlanDefaultDataPlaneResponse),
+        ...codingPlanDefaultDataPlaneResponse,
         host: "open.bigmodel.cn",
         method: "POST",
         path: "/api/anthropic/v1/messages",
@@ -3487,9 +2528,7 @@ function seedE2EStartupState(specs: string[] = []) {
     // 测试基线显式 seed 项目会话，避免把“老 case 的 fixture”误当成新用户默认行为。
     mkdirSync(legacyDefaultProjectPath, { recursive: true });
   }
-  const now = Date.now();
   const codingPlanTeamSpec = shouldUseCodingPlanTeamMock(specs);
-  const subagentLoginCatalogStaleSpec = isSubagentCodingPlanLoginCatalogStaleSpec(specs);
   const builtInSubagentModelOverridesSpec = isBuiltInSubagentModelSelectionOverridesSpec(specs);
   const providerReadinessColdStartFixture = usesProviderReadinessColdStartFixture(specs);
   const shouldUseBigmodelAuth = codingPlanTeamSpec;
@@ -3498,9 +2537,6 @@ function seedE2EStartupState(specs: string[] = []) {
     E2E_APP_SETTINGS_FILE,
     JSON.stringify(
       {
-        providerFamilyDomain: shouldUseBigmodelAuth ? "bigmodel" : "zai",
-        providerFamilyDomainMigrated: true,
-        providerFamilyDomainUpdatedAt: now,
         ...(defaultPlusDormantWorkspacesFixture
           ? {
               recentProjects: [legacyDefaultProjectPath, ...passiveWorkspacePaths],
@@ -3547,9 +2583,6 @@ function seedE2EStartupState(specs: string[] = []) {
         ...(workerSpecsContain(specs, AGENT_ALWAYS_BACKGROUND_SPEC)
           ? {}
           : { agentAlwaysBackgroundEnabled: false }),
-        providerFamilyConnectionSelections: shouldUseBigmodelAuth
-          ? { bigmodel: { kind: "individual-coding-plan" } }
-          : {},
         ...(upstreamCaptureProxy
           ? {
               // 修复原因：agent 子进程只信任设置页显式代理配置，不读取
@@ -3575,23 +2608,21 @@ function seedE2EStartupState(specs: string[] = []) {
           // 该 case 只保留本地 Provider 回放，不注入无关账号身份。
           builtInSubagentModelOverridesSpec
           ? {}
-          : subagentLoginCatalogStaleSpec
-            ? {}
-            : createE2EStartupCredentialSeed({
-                    specs,
-                    accountMock: codingPlanTeamSpec,
-                    remoteProfile: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
-                    legacyAuthToken: E2E_AUTH_TOKEN,
-                    restoredOAuthCredentials: {
-                      "oauth:active_provider": authProviderId,
-                      // 账号 mock 只覆盖选定族；夹带另一个假账号会访问未接管的真实控制面。
-                      [`oauth:${authProviderId}:access_token`]: shouldUseBigmodelAuth
-                        ? "e2e-bigmodel-oauth-token"
-                        : E2E_AUTH_TOKEN,
-                      [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-                      anetonejwttoken: E2E_AUTH_TOKEN,
-                    },
-                  }),
+          : createE2EStartupCredentialSeed({
+              specs,
+              accountMock: codingPlanTeamSpec,
+              remoteProfile: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
+              legacyAuthToken: E2E_AUTH_TOKEN,
+              restoredOAuthCredentials: {
+                "oauth:active_provider": authProviderId,
+                // 账号 mock 只覆盖选定族；夹带另一个假账号会访问未接管的真实控制面。
+                [`oauth:${authProviderId}:access_token`]: shouldUseBigmodelAuth
+                  ? "e2e-bigmodel-oauth-token"
+                  : E2E_AUTH_TOKEN,
+                [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
+                anetonejwttoken: E2E_AUTH_TOKEN,
+              },
+            }),
       null,
       2,
     ),
@@ -3601,10 +2632,6 @@ function seedE2EStartupState(specs: string[] = []) {
     // 容器恢复专项只能在隔离 HOME 注入损坏字节，不能复用真实用户凭据。
     writeFileSync(E2E_APP_CREDENTIALS_FILE, '{"bot:fixture":"synthetic",', "utf8");
   }
-}
-
-function isSubagentCodingPlanLoginCatalogStaleSpec(specs: string[] = []) {
-  return workerSpecsContain(specs, SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_SPEC);
 }
 
 function usesProviderReadinessColdStartFixture(specs: string[] = []) {
@@ -4061,10 +3088,6 @@ function isReasoningLevelCatalogSpec(specs: string[] = []) {
   );
 }
 
-function isModelProviderPlanSurfaceSpec(specs: string[] = []) {
-  return specs.some((spec) => spec.includes(MODEL_PROVIDER_PLAN_SURFACE_SPEC));
-}
-
 function isToolErrorSurfaceSpec(specs: string[] = []) {
   return specs.some((spec) => spec.includes(TOOL_ERROR_SURFACE_SPEC));
 }
@@ -4367,8 +3390,7 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
     ) ||
     builtInSubagentModelOverridesSpec ||
     settingsSubagentCreateEditPersistenceSpec ||
-    specs.some((spec) => spec.includes("plugin-subagent-override-cold.test.ts")) ||
-    isSubagentCodingPlanLoginCatalogStaleSpec(specs);
+    specs.some((spec) => spec.includes("plugin-subagent-override-cold.test.ts"));
   const reasoningLevelCatalogSpec = isReasoningLevelCatalogSpec(specs);
   // 原因：pending 目录曾统一使用 240/80，导致普通续发插入无关 Compact，
   // 并在转正移动文件后改变测试语义。只有显式自动压缩场景使用小窗口。
@@ -4601,14 +3623,7 @@ function resolveMochaTimeout(specs: string[]): number {
             (spec) =>
               spec.endsWith(
                 "conversation-session-remote-workspace-folder-thread-exhaustion-ssh.test.ts",
-              ) ||
-              spec.endsWith("conversation-session-preinstalled-tools-real-loopback.test.ts") ||
-              // Bug 原因：转正后的远程用例由 runner 去掉 manual-review 等待预算，外层退回 120 秒，
-              // 真实 SSH 首装加连接就会用完，RPR-01 在 Composer 断言前被截断。与用例内 25 分钟一致。
-              spec.endsWith("conversation-session-remote-composer-plan-reselect.test.ts") ||
-              spec.endsWith(
-                "conversation-session-remote-composer-plan-switch-wait-provisioning.test.ts",
-              ),
+              ) || spec.endsWith("conversation-session-preinstalled-tools-real-loopback.test.ts"),
           ),
           ms: 25 * 60_000,
         },
@@ -4699,15 +3714,8 @@ function resolveMochaTimeout(specs: string[]): number {
         },
         {
           // 修复原因：以下用例内 this.timeout 无法突破外层 120 秒，Windows 上实测都会被截断：
-          // SIP 串行验证多入口推荐并在多宽度、双主题截图（约 10 分钟）；插件市场 17 个评审步骤
-          // 全程录屏（约 5 分钟）；VP13 串行完成桌面项目
+          // 插件市场 17 个评审步骤全程录屏（约 5 分钟）；VP13 串行完成桌面项目
           // 操作、手机配对与草稿恢复。预算与用例内声明一致。
-          matched: specs.some((spec) =>
-            spec.endsWith("conversation-session-start-plan-independent.test.ts"),
-          ),
-          ms: 900000,
-        },
-        {
           matched: specs.some(
             (spec) =>
               spec.endsWith("plugin-management-ui-market.test.ts") ||
@@ -4781,7 +3789,8 @@ export const config: WebdriverIO.Config = {
     ANET_ONE_AGENT_SERVER_COMMAND: "",
     ANET_ONE_DATA_BASE_DIR: E2E_HOME_DIR,
     ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE:
-      INITIAL_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE ?? E2E_DEFAULT_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE,
+      INITIAL_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE ??
+      E2E_DEFAULT_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE,
     ANET_ONE_DESKTOP_APPLICATION_NAME: "ANet One E2E",
     ANET_ONE_DESKTOP_HOME_DIR: E2E_HOME_DIR,
     ANET_ONE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
@@ -4796,7 +3805,8 @@ export const config: WebdriverIO.Config = {
     ...getE2EProviderEndpointEnv(configuredE2ESpecs, e2eProviderPresetName, upstreamE2EHttpMode),
     ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
       ? {
-          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH: process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
+          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH:
+            process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
         }
       : {}),
     ...(process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT?.trim()
@@ -5151,7 +4161,8 @@ export const config: WebdriverIO.Config = {
           specs,
           process.env.ANET_ONE_CREDENTIAL_SECRET,
         );
-        if (fixtureCredentialSecret) process.env.ANET_ONE_CREDENTIAL_SECRET = fixtureCredentialSecret;
+        if (fixtureCredentialSecret)
+          process.env.ANET_ONE_CREDENTIAL_SECRET = fixtureCredentialSecret;
         else delete process.env.ANET_ONE_CREDENTIAL_SECRET;
         // 真实公网 smoke 必须证明 Agent 没有偷偷回退开发机 Git；不存在的绝对路径会让任意 Git
         // 调用稳定得到 ENOENT。Bugfix（mac conversation job，2026-11-16）：原先写在 launcher
@@ -5200,7 +4211,9 @@ export const config: WebdriverIO.Config = {
               ? (directory: string) => {
                   const artifact = process.env.ANET_ONE_E2E_PYTHON_ARTIFACT;
                   if (!artifact)
-                    throw new Error("ANET_ONE_E2E_PYTHON_ARTIFACT must name the real Python artifact");
+                    throw new Error(
+                      "ANET_ONE_E2E_PYTHON_ARTIFACT must name the real Python artifact",
+                    );
                   return startPreinstalledToolsRealFixture(directory, artifact);
                 }
               : specs.some((spec) => spec.endsWith("preinstalled-tools-rewrite.test.ts"))
@@ -5233,10 +4246,12 @@ export const config: WebdriverIO.Config = {
                               : ["libreoffice"],
                           )
           )(resolve(e2eReporter.artifactDir, "preinstall-fixture"));
-          process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG = preinstalledToolsFixture.catalogPath;
+          process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG =
+            preinstalledToolsFixture.catalogPath;
           process.env.ANET_ONE_E2E_PREINSTALL_FIXTURE_URL = preinstalledToolsFixture.url;
           // 与 catalog 变量同一时机写入；App 启动时读取基址，同一用例内不变。
-          process.env.ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL = preinstalledToolsFixture.cdnBaseUrl;
+          process.env.ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL =
+            preinstalledToolsFixture.cdnBaseUrl;
         }
         if (process.platform === "darwin" && specs.some(isNativeKeychainCredentialSpec)) {
           // Main 首次访问发生在界面就绪前；原生专项必须先准备隔离 HOME 的系统库入口。

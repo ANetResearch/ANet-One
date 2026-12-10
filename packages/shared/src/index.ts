@@ -102,7 +102,6 @@ export * from "./rendererActionTrace.js";
 export * from "./validation.js";
 export * from "./api.js";
 export * from "./anet-one-protocol/index.js";
-export * from "./account-provider-state.js";
 // re-home：旧协议承重面的幸存文件（消费者继续走 barrel，零感知）
 export * from "./anet-one-protocol-legacy-types.js";
 export * from "./anet-one-task-types-core.js";
@@ -300,8 +299,6 @@ export * from "./anet-one-agent-model-state.js";
 export * from "./task-realtime.js";
 export { formatTimestamp, formatLogPrefix } from "./log-format.js";
 export * from "./model-provider-types.js";
-export * from "./model-provider-family.js";
-export * from "./provider-family-connection-selection.js";
 export * from "./provider-provisioning.js";
 export * from "./custom-model-value.js";
 export * from "./model-selection-types.js";
@@ -380,21 +377,6 @@ export {
   redactFeedbackText,
   sanitizeSensitiveLogChunk,
 } from "./feedback-privacy/index.js";
-export { API_KEY_USAGE_SCENE, type ApiKeyCreationUsageScene } from "./api-key-usage-scene.js";
-export {
-  isProjectTokenTransportFailureCode,
-  projectAccessTokenFingerprint,
-  projectAccessTokenRetryAfterMs,
-  ProjectAccessTokenError,
-  ProjectAccessTokenHttpStatusError,
-  ProjectAccessTokenTransientError,
-  type ProjectAccessTokenRequestFailure,
-} from "./project-access-token.js";
-export {
-  ProjectAccessTokenClient,
-  type ProjectAccessTokenInput,
-  type ProjectAccessTokenMaterial,
-} from "./project-access-token-client.js";
 
 export * from "./conversationSelection.js";
 export * from "./attachment-source.js";

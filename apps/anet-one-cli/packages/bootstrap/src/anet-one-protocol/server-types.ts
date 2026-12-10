@@ -14,7 +14,6 @@ import {
 import type { McpTelemetryTracker } from "@anet-one/adapters";
 import type { SessionDataFilesPort } from "@anet-one/adapters/storage";
 import type { WorkspaceHookPolicyProvider } from "@anet-one/core";
-import type { AccountProviderConfigSnapshot } from "@anet-one/provider";
 import {
   anetOneProtocolErrorCodes,
   type AppToolSearchMode,
@@ -69,8 +68,6 @@ export interface ANetOneProtocolAgentDependencies {
   version?: string;
   /** 受信 Host 管理的 Hook policy；workspace/project 配置不得覆盖。 */
   workspaceHookPolicyProvider?: WorkspaceHookPolicyProvider;
-  /** 把 Host 账号状态形成的第三层 Config Overlay 同步给进程 Registry。 */
-  syncAccountProviderConfig?: (snapshot: AccountProviderConfigSnapshot) => Promise<boolean>;
   /** 连接测试前主动重读当前进程的 Config Source 并等待 Registry 发布。 */
   refreshProviderRegistry?: (reason: string) => Promise<void>;
 }

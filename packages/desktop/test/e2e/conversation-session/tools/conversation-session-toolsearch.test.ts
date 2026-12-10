@@ -1,15 +1,6 @@
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@anet-one/shared";
 import { clearAppData } from "#e2e/helpers/desktop-app";
-import { skipOccupationOnboardingIfPresent } from "#e2e/helpers/occupation-onboarding";
+import { restartIntoWorkspace } from "#e2e/helpers/model-provider-restart";
 import {
-  restartIntoWorkspace,
-  seedBigModelConnectionSelection,
-  seedBigModelOAuthCredential,
-  settleBigModelIdentityOnboarding,
-} from "#e2e/helpers/model-provider-restart";
-import {
-  prepareV4ConversationE2E,
-  switchV4Model,
   sendV4Prompt,
   waitForV4TimelineContaining,
   getV4PaneSnapshot,
@@ -22,29 +13,22 @@ import {
   TOOLSEARCH_TODO_CALL_ID,
   TOOLSEARCH_DONE,
 } from "#e2e/helpers/toolsearch-provider";
-import { expectToolSearchDisabled } from "#e2e/helpers/toolsearch-desktop";
+import {
+  expectToolSearchDisabled,
+  newToolSearchTask,
+  setupToolSearchDesktop,
+} from "#e2e/helpers/toolsearch-desktop";
 
 describe("ToolSearch Desktop 默认关闭与冷恢复", () => {
-  const providerId = BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan;
   after(async () => {
     await browser.electron.restoreAllMocks();
     await clearAppData();
   });
 
-  it("TS01/TS04: Coding Plan 默认完整目录，直接执行 TodoRead 后冷恢复保持关闭", async function () {
+  it("TS01/TS04: 默认完整目录，直接执行 TodoRead 后冷恢复保持关闭", async function () {
     this.timeout(180_000);
-    // 批量运行时会保留测试账号，但新 renderer profile 仍需完成职业引导。
-    await skipOccupationOnboardingIfPresent();
-    await prepareV4ConversationE2E({ skipProvider: true });
-    await restartIntoWorkspace({
-      afterElectronProcessExit: async () => {
-        await seedBigModelConnectionSelection({ kind: "individual-coding-plan" });
-        await seedBigModelOAuthCredential();
-      },
-    });
-    // 换成 BigModel 身份后引导会按新身份重新判定，先等判定落定再操作主界面。
-    await settleBigModelIdentityOnboarding();
-    await switchV4Model(providerId, "GLM-5.3", "");
+    await setupToolSearchDesktop();
+    await newToolSearchTask();
     await sendV4Prompt(
       `E2E_TOOLSEARCH_INITIAL 请搜索 ${TOOLSEARCH_DEFERRED_TOOL}，然后读取当前待办。`,
     );

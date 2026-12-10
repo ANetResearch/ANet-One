@@ -3824,7 +3824,7 @@ describe("AgentRuntime session persistence", () => {
     const store = createRecordingSessionStore();
     const modelRequests: string[] = [];
     const refreshes: string[] = [];
-    const defaultModel = createTestModelSelection("account:zai-start-plan/glm-5.1", {});
+    const defaultModel = createTestModelSelection("custom-glm/glm-5.1", {});
     const runtime = createTestAgentRuntime(
       sessionId,
       {
@@ -3862,8 +3862,7 @@ describe("AgentRuntime session persistence", () => {
           },
         } as never),
         providerRuntimeHeadersPort: {
-          shouldRefreshBeforeModelRequest: ({ providerId }) =>
-            providerId === "account:zai-start-plan",
+          shouldRefreshBeforeModelRequest: ({ providerId }) => providerId === "custom-glm",
           async refreshBeforeModelRequest(input) {
             refreshes.push(input.providerId);
             return {
@@ -3882,7 +3881,7 @@ describe("AgentRuntime session persistence", () => {
     });
 
     expect(modelRequests).toEqual(["agent_step", "session_title_generation"]);
-    expect(refreshes).toEqual(["account:zai-start-plan", "account:zai-start-plan"]);
+    expect(refreshes).toEqual(["custom-glm", "custom-glm"]);
   });
 
   it("starts generated title after the first user query even when the main turn is cancelled", async () => {

@@ -8,7 +8,6 @@ import {
   ProviderConfigMap,
   ProviderConfigResolver,
   ProviderRegistry,
-  ZhipuAccountAccessConfig,
   type ProviderId,
 } from "@anet-one/provider";
 import {
@@ -35,20 +34,20 @@ afterAll(() => source.dispose());
 
 describe("真实 ANet One Built-in Config 到 Active Model", () => {
   it("API Key Personal Overlay 经 Registry 原样装配到 Adapter", () => {
-    const providerId = "zai-api";
-    const modelId = "glm-5.3";
+    const providerId = "deepseek";
+    const modelId = "deepseek-v4-pro";
     const registry = resolveOneBuiltinProvider(providerId, {
       personalProviders: new ProviderConfigMap([
         [
           providerId,
           // 实例在创建时复制模板；Resolver 不会从已退场的 templateId 字段隐式继承。
           anetOneBuiltin.providerTemplates
-            .get("zai-api")!
+            .get("deepseek")!
             .config.withPersonalModelIds([modelId])
             .overlay(
               new ProviderConfig({
                 group: "standard-personal",
-                access: new ApiKeyAccessConfig({ apiKey: "test-zai-api-key" }),
+                access: new ApiKeyAccessConfig({ apiKey: "test-deepseek-api-key" }),
               }),
             ),
         ],
@@ -69,50 +68,13 @@ describe("真实 ANet One Built-in Config 到 Active Model", () => {
       providerId,
       modelId,
       providerConfig: {
-        access: { type: "api-key", apiKey: "test-zai-api-key" },
+        access: { type: "api-key", apiKey: "test-deepseek-api-key" },
         api: {
-          type: anetOneBuiltin.providerTemplates.get("zai-api")?.config.api?.type,
-          baseUrl: anetOneBuiltin.providerTemplates.get("zai-api")?.config.api?.baseUrl,
+          type: anetOneBuiltin.providerTemplates.get("deepseek")?.config.api?.type,
+          baseUrl: anetOneBuiltin.providerTemplates.get("deepseek")?.config.api?.baseUrl,
         },
       },
     });
-  });
-
-  it("Account 约束 Built-in 成员后仍由 Personal Overlay 最后覆盖", () => {
-    const providerId = "account:zai-start-plan";
-    const modelId = "GLM-5.2";
-    const registry = resolveOneBuiltinProvider(providerId, {
-      accountProviders: new ProviderConfigMap([
-        [
-          providerId,
-          new ProviderConfig({
-            builtinModelIds: [modelId],
-            access: new ZhipuAccountAccessConfig({ entitled: true }),
-          }),
-        ],
-      ]),
-      personalProviders: new ProviderConfigMap([
-        [providerId, new ProviderConfig({ visibility: "hidden" })],
-      ]),
-    });
-    const capture = captureRuntime(registry);
-
-    capture.runtime.modelFactory({
-      selection: selectionWithHighestReasoning(registry, providerId, modelId),
-    });
-
-    expect(registry.getProvider(providerId)?.models.map(({ modelId: id }) => id)).toEqual([
-      modelId,
-    ]);
-    expect(capture.created[0]?.providerConfig).toMatchObject({
-      visibility: "hidden",
-      access: {
-        type: "zhipu-account",
-        accountType: "zai",
-        mode: "start-plan",
-      },
-    });
-    expect(capture.created[0]?.modelConfig).toBe(registry.getModel(providerId, modelId)?.config);
   });
 });
 
@@ -131,7 +93,6 @@ function selectionWithHighestReasoning(
 function resolveOneBuiltinProvider(
   providerId: ProviderId,
   overlays: {
-    accountProviders?: ProviderConfigMap;
     personalProviders?: ProviderConfigMap;
     models?: ModelConfigRules;
   } = {},
@@ -146,7 +107,6 @@ function resolveOneBuiltinProvider(
       ? new ProviderConfigMap([[providerId, provider]])
       : ProviderConfigMap.empty(),
     anetOneBuiltinProviderTemplates: anetOneBuiltin.providerTemplates,
-    accountProviders: overlays.accountProviders ?? ProviderConfigMap.empty(),
     personalProviders: overlays.personalProviders ?? ProviderConfigMap.empty(),
     anetOneBuiltinModelRules: anetOneBuiltin.models,
     personalModels: overlays.models ?? ModelConfigRules.empty(),

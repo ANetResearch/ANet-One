@@ -52,7 +52,7 @@ import type {
   AiSdkModelTextRequest,
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
-import { AccountRequestRetry } from "./account-request-retry.js";
+import { RequestVerificationRetry } from "./request-security-edition/recovery.js";
 import { resolveModelForAttempt, RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
 import {
   nextUnrecognizedCodeStreak,
@@ -98,7 +98,7 @@ export async function runGenerateText(input: {
   const isDev = isDevelopmentModelIOEnv(input.env);
   let requestMessages = input.request.messages;
   let signatureRepairAttempted = false;
-  const authRetry = new AccountRequestRetry(input.request, input.resolved, input.logger);
+  const authRetry = new RequestVerificationRetry(input.request, input.resolved);
   let emptyCompletionRetryCount = 0;
   // 不认识的业务码在本次请求里连续出现的次数：workflow 策略表据此停下，见 workflow-model-failure-policy.ts。
   let unrecognizedCodeStreak = 0;
@@ -169,7 +169,7 @@ export async function runGenerateText(input: {
       resolved = await resolveModelForAttempt({
         attempt,
         reason: authRetry.takeReason(),
-        request: authRetry.prepareRequest(attemptRequest),
+        request: attemptRequest,
         resolveModel: input.resolveModel,
       });
       const anthropicMetadataUserId = await resolveAnthropicRequestMetadataUserId({

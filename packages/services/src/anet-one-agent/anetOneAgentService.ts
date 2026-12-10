@@ -16,9 +16,7 @@ import {
   isNetworkFailure,
 } from "#src/providers/api/networkErrorClassifier.js";
 import {
-  isProjectTokenTransportFailureCode,
   ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR,
-  ANET_ONE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR,
   anetOneProviderRuntimeHeadersErrorCode,
 } from "@anet-one/shared";
 import { RemoteConversationTelemetry } from "#src/conversation-telemetry/remoteConversationTelemetry.js";
@@ -78,11 +76,7 @@ import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { Emitter } from "@anet-one/rpc";
 import type { IDisposable } from "@anet-one/rpc";
-import type {
-  AccountProviderConfigSnapshot,
-  ModelSelectionView,
-  ProviderSource,
-} from "@anet-one/provider";
+import type { ModelSelectionView } from "@anet-one/provider";
 import {
   subagentRuntimeConfigSchema,
   anetOneSubagentsReadRuntimeConfigParamsSchema,
@@ -181,7 +175,6 @@ import {
   anetOneWorkspaceHookTrustGrantResultSchema,
   anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
   anetOneWorkspaceUpdateModelIoPreferencesResultSchema,
-  anetOneProviderUpdateAccountConfigResultSchema,
   type ANetOneSessionStateSnapshot,
   type ANetOneAutomation,
   type ANetOneAutomationRun,
@@ -203,10 +196,6 @@ import {
   type ANetOneTaskMode,
 } from "@anet-one/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import type {
-  AccountRequestAuthMaterial,
-  IAccountRequestAuthService,
-} from "#src/model-provider/accountRequestAuthService.js";
 import { mergeAutomationMutationToolDenylist } from "#src/anet-one-agent/automationToolPolicy.js";
 import { ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE } from "./anetOneAgent.js";
 import { createContextCompositionClient } from "#src/anet-one-agent/contextCompositionClient.js";
@@ -217,7 +206,6 @@ import {
 import type {
   ANetOneProtocolRequestId,
   ModelSelection,
-  ANetOneProviderRuntimeHeadersRequestParams,
   ANetOneProviderRuntimeHeadersCancelled,
   ANetOneSessionEvent,
   ANetOneSessionRuntimePreferencesScope,
@@ -1088,19 +1076,7 @@ function describeVerificationConfigError(cause: unknown): {
   };
 }
 
-// 账号鉴权先用配置快照判定 Start Plan 是否需要界面验证；只注入服务会让每个
-// Start Plan 请求都在运行时失败且没有装配期提示，因此两者必须成对注入。
-type AccountRequestAuthOptions =
-  | { accountRequestAuthService?: undefined; readRequestVerificationConfig?: undefined }
-  | {
-      accountRequestAuthService: IAccountRequestAuthService;
-      readRequestVerificationConfig: () => Promise<RequestVerificationConfig | null>;
-    };
-
-type CreateANetOneAgentServiceOptions = CreateANetOneAgentServiceBaseOptions &
-  AccountRequestAuthOptions;
-
-interface CreateANetOneAgentServiceBaseOptions extends Omit<
+interface CreateANetOneAgentServiceOptions extends Omit<
   ANetOneAgentProcessManagerOptions,
   "idleTimeoutMs"
 > {
@@ -1108,7 +1084,8 @@ interface CreateANetOneAgentServiceBaseOptions extends Omit<
   mcpStatusIdleTimeoutMs?: number;
   /** Desktop Host 注入：Agent 插件推荐事实在此单点转成插件业务埋点。 */
   reportPluginTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
-  accountProviderConfigSource?: ProviderSource<AccountProviderConfigSnapshot>;
+  /** 请求期验证配置；未注入时按缺少配置处理。 */
+  readRequestVerificationConfig?: () => Promise<RequestVerificationConfig | null>;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
@@ -1540,12 +1517,7 @@ export function createANetOneAgentService(
     }
     waitingWorkspaceStartups.clear();
   }
-  const accountConfigSyncByClient = new WeakMap<ANetOneProtocolClient, Promise<void>>();
-  // 此缓存只去重已交付的账号快照，不表示 Worker 的 Registry 已应用该版本。
-  const accountConfigReceivedRevisionByClient = new WeakMap<ANetOneProtocolClient, string>();
   const sessionTraceIdBySessionKey = new Map<string, TraceId>();
-  const accountRequestAuthService = options?.accountRequestAuthService;
-  const accountProviderConfigSource = options?.accountProviderConfigSource;
   const modelSelectionReadinessSource = options?.modelSelectionReadinessSource;
   const sessionRuntimePreferencesAuthority = options?.sessionRuntimePreferencesAuthority ?? "local";
   const resolveSessionRuntimePreferences = options?.resolveSessionRuntimePreferences;
@@ -1601,78 +1573,6 @@ export function createANetOneAgentService(
     invalidateWorkspaceClient(event.workspaceKey, active.client);
   });
 
-  async function resolveAccountRequestAuth(
-    request: ANetOneProviderRuntimeHeadersRequestParams,
-  ): Promise<AccountRequestAuthMaterial | undefined> {
-    if (!request.accountAccess || !accountRequestAuthService) {
-      return undefined;
-    }
-    return accountRequestAuthService.resolveCurrent({
-      providerId: request.providerId,
-      modelId: request.modelSelection.modelId,
-      accountAccess: request.accountAccess,
-      expectedAccountScope: request.expectedAccountScope,
-      rejectedProjectTokenFingerprint: request.rejectedProjectTokenFingerprint,
-      reason: request.reason,
-    });
-  }
-
-  async function respondAccountRequestAuthWithoutInteraction(params: {
-    key: string;
-    pending: PendingProviderRuntimeHeadersRequest;
-  }): Promise<void> {
-    params.pending.responding = true;
-    try {
-      const requestAuth = await resolveAccountRequestAuth(params.pending.request);
-      // 账号解析是异步 IO；取消/进程退出后不能把迟到材料发给已撤销的请求。
-      if (pendingProviderRuntimeHeaders.get(params.key) !== params.pending) return;
-      if (!requestAuth) {
-        throw new Error("Account request auth resolver returned no material");
-      }
-      await params.pending.client.respond(params.pending.protocolRequestId, {
-        headersApplied: true,
-        requestAuth,
-      });
-      logger.info(undefined, "ANet One provider runtime headers 已应用", {
-        modelId: params.pending.request.modelSelection.modelId,
-        providerId: params.pending.request.providerId,
-        requestId: params.pending.request.requestId,
-        sessionId: params.pending.request.sessionId,
-        workspaceKey: resolveWorkspaceKey(params.pending.request.workspace),
-      });
-    } catch (error) {
-      if (pendingProviderRuntimeHeaders.get(params.key) !== params.pending) return;
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      logger.warn(undefined, "ANet One provider runtime headers 应用失败", {
-        modelId: params.pending.request.modelSelection.modelId,
-        providerId: params.pending.request.providerId,
-        requestId: params.pending.request.requestId,
-        sessionId: params.pending.request.sessionId,
-        error: errorMessage,
-        workspaceKey: resolveWorkspaceKey(params.pending.request.workspace),
-      });
-      // Bug 原因（ZCT-2122890271808978944 等）：冷缓存换证遇到断网/超时，原先与其它失败一样回
-      // headersApplied:false，Agent 视为不可重试，整轮在首次模型尝试前结束。换证客户端只抛固定码
-      // （见 ProjectAccessTokenClient），这里仅把这两个传输故障码改用结构化 RPC 错误码，
-      // 交给 Agent 的 network_error 预算；其它失败码和应答形态保持不变。
-      if (isProjectTokenTransportFailureCode(errorMessage)) {
-        await params.pending.client.respondError(params.pending.protocolRequestId, {
-          code: ANET_ONE_PROVIDER_PROJECT_TOKEN_NETWORK_ERROR,
-          message: errorMessage,
-        });
-        return;
-      }
-      await params.pending.client.respond(params.pending.protocolRequestId, {
-        headersApplied: false,
-        errorMessage,
-      });
-    } finally {
-      if (pendingProviderRuntimeHeaders.get(params.key) === params.pending) {
-        pendingProviderRuntimeHeaders.delete(params.key);
-      }
-    }
-  }
-
   async function routeProviderRuntimeHeadersRequest(
     key: string,
     pending: PendingProviderRuntimeHeadersRequest,
@@ -1682,8 +1582,8 @@ export function createANetOneAgentService(
       | (typeof anetOneProviderRuntimeHeadersErrorCode)[keyof typeof anetOneProviderRuntimeHeadersErrorCode]
       | undefined;
     try {
-      const access = pending.request.accountAccess;
-      if (requiresRequestVerification(access)) {
+      // 请求不再携带账号访问类别；是否需要验证完全由发行策略判定。
+      if (requiresRequestVerification(undefined)) {
         let config: RequestVerificationConfig | null;
         try {
           config = (await options?.readRequestVerificationConfig?.()) ?? null;
@@ -1706,16 +1606,8 @@ export function createANetOneAgentService(
           throw new Error("Request verification configuration is invalid");
         }
         // 根因：关闭开关原来由 Renderer 判定，后台界面延迟也会耗尽鉴权 RPC 时限。
-        // Host 绑定同一快照后再决定是否投递；跳过时直接复用账号鉴权，不等待界面。
+        // Host 绑定同一快照后再决定是否投递。
         pending.request = { ...pending.request, requestVerificationConfig: config };
-      }
-      if (
-        accountRequestAuthService &&
-        access &&
-        !requiresRequestVerification(access, pending.request.requestVerificationConfig)
-      ) {
-        await respondAccountRequestAuthWithoutInteraction({ key, pending });
-        return;
       }
       if (!requestVerificationInteractionAvailable)
         throw new Error("Provider request auth is unavailable");
@@ -1817,97 +1709,18 @@ export function createANetOneAgentService(
       });
     });
   });
-  let accountProviderConfigUnsubscribe = accountProviderConfigSource?.onDidChange((reason) => {
-    void handleAccountProviderConfigChanged(reason).catch((error) => {
-      logger.warn(undefined, "account provider config 热同步失败", {
-        message: error instanceof Error ? error.message : String(error),
-        reason,
-      });
-    });
-  });
-
-  async function syncAccountProviderConfigToClient(params: {
-    client: ANetOneProtocolClient;
-    reason: string;
-    refreshRegistry?: boolean;
-  }): Promise<void> {
-    if (!accountProviderConfigSource) return;
-    const previous = accountConfigSyncByClient.get(params.client) ?? Promise.resolve();
-    const current = previous
-      .catch(() => {
-        // 前一次失败不能阻断后续较新的 Account Config；当前调用会重新尝试。
-      })
-      .then(async () => {
-        // 排队前异步读取可能晚返回，把旧结果排在新结果之后。读取与交付
-        // 共用现有 Client 串行队列；不新增发送屏障，也不按内容 revision 猜测时间先后。
-        const snapshot = await accountProviderConfigSource.read();
-        if (accountConfigReceivedRevisionByClient.get(params.client) !== snapshot.revision) {
-          const result = await params.client.request(
-            anetOneProtocolMethods.providerUpdateAccountConfig,
-            {
-              revision: snapshot.revision,
-              basedOnANetOneBuiltinRevision: snapshot.basedOnANetOneBuiltinRevision,
-              // Account 是运行时事实信封，不是磁盘 Provider 规则集合；保持原有协议字典。
-              providers: Object.fromEntries(
-                [...snapshot.providers.entries()].map(([providerId, config]) => [
-                  providerId,
-                  config.toJSON(),
-                ]),
-              ),
-              states: snapshot.states ?? {},
-            },
-            anetOneProviderUpdateAccountConfigResultSchema,
-          );
-          if (result.receivedRevision !== snapshot.revision) {
-            throw new Error("Account Config 接收回执版本与交付版本不一致");
-          }
-          accountConfigReceivedRevisionByClient.set(params.client, result.receivedRevision);
-          logger.info(undefined, "account provider config 已交付到 ANet One agent", {
-            providerCount: result.providerCount,
-            reason: params.reason,
-            receivedRevision: result.receivedRevision,
-            status: result.status,
-          });
-        }
-        if (params.refreshRegistry) {
-          await params.client.request(
-            anetOneProtocolMethods.providerRefreshRegistry,
-            { reason: params.reason },
-            anetOneProviderRefreshRegistryResultSchema,
-          );
-        }
-      });
-    accountConfigSyncByClient.set(params.client, current);
-    try {
-      await current;
-    } finally {
-      if (accountConfigSyncByClient.get(params.client) === current) {
-        accountConfigSyncByClient.delete(params.client);
-      }
-    }
-  }
-
-  async function ensureAccountProviderConfigSynced(params: {
-    client: ANetOneProtocolClient;
-    reason: string;
-    workspace: ANetOneAgentWorkspaceTarget;
-    refreshRegistry?: boolean;
-  }): Promise<void> {
-    await syncAccountProviderConfigToClient({
-      client: params.client,
-      reason: params.reason,
-      refreshRegistry: params.refreshRegistry,
-    });
-  }
-
-  async function handleAccountProviderConfigChanged(reason: string): Promise<void> {
-    await Promise.all(
-      Array.from(activeClientsByWorkspaceKey.values()).map(async (active) => {
-        await syncAccountProviderConfigToClient({
-          client: active.client,
-          reason,
-        });
-      }),
+  /**
+   * 让 Worker 重新读取自己的 Provider Config。执行入口在 ACK 前调用，封住 Provisioning 后
+   * 存量 Worker 仍持有旧 Registry 的窗口。
+   */
+  async function refreshProviderRegistry(
+    client: ANetOneProtocolClient,
+    reason: string,
+  ): Promise<void> {
+    await client.request(
+      anetOneProtocolMethods.providerRefreshRegistry,
+      { reason },
+      anetOneProviderRefreshRegistryResultSchema,
     );
   }
 
@@ -1988,12 +1801,7 @@ export function createANetOneAgentService(
           }
           const { workspace } = waiting;
           const client = await getClient(workspace);
-          await ensureAccountProviderConfigSynced({
-            client,
-            reason: `startup_ready:${event.reason}`,
-            workspace,
-            refreshRegistry: true,
-          });
+          await refreshProviderRegistry(client, `startup_ready:${event.reason}`);
           logger.info(undefined, "provider/model 就绪后已启动等待中的 ANet One agent", {
             providerCount: event.snapshot.providerCount,
             reason: event.reason,
@@ -3874,8 +3682,6 @@ export function createANetOneAgentService(
   }
 
   function disposeLocalState(): void {
-    accountProviderConfigUnsubscribe?.();
-    accountProviderConfigUnsubscribe = undefined;
     modelSelectionSubscription?.dispose();
     modelSelectionSubscription = undefined;
     memoryDiagnostics.dispose();
@@ -4240,12 +4046,7 @@ export function createANetOneAgentService(
       }
       const startedAt = Date.now();
       const client = await getClient(params);
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "session_create",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      await refreshProviderRegistry(client, "session_create");
       const sessionTraceId = params.sessionTraceId;
       logger.info(sessionTraceId, "开始请求 ANet One Protocol session/create", {
         hasInitialModel: params.model !== undefined,
@@ -4356,12 +4157,7 @@ export function createANetOneAgentService(
           params.additionalDirectories ?? (await readSessionDirectories(client, params)),
       };
       const startedAt = Date.now();
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "session_resume",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      await refreshProviderRegistry(client, "session_resume");
       const cachedTraceId = getSessionTraceId(params);
       // 冷恢复同样按 Host 的灰度判定下发，否则恢复出来的会话会丢掉工作流工具簇。
       const dynamicWorkflowFlags = await resolveDynamicWorkflowSessionFlags(client);
@@ -4596,15 +4392,7 @@ export function createANetOneAgentService(
     async readSession(params: ANetOneAgentReadSessionParams) {
       const client = await getReadOnlyClient(params, params.runtimePolicy);
       // task-index 为补正文索引调用 readSession 时，默认策略会在 runtime
-      // 已被回收后重新拉起 Agent；这条观察路径不应改变 session 生命周期。只有显式
-      // 的普通读取才同步 provider registry，existing-only 读取必须保持纯观察语义。
-      if (params.runtimePolicy !== "existing-only") {
-        await ensureAccountProviderConfigSynced({
-          client,
-          reason: "session_read",
-          workspace: params,
-        });
-      }
+      // 已被回收后重新拉起 Agent；这条观察路径不应改变 session 生命周期。
       const snapshot = await client.request(
         anetOneProtocolMethods.sessionRead,
         {
@@ -4669,11 +4457,6 @@ export function createANetOneAgentService(
         for (let attempt = 0; attempt < 2; attempt += 1) {
           const client = await getReadOnlyClient(params);
           try {
-            await ensureAccountProviderConfigSynced({
-              client,
-              reason: "workspace_read_presentation",
-              workspace: params,
-            });
             // slash 目录里的 `workflow` 由 CLI 缓存的策略决定；先等已排队的重发，
             // 见 awaitQueuedDynamicWorkflowPolicy。
             await awaitQueuedDynamicWorkflowPolicy(client);
@@ -5666,14 +5449,8 @@ export function createANetOneAgentService(
 
     async generateWorkspaceText(params: ANetOneAgentGenerateWorkspaceTextParams) {
       const client = await getClient(params);
-      // Worker 自己读取 ANet One Built-in / Personal Config；Host 只在执行前确保账号状态形成的
-      // Account Config Overlay 已同步，避免新进程先按旧套餐状态创建 Model。
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "workspace_generate_text",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      // Worker 自己读取 ANet One Built-in / Personal Config；Host 只在执行前让它重读一次。
+      await refreshProviderRegistry(client, "workspace_generate_text");
       const operationId = params.signal ? randomUUID() : undefined;
       const cancel = () => {
         if (!operationId) return;
@@ -5724,12 +5501,7 @@ export function createANetOneAgentService(
 
     async testModelConnectivity(params: ANetOneAgentTestModelConnectivityParams) {
       const client = await getClient(params);
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "provider_test_model_connectivity",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      await refreshProviderRegistry(client, "provider_test_model_connectivity");
       return client.request(
         anetOneProtocolMethods.providerTestModelConnectivity,
         {
@@ -5744,12 +5516,7 @@ export function createANetOneAgentService(
     async sendPrompt(params: ANetOneAgentSendPromptParams) {
       const startedAt = Date.now();
       const client = await getClient(params);
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "session_send",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      await refreshProviderRegistry(client, "session_send");
       const sessionTraceId = params.sessionTraceId?.trim() || getSessionTraceId(params);
       const logTraceId = sessionTraceId ?? params.inputId;
       const browserAmbientContext =
@@ -6141,8 +5908,7 @@ export function createANetOneAgentService(
           `ANet One provider runtime headers response already pending: ${params.requestId}`,
         );
       }
-      // 不能在等待账号 IO 前删除 pending，否则新合入的取消通知找不到请求；
-      // 保留身份直到解析完成，同时避免 workspace/session 两个消费者重复应答。
+      // 避免 workspace/session 两个消费者重复应答。
       pending.responding = true;
       if (!params.response.headersApplied) {
         pendingProviderRuntimeHeaders.delete(key);
@@ -6152,46 +5918,12 @@ export function createANetOneAgentService(
         });
         return;
       }
-      let accountRequestAuth: AccountRequestAuthMaterial | undefined;
-      try {
-        accountRequestAuth = await resolveAccountRequestAuth(pending.request);
-      } catch (error) {
-        if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
-        pendingProviderRuntimeHeaders.delete(key);
-        logger.warn(undefined, "ANet One provider runtime headers 应用失败", {
-          modelId: pending.request.modelSelection.modelId,
-          providerId: pending.request.providerId,
-          requestId: pending.request.requestId,
-          sessionId: pending.request.sessionId,
-          error: error instanceof Error ? error.message : String(error),
-          workspaceKey: resolveWorkspaceKey(pending.request.workspace),
-        });
-        await pending.client.respond(pending.protocolRequestId, {
-          headersApplied: false,
-          errorMessage: error instanceof Error ? error.message : String(error),
-        });
-        return;
-      }
-      if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
       pendingProviderRuntimeHeaders.delete(key);
-      const requestHeaders = {
-        ...accountRequestAuth?.headers,
-      };
-      Object.assign(
-        requestHeaders,
-        allowRequestVerificationHeaders(params.response.runtimeProviderHeaders ?? {}),
+      const requestHeaders = allowRequestVerificationHeaders(
+        params.response.runtimeProviderHeaders ?? {},
       );
       const requestAuth =
-        accountRequestAuth?.apiKey || Object.keys(requestHeaders).length > 0
-          ? {
-              ...(accountRequestAuth?.apiKey ? { apiKey: accountRequestAuth.apiKey } : {}),
-              ...(accountRequestAuth?.apiKeyId ? { apiKeyId: accountRequestAuth.apiKeyId } : {}),
-              ...(accountRequestAuth?.accountScope
-                ? { accountScope: accountRequestAuth.accountScope }
-                : {}),
-              ...(Object.keys(requestHeaders).length > 0 ? { headers: requestHeaders } : {}),
-            }
-          : undefined;
+        Object.keys(requestHeaders).length > 0 ? { headers: requestHeaders } : undefined;
       await pending.client.respond(
         pending.protocolRequestId,
         requestAuth
@@ -6471,16 +6203,10 @@ export function createANetOneAgentService(
         cliProcessState === "spawned"
           ? Math.max(0, Math.round(performance.now() - cliBootstrapStartedAt))
           : undefined;
-      // conversation 冷订阅会在 CLI 内部直接恢复历史 Session 并立即发布首帧。
-      // 若 Account Config 尚未到达，首帧会先按缺少 Account Overlay 的 Registry 解析；这里只建立
-      // Account Config 顺序屏障，不提升模型执行权限。ANet One Built-in / Personal 仍由 Worker 维护。
+      // conversation 冷订阅会在 CLI 内部直接恢复历史 Session 并立即发布首帧；先让 Worker
+      // 重读 Provider Config，不提升模型执行权限。ANet One Built-in / Personal 仍由 Worker 维护。
       const providerRegistryStartedAt = performance.now();
-      await ensureAccountProviderConfigSynced({
-        client,
-        reason: "conversation_subscribe",
-        workspace: params,
-        refreshRegistry: true,
-      });
+      await refreshProviderRegistry(client, "conversation_subscribe");
       const providerRegistrySyncMs = Math.max(
         0,
         Math.round(performance.now() - providerRegistryStartedAt),
@@ -6684,12 +6410,7 @@ export function createANetOneAgentService(
       }
       if (requiresProviderRegistryRefresh(envelope.type)) {
         await measure("host.provider_sync", () =>
-          ensureAccountProviderConfigSynced({
-            client,
-            reason: "v4_command",
-            workspace: params,
-            refreshRegistry: true,
-          }),
+          refreshProviderRegistry(client, "v4_command"),
         );
       }
       // TTFT 首版只允许可信桌面本地 continuous，手机/远端透传不能开启本地观测。

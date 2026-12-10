@@ -9,20 +9,9 @@ describe("connectivity probe wire contract", () => {
     { providerId: "api-anthropic", kind: "anthropic" },
     { providerId: "api-chat", kind: "openai-compatible" },
     { providerId: "api-responses", kind: "openai" },
-    { providerId: "account:bigmodel-start-plan", kind: "anthropic", accountMode: "start-plan" },
-    {
-      providerId: "account:bigmodel-individual-coding-plan",
-      kind: "anthropic",
-      accountMode: "individual-coding-plan",
-    },
-    {
-      providerId: "account:zai-team-coding-plan",
-      kind: "anthropic",
-      accountMode: "team-coding-plan",
-    },
   ] as const)(
     "preserves roles, text and identity for $providerId",
-    async ({ providerId, kind, ...scope }) => {
+    async ({ providerId, kind }) => {
       const requests: Request[] = [];
       const bodies: Record<string, unknown>[] = [];
       const apiKey = `fake-${providerId}`;
@@ -30,7 +19,7 @@ describe("connectivity probe wire contract", () => {
         {
           env: {},
           providers: {
-            [providerId]: { kind, apiKey, baseURL: "https://probe.invalid/v1", ...scope },
+            [providerId]: { kind, apiKey, baseURL: "https://probe.invalid/v1" },
           },
         },
         {
@@ -40,7 +29,7 @@ describe("connectivity probe wire contract", () => {
               take: () => [],
             }),
           },
-          // 离线拦截所有请求，包含意外的鉴权/控制面请求；绝不回落真实账号网络。
+          // 离线拦截所有请求，包含意外的鉴权/控制面请求；绝不访问真实网络。
           transport: async (input, init) => {
             const request = new Request(input, init);
             requests.push(request);

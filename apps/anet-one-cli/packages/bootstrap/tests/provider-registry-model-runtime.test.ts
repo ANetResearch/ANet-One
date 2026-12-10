@@ -9,10 +9,7 @@ import {
 } from "@anet-one/provider";
 import { describe, expect, it } from "vitest";
 import { ApiProviderModelRuntime } from "../src/app/provider-registry-model-runtime.js";
-import {
-  createAccountProviderConfig,
-  createApiKeyProviderConfig,
-} from "./provider-config-fixtures.js";
+import { createApiKeyProviderConfig } from "./provider-config-fixtures.js";
 
 const properties = new ModelPropertiesConfig({
   requiresMfjsToolSchema: false,
@@ -133,23 +130,6 @@ describe("ApiProviderModelRuntime", () => {
     runtime.modelFactory({ selection: selection() });
     expect(created[0]?.providerConfig).toBe(first.config);
     expect(created[1]?.providerConfig).toBe(second.config);
-  });
-
-  it("Account Provider 直接传递账号访问配置", () => {
-    const account = provider(
-      "account-provider",
-      createAccountProviderConfig({
-        apiFormat: "anthropic-messages",
-        baseURL: "https://account.example.com",
-        models: ["model-a"],
-      }),
-    );
-    const { created, runtime } = captureRuntime(new ProviderRegistry([account]));
-    runtime.modelFactory({ selection: selection("account-provider") });
-    expect(created[0]?.providerConfig).toBe(account.config);
-    expect(created[0]?.providerConfig.access).toMatchObject({
-      type: "zhipu-account",
-    });
   });
 
   it("Registry 拥有 Provider 时，缺失 Model 不回退旧事实源", () => {

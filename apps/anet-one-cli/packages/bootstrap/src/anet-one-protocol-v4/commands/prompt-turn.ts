@@ -50,10 +50,9 @@ export function isModelSelectionAvailable(
 /**
  * 唯一的模型准入判定：Selection 必须存在于当前 Worker Provider Registry。返回拒绝文案；可用或无法判定时返回 undefined。
  *
- * Bug 根因：体验套餐（Start Plan）到期、活动结束或切换账号后，账号 Provider 从 Registry 下架，
- * 但会话常驻选择仍指向它。此前只有 V4 sendText 在 ACK 前校验；旧协议 session/send、/compact、
- * /goal 续跑都依赖一个已退化为空实现的 ensureModelReady 钩子，输入被接纳后才在 Core 建模阶段
- * 抛出 "Provider Registry 中不存在 Provider: account:bigmodel-start-plan" 并以 TurnError 结束，
+ * Bug 根因：Provider 从 Registry 下架（配置被删除或已停止支持）后，会话常驻选择仍指向它。
+ * 此前只有 V4 sendText 在 ACK 前校验；旧协议 session/send、/compact、/goal 续跑都依赖一个已退化为空实现的 ensureModelReady 钩子，输入被接纳后才在 Core 建模阶段
+ * 抛出 "Provider Registry 中不存在 Provider: <providerId>" 并以 TurnError 结束，
  * 用户看到的是 Registry 内部文案而不是"请重新选择模型"。所有入口改为共用这一份判定，
  * 以稳定的 reasonCode 在接纳前拒绝；这里不自动改写会话模型，重选由用户完成。
  */

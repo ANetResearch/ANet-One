@@ -47,7 +47,8 @@ describe("Session 原选择与输入协议", () => {
 
   it("旧协议 session/send 的 Selection 不在 Registry 时在接纳前拒绝，不进入 Core 建模", async () => {
     // Bug 根因：带附件的手机远控 / Bot 输入仍走旧协议 session/send，它没有 V4 preflight；
-    // 体验套餐到期后 Provider 下架，输入被接纳后才在 Core 以 Registry 内部文案失败。
+    // Provider 从 Registry 下架（配置被删除或已停止支持）后，输入被接纳后才在 Core 以 Registry
+    // 内部文案失败。
     // 现在与 V4 共用 model-admission：-32031 + ANET_ONE_RUNTIME_MODEL_UNAVAILABLE + modelUnavailable。
     let app!: ReturnType<typeof createFakeApp>;
     const sendInput = vi.fn();
@@ -205,7 +206,7 @@ describe("Session 原选择与输入协议", () => {
       workspace: { workspacePath: "/fixture", workspaceKey: "/fixture" },
     });
     const selection = {
-      providerId: "account:fixture",
+      providerId: "custom-glm",
       modelId: "fixture-model",
       options: { reasoningLevel: "high" },
     };

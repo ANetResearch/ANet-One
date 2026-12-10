@@ -5,7 +5,7 @@
  */
 export const CN_UNLINKED_E2E_USER_ID = "anet-one-cn-new-user";
 export const CN_UNLINKED_E2E_ANET_ONE_JWT = "e2e-cn-unlinked-anet-one-jwt";
-export const CN_UNLINKED_E2E_UPSTREAM_TOKEN = "e2e-cn-unlinked-upstream-oauth";
+const CN_UNLINKED_E2E_UPSTREAM_TOKEN = "e2e-cn-unlinked-upstream-oauth";
 
 /** 明确成功但无关联的 profile：不能被解释成查询失败，也不能产生关联材料。 */
 export function buildCnUnlinkedProfileResponse() {

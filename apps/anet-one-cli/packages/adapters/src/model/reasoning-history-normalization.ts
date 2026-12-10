@@ -6,7 +6,6 @@ import type {
   ModelProviderId,
 } from "@anet-one/contracts";
 import { hasGoogleSignature, withoutGoogleSignature } from "./runner-normalization.js";
-import { BUILTIN_MODEL_PROVIDER_IDS } from "@anet-one/shared";
 import { inspectProviderFailure } from "./failure-classifier.js";
 import { getHttpResponseStatus, getStatusCode, unwrapRetryError } from "./failure-inspection.js";
 import type { AiSdkProviderKind } from "./model-execution.js";
@@ -27,22 +26,6 @@ const ENCRYPTED_CONTENT_REJECTION_PHRASES = ["could not be verified", "has expir
 const REJECTION_PROVIDER_MESSAGE_MAX_CHARS = 2000;
 // provider 在 thinking 前缀不一致时返回的响应头，写明出错块的位置；只用于日志诊断。
 const THINKING_PREFIX_MISMATCH_HEADER = "anthropic-thinking-prefix-mismatch";
-
-// 旧历史保留 builtin 身份，当前选型已迁到 account 身份；Individual/Team
-// 也会使用不同 ID。只在 reasoning 回放时识别同服务的这些明确身份，不改变选型或鉴权。
-// 不能复用套餐展示分组：Start/API 接入不在这份签名兼容范围内。
-const REASONING_PROVIDER_GROUPS: readonly (readonly string[])[] = [
-  [
-    "builtin:zai-coding-plan",
-    BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan,
-    BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan,
-  ],
-  [
-    "builtin:bigmodel-coding-plan",
-    BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-    BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
-  ],
-];
 
 // 这里只过滤、移动或补齐消息里的块，不删除、不合并消息。没有可见内容（只有思考和空白文字）的回复由 core
 // 投影的第一步删除（requestCapabilities.dropReasoningOnlyOrBlankAssistants）。
@@ -213,10 +196,7 @@ function removeCrossModelReasoning(
 
   return filterReasoningBlocks(messages, (block, message) => {
     if (!message.providerId || !message.modelId) return false;
-    if (
-      message.modelId === targetModel.modelId &&
-      areReasoningProvidersCompatible(message.providerId, targetModel.providerId)
-    ) {
+    if (message.modelId === targetModel.modelId && message.providerId === targetModel.providerId) {
       return false;
     }
     return isModelBound(block);
@@ -255,7 +235,7 @@ export function normalizeGoogleReplayHistory(
       message.providerId &&
       message.modelId &&
       message.modelId === targetModel.modelId &&
-      areReasoningProvidersCompatible(message.providerId, targetModel.providerId)
+      message.providerId === targetModel.providerId
     ) {
       return message;
     }
@@ -294,16 +274,6 @@ function withoutGoogleReplay(message: ModelInputMessage): ModelInputMessage {
 // assistant 轮次，不需要 Anthropic 那样补占位文本。
 function removeOpenAiEncryptedReasoning(messages: ModelInputMessage[]): ModelInputMessage[] {
   return filterReasoningBlocks(messages, hasOpenAiEncryptedReasoning);
-}
-
-function areReasoningProvidersCompatible(
-  source: ModelProviderId,
-  target: ModelProviderId,
-): boolean {
-  return (
-    source === target ||
-    REASONING_PROVIDER_GROUPS.some((group) => group.includes(source) && group.includes(target))
-  );
 }
 
 function filterReasoningBlocks(
