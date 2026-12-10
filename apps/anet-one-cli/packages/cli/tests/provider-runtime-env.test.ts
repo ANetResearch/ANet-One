@@ -63,24 +63,18 @@ test("resolves the development ANet One Built-in Config and shared Personal Conf
   );
   const activeFilePath = prepared[ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV];
 
-  const loginPrepared = await prepareCliProviderRuntimeEnv({
-    argv: ["login"],
-    dataBaseDir: join(root, "home"),
-    entrypoint,
-    env: {},
-    appVersion: "test-version",
-    platform: "test-platform",
-  });
-  assert.equal(loginPrepared[ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV], activeFilePath);
-  const logoutPrepared = await prepareCliProviderRuntimeEnv({
-    argv: ["logout"],
-    dataBaseDir: join(root, "home"),
-    entrypoint,
-    env: {},
-    appVersion: "test-version",
-    platform: "test-platform",
-  });
-  assert.equal(logoutPrepared[ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV], activeFilePath);
+  // 供应商登录命令已移除，不再为其准备 Provider 运行环境。
+  assert.deepEqual(
+    await prepareCliProviderRuntimeEnv({
+      argv: ["login"],
+      dataBaseDir: join(root, "home"),
+      entrypoint,
+      env: {},
+      appVersion: "test-version",
+      platform: "test-platform",
+    }),
+    {},
+  );
   // 临时目录本身可能经过软链接（macOS 的 /tmp、/var），随包配置报告的是真实路径。
   assert.equal(
     prepared.ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE,

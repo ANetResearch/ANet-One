@@ -29,6 +29,7 @@ import { createTuiSubmitPrompt } from "../src/tui-prompt-handler.js";
 import {
   buildManualSkillPrompt,
   createCommandCenter,
+  formatSlashCommandHelp,
   parseSlashCommand,
 } from "../src/command-center.js";
 import type { CommandCenterTarget } from "../src/command-center.js";
@@ -692,19 +693,19 @@ test("borrows one process provider registry for a headless prompt and disposes i
   assert.equal(selectionRepositoryDisposals, 1);
 });
 
-test("shows a non-blocking login notice when no coding plan key is configured", async () => {
+test("shows a non-blocking model setup notice when no model is available", async () => {
   const ctx = createContext([]);
   const exitCode = await run(ctx, {
     ...createPromptDeps(),
-    // 登录态改由 Registry 的可选模型推导：未配置 Coding Plan 时模型目录只有被禁用的选项。
+    // 模型配置提示由 Registry 的可选模型推导：未配置凭据时模型目录只有被禁用的选项。
     createANetOneApp: () =>
       ({
         getLocale: () => "en-US",
         getModel: () => undefined,
         listModels: () => [
           {
-            ...createTestModelOption("zai", "glm-5.1"),
-            disabledReason: "Sign in to Z.AI Coding Plan first.",
+            ...createTestModelOption("example", "model-a"),
+            disabledReason: "No credentials are configured for this provider.",
           },
         ],
         runtime: {} as never,
@@ -725,7 +726,7 @@ test("shows a non-blocking login notice when no coding plan key is configured", 
   assert.equal(exitCode, 0);
 });
 
-test("honors configured locale before app creation when login is required", async () => {
+test("honors configured locale before app creation when no model is available", async () => {
   const tempRoot = await mkdtemp(join(tmpdir(), "anet-one-cli-prelogin-locale-"));
   const configPath = join(tempRoot, "config.json");
   await writeFile(configPath, JSON.stringify({ ui: { locale: "zh-CN" } }));
@@ -773,13 +774,13 @@ test("honors configured locale before app creation when login is required", asyn
         assert.equal(startup.loginRequired, true);
         assert.equal(startup.locale, "zh-CN");
 
-        const pickerResult = await options.submitPrompt("/login", {
+        const promptResult = await options.submitPrompt("hello model", {
           abortSignal: new AbortController().signal,
         });
 
-        assert.equal(pickerResult.response, "选择 Coding Plan 提供商的配置方式。");
-        assert.equal(pickerResult.selection?.title, "配置 Coding Plan");
-        assert.equal(pickerResult.selection?.prompt, "选择登录或 API key 配置方式。");
+        assert.equal(promptResult.loginRequired, true);
+        assert.match(promptResult.response, /当前没有可用的模型。/);
+        assert.match(promptResult.response, /provider_config\.json/);
         return 0;
       },
       userConfigPath: configPath,
@@ -1007,215 +1008,28 @@ test("anet-one commands list prints custom commands", async () => {
   assert.match(ctx.stdout.output(), /\/review \[scope\]/);
 });
 
-test("anet-one login runs OAuth flow and prints the authorization URL", async () => {
-  const ctx = createContext(["login", "--no-browser"]);
-  let sawNoBrowser = false;
-  const exitCode = await run(ctx, {
-    ...createPromptDeps(),
-    loginANetOneCli: async (options) => {
-      sawNoBrowser = options?.noBrowser === true;
-      await options?.onAuthorizeUrl?.({
-        authorize_url: "https://chat.z.ai/oauth/authorize?state=state",
-        expires_at: 1735000000,
-        flow_id: "flow-1",
-        poll_interval_sec: 2,
-        poll_token: "poll-token",
-      });
-      return {
-        configPath: "/home/test/.anet-one/v2/model-selection.json",
-        credentialsPath: "/home/test/.anet-one/v2/credentials.json",
-        model: "zai/glm-5.1",
-        providerId: "zai",
-        user: {
-          user_id: "u_1",
-          email: "alice@example.com",
-          name: "Alice",
-        },
-      };
-    },
-  });
+test("vendor sign-in commands are not available", async () => {
+  for (const command of ["login", "logout"]) {
+    const ctx = createContext([command]);
+    const exitCode = await run(ctx, createPromptDeps());
 
-  assert.equal(exitCode, 0);
-  assert.equal(sawNoBrowser, true);
-  assert.match(ctx.stdout.output(), /Open this URL to sign in/);
-  assert.match(ctx.stdout.output(), /https:\/\/chat\.z\.ai\/oauth\/authorize/);
-  assert.match(ctx.stdout.output(), /Login successful as Alice/);
-  assert.match(
-    ctx.stdout.output(),
-    /Model selection: \/home\/test\/\.anet-one\/v2\/model-selection\.json/,
-  );
+    assert.equal(exitCode, 1);
+    assert.match(ctx.stderr.output(), new RegExp(`Unknown command: ${command}`));
+  }
+  assert.equal(parseSlashCommand("/login")?.type, "unknown");
+  assert.equal(parseSlashCommand("/logout")?.type, "unknown");
+  assert.doesNotMatch(formatSlashCommandHelp(""), /\/login|\/logout/);
 });
 
-test("anet-one logout clears shared OAuth credentials", async () => {
-  const ctx = createContext(["logout"]);
-  let logoutCalled = false;
-  const exitCode = await run(ctx, {
-    ...createPromptDeps(),
-    logoutANetOneCli: async () => {
-      logoutCalled = true;
-      return {
-        credentialsPath: "/home/test/.anet-one/v2/credentials.json",
-      };
-    },
-  });
-
-  assert.equal(exitCode, 0);
-  assert.equal(logoutCalled, true);
-  assert.match(ctx.stdout.output(), /Logged out from Coding Plan accounts/);
-});
-
-test("parses login and logout slash commands", () => {
-  assert.deepEqual(parseSlashCommand("/login"), {
-    args: "",
-    name: "login",
-    rawName: "login",
-    type: "known",
-  });
-  assert.deepEqual(parseSlashCommand("/login zai-coding-plan"), {
-    args: "zai-coding-plan",
-    name: "login",
-    rawName: "login",
-    type: "known",
-  });
-  assert.deepEqual(parseSlashCommand("/logout"), {
-    args: "",
-    name: "logout",
-    rawName: "logout",
-    type: "known",
-  });
-});
-
-test("command center handles login and logout locally", async () => {
-  let loginCalled = false;
-  let loginAbortSignal: AbortSignal | undefined;
-  let apiKeyCalled = false;
-  let logoutCalled = false;
-  const emittedEvents: Array<{
-    payload?: unknown;
-    sessionId?: unknown;
-    traceId?: unknown;
-    type?: string;
-  }> = [];
-  const commandCenter = createCommandCenter({
-    // 授权链接消息归属当前活动会话（TUI 首帧后已创建 App），但登录流程本身不向模型提交 prompt。
-    getApp: async () =>
-      ({
-        sessionId: "session-login",
-        traceId: "trace-login",
-        submitPrompt: async () => {
-          throw new Error("login must not submit a model prompt");
-        },
-      }) as never,
-    login: async (options) => {
-      loginCalled = true;
-      loginAbortSignal = options?.abortSignal;
-      await options?.onAuthorizeUrl?.({
-        authorize_url: "https://chat.z.ai/oauth/authorize?state=state",
-        expires_at: 1735000000,
-        flow_id: "flow-1",
-        poll_interval_sec: 2,
-      });
-      return {
-        configPath: "/home/test/.anet-one/v2/model-selection.json",
-        credentialsPath: "/home/test/.anet-one/v2/credentials.json",
-        model: "zai/glm-5.1",
-        providerId: "zai",
-        user: {
-          user_id: "u_1",
-          email: "alice@example.com",
-          name: "Alice",
-        },
-      };
-    },
-    configureApiKey: async (options) => {
-      apiKeyCalled = options.providerId === "bigmodel" && options.apiKey === "manual-key";
-      return {
-        configPath: "/home/test/.anet-one/v2/model-selection.json",
-        model: "bigmodel/glm-5.1",
-        providerId: "bigmodel",
-      };
-    },
-    logout: async () => {
-      logoutCalled = true;
-      return {
-        credentialsPath: "/home/test/.anet-one/v2/credentials.json",
-      };
-    },
-    resumeApp: async () => {
-      throw new Error("resume should not be called");
-    },
-  });
-
-  const pickerResult = await commandCenter("/login", {});
-  const loginAbort = new AbortController();
-  const loginResult = await commandCenter("/login zai-coding-plan", {
-    abortSignal: loginAbort.signal,
-    onEvent: async (event) => {
-      emittedEvents.push(event);
-    },
-  } as never);
-  const apiKeyResult = await commandCenter("/login bigmodel-coding-plan-api-key manual-key", {});
-  const logoutResult = await commandCenter("/logout", {});
-
-  assert.equal(pickerResult.selection?.items.length, 4);
-  assert.equal(pickerResult.selection?.filterable, false);
-  assert.equal(
-    pickerResult.selection?.items[0]?.pending?.primary,
-    "Waiting for Z.AI authorization",
-  );
-  assert.equal(pickerResult.selection?.items[2]?.input?.primary, "Enter Z.AI Coding Plan API Key");
-  assert.equal(pickerResult.selection?.items[2]?.input?.mask, true);
-  assert.equal(loginAbortSignal, loginAbort.signal);
-  assert.equal(loginCalled, true);
-  assert.equal(apiKeyCalled, true);
-  assert.equal(logoutCalled, true);
-  assert.equal(emittedEvents[0]?.type, "assistant_message");
-  assert.equal(emittedEvents[0]?.sessionId, "session-login");
-  assert.equal(emittedEvents[0]?.traceId, "trace-login");
-  assert.match(
-    String((emittedEvents[0]?.payload as { content?: string } | undefined)?.content),
-    /https:\/\/chat\.z\.ai\/oauth\/authorize/,
-  );
-  assert.match(loginResult.response, /Configured Z\.AI Coding Plan as Alice/);
-  assert.match(
-    loginResult.response,
-    /Model selection: \/home\/test\/\.anet-one\/v2\/model-selection\.json/,
-  );
-  assert.match(apiKeyResult.response, /Configured BigModel Coding Plan/);
-  assert.match(logoutResult.response, /Logged out from Coding Plan accounts/);
-});
-
-test("command center localizes the Coding Plan setup picker", async () => {
-  const commandCenter = createCommandCenter({
-    getApp: async () => {
-      throw new Error("app should not be created");
-    },
-    getLocale: () => "zh-CN",
-    resumeApp: async () => {
-      throw new Error("resume should not be called");
-    },
-  });
-
-  const result = await commandCenter("/login", {});
-
-  assert.equal(result.response, "选择 Coding Plan 提供商的配置方式。");
-  assert.equal(result.selection?.title, "配置 Coding Plan");
-  assert.equal(result.selection?.prompt, "选择登录或 API key 配置方式。");
-  assert.equal(result.selection?.filterable, false);
-  assert.match(result.selection?.items[0]?.secondary ?? "", /打开浏览器登录/);
-  assert.equal(result.selection?.items[2]?.input?.primary, "输入 Z.AI Coding Plan API Key");
-  assert.equal(result.selection?.items[2]?.input?.placeholder, "粘贴 API key");
-});
-
-test("command center keeps local commands usable before login", async () => {
+test("command center keeps local commands usable before a model is available", async () => {
   let appCreated = false;
   const commandCenter = createCommandCenter({
     getApp: async () => {
       appCreated = true;
-      throw new Error("app should not be created before login");
+      throw new Error("app should not be created before a model is available");
     },
     getLocale: () => "en-US",
-    // 登录判定改为“是否存在可选模型”，由注入的检查器回答，命令中心自身不创建 App。
+    // 模型配置判定为“是否存在可选模型”，由注入的检查器回答，命令中心自身不创建 App。
     hasSelectableModels: async () => false,
     resumeApp: async () => {
       throw new Error("resume should not be called");
@@ -1230,14 +1044,15 @@ test("command center keeps local commands usable before login", async () => {
   const localeResult = await commandCenter("/locale zh-CN", {});
 
   assert.equal(promptResult.loginRequired, true);
-  assert.match(promptResult.response, /No available models/);
+  assert.match(promptResult.response, /No model is available\./);
+  assert.match(promptResult.response, /API key and base URL/);
   assert.equal(localeResult.locale, "zh-CN");
   assert.match(localeResult.response, /Locale switched to zh-CN/);
   assert.equal(appCreated, false);
 
   const zhCommandCenter = createCommandCenter({
     getApp: async () => {
-      throw new Error("app should not be created before login");
+      throw new Error("app should not be created before a model is available");
     },
     getLocale: () => "zh-CN",
     hasSelectableModels: async () => false,
@@ -1245,7 +1060,7 @@ test("command center keeps local commands usable before login", async () => {
   const zhPromptResult = await zhCommandCenter("hello model", {});
 
   assert.equal(zhPromptResult.loginRequired, true);
-  assert.match(zhPromptResult.response, /没有可用模型/);
+  assert.match(zhPromptResult.response, /当前没有可用的模型/);
 });
 
 const reviewCustomCommand = {
@@ -2826,9 +2641,6 @@ test("command center records accepted slash commands through the history port", 
   });
 
   await submitPrompt("/help /model", {
-    abortSignal: new AbortController().signal,
-  });
-  await submitPrompt("/login zai-coding-plan-api-key secret-token", {
     abortSignal: new AbortController().signal,
   });
 

@@ -366,7 +366,7 @@ test("restoring incomplete reasoning does not fill a default or retain the previ
   assert.equal(f.writes.length, 0);
 });
 
-test("personal providers can submit prompts without a Coding Plan login", async () => {
+test("personal providers can submit prompts without vendor sign-in", async () => {
   const f = fixture();
   let submitted = false;
   f.app.submitPrompt = async () => {

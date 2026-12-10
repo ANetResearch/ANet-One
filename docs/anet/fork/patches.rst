@@ -225,3 +225,6 @@ Current patches
    * - ``0041-provider-presets.patch``
      - Model provider presets: gravitex, and an ANet model service that
        appears when configured (:doc:`services`).
+   * - ``0042-no-vendor-sign-in-cli.patch``
+     - The command-line agent and its terminal interface no longer sign in to
+       the vendor; models come from configured providers (:doc:`services`).

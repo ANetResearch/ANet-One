@@ -17,7 +17,6 @@ export type {
   ANetOneAppOptions,
   ANetOneModelOption,
 } from "./app/types.js";
-export * from "./auth-login.js";
 export {
   inspectANetOneCustomCommand,
   listANetOneCustomCommands,

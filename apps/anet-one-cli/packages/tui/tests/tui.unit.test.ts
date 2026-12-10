@@ -95,21 +95,26 @@ test("hides the empty transcript logo when messages are present", () => {
   );
 });
 
-test("renders a prominent non-modal login notice", () => {
+test("renders a prominent non-modal model setup notice", () => {
   const lines = collectTextLines(LoginRequiredPanel());
   const textNodes = collectTextNodes(LoginRequiredPanel());
 
-  // 登录提示改为“没有可用模型”，引导用 /model 查看模型或 /login 连接账号。
-  assert.ok(lines.some((line) => line.includes("No available models")));
+  // 没有可用模型时引导用户配置模型服务提供方，再用 /model 选择模型。
+  assert.ok(lines.some((line) => line.includes("No model is available.")));
+  assert.ok(lines.some((line) => line.includes("API key and base URL")));
   assert.ok(lines.some((line) => line.includes("/model")));
+  assert.equal(
+    lines.some((line) => line.includes("/login")),
+    false,
+  );
   assert.ok(textNodes.some((node) => node.style.fg === "#fbbf24"));
 });
 
-test("renders localized Chinese login notice copy", () => {
+test("renders localized Chinese model setup notice copy", () => {
   const lines = collectTextLines(LoginRequiredPanel({ copy: ZH_COPY }));
 
-  assert.ok(lines.some((line) => line.includes("没有可用模型")));
-  assert.ok(lines.some((line) => line.includes("输入 /model 查看模型")));
+  assert.ok(lines.some((line) => line.includes("当前没有可用的模型")));
+  assert.ok(lines.some((line) => line.includes("使用 /model 选择模型")));
 });
 
 test("clears the transcript when a session reset has no restored messages", () => {

@@ -147,7 +147,7 @@ export async function startProcessProviderRegistryRuntime(
     : undefined;
   // 复用 AccountService 的串行、过期结果丢弃机制，凭据变化与 Built-in 变化不能各自发布。
   const standaloneHeaders = credentialStore
-    ? createStandaloneProviderRuntimeHeadersPort(credentialStore, env)
+    ? createStandaloneProviderRuntimeHeadersPort(credentialStore)
     : undefined;
   const disposeCredentialSubscription = credentialStore?.onDidChange?.(async () => {
     await standaloneHeaders?.invalidateChangedCredentials();

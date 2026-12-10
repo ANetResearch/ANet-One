@@ -11,8 +11,6 @@ import type {
   createANetOneApp,
   CreateDefaultProviderEndpointRoutingPortOptions,
   CreateModelAdapterOptions,
-  configureCodingPlanApiKey,
-  ConfigureCodingPlanApiKeyOptions,
   inspectANetOneSkill,
   inspectWorkspaceHookTrust,
   grantWorkspaceHookTrust,
@@ -20,10 +18,6 @@ import type {
   inspectANetOneCustomCommand,
   InspectANetOneCustomCommandOptions,
   InspectANetOneSkillOptions,
-  loginANetOneCli,
-  loginBigmodelCodingPlan,
-  LoginBigmodelCodingPlanOptions,
-  LoginANetOneCliOptions,
   listANetOneCustomCommands,
   ListANetOneCustomCommandsOptions,
   loadANetOneCustomCommand,
@@ -31,8 +25,6 @@ import type {
   listANetOneSkills,
   ListANetOneSessionsOptions,
   ListANetOneSkillsOptions,
-  logoutANetOneCli,
-  LogoutANetOneCliOptions,
   resolveLatestSession,
   ResolveLatestSessionOptions,
   RunANetOneProtocolAgentOptions,
@@ -80,13 +72,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
   inspectCustomCommand?: (
     options: InspectANetOneCustomCommandOptions,
   ) => ReturnType<typeof inspectANetOneCustomCommand>;
-  loginANetOneCli?: (options?: LoginANetOneCliOptions) => ReturnType<typeof loginANetOneCli>;
-  loginBigmodelCodingPlan?: (
-    options?: LoginBigmodelCodingPlanOptions,
-  ) => ReturnType<typeof loginBigmodelCodingPlan>;
-  configureCodingPlanApiKey?: (
-    options: ConfigureCodingPlanApiKeyOptions,
-  ) => ReturnType<typeof configureCodingPlanApiKey>;
   loadDotenv?: (options?: LoadCliDotenvOptions) => DotenvLoadResult;
   prepareANetOneTelemetryEnv?: typeof prepareANetOneTelemetryEnv;
   projectConfigPath?: string;
@@ -108,7 +93,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
     options: ResolveLatestSessionOptions,
   ) => ReturnType<typeof resolveLatestSession>;
   resolveWorkspaceGitBranch?: typeof resolveWorkspaceGitBranch;
-  logoutANetOneCli?: (options?: LogoutANetOneCliOptions) => ReturnType<typeof logoutANetOneCli>;
   runANetOneProtocolAgent?: (options?: RunANetOneProtocolAgentOptions) => Promise<void>;
   runTui?: typeof import("@anet-one/tui").runTui;
   skipUserConfig?: boolean;

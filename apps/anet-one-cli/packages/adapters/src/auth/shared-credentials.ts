@@ -1,5 +1,5 @@
 import { randomUUID } from "node:crypto";
-import { OAUTH_SESSION_REVISION_KEY, OAUTH_LINKED_BIGMODEL_KEY } from "@anet-one/shared";
+import { OAUTH_SESSION_REVISION_KEY } from "@anet-one/shared";
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
 import { join, resolve } from "node:path";
@@ -21,44 +21,14 @@ import {
 } from "@anet-one/shared/credential-security";
 
 const ANET_ONE_DATA_BASE_DIR_ENV_KEY = "ANET_ONE_DATA_BASE_DIR";
-const ZAI_PROVIDER_ID = "zai";
 const WRITE_PROBE_VALUE = "anet-one-credential-write-probe";
 const credentialChangeListeners = new Map<string, Set<() => void | Promise<void>>>();
-
-export const SHARED_ANET_ONE_CREDENTIAL_KEYS = {
-  activeProvider: "oauth:active_provider",
-  sessionRevision: OAUTH_SESSION_REVISION_KEY,
-  linkedBigModel: OAUTH_LINKED_BIGMODEL_KEY,
-  zaiCnAccessToken: "oauth:zai_cn:access_token",
-  zaiCnRefreshToken: "oauth:zai_cn:refresh_token",
-  zaiCnUserInfo: "oauth:zai_cn:user_info",
-  bigmodelAccessToken: "oauth:bigmodel:access_token",
-  bigmodelRefreshToken: "oauth:bigmodel:refresh_token",
-  bigmodelUserInfo: "oauth:bigmodel:user_info",
-  zaiAccessToken: "oauth:zai:access_token",
-  zaiRefreshToken: "oauth:zai:refresh_token",
-  zaiUserInfo: "oauth:zai:user_info",
-  anetOneJwtToken: "anetonejwttoken",
-} as const;
 
 export interface SharedANetOneCredentialStoreOptions {
   baseDir?: string;
   cipher?: ANetOneCredentialCipher;
   env?: Record<string, string | undefined>;
   filePath?: string;
-}
-
-export interface ZaiLoginCredentialUser {
-  avatar?: string;
-  email?: string;
-  name?: string;
-  user_id: string;
-}
-
-export interface ZaiLoginCredentialPayload {
-  accessToken: string;
-  jwtToken: string;
-  user: ZaiLoginCredentialUser;
 }
 
 export interface SharedCredentialRecoveryGuard {
@@ -73,7 +43,6 @@ export interface SharedANetOneCredentialStore {
   assertWritable(): Promise<void>;
   /** 跨请求流程在启动时捕获，不能等网络返回后领取恢复后的新代次。 */
   captureRecoveryGuard(): Promise<SharedCredentialRecoveryGuard>;
-  clearZaiLoginCredentials(): Promise<void>;
   delete(key: string): Promise<void>;
   deleteIfValue(key: string, expectedValue: string): Promise<boolean>;
   deleteIfValues(
@@ -90,16 +59,10 @@ export interface SharedANetOneCredentialStore {
   ): Promise<boolean>;
   load(key: string): Promise<string | null>;
   loadMany(keys: readonly string[]): Promise<Record<string, string | null>>;
-  loadOAuthSessionSnapshot(): Promise<Record<string, string | null>>;
   onDidChange?(listener: () => void | Promise<void>): () => void;
   save(key: string, value: string): Promise<void>;
   saveMany(entries: Readonly<Record<string, string>>): Promise<void>;
   saveReplacing(key: string, value: string, replacedKeys: readonly string[]): Promise<void>;
-  saveZaiLoginCredentials(
-    payload: ZaiLoginCredentialPayload,
-    expected?: Readonly<Record<string, string | null>>,
-    assertCurrent?: () => void,
-  ): Promise<void>;
 }
 
 export function createSharedANetOneCredentialStore(
@@ -184,32 +147,6 @@ export function createSharedANetOneCredentialStore(
     return committed;
   };
 
-  const loadOAuthSessionSnapshot = async (): Promise<Record<string, string | null>> => {
-    const raw = await readCurrent();
-    const activeRaw = raw[SHARED_ANET_ONE_CREDENTIAL_KEYS.activeProvider];
-    const provider = activeRaw === undefined ? null : await cipher.decrypt(activeRaw);
-    const keys = [
-      SHARED_ANET_ONE_CREDENTIAL_KEYS.activeProvider,
-      SHARED_ANET_ONE_CREDENTIAL_KEYS.anetOneJwtToken,
-      OAUTH_SESSION_REVISION_KEY,
-      ...(provider
-        ? [
-            `oauth:${provider}:access_token`,
-            `oauth:${provider}:refresh_token`,
-            `oauth:${provider}:user_info`,
-          ]
-        : []),
-    ];
-    return Object.fromEntries(
-      await Promise.all(
-        keys.map(async (key) => [
-          key,
-          raw[key] === undefined ? null : await cipher.decrypt(raw[key]),
-        ]),
-      ),
-    );
-  };
-
   return {
     filePath,
     async assertWritable() {
@@ -223,26 +160,6 @@ export function createSharedANetOneCredentialStore(
     },
 
     updateMany,
-    loadOAuthSessionSnapshot,
-    async clearZaiLoginCredentials(): Promise<void> {
-      const expected = await loadOAuthSessionSnapshot();
-      await updateMany(
-        {
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.zaiAccessToken]: null,
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.zaiRefreshToken]: null,
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.zaiUserInfo]: null,
-          ...(expected[SHARED_ANET_ONE_CREDENTIAL_KEYS.activeProvider] === ZAI_PROVIDER_ID
-            ? {
-                [SHARED_ANET_ONE_CREDENTIAL_KEYS.activeProvider]: null,
-                [SHARED_ANET_ONE_CREDENTIAL_KEYS.anetOneJwtToken]: null,
-                [SHARED_ANET_ONE_CREDENTIAL_KEYS.linkedBigModel]: null,
-              }
-            : {}),
-        },
-        { expected },
-      );
-    },
-
     async delete(key: string): Promise<void> {
       const validatedKey = validateCredentialKey(key);
       await mutate(async (rawCredentials) => {
@@ -369,23 +286,6 @@ export function createSharedANetOneCredentialStore(
         });
       });
       if (committed) await notifyCredentialChange(filePath);
-    },
-
-    async saveZaiLoginCredentials(payload, expected, assertCurrent): Promise<void> {
-      const snapshot = expected ?? (await loadOAuthSessionSnapshot());
-      const committed = await updateMany(
-        {
-          ...Object.fromEntries(
-            Object.values(SHARED_ANET_ONE_CREDENTIAL_KEYS).map((key) => [key, null]),
-          ),
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.activeProvider]: ZAI_PROVIDER_ID,
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.zaiAccessToken]: payload.accessToken,
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.anetOneJwtToken]: payload.jwtToken,
-          [SHARED_ANET_ONE_CREDENTIAL_KEYS.zaiUserInfo]: JSON.stringify(payload.user),
-        },
-        { expected: snapshot, assertCurrent },
-      );
-      if (!committed) throw new Error("OAuth session changed before login commit");
     },
   };
 }

@@ -386,3 +386,22 @@ docs/testing/help-client-config-e2e.md
 docs/testing/marketing-touch-e2e-audit.md
 docs/testing/marketing-touch-e2e-implementation.md
 docs/testing/start-plan-manual-claim-e2e-coverage.md
+
+# 0042-no-vendor-sign-in-cli: Vendor sign-in removed from the command-line agent
+apps/anet-one-cli/packages/adapters/src/auth/bigmodel-oauth.ts
+apps/anet-one-cli/packages/adapters/src/auth/cli-oauth.ts
+apps/anet-one-cli/packages/adapters/src/auth/coding-plan-api-key.ts
+apps/anet-one-cli/packages/adapters/tests/project-token-cancellation.test.ts
+apps/anet-one-cli/packages/adapters/tests/project-token-clock-skew.test.ts
+apps/anet-one-cli/packages/adapters/tests/project-token-cold-recovery.test.ts
+apps/anet-one-cli/packages/adapters/tests/project-token-refresh.test.ts
+apps/anet-one-cli/packages/bootstrap/src/auth-login-abort.ts
+apps/anet-one-cli/packages/bootstrap/src/auth-login-contract.ts
+apps/anet-one-cli/packages/bootstrap/src/auth-login-polling.ts
+apps/anet-one-cli/packages/bootstrap/src/auth-login.ts
+apps/anet-one-cli/packages/bootstrap/tests/auth-login.test.ts
+apps/anet-one-cli/packages/bootstrap/tests/standalone-project-token.test.ts
+apps/anet-one-cli/packages/cli/src/command-center/login-flow.ts
+apps/anet-one-cli/packages/cli/src/login-command.ts
+apps/anet-one-cli/packages/cli/src/tui-auth.ts
+apps/anet-one-cli/packages/cli/tests/tui-login-polling.test.ts
