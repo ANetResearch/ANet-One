@@ -21,14 +21,14 @@ function CollapsibleContent({
       data-slot="collapsible-content"
       className={cn(
         "overflow-hidden",
-        "data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up data-[state=closed]:[animation-fill-mode:forwards] transition-none duration-300 ease-in-out",
+        "data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up data-[state=closed]:[animation-fill-mode:forwards] transition-none t-acc",
         "data-[state=open]:[&>div]:animate-in data-[state=open]:[&>div]:fade-in-0",
         "data-[state=closed]:[&>div]:animate-out data-[state=closed]:[&>div]:fade-out-0 data-[state=closed]:[&>div]:[animation-fill-mode:forwards]",
         className,
       )}
       {...props}
     >
-      <div className="transition-none duration-300 ease-in-out [--radix-collapsible-content-height:initial] [--radix-collapsible-content-width:initial]">
+      <div className="transition-none t-acc [--radix-collapsible-content-height:initial] [--radix-collapsible-content-width:initial]">
         {/* 折叠尺寸只供外层高度动画消费；继承到大型详情子树会在测量更新时
             使无关后代重算样式。内部截断继承，嵌套折叠仍使用自身的测量值。 */}
         {/* Bugfix: 大会话 resize trace 显示 collapsible 动画层只设置 duration/ease 时，

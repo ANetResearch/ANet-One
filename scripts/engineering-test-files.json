@@ -188,6 +188,7 @@
   "packages/ui/test/pluginStoreCommunity.test.ts",
   "packages/ui/test/interfaceGlyphs.test.ts",
   "packages/ui/test/morphIcon.test.ts",
+  "packages/ui/test/motionTokens.test.ts",
   "packages/ui/test/providerTemplateGroups.test.ts",
   "packages/ui/test/settingsPageConfigShares.test.ts",
   "packages/ui/test/themePreferenceMigration.test.ts",

@@ -693,7 +693,7 @@ export function GroupItem({
         aria-hidden={visualCollapsed}
         className={cn(
           "grid overflow-hidden",
-          "transition-[grid-template-rows,opacity] duration-200 ease-out",
+          "transition-[grid-template-rows,opacity] duration-fast ease-smooth-out",
           visualCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
         )}
       >
@@ -776,7 +776,7 @@ export function GroupItem({
         ref={expandedGroupFooterDroppable.setNodeRef}
         aria-hidden="true"
         className={cn(
-          "transition-[height,opacity] duration-150 ease-out motion-reduce:transition-none",
+          "transition-[height,opacity] duration-quick ease-smooth-out motion-reduce:transition-none",
           visualCollapsed ? "h-0 pointer-events-none opacity-0" : "h-2.5 opacity-100",
         )}
       />

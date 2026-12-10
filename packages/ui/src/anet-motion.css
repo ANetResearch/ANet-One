@@ -1,0 +1,192 @@
+/*
+ * ANet One 动效令牌与过渡（transitions.dev，https://transitions.dev）。
+ *
+ * 按 transitions.dev 的接入方式：先把动效令牌放进 :root（只放一次），再让各个过渡读取语义变量；
+ * 每个过渡都带 prefers-reduced-motion 守卫。品牌只允许两个时长：150 毫秒（小元素：菜单、浮层、
+ * 提示、关闭、图标与文字替换）与 250 毫秒（视图：对话框、面板、页面、标签页、折叠区、通知），
+ * 曲线统一为 cubic-bezier(0.22, 1, 0.36, 1)，位移 8 像素。因此 transitions.dev 中长于 250 毫秒的
+ * 令牌（--duration-medium / slow / very-slow）不引入。JS 动画读取同值的 lib/motionTokens.ts，
+ * 两处数值由工程测试 packages/ui/test/motionTokens.test.ts 核对。
+ *
+ * 选择器用 html:root，与 anet-brand.css 相同，优先级高于上游的 :root 定义，与引入顺序无关。
+ */
+html:root {
+  /* transitions.dev 动效令牌（取 150 与 250 毫秒两档）。 */
+  --duration-quick: 150ms;
+  --duration-fast: 250ms;
+  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
+  --distance-base: 8px;
+  --scale-large: 0.96;
+  --scale-medium: 0.97;
+  --scale-small: 0.98;
+  --scale-tiny: 0.99;
+
+  /* transitions.dev 各过渡的语义变量（名称取自其 _root.css）。菜单类浮层属于小元素，开合都用 150 毫秒。 */
+  --dropdown-open-dur: var(--duration-quick);
+  --dropdown-close-dur: var(--duration-quick);
+  --dropdown-pre-scale: var(--scale-medium);
+  --dropdown-closing-scale: var(--scale-tiny);
+  --dropdown-ease: var(--ease-smooth-out);
+  --modal-open-dur: var(--duration-fast);
+  --modal-close-dur: var(--duration-quick);
+  --modal-scale: var(--scale-large);
+  --modal-scale-close: var(--scale-large);
+  --modal-ease: var(--ease-smooth-out);
+  --tt-open-dur: var(--duration-quick);
+  --tt-scale: var(--scale-small);
+  --tt-ease: var(--ease-smooth-out);
+  --toast-open-dur: var(--duration-fast);
+  --toast-close-dur: var(--duration-quick);
+  --toast-distance: var(--distance-base);
+  --acc-dur: var(--duration-fast);
+  --acc-ease: var(--ease-smooth-out);
+  --page-dur: var(--duration-fast);
+  --page-distance: var(--distance-base);
+  --page-ease: var(--ease-smooth-out);
+
+  /* 代码中已有的名称，全部指向上面的令牌。 */
+  --anet-motion-fast: var(--duration-quick);
+  --anet-motion-base: var(--duration-fast);
+  --anet-motion-ease: var(--ease-smooth-out);
+  --anet-motion-offset: var(--distance-base);
+  --ease-out: var(--ease-smooth-out);
+  --default-transition-duration: var(--duration-quick);
+  --default-transition-timing-function: var(--ease-smooth-out);
+  --anet-one-reveal-duration: var(--duration-fast);
+  --anet-one-reveal-ease: var(--ease-smooth-out);
+  --anet-one-enter-duration: var(--duration-fast);
+  --anet-one-enter-ease: var(--ease-smooth-out);
+}
+
+/* 减少动态效果：去掉位移与缩放，只保留短的透明度变化（视图也用 150 毫秒）。 */
+@media (prefers-reduced-motion: reduce) {
+  html:root {
+    --duration-fast: var(--duration-quick);
+    --distance-base: 0px;
+    --scale-large: 1;
+    --scale-medium: 1;
+    --scale-small: 1;
+    --scale-tiny: 1;
+  }
+
+  /* tw-animate 的进出场关键帧读取这些变量；在这里统一归零，覆盖各处的 slide / zoom 类。 */
+  *,
+  ::before,
+  ::after {
+    --tw-enter-translate-x: 0 !important;
+    --tw-enter-translate-y: 0 !important;
+    --tw-enter-scale: 1 !important;
+    --tw-enter-rotate: 0 !important;
+    --tw-enter-blur: 0 !important;
+    --tw-exit-translate-x: 0 !important;
+    --tw-exit-translate-y: 0 !important;
+    --tw-exit-scale: 1 !important;
+    --tw-exit-rotate: 0 !important;
+    --tw-exit-blur: 0 !important;
+  }
+}
+
+/* 令牌工具类：替代 duration-100 / duration-200 / ease-[...] 这类临时取值。 */
+@utility duration-quick {
+  --tw-duration: var(--duration-quick);
+  transition-duration: var(--duration-quick);
+}
+
+@utility duration-fast {
+  --tw-duration: var(--duration-fast);
+  transition-duration: var(--duration-fast);
+}
+
+@utility ease-smooth-out {
+  --tw-ease: var(--ease-smooth-out);
+  transition-timing-function: var(--ease-smooth-out);
+}
+
+/*
+ * 以下 t-* 类按 transitions.dev 的过渡改写为 Radix 的 data-state 写法：Radix 的 Presence 等待
+ * 退出动画结束再卸载，因此沿用 tw-animate 的 enter / exit 关键帧（组件上保留
+ * data-open:animate-in 与 data-closed:animate-out），t-* 类只设置时长、曲线、缩放与位移。
+ */
+
+/* 05 Menu dropdown：菜单、弹出层、下拉选择、右键菜单、悬停卡片。从触发方向位移 8 像素并略微缩放。 */
+@utility t-dropdown {
+  --tw-duration: var(--dropdown-open-dur);
+  --tw-ease: var(--dropdown-ease);
+  --tw-enter-opacity: 0;
+  --tw-enter-scale: var(--dropdown-pre-scale);
+  --tw-exit-opacity: 0;
+  --tw-exit-scale: var(--dropdown-closing-scale);
+
+  &:where([data-side="bottom"]) {
+    --tw-enter-translate-y: calc(var(--distance-base) * -1);
+  }
+  &:where([data-side="top"]) {
+    --tw-enter-translate-y: var(--distance-base);
+  }
+  &:where([data-side="left"]) {
+    --tw-enter-translate-x: var(--distance-base);
+  }
+  &:where([data-side="right"]) {
+    --tw-enter-translate-x: calc(var(--distance-base) * -1);
+  }
+  &:where([data-state="closed"]) {
+    --tw-duration: var(--dropdown-close-dur);
+  }
+}
+
+/* 06 Modal：对话框与确认框，打开 250 毫秒、关闭 150 毫秒，从 0.96 放大。 */
+@utility t-modal {
+  --tw-duration: var(--modal-open-dur);
+  --tw-ease: var(--modal-ease);
+  --tw-enter-opacity: 0;
+  --tw-enter-scale: var(--modal-scale);
+  --tw-exit-opacity: 0;
+  --tw-exit-scale: var(--modal-scale-close);
+
+  &:where([data-state="closed"]) {
+    --tw-duration: var(--modal-close-dur);
+  }
+}
+
+/* 对话框与底部面板的遮罩：与面板同时长，只变透明度。 */
+@utility t-overlay {
+  --tw-duration: var(--modal-open-dur);
+  --tw-ease: var(--modal-ease);
+  --tw-enter-opacity: 0;
+  --tw-exit-opacity: 0;
+
+  &:where([data-state="closed"]) {
+    --tw-duration: var(--modal-close-dur);
+  }
+}
+
+/* 07 Panel reveal 的时长用于底部面板：位移由组件的 slide 类给出（整块从边缘进入）。 */
+@utility t-sheet {
+  --tw-duration: var(--modal-open-dur);
+  --tw-ease: var(--modal-ease);
+
+  &:where([data-state="closed"]) {
+    --tw-duration: var(--modal-close-dur);
+  }
+}
+
+/* 17 Tooltip：延迟后淡入并从 0.98 放大，关闭不做动画（立即消失）。 */
+@utility t-tooltip {
+  --tw-duration: var(--tt-open-dur);
+  --tw-ease: var(--tt-ease);
+  --tw-enter-opacity: 0;
+  --tw-enter-scale: var(--tt-scale);
+}
+
+/* 21 Accordion：折叠区高度动画（Radix 的 accordion / collapsible 关键帧）用视图时长。 */
+@utility t-acc {
+  --tw-duration: var(--acc-dur);
+  --tw-ease: var(--acc-ease);
+}
+
+/* 08 Page side-by-side 的进入一半：视图切换时新视图从下方 8 像素淡入。只在挂载时播放一次。 */
+@utility t-page {
+  animation: enter var(--page-dur) var(--page-ease) both;
+  --tw-enter-opacity: 0;
+  --tw-enter-translate-y: var(--page-distance);
+}

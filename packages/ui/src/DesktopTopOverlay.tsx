@@ -141,13 +141,13 @@ export function DesktopTopOverlay({
                 <span
                   aria-hidden="true"
                   data-desktop-logo-visual
-                  className="flex size-5 items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
+                  className="flex size-5 items-center justify-center transition-opacity duration-quick group-hover:opacity-0 group-focus-visible:opacity-0"
                 >
                   <ANetOneStartupLogoBadge size="titlebar" animated={false} />
                 </span>
                 <MorphIcon
                   icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
-                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-quick group-hover:opacity-100 group-focus-visible:opacity-100"
                 />
               </DesktopTopOverlayActionButton>
             )}
@@ -195,7 +195,7 @@ export function DesktopTopOverlay({
               aria-hidden={!isNewTaskButtonVisible}
               className={cn(
                 // 宽度动画会在侧栏已收敛后继续触发布局，完整视图也受影响；这里只淡入淡出。
-                "inline-flex overflow-hidden transition-opacity duration-300 ease-out",
+                "inline-flex overflow-hidden transition-opacity duration-fast ease-smooth-out",
                 isNewTaskButtonVisible ? "w-7 opacity-100" : "pointer-events-none w-0 opacity-0",
               )}
             >

@@ -222,7 +222,7 @@ export function WebRemoteControlMobileShell({
                 {sidePaneContent ? (
                   <div
                     className={[
-                      "absolute inset-0 z-30 transition-opacity duration-200 ease-out",
+                      "absolute inset-0 z-30 transition-opacity duration-fast ease-smooth-out",
                       isSidePaneOpen ? "opacity-100" : "pointer-events-none opacity-0",
                     ].join(" ")}
                     aria-hidden={!isSidePaneOpen}
@@ -236,7 +236,7 @@ export function WebRemoteControlMobileShell({
                     />
                     <div
                       className={[
-                        "absolute top-0 right-0 h-full w-[min(88vw,28rem)] max-w-full border-l border-border bg-background shadow-2xl transition-transform duration-200 ease-out",
+                        "absolute top-0 right-0 h-full w-[min(88vw,28rem)] max-w-full border-l border-border bg-background shadow-2xl transition-transform duration-fast ease-smooth-out motion-reduce:transition-none",
                         isSidePaneOpen ? "translate-x-0" : "translate-x-full",
                       ].join(" ")}
                     >

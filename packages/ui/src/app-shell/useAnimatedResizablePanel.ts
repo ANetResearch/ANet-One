@@ -100,8 +100,8 @@ export function useAnimatedResizablePanel({
 
 const WIDTH_TRANSITION_CLASSES = [
   "transition-[flex-grow]",
-  "duration-200",
-  "ease-out",
+  "duration-fast",
+  "ease-smooth-out",
   "motion-reduce:transition-none",
 ];
 

@@ -37,7 +37,7 @@ const TASK_GROUP_BORDER_COLOR_CLASS: Record<ANetOneTaskGroupColor, string> = {
   purple: "border-violet-500/70 dark:border-violet-400/52",
 };
 const TASK_GROUP_CONTAINER_CLASS =
-  "relative pt-2.5 pb-0 transition-[width,max-width] duration-200 ease-out";
+  "relative pt-2.5 pb-0 transition-[width,max-width] duration-fast ease-smooth-out";
 const TASK_GROUP_HEADER_CLASS =
   "mb-0.5 flex h-8 items-center gap-1 rounded-lg border border-transparent pl-1.5 pr-1 text-ui-base text-foreground transition-[background-color,border-color,box-shadow] hover:bg-surface-hover";
 const TASK_GROUP_TITLE_CLASS =

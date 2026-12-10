@@ -2344,7 +2344,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           workspaceMainView === "automations" && !isWebRemoteControlShell ? (
             <main
               id={AUTOMATIONS_TOAST_ANCHOR_ID}
-              className="flex h-full min-h-0 flex-1 flex-col bg-background"
+              className="t-page flex h-full min-h-0 flex-1 flex-col bg-background"
             >
               <AutomationsMainBreadcrumbFrame
                 isDesktop={Boolean(isDesktop)}
@@ -2411,7 +2411,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
               </div>
             </main>
           ) : workspaceMainView === "plugin-store" && !isWebRemoteControlShell ? (
-            <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
+            <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
               <AutomationsMainBreadcrumbFrame
                 isDesktop={Boolean(isDesktop)}
                 leadingInsetClassName={topOverlayLeadingInsetClassName}
@@ -2542,7 +2542,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
           data-workspace-sidebar-panel="true"
           id="sidebar"
           className={cn(
-            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-200 ease-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity motion-reduce:transition-none",
+            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-fast ease-smooth-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity motion-reduce:transition-none",
             // Bugfix：性能优化曾删掉展开/收起的宽度过渡，导致侧栏瞬切。
             // 恢复原动画；拖动仍直接跟手，不把指针位移变成延迟的尺寸过渡。
             isWebRemoteControlShell &&
@@ -2808,7 +2808,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                         {workspaceMainView === "automations" && !isWebRemoteControlShell ? (
                           <main
                             id={AUTOMATIONS_TOAST_ANCHOR_ID}
-                            className="flex h-full min-h-0 flex-1 flex-col bg-background"
+                            className="t-page flex h-full min-h-0 flex-1 flex-col bg-background"
                           >
                             <AutomationsMainBreadcrumbFrame
                               isDesktop={Boolean(isDesktop)}
@@ -2863,7 +2863,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                             </AutomationsMainBreadcrumbFrame>
                           </main>
                         ) : workspaceMainView === "plugin-store" && !isWebRemoteControlShell ? (
-                          <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
+                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
                             <AutomationsMainBreadcrumbFrame
                               isDesktop={Boolean(isDesktop)}
                               leadingInsetClassName={topOverlayLeadingInsetClassName}
@@ -2895,7 +2895,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                             </AutomationsMainBreadcrumbFrame>
                           </main>
                         ) : workspaceMainView === "anet" && anetInboxService ? (
-                          <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
+                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
                             <AutomationsMainBreadcrumbFrame
                               isDesktop={Boolean(isDesktop)}
                               leadingInsetClassName={topOverlayLeadingInsetClassName}

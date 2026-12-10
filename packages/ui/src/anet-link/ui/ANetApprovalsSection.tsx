@@ -104,7 +104,7 @@ function AskRow({
   const contextOnly = view.phase === "open" && ask.type !== "approval" && ask.type !== "choice";
   return (
     <li
-      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-250"
+      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
       data-testid="anet-ask"
       data-phase={view.phase}
     >

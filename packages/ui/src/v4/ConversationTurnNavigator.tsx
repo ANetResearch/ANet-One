@@ -147,7 +147,7 @@ function ConversationTurnNavigatorImpl({
       data-testid={TID_V4_TURN_NAVIGATOR}
       data-item-count={items.length}
       data-rendered-item-count={virtualRows.length}
-      className="pointer-events-none invisible absolute inset-y-0 left-3 z-10 w-6 -translate-x-2 opacity-0 transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none @min-[800px]/conversation:visible @min-[800px]/conversation:translate-x-0 @min-[800px]/conversation:opacity-100"
+      className="pointer-events-none invisible absolute inset-y-0 left-3 z-10 w-6 -translate-x-2 opacity-0 transition-[opacity,transform,visibility] duration-quick ease-smooth-out motion-reduce:transition-none @min-[800px]/conversation:visible @min-[800px]/conversation:translate-x-0 @min-[800px]/conversation:opacity-100"
     >
       {/* 导航保留 12px 左侧间距；timeline 同步预留偏移，24px 命中区不截获正文行首操作。 */}
       <div
@@ -258,7 +258,7 @@ const ConversationTurnNavigatorItemView = memo(function ConversationTurnNavigato
             <span className="anet-one-turn-navigator-enter block" aria-hidden="true">
               <span
                 className={cn(
-                  "block h-0.5 w-2 origin-left rounded-full transition-[height,opacity,transform,background-color] duration-150 ease-out motion-reduce:transition-none",
+                  "block h-0.5 w-2 origin-left rounded-full transition-[height,opacity,transform,background-color] duration-quick ease-smooth-out motion-reduce:transition-none",
                   visualState.colorTone === "focus" && "bg-foreground",
                   visualState.colorTone === "muted" &&
                     (showScrollActiveColor ? "bg-foreground" : "bg-foreground-subtlest"),

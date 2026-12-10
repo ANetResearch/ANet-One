@@ -110,7 +110,7 @@ export function ConversationUserInputBody({
         data-v4-user-input-collapsible-content="true"
         style={{ maxHeight: resolvedMaxHeight }}
         className={cn(
-          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-300 ease-out motion-reduce:transition-none",
+          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-fast ease-smooth-out motion-reduce:transition-none",
           !expanded && expandable
             ? "[mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
             : "",

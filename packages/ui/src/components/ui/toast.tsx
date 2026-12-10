@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
 import { useEffect, useState } from "react";
 import { CircleCheck, Info, LoaderCircle, TriangleAlert, X } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
+import { MOTION_DURATION_QUICK_MS } from "@/lib/motionTokens.js";
 import { Progress } from "@/components/ui/progress.js";
 
 export type ToastPosition = "top-center" | "top-right" | "bottom-left" | "bottom-center";
@@ -78,7 +79,7 @@ const pendingToastIds = new Set<number>();
 const pendingToastUpdates = new Map<number, ToastUpdate>();
 const dismissedBeforeMountToastIds = new Set<number>();
 const DEFAULT_TOAST_DURATION_MS = 3000;
-const TOAST_TRANSITION_DURATION_MS = 200;
+const TOAST_TRANSITION_DURATION_MS = MOTION_DURATION_QUICK_MS;
 
 function ensureHost() {
   if (addToast) {
@@ -323,7 +324,7 @@ export function ToastMessageView({
   return (
     <div
       className={cn(
-        "rounded-2xl border bg-toast/60 text-ui-base shadow-lg backdrop-blur-xl transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transform-none motion-reduce:transition-opacity",
+        "rounded-2xl border bg-toast/60 text-ui-base shadow-lg backdrop-blur-xl transition-[transform,opacity] ease-smooth-out motion-reduce:transform-none motion-reduce:transition-opacity",
         isSourceServerUpdate
           ? "w-[min(480px,calc(100vw-2rem))] border-popover-border text-foreground"
           : isUpdate
@@ -339,10 +340,12 @@ export function ToastMessageView({
           : isBottom
             ? visible
               ? "translate-y-0 scale-100 opacity-100"
-              : "translate-y-1 scale-[0.98] opacity-0"
+              : "translate-y-2 scale-[0.98] opacity-0"
             : visible
               ? "translate-y-0 scale-100 opacity-100"
-              : "-translate-y-1 scale-[0.98] opacity-0",
+              : "-translate-y-2 scale-[0.98] opacity-0",
+        // transitions.dev 22 Toast：进入 250 毫秒，退出 150 毫秒（与 TOAST_TRANSITION_DURATION_MS 一致）。
+        visible ? "duration-fast" : "duration-quick",
       )}
     >
       {isSourceServerUpdate ? (

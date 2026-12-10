@@ -428,7 +428,7 @@ export function SidePaneFullViewConversationHost({
         mode === "normal" && "relative h-full w-full",
         mode === "conversation" && "fixed z-30 flex flex-col",
         isFloating &&
-          "fixed z-30 transition-[left,top,width,height] duration-150 ease-out data-[dragging=true]:transition-none",
+          "fixed z-30 transition-[left,top,width,height] duration-quick ease-smooth-out data-[dragging=true]:transition-none",
       )}
     >
       <ConversationPanePresentationContext.Provider value={presentationValue}>
@@ -470,7 +470,7 @@ export function SidePaneFullViewConversationHost({
             data-testid={TID_SIDE_PANE_FULL_VIEW_DRAWER}
             data-open={headerVisible ? "true" : "false"}
             className={cn(
-              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-150 ease-out",
+              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-quick ease-smooth-out",
               headerVisible ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >

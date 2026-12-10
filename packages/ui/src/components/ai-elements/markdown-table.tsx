@@ -1254,7 +1254,7 @@ export function MarkdownTable({ className, children, node: _node, ...props }: Ma
           // overflow 测量变化时只切换可见性，保留节点和纵向占位，避免扰动 timeline 高度。
           style={{ width: scrollbarWidth }}
           className={cn(
-            "pointer-events-none py-1 opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none",
+            "pointer-events-none py-1 opacity-0 transition-opacity duration-quick ease-smooth-out motion-reduce:transition-none",
             virtualScrollbarVisible
               ? "visible group-hover/markdown-table-frame:pointer-events-auto group-hover/markdown-table-frame:opacity-100"
               : "invisible",

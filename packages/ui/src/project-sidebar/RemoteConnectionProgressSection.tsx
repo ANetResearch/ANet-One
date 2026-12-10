@@ -122,7 +122,7 @@ export function RemoteConnectionProgressSection({
               >
                 <div
                   className={cn(
-                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-200",
+                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-quick ease-smooth-out",
                     state === "active" &&
                       progress.percent === undefined &&
                       "animate-pulse motion-reduce:animate-none",

@@ -519,7 +519,7 @@ export function TaskGroupedView({
           <DragOverlay dropAnimation={GROUPED_TASK_DROP_ANIMATION}>
             {activeTask ? (
               <div
-                className="transition-[width,max-width] duration-150 ease-out motion-reduce:transition-none"
+                className="transition-[width,max-width] duration-quick ease-smooth-out motion-reduce:transition-none"
                 style={overlayStyle}
               >
                 <GroupedTaskItem
@@ -536,7 +536,7 @@ export function TaskGroupedView({
               <GroupDragOverlay
                 node={activeGroup}
                 style={overlayStyle}
-                className="transition-[width,max-width] duration-150 ease-out motion-reduce:transition-none"
+                className="transition-[width,max-width] duration-quick ease-smooth-out motion-reduce:transition-none"
               />
             ) : null}
           </DragOverlay>,

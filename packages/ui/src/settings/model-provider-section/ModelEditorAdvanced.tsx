@@ -73,7 +73,7 @@ export function ModelEditorAdvanced({
         id={contentId}
         inert={!expanded}
         aria-hidden={!expanded}
-        className={`-mx-1 grid transition-[grid-template-rows,opacity,visibility] duration-200 motion-reduce:transition-none ${expanded ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
+        className={`-mx-1 grid transition-[grid-template-rows,opacity,visibility] duration-fast ease-smooth-out motion-reduce:transition-none ${expanded ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
       >
         <div className="min-h-0 overflow-hidden">
           <div className="space-y-4 px-1 pt-4 pb-1">{children}</div>

@@ -1,10 +1,16 @@
 import { useEffect, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/components/lib/utils.js";
+import {
+  MOTION_DISTANCE_BASE_PX,
+  MOTION_DURATION_QUICK_S,
+  MOTION_EASE_SMOOTH_OUT,
+} from "@/lib/motionTokens.js";
 
+// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
 const LABEL_ROLL_TRANSITION = {
-  duration: 0.2,
-  ease: [0.4, 0, 0.2, 1],
+  duration: MOTION_DURATION_QUICK_S,
+  ease: MOTION_EASE_SMOOTH_OUT,
 } as const;
 
 function usePrefersReducedMotion() {
@@ -77,9 +83,9 @@ export function RollingToolbarLabel({
           <motion.span
             key={label}
             className="inline-flex min-w-0 whitespace-nowrap leading-[1.25]"
-            initial={{ y: "0.75em", opacity: 0 }}
+            initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
             animate={{ y: 0, opacity: 1 }}
-            exit={{ y: "-0.75em", opacity: 0 }}
+            exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
             transition={LABEL_ROLL_TRANSITION}
           >
             {content}

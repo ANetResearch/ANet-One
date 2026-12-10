@@ -1,10 +1,11 @@
 import { useEffect, useMemo, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
 import { cn } from "@/components/lib/utils.js";
+import { MOTION_DURATION_QUICK_S, MOTION_EASE_SMOOTH_OUT } from "@/lib/motionTokens.js";
 
 const FLIP_TRANSITION = {
-  duration: 0.16,
-  ease: [0.4, 0, 0.2, 1],
+  duration: MOTION_DURATION_QUICK_S,
+  ease: MOTION_EASE_SMOOTH_OUT,
 } as const;
 
 function usePrefersReducedMotion() {

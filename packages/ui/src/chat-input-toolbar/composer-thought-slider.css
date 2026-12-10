@@ -16,12 +16,12 @@
 /* 拖拽也是离散档位切换，禁用过渡会造成跳动；保留与点击一致的短过渡。 */
 .composer-thought-slider-thumb {
   background: var(--composer-thought-slider-thumb);
-  transition: left 120ms ease-out;
+  transition: left var(--duration-quick) var(--ease-smooth-out);
 }
 
 .composer-thought-slider-fill {
   background: var(--color-success);
-  transition: width 120ms ease-out;
+  transition: width var(--duration-quick) var(--ease-smooth-out);
 }
 
 /* 普通档和入口竖条共用 Highspeed 蓝色，避免渐变退场后回到普通模型的绿色。 */
@@ -37,7 +37,7 @@
   inset: 0;
   border-radius: inherit;
   opacity: 0;
-  transition: opacity 200ms ease-out;
+  transition: opacity var(--duration-quick) var(--ease-smooth-out);
   /* 沿较短色相路径经过青色，保留高饱和度，避免中段发灰。 */
   background: linear-gradient(
     270deg in oklch shorter hue,
@@ -84,8 +84,8 @@
   background: var(--color-foreground-subtlest);
   scale: 1;
   transition:
-    scale 120ms ease-out,
-    opacity 120ms ease-out;
+    scale var(--duration-quick) var(--ease-smooth-out),
+    opacity var(--duration-quick) var(--ease-smooth-out);
 }
 
 .composer-thought-slider-stop[data-filled="true"] {
