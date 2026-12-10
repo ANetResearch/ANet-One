@@ -15,7 +15,7 @@ import {
 
 // 用户从 GUI 停止一次在跑的 run（docs/dynamic-workflow/presentation.md「The run card」「The run pane」
 // 「The sidebar run line」、docs/dynamic-workflow/transcript-and-notifications.md「The notification row」
-// 「What the model reads」）：卡、侧板、侧栏运行行一起落到「已停止 · 你停止的」，主代理收到
+// 「What the model reads」）：卡、侧板、侧栏运行行一起落到「已停止 · 您停止的」，主代理收到
 // stop-reason=user 的通知，对话还能接着走。
 //
 // case-local 回放只决定主模型的选择；真实 Skill、工作流编译、审批、run 引擎、停止与通知走产品链路。
@@ -37,7 +37,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
     await clearAppData();
   });
 
-  it("DWX-01 从 run 卡停止：卡、侧板、侧栏运行行都落到「已停止 · 你停止的」，没有一处还显示运行中", async function () {
+  it("DWX-01 从 run 卡停止：卡、侧板、侧栏运行行都落到「已停止 · 您停止的」，没有一处还显示运行中", async function () {
     this.timeout(240000);
     await sendV4Prompt("E2E_DWX_START 使用工作流跑一个长时间等待的任务。");
     await approveV4Permission();
@@ -157,10 +157,10 @@ describe("动态工作流 · 停止在跑的 run", () => {
     await expect(digest.$('[data-testid="workflow-digest-cancel"]')).not.toBeExisting();
     await expect(digest.$('[data-testid="workflow-digest-resume"]')).toBeDisplayed();
 
-    // 侧板：状态行「已停止 · 你停止的」，Stop 仍在但不可用，Resume 出现，结果面板写「实例已停止 · 你停止的」。
+    // 侧板：状态行「已停止 · 您停止的」，Stop 仍在但不可用，Resume 出现，结果面板写「实例已停止 · 您停止的」。
     await expect($('[data-testid="workflow-run-status"]')).toHaveText("已停止");
     await expect($('[data-testid="workflow-run-status-reason"]')).toHaveText(
-      expect.stringContaining("你停止的"),
+      expect.stringContaining("您停止的"),
     );
     await expect($('[data-testid="workflow-run-cancel"]')).toBeDisabled();
     await expect($('[data-testid="workflow-run-resume"]')).toBeDisplayed();
@@ -168,7 +168,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
     await errorPanel.waitForDisplayed({ timeout: 30000 });
     expect(await errorPanel.getText()).toContain("实例已停止");
     await expect($('[data-testid="workflow-run-stop-reason"]')).toHaveText(
-      expect.stringContaining("你停止的"),
+      expect.stringContaining("您停止的"),
     );
 
     // 侧栏：会话正打开着，run 在读者眼前结束即被确认，运行行折叠；任何地方都不再有 running 的运行行。
@@ -188,7 +188,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
     });
   });
 
-  it("DWX-02 主代理读到 stop-reason=user 的通知；通知行写「工作流已停止 · 你停止的」，对话可以继续", async function () {
+  it("DWX-02 主代理读到 stop-reason=user 的通知；通知行写「工作流已停止 · 您停止的」，对话可以继续", async function () {
     this.timeout(180000);
     // 模型读到的终态通知：status=stopped、stop-reason=user、摘要句与「用户有意停止」的交付指引。
     await waitForUpstreamRequest(
@@ -210,7 +210,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
 
     // 通知行：工作流图标的工具行，种类词带原因词，主文本是 run 名。
     const row = await $(
-      `//*[starts-with(@data-testid, "chat-workflow-notification-row-")][contains(., "工作流已停止 · 你停止的")]`,
+      `//*[starts-with(@data-testid, "chat-workflow-notification-row-")][contains(., "工作流已停止 · 您停止的")]`,
     );
     await row.waitForDisplayed({ timeout: 30000 });
     expect(await row.getText()).toContain(RUN_NAME);

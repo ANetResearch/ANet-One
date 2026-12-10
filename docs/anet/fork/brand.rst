@@ -178,3 +178,8 @@ languages that upstream provides remain selectable. With the preference
 
 Bot replies (Feishu and other channels) state status in words, without emoji;
 added and removed line counts keep their ``+`` and ``-`` signs.
+
+Copy is formal and restrained in every language: no exclamation marks, no
+emoji, no colloquial particles. The start page greets by time of day only
+("Good morning", "下午好"), and Chinese strings address the user as 您. The
+macOS permission prompts state what the application uses and when.

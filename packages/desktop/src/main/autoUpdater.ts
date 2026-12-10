@@ -501,7 +501,7 @@ async function confirmLinuxPackageAuthorization(): Promise<boolean> {
     title: isZh ? "可能需要系统授权" : "System authorization may be required",
     message: isZh ? "更新可能需要管理员权限" : "This update may require administrator permission",
     detail: isZh
-      ? "请留意系统授权窗口；如果你从终端启动 ANet One，请查看启动 ANet One 的终端。ANet One 不会读取或保存密码。"
+      ? "请留意系统授权窗口；如果您从终端启动 ANet One，请查看启动 ANet One 的终端。ANet One 不会读取或保存密码。"
       : "Watch for a system authorization dialog. If you started ANet One from a terminal, check that terminal. ANet One does not read or store your password.",
     buttons: isZh ? ["继续", "稍后"] : ["Continue", "Later"],
     defaultId: 0,

@@ -200,3 +200,7 @@ Current patches
      - The design guide states the ANet One brand rules and names the themes
        neutrally; the UI plugin guide links to this repository
        (:doc:`brand`).
+   * - ``0035-copy-tone.patch``
+     - Formal greetings and onboarding headline in all interface languages,
+       the formal Chinese pronoun, and plain macOS permission prompts
+       (:doc:`brand`).

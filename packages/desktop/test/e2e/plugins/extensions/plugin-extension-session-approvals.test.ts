@@ -398,7 +398,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
     evidence.reconsentDialog = reconsent;
     expect(reconsent).toContain(`允许「${PLUGIN}」读取和操作会话？`);
     expect(reconsent).toContain(
-      "插件项目里的会话：插件还能替你批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。",
+      "插件项目里的会话：插件还能替您批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。",
     );
     expect(reconsent).not.toContain("完全访问：");
     screenshots.push(await capturePluginManualReview(CASE_ID, "reconsent-dialog-zh-CN-zai-light"));
@@ -635,7 +635,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
     const dialog = await openGrantDialog();
     evidence.fullAccessDialog = dialog;
     expect(dialog).toContain(`允许「${PLUGIN}」读取和操作会话？`);
-    expect(dialog).toContain("插件项目里的会话：插件还能替你批准或拒绝工具调用");
+    expect(dialog).toContain("插件项目里的会话：插件还能替您批准或拒绝工具调用");
     expect(dialog).toContain("完全访问：插件可以把它项目里的会话切到完全访问");
     screenshots.push(
       await capturePluginManualReview(CASE_ID, "full-access-dialog-zh-CN-zai-light"),

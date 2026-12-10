@@ -291,9 +291,9 @@ const zhCN: Record<string, string> = {
   "projectManagement.confirm.data.sessionsOne": "1 个会话及其文件",
   "projectManagement.confirm.data.checkpoints": "文件检查点",
   "projectManagement.confirm.data.memory": "记忆",
-  "projectManagement.confirm.data.notDeleted": "不会删除：你的文件夹和应用日志。",
+  "projectManagement.confirm.data.notDeleted": "不会删除：您的文件夹和应用日志。",
   "projectManagement.confirm.data.notDeletedRemote":
-    "不会删除：你的文件夹、应用日志，以及 {devices} 上的数据。",
+    "不会删除：您的文件夹、应用日志，以及 {devices} 上的数据。",
   "projectManagement.confirm.data.title": "移除 {count} 个项目并删除其数据？",
   "projectManagement.confirm.data.titleOne": "移除 1 个项目并删除其数据？",
   "projectManagement.confirm.data.description":
@@ -363,7 +363,7 @@ const zhCN: Record<string, string> = {
   "project.back": "返回",
   "project.next": "下一步",
   "project.remoteDescription": "选择已连接计算机上的文件夹",
-  "project.localDescription": "在你的电脑上编辑、运行和测试文件",
+  "project.localDescription": "在您的电脑上编辑、运行和测试文件",
   "project.remote": "远程",
   "project.local": "本地",
   "project.type": "项目类型",
@@ -371,7 +371,7 @@ const zhCN: Record<string, string> = {
   "project.trustFolderTitle": "信任此文件夹吗？",
   "project.trustFoldersTitle": "信任这些文件夹吗？",
   "project.trustFoldersDescription":
-    "ANet One 可在当前权限设置允许的范围内读取、编辑这些文件夹中的文件，并运行命令。请仅在你信任列出的所有文件夹时继续。",
+    "ANet One 可在当前权限设置允许的范围内读取、编辑这些文件夹中的文件，并运行命令。请仅在您信任列出的所有文件夹时继续。",
   "project.trustFoldersAndCreate": "信任文件夹并创建",
   "project.trustFoldersAndRestore": "信任文件夹并恢复",
   "project.existingOnDeviceHint": "这台设备上已有项目？",
@@ -478,7 +478,7 @@ const zhCN: Record<string, string> = {
   "git.managedWorktree.manage.confirm.sourceMissing":
     "源仓库已不存在，无法检查未提交的改动，删除后不能恢复。",
   "git.managedWorktree.manage.confirm.removalLeftover": "上次删除没有完成，将删除剩下的目录。",
-  "git.managedWorktree.manage.confirm.background": "删除在后台进行，你可以继续其他操作。",
+  "git.managedWorktree.manage.confirm.background": "删除在后台进行，您可以继续其他操作。",
   "git.managedWorktree.manage.error.dirty": "worktree 有未提交的改动",
   "git.managedWorktree.manage.error.running": "有任务正在运行",
   "git.managedWorktree.manage.error.terminal": "请先关闭在该目录中运行的终端",
@@ -724,8 +724,8 @@ const zhCN: Record<string, string> = {
   "remote.phase.channel.wsl": "正在启动并连接发行版",
   "remote.phase.channel.docker": "正在连接容器",
   "occupationOnboarding.stepMode": "UI 模式",
-  "occupationOnboarding.modeTitle": "选择适合你的 UI 模式",
-  "occupationOnboarding.modeDescription": "你希望 ANet One 如何呈现工作过程？",
+  "occupationOnboarding.modeTitle": "选择适合您的 UI 模式",
+  "occupationOnboarding.modeDescription": "您希望 ANet One 如何呈现工作过程？",
   "occupationOnboarding.coding": "编程模式",
   "occupationOnboarding.codingDescription":
     "我需要查看代码、命令输出和修改细节，掌握完整的开发过程。",
@@ -763,20 +763,20 @@ const zhCN: Record<string, string> = {
   "occupationOnboarding.error": "保存失败，请重试。",
   "occupationOnboarding.stepRole": "工作方向",
   "occupationOnboarding.stepPreferences": "助手偏好",
-  "occupationOnboarding.heroTitle": "简单、迅捷、氛围十足！",
+  "occupationOnboarding.heroTitle": "多智能体协同工作",
   "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
-  "occupationOnboarding.title": "你的主要工作方向是？",
-  "occupationOnboarding.description": "选择最接近你日常工作的一项，让 ANet One 更懂你的工作。",
+  "occupationOnboarding.title": "您的主要工作方向是？",
+  "occupationOnboarding.description": "选择最接近您日常工作的一项，让 ANet One 更懂您的工作。",
   "occupationOnboarding.office": "白领 / 办公人群",
   "occupationOnboarding.developer": "软件开发/数据/AI",
   "occupationOnboarding.student": "学生/教师/科研",
   "occupationOnboarding.other": "其他职业",
-  "occupationOnboarding.preferences": "选择你的工作助手偏好",
+  "occupationOnboarding.preferences": "选择您的工作助手偏好",
   "occupationOnboarding.preferencesDescription": "按需开启以下功能。",
   "occupationOnboarding.migration": "迁移会话数据",
   "occupationOnboarding.migrationDescription": "从 Claude Code 迁移历史会话数据",
   "occupationOnboarding.memory": "开启工作区记忆",
-  "occupationOnboarding.memoryDescription": "让 ANet One 记住你的偏好与工作上下文。",
+  "occupationOnboarding.memoryDescription": "让 ANet One 记住您的偏好与工作上下文。",
   "occupationOnboarding.suggestions": "开启主动任务推荐",
   "occupationOnboarding.suggestionsDescription": "在新对话中显示任务建议，点击后填入输入框。",
   "occupationOnboarding.close": "退出引导",
@@ -967,7 +967,7 @@ const zhCN: Record<string, string> = {
   "manualClaimPlan.claim.share.copyImageSucceeded": "图片已复制",
   "manualClaimPlan.claim.share.actionFailed": "操作失败，请重试",
   "manualClaimPlan.claim.share.twitterText":
-    "我在 ANet One 领取了 {subtitle}。邀请你也来下载安装即可领取。\nhttps://zcode.z.ai",
+    "我在 ANet One 领取了 {subtitle}。邀请您也来下载安装即可领取。\nhttps://zcode.z.ai",
   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 分享文案",
   // 通用
   "common.loading": "加载中...",
@@ -1395,18 +1395,18 @@ const zhCN: Record<string, string> = {
   "extensions.grants.dialog.notificationsBody":
     "系统通知：插件可以在窗口不在前台时弹出系统通知，标题前会加上插件名。每分钟最多 1 条、每天最多 20 条。可以在插件详情页单独关闭；设置里的系统通知开关关掉时一律不弹。",
   "extensions.grants.dialog.body":
-    "扩展代码与其他扩展在同一个进程运行，彼此没有隔离。这里授予的权限，任何已启用的扩展在技术上都能使用。只启用你信任的插件。\n\n读取：所有会话的标题、状态和完整对话，包括工具输出。写入：新建、分叉、发消息、中断、重命名、打开、归档、置顶本机任意会话。如果目标会话开着免确认模式，插件发的消息会让 Agent 直接执行工具。\n\n插件项目里的会话：插件还能替你批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。\n\n插件发起的操作会标出来源，并写入审计日志。",
+    "扩展代码与其他扩展在同一个进程运行，彼此没有隔离。这里授予的权限，任何已启用的扩展在技术上都能使用。只启用您信任的插件。\n\n读取：所有会话的标题、状态和完整对话，包括工具输出。写入：新建、分叉、发消息、中断、重命名、打开、归档、置顶本机任意会话。如果目标会话开着免确认模式，插件发的消息会让 Agent 直接执行工具。\n\n插件项目里的会话：插件还能替您批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。\n\n插件发起的操作会标出来源，并写入审计日志。",
   "extensions.grants.dialog.fullAccessBody":
-    "完全访问：插件可以把它项目里的会话切到完全访问，Agent 读写文件、运行命令、访问网络都不再询问。只授予你信任的插件。",
+    "完全访问：插件可以把它项目里的会话切到完全访问，Agent 读写文件、运行命令、访问网络都不再询问。只授予您信任的插件。",
   "extensions.grants.grantedToast": "已授权「{plugin}」",
   "extensions.grants.revokedToast": "已撤销「{plugin}」的权限",
   "extensions.grants.failedToast": "无法更新扩展权限",
   "extensions.grants.holder": "「{plugin}」（{tiers}）",
   "extensions.grants.enable.title": "启用「{plugin}」？",
   "extensions.grants.enable.body":
-    "已有扩展持有会话权限：{holders}。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用这些权限。只启用你信任的插件。",
+    "已有扩展持有会话权限：{holders}。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用这些权限。只启用您信任的插件。",
   "extensions.grants.enable.bodyUnknown":
-    "无法确认已授予的会话权限。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用已授予任一扩展的权限。只启用你信任的插件。",
+    "无法确认已授予的会话权限。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用已授予任一扩展的权限。只启用您信任的插件。",
   "extensions.grants.enable.confirm": "启用",
   // 从插件商店安装后、激活前的确认（§17.7）。
   "extensions.activation.needsConfirmation": "需要确认",
@@ -1414,9 +1414,9 @@ const zhCN: Record<string, string> = {
   "extensions.activation.review": "确认",
   "extensions.activation.dialog.title": "激活「{plugin}」的扩展代码？",
   "extensions.activation.dialog.body":
-    "已有扩展持有会话权限：{holders}。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用这些权限。只激活你信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
+    "已有扩展持有会话权限：{holders}。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用这些权限。只激活您信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
   "extensions.activation.dialog.bodyUnknown":
-    "无法确认已授予的会话权限。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用已授予任一扩展的权限。只激活你信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
+    "无法确认已授予的会话权限。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用已授予任一扩展的权限。只激活您信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
   "extensions.activation.allow": "激活",
   "extensions.activation.decline": "不激活",
   "extensions.activation.allowedToast": "已激活「{plugin}」",
@@ -1520,7 +1520,7 @@ const zhCN: Record<string, string> = {
   "bots.setup.guide.createNote": "先按右侧步骤在第三方平台准备好凭据，再回来点“测试并继续”。",
   "bots.setup.callbackUrlTitle": "Callback URL",
   "bots.setup.callbackUrlDescription.webhook":
-    "外部系统向这个地址发送入站消息回调。出站回复仍然走你在左侧填写的 Webhook URL。",
+    "外部系统向这个地址发送入站消息回调。出站回复仍然走您在左侧填写的 Webhook URL。",
   "bots.setup.callbackUrlDescription.webhookBind":
     "Webhook 绑定时，也是在这个地址上发送 text = /bind <code> 的私聊回调请求。",
   "bots.setup.guide.telegram.create.1": "在 Telegram 中打开 @BotFather，创建一个新机器人。",
@@ -1543,14 +1543,14 @@ const zhCN: Record<string, string> = {
   "bots.setup.guide.feishu.create.2":
     "从应用凭据页复制 App ID、App Secret，并为 `im.message.receive_v1` 和卡片回调开启长连接事件。",
   "bots.setup.guide.feishu.create.3":
-    "选择与你的租户一致的 Feishu / Lark 域名，再把凭据填回当前表单。",
-  "bots.setup.guide.feishu.bind.1": "把这个应用安装到你的飞书租户，并打开与该机器人的单聊窗口。",
+    "选择与您的租户一致的 Feishu / Lark 域名，再把凭据填回当前表单。",
+  "bots.setup.guide.feishu.bind.1": "把这个应用安装到您的飞书租户，并打开与该机器人的单聊窗口。",
   "bots.setup.guide.feishu.bind.2": "在单聊中直接发送 {command}。",
   "bots.setup.guide.feishu.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
   "bots.setup.guide.webhook.create.1":
-    "Webhook 模式不需要先在第三方平台创建原生机器人；你的系统只需要能向 ANet One 回调接口发消息。",
+    "Webhook 模式不需要先在第三方平台创建原生机器人；您的系统只需要能向 ANet One 回调接口发消息。",
   "bots.setup.guide.webhook.create.2":
-    "先约定一个共享 secret；如果你还想接收异步回复，再填一个出站 Webhook URL。",
+    "先约定一个共享 secret；如果您还想接收异步回复，再填一个出站 Webhook URL。",
   "bots.setup.guide.webhook.create.3":
     "同一个外部用户要保持稳定的 userId，这样绑定和后续上下文才能对应到同一人。",
   "bots.setup.guide.webhook.bind.1": "向 ANet One 的 `/api/bots/webhook` 发送一条私聊消息回调。",
@@ -1626,7 +1626,7 @@ const zhCN: Record<string, string> = {
   "bots.newBot.providerDescription.feishu": "扫码创建应用，再消息绑定。",
   "bots.newBot.providerDescription.lark": "扫码创建应用，再消息绑定。",
   "bots.newBot.providerDescription.dingding": "钉钉机器人集成规划中。",
-  "bots.newBot.providerDescription.webhook": "从你的系统接收入站回调，并可配置出站回复。",
+  "bots.newBot.providerDescription.webhook": "从您的系统接收入站回调，并可配置出站回复。",
   "bots.newBot.providerDescription.discord": "Discord 机器人集成规划中。",
   "bots.newBot.providerDescription.wecom": "企业微信机器人集成规划中。",
   "bots.empty": "还没有配置机器人。",
@@ -1802,7 +1802,7 @@ const zhCN: Record<string, string> = {
   "login.credentialStore.description": "凭据文件已损坏。可先备份原件，再建立空的凭据存储。",
   "login.credentialStore.restore": "备份并重建凭据",
   "login.credentialStore.confirm":
-    "此操作会重置全部已存凭据。你需要重新登录，并重新配置 API Key、Bot、MCP 服务及远程访问。原始文件会保存在经校验的备份中。取消则保持原文件不变。",
+    "此操作会重置全部已存凭据。您需要重新登录，并重新配置 API Key、Bot、MCP 服务及远程访问。原始文件会保存在经校验的备份中。取消则保持原文件不变。",
   "login.credentialStore.done": "已备份原始文件，空凭据存储已就绪。请重新加载后登录。",
   "login.credentialStore.changed": "凭据文件已变化，本次没有重置。请重新加载以使用当前状态。",
   "login.credentialStore.failed": "无法完成或确认恢复结果。请检查连接、磁盘空间和文件权限后重试。",
@@ -1901,7 +1901,7 @@ const zhCN: Record<string, string> = {
   "browser.permission.deviceSerial": "串口设备",
   "browser.permission.deviceBluetooth": "蓝牙设备",
   "browser.permission.unknownCapability": "未知能力",
-  "browser.permission.screenShareTitle": "{origin} 想要共享你的屏幕",
+  "browser.permission.screenShareTitle": "{origin} 想要共享您的屏幕",
   "browser.permission.screenShareDescription": "选择要共享的屏幕或窗口；该选择仅对本次共享生效。",
   "browser.permission.deviceTitle": "{origin} 想要连接设备",
   "browser.permission.denyThisTime": "不允许",
@@ -2161,7 +2161,7 @@ const zhCN: Record<string, string> = {
   "conversation.fromSession.open": "打开该会话",
   "genUi.from": "来自交互视图 {name}",
   "pluginUi.fromPlugin": "来自插件 {name}",
-  "pluginUi.followUp.title": "插件想以你的身份发送消息",
+  "pluginUi.followUp.title": "插件想以您的身份发送消息",
   "pluginUi.followUp.description": "来自插件 {name}。可以先修改再发送。",
   "pluginUi.followUp.send": "发送",
   "pluginUi.followUp.cancel": "取消",
@@ -2381,7 +2381,7 @@ const zhCN: Record<string, string> = {
   "git.actionMenu.commitDialog.changesValue": "{count} 个文件",
   "git.actionMenu.commitDialog.messageLabel": "提交消息",
   "git.actionMenu.commitDialog.messagePlaceholder": "提交信息（留空将自动生成）",
-  "git.actionMenu.commitDialog.messageHelper": "生成会先填充提交消息，再由你确认提交。",
+  "git.actionMenu.commitDialog.messageHelper": "生成会先填充提交消息，再由您确认提交。",
   "git.actionMenu.commitDialog.generate": "生成提交消息",
   "git.actionMenu.commitDialog.regenerate": "重新生成",
   "git.actionMenu.commitDialog.includeUnstaged": "包含未暂存的更改",
@@ -2432,7 +2432,7 @@ const zhCN: Record<string, string> = {
   "git.branchSwitcher.createDialog.helper": "首版只支持基于当前 HEAD 创建并切换。",
   "git.branchSwitcher.createDialog.confirm": "创建并切换",
   "git.branchSwitcher.blockedDialog.title": "提交更改以切换分支",
-  "git.branchSwitcher.blockedDialog.description.tracked": "你对以下文件的更改将被检出操作覆盖：",
+  "git.branchSwitcher.blockedDialog.description.tracked": "您对以下文件的更改将被检出操作覆盖：",
   "git.branchSwitcher.blockedDialog.description.untracked": "以下未跟踪文件会被检出操作覆盖：",
   "git.branchSwitcher.blockedDialog.filesLabel": "受影响文件",
   "git.branchSwitcher.blockedDialog.helper": "请先提交当前更改，再继续切换分支。",
@@ -2755,7 +2755,7 @@ const zhCN: Record<string, string> = {
   "projectSelector.heroDescription": "选择一个工作区，继续上次的进度，保持界面干净清爽。",
   "appError.title": "应用界面出了点问题",
   "appError.description":
-    "刚才的页面错误已经被拦住了，所以不会直接白屏。你可以先重试；如果问题持续，再刷新应用恢复界面。",
+    "刚才的页面错误已经被拦住了，所以不会直接白屏。您可以先重试；如果问题持续，再刷新应用恢复界面。",
   "appError.retry": "重试",
   "appError.reload": "刷新应用",
   "appError.restart": "重启应用",
@@ -2765,7 +2765,7 @@ const zhCN: Record<string, string> = {
   "appError.unknown": "未知错误",
   "appError.sectionTitle": "这块界面出了点问题",
   "appError.sectionDescription":
-    "错误已经限制在当前区域，其它功能可以继续使用。你可以先重试这个区域；如果问题持续，再刷新应用。",
+    "错误已经限制在当前区域，其它功能可以继续使用。您可以先重试这个区域；如果问题持续，再刷新应用。",
   "appError.sectionRetry": "重试此区域",
   "appError.sectionHint": "错误详情已记录到诊断日志里，方便继续排查。",
 
@@ -2776,7 +2776,7 @@ const zhCN: Record<string, string> = {
   "workspace.backToWorkspace": "返回工作区",
   "workspace.wslUncPrompt.title": "建议通过 WSL 远程连接打开",
   "workspace.wslUncPrompt.description":
-    "你选择的是 WSL 路径：\n{path}\n\n建议通过 WSL 连接打开，也可以继续按路径打开。",
+    "您选择的是 WSL 路径：\n{path}\n\n建议通过 WSL 连接打开，也可以继续按路径打开。",
   "workspace.wslUncPrompt.openWsl": "打开 WSL 连接",
   "workspace.wslUncPrompt.continuePath": "继续按路径打开",
   "taskList.codexConnectivityUnavailable":
@@ -2856,7 +2856,7 @@ const zhCN: Record<string, string> = {
   "remote.error.connectionCanceled": "已取消连接",
   "remote.error.unknown": "连接失败",
   "settings.source.recentLog": "查看最近日志",
-  "remote.error.retryableHint": "你可以稍后重试。",
+  "remote.error.retryableHint": "您可以稍后重试。",
   "remote.error.connectionClosed": "远程连接已断开",
   "workspaceSidebar.unavailableLocalDirectory":
     "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 ANet One 即可继续使用。",
@@ -3352,7 +3352,7 @@ const zhCN: Record<string, string> = {
   "settings.source.abandonMigration": "放弃合并",
   "settings.source.abandonMigrationTitle": "保留当前记录并停止自动合并？",
   "settings.source.abandonMigrationDescription":
-    "其他历史记录将归档。此目录继续使用当前记录；你可以稍后手动重试合并。",
+    "其他历史记录将归档。此目录继续使用当前记录；您可以稍后手动重试合并。",
   "settings.source.retryMigration": "重试合并",
   "settings.source.migrationConflictCount": "{count} 处冲突",
   "settings.source.migrationMergedHistory": "已合并 {count} 条连接的历史",
@@ -3386,7 +3386,7 @@ const zhCN: Record<string, string> = {
   "remote.connectedConfirmDescription":
     "远程连接已经建立，但还没有打开目录。如果现在返回上一步或关闭窗口，当前远程会话会被丢弃。",
   "remote.leaveConnectedSession": "离开会话",
-  "remote.optionsLoadFailed": "加载本机运行环境列表失败，你仍然可以手动输入连接目标。",
+  "remote.optionsLoadFailed": "加载本机运行环境列表失败，您仍然可以手动输入连接目标。",
   "remote.log.prepare": "已校验向导参数，准备发起连接。",
   "remote.log.sshTarget": "目标 SSH 节点：{username}@{host}:{port}",
   "remote.log.dockerTarget": "目标 Docker 容器：{container}",
@@ -3631,7 +3631,7 @@ const zhCN: Record<string, string> = {
   "settings.nav.appearanceDescription": "主题、界面字号与代码显示",
   "settings.themeCardTitle": "主题",
   "settings.themeCardDescription": "使用浅色、深色，或匹配系统设置",
-  "chat.empty.greeting.office": "今天有什么工作，交给我吧",
+  "chat.empty.greeting.office": "请描述需要完成的任务",
   "settings.interfaceMode": "界面模式",
   "settings.interfaceMode.office": "办公模式",
   "settings.interfaceMode.coding": "编程模式",
@@ -3760,7 +3760,7 @@ const zhCN: Record<string, string> = {
   "settings.memory": "记忆",
   "settings.personalization.title": "个性化",
   "settings.personalization.description":
-    "添加自定义指令来个性化 Agent 的回复，指令会应用到你本机 Agent 的后续会话；远程设备需单独配置。",
+    "添加自定义指令来个性化 Agent 的回复，指令会应用到您本机 Agent 的后续会话；远程设备需单独配置。",
   "settings.personalization.placeholder": "添加自定义指令…",
   "settings.personalization.editorLabel": "个性化指令编辑器",
   "settings.personalization.saved": "已保存，新会话生效",
@@ -3846,12 +3846,12 @@ const zhCN: Record<string, string> = {
   "settings.mobilePushDescription":
     "任务完成、失败或需要确认时，会推送到已登录此账户的手机端 App。",
   "notification.taskWithTitle": "任务：{title}",
-  "notification.taskWaiting": "任务等待你的确认",
+  "notification.taskWaiting": "任务等待您的确认",
   "notification.completed": "任务已完成",
   "notification.completedBody": "任务已完成",
   "notification.error": "任务出错",
-  "notification.permissionRequired": "需要你的确认",
-  "notification.inputRequired": "需要你的回复",
+  "notification.permissionRequired": "需要您的确认",
+  "notification.inputRequired": "需要您的回复",
   "notification.planApprovalRequired": "计划等待确认",
   "notification.planApprovalBody": "请确认计划后继续执行",
   "notification.command": "命令：{command}",
@@ -3880,7 +3880,7 @@ const zhCN: Record<string, string> = {
   "settings.pluginAutoRecommendationSaveError": "保存失败，请重试。",
   "settings.askUserQuestionAutoResolution": "提问自动继续",
   "settings.askUserQuestionAutoResolutionDescription":
-    "开启后，Agent 提问 5 分钟未回答会自动继续；关闭后，当前和后续提问会一直等待你的回答。",
+    "开启后，Agent 提问 5 分钟未回答会自动继续；关闭后，当前和后续提问会一直等待您的回答。",
   "settings.dynamicWorkflow": "动态工作流",
   "settings.dynamicWorkflowDescription":
     "让模型用脚本编排大量子代理并行工作，处理复杂任务、交付专业结果。",
@@ -3892,7 +3892,7 @@ const zhCN: Record<string, string> = {
     "只有输入 /workflow 命令才会运行新的工作流。",
   "settings.dynamicWorkflow.option.alwaysOn": "始终开启",
   "settings.dynamicWorkflow.option.alwaysOn.description":
-    "除了 /workflow 命令，模型也会根据你的意图主动运行工作流。",
+    "除了 /workflow 命令，模型也会根据您的意图主动运行工作流。",
   "settings.dynamicWorkflow.defaultTag": "默认",
   "settings.dynamicWorkflow.saveError": "保存动态工作流设置失败",
   "settings.modelIoFullRetention": "完整保留模型 I/O",
@@ -4092,7 +4092,7 @@ const zhCN: Record<string, string> = {
     "连接端口被占用。请关闭多余的 ANet One 实例后重启 ANet One。",
   "settings.browser.import.title": "导入 Chrome 登录状态",
   "settings.browser.import.description":
-    "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开你已经登录的网站，操作更流畅。",
+    "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开您已经登录的网站，操作更流畅。",
   "settings.browser.import.action": "导入浏览器数据",
   "settings.browser.import.notFound":
     "未找到可导入的 Chrome Profile。请先打开 Chrome 并确认已有浏览数据。",
@@ -4100,7 +4100,7 @@ const zhCN: Record<string, string> = {
     "发现多个 Chrome Profile，但无法确定最近使用的 Profile。请先打开要导入的 Profile 后重试。",
   "settings.browser.import.executableNotFound": "Chrome 未找到。请安装 Chrome 后重试。",
   "settings.browser.import.accessDenied":
-    "已取消导入：你未允许访问 macOS 钥匙串中的 Chrome 安全存储，未导入任何 Chrome 数据。",
+    "已取消导入：您未允许访问 macOS 钥匙串中的 Chrome 安全存储，未导入任何 Chrome 数据。",
   "settings.browser.import.elevationRequired":
     "需要确认管理员授权后才能导入受 App-Bound 保护的 Chrome Cookie。",
   "settings.browser.import.elevationCancelled": "已取消 Windows 管理员授权，Cookie 未导入。",
@@ -4502,7 +4502,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.title": "升级 Coding Plan",
   "settings.modelProvider.codingPlan.purchase.pricingTitle": "定价",
   "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "选择适合你的套餐，开启 AI 编程工作流。",
+    "选择适合您的套餐，开启 AI 编程工作流。",
   "settings.modelProvider.codingPlan.purchase.moreInfo": "更多信息",
   "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "选择周期",
   "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "确认支付",
@@ -4561,7 +4561,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
     "最终优惠、抵扣和实付金额会在下一步支付预览中确认。",
   "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "你可以在下次续费前到套餐管理中关闭自动续费。",
+    "您可以在下次续费前到套餐管理中关闭自动续费。",
   "settings.modelProvider.codingPlan.purchase.termsAccepted": "我已了解并同意续费政策和订阅条款。",
   "settings.modelProvider.codingPlan.purchase.paymentPreparing": "正在准备支付",
   "settings.modelProvider.codingPlan.purchase.securityChecking": "等待完成安全验证",
@@ -4574,7 +4574,7 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.codingPlan.purchase.successDescription":
     "Coding Plan 已支付成功。关闭面板后会刷新供应商权益状态。",
   "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "支付已成功，正在刷新套餐状态。你可以关闭面板，供应商页面会继续在后台刷新。",
+    "支付已成功，正在刷新套餐状态。您可以关闭面板，供应商页面会继续在后台刷新。",
   "settings.modelProvider.codingPlan.purchase.statusSyncing": "同步中",
   "settings.modelProvider.codingPlan.purchase.statusActive": "已生效",
   "settings.modelProvider.codingPlan.purchase.refreshNow": "立即刷新",
@@ -4770,7 +4770,7 @@ const zhCN: Record<string, string> = {
     "支付成功后将自动刷新企业套餐价格和当前 Coding Plan 权益。",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "您有一笔尚未支付的订单",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "是否继续？你可以取消这笔订单后重新选择套餐，或直接继续支付原订单。",
+    "是否继续？您可以取消这笔订单后重新选择套餐，或直接继续支付原订单。",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "取消订单",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "继续支付",
   "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
@@ -5981,12 +5981,12 @@ const zhCN: Record<string, string> = {
   "chat.empty.description": "开始在 {workspace} 项目新建任务",
   "chat.empty.description.beforeWorkspace": "开始在",
   "chat.empty.description.afterWorkspace": "项目新建任务",
-  "chat.empty.greeting.morningEarly": "早上好呀，新的一天开始啦",
-  "chat.empty.greeting.morning": "上午好呀，有什么想让我帮忙的吗",
-  "chat.empty.greeting.noon": "中午好呀，要不要先休息一下",
-  "chat.empty.greeting.afternoon": "下午好呀，接下来交给我吧",
-  "chat.empty.greeting.evening": "晚上好呀，今天辛苦啦",
-  "chat.empty.greeting.lateNight": "夜深啦，别忘了照顾好自己哦",
+  "chat.empty.greeting.morningEarly": "早上好",
+  "chat.empty.greeting.morning": "上午好",
+  "chat.empty.greeting.noon": "中午好",
+  "chat.empty.greeting.afternoon": "下午好",
+  "chat.empty.greeting.evening": "晚上好",
+  "chat.empty.greeting.lateNight": "晚上好",
   "chat.draft.suggestedPrompt.recentCommits": "检查近 7 天的 commit",
   "chat.draft.suggestedPrompt.recentCommits.prompt":
     "检查当前工作区近 7 天的 Git commit，概括主要改动并指出潜在风险。",
@@ -6148,13 +6148,13 @@ const zhCN: Record<string, string> = {
   "chat.queue.releaseEdit": "解除",
   "chat.queue.remove": "移除待发送消息",
   "chat.queue.turnSteer.steering": "正在引导对话",
-  "chat.queue.paused.stopped": "由于你中断了当前响应，队列已暂停",
+  "chat.queue.paused.stopped": "由于您中断了当前响应，队列已暂停",
   "chat.queue.paused.error": "由于当前响应出错，队列已暂停（内容未丢失）",
   "chat.queue.paused.generic": "队列已暂停",
   "chat.queue.resume": "继续",
   "chat.queue.resume.description": "继续按顺序自动发送队列中的内容",
   "chat.queue.sendConfirm.title": "发送消息？",
-  "chat.queue.sendConfirm.description": "你即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
+  "chat.queue.sendConfirm.description": "您即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
   "chat.queue.sendConfirm.clear": "清空队列",
   "chat.queue.sendConfirm.keep": "发送消息",
   "chat.message.turnSteer.guided": "已引导对话",
@@ -6329,7 +6329,7 @@ const zhCN: Record<string, string> = {
   "chat.toolbar.computerUse.label": "电脑操作",
   "chat.toolbar.computerUse.tooltip.idle": "电脑操作空闲——首次使用时自动启动",
   "chat.toolbar.computerUse.tooltip.starting": "正在启用电脑操作插件…",
-  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述你想让 ANet One 做的事",
+  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述您想让 ANet One 做的事",
   "chat.toolbar.computerUse.tooltip.permissionRequired": "缺少 macOS 权限，点击完成授权",
   "chat.toolbar.computerUse.tooltip.error":
     "电脑操作启用失败 · 重启 ANet One 应用后重试，或让 ANet One 排查日志",
@@ -6683,9 +6683,9 @@ const zhCN: Record<string, string> = {
   // ── 直接启动的来龙去脉：run 详情侧板的 provenance 节。
   "chat.workflowLaunch.scope.project": "项目",
   "chat.workflowLaunch.scope.global": "全局",
-  "chat.workflowLaunch.startedByYou": "由你从工作流中枢启动",
+  "chat.workflowLaunch.startedByYou": "由您从工作流中枢启动",
   // 「配置」修订出来的 run 的来龙去脉块。
-  "chat.workflowLaunch.settingsChangedByYou": "由你调整设置",
+  "chat.workflowLaunch.settingsChangedByYou": "由您调整设置",
   "chat.workflowLaunch.settings.model": "子代理模型",
   "chat.workflowLaunch.settings.limit": "最大并发数",
   "chat.workflowLaunch.settings.sessionModel": "会话模型",
@@ -6969,7 +6969,7 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.status.errored": "出错",
   "chat.toolCall.workflow.run.status.stopped": "已停止",
   // stopped 的原因词，跟在状态词后。
-  "chat.toolCall.workflow.run.stopReason.user": "你停止的",
+  "chat.toolCall.workflow.run.stopReason.user": "您停止的",
   "chat.toolCall.workflow.run.stopReason.model": "代理停止的",
   "chat.toolCall.workflow.run.stopReason.provider": "模型侧错误",
   "chat.toolCall.workflow.run.stopReason.interrupted": "进程已退出",
@@ -7030,7 +7030,7 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.global": "已保存为全局工作流",
   "chat.toolCall.workflow.saveRun.title": "保存工作流",
   "chat.toolCall.workflow.saveRun.lead": "让 ANet One 帮我提炼保存",
-  "chat.toolCall.workflow.saveRun.lead.hint": "ANet One 会帮你提炼出可复用的工作流，再交你确认。",
+  "chat.toolCall.workflow.saveRun.lead.hint": "ANet One 会帮您提炼出可复用的工作流，再交您确认。",
   "chat.toolCall.workflow.saveRun.lead.sending": "已交给 ANet One…",
   "chat.toolCall.workflow.saveRun.lead.unsupported": "当前 agent 不支持直接保存。",
   "chat.toolCall.workflow.saveRun.or": "或按原样直接保存",
@@ -7568,7 +7568,7 @@ const zhCN: Record<string, string> = {
   "chat.elicitation.title": "需要确认",
   "chat.elicitation.keyboardHint": "使用 Tab / 上下键选择，回车或空格选中",
   "chat.elicitation.customAnswer": "自定义回答",
-  "chat.elicitation.customAnswer.placeholder": "输入你的回答...",
+  "chat.elicitation.customAnswer.placeholder": "输入您的回答...",
   "chat.elicitation.noAnswerProvided": "未提供回答",
   "chat.elicitation.noQuestions": "没有可回答的问题。",
   "chat.elicitation.dismiss": "忽略",
@@ -7614,7 +7614,7 @@ const zhCN: Record<string, string> = {
   "mode.label.glm.guarded": "自主模式",
   "mode.description.glm.guarded": "在有风险时询问",
   "mode.yoloConfirmation.title": "要启用完全访问吗？",
-  "mode.yoloConfirmation.description": "启用后，任务可以直接执行以下操作，无需逐次请求你确认。",
+  "mode.yoloConfirmation.description": "启用后，任务可以直接执行以下操作，无需逐次请求您确认。",
   "mode.yoloConfirmation.files": "文件和文件夹",
   "mode.yoloConfirmation.files.description": "读取、创建、修改和删除可访问的文件。",
   "mode.yoloConfirmation.commands": "终端命令",
@@ -7622,7 +7622,7 @@ const zhCN: Record<string, string> = {
   "mode.yoloConfirmation.network": "网络和应用",
   "mode.yoloConfirmation.network.description": "访问网络、发送数据，以及调用已连接的应用。",
   "mode.yoloConfirmation.risk":
-    "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。你可以随时切回其他权限模式。",
+    "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。您可以随时切回其他权限模式。",
   "mode.yoloConfirmation.acknowledgement": "我已了解风险，并对自己的数据安全负责。",
   "mode.yoloConfirmation.confirm": "确认启用",
   "mode.label.glm.yolo": "完全访问",
@@ -7806,7 +7806,7 @@ const zhCN: Record<string, string> = {
   "automations.edit.promptPlaceholder":
     "例如：Review 最近 24 小时的提交，总结可能引入的 bug 和修复建议",
   "automations.empty.title": "还没有定时任务",
-  "automations.empty.description": "创建一个任务，按周期自动运行你的指令。",
+  "automations.empty.description": "创建一个任务，按周期自动运行您的指令。",
   "automations.empty.createManually": "手动创建",
   "automations.lifecycle.active": "运行中",
   "automations.lifecycle.paused": "已暂停",
@@ -7917,7 +7917,7 @@ const zhCN: Record<string, string> = {
   "automations.form.save": "保存",
   "automations.form.saving": "保存中…",
   "automations.unsaved.title": "丢弃定时任务的草稿？",
-  "automations.unsaved.description": "你对这个定时任务的更改将会丢失",
+  "automations.unsaved.description": "您对这个定时任务的更改将会丢失",
   "automations.unsaved.discard": "丢弃",
   "automations.unsaved.save": "保存",
   "automations.runs.title": "运行历史",

@@ -425,7 +425,7 @@ describe("动态工作流 · run 侧板细节与配置弹层", () => {
     );
     const provenance = amendedPane.$('[data-testid="workflow-run-provenance"]');
     await provenance.waitForExist({ timeout: 30000 });
-    expect(await textOf(provenance)).toContain("由你调整设置");
+    expect(await textOf(provenance)).toContain("由您调整设置");
     expect(await textOf(provenance)).toContain("子代理模型");
     await browser.waitUntil(
       async () =>

@@ -175,7 +175,7 @@ Slash Commands:
         unavailable: "无法读取子代理输出",
         retry: "重试",
         more: "加载更多",
-        pendingMain: "主会话需要你的输入，返回后处理",
+        pendingMain: "主会话需要您的输入，返回后处理",
         ended: (count) => `已结束 (${count})`,
         status: {
           running: "运行中",
@@ -337,7 +337,7 @@ Slash Commands:
           stopped: "已停止",
         },
         stopReason: {
-          user: "你停止的",
+          user: "您停止的",
           model: "代理停止的",
           provider: "模型侧错误",
           interrupted: "进程已退出",

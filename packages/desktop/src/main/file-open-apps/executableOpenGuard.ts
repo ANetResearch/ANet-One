@@ -103,7 +103,7 @@ const MESSAGES: Record<
 > = {
   "zh-CN": {
     message: "此文件打开后可能执行命令",
-    detail: (name) => `「${name}」会被系统当作程序或脚本运行。只在你信任它的来源时继续。`,
+    detail: (name) => `「${name}」会被系统当作程序或脚本运行。只在您信任它的来源时继续。`,
     open: "仍然打开",
     cancel: "取消",
   },

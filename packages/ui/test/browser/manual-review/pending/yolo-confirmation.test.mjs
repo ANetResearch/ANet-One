@@ -183,7 +183,7 @@ for (const width of [390, 1200])
             assert.equal(
               await dialog(page).locator(":scope > p").textContent(),
               locale === "zh-CN"
-                ? "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。你可以随时切回其他权限模式。"
+                ? "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。您可以随时切回其他权限模式。"
                 : "These actions may cause data loss or disclosure. Enable only for tasks you trust. You can switch to another permission mode at any time.",
             );
             const checkbox = dialog(page).getByRole("checkbox", { name: riskLabel });

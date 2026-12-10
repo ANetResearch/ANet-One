@@ -1,0 +1,1109 @@
+Subject: Copy tone: formal greetings, formal Chinese pronoun, permission prompts
+
+The start page greeted by time of day in a chatty voice ("Good afternoon!
+Leave the rest to me.", "早上好呀，新的一天开始啦", "夜深啦，别忘了照顾好自己哦"),
+and the onboarding headline read "Simple, Fast, Vibe-Ready!". The greetings
+are now the plain salutation for the time of day, the office-mode greeting
+asks for the task, and the headline reads "Agents that work together"; all
+ten interface languages are updated together.
+
+Chinese strings addressed the user as 你 in 59 interface strings, 2 CLI
+strings and 6 desktop dialogs, and as 您 elsewhere; they now use 您
+throughout. Prompts written for the model are not changed.
+
+The macOS permission descriptions (Apple Events, Bluetooth, microphone) state
+what the application uses and when, without the second person.
+
+End-to-end specs that read the changed Chinese text follow it.
+
+Files: 22 modified
+---
+diff --git a/apps/anet-one-cli/packages/i18n/src/locales/zh-CN.ts b/apps/anet-one-cli/packages/i18n/src/locales/zh-CN.ts
+index 41b7b51e..9cf1d45f 100644
+--- a/apps/anet-one-cli/packages/i18n/src/locales/zh-CN.ts
++++ b/apps/anet-one-cli/packages/i18n/src/locales/zh-CN.ts
+@@ -175,7 +175,7 @@ Slash Commands:
+         unavailable: "无法读取子代理输出",
+         retry: "重试",
+         more: "加载更多",
+-        pendingMain: "主会话需要你的输入，返回后处理",
++        pendingMain: "主会话需要您的输入，返回后处理",
+         ended: (count) => `已结束 (${count})`,
+         status: {
+           running: "运行中",
+@@ -337,7 +337,7 @@ Slash Commands:
+           stopped: "已停止",
+         },
+         stopReason: {
+-          user: "你停止的",
++          user: "您停止的",
+           model: "代理停止的",
+           provider: "模型侧错误",
+           interrupted: "进程已退出",
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 523bda2e..71faf8ab 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -1003,12 +1003,12 @@ export default {
+     // Chromium 自带文案随之丢失（视频控件菜单只剩图标、播放速度子菜单空白）。
+     electronLanguages: MAC_ELECTRON_LANGUAGES,
+     extendInfo: {
+-      NSAppleEventsUsageDescription: `${desktopProductIdentity.productName} needs Apple Events access to coordinate local automation workflows with user-approved desktop apps.`,
++      NSAppleEventsUsageDescription: `${desktopProductIdentity.productName} uses Apple Events to coordinate local automation with desktop applications that the user has approved.`,
+       // 缺失该 key 时 macOS 会静默拒绝 CoreBluetooth 枚举，内置浏览器 Web Bluetooth
+       // 的设备选择器列表恒为空（实测 Chrome 有蓝牙隐私权限则正常）。
+-      NSBluetoothAlwaysUsageDescription: `${desktopProductIdentity.productName} needs Bluetooth access to list nearby devices when a website you open in the embedded browser requests one.`,
++      NSBluetoothAlwaysUsageDescription: `${desktopProductIdentity.productName} uses Bluetooth to list nearby devices when a website in the embedded browser requests them.`,
+       // 内置浏览器网页与插件沙箱申请麦克风时依赖该 key；缺失时 macOS 不授予麦克风权限。
+-      NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} needs microphone access when a website in the embedded browser or an installed plugin requests it.`,
++      NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} uses the microphone when a website in the embedded browser or an installed plugin requests it.`,
+     },
+     // 预签名脚本走的是原生 codesign，要求完整的 "Developer ID Application: ..." 身份串；
+     // 但 electron-builder 的 mac.identity 在 26.x 下会拒绝带此前缀的名字。
+diff --git a/packages/desktop/src/main/autoUpdater.ts b/packages/desktop/src/main/autoUpdater.ts
+index cc425952..d54c7965 100644
+--- a/packages/desktop/src/main/autoUpdater.ts
++++ b/packages/desktop/src/main/autoUpdater.ts
+@@ -501,7 +501,7 @@ async function confirmLinuxPackageAuthorization(): Promise<boolean> {
+     title: isZh ? "可能需要系统授权" : "System authorization may be required",
+     message: isZh ? "更新可能需要管理员权限" : "This update may require administrator permission",
+     detail: isZh
+-      ? "请留意系统授权窗口；如果你从终端启动 ANet One，请查看启动 ANet One 的终端。ANet One 不会读取或保存密码。"
++      ? "请留意系统授权窗口；如果您从终端启动 ANet One，请查看启动 ANet One 的终端。ANet One 不会读取或保存密码。"
+       : "Watch for a system authorization dialog. If you started ANet One from a terminal, check that terminal. ANet One does not read or store your password.",
+     buttons: isZh ? ["继续", "稍后"] : ["Continue", "Later"],
+     defaultId: 0,
+diff --git a/packages/desktop/src/main/desktopArchitectureGuard.ts b/packages/desktop/src/main/desktopArchitectureGuard.ts
+index 46e58bea..6e79e141 100644
+--- a/packages/desktop/src/main/desktopArchitectureGuard.ts
++++ b/packages/desktop/src/main/desktopArchitectureGuard.ts
+@@ -67,7 +67,7 @@ export function formatArchitectureMismatchDialogText(
+       title: "架构不匹配",
+       message: "当前安装的不是适配本机的版本",
+       detail:
+-        `你正在运行 ${mismatch.binaryArch} 版本，但本机是 ${mismatch.nativeArch}（Apple 芯片）架构，` +
++        `您正在运行 ${mismatch.binaryArch} 版本，但本机是 ${mismatch.nativeArch}（Apple 芯片）架构，` +
+         `当前通过系统转译运行，会更慢、更耗电。\n\n` +
+         `建议前往发布页下载并安装 ${mismatch.nativeArch} 原生版本以获得最佳性能。`,
+       downloadButton: "前往下载",
+diff --git a/packages/desktop/src/main/desktopOAuthDeepLink.ts b/packages/desktop/src/main/desktopOAuthDeepLink.ts
+index d9c104eb..d927bb91 100644
+--- a/packages/desktop/src/main/desktopOAuthDeepLink.ts
++++ b/packages/desktop/src/main/desktopOAuthDeepLink.ts
+@@ -150,7 +150,7 @@ export function resolveExternalWorkspaceOpenDialogCopy(
+       buttons: ["打开文件夹", "取消"],
+       title: "打开外部 ANet One 链接？",
+       message: "是否在 ANet One 中打开此文件夹？",
+-      detail: (path) => `${path}\n\n只打开你信任来源的文件夹。项目设置可能影响 agent runtime。`,
++      detail: (path) => `${path}\n\n只打开您信任来源的文件夹。项目设置可能影响 agent runtime。`,
+     };
+   }
+ 
+diff --git a/packages/desktop/src/main/file-open-apps/executableOpenGuard.ts b/packages/desktop/src/main/file-open-apps/executableOpenGuard.ts
+index fac19f27..f53f79f1 100644
+--- a/packages/desktop/src/main/file-open-apps/executableOpenGuard.ts
++++ b/packages/desktop/src/main/file-open-apps/executableOpenGuard.ts
+@@ -103,7 +103,7 @@ const MESSAGES: Record<
+ > = {
+   "zh-CN": {
+     message: "此文件打开后可能执行命令",
+-    detail: (name) => `「${name}」会被系统当作程序或脚本运行。只在你信任它的来源时继续。`,
++    detail: (name) => `「${name}」会被系统当作程序或脚本运行。只在您信任它的来源时继续。`,
+     open: "仍然打开",
+     cancel: "取消",
+   },
+diff --git a/packages/desktop/src/main/forceUpdatePrompt.ts b/packages/desktop/src/main/forceUpdatePrompt.ts
+index a3bde688..ff16827e 100644
+--- a/packages/desktop/src/main/forceUpdatePrompt.ts
++++ b/packages/desktop/src/main/forceUpdatePrompt.ts
+@@ -51,11 +51,11 @@ function buildForceUpdatePromptMessages(locale: Locale) {
+       installingTitle: "正在安装更新",
+       installingMessage: "ANet One 即将重启完成安装。",
+       errorTitle: "自动升级失败",
+-      errorMessage: "你可以重试自动升级，或改用手动升级。",
++      errorMessage: "您可以重试自动升级，或改用手动升级。",
+       devSkippedTitle: "调试环境无法自动升级",
+       devSkippedMessage: "自动升级仅在打包后的应用中可用，请使用手动升级或打包应用验证。",
+       confirmCloseTitle: "自动升级正在进行",
+-      confirmCloseMessage: "关闭窗口会中断当前自动升级流程，旧版本仍然无法进入主界面。你可以继续等待，或确认关闭并退出。",
++      confirmCloseMessage: "关闭窗口会中断当前自动升级流程，旧版本仍然无法进入主界面。您可以继续等待，或确认关闭并退出。",
+       confirmCloseButton: "确认关闭",
+       continueUpdateButton: "继续更新",
+       retryButton: "重试自动升级",
+diff --git a/packages/desktop/test/e2e/automations/workflows/automations-workflows-hub.test.ts b/packages/desktop/test/e2e/automations/workflows/automations-workflows-hub.test.ts
+index f5fac953..afb1caac 100644
+--- a/packages/desktop/test/e2e/automations/workflows/automations-workflows-hub.test.ts
++++ b/packages/desktop/test/e2e/automations/workflows/automations-workflows-hub.test.ts
+@@ -749,7 +749,7 @@ describe("直接启动 E2E", () => {
+     expect(cardText).toContain(LAUNCH_OK_NAME);
+     expect(cardText).not.toContain(LAUNCH_OK_ARG_VALUE);
+ 
+-    // 4b) 卡上的 ⤢ 开 run 详情侧板：来龙去脉节写着「由你从工作流中枢启动」、作用域与刚填的实参值。
++    // 4b) 卡上的 ⤢ 开 run 详情侧板：来龙去脉节写着「由您从工作流中枢启动」、作用域与刚填的实参值。
+     await clickTestIdByDom("workflow-card-open-details", {
+       timeoutMsg: "run 卡上没有「打开运行详情」",
+     });
+diff --git a/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-pane-details.test.ts b/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-pane-details.test.ts
+index eed5f3e2..3201a1ff 100644
+--- a/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-pane-details.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-pane-details.test.ts
+@@ -425,7 +425,7 @@ describe("动态工作流 · run 侧板细节与配置弹层", () => {
+     );
+     const provenance = amendedPane.$('[data-testid="workflow-run-provenance"]');
+     await provenance.waitForExist({ timeout: 30000 });
+-    expect(await textOf(provenance)).toContain("由你调整设置");
++    expect(await textOf(provenance)).toContain("由您调整设置");
+     expect(await textOf(provenance)).toContain("子代理模型");
+     await browser.waitUntil(
+       async () =>
+diff --git a/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-stop.test.ts b/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-stop.test.ts
+index fc1d8339..9494aa02 100644
+--- a/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-stop.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-stop.test.ts
+@@ -15,7 +15,7 @@ import {
+ 
+ // 用户从 GUI 停止一次在跑的 run（docs/dynamic-workflow/presentation.md「The run card」「The run pane」
+ // 「The sidebar run line」、docs/dynamic-workflow/transcript-and-notifications.md「The notification row」
+-// 「What the model reads」）：卡、侧板、侧栏运行行一起落到「已停止 · 你停止的」，主代理收到
++// 「What the model reads」）：卡、侧板、侧栏运行行一起落到「已停止 · 您停止的」，主代理收到
+ // stop-reason=user 的通知，对话还能接着走。
+ //
+ // case-local 回放只决定主模型的选择；真实 Skill、工作流编译、审批、run 引擎、停止与通知走产品链路。
+@@ -37,7 +37,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
+     await clearAppData();
+   });
+ 
+-  it("DWX-01 从 run 卡停止：卡、侧板、侧栏运行行都落到「已停止 · 你停止的」，没有一处还显示运行中", async function () {
++  it("DWX-01 从 run 卡停止：卡、侧板、侧栏运行行都落到「已停止 · 您停止的」，没有一处还显示运行中", async function () {
+     this.timeout(240000);
+     await sendV4Prompt("E2E_DWX_START 使用工作流跑一个长时间等待的任务。");
+     await approveV4Permission();
+@@ -157,10 +157,10 @@ describe("动态工作流 · 停止在跑的 run", () => {
+     await expect(digest.$('[data-testid="workflow-digest-cancel"]')).not.toBeExisting();
+     await expect(digest.$('[data-testid="workflow-digest-resume"]')).toBeDisplayed();
+ 
+-    // 侧板：状态行「已停止 · 你停止的」，Stop 仍在但不可用，Resume 出现，结果面板写「实例已停止 · 你停止的」。
++    // 侧板：状态行「已停止 · 您停止的」，Stop 仍在但不可用，Resume 出现，结果面板写「实例已停止 · 您停止的」。
+     await expect($('[data-testid="workflow-run-status"]')).toHaveText("已停止");
+     await expect($('[data-testid="workflow-run-status-reason"]')).toHaveText(
+-      expect.stringContaining("你停止的"),
++      expect.stringContaining("您停止的"),
+     );
+     await expect($('[data-testid="workflow-run-cancel"]')).toBeDisabled();
+     await expect($('[data-testid="workflow-run-resume"]')).toBeDisplayed();
+@@ -168,7 +168,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
+     await errorPanel.waitForDisplayed({ timeout: 30000 });
+     expect(await errorPanel.getText()).toContain("实例已停止");
+     await expect($('[data-testid="workflow-run-stop-reason"]')).toHaveText(
+-      expect.stringContaining("你停止的"),
++      expect.stringContaining("您停止的"),
+     );
+ 
+     // 侧栏：会话正打开着，run 在读者眼前结束即被确认，运行行折叠；任何地方都不再有 running 的运行行。
+@@ -188,7 +188,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
+     });
+   });
+ 
+-  it("DWX-02 主代理读到 stop-reason=user 的通知；通知行写「工作流已停止 · 你停止的」，对话可以继续", async function () {
++  it("DWX-02 主代理读到 stop-reason=user 的通知；通知行写「工作流已停止 · 您停止的」，对话可以继续", async function () {
+     this.timeout(180000);
+     // 模型读到的终态通知：status=stopped、stop-reason=user、摘要句与「用户有意停止」的交付指引。
+     await waitForUpstreamRequest(
+@@ -210,7 +210,7 @@ describe("动态工作流 · 停止在跑的 run", () => {
+ 
+     // 通知行：工作流图标的工具行，种类词带原因词，主文本是 run 名。
+     const row = await $(
+-      `//*[starts-with(@data-testid, "chat-workflow-notification-row-")][contains(., "工作流已停止 · 你停止的")]`,
++      `//*[starts-with(@data-testid, "chat-workflow-notification-row-")][contains(., "工作流已停止 · 您停止的")]`,
+     );
+     await row.waitForDisplayed({ timeout: 30000 });
+     expect(await row.getText()).toContain(RUN_NAME);
+diff --git a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-session-approvals.test.ts b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-session-approvals.test.ts
+index fae5ae35..f996d95a 100644
+--- a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-session-approvals.test.ts
++++ b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-session-approvals.test.ts
+@@ -398,7 +398,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
+     evidence.reconsentDialog = reconsent;
+     expect(reconsent).toContain(`允许「${PLUGIN}」读取和操作会话？`);
+     expect(reconsent).toContain(
+-      "插件项目里的会话：插件还能替你批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。",
++      "插件项目里的会话：插件还能替您批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。",
+     );
+     expect(reconsent).not.toContain("完全访问：");
+     screenshots.push(await capturePluginManualReview(CASE_ID, "reconsent-dialog-zh-CN-zai-light"));
+@@ -635,7 +635,7 @@ describe("PLM-EXT-P3E 插件回答审批、提问与切换权限模式", () => {
+     const dialog = await openGrantDialog();
+     evidence.fullAccessDialog = dialog;
+     expect(dialog).toContain(`允许「${PLUGIN}」读取和操作会话？`);
+-    expect(dialog).toContain("插件项目里的会话：插件还能替你批准或拒绝工具调用");
++    expect(dialog).toContain("插件项目里的会话：插件还能替您批准或拒绝工具调用");
+     expect(dialog).toContain("完全访问：插件可以把它项目里的会话切到完全访问");
+     screenshots.push(
+       await capturePluginManualReview(CASE_ID, "full-access-dialog-zh-CN-zai-light"),
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index d90d106e..f708aaed 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -836,7 +836,7 @@ const enUS: Record<string, string> = {
+   "occupationOnboarding.error": "Failed to save. Please try again.",
+   "occupationOnboarding.stepRole": "Your work",
+   "occupationOnboarding.stepPreferences": "Preferences",
+-  "occupationOnboarding.heroTitle": "Simple, Fast, Vibe‑Ready!",
++  "occupationOnboarding.heroTitle": "Agents that work together",
+   "occupationOnboarding.heroDescription":
+     "Tackle complex goals with multiple agents.\nStay in control, wherever you are.",
+   "occupationOnboarding.title": "What do you do?",
+@@ -3907,7 +3907,7 @@ const enUS: Record<string, string> = {
+   "settings.nav.appearanceDescription": "Theme, UI font size, and code presentation",
+   "settings.themeCardTitle": "Theme",
+   "settings.themeCardDescription": "Use light, dark, or follow the system setting",
+-  "chat.empty.greeting.office": "What's on your plate today? Leave it to me.",
++  "chat.empty.greeting.office": "Describe the task to begin",
+   "settings.interfaceMode": "Interface mode",
+   "settings.interfaceMode.office": "Office mode",
+   "settings.interfaceMode.coding": "Coding mode",
+@@ -6429,12 +6429,12 @@ const enUS: Record<string, string> = {
+   "chat.empty.description": "Start a new task in {workspace}",
+   "chat.empty.description.beforeWorkspace": "Start a new task in",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Morning, ready when you are",
+-  "chat.empty.greeting.morning": "Morning, how can I help?",
+-  "chat.empty.greeting.noon": "Noon break?",
+-  "chat.empty.greeting.afternoon": "Good afternoon! Leave the rest to me.",
+-  "chat.empty.greeting.evening": "Evening, nice work today",
+-  "chat.empty.greeting.lateNight": "It's late—remember to take care of yourself.",
++  "chat.empty.greeting.morningEarly": "Good morning",
++  "chat.empty.greeting.morning": "Good morning",
++  "chat.empty.greeting.noon": "Good afternoon",
++  "chat.empty.greeting.afternoon": "Good afternoon",
++  "chat.empty.greeting.evening": "Good evening",
++  "chat.empty.greeting.lateNight": "Good evening",
+   "chat.draft.suggestedPrompt.recentCommits": "Review commits from the last 7 days",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Review Git commits from the last 7 days in this workspace, summarize the main changes, and identify potential risks.",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index f14e3dad..da01246f 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -851,7 +851,7 @@ const esES: Record<string, string> = {
+   "occupationOnboarding.error": "No se pudo guardar. Vuelve a intentarlo.",
+   "occupationOnboarding.stepRole": "Tu trabajo",
+   "occupationOnboarding.stepPreferences": "Preferencias",
+-  "occupationOnboarding.heroTitle": "¡Simple, rápido y listo para el vibe!",
++  "occupationOnboarding.heroTitle": "Agentes que trabajan en conjunto",
+   "occupationOnboarding.heroDescription":
+     "Aborda objetivos complejos con varios agentes.\nMantén el control, estés donde estés.",
+   "occupationOnboarding.title": "¿A qué te dedicas?",
+@@ -3968,7 +3968,7 @@ const esES: Record<string, string> = {
+   "settings.themeCardTitle": "Tema",
+   "settings.themeCardDescription":
+     "Usa el tema claro, el oscuro o sigue la configuración del sistema",
+-  "chat.empty.greeting.office": "¿Qué tienes pendiente hoy? Déjamelo a mí.",
++  "chat.empty.greeting.office": "Describa la tarea para comenzar",
+   "settings.interfaceMode": "Modo de interfaz",
+   "settings.interfaceMode.office": "Modo oficina",
+   "settings.interfaceMode.coding": "Modo programación",
+@@ -6572,12 +6572,12 @@ const esES: Record<string, string> = {
+   "chat.empty.description": "Inicia una nueva tarea en {workspace}",
+   "chat.empty.description.beforeWorkspace": "Inicia una nueva tarea en",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Buenos días, listo cuando tú lo estés",
+-  "chat.empty.greeting.morning": "Buenos días, ¿en qué puedo ayudarte?",
+-  "chat.empty.greeting.noon": "¿Un descanso al mediodía?",
+-  "chat.empty.greeting.afternoon": "¡Buenas tardes! Deja el resto en mis manos.",
+-  "chat.empty.greeting.evening": "Buenas noches, buen trabajo hoy",
+-  "chat.empty.greeting.lateNight": "Ya es tarde: no olvides cuidarte.",
++  "chat.empty.greeting.morningEarly": "Buenos días",
++  "chat.empty.greeting.morning": "Buenos días",
++  "chat.empty.greeting.noon": "Buenas tardes",
++  "chat.empty.greeting.afternoon": "Buenas tardes",
++  "chat.empty.greeting.evening": "Buenas noches",
++  "chat.empty.greeting.lateNight": "Buenas noches",
+   "chat.draft.suggestedPrompt.recentCommits": "Revisar los commits de los últimos 7 días",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Revisa los commits de Git de los últimos 7 días en este espacio de trabajo, resume los cambios principales e identifica posibles riesgos.",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index d6829bb4..0b17d82d 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -785,7 +785,7 @@ const hiIN: Record<string, string> = {
+   "occupationOnboarding.error": "सहेजा नहीं जा सका। फिर कोशिश करें।",
+   "occupationOnboarding.stepRole": "आपका काम",
+   "occupationOnboarding.stepPreferences": "पसंद",
+-  "occupationOnboarding.heroTitle": "आसान, तेज़, वाइब कोडिंग के लिए तैयार!",
++  "occupationOnboarding.heroTitle": "साथ मिलकर काम करने वाले एजेंट",
+   "occupationOnboarding.heroDescription":
+     "कई एजेंटों के साथ मिलकर जटिल लक्ष्य पूरे करें।\nआप जहाँ भी हों, नियंत्रण आपके हाथ में रहे।",
+   "occupationOnboarding.title": "आप क्या काम करते हैं?",
+@@ -3778,7 +3778,7 @@ const hiIN: Record<string, string> = {
+   "settings.nav.appearanceDescription": "थीम, UI फ़ॉन्ट का आकार और कोड दिखाने का तरीका",
+   "settings.themeCardTitle": "थीम",
+   "settings.themeCardDescription": "लाइट या डार्क थीम चुनें या सिस्टम सेटिंग अपनाएँ",
+-  "chat.empty.greeting.office": "आज क्या काम है? मुझे सौंप दीजिए।",
++  "chat.empty.greeting.office": "शुरू करने के लिए कार्य का विवरण दें",
+   "settings.interfaceMode": "इंटरफ़ेस मोड",
+   "settings.interfaceMode.office": "ऑफ़िस मोड",
+   "settings.interfaceMode.coding": "कोडिंग मोड",
+@@ -6255,12 +6255,12 @@ const hiIN: Record<string, string> = {
+   "chat.empty.description": "{workspace} में नया टास्क शुरू करें",
+   "chat.empty.description.beforeWorkspace": "नया टास्क शुरू करें:",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "सुप्रभात! जब आप तैयार हों, मैं तैयार हूँ।",
+-  "chat.empty.greeting.morning": "सुप्रभात! मैं आपकी कैसे मदद करूँ?",
+-  "chat.empty.greeting.noon": "दोपहर में थोड़ा ब्रेक लें?",
+-  "chat.empty.greeting.afternoon": "शुभ दोपहर! बाकी काम मुझ पर छोड़ दें।",
+-  "chat.empty.greeting.evening": "शुभ संध्या! आज आपने अच्छा काम किया।",
+-  "chat.empty.greeting.lateNight": "काफ़ी रात हो गई है। अपना ख़याल रखना याद रखें।",
++  "chat.empty.greeting.morningEarly": "सुप्रभात",
++  "chat.empty.greeting.morning": "सुप्रभात",
++  "chat.empty.greeting.noon": "नमस्कार",
++  "chat.empty.greeting.afternoon": "नमस्कार",
++  "chat.empty.greeting.evening": "शुभ संध्या",
++  "chat.empty.greeting.lateNight": "शुभ संध्या",
+   "chat.draft.suggestedPrompt.recentCommits": "पिछले 7 दिनों के कमिट की समीक्षा करें",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "इस वर्कस्पेस में पिछले 7 दिनों के Git कमिट की समीक्षा करें, मुख्य बदलावों का सार दें और संभावित जोखिम बताएँ।",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 9a113c7c..a57426b9 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -816,7 +816,7 @@ const idID: Record<string, string> = {
+   "occupationOnboarding.error": "Gagal menyimpan. Silakan coba lagi.",
+   "occupationOnboarding.stepRole": "Pekerjaan Anda",
+   "occupationOnboarding.stepPreferences": "Preferensi",
+-  "occupationOnboarding.heroTitle": "Sederhana, Cepat, Siap Vibe!",
++  "occupationOnboarding.heroTitle": "Agen yang bekerja bersama",
+   "occupationOnboarding.heroDescription":
+     "Selesaikan tujuan kompleks dengan banyak agen.\nTetap memegang kendali, di mana pun Anda berada.",
+   "occupationOnboarding.title": "Apa pekerjaan Anda?",
+@@ -3896,7 +3896,7 @@ const idID: Record<string, string> = {
+   "settings.nav.appearanceDescription": "Tema, ukuran font antarmuka, dan tampilan kode",
+   "settings.themeCardTitle": "Tema",
+   "settings.themeCardDescription": "Gunakan tema terang, tema gelap, atau ikuti pengaturan sistem",
+-  "chat.empty.greeting.office": "Ada pekerjaan apa hari ini? Serahkan saja kepada saya.",
++  "chat.empty.greeting.office": "Jelaskan tugas untuk memulai",
+   "settings.interfaceMode": "Mode antarmuka",
+   "settings.interfaceMode.office": "Mode kantor",
+   "settings.interfaceMode.coding": "Mode pemrograman",
+@@ -6461,12 +6461,12 @@ const idID: Record<string, string> = {
+   "chat.empty.description": "Mulai tugas baru di {workspace}",
+   "chat.empty.description.beforeWorkspace": "Mulai tugas baru di",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Selamat pagi! Saya siap kapan pun Anda siap.",
+-  "chat.empty.greeting.morning": "Selamat pagi! Ada yang bisa saya bantu?",
+-  "chat.empty.greeting.noon": "Mau istirahat siang?",
+-  "chat.empty.greeting.afternoon": "Selamat sore! Serahkan sisanya kepada saya.",
+-  "chat.empty.greeting.evening": "Selamat malam! Kerja bagus hari ini.",
+-  "chat.empty.greeting.lateNight": "Sudah larut. Jangan lupa jaga diri, ya.",
++  "chat.empty.greeting.morningEarly": "Selamat pagi",
++  "chat.empty.greeting.morning": "Selamat pagi",
++  "chat.empty.greeting.noon": "Selamat siang",
++  "chat.empty.greeting.afternoon": "Selamat sore",
++  "chat.empty.greeting.evening": "Selamat malam",
++  "chat.empty.greeting.lateNight": "Selamat malam",
+   "chat.draft.suggestedPrompt.recentCommits": "Tinjau commit dari 7 hari terakhir",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Tinjau commit Git dari 7 hari terakhir di workspace ini, rangkum perubahan utama, dan identifikasi potensi risiko.",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 7a3c3dc1..79cd5bcf 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -570,7 +570,7 @@ const jaJP: Record<string, string> = {
+   "occupationOnboarding.error": "保存できませんでした。もう一度お試しください。",
+   "occupationOnboarding.stepRole": "お仕事",
+   "occupationOnboarding.stepPreferences": "設定",
+-  "occupationOnboarding.heroTitle": "シンプル、高速、Vibe‑Ready！",
++  "occupationOnboarding.heroTitle": "協働するエージェント",
+   "occupationOnboarding.heroDescription":
+     "複数のエージェントで複雑な目標に取り組む。\nどこにいてもコントロールを手元に。",
+   "occupationOnboarding.title": "どのようなお仕事をされていますか？",
+@@ -3491,7 +3491,7 @@ const jaJP: Record<string, string> = {
+   "settings.nav.appearanceDescription": "テーマ、UI のフォントサイズ、コードの表示",
+   "settings.themeCardTitle": "テーマ",
+   "settings.themeCardDescription": "ライト、ダーク、またはシステム設定に従う",
+-  "chat.empty.greeting.office": "今日のお仕事は何ですか？お任せください。",
++  "chat.empty.greeting.office": "依頼する作業を入力してください",
+   "settings.interfaceMode": "インターフェースモード",
+   "settings.interfaceMode.office": "オフィスモード",
+   "settings.interfaceMode.coding": "コーディングモード",
+@@ -6041,12 +6041,12 @@ const jaJP: Record<string, string> = {
+   "chat.empty.description": "{workspace}で新しいタスクを開始",
+   "chat.empty.description.beforeWorkspace": "次の場所で新しいタスクを開始:",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "おはようございます。いつでも始められます",
+-  "chat.empty.greeting.morning": "おはようございます。何をお手伝いしましょうか？",
+-  "chat.empty.greeting.noon": "お昼休みですか？",
+-  "chat.empty.greeting.afternoon": "こんにちは！あとはお任せください。",
+-  "chat.empty.greeting.evening": "こんばんは。今日もお疲れさまでした",
+-  "chat.empty.greeting.lateNight": "夜も遅いです。無理せず休んでくださいね。",
++  "chat.empty.greeting.morningEarly": "おはようございます",
++  "chat.empty.greeting.morning": "おはようございます",
++  "chat.empty.greeting.noon": "こんにちは",
++  "chat.empty.greeting.afternoon": "こんにちは",
++  "chat.empty.greeting.evening": "こんばんは",
++  "chat.empty.greeting.lateNight": "こんばんは",
+   "chat.draft.suggestedPrompt.recentCommits": "過去 7 日間のコミットをレビュー",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "このワークスペースの過去 7 日間の Git コミットをレビューし、主な変更点をまとめて、潜在的なリスクを特定してください。",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index 75805ead..7dbca233 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -549,7 +549,7 @@ const koKR: Record<string, string> = {
+   "occupationOnboarding.error": "저장하지 못했습니다. 다시 시도하세요.",
+   "occupationOnboarding.stepRole": "직무",
+   "occupationOnboarding.stepPreferences": "환경설정",
+-  "occupationOnboarding.heroTitle": "간단하고, 빠르게, Vibe 준비 완료!",
++  "occupationOnboarding.heroTitle": "함께 일하는 에이전트",
+   "occupationOnboarding.heroDescription":
+     "여러 에이전트로 복잡한 목표를 해결하세요.\n어디에 있든 주도권을 유지하세요.",
+   "occupationOnboarding.title": "어떤 일을 하시나요?",
+@@ -3395,7 +3395,7 @@ const koKR: Record<string, string> = {
+   "settings.nav.appearanceDescription": "테마, UI 글꼴 크기, 코드 표시",
+   "settings.themeCardTitle": "테마",
+   "settings.themeCardDescription": "라이트, 다크 또는 시스템 설정 따르기",
+-  "chat.empty.greeting.office": "오늘 할 일이 무엇인가요? 저에게 맡겨 주세요.",
++  "chat.empty.greeting.office": "작업 내용을 입력하여 시작하십시오",
+   "settings.interfaceMode": "인터페이스 모드",
+   "settings.interfaceMode.office": "오피스 모드",
+   "settings.interfaceMode.coding": "코딩 모드",
+@@ -5889,12 +5889,12 @@ const koKR: Record<string, string> = {
+   "chat.empty.description": "{workspace}에서 새 작업 시작",
+   "chat.empty.description.beforeWorkspace": "새 작업 시작:",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "좋은 아침입니다. 준비되면 시작하세요",
+-  "chat.empty.greeting.morning": "좋은 아침입니다. 무엇을 도와드릴까요?",
+-  "chat.empty.greeting.noon": "점심시간인가요?",
+-  "chat.empty.greeting.afternoon": "좋은 오후입니다! 나머지는 맡겨 주세요.",
+-  "chat.empty.greeting.evening": "좋은 저녁입니다. 오늘도 수고하셨습니다",
+-  "chat.empty.greeting.lateNight": "늦은 시간이네요. 건강도 챙기세요.",
++  "chat.empty.greeting.morningEarly": "좋은 아침입니다",
++  "chat.empty.greeting.morning": "좋은 아침입니다",
++  "chat.empty.greeting.noon": "안녕하세요",
++  "chat.empty.greeting.afternoon": "안녕하세요",
++  "chat.empty.greeting.evening": "좋은 저녁입니다",
++  "chat.empty.greeting.lateNight": "좋은 저녁입니다",
+   "chat.draft.suggestedPrompt.recentCommits": "최근 7일간의 커밋 검토",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "이 워크스페이스에서 최근 7일간의 Git 커밋을 검토하고, 주요 변경 사항을 요약하며, 잠재적 위험을 찾아 주세요.",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 2bb9b202..a45f2363 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -839,7 +839,7 @@ const ptBR: Record<string, string> = {
+   "occupationOnboarding.error": "Falha ao salvar. Tente novamente.",
+   "occupationOnboarding.stepRole": "Seu trabalho",
+   "occupationOnboarding.stepPreferences": "Preferências",
+-  "occupationOnboarding.heroTitle": "Simples, rápido e pronto para a vibe!",
++  "occupationOnboarding.heroTitle": "Agentes que trabalham em conjunto",
+   "occupationOnboarding.heroDescription":
+     "Alcance objetivos complexos com vários agentes.\nMantenha o controle, onde quer que você esteja.",
+   "occupationOnboarding.title": "O que você faz?",
+@@ -3931,7 +3931,7 @@ const ptBR: Record<string, string> = {
+   "settings.nav.appearanceDescription": "Tema, tamanho da fonte da interface e exibição de código",
+   "settings.themeCardTitle": "Tema",
+   "settings.themeCardDescription": "Use claro, escuro ou siga a configuração do sistema",
+-  "chat.empty.greeting.office": "O que você tem para hoje? Deixe comigo.",
++  "chat.empty.greeting.office": "Descreva a tarefa para começar",
+   "settings.interfaceMode": "Modo da interface",
+   "settings.interfaceMode.office": "Modo escritório",
+   "settings.interfaceMode.coding": "Modo programação",
+@@ -6513,12 +6513,12 @@ const ptBR: Record<string, string> = {
+   "chat.empty.description": "Inicie uma nova tarefa em {workspace}",
+   "chat.empty.description.beforeWorkspace": "Inicie uma nova tarefa em",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Bom dia, pronto quando você estiver",
+-  "chat.empty.greeting.morning": "Bom dia, como posso ajudar?",
+-  "chat.empty.greeting.noon": "Hora do almoço?",
+-  "chat.empty.greeting.afternoon": "Boa tarde! Deixe o resto comigo.",
+-  "chat.empty.greeting.evening": "Boa noite, bom trabalho hoje",
+-  "chat.empty.greeting.lateNight": "Já é tarde — lembre-se de se cuidar.",
++  "chat.empty.greeting.morningEarly": "Bom dia",
++  "chat.empty.greeting.morning": "Bom dia",
++  "chat.empty.greeting.noon": "Boa tarde",
++  "chat.empty.greeting.afternoon": "Boa tarde",
++  "chat.empty.greeting.evening": "Boa noite",
++  "chat.empty.greeting.lateNight": "Boa noite",
+   "chat.draft.suggestedPrompt.recentCommits": "Revisar commits dos últimos 7 dias",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Revise os commits Git dos últimos 7 dias neste espaço de trabalho, resuma as principais alterações e identifique possíveis riscos.",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 5375eeb5..acecf6fc 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -563,7 +563,7 @@ const ruRU: Record<string, string> = {
+   "occupationOnboarding.error": "Не удалось сохранить. Повторите попытку.",
+   "occupationOnboarding.stepRole": "Ваша работа",
+   "occupationOnboarding.stepPreferences": "Предпочтения",
+-  "occupationOnboarding.heroTitle": "Просто, быстро, в ритме вайба!",
++  "occupationOnboarding.heroTitle": "Агенты, работающие вместе",
+   "occupationOnboarding.heroDescription":
+     "Решайте сложные задачи с несколькими агентами.\nДержите всё под контролем, где бы вы ни были.",
+   "occupationOnboarding.title": "Чем вы занимаетесь?",
+@@ -3465,7 +3465,7 @@ const ruRU: Record<string, string> = {
+   "settings.nav.appearanceDescription": "Тема, размер шрифта интерфейса и отображение кода",
+   "settings.themeCardTitle": "Тема",
+   "settings.themeCardDescription": "Светлая, тёмная или как в системе",
+-  "chat.empty.greeting.office": "Что у вас сегодня? Поручите это мне.",
++  "chat.empty.greeting.office": "Опишите задачу, чтобы начать",
+   "settings.interfaceMode": "Режим интерфейса",
+   "settings.interfaceMode.office": "Офисный режим",
+   "settings.interfaceMode.coding": "Режим разработки",
+@@ -6025,12 +6025,12 @@ const ruRU: Record<string, string> = {
+   "chat.empty.description": "Новая задача в {workspace}",
+   "chat.empty.description.beforeWorkspace": "Новая задача в",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Доброе утро! Начнём, когда будете готовы",
+-  "chat.empty.greeting.morning": "Доброе утро! Чем помочь?",
+-  "chat.empty.greeting.noon": "Время обеда?",
+-  "chat.empty.greeting.afternoon": "Добрый день! Остальное оставьте мне.",
+-  "chat.empty.greeting.evening": "Добрый вечер! Сегодня вы отлично поработали",
+-  "chat.empty.greeting.lateNight": "Уже поздно — не забывайте о себе.",
++  "chat.empty.greeting.morningEarly": "Доброе утро",
++  "chat.empty.greeting.morning": "Доброе утро",
++  "chat.empty.greeting.noon": "Добрый день",
++  "chat.empty.greeting.afternoon": "Добрый день",
++  "chat.empty.greeting.evening": "Добрый вечер",
++  "chat.empty.greeting.lateNight": "Добрый вечер",
+   "chat.draft.suggestedPrompt.recentCommits": "Обзор коммитов за последние 7 дней",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Просмотри Git-коммиты за последние 7 дней в этом рабочем пространстве, кратко опиши основные изменения и укажи возможные риски.",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 2e6b8d5e..c84b51f9 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -826,7 +826,7 @@ const trTR: Record<string, string> = {
+   "occupationOnboarding.error": "Kaydedilemedi. Lütfen yeniden deneyin.",
+   "occupationOnboarding.stepRole": "İşiniz",
+   "occupationOnboarding.stepPreferences": "Tercihler",
+-  "occupationOnboarding.heroTitle": "Basit, hızlı, ritminize hazır!",
++  "occupationOnboarding.heroTitle": "Birlikte çalışan ajanlar",
+   "occupationOnboarding.heroDescription":
+     "Birden fazla ajanla karmaşık hedeflere ulaşın.\nNerede olursanız olun, kontrol sizde kalsın.",
+   "occupationOnboarding.title": "Ne iş yapıyorsunuz?",
+@@ -3910,7 +3910,7 @@ const trTR: Record<string, string> = {
+   "settings.nav.appearanceDescription": "Tema, arayüz yazı boyutu ve kod görünümü",
+   "settings.themeCardTitle": "Tema",
+   "settings.themeCardDescription": "Açık veya koyu temayı kullanın ya da sistem ayarını izleyin",
+-  "chat.empty.greeting.office": "Bugün hangi işleriniz var? Bana bırakın.",
++  "chat.empty.greeting.office": "Başlamak için görevi açıklayın",
+   "settings.interfaceMode": "Arayüz modu",
+   "settings.interfaceMode.office": "Ofis modu",
+   "settings.interfaceMode.coding": "Kodlama modu",
+@@ -6491,12 +6491,12 @@ const trTR: Record<string, string> = {
+   "chat.empty.description": "{workspace} çalışma alanında yeni bir görev başlatın",
+   "chat.empty.description.beforeWorkspace": "Yeni bir görev başlatın:",
+   "chat.empty.description.afterWorkspace": "",
+-  "chat.empty.greeting.morningEarly": "Günaydın! Siz hazır olduğunuzda ben de hazırım.",
+-  "chat.empty.greeting.morning": "Günaydın! Nasıl yardımcı olabilirim?",
+-  "chat.empty.greeting.noon": "Öğle molası verelim mi?",
+-  "chat.empty.greeting.afternoon": "İyi günler! Gerisini bana bırakın.",
+-  "chat.empty.greeting.evening": "İyi akşamlar! Bugün harika iş çıkardınız.",
+-  "chat.empty.greeting.lateNight": "Geç oldu. Kendinize iyi bakmayı unutmayın.",
++  "chat.empty.greeting.morningEarly": "Günaydın",
++  "chat.empty.greeting.morning": "Günaydın",
++  "chat.empty.greeting.noon": "İyi günler",
++  "chat.empty.greeting.afternoon": "İyi günler",
++  "chat.empty.greeting.evening": "İyi akşamlar",
++  "chat.empty.greeting.lateNight": "İyi akşamlar",
+   "chat.draft.suggestedPrompt.recentCommits": "Son 7 gündeki commit'leri incele",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "Bu çalışma alanında son 7 günde yapılan Git commit'lerini incele, başlıca değişiklikleri özetle ve olası riskleri belirt.",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 65844f37..6e4e641f 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -291,9 +291,9 @@ const zhCN: Record<string, string> = {
+   "projectManagement.confirm.data.sessionsOne": "1 个会话及其文件",
+   "projectManagement.confirm.data.checkpoints": "文件检查点",
+   "projectManagement.confirm.data.memory": "记忆",
+-  "projectManagement.confirm.data.notDeleted": "不会删除：你的文件夹和应用日志。",
++  "projectManagement.confirm.data.notDeleted": "不会删除：您的文件夹和应用日志。",
+   "projectManagement.confirm.data.notDeletedRemote":
+-    "不会删除：你的文件夹、应用日志，以及 {devices} 上的数据。",
++    "不会删除：您的文件夹、应用日志，以及 {devices} 上的数据。",
+   "projectManagement.confirm.data.title": "移除 {count} 个项目并删除其数据？",
+   "projectManagement.confirm.data.titleOne": "移除 1 个项目并删除其数据？",
+   "projectManagement.confirm.data.description":
+@@ -363,7 +363,7 @@ const zhCN: Record<string, string> = {
+   "project.back": "返回",
+   "project.next": "下一步",
+   "project.remoteDescription": "选择已连接计算机上的文件夹",
+-  "project.localDescription": "在你的电脑上编辑、运行和测试文件",
++  "project.localDescription": "在您的电脑上编辑、运行和测试文件",
+   "project.remote": "远程",
+   "project.local": "本地",
+   "project.type": "项目类型",
+@@ -371,7 +371,7 @@ const zhCN: Record<string, string> = {
+   "project.trustFolderTitle": "信任此文件夹吗？",
+   "project.trustFoldersTitle": "信任这些文件夹吗？",
+   "project.trustFoldersDescription":
+-    "ANet One 可在当前权限设置允许的范围内读取、编辑这些文件夹中的文件，并运行命令。请仅在你信任列出的所有文件夹时继续。",
++    "ANet One 可在当前权限设置允许的范围内读取、编辑这些文件夹中的文件，并运行命令。请仅在您信任列出的所有文件夹时继续。",
+   "project.trustFoldersAndCreate": "信任文件夹并创建",
+   "project.trustFoldersAndRestore": "信任文件夹并恢复",
+   "project.existingOnDeviceHint": "这台设备上已有项目？",
+@@ -478,7 +478,7 @@ const zhCN: Record<string, string> = {
+   "git.managedWorktree.manage.confirm.sourceMissing":
+     "源仓库已不存在，无法检查未提交的改动，删除后不能恢复。",
+   "git.managedWorktree.manage.confirm.removalLeftover": "上次删除没有完成，将删除剩下的目录。",
+-  "git.managedWorktree.manage.confirm.background": "删除在后台进行，你可以继续其他操作。",
++  "git.managedWorktree.manage.confirm.background": "删除在后台进行，您可以继续其他操作。",
+   "git.managedWorktree.manage.error.dirty": "worktree 有未提交的改动",
+   "git.managedWorktree.manage.error.running": "有任务正在运行",
+   "git.managedWorktree.manage.error.terminal": "请先关闭在该目录中运行的终端",
+@@ -724,8 +724,8 @@ const zhCN: Record<string, string> = {
+   "remote.phase.channel.wsl": "正在启动并连接发行版",
+   "remote.phase.channel.docker": "正在连接容器",
+   "occupationOnboarding.stepMode": "UI 模式",
+-  "occupationOnboarding.modeTitle": "选择适合你的 UI 模式",
+-  "occupationOnboarding.modeDescription": "你希望 ANet One 如何呈现工作过程？",
++  "occupationOnboarding.modeTitle": "选择适合您的 UI 模式",
++  "occupationOnboarding.modeDescription": "您希望 ANet One 如何呈现工作过程？",
+   "occupationOnboarding.coding": "编程模式",
+   "occupationOnboarding.codingDescription":
+     "我需要查看代码、命令输出和修改细节，掌握完整的开发过程。",
+@@ -763,20 +763,20 @@ const zhCN: Record<string, string> = {
+   "occupationOnboarding.error": "保存失败，请重试。",
+   "occupationOnboarding.stepRole": "工作方向",
+   "occupationOnboarding.stepPreferences": "助手偏好",
+-  "occupationOnboarding.heroTitle": "简单、迅捷、氛围十足！",
++  "occupationOnboarding.heroTitle": "多智能体协同工作",
+   "occupationOnboarding.heroDescription": "多智能体协作完成复杂目标，随时随地尽在掌控。",
+-  "occupationOnboarding.title": "你的主要工作方向是？",
+-  "occupationOnboarding.description": "选择最接近你日常工作的一项，让 ANet One 更懂你的工作。",
++  "occupationOnboarding.title": "您的主要工作方向是？",
++  "occupationOnboarding.description": "选择最接近您日常工作的一项，让 ANet One 更懂您的工作。",
+   "occupationOnboarding.office": "白领 / 办公人群",
+   "occupationOnboarding.developer": "软件开发/数据/AI",
+   "occupationOnboarding.student": "学生/教师/科研",
+   "occupationOnboarding.other": "其他职业",
+-  "occupationOnboarding.preferences": "选择你的工作助手偏好",
++  "occupationOnboarding.preferences": "选择您的工作助手偏好",
+   "occupationOnboarding.preferencesDescription": "按需开启以下功能。",
+   "occupationOnboarding.migration": "迁移会话数据",
+   "occupationOnboarding.migrationDescription": "从 Claude Code 迁移历史会话数据",
+   "occupationOnboarding.memory": "开启工作区记忆",
+-  "occupationOnboarding.memoryDescription": "让 ANet One 记住你的偏好与工作上下文。",
++  "occupationOnboarding.memoryDescription": "让 ANet One 记住您的偏好与工作上下文。",
+   "occupationOnboarding.suggestions": "开启主动任务推荐",
+   "occupationOnboarding.suggestionsDescription": "在新对话中显示任务建议，点击后填入输入框。",
+   "occupationOnboarding.close": "退出引导",
+@@ -967,7 +967,7 @@ const zhCN: Record<string, string> = {
+   "manualClaimPlan.claim.share.copyImageSucceeded": "图片已复制",
+   "manualClaimPlan.claim.share.actionFailed": "操作失败，请重试",
+   "manualClaimPlan.claim.share.twitterText":
+-    "我在 ANet One 领取了 {subtitle}。邀请你也来下载安装即可领取。\nhttps://zcode.z.ai",
++    "我在 ANet One 领取了 {subtitle}。邀请您也来下载安装即可领取。\nhttps://zcode.z.ai",
+   "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 分享文案",
+   // 通用
+   "common.loading": "加载中...",
+@@ -1395,18 +1395,18 @@ const zhCN: Record<string, string> = {
+   "extensions.grants.dialog.notificationsBody":
+     "系统通知：插件可以在窗口不在前台时弹出系统通知，标题前会加上插件名。每分钟最多 1 条、每天最多 20 条。可以在插件详情页单独关闭；设置里的系统通知开关关掉时一律不弹。",
+   "extensions.grants.dialog.body":
+-    "扩展代码与其他扩展在同一个进程运行，彼此没有隔离。这里授予的权限，任何已启用的扩展在技术上都能使用。只启用你信任的插件。\n\n读取：所有会话的标题、状态和完整对话，包括工具输出。写入：新建、分叉、发消息、中断、重命名、打开、归档、置顶本机任意会话。如果目标会话开着免确认模式，插件发的消息会让 Agent 直接执行工具。\n\n插件项目里的会话：插件还能替你批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。\n\n插件发起的操作会标出来源，并写入审计日志。",
++    "扩展代码与其他扩展在同一个进程运行，彼此没有隔离。这里授予的权限，任何已启用的扩展在技术上都能使用。只启用您信任的插件。\n\n读取：所有会话的标题、状态和完整对话，包括工具输出。写入：新建、分叉、发消息、中断、重命名、打开、归档、置顶本机任意会话。如果目标会话开着免确认模式，插件发的消息会让 Agent 直接执行工具。\n\n插件项目里的会话：插件还能替您批准或拒绝工具调用、回答 Agent 的提问、切换权限模式。\n\n插件发起的操作会标出来源，并写入审计日志。",
+   "extensions.grants.dialog.fullAccessBody":
+-    "完全访问：插件可以把它项目里的会话切到完全访问，Agent 读写文件、运行命令、访问网络都不再询问。只授予你信任的插件。",
++    "完全访问：插件可以把它项目里的会话切到完全访问，Agent 读写文件、运行命令、访问网络都不再询问。只授予您信任的插件。",
+   "extensions.grants.grantedToast": "已授权「{plugin}」",
+   "extensions.grants.revokedToast": "已撤销「{plugin}」的权限",
+   "extensions.grants.failedToast": "无法更新扩展权限",
+   "extensions.grants.holder": "「{plugin}」（{tiers}）",
+   "extensions.grants.enable.title": "启用「{plugin}」？",
+   "extensions.grants.enable.body":
+-    "已有扩展持有会话权限：{holders}。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用这些权限。只启用你信任的插件。",
++    "已有扩展持有会话权限：{holders}。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用这些权限。只启用您信任的插件。",
+   "extensions.grants.enable.bodyUnknown":
+-    "无法确认已授予的会话权限。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用已授予任一扩展的权限。只启用你信任的插件。",
++    "无法确认已授予的会话权限。\n\n扩展代码与其他扩展在同一个进程运行，彼此没有隔离。启用「{plugin}」后，它的代码同样能使用已授予任一扩展的权限。只启用您信任的插件。",
+   "extensions.grants.enable.confirm": "启用",
+   // 从插件商店安装后、激活前的确认（§17.7）。
+   "extensions.activation.needsConfirmation": "需要确认",
+@@ -1414,9 +1414,9 @@ const zhCN: Record<string, string> = {
+   "extensions.activation.review": "确认",
+   "extensions.activation.dialog.title": "激活「{plugin}」的扩展代码？",
+   "extensions.activation.dialog.body":
+-    "已有扩展持有会话权限：{holders}。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用这些权限。只激活你信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
++    "已有扩展持有会话权限：{holders}。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用这些权限。只激活您信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
+   "extensions.activation.dialog.bodyUnknown":
+-    "无法确认已授予的会话权限。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用已授予任一扩展的权限。只激活你信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
++    "无法确认已授予的会话权限。\n\n「{plugin}」刚从插件商店安装，它带扩展代码，还没有运行。扩展代码与其他扩展在同一个进程运行，彼此没有隔离。激活后，它的代码同样能使用已授予任一扩展的权限。只激活您信任的插件。\n\n不激活时，插件的技能与 MCP 照常可用。",
+   "extensions.activation.allow": "激活",
+   "extensions.activation.decline": "不激活",
+   "extensions.activation.allowedToast": "已激活「{plugin}」",
+@@ -1520,7 +1520,7 @@ const zhCN: Record<string, string> = {
+   "bots.setup.guide.createNote": "先按右侧步骤在第三方平台准备好凭据，再回来点“测试并继续”。",
+   "bots.setup.callbackUrlTitle": "Callback URL",
+   "bots.setup.callbackUrlDescription.webhook":
+-    "外部系统向这个地址发送入站消息回调。出站回复仍然走你在左侧填写的 Webhook URL。",
++    "外部系统向这个地址发送入站消息回调。出站回复仍然走您在左侧填写的 Webhook URL。",
+   "bots.setup.callbackUrlDescription.webhookBind":
+     "Webhook 绑定时，也是在这个地址上发送 text = /bind <code> 的私聊回调请求。",
+   "bots.setup.guide.telegram.create.1": "在 Telegram 中打开 @BotFather，创建一个新机器人。",
+@@ -1543,14 +1543,14 @@ const zhCN: Record<string, string> = {
+   "bots.setup.guide.feishu.create.2":
+     "从应用凭据页复制 App ID、App Secret，并为 `im.message.receive_v1` 和卡片回调开启长连接事件。",
+   "bots.setup.guide.feishu.create.3":
+-    "选择与你的租户一致的 Feishu / Lark 域名，再把凭据填回当前表单。",
+-  "bots.setup.guide.feishu.bind.1": "把这个应用安装到你的飞书租户，并打开与该机器人的单聊窗口。",
++    "选择与您的租户一致的 Feishu / Lark 域名，再把凭据填回当前表单。",
++  "bots.setup.guide.feishu.bind.1": "把这个应用安装到您的飞书租户，并打开与该机器人的单聊窗口。",
+   "bots.setup.guide.feishu.bind.2": "在单聊中直接发送 {command}。",
+   "bots.setup.guide.feishu.bind.3": "看到绑定成功后回到这里继续配置默认 workspace 和 CLI。",
+   "bots.setup.guide.webhook.create.1":
+-    "Webhook 模式不需要先在第三方平台创建原生机器人；你的系统只需要能向 ANet One 回调接口发消息。",
++    "Webhook 模式不需要先在第三方平台创建原生机器人；您的系统只需要能向 ANet One 回调接口发消息。",
+   "bots.setup.guide.webhook.create.2":
+-    "先约定一个共享 secret；如果你还想接收异步回复，再填一个出站 Webhook URL。",
++    "先约定一个共享 secret；如果您还想接收异步回复，再填一个出站 Webhook URL。",
+   "bots.setup.guide.webhook.create.3":
+     "同一个外部用户要保持稳定的 userId，这样绑定和后续上下文才能对应到同一人。",
+   "bots.setup.guide.webhook.bind.1": "向 ANet One 的 `/api/bots/webhook` 发送一条私聊消息回调。",
+@@ -1626,7 +1626,7 @@ const zhCN: Record<string, string> = {
+   "bots.newBot.providerDescription.feishu": "扫码创建应用，再消息绑定。",
+   "bots.newBot.providerDescription.lark": "扫码创建应用，再消息绑定。",
+   "bots.newBot.providerDescription.dingding": "钉钉机器人集成规划中。",
+-  "bots.newBot.providerDescription.webhook": "从你的系统接收入站回调，并可配置出站回复。",
++  "bots.newBot.providerDescription.webhook": "从您的系统接收入站回调，并可配置出站回复。",
+   "bots.newBot.providerDescription.discord": "Discord 机器人集成规划中。",
+   "bots.newBot.providerDescription.wecom": "企业微信机器人集成规划中。",
+   "bots.empty": "还没有配置机器人。",
+@@ -1802,7 +1802,7 @@ const zhCN: Record<string, string> = {
+   "login.credentialStore.description": "凭据文件已损坏。可先备份原件，再建立空的凭据存储。",
+   "login.credentialStore.restore": "备份并重建凭据",
+   "login.credentialStore.confirm":
+-    "此操作会重置全部已存凭据。你需要重新登录，并重新配置 API Key、Bot、MCP 服务及远程访问。原始文件会保存在经校验的备份中。取消则保持原文件不变。",
++    "此操作会重置全部已存凭据。您需要重新登录，并重新配置 API Key、Bot、MCP 服务及远程访问。原始文件会保存在经校验的备份中。取消则保持原文件不变。",
+   "login.credentialStore.done": "已备份原始文件，空凭据存储已就绪。请重新加载后登录。",
+   "login.credentialStore.changed": "凭据文件已变化，本次没有重置。请重新加载以使用当前状态。",
+   "login.credentialStore.failed": "无法完成或确认恢复结果。请检查连接、磁盘空间和文件权限后重试。",
+@@ -1901,7 +1901,7 @@ const zhCN: Record<string, string> = {
+   "browser.permission.deviceSerial": "串口设备",
+   "browser.permission.deviceBluetooth": "蓝牙设备",
+   "browser.permission.unknownCapability": "未知能力",
+-  "browser.permission.screenShareTitle": "{origin} 想要共享你的屏幕",
++  "browser.permission.screenShareTitle": "{origin} 想要共享您的屏幕",
+   "browser.permission.screenShareDescription": "选择要共享的屏幕或窗口；该选择仅对本次共享生效。",
+   "browser.permission.deviceTitle": "{origin} 想要连接设备",
+   "browser.permission.denyThisTime": "不允许",
+@@ -2161,7 +2161,7 @@ const zhCN: Record<string, string> = {
+   "conversation.fromSession.open": "打开该会话",
+   "genUi.from": "来自交互视图 {name}",
+   "pluginUi.fromPlugin": "来自插件 {name}",
+-  "pluginUi.followUp.title": "插件想以你的身份发送消息",
++  "pluginUi.followUp.title": "插件想以您的身份发送消息",
+   "pluginUi.followUp.description": "来自插件 {name}。可以先修改再发送。",
+   "pluginUi.followUp.send": "发送",
+   "pluginUi.followUp.cancel": "取消",
+@@ -2381,7 +2381,7 @@ const zhCN: Record<string, string> = {
+   "git.actionMenu.commitDialog.changesValue": "{count} 个文件",
+   "git.actionMenu.commitDialog.messageLabel": "提交消息",
+   "git.actionMenu.commitDialog.messagePlaceholder": "提交信息（留空将自动生成）",
+-  "git.actionMenu.commitDialog.messageHelper": "生成会先填充提交消息，再由你确认提交。",
++  "git.actionMenu.commitDialog.messageHelper": "生成会先填充提交消息，再由您确认提交。",
+   "git.actionMenu.commitDialog.generate": "生成提交消息",
+   "git.actionMenu.commitDialog.regenerate": "重新生成",
+   "git.actionMenu.commitDialog.includeUnstaged": "包含未暂存的更改",
+@@ -2432,7 +2432,7 @@ const zhCN: Record<string, string> = {
+   "git.branchSwitcher.createDialog.helper": "首版只支持基于当前 HEAD 创建并切换。",
+   "git.branchSwitcher.createDialog.confirm": "创建并切换",
+   "git.branchSwitcher.blockedDialog.title": "提交更改以切换分支",
+-  "git.branchSwitcher.blockedDialog.description.tracked": "你对以下文件的更改将被检出操作覆盖：",
++  "git.branchSwitcher.blockedDialog.description.tracked": "您对以下文件的更改将被检出操作覆盖：",
+   "git.branchSwitcher.blockedDialog.description.untracked": "以下未跟踪文件会被检出操作覆盖：",
+   "git.branchSwitcher.blockedDialog.filesLabel": "受影响文件",
+   "git.branchSwitcher.blockedDialog.helper": "请先提交当前更改，再继续切换分支。",
+@@ -2755,7 +2755,7 @@ const zhCN: Record<string, string> = {
+   "projectSelector.heroDescription": "选择一个工作区，继续上次的进度，保持界面干净清爽。",
+   "appError.title": "应用界面出了点问题",
+   "appError.description":
+-    "刚才的页面错误已经被拦住了，所以不会直接白屏。你可以先重试；如果问题持续，再刷新应用恢复界面。",
++    "刚才的页面错误已经被拦住了，所以不会直接白屏。您可以先重试；如果问题持续，再刷新应用恢复界面。",
+   "appError.retry": "重试",
+   "appError.reload": "刷新应用",
+   "appError.restart": "重启应用",
+@@ -2765,7 +2765,7 @@ const zhCN: Record<string, string> = {
+   "appError.unknown": "未知错误",
+   "appError.sectionTitle": "这块界面出了点问题",
+   "appError.sectionDescription":
+-    "错误已经限制在当前区域，其它功能可以继续使用。你可以先重试这个区域；如果问题持续，再刷新应用。",
++    "错误已经限制在当前区域，其它功能可以继续使用。您可以先重试这个区域；如果问题持续，再刷新应用。",
+   "appError.sectionRetry": "重试此区域",
+   "appError.sectionHint": "错误详情已记录到诊断日志里，方便继续排查。",
+ 
+@@ -2776,7 +2776,7 @@ const zhCN: Record<string, string> = {
+   "workspace.backToWorkspace": "返回工作区",
+   "workspace.wslUncPrompt.title": "建议通过 WSL 远程连接打开",
+   "workspace.wslUncPrompt.description":
+-    "你选择的是 WSL 路径：\n{path}\n\n建议通过 WSL 连接打开，也可以继续按路径打开。",
++    "您选择的是 WSL 路径：\n{path}\n\n建议通过 WSL 连接打开，也可以继续按路径打开。",
+   "workspace.wslUncPrompt.openWsl": "打开 WSL 连接",
+   "workspace.wslUncPrompt.continuePath": "继续按路径打开",
+   "taskList.codexConnectivityUnavailable":
+@@ -2856,7 +2856,7 @@ const zhCN: Record<string, string> = {
+   "remote.error.connectionCanceled": "已取消连接",
+   "remote.error.unknown": "连接失败",
+   "settings.source.recentLog": "查看最近日志",
+-  "remote.error.retryableHint": "你可以稍后重试。",
++  "remote.error.retryableHint": "您可以稍后重试。",
+   "remote.error.connectionClosed": "远程连接已断开",
+   "workspaceSidebar.unavailableLocalDirectory":
+     "工作区目录不存在或无法访问，当前仅可查看历史记录。恢复该目录后重启 ANet One 即可继续使用。",
+@@ -3352,7 +3352,7 @@ const zhCN: Record<string, string> = {
+   "settings.source.abandonMigration": "放弃合并",
+   "settings.source.abandonMigrationTitle": "保留当前记录并停止自动合并？",
+   "settings.source.abandonMigrationDescription":
+-    "其他历史记录将归档。此目录继续使用当前记录；你可以稍后手动重试合并。",
++    "其他历史记录将归档。此目录继续使用当前记录；您可以稍后手动重试合并。",
+   "settings.source.retryMigration": "重试合并",
+   "settings.source.migrationConflictCount": "{count} 处冲突",
+   "settings.source.migrationMergedHistory": "已合并 {count} 条连接的历史",
+@@ -3386,7 +3386,7 @@ const zhCN: Record<string, string> = {
+   "remote.connectedConfirmDescription":
+     "远程连接已经建立，但还没有打开目录。如果现在返回上一步或关闭窗口，当前远程会话会被丢弃。",
+   "remote.leaveConnectedSession": "离开会话",
+-  "remote.optionsLoadFailed": "加载本机运行环境列表失败，你仍然可以手动输入连接目标。",
++  "remote.optionsLoadFailed": "加载本机运行环境列表失败，您仍然可以手动输入连接目标。",
+   "remote.log.prepare": "已校验向导参数，准备发起连接。",
+   "remote.log.sshTarget": "目标 SSH 节点：{username}@{host}:{port}",
+   "remote.log.dockerTarget": "目标 Docker 容器：{container}",
+@@ -3631,7 +3631,7 @@ const zhCN: Record<string, string> = {
+   "settings.nav.appearanceDescription": "主题、界面字号与代码显示",
+   "settings.themeCardTitle": "主题",
+   "settings.themeCardDescription": "使用浅色、深色，或匹配系统设置",
+-  "chat.empty.greeting.office": "今天有什么工作，交给我吧",
++  "chat.empty.greeting.office": "请描述需要完成的任务",
+   "settings.interfaceMode": "界面模式",
+   "settings.interfaceMode.office": "办公模式",
+   "settings.interfaceMode.coding": "编程模式",
+@@ -3760,7 +3760,7 @@ const zhCN: Record<string, string> = {
+   "settings.memory": "记忆",
+   "settings.personalization.title": "个性化",
+   "settings.personalization.description":
+-    "添加自定义指令来个性化 Agent 的回复，指令会应用到你本机 Agent 的后续会话；远程设备需单独配置。",
++    "添加自定义指令来个性化 Agent 的回复，指令会应用到您本机 Agent 的后续会话；远程设备需单独配置。",
+   "settings.personalization.placeholder": "添加自定义指令…",
+   "settings.personalization.editorLabel": "个性化指令编辑器",
+   "settings.personalization.saved": "已保存，新会话生效",
+@@ -3846,12 +3846,12 @@ const zhCN: Record<string, string> = {
+   "settings.mobilePushDescription":
+     "任务完成、失败或需要确认时，会推送到已登录此账户的手机端 App。",
+   "notification.taskWithTitle": "任务：{title}",
+-  "notification.taskWaiting": "任务等待你的确认",
++  "notification.taskWaiting": "任务等待您的确认",
+   "notification.completed": "任务已完成",
+   "notification.completedBody": "任务已完成",
+   "notification.error": "任务出错",
+-  "notification.permissionRequired": "需要你的确认",
+-  "notification.inputRequired": "需要你的回复",
++  "notification.permissionRequired": "需要您的确认",
++  "notification.inputRequired": "需要您的回复",
+   "notification.planApprovalRequired": "计划等待确认",
+   "notification.planApprovalBody": "请确认计划后继续执行",
+   "notification.command": "命令：{command}",
+@@ -3880,7 +3880,7 @@ const zhCN: Record<string, string> = {
+   "settings.pluginAutoRecommendationSaveError": "保存失败，请重试。",
+   "settings.askUserQuestionAutoResolution": "提问自动继续",
+   "settings.askUserQuestionAutoResolutionDescription":
+-    "开启后，Agent 提问 5 分钟未回答会自动继续；关闭后，当前和后续提问会一直等待你的回答。",
++    "开启后，Agent 提问 5 分钟未回答会自动继续；关闭后，当前和后续提问会一直等待您的回答。",
+   "settings.dynamicWorkflow": "动态工作流",
+   "settings.dynamicWorkflowDescription":
+     "让模型用脚本编排大量子代理并行工作，处理复杂任务、交付专业结果。",
+@@ -3892,7 +3892,7 @@ const zhCN: Record<string, string> = {
+     "只有输入 /workflow 命令才会运行新的工作流。",
+   "settings.dynamicWorkflow.option.alwaysOn": "始终开启",
+   "settings.dynamicWorkflow.option.alwaysOn.description":
+-    "除了 /workflow 命令，模型也会根据你的意图主动运行工作流。",
++    "除了 /workflow 命令，模型也会根据您的意图主动运行工作流。",
+   "settings.dynamicWorkflow.defaultTag": "默认",
+   "settings.dynamicWorkflow.saveError": "保存动态工作流设置失败",
+   "settings.modelIoFullRetention": "完整保留模型 I/O",
+@@ -4092,7 +4092,7 @@ const zhCN: Record<string, string> = {
+     "连接端口被占用。请关闭多余的 ANet One 实例后重启 ANet One。",
+   "settings.browser.import.title": "导入 Chrome 登录状态",
+   "settings.browser.import.description":
+-    "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开你已经登录的网站，操作更流畅。",
++    "一次性把 Chrome 登录状态带到内置浏览器，AI 就能直接打开您已经登录的网站，操作更流畅。",
+   "settings.browser.import.action": "导入浏览器数据",
+   "settings.browser.import.notFound":
+     "未找到可导入的 Chrome Profile。请先打开 Chrome 并确认已有浏览数据。",
+@@ -4100,7 +4100,7 @@ const zhCN: Record<string, string> = {
+     "发现多个 Chrome Profile，但无法确定最近使用的 Profile。请先打开要导入的 Profile 后重试。",
+   "settings.browser.import.executableNotFound": "Chrome 未找到。请安装 Chrome 后重试。",
+   "settings.browser.import.accessDenied":
+-    "已取消导入：你未允许访问 macOS 钥匙串中的 Chrome 安全存储，未导入任何 Chrome 数据。",
++    "已取消导入：您未允许访问 macOS 钥匙串中的 Chrome 安全存储，未导入任何 Chrome 数据。",
+   "settings.browser.import.elevationRequired":
+     "需要确认管理员授权后才能导入受 App-Bound 保护的 Chrome Cookie。",
+   "settings.browser.import.elevationCancelled": "已取消 Windows 管理员授权，Cookie 未导入。",
+@@ -4502,7 +4502,7 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.codingPlan.purchase.title": "升级 Coding Plan",
+   "settings.modelProvider.codingPlan.purchase.pricingTitle": "定价",
+   "settings.modelProvider.codingPlan.purchase.pricingDescription":
+-    "选择适合你的套餐，开启 AI 编程工作流。",
++    "选择适合您的套餐，开启 AI 编程工作流。",
+   "settings.modelProvider.codingPlan.purchase.moreInfo": "更多信息",
+   "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "选择周期",
+   "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "确认支付",
+@@ -4561,7 +4561,7 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
+     "最终优惠、抵扣和实付金额会在下一步支付预览中确认。",
+   "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
+-    "你可以在下次续费前到套餐管理中关闭自动续费。",
++    "您可以在下次续费前到套餐管理中关闭自动续费。",
+   "settings.modelProvider.codingPlan.purchase.termsAccepted": "我已了解并同意续费政策和订阅条款。",
+   "settings.modelProvider.codingPlan.purchase.paymentPreparing": "正在准备支付",
+   "settings.modelProvider.codingPlan.purchase.securityChecking": "等待完成安全验证",
+@@ -4574,7 +4574,7 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.codingPlan.purchase.successDescription":
+     "Coding Plan 已支付成功。关闭面板后会刷新供应商权益状态。",
+   "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
+-    "支付已成功，正在刷新套餐状态。你可以关闭面板，供应商页面会继续在后台刷新。",
++    "支付已成功，正在刷新套餐状态。您可以关闭面板，供应商页面会继续在后台刷新。",
+   "settings.modelProvider.codingPlan.purchase.statusSyncing": "同步中",
+   "settings.modelProvider.codingPlan.purchase.statusActive": "已生效",
+   "settings.modelProvider.codingPlan.purchase.refreshNow": "立即刷新",
+@@ -4770,7 +4770,7 @@ const zhCN: Record<string, string> = {
+     "支付成功后将自动刷新企业套餐价格和当前 Coding Plan 权益。",
+   "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "您有一笔尚未支付的订单",
+   "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
+-    "是否继续？你可以取消这笔订单后重新选择套餐，或直接继续支付原订单。",
++    "是否继续？您可以取消这笔订单后重新选择套餐，或直接继续支付原订单。",
+   "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "取消订单",
+   "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "继续支付",
+   "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
+@@ -5981,12 +5981,12 @@ const zhCN: Record<string, string> = {
+   "chat.empty.description": "开始在 {workspace} 项目新建任务",
+   "chat.empty.description.beforeWorkspace": "开始在",
+   "chat.empty.description.afterWorkspace": "项目新建任务",
+-  "chat.empty.greeting.morningEarly": "早上好呀，新的一天开始啦",
+-  "chat.empty.greeting.morning": "上午好呀，有什么想让我帮忙的吗",
+-  "chat.empty.greeting.noon": "中午好呀，要不要先休息一下",
+-  "chat.empty.greeting.afternoon": "下午好呀，接下来交给我吧",
+-  "chat.empty.greeting.evening": "晚上好呀，今天辛苦啦",
+-  "chat.empty.greeting.lateNight": "夜深啦，别忘了照顾好自己哦",
++  "chat.empty.greeting.morningEarly": "早上好",
++  "chat.empty.greeting.morning": "上午好",
++  "chat.empty.greeting.noon": "中午好",
++  "chat.empty.greeting.afternoon": "下午好",
++  "chat.empty.greeting.evening": "晚上好",
++  "chat.empty.greeting.lateNight": "晚上好",
+   "chat.draft.suggestedPrompt.recentCommits": "检查近 7 天的 commit",
+   "chat.draft.suggestedPrompt.recentCommits.prompt":
+     "检查当前工作区近 7 天的 Git commit，概括主要改动并指出潜在风险。",
+@@ -6148,13 +6148,13 @@ const zhCN: Record<string, string> = {
+   "chat.queue.releaseEdit": "解除",
+   "chat.queue.remove": "移除待发送消息",
+   "chat.queue.turnSteer.steering": "正在引导对话",
+-  "chat.queue.paused.stopped": "由于你中断了当前响应，队列已暂停",
++  "chat.queue.paused.stopped": "由于您中断了当前响应，队列已暂停",
+   "chat.queue.paused.error": "由于当前响应出错，队列已暂停（内容未丢失）",
+   "chat.queue.paused.generic": "队列已暂停",
+   "chat.queue.resume": "继续",
+   "chat.queue.resume.description": "继续按顺序自动发送队列中的内容",
+   "chat.queue.sendConfirm.title": "发送消息？",
+-  "chat.queue.sendConfirm.description": "你即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
++  "chat.queue.sendConfirm.description": "您即将发送一条消息。要清除之前已排队的 {count} 条消息吗？",
+   "chat.queue.sendConfirm.clear": "清空队列",
+   "chat.queue.sendConfirm.keep": "发送消息",
+   "chat.message.turnSteer.guided": "已引导对话",
+@@ -6329,7 +6329,7 @@ const zhCN: Record<string, string> = {
+   "chat.toolbar.computerUse.label": "电脑操作",
+   "chat.toolbar.computerUse.tooltip.idle": "电脑操作空闲——首次使用时自动启动",
+   "chat.toolbar.computerUse.tooltip.starting": "正在启用电脑操作插件…",
+-  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述你想让 ANet One 做的事",
++  "chat.toolbar.computerUse.tooltip.ready": "电脑操作已就绪 · 直接描述您想让 ANet One 做的事",
+   "chat.toolbar.computerUse.tooltip.permissionRequired": "缺少 macOS 权限，点击完成授权",
+   "chat.toolbar.computerUse.tooltip.error":
+     "电脑操作启用失败 · 重启 ANet One 应用后重试，或让 ANet One 排查日志",
+@@ -6683,9 +6683,9 @@ const zhCN: Record<string, string> = {
+   // ── 直接启动的来龙去脉：run 详情侧板的 provenance 节。
+   "chat.workflowLaunch.scope.project": "项目",
+   "chat.workflowLaunch.scope.global": "全局",
+-  "chat.workflowLaunch.startedByYou": "由你从工作流中枢启动",
++  "chat.workflowLaunch.startedByYou": "由您从工作流中枢启动",
+   // 「配置」修订出来的 run 的来龙去脉块。
+-  "chat.workflowLaunch.settingsChangedByYou": "由你调整设置",
++  "chat.workflowLaunch.settingsChangedByYou": "由您调整设置",
+   "chat.workflowLaunch.settings.model": "子代理模型",
+   "chat.workflowLaunch.settings.limit": "最大并发数",
+   "chat.workflowLaunch.settings.sessionModel": "会话模型",
+@@ -6969,7 +6969,7 @@ const zhCN: Record<string, string> = {
+   "chat.toolCall.workflow.run.status.errored": "出错",
+   "chat.toolCall.workflow.run.status.stopped": "已停止",
+   // stopped 的原因词，跟在状态词后。
+-  "chat.toolCall.workflow.run.stopReason.user": "你停止的",
++  "chat.toolCall.workflow.run.stopReason.user": "您停止的",
+   "chat.toolCall.workflow.run.stopReason.model": "代理停止的",
+   "chat.toolCall.workflow.run.stopReason.provider": "模型侧错误",
+   "chat.toolCall.workflow.run.stopReason.interrupted": "进程已退出",
+@@ -7030,7 +7030,7 @@ const zhCN: Record<string, string> = {
+   "chat.toolCall.workflow.saveRun.announce.global": "已保存为全局工作流",
+   "chat.toolCall.workflow.saveRun.title": "保存工作流",
+   "chat.toolCall.workflow.saveRun.lead": "让 ANet One 帮我提炼保存",
+-  "chat.toolCall.workflow.saveRun.lead.hint": "ANet One 会帮你提炼出可复用的工作流，再交你确认。",
++  "chat.toolCall.workflow.saveRun.lead.hint": "ANet One 会帮您提炼出可复用的工作流，再交您确认。",
+   "chat.toolCall.workflow.saveRun.lead.sending": "已交给 ANet One…",
+   "chat.toolCall.workflow.saveRun.lead.unsupported": "当前 agent 不支持直接保存。",
+   "chat.toolCall.workflow.saveRun.or": "或按原样直接保存",
+@@ -7568,7 +7568,7 @@ const zhCN: Record<string, string> = {
+   "chat.elicitation.title": "需要确认",
+   "chat.elicitation.keyboardHint": "使用 Tab / 上下键选择，回车或空格选中",
+   "chat.elicitation.customAnswer": "自定义回答",
+-  "chat.elicitation.customAnswer.placeholder": "输入你的回答...",
++  "chat.elicitation.customAnswer.placeholder": "输入您的回答...",
+   "chat.elicitation.noAnswerProvided": "未提供回答",
+   "chat.elicitation.noQuestions": "没有可回答的问题。",
+   "chat.elicitation.dismiss": "忽略",
+@@ -7614,7 +7614,7 @@ const zhCN: Record<string, string> = {
+   "mode.label.glm.guarded": "自主模式",
+   "mode.description.glm.guarded": "在有风险时询问",
+   "mode.yoloConfirmation.title": "要启用完全访问吗？",
+-  "mode.yoloConfirmation.description": "启用后，任务可以直接执行以下操作，无需逐次请求你确认。",
++  "mode.yoloConfirmation.description": "启用后，任务可以直接执行以下操作，无需逐次请求您确认。",
+   "mode.yoloConfirmation.files": "文件和文件夹",
+   "mode.yoloConfirmation.files.description": "读取、创建、修改和删除可访问的文件。",
+   "mode.yoloConfirmation.commands": "终端命令",
+@@ -7622,7 +7622,7 @@ const zhCN: Record<string, string> = {
+   "mode.yoloConfirmation.network": "网络和应用",
+   "mode.yoloConfirmation.network.description": "访问网络、发送数据，以及调用已连接的应用。",
+   "mode.yoloConfirmation.risk":
+-    "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。你可以随时切回其他权限模式。",
++    "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。您可以随时切回其他权限模式。",
+   "mode.yoloConfirmation.acknowledgement": "我已了解风险，并对自己的数据安全负责。",
+   "mode.yoloConfirmation.confirm": "确认启用",
+   "mode.label.glm.yolo": "完全访问",
+@@ -7806,7 +7806,7 @@ const zhCN: Record<string, string> = {
+   "automations.edit.promptPlaceholder":
+     "例如：Review 最近 24 小时的提交，总结可能引入的 bug 和修复建议",
+   "automations.empty.title": "还没有定时任务",
+-  "automations.empty.description": "创建一个任务，按周期自动运行你的指令。",
++  "automations.empty.description": "创建一个任务，按周期自动运行您的指令。",
+   "automations.empty.createManually": "手动创建",
+   "automations.lifecycle.active": "运行中",
+   "automations.lifecycle.paused": "已暂停",
+@@ -7917,7 +7917,7 @@ const zhCN: Record<string, string> = {
+   "automations.form.save": "保存",
+   "automations.form.saving": "保存中…",
+   "automations.unsaved.title": "丢弃定时任务的草稿？",
+-  "automations.unsaved.description": "你对这个定时任务的更改将会丢失",
++  "automations.unsaved.description": "您对这个定时任务的更改将会丢失",
+   "automations.unsaved.discard": "丢弃",
+   "automations.unsaved.save": "保存",
+   "automations.runs.title": "运行历史",
+diff --git a/packages/ui/test/browser/manual-review/pending/yolo-confirmation.test.mjs b/packages/ui/test/browser/manual-review/pending/yolo-confirmation.test.mjs
+index 7a630a7a..2cfc5b1c 100644
+--- a/packages/ui/test/browser/manual-review/pending/yolo-confirmation.test.mjs
++++ b/packages/ui/test/browser/manual-review/pending/yolo-confirmation.test.mjs
+@@ -183,7 +183,7 @@ for (const width of [390, 1200])
+             assert.equal(
+               await dialog(page).locator(":scope > p").textContent(),
+               locale === "zh-CN"
+-                ? "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。你可以随时切回其他权限模式。"
++                ? "这些操作可能造成数据丢失或泄露。请仅在信任任务内容时启用。您可以随时切回其他权限模式。"
+                 : "These actions may cause data loss or disclosure. Enable only for tasks you trust. You can switch to another permission mode at any time.",
+             );
+             const checkbox = dialog(page).getByRole("checkbox", { name: riskLabel });

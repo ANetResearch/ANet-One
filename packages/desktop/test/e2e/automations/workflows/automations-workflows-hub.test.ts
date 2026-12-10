@@ -749,7 +749,7 @@ describe("直接启动 E2E", () => {
     expect(cardText).toContain(LAUNCH_OK_NAME);
     expect(cardText).not.toContain(LAUNCH_OK_ARG_VALUE);
 
-    // 4b) 卡上的 ⤢ 开 run 详情侧板：来龙去脉节写着「由你从工作流中枢启动」、作用域与刚填的实参值。
+    // 4b) 卡上的 ⤢ 开 run 详情侧板：来龙去脉节写着「由您从工作流中枢启动」、作用域与刚填的实参值。
     await clickTestIdByDom("workflow-card-open-details", {
       timeoutMsg: "run 卡上没有「打开运行详情」",
     });

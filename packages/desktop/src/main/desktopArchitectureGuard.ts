@@ -67,7 +67,7 @@ export function formatArchitectureMismatchDialogText(
       title: "架构不匹配",
       message: "当前安装的不是适配本机的版本",
       detail:
-        `你正在运行 ${mismatch.binaryArch} 版本，但本机是 ${mismatch.nativeArch}（Apple 芯片）架构，` +
+        `您正在运行 ${mismatch.binaryArch} 版本，但本机是 ${mismatch.nativeArch}（Apple 芯片）架构，` +
         `当前通过系统转译运行，会更慢、更耗电。\n\n` +
         `建议前往发布页下载并安装 ${mismatch.nativeArch} 原生版本以获得最佳性能。`,
       downloadButton: "前往下载",

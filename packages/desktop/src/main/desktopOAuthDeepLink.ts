@@ -150,7 +150,7 @@ export function resolveExternalWorkspaceOpenDialogCopy(
       buttons: ["打开文件夹", "取消"],
       title: "打开外部 ANet One 链接？",
       message: "是否在 ANet One 中打开此文件夹？",
-      detail: (path) => `${path}\n\n只打开你信任来源的文件夹。项目设置可能影响 agent runtime。`,
+      detail: (path) => `${path}\n\n只打开您信任来源的文件夹。项目设置可能影响 agent runtime。`,
     };
   }
 
