@@ -1,0 +1,2205 @@
+Subject: Recharts dependency removed
+
+recharts is removed from packages/ui and packages/share-ui. The lockfile
+loses those importer entries and thirteen packages that only recharts
+used. Third-party notices and the inventory are regenerated.
+
+Files: 8 modified, 0 added; 1 removed files are listed in remove.txt
+---
+diff --git a/THIRD-PARTY-NOTICES.md b/THIRD-PARTY-NOTICES.md
+index e3f6f470..67f517b4 100644
+--- a/THIRD-PARTY-NOTICES.md
++++ b/THIRD-PARTY-NOTICES.md
+@@ -570,8 +570,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - @radix-ui/rect@1.1.1 — MIT
+ 
+-- @reduxjs/toolkit@2.12.0 — MIT
+-
+ - @rive-app/react-webgl2@4.28.0 — MIT
+ 
+ - @rive-app/webgl2@2.37.1 — MIT
+@@ -626,8 +624,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - @standard-schema/spec@1.1.0 — MIT
+ 
+-- @standard-schema/utils@0.3.0 — MIT
+-
+ - @streamdown/cjk@1.0.3 — Apache-2.0
+ 
+ - @streamdown/code@1.1.1 — Apache-2.0
+@@ -760,8 +756,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - @types/unist@3.0.3 — MIT
+ 
+-- @types/use-sync-external-store@0.0.6 — MIT
+-
+ - @types/validate-npm-package-name@4.0.2 — MIT
+ 
+ - @ungap/structured-clone@1.3.0 — ISC
+@@ -1082,8 +1076,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - decamelize@1.2.0 — MIT
+ 
+-- decimal.js-light@2.5.1 — MIT
+-
+ - decode-named-character-reference@1.3.0 — MIT
+ 
+ - dedent@1.7.2 — MIT
+@@ -1178,8 +1170,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - es-set-tostringtag@2.1.0 — MIT
+ 
+-- es-toolkit@1.46.1 — MIT
+-
+ - escalade@3.2.0 — MIT
+ 
+ - escape-carriage@1.3.1 — MIT
+@@ -1200,8 +1190,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - etag@1.8.1 — MIT
+ 
+-- eventemitter3@5.0.4 — MIT
+-
+ - eventsource-parser@3.1.0 — MIT
+ 
+ - eventsource-parser@3.1.1 — MIT
+@@ -1372,8 +1360,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - immediate@3.0.6 — MIT
+ 
+-- immer@10.2.0 — MIT
+-
+ - immer@11.1.8 — MIT
+ 
+ - import-fresh@3.3.1 — MIT
+@@ -1526,8 +1512,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - loose-envify@1.4.0 — MIT
+ 
+-- lottie-web@5.13.0 — MIT
+-
+ - lru_map@0.4.1 — MIT
+ 
+ - lru-cache@5.1.1 — ISC
+@@ -1536,6 +1520,8 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - lucide-react@1.17.0 — ISC
+ 
++- lucide@1.17.0 — ISC
++
+ - make-cancellable-promise@2.0.0 — MIT
+ 
+ - make-event-props@2.0.0 — MIT
+@@ -1694,6 +1680,8 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - moment@2.30.1 — MIT
+ 
++- morphicons@2.0.2 — MIT
++
+ - motion-dom@12.38.0 — MIT
+ 
+ - motion-utils@12.36.0 — MIT
+@@ -1906,16 +1894,12 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - react-is@16.13.1 — MIT
+ 
+-- react-is@18.3.1 — MIT
+-
+ - react-jsx-parser@2.4.1 — MIT
+ 
+ - react-pdf@10.4.1 — MIT
+ 
+ - react-reconciler@0.33.0 — MIT
+ 
+-- react-redux@9.3.0 — MIT
+-
+ - react-remove-scroll-bar@2.3.8 — MIT
+ 
+ - react-remove-scroll@2.7.2 — MIT
+@@ -1932,12 +1916,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - recast@0.23.11 — MIT
+ 
+-- recharts@3.8.0 — MIT
+-
+-- redux-thunk@3.1.0 — MIT
+-
+-- redux@5.0.1 — MIT
+-
+ - regex-recursion@6.0.2 — MIT
+ 
+ - regex-utilities@2.3.0 — MIT
+@@ -1976,8 +1954,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - require-main-filename@2.0.0 — ISC
+ 
+-- reselect@5.1.1 — MIT
+-
+ - resolve-from@4.0.0 — MIT
+ 
+ - restore-cursor@5.1.0 — MIT
+@@ -2248,8 +2224,6 @@ Original copyright, license and NOTICE text is retained below. Identical text is
+ 
+ - vfile@6.0.3 — MIT
+ 
+-- victory-vendor@37.3.6 — MIT AND ISC
+-
+ - vis-data@8.0.4 — (Apache-2.0 OR MIT)
+ 
+ - vis-timeline@8.5.1 — (Apache-2.0 OR MIT)
+@@ -22069,37 +22043,6 @@ SOFTWARE.
+ 
+ ````
+ 
+-### Notice 49784961ec6c4941437b7a2c54d8977d0528076a9e7c73dd40f7d0942b8f106d
+-
+-- @reduxjs/toolkit@2.12.0: LICENSE
+-
+-
+-
+-````text
+-MIT License
+-
+-Copyright (c) 2018 Mark Erikson
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+ ### Notice cf81859d85e99ff2fad83d51d9dfd85ca5189b23c4442aacf1890c54665d92f4
+ 
+ - @rive-app/react-webgl2@4.28.0: https://raw.githubusercontent.com/rive-app/rive-react/4161dedae00abdda48353dfc2698abfec242f465/LICENSE
+@@ -22469,36 +22412,6 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+ SOFTWARE.
+ ````
+ 
+-### Notice 9cf2166507311f427e083ef7671da566949391cb745789abcff8bd43ac26d1f1
+-
+-- @standard-schema/utils@0.3.0: LICENSE
+-
+-
+-
+-````text
+-MIT License
+-
+-Copyright (c) 2024 Fabian Hiller
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-````
+-
+ ### Notice f5ecc63f26b1bf790f68fd8e4a84376385b19b9246100dc93a5b6ba9bf17f964
+ 
+ - @stripe/react-stripe-js@6.4.0: LICENSE
+@@ -22820,8 +22733,6 @@ SOFTWARE.
+ 
+ - @types/unist@3.0.3: LICENSE
+ 
+-- @types/use-sync-external-store@0.0.6: LICENSE
+-
+ - @types/validate-npm-package-name@4.0.2: LICENSE
+ 
+ 
+@@ -26448,10 +26359,6 @@ THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
+ 
+ - classcat@5.0.5: README.md (license section)
+ 
+-- react-redux@9.3.0: README.md (license section)
+-
+-- redux@5.0.1: README.md (license section)
+-
+ 
+ 
+ ````text
+@@ -28279,20 +28186,6 @@ THIS SOFTWARE.
+ 
+ - d3-zoom@3.0.0: LICENSE
+ 
+-- victory-vendor@37.3.6: lib-vendor/d3-format/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-interpolate/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-scale/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-shape/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-time-format/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-time/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-timer/LICENSE
+-
+ 
+ 
+ ````text
+@@ -28320,10 +28213,6 @@ THIS SOFTWARE.
+ 
+ - d3-time@3.1.0: LICENSE
+ 
+-- victory-vendor@37.3.6: lib-vendor/d3-array/LICENSE
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-color/LICENSE
+-
+ 
+ 
+ ````text
+@@ -28417,8 +28306,6 @@ THIS SOFTWARE.
+ 
+ - d3-ease@3.0.1: LICENSE
+ 
+-- victory-vendor@37.3.6: lib-vendor/d3-ease/LICENSE
+-
+ 
+ 
+ ````text
+@@ -28897,39 +28784,6 @@ LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
+ THE SOFTWARE.
+ 
+-````
+-
+-### Notice fc0397fbd5c128bec7edef4e8d3f45e15db5fd043cdd0a2edfc4f14d47fbc3e4
+-
+-- decimal.js-light@2.5.1: LICENCE.md
+-
+-
+-
+-````text
+-The MIT Expat Licence.
+-
+-Copyright (c) 2020 Michael Mclaughlin
+-
+-Permission is hereby granted, free of charge, to any person obtaining
+-a copy of this software and associated documentation files (the
+-'Software'), to deal in the Software without restriction, including
+-without limitation the rights to use, copy, modify, merge, publish,
+-distribute, sublicense, and/or sell copies of the Software, and to
+-permit persons to whom the Software is furnished to do so, subject to
+-the following conditions:
+-
+-The above copyright notice and this permission notice shall be
+-included in all copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND,
+-EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF
+-MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT.
+-IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY
+-CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT,
+-TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE
+-SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-
+-
+ ````
+ 
+ ### Notice dd1081884a92952802f4803110a6bb543acea9a814c786d58605b4c1219b5ebb
+@@ -31089,8 +30943,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ 
+ - encodeurl@2.0.0: README.md (license section)
+ 
+-- eventemitter3@5.0.4: README.md (license section)
+-
+ - image-q@4.0.0: README.md (license section)
+ 
+ 
+@@ -31223,61 +31075,6 @@ SOFTWARE.
+ 
+ ````
+ 
+-### Notice ed68888a2a28f32a05e88f24d4d4ee75075a1bda2b6372a1f2e00fa0576a5524
+-
+-- es-toolkit@1.46.1: LICENSE
+-
+-
+-
+-````text
+-MIT License
+-
+-Copyright (c) 2024 Viva Republica, Inc
+-
+-Copyright OpenJS Foundation and other contributors
+-
+-Parts of the test suite and compatibility layer in `es-toolkit/compat` are derived from Lodash (https://github.com/lodash/lodash) by the OpenJS Foundation (https://openjsf.org/) and Underscore.js by Jeremy Ashkenas, DocumentCloud and Investigative Reporters & Editors (http://underscorejs.org/)
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+-### Notice 4f5c0226bb5570f6e475316741efedae39609f79afd7da1ac6d1b7974e57cec2
+-
+-- es-toolkit@1.46.1: README.md (license section)
+-
+-
+-
+-````text
+-## License
+-
+-MIT © Viva Republica, Inc. See [LICENSE](./LICENSE) for details.
+-
+-<a title="Toss" href="https://toss.im">
+-  <picture>
+-    <source media="(prefers-color-scheme: dark)" srcset="https://static.toss.im/logos/png/4x/logo-toss-reverse.png">
+-    <img alt="Toss" src="https://static.toss.im/logos/png/4x/logo-toss.png" width="100">
+-  </picture>
+-</a>
+-
+-````
+-
+ ### Notice 9a508cd4122f2dc1cc39f8ab0b6950efbc49fb087a581c7177a4b8c9d5d0d6a1
+ 
+ - escape-carriage@1.3.1: LICENSE
+@@ -31718,37 +31515,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ 
+ ````
+ 
+-### Notice 3aecc12b1cb28832b5f65ab64291de96568c3f236a74d646281b4491f7bcadbf
+-
+-- eventemitter3@5.0.4: LICENSE
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2014 Arnout Kazemier
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+ ### Notice 835eb611a23301b27115ca1be9f754c876e643ceb7fe63049c6b50609a1cafeb
+ 
+ - eventsource-parser@3.1.0: LICENSE
+@@ -35579,8 +35345,6 @@ WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ 
+ ### Notice 99cf22f6960a6fe228ec84ea9aefb0d75b27999ece83a3a9801e1c2081fa270b
+ 
+-- immer@10.2.0: LICENSE
+-
+ - immer@11.1.8: LICENSE
+ 
+ 
+@@ -35674,8 +35438,6 @@ THE SOFTWARE IS PROVIDED 'AS IS', WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLI
+ 
+ - internmap@2.0.3: LICENSE
+ 
+-- victory-vendor@37.3.6: lib-vendor/internmap/LICENSE
+-
+ 
+ 
+ ````text
+@@ -38606,36 +38368,6 @@ THE SOFTWARE.
+ 
+ ````
+ 
+-### Notice 9d8d4d8b4bb99572ee8b51025a30b8493d949798cac465c6c15b1b29420bcb06
+-
+-- lottie-web@5.13.0: LICENSE.md
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015 Bodymovin
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-````
+-
+ ### Notice 0a7cda7d15aca7baaa3035e1f90466dde9ecc980c103cd230382d6675714bf2a
+ 
+ - lru_map@0.4.1: node_modules/lru_map/README.md
+@@ -38736,6 +38468,8 @@ export { __iconNode, Copyright as default };
+ 
+ - lucide-react@1.17.0: LICENSE
+ 
++- lucide@1.17.0: LICENSE
++
+ 
+ 
+ ````text
+@@ -38789,6 +38523,8 @@ SOFTWARE.
+ 
+ - lucide-react@1.17.0: README.md (license section)
+ 
++- lucide@1.17.0: README.md (license section)
++
+ 
+ 
+ ````text
+@@ -38800,6 +38536,40 @@ Lucide is licensed under the ISC license. See [LICENSE](https://lucide.dev/licen
+ 
+ ````
+ 
++### Notice 232443ef4bab8afe2a3aa280bae7637a0598265f9f73dd65c2c03a27222f7c2b
++
++- lucide@1.17.0: dist/esm/icons/copyright.mjs
++
++
++
++````text
++/**
++ * @license lucide v1.17.0 - ISC
++ *
++ * This source code is licensed under the ISC license.
++ * See the LICENSE file in the root directory of this source tree.
++ */
++
++const Copyright = [
++  ["circle", { cx: "12", cy: "12", r: "10" }],
++  ["path", { d: "M14.83 14.83a4 4 0 1 1 0-5.66" }]
++];
++
++export { Copyright as default };
++//# sourceMappingURL=copyright.mjs.map
++
++````
++
++### Notice bd2d96294214fd394c89ce7ef788ebf6577be65a5a24c0e22033ac85b95aec03
++
++- lucide@1.17.0: dist/esm/icons/copyright.mjs.map
++
++
++
++````text
++{"version":3,"file":"copyright.mjs","sources":["../../../src/icons/copyright.ts"],"sourcesContent":["import defaultAttributes from '../defaultAttributes';\nimport type { IconNode } from '../types';\n\n/**\n * @name copyright\n * @description Lucide SVG icon node.\n *\n * @preview ![img](data:image/svg+xml;base64,PHN2ZyAgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIgogIHdpZHRoPSIyNCIKICBoZWlnaHQ9IjI0IgogIHZpZXdCb3g9IjAgMCAyNCAyNCIKICBmaWxsPSJub25lIgogIHN0cm9rZT0iIzAwMCIgc3R5bGU9ImJhY2tncm91bmQtY29sb3I6ICNmZmY7IGJvcmRlci1yYWRpdXM6IDJweCIKICBzdHJva2Utd2lkdGg9IjIiCiAgc3Ryb2tlLWxpbmVjYXA9InJvdW5kIgogIHN0cm9rZS1saW5lam9pbj0icm91bmQiCj4KICA8Y2lyY2xlIGN4PSIxMiIgY3k9IjEyIiByPSIxMCIgLz4KICA8cGF0aCBkPSJNMTQuODMgMTQuODNhNCA0IDAgMSAxIDAtNS42NiIgLz4KPC9zdmc+Cg==) - https://lucide.dev/icons/copyright\n * @see https://lucide.dev/guide/packages/lucide - Documentation\n *\n * @returns {Array}\n *\n */\nconst Copyright: IconNode = [\n  ['circle', { cx: '12', cy: '12', r: '10' }],\n  ['path', { d: 'M14.83 14.83a4 4 0 1 1 0-5.66' }],\n];\n\nexport default Copyright;\n"],"names":[],"mappings":";;;;;;;AAaA,CAAA,CAAA,CAAA,CAAA,CAAA,CAAM,SAAA,CAAA,CAAA,CAAsB;AAAA,CAAA,CAC1B,CAAC,CAAA,CAAA,CAAA,CAAA,CAAA,CAAA,CAAA,GAAU,CAAA,CAAE,CAAA,CAAA,EAAI,CAAA,CAAA,CAAA,GAAM,CAAA,CAAA,CAAA,CAAI,IAAA,CAAA,CAAM,CAAA,CAAA,CAAG,CAAA,CAAA,CAAA,CAAA,EAAM,CAAA;AAAA,CAAA,CAC1C,CAAC,CAAA,CAAA,CAAA,CAAA,CAAA,CAAA,CAAA,CAAQ,EAAE,CAAA,CAAA,CAAG,iCAAiC;AACjD,CAAA;;"}
++````
++
+ ### Notice b6c07e1f39bc4dca9286be4b2715b35287ef9d5a42063f6f530a442e317a91d2
+ 
+ - make-cancellable-promise@2.0.0: LICENSE
+@@ -43743,6 +43513,37 @@ Moment.js is freely distributable under the terms of the [MIT license][license-u
+ 
+ ````
+ 
++### Notice bca713965691c297a4fc7e17eb115b373b7d08db4975c1968df7f7707267a4be
++
++- morphicons@2.0.2: LICENSE
++
++
++
++````text
++MIT License
++
++Copyright (c) 2026 Guillermo
++
++Permission is hereby granted, free of charge, to any person obtaining a copy
++of this software and associated documentation files (the "Software"), to deal
++in the Software without restriction, including without limitation the rights
++to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
++copies of the Software, and to permit persons to whom the Software is
++furnished to do so, subject to the following conditions:
++
++The above copyright notice and this permission notice shall be included in all
++copies or substantial portions of the Software.
++
++THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
++IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
++FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
++AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
++LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
++OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
++SOFTWARE.
++
++````
++
+ ### Notice 1bf0dc3f7727723e5a032ed12164a47cf92c05204cb1a3485f123c24e2833ed1
+ 
+ - motion-dom@12.38.0: LICENSE.md
+@@ -47747,8 +47548,6 @@ SOFTWARE.
+ 
+ - react-is@16.13.1: LICENSE
+ 
+-- react-is@18.3.1: LICENSE
+-
+ - yoga-layout@3.2.1: https://raw.githubusercontent.com/facebook/yoga/v3.2.1/LICENSE
+ 
+ 
+@@ -47809,39 +47608,6 @@ SOFTWARE.
+ 
+ ````
+ 
+-### Notice f2da73c752c6b87624755edacf927cbd915fa76555d383e74494bad4a5155ab3
+-
+-- react-redux@9.3.0: LICENSE.md
+-
+-- redux@5.0.1: LICENSE.md
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015-present Dan Abramov
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+ ### Notice 8ee8354d5f5f12f11ba596bba67b060d43d3cd677075171404ab5a73703450e8
+ 
+ - react-remove-scroll-bar@2.3.8: README.md (license section)
+@@ -48078,128 +47844,6 @@ SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+ 
+ ````
+ 
+-### Notice 2d3aa48a8d1d3b93093680e8e68d3a64cfb590c3ade377ffcaefc69dac7c2ce5
+-
+-- recharts@3.8.0: LICENSE
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015-present recharts
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-
+-````
+-
+-### Notice b3c17ebfa395574a02157422872c7791c5bb3af2bf4d1f09181c0a7cff8977b3
+-
+-- recharts@3.8.0: README.md (license section)
+-
+-
+-
+-````text
+-## License
+-
+-[MIT](http://opensource.org/licenses/MIT)
+-
+-Copyright (c) 2015-2024 Recharts Group.
+-
+-````
+-
+-### Notice c8b22deb666940868b61b1bc7498c178c76ae6350de43dbde37923d6cec336e4
+-
+-- recharts@3.8.0: umd/Recharts.js.LICENSE.txt
+-
+-
+-
+-````text
+-/*! decimal.js-light v2.5.1 https://github.com/MikeMcl/decimal.js-light/LICENCE */
+-
+-/**
+- * @license React
+- * use-sync-external-store-shim.production.js
+- *
+- * Copyright (c) Meta Platforms, Inc. and affiliates.
+- *
+- * This source code is licensed under the MIT license found in the
+- * LICENSE file in the root directory of this source tree.
+- */
+-
+-/**
+- * @license React
+- * use-sync-external-store-shim/with-selector.production.js
+- *
+- * Copyright (c) Meta Platforms, Inc. and affiliates.
+- *
+- * This source code is licensed under the MIT license found in the
+- * LICENSE file in the root directory of this source tree.
+- */
+-
+-````
+-
+-### Notice 635da794c92d278f8355428be0f9922d643f556d4f75f33fe4aca6b98d27affe
+-
+-- redux-thunk@3.1.0: LICENSE.md
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015-present Dan Abramov
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+-### Notice dc9a1040fdfe7f2182d726eb44b9d7c2dbaa4cade20c10aef34cf998eeb8233d
+-
+-- redux-thunk@3.1.0: README.md (license section)
+-
+-
+-
+-````text
+-## License
+-
+-MIT
+-
+-````
+-
+ ### Notice 8ca7af4f6c753e5ab8388e1078d94ce4650723bba4b0d4dfe562fbd45fb4a4e6
+ 
+ - regex-utilities@2.3.0: LICENSE
+@@ -49288,50 +48932,6 @@ ISC
+ 
+ ````
+ 
+-### Notice 0bb5035e49bf9b5661655b402bab3c3efccb8eab2a50e37392100139fe3280f2
+-
+-- reselect@5.1.1: LICENSE
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015-2018 Reselect Contributors
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-````
+-
+-### Notice d73d718f692b143160831ab5e4a1dcc96f8180ad08054d84243d35870fb135f8
+-
+-- reselect@5.1.1: README.md (license section)
+-
+-
+-
+-````text
+-## License
+-
+-MIT
+-
+-````
+-
+ ### Notice 29de6bd2570e11d73396880c41a2f1dea7e072782012f160e4dbf17f39e2db03
+ 
+ - rettime@0.11.7: LICENSE.md
+@@ -53241,141 +52841,6 @@ THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH RE
+ 
+ ````
+ 
+-### Notice 0ab21426fad1e8b819ea8ab4c7faf5a24d4fca9c01572fe722490d600bba0d22
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-path/LICENSE
+-
+-
+-
+-````text
+-Copyright 2015-2021 Mike Bostock
+-
+-Permission to use, copy, modify, and/or distribute this software for any purpose
+-with or without fee is hereby granted, provided that the above copyright notice
+-and this permission notice appear in all copies.
+-
+-THE SOFTWARE IS PROVIDED "AS IS" AND THE AUTHOR DISCLAIMS ALL WARRANTIES WITH
+-REGARD TO THIS SOFTWARE INCLUDING ALL IMPLIED WARRANTIES OF MERCHANTABILITY AND
+-FITNESS. IN NO EVENT SHALL THE AUTHOR BE LIABLE FOR ANY SPECIAL, DIRECT,
+-INDIRECT, OR CONSEQUENTIAL DAMAGES OR ANY DAMAGES WHATSOEVER RESULTING FROM LOSS
+-OF USE, DATA OR PROFITS, WHETHER IN AN ACTION OF CONTRACT, NEGLIGENCE OR OTHER
+-TORTIOUS ACTION, ARISING OUT OF OR IN CONNECTION WITH THE USE OR PERFORMANCE OF
+-THIS SOFTWARE.
+-
+-````
+-
+-### Notice ad6cf57648385d6c40a29f73c55e42922dd793823df5ea265ccd834873bf09b9
+-
+-- victory-vendor@37.3.6: lib-vendor/d3-voronoi/LICENSE
+-
+-
+-
+-````text
+-Copyright 2010-2016 Mike Bostock
+-All rights reserved.
+-
+-Redistribution and use in source and binary forms, with or without modification,
+-are permitted provided that the following conditions are met:
+-
+-* Redistributions of source code must retain the above copyright notice, this
+-  list of conditions and the following disclaimer.
+-
+-* Redistributions in binary form must reproduce the above copyright notice,
+-  this list of conditions and the following disclaimer in the documentation
+-  and/or other materials provided with the distribution.
+-
+-* Neither the name of the author nor the names of contributors may be used to
+-  endorse or promote products derived from this software without specific prior
+-  written permission.
+-
+-THIS SOFTWARE IS PROVIDED BY THE COPYRIGHT HOLDERS AND CONTRIBUTORS "AS IS" AND
+-ANY EXPRESS OR IMPLIED WARRANTIES, INCLUDING, BUT NOT LIMITED TO, THE IMPLIED
+-WARRANTIES OF MERCHANTABILITY AND FITNESS FOR A PARTICULAR PURPOSE ARE
+-DISCLAIMED. IN NO EVENT SHALL THE COPYRIGHT OWNER OR CONTRIBUTORS BE LIABLE FOR
+-ANY DIRECT, INDIRECT, INCIDENTAL, SPECIAL, EXEMPLARY, OR CONSEQUENTIAL DAMAGES
+-(INCLUDING, BUT NOT LIMITED TO, PROCUREMENT OF SUBSTITUTE GOODS OR SERVICES;
+-LOSS OF USE, DATA, OR PROFITS; OR BUSINESS INTERRUPTION) HOWEVER CAUSED AND ON
+-ANY THEORY OF LIABILITY, WHETHER IN CONTRACT, STRICT LIABILITY, OR TORT
+-(INCLUDING NEGLIGENCE OR OTHERWISE) ARISING IN ANY WAY OUT OF THE USE OF THIS
+-SOFTWARE, EVEN IF ADVISED OF THE POSSIBILITY OF SUCH DAMAGE.
+-
+-Copyright (C) 2010-2013 Raymond Hill
+-https://github.com/gorhill/Javascript-Voronoi
+-
+-Licensed under The MIT License
+-http://en.wikipedia.org/wiki/MIT_License
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy of
+-this software and associated documentation files (the "Software"), to deal in
+-the Software without restriction, including without limitation the rights to
+-use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of
+-the Software, and to permit persons to whom the Software is furnished to do so,
+-subject to the following conditions:
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS
+-FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR
+-COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER
+-IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN
+-CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
+-
+-````
+-
+-### Notice 89a1b11ed159d4757d550e4d3ecd156016bec7b16a80031122de0a2a62a684fc
+-
+-- victory-vendor@37.3.6: README.md (license section)
+-
+-
+-
+-````text
+-## Licenses
+-
+-This project is released under the MIT license, but the vendor'ed in libraries include other licenses (e.g. ISC) that we enumerate in our `package.json:license` field.
+-
+-````
+-
+-### Notice 34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4
+-
+-- victory-vendor@37.3.6: https://raw.githubusercontent.com/FormidableLabs/victory/v37.3.6/LICENSE.txt
+-
+-
+-
+-````text
+-The MIT License (MIT)
+-
+-Copyright (c) 2015-2020 Formidable Labs.
+-
+-Copyright (c) 2016-2020 Alexey Svetliakov <https://github.com/asvetliakov>,
+-snerks <https://github.com/snerks>, Krzysztof Cebula <https://github.com
+-Havret>, Vitaliy Polyanskiy <https://github.com/alreadyExisted>, James Lismore
+-<https://github.com/jlismore>, Stack Builders <https://github.com
+-stackbuilders>, Esteban Ibarra <https://github.com/ibarrae>, Dominic Lee
+-<https://github.com/dominictwlee>, Dave Vedder <https://github.com
+-veddermatic>, Alec Flett <https://github.com/alecf> and potentially other
+-DefinitelyTyped contributors.
+-
+-Permission is hereby granted, free of charge, to any person obtaining a copy
+-of this software and associated documentation files (the "Software"), to deal
+-in the Software without restriction, including without limitation the rights
+-to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+-copies of the Software, and to permit persons to whom the Software is
+-furnished to do so, subject to the following conditions:
+-
+-THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+-IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+-FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+-AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+-LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+-OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+-SOFTWARE.
+-
+-The above copyright notice and this permission notice shall be included in all
+-copies or substantial portions of the Software.
+-````
+-
+ ### Notice 1509904280a272780fd69c04b858f512cf216f8e3464a0dd98d8f34416feced9
+ 
+ - vis-data@8.0.4: LICENSE-APACHE-2.0
+diff --git a/packages/desktop/vite.config.ts b/packages/desktop/vite.config.ts
+index 85197c3c..6e9c557f 100644
+--- a/packages/desktop/vite.config.ts
++++ b/packages/desktop/vite.config.ts
+@@ -210,7 +210,7 @@ export default defineConfig(({ command, mode }) => {
+         // 这里在消费端补齐别名，比逐个改组件导入更稳，也能和 web 端保持一致。
+         "@": resolve(__dirname, "../ui/src"),
+         ...desktopRendererDependencyAliases,
+-        // Recharts 通过 d3-shape 读取 d3-path 的 Path 导出；hoisted node_modules
++        // d3-shape@3（d3 / mermaid 依赖）读取 d3-path 的 Path 导出；hoisted node_modules
+         // 里可能残留 d3-shape/node_modules/d3-path@1.x，Vite 预构建会优先命中旧包并报 Missing export。
+         // 这里把 d3-path 固定到根部 3.x 入口，确保桌面端依赖优化和运行时解析一致。
+         "d3-path": resolve(__dirname, "../../node_modules/d3-path/src/index.js"),
+diff --git a/packages/share-ui/package.json b/packages/share-ui/package.json
+index 3c3e1a2d..8a8c8ac7 100644
+--- a/packages/share-ui/package.json
++++ b/packages/share-ui/package.json
+@@ -58,7 +58,6 @@
+     "react-jsx-parser": "^2.4.1",
+     "react-pdf": "^10.4.1",
+     "react-resizable-panels": "^4.8.0",
+-    "recharts": "^3.8.0",
+     "remark-cjk-friendly-gfm-strikethrough": "^2.0.1",
+     "shadcn": "4.1.1",
+     "shiki": "^4.0.2",
+diff --git a/packages/ui/package.json b/packages/ui/package.json
+index 29c9a408..dbb5b52a 100644
+--- a/packages/ui/package.json
++++ b/packages/ui/package.json
+@@ -79,7 +79,6 @@
+     "react-jsx-parser": "^2.4.1",
+     "react-pdf": "^10.4.1",
+     "react-resizable-panels": "^4.8.0",
+-    "recharts": "^3.8.0",
+     "remark-cjk-friendly-gfm-strikethrough": "^2.0.1",
+     "shiki": "^4.0.2",
+     "streamdown": "^2.5.0",
+diff --git a/packages/web/vite.config.ts b/packages/web/vite.config.ts
+index bf46be0c..c1f3b72f 100644
+--- a/packages/web/vite.config.ts
++++ b/packages/web/vite.config.ts
+@@ -46,7 +46,7 @@ export default defineConfig(({ mode }) => {
+         // 所以像 "@/components/lib/utils" 这类导入会在运行时构建阶段报找不到模块。
+         // 这里把别名补到消费方 Vite 配置里，保持现有组件源码不动，影响面最小。
+         { find: "@", replacement: resolve(__dirname, "../ui/src") },
+-        // Recharts 依赖 d3-shape@3.x，后者需要 d3-path 的 Path 导出。
++        // d3-shape@3.x（d3 / mermaid 依赖）需要 d3-path 的 Path 导出。
+         // hoisted node_modules 可能把 d3-shape 旁边的旧 d3-path@1.x 暴露给 Vite 预构建，
+         // 导致桌面/Web dev 都在依赖优化阶段失败；显式指向根部 3.x 入口以固定解析边界。
+         {
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 36e380be..1e0fc699 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1674,9 +1674,6 @@ importers:
+       react-resizable-panels:
+         specifier: ^4.8.0
+         version: 4.10.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+-      recharts:
+-        specifier: ^3.8.0
+-        version: 3.8.0(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react-is@18.3.1)(react@19.2.7)(redux@5.0.1)
+       remark-cjk-friendly-gfm-strikethrough:
+         specifier: ^2.0.1
+         version: 2.0.1(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
+@@ -1950,9 +1947,6 @@ importers:
+       react-resizable-panels:
+         specifier: ^4.8.0
+         version: 4.10.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+-      recharts:
+-        specifier: ^3.8.0
+-        version: 3.8.0(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react-is@18.3.1)(react@19.2.7)(redux@5.0.1)
+       remark-cjk-friendly-gfm-strikethrough:
+         specifier: ^2.0.1
+         version: 2.0.1(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
+@@ -5896,17 +5890,6 @@ packages:
+     resolution: {integrity: sha512-LVfA+j5cFT0Szd958WRD8W/B8ucCtz4ViiveDKWLqAwBkZFW9VRW1ZvwOUhp/M3SmVPtjDaRkW12GvAuTArP+Q==}
+     hasBin: true
+ 
+-  '@reduxjs/toolkit@2.12.0':
+-    resolution: {integrity: sha512-KiT+RzZbp6mQET+Mg+h2c97+9j1sNflUxQkIHI7Yuzf6Peu+OYpmkn6nbHWmLLWj+1ZODUJFwGZ7gx3L9R9EOw==}
+-    peerDependencies:
+-      react: 19.2.7
+-      react-redux: ^7.2.1 || ^8.1.3 || ^9.0.0
+-    peerDependenciesMeta:
+-      react:
+-        optional: true
+-      react-redux:
+-        optional: true
+-
+   '@release-it/conventional-changelog@10.0.6':
+     resolution: {integrity: sha512-aUb0IkcsBTMcOH5PPQ9Jv9lEOOVu2+rSgkE1ny+dzsTziQm2BhDRAtaFK/dw/HflthuXMWrqhhyfJhAV1AOEPQ==}
+     engines: {node: ^20.12.0 || >=22.0.0}
+@@ -6330,9 +6313,6 @@ packages:
+   '@standard-schema/spec@1.1.0':
+     resolution: {integrity: sha512-l2aFy5jALhniG5HgqrD6jXLi/rUWrKvqN/qJx6yoJsgKhblVd+iqqU4RCXavm/jPityDo5TCvKMnpjKnOriy0w==}
+ 
+-  '@standard-schema/utils@0.3.0':
+-    resolution: {integrity: sha512-e7Mew686owMaPJVNNLs55PUvgz371nKgwsc4vxE49zsODpJEnxgxRo2y/OKrqueavXgZNMDVj3DdHFlaSAeU8g==}
+-
+   '@streamdown/cjk@1.0.3':
+     resolution: {integrity: sha512-WRg8HR/gHbBoTgsMd91OKFUClIoDcEFVofJvluvEAyjx3KpU0aGgD9tGDqHkHj14ShoMSkX0IYetWGegTcwIJw==}
+     peerDependencies:
+@@ -6794,9 +6774,6 @@ packages:
+   '@types/unist@3.0.3':
+     resolution: {integrity: sha512-ko/gIFJRv177XgZsZcBwnqJN5x/Gien8qNOn0D5bQU/zAzVf9Zt3BlcUiLqhV9y4ARk0GbT3tnUiPNgnTXzc/Q==}
+ 
+-  '@types/use-sync-external-store@0.0.6':
+-    resolution: {integrity: sha512-zFDAD+tlpf2r4asuHEj0XH6pY6i0g5NeAHPn+15wk3BV6JA69eERFXC1gyGThDkVa1zCyKr5jox1+2LbV/AMLg==}
+-
+   '@types/validate-npm-package-name@4.0.2':
+     resolution: {integrity: sha512-lrpDziQipxCEeK5kWxvljWYhUvOiB2A9izZd9B2AFarYAkqZshb4lPbRs7zKEic6eGtH8V/2qJW+dPp9OtF6bw==}
+ 
+@@ -8194,9 +8171,6 @@ packages:
+     resolution: {integrity: sha512-G7Cqgaelq68XHJNGlZ7lrNQyhZGsFqpwtGFexqUv4IQdjKoSYF7ipZ9UuTJZUSQXFj/XaoBLuEVIVqr8EJngEQ==}
+     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+ 
+-  decimal.js-light@2.5.1:
+-    resolution: {integrity: sha512-qIMFpTMZmny+MMIitAB6D7iVPEorVw6YQRWkvarTkT4tBeSLLiHzcwj6q0MmYSFCiVpiqPJTJEYIrpcPzVEIvg==}
+-
+   decimal.js@10.6.0:
+     resolution: {integrity: sha512-YpgQiITW3JXGntzdUmyUR1V812Hn8T1YVXhCu+wO3OpS4eU9l4YdD3qjyiKdV6mvV29zapkMeD390UVEf2lkUg==}
+ 
+@@ -8545,9 +8519,6 @@ packages:
+     resolution: {integrity: sha512-yPDz7wqpg1/mmHLmS3tcfTfbw5f1eryXvyghYBffGdERwe+mV7ZcWzTR8LR17Kvqt3qfPurjlonmnq3MKXIOXw==}
+     engines: {node: '>= 0.4'}
+ 
+-  es-toolkit@1.46.1:
+-    resolution: {integrity: sha512-5eNtXOs3tbfxXOj04tjjseeWkRWaoCjdEI+96DgwzZoe6c9juL49pXlzAFTI72aWC9Y8p7168g6XIKjh7k6pyQ==}
+-
+   es6-error@4.1.1:
+     resolution: {integrity: sha512-Um/+FxMr9CISWh0bi5Zv0iOD+4cFh5qLeks1qhAopKVAJw3drgKbKySikp7wGhDL0HPeaja0P5ULZrxLkniUVg==}
+ 
+@@ -8666,9 +8637,6 @@ packages:
+     resolution: {integrity: sha512-i/2XbnSz/uxRCU6+NdVJgKWDTM427+MqYbkQzD321DuCQJUqOuJKIA0IM2+W2xtYHdKOmZ4dR6fExsd4SXL+WQ==}
+     engines: {node: '>=6'}
+ 
+-  eventemitter3@5.0.4:
+-    resolution: {integrity: sha512-mlsTRyGaPBjPedk6Bvw+aqbsXDtoAyAzm5MO7JgU+yVRyMQ5O8bD4Kcci7BS85f93veegeCPkL8R4GLClnjLFw==}
+-
+   events-universal@1.0.1:
+     resolution: {integrity: sha512-LUd5euvbMLpwOF8m6ivPCbhQeSiYVNb8Vs0fQ8QjXo0JTkEHpz8pxdQf0gStltaPpw0Cca8b39KxvK9cfKRiAw==}
+ 
+@@ -9367,9 +9335,6 @@ packages:
+   immediate@3.0.6:
+     resolution: {integrity: sha512-XXOFtyqDjNDAQxVfYxuF7g9Il/IbWmmlQg2MYKOH8ExIT1qg6xc4zyS3HaEEATgs1btfzxq15ciUiY7gjSXRGQ==}
+ 
+-  immer@10.2.0:
+-    resolution: {integrity: sha512-d/+XTN3zfODyjr89gM3mPq1WNX2B8pYsu7eORitdwyA2sBubnTl3laYlBk4sXY5FUa5qTZGBDPJICVbvqzjlbw==}
+-
+   immer@11.1.8:
+     resolution: {integrity: sha512-/tbkHMW7y10Lx6i1crLjD4/OhNkRG+Fo7byZHtah0547nIeXYcpIXaUh0IAQY6gO5459qpGGYapcEOHtFXkIuA==}
+ 
+@@ -11539,18 +11504,6 @@ packages:
+     peerDependencies:
+       react: 19.2.7
+ 
+-  react-redux@9.3.0:
+-    resolution: {integrity: sha512-KQopgqFo/p/fgmAs5qz6p5RWaNAzq40WAu7fJIXnQpYxFPbJYtsJPWvGeF2rOBaY/kEuV77AVsX8TsQzKm+A/g==}
+-    peerDependencies:
+-      '@types/react': ^18.2.25 || ^19
+-      react: 19.2.7
+-      redux: ^5.0.0
+-    peerDependenciesMeta:
+-      '@types/react':
+-        optional: true
+-      redux:
+-        optional: true
+-
+   react-refresh@0.18.0:
+     resolution: {integrity: sha512-QgT5//D3jfjJb6Gsjxv0Slpj23ip+HtOpnNgnb2S5zU3CB26G/IDPGoy4RJB42wzFE46DRsstbW6tKHoKbhAxw==}
+     engines: {node: '>=0.10.0'}
+@@ -11664,26 +11617,10 @@ packages:
+     resolution: {integrity: sha512-YTUo+Flmw4ZXiWfQKGcwwc11KnoRAYgzAE2E7mXKCjSviTKShtxBsN6YUUBB2gtaBzKzeKunxhUwNHQuRryhWA==}
+     engines: {node: '>= 4'}
+ 
+-  recharts@3.8.0:
+-    resolution: {integrity: sha512-Z/m38DX3L73ExO4Tpc9/iZWHmHnlzWG4njQbxsF5aSjwqmHNDDIm0rdEBArkwsBvR8U6EirlEHiQNYWCVh9sGQ==}
+-    engines: {node: '>=18'}
+-    peerDependencies:
+-      react: 19.2.7
+-      react-dom: 19.2.7
+-      react-is: ^16.8.0 || ^17.0.0 || ^18.0.0 || ^19.0.0
+-
+   recursive-readdir@2.2.3:
+     resolution: {integrity: sha512-8HrF5ZsXk5FAH9dgsx3BlUer73nIhuj+9OrQwEbLTPOBzGkL1lsFCR01am+v+0m2Cmbs1nP12hLDl5FA7EszKA==}
+     engines: {node: '>=6.0.0'}
+ 
+-  redux-thunk@3.1.0:
+-    resolution: {integrity: sha512-NW2r5T6ksUKXCabzhL9z+h206HQw/NJkcLm1GPImRQ8IzfXwRGqjVhKJGauHirT0DAuyy6hjdnMZaRoAcy0Klw==}
+-    peerDependencies:
+-      redux: ^5.0.0
+-
+-  redux@5.0.1:
+-    resolution: {integrity: sha512-M9/ELqF6fy8FwmkpnF0S3YKOqMyoWJ4+CS5Efg2ct3oY9daQvd/Pc71FpGZsVsbl3Cpb+IIcjBDUnnyBdQbq4w==}
+-
+   reflect.getprototypeof@1.0.10:
+     resolution: {integrity: sha512-00o4I+DVrefhv+nX0ulyi3biSHCPDe+yLv5o/p6d/UVlirijB8E16FtfwSAi4g3tcqrQ4lRAqQSoFEZJehYEcw==}
+     engines: {node: '>= 0.4'}
+@@ -11782,9 +11719,6 @@ packages:
+     resolution: {integrity: sha512-oTeemxwoMuxxTYxXUwjkrOPfngTQehlv0/HoYFNkB4uzsP1Un1A9nI8JQKGOFkxpqkC7qkMs0lUsGrvUlbLNUA==}
+     engines: {node: '>=14', npm: '>=7'}
+ 
+-  reselect@5.1.1:
+-    resolution: {integrity: sha512-K/BG6eIky/SBpzfHZv/dd+9JBFiS4SWV7FIujVyJRux6e45+73RaUHXLmIR1f7WOMaQ0U1km6qwklRQxpJJY0w==}
+-
+   resolve-alpn@1.2.1:
+     resolution: {integrity: sha512-0a1F4l73/ZFZOakJnQ3FvkJ2+gSTQWz/r2KE5OdDY0TxPm5h4GkqkWWfM47T7HsbnOtcJVEF4epCVy6u7Q3K+g==}
+ 
+@@ -12915,9 +12849,6 @@ packages:
+   vfile@6.0.3:
+     resolution: {integrity: sha512-KzIbH/9tXat2u30jf+smMwFCsno4wHVdNmzFyL+T/L3UGqqk6JKfVqOFOZEpZSHADH1k40ab6NUIXZq422ov3Q==}
+ 
+-  victory-vendor@37.3.6:
+-    resolution: {integrity: sha512-SbPDPdDBYp+5MJHhBCAyI7wKM3d5ivekigc2Dk2s7pgbZ9wIgIBYGVw4zGHBml/qTFbexrofXW6Gu4noGxrOwQ==}
+-
+   vis-data@8.0.4:
+     resolution: {integrity: sha512-TsN0sMHqIRpdfg6TNPtfdINpkgxtnQP6JNWCaiSwvou5seXqKiP5eERkaBg+Y56wyJ4FZTeOEs/dEmWEPrpltQ==}
+     peerDependencies:
+@@ -17093,18 +17024,6 @@ snapshots:
+       prompts: 2.4.2
+       tinyexec: 1.2.4
+ 
+-  '@reduxjs/toolkit@2.12.0(react-redux@9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1))(react@19.2.7)':
+-    dependencies:
+-      '@standard-schema/spec': 1.1.0
+-      '@standard-schema/utils': 0.3.0
+-      immer: 11.1.8
+-      redux: 5.0.1
+-      redux-thunk: 3.1.0(redux@5.0.1)
+-      reselect: 5.1.1
+-    optionalDependencies:
+-      react: 19.2.7
+-      react-redux: 9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1)
+-
+   '@release-it/conventional-changelog@10.0.6(conventional-commits-filter@5.0.0)(conventional-commits-parser@6.4.0)(release-it@19.2.4(@types/node@25.6.0)(magicast@0.5.5))':
+     dependencies:
+       '@conventional-changelog/git-client': 2.7.0(conventional-commits-filter@5.0.0)(conventional-commits-parser@6.4.0)
+@@ -17445,8 +17364,6 @@ snapshots:
+ 
+   '@standard-schema/spec@1.1.0': {}
+ 
+-  '@standard-schema/utils@0.3.0': {}
+-
+   '@streamdown/cjk@1.0.3(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(react@19.2.7)(unified@11.0.5)':
+     dependencies:
+       react: 19.2.7
+@@ -17931,8 +17848,6 @@ snapshots:
+ 
+   '@types/unist@3.0.3': {}
+ 
+-  '@types/use-sync-external-store@0.0.6': {}
+-
+   '@types/validate-npm-package-name@4.0.2': {}
+ 
+   '@types/which@2.0.2': {}
+@@ -19703,8 +19618,6 @@ snapshots:
+ 
+   decamelize@6.0.1: {}
+ 
+-  decimal.js-light@2.5.1: {}
+-
+   decimal.js@10.6.0: {}
+ 
+   decode-named-character-reference@1.3.0:
+@@ -20144,8 +20057,6 @@ snapshots:
+       is-date-object: 1.1.0
+       is-symbol: 1.1.1
+ 
+-  es-toolkit@1.46.1: {}
+-
+   es6-error@4.1.1:
+     optional: true
+ 
+@@ -20322,8 +20233,6 @@ snapshots:
+ 
+   event-target-shim@5.0.1: {}
+ 
+-  eventemitter3@5.0.4: {}
+-
+   events-universal@1.0.1:
+     dependencies:
+       bare-events: 2.8.2
+@@ -21254,8 +21163,6 @@ snapshots:
+ 
+   immediate@3.0.6: {}
+ 
+-  immer@10.2.0: {}
+-
+   immer@11.1.8: {}
+ 
+   import-fresh@3.3.1:
+@@ -23939,15 +23846,6 @@ snapshots:
+       react: 19.2.7
+       scheduler: 0.27.0
+ 
+-  react-redux@9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1):
+-    dependencies:
+-      '@types/use-sync-external-store': 0.0.6
+-      react: 19.2.7
+-      use-sync-external-store: 1.6.0(react@19.2.7)
+-    optionalDependencies:
+-      '@types/react': 19.2.14
+-      redux: 5.0.1
+-
+   react-refresh@0.18.0: {}
+ 
+   react-remove-scroll-bar@2.3.8(@types/react@19.2.14)(react@19.2.7):
+@@ -24108,36 +24006,10 @@ snapshots:
+       tiny-invariant: 1.3.3
+       tslib: 2.8.1
+ 
+-  recharts@3.8.0(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react-is@18.3.1)(react@19.2.7)(redux@5.0.1):
+-    dependencies:
+-      '@reduxjs/toolkit': 2.12.0(react-redux@9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1))(react@19.2.7)
+-      clsx: 2.1.1
+-      decimal.js-light: 2.5.1
+-      es-toolkit: 1.46.1
+-      eventemitter3: 5.0.4
+-      immer: 10.2.0
+-      react: 19.2.7
+-      react-dom: 19.2.7(react@19.2.7)
+-      react-is: 18.3.1
+-      react-redux: 9.3.0(@types/react@19.2.14)(react@19.2.7)(redux@5.0.1)
+-      reselect: 5.1.1
+-      tiny-invariant: 1.3.3
+-      use-sync-external-store: 1.6.0(react@19.2.7)
+-      victory-vendor: 37.3.6
+-    transitivePeerDependencies:
+-      - '@types/react'
+-      - redux
+-
+   recursive-readdir@2.2.3:
+     dependencies:
+       minimatch: 3.1.5
+ 
+-  redux-thunk@3.1.0(redux@5.0.1):
+-    dependencies:
+-      redux: 5.0.1
+-
+-  redux@5.0.1: {}
+-
+   reflect.getprototypeof@1.0.10:
+     dependencies:
+       call-bind: 1.0.9
+@@ -24311,8 +24183,6 @@ snapshots:
+     dependencies:
+       pe-library: 1.0.1
+ 
+-  reselect@5.1.1: {}
+-
+   resolve-alpn@1.2.1: {}
+ 
+   resolve-from@4.0.0: {}
+@@ -25600,23 +25470,6 @@ snapshots:
+       '@types/unist': 3.0.3
+       vfile-message: 4.0.3
+ 
+-  victory-vendor@37.3.6:
+-    dependencies:
+-      '@types/d3-array': 3.2.2
+-      '@types/d3-ease': 3.0.2
+-      '@types/d3-interpolate': 3.0.4
+-      '@types/d3-scale': 4.0.9
+-      '@types/d3-shape': 3.1.8
+-      '@types/d3-time': 3.0.4
+-      '@types/d3-timer': 3.0.2
+-      d3-array: 3.2.4
+-      d3-ease: 3.0.1
+-      d3-interpolate: 3.0.1
+-      d3-scale: 4.0.2
+-      d3-shape: 3.2.0
+-      d3-time: 3.1.0
+-      d3-timer: 3.0.1
+-
+   vis-data@8.0.4(uuid@11.1.0)(vis-util@6.0.0(@egjs/hammerjs@2.0.17)(component-emitter@1.3.1)):
+     dependencies:
+       uuid: 11.1.0
+diff --git a/third-party/inventory.json b/third-party/inventory.json
+index f3e7e7d4..e1303408 100644
+--- a/third-party/inventory.json
++++ b/third-party/inventory.json
+@@ -2,7 +2,7 @@
+   "schemaVersion": 1,
+   "inputHashEncoding": "UTF-8 with CRLF normalized to LF; notice and source snapshot hashes remain byte-exact",
+   "scope": "Production dependency union across current workspace projects, copied source/assets and native tools; not a per-installer SBOM or a certification of all licensing obligations.",
+-  "noticesSha256": "19f8b93d75b4b614690cf64a0fdd594ae1d096125b5677ebfbde317c4cdc6bfb",
++  "noticesSha256": "9709f133bcbdb34efc297965ecdd51ac45ffda84630d2f6c1cb8c7a43680107d",
+   "inputs": {
+     ".agents/skills/agent-browser/references/authentication.md": "7d583496b4dbbb150c27002f2b1afed48cf46feca5b122c3824e07a3b7d84c4a",
+     ".agents/skills/agent-browser/references/commands.md": "daaf34262b5c7d3cf045a9f5eab7cfadbf179189eaa847aa275e7a172c3b7852",
+@@ -626,7 +626,7 @@
+     "packages/anet-one-server-cli/package.json": "5eadbfb027190bd9ce8f6da36d57b1c7f232d572021c51ed47f3210f1073c422",
+     "packages/client/package.json": "c0046263406750a48291c1ae498393f6c6c8845a98c1e25d969e148f3377935b",
+     "packages/design-runtime/package.json": "794373c49dae805ff3123bec3f09636a449849dab1a5a9b84538c1887dc5bad0",
+-    "packages/desktop/package.json": "7392b87cf106df21ee9dd00f7cce1d0178dc76de6280bfe600c2bfc241dce442",
++    "packages/desktop/package.json": "e4fb9e03935765ed03e9d584fc2efc52f7ed60af7f1531e41774a913f7255bf1",
+     "packages/desktop/src/renderer/public/material-icons/3d.svg": "9527b849f0fba57ca7640e2717b3a19cb5f5e046712cbbd8b75d73af338c68fb",
+     "packages/desktop/src/renderer/public/material-icons/abap.svg": "1335bd7eb9a0ed49deb622330d680c2e97731726a7a5eee8e4f46dc1e5db4de4",
+     "packages/desktop/src/renderer/public/material-icons/abc.svg": "d1a68020e8f020ef29dca5f94dc8613b7ae8fb5b212d8b1cc23b0f975ac7acda",
+@@ -1803,30 +1803,30 @@
+     "packages/server/package.json": "dc3c615cd984457c3b383bb533118e5767eb69e19f18e8bc02a8813ccf102e14",
+     "packages/services/package.json": "5219f4333f91128a00a00faa144a266a5be0cf16442f7fd7fc47f4ffd985f518",
+     "packages/session-control/package.json": "a7ced71ef96a9f8dcda4a60c8f1b9802be4321796a3f5da06f53955c44490ff1",
+-    "packages/share-ui/package.json": "ef8c180604ebf0599046d0331e6e43dd82235f9de905cf868a9bac02f29557a1",
++    "packages/share-ui/package.json": "d4efd207c72624ee477853d1cd7c498b457cf362a0aa6db9a37f6be2b330eda0",
+     "packages/shared/package.json": "bdb1997b1fc9354579fe355d5c523cd6fa6898a2d508d58ad9c1fca10c3ddec2",
+     "packages/shared/src/anet-one-protocol-v4/wire-codec.ts": "6dfac192599ab8fbe11f798e41cae0056174ca342ed1aac2c416dedbe090cc0f",
+     "packages/stream-animate/package.json": "539940e52154fdbc259af154ad3795a5a29819b62738c0e77cf7838a3eb9efed",
+-    "packages/ui/package.json": "1fcec536e9620d5123d9a5954053aecd990305113613a6b50c0641edf826891c",
++    "packages/ui/package.json": "1e6ba77dce5be102db4d4d37d516dce57ee91c12186cbb6b8405203cc163ad40",
+     "packages/ui/src/components/ai-elements/agent.tsx": "e64912e2ba442107e9078d82e46377d9d612c5079b8c2a6c159f85776d791001",
+     "packages/ui/src/components/ai-elements/artifact.tsx": "d882a449de8da00ba2892428b8b559d51327de7b6be7009937f770cb84db75d5",
+-    "packages/ui/src/components/ai-elements/attachments.tsx": "c745462258edfc6f0b4c40d9e9bed61e1b25b8f935752006dab7aa101c6df57e",
++    "packages/ui/src/components/ai-elements/attachments.tsx": "6bdfaebea9c64b0843cfc244c314f2bf278f9316372cd63f37f220725aae200c",
+     "packages/ui/src/components/ai-elements/audio-player.tsx": "3ed28af16b3a49123ac19b27763188d1087bdb8919d52263c00c761326d0a15a",
+     "packages/ui/src/components/ai-elements/canvas.tsx": "7bc92905e97c182c9a2f52b421a4d70414c8700a66039af9a4466587f74d2687",
+     "packages/ui/src/components/ai-elements/chain-of-thought.tsx": "d9755d90e2949137f03bb603ed34a1e1893a83fdc3cae321a02814af307400e3",
+-    "packages/ui/src/components/ai-elements/chat-loading.tsx": "67f2210bc11b18b9cadc8efde75a1018a2ffc1fc859f048c24debdf3767f7e75",
++    "packages/ui/src/components/ai-elements/chat-loading.tsx": "e4951bbdd2e9ad0eff74180b164b3d4e9ef47d2d3d107cb0acebec63a02050cd",
+     "packages/ui/src/components/ai-elements/checkpoint.tsx": "2dd52484391d4fba3e7d92dbbdeb46a796c9a3a8665107a4d1c641774affeed5",
+-    "packages/ui/src/components/ai-elements/code-block.tsx": "bf441240be0c1f548a187bd71a6d0874a20159eb578da11542338cecc6fbff33",
+-    "packages/ui/src/components/ai-elements/commit.tsx": "388d9955945c3f365c44c1f103352b31ab4ac3a94e3ebeeb52bd68e9128e894e",
++    "packages/ui/src/components/ai-elements/code-block.tsx": "406b937af3e7bc07c19952edaef39af4d5d89995f42ec5752ef898a7feb19701",
++    "packages/ui/src/components/ai-elements/commit.tsx": "56c812addea65937bbd0044457b52f3e25b341fcd24fec7f7debb309758010d0",
+     "packages/ui/src/components/ai-elements/confirmation.tsx": "aa18d9c11bf9773e4aed536151ee85560e6829cf279caa7c1398ddfea77858b8",
+     "packages/ui/src/components/ai-elements/connection.tsx": "f44820cb36817d20396c68f2460831cd2288fa371a87edc3c910e3a109381b6d",
+-    "packages/ui/src/components/ai-elements/context.tsx": "b7cb783025312199e2f46df7d8cebc14c1a1d0ce2f9fb2021fbc3662fc89f33b",
++    "packages/ui/src/components/ai-elements/context.tsx": "17cc43877bd92ce629d02221c17464cb3507dc1f5eef32db042c3bb0043bcd56",
+     "packages/ui/src/components/ai-elements/controls.tsx": "35d322e804bb1fb1f8240bf4ffbeba2354a07cdf2dd3e808e9312e503ce787da",
+     "packages/ui/src/components/ai-elements/conversation.tsx": "3ce72ca6e2e684feea83f7450dd0165e7807535deb57386bbbcd9a3b4760cae8",
+     "packages/ui/src/components/ai-elements/diagram-preview-dialog.tsx": "becce20ed52449856910126176be95963a2633323a9ab39084095e2c0f655721",
+     "packages/ui/src/components/ai-elements/edge.tsx": "87e42a7a8f5c05782f0008a936397d00d751b6fe0ed32087208e3d0f6cd962b2",
+-    "packages/ui/src/components/ai-elements/environment-variables.tsx": "397931dbf3496ad98df1f5e044410b87030e37c245e1299bc774c294fb08c047",
+-    "packages/ui/src/components/ai-elements/file-tree.tsx": "55386da0f5d2f453dd88fa84716e02cd0ea36a2f3822d93e717102ca8247b15f",
++    "packages/ui/src/components/ai-elements/environment-variables.tsx": "11139eea81b47401e7f28a53f16900edef56c7e416b72679b44fa8736f804ea3",
++    "packages/ui/src/components/ai-elements/file-tree.tsx": "d85e73e49594c884d5d9938be9e74d15a1682b77bc0915a4be20eaa73cce3fe8",
+     "packages/ui/src/components/ai-elements/image-preview-dialog.tsx": "b0162dcb2367ce0b27b81f1ce883400548dd4de6a4c0470aa9e35f92a0f3e4b5",
+     "packages/ui/src/components/ai-elements/image-thumbnail-gallery.tsx": "185766c039c6c4852ae12360360f7cf29e844a1463358b8cc2c6de972dcdaf43",
+     "packages/ui/src/components/ai-elements/image.tsx": "d034b5426e79fe36a12870ae252c7b41e4c90d5a2f1efe8fa277a8bd0651a9a1",
+@@ -1835,7 +1835,7 @@
+     "packages/ui/src/components/ai-elements/markdown-blockquote.tsx": "0c76599780a464136703d40d07172dcc62730dee1ce01a155100cf4712440a7f",
+     "packages/ui/src/components/ai-elements/markdown-image.tsx": "66b04532b4df6b9c46b1ee966a16c66a880a38ad39f3344889be434e3a78191f",
+     "packages/ui/src/components/ai-elements/markdown-list.tsx": "ecf50ad4f48cd460ddcf90db7b463671f915d8c22c7cb8e7760ff3b02282c7f1",
+-    "packages/ui/src/components/ai-elements/markdown-table.tsx": "4921556673534ca1dcb06291675343303fda77f61f816ee8da14333da2b6cfae",
++    "packages/ui/src/components/ai-elements/markdown-table.tsx": "ed1bd8b90c2042eceeac18b21e2a44b009291c46cf8c64a1aade3a5b00dd613a",
+     "packages/ui/src/components/ai-elements/mermaid-block.tsx": "7d51cd475ec1fb5434fed0c29e6070899dd687ab55f2fa452c48648d7f253464",
+     "packages/ui/src/components/ai-elements/message.tsx": "209df85ad8fcbe085a51510210e0e00fe75f42049ec58113a483fe4827e8266a",
+     "packages/ui/src/components/ai-elements/mic-selector.tsx": "e6249c6380a9aa768a411b7fc05e57388b7dc8a6e2afae687250d33ce9bb54db",
+@@ -1847,7 +1847,7 @@
+     "packages/ui/src/components/ai-elements/persona.tsx": "38fa05740917e72eca4894c33f341c3ff9d888f2c059c2a061a34fc31c9bddd4",
+     "packages/ui/src/components/ai-elements/plan.tsx": "10f2aaeb74bf84fe16dec88c9e18fef8d5fa76cea2843a4feb281add4da5e466",
+     "packages/ui/src/components/ai-elements/prompt-input-actions.tsx": "a0b1a3178da69d07fb2556b96cf7edf104b73d2450fba9023195e4cd7840b387",
+-    "packages/ui/src/components/ai-elements/prompt-input-buttons.tsx": "ff6f3614d678856a769f7493a79a98b120850ad17d63222d1c8a184ad80325db",
++    "packages/ui/src/components/ai-elements/prompt-input-buttons.tsx": "db7b79e728b54571f6036d9becf16602797dfeda299c148a8651e5704d39c629",
+     "packages/ui/src/components/ai-elements/prompt-input-primitives.tsx": "0b8ac2644acdb1023bd7fccc0954393aeda87128ce00942eec6449f7adb83e3f",
+     "packages/ui/src/components/ai-elements/prompt-input-textarea.tsx": "5eb23577c1e272f932e9db3d2c5800790a1391942fd645ac2bd8a9e244600014",
+     "packages/ui/src/components/ai-elements/prompt-input.tsx": "a9731e03cbe5f4e4d9e1806bf29b912c26860022381da911c622303aeedfc684",
+@@ -1856,22 +1856,22 @@
+     "packages/ui/src/components/ai-elements/sandbox.tsx": "f6c08982a14cd272c18a4075a5ca0967c5125f220959ef31cd6b5927ade3c8ef",
+     "packages/ui/src/components/ai-elements/schema-display.tsx": "826d2e11423ee3bc0295c31936c347f06361335aa849626031aa0885e3530cdd",
+     "packages/ui/src/components/ai-elements/shimmer.tsx": "40414b72a1989f531cd14b12927a832bf013967cfaad18d6b8ac046756a09133",
+-    "packages/ui/src/components/ai-elements/snippet.tsx": "6cf03d3e0a1ee47d922709b5c35697bf92cbdef6603ef66bd155da402201f8c7",
++    "packages/ui/src/components/ai-elements/snippet.tsx": "d510af9c3a745703ba3e33a3ed3eadbaf8ff8a72d3916049387253ac6ffdbec6",
+     "packages/ui/src/components/ai-elements/sources.tsx": "b0ae5a252dd553296313c78ba032f739f461667300a7fbc683bd566c93701c09",
+-    "packages/ui/src/components/ai-elements/speech-input.tsx": "9ff986d88bfdac54c0d67c9dc54a41cf4cfcc63266970057ec155f901145f36a",
+-    "packages/ui/src/components/ai-elements/stack-trace.tsx": "85206d908f090ab099ca336255643f9a93e1397e57c711e4769bf876ade2a2ef",
++    "packages/ui/src/components/ai-elements/speech-input.tsx": "9d4310cbfd6f8081564977c82171f14c4b698eb8861c53d0d2e77802c5cbd667",
++    "packages/ui/src/components/ai-elements/stack-trace.tsx": "971a7d1586a81b7ede83f89bad48d659f83cd0f8f663660be12ce6bdd9cdd6aa",
+     "packages/ui/src/components/ai-elements/streamdown-controls.ts": "13dc740d133c75a9d6eec6e23e673b29d0361a87ba4ee0e7d44a4b7ad047984a",
+     "packages/ui/src/components/ai-elements/suggestion.tsx": "1b8491a075423b7e6aa5f129eae29ffced5a44cdbf49024b23f8a8e7d9677694",
+     "packages/ui/src/components/ai-elements/task.tsx": "4ed7816e8abd77a499a84e9939a8247cadce5c50ae5c2ceff6dac6ca41371fc3",
+-    "packages/ui/src/components/ai-elements/terminal.tsx": "3bfa20b07ae3e96c09e6ae9c846bda9d8dc1ceee01a4328e9901839df770022f",
++    "packages/ui/src/components/ai-elements/terminal.tsx": "8af11401fcfe9dde383d86033c58ad2ef09457ee71731a55781241ba1d98e2b7",
+     "packages/ui/src/components/ai-elements/test-results.tsx": "ec3737fae9c33fc3ed64ba084b6a6ee1af1846bd1342c507f29e2332d8ddd190",
+     "packages/ui/src/components/ai-elements/tool.tsx": "b9a99ba073b272a069b588c4ae268ec870e20ca9bdbc0e2a89a52a6466e39eed",
+     "packages/ui/src/components/ai-elements/toolbar.tsx": "f503dac20f01f9bb13171c2282d183cc740d89e994520d7523f5ff3959aad038",
+     "packages/ui/src/components/ai-elements/transcription.tsx": "66f7bcdb6c4859804e088f0fa30bf20bf20a4cff969f44da8f30db62bd8a51db",
+-    "packages/ui/src/components/ai-elements/voice-selector.tsx": "3ae6d7c94cfdede860dbba67066492085405f9e4f8d13363e0fa289bb4726d4a",
+-    "packages/ui/src/components/ai-elements/web-preview.tsx": "3df26b9bc7c55034a148f67e2a899f15b1a592a6fcf7cccd54e469c0aeb5b9ec",
+-    "packages/ui/src/components/ui/accordion.tsx": "4a72f846da91bdeac1dbba849572132b98c8b96f0b03e611f46d0f3e41791947",
+-    "packages/ui/src/components/ui/alert-dialog.tsx": "3dd074ddbfcefdad6a6c231b6cf055bbcd5fce40bf8feecc6950b60d9ab53b81",
++    "packages/ui/src/components/ai-elements/voice-selector.tsx": "93e19be4eb9c6fe677fbccfa5c9032c8363074221123ffea0f8e97206e25f40a",
++    "packages/ui/src/components/ai-elements/web-preview.tsx": "dd2dcbf4c5649428f55a7e487aaee505a1da571553343e62a572d9ec7d3b7e83",
++    "packages/ui/src/components/ui/accordion.tsx": "75385a685b08edaba5e001d2f151cb1765489cad7f6c87f520d97b2ab681c192",
++    "packages/ui/src/components/ui/alert-dialog.tsx": "15ff4ee6ff18b21b19377055218fd6563d0a6237e93e41aa5a3075773ba73832",
+     "packages/ui/src/components/ui/alert.tsx": "5f29338fc9b767994b39849edeac71ee91dc1fd4a875252b40c5cf9001b1c0a7",
+     "packages/ui/src/components/ui/ANetMark.tsx": "e4364d480d2670bce759b93ef747a311ae4489f309bc438f310b46c64ff5687e",
+     "packages/ui/src/components/ui/ANetOneAboutLogo.tsx": "84150d95d46e450269e8c2c8730fca0decf64c945cc209138f4e243498b70527",
+@@ -1881,26 +1881,26 @@
+     "packages/ui/src/components/ui/button.tsx": "3bf0b1573c940999f875a1dd5e67a32e7d9bcb3e320774fa8277f5c00748b32b",
+     "packages/ui/src/components/ui/card.tsx": "cdfb5121c2647a4b496a377609acb05d14513f7975858482b911a3873c3695b3",
+     "packages/ui/src/components/ui/carousel.tsx": "970a21e4c81e1682be668b4d24e3adc7902a19cf1932f7501e070e1f5a3c9046",
+-    "packages/ui/src/components/ui/chart.tsx": "272efec5aa60d34665104b45341d9f2b8cad4480070bca91e9d5409713b6fecd",
+     "packages/ui/src/components/ui/checkbox.tsx": "5b3cb5612ed7654218e1cdd86fc41c7b490475721948d50a603996133245bace",
+     "packages/ui/src/components/ui/code-viewer.tsx": "f6df3340a34799c4f738a1504441f147c50d840b5160a28970984c275de4b555",
+-    "packages/ui/src/components/ui/collapsible.tsx": "de5d260ee1a27086c5b4998029aa857b1445cdade9ec4c3f77d9fa370242fcef",
++    "packages/ui/src/components/ui/collapsible.tsx": "b85365790e5b212a855796026e9119c1b1bd0c9f87766611dbd356e6adbbe223",
+     "packages/ui/src/components/ui/command.tsx": "7c754bc80704163ce505d08d961a5a4b3e57107e7d53ea319483a896d448cbdb",
+-    "packages/ui/src/components/ui/context-menu.tsx": "0424129160f29d6e7ad7c34731fab5ac57912928a76109873f4a5d09af1da990",
+-    "packages/ui/src/components/ui/dialog.tsx": "d5f5d9322083fd13d03bdc9dc542a9afdf6b8019ab7a4a6e722cee2a6ce23b8b",
++    "packages/ui/src/components/ui/context-menu.tsx": "235f85957fc9a906973b1b3366f2c6a509c289c28d12aa3bbcb80899f0bc4e05",
++    "packages/ui/src/components/ui/dialog.tsx": "dce1d8e4dd228fcdac3609bde7d4c58d7ff0f9088947e34a9fd820623f73f95c",
+     "packages/ui/src/components/ui/diff-viewer.tsx": "f02208b316e6dc4043ed1794455422bc74cdd521285fcac5a2c0d589c2eb9af2",
+-    "packages/ui/src/components/ui/dropdown-menu.tsx": "eecb543369d7b726682bf0ef0eb6193fa5cd404e7010c984271a487a93492da6",
+-    "packages/ui/src/components/ui/flip-metric-value.tsx": "ce2d6cf063003e1023191b0fa4e3eb9b365e04a14eb0d498b897326600bf4071",
++    "packages/ui/src/components/ui/dropdown-menu.tsx": "e01a9d66bfddc5c67db40ca2f11a2349d1fcafea11b19fffb67f4a011fdfd6db",
++    "packages/ui/src/components/ui/flip-metric-value.tsx": "2b0802cd727b469a5d958018d4595997a51f368f589e6c533a36b24391f77003",
+     "packages/ui/src/components/ui/highlighted-lightweight-diff-preview.tsx": "c04bb6009683ab74cb72ff8f1e1157ffbdd06be4a46dc3c725c63e0bc43fea72",
+-    "packages/ui/src/components/ui/hover-card.tsx": "a8faaffac59c9270aa388841321fc72eb3c79d46f7b7df2e1cd338f5bb6a5c27",
++    "packages/ui/src/components/ui/hover-card.tsx": "5a9fc1707c6e91070ea454e93d147bb0cef31669f734a3fb683c1d08334e2adb",
+     "packages/ui/src/components/ui/input-group.tsx": "72e8c0775e55525efe49dfa42ecba7b9244836a78c31be0dd576d52640d4c3c9",
+     "packages/ui/src/components/ui/input.tsx": "946d37bdf07c81e70ad13242b904c27618d5d09f7c17a74f6b6c8cb613fa93dc",
+     "packages/ui/src/components/ui/kbd.tsx": "f8bd1d5a51f991d60781f62a8bd7f1db06a237f2a7a7bb39f0127bd1ba067066",
+     "packages/ui/src/components/ui/label.tsx": "717bd1167a7c8c136abfe0b3e23e8cfcb38abbe51b04c74d6d01ba1ea0b53fa5",
+     "packages/ui/src/components/ui/lightweight-diff-preview.tsx": "1eb36b009ddf57036a4014f2014faa7877e255863b90909a584cf6b759cb7fa1",
+     "packages/ui/src/components/ui/menuLayoutShiftGuard.ts": "d0b8521ea71a6f5d0c4fc691f62d852958e3d52ec4267345cdef7915e5e0ab8e",
++    "packages/ui/src/components/ui/morph-icon.tsx": "095e998755d69495ed41e2ff6f81e59db245a39a30c9a6c5821d45ebb7ddb7de",
+     "packages/ui/src/components/ui/pdf-viewer.tsx": "19ba82ab97a84599bb99178de85a4d5c6a89da6924ba55a0dc14f33286187fdc",
+-    "packages/ui/src/components/ui/popover.tsx": "e23c9238865ba7e85965ebed89e7328cfbdbbdcc2264156c775d51e9e264b484",
++    "packages/ui/src/components/ui/popover.tsx": "3b1f9c662c7ac546f8ea73ada0dba49b70f7320f185b6e1df14583b6ee655dca",
+     "packages/ui/src/components/ui/pptx-preview-viewer.tsx": "ae2dd2ed6af4a88fa679a759e7929ff415a5942be3364e3c6d70310d30766a8c",
+     "packages/ui/src/components/ui/pptx-selection-action-bar.tsx": "6e7187b7f527e4a97df117cc0df85d2dd8f4408d7415aec2e4907db39a331efd",
+     "packages/ui/src/components/ui/progress.tsx": "1b97568a3bae8fd4d272c18556517b3fcfe219b0aa0ec16dc0361a16936d365c",
+@@ -1909,18 +1909,18 @@
+     "packages/ui/src/components/ui/resizable.tsx": "2a9f1a616d57095a6375ae002315151227d34c26074950519d3b0ddc537a72a1",
+     "packages/ui/src/components/ui/scroll-area.tsx": "83999d597a4a417aea402e833884826539b9aa1bd1ec966aa2f6dab9a97afb3c",
+     "packages/ui/src/components/ui/scroll-fade-viewport.tsx": "50e5984232b6a7d59e872aab4ebb36ae837e2865e3a770adbc234b61c2531da1",
+-    "packages/ui/src/components/ui/select.tsx": "718c222c5acdfa149f4a61da3d6756a4ca5ef1ba14b2ebafb7a5306c3a616beb",
++    "packages/ui/src/components/ui/select.tsx": "3cc6ad059efaafd8e30704b95587421a473affe914947acc6c78c83487d0d2ed",
+     "packages/ui/src/components/ui/separator.tsx": "31ade0b9a0eca6689226c94d479352416ef076859980a976422a8af17879dee2",
+     "packages/ui/src/components/ui/smooth-metric-value.tsx": "d26a10fbad01c343e415d560c94d76bef64f810cbe388c2c7af03906f31e9f29",
+     "packages/ui/src/components/ui/spinner.tsx": "c59803f0430b41ec48e997c696ee44739b9adebcad3663f40a994c17aa482c2d",
+     "packages/ui/src/components/ui/switch.tsx": "1a6490eb3c47b3a86b76c8469e5702608ea57da7853df5de00fffa9a4a472adf",
+-    "packages/ui/src/components/ui/tabs.tsx": "adc59a0469c80118e9d60c08bf0222d55664ef95e6c522496b5c201011b347f0",
++    "packages/ui/src/components/ui/tabs.tsx": "fe6e62c5c9b26ae4b40363a96ba16a5b3036a0a477b15280c841eb1c141ebca9",
+     "packages/ui/src/components/ui/textarea.tsx": "a839574ce1301fbaa9ba917fdb980900eb9118bffa7c6c4e469f3293b122ed30",
+-    "packages/ui/src/components/ui/toast.tsx": "f940887543850f84779ef3e454b1a0bebaf55f540a1103b85ae888db0219ac16",
+-    "packages/ui/src/components/ui/tooltip.tsx": "b385da0f882ef4a44c101051107a670c42f7b347b86ef8ca0dba40369ed34d3b",
++    "packages/ui/src/components/ui/toast.tsx": "130fb370e08b419df6f70c42c6e7b78c47d898b4bb821997dc837be93c178c6c",
++    "packages/ui/src/components/ui/tooltip.tsx": "0087744f526efab8fa997c352832b3455d9b92d3d19e72f1bd317454b14b389d",
+     "packages/ui/src/components/ui/usePdfZoomOverlay.ts": "c8c91b003ce2fded32c7a2369dc6eac43aa4b9dc9c830a0f5ceccb21d366b610",
+     "packages/ui/src/lib/builtinSkillI18n.ts": "ab4182078a93bf387cb7d5cc9498b0e0f148427848e067259ea8c17f0091b116",
+-    "packages/ui/src/styles.css": "f0c02e6e94bf9f616cd5fb5000dda7ecad26666e74f080bb98cd08297667a3c5",
++    "packages/ui/src/styles.css": "fcca8a243c82f6107fa3e1468e4b377955d04ab2055007fa16121d57c4ad581a",
+     "packages/web-share/package.json": "76357865fec4144e9feeb1972a337f5f169399eec9487b1feb2bd707699d4dd8",
+     "packages/web/package.json": "d78f2f6436ab00514231c952fa60d382e8cde51301ff658a6f90d9dd8cd4e9f2",
+     "packages/web/public/material-icons/3d.svg": "9527b849f0fba57ca7640e2717b3a19cb5f5e046712cbbd8b75d73af338c68fb",
+@@ -3078,7 +3078,7 @@
+     "patches/chokidar@4.0.3.patch": "f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807",
+     "patches/vitest@4.1.7.patch": "11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0",
+     "patches/wdio-electron-service@9.2.1.patch": "52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f",
+-    "pnpm-lock.yaml": "3c54b6e152afe80c7f1826fc34c60d658c5f5c5b8bc13722ae2eb44548df6ccc",
++    "pnpm-lock.yaml": "4bc5b06e7af39d44e0f3f641df50b6bddaf30187ad63f95118f4b2757c94e77c",
+     "pnpm-workspace.yaml": "a56ef4385cab278ded3411574f35ccf1062c6070036a59f77a803cb21bcba365",
+     "scripts/license-texts/Apache-2.0.txt": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+     "scripts/native-search-tools-config.mjs": "8882ebbac322affc9b7f0065a6cddf49abbee195775877ec9a4e7084eb33b635",
+@@ -3200,7 +3200,7 @@
+     "third-party/native-search/licenses/f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af.txt": "f9bc4423732350eb0b3f7ed7e91d530298476f8fec0c6c427a1c04ade22655af",
+     "third-party/native-search/licenses/f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505.txt": "f9c375a1be4a41f7b70301dd83c91cb89e41567478859b77eef375a52d782505",
+     "third-party/native-search/sources.json": "8cb02fb776b97a614aa8baa7905c274609b15484aaa659edbbc1c73f40266d3b",
+-    "third-party/npm-overrides.json": "d95db4d0405670776caa98fe37b9833c14bcb85b8d853e352d15b0794d35292d",
++    "third-party/npm-overrides.json": "a9d4e286dc869a9d45038faf0a275a883fb26e54e5fa19dec3c44a91bbb6c147",
+     "third-party/runtime/node-22.16.0-LICENSE.txt": "1ae62e2015784ba438db7b04ebd33f3c4ff3efdb824c111c4ececd99945fd52d",
+     "third-party/runtime/node-24.14.0-LICENSE.txt": "4573185d56580da2b890ba34a85a409257640f1c5632eade4300137266194d18",
+     "third-party/runtime/sources.json": "b27bc8d81aeb71108e523602364ffbb6a1b19c2d5d47733fd43094b769006741",
+@@ -3222,7 +3222,6 @@
+     "third-party/upstream/2d2349188616c4b64ceeae33e1386bb546b0658864b4f7f8c9785757cb065b5d.txt": "2d2349188616c4b64ceeae33e1386bb546b0658864b4f7f8c9785757cb065b5d",
+     "third-party/upstream/3007cd45c9afdf93812c0c8a7643ea32a7db0b24e495dc0f2312c8a43990b0dd.txt": "3007cd45c9afdf93812c0c8a7643ea32a7db0b24e495dc0f2312c8a43990b0dd",
+     "third-party/upstream/31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87.txt": "31b15de82aa19a845156169a17a5488bf597e561b2c318d159ed583139b25e87",
+-    "third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4.txt": "34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4",
+     "third-party/upstream/37398454f23ddeb02f0b81113fef9ebdc4571b7297cb6e18376c1ccb9bb1453e.txt": "37398454f23ddeb02f0b81113fef9ebdc4571b7297cb6e18376c1ccb9bb1453e",
+     "third-party/upstream/3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94.txt": "3d180008e36922a4e8daec11c34c7af264fed5962d07924aea928c38e8663c94",
+     "third-party/upstream/417fa227d75b1e22a15d8389ca8b5e8b7b86241c3b1b17288d20523016ef6fa6.txt": "417fa227d75b1e22a15d8389ca8b5e8b7b86241c3b1b17288d20523016ef6fa6",
+@@ -6852,18 +6851,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "@reduxjs/toolkit",
+-      "version": "2.12.0",
+-      "license": "MIT",
+-      "repository": "git+https://github.com/reduxjs/redux-toolkit.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "49784961ec6c4941437b7a2c54d8977d0528076a9e7c73dd40f7d0942b8f106d"
+-        }
+-      ]
+-    },
+     {
+       "name": "@rive-app/react-webgl2",
+       "version": "4.28.0",
+@@ -7256,18 +7243,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "@standard-schema/utils",
+-      "version": "0.3.0",
+-      "license": "MIT",
+-      "repository": "https://github.com/standard-schema/standard-schema",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "9cf2166507311f427e083ef7671da566949391cb745789abcff8bd43ac26d1f1"
+-        }
+-      ]
+-    },
+     {
+       "name": "@streamdown/cjk",
+       "version": "1.0.3",
+@@ -8068,18 +8043,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "@types/use-sync-external-store",
+-      "version": "0.0.6",
+-      "license": "MIT",
+-      "repository": "https://github.com/DefinitelyTyped/DefinitelyTyped.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "c2cfccb812fe482101a8f04597dfc5a9991a6b2748266c47ac91b6a5aae15383"
+-        }
+-      ]
+-    },
+     {
+       "name": "@types/validate-npm-package-name",
+       "version": "4.0.2",
+@@ -10232,18 +10195,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "decimal.js-light",
+-      "version": "2.5.1",
+-      "license": "MIT",
+-      "repository": "https://github.com/MikeMcl/decimal.js-light.git",
+-      "notices": [
+-        {
+-          "member": "LICENCE.md",
+-          "sha256": "fc0397fbd5c128bec7edef4e8d3f45e15db5fd043cdd0a2edfc4f14d47fbc3e4"
+-        }
+-      ]
+-    },
+     {
+       "name": "decode-named-character-reference",
+       "version": "1.3.0",
+@@ -10884,22 +10835,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "es-toolkit",
+-      "version": "1.46.1",
+-      "license": "MIT",
+-      "repository": "https://github.com/toss/es-toolkit.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "ed68888a2a28f32a05e88f24d4d4ee75075a1bda2b6372a1f2e00fa0576a5524"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "4f5c0226bb5570f6e475316741efedae39609f79afd7da1ac6d1b7974e57cec2"
+-        }
+-      ]
+-    },
+     {
+       "name": "escalade",
+       "version": "3.2.0",
+@@ -11048,22 +10983,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "eventemitter3",
+-      "version": "5.0.4",
+-      "license": "MIT",
+-      "repository": "git://github.com/primus/eventemitter3.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "3aecc12b1cb28832b5f65ab64291de96568c3f236a74d646281b4491f7bcadbf"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "1ddc4317948d8df218fe59f4068571e36f53facb3f9fa59e1a22f398e6cdb389"
+-        }
+-      ]
+-    },
+     {
+       "name": "eventsource-parser",
+       "version": "3.1.0",
+@@ -12276,18 +12195,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "immer",
+-      "version": "10.2.0",
+-      "license": "MIT",
+-      "repository": "https://github.com/immerjs/immer.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "99cf22f6960a6fe228ec84ea9aefb0d75b27999ece83a3a9801e1c2081fa270b"
+-        }
+-      ]
+-    },
+     {
+       "name": "immer",
+       "version": "11.1.8",
+@@ -13360,18 +13267,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "lottie-web",
+-      "version": "5.13.0",
+-      "license": "MIT",
+-      "repository": "https://github.com/airbnb/lottie-web.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE.md",
+-          "sha256": "9d8d4d8b4bb99572ee8b51025a30b8493d949798cac465c6c15b1b29420bcb06"
+-        }
+-      ]
+-    },
+     {
+       "name": "lru_map",
+       "version": "0.4.1",
+@@ -13432,6 +13327,30 @@
+         }
+       ]
+     },
++    {
++      "name": "lucide",
++      "version": "1.17.0",
++      "license": "ISC",
++      "repository": "https://github.com/lucide-icons/lucide.git",
++      "notices": [
++        {
++          "member": "dist/esm/icons/copyright.mjs",
++          "sha256": "232443ef4bab8afe2a3aa280bae7637a0598265f9f73dd65c2c03a27222f7c2b"
++        },
++        {
++          "member": "dist/esm/icons/copyright.mjs.map",
++          "sha256": "bd2d96294214fd394c89ce7ef788ebf6577be65a5a24c0e22033ac85b95aec03"
++        },
++        {
++          "member": "LICENSE",
++          "sha256": "b495047bd93a9b06913511076f504daba17d5bbeb3e0650f3bb53a4220329c57"
++        },
++        {
++          "member": "README.md (license section)",
++          "sha256": "48bd5dfd1787760ab2c85ce9c7b76245963c46d67badcccdf5a793cf32167639"
++        }
++      ]
++    },
+     {
+       "name": "make-cancellable-promise",
+       "version": "2.0.0",
+@@ -14636,6 +14555,18 @@
+         }
+       ]
+     },
++    {
++      "name": "morphicons",
++      "version": "2.0.2",
++      "license": "MIT",
++      "repository": "git+https://github.com/guillermolg00/morphicons.git",
++      "notices": [
++        {
++          "member": "LICENSE",
++          "sha256": "bca713965691c297a4fc7e17eb115b373b7d08db4975c1968df7f7707267a4be"
++        }
++      ]
++    },
+     {
+       "name": "motion-dom",
+       "version": "12.38.0",
+@@ -16128,18 +16059,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "react-is",
+-      "version": "18.3.1",
+-      "license": "MIT",
+-      "repository": "https://github.com/facebook/react.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "52412d7bc7ce4157ea628bbaacb8829e0a9cb3c58f57f99176126bc8cf2bfc85"
+-        }
+-      ]
+-    },
+     {
+       "name": "react-jsx-parser",
+       "version": "2.4.1",
+@@ -16180,22 +16099,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "react-redux",
+-      "version": "9.3.0",
+-      "license": "MIT",
+-      "repository": "github:reduxjs/react-redux",
+-      "notices": [
+-        {
+-          "member": "LICENSE.md",
+-          "sha256": "f2da73c752c6b87624755edacf927cbd915fa76555d383e74494bad4a5155ab3"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "1357154d40ea5bf0e89ccfd2bd99f0ac8def6dc5b07794b1ea2386b3e662a617"
+-        }
+-      ]
+-    },
+     {
+       "name": "react-remove-scroll-bar",
+       "version": "2.3.8",
+@@ -16308,58 +16211,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "recharts",
+-      "version": "3.8.0",
+-      "license": "MIT",
+-      "repository": "git+https://github.com/recharts/recharts.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "2d3aa48a8d1d3b93093680e8e68d3a64cfb590c3ade377ffcaefc69dac7c2ce5"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "b3c17ebfa395574a02157422872c7791c5bb3af2bf4d1f09181c0a7cff8977b3"
+-        },
+-        {
+-          "member": "umd/Recharts.js.LICENSE.txt",
+-          "sha256": "c8b22deb666940868b61b1bc7498c178c76ae6350de43dbde37923d6cec336e4"
+-        }
+-      ]
+-    },
+-    {
+-      "name": "redux-thunk",
+-      "version": "3.1.0",
+-      "license": "MIT",
+-      "repository": "github:reduxjs/redux-thunk",
+-      "notices": [
+-        {
+-          "member": "LICENSE.md",
+-          "sha256": "635da794c92d278f8355428be0f9922d643f556d4f75f33fe4aca6b98d27affe"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "dc9a1040fdfe7f2182d726eb44b9d7c2dbaa4cade20c10aef34cf998eeb8233d"
+-        }
+-      ]
+-    },
+-    {
+-      "name": "redux",
+-      "version": "5.0.1",
+-      "license": "MIT",
+-      "repository": "github:reduxjs/redux",
+-      "notices": [
+-        {
+-          "member": "LICENSE.md",
+-          "sha256": "f2da73c752c6b87624755edacf927cbd915fa76555d383e74494bad4a5155ab3"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "1357154d40ea5bf0e89ccfd2bd99f0ac8def6dc5b07794b1ea2386b3e662a617"
+-        }
+-      ]
+-    },
+     {
+       "name": "regex-recursion",
+       "version": "6.0.2",
+@@ -16636,22 +16487,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "reselect",
+-      "version": "5.1.1",
+-      "license": "MIT",
+-      "repository": "https://github.com/reduxjs/reselect.git",
+-      "notices": [
+-        {
+-          "member": "LICENSE",
+-          "sha256": "0bb5035e49bf9b5661655b402bab3c3efccb8eab2a50e37392100139fe3280f2"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "d73d718f692b143160831ab5e4a1dcc96f8180ad08054d84243d35870fb135f8"
+-        }
+-      ]
+-    },
+     {
+       "name": "resolve-from",
+       "version": "4.0.0",
+@@ -18548,74 +18383,6 @@
+         }
+       ]
+     },
+-    {
+-      "name": "victory-vendor",
+-      "version": "37.3.6",
+-      "license": "MIT AND ISC",
+-      "repository": "https://github.com/FormidableLabs/victory",
+-      "notices": [
+-        {
+-          "member": "lib-vendor/d3-array/LICENSE",
+-          "sha256": "faa682e3e430941f958d26180458f5934a62f58dac4d70ccdd15608c15d0f884"
+-        },
+-        {
+-          "member": "lib-vendor/d3-color/LICENSE",
+-          "sha256": "faa682e3e430941f958d26180458f5934a62f58dac4d70ccdd15608c15d0f884"
+-        },
+-        {
+-          "member": "lib-vendor/d3-ease/LICENSE",
+-          "sha256": "b989d9085148d21ff64a75e14462aefa06b2589a55553b07b1460c70081c7d08"
+-        },
+-        {
+-          "member": "lib-vendor/d3-format/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-interpolate/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-path/LICENSE",
+-          "sha256": "0ab21426fad1e8b819ea8ab4c7faf5a24d4fca9c01572fe722490d600bba0d22"
+-        },
+-        {
+-          "member": "lib-vendor/d3-scale/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-shape/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-time-format/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-time/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-timer/LICENSE",
+-          "sha256": "e008c5e25a6be382593089c29bfabbc553c6378eee02895aec46ce396cc404ee"
+-        },
+-        {
+-          "member": "lib-vendor/d3-voronoi/LICENSE",
+-          "sha256": "ad6cf57648385d6c40a29f73c55e42922dd793823df5ea265ccd834873bf09b9"
+-        },
+-        {
+-          "member": "lib-vendor/internmap/LICENSE",
+-          "sha256": "9ea8903938dab5f12c4572d60725069bec2d1b0dc3bcc210b09bae946a5ebb1f"
+-        },
+-        {
+-          "member": "README.md (license section)",
+-          "sha256": "89a1b11ed159d4757d550e4d3ecd156016bec7b16a80031122de0a2a62a684fc"
+-        },
+-        {
+-          "member": "https://raw.githubusercontent.com/FormidableLabs/victory/v37.3.6/LICENSE.txt",
+-          "sha256": "34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4"
+-        }
+-      ]
+-    },
+     {
+       "name": "vis-data",
+       "version": "8.0.4",
+@@ -19384,11 +19151,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/accordion.tsx",
+-          "sha256": "4a72f846da91bdeac1dbba849572132b98c8b96f0b03e611f46d0f3e41791947"
++          "sha256": "75385a685b08edaba5e001d2f151cb1765489cad7f6c87f520d97b2ab681c192"
+         },
+         {
+           "file": "packages/ui/src/components/ui/alert-dialog.tsx",
+-          "sha256": "3dd074ddbfcefdad6a6c231b6cf055bbcd5fce40bf8feecc6950b60d9ab53b81"
++          "sha256": "15ff4ee6ff18b21b19377055218fd6563d0a6237e93e41aa5a3075773ba73832"
+         },
+         {
+           "file": "packages/ui/src/components/ui/alert.tsx",
+@@ -19418,10 +19185,6 @@
+           "file": "packages/ui/src/components/ui/carousel.tsx",
+           "sha256": "970a21e4c81e1682be668b4d24e3adc7902a19cf1932f7501e070e1f5a3c9046"
+         },
+-        {
+-          "file": "packages/ui/src/components/ui/chart.tsx",
+-          "sha256": "272efec5aa60d34665104b45341d9f2b8cad4480070bca91e9d5409713b6fecd"
+-        },
+         {
+           "file": "packages/ui/src/components/ui/checkbox.tsx",
+           "sha256": "5b3cb5612ed7654218e1cdd86fc41c7b490475721948d50a603996133245bace"
+@@ -19432,7 +19195,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/collapsible.tsx",
+-          "sha256": "de5d260ee1a27086c5b4998029aa857b1445cdade9ec4c3f77d9fa370242fcef"
++          "sha256": "b85365790e5b212a855796026e9119c1b1bd0c9f87766611dbd356e6adbbe223"
+         },
+         {
+           "file": "packages/ui/src/components/ui/command.tsx",
+@@ -19440,11 +19203,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/context-menu.tsx",
+-          "sha256": "0424129160f29d6e7ad7c34731fab5ac57912928a76109873f4a5d09af1da990"
++          "sha256": "235f85957fc9a906973b1b3366f2c6a509c289c28d12aa3bbcb80899f0bc4e05"
+         },
+         {
+           "file": "packages/ui/src/components/ui/dialog.tsx",
+-          "sha256": "d5f5d9322083fd13d03bdc9dc542a9afdf6b8019ab7a4a6e722cee2a6ce23b8b"
++          "sha256": "dce1d8e4dd228fcdac3609bde7d4c58d7ff0f9088947e34a9fd820623f73f95c"
+         },
+         {
+           "file": "packages/ui/src/components/ui/diff-viewer.tsx",
+@@ -19452,11 +19215,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/dropdown-menu.tsx",
+-          "sha256": "eecb543369d7b726682bf0ef0eb6193fa5cd404e7010c984271a487a93492da6"
++          "sha256": "e01a9d66bfddc5c67db40ca2f11a2349d1fcafea11b19fffb67f4a011fdfd6db"
+         },
+         {
+           "file": "packages/ui/src/components/ui/flip-metric-value.tsx",
+-          "sha256": "ce2d6cf063003e1023191b0fa4e3eb9b365e04a14eb0d498b897326600bf4071"
++          "sha256": "2b0802cd727b469a5d958018d4595997a51f368f589e6c533a36b24391f77003"
+         },
+         {
+           "file": "packages/ui/src/components/ui/highlighted-lightweight-diff-preview.tsx",
+@@ -19464,7 +19227,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/hover-card.tsx",
+-          "sha256": "a8faaffac59c9270aa388841321fc72eb3c79d46f7b7df2e1cd338f5bb6a5c27"
++          "sha256": "5a9fc1707c6e91070ea454e93d147bb0cef31669f734a3fb683c1d08334e2adb"
+         },
+         {
+           "file": "packages/ui/src/components/ui/input-group.tsx",
+@@ -19490,13 +19253,17 @@
+           "file": "packages/ui/src/components/ui/menuLayoutShiftGuard.ts",
+           "sha256": "d0b8521ea71a6f5d0c4fc691f62d852958e3d52ec4267345cdef7915e5e0ab8e"
+         },
++        {
++          "file": "packages/ui/src/components/ui/morph-icon.tsx",
++          "sha256": "095e998755d69495ed41e2ff6f81e59db245a39a30c9a6c5821d45ebb7ddb7de"
++        },
+         {
+           "file": "packages/ui/src/components/ui/pdf-viewer.tsx",
+           "sha256": "19ba82ab97a84599bb99178de85a4d5c6a89da6924ba55a0dc14f33286187fdc"
+         },
+         {
+           "file": "packages/ui/src/components/ui/popover.tsx",
+-          "sha256": "e23c9238865ba7e85965ebed89e7328cfbdbbdcc2264156c775d51e9e264b484"
++          "sha256": "3b1f9c662c7ac546f8ea73ada0dba49b70f7320f185b6e1df14583b6ee655dca"
+         },
+         {
+           "file": "packages/ui/src/components/ui/pptx-preview-viewer.tsx",
+@@ -19528,7 +19295,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/select.tsx",
+-          "sha256": "718c222c5acdfa149f4a61da3d6756a4ca5ef1ba14b2ebafb7a5306c3a616beb"
++          "sha256": "3cc6ad059efaafd8e30704b95587421a473affe914947acc6c78c83487d0d2ed"
+         },
+         {
+           "file": "packages/ui/src/components/ui/separator.tsx",
+@@ -19548,7 +19315,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/tabs.tsx",
+-          "sha256": "adc59a0469c80118e9d60c08bf0222d55664ef95e6c522496b5c201011b347f0"
++          "sha256": "fe6e62c5c9b26ae4b40363a96ba16a5b3036a0a477b15280c841eb1c141ebca9"
+         },
+         {
+           "file": "packages/ui/src/components/ui/textarea.tsx",
+@@ -19556,11 +19323,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ui/toast.tsx",
+-          "sha256": "f940887543850f84779ef3e454b1a0bebaf55f540a1103b85ae888db0219ac16"
++          "sha256": "130fb370e08b419df6f70c42c6e7b78c47d898b4bb821997dc837be93c178c6c"
+         },
+         {
+           "file": "packages/ui/src/components/ui/tooltip.tsx",
+-          "sha256": "b385da0f882ef4a44c101051107a670c42f7b347b86ef8ca0dba40369ed34d3b"
++          "sha256": "0087744f526efab8fa997c352832b3455d9b92d3d19e72f1bd317454b14b389d"
+         },
+         {
+           "file": "packages/ui/src/components/ui/usePdfZoomOverlay.ts",
+@@ -19568,7 +19335,7 @@
+         },
+         {
+           "file": "packages/ui/src/styles.css",
+-          "sha256": "f0c02e6e94bf9f616cd5fb5000dda7ecad26666e74f080bb98cd08297667a3c5"
++          "sha256": "fcca8a243c82f6107fa3e1468e4b377955d04ab2055007fa16121d57c4ad581a"
+         }
+       ]
+     },
+@@ -19738,7 +19505,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/attachments.tsx",
+-          "sha256": "c745462258edfc6f0b4c40d9e9bed61e1b25b8f935752006dab7aa101c6df57e"
++          "sha256": "6bdfaebea9c64b0843cfc244c314f2bf278f9316372cd63f37f220725aae200c"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/audio-player.tsx",
+@@ -19754,7 +19521,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/chat-loading.tsx",
+-          "sha256": "67f2210bc11b18b9cadc8efde75a1018a2ffc1fc859f048c24debdf3767f7e75"
++          "sha256": "e4951bbdd2e9ad0eff74180b164b3d4e9ef47d2d3d107cb0acebec63a02050cd"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/checkpoint.tsx",
+@@ -19762,11 +19529,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/code-block.tsx",
+-          "sha256": "bf441240be0c1f548a187bd71a6d0874a20159eb578da11542338cecc6fbff33"
++          "sha256": "406b937af3e7bc07c19952edaef39af4d5d89995f42ec5752ef898a7feb19701"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/commit.tsx",
+-          "sha256": "388d9955945c3f365c44c1f103352b31ab4ac3a94e3ebeeb52bd68e9128e894e"
++          "sha256": "56c812addea65937bbd0044457b52f3e25b341fcd24fec7f7debb309758010d0"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/confirmation.tsx",
+@@ -19778,7 +19545,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/context.tsx",
+-          "sha256": "b7cb783025312199e2f46df7d8cebc14c1a1d0ce2f9fb2021fbc3662fc89f33b"
++          "sha256": "17cc43877bd92ce629d02221c17464cb3507dc1f5eef32db042c3bb0043bcd56"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/controls.tsx",
+@@ -19798,11 +19565,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/environment-variables.tsx",
+-          "sha256": "397931dbf3496ad98df1f5e044410b87030e37c245e1299bc774c294fb08c047"
++          "sha256": "11139eea81b47401e7f28a53f16900edef56c7e416b72679b44fa8736f804ea3"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/file-tree.tsx",
+-          "sha256": "55386da0f5d2f453dd88fa84716e02cd0ea36a2f3822d93e717102ca8247b15f"
++          "sha256": "d85e73e49594c884d5d9938be9e74d15a1682b77bc0915a4be20eaa73cce3fe8"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/image-preview-dialog.tsx",
+@@ -19838,7 +19605,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/markdown-table.tsx",
+-          "sha256": "4921556673534ca1dcb06291675343303fda77f61f816ee8da14333da2b6cfae"
++          "sha256": "ed1bd8b90c2042eceeac18b21e2a44b009291c46cf8c64a1aade3a5b00dd613a"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/mermaid-block.tsx",
+@@ -19886,7 +19653,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/prompt-input-buttons.tsx",
+-          "sha256": "ff6f3614d678856a769f7493a79a98b120850ad17d63222d1c8a184ad80325db"
++          "sha256": "db7b79e728b54571f6036d9becf16602797dfeda299c148a8651e5704d39c629"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/prompt-input-primitives.tsx",
+@@ -19922,7 +19689,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/snippet.tsx",
+-          "sha256": "6cf03d3e0a1ee47d922709b5c35697bf92cbdef6603ef66bd155da402201f8c7"
++          "sha256": "d510af9c3a745703ba3e33a3ed3eadbaf8ff8a72d3916049387253ac6ffdbec6"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/sources.tsx",
+@@ -19930,11 +19697,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/speech-input.tsx",
+-          "sha256": "9ff986d88bfdac54c0d67c9dc54a41cf4cfcc63266970057ec155f901145f36a"
++          "sha256": "9d4310cbfd6f8081564977c82171f14c4b698eb8861c53d0d2e77802c5cbd667"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/stack-trace.tsx",
+-          "sha256": "85206d908f090ab099ca336255643f9a93e1397e57c711e4769bf876ade2a2ef"
++          "sha256": "971a7d1586a81b7ede83f89bad48d659f83cd0f8f663660be12ce6bdd9cdd6aa"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/streamdown-controls.ts",
+@@ -19950,7 +19717,7 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/terminal.tsx",
+-          "sha256": "3bfa20b07ae3e96c09e6ae9c846bda9d8dc1ceee01a4328e9901839df770022f"
++          "sha256": "8af11401fcfe9dde383d86033c58ad2ef09457ee71731a55781241ba1d98e2b7"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/test-results.tsx",
+@@ -19970,11 +19737,11 @@
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/voice-selector.tsx",
+-          "sha256": "3ae6d7c94cfdede860dbba67066492085405f9e4f8d13363e0fa289bb4726d4a"
++          "sha256": "93e19be4eb9c6fe677fbccfa5c9032c8363074221123ffea0f8e97206e25f40a"
+         },
+         {
+           "file": "packages/ui/src/components/ai-elements/web-preview.tsx",
+-          "sha256": "3df26b9bc7c55034a148f67e2a899f15b1a592a6fcf7cccd54e469c0aeb5b9ec"
++          "sha256": "dd2dcbf4c5649428f55a7e487aaee505a1da571553343e62a572d9ec7d3b7e83"
+         },
+         {
+           "file": ".agents/skills/ai-elements/SKILL.md",
+diff --git a/third-party/npm-overrides.json b/third-party/npm-overrides.json
+index 968d4d42..898f99c6 100644
+--- a/third-party/npm-overrides.json
++++ b/third-party/npm-overrides.json
+@@ -1,10 +1,4 @@
+ [
+-  {
+-    "package": "victory-vendor@37.3.6",
+-    "file": "third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4.txt",
+-    "sha256": "34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4",
+-    "source": "https://raw.githubusercontent.com/FormidableLabs/victory/v37.3.6/LICENSE.txt"
+-  },
+   {
+     "package": "parse-bmfont-ascii@1.0.6",
+     "file": "third-party/upstream/59c38e93a395817bc9d674d868af7c062fcea8b37468af8b3f6f075133eb1756.txt",

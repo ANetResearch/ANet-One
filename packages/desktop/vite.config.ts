@@ -210,7 +210,7 @@ export default defineConfig(({ command, mode }) => {
         // 这里在消费端补齐别名，比逐个改组件导入更稳，也能和 web 端保持一致。
         "@": resolve(__dirname, "../ui/src"),
         ...desktopRendererDependencyAliases,
-        // Recharts 通过 d3-shape 读取 d3-path 的 Path 导出；hoisted node_modules
+        // d3-shape@3（d3 / mermaid 依赖）读取 d3-path 的 Path 导出；hoisted node_modules
         // 里可能残留 d3-shape/node_modules/d3-path@1.x，Vite 预构建会优先命中旧包并报 Missing export。
         // 这里把 d3-path 固定到根部 3.x 入口，确保桌面端依赖优化和运行时解析一致。
         "d3-path": resolve(__dirname, "../../node_modules/d3-path/src/index.js"),

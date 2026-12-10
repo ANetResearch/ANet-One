@@ -643,3 +643,6 @@ packages/ui/src/assets/cloud-content/
 packages/ui/src/app-shell/workflow-artifacts/presets/palette.ts
 packages/ui/src/components/ui/chart.tsx
 packages/ui/src/settings/usage-stats/appUsageChartPalette.ts
+
+# 0065-no-recharts: Recharts dependency removed
+third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4.txt
