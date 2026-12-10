@@ -112,3 +112,7 @@ Current patches
      - The brand values for upstream's design tokens (colours, type, radius,
        motion, icon stroke) in ``anet-brand.css``, and the Inter font files
        (:doc:`brand`).
+   * - ``0010-brand-logo.patch``
+     - The ANet mark in the logo components, the startup and title-bar logo,
+       the empty conversation, the splash screens, the About window and the
+       share page header.

@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <meta name="theme-color" content="#161616" />
+    <meta name="theme-color" content="#0a0b0d" />
     <meta name="color-scheme" content="dark" />
     <!-- Bugfix: Chrome dev 下可能不发 favicon 网络请求；内嵌小尺寸 App 图标，避免标签页回退到默认图标。 -->
     <link
@@ -20,8 +20,8 @@
         const STORAGE_KEY = "anet-one-theme";
         const DEFAULT_THEME = "zai-dark";
         const BROWSER_THEME_COLORS = {
-          dark: "#161616",
-          light: "#f8f8f8",
+          dark: "#0a0b0d",
+          light: "#ffffff",
         };
         const BOOTSTRAP_SNAPSHOT_KEY = "anet-one:web-remote-control:bootstrap-shell";
 
@@ -137,13 +137,13 @@
       html[data-anet-one-browser-theme-surface] #root {
         /* 修复原因：共享 UI 样式为 Electron vibrancy 强制透明根背景；浏览器入口必须用语义背景
            覆盖该桌面专属行为，否则浏览器工具栏、overscroll 和页面画布会回退为系统白色。 */
-        background: var(--color-background, var(--anet-one-bootstrap-bg, #161616)) !important;
+        background: var(--color-background, var(--anet-one-bootstrap-bg, #0a0b0d)) !important;
       }
 
       html[data-anet-one-browser-theme-surface="light"],
       html[data-anet-one-browser-theme-surface="light"] body,
       html[data-anet-one-browser-theme-surface="light"] #root {
-        background: var(--color-background, var(--anet-one-bootstrap-bg, #f8f8f8)) !important;
+        background: var(--color-background, var(--anet-one-bootstrap-bg, #ffffff)) !important;
       }
 
       .anet-one-boot-loading {
@@ -163,33 +163,28 @@
       }
 
       .anet-one-boot-loading__logo-shell {
-        position: relative;
         display: flex;
         width: 96px;
         height: 96px;
         align-items: center;
         justify-content: center;
-        border-radius: 24px;
-        background: linear-gradient(180deg, #000000 0%, #151718 100%);
-        box-shadow:
-          0 20px 25px -5px rgb(0 0 0 / 0.2),
-          0 8px 10px -6px rgb(0 0 0 / 0.2);
-      }
-
-      .anet-one-boot-loading__logo-shell::before {
-        position: absolute;
-        inset: 0;
-        pointer-events: none;
-        content: "";
-        /* 修复原因：启动 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则首屏边框过重。 */
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: inherit;
       }
 
       .anet-one-boot-loading__logo {
-        width: 56px;
+        width: 80px;
         height: auto;
-        color: #ffffff;
+      }
+
+      @media (prefers-reduced-motion: no-preference) {
+        .anet-one-boot-loading__logo {
+          animation: anet-one-boot-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+        }
+      }
+
+      @keyframes anet-one-boot-pulse {
+        50% {
+          opacity: 0.55;
+        }
       }
     </style>
   </head>
@@ -206,44 +201,16 @@
         <div class="anet-one-boot-loading__logo-shell">
           <svg
             xmlns="http://www.w3.org/2000/svg"
-            width="118px"
-            height="100px"
-            fill="none"
-            viewBox="0 0 256 218"
+            viewBox="-0.5 -1.5 1194 1210"
             class="anet-one-boot-loading__logo"
             aria-hidden="true"
           >
-            <path
-              fill="currentColor"
-              d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
-            >
-              <animate
-                attributeName="opacity"
-                dur="1.5s"
-                repeatCount="indefinite"
-                values="1;0.3;1"
-              />
-            </path>
-            <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z">
-              <animate
-                attributeName="opacity"
-                begin="0.75s"
-                dur="1.5s"
-                repeatCount="indefinite"
-                values="1;0.3;1"
-              />
-            </path>
-            <path
-              fill="currentColor"
-              d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
-            >
-              <animate
-                attributeName="opacity"
-                dur="1.5s"
-                repeatCount="indefinite"
-                values="1;0.3;1"
-              />
-            </path>
+            <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="#000000" stroke="#000000" stroke-width="117" stroke-linejoin="round" />
+            <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="none" stroke="#E93024" stroke-width="37" stroke-linejoin="round" />
+            <g fill="#E93024"><rect x="179" y="205" width="86" height="86" rx="14" /><rect x="467" y="205" width="86" height="86" rx="14" /><rect x="941" y="205" width="86" height="86" rx="14" /><rect x="467" y="418" width="86" height="86" rx="14" /><rect x="768" y="418" width="86" height="86" rx="14" /><rect x="179" y="598" width="86" height="86" rx="14" /></g>
+            <g fill="#FFFFFF"><rect x="768" y="837" width="86" height="86" rx="14" /><rect x="397.5" y="620" width="82" height="82" rx="14" /><rect x="598.5" y="620" width="82" height="82" rx="14" /></g>
+            <path d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819" fill="none" stroke="#FFFFFF" stroke-width="23" />
+            <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="round" />
           </svg>
         </div>
       </div>

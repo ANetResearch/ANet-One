@@ -1,0 +1,783 @@
+Subject: Brand: the ANet mark in the logo components, splash and About window
+
+The upstream "Z" mark and "ZCODE" wordmark are replaced:
+
+- components/ui/ANetMark.tsx: the speech-bubble mark (full colour), the Agent
+  Network badge, and a one-colour outline of the mark;
+- the application logo, the startup and title-bar logo (no plate any more),
+  the About and sign-in logo and the horizontal logo use them;
+- the empty conversation shows the outline mark, faded, in place of the
+  large Z (assets/Z.svg is removed);
+- the pre-React splash screens of the desktop and web pages draw the mark on
+  the canvas colour with a 250 ms fade instead of a scaling pop;
+- the About window draws the mark and takes the brand colours;
+- the share page header shows the mark and the product name.
+
+Test hooks (data-app-logo, data-desktop-logo-badge, data-share-brand-*) are
+kept.
+
+Files: packages/ui/src/components/ui/ANetMark.tsx (new),
+ packages/ui/src/components/ui/ANetOneAboutLogo.tsx,
+ packages/ui/src/components/mobile-ui/ANetOneAppLogo.tsx, packages/ui/src/App.tsx,
+ packages/ui/src/root/RootStartupLoading.tsx,
+ packages/ui/src/v4/ConversationDraftEmptyState.tsx,
+ packages/desktop/src/renderer/index.html, packages/desktop/src/main/aboutWindow.ts,
+ packages/web/index.html, packages/web/src/share/ConversationShareLandingPage.tsx,
+ packages/web/src/share/conversationShareLandingPage.css;
+ removed files are listed in remove.txt
+---
+diff --git a/packages/desktop/src/main/aboutWindow.ts b/packages/desktop/src/main/aboutWindow.ts
+index 20985933..6d80303e 100644
+--- a/packages/desktop/src/main/aboutWindow.ts
++++ b/packages/desktop/src/main/aboutWindow.ts
+@@ -29,10 +29,10 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput):
+     <style>
+       :root {
+         color-scheme: light dark;
+-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
+-        --startup-page-bg: #f4f4f5;
+-        --about-primary: #0a0a0a;
+-        --about-primary-foreground: #fafafa;
++        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
++        --startup-page-bg: #f9fafb;
++        --about-primary: #111316;
++        --about-primary-foreground: #ffffff;
+         --about-primary-active: color-mix(in oklab, var(--about-primary) 80%, transparent);
+       }
+ 
+@@ -94,15 +94,10 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput):
+         display: flex;
+         align-items: center;
+         justify-content: center;
+-        border: 1px solid rgba(255, 255, 255, 0.1);
+-        border-radius: 12px;
+-        background: linear-gradient(180deg, #000000 0%, #151718 100%);
+-        color: #ffffff;
+-        box-shadow: 0 10px 13px -3px rgb(0 0 0 / 0.2), 0 4px 5px -3px rgb(0 0 0 / 0.2);
+       }
+ 
+       .app-logo {
+-        width: 30px;
++        width: 48px;
+         height: auto;
+         display: block;
+       }
+@@ -150,9 +145,9 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput):
+ 
+       @media (prefers-color-scheme: dark) {
+         :root {
+-          --startup-page-bg: #171717;
+-          --about-primary: #fafafa;
+-          --about-primary-foreground: #0a0a0a;
++          --startup-page-bg: #0a0b0d;
++          --about-primary: #f9fafb;
++          --about-primary-foreground: #0a0b0d;
+           --about-primary-active: color-mix(in oklab, var(--about-primary) 80%, transparent);
+         }
+ 
+@@ -173,22 +168,17 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput):
+           <div class="app-icon" aria-hidden="true">
+             <svg
+               xmlns="http://www.w3.org/2000/svg"
+-              width="118"
+-              height="100"
+-              fill="none"
+-              viewBox="0 0 256 218"
++              viewBox="-0.5 -1.5 1194 1210"
+               class="app-logo"
++              aria-hidden="true"
+               focusable="false"
+             >
+-              <path
+-                fill="currentColor"
+-                d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+-              />
+-              <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+-              <path
+-                fill="currentColor"
+-                d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+-              />
++              <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="#000000" stroke="#000000" stroke-width="117" stroke-linejoin="round" />
++              <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="none" stroke="#E93024" stroke-width="37" stroke-linejoin="round" />
++              <g fill="#E93024"><rect x="179" y="205" width="86" height="86" rx="14" /><rect x="467" y="205" width="86" height="86" rx="14" /><rect x="941" y="205" width="86" height="86" rx="14" /><rect x="467" y="418" width="86" height="86" rx="14" /><rect x="768" y="418" width="86" height="86" rx="14" /><rect x="179" y="598" width="86" height="86" rx="14" /></g>
++              <g fill="#FFFFFF"><rect x="768" y="837" width="86" height="86" rx="14" /><rect x="397.5" y="620" width="82" height="82" rx="14" /><rect x="598.5" y="620" width="82" height="82" rx="14" /></g>
++              <path d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819" fill="none" stroke="#FFFFFF" stroke-width="23" />
++              <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="round" />
+             </svg>
+           </div>
+           <h1 id="about-title" class="title">
+diff --git a/packages/desktop/src/renderer/index.html b/packages/desktop/src/renderer/index.html
+index 81df4aab..615aa948 100644
+--- a/packages/desktop/src/renderer/index.html
++++ b/packages/desktop/src/renderer/index.html
+@@ -38,68 +38,35 @@
+       }
+ 
+       .startup-logo-shell {
+-        position: relative;
+         display: flex;
+         width: 96px;
+         height: 96px;
+         align-items: center;
+         justify-content: center;
+-        border-radius: 24px;
+-        background: linear-gradient(180deg, #000000 0%, #151718 100%);
+-        box-shadow:
+-          0 20px 25px -5px rgb(0 0 0 / 0.2),
+-          0 8px 10px -6px rgb(0 0 0 / 0.2);
+-        transform: scale(0.72);
+         opacity: 0;
+-        animation: startup-logo-pop 0.72s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+-        transform-origin: center;
+-      }
+-
+-      .startup-logo-shell::before {
+-        position: absolute;
+-        inset: 0;
+-        pointer-events: none;
+-        content: "";
+-        /* 修复原因：启动 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则首屏边框过重。 */
+-        border: 1px solid rgba(255, 255, 255, 0.1);
+-        border-radius: inherit;
++        animation: startup-logo-in 0.25s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+       }
+ 
+       .startup-logo {
+-        width: 56px;
++        width: 80px;
+         height: auto;
+-        color: #ffffff;
+       }
+ 
+-      @keyframes startup-logo-pop {
+-        0% {
++      @keyframes startup-logo-in {
++        from {
+           opacity: 0;
+-          transform: scale(0.72);
+-        }
+-
+-        38% {
+-          opacity: 1;
+-          transform: scale(1.045);
+-        }
+-
+-        58% {
+-          transform: scale(0.985);
+-        }
+-
+-        76% {
+-          transform: scale(1.008);
++          transform: translateY(8px);
+         }
+ 
+-        100% {
++        to {
+           opacity: 1;
+-          transform: scale(1);
++          transform: none;
+         }
+       }
+ 
+       @media (prefers-reduced-motion: reduce) {
+         .startup-logo-shell {
+           opacity: 1;
+-          transform: scale(1);
+           animation: none;
+         }
+       }
+@@ -111,22 +78,16 @@
+       <div class="startup-logo-shell">
+         <svg
+           xmlns="http://www.w3.org/2000/svg"
+-          width="118"
+-          height="100"
+-          fill="none"
+-          viewBox="0 0 256 218"
++          viewBox="-0.5 -1.5 1194 1210"
+           class="startup-logo"
+           aria-hidden="true"
+         >
+-          <path
+-            fill="currentColor"
+-            d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+-          />
+-          <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+-          <path
+-            fill="currentColor"
+-            d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+-          />
++          <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="#000000" stroke="#000000" stroke-width="117" stroke-linejoin="round" />
++          <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="none" stroke="#E93024" stroke-width="37" stroke-linejoin="round" />
++          <g fill="#E93024"><rect x="179" y="205" width="86" height="86" rx="14" /><rect x="467" y="205" width="86" height="86" rx="14" /><rect x="941" y="205" width="86" height="86" rx="14" /><rect x="467" y="418" width="86" height="86" rx="14" /><rect x="768" y="418" width="86" height="86" rx="14" /><rect x="179" y="598" width="86" height="86" rx="14" /></g>
++          <g fill="#FFFFFF"><rect x="768" y="837" width="86" height="86" rx="14" /><rect x="397.5" y="620" width="82" height="82" rx="14" /><rect x="598.5" y="620" width="82" height="82" rx="14" /></g>
++          <path d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819" fill="none" stroke="#FFFFFF" stroke-width="23" />
++          <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="round" />
+         </svg>
+       </div>
+     </div>
+diff --git a/packages/ui/src/App.tsx b/packages/ui/src/App.tsx
+index 88306c4e..3e5adf92 100644
+--- a/packages/ui/src/App.tsx
++++ b/packages/ui/src/App.tsx
+@@ -56,7 +56,7 @@ import {
+ } from "@/lib/settingsNavigation.js";
+ import { runWorkspaceVisibleCommand } from "@/lib/workspaceVisibleCommand.js";
+ import { ANET_ONE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
+-import appLogoUrl from "@/assets/provider-icons/logo-zai.svg";
++import appLogoUrl from "@/assets/brand/anet-smiley-dark.svg";
+ import { resolveTheme } from "@/useTheme.js";
+ import { WorkspaceShellLayout } from "@/app-shell/WorkspaceShellLayout.js";
+ import { useAppChromeState } from "@/app-shell/useAppChromeState.js";
+diff --git a/packages/ui/src/components/mobile-ui/ANetOneAppLogo.tsx b/packages/ui/src/components/mobile-ui/ANetOneAppLogo.tsx
+index 114f3703..80847da2 100644
+--- a/packages/ui/src/components/mobile-ui/ANetOneAppLogo.tsx
++++ b/packages/ui/src/components/mobile-ui/ANetOneAppLogo.tsx
+@@ -1,9 +1,9 @@
+ import type { ANetOneAppLogoProps } from "@/components/mobile-ui/contract.js";
+ import { cn } from "@/components/lib/utils.js";
+-import appLogoUrl from "@/assets/provider-icons/logo-zai.svg";
++import appLogoUrl from "@/assets/brand/anet-smiley-dark.svg";
+ 
+ /**
+- * 桌面端标题栏左上角同款应用 logo（圆角方块 + Z 字形，自带底色，深浅主题通用）。
++ * 应用标志：ANet 对话气泡标志（自带颜色，深浅主题通用）。
+  * 装饰性图片：调用方负责在旁边给出可读的品牌文字，避免屏幕阅读器重复朗读。
+  */
+ export function ANetOneAppLogo({ className }: ANetOneAppLogoProps) {
+diff --git a/packages/ui/src/components/ui/ANetMark.tsx b/packages/ui/src/components/ui/ANetMark.tsx
+new file mode 100644
+index 00000000..78a8b973
+--- /dev/null
++++ b/packages/ui/src/components/ui/ANetMark.tsx
+@@ -0,0 +1,69 @@
++import markUrl from "@/assets/brand/anet-smiley-dark.svg";
++import badgeUrl from "@/assets/brand/agent-network-logo.svg";
++import { cn } from "@/components/lib/utils.js";
++
++/**
++ * ANet 对话气泡标志（深色脸，品牌标准 v1.1）。标志自带颜色，深浅主题通用。
++ * 装饰性图片：调用方负责在旁边给出可读的产品名，避免屏幕阅读器重复朗读。
++ */
++export function ANetMark({ className }: { className?: string }) {
++  return (
++    <img
++      src={markUrl}
++      alt=""
++      aria-hidden="true"
++      draggable={false}
++      className={cn("shrink-0 select-none object-contain", className)}
++    />
++  );
++}
++
++/** Agent Network 横版铭牌；只用于宽度不小于 160 像素的位置。 */
++export function ANetBadge({ className }: { className?: string }) {
++  return (
++    <img
++      src={badgeUrl}
++      alt=""
++      aria-hidden="true"
++      draggable={false}
++      className={cn("shrink-0 select-none object-contain", className)}
++    />
++  );
++}
++
++/** 单色线框版标志，取 currentColor，用作背景图形。 */
++export function ANetMarkOutline({ className }: { className?: string }) {
++  return (
++    <svg
++      xmlns="http://www.w3.org/2000/svg"
++      viewBox="-0.5 -1.5 1194 1210"
++      fill="none"
++      stroke="currentColor"
++      className={cn("shrink-0", className)}
++      aria-hidden="true"
++      focusable="false"
++    >
++      <path
++        d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z"
++        strokeWidth="23"
++        strokeLinejoin="round"
++      />
++      <g fill="currentColor" stroke="none">
++        <rect x="179" y="205" width="86" height="86" rx="14" />
++        <rect x="467" y="205" width="86" height="86" rx="14" />
++        <rect x="941" y="205" width="86" height="86" rx="14" />
++        <rect x="467" y="418" width="86" height="86" rx="14" />
++        <rect x="768" y="418" width="86" height="86" rx="14" />
++        <rect x="179" y="598" width="86" height="86" rx="14" />
++        <rect x="768" y="837" width="86" height="86" rx="14" />
++        <rect x="397.5" y="620" width="82" height="82" rx="14" />
++        <rect x="598.5" y="620" width="82" height="82" rx="14" />
++      </g>
++      <path
++        d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819"
++        strokeWidth="23"
++      />
++      <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" strokeWidth="42" strokeLinecap="round" />
++    </svg>
++  );
++}
+diff --git a/packages/ui/src/components/ui/ANetOneAboutLogo.tsx b/packages/ui/src/components/ui/ANetOneAboutLogo.tsx
+index 6297c817..0269144c 100644
+--- a/packages/ui/src/components/ui/ANetOneAboutLogo.tsx
++++ b/packages/ui/src/components/ui/ANetOneAboutLogo.tsx
+@@ -1,62 +1,11 @@
+-import { cn } from "@/components/lib/utils.js";
++import { ANetBadge, ANetMark } from "@/components/ui/ANetMark.js";
+ 
++/** 关于页与登录页的产品标志：ANet 对话气泡标志。 */
+ export function ANetOneAboutLogo({ className }: { className?: string }) {
+-  return (
+-    <svg
+-      xmlns="http://www.w3.org/2000/svg"
+-      width="118"
+-      height="100"
+-      fill="none"
+-      viewBox="0 0 256 218"
+-      className={cn("shrink-0 text-current", className)}
+-      aria-hidden="true"
+-      focusable="false"
+-    >
+-      <path
+-        fill="currentColor"
+-        d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+-      />
+-      <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+-      <path
+-        fill="currentColor"
+-        d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+-      />
+-    </svg>
+-  );
++  return <ANetMark className={className} />;
+ }
+ 
++/** 横版标志：Agent Network 铭牌（品牌标准不允许重排字标）。 */
+ export function ANetOneWordmarkLogo({ className }: { className?: string }) {
+-  return (
+-    <svg
+-      width="244"
+-      height="54"
+-      viewBox="0 0 244 54"
+-      fill="none"
+-      xmlns="http://www.w3.org/2000/svg"
+-      className={cn("shrink-0 text-current", className)}
+-      aria-hidden="true"
+-      focusable="false"
+-    >
+-      <path
+-        d="M217.995 51.9734V41.8837H243.618V51.9734H217.995ZM217.995 11.2515V1.16174H243.618V11.2515H217.995ZM217.995 30.197V20.325H242.166V30.197H217.995ZM209.865 1.16174H221.624V51.9734H209.865V1.16174Z"
+-        fill="currentColor"
+-      />
+-      <path
+-        d="M156.628 1.16174H169.259V51.9734H156.628V1.16174ZM174.775 51.9734H164.758V41.0852H174.34C176.276 41.0852 178.139 40.8432 179.929 40.3593C181.768 39.8754 183.365 39.0769 184.72 37.9639C186.123 36.8509 187.236 35.3749 188.059 33.536C188.882 31.6487 189.293 29.3259 189.293 26.5676C189.293 23.8092 188.882 21.5106 188.059 19.6717C187.236 17.7844 186.123 16.2843 184.72 15.1712C183.365 14.0582 181.768 13.2598 179.929 12.7758C178.139 12.2919 176.276 12.05 174.34 12.05H164.758V1.16174H174.775C180.341 1.16174 185.156 2.20217 189.22 4.28303C193.285 6.36389 196.431 9.29161 198.657 13.0662C200.883 16.8408 201.996 21.3412 201.996 26.5676C201.996 31.7455 200.883 36.246 198.657 40.069C196.431 43.8435 193.285 46.7713 189.22 48.8521C185.156 50.933 180.341 51.9734 174.775 51.9734Z"
+-        fill="currentColor"
+-      />
+-      <path
+-        d="M107.102 26.5672C107.102 29.5675 107.683 32.2291 108.844 34.5519C110.054 36.8264 111.724 38.6169 113.853 39.9234C116.031 41.23 118.571 41.8833 121.475 41.8833C124.33 41.8833 126.822 41.23 128.951 39.9234C131.129 38.6169 132.798 36.8264 133.96 34.5519C135.17 32.2291 135.774 29.5675 135.774 26.5672C135.774 23.5669 135.194 20.9296 134.032 18.6551C132.871 16.3323 131.226 14.5176 129.096 13.211C126.967 11.9044 124.427 11.2511 121.475 11.2511C118.571 11.2511 116.031 11.9044 113.853 13.211C111.724 14.5176 110.054 16.3323 108.844 18.6551C107.683 20.9296 107.102 23.5669 107.102 26.5672ZM94.1089 26.5672C94.1089 22.6475 94.7864 19.0665 96.1414 15.8242C97.5448 12.5819 99.4804 9.77519 101.948 7.40398C104.416 5.03277 107.32 3.21807 110.659 1.95988C113.998 0.653293 117.603 0 121.475 0C125.394 0 129 0.653293 132.29 1.95988C135.629 3.21807 138.533 5.03277 141.001 7.40398C143.469 9.77519 145.38 12.5819 146.735 15.8242C148.09 19.0665 148.768 22.6475 148.768 26.5672C148.768 30.487 148.09 34.0922 146.735 37.3829C145.429 40.6735 143.541 43.5287 141.073 45.9483C138.654 48.3679 135.774 50.2551 132.435 51.6101C129.096 52.9167 125.443 53.57 121.475 53.57C117.458 53.57 113.78 52.9167 110.441 51.6101C107.102 50.2551 104.199 48.3679 101.731 45.9483C99.3111 43.5287 97.4238 40.6735 96.0688 37.3829C94.7622 34.0922 94.1089 30.487 94.1089 26.5672Z"
+-        fill="currentColor"
+-      />
+-      <path
+-        d="M56.5689 26.5672C56.5689 29.6643 57.2706 32.3501 58.674 34.6245C60.0773 36.8505 61.9162 38.5443 64.1907 39.7057C66.5135 40.8671 69.0541 41.4478 71.8124 41.4478C74.232 41.4478 76.3613 41.1332 78.2002 40.5041C80.0391 39.8751 81.6844 39.0524 83.1362 38.0362C84.5879 37.0199 85.8703 35.9311 86.9833 34.7697V47.9807C84.9509 49.5777 82.7248 50.8359 80.3052 51.7553C77.8856 52.6748 74.8127 53.1345 71.0865 53.1345C67.0216 53.1345 63.2712 52.5054 59.8354 51.2472C56.3995 49.989 53.4476 48.1743 50.9796 45.8031C48.5116 43.4319 46.6002 40.6251 45.2452 37.3829C43.8902 34.1406 43.2127 30.5354 43.2127 26.5672C43.2127 22.5991 43.8902 18.9939 45.2452 15.7516C46.6002 12.5093 48.5116 9.7026 50.9796 7.3314C53.4476 4.96018 56.3995 3.14548 59.8354 1.88729C63.2712 0.629095 67.0216 0 71.0865 0C74.8127 0 77.8856 0.459725 80.3052 1.37917C82.7248 2.29862 84.9509 3.55681 86.9833 5.15375V18.3648C85.8703 17.2034 84.5879 16.1146 83.1362 15.0983C81.6844 14.0337 80.0391 13.211 78.2002 12.6303C76.3613 12.0012 74.232 11.6867 71.8124 11.6867C69.0541 11.6867 66.5135 12.2674 64.1907 13.4288C61.9162 14.5902 60.0773 16.2839 58.674 18.51C57.2706 20.736 56.5689 23.4218 56.5689 26.5672Z"
+-        fill="currentColor"
+-      />
+-      <path
+-        d="M3.48423 12.1225V1.16174H43.3351L19.3084 41.4481H40.7219V51.9734H0L23.6637 12.1225H3.48423Z"
+-        fill="currentColor"
+-      />
+-    </svg>
+-  );
++  return <ANetBadge className={className} />;
+ }
+diff --git a/packages/ui/src/root/RootStartupLoading.tsx b/packages/ui/src/root/RootStartupLoading.tsx
+index 20cda481..257b9682 100644
+--- a/packages/ui/src/root/RootStartupLoading.tsx
++++ b/packages/ui/src/root/RootStartupLoading.tsx
+@@ -1,4 +1,5 @@
+ import type { ReactNode } from "react";
++import { ANetMark } from "@/components/ui/ANetMark.js";
+ import { cn } from "@/components/lib/utils.js";
+ 
+ interface RootStartupLoadingProps {
+@@ -24,7 +25,7 @@ export function RootStartupLoading({ label, children, busy = true }: RootStartup
+   );
+ }
+ 
+-/** 初始化与引导共用品牌图标，保持底色、描边、圆角和标志比例一致。 */
++/** 初始化、标题栏与引导共用的产品标志：ANet 对话气泡标志，不加底板。 */
+ export function ANetOneStartupLogoBadge({
+   animated = true,
+   size = "default",
+@@ -36,57 +37,16 @@ export function ANetOneStartupLogoBadge({
+     <div
+       data-desktop-logo-badge={size === "titlebar" ? "true" : undefined}
+       className={cn(
+-        "relative flex items-center justify-center bg-[linear-gradient(180deg,#000000_0%,#151718_100%)] text-[#ffffff] before:pointer-events-none before:absolute before:inset-0 before:rounded-[inherit] before:border before:border-[rgba(255,255,255,0.1)] before:content-['']",
+-        size === "titlebar"
+-          ? "size-5 rounded shadow-sm/20 before:border-white/20"
+-          : "size-24 rounded-3xl shadow-xl/20",
++        "relative flex items-center justify-center",
++        size === "titlebar" ? "size-5" : "size-24",
+       )}
+     >
+-      {/* Button 会给 SVG 默认尺寸；紧凑 Logo 显式恢复自动高度，保持标志原始比例。 */}
+-      <ANetOneStartupLogo
+-        className={size === "titlebar" ? "size-auto w-3.25" : "h-auto w-14"}
+-        animated={animated}
++      <ANetMark
++        className={cn(
++          size === "titlebar" ? "size-5" : "size-20",
++          animated && "motion-safe:animate-[pulse_1.8s_var(--anet-motion-ease)_3s_infinite]",
++        )}
+       />
+     </div>
+   );
+ }
+-
+-export function ANetOneStartupLogo({
+-  className,
+-  animated = true,
+-}: {
+-  className?: string;
+-  animated?: boolean;
+-}) {
+-  return (
+-    <svg
+-      xmlns="http://www.w3.org/2000/svg"
+-      width="118"
+-      height="100"
+-      fill="none"
+-      viewBox="0 0 256 218"
+-      className={cn("shrink-0 text-current", className)}
+-      aria-hidden="true"
+-      focusable="false"
+-    >
+-      {animated ? (
+-        <animate
+-          attributeName="opacity"
+-          begin="3s"
+-          dur="1.8s"
+-          repeatCount="indefinite"
+-          values="1;0.4;1"
+-        />
+-      ) : null}
+-      <path
+-        fill="currentColor"
+-        d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+-      />
+-      <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+-      <path
+-        fill="currentColor"
+-        d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+-      />
+-    </svg>
+-  );
+-}
+diff --git a/packages/ui/src/v4/ConversationDraftEmptyState.tsx b/packages/ui/src/v4/ConversationDraftEmptyState.tsx
+index 4093e139..c18cf557 100644
+--- a/packages/ui/src/v4/ConversationDraftEmptyState.tsx
++++ b/packages/ui/src/v4/ConversationDraftEmptyState.tsx
+@@ -5,8 +5,8 @@
+  * 手机远控复用同一组件，但继续保留 20px 紧凑标题；桌面草稿首页才按标题自身宽度适配。
+  */
+ import { useEffect, useLayoutEffect, useRef, useState } from "react";
+-import darkEmptyStateLogoUrl from "@/assets/Z.svg";
+ import { cn } from "@/components/lib/utils.js";
++import { ANetMarkOutline } from "@/components/ui/ANetMark.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+ import { logger } from "@/logger.js";
+@@ -209,38 +209,17 @@ export function ConversationDraftEmptyState({
+ }
+ 
+ function ANetOneEmptyStateLogo({ className }: { className?: string }) {
++  // 单色线框标志，取前景色并在下方渐隐，深浅主题通用。
+   return (
+-    <>
+-      {/* 修复原因：夜间资源已自带渐变和透明度，公共容器叠加遮罩会让它重复变淡；渐隐效果只属于浅色线框。 */}
+-      <svg
+-        aria-hidden="true"
+-        className={cn(
+-          className,
+-          "opacity-70 dark:hidden",
+-          "[-webkit-mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
+-          "[-webkit-mask-repeat:no-repeat] [-webkit-mask-size:100%_100%]",
+-          "[mask-image:linear-gradient(to_bottom,black_0%,transparent_70%,transparent_100%)]",
+-          "[mask-repeat:no-repeat] [mask-size:100%_100%]",
+-        )}
+-        width="400"
+-        height="320"
+-        viewBox="0 0 400 320"
+-        fill="none"
+-        xmlns="http://www.w3.org/2000/svg"
+-      >
+-        <path
+-          d="M398.97 0.5L147.576 319.5H1.03027L37.5996 273.081L120.167 169.603L120.171 169.598L215.342 47.5605L215.343 47.5615L252.424 0.5H398.97ZM264.544 273.271H372.527L336.082 319.498H189.886L202.642 303.307C217.584 284.34 240.398 273.271 264.544 273.271ZM209.164 0.5L202.786 8.58887C183.782 32.6885 154.782 46.752 124.091 46.752H25.9805L62.4268 0.5H209.164Z"
+-          stroke="currentColor"
+-        />
+-      </svg>
+-      {/* 深色资源包含专用渐变与模糊效果，不能通过 currentColor 复刻；主题类保证两套 Logo 互斥显示。 */}
+-      <img
+-        aria-hidden="true"
+-        className={cn(className, "hidden dark:block")}
+-        data-v4-draft-logo="dark"
+-        src={darkEmptyStateLogoUrl}
+-        alt=""
+-      />
+-    </>
++    <ANetMarkOutline
++      className={cn(
++        className,
++        "opacity-[0.14]",
++        "[-webkit-mask-image:linear-gradient(to_bottom,black_0%,transparent_75%,transparent_100%)]",
++        "[-webkit-mask-repeat:no-repeat] [-webkit-mask-size:100%_100%]",
++        "[mask-image:linear-gradient(to_bottom,black_0%,transparent_75%,transparent_100%)]",
++        "[mask-repeat:no-repeat] [mask-size:100%_100%]",
++      )}
++    />
+   );
+ }
+diff --git a/packages/web/index.html b/packages/web/index.html
+index 2bc02681..a9bf0d9b 100644
+--- a/packages/web/index.html
++++ b/packages/web/index.html
+@@ -3,7 +3,7 @@
+   <head>
+     <meta charset="UTF-8" />
+     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+-    <meta name="theme-color" content="#161616" />
++    <meta name="theme-color" content="#0a0b0d" />
+     <meta name="color-scheme" content="dark" />
+     <!-- Bugfix: Chrome dev 下可能不发 favicon 网络请求；内嵌小尺寸 App 图标，避免标签页回退到默认图标。 -->
+     <link
+@@ -20,8 +20,8 @@
+         const STORAGE_KEY = "anet-one-theme";
+         const DEFAULT_THEME = "zai-dark";
+         const BROWSER_THEME_COLORS = {
+-          dark: "#161616",
+-          light: "#f8f8f8",
++          dark: "#0a0b0d",
++          light: "#ffffff",
+         };
+         const BOOTSTRAP_SNAPSHOT_KEY = "anet-one:web-remote-control:bootstrap-shell";
+ 
+@@ -137,13 +137,13 @@
+       html[data-anet-one-browser-theme-surface] #root {
+         /* 修复原因：共享 UI 样式为 Electron vibrancy 强制透明根背景；浏览器入口必须用语义背景
+            覆盖该桌面专属行为，否则浏览器工具栏、overscroll 和页面画布会回退为系统白色。 */
+-        background: var(--color-background, var(--anet-one-bootstrap-bg, #161616)) !important;
++        background: var(--color-background, var(--anet-one-bootstrap-bg, #0a0b0d)) !important;
+       }
+ 
+       html[data-anet-one-browser-theme-surface="light"],
+       html[data-anet-one-browser-theme-surface="light"] body,
+       html[data-anet-one-browser-theme-surface="light"] #root {
+-        background: var(--color-background, var(--anet-one-bootstrap-bg, #f8f8f8)) !important;
++        background: var(--color-background, var(--anet-one-bootstrap-bg, #ffffff)) !important;
+       }
+ 
+       .anet-one-boot-loading {
+@@ -163,33 +163,28 @@
+       }
+ 
+       .anet-one-boot-loading__logo-shell {
+-        position: relative;
+         display: flex;
+         width: 96px;
+         height: 96px;
+         align-items: center;
+         justify-content: center;
+-        border-radius: 24px;
+-        background: linear-gradient(180deg, #000000 0%, #151718 100%);
+-        box-shadow:
+-          0 20px 25px -5px rgb(0 0 0 / 0.2),
+-          0 8px 10px -6px rgb(0 0 0 / 0.2);
+-      }
+-
+-      .anet-one-boot-loading__logo-shell::before {
+-        position: absolute;
+-        inset: 0;
+-        pointer-events: none;
+-        content: "";
+-        /* 修复原因：启动 logo 壳是固定深色底，边框不能跟随浅色主题 token，否则首屏边框过重。 */
+-        border: 1px solid rgba(255, 255, 255, 0.1);
+-        border-radius: inherit;
+       }
+ 
+       .anet-one-boot-loading__logo {
+-        width: 56px;
++        width: 80px;
+         height: auto;
+-        color: #ffffff;
++      }
++
++      @media (prefers-reduced-motion: no-preference) {
++        .anet-one-boot-loading__logo {
++          animation: anet-one-boot-pulse 1.8s cubic-bezier(0.22, 1, 0.36, 1) infinite;
++        }
++      }
++
++      @keyframes anet-one-boot-pulse {
++        50% {
++          opacity: 0.55;
++        }
+       }
+     </style>
+   </head>
+@@ -206,44 +201,16 @@
+         <div class="anet-one-boot-loading__logo-shell">
+           <svg
+             xmlns="http://www.w3.org/2000/svg"
+-            width="118px"
+-            height="100px"
+-            fill="none"
+-            viewBox="0 0 256 218"
++            viewBox="-0.5 -1.5 1194 1210"
+             class="anet-one-boot-loading__logo"
+             aria-hidden="true"
+           >
+-            <path
+-              fill="currentColor"
+-              d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
+-            >
+-              <animate
+-                attributeName="opacity"
+-                dur="1.5s"
+-                repeatCount="indefinite"
+-                values="1;0.3;1"
+-              />
+-            </path>
+-            <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z">
+-              <animate
+-                attributeName="opacity"
+-                begin="0.75s"
+-                dur="1.5s"
+-                repeatCount="indefinite"
+-                values="1;0.3;1"
+-              />
+-            </path>
+-            <path
+-              fill="currentColor"
+-              d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
+-            >
+-              <animate
+-                attributeName="opacity"
+-                dur="1.5s"
+-                repeatCount="indefinite"
+-                values="1;0.3;1"
+-              />
+-            </path>
++            <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="#000000" stroke="#000000" stroke-width="117" stroke-linejoin="round" />
++            <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="none" stroke="#E93024" stroke-width="37" stroke-linejoin="round" />
++            <g fill="#E93024"><rect x="179" y="205" width="86" height="86" rx="14" /><rect x="467" y="205" width="86" height="86" rx="14" /><rect x="941" y="205" width="86" height="86" rx="14" /><rect x="467" y="418" width="86" height="86" rx="14" /><rect x="768" y="418" width="86" height="86" rx="14" /><rect x="179" y="598" width="86" height="86" rx="14" /></g>
++            <g fill="#FFFFFF"><rect x="768" y="837" width="86" height="86" rx="14" /><rect x="397.5" y="620" width="82" height="82" rx="14" /><rect x="598.5" y="620" width="82" height="82" rx="14" /></g>
++            <path d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819" fill="none" stroke="#FFFFFF" stroke-width="23" />
++            <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="round" />
+           </svg>
+         </div>
+       </div>
+diff --git a/packages/web/src/share/ConversationShareLandingPage.tsx b/packages/web/src/share/ConversationShareLandingPage.tsx
+index b25d0195..4312375d 100644
+--- a/packages/web/src/share/ConversationShareLandingPage.tsx
++++ b/packages/web/src/share/ConversationShareLandingPage.tsx
+@@ -9,6 +9,7 @@ import {
+   type MouseEvent,
+ } from "react";
+ import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
++import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
+ import type { ConversationSharePreview } from "@anet-one/shared";
+ import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
+ import {
+@@ -245,48 +246,14 @@ export function ShareThemeToggle({
+   );
+ }
+ 
+-/** 应用图标 + 字标。分享落地页与分享管理页共用，定位由各自的外层容器决定。 */
++/** 应用标志 + 产品名。分享落地页与分享管理页共用，定位由各自的外层容器决定。 */
+ export function ShareBrandMark() {
+   return (
+     <>
+       <span data-share-brand-icon="true" aria-hidden="true">
+-        <svg viewBox="0 0 256 218" fill="currentColor" focusable="false">
+-          <path d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z" />
+-          <path d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
+-          <path d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z" />
+-        </svg>
++        <ANetOneAppLogo className="size-full" />
+       </span>
+-      <svg
+-        data-share-brand-wordmark="true"
+-        viewBox="0 0 81 18"
+-        aria-hidden="true"
+-        focusable="false"
+-      >
+-        <path
+-          fillRule="evenodd"
+-          clipRule="evenodd"
+-          d="M40.1641 0C41.4598 3.7929e-05 42.6514 0.216541 43.7393 0.648438C44.8433 1.06444 45.8041 1.66424 46.6201 2.44824C47.436 3.23218 48.0677 4.16057 48.5156 5.23242C48.9635 6.30434 49.1875 7.48831 49.1875 8.78418C49.1875 10.0801 48.9636 11.2724 48.5156 12.3604C48.0836 13.4482 47.4595 14.3925 46.6436 15.1924C45.8436 15.9922 44.8919 16.6165 43.7881 17.0645C42.6842 17.4964 41.4759 17.7119 40.1641 17.7119C38.8361 17.7119 37.6196 17.4964 36.5156 17.0645C35.4117 16.6165 34.4517 15.9923 33.6357 15.1924C32.8358 14.3925 32.2117 13.4482 31.7637 12.3604C31.3317 11.2724 31.1162 10.0801 31.1162 8.78418C31.1162 7.48827 31.3402 6.30436 31.7881 5.23242C32.2521 4.16042 32.892 3.23224 33.708 2.44824C34.524 1.66425 35.4839 1.06443 36.5879 0.648438C37.6919 0.216437 38.8841 0 40.1641 0ZM40.1641 3.71973C39.2041 3.71973 38.3636 3.93616 37.6436 4.36816C36.9396 4.80016 36.3873 5.40004 35.9873 6.16797C35.6034 6.91994 35.4121 7.79224 35.4121 8.78418C35.4121 9.77597 35.6034 10.6559 35.9873 11.4238C36.3873 12.1758 36.9396 12.7682 37.6436 13.2002C38.3636 13.6322 39.2041 13.8477 40.1641 13.8477C41.1079 13.8476 41.9318 13.6321 42.6357 13.2002C43.3557 12.7682 43.908 12.1758 44.292 11.4238C44.6919 10.6559 44.8916 9.776 44.8916 8.78418C44.8916 7.79218 44.6994 6.91997 44.3154 6.16797C43.9314 5.40004 43.3875 4.80014 42.6836 4.36816C41.9797 3.93622 41.1399 3.71978 40.1641 3.71973Z"
+-          fill="currentColor"
+-        />
+-        <path
+-          d="M23.5039 0C24.7358 2.5413e-05 25.7518 0.15208 26.5518 0.456055C27.3517 0.760049 28.0878 1.17614 28.7598 1.7041V6.07227C28.3918 5.68827 27.9673 5.32819 27.4873 4.99219C27.0073 4.64022 26.4634 4.36777 25.8555 4.17578C25.2475 3.96782 24.5431 3.86426 23.7432 3.86426C22.8313 3.86432 21.9915 4.05649 21.2236 4.44043C20.4717 4.82443 19.8634 5.38417 19.3994 6.12012C18.9355 6.85608 18.7031 7.74426 18.7031 8.78418C18.7032 9.8081 18.9354 10.6963 19.3994 11.4482C19.8634 12.1842 20.4717 12.7439 21.2236 13.1279C21.9915 13.5119 22.8313 13.704 23.7432 13.7041C24.5432 13.7041 25.2475 13.5996 25.8555 13.3916C26.4633 13.1836 27.0074 12.9121 27.4873 12.5762C27.9673 12.2402 28.3918 11.8801 28.7598 11.4961V15.8643C28.0878 16.3922 27.3517 16.8083 26.5518 17.1123C25.7518 17.4163 24.7358 17.5683 23.5039 17.5684C22.1599 17.5684 20.9192 17.3603 19.7832 16.9443C18.6473 16.5283 17.6714 15.9275 16.8555 15.1436C16.0397 14.3597 15.4079 13.432 14.96 12.3604C14.512 11.2884 14.2881 10.0961 14.2881 8.78418C14.2881 7.47218 14.512 6.28001 14.96 5.20801C15.408 4.13606 16.0395 3.2078 16.8555 2.42383C17.6714 1.63992 18.6474 1.04002 19.7832 0.624023C20.9192 0.208024 22.1599 0 23.5039 0Z"
+-          fill="currentColor"
+-        />
+-        <path
+-          d="M6.38379 13.7041H13.4639V17.1836H0L7.82422 4.00781H1.15234V0.383789H14.3281L6.38379 13.7041Z"
+-          fill="currentColor"
+-        />
+-        <path
+-          fillRule="evenodd"
+-          clipRule="evenodd"
+-          d="M57.7871 0.383789C59.6269 0.38385 61.2186 0.728107 62.5625 1.41602C63.9065 2.10402 64.9466 3.07231 65.6826 4.32031C66.4185 5.56827 66.7871 7.05628 66.7871 8.78418C66.7871 10.4961 66.4186 11.9841 65.6826 13.248C64.9466 14.496 63.9065 15.4644 62.5625 16.1523C61.2187 16.8402 59.6268 17.1835 57.7871 17.1836H51.7871V0.383789H57.7871ZM55.9629 13.584H57.6426C58.2825 13.584 58.8983 13.5037 59.4902 13.3438C60.0982 13.1838 60.6262 12.9197 61.0742 12.5518C61.5382 12.1838 61.9067 11.6959 62.1787 11.0879C62.4507 10.464 62.5869 9.69604 62.5869 8.78418C62.5869 7.87218 62.4507 7.11191 62.1787 6.50391C61.9067 5.87993 61.5382 5.38362 61.0742 5.01562C60.6263 4.64781 60.098 4.38358 59.4902 4.22363C58.8984 4.06371 58.2824 3.98438 57.6426 3.98438H55.9629V13.584Z"
+-          fill="currentColor"
+-        />
+-        <path
+-          d="M80.5479 3.71973H73.2764V6.71973H80.0684V9.98438H73.2764V13.8477H80.5479V17.1836H69.3887V0.383789H80.5479V3.71973Z"
+-          fill="currentColor"
+-        />
+-      </svg>
++      <span data-share-brand-wordmark="true">ANet One</span>
+     </>
+   );
+ }
+diff --git a/packages/web/src/share/conversationShareLandingPage.css b/packages/web/src/share/conversationShareLandingPage.css
+index ec02804f..ca0d7b6a 100644
+--- a/packages/web/src/share/conversationShareLandingPage.css
++++ b/packages/web/src/share/conversationShareLandingPage.css
+@@ -128,27 +128,18 @@
+   }
+ }
+ 
+-/* 品牌图形沿用文档站尺寸；字标继承主题前景色。 */
++/* 品牌：ANet 对话气泡标志（自带颜色）与产品名，产品名继承主题前景色。 */
+ [data-share-brand-icon="true"] {
+   display: flex;
+-  width: 32px;
+-  height: 32px;
++  width: 28px;
++  height: 28px;
+   flex-shrink: 0;
+   align-items: center;
+   justify-content: center;
+-  border-radius: 8px;
+-  background: linear-gradient(180deg, #000 0%, #151718 100%);
+-  color: #fff;
+-  box-shadow:
+-    inset 0 0 0 1px rgb(255 255 255 / 20%),
+-    0 8px 16px rgb(0 0 0 / 20%);
+-}
+-[data-share-brand-icon="true"] svg {
+-  width: 61.111111%;
+-  height: auto;
+ }
+ [data-share-brand-wordmark="true"] {
+-  width: 62px;
+-  height: 14px;
+   flex-shrink: 0;
++  font-size: 14px;
++  font-weight: 600;
++  line-height: 1;
+ }

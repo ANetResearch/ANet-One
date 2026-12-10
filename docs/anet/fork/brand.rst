@@ -21,6 +21,11 @@ Two masters are added by the patch series to
 
 The logo red ``#E93024`` occurs only inside these marks.
 
+In the interface, ``packages/ui/src/components/ui/ANetMark.tsx`` provides the
+mark, the badge and a one-colour outline of the mark (used, faded, behind the
+greeting of an empty conversation). The startup screen, the title bar, the
+About window and the share page show the mark without a plate.
+
 Application icons
 =================
 

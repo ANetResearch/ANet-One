@@ -18,3 +18,6 @@ apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-options.
 apps/anet-one-cli/packages/adapters/tests/official-coding-plan-gateway.test.ts
 apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing-source-headers.ts
 apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing-source-headers.test.ts
+
+# 0010-brand-logo: Brand: the ANet mark in the logo components, splash and About window
+packages/ui/src/assets/Z.svg
