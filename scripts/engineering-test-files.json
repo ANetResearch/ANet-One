@@ -90,6 +90,7 @@
   "packages/desktop/test/ensureElectronRuntime.test.ts",
   "packages/desktop/test/genUiPresentationClipboard.test.ts",
   "packages/desktop/test/macElectronLocales.test.ts",
+  "packages/desktop/test/macSigning.test.ts",
   "packages/desktop/test/macosReleaseAppDoctor.test.ts",
   "packages/desktop/test/macosUpdateManifest.test.ts",
   "packages/desktop/test/mcpAppsHostRunner.test.ts",

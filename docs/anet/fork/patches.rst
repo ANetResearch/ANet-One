@@ -219,3 +219,6 @@ Current patches
      - Upstream documents for removed vendor features are deleted; the other
        documents, the agent skill references and the developer capability
        map no longer name the vendor or describe removed features.
+   * - ``0040-macos-signing.patch``
+     - Scripts that sign, notarise and staple the macOS build on a build Mac,
+       and the camera and Apple Events entitlements (:doc:`release`).

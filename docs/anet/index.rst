@@ -31,6 +31,7 @@ The fork
    fork/checks
    fork/brand
    fork/services
+   fork/release
    fork/sync
 
 :doc:`fork/overview`
@@ -52,6 +53,9 @@ The fork
 
 :doc:`fork/services`
     The online services, their addresses and what is sent with requests.
+
+:doc:`fork/release`
+    Signing, notarising and publishing the macOS build.
 
 :doc:`fork/sync`
     Taking over a new upstream release.

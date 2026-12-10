@@ -1,0 +1,2371 @@
+Subject: macOS signing, notarisation and entitlements
+
+
+Adds the scripts that sign, notarise and staple ANet One on a Mac, in place of
+the upstream release pipeline, which is not part of this repository.
+
+- scripts/mac-signing-plan.mjs derives the pre-sign list from
+  packages/desktop/electron-builder.config.js: every extraResources entry whose
+  destination matches mac.signIgnore (glm, tools, cua-helper) is scanned for
+  Mach-O executables, dynamic libraries and loadable bundles. Nested .app
+  bundles are only verified, since they arrive signed and stapled.
+- scripts/mac-presign.sh signs that list with hardened runtime and a secure
+  timestamp; executables receive build/entitlements.helper.plist, libraries no
+  entitlements.
+- scripts/mac-build.sh runs the desktop build, the pre-sign step and
+  electron-builder with ANET_ONE_ENABLE_MAC_SIGN=1, APPLE_SIGNING_IDENTITY and
+  CSC_KEYCHAIN; --ad-hoc produces a locally runnable build with the identity
+  "-" and needs no Apple credentials; --notarize chains the next script.
+- scripts/mac-notarize.sh signs the .dmg, submits it with notarytool
+  (--keychain-profile), staples the .dmg and the .app, verifies with stapler,
+  spctl and codesign, and refreshes the .dmg size and sha512 in latest-mac.yml
+  (scripts/mac-update-manifest-refresh.mjs), since signing and stapling change
+  the file.
+- scripts/mac-signing-keychain.sh creates and unlocks a dedicated build
+  keychain from a password file under ~/.config/anet-one/signing (mode 600),
+  imports the Developer ID Application .p12 and intermediate certificates and
+  sets the key partition list, so that signing works over ssh, where the login
+  keychain is locked.
+- scripts/mac-sign-cli.sh signs the CLI single executable with
+  apps/anet-one-cli/packages/cli/entitlements.mac.plist and notarises it as a
+  zip submission.
+
+Every script has --dry-run, which prints the commands without reading any
+password file; passwords and the signing identity are never printed. The
+scripts run under the bash 3.2 shipped with macOS and pass shellcheck.
+
+No product behaviour and no stored data change. Test added:
+packages/desktop/test/macSigning.test.ts (Mach-O classification, roots taken
+from the real configuration, plan order, manifest refresh, redaction, ad-hoc
+dry run), registered in scripts/engineering-test-files.json.
+
+The plugin sandbox requests camera access through
+systemPreferences.askForMediaAccess("camera"), but the application declared
+neither NSCameraUsageDescription nor the hardened-runtime camera entitlement.
+In a signed build macOS denies the request, and without the usage description
+the system terminates the process when access is requested. Info.plist
+already declared NSAppleEventsUsageDescription, but the entitlement that lets
+a hardened-runtime application send Apple Events was missing.
+
+Added com.apple.security.device.camera and
+com.apple.security.automation.apple-events to entitlements.mac.plist and
+entitlements.mac.inherit.plist, and NSCameraUsageDescription to mac.extendInfo
+in electron-builder.config.js. The existing JIT, unsigned executable memory,
+library validation, DYLD environment and microphone entitlements are kept.
+Bluetooth needs no hardened-runtime entitlement; its usage description is
+already present.
+
+Only signed builds are affected; no stored data changes. No tests changed.
+
+Adds packages/desktop/docs/macos-signing.md: what is signed by which step and
+with which entitlements; the credentials the publisher must obtain (Apple
+Developer Program membership and Team ID, a Developer ID Application
+certificate exported as .p12, the Developer ID G2 intermediate certificate,
+an App Store Connect API key with the Developer role); where the files are
+placed on the build Mac; the one-time keychain setup and the
+notarytool store-credentials command; the build, notarisation and CLI
+commands; the messages the scripts print when something is missing; the
+network mirrors; and the environment variables.
+
+The guide contains no personal data. No code, stored data or tests change.
+
+The scripts accept two layouts of the signing material, so that the
+identity may be stored as developer-id.p12 and the notarisation
+credentials given as an App Store Connect API key plus a notary.env file:
+
+- mac-signing-lib.sh: when ANET_ONE_P12_FILE is unset, the identity is
+  developer-id-application.p12, or developer-id.p12 when only that name
+  exists. A second notary credential mode reads notary.env (NOTARY_KEY_ID,
+  NOTARY_ISSUER_ID, optional NOTARY_KEY_FILE; parsed line by line, never
+  sourced) and the AuthKey_<KEY_ID>.p8 key, both mode 600, and passes
+  --key/--key-id/--issuer to notarytool submit and log. The mode is
+  selected by ANET_ONE_NOTARY_AUTH (auto, api-key, profile); auto uses
+  the API key when notary.env exists and the keychain profile otherwise.
+  --notary-api-key and --notary-profile force a mode. The key path, Key
+  ID and Issuer ID are printed as placeholders.
+- mac-signing-keychain.sh status reports the credential mode, notary.env
+  and the .p8 key; --check-notary validates either mode with notarytool
+  history. The setup error for a missing .p12 names both file names.
+- mac-build.sh forwards an explicit notary mode to mac-notarize.sh
+  instead of always forcing the keychain profile.
+- The keychain profile mode (notarytool store-credentials) is unchanged.
+- packages/desktop/docs/macos-signing.md documents both notary options,
+  the alternative .p12 name, new messages and environment variables.
+
+The notary.env mode was checked with shellcheck 0.11.0, bash -n under the
+macOS bash 3.2, --dry-run runs and a parse test of notary.env on Linux.
+
+Files: 4 modified, 11 added
+---
+diff --git a/apps/anet-one-cli/packages/cli/entitlements.mac.plist b/apps/anet-one-cli/packages/cli/entitlements.mac.plist
+new file mode 100644
+index 00000000..9e55a283
+--- /dev/null
++++ b/apps/anet-one-cli/packages/cli/entitlements.mac.plist
+@@ -0,0 +1,18 @@
++<?xml version="1.0" encoding="UTF-8"?>
++<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
++<!--
++  Hardened runtime entitlements for the macOS single executable (scripts/mac-sign-cli.sh).
++  allow-jit and allow-unsigned-executable-memory: required by the V8 engine in Node.js.
++  disable-library-validation: native add-ons (keyring, koffi, sharp, Computer Use) are
++  extracted from the executable at run time and keep their original signatures.
++-->
++<plist version="1.0">
++<dict>
++  <key>com.apple.security.cs.allow-jit</key>
++  <true/>
++  <key>com.apple.security.cs.allow-unsigned-executable-memory</key>
++  <true/>
++  <key>com.apple.security.cs.disable-library-validation</key>
++  <true/>
++</dict>
++</plist>
+diff --git a/packages/desktop/build/entitlements.mac.inherit.plist b/packages/desktop/build/entitlements.mac.inherit.plist
+index 3b509d1d..440a7a60 100644
+--- a/packages/desktop/build/entitlements.mac.inherit.plist
++++ b/packages/desktop/build/entitlements.mac.inherit.plist
+@@ -11,5 +11,11 @@
+   <!-- 语音输入：hardened runtime 下缺少该项，麦克风只能采集到静音 -->
+   <key>com.apple.security.device.audio-input</key>
+   <true/>
++  <!-- Plugin sandbox and embedded browser camera requests (NSCameraUsageDescription in Info.plist). -->
++  <key>com.apple.security.device.camera</key>
++  <true/>
++  <!-- Apple Events to applications the user approves (NSAppleEventsUsageDescription in Info.plist). -->
++  <key>com.apple.security.automation.apple-events</key>
++  <true/>
+ </dict>
+ </plist>
+diff --git a/packages/desktop/build/entitlements.mac.plist b/packages/desktop/build/entitlements.mac.plist
+index 68657274..42b7f6ac 100644
+--- a/packages/desktop/build/entitlements.mac.plist
++++ b/packages/desktop/build/entitlements.mac.plist
+@@ -13,5 +13,11 @@
+   <!-- 语音输入：hardened runtime 下缺少该项，麦克风只能采集到静音 -->
+   <key>com.apple.security.device.audio-input</key>
+   <true/>
++  <!-- Plugin sandbox and embedded browser camera requests (NSCameraUsageDescription in Info.plist). -->
++  <key>com.apple.security.device.camera</key>
++  <true/>
++  <!-- Apple Events to applications the user approves (NSAppleEventsUsageDescription in Info.plist). -->
++  <key>com.apple.security.automation.apple-events</key>
++  <true/>
+ </dict>
+ </plist>
+diff --git a/packages/desktop/docs/macos-signing.md b/packages/desktop/docs/macos-signing.md
+new file mode 100644
+index 00000000..e2506c97
+--- /dev/null
++++ b/packages/desktop/docs/macos-signing.md
+@@ -0,0 +1,250 @@
++# macOS Signing and Notarisation
++
++This guide describes how ANet One for macOS is signed with a Developer ID certificate,
++notarised by Apple and stapled, and how to produce an ad-hoc signed build for local
++testing without any Apple credentials. All steps run on a Mac. The scripts are designed
++to work over ssh, where the login keychain is locked.
++
++## Overview
++
++| Component                                                                                                           | Signed by                                                                                       | Entitlements                                                                     |
++| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
++| `ANet One.app` main executable                                                                                      | electron-builder (`ANET_ONE_ENABLE_MAC_SIGN=1`)                                                 | `packages/desktop/build/entitlements.mac.plist`                                  |
++| Electron helpers, frameworks, `app.asar.unpacked` native modules (keyring, node-pty), `macos-window-bounds`         | electron-builder                                                                                | `packages/desktop/build/entitlements.mac.inherit.plist`                          |
++| `Contents/Resources/glm` (agent bundle, staged native add-ons) and `Contents/Resources/tools` (ripgrep, bfs, ugrep) | `scripts/mac-presign.sh`, before electron-builder runs                                          | executables: `packages/desktop/build/entitlements.helper.plist`; libraries: none |
++| `Contents/Resources/cua-helper` (Computer Use Helper)                                                               | not packaged in this build; when present it must arrive signed and stapled and is only verified | its own                                                                          |
++| `.dmg`                                                                                                              | `scripts/mac-notarize.sh`                                                                       | none                                                                             |
++| CLI single executable `anet-one-darwin-<arch>`                                                                      | `scripts/mac-sign-cli.sh`                                                                       | `apps/anet-one-cli/packages/cli/entitlements.mac.plist`                          |
++
++All code is signed with hardened runtime and a secure timestamp. electron-builder's own
++notarisation is disabled; notarisation is a separate step.
++
++The list of files to pre-sign is not maintained by hand. `scripts/mac-signing-plan.mjs`
++reads `mac.signIgnore` and `extraResources` from `packages/desktop/electron-builder.config.js`,
++selects the resources electron-builder will not sign, and lists every Mach-O executable,
++dynamic library and loadable bundle below them.
++
++## Requirements
++
++1. **Apple Developer Program membership** for the publishing organisation, and its
++   **Team ID** (Apple Developer account, Membership details).
++2. **Developer ID Application certificate.** Only the Account Holder can create it.
++   1. In Keychain Access choose Certificate Assistant, Request a Certificate From a
++      Certificate Authority. Enter the e-mail address and a common name, select
++      "Saved to disk", and save the `.certSigningRequest` file.
++   2. At developer.apple.com, Certificates, Identifiers and Profiles, add a certificate
++      of type **Developer ID Application** (G2 Sub-CA) and upload the request.
++   3. Download the `.cer` file and open it; Keychain Access adds it to the login
++      keychain next to the private key created in step 1.
++   4. In Keychain Access, My Certificates, select "Developer ID Application: ...",
++      choose Export, format Personal Information Exchange (`.p12`), and set an export
++      password. Keep a backup of the `.p12` outside the build Mac.
++3. **Developer ID intermediate certificate** "Developer ID - G2"
++   (`DeveloperIDG2CA.cer`) from the Apple PKI page (www.apple.com/certificateauthority).
++4. **App Store Connect API key** for notarisation (preferred over an Apple ID with an
++   app-specific password: it is not tied to a person, needs no two-factor prompt and can
++   be revoked on its own). In App Store Connect, Users and Access, Integrations,
++   App Store Connect API, Team Keys, generate a key with the role **Developer**. Download
++   `AuthKey_<KEY_ID>.p8` (it can be downloaded only once) and note the **Key ID** and the
++   **Issuer ID** shown above the key list.
++5. **Xcode or the Xcode Command Line Tools** (`xcode-select --install`); `notarytool`
++   requires Xcode 13 or later.
++6. **Node.js 24 and pnpm 10** for the build itself.
++
++## Files on the build Mac
++
++All signing material lives in `~/.config/anet-one/signing/`, which only the build user can
++read. None of it belongs in the repository.
++
++| File                           | Purpose                                                                                                  | Mode |
++| ------------------------------ | -------------------------------------------------------------------------------------------------------- | ---- |
++| `keychain-password`            | password of the dedicated build keychain (first line)                                                    | 600  |
++| `developer-id-application.p12` | exported Developer ID Application identity (`developer-id.p12` is accepted as well)                      | 600  |
++| `p12-password`                 | export password of the `.p12` (first line); optional when it equals the keychain password                | 600  |
++| `DeveloperIDG2CA.cer`          | intermediate certificate, imported into the build keychain                                               | 644  |
++| `AuthKey_<KEY_ID>.p8`          | App Store Connect API key (option A: read at every submission; option B: only while storing the profile) | 600  |
++| `notary.env`                   | option A only: `NOTARY_KEY_ID`, `NOTARY_ISSUER_ID`, optional `NOTARY_KEY_FILE` and `APPLE_TEAM_ID`       | 600  |
++
++```sh
++mkdir -p -m 700 ~/.config/anet-one/signing
++cd ~/.config/anet-one/signing
++( umask 077; openssl rand -base64 32 > keychain-password )
++# Copy the exported .p12 here and record its export password without echoing it:
++mv ~/Downloads/Certificates.p12 developer-id-application.p12 && chmod 600 developer-id-application.p12
++( umask 077; printf 'p12 password: '; stty -echo; IFS= read -r P; stty echo; echo
++  printf '%s\n' "$P" > p12-password )
++```
++
++The build keychain is `~/Library/Keychains/anet-one-build.keychain-db`. The scripts accept
++other locations through the environment variables listed at the end of this guide.
++
++## One-time setup
++
++```sh
++scripts/mac-signing-keychain.sh setup     # create, unlock, import, partition list, search list
++scripts/mac-signing-keychain.sh status    # counts only; never prints names or hashes
++```
++
++`setup` creates the keychain with the password from `keychain-password`, imports the
++`.p12` and any `*.cer` in the signing directory, sets the key partition list so that
++`codesign` can use the key without a dialog, and adds the keychain to the user search
++list (needed to build the certificate chain).
++
++The notarisation credentials take one of two forms. The scripts select option A when
++`notary.env` exists and option B otherwise; `--notary-api-key` and `--notary-profile <name>`
++(or `ANET_ONE_NOTARY_AUTH=api-key|profile`) force a choice.
++
++**Option A: API key file.** The scripts pass the key to `notarytool` with
++`--key <file> --key-id <KEY_ID> --issuer <ISSUER_ID>`. No keychain entry is involved, which
++makes this form the simplest one over ssh. `notary.env` holds identifiers only; it is read
++line by line and never executed:
++
++```sh
++cd ~/.config/anet-one/signing
++mv ~/Downloads/AuthKey_<KEY_ID>.p8 . && chmod 600 AuthKey_<KEY_ID>.p8
++printf 'NOTARY_KEY_ID=%s\nNOTARY_ISSUER_ID=%s\nAPPLE_TEAM_ID=%s\n' '<KEY_ID>' '<ISSUER_ID>' '<TEAM_ID>' > notary.env
++chmod 600 notary.env
++scripts/mac-signing-keychain.sh status --check-notary
++```
++
++`NOTARY_KEY_FILE` names a key file other than `AuthKey_<KEY_ID>.p8` (absolute, `~/`, or
++relative to the signing directory). The `.p8` stays on the build Mac for as long as builds
++are notarised there.
++
++**Option B: keychain profile.** Store the credentials once, in a Terminal window on the
++Mac, in the build keychain so that they can be used over ssh, and do not create
++`notary.env`:
++
++```sh
++scripts/mac-signing-keychain.sh unlock
++xcrun notarytool store-credentials anet-one-notary \
++  --key ~/.config/anet-one/signing/AuthKey_<KEY_ID>.p8 \
++  --key-id <KEY_ID> \
++  --issuer <ISSUER_ID> \
++  --keychain ~/Library/Keychains/anet-one-build.keychain-db
++scripts/mac-signing-keychain.sh status --check-notary
++```
++
++`notarytool` validates the key and copies it into the keychain; afterwards the `.p8` file
++can be moved to offline storage. With option B the scripts call `notarytool` with
++`--keychain-profile anet-one-notary --keychain <build keychain>`. An Apple ID can be used instead
++(`--apple-id <address> --team-id <TEAM_ID>`, with an app-specific password entered at the
++prompt), but the API key is preferred.
++
++## Building
++
++| Purpose                                               | Command                              |
++| ----------------------------------------------------- | ------------------------------------ |
++| Ad-hoc build for local testing (no Apple credentials) | `scripts/mac-build.sh --ad-hoc`      |
++| Signed build                                          | `scripts/mac-build.sh`               |
++| Signed, notarised and stapled build                   | `scripts/mac-build.sh --notarize`    |
++| Notarise an existing signed build                     | `scripts/mac-notarize.sh`            |
++| Pre-sign only                                         | `scripts/mac-presign.sh`             |
++| Sign and notarise the CLI executable                  | `scripts/mac-sign-cli.sh --notarize` |
++
++Every script accepts `--dry-run`, which prints the commands without running them and
++without reading any password file, `--arch arm64|x64` (default: the architecture of the
++Mac), and `--help`. Passwords never appear in the output; the signing identity, the API
++key file and its Key ID and Issuer ID are shown as placeholders.
++
++`mac-build.sh` runs `pnpm --filter @anet-one/desktop run build` (runtime assets and
++production bundles), `mac-presign.sh`, and
++`pnpm bundle:desktop --os mac --arch <arch> --skip-prepare --skip-build` with
++`ANET_ONE_ENABLE_MAC_SIGN=1`, `APPLE_SIGNING_IDENTITY` and `CSC_KEYCHAIN`. With
++`--skip-build` it reuses an earlier build. Output is written to `packages/desktop/dist`.
++
++`mac-notarize.sh` checks that the application carries a Developer ID signature with
++hardened runtime and a timestamp, signs the `.dmg`, submits it with
++`xcrun notarytool submit --wait` and the credentials of option A or B, staples the ticket to
++the `.dmg` and the `.app`, verifies both with `stapler validate`, `spctl -a -vvv` and
++`codesign --verify --deep --strict`, and refreshes the `.dmg` size and sha512 in
++`latest-mac.yml`. When Apple rejects a submission, the script prints the notary log, which
++names each rejected file. The `.zip` used by the in-app updater carries the signed
++application without a stapled ticket; Gatekeeper checks the ticket online.
++
++The ad-hoc build uses the same pipeline with the identity `-`. The result opens on the
++Mac that built it; it cannot be notarised or distributed. For an unsigned build without
++any signing step, run `pnpm bundle:desktop --os mac` directly.
++
++### CLI executable
++
++Build the single executable on the Mac after `mac-presign.sh`, so that the embedded
++ripgrep, bfs and ugrep are the signed copies:
++
++```sh
++pnpm build:sea:prepare
++pnpm --filter @anet-one/cli exec node scripts/build-sea.mjs --target darwin-arm64
++scripts/mac-sign-cli.sh --notarize
++```
++
++`build-sea.mjs` downloads the Node.js runtime from nodejs.org; where that is slow, pass a
++local copy with `--node-binary darwin-arm64=/path/to/node` (the same Node.js version as
++the one running the build). The executable is submitted as a zip. A bare executable cannot carry a stapled ticket;
++the script confirms the notarisation online with
++`codesign --verify -R=notarized --check-notarization`.
++
++## Entitlements
++
++| Entitlement                           | Main app | Inherited (helpers) | Reason                                                                             |
++| ------------------------------------- | -------- | ------------------- | ---------------------------------------------------------------------------------- |
++| `cs.allow-jit`                        | yes      | yes                 | V8 JIT                                                                             |
++| `cs.allow-unsigned-executable-memory` | yes      | yes                 | V8 and native add-ons                                                              |
++| `cs.disable-library-validation`       | yes      | yes                 | native add-ons and ad-hoc builds                                                   |
++| `cs.allow-dyld-environment-variables` | yes      | no                  | inherited from the upstream configuration                                          |
++| `device.audio-input`                  | yes      | yes                 | voice input, microphone requests (`NSMicrophoneUsageDescription`)                  |
++| `device.camera`                       | yes      | yes                 | camera requests from plugins and the embedded browser (`NSCameraUsageDescription`) |
++| `automation.apple-events`             | yes      | yes                 | Apple Events to applications the user approves (`NSAppleEventsUsageDescription`)   |
++
++Bluetooth has no hardened-runtime entitlement; `NSBluetoothAlwaysUsageDescription` in
++`Info.plist` is sufficient.
++
++## Messages and remedies
++
++| Message                                                                     | Remedy                                                                                                                                                                                  |
++| --------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
++| `Keychain password file not found`                                          | Create `~/.config/anet-one/signing/keychain-password` (see Files on the build Mac).                                                                                                     |
++| `... must have mode 600`                                                    | `chmod 600 <file>`                                                                                                                                                                      |
++| `build keychain not found`                                                  | `scripts/mac-signing-keychain.sh setup`                                                                                                                                                 |
++| `Developer ID Application certificate not found`                            | Export the identity as `.p12` to `developer-id-application.p12` (or `developer-id.p12`).                                                                                                |
++| `the .p12 password does not match`                                          | Write the export password to `p12-password`.                                                                                                                                            |
++| `no valid "Developer ID Application" identity found`                        | Run `setup`; check that the `.p12` contains the private key and that `DeveloperIDG2CA.cer` is installed.                                                                                |
++| `missing command: xcrun` / `no developer directory is selected`             | `xcode-select --install`                                                                                                                                                                |
++| `runtime assets are missing`                                                | Run the build without `--skip-build`.                                                                                                                                                   |
++| `the application is not signed with a Developer ID Application certificate` | Rebuild without `--ad-hoc`.                                                                                                                                                             |
++| `NOTARY_KEY_ID is missing` / `NOTARY_ISSUER_ID is missing`                  | Complete `notary.env` (option A).                                                                                                                                                       |
++| `App Store Connect API key (.p8) not found`                                 | Place `AuthKey_<KEY_ID>.p8` in the signing directory, or set `NOTARY_KEY_FILE` in `notary.env`.                                                                                         |
++| `notarytool submit failed`                                                  | Option A: check the Key ID, Issuer ID, `.p8` file and key role. Option B: store the profile (`notarytool store-credentials`) or unlock the keychain (`mac-signing-keychain.sh unlock`). |
++| `notarisation was not accepted`                                             | Read the printed notary log; sign the listed files and rebuild.                                                                                                                         |
++| `errSecInternalComponent` from `codesign`                                   | The identity is in the locked login keychain; use the build keychain.                                                                                                                   |
++
++## Network mirrors
++
++`mac-build.sh` uses `https://npmmirror.com/mirrors/electron/` for Electron and
++`https://registry.npmmirror.com/-/binary/electron-builder-binaries/` for the
++electron-builder tools unless `ELECTRON_MIRROR` or `ELECTRON_BUILDER_BINARIES_MIRROR` is
++set. Install dependencies with `pnpm install --frozen-lockfile` and, where the public
++registry is slow, `--registry=https://registry.npmmirror.com`.
++
++## Security notes
++
++- The keychain password is passed to `security` as an argument, so it is visible to
++  processes of the same user for the duration of that call. Use a dedicated build user
++  where this matters.
++- The build keychain locks after two hours of inactivity and on sleep.
++- Revoke the API key in App Store Connect and the certificate in the Apple Developer
++  account if the build Mac is lost.
++
++## Environment variables
++
++| Variable                              | Default                                                                       |
++| ------------------------------------- | ----------------------------------------------------------------------------- |
++| `ANET_ONE_SIGNING_DIR`                | `~/.config/anet-one/signing`                                                  |
++| `ANET_ONE_BUILD_KEYCHAIN`             | `~/Library/Keychains/anet-one-build.keychain-db`                              |
++| `ANET_ONE_KEYCHAIN_PASSWORD_FILE`     | `$ANET_ONE_SIGNING_DIR/keychain-password`                                     |
++| `ANET_ONE_P12_FILE`                   | `$ANET_ONE_SIGNING_DIR/developer-id-application.p12`, else `developer-id.p12` |
++| `ANET_ONE_P12_PASSWORD_FILE`          | `$ANET_ONE_SIGNING_DIR/p12-password`                                          |
++| `ANET_ONE_NOTARY_AUTH`                | `auto` (`api-key` when `notary.env` exists, else `profile`)                   |
++| `ANET_ONE_NOTARY_ENV_FILE`            | `$ANET_ONE_SIGNING_DIR/notary.env`                                            |
++| `ANET_ONE_NOTARY_PROFILE`             | `anet-one-notary`                                                             |
++| `APPLE_SIGNING_IDENTITY`              | the single Developer ID Application identity in the build keychain            |
++| `ANET_ONE_MACOS_STAPLER_DISABLE_QUIC` | unset; `1` forces TCP for `stapler`                                           |
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 71faf8ab..9a762f9c 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -1009,6 +1009,8 @@ export default {
+       NSBluetoothAlwaysUsageDescription: `${desktopProductIdentity.productName} uses Bluetooth to list nearby devices when a website in the embedded browser requests them.`,
+       // 内置浏览器网页与插件沙箱申请麦克风时依赖该 key；缺失时 macOS 不授予麦克风权限。
+       NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} uses the microphone when a website in the embedded browser or an installed plugin requests it.`,
++      // 插件沙箱经 systemPreferences.askForMediaAccess("camera") 申请摄像头；缺少该 key 时 macOS 会直接终止进程。
++      NSCameraUsageDescription: `${desktopProductIdentity.productName} uses the camera when a website in the embedded browser or an installed plugin requests it.`,
+     },
+     // 预签名脚本走的是原生 codesign，要求完整的 "Developer ID Application: ..." 身份串；
+     // 但 electron-builder 的 mac.identity 在 26.x 下会拒绝带此前缀的名字。
+diff --git a/packages/desktop/test/macSigning.test.ts b/packages/desktop/test/macSigning.test.ts
+new file mode 100644
+index 00000000..030826c0
+--- /dev/null
++++ b/packages/desktop/test/macSigning.test.ts
+@@ -0,0 +1,266 @@
++import { execFileSync } from "node:child_process";
++import { createHash } from "node:crypto";
++import { mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
++import { tmpdir } from "node:os";
++import { dirname, join, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { afterEach, describe, expect, it } from "vitest";
++import {
++  classifyMachOHeader,
++  collectPresignPlan,
++  resolvePresignRoots,
++} from "../../../scripts/mac-signing-plan.mjs";
++import { refreshMacosDmgManifestEntries } from "../../../scripts/mac-update-manifest-refresh.mjs";
++
++const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
++const DESKTOP_ROOT = resolve(REPO_ROOT, "packages/desktop");
++const isWindows = process.platform === "win32";
++const tempDirs: string[] = [];
++
++function makeTempDir(prefix: string) {
++  const dir = mkdtempSync(join(tmpdir(), prefix));
++  tempDirs.push(dir);
++  return dir;
++}
++
++afterEach(() => {
++  for (const dir of tempDirs.splice(0)) rmSync(dir, { recursive: true, force: true });
++});
++
++// Little-endian thin 64-bit Mach-O header with the given file type.
++function thinHeader(fileType: number) {
++  const buffer = Buffer.alloc(32);
++  buffer.writeUInt32LE(0xfeedfacf, 0);
++  buffer.writeUInt32LE(0x0100000c, 4);
++  buffer.writeUInt32LE(0, 8);
++  buffer.writeUInt32LE(fileType, 12);
++  return buffer;
++}
++
++// Universal binary with one slice at offset 4096.
++function fatBinary(fileType: number) {
++  const buffer = Buffer.alloc(4096 + 32);
++  buffer.writeUInt32BE(0xcafebabe, 0);
++  buffer.writeUInt32BE(1, 4);
++  buffer.writeUInt32BE(0x0100000c, 8);
++  buffer.writeUInt32BE(0, 12);
++  buffer.writeUInt32BE(4096, 16);
++  buffer.writeUInt32BE(32, 20);
++  buffer.writeUInt32BE(12, 24);
++  thinHeader(fileType).copy(buffer, 4096);
++  return buffer;
++}
++
++function writeFile(path: string, content: Buffer | string, mode = 0o644) {
++  mkdirSync(dirname(path), { recursive: true });
++  writeFileSync(path, content, { mode });
++}
++
++const realSignIgnore = [
++  "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
++  "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
++  "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
++];
++
++describe("Mach-O classification", () => {
++  it("recognises executables, libraries, bundles and objects", () => {
++    expect(classifyMachOHeader(thinHeader(2))).toBe("executable");
++    expect(classifyMachOHeader(thinHeader(6))).toBe("library");
++    expect(classifyMachOHeader(thinHeader(8))).toBe("library");
++    expect(classifyMachOHeader(thinHeader(1))).toBe("object");
++  });
++
++  it("reads the first slice of a universal binary", () => {
++    const fat = fatBinary(8);
++    expect(classifyMachOHeader(fat, (offset) => fat.subarray(offset, offset + 32))).toBe("library");
++  });
++
++  it("does not treat Java class files or text as Mach-O", () => {
++    const javaClass = Buffer.alloc(16);
++    javaClass.writeUInt32BE(0xcafebabe, 0);
++    javaClass.writeUInt32BE(0x00000034, 4);
++    expect(classifyMachOHeader(javaClass)).toBeNull();
++    expect(classifyMachOHeader(Buffer.from("#!/usr/bin/env node\nconsole.log(1)\n"))).toBeNull();
++  });
++});
++
++describe("pre-sign roots", () => {
++  it("selects the extraResources entries excluded by mac.signIgnore", () => {
++    const roots = resolvePresignRoots({
++      desktopRoot: "/repo/packages/desktop",
++      config: {
++        productName: "ANet One",
++        mac: { signIgnore: realSignIgnore },
++        extraResources: [
++          { from: "/repo/THIRD-PARTY-NOTICES.md", to: "THIRD-PARTY-NOTICES.md" },
++          { from: "bundled-cua-helper/arm64/Helper.app", to: "cua-helper/Helper.app" },
++          {
++            from: "resources/macos-window-bounds/anet-one-window-bounds",
++            to: "macos-window-bounds/x",
++          },
++          { from: "bundled-agents/darwin-arm64/glm", to: "glm" },
++          { from: "bundled-tools/darwin-arm64/ripgrep", to: "tools/ripgrep" },
++          { from: "bundled-tools/darwin-arm64/bfs", to: "tools/bfs" },
++        ],
++      },
++    });
++    expect(roots).toEqual([
++      {
++        source: "/repo/packages/desktop/bundled-cua-helper/arm64/Helper.app",
++        destination: "cua-helper/Helper.app",
++        kind: "bundle-verify",
++      },
++      {
++        source: "/repo/packages/desktop/bundled-agents/darwin-arm64/glm",
++        destination: "glm",
++        kind: "scan",
++      },
++      {
++        source: "/repo/packages/desktop/bundled-tools/darwin-arm64/ripgrep",
++        destination: "tools/ripgrep",
++        kind: "scan",
++      },
++      {
++        source: "/repo/packages/desktop/bundled-tools/darwin-arm64/bfs",
++        destination: "tools/bfs",
++        kind: "scan",
++      },
++    ]);
++  });
++
++  it("derives the roots from the real electron-builder configuration", () => {
++    const output = execFileSync(
++      process.execPath,
++      [resolve(REPO_ROOT, "scripts/mac-signing-plan.mjs"), "--arch", "arm64", "--roots", "--json"],
++      { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
++    );
++    const sources = (JSON.parse(output) as Array<{ source: string }>).map((root) => root.source);
++    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-agents/darwin-arm64/glm"));
++    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-tools/darwin-arm64/ripgrep"));
++    expect(sources.some((source) => source.includes("macos-window-bounds"))).toBe(false);
++  });
++
++  it("orders libraries before executables and reports missing roots", async () => {
++    const root = makeTempDir("anet-one-presign-");
++    writeFile(join(root, "glm/anet-one.cjs"), "module.exports = 1;\n");
++    writeFile(join(root, "glm/node_modules/a/build/Release/a.node"), thinHeader(8));
++    writeFile(join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib"), fatBinary(6));
++    writeFile(join(root, "glm/node_modules/c/prebuilt.o"), thinHeader(1));
++    writeFile(join(root, "tools/ripgrep/rg"), thinHeader(2), 0o755);
++    if (!isWindows)
++      symlinkSync(join(root, "tools/ripgrep/rg"), join(root, "tools/ripgrep/rg-link"));
++
++    const plan = await collectPresignPlan([
++      { source: join(root, "missing"), destination: "tools/missing", kind: "scan" },
++      { source: join(root, "glm"), destination: "glm", kind: "scan" },
++      { source: join(root, "tools/ripgrep"), destination: "tools/ripgrep", kind: "scan" },
++    ]);
++    expect(plan).toEqual([
++      { kind: "missing-root", path: join(root, "missing") },
++      { kind: "library", path: join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib") },
++      { kind: "library", path: join(root, "glm/node_modules/a/build/Release/a.node") },
++      { kind: "executable", path: join(root, "tools/ripgrep/rg") },
++      { kind: "object", path: join(root, "glm/node_modules/c/prebuilt.o") },
++    ]);
++  });
++});
++
++describe("update manifest refresh", () => {
++  it("rewrites size and sha512 of the .dmg entry only", async () => {
++    const dist = makeTempDir("anet-one-mac-manifest-");
++    writeFile(join(dist, "ANet-One-1.0.0-mac-arm64.dmg"), "stapled disk image");
++    writeFile(
++      join(dist, "latest-mac.yml"),
++      [
++        "version: 1.0.0",
++        "files:",
++        "  - url: ANet-One-1.0.0-mac-arm64.zip",
++        "    sha512: zip-hash",
++        "    size: 10",
++        "  - url: ANet-One-1.0.0-mac-arm64.dmg",
++        "    sha512: stale",
++        "    size: 1",
++        "path: ANet-One-1.0.0-mac-arm64.zip",
++        "sha512: zip-hash",
++        "",
++      ].join("\n"),
++    );
++    const changed = await refreshMacosDmgManifestEntries({ distDir: dist });
++    expect(changed).toEqual([join(dist, "latest-mac.yml")]);
++    const manifest = readFileSync(join(dist, "latest-mac.yml"), "utf8");
++    const expected = createHash("sha512").update("stapled disk image").digest("base64");
++    expect(manifest).toContain(`sha512: ${expected}`);
++    expect(manifest).toContain(`size: ${"stapled disk image".length}`);
++    expect(manifest).toContain("path: ANet-One-1.0.0-mac-arm64.zip\nsha512: zip-hash");
++    expect(await refreshMacosDmgManifestEntries({ distDir: dist })).toEqual([]);
++  });
++});
++
++describe.skipIf(isWindows)("signing scripts", () => {
++  it("redacts passwords and the identity when printing commands", () => {
++    const output = execFileSync(
++      "bash",
++      [
++        "-c",
++        [
++          `. "${resolve(REPO_ROOT, "scripts/mac-signing-lib.sh")}"`,
++          "MAC_SIGNING_KEYCHAIN_PASSWORD='kc pass'",
++          "MAC_SIGNING_P12_PASSWORD='p12pass'",
++          "MAC_SIGNING_IDENTITY='0123456789ABCDEF0123456789ABCDEF01234567'",
++          "mac_format_command security unlock-keychain -p 'kc pass' /k; echo",
++          "mac_format_command security import a.p12 -P p12pass; echo",
++          "mac_format_command env APPLE_SIGNING_IDENTITY=0123456789ABCDEF0123456789ABCDEF01234567 pnpm; echo",
++        ].join("\n"),
++      ],
++      { encoding: "utf8" },
++    );
++    expect(output).not.toContain("kc pass");
++    expect(output).not.toContain("p12pass");
++    expect(output).not.toContain("0123456789ABCDEF");
++    expect(output.trim().split("\n")).toEqual([
++      "security unlock-keychain -p <redacted> /k",
++      "security import a.p12 -P <redacted>",
++      "env APPLE_SIGNING_IDENTITY=<signing-identity> pnpm",
++    ]);
++  });
++
++  it("prints the keychain setup without reading any secret in dry-run mode", () => {
++    const home = makeTempDir("anet-one-signing-home-");
++    const output = execFileSync(
++      "bash",
++      [resolve(REPO_ROOT, "scripts/mac-signing-keychain.sh"), "setup", "--dry-run"],
++      { encoding: "utf8", env: { ...process.env, HOME: home } },
++    );
++    expect(output).toContain("security create-keychain -p <redacted>");
++    expect(output).toContain("security set-key-partition-list -S apple-tool:,apple:,codesign: -s");
++    expect(output).toContain(`${home}/Library/Keychains/anet-one-build.keychain-db`);
++  });
++
++  it("plans an ad-hoc build that needs no Apple credentials", () => {
++    const output = execFileSync(
++      "bash",
++      [resolve(REPO_ROOT, "scripts/mac-build.sh"), "--ad-hoc", "--arch", "arm64", "--dry-run"],
++      { encoding: "utf8", env: { ...process.env, APPLE_SIGNING_IDENTITY: "", CSC_NAME: "" } },
++    );
++    expect(output).toContain("[dry-run] pnpm --filter @anet-one/desktop run build");
++    expect(output).toContain("APPLE_SIGNING_IDENTITY=- ");
++    expect(output).toContain(
++      "pnpm bundle:desktop --os mac --arch arm64 --skip-prepare --skip-build",
++    );
++    expect(output).not.toContain("unlock-keychain");
++    expect(output).not.toContain("notarytool");
++  });
++
++  it("rejects notarisation of an ad-hoc build", () => {
++    expect(() =>
++      execFileSync(
++        "bash",
++        [resolve(REPO_ROOT, "scripts/mac-build.sh"), "--ad-hoc", "--notarize", "--dry-run"],
++        {
++          encoding: "utf8",
++          stdio: ["ignore", "pipe", "pipe"],
++        },
++      ),
++    ).toThrow(/cannot be notarised/);
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 490a5490..ece0b8e6 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -90,6 +90,7 @@
+   "packages/desktop/test/ensureElectronRuntime.test.ts",
+   "packages/desktop/test/genUiPresentationClipboard.test.ts",
+   "packages/desktop/test/macElectronLocales.test.ts",
++  "packages/desktop/test/macSigning.test.ts",
+   "packages/desktop/test/macosReleaseAppDoctor.test.ts",
+   "packages/desktop/test/macosUpdateManifest.test.ts",
+   "packages/desktop/test/mcpAppsHostRunner.test.ts",
+diff --git a/scripts/mac-build.sh b/scripts/mac-build.sh
+new file mode 100755
+index 00000000..a038ba26
+--- /dev/null
++++ b/scripts/mac-build.sh
+@@ -0,0 +1,147 @@
++#!/usr/bin/env bash
++# Builds the ANet One desktop application for macOS.
++#
++# Signed build (Developer ID, hardened runtime, entitlements):
++#   1. prepares runtime assets and builds the desktop bundles,
++#   2. pre-signs the runtime executables electron-builder skips (scripts/mac-presign.sh),
++#   3. runs electron-builder with ANET_ONE_ENABLE_MAC_SIGN=1, which signs the .app,
++#   4. with --notarize, notarises, staples and verifies (scripts/mac-notarize.sh).
++#
++# Ad-hoc build (--ad-hoc): the same steps with an ad-hoc signature. Needs no Apple
++# account or certificate; the result runs on the build Mac only and cannot be notarised.
++#
++# Usage:
++#   scripts/mac-build.sh [--arch arm64|x64] [--ad-hoc | --login-keychain | --keychain <path>]
++#                        [--identity <name-or-sha1>] [--notarize]
++#                        [--notary-profile <name> | --notary-api-key] [--skip-build] [--dry-run]
++#
++# Environment:
++#   APPLE_SIGNING_IDENTITY          Signing identity (name or SHA-1); default: the single
++#                                   Developer ID Application identity in the build keychain.
++#   ELECTRON_MIRROR                 Electron download mirror (default: npmmirror).
++#   ELECTRON_BUILDER_BINARIES_MIRROR  electron-builder tool mirror (default: npmmirror).
++#   ANET_ONE_DESKTOP_DIST_DIR       Output directory below packages/desktop (default: dist).
++
++set -eo pipefail
++
++# shellcheck source=scripts/mac-signing-lib.sh
++. "$(cd "$(dirname "$0")" && pwd)/mac-signing-lib.sh"
++MAC_SIGNING_LOG_PREFIX="[mac-build]"
++
++ARCH="${ANET_ONE_TARGET_ARCH:-}"
++NOTARIZE=0
++SKIP_BUILD=0
++mac_parse_common_args "$@"
++set -- ${MAC_REST_ARGS[@]+"${MAC_REST_ARGS[@]}"}
++while [ "$#" -gt 0 ]; do
++  case "$1" in
++    --arch)
++      [ "$#" -ge 2 ] || mac_die "--arch needs a value"
++      ARCH="$2"
++      shift
++      ;;
++    --notarize | --notarise) NOTARIZE=1 ;;
++    --skip-build) SKIP_BUILD=1 ;;
++    -h | --help)
++      sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
++      exit 0
++      ;;
++    *) mac_die "unknown argument: $1 (see --help)" ;;
++  esac
++  shift
++done
++if [ -z "$ARCH" ]; then
++  case "$(uname -m)" in
++    arm64 | aarch64) ARCH="arm64" ;;
++    *) ARCH="x64" ;;
++  esac
++fi
++case "$ARCH" in
++  arm64 | x64) ;;
++  *) mac_die "unsupported architecture: $ARCH (expected arm64 or x64)" ;;
++esac
++if [ "$NOTARIZE" = "1" ] && [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++  mac_die "an ad-hoc build cannot be notarised; drop --notarize or use a Developer ID identity"
++fi
++
++mac_require_macos
++mac_require_xcode_tools
++mac_require_command node "Install Node.js 24 (see packages/desktop/docs/macos-signing.md)."
++mac_require_command pnpm "Install pnpm 10: npm install -g pnpm@10 --registry=https://registry.npmmirror.com"
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && [ ! -f "$ANET_ONE_REPO_ROOT/node_modules/.modules.yaml" ]; then
++  mac_die "dependencies are not installed; run: pnpm install --frozen-lockfile"
++fi
++
++# Resolve the identity once so that every step uses the same one.
++mac_prepare_signing
++
++forward_args=(--arch "$ARCH")
++case "$MAC_SIGNING_MODE" in
++  adhoc) forward_args+=(--ad-hoc) ;;
++  login) forward_args+=(--login-keychain) ;;
++  keychain) forward_args+=(--keychain "$ANET_ONE_BUILD_KEYCHAIN") ;;
++esac
++if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++  forward_args+=(--dry-run)
++fi
++
++export ANET_ONE_TARGET_OS=mac
++export ANET_ONE_TARGET_ARCH="$ARCH"
++export ELECTRON_MIRROR="${ELECTRON_MIRROR:-https://npmmirror.com/mirrors/electron/}"
++export ELECTRON_BUILDER_BINARIES_MIRROR="${ELECTRON_BUILDER_BINARIES_MIRROR:-https://registry.npmmirror.com/-/binary/electron-builder-binaries/}"
++
++cd "$ANET_ONE_REPO_ROOT"
++
++if [ "$SKIP_BUILD" = "1" ]; then
++  mac_log "reusing the existing desktop build and runtime assets"
++else
++  # `build` runs prepare:runtime-assets (agent bundle, native search tools, window-bounds
++  # helper) and then the production bundles.
++  mac_run pnpm --filter @anet-one/desktop run build
++fi
++
++# Sub-scripts run in dry-run mode too, so that the complete command list is printed.
++mac_log "pre-signing runtime executables (scripts/mac-presign.sh)"
++APPLE_SIGNING_IDENTITY="$MAC_SIGNING_IDENTITY" bash "$MAC_SIGNING_LIB_DIR/mac-presign.sh" "${forward_args[@]}"
++
++# electron-builder signs the .app (main executable with entitlements.mac.plist, nested
++# code with entitlements.mac.inherit.plist) and leaves notarisation to mac-notarize.sh.
++builder_env=(
++  ANET_ONE_ENABLE_MAC_SIGN=1
++  "APPLE_SIGNING_IDENTITY=$MAC_SIGNING_IDENTITY"
++  CSC_IDENTITY_AUTO_DISCOVERY=false
++)
++if [ "$MAC_SIGNING_MODE" = "keychain" ]; then
++  builder_env+=("CSC_KEYCHAIN=$ANET_ONE_BUILD_KEYCHAIN")
++fi
++mac_run env "${builder_env[@]}" pnpm bundle:desktop --os mac --arch "$ARCH" --skip-prepare --skip-build
++
++dist_dir="$ANET_ONE_DESKTOP_ROOT/${ANET_ONE_DESKTOP_DIST_DIR:-dist}"
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++  if [ "$ARCH" = "arm64" ]; then app_dir="$dist_dir/mac-arm64"; else app_dir="$dist_dir/mac"; fi
++  app_path="$(find "$app_dir" -maxdepth 1 -name '*.app' -type d 2>/dev/null | head -n 1 || true)"
++  [ -n "$app_path" ] || mac_die "no .app found in $app_dir"
++  mac_run codesign --verify --deep --strict --verbose=2 "$app_path"
++  mac_log "application: $app_path"
++fi
++
++if [ "$NOTARIZE" = "1" ]; then
++  notarize_args=(--arch "$ARCH")
++  case "$ANET_ONE_NOTARY_AUTH" in
++    profile) notarize_args+=(--notary-profile "$ANET_ONE_NOTARY_PROFILE") ;;
++    api-key) notarize_args+=(--notary-api-key) ;;
++  esac
++  case "$MAC_SIGNING_MODE" in
++    login) notarize_args+=(--login-keychain) ;;
++    keychain) notarize_args+=(--keychain "$ANET_ONE_BUILD_KEYCHAIN") ;;
++  esac
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    notarize_args+=(--dry-run)
++  fi
++  mac_log "notarising (scripts/mac-notarize.sh)"
++  APPLE_SIGNING_IDENTITY="$MAC_SIGNING_IDENTITY" bash "$MAC_SIGNING_LIB_DIR/mac-notarize.sh" "${notarize_args[@]}"
++elif [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++  mac_log "ad-hoc build finished; open the .app from $dist_dir on this Mac (not distributable)"
++else
++  mac_log "signed build finished; notarise with: scripts/mac-notarize.sh --arch $ARCH"
++fi
+diff --git a/scripts/mac-notarize.sh b/scripts/mac-notarize.sh
+new file mode 100755
+index 00000000..b09c94e5
+--- /dev/null
++++ b/scripts/mac-notarize.sh
+@@ -0,0 +1,173 @@
++#!/usr/bin/env bash
++# Notarises, staples and verifies a signed ANet One macOS build.
++#
++#   1. checks that the .app carries a Developer ID signature with hardened runtime,
++#   2. signs the .dmg (electron-builder leaves it unsigned),
++#   3. submits the .dmg with `xcrun notarytool submit --wait` and the notary credentials,
++#   4. staples the ticket to the .dmg and the .app (`xcrun stapler staple`),
++#   5. verifies with `spctl -a -vvv`, `codesign --verify --deep --strict` and `stapler validate`,
++#   6. refreshes the .dmg size and sha512 in the update manifests (latest-mac.yml), since
++#      signing and stapling change the file.
++#
++# Notary credentials (see packages/desktop/docs/macos-signing.md): with
++# ~/.config/anet-one/signing/notary.env present, the App Store Connect API key named there
++# is passed with --key/--key-id/--issuer; otherwise the profile stored once with
++# `xcrun notarytool store-credentials` is used with --keychain-profile. The key file
++# path and identifiers are shown as placeholders in the output.
++#
++# Usage:
++#   scripts/mac-notarize.sh [--arch arm64|x64] [--app <path.app>] [--dmg <path.dmg>]
++#                           [--keychain <path> | --login-keychain]
++#                           [--notary-profile <name> | --notary-api-key] [--skip-submit] [--dry-run]
++
++set -eo pipefail
++
++# shellcheck source=scripts/mac-signing-lib.sh
++. "$(cd "$(dirname "$0")" && pwd)/mac-signing-lib.sh"
++MAC_SIGNING_LOG_PREFIX="[mac-notarize]"
++
++ARCH="${ANET_ONE_TARGET_ARCH:-}"
++APP_PATH=""
++DMG_PATH=""
++SKIP_SUBMIT=0
++mac_parse_common_args "$@"
++set -- ${MAC_REST_ARGS[@]+"${MAC_REST_ARGS[@]}"}
++while [ "$#" -gt 0 ]; do
++  case "$1" in
++    --arch)
++      [ "$#" -ge 2 ] || mac_die "--arch needs a value"
++      ARCH="$2"
++      shift
++      ;;
++    --app)
++      [ "$#" -ge 2 ] || mac_die "--app needs a path"
++      APP_PATH="$2"
++      shift
++      ;;
++    --dmg)
++      [ "$#" -ge 2 ] || mac_die "--dmg needs a path"
++      DMG_PATH="$2"
++      shift
++      ;;
++    --skip-submit) SKIP_SUBMIT=1 ;;
++    -h | --help)
++      sed -n '2,22p' "$0" | sed 's/^# \{0,1\}//'
++      exit 0
++      ;;
++    *) mac_die "unknown argument: $1 (see --help)" ;;
++  esac
++  shift
++done
++if [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++  mac_die "ad-hoc signed builds cannot be notarised"
++fi
++if [ -z "$ARCH" ]; then
++  case "$(uname -m)" in
++    arm64 | aarch64) ARCH="arm64" ;;
++    *) ARCH="x64" ;;
++  esac
++fi
++
++mac_require_macos
++mac_require_xcode_tools
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && ! xcrun notarytool --version >/dev/null 2>&1; then
++  mac_die "xcrun notarytool is not available; install Xcode 13 or later, or current Command Line Tools"
++fi
++
++DIST_DIR="$ANET_ONE_DESKTOP_ROOT/${ANET_ONE_DESKTOP_DIST_DIR:-dist}"
++if [ -z "$APP_PATH" ]; then
++  if [ "$ARCH" = "arm64" ]; then app_dir="$DIST_DIR/mac-arm64"; else app_dir="$DIST_DIR/mac"; fi
++  APP_PATH="$(find "$app_dir" -maxdepth 1 -name '*.app' -type d 2>/dev/null | head -n 1 || true)"
++  if [ -z "$APP_PATH" ]; then
++    [ "$MAC_SIGNING_DRY_RUN" = "1" ] || mac_die "no .app found in $app_dir; pass --app"
++    APP_PATH="$app_dir/<Product>.app"
++  fi
++fi
++if [ -z "$DMG_PATH" ]; then
++  # shellcheck disable=SC2012 # File names come from electron-builder's artifactName pattern.
++  DMG_PATH="$(ls -t "$DIST_DIR"/*-mac-"$ARCH"*.dmg 2>/dev/null | head -n 1 || true)"
++  if [ -z "$DMG_PATH" ]; then
++    [ "$MAC_SIGNING_DRY_RUN" = "1" ] || mac_die "no .dmg for $ARCH found in $DIST_DIR; pass --dmg"
++    DMG_PATH="$DIST_DIR/<artifact>-mac-$ARCH.dmg"
++  fi
++fi
++mac_log "application: $APP_PATH"
++mac_log "disk image:  $DMG_PATH"
++
++# 1. The application must already carry a distributable signature.
++if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++  mac_run codesign --verify --deep --strict "$APP_PATH"
++else
++  codesign --verify --deep --strict "$APP_PATH" ||
++    mac_die "the application signature does not verify; rebuild with scripts/mac-build.sh"
++  details="$(codesign -dvv "$APP_PATH" 2>&1 || true)"
++  case "$details" in
++    *"Authority=Developer ID Application"*) ;;
++    *) mac_die "the application is not signed with a Developer ID Application certificate (ad-hoc or development build)" ;;
++  esac
++  case "$details" in
++    *"(runtime)"*) ;;
++    *) mac_die "the application is signed without hardened runtime; notarisation would reject it" ;;
++  esac
++  case "$details" in
++    *"Timestamp="*) ;;
++    *) mac_die "the application signature has no secure timestamp; notarisation would reject it" ;;
++  esac
++fi
++
++mac_prepare_signing
++mac_notary_auth_args
++
++# 2. Sign the disk image.
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && codesign -dv "$DMG_PATH" >/dev/null 2>&1; then
++  mac_log "disk image is already signed"
++else
++  dmg_sign=(codesign --force --sign "$MAC_SIGNING_IDENTITY" --timestamp)
++  if [ "$MAC_SIGNING_MODE" = "keychain" ]; then
++    dmg_sign+=(--keychain "$ANET_ONE_BUILD_KEYCHAIN")
++  fi
++  mac_run "${dmg_sign[@]}" "$DMG_PATH"
++fi
++
++# 3. Submit and wait.
++if [ "$SKIP_SUBMIT" = "1" ]; then
++  mac_log "submission skipped (--skip-submit); stapling an earlier accepted submission"
++elif [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++  mac_run xcrun notarytool submit "$DMG_PATH" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 2h --output-format json
++else
++  result_file="$(mktemp "${TMPDIR:-/tmp}/anet-one-notary.XXXXXX")"
++  trap 'rm -f "$result_file"' EXIT
++  mac_log "> $(mac_format_command xcrun notarytool submit "$DMG_PATH" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 2h --output-format json)"
++  mac_log "uploading and waiting for the notary service (usually 5 to 30 minutes)"
++  if ! xcrun notarytool submit "$DMG_PATH" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 2h \
++    --output-format json >"$result_file"; then
++    cat "$result_file" >&2 || true
++    mac_die "notarytool submit failed. With notary.env, check the Key ID, Issuer ID and .p8 file; otherwise store the profile with xcrun notarytool store-credentials (see the guide) and, if the keychain is locked, run scripts/mac-signing-keychain.sh unlock"
++  fi
++  submission_id="$(plutil -extract id raw -o - "$result_file" 2>/dev/null || true)"
++  status="$(plutil -extract status raw -o - "$result_file" 2>/dev/null || true)"
++  mac_log "submission $submission_id: $status"
++  if [ "$status" != "Accepted" ]; then
++    if [ -n "$submission_id" ]; then
++      xcrun notarytool log "$submission_id" "${MAC_NOTARY_AUTH[@]}" >&2 || true
++    fi
++    mac_die "notarisation was not accepted (status: ${status:-unknown}); the log above lists the rejected files"
++  fi
++fi
++
++# 4. Staple the ticket to the disk image and to the application.
++mac_run bash "$MAC_SIGNING_LIB_DIR/run-macos-stapler.sh" staple "$DMG_PATH"
++mac_run bash "$MAC_SIGNING_LIB_DIR/run-macos-stapler.sh" staple "$APP_PATH"
++
++# 5. Verify.
++mac_run bash "$MAC_SIGNING_LIB_DIR/run-macos-stapler.sh" validate "$DMG_PATH"
++mac_run bash "$MAC_SIGNING_LIB_DIR/run-macos-stapler.sh" validate "$APP_PATH"
++mac_run codesign --verify --deep --strict --verbose=2 "$APP_PATH"
++mac_run spctl -a -vvv -t exec "$APP_PATH"
++mac_run spctl -a -vvv -t open --context context:primary-signature "$DMG_PATH"
++
++# 6. Signing and stapling changed the disk image; keep the update manifests consistent.
++mac_run node "$MAC_SIGNING_LIB_DIR/mac-update-manifest-refresh.mjs" --dist "$DIST_DIR"
++
++mac_log "notarised and stapled: $DMG_PATH"
++mac_log "the .zip next to it (update feed) carries the signed application; Gatekeeper checks its ticket online"
+diff --git a/scripts/mac-presign.sh b/scripts/mac-presign.sh
+new file mode 100755
+index 00000000..ad4225c3
+--- /dev/null
++++ b/scripts/mac-presign.sh
+@@ -0,0 +1,113 @@
++#!/usr/bin/env bash
++# Pre-signs the runtime executables and libraries that electron-builder does not sign.
++#
++# packages/desktop/electron-builder.config.js excludes Contents/Resources/{glm,tools,
++# cua-helper} from electron-builder's signing pass (mac.signIgnore). Their sources
++# (packages/desktop/bundled-agents/darwin-<arch>/glm and bundled-tools/darwin-<arch>/*)
++# are signed here, after `prepare:runtime-assets` and before electron-builder copies
++# them into the application bundle. The list is derived from the configuration by
++# scripts/mac-signing-plan.mjs.
++#
++#   Libraries (.node, .dylib, Mach-O bundles): hardened runtime, no entitlements.
++#   Executables (ripgrep, bfs, ugrep, helpers):  hardened runtime and
++#     packages/desktop/build/entitlements.helper.plist (JIT, unsigned executable memory).
++#   Nested .app bundles (Computer Use Helper):   verified only; they are signed and
++#     stapled separately and re-signing would invalidate the stapled ticket.
++#
++# Usage:
++#   scripts/mac-presign.sh [--arch arm64|x64] [--ad-hoc | --login-keychain | --keychain <path>]
++#                          [--identity <name-or-sha1>] [--dry-run]
++
++set -eo pipefail
++
++# shellcheck source=scripts/mac-signing-lib.sh
++. "$(cd "$(dirname "$0")" && pwd)/mac-signing-lib.sh"
++MAC_SIGNING_LOG_PREFIX="[mac-presign]"
++
++ARCH="${ANET_ONE_TARGET_ARCH:-}"
++mac_parse_common_args "$@"
++set -- ${MAC_REST_ARGS[@]+"${MAC_REST_ARGS[@]}"}
++while [ "$#" -gt 0 ]; do
++  case "$1" in
++    --arch)
++      [ "$#" -ge 2 ] || mac_die "--arch needs a value"
++      ARCH="$2"
++      shift
++      ;;
++    -h | --help)
++      sed -n '2,21p' "$0" | sed 's/^# \{0,1\}//'
++      exit 0
++      ;;
++    *) mac_die "unknown argument: $1 (see --help)" ;;
++  esac
++  shift
++done
++if [ -z "$ARCH" ]; then
++  case "$(uname -m)" in
++    arm64 | aarch64) ARCH="arm64" ;;
++    *) ARCH="x64" ;;
++  esac
++fi
++case "$ARCH" in
++  arm64 | x64) ;;
++  *) mac_die "unsupported architecture: $ARCH (expected arm64 or x64)" ;;
++esac
++
++mac_require_macos
++mac_require_xcode_tools
++mac_require_command node "Install Node.js 24 (see packages/desktop/docs/macos-signing.md)."
++mac_prepare_signing
++mac_codesign_base_args
++
++PLAN_FILE="$(mktemp "${TMPDIR:-/tmp}/anet-one-presign-plan.XXXXXX")"
++trap 'rm -f "$PLAN_FILE"' EXIT
++
++mac_log "collecting the pre-sign plan for darwin-$ARCH"
++if ! node "$MAC_SIGNING_LIB_DIR/mac-signing-plan.mjs" --arch "$ARCH" >"$PLAN_FILE"; then
++  mac_die "could not derive the pre-sign plan from electron-builder.config.js (run pnpm install first)"
++fi
++
++missing=0
++signed_libraries=0
++signed_executables=0
++TAB="$(printf '\t')"
++while IFS="$TAB" read -r kind path; do
++  [ -n "$kind" ] || continue
++  case "$kind" in
++    missing-root)
++      missing=1
++      mac_warn "pre-sign source not found: $path"
++      ;;
++    library | other)
++      mac_run "${MAC_CODESIGN_BASE[@]}" "$path"
++      signed_libraries=$((signed_libraries + 1))
++      ;;
++    executable)
++      mac_run "${MAC_CODESIGN_BASE[@]}" --entitlements "$ANET_ONE_RUNTIME_ENTITLEMENTS" "$path"
++      signed_executables=$((signed_executables + 1))
++      ;;
++    object)
++      mac_log "skipping Mach-O object file (not loadable code): $path"
++      ;;
++    bundle-verify)
++      mac_run codesign --verify --deep --strict "$path"
++      ;;
++    *) mac_die "unexpected plan entry: $kind" ;;
++  esac
++done <"$PLAN_FILE"
++
++if [ "$missing" = "1" ] && [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++  mac_die "runtime assets are missing; run: ANET_ONE_TARGET_OS=mac ANET_ONE_TARGET_ARCH=$ARCH pnpm --filter @anet-one/desktop run build"
++fi
++
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++  # Fail early, before the long electron-builder run, if any signature does not verify.
++  while IFS="$TAB" read -r kind path; do
++    case "$kind" in
++      library | other | executable)
++        codesign --verify --strict "$path" || mac_die "signature does not verify: $path"
++        ;;
++    esac
++  done <"$PLAN_FILE"
++fi
++mac_log "pre-signed $signed_libraries libraries and $signed_executables executables for darwin-$ARCH"
+diff --git a/scripts/mac-sign-cli.sh b/scripts/mac-sign-cli.sh
+new file mode 100755
+index 00000000..87782aa4
+--- /dev/null
++++ b/scripts/mac-sign-cli.sh
+@@ -0,0 +1,119 @@
++#!/usr/bin/env bash
++# Signs and notarises the ANet One CLI single executable for macOS.
++#
++# apps/anet-one-cli/packages/cli/scripts/build-sea.mjs injects the application into a
++# Node.js binary and applies an ad-hoc signature. This script replaces it with the
++# Developer ID signature (hardened runtime, entitlements for the V8 JIT and for native
++# add-ons extracted at run time), submits a zip of the executable to the notary service
++# and checks the result. A bare executable cannot carry a stapled ticket; Gatekeeper
++# looks the ticket up online on first launch.
++#
++# Run the SEA build on the Mac first, so that the embedded ripgrep, bfs and ugrep are the
++# copies pre-signed by scripts/mac-presign.sh:
++#   pnpm build:sea:prepare && pnpm --filter @anet-one/cli exec node scripts/build-sea.mjs --target darwin-arm64
++#
++# Usage:
++#   scripts/mac-sign-cli.sh [--binary <path>] [--arch arm64|x64] [--notarize]
++#                           [--keychain <path> | --login-keychain | --ad-hoc]
++#                           [--identity <name-or-sha1>] [--notary-profile <name> | --notary-api-key]
++#                           [--dry-run]
++
++set -eo pipefail
++
++# shellcheck source=scripts/mac-signing-lib.sh
++. "$(cd "$(dirname "$0")" && pwd)/mac-signing-lib.sh"
++MAC_SIGNING_LOG_PREFIX="[mac-sign-cli]"
++
++ARCH=""
++BINARY=""
++NOTARIZE=0
++mac_parse_common_args "$@"
++set -- ${MAC_REST_ARGS[@]+"${MAC_REST_ARGS[@]}"}
++while [ "$#" -gt 0 ]; do
++  case "$1" in
++    --arch)
++      [ "$#" -ge 2 ] || mac_die "--arch needs a value"
++      ARCH="$2"
++      shift
++      ;;
++    --binary)
++      [ "$#" -ge 2 ] || mac_die "--binary needs a path"
++      BINARY="$2"
++      shift
++      ;;
++    --notarize | --notarise) NOTARIZE=1 ;;
++    -h | --help)
++      sed -n '2,19p' "$0" | sed 's/^# \{0,1\}//'
++      exit 0
++      ;;
++    *) mac_die "unknown argument: $1 (see --help)" ;;
++  esac
++  shift
++done
++if [ -z "$ARCH" ]; then
++  case "$(uname -m)" in
++    arm64 | aarch64) ARCH="arm64" ;;
++    *) ARCH="x64" ;;
++  esac
++fi
++if [ -z "$BINARY" ]; then
++  BINARY="$ANET_ONE_REPO_ROOT/apps/anet-one-cli/packages/cli/dist/anet-one-darwin-$ARCH"
++fi
++if [ "$NOTARIZE" = "1" ] && [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++  mac_die "an ad-hoc signature cannot be notarised"
++fi
++
++mac_require_macos
++mac_require_xcode_tools
++if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && [ ! -f "$BINARY" ]; then
++  mac_die "CLI executable not found: $BINARY (build it with build-sea.mjs, see --help)"
++fi
++
++mac_prepare_signing
++mac_codesign_base_args
++mac_run "${MAC_CODESIGN_BASE[@]}" --entitlements "$ANET_ONE_CLI_ENTITLEMENTS" "$BINARY"
++mac_run codesign --verify --strict --verbose=2 "$BINARY"
++smoke_dir="$(mktemp -d "${TMPDIR:-/tmp}/anet-one-cli-smoke.XXXXXX")"
++# The smoke run uses a throw-away storage directory, as build-sea.mjs does.
++ANET_ONE_STORAGE_DIR="$smoke_dir" mac_run "$BINARY" --version
++rm -rf "$smoke_dir"
++
++if [ "$NOTARIZE" != "1" ]; then
++  mac_log "signed: $BINARY"
++  exit 0
++fi
++
++mac_notary_auth_args
++work_dir="$(mktemp -d "${TMPDIR:-/tmp}/anet-one-cli-notary.XXXXXX")"
++trap 'rm -rf "$work_dir"' EXIT
++zip_path="$work_dir/$(basename "$BINARY").zip"
++mac_run ditto -c -k --keepParent "$BINARY" "$zip_path"
++
++if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++  mac_run xcrun notarytool submit "$zip_path" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 1h --output-format json
++else
++  result_file="$work_dir/result.json"
++  mac_log "> $(mac_format_command xcrun notarytool submit "$zip_path" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 1h --output-format json)"
++  if ! xcrun notarytool submit "$zip_path" "${MAC_NOTARY_AUTH[@]}" --wait --timeout 1h \
++    --output-format json >"$result_file"; then
++    cat "$result_file" >&2 || true
++    mac_die "notarytool submit failed (see packages/desktop/docs/macos-signing.md)"
++  fi
++  submission_id="$(plutil -extract id raw -o - "$result_file" 2>/dev/null || true)"
++  status="$(plutil -extract status raw -o - "$result_file" 2>/dev/null || true)"
++  mac_log "submission $submission_id: $status"
++  if [ "$status" != "Accepted" ]; then
++    if [ -n "$submission_id" ]; then
++      xcrun notarytool log "$submission_id" "${MAC_NOTARY_AUTH[@]}" >&2 || true
++    fi
++    mac_die "notarisation was not accepted (status: ${status:-unknown})"
++  fi
++fi
++
++# Confirms that the ticket for this exact code is known to Apple (online check).
++if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++  mac_run codesign --verify --strict --verbose=2 -R=notarized --check-notarization "$BINARY"
++elif ! codesign --verify --strict --verbose=2 -R=notarized --check-notarization "$BINARY"; then
++  mac_warn "the online notarisation check did not confirm the ticket yet; retry in a few minutes"
++fi
++mac_log "signed and notarised: $BINARY (distribute it as is or in a zip; no staple is possible for a bare executable)"
+diff --git a/scripts/mac-signing-keychain.sh b/scripts/mac-signing-keychain.sh
+new file mode 100755
+index 00000000..e905e0d5
+--- /dev/null
++++ b/scripts/mac-signing-keychain.sh
+@@ -0,0 +1,266 @@
++#!/usr/bin/env bash
++# Dedicated build keychain for ANet One macOS signing.
++#
++# Over ssh the login keychain is locked and codesign fails with errSecInternalComponent.
++# This script keeps the Developer ID Application identity (and, optionally, the
++# notarytool credentials) in a separate keychain that it unlocks with a password read
++# from a file the owner creates on the Mac.
++#
++# Usage:
++#   scripts/mac-signing-keychain.sh setup  [--dry-run] [--keychain <path>]
++#   scripts/mac-signing-keychain.sh unlock [--dry-run] [--keychain <path>]
++#   scripts/mac-signing-keychain.sh lock   [--dry-run] [--keychain <path>]
++#   scripts/mac-signing-keychain.sh status [--check-notary] [--notary-profile <name> | --notary-api-key]
++#
++# Files (defaults; override with the environment variables in brackets):
++#   ~/.config/anet-one/signing/keychain-password             [ANET_ONE_KEYCHAIN_PASSWORD_FILE] mode 600
++#   ~/.config/anet-one/signing/developer-id-application.p12  [ANET_ONE_P12_FILE]               mode 600
++#     (developer-id.p12 is used when only that name exists)
++#   ~/.config/anet-one/signing/p12-password (optional)       [ANET_ONE_P12_PASSWORD_FILE]      mode 600
++#   ~/.config/anet-one/signing/*.cer (optional intermediate certificates, e.g. DeveloperIDG2CA.cer)
++#   ~/.config/anet-one/signing/notary.env and AuthKey_<KeyID>.p8 (API key notarisation) mode 600
++#   ~/Library/Keychains/anet-one-build.keychain-db           [ANET_ONE_BUILD_KEYCHAIN]
++
++set -eo pipefail
++
++# shellcheck source=scripts/mac-signing-lib.sh
++. "$(cd "$(dirname "$0")" && pwd)/mac-signing-lib.sh"
++MAC_SIGNING_LOG_PREFIX="[mac-signing-keychain]"
++
++usage() {
++  sed -n '2,23p' "$0" | sed 's/^# \{0,1\}//'
++}
++
++COMMAND=""
++CHECK_NOTARY=0
++mac_parse_common_args "$@"
++for arg in ${MAC_REST_ARGS[@]+"${MAC_REST_ARGS[@]}"}; do
++  case "$arg" in
++    setup | unlock | lock | status) COMMAND="$arg" ;;
++    --check-notary) CHECK_NOTARY=1 ;;
++    -h | --help | help)
++      usage
++      exit 0
++      ;;
++    *) mac_die "unknown argument: $arg (see --help)" ;;
++  esac
++done
++[ -n "$COMMAND" ] || {
++  usage
++  exit 1
++}
++if [ "$MAC_SIGNING_MODE" != "keychain" ]; then
++  mac_die "this script manages the build keychain only"
++fi
++
++keychain_in_search_list() {
++  security list-keychains -d user | sed -e 's/^[[:space:]]*"//' -e 's/"[[:space:]]*$//' |
++    grep -Fxq "$ANET_ONE_BUILD_KEYCHAIN"
++}
++
++add_to_search_list() {
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && keychain_in_search_list; then
++    mac_log "build keychain is already in the user keychain search list"
++    return 0
++  fi
++  local existing=() line
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    existing=("$HOME/Library/Keychains/login.keychain-db")
++  else
++    while IFS= read -r line; do
++      line="${line#"${line%%[![:space:]]*}"}"
++      line="${line#\"}"
++      line="${line%\"}"
++      [ -n "$line" ] && existing+=("$line")
++    done < <(security list-keychains -d user)
++  fi
++  # codesign resolves the certificate chain through the search list; the intermediate
++  # certificate imported into the build keychain is found only when the keychain is listed.
++  mac_run security list-keychains -d user -s "$ANET_ONE_BUILD_KEYCHAIN" ${existing[@]+"${existing[@]}"}
++}
++
++import_intermediate_certificates() {
++  local cer found=0
++  for cer in "$ANET_ONE_SIGNING_DIR"/*.cer; do
++    [ -f "$cer" ] || continue
++    found=1
++    if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++      mac_run security import "$cer" -k "$ANET_ONE_BUILD_KEYCHAIN"
++    elif ! security import "$cer" -k "$ANET_ONE_BUILD_KEYCHAIN" >/dev/null 2>&1; then
++      mac_log "certificate already present or not importable: $(basename "$cer")"
++    else
++      mac_log "imported certificate: $(basename "$cer")"
++    fi
++  done
++  if [ "$found" = "0" ]; then
++    mac_log "no intermediate certificate (*.cer) in $ANET_ONE_SIGNING_DIR; the system copy is used if present"
++  fi
++}
++
++cmd_setup() {
++  mac_require_macos
++  mac_require_command security
++  mac_load_keychain_password
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++    if [ ! -f "$ANET_ONE_P12_FILE" ]; then
++      mac_die "Developer ID Application certificate not found: $ANET_ONE_P12_FILE (export it from Keychain Access as .p12 to $ANET_ONE_SIGNING_DIR/developer-id-application.p12 or developer-id.p12, or set ANET_ONE_P12_FILE)"
++    fi
++    mac_check_secret_file ".p12 file" "$ANET_ONE_P12_FILE"
++  fi
++
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ] || [ ! -f "$ANET_ONE_BUILD_KEYCHAIN" ]; then
++    mac_run security create-keychain -p "$MAC_SIGNING_KEYCHAIN_PASSWORD" "$ANET_ONE_BUILD_KEYCHAIN"
++  else
++    mac_log "build keychain exists: $ANET_ONE_BUILD_KEYCHAIN"
++  fi
++  mac_unlock_build_keychain
++
++  # Intermediate certificates first: without them the identity is not reported as valid.
++  import_intermediate_certificates
++  local count=0 output
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++    count="$(mac_count_developer_id_identities "$ANET_ONE_BUILD_KEYCHAIN")"
++  fi
++  if [ "$count" != "0" ]; then
++    mac_log "build keychain already holds $count Developer ID Application identity(ies); .p12 import skipped"
++  else
++    mac_load_p12_password
++    if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++      mac_run security import "$ANET_ONE_P12_FILE" -k "$ANET_ONE_BUILD_KEYCHAIN" -f pkcs12 \
++        -P "$MAC_SIGNING_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security
++    else
++      printf '%s > %s\n' "$MAC_SIGNING_LOG_PREFIX" "$(mac_format_command security import \
++        "$ANET_ONE_P12_FILE" -k "$ANET_ONE_BUILD_KEYCHAIN" -f pkcs12 -P "$MAC_SIGNING_P12_PASSWORD" \
++        -T /usr/bin/codesign -T /usr/bin/security)"
++      if ! output="$(security import "$ANET_ONE_P12_FILE" -k "$ANET_ONE_BUILD_KEYCHAIN" -f pkcs12 \
++        -P "$MAC_SIGNING_P12_PASSWORD" -T /usr/bin/codesign -T /usr/bin/security 2>&1)"; then
++        case "$output" in
++          *"already exists"*) mac_log "the .p12 contents are already in the build keychain" ;;
++          *"MAC verification failed"* | *"passphrase"*)
++            mac_die "the .p12 password does not match. Put the export password in $ANET_ONE_P12_PASSWORD_FILE (mode 600)."
++            ;;
++          *) mac_die "security import failed: $output" ;;
++        esac
++      fi
++    fi
++  fi
++
++  # Allows codesign and the security tool to use the private key without a GUI prompt.
++  mac_run_quiet security set-key-partition-list -S apple-tool:,apple:,codesign: -s \
++    -k "$MAC_SIGNING_KEYCHAIN_PASSWORD" "$ANET_ONE_BUILD_KEYCHAIN"
++  add_to_search_list
++
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ]; then
++    count="$(mac_count_developer_id_identities "$ANET_ONE_BUILD_KEYCHAIN")"
++    if [ "$count" = "0" ]; then
++      mac_die "no valid Developer ID Application identity in the build keychain after import. Check that the .p12 contains the private key and that the Developer ID intermediate certificate is installed."
++    fi
++    mac_log "build keychain ready: $count valid Developer ID Application identity(ies)"
++  fi
++}
++
++cmd_unlock() {
++  mac_require_macos
++  mac_require_command security
++  mac_unlock_build_keychain
++}
++
++cmd_lock() {
++  mac_require_macos
++  mac_require_command security
++  mac_run security lock-keychain "$ANET_ONE_BUILD_KEYCHAIN"
++}
++
++status_line() {
++  printf '  %-44s %s\n' "$1" "$2"
++}
++
++cmd_status() {
++  mac_require_macos
++  local value mode
++  echo "ANet One macOS signing status"
++  if xcode-select -p >/dev/null 2>&1; then value="present"; else value="missing (xcode-select --install)"; fi
++  status_line "Xcode Command Line Tools" "$value"
++  if xcrun notarytool --version >/dev/null 2>&1; then value="present"; else value="missing"; fi
++  status_line "notarytool" "$value"
++  if xcrun --find stapler >/dev/null 2>&1; then value="present"; else value="missing"; fi
++  status_line "stapler" "$value"
++
++  if [ -f "$ANET_ONE_KEYCHAIN_PASSWORD_FILE" ]; then
++    mode="$(mac_file_mode "$ANET_ONE_KEYCHAIN_PASSWORD_FILE")"
++    if [ "$mode" = "600" ] || [ "$mode" = "400" ]; then value="present (mode $mode)"; else value="present, mode $mode: run chmod 600"; fi
++  else
++    value="missing"
++  fi
++  status_line "Keychain password file" "$value"
++  if [ -f "$ANET_ONE_P12_FILE" ]; then
++    mode="$(mac_file_mode "$ANET_ONE_P12_FILE")"
++    value="present (mode $mode)"
++  else
++    value="missing"
++  fi
++  status_line "Developer ID Application .p12" "$value"
++  if [ -f "$ANET_ONE_BUILD_KEYCHAIN" ]; then
++    value="present"
++    if keychain_in_search_list; then value="$value, in search list"; else value="$value, not in search list (run setup)"; fi
++  else
++    value="missing (run setup)"
++  fi
++  status_line "Build keychain" "$value"
++  if [ -f "$ANET_ONE_BUILD_KEYCHAIN" ]; then
++    status_line "Developer ID identities (build keychain)" "$(mac_count_developer_id_identities "$ANET_ONE_BUILD_KEYCHAIN")"
++  fi
++  status_line "Developer ID identities (search list)" "$(mac_count_developer_id_identities)"
++  if security find-certificate -a -c "Developer ID Certification Authority" >/dev/null 2>&1 ||
++    security find-certificate -a -c "Developer ID Certification Authority" \
++      /Library/Keychains/System.keychain >/dev/null 2>&1; then
++    value="present"
++  else
++    value="not found (place DeveloperIDG2CA.cer in $ANET_ONE_SIGNING_DIR and run setup)"
++  fi
++  status_line "Developer ID intermediate certificate" "$value"
++
++  mac_notary_auth_mode
++  if [ "$MAC_NOTARY_AUTH_MODE" = "api-key" ]; then
++    status_line "Notary credentials" "App Store Connect API key (notary.env)"
++    mode="$(mac_file_mode "$ANET_ONE_NOTARY_ENV_FILE" 2>/dev/null || true)"
++    if [ -z "$mode" ]; then
++      value="missing"
++    elif [ "$mode" = "600" ] || [ "$mode" = "400" ]; then
++      value="present (mode $mode)"
++    else
++      value="present, mode $mode: run chmod 600"
++    fi
++    status_line "Notary settings file (notary.env)" "$value"
++    # Validates notary.env and the .p8 in a subshell, so that a problem is reported, not fatal.
++    if value="$( (mac_load_notary_env) 2>&1 >/dev/null)"; then
++      value="present"
++    else
++      value="${value#*error: }"
++    fi
++    status_line "App Store Connect API key (.p8)" "$value"
++  else
++    status_line "Notary credentials" "keychain profile $ANET_ONE_NOTARY_PROFILE (no notary.env)"
++  fi
++
++  if [ "$CHECK_NOTARY" = "1" ]; then
++    if (
++      mac_notary_auth_args >/dev/null 2>&1 &&
++        xcrun notarytool history "${MAC_NOTARY_AUTH[@]}" >/dev/null 2>&1
++    ); then
++      value="usable"
++    elif [ "$MAC_NOTARY_AUTH_MODE" = "api-key" ]; then
++      value="not usable (check notary.env, the .p8 file and the key role in App Store Connect)"
++    else
++      value="not usable (unlock the build keychain, then run notarytool store-credentials)"
++    fi
++    status_line "Notary access (notarytool history)" "$value"
++  fi
++}
++
++case "$COMMAND" in
++  setup) cmd_setup ;;
++  unlock) cmd_unlock ;;
++  lock) cmd_lock ;;
++  status) cmd_status ;;
++esac
+diff --git a/scripts/mac-signing-lib.sh b/scripts/mac-signing-lib.sh
+new file mode 100644
+index 00000000..a8b0e9eb
+--- /dev/null
++++ b/scripts/mac-signing-lib.sh
+@@ -0,0 +1,430 @@
++#!/usr/bin/env bash
++# Shared helpers for the ANet One macOS signing scripts (sourced, not executed).
++#
++# Compatible with the bash 3.2 that ships with macOS: no associative arrays, no
++# mapfile, and no expansion of possibly empty arrays under `set -u`.
++#
++# Secrets: the keychain and .p12 passwords are read from files that the owner creates
++# under ~/.config/anet-one/signing/ (mode 600). They are never echoed; every command
++# line that is printed has those values replaced by <redacted>. In --dry-run mode the
++# password files are not read at all.
++
++# shellcheck disable=SC2034 # Variables are consumed by the scripts that source this file.
++
++MAC_SIGNING_LIB_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
++ANET_ONE_REPO_ROOT="$(cd "$MAC_SIGNING_LIB_DIR/.." && pwd)"
++ANET_ONE_DESKTOP_ROOT="$ANET_ONE_REPO_ROOT/packages/desktop"
++
++ANET_ONE_SIGNING_DIR="${ANET_ONE_SIGNING_DIR:-$HOME/.config/anet-one/signing}"
++ANET_ONE_BUILD_KEYCHAIN="${ANET_ONE_BUILD_KEYCHAIN:-$HOME/Library/Keychains/anet-one-build.keychain-db}"
++ANET_ONE_KEYCHAIN_PASSWORD_FILE="${ANET_ONE_KEYCHAIN_PASSWORD_FILE:-$ANET_ONE_SIGNING_DIR/keychain-password}"
++# The exported identity: developer-id-application.p12, or developer-id.p12 when only that
++# name exists (both names appear in owner instructions).
++if [ -z "${ANET_ONE_P12_FILE:-}" ]; then
++  ANET_ONE_P12_FILE="$ANET_ONE_SIGNING_DIR/developer-id-application.p12"
++  if [ ! -f "$ANET_ONE_P12_FILE" ] && [ -f "$ANET_ONE_SIGNING_DIR/developer-id.p12" ]; then
++    ANET_ONE_P12_FILE="$ANET_ONE_SIGNING_DIR/developer-id.p12"
++  fi
++fi
++ANET_ONE_P12_PASSWORD_FILE="${ANET_ONE_P12_PASSWORD_FILE:-$ANET_ONE_SIGNING_DIR/p12-password}"
++# Notary credentials, two modes:
++#   api-key: notary.env (NOTARY_KEY_ID, NOTARY_ISSUER_ID, optional NOTARY_KEY_FILE) and the
++#            App Store Connect API key AuthKey_<NOTARY_KEY_ID>.p8, passed to notarytool with
++#            --key/--key-id/--issuer; needs no keychain;
++#   profile: a profile stored with `xcrun notarytool store-credentials` (in the build
++#            keychain in keychain mode).
++# auto (default) selects api-key when notary.env exists, otherwise profile.
++ANET_ONE_NOTARY_AUTH="${ANET_ONE_NOTARY_AUTH:-auto}"
++ANET_ONE_NOTARY_ENV_FILE="${ANET_ONE_NOTARY_ENV_FILE:-$ANET_ONE_SIGNING_DIR/notary.env}"
++ANET_ONE_NOTARY_PROFILE="${ANET_ONE_NOTARY_PROFILE:-anet-one-notary}"
++ANET_ONE_APP_ENTITLEMENTS="$ANET_ONE_DESKTOP_ROOT/build/entitlements.mac.plist"
++ANET_ONE_RUNTIME_ENTITLEMENTS="$ANET_ONE_DESKTOP_ROOT/build/entitlements.helper.plist"
++ANET_ONE_CLI_ENTITLEMENTS="$ANET_ONE_REPO_ROOT/apps/anet-one-cli/packages/cli/entitlements.mac.plist"
++
++MAC_SIGNING_DRY_RUN=0
++# keychain: dedicated build keychain (default, works over ssh);
++# login: identities already reachable through the user's keychain search list (GUI session);
++# adhoc: ad-hoc signature, no Apple credentials, not distributable.
++MAC_SIGNING_MODE="keychain"
++MAC_SIGNING_IDENTITY="${APPLE_SIGNING_IDENTITY:-${CSC_NAME:-}}"
++MAC_SIGNING_KEYCHAIN_PASSWORD=""
++MAC_SIGNING_P12_PASSWORD=""
++MAC_NOTARY_KEY_ID=""
++MAC_NOTARY_ISSUER_ID=""
++MAC_NOTARY_KEY_FILE=""
++MAC_SIGNING_LOG_PREFIX="${MAC_SIGNING_LOG_PREFIX:-[mac-signing]}"
++
++mac_log() {
++  printf '%s %s\n' "$MAC_SIGNING_LOG_PREFIX" "$*"
++}
++
++mac_warn() {
++  printf '%s warning: %s\n' "$MAC_SIGNING_LOG_PREFIX" "$*" >&2
++}
++
++mac_die() {
++  printf '%s error: %s\n' "$MAC_SIGNING_LOG_PREFIX" "$*" >&2
++  exit 1
++}
++
++# Prints a command with secrets replaced and every argument shell-quoted.
++mac_format_command() {
++  local out="" arg shown prefix value
++  for arg in "$@"; do
++    prefix=""
++    value="$arg"
++    # Environment assignments (NAME=value) are checked on their value.
++    case "$arg" in
++      [A-Za-z_]*=*)
++        prefix="${arg%%=*}="
++        value="${arg#*=}"
++        ;;
++    esac
++    shown="$value"
++    if [ -n "$MAC_SIGNING_KEYCHAIN_PASSWORD" ] && [ "$value" = "$MAC_SIGNING_KEYCHAIN_PASSWORD" ]; then
++      shown="<redacted>"
++    elif [ -n "$MAC_SIGNING_P12_PASSWORD" ] && [ "$value" = "$MAC_SIGNING_P12_PASSWORD" ]; then
++      shown="<redacted>"
++    elif [ -n "$MAC_SIGNING_IDENTITY" ] && [ "$MAC_SIGNING_IDENTITY" != "-" ] && [ "$value" = "$MAC_SIGNING_IDENTITY" ]; then
++      # The identity is not secret, but logs are shared; print a placeholder instead.
++      shown="<signing-identity>"
++    elif [ -n "$MAC_NOTARY_KEY_FILE" ] && [ "$value" = "$MAC_NOTARY_KEY_FILE" ]; then
++      # API key identifiers are not secret either; logs show placeholders.
++      shown="<notary-api-key>"
++    elif [ -n "$MAC_NOTARY_KEY_ID" ] && [ "$value" = "$MAC_NOTARY_KEY_ID" ]; then
++      shown="<key-id>"
++    elif [ -n "$MAC_NOTARY_ISSUER_ID" ] && [ "$value" = "$MAC_NOTARY_ISSUER_ID" ]; then
++      shown="<issuer-id>"
++    fi
++    case "$shown" in
++      "<redacted>" | "<signing-identity>" | "<keychain-password>" | "<p12-password>" | "<notary-api-key>" | "<key-id>" | "<issuer-id>") ;;
++      "") shown="''" ;;
++      *[!A-Za-z0-9_./:=@%+,-]*) shown="$(printf '%q' "$shown")" ;;
++    esac
++    out="$out $prefix$shown"
++  done
++  printf '%s' "${out# }"
++}
++
++# Runs a command, or only prints it in --dry-run mode.
++mac_run() {
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    printf '%s [dry-run] %s\n' "$MAC_SIGNING_LOG_PREFIX" "$(mac_format_command "$@")"
++    return 0
++  fi
++  printf '%s > %s\n' "$MAC_SIGNING_LOG_PREFIX" "$(mac_format_command "$@")"
++  "$@"
++}
++
++# Same as mac_run but discards standard output (used for commands that print key details).
++mac_run_quiet() {
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    printf '%s [dry-run] %s >/dev/null\n' "$MAC_SIGNING_LOG_PREFIX" "$(mac_format_command "$@")"
++    return 0
++  fi
++  printf '%s > %s >/dev/null\n' "$MAC_SIGNING_LOG_PREFIX" "$(mac_format_command "$@")"
++  "$@" >/dev/null
++}
++
++mac_require_macos() {
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    return 0
++  fi
++  if [ "$(uname -s)" != "Darwin" ]; then
++    mac_die "this step runs on macOS only (use --dry-run elsewhere to print the commands)"
++  fi
++}
++
++mac_require_command() {
++  local name="$1" hint="${2:-}"
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    return 0
++  fi
++  if ! command -v "$name" >/dev/null 2>&1; then
++    if [ -n "$hint" ]; then
++      mac_die "missing command: $name. $hint"
++    fi
++    mac_die "missing command: $name"
++  fi
++}
++
++mac_require_xcode_tools() {
++  mac_require_command xcrun "Install the Xcode Command Line Tools: xcode-select --install"
++  mac_require_command codesign "Install the Xcode Command Line Tools: xcode-select --install"
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && ! xcode-select -p >/dev/null 2>&1; then
++    mac_die "no developer directory is selected. Install the Xcode Command Line Tools: xcode-select --install"
++  fi
++}
++
++# Prints the octal permission bits of a file (macOS and GNU stat).
++mac_file_mode() {
++  if [ "$(uname -s)" = "Darwin" ]; then stat -f '%Lp' "$1"; else stat -c '%a' "$1"; fi
++}
++
++mac_file_owner() {
++  if [ "$(uname -s)" = "Darwin" ]; then stat -f '%u' "$1"; else stat -c '%u' "$1"; fi
++}
++
++# Verifies that a secret file exists, belongs to the current user and is not readable by others.
++mac_check_secret_file() {
++  local label="$1" path="$2" mode owner
++  if [ ! -f "$path" ]; then
++    mac_die "$label not found: $path. See packages/desktop/docs/macos-signing.md, section \"Files on the build Mac\"."
++  fi
++  owner="$(mac_file_owner "$path")"
++  if [ "$owner" != "$(id -u)" ]; then
++    mac_die "$label must belong to the current user: $path"
++  fi
++  mode="$(mac_file_mode "$path")"
++  case "$mode" in
++    600 | 400) ;;
++    *) mac_die "$label must have mode 600 (found $mode): chmod 600 '$path'" ;;
++  esac
++  if [ ! -s "$path" ]; then
++    mac_die "$label is empty: $path"
++  fi
++}
++
++# Reads the first line of a secret file into the named variable without printing it.
++mac_read_secret() {
++  local __target="$1" __path="$2" __value=""
++  IFS= read -r __value <"$__path" || true
++  if [ -z "$__value" ]; then
++    mac_die "the first line of $__path is empty"
++  fi
++  eval "$__target=\$__value"
++}
++
++mac_load_keychain_password() {
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    MAC_SIGNING_KEYCHAIN_PASSWORD="<keychain-password>"
++    return 0
++  fi
++  mac_check_secret_file "Keychain password file" "$ANET_ONE_KEYCHAIN_PASSWORD_FILE"
++  mac_read_secret MAC_SIGNING_KEYCHAIN_PASSWORD "$ANET_ONE_KEYCHAIN_PASSWORD_FILE"
++}
++
++mac_load_p12_password() {
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    MAC_SIGNING_P12_PASSWORD="<p12-password>"
++    return 0
++  fi
++  if [ -f "$ANET_ONE_P12_PASSWORD_FILE" ]; then
++    mac_check_secret_file ".p12 password file" "$ANET_ONE_P12_PASSWORD_FILE"
++    mac_read_secret MAC_SIGNING_P12_PASSWORD "$ANET_ONE_P12_PASSWORD_FILE"
++  else
++    # The guide recommends exporting the .p12 with the keychain password.
++    mac_load_keychain_password
++    MAC_SIGNING_P12_PASSWORD="$MAC_SIGNING_KEYCHAIN_PASSWORD"
++  fi
++}
++
++# Unlocks the dedicated build keychain so that codesign, electron-builder and notarytool
++# can use it from an ssh session (the login keychain stays locked there and codesign
++# fails with errSecInternalComponent).
++mac_unlock_build_keychain() {
++  if [ "$MAC_SIGNING_DRY_RUN" != "1" ] && [ ! -f "$ANET_ONE_BUILD_KEYCHAIN" ]; then
++    mac_die "build keychain not found: $ANET_ONE_BUILD_KEYCHAIN. Run: scripts/mac-signing-keychain.sh setup"
++  fi
++  mac_load_keychain_password
++  mac_run security unlock-keychain -p "$MAC_SIGNING_KEYCHAIN_PASSWORD" "$ANET_ONE_BUILD_KEYCHAIN"
++  # Re-locks after two hours of inactivity and on sleep.
++  mac_run security set-keychain-settings -l -u -t 7200 "$ANET_ONE_BUILD_KEYCHAIN"
++}
++
++# Counts valid Developer ID Application identities; prints only the number.
++mac_count_developer_id_identities() {
++  local keychain="${1:-}"
++  if [ -n "$keychain" ]; then
++    security find-identity -v -p codesigning "$keychain" 2>/dev/null | grep -c '"Developer ID Application: ' || true
++  else
++    security find-identity -v -p codesigning 2>/dev/null | grep -c '"Developer ID Application: ' || true
++  fi
++}
++
++# Resolves MAC_SIGNING_IDENTITY. With no explicit identity, the single Developer ID
++# Application identity in the build keychain is used by its SHA-1 hash (never printed).
++mac_resolve_identity() {
++  if [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++    MAC_SIGNING_IDENTITY="-"
++    return 0
++  fi
++  if [ -n "$MAC_SIGNING_IDENTITY" ]; then
++    return 0
++  fi
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    MAC_SIGNING_IDENTITY="<signing-identity>"
++    return 0
++  fi
++  local keychain="" count
++  if [ "$MAC_SIGNING_MODE" = "keychain" ]; then
++    keychain="$ANET_ONE_BUILD_KEYCHAIN"
++  fi
++  count="$(mac_count_developer_id_identities "$keychain")"
++  if [ "$count" = "0" ]; then
++    mac_die "no valid \"Developer ID Application\" identity found${keychain:+ in $keychain}. Import the .p12 with: scripts/mac-signing-keychain.sh setup"
++  fi
++  if [ "$count" != "1" ]; then
++    mac_die "$count Developer ID Application identities found; set APPLE_SIGNING_IDENTITY to the one to use"
++  fi
++  if [ -n "$keychain" ]; then
++    MAC_SIGNING_IDENTITY="$(security find-identity -v -p codesigning "$keychain" | awk '/"Developer ID Application: /{print $2; exit}')"
++  else
++    MAC_SIGNING_IDENTITY="$(security find-identity -v -p codesigning | awk '/"Developer ID Application: /{print $2; exit}')"
++  fi
++  if [ -z "$MAC_SIGNING_IDENTITY" ]; then
++    mac_die "could not read the Developer ID Application identity"
++  fi
++  mac_log "using the Developer ID Application identity${keychain:+ from the build keychain}"
++}
++
++# Prepares signing for the selected mode: unlocks the build keychain and resolves the identity.
++mac_prepare_signing() {
++  case "$MAC_SIGNING_MODE" in
++    adhoc)
++      mac_log "ad-hoc signing: the result runs on this Mac only and cannot be notarised"
++      ;;
++    keychain)
++      mac_require_command security
++      mac_unlock_build_keychain
++      ;;
++    login)
++      mac_require_command security
++      mac_warn "login keychain mode: over ssh codesign fails with errSecInternalComponent; use the build keychain instead"
++      ;;
++    *) mac_die "unknown signing mode: $MAC_SIGNING_MODE" ;;
++  esac
++  mac_resolve_identity
++}
++
++# Base codesign arguments for the selected mode, written into MAC_CODESIGN_BASE (array).
++mac_codesign_base_args() {
++  MAC_CODESIGN_BASE=(codesign --force --options runtime --sign "$MAC_SIGNING_IDENTITY")
++  if [ "$MAC_SIGNING_MODE" = "adhoc" ]; then
++    MAC_CODESIGN_BASE+=(--timestamp=none)
++  else
++    MAC_CODESIGN_BASE+=(--timestamp)
++  fi
++  if [ "$MAC_SIGNING_MODE" = "keychain" ]; then
++    MAC_CODESIGN_BASE+=(--keychain "$ANET_ONE_BUILD_KEYCHAIN")
++  fi
++}
++
++# Parses the options shared by every script. Unknown arguments are left in MAC_REST_ARGS.
++mac_parse_common_args() {
++  MAC_REST_ARGS=()
++  while [ "$#" -gt 0 ]; do
++    case "$1" in
++      --dry-run) MAC_SIGNING_DRY_RUN=1 ;;
++      --ad-hoc | --adhoc) MAC_SIGNING_MODE="adhoc" ;;
++      --login-keychain) MAC_SIGNING_MODE="login" ;;
++      --build-keychain) MAC_SIGNING_MODE="keychain" ;;
++      --keychain)
++        [ "$#" -ge 2 ] || mac_die "--keychain needs a path"
++        ANET_ONE_BUILD_KEYCHAIN="$2"
++        MAC_SIGNING_MODE="keychain"
++        shift
++        ;;
++      --identity)
++        [ "$#" -ge 2 ] || mac_die "--identity needs a value"
++        MAC_SIGNING_IDENTITY="$2"
++        shift
++        ;;
++      --notary-profile)
++        [ "$#" -ge 2 ] || mac_die "--notary-profile needs a name"
++        ANET_ONE_NOTARY_PROFILE="$2"
++        ANET_ONE_NOTARY_AUTH="profile"
++        shift
++        ;;
++      --notary-api-key) ANET_ONE_NOTARY_AUTH="api-key" ;;
++      *) MAC_REST_ARGS+=("$1") ;;
++    esac
++    shift
++  done
++}
++
++# Resolves the notary credential mode into MAC_NOTARY_AUTH_MODE (api-key or profile).
++mac_notary_auth_mode() {
++  case "$ANET_ONE_NOTARY_AUTH" in
++    api-key | profile) MAC_NOTARY_AUTH_MODE="$ANET_ONE_NOTARY_AUTH" ;;
++    auto)
++      if [ -f "$ANET_ONE_NOTARY_ENV_FILE" ]; then
++        MAC_NOTARY_AUTH_MODE="api-key"
++      else
++        MAC_NOTARY_AUTH_MODE="profile"
++      fi
++      ;;
++    *) mac_die "ANET_ONE_NOTARY_AUTH must be auto, api-key or profile (found $ANET_ONE_NOTARY_AUTH)" ;;
++  esac
++}
++
++# Reads NOTARY_KEY_ID, NOTARY_ISSUER_ID and NOTARY_KEY_FILE from notary.env without
++# sourcing it (only NAME=value lines are recognised; quotes are removed).
++mac_load_notary_env() {
++  local line name value
++  if [ "$MAC_SIGNING_DRY_RUN" = "1" ]; then
++    MAC_NOTARY_KEY_ID="<key-id>"
++    MAC_NOTARY_ISSUER_ID="<issuer-id>"
++    MAC_NOTARY_KEY_FILE="$ANET_ONE_SIGNING_DIR/AuthKey_<key-id>.p8"
++    return 0
++  fi
++  mac_check_secret_file "Notary settings file (notary.env)" "$ANET_ONE_NOTARY_ENV_FILE"
++  MAC_NOTARY_KEY_ID=""
++  MAC_NOTARY_ISSUER_ID=""
++  MAC_NOTARY_KEY_FILE=""
++  while IFS= read -r line || [ -n "$line" ]; do
++    line="${line%$'\r'}"
++    line="${line#"${line%%[![:space:]]*}"}"
++    line="${line#export }"
++    case "$line" in
++      "" | "#"*) continue ;;
++      *=*) ;;
++      *) continue ;;
++    esac
++    name="${line%%=*}"
++    value="${line#*=}"
++    value="${value%"${value##*[![:space:]]}"}"
++    case "$value" in
++      \"*\") value="${value#\"}"; value="${value%\"}" ;;
++      \'*\') value="${value#\'}"; value="${value%\'}" ;;
++    esac
++    case "$name" in
++      NOTARY_KEY_ID) MAC_NOTARY_KEY_ID="$value" ;;
++      NOTARY_ISSUER_ID) MAC_NOTARY_ISSUER_ID="$value" ;;
++      NOTARY_KEY_FILE) MAC_NOTARY_KEY_FILE="$value" ;;
++    esac
++  done <"$ANET_ONE_NOTARY_ENV_FILE"
++  [ -n "$MAC_NOTARY_KEY_ID" ] || mac_die "NOTARY_KEY_ID is missing in $ANET_ONE_NOTARY_ENV_FILE"
++  [ -n "$MAC_NOTARY_ISSUER_ID" ] || mac_die "NOTARY_ISSUER_ID is missing in $ANET_ONE_NOTARY_ENV_FILE"
++  case "$MAC_NOTARY_KEY_ID" in
++    *[!A-Z0-9]*) mac_die "NOTARY_KEY_ID in $ANET_ONE_NOTARY_ENV_FILE is not a Key ID (10 letters and digits)" ;;
++  esac
++  case "$MAC_NOTARY_ISSUER_ID" in
++    *[!0-9a-fA-F-]*) mac_die "NOTARY_ISSUER_ID in $ANET_ONE_NOTARY_ENV_FILE is not an Issuer ID (UUID)" ;;
++  esac
++  if [ -z "$MAC_NOTARY_KEY_FILE" ]; then
++    MAC_NOTARY_KEY_FILE="$ANET_ONE_SIGNING_DIR/AuthKey_$MAC_NOTARY_KEY_ID.p8"
++  fi
++  case "$MAC_NOTARY_KEY_FILE" in
++    \~/*) MAC_NOTARY_KEY_FILE="$HOME/${MAC_NOTARY_KEY_FILE#\~/}" ;;
++    /*) ;;
++    *) MAC_NOTARY_KEY_FILE="$ANET_ONE_SIGNING_DIR/$MAC_NOTARY_KEY_FILE" ;;
++  esac
++  mac_check_secret_file "App Store Connect API key (.p8)" "$MAC_NOTARY_KEY_FILE"
++}
++
++# notarytool arguments that select the credentials, written into MAC_NOTARY_AUTH (array).
++mac_notary_auth_args() {
++  mac_notary_auth_mode
++  if [ "$MAC_NOTARY_AUTH_MODE" = "api-key" ]; then
++    mac_load_notary_env
++    MAC_NOTARY_AUTH=(--key "$MAC_NOTARY_KEY_FILE" --key-id "$MAC_NOTARY_KEY_ID" --issuer "$MAC_NOTARY_ISSUER_ID")
++    mac_log "notary credentials: App Store Connect API key from $ANET_ONE_NOTARY_ENV_FILE"
++    return 0
++  fi
++  MAC_NOTARY_AUTH=(--keychain-profile "$ANET_ONE_NOTARY_PROFILE")
++  if [ "$MAC_SIGNING_MODE" = "keychain" ]; then
++    MAC_NOTARY_AUTH+=(--keychain "$ANET_ONE_BUILD_KEYCHAIN")
++  fi
++  mac_log "notary credentials: keychain profile $ANET_ONE_NOTARY_PROFILE"
++}
+diff --git a/scripts/mac-signing-plan.mjs b/scripts/mac-signing-plan.mjs
+new file mode 100644
+index 00000000..399c3c99
+--- /dev/null
++++ b/scripts/mac-signing-plan.mjs
+@@ -0,0 +1,281 @@
++#!/usr/bin/env node
++// macOS pre-sign plan for ANet One.
++//
++// electron-builder signs the application bundle itself, but `mac.signIgnore` in
++// packages/desktop/electron-builder.config.js excludes the directories under
++// Contents/Resources that carry runtime executables (glm, tools, cua-helper). Those
++// files must be signed before electron-builder copies them into the bundle, otherwise
++// notarisation rejects the unsigned or ad-hoc signed Mach-O files.
++//
++// This module derives the list from the electron-builder configuration instead of a
++// hand-written list: every `extraResources` entry whose destination falls under a
++// `signIgnore` pattern is a pre-sign root, and every Mach-O file below such a root is
++// reported with its kind. scripts/mac-presign.sh consumes the tab-separated output.
++
++import { lstat, open, readdir } from "node:fs/promises";
++import { isAbsolute, join, resolve } from "node:path";
++import process from "node:process";
++import { pathToFileURL } from "node:url";
++
++const workspaceRoot = resolve(import.meta.dirname, "..");
++const desktopPackageRoot = resolve(workspaceRoot, "packages", "desktop");
++
++const MH_MAGIC = 0xfeedface;
++const MH_CIGAM = 0xcefaedfe;
++const MH_MAGIC_64 = 0xfeedfacf;
++const MH_CIGAM_64 = 0xcffaedfe;
++const FAT_MAGIC = 0xcafebabe;
++const FAT_MAGIC_64 = 0xcafebabf;
++
++const MH_OBJECT = 0x1;
++const MH_EXECUTE = 0x2;
++const MH_DYLIB = 0x6;
++const MH_DYLINKER = 0x7;
++const MH_BUNDLE = 0x8;
++
++// Java class files share the 0xcafebabe magic; their next word is the class file
++// version (45 or higher), whereas a universal binary stores a small slice count.
++const MAX_FAT_ARCH_COUNT = 44;
++const HEADER_BYTES = 4096;
++
++/**
++ * Classifies a Mach-O header.
++ * @param {Buffer} header The first bytes of the file (at least 16 bytes for a thin image).
++ * @param {(offset: number) => Buffer | null} [readSliceHeader] Returns the header of a universal slice.
++ * @returns {"executable" | "library" | "object" | "other" | null} null when the file is not Mach-O.
++ */
++export function classifyMachOHeader(header, readSliceHeader) {
++  if (!header || header.length < 8) return null;
++  const magicBE = header.readUInt32BE(0);
++  if (magicBE === FAT_MAGIC || magicBE === FAT_MAGIC_64) {
++    const count = header.readUInt32BE(4);
++    if (count === 0 || count > MAX_FAT_ARCH_COUNT) return null;
++    const firstArchOffset =
++      magicBE === FAT_MAGIC_64 ? Number(header.readBigUInt64BE(8 + 8)) : header.readUInt32BE(8 + 8);
++    const slice = readSliceHeader ? readSliceHeader(firstArchOffset) : null;
++    const kind = slice ? classifyMachOHeader(slice) : null;
++    return kind ?? "other";
++  }
++  if (header.length < 16) return null;
++  let fileType;
++  if (magicBE === MH_MAGIC || magicBE === MH_MAGIC_64) {
++    fileType = header.readUInt32BE(12);
++  } else if (magicBE === MH_CIGAM || magicBE === MH_CIGAM_64) {
++    fileType = header.readUInt32LE(12);
++  } else {
++    return null;
++  }
++  switch (fileType) {
++    case MH_EXECUTE:
++      return "executable";
++    case MH_DYLIB:
++    case MH_BUNDLE:
++    case MH_DYLINKER:
++      return "library";
++    case MH_OBJECT:
++      return "object";
++    default:
++      return "other";
++  }
++}
++
++async function readBytes(handle, position, length) {
++  const buffer = Buffer.alloc(length);
++  const { bytesRead } = await handle.read(buffer, 0, length, position);
++  return buffer.subarray(0, bytesRead);
++}
++
++export async function classifyMachOFile(filePath) {
++  const handle = await open(filePath, "r");
++  try {
++    const header = await readBytes(handle, 0, HEADER_BYTES);
++    const magicBE = header.length >= 4 ? header.readUInt32BE(0) : 0;
++    if (magicBE !== FAT_MAGIC && magicBE !== FAT_MAGIC_64) {
++      return classifyMachOHeader(header);
++    }
++    const count = header.length >= 8 ? header.readUInt32BE(4) : 0;
++    if (count === 0 || count > MAX_FAT_ARCH_COUNT || header.length < 32) return null;
++    const firstArchOffset =
++      magicBE === FAT_MAGIC_64 ? Number(header.readBigUInt64BE(16)) : header.readUInt32BE(16);
++    const slice = await readBytes(handle, firstArchOffset, 32);
++    return classifyMachOHeader(header, () => slice);
++  } finally {
++    await handle.close();
++  }
++}
++
++function toRegExps(patterns) {
++  if (patterns == null) return [];
++  return (Array.isArray(patterns) ? patterns : [patterns]).map((pattern) => new RegExp(pattern));
++}
++
++/**
++ * Returns the extraResources entries that electron-builder will not sign because their
++ * destination under Contents/Resources matches `mac.signIgnore`.
++ */
++export function resolvePresignRoots({ config, desktopRoot = desktopPackageRoot }) {
++  const ignore = toRegExps(config?.mac?.signIgnore);
++  const productName = config?.productName ?? "ANet One";
++  const resourcesPrefix = `/${productName}.app/Contents/Resources/`;
++  const roots = [];
++  for (const entry of config?.extraResources ?? []) {
++    const from = typeof entry === "string" ? entry : entry?.from;
++    const to = typeof entry === "string" ? entry : (entry?.to ?? entry?.from);
++    if (!from || !to) continue;
++    const destination = `${resourcesPrefix}${to.replace(/^\.?\/+/, "")}`;
++    if (!ignore.some((pattern) => pattern.test(destination))) continue;
++    const source = isAbsolute(from) ? from : resolve(desktopRoot, from);
++    // A nested .app was signed, notarised and stapled on its own; re-signing it would
++    // change its CDHash and invalidate the stapled ticket, so it is only verified.
++    const kind = /\.app\/?$/.test(source) ? "bundle-verify" : "scan";
++    roots.push({ source, destination: to, kind });
++  }
++  return roots;
++}
++
++async function* walkFiles(root) {
++  let stat;
++  try {
++    stat = await lstat(root);
++  } catch {
++    return;
++  }
++  if (stat.isSymbolicLink()) return;
++  if (stat.isFile()) {
++    yield root;
++    return;
++  }
++  if (!stat.isDirectory()) return;
++  const entries = await readdir(root, { withFileTypes: true });
++  for (const entry of entries) {
++    const child = join(root, entry.name);
++    if (entry.isSymbolicLink()) continue;
++    if (entry.isDirectory()) {
++      yield* walkFiles(child);
++    } else if (entry.isFile()) {
++      yield child;
++    }
++  }
++}
++
++function depth(filePath) {
++  return filePath.split(/[\\/]/).length;
++}
++
++/**
++ * Collects the pre-sign plan. Libraries come first (deepest path first), then
++ * executables, so that a binary is never signed before the code it loads.
++ */
++export async function collectPresignPlan(roots) {
++  const items = [];
++  for (const root of roots) {
++    let exists = true;
++    try {
++      await lstat(root.source);
++    } catch {
++      exists = false;
++    }
++    if (!exists) {
++      items.push({ kind: "missing-root", path: root.source });
++      continue;
++    }
++    if (root.kind === "bundle-verify") {
++      items.push({ kind: "bundle-verify", path: root.source });
++      continue;
++    }
++    for await (const filePath of walkFiles(root.source)) {
++      const kind = await classifyMachOFile(filePath);
++      if (kind == null) continue;
++      items.push({ kind, path: filePath });
++    }
++  }
++  const order = { library: 0, other: 1, executable: 2, object: 3, "bundle-verify": 4 };
++  return items.sort((left, right) => {
++    if (left.kind === "missing-root" || right.kind === "missing-root") {
++      return left.kind === right.kind ? 0 : left.kind === "missing-root" ? -1 : 1;
++    }
++    const byKind = order[left.kind] - order[right.kind];
++    if (byKind !== 0) return byKind;
++    const byDepth = depth(right.path) - depth(left.path);
++    return byDepth !== 0 ? byDepth : left.path.localeCompare(right.path);
++  });
++}
++
++function parseArgs(argv) {
++  const options = {
++    arch: process.env.ANET_ONE_TARGET_ARCH || process.arch,
++    json: false,
++    roots: false,
++  };
++  for (let index = 0; index < argv.length; index += 1) {
++    const arg = argv[index];
++    if (arg === "--") continue;
++    if (arg === "--json") options.json = true;
++    else if (arg === "--roots") options.roots = true;
++    else if (arg === "--arch") options.arch = argv[++index];
++    else if (arg.startsWith("--arch=")) options.arch = arg.slice("--arch=".length);
++    else if (arg === "-h" || arg === "--help") options.help = true;
++    else throw new Error(`Unknown option: ${arg}`);
++  }
++  if (!options.help && !["arm64", "x64"].includes(options.arch)) {
++    throw new Error(`Unsupported architecture: ${options.arch} (expected arm64 or x64)`);
++  }
++  return options;
++}
++
++const usage = `Usage: node scripts/mac-signing-plan.mjs [--arch arm64|x64] [--roots] [--json]
++
++Prints the Mach-O files that must be signed before electron-builder runs, derived from
++mac.signIgnore and extraResources in packages/desktop/electron-builder.config.js.
++Output lines are "<kind><TAB><path>"; kinds: library, executable, other, object,
++bundle-verify, missing-root. --roots prints the pre-sign roots only.`;
++
++async function loadDesktopBuilderConfig(arch) {
++  // The configuration reads the target platform when it is imported.
++  process.env.ANET_ONE_TARGET_OS = "darwin";
++  process.env.ANET_ONE_TARGET_ARCH = arch;
++  const configUrl = pathToFileURL(resolve(desktopPackageRoot, "electron-builder.config.js")).href;
++  const { default: config } = await import(configUrl);
++  return config;
++}
++
++async function main() {
++  const options = parseArgs(process.argv.slice(2));
++  if (options.help) {
++    console.log(usage);
++    return;
++  }
++  // Configuration hooks log to stdout; keep stdout for the plan only.
++  const log = console.log;
++  console.log = (...args) => console.error(...args);
++  let config;
++  try {
++    config = await loadDesktopBuilderConfig(options.arch);
++  } finally {
++    console.log = log;
++  }
++  const roots = resolvePresignRoots({ config });
++  if (options.roots) {
++    if (options.json) {
++      process.stdout.write(`${JSON.stringify(roots, null, 2)}\n`);
++    } else {
++      for (const root of roots) process.stdout.write(`${root.kind}\t${root.source}\n`);
++    }
++    return;
++  }
++  const plan = await collectPresignPlan(roots);
++  if (options.json) {
++    process.stdout.write(`${JSON.stringify({ arch: options.arch, roots, plan }, null, 2)}\n`);
++    return;
++  }
++  for (const item of plan) process.stdout.write(`${item.kind}\t${item.path}\n`);
++}
++
++if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
++  try {
++    await main();
++  } catch (error) {
++    console.error(`[mac-signing-plan] ${error instanceof Error ? error.message : String(error)}`);
++    process.exit(1);
++  }
++}
+diff --git a/scripts/mac-update-manifest-refresh.mjs b/scripts/mac-update-manifest-refresh.mjs
+new file mode 100644
+index 00000000..780a0294
+--- /dev/null
++++ b/scripts/mac-update-manifest-refresh.mjs
+@@ -0,0 +1,86 @@
++#!/usr/bin/env node
++// Refreshes size and sha512 of .dmg entries in the macOS update manifests.
++//
++// electron-builder writes latest-mac.yml (and arch-specific variants) before
++// scripts/mac-notarize.sh signs and staples the disk image; both steps change the file,
++// so the recorded size and sha512 would no longer match the published .dmg. The .zip
++// entries (used by the in-app updater) are not touched.
++
++import { createHash } from "node:crypto";
++import { readdir, readFile, stat, writeFile } from "node:fs/promises";
++import { createRequire } from "node:module";
++import { basename, join, resolve } from "node:path";
++import process from "node:process";
++import { pathToFileURL } from "node:url";
++
++const requireFromDesktop = createRequire(
++  resolve(import.meta.dirname, "..", "packages", "desktop", "package.json"),
++);
++
++const MANIFEST_PATTERN = /-mac(?:-(?:arm64|x64))?\.ya?ml$/;
++
++async function sha512Base64(filePath) {
++  return createHash("sha512")
++    .update(await readFile(filePath))
++    .digest("base64");
++}
++
++/**
++ * Updates the .dmg entries of every macOS manifest in `distDir`.
++ * @returns {Promise<string[]>} the manifest files that changed
++ */
++export async function refreshMacosDmgManifestEntries({ distDir }) {
++  const { parseDocument } = requireFromDesktop("yaml");
++  const changed = [];
++  const entries = await readdir(distDir, { withFileTypes: true });
++  for (const entry of entries) {
++    if (!entry.isFile() || !MANIFEST_PATTERN.test(entry.name)) continue;
++    const manifestPath = join(distDir, entry.name);
++    const document = parseDocument(await readFile(manifestPath, "utf8"));
++    if (document.errors.length > 0) throw document.errors[0];
++    let modified = false;
++    const files = document.get("files");
++    const items = files && typeof files.items !== "undefined" ? files.items : [];
++    for (const item of items) {
++      const url = item.get("url");
++      if (typeof url !== "string" || !url.endsWith(".dmg")) continue;
++      const dmgPath = join(distDir, basename(url));
++      const dmgStat = await stat(dmgPath).catch(() => null);
++      if (!dmgStat?.isFile()) continue;
++      const sha512 = await sha512Base64(dmgPath);
++      if (item.get("sha512") !== sha512 || item.get("size") !== dmgStat.size) {
++        item.set("sha512", sha512);
++        item.set("size", dmgStat.size);
++        modified = true;
++      }
++      if (document.get("path") === url && document.get("sha512") !== sha512) {
++        document.set("sha512", sha512);
++        modified = true;
++      }
++    }
++    if (modified) {
++      await writeFile(manifestPath, document.toString(), "utf8");
++      changed.push(manifestPath);
++    }
++  }
++  return changed;
++}
++
++if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
++  const index = process.argv.indexOf("--dist");
++  const distDir = index > -1 ? process.argv[index + 1] : undefined;
++  if (!distDir) {
++    console.error("Usage: node scripts/mac-update-manifest-refresh.mjs --dist <dir>");
++    process.exit(1);
++  }
++  try {
++    const changed = await refreshMacosDmgManifestEntries({ distDir: resolve(distDir) });
++    for (const file of changed) console.log(`[mac-update-manifest] refreshed .dmg entry: ${file}`);
++    if (changed.length === 0) console.log("[mac-update-manifest] no .dmg entry needed a change");
++  } catch (error) {
++    console.error(
++      `[mac-update-manifest] ${error instanceof Error ? error.message : String(error)}`,
++    );
++    process.exit(1);
++  }
++}

@@ -1009,6 +1009,8 @@ export default {
       NSBluetoothAlwaysUsageDescription: `${desktopProductIdentity.productName} uses Bluetooth to list nearby devices when a website in the embedded browser requests them.`,
       // 内置浏览器网页与插件沙箱申请麦克风时依赖该 key；缺失时 macOS 不授予麦克风权限。
       NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} uses the microphone when a website in the embedded browser or an installed plugin requests it.`,
+      // 插件沙箱经 systemPreferences.askForMediaAccess("camera") 申请摄像头；缺少该 key 时 macOS 会直接终止进程。
+      NSCameraUsageDescription: `${desktopProductIdentity.productName} uses the camera when a website in the embedded browser or an installed plugin requests it.`,
     },
     // 预签名脚本走的是原生 codesign，要求完整的 "Developer ID Application: ..." 身份串；
     // 但 electron-builder 的 mac.identity 在 26.x 下会拒绝带此前缀的名字。

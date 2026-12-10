@@ -11,5 +11,11 @@
   <!-- 语音输入：hardened runtime 下缺少该项，麦克风只能采集到静音 -->
   <key>com.apple.security.device.audio-input</key>
   <true/>
+  <!-- Plugin sandbox and embedded browser camera requests (NSCameraUsageDescription in Info.plist). -->
+  <key>com.apple.security.device.camera</key>
+  <true/>
+  <!-- Apple Events to applications the user approves (NSAppleEventsUsageDescription in Info.plist). -->
+  <key>com.apple.security.automation.apple-events</key>
+  <true/>
 </dict>
 </plist>
