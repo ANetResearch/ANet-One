@@ -188,8 +188,6 @@ export default defineConfig(({ command, mode }) => {
       env.ANET_ONE_ENDPOINT_ORIGIN ??
       (anetOneEnv === "production" ? env.ANET_ONE_PRODUCTION_BASE_URL : env.ANET_ONE_TEST_BASE_URL),
   });
-  const codingPlanWebviewOrigin =
-    env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? process.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? "";
   const plugins = [
     // 仅开发服务器装配，所有 build 都不注入；后端 ANET_ONE_ENV 不决定是否开启开发工具。
     ...(command === "serve" && mode !== "production" && env.ANET_ONE_REACT_SCAN !== "0"
@@ -232,7 +230,6 @@ export default defineConfig(({ command, mode }) => {
       "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(anetOneEndpointOrigin),
       // 兼容旧 renderer 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
       "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
-      "import.meta.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN": JSON.stringify(codingPlanWebviewOrigin),
       // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 ANET_ONE_ENV=test 产品环境误当成测试运行态。
       "import.meta.env.VITE_ANET_ONE_E2E_STORE_BRIDGE": JSON.stringify(
         e2eStoreBridgeEnabled ? "1" : "",

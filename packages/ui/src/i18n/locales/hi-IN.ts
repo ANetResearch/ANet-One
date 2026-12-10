@@ -882,8 +882,6 @@ const hiIN: Record<string, string> = {
   "bashOutput.error.unsupported": "यह रनटाइम बैकग्राउंड आउटपुट का समर्थन नहीं करता",
   "bashOutput.error.read_failed": "आउटपुट फ़ाइल पढ़ी नहीं जा सकी",
   "bashOutput.error.query_failed": "टास्क रनटाइम से कनेक्ट नहीं हो सका",
-  "purchase.entry.loading": "प्लान लोड हो रहे हैं…",
-  "purchase.entry.retry": "प्लान लोड नहीं हो सके। दोबारा कोशिश करें",
   "bots.runtime.deliveryFailed": "बॉट का जवाब नहीं पहुँच सका",
   "bots.runtime.deliveryFailedDescription":
     "संदेश नहीं पहुँच सका। समस्या का पता लगाने के लिए नीचे दी गई जानकारी शेयर करें। अगला संदेश सफलतापूर्वक भेजे जाने पर यह सूचना हट जाएगी।",
@@ -911,8 +909,6 @@ const hiIN: Record<string, string> = {
     "प्लान की उपलब्धता बदल गई है। मॉडल सेटिंग्स में कनेक्शन चुनें।",
   "settings.modelProvider.connectionSwitchFailed":
     "प्लान नहीं बदला जा सका। मूल कनेक्शन बरकरार है। दोबारा कोशिश करें।",
-  "settings.modelProvider.connectionUnavailable": "चुना गया कनेक्शन उपलब्ध नहीं है। दूसरा कनेक्शन चुनें।",
-  "settings.modelProvider.navigationUnavailable": "अनुरोधित प्रोवाइडर उपलब्ध नहीं है। दूसरा प्रोवाइडर चुनें।",
   "workspace.context.pendingSyncChanges": "सिंक होने वाले बदलाव",
   "workspace.context.noUpstream": "कोई अपस्ट्रीम ब्रांच नहीं है",
   "workspace.context.commitPush": "कमिट और पुश करें",
@@ -954,60 +950,6 @@ const hiIN: Record<string, string> = {
   "bots.group.confirmNotReceived": "जाँच की: संदेश नहीं मिला",
   "bots.group.resend": "परिणाम फिर भेजें",
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "पाने के लिए उपलब्ध ट्रायल प्लान",
-  "manualClaimPlan.banner.tag": "सीमित समय का ऑफ़र",
-  "manualClaimPlan.banner.unit.tokens": "टोकन",
-  "manualClaimPlan.banner.subtitle.daily": "{model} का दैनिक बोनस",
-  "manualClaimPlan.banner.subtitle.oneTime": "{model} का एक बार मिलने वाला बोनस",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} के लिए रोज़ {amount} {unit}",
-  "manualClaimPlan.banner.period.daily": "दैनिक",
-  "manualClaimPlan.banner.period.oneTime": "एक बार",
-  "manualClaimPlan.banner.bonus": "बोनस",
-  "manualClaimPlan.banner.close": "ऑफ़र बंद करें",
-  "manualClaimPlan.banner.claim": "प्राप्त करें",
-  "manualClaimPlan.banner.dismissConfirm.title": "आप ऑफ़र पाने का एक मौका खो देंगे",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "यह ऑफ़र पाने के मौके सीमित हैं। इसे बंद करने पर आप यह मौका खो सकते हैं। क्या आप अभी ऑफ़र प्राप्त करना चाहते हैं?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "अभी प्राप्त करें",
-  "manualClaimPlan.banner.dismissConfirm.close": "फिर भी बंद करें",
-  "manualClaimPlan.claim.success.title": "अब आपके पास {plan} का एक्सेस है",
-  "manualClaimPlan.claim.success.description": "Start Plan इस्तेमाल के लिए तैयार है।",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " इस्तेमाल के लिए तैयार है।",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": ", ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": " से उपलब्ध होगा।",
-  "manualClaimPlan.claim.failure.notFound": "यह प्लान मौजूद नहीं है।",
-  "manualClaimPlan.claim.failure.unavailable": "यह ऑफ़र समाप्त हो गया है या उपलब्ध नहीं है।",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "आप यह प्लान पहले ही प्राप्त कर चुके हैं।",
-  "manualClaimPlan.claim.failure.ineligible": "आपका खाता या ऐप वर्शन इस ऑफ़र के लिए पात्र नहीं है।",
-  "manualClaimPlan.claim.failure.quotaExhausted": "आज प्लान पाने का कोटा पूरा हो गया है।",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "आज प्लान पाने का कोटा पूरा हो गया है। अगली बार फिर जाँचें।",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "आज प्लान पाने का कोटा पूरा हो गया है। कल दोबारा कोशिश करें।",
-  "manualClaimPlan.claim.failure.invalidRequest":
-    "प्लान पाने का अनुरोध अमान्य है। रीफ़्रेश करके दोबारा कोशिश करें।",
-  "manualClaimPlan.claim.failure.loginRequired": "यह प्लान पाने के लिए पहले लॉगिन करें।",
-  "manualClaimPlan.claim.failure.generic": "प्लान प्राप्त नहीं हो सका। बाद में दोबारा कोशिश करें।",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Start Plan अभी तैयार नहीं है। आपकी मॉडल सेटिंग्स में कोई बदलाव नहीं हुआ है। बाद में रीफ़्रेश करके दोबारा कोशिश करें।",
-  "manualClaimPlan.claim.dialog.confirm": "इस्तेमाल शुरू करें",
-  "manualClaimPlan.claim.dialog.startsAt": "शुरुआत",
-  "manualClaimPlan.claim.dialog.endsAt": "इस समय तक मान्य",
-  "manualClaimPlan.claim.dialog.replay": "टिकट का ऐनिमेशन फिर चलाएँ",
-  "manualClaimPlan.claim.share.label": "कॉपी करें और शेयर करें",
-  "manualClaimPlan.claim.share.close": "शेयरिंग बंद करें",
-  "manualClaimPlan.claim.share.getImage": "इमेज प्राप्त करें",
-  "manualClaimPlan.claim.share.saveImage": "इमेज सहेजें",
-  "manualClaimPlan.claim.share.copyImage": "इमेज कॉपी करें",
-  "manualClaimPlan.claim.share.copyText": "टेक्स्ट कॉपी करें",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "इमेज कॉपी हो गई",
-  "manualClaimPlan.claim.share.actionFailed": "शेयर नहीं हो सका। फिर कोशिश करें।",
-  "manualClaimPlan.claim.share.twitterText":
-    "मैंने ANet One पर {subtitle} प्राप्त किया। आप भी इसे पाने के लिए ANet One डाउनलोड और इंस्टॉल करें। https://zcode.z.ai",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X पोस्ट का टेक्स्ट",
   "common.loading": "लोड हो रहा है...",
   "common.listSeparator": ", ",
   "common.generating": "जनरेट हो रहा है...",
@@ -4521,7 +4463,6 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.viewUsage": "उपयोग देखें",
   "settings.modelProvider.useSubscription": "सब्सक्रिप्शन इस्तेमाल करें",
   "settings.modelProvider.or": "या",
-  "settings.modelProvider.connectionMode": "कनेक्शन मोड",
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "व्यक्तिगत प्लान",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
@@ -4533,541 +4474,11 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "व्यक्तिगत",
   "settings.modelProvider.connectionMode.startPlanBadge": "मुफ़्त",
   "settings.modelProvider.connectionMode.teamPlanBadge": "टीम",
-  "settings.modelProvider.connectionMode.loadFailed": "कनेक्शन सेटिंग्स लोड नहीं हो सकीं",
   "settings.modelProvider.connectionMode.noAvailablePlan": "कोई प्लान उपलब्ध नहीं है",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "खाते के प्रोवाइडर का कॉन्फ़िगरेशन उपलब्ध नहीं है। रीफ़्रेश करके फिर कोशिश करें।",
-  "settings.modelProvider.startPlan.login": "लॉगिन करें",
-  "settings.modelProvider.startPlan.status.loginRequired":
-    "अपना Start Plan देखने और इस्तेमाल करने के लिए लॉगिन करें",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan की अवधि समाप्त हो गई",
-  "settings.modelProvider.startPlan.status.noPlan": "कोई Start Plan उपलब्ध नहीं है",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "आपका लॉगिन समाप्त हो गया है। फिर से लॉगिन करें।",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "आज",
-  "settings.modelProvider.startPlan.meta.tomorrow": "कल",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "ट्रायल प्लान",
-  "settings.modelProvider.startPlan.eligibleNewUser": "नया यूज़र",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "टोकन",
-  "settings.modelProvider.startPlan.preview.period.daily": "{unit} प्रति दिन",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "दैनिक कोटा · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "कोटा · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
-    "{models} में से प्रत्येक के लिए {quota}",
-  "settings.modelProvider.startPlan.balance.title": "आज का बैलेंस",
-  "settings.modelProvider.startPlan.balance.remaining": "{value} टोकन शेष",
-  "settings.modelProvider.startPlan.balance.used": "{value} इस्तेमाल किए गए",
-  "settings.modelProvider.startPlan.highlight.trial.label": "ट्रायल की अवधि",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5 कैलेंडर दिन",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "ANet One 3.x में लॉगिन करने के बाद ट्रायल की अवधि शुरू होती है।",
-  "settings.modelProvider.startPlan.highlight.quota.label": "दैनिक कोटा",
-  "settings.modelProvider.startPlan.highlight.quota.value": "रोज़ 30 लाख टोकन",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "प्लैटफ़ॉर्म के GLM फ़्लैगशिप मॉडल रोज़ 30 लाख टोकन का ट्रायल कोटा साझा करते हैं।",
-  "settings.modelProvider.startPlan.highlight.metering.label": "उपयोग की गणना",
-  "settings.modelProvider.startPlan.highlight.metering.value": "प्लैटफ़ॉर्म का मॉडल इस्तेमाल करने के बाद",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "उपयोग की गणना प्लैटफ़ॉर्म के GLM फ़्लैगशिप मॉडल इस्तेमाल करने के बाद ही होती है।",
-  "settings.modelProvider.startPlan.compatibility":
-    "BYOK और BYOA समर्थित हैं। ANet One बेस URL, API फ़ॉर्मैट और API कुंजी अपने आप प्रबंधित करता है।",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "प्लान अपग्रेड करें",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "प्लान पेज पर आपका लॉगिन नहीं हो सका। फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.webview.retry": "फिर कोशिश करें",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "प्लान पेज लोड नहीं हो सका।",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "आधिकारिक वेबसाइट से खरीदें",
-  "settings.modelProvider.codingPlan.status.loginRequired": "लॉगिन नहीं हैं",
-  "settings.modelProvider.codingPlan.status.disconnected": "कनेक्ट नहीं है",
-  "settings.modelProvider.codingPlan.status.checking": "जाँच हो रही है...",
-  "settings.modelProvider.codingPlan.status.notPurchased":
-    "सब्सक्रिप्शन नहीं है। सब्सक्रिप्शन लेने पर चालू होगा",
-  "settings.modelProvider.codingPlan.status.purchased": "सब्सक्रिप्शन सक्रिय है",
-  "settings.modelProvider.codingPlan.status.unavailable": "जानकारी नहीं मिल सकी",
   "settings.modelProvider.remoteOAuthNotReady":
     "रिमोट Source पर सीधे OAuth लॉगिन शुरू नहीं किया जा सकता। API कुंजी सेट करें या लोकल Source से लॉगिन किया हुआ खाता सिंक करें।",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "टीम प्लान की अवधि समाप्त हो गई है। अपनी टीम के एडमिन से संपर्क करें।",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "आपको टीम प्लान आवंटित नहीं किया गया है। अपनी टीम के एडमिन से संपर्क करें।",
-  "settings.modelProvider.codingPlan.status.unsupported": "अभी समर्थित नहीं है",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
-    "यह BigModel खाता अभी पंजीकृत नहीं है। पहले पंजीकरण करें।",
-  "settings.modelProvider.codingPlan.bigmodel.registerAction": "पंजीकरण करें",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Coding Plan के लाभ देखने के लिए कनेक्ट करें।",
-  "settings.modelProvider.codingPlan.description.checking":
-    "मौजूदा प्रोवाइडर की API कुंजी से Coding Plan के लाभों की जाँच हो रही है।",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "मौजूदा API कुंजी या खाते के लिए कोई सक्रिय Coding Plan नहीं मिला।",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "Coding Plan सक्रिय है और इस प्रोवाइडर के साथ इस्तेमाल किया जा सकता है।",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "आपके प्लान की जानकारी नहीं मिल सकी। फिर से लॉगिन करें और दोबारा कोशिश करें।",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "Coding Plan के लाभों की पुष्टि नहीं हो सकी। फिर से कनेक्ट करें और दोबारा कोशिश करें।",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "यह प्रोवाइडर अभी Coding Plan की स्थिति जाँचने की सुविधा नहीं देता।",
-  "settings.modelProvider.codingPlan.login": "{provider} में लॉगिन करें",
-  "settings.modelProvider.codingPlan.connect": "{provider} से कनेक्ट करें",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "खरीदने के लिए लॉगिन करें",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "खरीदने के लिए कनेक्ट करें",
-  "settings.modelProvider.codingPlan.disconnect": "अनलिंक करें",
-  "settings.modelProvider.codingPlan.subscribe": "सब्सक्राइब करें",
-  "settings.modelProvider.codingPlan.upgrade": "अपग्रेड करें",
-  "settings.modelProvider.codingPlan.renew": "रिन्यू करें",
-  "settings.modelProvider.codingPlan.currentPlan": "मौजूदा प्लान",
-  "settings.modelProvider.codingPlan.purchased": "खरीदा गया",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "अवधि समाप्त",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "समाप्त",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "वापस",
-  "settings.modelProvider.codingPlan.purchase.title": "Coding Plan अपग्रेड करें",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "कीमतें",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "अपने लिए सही प्लान चुनें और AI के साथ कोडिंग शुरू करें।",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "अधिक जानकारी",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "बिलिंग चक्र चुनें",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "भुगतान की पुष्टि करें",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "भुगतान",
-  "settings.modelProvider.codingPlan.purchase.personal": "व्यक्तिगत उपयोगकर्ता",
-  "settings.modelProvider.codingPlan.purchase.team": "टीमें",
   "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "व्यक्तिगत उपयोगकर्ताओं के लिए",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "टीमों के लिए",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "प्लैटफ़ॉर्म पर GLM के फ़्लैगशिप मॉडल का कोटा मुफ़्त में आज़माएँ।",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "व्यक्तिगत उपयोगकर्ताओं के लिए",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "व्यक्तिगत डेवलपर के लिए, Coding Plan के अपने अलग कोटे के साथ।",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "फ़िलहाल बिक चुका है",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "टीमों के लिए",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "टीम में मिलकर काम करने के लिए, सीटों और केंद्रीकृत बिलिंग के साथ।",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "छोटी टीमों के लिए जिन्हें साझा कोटा और सीट प्रबंधन चाहिए।",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "बड़ी मात्रा में काम करने वाली इंजीनियरिंग टीमों के लिए जिन्हें अधिक कोटा और सीटें आवंटित करने में लचीलापन चाहिए।",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "प्लान चुनें",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "पहले प्लानों की क्षमता की तुलना करें। अगले चरण में बिलिंग चक्र और अंतिम भुगतान राशि की पुष्टि होगी।",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "चुनें",
-  "settings.modelProvider.codingPlan.purchase.select": "चुनें",
-  "settings.modelProvider.codingPlan.purchase.selected": "चुना गया",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}+",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "भुगतान राशि की गणना हो रही है...",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "कृपया प्रतीक्षा करें। पुष्टि और भुगतान के लिए एक ही भुगतान विवरण इस्तेमाल होगा।",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "भुगतान राशि उपलब्ध नहीं है। वापस जाएँ और बिलिंग चक्र फिर से चुनें।",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "टीम प्लान",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "सीटें, साझा कोटा और केंद्रीकृत बिलिंग बाद में उपलब्ध होंगे।",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "साझा कोटा, सीट प्रबंधन और केंद्रीकृत बिलिंग।",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "जल्द उपलब्ध होगा",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle": "{plan} के लिए बिलिंग चक्र चुनें",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "भुगतान से पहले कीमतें और छूट अपडेट होंगी। अंतिम राशि की पुष्टि भुगतान के स्टेप में होगी।",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "भुगतान के लिए आगे बढ़ें",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "प्लान",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "बिलिंग चक्र",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "आज देय राशि",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "स्थिति",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "सेवा अवधि",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "हर {period} अपने आप रिन्यू होगा",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "रिन्यूअल नीति",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "जब तक आप सब्सक्रिप्शन रद्द नहीं करते, यह {price}{unit} की दर से अपने आप रिन्यू होता रहेगा।",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "अगले चरण में भुगतान का पूर्वावलोकन दिखेगा, जहाँ अंतिम छूट, क्रेडिट और भुगतान राशि की पुष्टि होगी।",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "अगले रिन्यूअल से पहले आप प्लान प्रबंधन में जाकर ऑटो-रिन्यूअल बंद कर सकते हैं।",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "मैंने रिन्यूअल नीति और सब्सक्रिप्शन की शर्तें समझ ली हैं और मैं उनसे सहमत हूँ।",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "भुगतान की तैयारी हो रही है...",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "सुरक्षा सत्यापन की प्रतीक्षा है...",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "भुगतान की पुष्टि की प्रतीक्षा है...",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted": "इस भुगतान पेज पर भुगतान पूरा करें",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "भुगतान सेवा की प्रक्रिया पूरी होने तक यह पैनल खुला रखें। भुगतान सफल होने से पहले आप भुगतान की पुष्टि वाले पेज पर वापस जा सकते हैं।",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "भुगतान जारी है...",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "भुगतान सफल रहा",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "आपके Coding Plan का भुगतान सफल रहा। यह पैनल बंद करने के बाद प्रोवाइडर की स्थिति रीफ़्रेश होगी।",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "आपका भुगतान सफल रहा। प्लान की स्थिति रीफ़्रेश हो रही है। आप यह पैनल बंद कर सकते हैं। प्रोवाइडर के पेज पर रीफ़्रेश जारी रहेगा।",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "सिंक हो रहा है...",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "सक्रिय",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "अभी रीफ़्रेश करें",
-  "settings.modelProvider.codingPlan.purchase.done": "हो गया",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "अपने टीम प्लान में सदस्य जोड़ें",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "BigModel के टीम प्लान प्रबंधन पेज पर खुद को या अन्य सदस्यों को जोड़ें। सदस्य जोड़ने के बाद ANet One में टीम का कोटा उपलब्ध होगा।",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "टीम प्लान प्रबंधित करें",
-  "settings.modelProvider.codingPlan.manage": "प्रबंधित करें",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Start Plan",
-  "settings.modelProvider.planCard.usage.fiveHour": "5 घंटे का उपयोग",
-  "settings.modelProvider.planCard.usage.week": "1 हफ़्ते का उपयोग",
-  "settings.modelProvider.planCard.usage.totalTokens": "कुल टोकन",
-  "settings.modelProvider.codingPlan.recheck": "फिर से जाँचें",
-  "settings.modelProvider.codingPlan.checkingPlans": "जाँच हो रही है...",
-  "settings.modelProvider.codingPlan.switchAccount": "खाता बदलें",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "API कुंजी इस्तेमाल करें",
-  "settings.modelProvider.codingPlan.nextResetAt": "{date} को कोटा रीसेट होगा",
-  "settings.modelProvider.codingPlan.renewsAt": "{date} को रिन्यू होगा",
-  "settings.modelProvider.codingPlan.expiresAt": "{date} को अवधि समाप्त होगी",
-  "settings.modelProvider.startPlan.pendingUntil": "{date} तक लंबित",
-  "settings.modelProvider.startPlan.refreshEntitlement": "ऐक्सेस रीफ़्रेश करें",
-  "settings.modelProvider.startPlan.expiresAt": "{date} को अवधि समाप्त होगी",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "BigModel - API कुंजी खोलें",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "150% कोटा ऑफ़र का विवरण देखें",
-  "settings.modelProvider.codingPlan.audience.personal": "व्यक्तिगत उपयोगकर्ता",
-  "settings.modelProvider.codingPlan.audience.enterprise": "एंटरप्राइज़",
-  "settings.modelProvider.codingPlan.period.monthly": "मासिक",
-  "settings.modelProvider.codingPlan.period.quarterly": "तिमाही",
-  "settings.modelProvider.codingPlan.period.yearly": "वार्षिक",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/माह",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/तिमाही",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/वर्ष",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/माह",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/तिमाही",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/वर्ष",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "{price}/माह के बराबर",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "लचीली मासिक बिलिंग",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "Coding Plan इन सेटिंग्स को प्रबंधित करता है। कुंजी खुद दर्ज करने के लिए API कुंजी वाला विकल्प चुनें।",
-  "settings.modelProvider.codingPlan.retry": "दोबारा कोशिश करें",
-  "settings.modelProvider.codingPlan.viewPrices": "कीमतें देखें",
-  "settings.modelProvider.codingPlan.productsLoading": "Coding Plan लोड हो रहा है...",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "{provider} से नवीनतम प्लान और कीमतें प्राप्त की जा रही हैं।",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "आपके लॉगिन की स्थिति पता नहीं चल सकी। दोबारा कोशिश करें।",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "लॉगिन की स्थिति फिर से जाँचें",
-  "settings.modelProvider.codingPlan.productsError": "प्लान लोड नहीं हो सके",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "प्लान देखने के लिए कनेक्ट करें",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "फिर से कनेक्ट करें",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "कीमतें और उपलब्ध Coding Plan विकल्प रीफ़्रेश करने के लिए अपना {provider} खाता फिर से कनेक्ट करें।",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "अपना खाता फिर से कनेक्ट करें और दोबारा कोशिश करें।",
-  "settings.modelProvider.codingPlan.productsEmpty": "कोई प्लान उपलब्ध नहीं है",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider} से इस खाते के लिए खरीदने योग्य कोई Coding Plan विकल्प नहीं मिला।",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "डायनैमिक प्लान उपलब्ध नहीं हैं",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "फ़िलहाल ऐप में सिर्फ़ Z.ai / BigModel Coding Plan का सब्सक्रिप्शन लिया जा सकता है।",
-  "settings.modelProvider.codingPlan.priceUnavailable": "कीमत उपलब्ध नहीं है",
-  "settings.modelProvider.codingPlan.systemBusy": "सिस्टम व्यस्त है। थोड़ी देर बाद फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "सब्सक्रिप्शन सेवा व्यस्त है",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "सिस्टम व्यस्त है",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "एक ऑर्डर अधूरा है। नई खरीद शुरू करने से पहले उसे पूरा करें या रद्द करें।",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "भुगतान अभी लंबित है। भुगतान पेज पर प्रक्रिया पूरी होने के बाद अपने Coding Plan की स्थिति फिर से जाँचें।",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
-    "Z.ai के ग्लोबल प्लान का भुगतान PayPal या Z.ai के आधिकारिक भुगतान पेज से करना होगा। इसके लिए Alipay की भुगतान अनुबंध प्रक्रिया इस्तेमाल नहीं की जा सकती।",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "भुगतान जारी रखने से पहले PayPal को अनुमति दें।",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal से अनुमति का लिंक नहीं मिला। थोड़ी देर बाद फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "इस खाते या क्षेत्र के लिए PayPal समर्थित नहीं है।",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "PayPal को अनुमति देने की प्रक्रिया रद्द हो गई। फिर से कोशिश करने के लिए PayPal दोबारा चुनें।",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "PayPal सब्सक्रिप्शन शुरू नहीं हो सका। जाँचें कि PayPal को अनुमति देने की प्रक्रिया पूरी हो गई है, फिर दोबारा कोशिश करें या कार्ड से भुगतान करें।",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "खरीदारी जारी रखने से पहले सुरक्षा सत्यापन पूरा करें।",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled": "सुरक्षा सत्यापन रद्द हो गया।",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "सुरक्षा सत्यापन विफल रहा। थोड़ी देर में फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.start.loginEnable": "चालू करने के लिए कनेक्ट करें",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Z.ai से कनेक्ट करें",
-  "settings.modelProvider.codingPlan.start.enabled": "चालू है",
-  "settings.modelProvider.codingPlan.start.freeBadge": "मुफ़्त",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "मुफ़्त प्लान शुरू करें",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "लॉगिन करने के बाद कोडिंग की बुनियादी सुविधाएँ उपलब्ध होंगी।",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} का ऑटो-रिन्यूअल प्लान",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "भुगतान डायलॉग बंद करें",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "प्लान की कीमत",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "छूट",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "मौजूदा प्लान का शेष मूल्य",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "देय राशि",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "कटौतियाँ",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "भुगतान के लिए Alipay से स्कैन करें",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "भुगतान की पुष्टि का इंतज़ार है...",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "भुगतान का QR कोड",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "QR कोड बन रहा है...",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError": "QR कोड नहीं बन सका। फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR कोड की वैधता समाप्त हो गई",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "QR कोड रीफ़्रेश करें",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "सब्सक्रिप्शन {price}/माह की दर से अपने आप रिन्यू होगा।",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "राशि पहले क्रेडिट से, फिर बैलेंस से और अंत में Alipay से कटेगी।",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "प्लान हर महीने रिन्यू होगा, जब तक आप सेवा की शर्तों के अनुसार इसे रद्द नहीं करते।",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "रिन्यूअल की तारीख से कम से कम 3 दिन पहले आप अपने प्लान के सारांश से ऑटो-रिन्यूअल बंद कर सकते हैं।",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "रिन्यूअल की तारीख से कम से कम 3 दिन पहले आप अपने ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "प्लान के सारांश",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": " से ऑटो-रिन्यूअल बंद कर सकते हैं।",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "खाता उपयोग नीति",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "सब्सक्रिप्शन वाले खाते का उपयोग केवल उत्पादों के लिए आधिकारिक रूप से तय दायरे में करें। खाता किसी तीसरे पक्ष को उधार न दें, हस्तांतरित न करें और न ही उसे इस्तेमाल करने के लिए दें। इसका उपयोग किसी अनुचित काम या नियमों का उल्लंघन करने के लिए न करें। उल्लंघन पाए जाने पर प्लेटफ़ॉर्म बिना रिफ़ंड के खाते पर पाबंदियाँ लगा सकता है या उसे प्रतिबंधित कर सकता है।",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "भुगतान करके आप सेवा की शर्तों और सब्सक्रिप्शन के ऑटो-रिन्यूअल की शर्तों से सहमत होते हैं। भुगतान के बाद वर्चुअल उत्पादों के लिए रिफ़ंड नहीं मिलता।",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "सेवा का तरीका",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle": "सेवा के तरीके का विवरण",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. मासिक प्लान की एकमुश्त खरीद केवल 1, 3, 6 या 12 महीने के लिए उपलब्ध है। 12 महीने की खरीद पर 10% की छूट मिलती है।\n2. निरंतर सब्सक्रिप्शन: ऑटो-रिन्यूअल की राशि पहले गिफ़्ट बैलेंस से, फिर बैलेंस से और अंत में Alipay से कटती है।",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "टीम प्लान की सेटिंग",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "प्लान का प्रकार",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "प्लान की सीटें",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "आप हमें अपने लिए ऑटो-रिन्यूअल चालू करने की अनुमति देते हैं",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / सीट / माह",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "रीफ़्रेश करें",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "प्रति सीट कीमत",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "प्रति सीट के हिसाब से कीमत",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "प्रति सीट कीमत",
-  "settings.modelProvider.codingPlan.enterprise.seats": "सीटें",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "सीटें",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "सीटें",
-  "settings.modelProvider.codingPlan.enterprise.duration": "अवधि",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "माह",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "तिमाही",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "वर्ष",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "महीने",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "वर्ष",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10% की छूट",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "गणना हो रही है...",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "BigModel से टीम प्लान की कीमतें लोड हो रही हैं...",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "फ़िलहाल कोई टीम प्लान उपलब्ध नहीं है।",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "टीम प्लान लोड नहीं हो सके",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "सेवा का तरीका",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "आप हमें अपने लिए ऑटो-रिन्यूअल चालू करने की अनुमति देते हैं। भुगतान की पुष्टि करने से पहले सेवा का तरीका, सीटों की संख्या और एकमुश्त खरीद की अवधि चुनें।",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "प्लान चुनी हुई बिलिंग अवधि के अनुसार अपने आप रिन्यू होता है।",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "चुनी हुई अवधि के लिए एकमुश्त खरीद।",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ सीट / माह",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ सीट / तिमाही",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ सीट / वर्ष",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "सीटों के हिसाब से टीम को ऐक्सेस",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "केंद्रीकृत बिलिंग और भुगतान",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "टीम का कोडिंग कोटा",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "बैलेंस से कटौती",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "गिफ़्ट बैलेंस इस्तेमाल करें",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "बैलेंस इस्तेमाल करें",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance": "मौजूदा गिफ़्ट बैलेंस: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance": "खाते का मौजूदा बैलेंस: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "बैलेंस जोड़ें",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "गिफ़्ट बैलेंस",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "कैश बैलेंस",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "उपलब्ध राशि: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "गिफ़्ट बैलेंस से कटौती",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "कैश बैलेंस से कटौती",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "ऑर्डर का अनुमान तैयार होते ही भुगतान राशि अपडेट हो जाएगी।",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "भुगतान संबंधी जानकारी",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "BigModel बैलेंस और गिफ़्ट बैलेंस से होने वाली कटौतियों का अनुमान लगाता है। निरंतर सब्सक्रिप्शन के लिए इन कटौतियों के बाद भी तीसरे पक्ष के ज़रिए भुगतान की न्यूनतम आवश्यक राशि बची रहनी चाहिए।",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "राशि का विवरण",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "सीटें",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} सीटें",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "ऑर्डर की मूल राशि",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} की छूट",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "मुझे स्वीकार है: ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "टीम प्लान खरीद अनुबंध",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "रद्द करें",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "पुष्टि करें और भुगतान करें",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "{product} एंटरप्राइज़ प्लान खरीदें",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
-    "{product} एंटरप्राइज़ प्लान का भुगतान",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "QR कोड में दी गई कुल राशि की गणना सीटों की संख्या और खरीद की अवधि के आधार पर की गई है।",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "बैलेंस और गिफ़्ट बैलेंस से कटौतियाँ भुगतान की पुष्टि वाले पेज पर तय किए गए अनुमान के अनुसार होंगी।",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "भुगतान सफल होने पर एंटरप्राइज़ प्लान की कीमतें और Coding Plan के तहत मिलने वाले लाभ अपने आप अपडेट हो जाएँगे।",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "आपके एक ऑर्डर का भुगतान बाकी है",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "इसी ऑर्डर के साथ आगे बढ़ें? आप इस ऑर्डर को रद्द करके नया प्लान चुन सकते हैं या मूल ऑर्डर का भुगतान जारी रख सकते हैं।",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "ऑर्डर रद्द करें",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "भुगतान जारी रखें",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "जिस ऑर्डर का भुगतान बाकी है, उसका प्लान नहीं मिला। प्लान की सूची रीफ़्रेश करके फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} का वैश्विक भुगतान",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "देय राशि: {price}। PayPal चुनें या Z.ai के आधिकारिक भुगतान पेज पर आगे बढ़ें।",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "PayPal को अनुमति देने वाला पेज खोलें, फिर आगे बढ़ने के लिए यहाँ लौटें।",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "PayPal पर जाएँ",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
-    "मैंने PayPal को अनुमति दे दी है, भुगतान जारी रखें",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "भुगतान का तरीका",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "क्रेडिट कार्ड / डेबिट कार्ड",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "सहेजे गए कार्ड",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "कार्ड की सूची रीफ़्रेश करें",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "कार्ड हटाएँ",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "सहेजे गए कार्ड लोड हो रहे हैं...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "अभी कोई कार्ड सहेजा नहीं गया है।",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "कार्ड जोड़ें",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "कार्ड बदलें",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "वैधता समाप्ति: {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "कार्ड की जानकारी",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "कार्ड पर लिखा नाम",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "बिलिंग पता",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "देश",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired": "बिलिंग के लिए देश या क्षेत्र चुनें।",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "पते की पहली पंक्ति",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "शहर",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "डाक कोड",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "कार्ड से भुगतान करें",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "कार्ड सहेजें",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "पुष्टि करें",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "मूल कीमत",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "छूट",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "मौजूदा प्लान का क्रेडिट",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "देय राशि",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "कटौतियाँ",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "पुष्टि करने से पहले कार्ड जोड़ें।",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe अभी लोड हो रहा है। थोड़ी देर में फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "कार्ड की जानकारी भरने का फ़ॉर्म अभी तैयार नहीं है। रीफ़्रेश करके फिर कोशिश करें।",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "Stripe 3DS सत्यापन विफल रहा।",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "Stripe का भुगतान तरीका विफल रहा।",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "इस बिल्ड में Stripe से कार्ड की जानकारी दर्ज करने की सुविधा कॉन्फ़िगर नहीं की गई है।",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "शायद बाद में",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "रिन्यूअल नीति",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "खाता उपयोग नीति",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "माह",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "तिमाही",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "वर्ष",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "मासिक",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "तिमाही",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "वार्षिक",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "हर {period} {price} अपने आप चार्ज किए जाएँगे।",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "आगे के रिन्यूअल आपके चुने हुए सब्सक्रिप्शन चक्र के अनुसार होंगे। रिन्यूअल की असल राशि आपके रिन्यूअल बिल के अनुसार तय होगी।",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "भुगतान पहले बोनस क्रेडिट से, फिर आपके खाते की शेष राशि से और अंत में क्रेडिट कार्ड से लिया जाएगा।",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "क्रेडिट कार्ड से भुगतान के लिए एक छोटी न्यूनतम राशि तय है। अगर बची हुई राशि इससे कम है, तो हम कटौती बढ़ाकर इस न्यूनतम राशि के बराबर कर देंगे।",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "जब तक आप हमारी सेवा की शर्तों के अनुसार सब्सक्रिप्शन रद्द नहीं करते, {period} शुल्क लिया जाता रहेगा।",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "रिन्यूअल की तारीख से कम से कम 1 दिन पहले आप अपनी ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink": "सब्सक्रिप्शन सेटिंग",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix":
-    " में ऑटो-रिन्यूअल बंद कर सकते हैं।",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "केवल सब्सक्राइबर ही GLM Coding Plan का इस्तेमाल कर सकता है, और वह भी केवल ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
-    "आधिकारिक रूप से समर्थित प्रोडक्ट",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    " में। इसे साझा करना, दोबारा बेचना, हस्तांतरित करना या किसी तीसरे पक्ष को ऐक्सेस देना सख्त मना है। अनुचित या अनधिकृत इस्तेमाल या नीति के उल्लंघन पर खाता तुरंत प्रतिबंधित या निलंबित किया जा सकता है और कोई रिफ़ंड नहीं मिलेगा। कृपया हमारी ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "शर्तों",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " और ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "नीति",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": " का पालन करें।",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "आप सहमत हैं कि Z.ai आपके कार्ड से ऊपर दी गई राशि अभी लेगा और फिर आपके सब्सक्रिप्शन प्लान के अनुसार नियमित रूप से लेता रहेगा, जब तक आप हमारी ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "शर्तों",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix":
-    " के अनुसार सब्सक्रिप्शन रद्द नहीं करते।",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "भुगतान करके आप ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "सेवा समझौते",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " और ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "सब्सक्रिप्शन और ऑटो-रिन्यूअल समझौते",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    " से सहमत होते हैं। भुगतान के बाद वर्चुअल प्रोडक्ट के लिए रिफ़ंड नहीं मिलता।",
-  "settings.modelProvider.codingPlan.product.soldOut": "बिक चुका है",
-  "settings.modelProvider.codingPlan.product.forbidden": "इस खाते के लिए उपलब्ध नहीं है",
-  "settings.modelProvider.codingPlan.product.unavailable": "उपलब्ध नहीं है",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "अभी सब्सक्राइब करें",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
-    "यह प्लान खरीदने के लिए उपलब्ध नहीं है। ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "विवरण देखें",
-  "settings.modelProvider.codingPlan.product.included": "शामिल है",
-  "settings.modelProvider.codingPlan.product.firstPromo": "पहले सब्सक्रिप्शन पर छूट",
-  "settings.modelProvider.codingPlan.product.delay": "{time} से लागू",
-  "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "बुनियादी उपयोग सीमाएँ",
-  "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
-    "Lite के सभी लाभ और Lite की तुलना में 5 गुना उपयोग",
-  "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary":
-    "Pro के सभी लाभ और Lite की तुलना में 20 गुना उपयोग",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "बुनियादी उपयोग कोटा",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
-    "Lite का 5 गुना उपयोग कोटा + Lite के सभी लाभ",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
-    "Lite का 20 गुना उपयोग कोटा + Pro के सभी लाभ",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "बुनियादी उपयोग कोटा",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
-    "छोटे रेपो में छोटे-छोटे बदलाव",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
-    "नवीनतम मॉडल चरणों में उपलब्ध होंगे",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20+ कोडिंग टूल",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
-    "Lite का 5 गुना उपयोग कोटा",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
-    "मध्यम आकार के रेपो में रोज़मर्रा का डेवलपमेंट",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
-    "नवीनतम मॉडल के ऐक्सेस में प्राथमिकता",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "चुनिंदा MCP टूल",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
-    "Lite का 20 गुना उपयोग कोटा",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
-    "मध्यम से बड़े रेपो में गहन डेवलपमेंट",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
-    "नवीनतम मॉडल का ऐक्सेस सबसे पहले",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
-    "अधिक माँग के समय संसाधनों में प्राथमिकता",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "बुनियादी उपयोग शामिल है",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1": "छोटे रेपो में क्रमिक बदलाव",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
-    "नवीनतम मॉडल धीरे-धीरे उपलब्ध होंगे",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20+ कोडिंग टूल",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "Lite की तुलना में 5 गुना उपयोग",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1": "मध्यम आकार के रेपो में डेवलपमेंट",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "मॉडल के ऐक्सेस में प्राथमिकता",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "चुनिंदा MCP टूल",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "Lite की तुलना में 20 गुना उपयोग",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1": "मध्यम से बड़े रेपो में काम",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "मॉडल का ऐक्सेस सबसे पहले",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "अधिक माँग के समय प्राथमिकता",
   "settings.modelProvider.enabledStatus": "सक्षम",
   "settings.modelProvider.enableModel": "सक्षम करें",
   "settings.modelProvider.disabledStatus": "अक्षम",
@@ -5162,7 +4573,6 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus (जटिल टास्क)",
   "settings.modelProvider.slot.reasoning": "Reasoning (तर्क वाले टास्क)",
   "settings.modelProvider.mappingNotSet": "सेट नहीं है",
-  "settings.modelProvider.presetTitle": "प्रोवाइडर",
   "settings.usage.sectionTitle": "उपयोग के आँकड़े",
   "settings.usage.sectionDescription": "ये आँकड़े ऐप के लोकल सेशन इतिहास पर आधारित हैं।",
   "settings.usage.sectionDescriptionRemote":
@@ -5202,10 +4612,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.entitlementExpires": "{date} को समाप्त होगा",
   "settings.usage.entitlementResetTime": "अगला रीसेट",
   "settings.usage.entitlementTokenUsage": "5 घंटे के प्रॉम्प्ट कोटे का {percent} इस्तेमाल हुआ",
-  "settings.usage.quotaTitle": "शेष कोटा",
-  "settings.usage.entitlementFiveHourUsage": "5 घंटे का शेष कोटा",
-  "settings.usage.entitlementWeeklyUsage": "शेष साप्ताहिक कोटा",
-  "settings.usage.entitlementMonthlyMcpUsage": "टूल कॉल",
   "settings.usage.entitlementResetAt": "{time} पर रीसेट होगा",
   "settings.usage.entitlementUsageDetails": "टूल उपयोग का विवरण",
   "settings.usage.entitlementPromptCap": "5 घंटे का प्रॉम्प्ट कोटा",
@@ -5226,7 +4632,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "सब्सक्रिप्शन नहीं है",
   "settings.usage.entitlementStatusNotConfigured": "कॉन्फ़िगर नहीं किया गया",
   "sidebar.usage.summaryTitle": "पिछले 30 दिन",
-  "sidebar.usage.plan.upgrade": "अपग्रेड करें",
   "sidebar.usage.plan.noPlanShort": "कोई प्लान नहीं",
   "sidebar.usage.plan.remainingShort": "{value} शेष",
   "sidebar.usage.plan.planTypeValue": "प्लान: {plan}",
@@ -5347,7 +4752,6 @@ const hiIN: Record<string, string> = {
   "settings.usage.dayLabel.fri": "शुक्र",
   "settings.modelProvider.presetDescription":
     "Z.ai और BigModel के बिल्ट-इन प्रोवाइडर, जिन्हें OAuth की मदद से कॉन्फ़िगर किया जा सकता है।",
-  "settings.modelProvider.presetEmpty": "अभी सिंक नहीं हुआ है। पहले OAuth लॉगिन पूरा करें।",
   "settings.modelProvider.customTitle": "कस्टम प्रोवाइडर",
   "settings.modelProvider.refresh": "रीफ़्रेश करें",
   "settings.modelProvider.reorderProvider": "प्रोवाइडर का क्रम बदलने के लिए खींचें",
@@ -7592,8 +6996,6 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन पर स्विच करें या बाद में फिर कोशिश करें।",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "सिस्टम व्यस्त है और अपने आप दोबारा कोशिश करने की सीमा पूरी हो गई है। बाद में फिर कोशिश करें या Coding Plan सब्सक्रिप्शन पर स्विच करें।",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "मौजूदा मॉडल के लिए एक साथ अनुरोध भेजने की सीमा पूरी हो गई है। अपना मौजूदा टास्क जारी रखने के लिए मॉडल बदलें।",
   "chat.quota.providerLimited":
     "मौजूदा खाते का कोटा या प्लान की सीमा पूरी हो गई है। जारी रखने के लिए प्लान अपग्रेड करें या उसमें बदलाव करें।",
   "chat.quota.action.upgrade": "अपग्रेड करें",

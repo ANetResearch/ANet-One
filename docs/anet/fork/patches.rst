@@ -239,3 +239,6 @@ Current patches
    * - ``0045-readme.patch``
      - README in English and Chinese with illustrations, and the developer
        guide moved to ``docs/development.md`` and ``docs/development.zh-CN.md``.
+   * - ``0046-no-coding-plans.patch``
+     - Coding plan purchase, upgrade and subscription removed from the
+       application and the services (:doc:`services`).

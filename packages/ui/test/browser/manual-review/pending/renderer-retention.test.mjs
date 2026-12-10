@@ -48,12 +48,7 @@ before(async () => {
         {
           name: "retention-boundaries",
           enforce: "pre",
-          load: (id) => {
-            // 付费导航不在引用生命周期场景内；保留真实 Composer、工具栏、Lexical 和状态 hook。
-            if (id.endsWith("/settings/CodingPlanUpgradeDialogProvider.tsx"))
-              return "export const useCodingPlanUpgradeDialog=()=>({openCodingPlanUpgrade:()=>false}); export const useOptionalCodingPlanUpgradeDialog=()=>null;";
-            return baseline.get(id);
-          },
+          load: (id) => baseline.get(id),
         },
         ...config.plugins,
       ],

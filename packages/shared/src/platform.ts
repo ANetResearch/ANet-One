@@ -785,7 +785,6 @@ export const DesktopCommandIds = {
   OpenResourceManager: "openResourceManager",
   ToggleANetOneStdioTapDevProxy: "toggleANetOneStdioTapDevProxy",
   ClearAllData: "clearAllData",
-  ClearCodingPlanWebviewStorage: "clearCodingPlanWebviewStorage",
   GetCuaOsSupport: "getCuaOsSupport",
 } as const;
 

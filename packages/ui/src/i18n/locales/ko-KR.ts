@@ -639,8 +639,6 @@ const koKR: Record<string, string> = {
   "bashOutput.error.unsupported": "이 런타임은 백그라운드 출력을 지원하지 않습니다",
   "bashOutput.error.read_failed": "출력 파일을 읽을 수 없습니다",
   "bashOutput.error.query_failed": "작업 런타임에 연결할 수 없습니다",
-  "purchase.entry.loading": "요금제 로드 중…",
-  "purchase.entry.retry": "요금제를 불러올 수 없습니다. 다시 시도",
   "bots.runtime.deliveryFailed": "봇 응답 전송 실패",
   "bots.runtime.deliveryFailedDescription":
     "메시지를 전송할 수 없습니다. 문제 해결을 위해 아래 세부 정보를 공유하세요. 다음 전송에 성공하면 이 알림은 사라집니다.",
@@ -669,10 +667,6 @@ const koKR: Record<string, string> = {
     "플랜 사용 가능 여부가 변경되었습니다. 모델 설정에서 연결을 선택하세요.",
   "settings.modelProvider.connectionSwitchFailed":
     "플랜을 전환할 수 없습니다. 기존 연결은 변경되지 않았습니다. 다시 시도하세요.",
-  "settings.modelProvider.connectionUnavailable":
-    "선택한 연결을 사용할 수 없습니다. 다른 연결을 선택하세요.",
-  "settings.modelProvider.navigationUnavailable":
-    "요청한 공급자를 사용할 수 없습니다. 다른 공급자를 선택하세요.",
   "workspace.context.lastActivity": "마지막 활동 {time}",
   "bots.privateDelivery.retry": "응답 다시 보내기",
   "bots.privateDelivery.retryHint":
@@ -709,60 +703,6 @@ const koKR: Record<string, string> = {
   "bots.group.confirmNotReceived": "확인됨: 수신 안 됨",
   "bots.group.resend": "결과 다시 보내기",
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "받을 수 있는 체험 플랜",
-  "manualClaimPlan.banner.tag": "기간 한정 혜택",
-  "manualClaimPlan.banner.unit.tokens": "TOKENS",
-  "manualClaimPlan.banner.subtitle.daily": "{model} 일일 보너스",
-  "manualClaimPlan.banner.subtitle.oneTime": "{model} 1회 보너스",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} 매일 {amount} {unit}",
-  "manualClaimPlan.banner.period.daily": "매일",
-  "manualClaimPlan.banner.period.oneTime": "1회",
-  "manualClaimPlan.banner.bonus": "보너스",
-  "manualClaimPlan.banner.close": "혜택 닫기",
-  "manualClaimPlan.banner.claim": "받기",
-  "manualClaimPlan.banner.dismissConfirm.title": "받을 기회를 놓치게 됩니다",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "이 혜택을 받을 수 있는 기회는 한정되어 있습니다. 닫으면 이번 기회를 놓칠 수 있습니다. 지금 받으시겠습니까?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "지금 받기",
-  "manualClaimPlan.banner.dismissConfirm.close": "그래도 닫기",
-  "manualClaimPlan.claim.success.title": "이제 {plan}을(를) 사용할 수 있습니다",
-  "manualClaimPlan.claim.success.description": "Start Plan을 사용할 준비가 되었습니다.",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " 사용 준비가 완료되었습니다.",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": "은(는) ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": "부터 사용할 수 있습니다.",
-  "manualClaimPlan.claim.failure.notFound": "이 플랜은 존재하지 않습니다.",
-  "manualClaimPlan.claim.failure.unavailable": "이 혜택은 종료되었거나 사용할 수 없습니다.",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "이미 이 플랜을 받았습니다.",
-  "manualClaimPlan.claim.failure.ineligible": "계정 또는 앱 버전이 이 혜택의 대상이 아닙니다.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "오늘 받을 수 있는 수량이 모두 소진되었습니다.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "오늘 받을 수 있는 수량이 모두 소진되었습니다. 다음 기회에 다시 확인하세요.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "오늘 받을 수 있는 수량이 모두 소진되었습니다. 내일 다시 시도하세요.",
-  "manualClaimPlan.claim.failure.invalidRequest":
-    "잘못된 요청입니다. 새로고침한 후 다시 시도하세요.",
-  "manualClaimPlan.claim.failure.loginRequired": "이 플랜을 받으려면 먼저 로그인하세요.",
-  "manualClaimPlan.claim.failure.generic": "받기에 실패했습니다. 나중에 다시 시도하세요.",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Start Plan이 아직 준비되지 않았습니다. 모델 설정은 변경되지 않았습니다. 나중에 새로고침한 후 다시 시도하세요.",
-  "manualClaimPlan.claim.dialog.confirm": "사용 시작",
-  "manualClaimPlan.claim.dialog.startsAt": "시작",
-  "manualClaimPlan.claim.dialog.endsAt": "유효 기간",
-  "manualClaimPlan.claim.dialog.replay": "티켓 애니메이션 다시 보기",
-  "manualClaimPlan.claim.share.label": "복사 및 공유",
-  "manualClaimPlan.claim.share.close": "공유 닫기",
-  "manualClaimPlan.claim.share.getImage": "이미지 받기",
-  "manualClaimPlan.claim.share.saveImage": "이미지 저장",
-  "manualClaimPlan.claim.share.copyImage": "이미지 복사",
-  "manualClaimPlan.claim.share.copyText": "텍스트 복사",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "이미지가 복사되었습니다",
-  "manualClaimPlan.claim.share.actionFailed": "공유 작업에 실패했습니다. 다시 시도하세요.",
-  "manualClaimPlan.claim.share.twitterText":
-    "ANet One에서 {subtitle}을(를) 받았어요. ANet One를 다운로드하고 설치해서 받아 보세요. https://zcode.z.ai",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X 게시물 텍스트",
   // Common
   "common.loading": "로드 중...",
   "common.listSeparator": ", ",
@@ -4165,7 +4105,6 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.viewUsage": "사용량 보기",
   "settings.modelProvider.useSubscription": "구독 사용",
   "settings.modelProvider.or": "또는",
-  "settings.modelProvider.connectionMode": "연결 방식",
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "개인 플랜",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
@@ -4177,532 +4116,11 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "개인",
   "settings.modelProvider.connectionMode.startPlanBadge": "무료",
   "settings.modelProvider.connectionMode.teamPlanBadge": "팀",
-  "settings.modelProvider.connectionMode.loadFailed": "연결 설정을 불러오지 못했습니다",
   "settings.modelProvider.connectionMode.noAvailablePlan": "사용 가능한 플랜 없음",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "계정 공급자 구성을 사용할 수 없습니다. 새로고침한 후 다시 시도하세요.",
-  "settings.modelProvider.startPlan.login": "로그인",
-  "settings.modelProvider.startPlan.status.loginRequired":
-    "Start Plan을 보고 사용하려면 로그인하세요",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan이 만료되었습니다",
-  "settings.modelProvider.startPlan.status.noPlan": "사용 가능한 Start Plan이 없습니다",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "로그인이 만료되었습니다. 다시 로그인하세요.",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "오늘",
-  "settings.modelProvider.startPlan.meta.tomorrow": "내일",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "체험 플랜",
-  "settings.modelProvider.startPlan.eligibleNewUser": "신규 사용자",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "토큰",
-  "settings.modelProvider.startPlan.preview.period.daily": "일 {unit}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "일일 할당량 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "할당량 · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} 각 {quota}",
-  "settings.modelProvider.startPlan.balance.title": "오늘 잔액",
-  "settings.modelProvider.startPlan.balance.remaining": "{value} 토큰 남음",
-  "settings.modelProvider.startPlan.balance.used": "{value} 사용됨",
-  "settings.modelProvider.startPlan.highlight.trial.label": "체험 기간",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5일(달력 기준)",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "ANet One 3.x에 로그인한 후부터 기간이 시작됩니다.",
-  "settings.modelProvider.startPlan.highlight.quota.label": "일일 할당량",
-  "settings.modelProvider.startPlan.highlight.quota.value": "매일 3M 토큰",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "플랫폼 GLM 플래그십 모델이 매일 3M 토큰의 체험 할당량을 공유합니다.",
-  "settings.modelProvider.startPlan.highlight.metering.label": "계량",
-  "settings.modelProvider.startPlan.highlight.metering.value": "플랫폼 모델 사용 후",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "플랫폼 GLM 플래그십 모델을 사용한 경우에만 계량됩니다.",
-  "settings.modelProvider.startPlan.compatibility":
-    "BYOK 및 BYOA를 지원합니다. Base URL, API 형식, API Key는 ANet One가 자동으로 관리합니다.",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "플랜 업그레이드",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "플랜 페이지에 로그인할 수 없습니다. 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.webview.retry": "다시 시도",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "플랜 페이지를 불러오지 못했습니다.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "공식 웹사이트에서 구매",
-  "settings.modelProvider.codingPlan.status.loginRequired": "로그인되지 않음",
-  "settings.modelProvider.codingPlan.status.disconnected": "연결되지 않음",
-  "settings.modelProvider.codingPlan.status.checking": "확인 중",
-  "settings.modelProvider.codingPlan.status.notPurchased": "구독하지 않음, 구독 후 활성화됩니다",
-  "settings.modelProvider.codingPlan.status.purchased": "구독 중",
-  "settings.modelProvider.codingPlan.status.unavailable": "가져오기 실패",
   "settings.modelProvider.remoteOAuthNotReady":
     "원격 Source에서는 OAuth 로그인을 직접 시작할 수 없습니다. API Key를 구성하거나 로컬 Source에서 로그인된 계정을 동기화하세요.",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "팀 플랜이 만료되었습니다. 팀 관리자에게 문의하세요.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "팀 플랜이 할당되지 않았습니다. 팀 관리자에게 문의하세요.",
-  "settings.modelProvider.codingPlan.status.unsupported": "아직 지원되지 않음",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
-    "이 BigModel 계정은 아직 등록되지 않았습니다. 먼저 등록하세요.",
-  "settings.modelProvider.codingPlan.bigmodel.registerAction": "등록",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Coding Plan 이용 권한을 보려면 연결하세요.",
-  "settings.modelProvider.codingPlan.description.checking":
-    "현재 공급자 API Key로 Coding Plan 이용 권한을 확인하는 중입니다.",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "현재 API Key 또는 계정에 활성 Coding Plan이 없습니다.",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "Coding Plan이 활성화되어 이 공급자에서 사용할 수 있습니다.",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "플랜을 가져오지 못했습니다. 다시 로그인한 후 시도하세요.",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "Coding Plan 이용 권한을 확인할 수 없습니다. 다시 연결한 후 시도하세요.",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "이 공급자는 아직 Coding Plan 상태 확인을 지원하지 않습니다.",
-  "settings.modelProvider.codingPlan.login": "{provider}에 로그인",
-  "settings.modelProvider.codingPlan.connect": "{provider}에 연결",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "로그인 후 구매",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "연결 후 구매",
-  "settings.modelProvider.codingPlan.disconnect": "연결 해제",
-  "settings.modelProvider.codingPlan.subscribe": "구독",
-  "settings.modelProvider.codingPlan.upgrade": "업그레이드",
-  "settings.modelProvider.codingPlan.renew": "갱신",
-  "settings.modelProvider.codingPlan.currentPlan": "현재",
-  "settings.modelProvider.codingPlan.purchased": "구매함",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "만료됨",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "종료됨",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "뒤로",
-  "settings.modelProvider.codingPlan.purchase.title": "Coding Plan 업그레이드",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "요금제",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "나에게 꼭 맞는 요금제를 찾아 AI 코딩을 시작하세요.",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "자세히 보기",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "결제 주기 선택",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "결제 확인",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "결제",
-  "settings.modelProvider.codingPlan.purchase.personal": "개인",
-  "settings.modelProvider.codingPlan.purchase.team": "팀",
   "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "개인용",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "팀용",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "플랫폼 GLM 플래그십 모델 할당량을 무료로 사용해 보세요.",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "개인용",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "전용 Coding Plan 할당량이 필요한 개인 개발자를 위한 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "일시 품절",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "팀용",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "좌석과 통합 결제가 필요한 팀 협업용 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "공유 할당량과 좌석 관리가 필요한 소규모 팀을 위한 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "더 많은 할당량과 유연한 좌석이 필요한 대규모 엔지니어링 팀을 위한 플랜입니다.",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "플랜 선택",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "먼저 플랜 용량을 비교하세요. 결제 주기와 최종 결제는 다음 단계에서 확인합니다.",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "선택",
-  "settings.modelProvider.codingPlan.purchase.select": "선택",
-  "settings.modelProvider.codingPlan.purchase.selected": "선택됨",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}부터",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "결제 금액 계산 중",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "잠시 기다려 주세요. 확인과 결제에는 같은 결제 정보가 사용됩니다.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "결제 금액을 확인할 수 없습니다. 돌아가서 결제 주기를 다시 선택하세요.",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "팀 플랜",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "좌석, 공유 할당량, 통합 결제는 추후 제공될 예정입니다.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "공유 할당량, 좌석 관리, 통합 결제.",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "출시 예정",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle": "{plan}의 결제 주기 선택",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "가격과 할인은 결제 전에 새로고침됩니다. 최종 금액은 결제 단계에서 확인합니다.",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "결제 계속",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "플랜",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "결제 주기",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "오늘 결제 금액",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "상태",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "서비스 기간",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "{period}마다 자동 갱신",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "갱신 정책",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "취소하지 않으면 구독이 {price}{unit}에 자동으로 갱신됩니다.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "최종 할인, 크레딧, 결제 금액은 다음 결제 미리 보기에서 확인합니다.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "다음 갱신 전에 요금제 관리에서 자동 갱신을 끌 수 있습니다.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "갱신 정책 및 구독 약관을 이해했으며 이에 동의합니다.",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "결제 준비 중",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "보안 확인 대기 중",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "결제 확인 대기 중",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted":
-    "이 결제 페이지에서 결제를 완료하세요",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "결제 채널이 완료될 때까지 이 패널을 열어 두세요. 결제가 완료되기 전에는 결제 확인 페이지로 돌아갈 수 있습니다.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "결제 진행 중",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "결제 완료",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "Coding Plan 결제가 완료되었습니다. 이 패널을 닫으면 공급자 상태가 새로고침됩니다.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "결제가 완료되었습니다. 플랜 상태를 새로고침하는 중이며, 이 패널을 닫아도 공급자 페이지에서 계속 새로고침됩니다.",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "동기화 중",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "활성",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "지금 새로고침",
-  "settings.modelProvider.codingPlan.purchase.done": "완료",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "팀 플랜에 멤버 할당",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "BigModel 팀 플랜 관리 페이지에서 본인 또는 다른 멤버를 추가하세요. 할당되면 ANet One에서 팀 할당량을 사용할 수 있습니다.",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "팀 플랜 관리",
-  "settings.modelProvider.codingPlan.manage": "관리",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Start Plan",
-  "settings.modelProvider.planCard.usage.fiveHour": "5시간 사용량",
-  "settings.modelProvider.planCard.usage.week": "1주 사용량",
-  "settings.modelProvider.planCard.usage.totalTokens": "총 토큰",
-  "settings.modelProvider.codingPlan.recheck": "다시 확인",
-  "settings.modelProvider.codingPlan.checkingPlans": "확인 중...",
-  "settings.modelProvider.codingPlan.switchAccount": "계정 전환",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "API Key 사용",
-  "settings.modelProvider.codingPlan.nextResetAt": "할당량 초기화: {date}",
-  "settings.modelProvider.codingPlan.renewsAt": "갱신일: {date}",
-  "settings.modelProvider.codingPlan.expiresAt": "만료일: {date}",
-  "settings.modelProvider.startPlan.pendingUntil": "대기 중: {date}까지",
-  "settings.modelProvider.startPlan.refreshEntitlement": "이용 권한 새로고침",
-  "settings.modelProvider.startPlan.expiresAt": "만료일: {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "BigModel - API Key 열기",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "150% 할당량 이벤트 자세히 보기",
-  "settings.modelProvider.codingPlan.audience.personal": "개인",
-  "settings.modelProvider.codingPlan.audience.enterprise": "기업",
-  "settings.modelProvider.codingPlan.period.monthly": "월간",
-  "settings.modelProvider.codingPlan.period.quarterly": "분기",
-  "settings.modelProvider.codingPlan.period.yearly": "연간",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/월",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/분기",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/년",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/월",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/분기",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/년",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "월 {price} 상당",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "유연한 월별 결제",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "이 설정은 Coding Plan에서 관리됩니다. 키를 직접 입력하려면 API Key 항목을 사용하세요.",
-  "settings.modelProvider.codingPlan.retry": "다시 시도",
-  "settings.modelProvider.codingPlan.viewPrices": "가격 보기",
-  "settings.modelProvider.codingPlan.productsLoading": "Coding Plan 불러오는 중",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "{provider}에서 최신 요금제와 가격을 가져오는 중입니다.",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "로그인 상태를 읽지 못했습니다. 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "로그인 상태 다시 확인",
-  "settings.modelProvider.codingPlan.productsError": "요금제를 불러올 수 없습니다",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "연결하여 요금제 보기",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "다시 연결",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "가격과 구매 가능한 Coding Plan 상품을 새로고침하려면 {provider} 계정을 다시 연결하세요.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "계정을 다시 연결한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.productsEmpty": "사용 가능한 요금제가 없습니다",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider}에서 이 계정에 대해 구매 가능한 Coding Plan 상품을 반환하지 않았습니다.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "동적 요금제를 사용할 수 없습니다",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "앱 내 구독은 현재 Z.ai / BigModel Coding Plan에만 연결되어 있습니다.",
-  "settings.modelProvider.codingPlan.priceUnavailable": "가격 정보 없음",
-  "settings.modelProvider.codingPlan.systemBusy": "시스템이 혼잡합니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "구독 혼잡",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "시스템 혼잡",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "완료되지 않은 주문이 있습니다. 새로 구매하기 전에 해당 주문을 완료하거나 취소하세요.",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "결제가 아직 진행 중입니다. 결제 페이지가 완료되면 Coding Plan 상태를 다시 확인하세요.",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
-    "Z.ai 글로벌 요금제는 Alipay 서명 절차가 아닌 PayPal 또는 Z.ai 공식 결제 페이지를 통해 결제해야 합니다.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "결제를 계속하기 전에 PayPal을 승인하세요.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal에서 승인 링크를 반환하지 않았습니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "이 계정 또는 지역에서는 PayPal을 지원하지 않습니다.",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "PayPal 승인이 취소되었습니다. 다시 시도하려면 PayPal을 다시 선택하세요.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "PayPal 구독을 생성할 수 없습니다. PayPal 승인이 완료되었는지 확인한 후 다시 시도하거나 카드로 결제하세요.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "구매를 계속하기 전에 보안 인증을 완료하세요.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled": "보안 인증이 취소되었습니다.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "보안 인증에 실패했습니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.start.loginEnable": "연결하여 사용",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Z.ai 연결",
-  "settings.modelProvider.codingPlan.start.enabled": "사용 중",
-  "settings.modelProvider.codingPlan.start.freeBadge": "무료",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "무료 플랜 시작",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "로그인하면 기본 코딩 기능을 사용할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} 자동 갱신 요금제",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "결제 대화상자 닫기",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "요금제 가격",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "할인",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "현재 요금제 잔여 가치",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "결제 금액",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "차감",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "Alipay로 스캔하여 결제",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "결제 확인 대기 중",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "결제 QR 코드",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "QR 코드 생성 중",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError":
-    "QR 코드를 생성할 수 없습니다. 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR 코드가 만료되었습니다",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "QR 코드 새로고침",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "구독은 월 {price}(으)로 자동 갱신됩니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "차감 순서: 크레딧, 잔액, Alipay 순입니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "서비스 약관에 따라 취소할 때까지 요금제가 매월 갱신됩니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "갱신일 최소 3일 전에 요금제 개요에서 자동 갱신을 해제할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "갱신일 최소 3일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "요금제 개요",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "계정 사용 정책",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "구독한 계정은 공식적으로 허용된 제품 범위 내에서만 사용하세요. 제3자에게 대여, 양도 또는 제공하지 말고, 부적절하거나 규칙을 위반하는 행위에 사용하지 마세요. 위반이 확인되면 플랫폼은 환불 없이 계정을 제한하거나 정지할 수 있습니다.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "결제 시 서비스 및 구독 자동 갱신 약관에 동의한 것으로 간주됩니다. 가상 상품은 결제 후 환불되지 않습니다.",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "서비스 방식",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle": "서비스 방식 상세",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. 월 단위 일회성 구매는 1, 3, 6, 12개월만 지원합니다. 12개월 구매 시 10% 할인됩니다.\n2. 연속 구독: 자동 갱신 시 증정 잔액 > 잔액 > Alipay 순서로 차감됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "팀 플랜 구성",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "요금제 유형",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "요금제 좌석 수",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "자동 갱신 활성화를 승인합니다",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / 좌석 / 월",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "새로고침",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "좌석당 가격",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "좌석당 가격",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "좌석당 가격",
-  "settings.modelProvider.codingPlan.enterprise.seats": "좌석 수",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "좌석",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "좌석",
-  "settings.modelProvider.codingPlan.enterprise.duration": "기간",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "개월",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "분기",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "년",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "개월",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "년",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10% 할인",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "계산 중",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "BigModel에서 팀 요금제 가격을 불러오는 중입니다.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "현재 이용 가능한 팀 요금제 상품이 없습니다.",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "팀 요금제를 불러올 수 없습니다",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "서비스 방식",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "자동 갱신 활성화를 승인합니다. 결제를 확인하기 전에 서비스 방식, 좌석 수, 일회성 구매 기간을 선택하세요.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "선택한 결제 주기로 자동 갱신됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "선택한 기간에 대한 일회성 구매입니다.",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ 좌석 / 월",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ 좌석 / 분기",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ 좌석 / 년",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "좌석 기반 팀 이용 권한",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "통합 청구 및 결제",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "팀 코딩 할당량",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "증정 잔액 사용",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "잔액 사용",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance": "현재 증정 잔액 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance": "현재 계정 잔액 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "충전",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "증정 잔액",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "현금 잔액",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "사용 가능 {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "증정 잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "현금 잔액 차감",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "주문 견적이 준비되면 결제 금액이 업데이트됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "결제 안내",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "잔액 및 증정 차감액은 BigModel에서 산정합니다. 연속 구독은 필요한 최소 제3자 결제 금액을 유지해야 합니다.",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "금액 상세",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "좌석 수",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count}석",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "원래 주문 금액",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} 할인",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "다음에 동의합니다: ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "팀 요금제 구매 약관",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "취소",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "확인 및 결제",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "{product} 기업 요금제 구매",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title": "{product} 기업 요금제 결제",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "QR 금액은 좌석 수와 구매 기간에 따라 계산된 총액입니다.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "잔액 및 증정 차감은 결제 확인 페이지에서 확정된 견적을 따릅니다.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "결제가 완료되면 기업 가격과 Coding Plan 이용 권한이 자동으로 새로고침됩니다.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "미결제 주문이 있습니다",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "계속 진행하시겠습니까? 이 주문을 취소하고 새 요금제를 선택하거나, 원래 주문의 결제를 계속할 수 있습니다.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "주문 취소",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "결제 계속",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "이 미결제 주문의 요금제를 찾을 수 없습니다. 요금제를 새로고침한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} 글로벌 결제",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "결제 금액: {price}. PayPal을 선택하거나 Z.ai 공식 결제 페이지에서 계속하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "PayPal 승인을 연 다음 이곳으로 돌아와 계속하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "PayPal로 계속",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue": "PayPal 승인 완료, 결제 계속",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "결제 수단",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "신용카드 / 체크카드",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "저장된 카드",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "카드 새로고침",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "카드 삭제",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "저장된 카드 불러오는 중...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "저장된 카드가 없습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "카드 추가",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "카드 변경",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "만료 {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "카드 정보",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "카드 소유자 이름",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "청구지 주소",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "국가",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
-    "청구 국가 또는 지역을 선택하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "주소 1",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "도시",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "우편번호",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "카드로 결제",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "카드 저장",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "확인",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "정가",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "할인",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "현재 요금제 크레딧",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "결제 금액",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "차감",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "확인하기 전에 카드를 추가하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe를 아직 불러오는 중입니다. 잠시 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "카드 입력란이 준비되지 않았습니다. 새로고침한 후 다시 시도하세요.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "Stripe 3DS 인증에 실패했습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "Stripe 결제 수단 처리에 실패했습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "이 빌드에는 Stripe 카드 입력이 구성되어 있지 않습니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "나중에",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "갱신 정책",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "계정 사용 정책",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "월",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "분기",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "년",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "매월",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "매 분기",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "매년",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "{period}마다 {price}이(가) 자동으로 청구됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "이후 갱신은 선택한 구독 주기를 따릅니다. 실제 갱신 금액은 갱신 청구서를 기준으로 합니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "결제 금액은 보너스 크레딧, 계정 잔액, 신용카드 순으로 차감됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "신용카드 청구 시 소액의 최소 금액이 적용됩니다. 남은 금액이 이보다 적으면 최소 금액에 맞게 올림하여 차감합니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "서비스 약관에 따라 취소할 때까지 {period} 요금이 반복 청구됩니다.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "갱신일 최소 1일 전에 다음에서 자동 갱신을 해제할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink": "구독 설정",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "GLM Coding Plan은 구독자 본인이 다음 범위 내에서만 사용할 수 있습니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink": "공식 지원 제품",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    ". 공유, 재판매, 양도 또는 제3자 접근은 엄격히 금지됩니다. 부적절하거나 승인되지 않았거나 정책을 위반하는 사용은 환불 없이 즉시 계정 제한 또는 정지로 이어질 수 있습니다. 다음을 준수하세요: ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "약관",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " 및 ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "정책",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "귀하는 다음에 따라 취소할 때까지 Z.ai가 위 금액을 지금 그리고 구독 요금제에 따라 반복적으로 카드에 청구하는 데 동의합니다: ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "약관",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix":
-    "결제 시 다음에 동의한 것으로 간주됩니다: ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "서비스 약관",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " 및 ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "구독 및 자동 갱신 약관",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    ". 가상 상품은 결제 후 환불되지 않습니다.",
-  "settings.modelProvider.codingPlan.product.soldOut": "품절",
-  "settings.modelProvider.codingPlan.product.forbidden": "이 계정에서 사용할 수 없음",
-  "settings.modelProvider.codingPlan.product.unavailable": "사용할 수 없음",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "지금 구독",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
-    "이 요금제는 구매할 수 없습니다. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "자세히 보기",
-  "settings.modelProvider.codingPlan.product.included": "포함됨",
-  "settings.modelProvider.codingPlan.product.firstPromo": "첫 구독 할인",
-  "settings.modelProvider.codingPlan.product.delay": "적용 시점: {time}",
-  "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "기본 사용 한도",
-  "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
-    "Lite의 모든 기능 + Lite 대비 5배 사용량",
-  "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary":
-    "Pro의 모든 기능 + Lite 대비 20배 사용량",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "기본 사용 할당량",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
-    "Lite 대비 5배 사용 할당량 + Lite의 모든 혜택",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
-    "Lite 대비 20배 사용 할당량 + Pro의 모든 혜택",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "기본 사용량 제공",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
-    "소규모 저장소의 가벼운 반복 작업",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2": "최신 모델 순차 제공",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20개 이상의 코딩 도구",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0": "Lite 대비 5배 사용량",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
-    "중간 규모 저장소의 일상 개발",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2": "최신 모델 우선 이용",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "엄선된 MCP 도구",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0": "Lite 대비 20배 사용량",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
-    "중대형 저장소의 심층 작업",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2": "최신 모델 최우선 이용",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
-    "피크 시간대 리소스 우선 배정",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "기본 사용량 포함",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1": "소규모 저장소 반복 작업",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2": "최신 모델 순차 제공",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20개 이상의 코딩 도구",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "Lite 대비 5배 사용량",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1": "중간 규모 저장소 개발",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "모델 우선 이용",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "엄선된 MCP 도구",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "Lite 대비 20배 사용량",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1": "중대형 저장소 작업",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "모델 최우선 이용",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "피크 시간대 우선 배정",
   "settings.modelProvider.enabledStatus": "사용 중",
   "settings.modelProvider.enableModel": "사용",
   "settings.modelProvider.disabledStatus": "사용 안 함",
@@ -4796,7 +4214,6 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus(복잡한 작업)",
   "settings.modelProvider.slot.reasoning": "Reasoning(추론 작업)",
   "settings.modelProvider.mappingNotSet": "설정 안 됨",
-  "settings.modelProvider.presetTitle": "공급자",
   "settings.usage.sectionTitle": "사용량 통계",
   "settings.usage.sectionDescription": "로컬 앱 세션 기록을 기반으로 합니다.",
   "settings.usage.sectionDescriptionRemote":
@@ -4836,10 +4253,6 @@ const koKR: Record<string, string> = {
   "settings.usage.entitlementExpires": "만료일: {date}",
   "settings.usage.entitlementResetTime": "다음 초기화",
   "settings.usage.entitlementTokenUsage": "5시간 프롬프트 풀 {percent} 사용됨",
-  "settings.usage.quotaTitle": "남은 할당량",
-  "settings.usage.entitlementFiveHourUsage": "5시간 잔여량",
-  "settings.usage.entitlementWeeklyUsage": "주간 잔여량",
-  "settings.usage.entitlementMonthlyMcpUsage": "도구 호출",
   "settings.usage.entitlementResetAt": "초기화: {time}",
   "settings.usage.entitlementUsageDetails": "도구 사용량 상세",
   "settings.usage.entitlementPromptCap": "5시간 프롬프트 풀",
@@ -4860,7 +4273,6 @@ const koKR: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "구독 안 함",
   "settings.usage.entitlementStatusNotConfigured": "구성 안 됨",
   "sidebar.usage.summaryTitle": "최근 30일",
-  "sidebar.usage.plan.upgrade": "업그레이드",
   "sidebar.usage.plan.noPlanShort": "플랜 없음",
   "sidebar.usage.plan.remainingShort": "{value} 남음",
   "sidebar.usage.plan.planTypeValue": "플랜: {plan}",
@@ -4980,8 +4392,6 @@ const koKR: Record<string, string> = {
   "settings.usage.dayLabel.fri": "금",
   "settings.modelProvider.presetDescription":
     "OAuth 지원 구성을 제공하는 Z.ai 및 BigModel 내장 공급자입니다.",
-  "settings.modelProvider.presetEmpty":
-    "아직 동기화되지 않았습니다. 먼저 OAuth 로그인을 완료하세요.",
   "settings.modelProvider.customTitle": "사용자 지정 공급자",
   "settings.modelProvider.refresh": "새로고침",
   "settings.modelProvider.reorderProvider": "드래그하여 공급자 순서 변경",
@@ -7246,8 +6656,6 @@ const koKR: Record<string, string> = {
     "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "시스템이 혼잡하며 자동 재시도가 최대 횟수에 도달했습니다. 잠시 후 다시 시도하거나 Coding Plan 구독으로 전환하세요.",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "현재 모델의 요청 동시 실행 한도에 도달했습니다. 현재 작업을 계속하려면 모델을 전환하세요.",
   "chat.quota.providerLimited":
     "현재 계정 할당량 또는 플랜 한도에 도달했습니다. 계속하려면 업그레이드하거나 플랜을 조정하세요.",
   "chat.quota.action.upgrade": "업그레이드",

@@ -10,7 +10,6 @@ import {
   buildRegistryModelSelectGroups,
   type ModelProviderGroupLabelOptions,
 } from "@/lib/modelSelectionGroups.js";
-import { formatTeamPlanDisplayName } from "@/lib/teamPlanDisplayName.js";
 export interface ComposerConnection {
   key: string;
   label: string;
@@ -22,21 +21,6 @@ export interface ComposerConnection {
 }
 export interface ComposerPlanGroup extends ModelSelectGroup {
   connection?: ComposerConnection;
-}
-interface TeamProduct {
-  family?: ProviderFamilyDomain;
-  productId: string;
-  subscribed?: boolean | null;
-  organizationId?: string | null;
-  organizationName?: string | null;
-  projectId?: string | null;
-  apiKeyStatus?: string | null;
-  teamProjects?: Array<{
-    organizationId?: string | null;
-    organizationName?: string | null;
-    projectId?: string | null;
-    apiKeyStatus?: string | null;
-  }> | null;
 }
 export function composerConnectionKey(
   family: ProviderFamilyDomain,
@@ -54,11 +38,9 @@ export function chooseConnectionModel(items: readonly ModelSelectGroupItem[], mo
 /** 只投影账号套餐行；API、自定义供应商及模型目录仍沿用原始对象。 */
 export function buildComposerPlanGroups(
   groups: readonly ModelSelectGroup[],
-  products: readonly TeamProduct[],
   settingsView?: ProviderSettingsView | null,
   agentProvider: ANetOneProvider = "glm",
   labels: ModelProviderGroupLabelOptions = {},
-  selections?: Partial<Record<ProviderFamilyDomain, ProviderFamilyConnectionSelection>>,
 ): ComposerPlanGroup[] {
   // 原因：团队共用 Provider ID，服务状态只校验当前团队；不能整组隐藏其他团队身份。
   const isAvailable = (providerId: string) =>
@@ -118,80 +100,19 @@ export function buildComposerPlanGroups(
       });
       continue;
     }
-    if (providerId !== spec.teamCodingPlanProviderId) {
-      others.push(group);
-      continue;
-    }
-    const seen = new Set<string>();
-    for (const product of products) {
-      if (
-        (product.family ?? "bigmodel") !== spec.id ||
-        product.subscribed !== true ||
-        !product.productId.trim()
-      )
-        continue;
-      for (const project of product.teamProjects?.length ? product.teamProjects : [product]) {
-        const organizationId = project.organizationId?.trim();
-        const projectId = project.projectId?.trim();
-        const label = formatTeamPlanDisplayName({
-          organizationName: project.organizationName ?? product.organizationName,
-        });
-        // 不可用是明确的凭据事实；unknown 仅表示尚未确认，不能误当不可用隐藏。
-        if (
-          !organizationId ||
-          !projectId ||
-          !label ||
-          (project.apiKeyStatus ?? product.apiKeyStatus) === "unavailable"
-        )
-          continue;
-        const selection = {
-          kind: "team-coding-plan" as const,
-          productId: product.productId,
-          organizationId,
-          projectId,
-        };
-        const key = composerConnectionKey(spec.id, selection);
-        const selected = selections?.[spec.id];
-        // 当前团队过期不能补回；其他团队的状态未知时仍允许用户切换。
-        if (
-          !isAvailable(providerId) &&
-          selected?.kind === "team-coding-plan" &&
-          key === composerConnectionKey(spec.id, selected)
-        )
-          continue;
-        if (seen.has(key)) continue;
-        seen.add(key);
-        plans.push({
-          ...group,
-          key,
-          labelBadge: label,
-          connection: {
-            key,
-            label,
-            providerId,
-            family: spec.id,
-            selection,
-            items: group.items,
-          },
-        });
-      }
-    }
-    // 目录晚到时保留当前 Provider 身份，不能把团队同名模型错勾到个人行。
+    // 团队订阅目录来自已移除的购买服务；团队 Provider 仅在可用时按原分组展示。
     if (
-      !seen.size &&
+      providerId === spec.teamCodingPlanProviderId &&
       isAvailable(providerId) &&
-      group.items.length &&
-      !products.some((product) => (product.family ?? "bigmodel") === spec.id)
+      group.items.length
     )
       plans.push(group);
+    else if (providerId !== spec.teamCodingPlanProviderId) others.push(group);
   }
   // 同品牌个人排在团队之前；API 与 Start Plan 内部顺序不变。
   return [
     ...plans.sort(
-      (a, b) =>
-        a.label.localeCompare(b.label) ||
-        Number(a.connection?.selection?.kind === "team-coding-plan") -
-          Number(b.connection?.selection?.kind === "team-coding-plan"),
+      (a, b) => a.label.localeCompare(b.label) || Number(!a.connection) - Number(!b.connection),
     ),
     ...others,
   ];

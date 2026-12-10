@@ -29,10 +29,6 @@ import {
   startRequestSecurityFixture,
   stopRequestSecurityFixture,
 } from "./test/e2e/helpers/request-security-edition/index.js";
-import {
-  presentationResponse,
-  type EntitlementPresentation,
-} from "./test/e2e/fixtures/entitlement-presentation.js";
 /* eslint-disable max-lines -- WDIO 配置需要集中维护 Electron、Xvfb、代理和容器 demo 参数，拆开会让测试入口更难追踪。 */
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
@@ -92,12 +88,9 @@ import {
 } from "./test/e2e/helpers/e2e-worker-environment.js";
 import {
   CODING_PLAN_TEAM_MOCK_BASE_URL_ENV,
-  CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV,
   applyCodingPlanTeamMockEnv,
-  applyCodingPlanUpgradeMockEnv,
   applyZaiBusinessTeamMockEnv,
   clearCodingPlanTeamMockEnv,
-  clearCodingPlanUpgradeMockEnv,
   shouldPrepareCodingPlanTeamMock,
   shouldReuseDesktopE2EBuild,
 } from "./test/e2e/helpers/coding-plan-mock-env.js";
@@ -171,13 +164,6 @@ import {
   startE2ENetworkCaptureProxy,
   type E2ENetworkCaptureProxy,
 } from "./test/e2e/helpers/network-capture-proxy.js";
-import {
-  resetCodingPlanUpgradeMockServer,
-  resolveCodingPlanUpgradeMockScenario,
-  shouldPrepareCodingPlanUpgradeMockForBuild,
-  startCodingPlanUpgradeMockServer,
-  type CodingPlanUpgradeMockServer,
-} from "./test/e2e/helpers/coding-plan-upgrade-mock-server.js";
 import {
   resolveE2EMaxInstances,
   resolveE2EScheduledSpecFiles,
@@ -631,7 +617,6 @@ const E2E_APP_OUTPUT_DIR = resolve(E2E_RUN_CACHE_DIR, "app");
 // 正式包和 ANET_ONE_E2E_SHARED_STAGE=0 时维持按 runId 各备一份。
 const E2E_SHARED_STAGE_DIR = resolve(DESKTOP_DIR, ".e2e-cache", "shared");
 // 只看 launcher 和 worker 进程一定相同的环境变量：worker 也要算出同一个模板路径。
-// 不用 shouldReuseDesktopE2EBuild：它还看 onPrepare 才下发给 worker 的 mock 端口，两边会算得不一样。
 const E2E_SHARED_STAGE =
   process.env.ANET_ONE_E2E_SKIP_BUILD === "1" &&
   process.env.ANET_ONE_E2E_SKIP_AGENT_BUILD === "1" &&
@@ -706,7 +691,6 @@ let upstreamReplayServer: UpstreamReplayServer | null = null;
 let codingPlanTeamMockServer: Server | null = null;
 let codingPlanTeamMockBaseUrl = "";
 let codingPlanDataPlaneProxy: E2ENetworkCaptureProxy | null = null;
-let codingPlanUpgradeMockServer: CodingPlanUpgradeMockServer | null = null;
 let modelContextBudgetConfigMockServer: ModelContextBudgetConfigMockServer | null = null;
 let dynamicWorkflowConfigMockServer: DynamicWorkflowConfigMockServer | null = null;
 let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
@@ -1407,7 +1391,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
   // 用例经 /__e2e/coding-plan/client-configs 追加的公开配置（如草稿模型迁移规则）；
   // case-mode 重置时清空，不跨用例残留。
   let extraClientConfigs: Record<string, unknown> = {};
-  let presentation: EntitlementPresentation | undefined;
   let scenario: "personalOnly" | "teamOnly" | "both" = "both";
   // Start Plan 独立 case 需要 billing/balance 从首启就返回 Start Plan 权益与模型；
   // 由每个 worker 在 Electron 启动前经 case-mode 设置，见 configureCodingPlanTeamMockForSpecs。
@@ -1466,7 +1449,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (await shareMockRoute(request, response)) return;
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
     if (url.pathname === "/__e2e/coding-plan/case-mode" && request.method === "POST") {
-      presentation = undefined;
       const body = await readRequestJson<{
         mode?: typeof caseMode;
         providerResponsive?: boolean;
@@ -1558,10 +1540,8 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
         scenario?: typeof scenario;
         faultMode?: typeof faultMode;
         providerResponsive?: boolean;
-        presentation?: EntitlementPresentation;
       }>(request);
       providerResponsive = body.providerResponsive === true;
-      presentation = body.presentation;
       if (
         body.scenario === "personalOnly" ||
         body.scenario === "teamOnly" ||
@@ -1656,20 +1636,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       // 国内新账号没有注册 BigModel：profile 成功返回主体，但没有 bigmodel 关联块。
       writeJson(response, buildCnUnlinkedProfileResponse());
       return;
-    }
-
-    if (presentation && request.method === "GET" && url.pathname === "/coding-plan/credits") {
-      response.writeHead(200, { "content-type": "text/html; charset=utf-8" });
-      response.end("<!doctype html><html><body>Credits website entry fixture</body></html>");
-      return;
-    }
-
-    if (presentation) {
-      const fixture = presentationResponse(url.pathname, presentation);
-      if (fixture) {
-        writeJson(response, fixture);
-        return;
-      }
     }
 
     if (
@@ -1986,50 +1952,8 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (url.pathname === "/api/anthropic/v1/messages") {
       const requestBody = await readRequestJson<{ stream?: boolean }>(request);
       const body = JSON.stringify(requestBody);
-      const limitCode = presentation?.modelLimitError;
-      // 该场景只拒绝测试轮次，标题旁路仍使用正常回复。
-      if (limitCode && requestBody.stream && body.includes(`E2E_CREDITS_QUOTA_${limitCode}`)) {
-        const message =
-          limitCode === "3009"
-            ? "model concurrency limit exceeded"
-            : `Quota ${limitCode} resets at 09:30.`;
-        writeJson(
-          response,
-          {
-            error: {
-              type: "rate_limit_error",
-              code: limitCode,
-              message: `[${limitCode}][${message}][e2e-credits-quota]`,
-            },
-          },
-          429,
-        );
-        return;
-      }
       response.writeHead(200, codingPlanDefaultDataPlaneResponse.headers(body));
       response.end(codingPlanDefaultDataPlaneResponse.body(body));
-      return;
-    }
-
-    if (url.pathname === "/api/biz/subscription/enterprise/v2/pricing") {
-      writeJson(response, {
-        code: 200,
-        data: {
-          productList:
-            scenario === "personalOnly"
-              ? []
-              : [
-                  {
-                    productId: "product-team-a",
-                    tier: "PRO",
-                    subscribeMode: "CONTINUOUS",
-                    subscribePeriod: "MONTHLY",
-                    purchaseMethodName: "连续包月",
-                    subscribed: true,
-                  },
-                ],
-        },
-      });
       return;
     }
 
@@ -2589,15 +2513,7 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
             targetUrl: `${upstreamE2EBaseUrl}/messages`,
           },
         ]
-      : specs.some((spec) => spec.endsWith("coding-plan-entitlement-presentation.test.ts"))
-        ? [
-            {
-              host: "open.bigmodel.cn",
-              path: "/api/anthropic/v1/messages",
-              targetUrl: `${codingPlanTeamMockBaseUrl}/api/anthropic/v1/messages`,
-            },
-          ]
-        : [],
+      : [],
     responseMocks: [
       // 签名默认开启后，Account 用例的测试凭据也会发起握手；本地响应避免访问线上。
       {
@@ -2746,54 +2662,6 @@ async function stopUpstreamE2EHttp() {
     await upstreamReplayServer.stop();
     upstreamReplayServer = null;
   }
-}
-
-async function startCodingPlanUpgradeE2EMock(
-  specs: string[] = [],
-  options: { prepareForBuild?: boolean } = {},
-) {
-  const resolvedScenario = resolveCodingPlanUpgradeMockScenario(specs);
-  const scenario =
-    resolvedScenario ??
-    (options.prepareForBuild && shouldPrepareCodingPlanUpgradeMockForBuild(specs)
-      ? "webview-refresh-provider"
-      : null);
-  if (!scenario) {
-    await stopCodingPlanUpgradeE2EMock();
-    return;
-  }
-  const preparedBaseUrl = process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
-  if (!codingPlanUpgradeMockServer && preparedBaseUrl) {
-    await resetCodingPlanUpgradeMockServer(preparedBaseUrl, scenario);
-    applyCodingPlanUpgradeMockEnv(process.env, preparedBaseUrl);
-    return;
-  }
-  if (codingPlanUpgradeMockServer) {
-    await resetCodingPlanUpgradeMockServer(codingPlanUpgradeMockServer.baseUrl, scenario);
-    applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
-    return;
-  }
-  codingPlanUpgradeMockServer = await startCodingPlanUpgradeMockServer(scenario);
-  process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] = codingPlanUpgradeMockServer.baseUrl;
-  applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
-}
-
-async function stopCodingPlanUpgradeE2EMock() {
-  const ownedBaseUrl =
-    codingPlanUpgradeMockServer?.baseUrl ??
-    process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim() ??
-    "";
-  if (!codingPlanUpgradeMockServer) {
-    if (ownedBaseUrl) {
-      clearCodingPlanUpgradeMockEnv(process.env, ownedBaseUrl);
-    }
-    restoreE2EProviderEndpointEnv();
-    return;
-  }
-  await codingPlanUpgradeMockServer.stop();
-  codingPlanUpgradeMockServer = null;
-  clearCodingPlanUpgradeMockEnv(process.env, ownedBaseUrl);
-  restoreE2EProviderEndpointEnv();
 }
 
 function restoreE2EProviderEndpointEnv() {
@@ -3336,7 +3204,6 @@ function forceFinalizeE2ERunnerFromGuard() {
     try {
       await stopUpstreamE2EHttp();
       await stopCodingPlanTeamMock();
-      await stopCodingPlanUpgradeE2EMock();
       await stopRequestSecurityFixture();
       await stopModelContextBudgetConfigE2EMock();
       await stopDynamicWorkflowConfigE2EMock();
@@ -3622,11 +3489,10 @@ function seedE2EStartupState(specs: string[] = []) {
   }
   const now = Date.now();
   const codingPlanTeamSpec = shouldUseCodingPlanTeamMock(specs);
-  const codingPlanUpgradeE2E = isCodingPlanUpgradeE2E(specs);
   const subagentLoginCatalogStaleSpec = isSubagentCodingPlanLoginCatalogStaleSpec(specs);
   const builtInSubagentModelOverridesSpec = isBuiltInSubagentModelSelectionOverridesSpec(specs);
   const providerReadinessColdStartFixture = usesProviderReadinessColdStartFixture(specs);
-  const shouldUseBigmodelAuth = codingPlanTeamSpec || codingPlanUpgradeE2E;
+  const shouldUseBigmodelAuth = codingPlanTeamSpec;
   const authProviderId = shouldUseBigmodelAuth ? BIGMODEL_PROVIDER_ID : E2E_AUTH_PROVIDER_ID;
   writeFileSync(
     E2E_APP_SETTINGS_FILE,
@@ -3713,7 +3579,7 @@ function seedE2EStartupState(specs: string[] = []) {
             ? {}
             : createE2EStartupCredentialSeed({
                     specs,
-                    accountMock: codingPlanTeamSpec || codingPlanUpgradeE2E,
+                    accountMock: codingPlanTeamSpec,
                     remoteProfile: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
                     legacyAuthToken: E2E_AUTH_TOKEN,
                     restoredOAuthCredentials: {
@@ -3781,10 +3647,6 @@ async function runGitReviewEntryCommand(cwd: string, args: string[]) {
     encoding: "utf8",
     windowsHide: true,
   });
-}
-
-function isCodingPlanUpgradeE2E(specs: string[] = []) {
-  return resolveCodingPlanUpgradeMockScenario(specs) !== null;
 }
 
 function shouldSeedGuideInteractionBehavior(specs: string[] = []) {
@@ -5073,8 +4935,8 @@ export const config: WebdriverIO.Config = {
         await cleanupE2EDirectory("onPrepare", E2E_CHROMIUM_USER_DATA_ROOT_DIR, true);
         // Bug 根因：beforeSession 发生在 WDIO worker 内，而 Electron/ChromeDriver
         // 启动链继承的是 launcher 派生 worker 时的环境。reset mock 若到 worker 才启动，
-        // Main -> Host 会继续请求真实 ANet One 域名；因此与 upgrade mock 一样在派发 worker
-        // 前启动，并通过环境把同一个动态端口传给 Electron 和测试控制端。
+        // Main -> Host 会继续请求真实 ANet One 域名；因此在派发 worker 前启动，
+        // 并通过环境把同一个动态端口传给 Electron 和测试控制端。
         await startCodingPlanTeamMockIfNeeded(configuredE2ESpecs);
         if (codingPlanTeamMockBaseUrl) {
           // WDIO 配置显式提供 runnerEnv 后不会再透传 launcher 的 process.env；必须把
@@ -5091,32 +4953,8 @@ export const config: WebdriverIO.Config = {
             [CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]: codingPlanTeamMockBaseUrl,
           });
         }
-        // 加油包入口复用同一个本地业务夹具，避免第二个 mock 覆盖其账号接口。
-        if (
-          configuredE2ESpecs.some((spec) =>
-            spec.includes("coding-plan-entitlement-presentation"),
-          ) &&
-          codingPlanTeamMockBaseUrl
-        ) {
-          process.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN = codingPlanTeamMockBaseUrl;
-        }
-        // Bugfix: Coding Plan webview origin 是 Vite 编译期常量；mock 必须先于
-        // build 启动并注入 env，否则 renderer 会 baked 线上官网 origin。
-        await startCodingPlanUpgradeE2EMock(configuredE2ESpecs, {
-          prepareForBuild: true,
-        });
-        const codingPlanUpgradeMockBaseUrl =
-          process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
-        if (codingPlanUpgradeMockBaseUrl) {
-          if (!config.runnerEnv) {
-            throw new Error(
-              "wdio config 缺少 runnerEnv，coding plan upgrade mock 端口无法透传给 worker",
-            );
-          }
-          Object.assign(config.runnerEnv, {
-            [CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]: codingPlanUpgradeMockBaseUrl,
-          });
-        }
+        // 构建前按本批 spec 恢复 Provider 端点环境，与每轮 beforeSession 的恢复保持一致。
+        restoreE2EProviderEndpointEnv();
         const buildAndStage = async () =>
           withE2EDesktopBuildLock({}, async () => {
             prepareDesktopAppBuild();
@@ -5330,7 +5168,7 @@ export const config: WebdriverIO.Config = {
           recordBeforeSession: e2eReporter.beforeSession,
           resetHome: resetE2EHome,
           startCodingPlanTeamMockIfNeeded,
-          startCodingPlanUpgradeMockIfNeeded: startCodingPlanUpgradeE2EMock,
+          restoreProviderEndpointEnv: restoreE2EProviderEndpointEnv,
           startUpstreamHttpIfNeeded: startUpstreamE2EHttp,
           startCodingPlanDataPlaneProxyIfNeeded: startCodingPlanDataPlaneProxy,
           startPluginCdnZipFixtureIfNeeded,
@@ -5649,7 +5487,6 @@ export const config: WebdriverIO.Config = {
         try {
           await stopUpstreamE2EHttp();
           await stopCodingPlanTeamMock();
-          await stopCodingPlanUpgradeE2EMock();
           await stopRequestSecurityFixture();
           await stopModelContextBudgetConfigE2EMock();
           await stopDynamicWorkflowConfigE2EMock();

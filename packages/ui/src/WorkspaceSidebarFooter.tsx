@@ -8,7 +8,6 @@ import {
   DesktopCommandIds,
   LOCALE_NATIVE_NAMES,
   SUPPORTED_LOCALES,
-  normalizeProviderFamilyDomain,
 } from "@anet-one/shared";
 import {
   TID_LOGIN_TRIGGER,
@@ -37,7 +36,6 @@ import {
   Globe,
   Maximize,
   Palette,
-  RocketIcon,
   Settings,
   User,
   ZoomIn,
@@ -50,41 +48,11 @@ import { useANetOneStore } from "@/store/StoreProvider.js";
 import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
 import type { Theme } from "@/useTheme.js";
 import { WorkspaceWebRemoteControlTrigger } from "@/WorkspaceWebRemoteControlTrigger.js";
-import { useSettings } from "@/hooks/useSettingService.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
-import { useCodingPlanEntryGate } from "@/settings/CodingPlanEntryButton.js";
-import {
-  createCodingPlanFunnelContext,
-  resolveCodingPlanEntryPlanState,
-  type CodingPlanFunnelContext,
-} from "@/lib/codingPlanFunnelTelemetry.js";
-import {
-  resolveSidebarCodingPlanUpgradeFallbackProviderId,
-  type SidebarCodingPlanUpgradeProviderId,
-} from "@/lib/sidebarCodingPlanUpgrade.js";
 
-const TID_SIDEBAR_CODING_PLAN_UPGRADE_BUTTON = "sidebar-coding-plan-upgrade-button";
-
-type SidebarCodingPlanUpgradeClick = (
-  providerId: SidebarCodingPlanUpgradeProviderId,
-  funnelContext: CodingPlanFunnelContext,
-) => void;
-
-/** 头像菜单的使用统计与套餐升级入口；使用统计只展示本机记录的应用用量。 */
-function WorkspaceSidebarFooterUsageMenuItems({
-  onUsageClick,
-  onUpgradeClick,
-}: {
-  onUsageClick?: () => void;
-  onUpgradeClick?: SidebarCodingPlanUpgradeClick;
-}) {
+/** 头像菜单的使用统计入口；使用统计只展示本机记录的应用用量。 */
+function WorkspaceSidebarFooterUsageMenuItems({ onUsageClick }: { onUsageClick?: () => void }) {
   const { intl } = useANetOneIntl();
-  const entryGate = useCodingPlanEntryGate();
-  const { settings } = useSettings();
-  // 套餐权益不再查询，升级入口按当前 provider 家族回退到对应品牌。
-  const upgradeTargetProviderId = resolveSidebarCodingPlanUpgradeFallbackProviderId(
-    normalizeProviderFamilyDomain(settings?.providerFamilyDomain),
-  );
 
   return (
     <>
@@ -98,31 +66,6 @@ function WorkspaceSidebarFooterUsageMenuItems({
       >
         <BarChart3Icon className="size-4" />
         {intl.formatMessage({ id: "sidebar.usage.plan.openStats" })}
-      </DropdownMenuItem>
-      {/* 产品要求：升级入口始终显示，品牌由当前 provider family 决定。 */}
-      <DropdownMenuItem
-        data-testid={TID_SIDEBAR_CODING_PLAN_UPGRADE_BUTTON}
-        disabled={entryGate.status === "loading"}
-        aria-busy={entryGate.status === "loading"}
-        onSelect={() => {
-          if (entryGate.status !== "ready") {
-            entryGate.retry?.();
-            return;
-          }
-          onUpgradeClick?.(
-            upgradeTargetProviderId,
-            createCodingPlanFunnelContext({
-              providerId: upgradeTargetProviderId,
-              upgradeSource: "profile_menu",
-              eventRegion: "app.profile",
-              eventText: intl.formatMessage({ id: "sidebar.usage.plan.upgrade" }),
-              entryPlanState: resolveCodingPlanEntryPlanState({}),
-            }),
-          );
-        }}
-      >
-        <RocketIcon className="size-4" />
-        {entryGate.label ?? intl.formatMessage({ id: "sidebar.usage.plan.upgrade" })}
       </DropdownMenuItem>
     </>
   );
@@ -138,7 +81,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   onThemeChange,
   onSettingsButtonClick,
   onUsageClick,
-  onUpgradeClick,
   settingsButtonMode = "settings",
   workspacePath,
   workspaceIdentity,
@@ -154,7 +96,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   onThemeChange: (value: string) => void;
   onSettingsButtonClick?: () => void;
   onUsageClick?: () => void;
-  onUpgradeClick?: SidebarCodingPlanUpgradeClick;
   settingsButtonMode?: "settings" | "back";
   workspacePath?: string;
   workspaceIdentity?: string;
@@ -363,10 +304,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ) : null}
-            <WorkspaceSidebarFooterUsageMenuItems
-              onUsageClick={usageButtonClick}
-              onUpgradeClick={onUpgradeClick}
-            />
+            <WorkspaceSidebarFooterUsageMenuItems onUsageClick={usageButtonClick} />
           </DropdownMenuContent>
         </DropdownMenu>
         <div className="flex shrink-0 items-center gap-1.5">

@@ -49,7 +49,6 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { SSHDialog } from "@/SSHDialog.js";
 import { SettingsPage } from "@/SettingsPage.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
-import { CodingPlanUpgradeDialogProvider } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { CredentialStoreRecovery } from "@/CredentialStoreRecovery.js";
 import { useCredentialStoreRecovery } from "@/hooks/useCredentials.js";
 import { setDefaultFileDisplayBasePath } from "@/lib/fileDisplay.js";
@@ -161,14 +160,12 @@ export function Root(props: RootProps) {
                       <AssistantCodeCommentFeatureProvider
                         enabled={props.assistantCodeCommentCardsEnabled}
                       >
-                        <CodingPlanUpgradeDialogProvider>
-                          <RequestSecurityHost />
-                          <RemoteConnectionProgressProvider>
-                            <DataSyncDialogProvider>
-                              <RootInner {...props} />
-                            </DataSyncDialogProvider>
-                          </RemoteConnectionProgressProvider>
-                        </CodingPlanUpgradeDialogProvider>
+                        <RequestSecurityHost />
+                        <RemoteConnectionProgressProvider>
+                          <DataSyncDialogProvider>
+                            <RootInner {...props} />
+                          </DataSyncDialogProvider>
+                        </RemoteConnectionProgressProvider>
                       </AssistantCodeCommentFeatureProvider>
                     </WebRemoteControlFeatureProvider>
                   </DiffsWorkerPoolProvider>
@@ -234,7 +231,7 @@ function RootInner({
   // 动态工作流灰度快照的唯一取数点：
   // 放在 app 级 ServiceProvider 这一层取一次，自动化页与 run 面板只读。消费方可能位于
   // 工作区级 ServiceProvider 内（远程 Host 的 accessor），由它们取数会拿到另一台 Host 的答案。
-  useDynamicWorkflowAvailabilityLoader(services.codingPlanSubscriptionService);
+  useDynamicWorkflowAvailabilityLoader(services.clientConfigService);
 
   const { intl, locale, localeResolved } = useANetOneIntl();
   const handleRemoteConnectionTargetChange = useSourceServerUpdateNotifications({
@@ -252,7 +249,7 @@ function RootInner({
     settingsLoaded: Boolean(appSettings),
     userMode: appSettings?.dynamicWorkflowMode,
     anetOneAgentService: services.anetOneAgentService,
-    codingPlanSubscriptionService: services.codingPlanSubscriptionService,
+    clientConfigService: services.clientConfigService,
   });
   // 首次启动检查发现没有可用模型服务时置位；工作区就绪后打开设置页的模型服务分区。
   const [providerSetupPending, setProviderSetupPending] = useState(false);

@@ -33,8 +33,8 @@ describe("desktop e2e beforeSession setup", () => {
       startCodingPlanDataPlaneProxyIfNeeded: async () => {
         events.push("coding-plan-data-plane");
       },
-      startCodingPlanUpgradeMockIfNeeded: async () => {
-        events.push("coding-plan-upgrade");
+      restoreProviderEndpointEnv: () => {
+        events.push("provider-endpoint-env");
       },
       startUpstreamHttpIfNeeded: async () => {
         events.push("upstream-http");
@@ -55,7 +55,7 @@ describe("desktop e2e beforeSession setup", () => {
       "coding-plan-case-mode",
       "upstream-http",
       "coding-plan-data-plane",
-      "coding-plan-upgrade",
+      "provider-endpoint-env",
       "plugin-cdn",
       "reset-started",
     ]);

@@ -265,6 +265,12 @@ named in each entry lists what it deletes.
        saved by earlier versions are ignored, not deleted; an account provider
        whose key came from the vendor sign-in is not entitled and drops out of
        the model list. The credential store and its recovery dialog stay.
+   * - Coding plans: purchase, upgrade, payment (Stripe and PayPal), team and
+       enterprise orders, free trial plans and their claim banners, the
+       embedded purchase page, and the subscription service behind them
+       (``0046-no-coding-plans.patch``)
+     - Settings lists API-key providers only. Nothing is migrated; the
+       removed screens stored no data of their own.
    * - Off-peak plan: tasks that the vendor's gateway ran at discounted
        hours with tickets from the vendor account
        (``0027-no-off-peak-ui.patch``, ``0037-no-off-peak-services.patch``)

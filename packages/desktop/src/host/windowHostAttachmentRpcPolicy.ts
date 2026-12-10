@@ -51,7 +51,6 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   // ProviderProvisioningTarget 携带跨 Environment 凭据写入，只允许受信 Desktop Host 调用，绝不进手机 allowlist。
   ServiceChannels.SourceServerWorkspace,
   ServiceChannels.UsageStats,
-  ServiceChannels.CodingPlanSubscription,
   ServiceChannels.ClientScenes,
   // 手机此前被白名单挡住，插件推荐、草稿模型迁移规则都读不到公开配置。
   // 服务只返回裁剪后的公开字段，JWT 留在桌面 Host 注入，手机不接触凭据。

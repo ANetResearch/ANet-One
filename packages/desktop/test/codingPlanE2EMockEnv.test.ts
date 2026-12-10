@@ -2,12 +2,8 @@ import { describe, expect, it } from "vitest";
 
 import {
   shouldReuseDesktopE2EBuild,
-  CODING_PLAN_TEAM_MOCK_BASE_URL_ENV,
-  CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV,
   applyCodingPlanTeamMockEnv,
-  applyCodingPlanUpgradeMockEnv,
   clearCodingPlanTeamMockEnv,
-  clearCodingPlanUpgradeMockEnv,
   shouldPrepareCodingPlanTeamMock,
   applyZaiBusinessTeamMockEnv,
 } from "./e2e/helpers/coding-plan-mock-env.js";
@@ -47,15 +43,9 @@ describe("Coding Plan E2E mock env", () => {
     expect(foreign.ZAI_BUSINESS_BASE_URL).toBe("http://127.0.0.1:9");
   });
 
-  it("网页 mock 分配新端口后不能复用父构建，源码证据也必须标记重新构建", () => {
+  it("只有显式跳过构建时才复用父构建", () => {
     expect(shouldReuseDesktopE2EBuild({})).toBe(false);
     expect(shouldReuseDesktopE2EBuild({ ANET_ONE_E2E_SKIP_BUILD: "1" })).toBe(true);
-    expect(
-      shouldReuseDesktopE2EBuild({
-        ANET_ONE_E2E_SKIP_BUILD: "1",
-        [CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]: "http://127.0.0.1:43123",
-      }),
-    ).toBe(false);
   });
   it.each([
     "settings/general/settings-ui-polish.test.ts",
@@ -134,39 +124,16 @@ describe("Coding Plan E2E mock env", () => {
       ]),
     ).toBe(true);
   });
-  it("keeps both prepared mock addresses while a team worker activates only the team mock", () => {
-    const environment: Record<string, string | undefined> = {};
-    const teamBaseUrl = "http://127.0.0.1:41001";
-    const upgradeBaseUrl = "http://127.0.0.1:41002";
 
-    applyCodingPlanTeamMockEnv(environment, teamBaseUrl);
-    applyCodingPlanUpgradeMockEnv(environment, upgradeBaseUrl);
-
-    expect(environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]).toBe(teamBaseUrl);
-    expect(environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]).toBe(upgradeBaseUrl);
-
-    applyCodingPlanTeamMockEnv(environment, teamBaseUrl);
-    clearCodingPlanUpgradeMockEnv(environment, upgradeBaseUrl);
-
-    expect(environment.ANET_ONE_BASE_URL).toBe(teamBaseUrl);
-    expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(teamBaseUrl);
-    expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(teamBaseUrl);
-    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(teamBaseUrl);
-  });
-
-  it("does not clear an active upgrade mock when a non-team worker drops the prepared team mock", () => {
+  it("clears the share service together with the team mock", () => {
     const environment: Record<string, string | undefined> = {};
     const teamBaseUrl = "http://127.0.0.1:42001";
-    const upgradeBaseUrl = "http://127.0.0.1:42002";
 
     applyCodingPlanTeamMockEnv(environment, teamBaseUrl);
-    applyCodingPlanUpgradeMockEnv(environment, upgradeBaseUrl);
     clearCodingPlanTeamMockEnv(environment, teamBaseUrl);
 
-    expect(environment.ANET_ONE_BASE_URL).toBe(upgradeBaseUrl);
-    expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(upgradeBaseUrl);
-    expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(upgradeBaseUrl);
-    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(upgradeBaseUrl);
+    expect(environment.ANET_ONE_BASE_URL).toBeUndefined();
+    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBeUndefined();
     // 分享 API 只由 team mock 承载；撤掉 team mock 时分享服务地址一并清除，分享回到未配置状态。
     expect(environment.ANET_ONE_SHARE_SERVICE_ORIGIN).toBeUndefined();
     expect(environment.ANET_ONE_SHARE_WEB_URL).toBeUndefined();

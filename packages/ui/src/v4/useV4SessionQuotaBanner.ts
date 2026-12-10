@@ -10,7 +10,6 @@ import {
 import {
   buildSessionQuotaBannerDismissKey,
   buildSessionQuotaBannerState,
-  resolveQuotaBannerUpgradeProviderId,
 } from "@/v4/sessionQuotaBannerState.js";
 import { logger } from "@/logger.js";
 import { sessionQuotaBannerDismissalStore } from "@/v4/sessionQuotaBannerDismissalStore.js";
@@ -112,6 +111,5 @@ export function useV4SessionQuotaBanner(params: {
     dismissed,
     dismiss,
     takesOverError,
-    upgradeProviderId: resolveQuotaBannerUpgradeProviderId(activeProviderId),
   } as const;
 }

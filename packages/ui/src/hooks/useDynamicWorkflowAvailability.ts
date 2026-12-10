@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef } from "react";
-import type { ICodingPlanSubscriptionService, IANetOneAgentService } from "@anet-one/services";
+import type { IClientConfigService, IANetOneAgentService } from "@anet-one/services";
 import type { DynamicWorkflowMode } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import {
@@ -25,9 +25,7 @@ export function useDynamicWorkflowAvailability(): DynamicWorkflowAvailabilitySna
  * app 会话级取数，挂在 Root 里一次。service 换了（手机 `/remote` 完成工作区桥接）会重试，
  * 取数与失败重试的规则见 dynamicWorkflowAvailabilityStore。
  */
-export function useDynamicWorkflowAvailabilityLoader(
-  service: ICodingPlanSubscriptionService,
-): void {
+export function useDynamicWorkflowAvailabilityLoader(service: IClientConfigService): void {
   const ensureLoaded = useDynamicWorkflowAvailabilityStore((state) => state.ensureLoaded);
   useEffect(() => {
     void ensureLoaded(service);
@@ -47,9 +45,9 @@ export function useDynamicWorkflowUserModeSync(params: {
   settingsLoaded: boolean;
   userMode: DynamicWorkflowMode | undefined;
   anetOneAgentService: Pick<IANetOneAgentService, "syncDynamicWorkflowUserMode">;
-  codingPlanSubscriptionService: ICodingPlanSubscriptionService;
+  clientConfigService: IClientConfigService;
 }): void {
-  const { settingsLoaded, userMode, anetOneAgentService, codingPlanSubscriptionService } = params;
+  const { settingsLoaded, userMode, anetOneAgentService, clientConfigService } = params;
   const reload = useDynamicWorkflowAvailabilityStore((state) => state.reload);
   const observedRef = useRef<{ userMode: DynamicWorkflowMode | undefined } | null>(null);
   const chainRef = useRef<Promise<void>>(Promise.resolve());
@@ -73,7 +71,7 @@ export function useDynamicWorkflowUserModeSync(params: {
       logger.info("[dynamic-workflow] 模式变化，草稿预热会话与 slash 目录已作废", {
         userMode: userMode ?? null,
       });
-      await reload(codingPlanSubscriptionService);
+      await reload(clientConfigService);
     });
-  }, [codingPlanSubscriptionService, reload, settingsLoaded, userMode, anetOneAgentService]);
+  }, [clientConfigService, reload, settingsLoaded, userMode, anetOneAgentService]);
 }

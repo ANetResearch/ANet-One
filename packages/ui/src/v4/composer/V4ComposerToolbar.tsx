@@ -17,12 +17,8 @@
  */
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
-  BUILTIN_MODEL_PROVIDER_IDS,
   resolveModelProviderFamilySpecByProviderId,
   ANET_ONE_AGENT_PROVIDER,
-  type ProviderFamilyConnectionSelection,
-  type ProviderFamilyConnectionSelectionSettings,
-  type ProviderFamilyDomain,
   type ANetOneConfigOption,
   type ANetOneProvider,
 } from "@anet-one/shared";
@@ -67,7 +63,6 @@ import {
   composerConnectionKey,
   chooseConnectionModel,
 } from "@/lib/composerPlanGroups.js";
-import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 import { useSettings } from "@/hooks/useSettingService.js";
 import { useToolbarConfigOptions } from "@/hooks/useANetOneConfig.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -75,7 +70,6 @@ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
 import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { useEnterpriseCodingPlanProducts } from "@/settings/model-provider-section/useEnterpriseCodingPlanProducts.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -95,105 +89,6 @@ function noop(): void {}
 export interface ModelSelectionSource {
   provider: string;
   model: string;
-}
-
-type V4ContextPlanConnection =
-  | { kind: "none" }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "personalCoding";
-      providerId:
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan;
-    }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "teamCoding";
-      providerId:
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan;
-      selection: Extract<ProviderFamilyConnectionSelection, { kind: "team-coding-plan" }>;
-    }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "start";
-      providerId:
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan;
-    };
-
-function resolveFamilyForPlanProviderId(providerId: string | null | undefined): {
-  family: ProviderFamilyDomain;
-  kind: "personalCoding" | "teamCoding" | "start";
-} | null {
-  switch (providerId?.trim()) {
-    case BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan:
-      return { family: "zai", kind: "personalCoding" };
-    case BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan:
-      return { family: "zai", kind: "teamCoding" };
-    case BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan:
-      return { family: "zai", kind: "start" };
-    case BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan:
-      return { family: "bigmodel", kind: "personalCoding" };
-    case BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan:
-      return { family: "bigmodel", kind: "teamCoding" };
-    case BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan:
-      return { family: "bigmodel", kind: "start" };
-    default:
-      return null;
-  }
-}
-
-function resolveV4ContextPlanConnection(params: {
-  connectionSelections?: ProviderFamilyConnectionSelectionSettings | null;
-  providerId?: string | null;
-}): V4ContextPlanConnection {
-  const providerFamily = resolveFamilyForPlanProviderId(params.providerId);
-  if (!providerFamily) {
-    return { kind: "none" };
-  }
-
-  // Start 额度属于输入框的有效模型；全局付费连接不能作为它的查询门禁。
-  if (providerFamily.kind === "start") {
-    const providerId = params.providerId?.trim();
-    if (
-      providerId !== BUILTIN_MODEL_PROVIDER_IDS.zaiStartPlan &&
-      providerId !== BUILTIN_MODEL_PROVIDER_IDS.bigmodelStartPlan
-    ) {
-      return { kind: "none" };
-    }
-    return {
-      family: providerFamily.family,
-      kind: "start",
-      providerId,
-    };
-  }
-
-  const selection = params.connectionSelections?.[providerFamily.family];
-  if (!selection) return { kind: "none" };
-
-  const providerId = params.providerId?.trim();
-  if (providerFamily.kind === "teamCoding" && selection.kind === "team-coding-plan") {
-    return {
-      family: providerFamily.family,
-      kind: "teamCoding",
-      providerId: providerId as
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.zaiTeamCodingPlan
-        | typeof BUILTIN_MODEL_PROVIDER_IDS.bigmodelTeamCodingPlan,
-      selection,
-    };
-  }
-  if (providerFamily.kind !== "personalCoding" || selection.kind !== "individual-coding-plan") {
-    return { kind: "none" };
-  }
-
-  return {
-    family: providerFamily.family,
-    kind: "personalCoding",
-    providerId: providerId as
-      | typeof BUILTIN_MODEL_PROVIDER_IDS.zaiIndividualCodingPlan
-      | typeof BUILTIN_MODEL_PROVIDER_IDS.bigmodelIndividualCodingPlan,
-  };
 }
 
 export interface V4ComposerToolbarProps {
@@ -321,48 +216,10 @@ function V4ComposerModelControlsImpl({
     return resolveDraftDisplayedConfig(draftConfig ?? {});
   }, [draftConfig]);
 
-  const contextPlanConnection = useMemo(
-    () =>
-      resolveV4ContextPlanConnection({
-        connectionSelections: sharedSettings?.providerFamilyConnectionSelections,
-        providerId: effectiveConfig?.provider,
-      }),
-    [effectiveConfig?.provider, sharedSettings?.providerFamilyConnectionSelections],
-  );
-  // 按当前连接 family 拉取团队产品，避免 zai 团队误用 bigmodel 产品目录。
   const connectionFamily =
     resolveModelProviderFamilySpecByProviderId(effectiveConfig?.provider ?? "")?.id ??
     sharedSettings?.providerFamilyDomain ??
     "bigmodel";
-  const user = useANetOneStoreWithDefault((state) => state.user, undefined);
-  const connectionAuthenticated =
-    user !== null &&
-    Boolean(
-      providerSettingsView?.providers.some(
-        (p) =>
-          p.effectiveConfig.access?.type === "zhipu-account" &&
-          p.effectiveConfig.access.accountType === connectionFamily &&
-          p.enabled &&
-          p.accountState?.unavailableReason !== "not-authenticated" &&
-          (p.effectiveConfig.access.mode === "team-coding-plan" ||
-            p.accountState?.availability === "available"),
-      ),
-    );
-  const enterpriseProducts = useEnterpriseCodingPlanProducts({
-    enabled:
-      !providerSourcesLoading &&
-      (contextPlanConnection.kind === "teamCoding" || activeConfigPicker === "model") &&
-      connectionAuthenticated,
-    authenticated: connectionAuthenticated,
-    family: connectionFamily,
-  });
-  const subscribedTeamProducts = useMemo(
-    () =>
-      (connectionAuthenticated
-        ? enterpriseProducts.snapshot?.productList.filter((product) => product.subscribed === true)
-        : undefined) ?? [],
-    [connectionAuthenticated, enterpriseProducts.snapshot?.productList],
-  );
   // 高频交互排障只走 debug，避免生产日志量随每次选择增长。
   useEffect(() => {
     if (!draftMode) return;
@@ -545,20 +402,11 @@ function V4ComposerModelControlsImpl({
     () =>
       buildComposerPlanGroups(
         modelSelectGroups,
-        subscribedTeamProducts,
         providerSettingsView,
         displayProvider,
         modelGroupLabels,
-        sharedSettings?.providerFamilyConnectionSelections,
       ),
-    [
-      modelSelectGroups,
-      subscribedTeamProducts,
-      providerSettingsView,
-      displayProvider,
-      modelGroupLabels,
-      sharedSettings?.providerFamilyConnectionSelections,
-    ],
+    [modelSelectGroups, providerSettingsView, displayProvider, modelGroupLabels],
   );
   const connectionSwitch = useComposerConnectionSwitch({
     scopeId: sessionId ?? undefined,

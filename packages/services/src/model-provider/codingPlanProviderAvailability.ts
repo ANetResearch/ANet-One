@@ -14,10 +14,10 @@ import type {
   OAuthAccountMaterial,
   OAuthStartPlanMaterial,
 } from "#src/oauth/repo/oauthCredentialRepo.js";
-import { type BigModelTeamPlanBizContext } from "#src/bigmodel/teamPlanApiKey.js";
 import {
   fetchPersonalCodingPlanEntitlement,
   fetchTeamCodingPlanEntitlement,
+  type BigModelTeamPlanBizContext,
 } from "#src/bigmodel/codingPlanEntitlement.js";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import { readApiJson } from "../providers/api/apiJson.js";
@@ -28,10 +28,6 @@ import {
   resolveZaiStartPlanBalanceModelIds,
   type ZaiStartPlanBalanceEnvelope,
 } from "./zaiStartPlanBilling.js";
-import {
-  createBigModelLoginAuthHeaders,
-  createZaiLoginAuthHeaders,
-} from "../coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.js";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const log = createServiceLogger("coding-plan-availability");
@@ -263,8 +259,8 @@ async function validateSelectedTeamPlanAvailability(
       family === "zai"
         ? buildRuntimeZaiBusinessUrl(process.env, "")
         : resolveBigModelApiOrigin(process.env);
-    const authHeaders =
-      family === "zai" ? createZaiLoginAuthHeaders(token) : createBigModelLoginAuthHeaders(token);
+    // 登录态业务接口要求 Authorization 直接传业务 token，不能套 Bearer。
+    const authHeaders = { Authorization: token, "Content-Type": "application/json" };
     const payload = await readApiJson<BigModelCustomerInfoEnvelope>(
       context.apiClient!,
       `${host}/api/biz/customer/getCustomerInfo`,

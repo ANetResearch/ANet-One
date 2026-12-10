@@ -1,4 +1,8 @@
 import { z } from "zod";
+import {
+  normalizeDynamicWorkflowMode,
+  type DynamicWorkflowMode,
+} from "./dynamic-workflow-feature.js";
 import { parsePluginStoreOrder, type PluginStoreOrder } from "./pluginStoreOrder.js";
 
 /** 气泡文案：语言标签 → 纯文本；只含校验通过的条目，客户端没有默认文案。 */
@@ -19,13 +23,13 @@ export interface ClientConfigSnapshot {
   zsrcUrl: string | null;
   uiPluginRecommendations: { pluginId: string; surfaceId: string }[];
   draftModelMigration: DraftModelMigrationRule | null;
-  // 新页面仍能连接到尚未返回此字段的旧 Host。
-  codingPlanBoosterPack?: Readonly<Record<"bigmodel" | "zai" | "zai_cn", boolean>>;
 }
 
 /** 刷新间隔属于读取方的缓存策略，不进入公开快照。 */
 export interface ClientConfigResponse {
   snapshot: ClientConfigSnapshot;
+  /** 服务端提供的动态工作流默认模式；由 Host 折叠成生效配置，不进入公开快照。 */
+  dynamicWorkflowMode: DynamicWorkflowMode | null;
   refreshIntervalMs: number;
 }
 
@@ -114,7 +118,7 @@ const envelopeSchema = z.object({
           zsrc: z.unknown().optional(),
           uiPluginRecommendations: z.unknown().optional(),
           draftModelMigration: z.unknown().optional(),
-          codingPlanBoosterPack: z.unknown().optional(),
+          dynamicWorkflow: z.object({ mode: z.unknown().optional() }).nullish().catch(null),
           clientConfigRefreshIntervalSeconds: z.unknown().optional(),
         })
         .nullish(),
@@ -126,13 +130,6 @@ export function parseClientConfigResponse(payload: unknown): ClientConfigRespons
   const parsed = envelopeSchema.safeParse(payload);
   if (!parsed.success) throw new Error("Invalid public client config response");
   const configs = parsed.data.data?.configs;
-  const boosterPack = z
-    .object({
-      bigmodel: z.unknown().optional(),
-      zai: z.unknown().optional(),
-      zai_cn: z.unknown().optional(),
-    })
-    .safeParse(configs?.codingPlanBoosterPack).data;
   return {
     snapshot: {
       pluginStoreOrder: parsePluginStoreOrder(configs?.pluginStoreOrder),
@@ -140,12 +137,8 @@ export function parseClientConfigResponse(payload: unknown): ClientConfigRespons
         uiPluginRecommendationsSchema.safeParse(configs?.uiPluginRecommendations).data ?? [],
       zsrcUrl: zsrcSchema.safeParse(configs?.zsrc).data?.url ?? null,
       draftModelMigration: parseDraftModelMigration(configs?.draftModelMigration),
-      codingPlanBoosterPack: {
-        bigmodel: boosterPack?.bigmodel === true,
-        zai: boosterPack?.zai === true,
-        zai_cn: boosterPack?.zai_cn === true,
-      },
     },
+    dynamicWorkflowMode: normalizeDynamicWorkflowMode(configs?.dynamicWorkflow?.mode) ?? null,
     refreshIntervalMs: resolveClientConfigRefreshIntervalMs(configs),
   };
 }

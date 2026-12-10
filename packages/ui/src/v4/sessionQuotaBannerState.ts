@@ -143,7 +143,3 @@ export function buildSessionQuotaBannerDismissKey(
     serverErrorKey ?? "",
   ].join(":");
 }
-
-export function resolveQuotaBannerUpgradeProviderId(providerId: string | null): string | null {
-  return providerId;
-}

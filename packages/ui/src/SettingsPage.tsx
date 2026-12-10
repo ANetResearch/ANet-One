@@ -45,12 +45,10 @@ import {
   consumePendingSettingsHookWorkspacePath,
   consumePendingSettingsPluginScopeKey,
   consumePendingSettingsPluginTab,
-  consumePendingSettingsModelProviderTarget,
   consumePendingSettingsWorktreesTarget,
   resolveSettingsSection,
   setPendingSettingsSectionIntent,
   writeLastSettingsSectionPreference,
-  type SettingsModelProviderTarget,
   type SettingsWorktreesTarget,
 } from "@/lib/settingsNavigation.js";
 import { WorktreesSettingsSection } from "@/managed-worktrees/index.js";
@@ -65,7 +63,6 @@ import {
   type SettingsShareTaskTarget,
 } from "@/conversation-share-interaction/SettingsShareManagement.js";
 import { ModelProviderSection } from "@/settings/ModelProviderSection.js";
-import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
 import { UsageStatsSection } from "@/settings/UsageStatsSection.js";
 import { SubagentsSection } from "@/settings/SubagentsSection.js";
 import { AutomationsSection } from "@/settings/AutomationsSection.js";
@@ -340,11 +337,6 @@ export function SettingsPage({
   const setNotificationEnabled = useANetOneStore((state) => state.setNotificationEnabled);
   const notificationSoundEnabled = useANetOneStore((state) => state.notificationSoundEnabled);
   const setNotificationSoundEnabled = useANetOneStore((state) => state.setNotificationSoundEnabled);
-  const [initialModelProviderTarget] = useState(() => consumePendingSettingsModelProviderTarget());
-  const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
-  const [pendingModelProviderTarget, setPendingModelProviderTarget] = useState<
-    SettingsModelProviderTarget | undefined
-  >(() => initialModelProviderTarget);
   const setNewUserOnboardingOpen = useANetOneStore((state) => state.setNewUserOnboardingOpen);
   // 「通用」页「打开引导」打开职业引导；迁移向导只从数据同步页「迁移」进入。
   const openOccupationOnboarding = () => setNewUserOnboardingOpen(true);
@@ -373,18 +365,6 @@ export function SettingsPage({
       setActiveSettingsSection("general");
     }
   }, [activeSection, isDesktop, setActiveSettingsSection]);
-  const handleOpenCodingPlanUpgradeSettings = useCallback(
-    (
-      providerId: string,
-      funnelContext?: import("@/lib/codingPlanFunnelTelemetry.js").CodingPlanFunnelContext,
-    ) => {
-      openCodingPlanUpgrade({
-        providerId,
-        funnelContext,
-      });
-    },
-    [openCodingPlanUpgrade],
-  );
   const handleOpenModelProviderSettings = useCallback(() => {
     setActiveSettingsSection("modelProvider");
   }, [setActiveSettingsSection]);
@@ -526,11 +506,6 @@ export function SettingsPage({
           setPluginNavigationOrigin(detail.pluginOrigin);
         } else if (resolveSettingsSection(section) !== "plugin") {
           setPluginNavigationOrigin(undefined);
-        }
-        if (section === "modelProvider" && detail?.modelProviderId) {
-          setPendingModelProviderTarget({
-            providerId: detail.modelProviderId,
-          });
         }
       }),
     [activeSection, setActiveSettingsSection],
@@ -1319,7 +1294,6 @@ export function SettingsPage({
                   onThemeChange={handleFooterThemeChange}
                   onSettingsButtonClick={onBack}
                   onUsageClick={handleOpenUsageSettings}
-                  onUpgradeClick={handleOpenCodingPlanUpgradeSettings}
                   settingsButtonMode="back"
                   // 头像菜单是 WorkspaceSidebarFooter 的共享菜单，Settings 场景不能丢失桌面平台能力。
                   // 之前这里没透传 isDesktop，导致同一个头像菜单在设置页缺少界面缩放入口。
@@ -1715,10 +1689,6 @@ export function SettingsPage({
                                   localModelProviderConnectivityWorkspacePath
                                 }
                                 connectivityWorkspaceRequired={isRemoteModelProviderWorkspace}
-                                pendingModelProviderTarget={pendingModelProviderTarget}
-                                onConsumePendingModelProviderTarget={() =>
-                                  setPendingModelProviderTarget(undefined)
-                                }
                               />
                             </ServiceProvider>
                           ) : activeSection === "personalization" ? (

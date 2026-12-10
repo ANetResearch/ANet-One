@@ -915,8 +915,6 @@ const idID: Record<string, string> = {
   "bashOutput.error.unsupported": "Runtime ini tidak mendukung output latar belakang",
   "bashOutput.error.read_failed": "Tidak dapat membaca file output",
   "bashOutput.error.query_failed": "Tidak dapat terhubung ke runtime tugas",
-  "purchase.entry.loading": "Memuat paket…",
-  "purchase.entry.retry": "Tidak dapat memuat paket. Coba lagi",
   "bots.runtime.deliveryFailed": "Pengiriman balasan bot gagal",
   "bots.runtime.deliveryFailedDescription":
     "Pesan tidak dapat dikirim. Bagikan detail di bawah untuk pemecahan masalah. Pemberitahuan ini akan hilang setelah pengiriman berikutnya berhasil.",
@@ -946,10 +944,6 @@ const idID: Record<string, string> = {
     "Ketersediaan paket telah berubah. Silakan pilih koneksi di pengaturan model.",
   "settings.modelProvider.connectionSwitchFailed":
     "Tidak dapat beralih paket. Koneksi asli tidak berubah. Silakan coba lagi.",
-  "settings.modelProvider.connectionUnavailable":
-    "Koneksi yang dipilih tidak tersedia. Silakan pilih koneksi lain.",
-  "settings.modelProvider.navigationUnavailable":
-    "Penyedia yang diminta tidak tersedia. Silakan pilih penyedia lain.",
   "workspace.context.pendingSyncChanges": "Perubahan menunggu sinkronisasi",
   "workspace.context.noUpstream": "Tidak ada branch upstream",
   "workspace.context.commitPush": "Commit & Push",
@@ -991,62 +985,6 @@ const idID: Record<string, string> = {
   "bots.group.confirmNotReceived": "Diperiksa: tidak diterima",
   "bots.group.resend": "Kirim ulang hasil",
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "Paket uji coba yang dapat diklaim",
-  "manualClaimPlan.banner.tag": "Penawaran terbatas",
-  "manualClaimPlan.banner.unit.tokens": "TOKEN",
-  "manualClaimPlan.banner.subtitle.daily": "Bonus harian {model}",
-  "manualClaimPlan.banner.subtitle.oneTime": "Bonus satu kali {model}",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} {amount} {unit} harian",
-  "manualClaimPlan.banner.period.daily": "Harian",
-  "manualClaimPlan.banner.period.oneTime": "Satu kali",
-  "manualClaimPlan.banner.bonus": "bonus",
-  "manualClaimPlan.banner.close": "Tutup penawaran",
-  "manualClaimPlan.banner.claim": "Klaim",
-  "manualClaimPlan.banner.dismissConfirm.title": "Anda akan melewatkan kesempatan klaim",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "Kesempatan klaim untuk penawaran ini terbatas. Jika Anda menutupnya, Anda mungkin melewatkan kesempatan ini. Apakah Anda ingin mengklaimnya sekarang?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "Klaim sekarang",
-  "manualClaimPlan.banner.dismissConfirm.close": "Tetap tutup",
-  "manualClaimPlan.claim.success.title": "Anda kini memiliki akses ke {plan}",
-  "manualClaimPlan.claim.success.description": "Start Plan siap digunakan.",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " siap digunakan.",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": " akan tersedia pada ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.notFound": "Paket ini tidak ada.",
-  "manualClaimPlan.claim.failure.unavailable": "Penawaran ini telah berakhir atau tidak tersedia.",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "Anda sudah mengklaim paket ini.",
-  "manualClaimPlan.claim.failure.ineligible":
-    "Akun atau versi aplikasi Anda tidak memenuhi syarat untuk penawaran ini.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "Kuota klaim hari ini telah habis.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "Kuota klaim hari ini telah habis. Silakan kembali lain waktu.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "Kuota klaim hari ini telah habis. Silakan coba lagi besok.",
-  "manualClaimPlan.claim.failure.invalidRequest":
-    "Permintaan klaim tidak valid. Segarkan dan coba lagi.",
-  "manualClaimPlan.claim.failure.loginRequired":
-    "Masuk terlebih dahulu sebelum mengklaim paket ini.",
-  "manualClaimPlan.claim.failure.generic": "Klaim gagal. Silakan coba lagi nanti.",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Start Plan belum siap. Pengaturan model Anda tidak diubah; segarkan dan coba lagi nanti.",
-  "manualClaimPlan.claim.dialog.confirm": "Mulai gunakan",
-  "manualClaimPlan.claim.dialog.startsAt": "Mulai",
-  "manualClaimPlan.claim.dialog.endsAt": "Berlaku hingga",
-  "manualClaimPlan.claim.dialog.replay": "Putar ulang animasi tiket",
-  "manualClaimPlan.claim.share.label": "Salin & bagikan",
-  "manualClaimPlan.claim.share.close": "Tutup berbagi",
-  "manualClaimPlan.claim.share.getImage": "Dapatkan gambar",
-  "manualClaimPlan.claim.share.saveImage": "Simpan gambar",
-  "manualClaimPlan.claim.share.copyImage": "Salin gambar",
-  "manualClaimPlan.claim.share.copyText": "Salin teks",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "Gambar disalin",
-  "manualClaimPlan.claim.share.actionFailed": "Gagal membagikan. Silakan coba lagi.",
-  "manualClaimPlan.claim.share.twitterText":
-    "Saya mengklaim {subtitle} di ANet One. Unduh dan instal ANet One untuk mengklaim milik Anda. https://zcode.z.ai",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Teks postingan Twitter/X",
   "common.loading": "Memuat...",
   "common.listSeparator": ", ",
   "common.generating": "Membuat...",
@@ -4667,7 +4605,6 @@ const idID: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Lihat penggunaan",
   "settings.modelProvider.useSubscription": "Gunakan langganan",
   "settings.modelProvider.or": "atau",
-  "settings.modelProvider.connectionMode": "Mode koneksi",
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "Paket Individu",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
@@ -4679,562 +4616,11 @@ const idID: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "Individu",
   "settings.modelProvider.connectionMode.startPlanBadge": "Gratis",
   "settings.modelProvider.connectionMode.teamPlanBadge": "Tim",
-  "settings.modelProvider.connectionMode.loadFailed": "Gagal memuat pengaturan koneksi",
   "settings.modelProvider.connectionMode.noAvailablePlan": "Tidak ada paket yang tersedia",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "Konfigurasi penyedia untuk akun ini tidak tersedia. Segarkan dan coba lagi.",
-  "settings.modelProvider.startPlan.login": "Masuk",
-  "settings.modelProvider.startPlan.status.loginRequired":
-    "Masuk untuk melihat dan menggunakan Start Plan Anda",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan telah kedaluwarsa",
-  "settings.modelProvider.startPlan.status.noPlan": "Tidak ada Start Plan yang tersedia",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "Sesi Anda telah berakhir. Silakan masuk kembali.",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "Hari ini",
-  "settings.modelProvider.startPlan.meta.tomorrow": "Besok",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "Paket uji coba",
-  "settings.modelProvider.startPlan.eligibleNewUser": "Pengguna baru",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "token",
-  "settings.modelProvider.startPlan.preview.period.daily": "{unit} per hari",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "Kuota harian · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "Kuota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
-    "{models} masing-masing {quota}",
-  "settings.modelProvider.startPlan.balance.title": "Saldo hari ini",
-  "settings.modelProvider.startPlan.balance.remaining": "Tersisa {value} token",
-  "settings.modelProvider.startPlan.balance.used": "{value} terpakai",
-  "settings.modelProvider.startPlan.highlight.trial.label": "Masa uji coba",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5 hari kalender",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "Masa uji coba dimulai setelah Anda masuk ke ANet One 3.x.",
-  "settings.modelProvider.startPlan.highlight.quota.label": "Kuota harian",
-  "settings.modelProvider.startPlan.highlight.quota.value": "3 juta token per hari",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "Model-model unggulan GLM di platform ini berbagi kuota uji coba sebesar 3 juta token per hari.",
-  "settings.modelProvider.startPlan.highlight.metering.label": "Penghitungan penggunaan",
-  "settings.modelProvider.startPlan.highlight.metering.value": "Setelah model platform digunakan",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "Penggunaan baru dihitung setelah Anda menggunakan model unggulan GLM di platform ini.",
-  "settings.modelProvider.startPlan.compatibility":
-    "Mendukung BYOK dan BYOA. ANet One mengelola URL dasar, format API, dan kunci API secara otomatis.",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "Tingkatkan paket",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "Gagal masuk ke halaman paket. Silakan coba lagi.",
-  "settings.modelProvider.codingPlan.webview.retry": "Coba lagi",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "Gagal memuat halaman paket.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "Beli di situs web resmi",
-  "settings.modelProvider.codingPlan.status.loginRequired": "Belum masuk",
-  "settings.modelProvider.codingPlan.status.disconnected": "Tidak terhubung",
-  "settings.modelProvider.codingPlan.status.checking": "Memeriksa...",
-  "settings.modelProvider.codingPlan.status.notPurchased":
-    "Belum berlangganan. Aktif setelah berlangganan.",
-  "settings.modelProvider.codingPlan.status.purchased": "Sudah berlangganan",
-  "settings.modelProvider.codingPlan.status.unavailable": "Gagal mengambil data",
   "settings.modelProvider.remoteOAuthNotReady":
     "Proses masuk dengan OAuth tidak dapat dimulai langsung dari Source jarak jauh. Atur kunci API atau sinkronkan akun yang sudah masuk dari Source lokal.",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "Paket tim telah kedaluwarsa. Hubungi administrator tim Anda.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "Anda belum mendapat akses ke paket tim. Hubungi administrator tim Anda.",
-  "settings.modelProvider.codingPlan.status.unsupported": "Belum didukung",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
-    "Akun BigModel ini belum terdaftar. Daftar terlebih dahulu.",
-  "settings.modelProvider.codingPlan.bigmodel.registerAction": "Daftar",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Hubungkan untuk melihat hak akses Coding Plan.",
-  "settings.modelProvider.codingPlan.description.checking":
-    "Memeriksa hak akses Coding Plan dengan kunci API penyedia saat ini.",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "Tidak ditemukan Coding Plan aktif untuk kunci API atau akun saat ini.",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "Coding Plan aktif dan dapat digunakan oleh penyedia ini.",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "Gagal mengambil informasi paket Anda. Masuk kembali dan coba lagi.",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "Hak akses Coding Plan tidak dapat diverifikasi. Hubungkan kembali dan coba lagi.",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "Penyedia ini belum mendukung pemeriksaan status Coding Plan.",
-  "settings.modelProvider.codingPlan.login": "Masuk ke {provider}",
-  "settings.modelProvider.codingPlan.connect": "Hubungkan ke {provider}",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "Masuk untuk membeli",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "Hubungkan untuk membeli",
-  "settings.modelProvider.codingPlan.disconnect": "Lepas tautan",
-  "settings.modelProvider.codingPlan.subscribe": "Berlangganan",
-  "settings.modelProvider.codingPlan.upgrade": "Tingkatkan",
-  "settings.modelProvider.codingPlan.renew": "Perpanjang",
-  "settings.modelProvider.codingPlan.currentPlan": "Paket saat ini",
-  "settings.modelProvider.codingPlan.purchased": "Sudah dibeli",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "Kedaluwarsa",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "Telah berakhir",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "Kembali",
-  "settings.modelProvider.codingPlan.purchase.title": "Tingkatkan Coding Plan",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "Harga",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "Temukan paket yang paling sesuai untuk Anda dan mulai menulis kode dengan AI.",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "Informasi selengkapnya",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "Pilih siklus penagihan",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "Konfirmasi pembayaran",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "Pembayaran",
-  "settings.modelProvider.codingPlan.purchase.personal": "Individu",
-  "settings.modelProvider.codingPlan.purchase.team": "Tim",
   "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "Untuk individu",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "Untuk tim",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "Coba model unggulan GLM dengan kuota gratis dari platform.",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "Untuk individu",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "Untuk pengembang individu dengan kuota Coding Plan khusus.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "Sementara habis terjual",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "Untuk tim",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "Untuk kolaborasi tim dengan lisensi anggota dan penagihan terpusat.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "Untuk tim kecil yang membutuhkan kuota bersama dan pengelolaan lisensi.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "Untuk tim rekayasa dengan volume kerja tinggi yang membutuhkan kuota lebih besar dan lisensi yang fleksibel.",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "Pilih paket",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "Bandingkan kapasitas tiap paket terlebih dahulu. Konfirmasikan siklus penagihan dan jumlah akhir pembayaran pada langkah berikutnya.",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "Pilih",
-  "settings.modelProvider.codingPlan.purchase.select": "Pilih",
-  "settings.modelProvider.codingPlan.purchase.selected": "Dipilih",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}+",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "Menghitung jumlah pembayaran",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "Harap tunggu. Rincian pembayaran yang sama digunakan pada tahap konfirmasi dan pembayaran.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "Jumlah pembayaran tidak tersedia. Kembali dan pilih lagi siklus penagihan.",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "Paket tim",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "Lisensi, kuota bersama, dan penagihan terpusat akan tersedia nanti.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "Kuota bersama, pengelolaan lisensi, dan penagihan terpusat.",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "Segera hadir",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
-    "Pilih siklus penagihan untuk {plan}",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "Harga dan diskon diperbarui sebelum pembayaran. Jumlah akhir dikonfirmasi pada tahap pembayaran.",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "Lanjut ke pembayaran",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "Paket",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "Siklus penagihan",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "Total yang harus dibayar hari ini",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "Status",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "Masa layanan",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
-    "Diperpanjang otomatis setiap {period}",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "Kebijakan perpanjangan",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "Langganan Anda akan diperpanjang otomatis dengan tarif {price}{unit}, kecuali jika dibatalkan.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "Diskon akhir, kredit, dan jumlah yang harus dibayar dikonfirmasi dalam pratinjau pembayaran pada langkah berikutnya.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "Anda dapat menonaktifkan perpanjangan otomatis melalui menu pengelolaan paket sebelum perpanjangan berikutnya.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "Saya memahami dan menyetujui kebijakan perpanjangan serta ketentuan langganan.",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "Menyiapkan pembayaran",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "Menunggu verifikasi keamanan",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "Menunggu konfirmasi pembayaran",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted":
-    "Selesaikan pembayaran di halaman pembayaran ini",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "Biarkan panel ini terbuka hingga penyedia pembayaran selesai memproses transaksi. Anda dapat kembali ke halaman konfirmasi pembayaran sebelum pembayaran berhasil.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "Pembayaran sedang diproses",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "Pembayaran berhasil",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "Pembayaran Coding Plan Anda berhasil. Status penyedia akan diperbarui setelah Anda menutup panel ini.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "Pembayaran Anda berhasil. Status paket sedang diperbarui. Anda dapat menutup panel ini. Pembaruan akan berlanjut di halaman penyedia.",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "Menyinkronkan",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "Aktif",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "Segarkan sekarang",
-  "settings.modelProvider.codingPlan.purchase.done": "Selesai",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
-    "Tambahkan anggota ke paket tim Anda",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "Tambahkan diri Anda atau anggota lain di halaman pengelolaan paket tim BigModel. Setelah anggota ditambahkan, kuota tim dapat digunakan di ANet One.",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "Kelola paket tim",
-  "settings.modelProvider.codingPlan.manage": "Kelola",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Start Plan",
-  "settings.modelProvider.planCard.usage.fiveHour": "Penggunaan 5 jam",
-  "settings.modelProvider.planCard.usage.week": "Penggunaan 1 minggu",
-  "settings.modelProvider.planCard.usage.totalTokens": "Total token",
-  "settings.modelProvider.codingPlan.recheck": "Periksa kembali",
-  "settings.modelProvider.codingPlan.checkingPlans": "Memeriksa...",
-  "settings.modelProvider.codingPlan.switchAccount": "Ganti akun",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "Gunakan kunci API",
-  "settings.modelProvider.codingPlan.nextResetAt": "Kuota direset pada {date}",
-  "settings.modelProvider.codingPlan.renewsAt": "Diperpanjang pada {date}",
-  "settings.modelProvider.codingPlan.expiresAt": "Kedaluwarsa pada {date}",
-  "settings.modelProvider.startPlan.pendingUntil": "Menunggu aktivasi pada {date}",
-  "settings.modelProvider.startPlan.refreshEntitlement": "Segarkan hak akses",
-  "settings.modelProvider.startPlan.expiresAt": "Kedaluwarsa pada {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "Buka BigModel - Kunci API",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "Lihat rincian promo kuota 150%",
-  "settings.modelProvider.codingPlan.audience.personal": "Individu",
-  "settings.modelProvider.codingPlan.audience.enterprise": "Perusahaan",
-  "settings.modelProvider.codingPlan.period.monthly": "Bulanan",
-  "settings.modelProvider.codingPlan.period.quarterly": "Triwulanan",
-  "settings.modelProvider.codingPlan.period.yearly": "Tahunan",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/bln",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/triwulan",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/tahun",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/bulan",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/triwulan",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/tahun",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "Setara dengan {price}/bulan",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "Penagihan bulanan yang fleksibel",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "Coding Plan mengelola pengaturan ini. Untuk memasukkan kunci secara manual, gunakan opsi Kunci API.",
-  "settings.modelProvider.codingPlan.retry": "Coba lagi",
-  "settings.modelProvider.codingPlan.viewPrices": "Lihat harga",
-  "settings.modelProvider.codingPlan.productsLoading": "Memuat Coding Plan",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "Mengambil paket dan harga terbaru dari {provider}.",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "Gagal membaca status masuk Anda. Coba lagi.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "Periksa lagi status masuk",
-  "settings.modelProvider.codingPlan.productsError": "Gagal memuat paket",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "Hubungkan untuk melihat paket",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "Hubungkan kembali",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "Hubungkan kembali akun {provider} Anda untuk memperbarui harga dan daftar produk Coding Plan yang tersedia.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "Hubungkan kembali akun Anda dan coba lagi.",
-  "settings.modelProvider.codingPlan.productsEmpty": "Tidak ada paket yang tersedia",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider} tidak menampilkan produk Coding Plan yang dapat dibeli untuk akun ini.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "Paket dinamis tidak tersedia",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "Saat ini, langganan dalam aplikasi hanya tersedia untuk Coding Plan dari Z.ai / BigModel.",
-  "settings.modelProvider.codingPlan.priceUnavailable": "Harga tidak tersedia",
-  "settings.modelProvider.codingPlan.systemBusy": "Sistem sedang sibuk. Coba lagi nanti.",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "Layanan langganan sedang sibuk",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "Sistem sedang sibuk",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "Ada pesanan yang belum selesai. Selesaikan atau batalkan pesanan tersebut sebelum melakukan pembelian lain.",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "Pembayaran masih tertunda. Periksa kembali status Coding Plan setelah proses di halaman pembayaran selesai.",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
-    "Paket global Z.ai harus dibayar melalui PayPal atau halaman pembayaran resmi Z.ai. Proses penandatanganan perjanjian Alipay tidak dapat digunakan.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "Berikan otorisasi kepada PayPal sebelum melanjutkan pembayaran.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal tidak mengirimkan tautan persetujuan. Coba lagi nanti.",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "PayPal tidak didukung untuk akun atau wilayah ini.",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "Otorisasi PayPal dibatalkan. Pilih PayPal lagi untuk mencoba kembali.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "Langganan PayPal gagal dibuat. Pastikan otorisasi PayPal sudah selesai, lalu coba lagi atau bayar dengan kartu.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "Selesaikan verifikasi keamanan sebelum melanjutkan pembelian.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled":
-    "Verifikasi keamanan dibatalkan.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "Verifikasi keamanan gagal. Coba lagi sebentar lagi.",
-  "settings.modelProvider.codingPlan.start.loginEnable": "Hubungkan untuk mengaktifkan",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Hubungkan ke Z.ai",
-  "settings.modelProvider.codingPlan.start.enabled": "Aktif",
-  "settings.modelProvider.codingPlan.start.freeBadge": "Gratis",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "Start Plan gratis",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "Fitur pemrograman dasar tersedia setelah Anda masuk.",
-  "settings.modelProvider.codingPlan.paymentDialog.title":
-    "Paket {product} dengan perpanjangan otomatis",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "Tutup dialog pembayaran",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "Harga paket",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "Diskon",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "Sisa nilai paket saat ini",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "Jumlah yang harus dibayar",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "Potongan",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan":
-    "Pindai dengan Alipay untuk membayar",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "Menunggu konfirmasi pembayaran",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "Kode QR pembayaran",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "Membuat kode QR",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError": "Gagal membuat kode QR. Coba lagi.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "Kode QR sudah kedaluwarsa",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "Segarkan kode QR",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "Langganan akan diperpanjang otomatis dengan biaya {price}/bulan.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "Urutan pembayaran: kredit terlebih dahulu, lalu saldo, kemudian Alipay.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "Paket diperpanjang setiap bulan hingga Anda membatalkannya sesuai ketentuan layanan.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "Anda dapat menonaktifkan perpanjangan otomatis paling lambat 3 hari sebelum tanggal perpanjangan melalui ringkasan paket Anda.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "Anda dapat menonaktifkan perpanjangan otomatis paling lambat 3 hari sebelum tanggal perpanjangan melalui ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "ringkasan paket",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": " Anda.",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "Kebijakan penggunaan akun",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "Gunakan akun berlangganan hanya dalam cakupan produk yang diizinkan secara resmi. Jangan meminjamkan, mengalihkan, atau memberikan akun kepada pihak ketiga. Jangan gunakan akun untuk tindakan yang tidak semestinya atau melanggar aturan. Jika ditemukan pelanggaran, platform dapat membatasi atau memblokir akun tanpa pengembalian dana.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "Dengan melakukan pembayaran, Anda menyetujui ketentuan layanan serta ketentuan perpanjangan otomatis langganan. Dana pembelian produk virtual tidak dapat dikembalikan setelah pembayaran.",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "Skema layanan",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
-    "Rincian skema layanan",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. Pembelian satu kali hanya tersedia untuk jangka waktu 1, 3, 6, atau 12 bulan. Pembelian 12 bulan mendapat diskon 10%.\n2. Untuk langganan berkelanjutan, pembayaran perpanjangan otomatis menggunakan saldo bonus terlebih dahulu, lalu saldo akun, kemudian Alipay.",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "Konfigurasi paket tim",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "Jenis paket",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "Jumlah lisensi paket",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "Anda memberi kami izin untuk mengaktifkan perpanjangan otomatis bagi Anda",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / lisensi / bulan",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "Segarkan",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "harga per lisensi",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "Tarif per lisensi",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "Harga per lisensi",
-  "settings.modelProvider.codingPlan.enterprise.seats": "Jumlah lisensi",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "lisensi",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "lisensi",
-  "settings.modelProvider.codingPlan.enterprise.duration": "Durasi",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "bln",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "triwulan",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "thn",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "bulan",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "tahun",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "Diskon 10%",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "Sedang menghitung",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "Memuat harga paket tim dari BigModel.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "Saat ini belum ada paket tim yang tersedia.",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "Gagal memuat paket tim",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "Skema layanan",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "Anda memberi kami izin untuk mengaktifkan perpanjangan otomatis bagi Anda. Pilih skema layanan, jumlah lisensi, dan durasi pembelian satu kali sebelum mengonfirmasi pembayaran.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "Diperpanjang otomatis sesuai periode penagihan yang dipilih.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "Pembelian satu kali untuk durasi yang dipilih.",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ lisensi / bulan",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ lisensi / triwulan",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ lisensi / tahun",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats":
-    "Akses tim berdasarkan jumlah lisensi",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling":
-    "Penagihan dan pembayaran terpusat",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "Kuota pemrograman tim",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "Potongan dari saldo",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "Gunakan saldo bonus",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "Gunakan saldo",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
-    "Saldo bonus saat ini: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
-    "Saldo akun saat ini: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "Isi saldo",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "Saldo bonus",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "Saldo tunai",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "Tersedia: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "Potongan dari saldo bonus",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "Potongan dari saldo tunai",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "Jumlah yang harus dibayar akan diperbarui setelah estimasi pesanan siap.",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "Catatan pembayaran",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "BigModel memperkirakan potongan dari saldo akun dan saldo bonus. Untuk langganan berkelanjutan, jumlah yang dibayar melalui pihak ketiga harus memenuhi batas minimum yang disyaratkan.",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "Rincian biaya",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "Jumlah lisensi",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} lisensi",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "Total awal pesanan",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "Diskon {discount}",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "Saya menyetujui ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
-    "perjanjian pembelian paket tim",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "Batal",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "Konfirmasi dan bayar",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "Beli paket perusahaan {product}",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
-    "Pembayaran paket perusahaan {product}",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "Nominal pembayaran pada kode QR adalah total yang dihitung berdasarkan jumlah lisensi dan durasi pembelian.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "Potongan dari saldo akun dan saldo bonus mengikuti estimasi yang telah dikonfirmasi di halaman konfirmasi pembayaran.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "Setelah pembayaran berhasil, harga paket perusahaan dan hak akses Coding Plan akan diperbarui secara otomatis.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle":
-    "Anda memiliki pesanan yang belum dibayar",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "Lanjutkan pesanan ini? Anda dapat membatalkan pesanan ini dan memilih paket baru, atau melanjutkan pembayaran untuk pesanan awal.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "Batalkan pesanan",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "Lanjutkan pembayaran",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "Paket untuk pesanan yang belum dibayar ini tidak ditemukan. Segarkan daftar paket, lalu coba lagi.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "Pembayaran global {product}",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "Jumlah yang harus dibayar: {price}. Pilih PayPal atau lanjutkan di halaman pembayaran resmi Z.ai.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "Buka halaman otorisasi PayPal, lalu kembali ke sini untuk melanjutkan.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "Lanjutkan ke PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
-    "Saya sudah memberikan otorisasi PayPal, lanjutkan pembayaran",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "Metode pembayaran",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "Kartu kredit / kartu debit",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "Kartu tersimpan",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "Segarkan daftar kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "Hapus kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "Memuat kartu tersimpan...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "Belum ada kartu tersimpan.",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "Tambahkan kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "Ganti kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "Berlaku hingga {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "Informasi kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "Nama pada kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "Alamat penagihan",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "Negara",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
-    "Pilih negara atau wilayah penagihan.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "Baris alamat 1",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "Kota",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "Kode pos",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "Bayar dengan kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "Simpan kartu",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "Konfirmasi",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "Harga awal",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "Diskon",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "Kredit dari paket saat ini",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "Jumlah yang harus dibayar",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "Potongan",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "Tambahkan kartu sebelum mengonfirmasi.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe masih dimuat. Coba lagi sebentar lagi.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "Formulir kartu belum siap. Segarkan, lalu coba lagi.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "Verifikasi 3DS Stripe gagal.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "Gagal menggunakan metode pembayaran Stripe.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "Formulir kartu Stripe belum dikonfigurasi untuk versi aplikasi ini.",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "Mungkin nanti",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "Kebijakan perpanjangan",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
-    "Kebijakan penggunaan akun",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "bulan",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "triwulan",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "tahun",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "Bulanan",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "Triwulanan",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "Tahunan",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "Anda akan otomatis ditagih sebesar {price} per {period}.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "Perpanjangan berikutnya akan mengikuti siklus langganan yang Anda pilih. Jumlah yang harus dibayar akan tertera pada faktur perpanjangan Anda.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "Pembayaran akan menggunakan kredit bonus terlebih dahulu, lalu saldo akun Anda. Sisa tagihan akan dibebankan ke kartu kredit Anda.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "Ada batas minimum yang kecil untuk tagihan kartu kredit. Jika sisa tagihan kurang dari batas tersebut, kami akan membulatkannya ke atas hingga mencapai jumlah minimum.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "Penagihan {period} akan terus berulang hingga Anda membatalkan langganan sesuai dengan Ketentuan Layanan kami.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "Anda dapat menonaktifkan perpanjangan otomatis paling lambat 1 hari sebelum tanggal perpanjangan melalui ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
-    "pengaturan langganan Anda",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "GLM Coding Plan hanya boleh digunakan oleh pelanggan yang bersangkutan pada ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
-    "produk yang didukung secara resmi",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    ". Berbagi akses, menjual kembali, mengalihkan, atau memberikan akses kepada pihak ketiga dilarang keras. Penggunaan yang tidak semestinya, tanpa izin, atau melanggar kebijakan dapat menyebabkan akun langsung dibatasi atau ditangguhkan tanpa pengembalian dana. Harap patuhi ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "Ketentuan",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " dan ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "Kebijakan",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": " kami.",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "Anda setuju bahwa Z.ai akan membebankan jumlah di atas ke kartu Anda sekarang dan secara berkala sesuai dengan paket langganan Anda hingga Anda membatalkan langganan sesuai dengan ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "ketentuan",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": " kami.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix":
-    "Dengan melakukan pembayaran, Anda menyetujui ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "Perjanjian layanan",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " dan ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "Perjanjian langganan dan perpanjangan otomatis",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    ". Setelah pembayaran, dana untuk pembelian produk virtual tidak dapat dikembalikan.",
-  "settings.modelProvider.codingPlan.product.soldOut": "Habis terjual",
-  "settings.modelProvider.codingPlan.product.forbidden": "Tidak tersedia untuk akun ini",
-  "settings.modelProvider.codingPlan.product.unavailable": "Tidak tersedia",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "Berlangganan sekarang",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
-    "Paket ini tidak dapat dibeli. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "Lihat detail",
-  "settings.modelProvider.codingPlan.product.included": "Sudah termasuk",
-  "settings.modelProvider.codingPlan.product.firstPromo": "Diskon langganan pertama",
-  "settings.modelProvider.codingPlan.product.delay": "Berlaku mulai {time}",
-  "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "Batas penggunaan dasar",
-  "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
-    "Semua manfaat Lite, dengan kuota penggunaan 5 kali kuota Lite",
-  "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary":
-    "Semua manfaat Pro, dengan kuota penggunaan 20 kali kuota Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "Kuota penggunaan dasar",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
-    "5 kali kuota penggunaan Lite + semua manfaat Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
-    "20 kali kuota penggunaan Lite + semua manfaat Pro",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "Kuota penggunaan dasar",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
-    "Iterasi ringan pada repositori kecil",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
-    "Model terbaru dirilis secara bertahap",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20+ alat pemrograman",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
-    "5 kali kuota penggunaan Lite",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
-    "Pengembangan harian pada repositori berukuran sedang",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
-    "Akses prioritas ke model terbaru",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3": "Alat MCP pilihan",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
-    "20 kali kuota penggunaan Lite",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
-    "Pengembangan mendalam pada repositori berukuran sedang hingga besar",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
-    "Akses pertama ke model terbaru",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
-    "Prioritas akses ke sumber daya pada jam sibuk",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0":
-    "Kuota penggunaan dasar sudah termasuk",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
-    "Iterasi pada repositori kecil",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
-    "Akses bertahap ke model terbaru",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20+ alat pemrograman",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "5 kali kuota penggunaan Lite",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
-    "Pengembangan pada repositori berukuran sedang",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "Akses prioritas ke model",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "Alat MCP pilihan",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0":
-    "20 kali kuota penggunaan Lite",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
-    "Pengembangan pada repositori berukuran sedang hingga besar",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "Akses pertama ke model",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "Prioritas pada jam sibuk",
   "settings.modelProvider.enabledStatus": "Aktif",
   "settings.modelProvider.enableModel": "Aktifkan",
   "settings.modelProvider.disabledStatus": "Nonaktif",
@@ -5332,7 +4718,6 @@ const idID: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus (tugas kompleks)",
   "settings.modelProvider.slot.reasoning": "Penalaran (tugas penalaran)",
   "settings.modelProvider.mappingNotSet": "Belum diatur",
-  "settings.modelProvider.presetTitle": "Penyedia",
   "settings.usage.sectionTitle": "Statistik penggunaan",
   "settings.usage.sectionDescription":
     "Disusun dari riwayat sesi aplikasi yang tersimpan di perangkat.",
@@ -5373,10 +4758,6 @@ const idID: Record<string, string> = {
   "settings.usage.entitlementExpires": "Berakhir pada {date}",
   "settings.usage.entitlementResetTime": "Reset berikutnya",
   "settings.usage.entitlementTokenUsage": "{percent} dari kuota prompt 5 jam telah digunakan",
-  "settings.usage.quotaTitle": "Sisa kuota",
-  "settings.usage.entitlementFiveHourUsage": "Sisa kuota 5 jam",
-  "settings.usage.entitlementWeeklyUsage": "Sisa kuota mingguan",
-  "settings.usage.entitlementMonthlyMcpUsage": "Panggilan alat",
   "settings.usage.entitlementResetAt": "Direset pada {time}",
   "settings.usage.entitlementUsageDetails": "Rincian penggunaan alat",
   "settings.usage.entitlementPromptCap": "Kuota prompt 5 jam",
@@ -5397,7 +4778,6 @@ const idID: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "Tidak berlangganan",
   "settings.usage.entitlementStatusNotConfigured": "Belum dikonfigurasi",
   "sidebar.usage.summaryTitle": "30 hari terakhir",
-  "sidebar.usage.plan.upgrade": "Tingkatkan",
   "sidebar.usage.plan.noPlanShort": "Tidak ada paket",
   "sidebar.usage.plan.remainingShort": "Tersisa {value}",
   "sidebar.usage.plan.planTypeValue": "Paket: {plan}",
@@ -5519,8 +4899,6 @@ const idID: Record<string, string> = {
   "settings.usage.dayLabel.fri": "Jum",
   "settings.modelProvider.presetDescription":
     "Penyedia bawaan Z.ai dan BigModel dengan konfigurasi berbantuan OAuth.",
-  "settings.modelProvider.presetEmpty":
-    "Belum disinkronkan. Selesaikan proses masuk melalui OAuth terlebih dahulu.",
   "settings.modelProvider.customTitle": "Penyedia kustom",
   "settings.modelProvider.refresh": "Segarkan",
   "settings.modelProvider.reorderProvider": "Seret untuk mengubah urutan penyedia",
@@ -7843,8 +7221,6 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "Sistem sedang sibuk dan jumlah percobaan ulang otomatis telah mencapai batas. Coba lagi nanti atau beralihlah ke langganan Coding Plan.",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "Jumlah permintaan bersamaan untuk model ini telah mencapai batas. Ganti model untuk melanjutkan tugas ini.",
   "chat.quota.providerLimited":
     "Kuota akun ini telah habis atau batas paket telah tercapai. Tingkatkan atau sesuaikan paket untuk melanjutkan.",
   "chat.quota.action.upgrade": "Tingkatkan paket",

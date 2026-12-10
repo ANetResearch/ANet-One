@@ -8,7 +8,6 @@ import {
   collectTelemetryRendererContext,
   isZaiCodingPlanProviderId,
   sanitizeTelemetryEventDetail,
-  type BuiltinModelProviderId,
   type IPlatformService,
   type TelemetryUiMode,
 } from "@anet-one/shared";
@@ -29,10 +28,6 @@ export function resolveProviderTelemetryLabel(providerId: string): string {
   }
 
   return providerId;
-}
-
-export function resolvePresetModelProviderTelemetryLabel(presetId: BuiltinModelProviderId): string {
-  return resolveProviderTelemetryLabel(presetId);
 }
 
 type ReportTelemetryPlatform = Pick<IPlatformService, "reportTelemetryEvent">;

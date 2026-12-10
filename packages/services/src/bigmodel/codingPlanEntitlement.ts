@@ -1,7 +1,12 @@
 import type { ApiClient } from "@anet-one/shared";
 import { z } from "zod";
 import { readApiJson } from "#src/providers/api/apiJson.js";
-import type { BigModelTeamPlanBizContext } from "#src/bigmodel/teamPlanApiKey.js";
+
+/** Team Plan 业务接口按组织与项目定位订阅。 */
+export interface BigModelTeamPlanBizContext {
+  organizationId: string;
+  projectId: string;
+}
 
 const envelopeSchema = z.object({
   code: z.number().optional(),

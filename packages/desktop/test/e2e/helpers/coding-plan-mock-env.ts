@@ -1,5 +1,4 @@
 export const CODING_PLAN_TEAM_MOCK_BASE_URL_ENV = "ANET_ONE_CODING_PLAN_TEAM_MOCK_BASE_URL";
-export const CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV = "ANET_ONE_CODING_PLAN_UPGRADE_MOCK_BASE_URL";
 
 type MutableEnvironment = Record<string, string | undefined>;
 
@@ -38,7 +37,6 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-share-popover.test.ts",
   "conversation-session-start-plan-independent.test.ts",
   "conversation-session-automation-run-title-stable.test.ts",
-  "coding-plan-entitlement-presentation.test.ts",
   "provider-family-responsive.test.ts",
   "provider-builtin-refresh-failure.test.ts",
   // 国内新账号 Start 用例需要 Start balance 与 profile 都落在隔离账号控制面。
@@ -143,34 +141,9 @@ export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, base
   }
 }
 
-export function applyCodingPlanUpgradeMockEnv(environment: MutableEnvironment, baseUrl: string) {
-  environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] = baseUrl;
-  for (const key of CODING_PLAN_COMMON_ENV_KEYS) {
-    environment[key] = baseUrl;
-  }
-  environment.BIGMODEL_TEST_API_BASE_URL = baseUrl;
-  environment.VITE_CODING_PLAN_WEBVIEW_ORIGIN = baseUrl;
-  environment.ZAI_BUSINESS_BASE_URL = baseUrl;
-}
-
 export function shouldReuseDesktopE2EBuild(environment: MutableEnvironment): boolean {
-  // 子 shard 的动态端口晚于父构建；构建决策和源码证据必须共用这个判据。
-  return (
-    environment.ANET_ONE_E2E_SKIP_BUILD === "1" &&
-    !environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim()
-  );
-}
-
-export function clearCodingPlanUpgradeMockEnv(environment: MutableEnvironment, baseUrl: string) {
-  clearOwnedEnvironmentValues(environment, baseUrl, [
-    ...CODING_PLAN_COMMON_ENV_KEYS,
-    "BIGMODEL_TEST_API_BASE_URL",
-    "VITE_CODING_PLAN_WEBVIEW_ORIGIN",
-    "ZAI_BUSINESS_BASE_URL",
-  ]);
-  if (environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] === baseUrl) {
-    delete environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV];
-  }
+  // 构建决策和源码证据必须共用这个判据。
+  return environment.ANET_ONE_E2E_SKIP_BUILD === "1";
 }
 
 function clearOwnedEnvironmentValues(

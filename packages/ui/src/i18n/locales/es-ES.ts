@@ -952,8 +952,6 @@ const esES: Record<string, string> = {
   "bashOutput.error.unsupported": "Este entorno de ejecución no admite la salida en segundo plano",
   "bashOutput.error.read_failed": "No se pudo leer el archivo de salida",
   "bashOutput.error.query_failed": "No se pudo conectar con el entorno de ejecución de la tarea",
-  "purchase.entry.loading": "Cargando planes…",
-  "purchase.entry.retry": "No se pudieron cargar los planes. Reintentar",
   "bots.runtime.deliveryFailed": "No se pudo enviar la respuesta del bot",
   "bots.runtime.deliveryFailedDescription":
     "No se pudo entregar el mensaje. Comparte los detalles a continuación para solucionar el problema. Este aviso desaparecerá tras el próximo envío correcto.",
@@ -982,10 +980,6 @@ const esES: Record<string, string> = {
     "La disponibilidad del plan ha cambiado. Selecciona una conexión en la configuración del modelo.",
   "settings.modelProvider.connectionSwitchFailed":
     "No se pudo cambiar de plan. La conexión original no se ha modificado. Vuelve a intentarlo.",
-  "settings.modelProvider.connectionUnavailable":
-    "La conexión seleccionada no está disponible. Elige otra conexión.",
-  "settings.modelProvider.navigationUnavailable":
-    "El proveedor solicitado no está disponible. Elige otro proveedor.",
   "workspace.context.pendingSyncChanges": "Cambios pendientes de sincronizar",
   "workspace.context.noUpstream": "Sin rama remota",
   "workspace.context.commitPush": "Confirmar y enviar",
@@ -1032,61 +1026,6 @@ const esES: Record<string, string> = {
   "bots.group.confirmNotReceived": "Comprobado: no recibido",
   "bots.group.resend": "Reenviar resultado",
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "Plan de prueba disponible para reclamar",
-  "manualClaimPlan.banner.tag": "Oferta por tiempo limitado",
-  "manualClaimPlan.banner.unit.tokens": "TOKENS",
-  "manualClaimPlan.banner.subtitle.daily": "Bonificación diaria de {model}",
-  "manualClaimPlan.banner.subtitle.oneTime": "Bonificación única de {model}",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} {amount} {unit} diarios",
-  "manualClaimPlan.banner.period.daily": "Diaria",
-  "manualClaimPlan.banner.period.oneTime": "Única",
-  "manualClaimPlan.banner.bonus": "bonificación",
-  "manualClaimPlan.banner.close": "Cerrar oferta",
-  "manualClaimPlan.banner.claim": "Reclamar",
-  "manualClaimPlan.banner.dismissConfirm.title": "Perderás una oportunidad de reclamar",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "Las oportunidades para reclamar esta oferta son limitadas. Si la cierras, podrías perder esta oportunidad. ¿Quieres reclamarla ahora?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "Reclamar ahora",
-  "manualClaimPlan.banner.dismissConfirm.close": "Cerrar de todos modos",
-  "manualClaimPlan.claim.success.title": "Ya tienes acceso a {plan}",
-  "manualClaimPlan.claim.success.description": "Start Plan ya está listo para usar.",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " ya está listo para usar.",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": " estará disponible el ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.notFound": "Este plan no existe.",
-  "manualClaimPlan.claim.failure.unavailable": "Esta oferta ha finalizado o no está disponible.",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "Ya has reclamado este plan.",
-  "manualClaimPlan.claim.failure.ineligible":
-    "Tu cuenta o versión de la aplicación no cumple los requisitos para esta oferta.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "Se ha agotado el cupo de reclamaciones de hoy.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "Se ha agotado el cupo de reclamaciones de hoy. Vuelve a consultarlo la próxima vez.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "Se ha agotado el cupo de reclamaciones de hoy. Vuelve a intentarlo mañana.",
-  "manualClaimPlan.claim.failure.invalidRequest":
-    "Solicitud de reclamación no válida. Actualiza y vuelve a intentarlo.",
-  "manualClaimPlan.claim.failure.loginRequired": "Inicia sesión antes de reclamar este plan.",
-  "manualClaimPlan.claim.failure.generic": "No se pudo reclamar. Vuelve a intentarlo más tarde.",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Start Plan aún no está listo. No se ha modificado la configuración del modelo; actualiza y vuelve a intentarlo más tarde.",
-  "manualClaimPlan.claim.dialog.confirm": "Empezar a usar",
-  "manualClaimPlan.claim.dialog.startsAt": "Inicio",
-  "manualClaimPlan.claim.dialog.endsAt": "Válido hasta",
-  "manualClaimPlan.claim.dialog.replay": "Volver a reproducir la animación del cupón",
-  "manualClaimPlan.claim.share.label": "Copiar y compartir",
-  "manualClaimPlan.claim.share.close": "Cerrar uso compartido",
-  "manualClaimPlan.claim.share.getImage": "Obtener imagen",
-  "manualClaimPlan.claim.share.saveImage": "Guardar imagen",
-  "manualClaimPlan.claim.share.copyImage": "Copiar imagen",
-  "manualClaimPlan.claim.share.copyText": "Copiar texto",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "Imagen copiada",
-  "manualClaimPlan.claim.share.actionFailed": "No se pudo compartir. Inténtalo de nuevo.",
-  "manualClaimPlan.claim.share.twitterText":
-    "He reclamado {subtitle} en ANet One. Descarga e instala ANet One para reclamar el tuyo. https://zcode.z.ai",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Texto de la publicación en Twitter/X",
   "common.loading": "Cargando...",
   "common.listSeparator": ", ",
   "common.generating": "Generando...",
@@ -4753,7 +4692,6 @@ const esES: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Ver uso",
   "settings.modelProvider.useSubscription": "Usar suscripción",
   "settings.modelProvider.or": "o",
-  "settings.modelProvider.connectionMode": "Modo de conexión",
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "Plan individual",
   "settings.modelProvider.connectionMode.startPlan": "Start Plan",
@@ -4765,572 +4703,11 @@ const esES: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "Individual",
   "settings.modelProvider.connectionMode.startPlanBadge": "Gratis",
   "settings.modelProvider.connectionMode.teamPlanBadge": "Equipo",
-  "settings.modelProvider.connectionMode.loadFailed":
-    "Error al cargar la configuración de conexión",
   "settings.modelProvider.connectionMode.noAvailablePlan": "No hay planes disponibles",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "La configuración del proveedor de la cuenta no está disponible. Actualiza e inténtalo de nuevo.",
-  "settings.modelProvider.startPlan.login": "Iniciar sesión",
-  "settings.modelProvider.startPlan.status.loginRequired":
-    "Inicia sesión para ver y usar tu Start Plan",
-  "settings.modelProvider.startPlan.status.expired": "El Start Plan ha caducado",
-  "settings.modelProvider.startPlan.status.noPlan": "No hay ningún Start Plan disponible",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "Tu sesión ha caducado. Vuelve a iniciar sesión.",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "Hoy",
-  "settings.modelProvider.startPlan.meta.tomorrow": "Mañana",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "Plan de prueba",
-  "settings.modelProvider.startPlan.eligibleNewUser": "Nuevo usuario",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "tokens",
-  "settings.modelProvider.startPlan.preview.period.daily": "{unit} al día",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "Cuota diaria · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "Cuota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} {quota} cada uno",
-  "settings.modelProvider.startPlan.balance.title": "Saldo de hoy",
-  "settings.modelProvider.startPlan.balance.remaining": "Quedan {value} tokens",
-  "settings.modelProvider.startPlan.balance.used": "{value} usados",
-  "settings.modelProvider.startPlan.highlight.trial.label": "Periodo de prueba",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5 días naturales",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "El tiempo empieza a contar tras iniciar sesión en ANet One 3.x.",
-  "settings.modelProvider.startPlan.highlight.quota.label": "Cuota diaria",
-  "settings.modelProvider.startPlan.highlight.quota.value": "3M tokens al día",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "Los modelos insignia GLM de la plataforma comparten una cuota de prueba diaria de 3M tokens.",
-  "settings.modelProvider.startPlan.highlight.metering.label": "Medición",
-  "settings.modelProvider.startPlan.highlight.metering.value": "Tras usar modelos de la plataforma",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "Solo se mide tras usar los modelos insignia GLM de la plataforma.",
-  "settings.modelProvider.startPlan.compatibility":
-    "Compatible con BYOK y BYOA. ANet One gestiona automáticamente la URL base, el formato de API y la clave de API.",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "Mejorar plan",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "No se pudo iniciar tu sesión en la página del plan. Inténtalo de nuevo.",
-  "settings.modelProvider.codingPlan.webview.retry": "Reintentar",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "No se pudo cargar la página del plan.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "Comprar en el sitio web oficial",
-  "settings.modelProvider.codingPlan.status.loginRequired": "Sesión no iniciada",
-  "settings.modelProvider.codingPlan.status.disconnected": "No conectado",
-  "settings.modelProvider.codingPlan.status.checking": "Comprobando",
-  "settings.modelProvider.codingPlan.status.notPurchased":
-    "Sin suscripción; se activará al suscribirte",
-  "settings.modelProvider.codingPlan.status.purchased": "Suscrito",
-  "settings.modelProvider.codingPlan.status.unavailable": "Error al obtener",
   "settings.modelProvider.remoteOAuthNotReady":
     "No se puede iniciar sesión con OAuth directamente en un Source remoto. Configura una clave de API o sincroniza la cuenta con sesión iniciada desde el Source local.",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "El plan de equipo ha caducado. Contacta con el administrador de tu equipo.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "No tienes asignado un plan de equipo. Contacta con el administrador de tu equipo.",
-  "settings.modelProvider.codingPlan.status.unsupported": "Aún no compatible",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
-    "Esta cuenta de BigModel aún no está registrada. Regístrate primero.",
-  "settings.modelProvider.codingPlan.bigmodel.registerAction": "Registrarse",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Conéctate para ver las ventajas del Coding Plan.",
-  "settings.modelProvider.codingPlan.description.checking":
-    "Comprobando las ventajas del Coding Plan con la clave de API del proveedor actual.",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "No se encontró ningún Coding Plan activo para la clave de API o la cuenta actual.",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "El Coding Plan está activo y este proveedor puede usarlo.",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "No se pudo obtener tu plan. Vuelve a iniciar sesión e inténtalo de nuevo.",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "No se pudieron verificar las ventajas del Coding Plan. Vuelve a conectarte e inténtalo de nuevo.",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "Este proveedor aún no admite la comprobación del estado del Coding Plan.",
-  "settings.modelProvider.codingPlan.login": "Iniciar sesión en {provider}",
-  "settings.modelProvider.codingPlan.connect": "Conectar con {provider}",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "Inicia sesión para comprar",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "Conéctate para comprar",
-  "settings.modelProvider.codingPlan.disconnect": "Desvincular",
-  "settings.modelProvider.codingPlan.subscribe": "Suscribirse",
-  "settings.modelProvider.codingPlan.upgrade": "Mejorar",
-  "settings.modelProvider.codingPlan.renew": "Renovar",
-  "settings.modelProvider.codingPlan.currentPlan": "Actual",
-  "settings.modelProvider.codingPlan.purchased": "Comprado",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "Caducado",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "Finalizado",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "Volver",
-  "settings.modelProvider.codingPlan.purchase.title": "Mejorar Coding Plan",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "Precios",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "Encuentra el plan perfecto para ti y da el primer paso en tu experiencia de programación con IA.",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "Más información",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "Elegir ciclo de facturación",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "Confirmar pago",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "Pago",
-  "settings.modelProvider.codingPlan.purchase.personal": "Particulares",
-  "settings.modelProvider.codingPlan.purchase.team": "Equipos",
   "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "Para particulares",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "Para equipos",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "Prueba gratis la cuota del modelo insignia GLM de la plataforma.",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "Para particulares",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "Para desarrolladores individuales, con cuota de Coding Plan exclusiva.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "Agotado temporalmente",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "Para equipos",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "Para la colaboración en equipo, con puestos y facturación centralizada.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "Para equipos pequeños que necesitan cuota compartida y gestión de puestos.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "Para equipos de ingeniería de alto rendimiento que necesitan más cuota y puestos flexibles.",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "Elige un plan",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "Compara primero la capacidad de los planes. El ciclo de facturación y el pago final se confirman a continuación.",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "Seleccionar",
-  "settings.modelProvider.codingPlan.purchase.select": "Seleccionar",
-  "settings.modelProvider.codingPlan.purchase.selected": "Seleccionado",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "Desde {price}",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "Calculando el importe del pago",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "Espera un momento. La confirmación y el pago usan los mismos datos de pago.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "El importe del pago no está disponible. Vuelve atrás y elige de nuevo el ciclo de facturación.",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "Planes de equipo",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "Los puestos, la cuota compartida y la facturación centralizada llegarán más adelante.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "Cuota compartida, gestión de puestos y facturación centralizada.",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "Próximamente",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
-    "Elige el ciclo de facturación para {plan}",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "Los precios y descuentos se actualizan antes del pago. El importe final se confirma en el paso de pago.",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "Continuar al pago",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "Plan",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "Ciclo de facturación",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "A pagar hoy",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "Estado",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "Periodo de servicio",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
-    "Se renueva automáticamente cada {period}",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "Política de renovación",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "Tu suscripción se renueva automáticamente a {price}{unit} salvo que la canceles.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "Los descuentos, créditos e importe final se confirman en la siguiente vista previa del pago.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "Puedes desactivar la renovación automática desde la gestión del plan antes de la próxima renovación.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "Entiendo y acepto la política de renovación y las condiciones de la suscripción.",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "Preparando el pago",
-  "settings.modelProvider.codingPlan.purchase.securityChecking":
-    "Esperando la verificación de seguridad",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "Esperando la confirmación del pago",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted":
-    "Completa el pago en esta página de pago",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "Mantén este panel abierto mientras finaliza el canal de pago. Puedes volver a la página de confirmación del pago antes de que el pago se complete.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "Pago en curso",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "Pago realizado",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "El pago de tu Coding Plan se ha realizado correctamente. El estado del proveedor se actualizará al cerrar este panel.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "Tu pago se ha realizado correctamente. Estamos actualizando el estado del plan; puedes cerrar este panel y la página del proveedor seguirá actualizándose.",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "Sincronizando",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "Activo",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "Actualizar ahora",
-  "settings.modelProvider.codingPlan.purchase.done": "Listo",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
-    "Asigna miembros a tu plan de equipo",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "Añádete a ti mismo o a otros miembros en la página de gestión del plan de equipo de BigModel. Una vez asignados, la cuota del equipo estará disponible en ANet One.",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "Gestionar plan de equipo",
-  "settings.modelProvider.codingPlan.manage": "Gestionar",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Start Plan",
-  "settings.modelProvider.planCard.usage.fiveHour": "Uso en 5 h",
-  "settings.modelProvider.planCard.usage.week": "Uso en 1 sem",
-  "settings.modelProvider.planCard.usage.totalTokens": "Tokens totales",
-  "settings.modelProvider.codingPlan.recheck": "Volver a comprobar",
-  "settings.modelProvider.codingPlan.checkingPlans": "Comprobando...",
-  "settings.modelProvider.codingPlan.switchAccount": "Cambiar de cuenta",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "Usar clave de API",
-  "settings.modelProvider.codingPlan.nextResetAt": "La cuota se restablece el {date}",
-  "settings.modelProvider.codingPlan.renewsAt": "Se renueva el {date}",
-  "settings.modelProvider.codingPlan.expiresAt": "Caduca el {date}",
-  "settings.modelProvider.startPlan.pendingUntil": "Se activa el {date}",
-  "settings.modelProvider.startPlan.refreshEntitlement": "Actualizar acceso",
-  "settings.modelProvider.startPlan.expiresAt": "Caduca el {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "Abrir BigModel - Clave de API",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open":
-    "Ver detalles de la campaña de cuota del 150 %",
-  "settings.modelProvider.codingPlan.audience.personal": "Particulares",
-  "settings.modelProvider.codingPlan.audience.enterprise": "Empresa",
-  "settings.modelProvider.codingPlan.period.monthly": "Mensual",
-  "settings.modelProvider.codingPlan.period.quarterly": "Trimestral",
-  "settings.modelProvider.codingPlan.period.yearly": "Anual",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/mes",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/trimestre",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/año",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/mes",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/trimestre",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/año",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "Equivale a {price}/mes",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "Facturación mensual flexible",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "Esta configuración la mantiene el Coding Plan. Usa la opción de clave de API para introducir claves manualmente.",
-  "settings.modelProvider.codingPlan.retry": "Reintentar",
-  "settings.modelProvider.codingPlan.viewPrices": "Ver precios",
-  "settings.modelProvider.codingPlan.productsLoading": "Cargando Coding Plan",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "Obteniendo los planes y precios más recientes de {provider}.",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "No se pudo leer tu estado de inicio de sesión. Inténtalo de nuevo.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry":
-    "Reintentar estado de inicio de sesión",
-  "settings.modelProvider.codingPlan.productsError": "No se pudieron cargar los planes",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "Conéctate para ver los planes",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "Volver a conectar",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "Vuelve a conectar tu cuenta de {provider} para actualizar los precios y los productos de Coding Plan disponibles.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "Vuelve a conectar tu cuenta e inténtalo de nuevo.",
-  "settings.modelProvider.codingPlan.productsEmpty": "No hay planes disponibles",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider} no devolvió ningún producto de Coding Plan disponible para comprar con esta cuenta.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle":
-    "Los planes dinámicos no están disponibles",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "Por ahora, la suscripción desde la aplicación solo está disponible para el Coding Plan de Z.ai / BigModel.",
-  "settings.modelProvider.codingPlan.priceUnavailable": "Precio no disponible",
-  "settings.modelProvider.codingPlan.systemBusy":
-    "El sistema está ocupado. Inténtalo de nuevo más tarde.",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "Servicio de suscripción ocupado",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "Sistema ocupado",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "Hay un pedido sin completar. Complétalo o cancélalo antes de iniciar otra compra.",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "El pago sigue pendiente. Vuelve a comprobar el estado de tu Coding Plan cuando termine la página de pago.",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
-    "Los planes globales de Z.ai deben pagarse mediante PayPal o la página de pago oficial de Z.ai, no mediante el proceso de firma de contrato de Alipay.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "Autoriza PayPal antes de continuar con el pago.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal no devolvió un enlace de aprobación. Inténtalo de nuevo más tarde.",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "PayPal no es compatible con esta cuenta o región.",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "Se canceló la autorización de PayPal. Vuelve a elegir PayPal para reintentarlo.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "No se pudo crear la suscripción de PayPal. Confirma que la autorización de PayPal haya finalizado y vuelve a intentarlo o paga con tarjeta.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "Completa la verificación de seguridad antes de continuar con la compra.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled":
-    "Se canceló la verificación de seguridad.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "La verificación de seguridad falló. Vuelve a intentarlo en un momento.",
-  "settings.modelProvider.codingPlan.start.loginEnable": "Conectar para activar",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Conectar con Z.ai",
-  "settings.modelProvider.codingPlan.start.enabled": "Activado",
-  "settings.modelProvider.codingPlan.start.freeBadge": "Gratis",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "Iniciar plan gratuito",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "La capacidad básica de programación está disponible después de iniciar sesión.",
-  "settings.modelProvider.codingPlan.paymentDialog.title":
-    "Plan de renovación automática de {product}",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "Cerrar diálogo de pago",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "Precio del plan",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "Descuento",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit":
-    "Valor restante del plan actual",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "Importe a pagar",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "Deducciones",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "Escanea con Alipay para pagar",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "Esperando la confirmación del pago",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "Código QR de pago",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "Generando código QR",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError":
-    "No se pudo generar el código QR. Vuelve a intentarlo.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "El código QR ha caducado",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "Actualizar código QR",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "La suscripción se renovará automáticamente a {price}/mes.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "Prioridad de deducción: primero los créditos, luego el saldo y, por último, Alipay.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "El plan se renueva mensualmente hasta que lo canceles según los términos del servicio.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "Puedes desactivar la renovación automática al menos 3 días antes de la fecha de renovación desde el resumen de tu plan.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "Puedes desactivar la renovación automática al menos 3 días antes de la fecha de renovación desde el ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "resumen de tu plan",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "Política de uso de la cuenta",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "Usa la cuenta suscrita solo dentro del ámbito de productos autorizado oficialmente. No la prestes, transfieras ni proporciones a terceros, y no la utilices para conductas indebidas o que infrinjan las normas. Si se detectan infracciones, la plataforma podrá restringir o bloquear la cuenta sin reembolso.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "Al pagar, aceptas los términos del servicio y de suscripción con renovación automática. Los productos virtuales no son reembolsables una vez pagados.",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "Modalidad de servicio",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
-    "Detalles de la modalidad de servicio",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. La compra mensual única solo admite 1, 3, 6 o 12 meses. 12 meses tienen un 10 % de descuento.\n2. Suscripción continua: la renovación automática deduce en este orden: saldo de regalo > saldo > Alipay.",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "Configuración del plan de equipo",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "Tipo de plan",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "Puestos del plan",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "Nos autorizas a activar la renovación automática por ti",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / puesto / mes",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "Actualizar",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "precio por puesto",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "Precio por puesto",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "Precio por puesto",
-  "settings.modelProvider.codingPlan.enterprise.seats": "Puestos",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "puestos",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "puestos",
-  "settings.modelProvider.codingPlan.enterprise.duration": "Duración",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "mes",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "trim.",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "año",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "meses",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "años",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10 % de descuento",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "Calculando",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "Cargando los precios del plan de equipo desde BigModel.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "No hay planes de equipo disponibles en este momento.",
-  "settings.modelProvider.codingPlan.enterprise.productsError":
-    "No se pudieron cargar los planes de equipo",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "Modalidad de servicio",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "Nos autorizas a activar la renovación automática por ti. Selecciona la modalidad de servicio, los puestos y la duración de la compra única antes de confirmar el pago.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "Se renueva automáticamente según el periodo de facturación seleccionado.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "Compra única por la duración seleccionada.",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ puesto / mes",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ puesto / trimestre",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ puesto / año",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "Acceso de equipo por puestos",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "Facturación y pago centralizados",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "Cuota de programación del equipo",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "Deducción del saldo",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "Usar saldo de regalo",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "Usar saldo",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
-    "Saldo de regalo actual: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
-    "Saldo actual de la cuenta: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "Recargar",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "Saldo de regalo",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "Saldo en efectivo",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "Disponible: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction":
-    "Deducción del saldo de regalo",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction":
-    "Deducción del saldo en efectivo",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "El importe a pagar se actualizará cuando el cálculo del pedido esté listo.",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "Notas de pago",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "BigModel calcula las deducciones del saldo y del saldo de regalo. Las suscripciones continuas deben mantener al menos el importe de pago a terceros requerido.",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "Detalle del importe",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "Puestos",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} puestos",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "Importe original del pedido",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "Descuento de {discount}",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "Acepto el ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
-    "Acuerdo de compra del plan de equipo",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "Cancelar",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "Confirmar y pagar",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle":
-    "Comprar el plan empresarial de {product}",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
-    "Pago del plan empresarial de {product}",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "El importe del QR es el total calculado según los puestos y la duración de la compra.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "Las deducciones del saldo y del saldo de regalo se basan en el cálculo confirmado en la página de confirmación de pago.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "Una vez completado el pago, los precios empresariales y las ventajas del Coding Plan se actualizarán automáticamente.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "Tienes un pedido sin pagar",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "¿Quieres continuar? Puedes cancelar este pedido y elegir un nuevo plan, o seguir pagando el pedido original.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "Cancelar pedido",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "Continuar con el pago",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "No se encontró el plan de este pedido sin pagar. Actualiza los planes y vuelve a intentarlo.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "Pago global de {product}",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "Importe a pagar: {price}. Elige PayPal o continúa en la página de pago oficial de Z.ai.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "Abre la autorización de PayPal y luego vuelve aquí para continuar.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "Continuar a PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
-    "Ya autoricé PayPal, continuar con el pago",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "Método de pago",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "Tarjeta de crédito / débito",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "Tarjetas guardadas",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "Actualizar tarjetas",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "Eliminar tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading":
-    "Cargando tarjetas guardadas...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards":
-    "Aún no hay tarjetas guardadas.",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "Añadir tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "Cambiar tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "Vence {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "Información de la tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "Nombre en la tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "Dirección de facturación",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "País",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
-    "Selecciona un país o región de facturación.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "Línea de dirección 1",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "Ciudad",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "Código postal",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "Pagar con tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "Guardar tarjeta",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "Confirmar",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "Precio original",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "Descuento",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "Crédito del plan actual",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "Importe a pagar",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "Deducciones",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "Añade una tarjeta antes de confirmar.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe todavía se está cargando. Vuelve a intentarlo en un momento.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "El campo de la tarjeta no está listo. Actualiza y vuelve a intentarlo.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "La verificación 3DS de Stripe falló.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "El método de pago de Stripe falló.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "La introducción de tarjetas con Stripe no está configurada en esta compilación.",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "Quizás más tarde",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "Política de renovación",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
-    "Política de uso de la cuenta",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "mes",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "trimestre",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "año",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "Mensual",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "Trimestral",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "Anual",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "Se cobrará automáticamente {price} por {period}.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "Las próximas renovaciones seguirán el ciclo de suscripción que hayas seleccionado. El importe real de la renovación será el que figure en tu factura de renovación.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "Los pagos se descontarán primero de los créditos de bonificación, luego del saldo de tu cuenta y, por último, de tu tarjeta de crédito.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "Ten en cuenta que se aplica un pequeño importe mínimo al cobrar en tu tarjeta de crédito. Si el importe restante es inferior, redondearemos el cargo al alza para alcanzar ese mínimo.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "Los cargos ({period}) continuarán de forma recurrente hasta que canceles de acuerdo con nuestros Términos del servicio.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "Puedes desactivar la renovación automática al menos 1 día antes de la fecha de renovación en tu ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
-    "configuración de suscripción",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "El GLM Coding Plan está estrictamente limitado al uso por parte del suscriptor dentro de ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
-    "productos con soporte oficial",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    ". Queda estrictamente prohibido compartirlo, revenderlo, transferirlo o permitir el acceso a terceros. Cualquier uso indebido, no autorizado o que infrinja las políticas puede dar lugar a la restricción o suspensión inmediata de la cuenta sin reembolso. Cumple con nuestros ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "Términos",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " y ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "Política",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "Aceptas que Z.ai cargue en tu tarjeta el importe anterior ahora y de forma recurrente según tu plan de suscripción hasta que canceles de acuerdo con nuestros ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "términos",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "Al pagar, aceptas el ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "Acuerdo de servicio",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " y el ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "Acuerdo de suscripción y renovación automática",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    ". Los productos virtuales no son reembolsables una vez pagados.",
-  "settings.modelProvider.codingPlan.product.soldOut": "Agotado",
-  "settings.modelProvider.codingPlan.product.forbidden": "No disponible para esta cuenta",
-  "settings.modelProvider.codingPlan.product.unavailable": "No disponible",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "Suscribirse ahora",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
-    "Este plan no está disponible para su compra. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "ver detalles",
-  "settings.modelProvider.codingPlan.product.included": "Incluido",
-  "settings.modelProvider.codingPlan.product.firstPromo": "Descuento en la primera suscripción",
-  "settings.modelProvider.codingPlan.product.delay": "Vigente a partir de {time}",
-  "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "Límites de uso básicos",
-  "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
-    "Todo lo de Lite, más 5 veces el uso de Lite",
-  "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary":
-    "Todo lo de Pro, más 20 veces el uso de Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "Cuota de uso básica",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
-    "5 veces la cuota de uso de Lite + todas las ventajas de Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
-    "20 veces la cuota de uso de Lite + todas las ventajas de Pro",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "Cuota de uso básica",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
-    "Iteración ligera en repositorios pequeños",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
-    "Acceso progresivo a los modelos más recientes",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3":
-    "Más de 20 herramientas de programación",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
-    "5 veces la cuota de uso de Lite",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
-    "Desarrollo diario en repositorios medianos",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
-    "Acceso prioritario a los modelos más recientes",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3":
-    "Herramientas MCP seleccionadas",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
-    "20 veces la cuota de uso de Lite",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
-    "Trabajo a fondo en repositorios medianos y grandes",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
-    "Acceso anticipado a los modelos más recientes",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
-    "Prioridad de recursos en horas punta",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "Uso básico incluido",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
-    "Iteración en repositorios pequeños",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
-    "Modelos más recientes de forma progresiva",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3":
-    "Más de 20 herramientas de programación",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0": "5 veces el uso de Lite",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
-    "Desarrollo en repositorios medianos",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "Acceso prioritario a modelos",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3":
-    "Herramientas MCP seleccionadas",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0": "20 veces el uso de Lite",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
-    "Trabajo en repositorios medianos y grandes",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "Acceso anticipado a modelos",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "Prioridad en horas punta",
   "settings.modelProvider.enabledStatus": "Activado",
   "settings.modelProvider.enableModel": "Activar",
   "settings.modelProvider.disabledStatus": "Desactivado",
@@ -5429,7 +4806,6 @@ const esES: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus (tareas complejas)",
   "settings.modelProvider.slot.reasoning": "Reasoning (tareas de razonamiento)",
   "settings.modelProvider.mappingNotSet": "Sin configurar",
-  "settings.modelProvider.presetTitle": "Proveedores",
   "settings.usage.sectionTitle": "Estadísticas de uso",
   "settings.usage.sectionDescription": "Basado en el historial local de sesiones de la app.",
   "settings.usage.sectionDescriptionRemote":
@@ -5469,10 +4845,6 @@ const esES: Record<string, string> = {
   "settings.usage.entitlementExpires": "Vence el {date}",
   "settings.usage.entitlementResetTime": "Próximo restablecimiento",
   "settings.usage.entitlementTokenUsage": "Bolsa de prompts de 5 horas usada: {percent}",
-  "settings.usage.quotaTitle": "Cuota restante",
-  "settings.usage.entitlementFiveHourUsage": "Restante en 5 horas",
-  "settings.usage.entitlementWeeklyUsage": "Restante semanal",
-  "settings.usage.entitlementMonthlyMcpUsage": "Llamadas a herramientas",
   "settings.usage.entitlementResetAt": "Se restablece {time}",
   "settings.usage.entitlementUsageDetails": "Detalle de uso de herramientas",
   "settings.usage.entitlementPromptCap": "Bolsa de prompts de 5 horas",
@@ -5493,7 +4865,6 @@ const esES: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "Sin suscripción",
   "settings.usage.entitlementStatusNotConfigured": "Sin configurar",
   "sidebar.usage.summaryTitle": "Últimos 30 días",
-  "sidebar.usage.plan.upgrade": "Mejorar plan",
   "sidebar.usage.plan.noPlanShort": "Sin plan",
   "sidebar.usage.plan.remainingShort": "Quedan {value}",
   "sidebar.usage.plan.planTypeValue": "Plan: {plan}",
@@ -5618,8 +4989,6 @@ const esES: Record<string, string> = {
   "settings.usage.dayLabel.fri": "vie",
   "settings.modelProvider.presetDescription":
     "Proveedores integrados de Z.ai y BigModel con configuración asistida mediante OAuth.",
-  "settings.modelProvider.presetEmpty":
-    "Aún no se ha sincronizado. Completa primero el inicio de sesión con OAuth.",
   "settings.modelProvider.customTitle": "Proveedores personalizados",
   "settings.modelProvider.refresh": "Actualizar",
   "settings.modelProvider.reorderProvider": "Arrastra para reordenar el proveedor",
@@ -7966,8 +7335,6 @@ const esES: Record<string, string> = {
     "El sistema está ocupado. Cambia de modelo, cambia a una suscripción de Coding Plan o inténtalo más tarde.",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "El sistema está ocupado y los reintentos automáticos alcanzaron el número máximo. Inténtalo más tarde o cambia a una suscripción de Coding Plan.",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "Se alcanzó el límite de solicitudes simultáneas del modelo actual. Cambia de modelo para continuar con la tarea actual.",
   "chat.quota.providerLimited":
     "Se alcanzó el límite de cuota o del plan de la cuenta actual. Mejora o ajusta el plan para continuar.",
   "chat.quota.action.upgrade": "Mejorar",

@@ -926,8 +926,6 @@ const trTR: Record<string, string> = {
   "bashOutput.error.unsupported": "Bu çalışma zamanı arka plan çıktısını desteklemiyor",
   "bashOutput.error.read_failed": "Çıktı dosyası okunamadı",
   "bashOutput.error.query_failed": "Görevin çalışma zamanına bağlanılamadı",
-  "purchase.entry.loading": "Planlar yükleniyor...",
-  "purchase.entry.retry": "Planlar yüklenemedi. Yeniden dene",
   "bots.runtime.deliveryFailed": "Botun yanıtı iletilemedi",
   "bots.runtime.deliveryFailedDescription":
     "Mesaj iletilemedi. Sorunun giderilmesi için aşağıdaki ayrıntıları paylaşın. Bir sonraki mesaj başarıyla gönderildiğinde bu bildirim kapanır.",
@@ -957,10 +955,6 @@ const trTR: Record<string, string> = {
     "Planın kullanılabilirliği değişti. Model ayarlarından bir bağlantı seçin.",
   "settings.modelProvider.connectionSwitchFailed":
     "Plan değiştirilemedi. Önceki bağlantı korundu. Yeniden deneyin.",
-  "settings.modelProvider.connectionUnavailable":
-    "Seçili bağlantı kullanılamıyor. Başka bir bağlantı seçin.",
-  "settings.modelProvider.navigationUnavailable":
-    "İstenen sağlayıcı kullanılamıyor. Başka bir sağlayıcı seçin.",
   "workspace.context.pendingSyncChanges": "Senkronizasyon bekleyen değişiklikler",
   "workspace.context.noUpstream": "İzlenen uzak dal yok",
   "workspace.context.commitPush": "İşle ve gönder",
@@ -1004,61 +998,6 @@ const trTR: Record<string, string> = {
   "bots.group.confirmNotReceived": "Kontrol edildi: alınmadı",
   "bots.group.resend": "Sonucu yeniden gönder",
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "Alabileceğiniz deneme planı",
-  "manualClaimPlan.banner.tag": "Sınırlı süreli teklif",
-  "manualClaimPlan.banner.unit.tokens": "TOKEN",
-  "manualClaimPlan.banner.subtitle.daily": "{model} günlük bonusu",
-  "manualClaimPlan.banner.subtitle.oneTime": "{model} için tek seferlik bonus",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} için günlük {amount} {unit}",
-  "manualClaimPlan.banner.period.daily": "Günlük",
-  "manualClaimPlan.banner.period.oneTime": "Tek seferlik",
-  "manualClaimPlan.banner.bonus": "bonus",
-  "manualClaimPlan.banner.close": "Teklifi kapat",
-  "manualClaimPlan.banner.claim": "Al",
-  "manualClaimPlan.banner.dismissConfirm.title": "Tekliften yararlanma fırsatını kaçıracaksınız",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "Bu tekliften yararlanma fırsatları sınırlı. Teklifi kapatırsanız bu fırsatı kaçırabilirsiniz. Şimdi almak ister misiniz?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "Şimdi al",
-  "manualClaimPlan.banner.dismissConfirm.close": "Yine de kapat",
-  "manualClaimPlan.claim.success.title": "Artık {plan} planına erişebilirsiniz",
-  "manualClaimPlan.claim.success.description": "Başlangıç Planı kullanıma hazır.",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " kullanıma hazır.",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": ", ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": " tarihinde kullanıma açılacak.",
-  "manualClaimPlan.claim.failure.notFound": "Böyle bir plan yok.",
-  "manualClaimPlan.claim.failure.unavailable": "Bu teklif sona erdi veya şu anda kullanılamıyor.",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "Bu planı zaten aldınız.",
-  "manualClaimPlan.claim.failure.ineligible":
-    "Hesabınız veya uygulama sürümünüz bu teklifin koşullarını karşılamıyor.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "Bugünkü kontenjan doldu.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "Bugünkü kontenjan doldu. Bir sonraki fırsatta tekrar kontrol edin.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "Bugünkü kontenjan doldu. Yarın yeniden deneyin.",
-  "manualClaimPlan.claim.failure.invalidRequest":
-    "Planı alma isteği geçersiz. Yenileyip yeniden deneyin.",
-  "manualClaimPlan.claim.failure.loginRequired": "Bu planı almak için önce oturum açın.",
-  "manualClaimPlan.claim.failure.generic": "Plan alınamadı. Daha sonra yeniden deneyin.",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Başlangıç Planı henüz hazır değil. Model ayarlarınız değişmedi. Daha sonra yenileyip yeniden deneyin.",
-  "manualClaimPlan.claim.dialog.confirm": "Kullanmaya başla",
-  "manualClaimPlan.claim.dialog.startsAt": "Başlangıç",
-  "manualClaimPlan.claim.dialog.endsAt": "Geçerlilik sonu",
-  "manualClaimPlan.claim.dialog.replay": "Bilet animasyonunu yeniden oynat",
-  "manualClaimPlan.claim.share.label": "Kopyala ve paylaş",
-  "manualClaimPlan.claim.share.close": "Paylaşımı kapat",
-  "manualClaimPlan.claim.share.getImage": "Görseli al",
-  "manualClaimPlan.claim.share.saveImage": "Görseli kaydet",
-  "manualClaimPlan.claim.share.copyImage": "Görseli kopyala",
-  "manualClaimPlan.claim.share.copyText": "Metni kopyala",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "Görsel kopyalandı",
-  "manualClaimPlan.claim.share.actionFailed": "Paylaşım başarısız oldu. Lütfen tekrar deneyin.",
-  "manualClaimPlan.claim.share.twitterText":
-    "ANet One'da {subtitle} aldım. Siz de almak için ANet One'u indirip kurun. https://zcode.z.ai",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X gönderi metni",
   "common.loading": "Yükleniyor...",
   "common.listSeparator": ", ",
   "common.generating": "Oluşturuluyor...",
@@ -4682,7 +4621,6 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.viewUsage": "Kullanımı görüntüle",
   "settings.modelProvider.useSubscription": "Aboneliği kullan",
   "settings.modelProvider.or": "veya",
-  "settings.modelProvider.connectionMode": "Bağlantı modu",
   "settings.modelProvider.connectionMode.oauth": "OAuth",
   "settings.modelProvider.connectionMode.codingPlan": "Bireysel Plan",
   "settings.modelProvider.connectionMode.startPlan": "Başlangıç Planı",
@@ -4694,570 +4632,12 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.connectionMode.codingPlanBadge": "Bireysel",
   "settings.modelProvider.connectionMode.startPlanBadge": "Ücretsiz",
   "settings.modelProvider.connectionMode.teamPlanBadge": "Ekip",
-  "settings.modelProvider.connectionMode.loadFailed": "Bağlantı ayarları yüklenemedi",
   "settings.modelProvider.connectionMode.noAvailablePlan": "Kullanılabilir plan yok",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "Hesabın sağlayıcı yapılandırmasına erişilemiyor. Yenileyip tekrar deneyin.",
-  "settings.modelProvider.startPlan.login": "Oturum aç",
-  "settings.modelProvider.startPlan.status.loginRequired":
-    "Başlangıç Planı'nı görüntülemek ve kullanmak için oturum açın",
-  "settings.modelProvider.startPlan.status.expired": "Başlangıç Planı'nın süresi doldu",
-  "settings.modelProvider.startPlan.status.noPlan": "Kullanılabilir Başlangıç Planı yok",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "Oturumunuzun süresi doldu. Lütfen yeniden oturum açın.",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "Bugün",
-  "settings.modelProvider.startPlan.meta.tomorrow": "Yarın",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "Deneme planı",
-  "settings.modelProvider.startPlan.eligibleNewUser": "Yeni kullanıcı",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "token",
-  "settings.modelProvider.startPlan.preview.period.daily": "Günde {unit}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "Günlük kota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "Kota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each":
-    "{models}: her biri için {quota}",
-  "settings.modelProvider.startPlan.balance.title": "Bugünkü bakiye",
-  "settings.modelProvider.startPlan.balance.remaining": "{value} token kaldı",
-  "settings.modelProvider.startPlan.balance.used": "{value} kullanıldı",
-  "settings.modelProvider.startPlan.highlight.trial.label": "Deneme süresi",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5 takvim günü",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "Deneme süresi ANet One 3.x'te oturum açtıktan sonra başlar.",
-  "settings.modelProvider.startPlan.highlight.quota.label": "Günlük kota",
-  "settings.modelProvider.startPlan.highlight.quota.value": "Günde 3 milyon token",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "Platformdaki amiral gemisi GLM modelleri, günlük 3 milyon tokenlık deneme kotasını paylaşır.",
-  "settings.modelProvider.startPlan.highlight.metering.label": "Kullanım ölçümü",
-  "settings.modelProvider.startPlan.highlight.metering.value":
-    "Platform modeli kullanıldıktan sonra",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "Kullanım ölçümü yalnızca platformdaki amiral gemisi GLM modelleri kullanıldıktan sonra başlar.",
-  "settings.modelProvider.startPlan.compatibility":
-    "BYOK ve BYOA desteklenir. ANet One temel URL'yi, API biçimini ve API anahtarını otomatik olarak yönetir.",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "Planı yükselt",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "Plan sayfasında oturum açılamadı. Lütfen tekrar deneyin.",
-  "settings.modelProvider.codingPlan.webview.retry": "Tekrar dene",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "Plan sayfası yüklenemedi.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "Resmî web sitesinden satın al",
-  "settings.modelProvider.codingPlan.status.loginRequired": "Oturum açık değil",
-  "settings.modelProvider.codingPlan.status.disconnected": "Bağlı değil",
-  "settings.modelProvider.codingPlan.status.checking": "Kontrol ediliyor...",
-  "settings.modelProvider.codingPlan.status.notPurchased":
-    "Abonelik yok. Abone olduğunuzda etkinleştirilir.",
-  "settings.modelProvider.codingPlan.status.purchased": "Abonelik etkin",
-  "settings.modelProvider.codingPlan.status.unavailable": "Veriler alınamadı",
   "settings.modelProvider.remoteOAuthNotReady":
     "Uzak Source üzerinde doğrudan OAuth oturumu başlatılamaz. Bir API anahtarı yapılandırın veya yerel Source üzerinde oturum açtığınız hesabı eşitleyin.",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "Ekip planının süresi doldu. Ekip yöneticinizle iletişime geçin.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "Size bir ekip planı atanmamış. Ekip yöneticinizle iletişime geçin.",
-  "settings.modelProvider.codingPlan.status.unsupported": "Henüz desteklenmiyor",
-  "settings.modelProvider.codingPlan.bigmodel.unregisteredHint":
-    "Bu BigModel hesabı henüz kayıtlı değil. Önce kaydolun.",
-  "settings.modelProvider.codingPlan.bigmodel.registerAction": "Kaydol",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Coding Plan kapsamındaki haklarınızı görmek için bağlanın.",
-  "settings.modelProvider.codingPlan.description.checking":
-    "Coding Plan erişiminiz, geçerli sağlayıcı API anahtarıyla kontrol ediliyor.",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "Geçerli API anahtarı veya hesap için etkin bir Coding Plan bulunamadı.",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "Coding Plan etkin ve bu sağlayıcıyla kullanılabilir.",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "Plan bilgileriniz alınamadı. Yeniden oturum açıp tekrar deneyin.",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "Coding Plan erişiminiz doğrulanamadı. Yeniden bağlanıp tekrar deneyin.",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "Bu sağlayıcı henüz Coding Plan durumunu kontrol etmeyi desteklemiyor.",
-  "settings.modelProvider.codingPlan.login": "{provider} hesabında oturum aç",
-  "settings.modelProvider.codingPlan.connect": "{provider} sağlayıcısına bağlan",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "Satın almak için oturum aç",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "Satın almak için bağlan",
-  "settings.modelProvider.codingPlan.disconnect": "Bağlantıyı kaldır",
-  "settings.modelProvider.codingPlan.subscribe": "Abone ol",
-  "settings.modelProvider.codingPlan.upgrade": "Yükselt",
-  "settings.modelProvider.codingPlan.renew": "Yenile",
-  "settings.modelProvider.codingPlan.currentPlan": "Mevcut plan",
-  "settings.modelProvider.codingPlan.purchased": "Satın alındı",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "Süresi doldu",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "Sona erdi",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "Geri",
-  "settings.modelProvider.codingPlan.purchase.title": "Coding Plan’ı yükselt",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "Fiyatlandırma",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "Size en uygun planı bulun ve yapay zekâyla kodlamaya başlayın.",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "Daha fazla bilgi",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "Faturalandırma dönemini seçin",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "Ödemeyi onayla",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "Ödeme",
-  "settings.modelProvider.codingPlan.purchase.personal": "Bireysel",
-  "settings.modelProvider.codingPlan.purchase.team": "Ekipler",
   "settings.modelProvider.codingPlan.purchase.individualsSectionTitle":
     "Bireysel kullanıcılar için",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "Ekipler için",
   "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Başlangıç Planı",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "Platformun amiral gemisi GLM modeline ayrılan kotayı ücretsiz deneyin.",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "Bireysel kullanıcılar için",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "Bireysel geliştiriciler için kişiye özel Coding Plan kotası.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "Geçici olarak tükendi",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "Ekipler için",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "Ekiplerin birlikte çalışması için kullanıcı lisansları ve merkezi faturalandırma.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "Ortak kota ve kullanıcı lisansı yönetimine ihtiyaç duyan küçük ekipler için.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "Yoğun iş yükü için daha yüksek kotaya ve esnek kullanıcı lisanslarına ihtiyaç duyan mühendislik ekipleri için.",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "Bir plan seçin",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "Önce planların kapasitesini karşılaştırın. Sonraki adımlarda faturalandırma dönemini ve nihai ödeme tutarını onaylayacaksınız.",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "Seç",
-  "settings.modelProvider.codingPlan.purchase.select": "Seç",
-  "settings.modelProvider.codingPlan.purchase.selected": "Seçili",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}+",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "Ödeme tutarı hesaplanıyor",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "Lütfen bekleyin. Onay ve ödeme adımlarında aynı ödeme bilgileri kullanılır.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "Ödeme tutarı alınamadı. Geri dönüp faturalandırma dönemini yeniden seçin.",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "Ekip planları",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "Kullanıcı lisansları, ortak kota ve merkezi faturalandırma daha sonra sunulacak.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "Ortak kota, kullanıcı lisansı yönetimi ve merkezi faturalandırma.",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "Yakında",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
-    "{plan} için faturalandırma dönemini seçin",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "Fiyatlar ve indirimler ödemeden önce güncellenir. Nihai tutar ödeme adımında onaylanır.",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "Ödemeye geç",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "Plan",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "Faturalandırma dönemi",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "Bugün ödenecek tutar",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "Durum",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "Hizmet dönemi",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod":
-    "Her {period} sonunda otomatik yenilenir",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "Yenileme politikası",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "İptal etmediğiniz sürece aboneliğiniz {price}{unit} üzerinden otomatik olarak yenilenir.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "Nihai indirimler, mahsup edilecek tutarlar ve ödeme tutarı sonraki adımda ödeme önizlemesinde onaylanır.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "Bir sonraki yenilemeden önce plan yönetiminden otomatik yenilemeyi kapatabilirsiniz.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "Yenileme politikasını ve abonelik koşullarını anladım ve kabul ediyorum.",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "Ödeme hazırlanıyor",
-  "settings.modelProvider.codingPlan.purchase.securityChecking": "Güvenlik doğrulaması bekleniyor",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "Ödeme onayı bekleniyor",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted":
-    "Ödemeyi bu ödeme sayfasında tamamlayın",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "Ödeme sağlayıcısı işlemi tamamlayana kadar bu paneli açık tutun. Ödeme başarıyla tamamlanmadan önce ödeme onay sayfasına dönebilirsiniz.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "Ödeme işleniyor",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "Ödeme başarılı",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "Coding Plan ödemeniz başarıyla tamamlandı. Bu paneli kapattığınızda sağlayıcı durumu güncellenecek.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "Ödemeniz başarıyla tamamlandı. Plan durumu güncelleniyor. Bu paneli kapatabilirsiniz. Güncelleme sağlayıcı sayfasında devam edecek.",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "Eşitleniyor",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "Etkin",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "Şimdi yenile",
-  "settings.modelProvider.codingPlan.purchase.done": "Tamam",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle": "Ekip planınıza üye atayın",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "BigModel ekip planı yönetim sayfasından kendinizi veya diğer üyeleri ekleyin. Atama tamamlandığında ekip kotası ANet One’da kullanılabilir.",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "Ekip planını yönet",
-  "settings.modelProvider.codingPlan.manage": "Yönet",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Başlangıç Planı",
-  "settings.modelProvider.planCard.usage.fiveHour": "5 saatlik kullanım",
-  "settings.modelProvider.planCard.usage.week": "1 haftalık kullanım",
-  "settings.modelProvider.planCard.usage.totalTokens": "Toplam token sayısı",
-  "settings.modelProvider.codingPlan.recheck": "Yeniden kontrol et",
-  "settings.modelProvider.codingPlan.checkingPlans": "Kontrol ediliyor...",
-  "settings.modelProvider.codingPlan.switchAccount": "Hesap değiştir",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "API anahtarı kullan",
-  "settings.modelProvider.codingPlan.nextResetAt": "Kota sıfırlama tarihi: {date}",
-  "settings.modelProvider.codingPlan.renewsAt": "Yenileme tarihi: {date}",
-  "settings.modelProvider.codingPlan.expiresAt": "Bitiş tarihi: {date}",
-  "settings.modelProvider.startPlan.pendingUntil": "{date} tarihine kadar beklemede",
-  "settings.modelProvider.startPlan.refreshEntitlement": "Erişim haklarını yenile",
-  "settings.modelProvider.startPlan.expiresAt": "Bitiş tarihi: {date}",
-  "settings.modelProvider.codingPlan.openApiKeyProvider": "BigModel - API anahtarı bölümünü aç",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open":
-    "%150 kota kampanyasının ayrıntılarını görüntüle",
-  "settings.modelProvider.codingPlan.audience.personal": "Bireysel",
-  "settings.modelProvider.codingPlan.audience.enterprise": "Kurumsal",
-  "settings.modelProvider.codingPlan.period.monthly": "Aylık",
-  "settings.modelProvider.codingPlan.period.quarterly": "Üç aylık",
-  "settings.modelProvider.codingPlan.period.yearly": "Yıllık",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/ay",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/3 ay",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/yıl",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/ay",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/3 ay",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/yıl",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "Aylık karşılığı: {price}",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "Esnek aylık faturalandırma",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "Bu ayarları Coding Plan yönetir. Anahtarı elle girmek için API anahtarı bölümünü kullanın.",
-  "settings.modelProvider.codingPlan.retry": "Tekrar dene",
-  "settings.modelProvider.codingPlan.viewPrices": "Fiyatları görüntüle",
-  "settings.modelProvider.codingPlan.productsLoading": "Coding Plan yükleniyor",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "{provider} sağlayıcısından güncel planlar ve fiyatlar alınıyor.",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "Oturum durumunuz okunamadı. Lütfen tekrar deneyin.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "Oturum durumunu yeniden kontrol et",
-  "settings.modelProvider.codingPlan.productsError": "Planlar yüklenemedi",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "Planları görmek için bağlanın",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "Yeniden bağlan",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "Fiyatları ve satın alınabilir Coding Plan seçeneklerini güncellemek için {provider} hesabınızı yeniden bağlayın.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "Hesabınızı yeniden bağlayıp tekrar deneyin.",
-  "settings.modelProvider.codingPlan.productsEmpty": "Kullanılabilir plan yok",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider} bu hesap için satın alınabilir herhangi bir Coding Plan seçeneği döndürmedi.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "Dinamik planlar kullanılamıyor",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "Uygulama içi abonelik şu anda yalnızca Z.ai / BigModel Coding Plan için kullanılabilir.",
-  "settings.modelProvider.codingPlan.priceUnavailable": "Fiyat bilgisi alınamıyor",
-  "settings.modelProvider.codingPlan.systemBusy":
-    "Sistem meşgul. Lütfen daha sonra tekrar deneyin.",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "Abonelik hizmeti meşgul",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "Sistem meşgul",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "Tamamlanmamış bir siparişiniz var. Yeni bir satın alma işlemi başlatmadan önce bu siparişi tamamlayın veya iptal edin.",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "Ödeme hâlâ beklemede. Ödeme sayfasındaki işlem tamamlandığında Coding Plan durumunuzu yeniden kontrol edin.",
-  "settings.modelProvider.codingPlan.zaiOverseasPaymentRequired":
-    "Z.ai küresel planları için ödemeyi PayPal veya resmi Z.ai ödeme sayfası üzerinden tamamlamanız gerekir. Alipay sözleşme onay süreci bu planlarda kullanılamaz.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "Ödemeye devam etmeden önce PayPal’ı yetkilendirin.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal bir onay bağlantısı sağlamadı. Daha sonra tekrar deneyin.",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "Bu hesap veya bölge için PayPal desteklenmiyor.",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "PayPal yetkilendirmesi iptal edildi. Tekrar denemek için PayPal'ı yeniden seçin.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "PayPal aboneliği oluşturulamadı. PayPal yetkilendirmesinin tamamlandığından emin olun, ardından tekrar deneyin veya kartla ödeyin.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "Satın alma işlemine devam etmeden önce güvenlik doğrulamasını tamamlayın.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled":
-    "Güvenlik doğrulaması iptal edildi.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "Güvenlik doğrulaması başarısız oldu. Biraz sonra tekrar deneyin.",
-  "settings.modelProvider.codingPlan.start.loginEnable": "Etkinleştirmek için bağlan",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Z.ai'ye bağlan",
-  "settings.modelProvider.codingPlan.start.enabled": "Etkin",
-  "settings.modelProvider.codingPlan.start.freeBadge": "Ücretsiz",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "Ücretsiz Başlangıç Planı",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "Oturum açtıktan sonra temel kodlama yeteneklerini kullanabilirsiniz.",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "Otomatik yenilenen {product} planı",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "Ödeme penceresini kapat",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "Plan fiyatı",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "İndirim",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit": "Mevcut planın kalan değeri",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "Ödenecek tutar",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "Düşülen tutarlar",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan":
-    "Ödemek için kodu Alipay ile tarayın",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "Ödeme onayı bekleniyor",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "Ödeme için QR kodu",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "QR kodu oluşturuluyor",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError":
-    "QR kodu oluşturulamadı. Tekrar deneyin.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR kodunun süresi doldu",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "QR kodunu yenile",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "Aboneliğiniz aylık {price} karşılığında otomatik olarak yenilenecek.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "Ödeme için önce krediler, ardından bakiye, son olarak da Alipay kullanılır.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "Planı hizmet koşullarına uygun şekilde iptal edene kadar plan her ay yenilenir.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "Otomatik yenilemeyi yenileme tarihinden en az 3 gün önce plan özeti sayfanızdan kapatabilirsiniz.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "Otomatik yenilemeyi yenileme tarihinden en az 3 gün önce ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "plan özeti",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix":
-    " sayfanızdan kapatabilirsiniz.",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "Hesap kullanım politikası",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "Aboneliğinizin bağlı olduğu hesabı yalnızca ürünler için resmen izin verilen kapsamda kullanın. Hesabı üçüncü taraflara ödünç vermeyin, devretmeyin veya kullandırmayın. Hesabı uygunsuz ya da kurallara aykırı amaçlarla kullanmayın. İhlal tespit edilirse platform, ücret iadesi yapmadan hesabı kısıtlayabilir veya yasaklayabilir.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "Ödeme yaptığınızda hizmet koşullarını ve aboneliğin otomatik yenilenmesine ilişkin koşulları kabul etmiş olursunuz. Ödeme yapıldıktan sonra sanal ürünler için ücret iadesi yapılmaz.",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "Hizmet türü",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
-    "Hizmet türü ayrıntıları",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. Tek seferlik alımlarda yalnızca 1, 3, 6 veya 12 aylık süre seçilebilir. 12 aylık alımlarda %10 indirim uygulanır.\n2. Sürekli abonelikte otomatik yenileme ücreti sırasıyla hediye bakiyesinden, hesap bakiyesinden ve Alipay üzerinden tahsil edilir.",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "Ekip planı ayarları",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "Plan türü",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "Plandaki kullanıcı lisansı sayısı",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "Otomatik yenilemeyi sizin adınıza etkinleştirmemize izin veriyorsunuz",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / kullanıcı / ay",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "Yenile",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "kullanıcı başına fiyat",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "Kullanıcı başına fiyatlandırma",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "Kullanıcı başına fiyat",
-  "settings.modelProvider.codingPlan.enterprise.seats": "Kullanıcı lisansı sayısı",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "kullanıcı lisansı",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "kullanıcı lisansı",
-  "settings.modelProvider.codingPlan.enterprise.duration": "Süre",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "ay",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "çeyrek",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "yıl",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "ay",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "yıl",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "%10 indirim",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "Hesaplanıyor",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "Ekip planı fiyatları BigModel'den yükleniyor.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "Şu anda satın alınabilecek ekip planı yok.",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "Ekip planları yüklenemedi",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "Hizmet türü",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "Otomatik yenilemeyi sizin adınıza etkinleştirmemize izin veriyorsunuz. Ödemeyi onaylamadan önce hizmet türünü, kullanıcı lisansı sayısını ve tek seferlik alım süresini seçin.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "Seçilen fatura dönemine göre otomatik olarak yenilenir.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "Seçilen süre için tek seferlik alım.",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ kullanıcı / ay",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ kullanıcı / çeyrek",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ kullanıcı / yıl",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats":
-    "Kullanıcı lisansına dayalı ekip erişimi",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "Merkezi faturalandırma ve ödeme",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "Ekip kodlama kotası",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "Bakiyeden düşülecek tutar",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "Hediye bakiyesini kullan",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "Bakiyeyi kullan",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
-    "Güncel hediye bakiyesi: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
-    "Güncel hesap bakiyesi: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "Bakiye yükle",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "Hediye bakiyesi",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "Nakit bakiyesi",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "Kullanılabilir tutar: {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction":
-    "Hediye bakiyesinden düşülecek tutar",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction":
-    "Nakit bakiyesinden düşülecek tutar",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "Tahmini sipariş tutarı hesaplandığında ödenecek tutar güncellenir.",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "Ödeme notları",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "Hesap bakiyesinden ve hediye bakiyesinden düşülecek tahmini tutarları BigModel hesaplar. Sürekli aboneliklerde üçüncü taraf üzerinden ödenecek tutar, gereken asgari tutarın altına düşmemelidir.",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "Tutar dökümü",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "Kullanıcı lisansı sayısı",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} kullanıcı lisansı",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount":
-    "İndirim öncesi sipariş tutarı",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} indirim",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix":
-    "Şu sözleşmeyi kabul ediyorum: ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink":
-    "Ekip planı satın alma sözleşmesi",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "İptal",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "Onayla ve öde",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle":
-    "{product} kurumsal planını satın al",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
-    "{product} kurumsal planı için ödeme",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "QR koduyla ödenecek tutar, kullanıcı lisansı sayısına ve satın alınan süreye göre hesaplanan toplam tutardır.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "Hesap bakiyesinden ve hediye bakiyesinden düşülecek tutarlar, ödeme onay sayfasında onaylanan tahmini hesaba göre belirlenir.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "Ödeme tamamlandığında kurumsal plan fiyatları ve Coding Plan kullanım hakları otomatik olarak güncellenir.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "Ödenmemiş bir siparişiniz var",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "Bu siparişle devam etmek istiyor musunuz? Siparişi iptal edip yeni bir plan seçebilir veya mevcut siparişin ödemesine devam edebilirsiniz.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "Siparişi iptal et",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "Ödemeye devam et",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "Ödenmemiş siparişe ait plan bulunamadı. Planları yenileyip tekrar deneyin.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} için uluslararası ödeme",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "Ödenecek tutar: {price}. PayPal'ı seçin veya resmi Z.ai ödeme sayfasında devam edin.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "PayPal yetkilendirme sayfasını açın, ardından devam etmek için buraya dönün.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "PayPal'a geç",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
-    "PayPal'ı yetkilendirdim, ödemeye devam et",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "Ödeme yöntemi",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "Kredi kartı / banka kartı",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "Kayıtlı kartlar",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "Kartları yenile",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "Kartı sil",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "Kayıtlı kartlar yükleniyor...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "Henüz kayıtlı kart yok.",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "Kart ekle",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "Kartı değiştir",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires":
-    "Son kullanma tarihi: {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "Kart bilgileri",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "Kart üzerindeki ad",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "Fatura adresi",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "Ülke",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
-    "Fatura adresiniz için bir ülke veya bölge seçin.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "Adres satırı 1",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "Şehir",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "Posta kodu",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "Kartla öde",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "Kartı kaydet",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "Onayla",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "İndirim öncesi fiyat",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "İndirim",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "Mevcut plandan aktarılan kredi",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "Ödenecek tutar",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "Düşülen tutarlar",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "Onaylamadan önce bir kart ekleyin.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe hâlâ yükleniyor. Biraz sonra tekrar deneyin.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "Kart bilgileri alanı henüz hazır değil. Sayfayı yenileyip tekrar deneyin.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "Stripe 3DS doğrulaması başarısız oldu.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "Stripe ödeme yöntemi kullanılamadı.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "Bu derlemede Stripe ile kart bilgisi girişi yapılandırılmamış.",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "Belki daha sonra",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "Yenileme politikası",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle":
-    "Hesap kullanım politikası",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "ay",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "çeyrek",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "yıl",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "Aylık",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "Üç aylık",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "Yıllık",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "Her {period} için {price} otomatik olarak tahsil edilir.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "Sonraki yenilemeler seçtiğiniz abonelik dönemine göre yapılır. Kesin yenileme tutarı, yenileme faturanızda belirtilir.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "Ödemeler önce bonus kredilerinizden, ardından hesap bakiyenizden, son olarak da kredi kartınızdan tahsil edilir.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "Kredi kartınızdan tahsilat yapılırken küçük bir asgari tutar uygulanır. Kalan tutar daha düşükse tahsil edilecek tutarı bu asgari tutara yuvarlarız.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "{period} ödemeler, aboneliğinizi Hizmet Koşullarımıza uygun şekilde iptal edene kadar düzenli olarak tahsil edilir.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "Otomatik yenilemeyi, yenileme tarihinden en az 1 gün önce ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
-    "abonelik ayarlarınızdan",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": " kapatabilirsiniz.",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "GLM Coding Plan'ı yalnızca abone kullanabilir. Kullanım yalnızca ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
-    "resmî olarak desteklenen ürünlerle",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    " sınırlıdır. Paylaşım, yeniden satış, devir veya üçüncü tarafların erişimi kesinlikle yasaktır. Uygunsuz, yetkisiz veya politikamıza aykırı kullanım, ücret iadesi yapılmaksızın hesabınızın derhâl kısıtlanmasına veya askıya alınmasına yol açabilir. Lütfen ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "Koşullarımıza",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " ve ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "Politikamıza",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": " uyun.",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "Z.ai'nin yukarıdaki tutarı şimdi kartınızdan tahsil etmesini ve aboneliğinizi ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "koşullarımıza",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix":
-    " uygun şekilde iptal edene kadar aynı tutarı abonelik planınıza göre kartınızdan düzenli olarak tahsil etmesini kabul ediyorsunuz.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix": "Ödeme yaparak ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "Hizmet sözleşmesini",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " ve ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "Abonelik ve otomatik yenileme sözleşmesini",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    " kabul etmiş olursunuz. Ödeme yapıldıktan sonra sanal ürünler için ücret iadesi yapılmaz.",
-  "settings.modelProvider.codingPlan.product.soldOut": "Tükendi",
-  "settings.modelProvider.codingPlan.product.forbidden": "Bu hesapla satın alınamaz",
-  "settings.modelProvider.codingPlan.product.unavailable": "Satın alınamaz",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "Hemen abone ol",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix": "Bu plan satın alınamaz. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "Ayrıntıları görüntüle",
-  "settings.modelProvider.codingPlan.product.included": "Dâhil",
-  "settings.modelProvider.codingPlan.product.firstPromo": "İlk aboneliğe özel indirim",
-  "settings.modelProvider.codingPlan.product.delay": "Başlangıç zamanı: {time}",
-  "settings.modelProvider.codingPlan.zai.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.zai.plan.lite.summary": "Temel kullanım sınırları",
-  "settings.modelProvider.codingPlan.zai.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.zai.plan.pro.summary":
-    "Lite planının tüm avantajları ve Lite planının 5 katı kullanım hakkı",
-  "settings.modelProvider.codingPlan.zai.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.zai.plan.max.summary":
-    "Pro planının tüm avantajları ve Lite planının 20 katı kullanım hakkı",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.name": "Lite",
-  "settings.modelProvider.codingPlan.bigmodel.plan.lite.summary": "Temel kullanım kotası",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.name": "Pro",
-  "settings.modelProvider.codingPlan.bigmodel.plan.pro.summary":
-    "Lite kullanım kotasının 5 katı + tüm Lite avantajları",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.name": "Max",
-  "settings.modelProvider.codingPlan.bigmodel.plan.max.summary":
-    "Lite kullanım kotasının 20 katı + tüm Pro avantajları",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail0": "Temel kullanım hakkı",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail1":
-    "Küçük kod depolarında ufak değişikliklerle geliştirme",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail2":
-    "En yeni modellere kademeli erişim",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.lite.detail3": "20+ kodlama aracı",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail0":
-    "Lite kullanım hakkının 5 katı",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail1":
-    "Orta ölçekli kod depolarında günlük geliştirme",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail2":
-    "En yeni modellere öncelikli erişim",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.pro.detail3":
-    "Özenle seçilmiş MCP araçları",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail0":
-    "Lite kullanım hakkının 20 katı",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail1":
-    "Orta ve büyük ölçekli kod depolarında kapsamlı geliştirme",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail2":
-    "En yeni modellere ilk erişim",
-  "settings.modelProvider.codingPlan.bigmodel.purchase.plan.max.detail3":
-    "Yoğun saatlerde kaynaklara öncelikli erişim",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail0": "Temel kullanım hakkı dâhil",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail1":
-    "Küçük kod depolarında adım adım geliştirme",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail2":
-    "En yeni modellere kademeli erişim",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.lite.detail3": "20+ kodlama aracı",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail0":
-    "Lite kullanım hakkının 5 katı",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail1":
-    "Orta ölçekli kod depolarında geliştirme",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail2": "Modellere öncelikli erişim",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.pro.detail3": "Özenle seçilmiş MCP araçları",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail0":
-    "Lite kullanım hakkının 20 katı",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail1":
-    "Orta ve büyük ölçekli kod depolarında çalışma",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail2": "Modellere ilk erişim",
-  "settings.modelProvider.codingPlan.zai.purchase.plan.max.detail3": "Yoğun saatlerde öncelik",
   "settings.modelProvider.enabledStatus": "Etkin",
   "settings.modelProvider.enableModel": "Etkinleştir",
   "settings.modelProvider.disabledStatus": "Devre dışı",
@@ -5354,7 +4734,6 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus (karmaşık görevler)",
   "settings.modelProvider.slot.reasoning": "Reasoning (akıl yürütme görevleri)",
   "settings.modelProvider.mappingNotSet": "Ayarlanmadı",
-  "settings.modelProvider.presetTitle": "Sağlayıcılar",
   "settings.usage.sectionTitle": "Kullanım istatistikleri",
   "settings.usage.sectionDescription": "Uygulamanın yerel oturum geçmişinden derlenir.",
   "settings.usage.sectionDescriptionRemote":
@@ -5394,10 +4773,6 @@ const trTR: Record<string, string> = {
   "settings.usage.entitlementExpires": "Bitiş tarihi: {date}",
   "settings.usage.entitlementResetTime": "Sonraki sıfırlama",
   "settings.usage.entitlementTokenUsage": "5 saatlik istem havuzunda kullanılan oran: {percent}",
-  "settings.usage.quotaTitle": "Kalan kota",
-  "settings.usage.entitlementFiveHourUsage": "Kalan 5 saatlik kota",
-  "settings.usage.entitlementWeeklyUsage": "Kalan haftalık kota",
-  "settings.usage.entitlementMonthlyMcpUsage": "Araç çağrıları",
   "settings.usage.entitlementResetAt": "Sıfırlama zamanı: {time}",
   "settings.usage.entitlementUsageDetails": "Araç kullanım ayrıntıları",
   "settings.usage.entitlementPromptCap": "5 saatlik istem havuzu",
@@ -5418,7 +4793,6 @@ const trTR: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "Abonelik yok",
   "settings.usage.entitlementStatusNotConfigured": "Yapılandırılmadı",
   "sidebar.usage.summaryTitle": "Son 30 gün",
-  "sidebar.usage.plan.upgrade": "Yükselt",
   "sidebar.usage.plan.noPlanShort": "Plan yok",
   "sidebar.usage.plan.remainingShort": "{value} kaldı",
   "sidebar.usage.plan.planTypeValue": "Plan: {plan}",
@@ -5541,7 +4915,6 @@ const trTR: Record<string, string> = {
   "settings.usage.dayLabel.fri": "Cum",
   "settings.modelProvider.presetDescription":
     "OAuth destekli yapılandırma sunan yerleşik Z.ai ve BigModel sağlayıcıları.",
-  "settings.modelProvider.presetEmpty": "Henüz eşitlenmedi. Önce OAuth ile oturum açın.",
   "settings.modelProvider.customTitle": "Özel sağlayıcılar",
   "settings.modelProvider.refresh": "Yenile",
   "settings.modelProvider.reorderProvider": "Sırasını değiştirmek için sağlayıcıyı sürükleyin",
@@ -7873,8 +7246,6 @@ const trTR: Record<string, string> = {
     "Sistem meşgul. Modeli değiştirin, Coding Plan aboneliğine geçin veya daha sonra yeniden deneyin.",
   "chat.quota.startPlan.concurrentLimit.retryExhausted":
     "Sistem meşgul ve otomatik yeniden deneme sınırına ulaşıldı. Daha sonra yeniden deneyin veya Coding Plan aboneliğine geçin.",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "Geçerli model için eşzamanlı istek sınırına ulaşıldı. Geçerli göreve devam etmek için modeli değiştirin.",
   "chat.quota.providerLimited":
     "Geçerli hesabın kotasına veya plan sınırına ulaşıldı. Devam etmek için planı yükseltin veya düzenleyin.",
   "chat.quota.action.upgrade": "Yükselt",

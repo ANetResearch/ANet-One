@@ -31,7 +31,7 @@ describe("desktop e2e startup credentials", () => {
     const fixture = Object.freeze({ ...restoredOAuthCredentials });
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["coding-plan-entitlement-presentation.test.ts"],
+        specs: ["conversation-session-example.test.ts"],
         accountMock: true,
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials: fixture,
@@ -102,15 +102,6 @@ describe("desktop e2e startup credentials", () => {
         restoredOAuthCredentials,
       }),
     ).toEqual({});
-  });
-  it("coding-plan-upgrade-webview-refresh-provider.test.ts 保留本地 Start 余额/请求鉴权所需 JWT", () => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: ["coding-plan-upgrade-webview-refresh-provider.test.ts"],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }).anetonejwttoken,
-    ).toBe("fake-anet-one-jwt");
   });
   it("供应商响应式 spec 保留本地 balance mock 所需的 JWT", () => {
     expect(
