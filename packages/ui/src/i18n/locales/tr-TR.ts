@@ -5194,8 +5194,6 @@ const trTR: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Aramanızla eşleşen eklenti yok",
   "settings.plugins.store.installedStrip": "Yüklü",
   "settings.plugins.store.manageInstalled": "Eklentileri yönet",
-  "settings.plugins.store.segment.community": "Topluluk",
-  "settings.plugins.store.communityEmpty": "Henüz topluluk eklentisi yok",
   "settings.plugins.store.ui.open": "Aç",
   "settings.plugins.store.ui.unsupported":
     "Eklenti arayüzü yalnızca masaüstü uygulamasındaki yerel projelerde kullanılabilir.",
@@ -7456,7 +7454,7 @@ const trTR: Record<string, string> = {
   "resourceManager.category.base": "Temel hizmetler",
   "resourceManager.category.task": "Görev işlemleri",
   "resourceManager.category.builtinPlugin": "Yerleşik eklentiler",
-  "resourceManager.category.communityPlugin": "Topluluk eklentileri",
+  "resourceManager.category.thirdPartyPlugin": "Üçüncü taraf eklentiler ve MCP sunucuları",
   "resourceManager.empty": "İşlem yok",
   "resourceManager.sampling": "Ölçüm örnekleri alınıyor",
   "resourceManager.column.process": "İşlem",

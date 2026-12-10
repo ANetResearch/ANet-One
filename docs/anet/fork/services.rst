@@ -145,6 +145,15 @@ upstream's catalogue is switched to the configured source, or to the bundled
 plugins alone. Marketplaces added by the user, and the Claude Code marketplace
 on GitHub, are fetched from their own sources as before.
 
+The marketplace has two segments, Public (the official marketplace) and
+Personal (marketplaces added by the user). Upstream's Community segment is
+removed: entries that a configured catalogue marks as community-published are
+not offered for installation, neither in the marketplace nor among the plugins
+recommended in a side pane. Plugins already installed from such entries remain
+in the list of installed plugins and keep working. The resource manager groups
+plugin processes as built-in plugins and as third-party plugins and MCP
+servers.
+
 Plugin icons that are not bundled (for the official plugins and the Claude Code
 marketplace) are loaded from ``ANET_ONE_PLUGIN_ASSETS_BASE_URL``; without it the
 interface shows a default icon and no icon list is requested. Suggested prompts

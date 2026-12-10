@@ -4668,8 +4668,6 @@ const koKR: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "검색과 일치하는 플러그인이 없습니다",
   "settings.plugins.store.installedStrip": "설치됨",
   "settings.plugins.store.manageInstalled": "플러그인 관리",
-  "settings.plugins.store.segment.community": "커뮤니티",
-  "settings.plugins.store.communityEmpty": "아직 커뮤니티 플러그인이 없습니다",
   "settings.plugins.store.ui.open": "열기",
   "settings.plugins.store.ui.unsupported":
     "플러그인 UI는 로컬 데스크톱 프로젝트에서만 사용할 수 있습니다.",
@@ -6874,7 +6872,7 @@ const koKR: Record<string, string> = {
   "resourceManager.category.base": "기본 서비스",
   "resourceManager.category.task": "작업 프로세스",
   "resourceManager.category.builtinPlugin": "기본 제공 플러그인",
-  "resourceManager.category.communityPlugin": "커뮤니티 플러그인",
+  "resourceManager.category.thirdPartyPlugin": "타사 플러그인 및 MCP 서버",
   "resourceManager.empty": "프로세스 없음",
   "resourceManager.sampling": "지표 샘플링 중",
   "resourceManager.column.process": "프로세스",

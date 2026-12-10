@@ -30,7 +30,7 @@ const CATEGORY_LABEL_IDS: Record<ResourceUsageCategory, string> = {
   base: "resourceManager.category.base",
   task: "resourceManager.category.task",
   "builtin-plugin": "resourceManager.category.builtinPlugin",
-  "community-plugin": "resourceManager.category.communityPlugin",
+  "third-party-plugin": "resourceManager.category.thirdPartyPlugin",
 };
 
 /**
@@ -55,7 +55,7 @@ export function ResourceManagerApp({
     base: true,
     task: true,
     "builtin-plugin": true,
-    "community-plugin": true,
+    "third-party-plugin": true,
   });
 
   useEffect(() => {

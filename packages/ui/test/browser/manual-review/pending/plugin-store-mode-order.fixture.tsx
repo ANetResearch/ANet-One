@@ -93,7 +93,7 @@ const defaultItems =
         ];
 const items =
   params.get("uiGroups") === "1"
-    ? ["public", "community", "personal"].flatMap((segment) => {
+    ? ["public", "personal"].flatMap((segment) => {
         const marketplace = segment === "personal" ? "personal" : official;
         return Array.from({ length: 9 }, (_, index) => {
           const entry = item(
@@ -105,8 +105,7 @@ const items =
             ...entry,
             listing: {
               ...entry.listing,
-              publisherType:
-                segment === "community" ? ("community" as const) : ("official" as const),
+              publisherType: "official" as const,
             },
             summary: {
               id: entry.id,

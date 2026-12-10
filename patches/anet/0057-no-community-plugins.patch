@@ -1,0 +1,710 @@
+Subject: Plugin marketplace without community entries
+
+The plugin marketplace offers Public and Personal only. Community
+entries are left out of browsing, search and recommendations, and the
+"Community" tag is gone. Community plugins that are already installed
+still open and can be managed. The resource manager group is named
+"Third-party plugins and MCP servers". Three locale keys are removed
+from all ten locales.
+
+Test: pluginStoreCommunity; two end-to-end specs updated, not run.
+
+Files: 26 modified, 1 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/desktop/test/e2e/plugins/marketplace/plugin-management-ui-market.test.ts b/packages/desktop/test/e2e/plugins/marketplace/plugin-management-ui-market.test.ts
+index 7bce43e2..5ec235b6 100644
+--- a/packages/desktop/test/e2e/plugins/marketplace/plugin-management-ui-market.test.ts
++++ b/packages/desktop/test/e2e/plugins/marketplace/plugin-management-ui-market.test.ts
+@@ -102,8 +102,6 @@ describe("PLM-UI-001 UI 插件市场与项目配置", () => {
+       // 截图按 PRD 章节编号，便于逐项对照（PRD：插件市场 & Side Pane 交互调整）。
+       await step("01-market-header-public");
+       await addLifecycleMarketplaceThroughUi(fixture);
+-      await clickPluginControl("plugin-store-segment-community");
+-      await step("02-market-community");
+       await clickPluginControl("plugin-store-segment-personal");
+       await waitForPluginControl("plugin-store-ui-section");
+       await step("03-market-personal-ui-section");
+diff --git a/packages/desktop/test/e2e/resource-manager/processes/resource-manager.test.ts b/packages/desktop/test/e2e/resource-manager/processes/resource-manager.test.ts
+index 71970aad..39ac5a75 100644
+--- a/packages/desktop/test/e2e/resource-manager/processes/resource-manager.test.ts
++++ b/packages/desktop/test/e2e/resource-manager/processes/resource-manager.test.ts
+@@ -43,7 +43,7 @@ describe("资源管理器", () => {
+     await waitForResourceManagerReady();
+ 
+     // 默认 CPU tab：四类分组固定存在（空组也要显示），CPU 指标卡带 ANet One / 整机两个读数。
+-    for (const category of ["base", "task", "builtin-plugin", "community-plugin"]) {
++    for (const category of ["base", "task", "builtin-plugin", "third-party-plugin"]) {
+       await expect($(`[data-testid="resource-manager-group-${category}"]`)).toBeDisplayed();
+     }
+     await expect($('[data-testid="resource-manager-cpu-app"]')).toBeDisplayed();
+diff --git a/packages/services/src/process/processResourceSampler.ts b/packages/services/src/process/processResourceSampler.ts
+index 88acb79b..96ef11e6 100644
+--- a/packages/services/src/process/processResourceSampler.ts
++++ b/packages/services/src/process/processResourceSampler.ts
+@@ -403,8 +403,8 @@ function ownerToRow(
+   return {
+     pid: sample.pid,
+     name: isOwnerRoot ? child.serverName : commandDisplayName(sample.command),
+-    // 用户裁决：官方市场插件是内置插件，其余（第三方市场 + 自定义 MCP）全部算社区插件。
+-    category: child.mcpSource === "builtin" ? "builtin-plugin" : "community-plugin",
++    // 官方市场插件是内置插件，其余（第三方市场 + 自定义 MCP）归入第三方插件与 MCP 服务器。
++    category: child.mcpSource === "builtin" ? "builtin-plugin" : "third-party-plugin",
+     groupKey: `${child.mcpSource}:${groupLabel}`,
+     groupLabel,
+     cpuPercent,
+diff --git a/packages/shared/src/protocol.ts b/packages/shared/src/protocol.ts
+index 03e257f3..4cd125fd 100644
+--- a/packages/shared/src/protocol.ts
++++ b/packages/shared/src/protocol.ts
+@@ -233,7 +233,7 @@ export type PersistedWorkspaceSessionEntry =
+ // ── Process Monitor ──
+ 
+ /** 资源管理器分类：基础服务 / 任务进程 / 内置插件 / 社区插件 */
+-export type ResourceUsageCategory = "base" | "task" | "builtin-plugin" | "community-plugin";
++export type ResourceUsageCategory = "base" | "task" | "builtin-plugin" | "third-party-plugin";
+ 
+ /** 基础服务分组键；插件分组键为插件名或 MCP server name */
+ export type ResourceUsageBaseGroupKey = "main" | "gpu" | "renderer" | "host" | "cli" | "utility";
+diff --git a/packages/shared/src/validation.ts b/packages/shared/src/validation.ts
+index c96ccdf2..9a3dd31e 100644
+--- a/packages/shared/src/validation.ts
++++ b/packages/shared/src/validation.ts
+@@ -1663,7 +1663,7 @@ export const hostResourceUsageProcessSchema = z
+   .object({
+     pid: z.number().int().positive(),
+     name: nonEmptyStringSchema,
+-    category: z.enum(["base", "task", "builtin-plugin", "community-plugin"]),
++    category: z.enum(["base", "task", "builtin-plugin", "third-party-plugin"]),
+     groupKey: nonEmptyStringSchema,
+     groupLabel: nonEmptyStringSchema,
+     cpuPercent: z.number().finite().nonnegative(),
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 53f8a12f..0b3e94ca 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -5172,8 +5172,6 @@ const enUS: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "No plugins match your search",
+   "settings.plugins.store.installedStrip": "Installed",
+   "settings.plugins.store.manageInstalled": "Manage plugins",
+-  "settings.plugins.store.segment.community": "Community",
+-  "settings.plugins.store.communityEmpty": "No community plugins yet",
+   "settings.plugins.store.ui.open": "Open",
+   "settings.plugins.store.ui.unsupported": "Plugin UI is available in local desktop projects only.",
+   "settings.plugins.store.ui.needsSession":
+@@ -7445,7 +7443,7 @@ const enUS: Record<string, string> = {
+   "resourceManager.category.base": "Base services",
+   "resourceManager.category.task": "Task processes",
+   "resourceManager.category.builtinPlugin": "Built-in plugins",
+-  "resourceManager.category.communityPlugin": "Community plugins",
++  "resourceManager.category.thirdPartyPlugin": "Third-party plugins and MCP servers",
+   "resourceManager.empty": "No processes",
+   "resourceManager.sampling": "Sampling metrics",
+   "resourceManager.column.process": "Process",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index 4ada0343..aab33332 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -5272,8 +5272,6 @@ const esES: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "Ningún plugin coincide con tu búsqueda",
+   "settings.plugins.store.installedStrip": "Instalados",
+   "settings.plugins.store.manageInstalled": "Gestionar plugins",
+-  "settings.plugins.store.segment.community": "Comunidad",
+-  "settings.plugins.store.communityEmpty": "Aún no hay plugins de la comunidad",
+   "settings.plugins.store.ui.open": "Abrir",
+   "settings.plugins.store.ui.unsupported":
+     "La interfaz del plugin solo está disponible en proyectos locales de escritorio.",
+@@ -7557,7 +7555,7 @@ const esES: Record<string, string> = {
+   "resourceManager.category.base": "Servicios base",
+   "resourceManager.category.task": "Procesos de tareas",
+   "resourceManager.category.builtinPlugin": "Plugins integrados",
+-  "resourceManager.category.communityPlugin": "Plugins de la comunidad",
++  "resourceManager.category.thirdPartyPlugin": "Plugins de terceros y servidores MCP",
+   "resourceManager.empty": "No hay procesos",
+   "resourceManager.sampling": "Recopilando métricas",
+   "resourceManager.column.process": "Proceso",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 825394ca..24458bbc 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -5020,8 +5020,6 @@ const hiIN: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "आपकी खोज से मेल खाता कोई प्लगइन नहीं मिला",
+   "settings.plugins.store.installedStrip": "इंस्टॉल किए गए",
+   "settings.plugins.store.manageInstalled": "प्लगइन प्रबंधित करें",
+-  "settings.plugins.store.segment.community": "समुदाय",
+-  "settings.plugins.store.communityEmpty": "अभी समुदाय का कोई प्लगइन नहीं है",
+   "settings.plugins.store.ui.open": "खोलें",
+   "settings.plugins.store.ui.unsupported": "प्लगइन UI केवल लोकल डेस्कटॉप प्रोजेक्ट में उपलब्ध है।",
+   "settings.plugins.store.ui.needsSession": "इस प्लगइन को मौजूदा प्रोजेक्ट के किसी उपलब्ध सेशन में खोलें।",
+@@ -7190,7 +7188,7 @@ const hiIN: Record<string, string> = {
+   "resourceManager.category.base": "बुनियादी सेवाएँ",
+   "resourceManager.category.task": "टास्क प्रोसेस",
+   "resourceManager.category.builtinPlugin": "बिल्ट-इन प्लगइन",
+-  "resourceManager.category.communityPlugin": "कम्युनिटी प्लगइन",
++  "resourceManager.category.thirdPartyPlugin": "थर्ड-पार्टी प्लगइन और MCP सर्वर",
+   "resourceManager.empty": "कोई प्रोसेस नहीं है",
+   "resourceManager.sampling": "मेट्रिक्स के सैंपल लिए जा रहे हैं",
+   "resourceManager.column.process": "प्रोसेस",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 96e39a2e..52057086 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -5177,8 +5177,6 @@ const idID: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "Tidak ada plugin yang cocok dengan pencarian Anda",
+   "settings.plugins.store.installedStrip": "Terpasang",
+   "settings.plugins.store.manageInstalled": "Kelola plugin",
+-  "settings.plugins.store.segment.community": "Komunitas",
+-  "settings.plugins.store.communityEmpty": "Belum ada plugin komunitas",
+   "settings.plugins.store.ui.open": "Buka",
+   "settings.plugins.store.ui.unsupported":
+     "Antarmuka plugin hanya tersedia untuk proyek lokal di aplikasi desktop.",
+@@ -7434,7 +7432,7 @@ const idID: Record<string, string> = {
+   "resourceManager.category.base": "Layanan dasar",
+   "resourceManager.category.task": "Proses tugas",
+   "resourceManager.category.builtinPlugin": "Plugin bawaan",
+-  "resourceManager.category.communityPlugin": "Plugin komunitas",
++  "resourceManager.category.thirdPartyPlugin": "Plugin pihak ketiga dan server MCP",
+   "resourceManager.empty": "Tidak ada proses",
+   "resourceManager.sampling": "Mengambil sampel metrik",
+   "resourceManager.column.process": "Proses",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 8489057d..53863234 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -4785,8 +4785,6 @@ const jaJP: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "検索に一致するプラグインはありません",
+   "settings.plugins.store.installedStrip": "インストール済み",
+   "settings.plugins.store.manageInstalled": "プラグインを管理",
+-  "settings.plugins.store.segment.community": "コミュニティ",
+-  "settings.plugins.store.communityEmpty": "コミュニティプラグインはまだありません",
+   "settings.plugins.store.ui.open": "開く",
+   "settings.plugins.store.ui.unsupported":
+     "プラグイン UI はローカルのデスクトッププロジェクトでのみ利用できます。",
+@@ -7047,7 +7045,7 @@ const jaJP: Record<string, string> = {
+   "resourceManager.category.base": "基本サービス",
+   "resourceManager.category.task": "タスクプロセス",
+   "resourceManager.category.builtinPlugin": "組み込みプラグイン",
+-  "resourceManager.category.communityPlugin": "コミュニティプラグイン",
++  "resourceManager.category.thirdPartyPlugin": "サードパーティ製プラグインと MCP サーバー",
+   "resourceManager.empty": "プロセスはありません",
+   "resourceManager.sampling": "メトリクスをサンプリング中",
+   "resourceManager.column.process": "プロセス",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index b23e5475..0bbedccf 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -4668,8 +4668,6 @@ const koKR: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "검색과 일치하는 플러그인이 없습니다",
+   "settings.plugins.store.installedStrip": "설치됨",
+   "settings.plugins.store.manageInstalled": "플러그인 관리",
+-  "settings.plugins.store.segment.community": "커뮤니티",
+-  "settings.plugins.store.communityEmpty": "아직 커뮤니티 플러그인이 없습니다",
+   "settings.plugins.store.ui.open": "열기",
+   "settings.plugins.store.ui.unsupported":
+     "플러그인 UI는 로컬 데스크톱 프로젝트에서만 사용할 수 있습니다.",
+@@ -6874,7 +6872,7 @@ const koKR: Record<string, string> = {
+   "resourceManager.category.base": "기본 서비스",
+   "resourceManager.category.task": "작업 프로세스",
+   "resourceManager.category.builtinPlugin": "기본 제공 플러그인",
+-  "resourceManager.category.communityPlugin": "커뮤니티 플러그인",
++  "resourceManager.category.thirdPartyPlugin": "타사 플러그인 및 MCP 서버",
+   "resourceManager.empty": "프로세스 없음",
+   "resourceManager.sampling": "지표 샘플링 중",
+   "resourceManager.column.process": "프로세스",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index ab6bee06..420a672c 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -5223,8 +5223,6 @@ const ptBR: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "Nenhum plugin corresponde à sua pesquisa",
+   "settings.plugins.store.installedStrip": "Instalados",
+   "settings.plugins.store.manageInstalled": "Gerenciar plugins",
+-  "settings.plugins.store.segment.community": "Comunidade",
+-  "settings.plugins.store.communityEmpty": "Ainda não há plugins da comunidade",
+   "settings.plugins.store.ui.open": "Abrir",
+   "settings.plugins.store.ui.unsupported":
+     "A interface do plugin está disponível apenas em projetos locais no desktop.",
+@@ -7497,7 +7495,7 @@ const ptBR: Record<string, string> = {
+   "resourceManager.category.base": "Serviços básicos",
+   "resourceManager.category.task": "Processos de tarefas",
+   "resourceManager.category.builtinPlugin": "Plugins integrados",
+-  "resourceManager.category.communityPlugin": "Plugins da comunidade",
++  "resourceManager.category.thirdPartyPlugin": "Plugins de terceiros e servidores MCP",
+   "resourceManager.empty": "Nenhum processo",
+   "resourceManager.sampling": "Coletando métricas",
+   "resourceManager.column.process": "Processo",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 2197dbec..333c3734 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -4763,8 +4763,6 @@ const ruRU: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "Нет плагинов, соответствующих запросу",
+   "settings.plugins.store.installedStrip": "Установленные",
+   "settings.plugins.store.manageInstalled": "Управление плагинами",
+-  "settings.plugins.store.segment.community": "Сообщество",
+-  "settings.plugins.store.communityEmpty": "Плагинов сообщества пока нет",
+   "settings.plugins.store.ui.open": "Открыть",
+   "settings.plugins.store.ui.unsupported":
+     "Интерфейс плагинов доступен только в локальных десктопных проектах.",
+@@ -7007,7 +7005,7 @@ const ruRU: Record<string, string> = {
+   "resourceManager.category.base": "Базовые службы",
+   "resourceManager.category.task": "Процессы задач",
+   "resourceManager.category.builtinPlugin": "Встроенные плагины",
+-  "resourceManager.category.communityPlugin": "Плагины сообщества",
++  "resourceManager.category.thirdPartyPlugin": "Сторонние плагины и MCP-серверы",
+   "resourceManager.empty": "Нет процессов",
+   "resourceManager.sampling": "Сбор метрик",
+   "resourceManager.column.process": "Процесс",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 9d0dfbcf..dadd878b 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -5194,8 +5194,6 @@ const trTR: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "Aramanızla eşleşen eklenti yok",
+   "settings.plugins.store.installedStrip": "Yüklü",
+   "settings.plugins.store.manageInstalled": "Eklentileri yönet",
+-  "settings.plugins.store.segment.community": "Topluluk",
+-  "settings.plugins.store.communityEmpty": "Henüz topluluk eklentisi yok",
+   "settings.plugins.store.ui.open": "Aç",
+   "settings.plugins.store.ui.unsupported":
+     "Eklenti arayüzü yalnızca masaüstü uygulamasındaki yerel projelerde kullanılabilir.",
+@@ -7456,7 +7454,7 @@ const trTR: Record<string, string> = {
+   "resourceManager.category.base": "Temel hizmetler",
+   "resourceManager.category.task": "Görev işlemleri",
+   "resourceManager.category.builtinPlugin": "Yerleşik eklentiler",
+-  "resourceManager.category.communityPlugin": "Topluluk eklentileri",
++  "resourceManager.category.thirdPartyPlugin": "Üçüncü taraf eklentiler ve MCP sunucuları",
+   "resourceManager.empty": "İşlem yok",
+   "resourceManager.sampling": "Ölçüm örnekleri alınıyor",
+   "resourceManager.column.process": "İşlem",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 2bfdd924..8a4775d5 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -4818,8 +4818,6 @@ const zhCN: Record<string, string> = {
+   "settings.plugins.store.searchEmpty": "没有匹配的插件",
+   "settings.plugins.store.installedStrip": "已安装",
+   "settings.plugins.store.manageInstalled": "插件管理",
+-  "settings.plugins.store.segment.community": "社区",
+-  "settings.plugins.store.communityEmpty": "暂无社区插件",
+   "settings.plugins.store.ui.open": "打开",
+   "settings.plugins.store.ui.unsupported": "当前环境暂不支持打开插件界面，请在桌面本地项目中使用。",
+   "settings.plugins.store.ui.needsSession": "请在当前项目的可用会话中打开插件界面。",
+@@ -7060,7 +7058,7 @@ const zhCN: Record<string, string> = {
+   "resourceManager.category.base": "基础服务",
+   "resourceManager.category.task": "任务进程",
+   "resourceManager.category.builtinPlugin": "内置插件",
+-  "resourceManager.category.communityPlugin": "社区插件",
++  "resourceManager.category.thirdPartyPlugin": "第三方插件与 MCP 服务器",
+   "resourceManager.empty": "暂无进程",
+   "resourceManager.sampling": "指标采集中",
+   "resourceManager.column.process": "进程",
+diff --git a/packages/ui/src/plugin-ui/adapters/useRecommendedUiPlugins.ts b/packages/ui/src/plugin-ui/adapters/useRecommendedUiPlugins.ts
+index 4f40f334..88b9d5f5 100644
+--- a/packages/ui/src/plugin-ui/adapters/useRecommendedUiPlugins.ts
++++ b/packages/ui/src/plugin-ui/adapters/useRecommendedUiPlugins.ts
+@@ -4,6 +4,7 @@ import { useServices } from "@/hooks/useServices.js";
+ import { useScopedPluginManagementStore } from "@/store/pluginManagementStore.js";
+ import {
+   buildStoreItems,
++  isCommunityCatalogItem,
+   isItemBusy,
+   type StorePluginItem,
+ } from "@/settings/pluginStoreListing.js";
+@@ -71,6 +72,8 @@ export function useRecommendedUiPlugins(target: {
+     const item = items.find((candidate) => candidate.id === entry.pluginId);
+     if (
+       !item ||
++      // 社区条目不提供安装入口；已安装的照常打开。
++      (isCommunityCatalogItem(item) && !item.installed) ||
+       recommendations.findIndex(
+         (candidate) =>
+           candidate.pluginId === entry.pluginId && candidate.surfaceId === entry.surfaceId,
+diff --git a/packages/ui/src/plugin-ui/components/PluginUiLauncherItems.tsx b/packages/ui/src/plugin-ui/components/PluginUiLauncherItems.tsx
+index d4c0307f..10aaaf58 100644
+--- a/packages/ui/src/plugin-ui/components/PluginUiLauncherItems.tsx
++++ b/packages/ui/src/plugin-ui/components/PluginUiLauncherItems.tsx
+@@ -3,11 +3,7 @@ import { useOptionalPlatform } from "@/hooks/usePlatform.js";
+ import { toast } from "@/components/ui/toast.js";
+ import { isRemoteWorkspaceIdentity } from "@anet-one/shared";
+ import { useRecommendedUiPlugins } from "@/plugin-ui/adapters/useRecommendedUiPlugins.js";
+-import {
+-  resolveItemDisplayName,
+-  resolveItemDescription,
+-  resolvePluginStoreSegment,
+-} from "@/settings/pluginStoreListing.js";
++import { resolveItemDisplayName, resolveItemDescription } from "@/settings/pluginStoreListing.js";
+ import { useEffect, type ReactNode } from "react";
+ import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
+ import { PuzzleIcon, type LucideIcon } from "lucide-react";
+@@ -194,11 +190,6 @@ export function PluginUiLauncherItems(props: PluginUiLauncherItemsProps) {
+             description={
+               surface ? resolveItemDisplayName(item, locale) : resolveItemDescription(item, locale)
+             }
+-            descriptionTag={
+-              resolvePluginStoreSegment(item) === "community"
+-                ? intl.formatMessage({ id: "settings.plugins.store.segment.community" })
+-                : undefined
+-            }
+             actionLabel={actionLabel}
+             loading={isBusy}
+             disabled={isBusy}
+diff --git a/packages/ui/src/resource-manager/ResourceManagerApp.tsx b/packages/ui/src/resource-manager/ResourceManagerApp.tsx
+index 061a215f..7162c419 100644
+--- a/packages/ui/src/resource-manager/ResourceManagerApp.tsx
++++ b/packages/ui/src/resource-manager/ResourceManagerApp.tsx
+@@ -30,7 +30,7 @@ const CATEGORY_LABEL_IDS: Record<ResourceUsageCategory, string> = {
+   base: "resourceManager.category.base",
+   task: "resourceManager.category.task",
+   "builtin-plugin": "resourceManager.category.builtinPlugin",
+-  "community-plugin": "resourceManager.category.communityPlugin",
++  "third-party-plugin": "resourceManager.category.thirdPartyPlugin",
+ };
+ 
+ /**
+@@ -55,7 +55,7 @@ export function ResourceManagerApp({
+     base: true,
+     task: true,
+     "builtin-plugin": true,
+-    "community-plugin": true,
++    "third-party-plugin": true,
+   });
+ 
+   useEffect(() => {
+diff --git a/packages/ui/src/resource-manager/resourceUsageParts.tsx b/packages/ui/src/resource-manager/resourceUsageParts.tsx
+index 2f181d5a..ed6fe04b 100644
+--- a/packages/ui/src/resource-manager/resourceUsageParts.tsx
++++ b/packages/ui/src/resource-manager/resourceUsageParts.tsx
+@@ -176,7 +176,7 @@ function ProcessRow({
+         <div className="truncate font-medium text-foreground" title={process.name}>
+           {process.name}
+         </div>
+-        {process.category === "builtin-plugin" || process.category === "community-plugin" ? (
++        {process.category === "builtin-plugin" || process.category === "third-party-plugin" ? (
+           <div className="truncate text-ui-xs text-foreground-subtlest" title={process.groupLabel}>
+             {process.groupLabel}
+           </div>
+diff --git a/packages/ui/src/resource-manager/resourceUsageView.ts b/packages/ui/src/resource-manager/resourceUsageView.ts
+index ca214a74..f771afc3 100644
+--- a/packages/ui/src/resource-manager/resourceUsageView.ts
++++ b/packages/ui/src/resource-manager/resourceUsageView.ts
+@@ -1,11 +1,11 @@
+ import type { ResourceUsageCategory, ResourceUsageProcess } from "@anet-one/shared";
+ 
+-/** 四组固定顺序：基础服务 / 任务进程 / 内置插件 / 社区插件 */
++/** 四组固定顺序：基础服务 / 任务进程 / 内置插件 / 第三方插件与 MCP 服务器 */
+ export const RESOURCE_USAGE_CATEGORY_ORDER: readonly ResourceUsageCategory[] = [
+   "base",
+   "task",
+   "builtin-plugin",
+-  "community-plugin",
++  "third-party-plugin",
+ ];
+ 
+ export interface ResourceUsageGroupView {
+diff --git a/packages/ui/src/settings/PluginStoreListView.tsx b/packages/ui/src/settings/PluginStoreListView.tsx
+index fe2abc2a..8cef1cd6 100644
+--- a/packages/ui/src/settings/PluginStoreListView.tsx
++++ b/packages/ui/src/settings/PluginStoreListView.tsx
+@@ -1,6 +1,6 @@
+ import { useUiPluginRecommendations } from "@/plugin-ui/index.js";
+ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+-/* eslint-disable max-lines -- 商店列表页把搜索/公开-社区-个人分段/Featured/分类折叠聚合成一个连贯浏览面，拆散反而难以维持 1:1 布局。 */
++/* eslint-disable max-lines -- 商店列表页把搜索/公开-个人分段/Featured/分类折叠聚合成一个连贯浏览面，拆散反而难以维持 1:1 布局。 */
+ import { useMemo, useState } from "react";
+ import type { PluginStoreOrder, ANetOnePluginMarketplaceSummary } from "@anet-one/shared";
+ import { isPluginStoreVisible } from "@anet-one/shared";
+@@ -13,6 +13,8 @@ import {
+   FALLBACK_CATEGORY,
+   KNOWN_CATEGORY_LABEL_IDS,
+   groupItemsByCategory,
++  isCommunityCatalogItem,
++  PLUGIN_STORE_SEGMENTS,
+   resolvePluginStoreSegment,
+   isUiPluginItem,
+   resolveItemDisplayName,
+@@ -58,9 +60,12 @@ export function PluginStoreListView({
+   const modeOrder = isOfficeMode ? order?.work : order?.code;
+   const keyword = query.trim().toLowerCase();
+   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
+-  // 旧版会话恢复入口退出市场；统一过滤所有浏览投影，旧缓存/精选也不能重新露出。
+-  // 完整 ID 只命中官方插件，插件管理页继续使用原始条目管理已有安装。
+-  const items = useMemo(() => allItems.filter((item) => isPluginStoreVisible(item.id)), [allItems]);
++  // 旧版会话恢复入口与官方目录中的社区条目退出市场；统一过滤所有浏览投影，
++  // 旧缓存/精选也不能重新露出。插件管理页继续使用原始条目管理已有安装。
++  const items = useMemo(
++    () => allItems.filter((item) => isPluginStoreVisible(item.id) && !isCommunityCatalogItem(item)),
++    [allItems],
++  );
+ 
+   const segmentItems = useMemo(
+     () => items.filter((item) => resolvePluginStoreSegment(item) === segment),
+@@ -147,28 +152,15 @@ export function PluginStoreListView({
+       {/* 对齐原型：来源分段在左、搜索右对齐同一行；搜索及专区均限定当前来源。 */}
+       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
+         <div className="flex flex-wrap items-center gap-1.5">
+-          <SegmentPill
+-            active={segment === "public"}
+-            testId="plugin-store-segment-public"
+-            label={intl.formatMessage({
+-              id: "settings.plugins.store.segment.public",
+-            })}
+-            onClick={() => onSegmentChange("public")}
+-          />
+-          <SegmentPill
+-            active={segment === "community"}
+-            testId="plugin-store-segment-community"
+-            label={intl.formatMessage({ id: "settings.plugins.store.segment.community" })}
+-            onClick={() => onSegmentChange("community")}
+-          />
+-          <SegmentPill
+-            active={segment === "personal"}
+-            testId="plugin-store-segment-personal"
+-            label={intl.formatMessage({
+-              id: "settings.plugins.store.segment.personal",
+-            })}
+-            onClick={() => onSegmentChange("personal")}
+-          />
++          {PLUGIN_STORE_SEGMENTS.map((candidate) => (
++            <SegmentPill
++              key={candidate}
++              active={segment === candidate}
++              testId={`plugin-store-segment-${candidate}`}
++              label={intl.formatMessage({ id: `settings.plugins.store.segment.${candidate}` })}
++              onClick={() => onSegmentChange(candidate)}
++            />
++          ))}
+         </div>
+         <SettingsSearchInput
+           data-testid="plugin-store-search"
+@@ -220,32 +212,19 @@ export function PluginStoreListView({
+             <CardGrid items={searchResults} actions={actions} locale={locale} />
+           )}
+         </StoreSection>
+-      ) : segment !== "personal" ? (
+-        <>
+-          {segment === "community" && segmentItems.length === 0 && !loading ? (
+-            <p
+-              data-testid="plugin-store-community-empty"
+-              className="py-8 text-center text-ui-base text-foreground-subtle"
+-            >
+-              {intl.formatMessage({ id: "settings.plugins.store.communityEmpty" })}
+-            </p>
+-          ) : null}
+-          {loading ||
+-          categoryGroups.length > 0 ||
+-          featuredItems.length > 0 ||
+-          (segment === "public" && uiItems.length === 0) ? (
+-            <PublicSegment
+-              actions={actions}
+-              categoryGroups={categoryGroups}
+-              expandedGroups={expandedGroups}
+-              featuredItems={featuredItems}
+-              loading={loading}
+-              locale={locale}
+-              resolveCategoryLabel={resolveCategoryLabel}
+-              onToggleGroup={toggleGroup}
+-            />
+-          ) : null}
+-        </>
++      ) : segment === "public" ? (
++        loading || categoryGroups.length > 0 || featuredItems.length > 0 || uiItems.length === 0 ? (
++          <PublicSegment
++            actions={actions}
++            categoryGroups={categoryGroups}
++            expandedGroups={expandedGroups}
++            featuredItems={featuredItems}
++            loading={loading}
++            locale={locale}
++            resolveCategoryLabel={resolveCategoryLabel}
++            onToggleGroup={toggleGroup}
++          />
++        ) : null
+       ) : (
+         <PersonalSegment
+           actions={actions}
+diff --git a/packages/ui/src/settings/pluginStoreListing.ts b/packages/ui/src/settings/pluginStoreListing.ts
+index dcccae54..0fc56640 100644
+--- a/packages/ui/src/settings/pluginStoreListing.ts
++++ b/packages/ui/src/settings/pluginStoreListing.ts
+@@ -247,11 +247,25 @@ export interface StoreCategoryGroup {
+   items: StorePluginItem[];
+ }
+ 
+-export type PluginStoreSegment = "public" | "community" | "personal";
++/**
++ * 商店来源分段：公开（ANet One 官方市场）与个人（用户添加的市场）。
++ * 上游另有“社区”分段，展示官方目录中标为社区发布的条目；ANet One 不提供社区插件。
++ */
++export const PLUGIN_STORE_SEGMENTS = ["public", "personal"] as const;
++export type PluginStoreSegment = (typeof PLUGIN_STORE_SEGMENTS)[number];
+ 
+ export function resolvePluginStoreSegment(item: StorePluginItem): PluginStoreSegment {
+-  if (!isPublicStoreMarketplaceId(item.marketplace)) return "personal";
+-  return item.listing?.publisherType === "community" ? "community" : "public";
++  return isPublicStoreMarketplaceId(item.marketplace) ? "public" : "personal";
++}
++
++/**
++ * 官方目录中标为社区发布的条目不在商店与推荐入口提供安装。
++ * 已安装的此类插件照常在已安装插件中管理和使用。
++ */
++export function isCommunityCatalogItem(item: Pick<StorePluginItem, "marketplace" | "listing">) {
++  return (
++    isPublicStoreMarketplaceId(item.marketplace) && item.listing?.publisherType === "community"
++  );
+ }
+ 
+ export function isUiPluginItem(item: StorePluginItem): boolean {
+diff --git a/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.fixture.tsx b/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.fixture.tsx
+index 420d8b97..4c155277 100644
+--- a/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.fixture.tsx
++++ b/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.fixture.tsx
+@@ -93,7 +93,7 @@ const defaultItems =
+         ];
+ const items =
+   params.get("uiGroups") === "1"
+-    ? ["public", "community", "personal"].flatMap((segment) => {
++    ? ["public", "personal"].flatMap((segment) => {
+         const marketplace = segment === "personal" ? "personal" : official;
+         return Array.from({ length: 9 }, (_, index) => {
+           const entry = item(
+@@ -105,8 +105,7 @@ const items =
+             ...entry,
+             listing: {
+               ...entry.listing,
+-              publisherType:
+-                segment === "community" ? ("community" as const) : ("official" as const),
++              publisherType: "official" as const,
+             },
+             summary: {
+               id: entry.id,
+diff --git a/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.test.mjs b/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.test.mjs
+index 9089397c..934225fb 100644
+--- a/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.test.mjs
++++ b/packages/ui/test/browser/manual-review/pending/plugin-store-mode-order.test.mjs
+@@ -115,7 +115,9 @@ for (const [width, locale, theme] of [
+       await page.goto(`${origin}fixture?uiGroups=1&locale=${locale}&theme=${theme}`);
+       const section = page.getByTestId("plugin-store-ui-section");
+       const cards = section.getByTestId("plugin-store-card");
+-      for (const segment of ["public", "community", "personal"]) {
++      // 市场不提供社区分段（4.4）。
++      assert.equal(await page.getByTestId("plugin-store-segment-community").count(), 0);
++      for (const segment of ["public", "personal"]) {
+         await page.getByTestId(`plugin-store-segment-${segment}`).click();
+         await section.waitFor();
+         assert.equal(await cards.count(), 8);
+diff --git a/packages/ui/test/browser/manual-review/pending/side-pane-plugin-menu.test.mjs b/packages/ui/test/browser/manual-review/pending/side-pane-plugin-menu.test.mjs
+index 5d2251eb..c1ee8fa3 100644
+--- a/packages/ui/test/browser/manual-review/pending/side-pane-plugin-menu.test.mjs
++++ b/packages/ui/test/browser/manual-review/pending/side-pane-plugin-menu.test.mjs
+@@ -743,7 +743,7 @@ for (const [width, locale, theme] of [
+   [1200, "en-US", "light"],
+   [390, "zh-CN", "dark"],
+ ]) {
+-  test(`SPT-E2E-007 installed priority and community tag ${width}/${locale}/${theme}`, async () => {
++  test(`SPT-E2E-007 installed priority without community tag ${width}/${locale}/${theme}`, async () => {
+     const page = await browser.newPage({ viewport: { width, height: 800 } });
+     page.setDefaultTimeout(15000);
+     page.setDefaultNavigationTimeout(120000);
+@@ -795,14 +795,9 @@ for (const [width, locale, theme] of [
+           (entry) => `plugin-ui:${entry.pluginId}/${entry.id}`,
+         ),
+       );
++      // 已安装的社区条目照常打开，但不再标注“社区”（4.4 移除社区插件入口）。
+       const tag = locale === "zh-CN" ? "社区" : "Community";
+-      assert.equal(await rows.getByText(tag, { exact: true }).count(), 1);
+-      const badge = rows.first().getByText(tag, { exact: true });
+-      assert.equal(await badge.isVisible(), true);
+-      const description = rows.first().getByText("community description", { exact: true });
+-      const badgeBox = await badge.boundingBox();
+-      const descriptionBox = await description.boundingBox();
+-      assert.ok(badgeBox.x + badgeBox.width <= descriptionBox.x);
++      assert.equal(await rows.getByText(tag, { exact: true }).count(), 0);
+       const artifacts = join(tmpdir(), "anet-one-side-pane-plugin-menu");
+       await mkdir(artifacts, { recursive: true });
+       await page.screenshot({ path: join(artifacts, `community-${width}-${locale}-${theme}.png`) });
+diff --git a/packages/ui/test/pluginStoreCommunity.test.ts b/packages/ui/test/pluginStoreCommunity.test.ts
+new file mode 100644
+index 00000000..cc3756bd
+--- /dev/null
++++ b/packages/ui/test/pluginStoreCommunity.test.ts
+@@ -0,0 +1,67 @@
++import { describe, expect, it } from "vitest";
++import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
++import {
++  PLUGIN_STORE_SEGMENTS,
++  isCommunityCatalogItem,
++  resolvePluginStoreSegment,
++  type StorePluginItem,
++} from "@/settings/pluginStoreListing.js";
++import enUS from "@/i18n/locales/en-US.js";
++import esES from "@/i18n/locales/es-ES.js";
++import hiIN from "@/i18n/locales/hi-IN.js";
++import idID from "@/i18n/locales/id-ID.js";
++import jaJP from "@/i18n/locales/ja-JP.js";
++import koKR from "@/i18n/locales/ko-KR.js";
++import ptBR from "@/i18n/locales/pt-BR.js";
++import ruRU from "@/i18n/locales/ru-RU.js";
++import trTR from "@/i18n/locales/tr-TR.js";
++import zhCN from "@/i18n/locales/zh-CN.js";
++
++/* 插件市场不提供社区插件：没有“社区”分段，官方目录中标为社区发布的条目不提供安装。 */
++const item = (marketplace: string, publisherType?: "official" | "community") =>
++  ({
++    marketplace,
++    ...(publisherType ? { listing: { publisherType } } : {}),
++  }) as Pick<StorePluginItem, "marketplace" | "listing"> as StorePluginItem;
++
++const LOCALES = { enUS, esES, hiIN, idID, jaJP, koKR, ptBR, ruRU, trTR, zhCN };
++
++describe("Plugin marketplace without community entries", () => {
++  it("offers only the public and personal segments", () => {
++    expect([...PLUGIN_STORE_SEGMENTS]).toEqual(["public", "personal"]);
++    expect(
++      resolvePluginStoreSegment(item(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID, "community")),
++    ).toBe("public");
++    expect(resolvePluginStoreSegment(item("my-marketplace", "community"))).toBe("personal");
++  });
++
++  it("does not offer community entries of the official catalogue", () => {
++    expect(isCommunityCatalogItem(item(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID, "community"))).toBe(
++      true,
++    );
++    expect(isCommunityCatalogItem(item(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID, "official"))).toBe(
++      false,
++    );
++    expect(isCommunityCatalogItem(item(ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID))).toBe(false);
++    // 用户自己添加的市场照常展示其全部条目。
++    expect(isCommunityCatalogItem(item("my-marketplace", "community"))).toBe(false);
++  });
++
++  it("keeps segment and resource manager strings consistent in all ten locales", () => {
++    for (const [name, messages] of Object.entries(LOCALES)) {
++      const keys = Object.keys(messages);
++      expect(
++        keys.filter((key) => /community/i.test(key) && /plugin|resourceManager/i.test(key)),
++        name,
++      ).toEqual([]);
++      for (const segment of PLUGIN_STORE_SEGMENTS) {
++        expect(messages[`settings.plugins.store.segment.${segment}`], `${name} ${segment}`).toEqual(
++          expect.any(String),
++        );
++      }
++      expect(messages["resourceManager.category.thirdPartyPlugin"], name).toEqual(
++        expect.any(String),
++      );
++    }
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index ffadfc52..1168dfbc 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -185,6 +185,7 @@
+   "packages/ui/test/anetLink.test.ts",
+   "packages/ui/test/anetLinkRemoteControl.test.ts",
+   "packages/ui/test/modelProviderDetailView.test.ts",
++  "packages/ui/test/pluginStoreCommunity.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

@@ -5223,8 +5223,6 @@ const ptBR: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Nenhum plugin corresponde à sua pesquisa",
   "settings.plugins.store.installedStrip": "Instalados",
   "settings.plugins.store.manageInstalled": "Gerenciar plugins",
-  "settings.plugins.store.segment.community": "Comunidade",
-  "settings.plugins.store.communityEmpty": "Ainda não há plugins da comunidade",
   "settings.plugins.store.ui.open": "Abrir",
   "settings.plugins.store.ui.unsupported":
     "A interface do plugin está disponível apenas em projetos locais no desktop.",
@@ -7497,7 +7495,7 @@ const ptBR: Record<string, string> = {
   "resourceManager.category.base": "Serviços básicos",
   "resourceManager.category.task": "Processos de tarefas",
   "resourceManager.category.builtinPlugin": "Plugins integrados",
-  "resourceManager.category.communityPlugin": "Plugins da comunidade",
+  "resourceManager.category.thirdPartyPlugin": "Plugins de terceiros e servidores MCP",
   "resourceManager.empty": "Nenhum processo",
   "resourceManager.sampling": "Coletando métricas",
   "resourceManager.column.process": "Processo",

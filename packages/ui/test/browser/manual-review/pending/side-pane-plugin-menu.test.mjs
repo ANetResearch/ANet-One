@@ -743,7 +743,7 @@ for (const [width, locale, theme] of [
   [1200, "en-US", "light"],
   [390, "zh-CN", "dark"],
 ]) {
-  test(`SPT-E2E-007 installed priority and community tag ${width}/${locale}/${theme}`, async () => {
+  test(`SPT-E2E-007 installed priority without community tag ${width}/${locale}/${theme}`, async () => {
     const page = await browser.newPage({ viewport: { width, height: 800 } });
     page.setDefaultTimeout(15000);
     page.setDefaultNavigationTimeout(120000);
@@ -795,14 +795,9 @@ for (const [width, locale, theme] of [
           (entry) => `plugin-ui:${entry.pluginId}/${entry.id}`,
         ),
       );
+      // 已安装的社区条目照常打开，但不再标注“社区”（4.4 移除社区插件入口）。
       const tag = locale === "zh-CN" ? "社区" : "Community";
-      assert.equal(await rows.getByText(tag, { exact: true }).count(), 1);
-      const badge = rows.first().getByText(tag, { exact: true });
-      assert.equal(await badge.isVisible(), true);
-      const description = rows.first().getByText("community description", { exact: true });
-      const badgeBox = await badge.boundingBox();
-      const descriptionBox = await description.boundingBox();
-      assert.ok(badgeBox.x + badgeBox.width <= descriptionBox.x);
+      assert.equal(await rows.getByText(tag, { exact: true }).count(), 0);
       const artifacts = join(tmpdir(), "anet-one-side-pane-plugin-menu");
       await mkdir(artifacts, { recursive: true });
       await page.screenshot({ path: join(artifacts, `community-${width}-${locale}-${theme}.png`) });

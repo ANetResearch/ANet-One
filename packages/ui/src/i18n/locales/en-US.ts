@@ -5172,8 +5172,6 @@ const enUS: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "No plugins match your search",
   "settings.plugins.store.installedStrip": "Installed",
   "settings.plugins.store.manageInstalled": "Manage plugins",
-  "settings.plugins.store.segment.community": "Community",
-  "settings.plugins.store.communityEmpty": "No community plugins yet",
   "settings.plugins.store.ui.open": "Open",
   "settings.plugins.store.ui.unsupported": "Plugin UI is available in local desktop projects only.",
   "settings.plugins.store.ui.needsSession":
@@ -7445,7 +7443,7 @@ const enUS: Record<string, string> = {
   "resourceManager.category.base": "Base services",
   "resourceManager.category.task": "Task processes",
   "resourceManager.category.builtinPlugin": "Built-in plugins",
-  "resourceManager.category.communityPlugin": "Community plugins",
+  "resourceManager.category.thirdPartyPlugin": "Third-party plugins and MCP servers",
   "resourceManager.empty": "No processes",
   "resourceManager.sampling": "Sampling metrics",
   "resourceManager.column.process": "Process",

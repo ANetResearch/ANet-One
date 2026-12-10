@@ -4763,8 +4763,6 @@ const ruRU: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Нет плагинов, соответствующих запросу",
   "settings.plugins.store.installedStrip": "Установленные",
   "settings.plugins.store.manageInstalled": "Управление плагинами",
-  "settings.plugins.store.segment.community": "Сообщество",
-  "settings.plugins.store.communityEmpty": "Плагинов сообщества пока нет",
   "settings.plugins.store.ui.open": "Открыть",
   "settings.plugins.store.ui.unsupported":
     "Интерфейс плагинов доступен только в локальных десктопных проектах.",
@@ -7007,7 +7005,7 @@ const ruRU: Record<string, string> = {
   "resourceManager.category.base": "Базовые службы",
   "resourceManager.category.task": "Процессы задач",
   "resourceManager.category.builtinPlugin": "Встроенные плагины",
-  "resourceManager.category.communityPlugin": "Плагины сообщества",
+  "resourceManager.category.thirdPartyPlugin": "Сторонние плагины и MCP-серверы",
   "resourceManager.empty": "Нет процессов",
   "resourceManager.sampling": "Сбор метрик",
   "resourceManager.column.process": "Процесс",

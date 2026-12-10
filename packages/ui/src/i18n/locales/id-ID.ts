@@ -5177,8 +5177,6 @@ const idID: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Tidak ada plugin yang cocok dengan pencarian Anda",
   "settings.plugins.store.installedStrip": "Terpasang",
   "settings.plugins.store.manageInstalled": "Kelola plugin",
-  "settings.plugins.store.segment.community": "Komunitas",
-  "settings.plugins.store.communityEmpty": "Belum ada plugin komunitas",
   "settings.plugins.store.ui.open": "Buka",
   "settings.plugins.store.ui.unsupported":
     "Antarmuka plugin hanya tersedia untuk proyek lokal di aplikasi desktop.",
@@ -7434,7 +7432,7 @@ const idID: Record<string, string> = {
   "resourceManager.category.base": "Layanan dasar",
   "resourceManager.category.task": "Proses tugas",
   "resourceManager.category.builtinPlugin": "Plugin bawaan",
-  "resourceManager.category.communityPlugin": "Plugin komunitas",
+  "resourceManager.category.thirdPartyPlugin": "Plugin pihak ketiga dan server MCP",
   "resourceManager.empty": "Tidak ada proses",
   "resourceManager.sampling": "Mengambil sampel metrik",
   "resourceManager.column.process": "Proses",

@@ -5272,8 +5272,6 @@ const esES: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Ningún plugin coincide con tu búsqueda",
   "settings.plugins.store.installedStrip": "Instalados",
   "settings.plugins.store.manageInstalled": "Gestionar plugins",
-  "settings.plugins.store.segment.community": "Comunidad",
-  "settings.plugins.store.communityEmpty": "Aún no hay plugins de la comunidad",
   "settings.plugins.store.ui.open": "Abrir",
   "settings.plugins.store.ui.unsupported":
     "La interfaz del plugin solo está disponible en proyectos locales de escritorio.",
@@ -7557,7 +7555,7 @@ const esES: Record<string, string> = {
   "resourceManager.category.base": "Servicios base",
   "resourceManager.category.task": "Procesos de tareas",
   "resourceManager.category.builtinPlugin": "Plugins integrados",
-  "resourceManager.category.communityPlugin": "Plugins de la comunidad",
+  "resourceManager.category.thirdPartyPlugin": "Plugins de terceros y servidores MCP",
   "resourceManager.empty": "No hay procesos",
   "resourceManager.sampling": "Recopilando métricas",
   "resourceManager.column.process": "Proceso",

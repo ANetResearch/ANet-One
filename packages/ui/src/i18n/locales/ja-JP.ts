@@ -4785,8 +4785,6 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "検索に一致するプラグインはありません",
   "settings.plugins.store.installedStrip": "インストール済み",
   "settings.plugins.store.manageInstalled": "プラグインを管理",
-  "settings.plugins.store.segment.community": "コミュニティ",
-  "settings.plugins.store.communityEmpty": "コミュニティプラグインはまだありません",
   "settings.plugins.store.ui.open": "開く",
   "settings.plugins.store.ui.unsupported":
     "プラグイン UI はローカルのデスクトッププロジェクトでのみ利用できます。",
@@ -7047,7 +7045,7 @@ const jaJP: Record<string, string> = {
   "resourceManager.category.base": "基本サービス",
   "resourceManager.category.task": "タスクプロセス",
   "resourceManager.category.builtinPlugin": "組み込みプラグイン",
-  "resourceManager.category.communityPlugin": "コミュニティプラグイン",
+  "resourceManager.category.thirdPartyPlugin": "サードパーティ製プラグインと MCP サーバー",
   "resourceManager.empty": "プロセスはありません",
   "resourceManager.sampling": "メトリクスをサンプリング中",
   "resourceManager.column.process": "プロセス",
