@@ -171,3 +171,6 @@ Current patches
    * - ``0026-no-highspeed-card-services.patch``
      - The high-speed card is removed from the services, shared contracts,
        provider configuration and the command-line agent (:doc:`services`).
+   * - ``0027-no-off-peak-ui.patch``
+     - The vendor's off-peak plan is removed from the interface; Automations
+       holds scheduled tasks only (:doc:`services`).

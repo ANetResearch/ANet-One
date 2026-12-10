@@ -291,7 +291,6 @@ const ruRU: Record<string, string> = {
   "taskGroup.ungroup": "Разгруппировать",
   "taskGroup.empty": "Перетащите задачи в эту группу",
   "taskGroup.cron": "Запланированные задачи",
-  "taskGroup.offPeak": "Задачи на время простоя",
   "taskGroup.color.gray": "Серый",
   "taskGroup.color.red": "Красный",
   "taskGroup.color.orange": "Оранжевый",
@@ -679,10 +678,6 @@ const ruRU: Record<string, string> = {
   "chat.composer.attachment": "Вложения",
   "chat.permission.feedback.ariaLabel": "Необязательный отзыв для модели при отказе",
   "chat.permission.feedback.placeholder": "Скажите модели, что сделать вместо этого...",
-  "offPeak.chatCreated.defaultTitle": "Задача в простое",
-  "offPeak.chatCreated.queued": "В очереди на вычисления в простое",
-  "offPeak.chatCreated.queuedAt": "№{position} в очереди",
-  "offPeak.chatCreated.open": "К задачам в простое",
   "settings.computerUse.disabledToast":
     "Computer Use отключён. Для существующих диалогов изменения вступят в силу после перезапуска ANet One.",
   "settings.modelProvider.connectionUnavailableNotice": "Текущий план недоступен.",
@@ -7245,7 +7240,6 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Лимит параллельности {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "превышен лимит запросов",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "перегрузка",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "очередь вне пиковых часов",
   "chat.toolCall.workflow.run.throttle.reason.transient": "временная ошибка",
   // 芯片上的数是一条界（min(共享 cap, 本 run 的 limit)），不是此刻在跑的个数。
   "chat.toolCall.workflow.run.concurrency.label": "Макс. параллельность {cap}",
@@ -7711,12 +7705,6 @@ const ruRU: Record<string, string> = {
     "Система занята. Смените модель, перейдите на подписку Coding Plan или повторите попытку позже.",
   "anet-one.error.providerBusiness.3010":
     "Система занята. Смените модель, перейдите на подписку Coding Plan или повторите попытку позже.",
-  "anet-one.error.providerBusiness.3102":
-    "Ваше устройство было не в сети, когда задача дошла до начала очереди. Квота возвращена. Оставайтесь в сети и создайте новую задачу на время простоя.",
-  "anet-one.error.providerBusiness.3106":
-    "Этот запуск превысил максимальное время одного запуска. Создайте новую задачу на время простоя, чтобы продолжить.",
-  "anet-one.error.offPeakTicketExpired":
-    "Эту задачу на время простоя продолжить нельзя. Создайте новую.",
   "anet-one.error.providerBusiness.2007":
     "Вышестоящий сервис временно недоступен. Повторите попытку позже.",
   "anet-one.error.providerBusiness.429":
@@ -8109,7 +8097,6 @@ const ruRU: Record<string, string> = {
   "forms.validation.fileExists": "Файл {fileName} уже существует",
   // ---- Scheduled tasks / Automations ----
   "taskList.cronTaskLabel": "Запланированная задача",
-  "taskList.offPeakTaskLabel": "Задача на время простоя",
   "taskList.workflowRun.ariaLabel": "Запуск рабочего процесса {name}: {status}",
   "taskList.workflowRun.moreRuns": "+ещё {count}",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8122,8 +8109,7 @@ const ruRU: Record<string, string> = {
   "automations.noWorkspace":
     "Откройте рабочее пространство, чтобы управлять его запланированными задачами.",
   "automations.workspace.label": "Проект",
-  "automations.description":
-    "Планируйте регулярные задачи или ставьте в очередь фоновую работу на время простоя.",
+  "automations.description": "Планируйте регулярные задачи, которые выполняются автоматически.",
   "automations.description.populated": "Запускайте задачи по расписанию или когда нужно.",
   "automations.refresh": "Обновить",
   "automations.refreshing": "Обновление…",
@@ -8134,119 +8120,17 @@ const ruRU: Record<string, string> = {
   "automations.createManually": "Создать запланированную задачу",
   "automations.list.title": "Запланированные задачи",
   "automations.createdLabel": "Задача создана",
-  "offPeak.notify.completed.title": "Задача на время простоя завершена",
-  "offPeak.notify.completed.body": "«{title}» успешно выполнена.",
-  "offPeak.notify.failed.title": "Ошибка задачи на время простоя",
-  "offPeak.notify.failed.body": "«{title}» остановлена с ошибкой.",
-  "offPeak.sidebar.groupTitle": "Задачи на время простоя",
-  "offPeak.newTask.bannerText":
-    "Новое для подписчиков: создайте «задачу на время простоя» — мы бесплатно выполним её в периоды избытка вычислительных мощностей.",
-  "offPeak.newTask.bannerTipText":
-    "Эта функция не расходует квоту вашего тарифа и доступна только подписчикам.",
-  "offPeak.newTask.carousel.goToSlide": "Перейти к шаблону задачи на время простоя {index}",
-  "offPeak.newTask.template.customize.title": "Свой вариант",
-  "offPeak.newTask.template.customize.description":
-    "Без шаблона — просто опишите, что нужно сделать.",
-  "offPeak.tabs.scheduled": "Запланированные задачи",
-  "offPeak.tabs.idle": "Задача на время простоя",
+  "automations.tabs.scheduled": "Запланированные задачи",
   "automations.statusFilter.all": "Все",
   "automations.statusFilter.inProgress": "В работе",
   "automations.statusFilter.completed": "Завершённые",
   "automations.statusFilter.failed": "С ошибкой",
   "automations.statusFilter.empty": "Нет задач, соответствующих фильтру",
-  "offPeak.keepAwakeBanner": "Не давайте компьютеру уснуть, пока ANet One ведёт чат.",
-  "offPeak.sectionTitle": "Задачи на время простоя",
-  "offPeak.createButton": "Создать задачу на время простоя",
-  "offPeak.templates.sectionTitle": "Шаблоны задач на время простоя",
-  "offPeak.list.empty":
-    "Задач на время простоя пока нет. Создайте задачу, чтобы она выполнялась в непиковые часы без доплаты.",
-  "offPeak.badge.pausedPosition": "№{position} · пауза",
-  "offPeak.action.pauseHint":
-    "Задачи, приостановленные дольше времени ожидания в очереди, будут поставлены в очередь заново",
-  "offPeak.action.continueHint":
-    "Если талон очереди истёк, «Продолжить» поставит задачу в конец очереди.",
-  "offPeak.badge.queuePosition": "№{position} в очереди",
-  "offPeak.status.queued": "Ожидание свободных мощностей",
-  "offPeak.status.paused": "Приостановлена",
-  "offPeak.status.running": "Выполняется",
-  "offPeak.status.completed": "Успешно",
-  "offPeak.status.failed": "Ошибка",
-  "offPeak.status.cancelled": "Отменена",
-  "offPeak.goToSession": "Перейти к сеансу",
-  "offPeak.boundSession.label": "Выполняется в: {title}",
-  "offPeak.nav.listUnavailable":
-    "Не удалось загрузить список задач на время простоя. Обновите и повторите попытку.",
-  "offPeak.boundSession.hint":
-    "Выполняется в этом сеансе; если остановить сеанс во время выполнения, задача будет отменена.",
-  "offPeak.chatCreated.boundHint": "Выполняется в этом сеансе",
-  "offPeak.action.pause": "Пауза",
-  "offPeak.action.continue": "Продолжить",
-  "offPeak.action.cancel": "Отменить задачу",
-  "offPeak.cancel.title": "Отменить задачу на время простоя?",
-  "offPeak.cancel.description":
-    "«{title}» перестанет выполняться. Уже изменённые файлы сохранятся.",
-  "offPeak.delete.title": "Удалить эту задачу на время простоя?",
-  "offPeak.delete.description":
-    "Это действие нельзя отменить. Если задача в очереди или выполняется, она будет немедленно остановлена.",
-  "offPeak.delete.confirm": "Удалить задачу на время простоя",
-  "offPeak.error.quota": "Достигнут лимит бесплатного уровня. Повторите попытку позже.",
-  "offPeak.error.unavailable":
-    "Сервис задач на время простоя временно недоступен. Повторите попытку позже.",
-  "offPeak.error.generic": "Не удалось выполнить операцию с задачей на время простоя.",
-  "offPeak.create.title": "Новая задача на время простоя",
-  "offPeak.create.subtitle": "Настройте инструкции и порядок выполнения задачи во время простоя.",
-  "offPeak.create.defaultTitle": "Без названия",
-  "offPeak.edit.title": "Редактировать задачу на время простоя",
-  "offPeak.edit.subtitle": "Обновите инструкции и порядок выполнения задачи во время простоя.",
-  "offPeak.modelSelection.repairRequired":
-    "Конфигурацию модели нужно обновить. Выберите модель заново и сохраните.",
+  "automations.keepAwakeBanner": "Не давайте компьютеру уснуть, пока ANet One ведёт чат.",
   "modelSelection.invalidated.fallback":
     "Ранее выбранная модель больше недоступна. Выбрана текущая модель по умолчанию; проверьте её, прежде чем продолжить.",
   "modelSelection.invalidated.reselect":
     "Ранее выбранная модель больше недоступна. Выберите модель заново.",
-  "offPeak.create.submit": "Создать задачу на время простоя",
-  "offPeak.edit.save": "Сохранить",
-  "offPeak.edit.peakHoursWarning": "Эта задача выполняется в часы пик, что может вызывать ошибки.",
-  "offPeak.form.soonestAvailable": "Как можно скорее",
-  "offPeak.form.titleLabel": "Название задачи",
-  "offPeak.form.titlePlaceholder": "например, ночной рефакторинг",
-  "offPeak.form.instructionsLabel": "Инструкции",
-  "offPeak.form.instructionsPlaceholder":
-    "Опишите задачу, которую ANet One может выполнить в фоне, включая ожидаемый результат и ограничения…",
-  "offPeak.form.permissionWarning":
-    "Запуски во время простоя проходят без присмотра. Действия, требующие подтверждения, приостановят задачу до вашего ответа.",
-  "offPeak.form.modelLabel": "Модель",
-  "offPeak.thought.max": "Максимальный",
-  "offPeak.thought.high": "Высокий",
-  "offPeak.thought.low": "Низкий",
-  "offPeak.thought.enabled": "Включено",
-  "offPeak.thought.off": "Выкл.",
-  "offPeak.thought.nothink": "Без размышления",
-  "offPeak.form.keepAwakeLabel": "Не выключать компьютер",
-  "offPeak.form.keepAwakeHint":
-    "Запретить переход в сон при простое (общий переключатель; также доступен в разделе «Настройки → Общие»).",
-  "offPeak.tab.settings": "Настройки",
-  "offPeak.tab.history": "История",
-  "offPeak.history.empty": "Истории пока нет.",
-  "offPeak.history.col.instructions": "Инструкции",
-  "offPeak.history.delete": "Удалить историю",
-  "offPeak.history.durationMinutes": "{count} мин",
-  "offPeak.form.fullAccessHint":
-    "Переключите разрешения на «Полный доступ», чтобы задачи реже завершались ошибкой",
-  "offPeak.discard.title": "Отменить черновик задачи на время простоя?",
-  "offPeak.discard.description": "Изменения текущей задачи на время простоя будут потеряны.",
-  "offPeak.discard.confirm": "Отменить",
-  "offPeak.create.codingPlanOnly": "Только для пользователей Coding Plan",
-  "offPeak.create.availabilityUnavailable":
-    "Не удалось проверить доступность. Обновите и повторите попытку.",
-  "offPeak.create.limitReachedAt":
-    "Достигнут лимит бесплатного уровня. Создать новую задачу можно через {time}.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} ч {minutes} мин",
-  "offPeak.create.remaining.hours": "{hours} ч",
-  "offPeak.create.remaining.minutes": "{minutes} мин",
-  "offPeak.create.remaining.lessThanMinute": "меньше 1 мин",
-  "offPeak.create.codingPlanToast":
-    "Задачи на время простоя доступны только подписчикам Coding Plan.",
   "automations.moreIdeas": "Шаблоны запланированных задач",
   "automations.templates.unavailable": "Нет доступных шаблонов",
   "automations.runNow": "Запустить сейчас",

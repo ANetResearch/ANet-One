@@ -439,7 +439,6 @@ const idID: Record<string, string> = {
   "taskGroup.ungroup": "Pisahkan grup",
   "taskGroup.empty": "Seret tugas ke grup ini",
   "taskGroup.cron": "Tugas terjadwal",
-  "taskGroup.offPeak": "Tugas di luar jam sibuk",
   "taskGroup.color.gray": "Abu-abu",
   "taskGroup.color.red": "Merah",
   "taskGroup.color.orange": "Oranye",
@@ -943,10 +942,6 @@ const idID: Record<string, string> = {
   "chat.permission.feedback.ariaLabel": "Masukan opsional untuk model saat menolak",
   "chat.permission.feedback.placeholder":
     "Beri tahu model apa yang harus dilakukan sebagai gantinya...",
-  "offPeak.chatCreated.defaultTitle": "Tugas waktu senggang",
-  "offPeak.chatCreated.queued": "Masuk antrean komputasi waktu senggang",
-  "offPeak.chatCreated.queuedAt": "Antrean ke-{position}",
-  "offPeak.chatCreated.open": "Buka tugas waktu senggang",
   "settings.computerUse.disabledToast":
     "Computer Use dinonaktifkan. Percakapan yang sudah ada memerlukan mulai ulang ANet One agar berlaku.",
   "settings.modelProvider.connectionUnavailableNotice": "Paket saat ini tidak tersedia.",
@@ -7712,7 +7707,6 @@ const idID: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Batas konkurensi {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "laju permintaan dibatasi",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "kelebihan beban",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "antrean di luar jam sibuk",
   "chat.toolCall.workflow.run.throttle.reason.transient": "kesalahan sementara",
   "chat.toolCall.workflow.run.concurrency.label": "Konkurensi maksimum {cap}",
   "chat.toolCall.workflow.run.concurrency.cooldown": "masa jeda hingga {time}",
@@ -8158,12 +8152,6 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "anet-one.error.providerBusiness.3010":
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
-  "anet-one.error.providerBusiness.3102":
-    "Perangkat Anda sedang luring saat tugas ini mendapat giliran. Kuota telah dikembalikan. Pastikan perangkat tetap daring, lalu buat tugas di luar jam sibuk yang baru.",
-  "anet-one.error.providerBusiness.3106":
-    "Eksekusi ini melampaui batas waktu maksimum untuk satu kali eksekusi. Buat tugas di luar jam sibuk yang baru untuk melanjutkan.",
-  "anet-one.error.offPeakTicketExpired":
-    "Tugas di luar jam sibuk ini tidak dapat dilanjutkan lagi. Buat tugas di luar jam sibuk yang baru.",
   "anet-one.error.providerBusiness.2007":
     "Layanan hulu untuk sementara tidak tersedia. Coba lagi nanti.",
   "anet-one.error.providerBusiness.429": "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
@@ -8565,7 +8553,6 @@ const idID: Record<string, string> = {
   "forms.validation.agentSystemPromptHint": "Tentukan perilaku dan kemampuan subagen",
   "forms.validation.fileExists": "File {fileName} sudah ada",
   "taskList.cronTaskLabel": "Tugas terjadwal",
-  "taskList.offPeakTaskLabel": "Tugas di luar jam sibuk",
   "taskList.workflowRun.ariaLabel": "Eksekusi alur kerja {name}: {status}",
   "taskList.workflowRun.moreRuns": "+{count} lainnya",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8577,8 +8564,7 @@ const idID: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Buka workspace untuk mengelola tugas terjadwalnya.",
   "automations.workspace.label": "Proyek",
-  "automations.description":
-    "Jadwalkan tugas berulang atau masukkan pekerjaan latar belakang ke antrean untuk dijalankan saat sistem menganggur.",
+  "automations.description": "Jadwalkan tugas berulang yang berjalan secara otomatis.",
   "automations.description.populated":
     "Jalankan tugas sesuai jadwal atau kapan pun Anda membutuhkannya.",
   "automations.refresh": "Segarkan",
@@ -8590,121 +8576,18 @@ const idID: Record<string, string> = {
   "automations.createManually": "Buat tugas terjadwal",
   "automations.list.title": "Tugas terjadwal",
   "automations.createdLabel": "Tugas dibuat",
-  "offPeak.notify.completed.title": "Tugas waktu senggang selesai",
-  "offPeak.notify.completed.body": "“{title}” berhasil diselesaikan.",
-  "offPeak.notify.failed.title": "Tugas waktu senggang gagal",
-  "offPeak.notify.failed.body": "“{title}” berhenti karena terjadi kesalahan.",
-  "offPeak.sidebar.groupTitle": "Tugas waktu senggang",
-  "offPeak.newTask.bannerText":
-    "Fitur baru untuk pelanggan: Buat “Tugas waktu senggang”. Kami akan menyelesaikan tugas yang Anda berikan secara gratis saat kapasitas komputasi berlebih.",
-  "offPeak.newTask.bannerTipText":
-    "Fitur ini khusus untuk pelanggan dan tidak menggunakan kuota paket langganan Anda.",
-  "offPeak.newTask.carousel.goToSlide": "Buka templat tugas waktu senggang ke-{index}",
-  "offPeak.newTask.template.customize.title": "Sesuaikan",
-  "offPeak.newTask.template.customize.description":
-    "Lewati templat dan langsung beri tahu agen apa yang ingin Anda lakukan.",
-  "offPeak.tabs.scheduled": "Tugas terjadwal",
-  "offPeak.tabs.idle": "Tugas waktu senggang",
+  "automations.tabs.scheduled": "Tugas terjadwal",
   "automations.statusFilter.all": "Semua",
   "automations.statusFilter.inProgress": "Sedang berjalan",
   "automations.statusFilter.completed": "Selesai",
   "automations.statusFilter.failed": "Gagal",
   "automations.statusFilter.empty": "Tidak ada tugas yang cocok dengan filter ini",
-  "offPeak.keepAwakeBanner":
+  "automations.keepAwakeBanner":
     "Cegah komputer masuk mode tidur selama sesi percakapan ANet One berlangsung.",
-  "offPeak.sectionTitle": "Tugas waktu senggang",
-  "offPeak.createButton": "Buat tugas waktu senggang",
-  "offPeak.templates.sectionTitle": "Templat tugas waktu senggang",
-  "offPeak.list.empty":
-    "Belum ada tugas waktu senggang. Buat tugas agar dapat dijalankan di luar jam sibuk tanpa biaya tambahan.",
-  "offPeak.badge.pausedPosition": "#{position} Dijeda",
-  "offPeak.action.pauseHint":
-    "Tugas yang dijeda melebihi batas waktu tunggu antrean akan dimasukkan kembali ke antrean",
-  "offPeak.action.continueHint":
-    "Jika tiket antrean sudah kedaluwarsa, pilih “Lanjutkan” untuk memasukkan kembali tugas ke akhir antrean.",
-  "offPeak.badge.queuePosition": "#{position} dalam antrean",
-  "offPeak.status.queued": "Menunggu kapasitas komputasi senggang",
-  "offPeak.status.paused": "Dijeda",
-  "offPeak.status.running": "Sedang berjalan",
-  "offPeak.status.completed": "Berhasil",
-  "offPeak.status.failed": "Gagal",
-  "offPeak.status.cancelled": "Dibatalkan",
-  "offPeak.goToSession": "Buka sesi",
-  "offPeak.boundSession.label": "Berjalan di sesi: {title}",
-  "offPeak.nav.listUnavailable":
-    "Gagal memuat daftar tugas waktu senggang. Segarkan dan coba lagi.",
-  "offPeak.boundSession.hint":
-    "Tugas berjalan di sesi tersebut. Jika Anda menghentikan sesi saat tugas masih berjalan, tugas akan dibatalkan.",
-  "offPeak.chatCreated.boundHint": "Berjalan di sesi ini",
-  "offPeak.action.pause": "Jeda",
-  "offPeak.action.continue": "Lanjutkan",
-  "offPeak.action.cancel": "Batalkan tugas",
-  "offPeak.cancel.title": "Batalkan tugas waktu senggang?",
-  "offPeak.cancel.description":
-    "“{title}” akan berhenti. Perubahan yang telah dibuat pada file akan tetap tersimpan.",
-  "offPeak.delete.title": "Hapus tugas waktu senggang ini?",
-  "offPeak.delete.description":
-    "Tindakan ini tidak dapat diurungkan. Jika tugas sedang mengantre atau berjalan, tugas akan segera dihentikan.",
-  "offPeak.delete.confirm": "Hapus tugas waktu senggang",
-  "offPeak.error.quota": "Batas penggunaan gratis tercapai. Coba lagi nanti.",
-  "offPeak.error.unavailable":
-    "Layanan tugas waktu senggang untuk sementara tidak tersedia. Coba lagi nanti.",
-  "offPeak.error.generic": "Gagal melakukan tindakan pada tugas waktu senggang.",
-  "offPeak.create.title": "Tugas waktu senggang baru",
-  "offPeak.create.subtitle": "Atur instruksi dan cara tugas ini dijalankan pada waktu senggang.",
-  "offPeak.create.defaultTitle": "Tanpa judul",
-  "offPeak.edit.title": "Edit tugas waktu senggang",
-  "offPeak.edit.subtitle": "Perbarui instruksi dan cara tugas ini dijalankan pada waktu senggang.",
-  "offPeak.modelSelection.repairRequired":
-    "Konfigurasi model perlu diperbarui. Pilih kembali model, lalu simpan.",
   "modelSelection.invalidated.fallback":
     "Model yang sebelumnya dipilih sudah tidak tersedia. Model kini beralih ke model default saat ini. Periksa pilihan ini sebelum melanjutkan.",
   "modelSelection.invalidated.reselect":
     "Model yang sebelumnya dipilih sudah tidak tersedia. Pilih kembali model.",
-  "offPeak.create.submit": "Buat tugas waktu senggang",
-  "offPeak.edit.save": "Simpan",
-  "offPeak.edit.peakHoursWarning":
-    "Tugas ini berjalan pada jam sibuk sehingga mungkin terjadi kesalahan.",
-  "offPeak.form.soonestAvailable": "Waktu paling awal yang tersedia",
-  "offPeak.form.titleLabel": "Judul tugas",
-  "offPeak.form.titlePlaceholder": "Mis. refaktor setiap malam",
-  "offPeak.form.instructionsLabel": "Instruksi",
-  "offPeak.form.instructionsPlaceholder":
-    "Jelaskan tugas yang dapat dikerjakan ANet One di latar belakang, termasuk hasil yang diharapkan dan batasan yang berlaku…",
-  "offPeak.form.permissionWarning":
-    "Tugas waktu senggang berjalan tanpa pengawasan. Jika ada tindakan yang memerlukan konfirmasi, tugas akan dijeda sampai Anda merespons.",
-  "offPeak.form.modelLabel": "Model",
-  "offPeak.thought.max": "Maksimum",
-  "offPeak.thought.high": "Tinggi",
-  "offPeak.thought.low": "Rendah",
-  "offPeak.thought.enabled": "Diaktifkan",
-  "offPeak.thought.off": "Nonaktif",
-  "offPeak.thought.nothink": "Tanpa penalaran",
-  "offPeak.form.keepAwakeLabel": "Jaga agar komputer tetap aktif",
-  "offPeak.form.keepAwakeHint":
-    "Cegah komputer masuk mode tidur saat tidak digunakan. Pengaturan ini berlaku untuk seluruh aplikasi desktop dan juga tersedia di Pengaturan → Umum.",
-  "offPeak.tab.settings": "Pengaturan",
-  "offPeak.tab.history": "Riwayat",
-  "offPeak.history.empty": "Belum ada riwayat.",
-  "offPeak.history.col.instructions": "Instruksi",
-  "offPeak.history.delete": "Hapus riwayat",
-  "offPeak.history.durationMinutes": "{count} menit",
-  "offPeak.form.fullAccessHint":
-    "Ubah izin menjadi Akses penuh untuk mengurangi risiko tugas gagal",
-  "offPeak.discard.title": "Buang draf tugas waktu senggang?",
-  "offPeak.discard.description": "Perubahan Anda pada tugas waktu senggang ini akan hilang.",
-  "offPeak.discard.confirm": "Buang",
-  "offPeak.create.codingPlanOnly": "Khusus pengguna Coding Plan",
-  "offPeak.create.availabilityUnavailable":
-    "Gagal memverifikasi ketersediaan. Segarkan dan coba lagi.",
-  "offPeak.create.limitReachedAt":
-    "Batas penggunaan gratis tercapai. Anda dapat membuat tugas lain dalam {time}.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} jam {minutes} menit",
-  "offPeak.create.remaining.hours": "{hours} jam",
-  "offPeak.create.remaining.minutes": "{minutes} menit",
-  "offPeak.create.remaining.lessThanMinute": "kurang dari 1 menit",
-  "offPeak.create.codingPlanToast":
-    "Tugas waktu senggang hanya tersedia untuk pelanggan Coding Plan.",
   "automations.moreIdeas": "Templat tugas terjadwal",
   "automations.templates.unavailable": "Tidak ada templat yang tersedia",
   "automations.runNow": "Jalankan sekarang",

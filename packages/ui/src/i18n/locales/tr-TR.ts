@@ -438,7 +438,6 @@ const trTR: Record<string, string> = {
   "taskGroup.ungroup": "Gruplandırmayı kaldır",
   "taskGroup.empty": "Görevleri bu gruba sürükleyin",
   "taskGroup.cron": "Zamanlanmış görevler",
-  "taskGroup.offPeak": "Yoğun saatler dışındaki görevler",
   "taskGroup.color.gray": "Gri",
   "taskGroup.color.red": "Kırmızı",
   "taskGroup.color.orange": "Turuncu",
@@ -954,10 +953,6 @@ const trTR: Record<string, string> = {
   "chat.permission.feedback.ariaLabel":
     "İsteği reddederken modele verilecek isteğe bağlı geri bildirim",
   "chat.permission.feedback.placeholder": "Modele bunun yerine ne yapacağını söyleyin...",
-  "offPeak.chatCreated.defaultTitle": "Yoğun saat dışı görev",
-  "offPeak.chatCreated.queued": "Yoğun saat dışı işlem için sıraya alındı",
-  "offPeak.chatCreated.queuedAt": "Sıradaki konum: {position}",
-  "offPeak.chatCreated.open": "Yoğun saat dışı görevlere git",
   "settings.computerUse.disabledToast":
     "Computer Use devre dışı. Değişikliğin mevcut sohbetlerde geçerli olması için ANet One'u yeniden başlatın.",
   "settings.modelProvider.connectionUnavailableNotice": "Mevcut plan kullanılamıyor.",
@@ -7745,7 +7740,6 @@ const trTR: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Eşzamanlı işlem sınırı {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "istek hız sınırına ulaşıldı",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "aşırı yük altında",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "yoğun olmayan saatler için sırada",
   "chat.toolCall.workflow.run.throttle.reason.transient": "geçici hata",
   "chat.toolCall.workflow.run.concurrency.label": "Eşzamanlı işlem sınırı: {cap}",
   "chat.toolCall.workflow.run.concurrency.cooldown": "{time} saatine kadar beklemede",
@@ -8186,12 +8180,6 @@ const trTR: Record<string, string> = {
     "Sistem meşgul. Lütfen başka bir modele veya Coding Plan aboneliğine geçin ya da daha sonra tekrar deneyin.",
   "anet-one.error.providerBusiness.3010":
     "Sistem meşgul. Lütfen başka bir modele veya Coding Plan aboneliğine geçin ya da daha sonra tekrar deneyin.",
-  "anet-one.error.providerBusiness.3102":
-    "Bu görevin sırası geldiğinde cihazınız çevrimdışıydı. Kota iade edildi. Cihazınızı çevrimiçi tutun ve yeni bir yoğun olmayan saat görevi oluşturun.",
-  "anet-one.error.providerBusiness.3106":
-    "Bu çalıştırma, tek bir çalıştırma için izin verilen azami süreyi aştı. Devam etmek için yeni bir yoğun olmayan saat görevi oluşturun.",
-  "anet-one.error.offPeakTicketExpired":
-    "Bu yoğun olmayan saat görevi artık devam edemiyor. Yeni bir yoğun olmayan saat görevi oluşturun.",
   "anet-one.error.providerBusiness.2007":
     "Üst hizmet geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
   "anet-one.error.providerBusiness.429":
@@ -8592,7 +8580,6 @@ const trTR: Record<string, string> = {
   "forms.validation.agentSystemPromptHint": "Alt ajanın davranışını ve yeteneklerini tanımlayın",
   "forms.validation.fileExists": "{fileName} dosyası zaten var",
   "taskList.cronTaskLabel": "Zamanlanmış görev",
-  "taskList.offPeakTaskLabel": "Yoğun olmayan saat görevi",
   "taskList.workflowRun.ariaLabel": "{name} iş akışı çalıştırması: {status}",
   "taskList.workflowRun.moreRuns": "+{count} tane daha",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8604,8 +8591,7 @@ const trTR: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Zamanlanmış görevlerini yönetmek için bir çalışma alanı açın.",
   "automations.workspace.label": "Proje",
-  "automations.description":
-    "Yinelenen görevleri zamanlayın veya sistem boştayken arka planda çalışacak işleri sıraya alın.",
+  "automations.description": "Otomatik olarak çalışan yinelenen görevleri zamanlayın.",
   "automations.description.populated":
     "Görevleri zamanlamaya göre veya ihtiyaç duyduğunuzda çalıştırın.",
   "automations.refresh": "Yenile",
@@ -8617,122 +8603,17 @@ const trTR: Record<string, string> = {
   "automations.createManually": "Zamanlanmış görev oluştur",
   "automations.list.title": "Zamanlanmış görevler",
   "automations.createdLabel": "Görev oluşturuldu",
-  "offPeak.notify.completed.title": "Boş zaman görevi tamamlandı",
-  "offPeak.notify.completed.body": "“{title}” başarıyla tamamlandı.",
-  "offPeak.notify.failed.title": "Boş zaman görevi başarısız oldu",
-  "offPeak.notify.failed.body": "“{title}” bir hata nedeniyle durdu.",
-  "offPeak.sidebar.groupTitle": "Boş zaman görevleri",
-  "offPeak.newTask.bannerText":
-    "Abonelere özel yeni özellik: Bir “boş zaman görevi” oluşturun. Verdiğiniz görevi, işlem kapasitesi müsait olduğunda ücretsiz tamamlayacağız.",
-  "offPeak.newTask.bannerTipText":
-    "Bu özellik abonelik kotanızı kullanmaz ve yalnızca abonelere sunulur.",
-  "offPeak.newTask.carousel.goToSlide": "{index}. boş zaman görevi şablonuna git",
-  "offPeak.newTask.template.customize.title": "Özelleştir",
-  "offPeak.newTask.template.customize.description":
-    "Şablonu atlayıp ne yapmak istediğinizi doğrudan söyleyin.",
-  "offPeak.tabs.scheduled": "Zamanlanmış görevler",
-  "offPeak.tabs.idle": "Boş zaman görevi",
+  "automations.tabs.scheduled": "Zamanlanmış görevler",
   "automations.statusFilter.all": "Tümü",
   "automations.statusFilter.inProgress": "Devam ediyor",
   "automations.statusFilter.completed": "Tamamlandı",
   "automations.statusFilter.failed": "Başarısız",
   "automations.statusFilter.empty": "Bu filtreyle eşleşen görev yok",
-  "offPeak.keepAwakeBanner": "ANet One bir sohbet yürütürken bilgisayarınızı uyanık tutun.",
-  "offPeak.sectionTitle": "Boş zaman görevleri",
-  "offPeak.createButton": "Boş zaman görevi oluştur",
-  "offPeak.templates.sectionTitle": "Boş zaman görevi şablonu",
-  "offPeak.list.empty":
-    "Henüz boş zaman görevi yok. Yoğun olmayan saatlerde ek ücret ödemeden çalıştırmak için bir görev oluşturun.",
-  "offPeak.badge.pausedPosition": "#{position} Duraklatıldı",
-  "offPeak.action.pauseHint":
-    "Sırada bekleme süresi sınırını aşacak kadar uzun süre duraklatılan görevler yeniden sıraya alınır",
-  "offPeak.action.continueHint":
-    "Sıra biletinin süresi dolmuşsa “Devam et” seçeneği görevi sıranın sonuna ekler.",
-  "offPeak.badge.queuePosition": "{position}. sırada",
-  "offPeak.status.queued": "İşlem kapasitesinin boşalması bekleniyor",
-  "offPeak.status.paused": "Duraklatıldı",
-  "offPeak.status.running": "Çalışıyor",
-  "offPeak.status.completed": "Başarılı",
-  "offPeak.status.failed": "Başarısız",
-  "offPeak.status.cancelled": "İptal edildi",
-  "offPeak.goToSession": "Oturuma git",
-  "offPeak.boundSession.label": "Çalışacağı oturum: {title}",
-  "offPeak.nav.listUnavailable":
-    "Boş zaman görevleri listesi yüklenemedi. Yenileyip tekrar deneyin.",
-  "offPeak.boundSession.hint":
-    "Görev bu oturumda çalışır. Görev çalışırken oturumu durdurursanız görev iptal edilir.",
-  "offPeak.chatCreated.boundHint": "Bu oturumda çalışır",
-  "offPeak.action.pause": "Duraklat",
-  "offPeak.action.continue": "Devam et",
-  "offPeak.action.cancel": "Görevi iptal et",
-  "offPeak.cancel.title": "Boş zaman görevi iptal edilsin mi?",
-  "offPeak.cancel.description":
-    "“{title}” durdurulacak. Görevin dosyalarda yaptığı değişiklikler korunacak.",
-  "offPeak.delete.title": "Bu boş zaman görevi silinsin mi?",
-  "offPeak.delete.description":
-    "Bu işlem geri alınamaz. Görev şu anda sıradaysa veya çalışıyorsa hemen durdurulur.",
-  "offPeak.delete.confirm": "Boş zaman görevini sil",
-  "offPeak.error.quota": "Ücretsiz kullanım sınırına ulaşıldı. Daha sonra tekrar deneyin.",
-  "offPeak.error.unavailable":
-    "Boş zaman görevi hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
-  "offPeak.error.generic": "Boş zaman göreviyle ilgili işlem başarısız oldu.",
-  "offPeak.create.title": "Yeni boş zaman görevi",
-  "offPeak.create.subtitle":
-    "Görevin talimatlarını ve boş zamanlarda nasıl çalışacağını belirleyin.",
-  "offPeak.create.defaultTitle": "Adsız",
-  "offPeak.edit.title": "Boş zaman görevini düzenle",
-  "offPeak.edit.subtitle":
-    "Görevin talimatlarını ve boş zamanlarda nasıl çalışacağını güncelleyin.",
-  "offPeak.modelSelection.repairRequired":
-    "Model yapılandırmasının güncellenmesi gerekiyor. Yeniden bir model seçip kaydedin.",
+  "automations.keepAwakeBanner": "ANet One bir sohbet yürütürken bilgisayarınızı uyanık tutun.",
   "modelSelection.invalidated.fallback":
     "Önceki model seçiminiz artık kullanılamıyor. Geçerli varsayılan modele geçildi. Devam etmeden önce seçimi gözden geçirin.",
   "modelSelection.invalidated.reselect":
     "Önceki model seçiminiz artık kullanılamıyor. Yeniden bir model seçin.",
-  "offPeak.create.submit": "Boş zaman görevi oluştur",
-  "offPeak.edit.save": "Kaydet",
-  "offPeak.edit.peakHoursWarning":
-    "Bu görev yoğun saatlerde çalışır. Bu durum hatalara yol açabilir.",
-  "offPeak.form.soonestAvailable": "İlk uygun zaman",
-  "offPeak.form.titleLabel": "Görev başlığı",
-  "offPeak.form.titlePlaceholder": "Örn. Her gece kodu yeniden yapılandır",
-  "offPeak.form.instructionsLabel": "Talimatlar",
-  "offPeak.form.instructionsPlaceholder":
-    "ANet One’un arka planda üzerinde çalışabileceği bir görevi, beklenen sonucu ve varsa kısıtlamaları açıklayın…",
-  "offPeak.form.permissionWarning":
-    "Boş zaman görevleri gözetimsiz çalışır. Onay gerektiren işlemler, siz yanıt verene kadar görevi duraklatır.",
-  "offPeak.form.modelLabel": "Model",
-  "offPeak.thought.max": "En yüksek",
-  "offPeak.thought.high": "Yüksek",
-  "offPeak.thought.low": "Düşük",
-  "offPeak.thought.enabled": "Etkin",
-  "offPeak.thought.off": "Kapalı",
-  "offPeak.thought.nothink": "Düşünme yok",
-  "offPeak.form.keepAwakeLabel": "Bilgisayarı çalışır durumda tut",
-  "offPeak.form.keepAwakeHint":
-    "Bilgisayarın boşta kaldığında uykuya geçmesini önler. Masaüstü uygulamasının tamamı için geçerli olan bu ayara Ayarlar → Genel bölümünden de erişebilirsiniz.",
-  "offPeak.tab.settings": "Ayarlar",
-  "offPeak.tab.history": "Geçmiş",
-  "offPeak.history.empty": "Henüz geçmiş kaydı yok.",
-  "offPeak.history.col.instructions": "Talimatlar",
-  "offPeak.history.delete": "Geçmişi sil",
-  "offPeak.history.durationMinutes": "{count} dk",
-  "offPeak.form.fullAccessHint":
-    "Görevlerin başarısız olma olasılığını azaltmak için izinleri “Tam erişim” olarak değiştirin",
-  "offPeak.discard.title": "Boş zaman görevi taslağı silinsin mi?",
-  "offPeak.discard.description": "Bu boş zaman görevinde yaptığınız değişiklikler kaybolacak.",
-  "offPeak.discard.confirm": "Taslağı sil",
-  "offPeak.create.codingPlanOnly": "Yalnızca Coding Plan kullanıcıları için",
-  "offPeak.create.availabilityUnavailable":
-    "Kullanılabilirlik doğrulanamadı. Yenileyip tekrar deneyin.",
-  "offPeak.create.limitReachedAt":
-    "Ücretsiz kullanım sınırına ulaşıldı. {time} sonra yeni bir görev oluşturabilirsiniz.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} sa {minutes} dk",
-  "offPeak.create.remaining.hours": "{hours} sa",
-  "offPeak.create.remaining.minutes": "{minutes} dk",
-  "offPeak.create.remaining.lessThanMinute": "1 dk’dan az",
-  "offPeak.create.codingPlanToast":
-    "Boş zaman görevlerini yalnızca Coding Plan aboneleri kullanabilir.",
   "automations.moreIdeas": "Zamanlanmış görev şablonu",
   "automations.templates.unavailable": "Kullanılabilir şablon yok",
   "automations.runNow": "Şimdi çalıştır",

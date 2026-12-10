@@ -6068,7 +6068,7 @@ export function SessionPane({
           proactive={isOfficeMode}
           onOpenAutomations={
             onOpenAutomationsMain && !compactForRemoteControl
-              ? (automationTab) => onOpenAutomationsMain(undefined, automationTab)
+              ? () => onOpenAutomationsMain()
               : undefined
           }
           workspacePath={workspacePath}

@@ -302,7 +302,6 @@ const jaJP: Record<string, string> = {
   "taskGroup.ungroup": "グループを解除",
   "taskGroup.empty": "このグループにタスクをドラッグしてください",
   "taskGroup.cron": "スケジュールタスク",
-  "taskGroup.offPeak": "オフピークタスク",
   "taskGroup.color.gray": "グレー",
   "taskGroup.color.red": "レッド",
   "taskGroup.color.orange": "オレンジ",
@@ -686,10 +685,6 @@ const jaJP: Record<string, string> = {
   "chat.composer.attachment": "添付ファイル",
   "chat.permission.feedback.ariaLabel": "拒否時にモデルへ伝えるフィードバック（任意）",
   "chat.permission.feedback.placeholder": "代わりに何をすべきかモデルに伝えてください...",
-  "offPeak.chatCreated.defaultTitle": "アイドル時間タスク",
-  "offPeak.chatCreated.queued": "アイドル時間の計算リソースを待機中",
-  "offPeak.chatCreated.queuedAt": "待ち順 #{position}",
-  "offPeak.chatCreated.open": "アイドル時間タスクへ移動",
   "settings.computerUse.disabledToast":
     "Computer Use を無効にしました。既存の会話に反映するには ANet One の再起動が必要です。",
   "settings.modelProvider.connectionUnavailableNotice": "現在のプランは利用できません。",
@@ -7266,7 +7261,6 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "同時実行数の上限 {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "レート制限",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "過負荷",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "オフピークキュー",
   "chat.toolCall.workflow.run.throttle.reason.transient": "一時的なエラー",
   // 芯片上的数是一条界（min(共享 cap, 本 run 的 limit)），不是此刻在跑的个数。
   "chat.toolCall.workflow.run.concurrency.label": "最大同時実行数 {cap}",
@@ -7741,12 +7735,6 @@ const jaJP: Record<string, string> = {
     "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
   "anet-one.error.providerBusiness.3010":
     "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
-  "anet-one.error.providerBusiness.3102":
-    "このタスクがキューの先頭に来たとき、デバイスがオフラインでした。クォータは返却されました。デバイスをオンラインのままにして、新しいアイドル時間タスクを作成してください。",
-  "anet-one.error.providerBusiness.3106":
-    "この実行は 1 回あたりの最大実行時間を超えました。続行するには、新しいアイドル時間タスクを作成してください。",
-  "anet-one.error.offPeakTicketExpired":
-    "このアイドル時間タスクは続行できなくなりました。新しいアイドル時間タスクを作成してください。",
   "anet-one.error.providerBusiness.2007":
     "上流サービスが一時的に利用できません。しばらくしてからもう一度お試しください。",
   "anet-one.error.providerBusiness.429":
@@ -8149,7 +8137,6 @@ const jaJP: Record<string, string> = {
   "forms.validation.fileExists": "ファイル {fileName}はすでに存在します",
   // ---- Scheduled tasks / Automations ----
   "taskList.cronTaskLabel": "スケジュールタスク",
-  "taskList.offPeakTaskLabel": "アイドル時間タスク",
   "taskList.workflowRun.ariaLabel": "ワークフローの実行 {name}: {status}",
   "taskList.workflowRun.moreRuns": "ほか {count} 件",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8161,8 +8148,7 @@ const jaJP: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "ワークスペースを開くと、そのスケジュールタスクを管理できます。",
   "automations.workspace.label": "プロジェクト",
-  "automations.description":
-    "定期的なタスクをスケジュールしたり、アイドル時間に実行するバックグラウンド作業をキューに入れたりできます。",
+  "automations.description": "定期的なタスクをスケジュールして自動で実行します。",
   "automations.description.populated":
     "スケジュールに沿って、または必要なときにいつでもタスクを実行します。",
   "automations.refresh": "更新",
@@ -8174,121 +8160,18 @@ const jaJP: Record<string, string> = {
   "automations.createManually": "スケジュールタスクを作成",
   "automations.list.title": "スケジュールタスク",
   "automations.createdLabel": "タスクを作成しました",
-  "offPeak.notify.completed.title": "アイドル時間タスクが終了しました",
-  "offPeak.notify.completed.body": "「{title}」が正常に完了しました。",
-  "offPeak.notify.failed.title": "アイドル時間タスクが失敗しました",
-  "offPeak.notify.failed.body": "「{title}」はエラーで停止しました。",
-  "offPeak.sidebar.groupTitle": "アイドル時間タスク",
-  "offPeak.newTask.bannerText":
-    "サブスクリプション会員向けの新機能:「アイドル時間タスク」を作成すると、計算リソースに余裕がある時間帯に、割り当てたタスクを無料で完了します。",
-  "offPeak.newTask.bannerTipText":
-    "この機能はサブスクリプションプランのクォータを消費せず、サブスクリプション会員のみご利用いただけます。",
-  "offPeak.newTask.carousel.goToSlide": "アイドル時間タスクのテンプレート {index}に移動",
-  "offPeak.newTask.template.customize.title": "カスタマイズ",
-  "offPeak.newTask.template.customize.description":
-    "テンプレートを使わず、やりたいことを直接伝えてください。",
-  "offPeak.tabs.scheduled": "スケジュールタスク",
-  "offPeak.tabs.idle": "アイドル時間タスク",
+  "automations.tabs.scheduled": "スケジュールタスク",
   "automations.statusFilter.all": "すべて",
   "automations.statusFilter.inProgress": "進行中",
   "automations.statusFilter.completed": "完了",
   "automations.statusFilter.failed": "失敗",
   "automations.statusFilter.empty": "このフィルターに一致するタスクはありません",
-  "offPeak.keepAwakeBanner":
+  "automations.keepAwakeBanner":
     "ANet One がチャットを実行している間は、コンピューターをスリープさせないでください。",
-  "offPeak.sectionTitle": "アイドル時間タスク",
-  "offPeak.createButton": "アイドル時間タスクを作成",
-  "offPeak.templates.sectionTitle": "アイドル時間タスクのテンプレート",
-  "offPeak.list.empty":
-    "アイドル時間タスクはまだありません。作成すると、オフピーク時間に追加料金なしで実行されます。",
-  "offPeak.badge.pausedPosition": "#{position} 一時停止中",
-  "offPeak.action.pauseHint": "キューの待機時間を超えて一時停止したタスクは、キューに戻されます",
-  "offPeak.action.continueHint":
-    "キューのチケットの有効期限が切れている場合、「続行」を押すとタスクはキューの最後尾に再登録されます。",
-  "offPeak.badge.queuePosition": "キューの {position} 番目",
-  "offPeak.status.queued": "アイドル状態の計算リソースを待っています",
-  "offPeak.status.paused": "一時停止中",
-  "offPeak.status.running": "実行中",
-  "offPeak.status.completed": "成功",
-  "offPeak.status.failed": "失敗",
-  "offPeak.status.cancelled": "キャンセル済み",
-  "offPeak.goToSession": "セッションに移動",
-  "offPeak.boundSession.label": "実行先: {title}",
-  "offPeak.nav.listUnavailable":
-    "アイドル時間タスクの一覧を読み込めませんでした。更新してもう一度お試しください。",
-  "offPeak.boundSession.hint":
-    "そのセッションで実行されます。タスクの実行中にセッションを停止するとキャンセルされます。",
-  "offPeak.chatCreated.boundHint": "このセッションで実行",
-  "offPeak.action.pause": "一時停止",
-  "offPeak.action.continue": "続行",
-  "offPeak.action.cancel": "タスクをキャンセル",
-  "offPeak.cancel.title": "アイドル時間タスクをキャンセルしますか？",
-  "offPeak.cancel.description":
-    "「{title}」の実行を停止します。すでに変更されたファイルは保持されます。",
-  "offPeak.delete.title": "このアイドル時間タスクを削除しますか？",
-  "offPeak.delete.description":
-    "この操作は元に戻せません。タスクがキューにある場合や実行中の場合は、すぐに停止します。",
-  "offPeak.delete.confirm": "アイドル時間タスクを削除",
-  "offPeak.error.quota": "無料枠の上限に達しました。しばらくしてからもう一度お試しください。",
-  "offPeak.error.unavailable":
-    "アイドル時間タスクのサービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
-  "offPeak.error.generic": "アイドル時間タスクの操作に失敗しました。",
-  "offPeak.create.title": "新しいアイドル時間タスク",
-  "offPeak.create.subtitle":
-    "指示内容と、アイドル時間にこのタスクをどのように実行するかを構成します。",
-  "offPeak.create.defaultTitle": "無題",
-  "offPeak.edit.title": "アイドル時間タスクを編集",
-  "offPeak.edit.subtitle":
-    "指示内容と、アイドル時間にこのタスクをどのように実行するかを更新します。",
-  "offPeak.modelSelection.repairRequired":
-    "モデルの構成を更新する必要があります。もう一度モデルを選択して保存してください。",
   "modelSelection.invalidated.fallback":
     "以前に選択したモデルは利用できなくなりました。現在のデフォルトに切り替えたので、続行する前に確認してください。",
   "modelSelection.invalidated.reselect":
     "以前に選択したモデルは利用できなくなりました。もう一度モデルを選択してください。",
-  "offPeak.create.submit": "アイドル時間タスクを作成",
-  "offPeak.edit.save": "保存",
-  "offPeak.edit.peakHoursWarning":
-    "このタスクはピーク時間帯に実行されるため、エラーが発生する可能性があります。",
-  "offPeak.form.soonestAvailable": "最も早い空き時間",
-  "offPeak.form.titleLabel": "タスクのタイトル",
-  "offPeak.form.titlePlaceholder": "例: 夜間のリファクタリング",
-  "offPeak.form.instructionsLabel": "指示",
-  "offPeak.form.instructionsPlaceholder":
-    "ANet One がバックグラウンドで作業できるタスクを、期待する結果や制約も含めて記述してください…",
-  "offPeak.form.permissionWarning":
-    "アイドル時間の実行は無人で行われます。確認が必要な操作があると、応答するまでタスクは一時停止します。",
-  "offPeak.form.modelLabel": "モデル",
-  "offPeak.thought.max": "最大",
-  "offPeak.thought.high": "高",
-  "offPeak.thought.low": "低",
-  "offPeak.thought.enabled": "有効",
-  "offPeak.thought.off": "オフ",
-  "offPeak.thought.nothink": "思考なし",
-  "offPeak.form.keepAwakeLabel": "コンピューターを起動したままにする",
-  "offPeak.form.keepAwakeHint":
-    "アイドル時のスリープを防止します（デスクトップ全体のスイッチで、「設定 → 一般」からも変更できます）。",
-  "offPeak.tab.settings": "設定",
-  "offPeak.tab.history": "履歴",
-  "offPeak.history.empty": "履歴はまだありません。",
-  "offPeak.history.col.instructions": "指示",
-  "offPeak.history.delete": "履歴を削除",
-  "offPeak.history.durationMinutes": "{count} 分",
-  "offPeak.form.fullAccessHint": "タスクの失敗を減らすには、権限をフルアクセスに切り替えてください",
-  "offPeak.discard.title": "アイドル時間タスクの下書きを破棄しますか？",
-  "offPeak.discard.description": "現在のアイドル時間タスクへの変更は失われます。",
-  "offPeak.discard.confirm": "破棄",
-  "offPeak.create.codingPlanOnly": "Coding Plan ユーザー限定",
-  "offPeak.create.availabilityUnavailable":
-    "利用可否を確認できませんでした。更新してもう一度お試しください。",
-  "offPeak.create.limitReachedAt":
-    "無料枠の上限に達しました。{time} 後に別のタスクを作成できます。",
-  "offPeak.create.remaining.hoursMinutes": "{hours} 時間 {minutes} 分",
-  "offPeak.create.remaining.hours": "{hours} 時間",
-  "offPeak.create.remaining.minutes": "{minutes} 分",
-  "offPeak.create.remaining.lessThanMinute": "1 分未満",
-  "offPeak.create.codingPlanToast":
-    "アイドル時間タスクは Coding Plan のサブスクリプション会員のみご利用いただけます。",
   "automations.moreIdeas": "スケジュールタスクのテンプレート",
   "automations.templates.unavailable": "利用可能なテンプレートはありません",
   "automations.runNow": "今すぐ実行",

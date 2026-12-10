@@ -36,7 +36,6 @@ import { getProviderBusinessErrorMessageId } from "@/lib/providerBusinessError.j
 import { buildErrorFeedbackDescription } from "@/lib/errorFeedbackDraft.js";
 import {
   isSuspiciousEmptyModelResultMessage,
-  resolveOffPeakTicketExpiredBusinessCode,
   resolveRequestVerificationBusinessCode,
 } from "@/lib/providerBusinessError.js";
 import type { ANetOneUiError } from "@/lib/anetOneUiError.js";
@@ -150,9 +149,7 @@ export function resolveChatErrorBannerDisplayMessage(
   if (requestSecurityMessageId) return intl.formatMessage({ id: requestSecurityMessageId });
 
   const providerBusinessCode =
-    resolveRequestVerificationBusinessCode(error.code, error.message) ??
-    resolveOffPeakTicketExpiredBusinessCode(error.code, error.message) ??
-    error.code;
+    resolveRequestVerificationBusinessCode(error.code, error.message) ?? error.code;
   const providerBusinessMessageId = getProviderBusinessErrorMessageId(providerBusinessCode);
   if (providerBusinessMessageId) {
     return intl.formatMessage({ id: providerBusinessMessageId });

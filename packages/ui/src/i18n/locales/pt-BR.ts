@@ -446,7 +446,6 @@ const ptBR: Record<string, string> = {
   "taskGroup.ungroup": "Desagrupar",
   "taskGroup.empty": "Arraste tarefas para este grupo",
   "taskGroup.cron": "Tarefas agendadas",
-  "taskGroup.offPeak": "Tarefas fora do horário de pico",
   "taskGroup.color.gray": "Cinza",
   "taskGroup.color.red": "Vermelho",
   "taskGroup.color.orange": "Laranja",
@@ -966,10 +965,6 @@ const ptBR: Record<string, string> = {
   "chat.composer.attachment": "Anexos",
   "chat.permission.feedback.ariaLabel": "Feedback opcional para o modelo ao negar",
   "chat.permission.feedback.placeholder": "Diga ao modelo o que fazer em vez disso...",
-  "offPeak.chatCreated.defaultTitle": "Tarefa em horário ocioso",
-  "offPeak.chatCreated.queued": "Na fila para processamento em horário ocioso",
-  "offPeak.chatCreated.queuedAt": "#{position} na fila",
-  "offPeak.chatCreated.open": "Ir para tarefas em horário ocioso",
   "settings.computerUse.disabledToast":
     "O Computer Use foi desativado. Conversas existentes exigem reiniciar o ANet One para que a alteração tenha efeito.",
   "settings.modelProvider.connectionUnavailableNotice": "O plano atual não está disponível.",
@@ -7774,7 +7769,6 @@ const ptBR: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Limite de concorrência {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "limite de taxa atingido",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "sobrecarregado",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "fila fora do horário de pico",
   "chat.toolCall.workflow.run.throttle.reason.transient": "erro transitório",
   "chat.toolCall.workflow.run.concurrency.label": "Concorrência máxima {cap}",
   "chat.toolCall.workflow.run.concurrency.cooldown": "em espera até {time}",
@@ -8223,12 +8217,6 @@ const ptBR: Record<string, string> = {
     "O sistema está ocupado. Mude de modelo, mude para uma assinatura do Coding Plan ou tente novamente mais tarde.",
   "anet-one.error.providerBusiness.3010":
     "O sistema está ocupado. Mude de modelo, mude para uma assinatura do Coding Plan ou tente novamente mais tarde.",
-  "anet-one.error.providerBusiness.3102":
-    "Seu dispositivo estava offline quando esta tarefa chegou ao início da fila. A cota foi devolvida. Mantenha seu dispositivo online e crie uma nova tarefa em horário ocioso.",
-  "anet-one.error.providerBusiness.3106":
-    "Esta execução excedeu o tempo máximo por execução. Crie uma nova tarefa em horário ocioso para continuar.",
-  "anet-one.error.offPeakTicketExpired":
-    "Esta tarefa em horário ocioso não pode mais continuar. Crie uma nova tarefa em horário ocioso.",
   "anet-one.error.providerBusiness.2007":
     "O serviço upstream está temporariamente indisponível. Tente novamente mais tarde.",
   "anet-one.error.providerBusiness.429":
@@ -8626,7 +8614,6 @@ const ptBR: Record<string, string> = {
   "forms.validation.agentSystemPromptHint": "Defina o comportamento e as capacidades do subagente",
   "forms.validation.fileExists": "O arquivo {fileName} já existe",
   "taskList.cronTaskLabel": "Tarefa agendada",
-  "taskList.offPeakTaskLabel": "Tarefa em horário ocioso",
   "taskList.workflowRun.ariaLabel": "Execução do fluxo de trabalho {name}: {status}",
   "taskList.workflowRun.moreRuns": "+{count} mais",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8638,8 +8625,7 @@ const ptBR: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Abra um espaço de trabalho para gerenciar as tarefas agendadas dele.",
   "automations.workspace.label": "Projeto",
-  "automations.description":
-    "Agende tarefas recorrentes ou coloque na fila trabalhos em segundo plano que são executados em períodos ociosos.",
+  "automations.description": "Agende tarefas recorrentes que são executadas automaticamente.",
   "automations.description.populated": "Execute tarefas de forma agendada ou sempre que precisar.",
   "automations.refresh": "Atualizar",
   "automations.refreshing": "Atualizando…",
@@ -8650,123 +8636,18 @@ const ptBR: Record<string, string> = {
   "automations.createManually": "Criar tarefa agendada",
   "automations.list.title": "Tarefas agendadas",
   "automations.createdLabel": "Tarefa criada",
-  "offPeak.notify.completed.title": "Tarefa de horário ocioso concluída",
-  "offPeak.notify.completed.body": '"{title}" foi concluída com sucesso.',
-  "offPeak.notify.failed.title": "Falha na tarefa de horário ocioso",
-  "offPeak.notify.failed.body": '"{title}" foi interrompida por um erro.',
-  "offPeak.sidebar.groupTitle": "Tarefas de horário ocioso",
-  "offPeak.newTask.bannerText":
-    'Novo recurso para assinantes: crie uma "Tarefa de horário ocioso" e concluiremos gratuitamente a tarefa atribuída nos períodos de capacidade computacional excedente.',
-  "offPeak.newTask.bannerTipText":
-    "Este recurso não consome a cota do seu plano de assinatura e está disponível exclusivamente para assinantes.",
-  "offPeak.newTask.carousel.goToSlide": "Ir para o modelo de tarefa de horário ocioso {index}",
-  "offPeak.newTask.template.customize.title": "Personalizar",
-  "offPeak.newTask.template.customize.description":
-    "Ignore o modelo e diga diretamente o que você quer fazer.",
-  "offPeak.tabs.scheduled": "Tarefas agendadas",
-  "offPeak.tabs.idle": "Tarefa de horário ocioso",
+  "automations.tabs.scheduled": "Tarefas agendadas",
   "automations.statusFilter.all": "Todas",
   "automations.statusFilter.inProgress": "Em andamento",
   "automations.statusFilter.completed": "Concluídas",
   "automations.statusFilter.failed": "Com falha",
   "automations.statusFilter.empty": "Nenhuma tarefa corresponde a este filtro",
-  "offPeak.keepAwakeBanner": "Mantenha o computador ativo enquanto o ANet One executa uma conversa.",
-  "offPeak.sectionTitle": "Tarefas de horário ocioso",
-  "offPeak.createButton": "Criar tarefa de horário ocioso",
-  "offPeak.templates.sectionTitle": "Modelo de tarefa de horário ocioso",
-  "offPeak.list.empty":
-    "Ainda não há tarefas de horário ocioso. Crie uma para executá-la fora do horário de pico sem custo adicional.",
-  "offPeak.badge.pausedPosition": "#{position} Pausada",
-  "offPeak.action.pauseHint":
-    "Tarefas pausadas por mais tempo que o limite de espera da fila serão colocadas de volta na fila",
-  "offPeak.action.continueHint":
-    "Se a senha da fila tiver expirado, Continuar recoloca a tarefa no fim da fila.",
-  "offPeak.badge.queuePosition": "#{position} na fila",
-  "offPeak.status.queued": "Aguardando capacidade ociosa",
-  "offPeak.status.paused": "Pausada",
-  "offPeak.status.running": "Em execução",
-  "offPeak.status.completed": "Concluída",
-  "offPeak.status.failed": "Com falha",
-  "offPeak.status.cancelled": "Cancelada",
-  "offPeak.goToSession": "Ir para a sessão",
-  "offPeak.boundSession.label": "Executa em: {title}",
-  "offPeak.nav.listUnavailable":
-    "Falha ao carregar a lista de tarefas de horário ocioso. Atualize e tente novamente.",
-  "offPeak.boundSession.hint":
-    "Executa nessa sessão; interromper a sessão durante a execução cancela a tarefa.",
-  "offPeak.chatCreated.boundHint": "Executa nesta sessão",
-  "offPeak.action.pause": "Pausar",
-  "offPeak.action.continue": "Continuar",
-  "offPeak.action.cancel": "Cancelar tarefa",
-  "offPeak.cancel.title": "Cancelar tarefa de horário ocioso?",
-  "offPeak.cancel.description":
-    '"{title}" deixará de ser executada. Os arquivos já alterados serão mantidos.',
-  "offPeak.delete.title": "Excluir esta tarefa de horário ocioso?",
-  "offPeak.delete.description":
-    "Esta ação não pode ser desfeita. Se a tarefa estiver na fila ou em execução, ela será interrompida imediatamente.",
-  "offPeak.delete.confirm": "Excluir tarefa de horário ocioso",
-  "offPeak.error.quota": "Limite gratuito atingido. Tente novamente mais tarde.",
-  "offPeak.error.unavailable":
-    "O serviço de tarefas de horário ocioso está temporariamente indisponível. Tente novamente mais tarde.",
-  "offPeak.error.generic": "Falha na operação da tarefa de horário ocioso.",
-  "offPeak.create.title": "Nova tarefa de horário ocioso",
-  "offPeak.create.subtitle":
-    "Configure as instruções e como esta tarefa é executada no horário ocioso.",
-  "offPeak.create.defaultTitle": "Sem título",
-  "offPeak.edit.title": "Editar tarefa de horário ocioso",
-  "offPeak.edit.subtitle":
-    "Atualize as instruções e como esta tarefa é executada no horário ocioso.",
-  "offPeak.modelSelection.repairRequired":
-    "A configuração do modelo precisa ser atualizada. Escolha um modelo novamente e salve.",
+  "automations.keepAwakeBanner":
+    "Mantenha o computador ativo enquanto o ANet One executa uma conversa.",
   "modelSelection.invalidated.fallback":
     "A seleção de modelo anterior não está mais disponível. Alteramos para o padrão atual; revise antes de continuar.",
   "modelSelection.invalidated.reselect":
     "A seleção de modelo anterior não está mais disponível. Escolha um modelo novamente.",
-  "offPeak.create.submit": "Criar tarefa de horário ocioso",
-  "offPeak.edit.save": "Salvar",
-  "offPeak.edit.peakHoursWarning":
-    "Esta tarefa é executada em horário de pico, o que pode causar erros.",
-  "offPeak.form.soonestAvailable": "Primeiro horário disponível",
-  "offPeak.form.titleLabel": "Título da tarefa",
-  "offPeak.form.titlePlaceholder": "ex.: Refatoração noturna",
-  "offPeak.form.instructionsLabel": "Instruções",
-  "offPeak.form.instructionsPlaceholder":
-    "Descreva uma tarefa que o ANet One possa realizar em segundo plano, incluindo o resultado esperado e quaisquer restrições…",
-  "offPeak.form.permissionWarning":
-    "As execuções em horário ocioso não são supervisionadas. Ações que exigem confirmação pausarão a tarefa até você responder.",
-  "offPeak.form.modelLabel": "Modelo",
-  "offPeak.thought.max": "Máximo",
-  "offPeak.thought.high": "Alto",
-  "offPeak.thought.low": "Baixo",
-  "offPeak.thought.enabled": "Ativado",
-  "offPeak.thought.off": "Desativado",
-  "offPeak.thought.nothink": "Sem raciocínio",
-  "offPeak.form.keepAwakeLabel": "Manter o computador em funcionamento",
-  "offPeak.form.keepAwakeHint":
-    "Impede a suspensão por inatividade (opção global do desktop; também disponível em Configurações → Geral).",
-  "offPeak.tab.settings": "Configurações",
-  "offPeak.tab.history": "Histórico",
-  "offPeak.history.empty": "Ainda não há histórico.",
-  "offPeak.history.col.instructions": "Instruções",
-  "offPeak.history.delete": "Excluir histórico",
-  "offPeak.history.durationMinutes": "{count} min",
-  "offPeak.form.fullAccessHint":
-    "Altere as permissões para Acesso total para reduzir falhas na tarefa",
-  "offPeak.discard.title": "Descartar rascunho da tarefa de horário ocioso?",
-  "offPeak.discard.description":
-    "Suas alterações na tarefa de horário ocioso atual serão perdidas.",
-  "offPeak.discard.confirm": "Descartar",
-  "offPeak.create.codingPlanOnly": "Somente para usuários do Coding Plan",
-  "offPeak.create.availabilityUnavailable":
-    "Não foi possível verificar a disponibilidade. Atualize e tente novamente.",
-  "offPeak.create.limitReachedAt":
-    "Limite gratuito atingido. Você poderá criar outra tarefa em {time}.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} h {minutes} min",
-  "offPeak.create.remaining.hours": "{hours} h",
-  "offPeak.create.remaining.minutes": "{minutes} min",
-  "offPeak.create.remaining.lessThanMinute": "menos de 1 min",
-  "offPeak.create.codingPlanToast":
-    "As tarefas de horário ocioso estão disponíveis apenas para assinantes do Coding Plan.",
   "automations.moreIdeas": "Modelo de tarefa agendada",
   "automations.templates.unavailable": "Nenhum modelo disponível",
   "automations.runNow": "Executar agora",

@@ -8,11 +8,10 @@ import {
   GitBranch,
   LoaderCircle,
   ListTree,
-  Moon,
   Pin,
   Smartphone,
 } from "lucide-react";
-import { isCronTask, isOffPeakTask, type ANetOneTaskMeta } from "@anet-one/shared";
+import { isCronTask, type ANetOneTaskMeta } from "@anet-one/shared";
 import {
   TID_TASK_ARCHIVE,
   TID_TASK_ITEM,
@@ -418,9 +417,6 @@ export const MemoTaskItem = memo(function TaskListItem({
     [task, taskActivity],
   );
   const isTaskCron = isCronTask(task);
-  // 月亮身份改为持久 meta 标记判断；off-peak store 反查在任务被删除后会丢失
-  // 会话溯源，且让每一行多背一个全局 store 订阅。
-  const isTaskOffPeak = isOffPeakTask(task);
   // worktree 标识只读任务的 worktree 根目录（tasks-index worktree_root，docs/git/worktree.md §3.7）。
   const worktreeLabel = formatWorktreeLabel(intl, task.worktreeRoot);
   const worktreeIcon = worktreeLabel ? (
@@ -766,14 +762,6 @@ export const MemoTaskItem = memo(function TaskListItem({
                       })}
                       className="size-3.5 shrink-0"
                     />
-                  ) : isTaskOffPeak ? (
-                    <Moon
-                      data-off-peak-task-icon="true"
-                      aria-label={intl.formatMessage({
-                        id: "taskList.offPeakTaskLabel",
-                      })}
-                      className="size-3.5 shrink-0"
-                    />
                   ) : null}
                   {worktreeIcon}
                   <span className="mr-1">{taskTimeLabel}</span>
@@ -860,12 +848,6 @@ export const MemoTaskItem = memo(function TaskListItem({
                     aria-label={intl.formatMessage({
                       id: "taskList.cronTaskLabel",
                     })}
-                    className="size-3.5 shrink-0"
-                  />
-                ) : isTaskOffPeak ? (
-                  <Moon
-                    data-off-peak-task-icon="true"
-                    aria-label={intl.formatMessage({ id: "taskList.offPeakTaskLabel" })}
                     className="size-3.5 shrink-0"
                   />
                 ) : null}

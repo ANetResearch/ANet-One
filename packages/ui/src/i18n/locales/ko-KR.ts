@@ -292,7 +292,6 @@ const koKR: Record<string, string> = {
   "taskGroup.ungroup": "그룹 해제",
   "taskGroup.empty": "작업을 이 그룹으로 드래그하세요",
   "taskGroup.cron": "예약된 작업",
-  "taskGroup.offPeak": "유휴 시간 작업",
   "taskGroup.color.gray": "회색",
   "taskGroup.color.red": "빨간색",
   "taskGroup.color.orange": "주황색",
@@ -662,10 +661,6 @@ const koKR: Record<string, string> = {
   "chat.composer.attachment": "첨부 파일",
   "chat.permission.feedback.ariaLabel": "거부 시 모델에 전달할 피드백(선택 사항)",
   "chat.permission.feedback.placeholder": "대신 무엇을 해야 할지 모델에 알려 주세요...",
-  "offPeak.chatCreated.defaultTitle": "유휴 시간 작업",
-  "offPeak.chatCreated.queued": "유휴 시간 컴퓨팅 대기열에 추가됨",
-  "offPeak.chatCreated.queuedAt": "대기열 #{position}번",
-  "offPeak.chatCreated.open": "유휴 시간 작업으로 이동",
   "settings.computerUse.disabledToast":
     "Computer Use가 비활성화되었습니다. 기존 대화에 적용하려면 ANet One를 다시 시작해야 합니다.",
   "settings.modelProvider.connectionUnavailableNotice": "현재 플랜을 사용할 수 없습니다.",
@@ -7090,7 +7085,6 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "동시 실행 제한 {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "요청 한도 초과",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "과부하",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "유휴 시간 대기열",
   "chat.toolCall.workflow.run.throttle.reason.transient": "일시적 오류",
   // 芯片上的数是一条界（min(共享 cap, 本 run 的 limit)），不是此刻在跑的个数。
   "chat.toolCall.workflow.run.concurrency.label": "최대 동시 실행 수 {cap}",
@@ -7551,12 +7545,6 @@ const koKR: Record<string, string> = {
     "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
   "anet-one.error.providerBusiness.3010":
     "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
-  "anet-one.error.providerBusiness.3102":
-    "이 작업이 대기열 맨 앞에 도달했을 때 기기가 오프라인 상태였습니다. 할당량은 반환되었습니다. 기기를 온라인 상태로 유지하고 새 유휴 시간 작업을 만드세요.",
-  "anet-one.error.providerBusiness.3106":
-    "이번 실행이 1회 최대 실행 시간을 초과했습니다. 계속하려면 새 유휴 시간 작업을 만드세요.",
-  "anet-one.error.offPeakTicketExpired":
-    "이 유휴 시간 작업은 더 이상 계속할 수 없습니다. 새 유휴 시간 작업을 만드세요.",
   "anet-one.error.providerBusiness.2007":
     "업스트림 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
   "anet-one.error.providerBusiness.429":
@@ -7949,7 +7937,6 @@ const koKR: Record<string, string> = {
   "forms.validation.fileExists": "파일 {fileName}이(가) 이미 있습니다",
   // ---- Scheduled tasks / Automations ----
   "taskList.cronTaskLabel": "예약된 작업",
-  "taskList.offPeakTaskLabel": "유휴 시간 작업",
   "taskList.workflowRun.ariaLabel": "워크플로 실행 {name}: {status}",
   "taskList.workflowRun.moreRuns": "+{count}개 더",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -7961,8 +7948,7 @@ const koKR: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "예약된 작업을 관리하려면 워크스페이스를 여세요.",
   "automations.workspace.label": "프로젝트",
-  "automations.description":
-    "반복 작업을 예약하거나 유휴 시간에 실행되는 백그라운드 작업을 대기열에 추가합니다.",
+  "automations.description": "반복 작업을 예약하여 자동으로 실행합니다.",
   "automations.description.populated": "일정에 따라 또는 필요할 때마다 작업을 실행합니다.",
   "automations.refresh": "새로고침",
   "automations.refreshing": "새로고침 중…",
@@ -7973,116 +7959,18 @@ const koKR: Record<string, string> = {
   "automations.createManually": "예약된 작업 만들기",
   "automations.list.title": "예약된 작업",
   "automations.createdLabel": "작업이 생성되었습니다",
-  "offPeak.notify.completed.title": "유휴 시간 작업 완료",
-  "offPeak.notify.completed.body": '"{title}"이(가) 성공적으로 완료되었습니다.',
-  "offPeak.notify.failed.title": "유휴 시간 작업 실패",
-  "offPeak.notify.failed.body": '"{title}"이(가) 오류로 중지되었습니다.',
-  "offPeak.sidebar.groupTitle": "유휴 시간 작업",
-  "offPeak.newTask.bannerText":
-    '구독자 전용 새 기능: "유휴 시간 작업"을 만들면 컴퓨팅 자원에 여유가 있는 시간대에 배정된 작업을 무료로 완료해 드립니다.',
-  "offPeak.newTask.bannerTipText":
-    "이 기능은 구독 플랜 할당량을 소모하지 않으며 구독자만 사용할 수 있습니다.",
-  "offPeak.newTask.carousel.goToSlide": "유휴 시간 작업 템플릿 {index}(으)로 이동",
-  "offPeak.newTask.template.customize.title": "사용자 지정",
-  "offPeak.newTask.template.customize.description":
-    "템플릿을 건너뛰고 원하는 작업을 직접 알려 주세요.",
-  "offPeak.tabs.scheduled": "예약된 작업",
-  "offPeak.tabs.idle": "유휴 시간 작업",
+  "automations.tabs.scheduled": "예약된 작업",
   "automations.statusFilter.all": "전체",
   "automations.statusFilter.inProgress": "진행 중",
   "automations.statusFilter.completed": "완료됨",
   "automations.statusFilter.failed": "실패",
   "automations.statusFilter.empty": "이 필터와 일치하는 작업이 없습니다",
-  "offPeak.keepAwakeBanner":
+  "automations.keepAwakeBanner":
     "ANet One가 채팅을 실행하는 동안 컴퓨터가 절전 모드로 전환되지 않도록 하세요.",
-  "offPeak.sectionTitle": "유휴 시간 작업",
-  "offPeak.createButton": "유휴 시간 작업 만들기",
-  "offPeak.templates.sectionTitle": "유휴 시간 작업 템플릿",
-  "offPeak.list.empty":
-    "아직 유휴 시간 작업이 없습니다. 작업을 만들면 비피크 시간대에 추가 비용 없이 실행됩니다.",
-  "offPeak.badge.pausedPosition": "#{position} 일시 중지됨",
-  "offPeak.action.pauseHint": "대기열 대기 시간을 넘겨 일시 중지된 작업은 대기열로 다시 돌아갑니다",
-  "offPeak.action.continueHint":
-    "대기열 티켓이 만료된 경우 계속을 누르면 작업이 대기열 맨 뒤에 다시 추가됩니다.",
-  "offPeak.badge.queuePosition": "대기열 #{position}번째",
-  "offPeak.status.queued": "유휴 컴퓨팅 자원 대기 중",
-  "offPeak.status.paused": "일시 중지됨",
-  "offPeak.status.running": "실행 중",
-  "offPeak.status.completed": "성공",
-  "offPeak.status.failed": "실패",
-  "offPeak.status.cancelled": "취소됨",
-  "offPeak.goToSession": "세션으로 이동",
-  "offPeak.boundSession.label": "실행 위치: {title}",
-  "offPeak.nav.listUnavailable":
-    "유휴 시간 작업 목록을 불러오지 못했습니다. 새로고침한 후 다시 시도하세요.",
-  "offPeak.boundSession.hint":
-    "해당 세션에서 실행됩니다. 작업 실행 중에 세션을 중지하면 작업이 취소됩니다.",
-  "offPeak.chatCreated.boundHint": "이 세션에서 실행됩니다",
-  "offPeak.action.pause": "일시 중지",
-  "offPeak.action.continue": "계속",
-  "offPeak.action.cancel": "작업 취소",
-  "offPeak.cancel.title": "유휴 시간 작업을 취소하시겠습니까?",
-  "offPeak.cancel.description": '"{title}"의 실행이 중지됩니다. 이미 변경된 파일은 유지됩니다.',
-  "offPeak.delete.title": "이 유휴 시간 작업을 삭제하시겠습니까?",
-  "offPeak.delete.description":
-    "이 작업은 되돌릴 수 없습니다. 작업이 현재 대기 중이거나 실행 중이면 즉시 중지됩니다.",
-  "offPeak.delete.confirm": "유휴 시간 작업 삭제",
-  "offPeak.error.quota": "무료 이용 한도에 도달했습니다. 잠시 후 다시 시도하세요.",
-  "offPeak.error.unavailable":
-    "유휴 시간 작업 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
-  "offPeak.error.generic": "유휴 시간 작업을 처리하지 못했습니다.",
-  "offPeak.create.title": "새 유휴 시간 작업",
-  "offPeak.create.subtitle": "이 작업의 지시 사항과 유휴 시간 실행 방식을 구성합니다.",
-  "offPeak.create.defaultTitle": "제목 없음",
-  "offPeak.edit.title": "유휴 시간 작업 편집",
-  "offPeak.edit.subtitle": "이 작업의 지시 사항과 유휴 시간 실행 방식을 업데이트합니다.",
-  "offPeak.modelSelection.repairRequired":
-    "모델 구성을 업데이트해야 합니다. 모델을 다시 선택한 후 저장하세요.",
   "modelSelection.invalidated.fallback":
     "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 현재 기본값으로 전환했으니 계속하기 전에 확인하세요.",
   "modelSelection.invalidated.reselect":
     "이전에 선택한 모델을 더 이상 사용할 수 없습니다. 모델을 다시 선택하세요.",
-  "offPeak.create.submit": "유휴 시간 작업 만들기",
-  "offPeak.edit.save": "저장",
-  "offPeak.edit.peakHoursWarning": "이 작업은 피크 시간대에 실행되므로 오류가 발생할 수 있습니다.",
-  "offPeak.form.soonestAvailable": "가능한 가장 빠른 시간",
-  "offPeak.form.titleLabel": "작업 제목",
-  "offPeak.form.titlePlaceholder": "예: 야간 리팩터링",
-  "offPeak.form.instructionsLabel": "지시 사항",
-  "offPeak.form.instructionsPlaceholder":
-    "ANet One가 백그라운드에서 처리할 수 있는 작업을 기대 결과 및 제약 조건과 함께 설명하세요…",
-  "offPeak.form.permissionWarning":
-    "유휴 시간 실행은 무인으로 진행됩니다. 확인이 필요한 작업은 응답할 때까지 작업을 일시 중지합니다.",
-  "offPeak.form.modelLabel": "모델",
-  "offPeak.thought.max": "최대",
-  "offPeak.thought.high": "높음",
-  "offPeak.thought.low": "낮음",
-  "offPeak.thought.enabled": "사용",
-  "offPeak.thought.off": "끄기",
-  "offPeak.thought.nothink": "생각 안 함",
-  "offPeak.form.keepAwakeLabel": "컴퓨터 계속 실행",
-  "offPeak.form.keepAwakeHint":
-    "유휴 절전 방지(데스크톱 전체 설정이며 설정 → 일반에서도 변경할 수 있습니다).",
-  "offPeak.tab.settings": "설정",
-  "offPeak.tab.history": "기록",
-  "offPeak.history.empty": "아직 기록이 없습니다.",
-  "offPeak.history.col.instructions": "지시 사항",
-  "offPeak.history.delete": "기록 삭제",
-  "offPeak.history.durationMinutes": "{count}분",
-  "offPeak.form.fullAccessHint": "작업 실패를 줄이려면 권한을 전체 액세스로 전환하세요",
-  "offPeak.discard.title": "유휴 시간 작업 초안을 삭제하시겠습니까?",
-  "offPeak.discard.description": "현재 유휴 시간 작업의 변경 사항이 사라집니다.",
-  "offPeak.discard.confirm": "삭제",
-  "offPeak.create.codingPlanOnly": "Coding Plan 사용자 전용",
-  "offPeak.create.availabilityUnavailable":
-    "사용 가능 여부를 확인할 수 없습니다. 새로고침한 후 다시 시도하세요.",
-  "offPeak.create.limitReachedAt":
-    "무료 이용 한도에 도달했습니다. {time} 후에 다른 작업을 만들 수 있습니다.",
-  "offPeak.create.remaining.hoursMinutes": "{hours}시간 {minutes}분",
-  "offPeak.create.remaining.hours": "{hours}시간",
-  "offPeak.create.remaining.minutes": "{minutes}분",
-  "offPeak.create.remaining.lessThanMinute": "1분 미만",
-  "offPeak.create.codingPlanToast": "유휴 시간 작업은 Coding Plan 구독자만 사용할 수 있습니다.",
   "automations.moreIdeas": "예약된 작업 템플릿",
   "automations.templates.unavailable": "사용 가능한 템플릿이 없습니다",
   "automations.runNow": "지금 실행",

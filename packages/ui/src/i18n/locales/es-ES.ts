@@ -452,7 +452,6 @@ const esES: Record<string, string> = {
   "taskGroup.ungroup": "Desagrupar",
   "taskGroup.empty": "Arrastra tareas a este grupo",
   "taskGroup.cron": "Tareas programadas",
-  "taskGroup.offPeak": "Tareas en horas de baja demanda",
   "taskGroup.color.gray": "Gris",
   "taskGroup.color.red": "Rojo",
   "taskGroup.color.orange": "Naranja",
@@ -979,10 +978,6 @@ const esES: Record<string, string> = {
   "chat.composer.attachment": "Archivos adjuntos",
   "chat.permission.feedback.ariaLabel": "Comentario opcional para el modelo al denegar",
   "chat.permission.feedback.placeholder": "Dile al modelo qué hacer en su lugar...",
-  "offPeak.chatCreated.defaultTitle": "Tarea en horas de baja demanda",
-  "offPeak.chatCreated.queued": "En cola para cómputo en horas de baja demanda",
-  "offPeak.chatCreated.queuedAt": "N.º {position} en la cola",
-  "offPeak.chatCreated.open": "Ir a tareas en horas de baja demanda",
   "settings.computerUse.disabledToast":
     "Computer Use está desactivado. Las conversaciones existentes requieren reiniciar ANet One para aplicar el cambio.",
   "settings.modelProvider.connectionUnavailableNotice": "El plan actual no está disponible.",
@@ -7833,7 +7828,6 @@ const esES: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Límite de concurrencia {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "límite de frecuencia",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "sobrecargado",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "cola de horas valle",
   "chat.toolCall.workflow.run.throttle.reason.transient": "error transitorio",
   "chat.toolCall.workflow.run.concurrency.label": "Concurrencia máx. {cap}",
   "chat.toolCall.workflow.run.concurrency.cooldown": "en espera hasta {time}",
@@ -8290,12 +8284,6 @@ const esES: Record<string, string> = {
     "El sistema está ocupado. Cambia de modelo, cambia a una suscripción Coding Plan o inténtalo de nuevo más tarde.",
   "anet-one.error.providerBusiness.3010":
     "El sistema está ocupado. Cambia de modelo, cambia a una suscripción Coding Plan o inténtalo de nuevo más tarde.",
-  "anet-one.error.providerBusiness.3102":
-    "Tu dispositivo estaba sin conexión cuando esta tarea llegó al principio de la cola. Se ha devuelto la cuota. Mantén tu dispositivo conectado y crea una nueva tarea en horario de baja demanda.",
-  "anet-one.error.providerBusiness.3106":
-    "Esta ejecución superó el tiempo máximo por ejecución. Crea una nueva tarea en horario de baja demanda para continuar.",
-  "anet-one.error.offPeakTicketExpired":
-    "Esta tarea en horario de baja demanda ya no puede continuar. Crea una nueva tarea en horario de baja demanda.",
   "anet-one.error.providerBusiness.2007":
     "El servicio de origen no está disponible temporalmente. Inténtalo de nuevo más tarde.",
   "anet-one.error.providerBusiness.429":
@@ -8692,7 +8680,6 @@ const esES: Record<string, string> = {
     "Define el comportamiento y las capacidades del subagente",
   "forms.validation.fileExists": "El archivo {fileName} ya existe",
   "taskList.cronTaskLabel": "Tarea programada",
-  "taskList.offPeakTaskLabel": "Tarea en horario de baja demanda",
   "taskList.workflowRun.ariaLabel": "Ejecución del flujo de trabajo {name}: {status}",
   "taskList.workflowRun.moreRuns": "+{count} más",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -8704,8 +8691,7 @@ const esES: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Abre un espacio de trabajo para gestionar sus tareas programadas.",
   "automations.workspace.label": "Proyecto",
-  "automations.description":
-    "Programa tareas recurrentes o pon en cola trabajo en segundo plano que se ejecute en tiempo inactivo.",
+  "automations.description": "Programa tareas recurrentes que se ejecutan automáticamente.",
   "automations.description.populated":
     "Ejecuta tareas según una programación o cuando las necesites.",
   "automations.refresh": "Actualizar",
@@ -8717,123 +8703,17 @@ const esES: Record<string, string> = {
   "automations.createManually": "Crear tarea programada",
   "automations.list.title": "Tareas programadas",
   "automations.createdLabel": "Tarea creada",
-  "offPeak.notify.completed.title": "Tarea en tiempo inactivo finalizada",
-  "offPeak.notify.completed.body": "«{title}» se completó correctamente.",
-  "offPeak.notify.failed.title": "Error en la tarea en tiempo inactivo",
-  "offPeak.notify.failed.body": "«{title}» se detuvo por un error.",
-  "offPeak.sidebar.groupTitle": "Tareas en tiempo inactivo",
-  "offPeak.newTask.bannerText":
-    "Nueva función para suscriptores: crea una «Tarea en tiempo inactivo» y completaremos gratis la tarea que asignes durante los periodos con capacidad de cómputo sobrante.",
-  "offPeak.newTask.bannerTipText":
-    "Esta función no consume la cuota de tu plan de suscripción y está disponible exclusivamente para suscriptores.",
-  "offPeak.newTask.carousel.goToSlide": "Ir a la plantilla de tarea en tiempo inactivo {index}",
-  "offPeak.newTask.template.customize.title": "Personalizar",
-  "offPeak.newTask.template.customize.description":
-    "Omite la plantilla y dile directamente lo que quieres hacer.",
-  "offPeak.tabs.scheduled": "Tareas programadas",
-  "offPeak.tabs.idle": "Tarea en tiempo inactivo",
+  "automations.tabs.scheduled": "Tareas programadas",
   "automations.statusFilter.all": "Todas",
   "automations.statusFilter.inProgress": "En curso",
   "automations.statusFilter.completed": "Completadas",
   "automations.statusFilter.failed": "Fallidas",
   "automations.statusFilter.empty": "Ninguna tarea coincide con este filtro",
-  "offPeak.keepAwakeBanner": "Mantén tu equipo activo mientras ANet One ejecuta un chat.",
-  "offPeak.sectionTitle": "Tareas en tiempo inactivo",
-  "offPeak.createButton": "Crear tarea en tiempo inactivo",
-  "offPeak.templates.sectionTitle": "Plantilla de tarea en tiempo inactivo",
-  "offPeak.list.empty":
-    "Aún no hay tareas en tiempo inactivo. Crea una para ejecutarla fuera de las horas punta sin coste adicional.",
-  "offPeak.badge.pausedPosition": "#{position} En pausa",
-  "offPeak.action.pauseHint":
-    "Las tareas en pausa que superen el tiempo de espera de la cola se volverán a poner en la cola",
-  "offPeak.action.continueHint":
-    "Si el turno en la cola ha caducado, Continuar vuelve a poner la tarea al final de la cola.",
-  "offPeak.badge.queuePosition": "#{position} en la cola",
-  "offPeak.status.queued": "Esperando capacidad de cómputo libre",
-  "offPeak.status.paused": "En pausa",
-  "offPeak.status.running": "En ejecución",
-  "offPeak.status.completed": "Completada",
-  "offPeak.status.failed": "Fallida",
-  "offPeak.status.cancelled": "Cancelada",
-  "offPeak.goToSession": "Ir a la sesión",
-  "offPeak.boundSession.label": "Se ejecuta en: {title}",
-  "offPeak.nav.listUnavailable":
-    "No se pudo cargar la lista de tareas en tiempo inactivo. Actualiza e inténtalo de nuevo.",
-  "offPeak.boundSession.hint":
-    "Se ejecuta en esa sesión; detener la sesión mientras la tarea se ejecuta la cancela.",
-  "offPeak.chatCreated.boundHint": "Se ejecuta en esta sesión",
-  "offPeak.action.pause": "Pausar",
-  "offPeak.action.continue": "Continuar",
-  "offPeak.action.cancel": "Cancelar tarea",
-  "offPeak.cancel.title": "¿Cancelar la tarea en tiempo inactivo?",
-  "offPeak.cancel.description":
-    "«{title}» dejará de ejecutarse. Los archivos que ya modificó se conservan.",
-  "offPeak.delete.title": "¿Eliminar esta tarea en tiempo inactivo?",
-  "offPeak.delete.description":
-    "Esta acción no se puede deshacer. Si la tarea está en cola o en ejecución, se detendrá inmediatamente.",
-  "offPeak.delete.confirm": "Eliminar tarea en tiempo inactivo",
-  "offPeak.error.quota": "Se alcanzó el límite del nivel gratuito. Inténtalo más tarde.",
-  "offPeak.error.unavailable":
-    "El servicio de tareas en tiempo inactivo no está disponible temporalmente. Inténtalo más tarde.",
-  "offPeak.error.generic": "Error en la operación de la tarea en tiempo inactivo.",
-  "offPeak.create.title": "Nueva tarea en tiempo inactivo",
-  "offPeak.create.subtitle":
-    "Configura las instrucciones y cómo se ejecuta esta tarea en tiempo inactivo.",
-  "offPeak.create.defaultTitle": "Sin título",
-  "offPeak.edit.title": "Editar tarea en tiempo inactivo",
-  "offPeak.edit.subtitle":
-    "Actualiza las instrucciones y cómo se ejecuta esta tarea en tiempo inactivo.",
-  "offPeak.modelSelection.repairRequired":
-    "La configuración del modelo debe actualizarse. Vuelve a elegir un modelo y guarda.",
+  "automations.keepAwakeBanner": "Mantén tu equipo activo mientras ANet One ejecuta un chat.",
   "modelSelection.invalidated.fallback":
     "La selección de modelo anterior ya no está disponible. Se cambió al modelo predeterminado actual; revísalo antes de continuar.",
   "modelSelection.invalidated.reselect":
     "La selección de modelo anterior ya no está disponible. Vuelve a elegir un modelo.",
-  "offPeak.create.submit": "Crear tarea en tiempo inactivo",
-  "offPeak.edit.save": "Guardar",
-  "offPeak.edit.peakHoursWarning":
-    "Esta tarea se ejecuta en horas punta, lo que puede provocar errores.",
-  "offPeak.form.soonestAvailable": "Lo antes posible",
-  "offPeak.form.titleLabel": "Título de la tarea",
-  "offPeak.form.titlePlaceholder": "p. ej., Refactorización nocturna",
-  "offPeak.form.instructionsLabel": "Instrucciones",
-  "offPeak.form.instructionsPlaceholder":
-    "Describe una tarea que ANet One pueda realizar en segundo plano, incluido el resultado esperado y cualquier restricción…",
-  "offPeak.form.permissionWarning":
-    "Las ejecuciones en tiempo inactivo son desatendidas. Las acciones que requieran confirmación pausarán la tarea hasta que respondas.",
-  "offPeak.form.modelLabel": "Modelo",
-  "offPeak.thought.max": "Máximo",
-  "offPeak.thought.high": "Alto",
-  "offPeak.thought.low": "Bajo",
-  "offPeak.thought.enabled": "Activado",
-  "offPeak.thought.off": "Desactivado",
-  "offPeak.thought.nothink": "Sin razonamiento",
-  "offPeak.form.keepAwakeLabel": "Mantener el equipo encendido",
-  "offPeak.form.keepAwakeHint":
-    "Evita la suspensión por inactividad (ajuste global de escritorio; también disponible en Configuración → General).",
-  "offPeak.tab.settings": "Configuración",
-  "offPeak.tab.history": "Historial",
-  "offPeak.history.empty": "Aún no hay historial.",
-  "offPeak.history.col.instructions": "Instrucciones",
-  "offPeak.history.delete": "Eliminar historial",
-  "offPeak.history.durationMinutes": "{count} min",
-  "offPeak.form.fullAccessHint":
-    "Cambia los permisos a Acceso completo para reducir los fallos de las tareas",
-  "offPeak.discard.title": "¿Descartar el borrador de la tarea en tiempo inactivo?",
-  "offPeak.discard.description":
-    "Se perderán los cambios realizados en la tarea en tiempo inactivo actual.",
-  "offPeak.discard.confirm": "Descartar",
-  "offPeak.create.codingPlanOnly": "Solo para usuarios del Coding Plan",
-  "offPeak.create.availabilityUnavailable":
-    "No se pudo verificar la disponibilidad. Actualiza e inténtalo de nuevo.",
-  "offPeak.create.limitReachedAt":
-    "Se alcanzó el límite del nivel gratuito. Podrás crear otra tarea en {time}.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} h {minutes} min",
-  "offPeak.create.remaining.hours": "{hours} h",
-  "offPeak.create.remaining.minutes": "{minutes} min",
-  "offPeak.create.remaining.lessThanMinute": "menos de 1 min",
-  "offPeak.create.codingPlanToast":
-    "Las tareas en tiempo inactivo solo están disponibles para suscriptores del Coding Plan.",
   "automations.moreIdeas": "Plantilla de tarea programada",
   "automations.templates.unavailable": "No hay plantillas disponibles",
   "automations.runNow": "Ejecutar ahora",
