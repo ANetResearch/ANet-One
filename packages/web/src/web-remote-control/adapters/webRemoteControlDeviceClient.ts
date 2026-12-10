@@ -6,16 +6,19 @@ import {
 } from "@anet-one/shared/web-remote-relay";
 import { withWebRemoteControlHttpSignal } from "#src/web-remote-control/adapters/webRemoteControlHttpSignal.js";
 
-/** 列表只是当前账号的在线快照；不缓存 JWT、设备元数据或失败响应正文。 */
+/** 列表只是当前凭据的在线快照；不缓存凭据、设备元数据或失败响应正文。 */
 export function createWebRemoteControlDeviceClient(origin: string, fetcher = fetch) {
-  return async (jwt: string, signal: AbortSignal): Promise<WebRemoteControlRelayV2Device[]> => {
+  return async (
+    credential: string,
+    signal: AbortSignal,
+  ): Promise<WebRemoteControlRelayV2Device[]> => {
     try {
       return await withWebRemoteControlHttpSignal(signal, async (requestSignal) => {
         const response = await fetcher(
           new URL(WEB_REMOTE_CONTROL_RELAY_V2_HTTP.list.path, origin),
           {
             method: "GET",
-            headers: { Authorization: `Bearer ${jwt}` },
+            headers: { Authorization: `Bearer ${credential}` },
             cache: "no-store",
             signal: requestSignal,
             redirect: "error",

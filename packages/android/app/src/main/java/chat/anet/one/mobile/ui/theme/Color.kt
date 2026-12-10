@@ -1,4 +1,4 @@
-package com.example.anet_one_mobile.ui.theme
+package chat.anet.one.mobile.ui.theme
 
 import androidx.compose.ui.graphics.Color
 

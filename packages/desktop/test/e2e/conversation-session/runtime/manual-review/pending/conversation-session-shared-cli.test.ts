@@ -156,7 +156,7 @@ describe("无项目工作区共享 CLI", () => {
     await sendAndFinish("E2E_SHARED_CLI_A_RESTARTED");
 
     const pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
     );
     webBrowser = await chromium.launch({
       executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,

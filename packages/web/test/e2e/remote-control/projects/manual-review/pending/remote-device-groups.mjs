@@ -1,5 +1,6 @@
 // MD08–MD10：设备按完整 MID 聚合，SID 保持独立选择和连接。
-// 启动及受控 OAuth/relay 边界同 remote-login-v2.mjs；本用例保持 pending，不操作线上设备。
+// 启动及受控 relay 边界见 remote-login-v2.helpers.mjs；本用例保持 pending，不操作线上设备。
+// 手机端不再提供登录，中继凭据端口缺省返回 null；在提供配对方案之前本用例无法完成配对。
 // 运行：node packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs
 import assert from "node:assert/strict";
 import { mkdir, writeFile } from "node:fs/promises";

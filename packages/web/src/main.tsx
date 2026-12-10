@@ -8,9 +8,7 @@ import "core-js/stable/array/to-sorted";
 import "core-js/stable/array/to-reversed";
 import "core-js/stable/object/group-by";
 import { createWebPlatform } from "#src/platform/index.js";
-import { mobilePluginDiscoveryTelemetrySchema } from "@anet-one/shared";
 import {
-  sessionCreateTelemetrySchema,
   WEB_REMOTE_CONTROL_WORKSPACE_RECONNECT_TIMEOUT_MS,
   createWebRemoteControlConnectionRecoveryTimeoutFailure,
   resolveWebRemoteControlRelayWsUrl,
@@ -40,10 +38,6 @@ import {
   createAcknowledgedWebRemoteControlRelayProtocol,
 } from "@anet-one/client";
 
-import { WebCallbackPage } from "./auth/WebCallbackPage.js";
-import { WebLoginPage } from "./auth/WebLoginPage.js";
-import { createWebAuthService } from "./auth/webAuthService.js";
-import { WEB_ZAI_OAUTH_CONFIG, resolveWebAuthDevReturnTo } from "./auth/webZaiOAuthConfig.js";
 import {
   ConversationShareLandingLoader,
   ConversationShareLandingStatus,
@@ -77,7 +71,6 @@ import type {
 
 import {
   WebRemoteControlEntry,
-  isWebRemoteControlOAuthCallback,
   type WebRemoteControlEntryConnection,
   createWebRemoteControlV2TokenClient,
   readKnownDevices,
@@ -227,7 +220,6 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
 }
 
 const root = createRoot(document.getElementById("root")!);
-const webAuthService = createWebAuthService();
 let isPageUnloading = false;
 
 // 初始化 Web 端流式 clientId，确保所有 hook 在首次渲染前就使用稳定 ID
@@ -257,15 +249,9 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
     <WebRemoteControlFailureScreen
       failure={failure}
       locale={resolveWebRemoteControlScreenLocale(navigator.language)}
-      primaryActionLabel={
-        failure.reason === "device-not-owned"
-          ? isZhLocale()
-            ? "切换账号"
-            : "Switch account"
-          : undefined
-      }
       secondaryAction={
-        isWebRemoteControlRoute()
+        // 无法配对时换设备不会改变结果，不提供该操作。
+        isWebRemoteControlRoute() && failure.reason !== "auth-required"
           ? {
               label: isZhLocale() ? "选择其他设备" : "Choose another device",
               onClick: () => {
@@ -275,29 +261,7 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
           : undefined
       }
       onReload={() => {
-        if (failure.reason === "device-not-owned") void remoteEntry.switchAccount();
-        else window.location.reload();
-      }}
-    />,
-  );
-}
-
-function isWebOAuthCallback(): boolean {
-  return isWebRemoteControlOAuthCallback(new URL(window.location.href));
-}
-
-function renderWebAuthCallbackPage(): void {
-  document.title = "ANet One - Web Remote Control Sign In";
-  // 区域登录的 state 来自服务端，回跳地址只记在 pending 里；必须在 handleCallback 取出前读取。
-  const safeRetryTarget = webAuthService.resolveCallbackReturnTo(window.location.href);
-  root.render(
-    <WebCallbackPage
-      authService={webAuthService}
-      onSuccess={({ appReturnTo }) => {
-        window.location.replace(appReturnTo ?? "/remote/v4");
-      }}
-      onRetry={() => {
-        window.location.replace(safeRetryTarget ?? "/remote/v4");
+        window.location.reload();
       }}
     />,
   );
@@ -352,13 +316,6 @@ async function renderConversationSharePage(): Promise<void> {
   );
 }
 
-function renderWebLoginPage(): void {
-  document.title = "ANet One - Web Remote Control Sign In";
-  root.render(
-    <WebLoginPage onLogin={(provider, signal) => remoteEntry.startLogin(provider, signal)} />,
-  );
-}
-
 // 访问 window.localStorage 本身在部分浏览器会抛错，统一包在方法里交给调用方兜底。
 const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
   getItem: (key) => window.localStorage.getItem(key),
@@ -366,7 +323,8 @@ const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
 };
 
 const remoteEntry = new WebRemoteControlEntry({
-  auth: webAuthService,
+  // 自托管中继的配对方案不在本分发范围内：不提供凭据，入口显示「无法配对」，不请求中继。
+  credentials: { getCredential: () => null },
   getHref: () => window.location.href,
   replaceHref: (href) => window.history.replaceState(window.history.state, "", href),
   storage: webRemoteControlStorage,
@@ -379,15 +337,12 @@ const remoteEntry = new WebRemoteControlEntry({
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   },
-  loginOptions: { devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG) },
   token: createWebRemoteControlV2TokenClient(window.location.origin),
   connect: (connection) => {
     void bootstrapExternalRelayWebRemoteControl(connection);
   },
   onView: (view) => {
-    if (view.kind === "callback") renderWebAuthCallbackPage();
-    else if (view.kind === "login") renderWebLoginPage();
-    else if (view.kind === "devices") {
+    if (view.kind === "devices") {
       document.title = "ANet One - Web Remote Control";
       root.render(
         <WebRemoteControlDeviceListPage
@@ -395,9 +350,6 @@ const remoteEntry = new WebRemoteControlEntry({
           onSelect={(sid) => remoteEntry.selectDevice(sid)}
           onRefresh={() => {
             void remoteEntry.refreshDevices();
-          }}
-          onSwitchAccount={() => {
-            void remoteEntry.switchAccount();
           }}
           locale={resolveWebRemoteControlScreenLocale(navigator.language)}
         />,
@@ -777,7 +729,11 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
 }
 
 function resolveExternalRelayWsUrl(): string {
-  return resolveWebRemoteControlRelayWsUrl({ endpointOrigin: window.location.origin });
+  // 中继地址来自构建时的产品配置 remoteRelayWsUrl；未配置时中继与手机网页同源部署。
+  return resolveWebRemoteControlRelayWsUrl({
+    endpointOrigin: window.location.origin,
+    overrideUrl: import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL,
+  });
 }
 
 function isZhLocale(): boolean {
@@ -1519,16 +1475,7 @@ async function bootstrapExternalRelayWebRemoteControl(
           <Root
             services={services}
             platform={createWebPlatform({
-              externalWebRemoteControlProxy: {
-                requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema
-                    .or(mobilePluginDiscoveryTelemetrySchema)
-                    .safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ anet_one_type: "telemetry-report", event: parsed.data });
-                },
-              },
+              externalWebRemoteControlProxy: { requestPlatformMethod },
             })}
             // Bug 原因：手机复用 Desktop Host 中已持久化的 Assistant row，但 Root 默认关闭
             // code-comment 投影，导致 replay hydration 暴露原始 directive。该开关只修正展示能力，
@@ -1652,16 +1599,7 @@ async function bootstrapExternalRelayWebRemoteControl(
             composerClientNamespace={`mobile:${relayParams.deviceMid ?? relayParams.deviceSid}`}
             services={createHomeOnlyWebRemoteControlServices()}
             platform={createWebPlatform({
-              externalWebRemoteControlProxy: {
-                requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema
-                    .or(mobilePluginDiscoveryTelemetrySchema)
-                    .safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ anet_one_type: "telemetry-report", event: parsed.data });
-                },
-              },
+              externalWebRemoteControlProxy: { requestPlatformMethod },
             })}
             initialWorkspaceAbsPath={workspaceKey}
             initialTaskId={taskId}
@@ -1791,12 +1729,8 @@ async function bootstrapExternalRelayWebRemoteControl(
 }
 
 async function bootstrapWebApp() {
-  if (isWebRemoteControlRoute() || isWebRemoteControlOAuthCallback(new URL(window.location.href))) {
+  if (isWebRemoteControlRoute()) {
     document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
-  }
-  if (isWebOAuthCallback()) {
-    renderWebAuthCallbackPage();
-    return;
   }
 
   if (isConversationSharePath(window.location.pathname)) {

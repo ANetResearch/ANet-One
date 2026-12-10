@@ -61,7 +61,7 @@ describe("web Vite config", () => {
     );
   });
 
-  it("显式 ANET_ONE_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
+  it("显式 ANET_ONE_ENV=production 时注入生产 API 链接，不注入 OAuth 配置", async () => {
     vi.stubEnv("ANET_ONE_ENV", "production");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
@@ -78,38 +78,47 @@ describe("web Vite config", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
       "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
     });
+    const defineKeys = Object.keys(result?.config.define ?? {});
+    expect(defineKeys.filter((key) => /OAUTH/u.test(key))).toEqual([]);
   });
 
-  it.each([
-    ["test", "https://bigmodel.cn"],
-    ["production", "https://bigmodel.cn"],
-  ])("%s 构建向远控登录页注入对应 BigModel 授权域名", async (environment, origin) => {
-    vi.stubEnv("ANET_ONE_ENV", environment);
+  it("注入产品配置的分享 API 源与中继地址，缺省为空", async () => {
+    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "");
+    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "");
     const webRoot = resolve(import.meta.dirname, "..");
-    const result = await loadConfigFromFile(
-      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
-      resolve(webRoot, "vite.config.ts"),
-      webRoot,
-      "silent",
-    );
-    expect(result?.config.define?.["import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN"]).toBe(
-      JSON.stringify(origin),
-    );
+    const load = () =>
+      loadConfigFromFile(
+        { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+        resolve(webRoot, "vite.config.ts"),
+        webRoot,
+        "silent",
+      );
+    expect((await load())?.config.define).toMatchObject({
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(""),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(""),
+    });
+    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "https://share.example.com");
+    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "wss://relay.example.com/ws");
+    expect((await load())?.config.define).toMatchObject({
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
+        "https://share.example.com",
+      ),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
+        "wss://relay.example.com/ws",
+      ),
+    });
   });
 
   // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
   const isWindows = process.platform === "win32";
 
   (isWindows ? it.skip : it)(
-    "uses the same public ZAI OAuth origin in local development mode",
+    "uses the default endpoint origin in local development mode",
     async () => {
       vi.stubEnv("ANET_ONE_ENV", "");
       vi.stubEnv("ANET_ONE_BASE_URL", "");
-      vi.stubEnv("ZAI_OAUTH_ORIGIN", "");
-      vi.stubEnv("ZAI_OAUTH_CLIENT_ID", "");
       const webRoot = resolve(import.meta.dirname, "..");
       const configFile = resolve(webRoot, "vite.config.ts");
       const result = await loadConfigFromFile(
@@ -125,9 +134,7 @@ describe("web Vite config", () => {
       );
 
       expect(result?.config.define).toMatchObject({
-        "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
         "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
-        "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify("https://chat.z.ai"),
       });
     },
   );

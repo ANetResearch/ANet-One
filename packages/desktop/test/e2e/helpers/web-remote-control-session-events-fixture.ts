@@ -25,7 +25,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
   mobilePush?: boolean;
   /** 上次启用远控时的 workspace；缺省为启动后会恢复的 workspacePath。 */
   lastEnabledWorkspacePath?: string;
-  regionalDesktop?: boolean;
 }): Promise<() => Promise<void>> {
   let linkedProfileEnabled = false;
   // 用例经 /__e2e/client-configs 追加的公开配置（如草稿模型迁移规则），只合并进 client/configs。
@@ -33,7 +32,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
   const relay = await createFakeRelayV2({
     users: {
       "mock-token": "anet-one-e2e-user",
-      ...(options.regionalDesktop ? { "mobile-own-token": "anet-one-e2e-user" } : {}),
     },
     onHttp: (call) => {
       if (call.path === "/__e2e/client-configs" && call.method === "POST") {
@@ -127,8 +125,8 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
     ANET_ONE_BASE_URL: relay.httpUrl,
     ANET_ONE_ENDPOINT_ORIGIN: relay.httpUrl,
     ANET_ONE_TEST_BASE_URL: relay.httpUrl,
-    ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL: relay.wsUrl,
-    ANET_ONE_WEB_REMOTE_CONTROL_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
+    ANET_ONE_REMOTE_RELAY_WS_URL: relay.wsUrl,
+    ANET_ONE_REMOTE_WEB_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
   };
   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
   Object.assign(process.env, envPatch);
@@ -167,7 +165,7 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
         }
         if (!origin) return;
         // 独立夹具可能避开已占用端口，手机配对必须使用 Vite 实际监听的端口。
-        process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL = new URL(
+        process.env.ANET_ONE_REMOTE_WEB_URL = new URL(
           new URL(options.webUrl!).pathname,
           origin,
         ).href;
@@ -176,21 +174,9 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
       web.stderr.on("data", (chunk) => process.stderr.write(chunk));
     });
   }
-  const desktopCredentials = options.regionalDesktop
-    ? {
-        "oauth:active_provider": "zai_cn",
-        "oauth:session_revision": "cn-mobile-initial",
-        "oauth:zai_cn:access_token": "cn-upstream-not-relay",
-        "oauth:zai_cn:user_info": JSON.stringify({ user_id: "anet-one-e2e-user", name: "ANet One E2E" }),
-        "oauth:linked_bigmodel": JSON.stringify({
-          userId: "anet-one-e2e-user",
-          customerId: "associated-customer",
-          accessToken: "linked-before",
-        }),
-        anetonejwttoken: "mock-token",
-      }
-    : WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS;
-  await writeFile(options.credentialsFile, JSON.stringify(desktopCredentials), { mode: 0o600 });
+  await writeFile(options.credentialsFile, JSON.stringify(WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS), {
+    mode: 0o600,
+  });
   const settings = JSON.parse(await readFile(options.settingsFile, "utf8"));
   await writeFile(
     options.settingsFile,

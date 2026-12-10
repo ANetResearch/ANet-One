@@ -3310,10 +3310,6 @@ const ptBR: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Conectando o celular",
   "webRemoteControl.triggerStatus.connected": "Celular conectado",
   "webRemoteControl.triggerStatus.error": "Falha no controle remoto",
-  "webRemoteControl.authRequired.title": "É necessário entrar",
-  "webRemoteControl.authRequired.description":
-    "Entre para controlar este computador pelo celular. Use a mesma conta nos dois dispositivos.",
-  "webRemoteControl.authRequired.login": "Entrar",
   "webRemoteControl.title": "Controle remoto pelo celular",
   "webRemoteControl.description":
     "Escaneie o QR code ou abra o link no celular para controlar este espaço de trabalho.",

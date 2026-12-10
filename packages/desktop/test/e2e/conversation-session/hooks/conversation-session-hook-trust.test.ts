@@ -302,7 +302,7 @@ describe("Workspace Hook Trust (HK05–HK07, HK18–HK19, HK21)", () => {
     }
     // 远控 fixture（web-remote-control-auth-gate-fixture 登记本 spec）提供本地 relay 与测试登录态，
     // 否则桌面端的远控弹窗会停在登录门禁，拿不到配对链接。
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint) throw new Error("HK19 requires the web remote control fixture");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     const executablePath =

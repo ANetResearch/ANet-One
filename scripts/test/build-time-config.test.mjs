@@ -51,13 +51,20 @@ test("在线服务地址只写入非空项，环境变量显式为空时覆盖�
   const defaultsPath = await writeDefaults("services.json", {
     ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
     ANET_ONE_SHARE_WEB_URL: "https://share.example.com/cn/share",
+    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
   });
   const config = await resolveBuildTimeConfig(
-    { ANET_ONE_SHARE_WEB_URL: "", ANET_ONE_UNRELATED_URL: "https://other.example.com" },
+    {
+      ANET_ONE_SHARE_WEB_URL: "",
+      ANET_ONE_REMOTE_RELAY_WS_URL: " wss://relay.example.com/ws ",
+      ANET_ONE_UNRELATED_URL: "https://other.example.com",
+    },
     { defaultsPath },
   );
   assert.deepEqual(config.productServiceEnv, {
     ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
+    ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws",
+    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
   });
 });
 

@@ -32,7 +32,7 @@ const CONTENT = '[data-testid^="chat-assistant-history-content-"]';
 async function assertMobileEmptyHistory() {
   const sessionId = (await getV4PaneSnapshot()).sessionId!;
   const pairingUrl = await obtainUnreadPairingUrl(
-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
   );
   const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
   const mobileBrowser = await chromium.launch({

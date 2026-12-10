@@ -89,6 +89,7 @@ export function createWindow(options: {
       initialWorkspacePurpose: options.bootstrap?.initialWorkspacePurpose,
       unavailableWorkspacePath: options.bootstrap?.unavailableWorkspacePath,
       conversationShareEnabled: options.bootstrap?.conversationShareEnabled,
+      webRemoteControlEnabled: options.bootstrap?.webRemoteControlEnabled,
     },
     logger: options.logger,
     deviceMid: options.deviceMid,

@@ -75,7 +75,7 @@ describe("Assistant code-comment 兼容语法：手机 /remote", () => {
       60_000,
     );
 
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint) throw new Error("mobile fixture missing");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;

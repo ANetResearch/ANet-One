@@ -294,7 +294,7 @@ export function createMobileTerminalScenario(remote: boolean) {
       if (!taskId) throw new Error(`${CASE}: remote persisted task required`);
     }
     const pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
     );
     webBrowser = await chromium.launch({
       ...(process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE

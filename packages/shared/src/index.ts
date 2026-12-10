@@ -113,6 +113,7 @@ export * from "./anet-one-network-debug-status.js";
 export * from "./anet-one-session-visible-content.js";
 export * from "./conversation-message-projection-policy.js";
 export * from "./conversation-share.js";
+export * from "./webRemoteControlEndpoints.js";
 export * from "./conversation-share-content.js";
 export * from "./conversation-preview-artifacts.js";
 export * from "./anet-one-session-task-status.js";

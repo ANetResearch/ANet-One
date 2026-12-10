@@ -2865,10 +2865,6 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "スマートフォンを接続中",
   "webRemoteControl.triggerStatus.connected": "スマートフォン接続済み",
   "webRemoteControl.triggerStatus.error": "リモート操作に失敗しました",
-  "webRemoteControl.authRequired.title": "サインインが必要です",
-  "webRemoteControl.authRequired.description":
-    "スマートフォンからこのコンピューターを操作するにはサインインしてください。両方のデバイスで同じアカウントを使用してください。",
-  "webRemoteControl.authRequired.login": "サインイン",
   "webRemoteControl.title": "モバイルリモート操作",
   "webRemoteControl.description":
     "スマートフォンで QR コードをスキャンするかリンクを開くと、このワークスペースを操作できます。",

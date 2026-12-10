@@ -3290,10 +3290,6 @@ const trTR: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Telefon bağlanıyor",
   "webRemoteControl.triggerStatus.connected": "Telefon bağlandı",
   "webRemoteControl.triggerStatus.error": "Uzaktan denetim bağlantısı kurulamadı",
-  "webRemoteControl.authRequired.title": "Oturum açmanız gerekiyor",
-  "webRemoteControl.authRequired.description":
-    "Bu bilgisayarı telefonunuzdan denetlemek için oturum açın. Her iki cihazda da aynı hesabı kullanın.",
-  "webRemoteControl.authRequired.login": "Oturum aç",
   "webRemoteControl.title": "Telefondan uzaktan denetim",
   "webRemoteControl.description":
     "Bu çalışma alanını denetlemek için telefonunuzla QR kodunu tarayın veya bağlantıyı telefonunuzda açın.",

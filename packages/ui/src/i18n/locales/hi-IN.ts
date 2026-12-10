@@ -3170,10 +3170,6 @@ const hiIN: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "फ़ोन कनेक्ट हो रहा है",
   "webRemoteControl.triggerStatus.connected": "फ़ोन कनेक्ट हो गया",
   "webRemoteControl.triggerStatus.error": "रिमोट कंट्रोल विफल रहा",
-  "webRemoteControl.authRequired.title": "लॉगिन करना ज़रूरी है",
-  "webRemoteControl.authRequired.description":
-    "अपने फ़ोन से इस कंप्यूटर को नियंत्रित करने के लिए लॉगिन करें। दोनों डिवाइस पर एक ही खाते का इस्तेमाल करें।",
-  "webRemoteControl.authRequired.login": "लॉगिन करें",
   "webRemoteControl.title": "मोबाइल रिमोट कंट्रोल",
   "webRemoteControl.description":
     "इस वर्कस्पेस को नियंत्रित करने के लिए अपने फ़ोन से QR कोड स्कैन करें या फ़ोन पर लिंक खोलें।",

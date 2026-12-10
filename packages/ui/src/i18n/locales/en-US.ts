@@ -3287,10 +3287,9 @@ const enUS: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Connecting phone",
   "webRemoteControl.triggerStatus.connected": "Phone connected",
   "webRemoteControl.triggerStatus.error": "Remote control failed",
-  "webRemoteControl.authRequired.title": "Sign in required",
-  "webRemoteControl.authRequired.description":
-    "Sign in to control this computer from your phone. Use the same account on both devices.",
-  "webRemoteControl.authRequired.login": "Sign in",
+  "webRemoteControl.pairingUnavailable.title": "Pairing is not available",
+  "webRemoteControl.pairingUnavailable.description":
+    "The remote control relay requires a pairing credential that this build does not provide.",
   "webRemoteControl.title": "Mobile remote control",
   "webRemoteControl.description":
     "Scan the QR code or open the link on your phone to control this workspace.",

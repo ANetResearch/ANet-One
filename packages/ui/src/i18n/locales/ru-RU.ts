@@ -2837,10 +2837,6 @@ const ruRU: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Подключение телефона",
   "webRemoteControl.triggerStatus.connected": "Телефон подключён",
   "webRemoteControl.triggerStatus.error": "Ошибка удалённого управления",
-  "webRemoteControl.authRequired.title": "Требуется вход",
-  "webRemoteControl.authRequired.description":
-    "Войдите, чтобы управлять этим компьютером с телефона. Используйте один аккаунт на обоих устройствах.",
-  "webRemoteControl.authRequired.login": "Войти",
   "webRemoteControl.title": "Мобильное управление",
   "webRemoteControl.description":
     "Отсканируйте QR-код или откройте ссылку на телефоне, чтобы управлять этим рабочим пространством.",

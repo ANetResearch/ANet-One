@@ -2782,10 +2782,6 @@ const koKR: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "휴대폰 연결 중",
   "webRemoteControl.triggerStatus.connected": "휴대폰 연결됨",
   "webRemoteControl.triggerStatus.error": "원격 제어 실패",
-  "webRemoteControl.authRequired.title": "로그인 필요",
-  "webRemoteControl.authRequired.description":
-    "휴대폰에서 이 컴퓨터를 제어하려면 로그인하세요. 두 기기에서 같은 계정을 사용하세요.",
-  "webRemoteControl.authRequired.login": "로그인",
   "webRemoteControl.title": "모바일 원격 제어",
   "webRemoteControl.description":
     "휴대폰에서 QR 코드를 스캔하거나 링크를 열어 이 워크스페이스를 제어하세요.",

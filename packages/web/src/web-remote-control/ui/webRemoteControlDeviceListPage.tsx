@@ -9,33 +9,27 @@ import {
 } from "#src/web-remote-control/ui/webRemoteControlConnectionSheet.js";
 import type {
   WebRemoteControlDeviceGroup,
-  WebRemoteControlDeviceListAccount,
   WebRemoteControlDeviceListView,
 } from "#src/web-remote-control/contract.js";
 
 import type { WebRemoteControlScreenLocale } from "#src/web-remote-control/domain/webRemoteControlScreenCopy.js";
-import { WebRemoteControlSwitchAccountDialog } from "#src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.js";
 
 const copyByLocale = {
   "zh-CN": {
     title: "选择电脑",
-    switchAccount: "切换",
-    switchAccountFallback: "切换账号",
     refresh: "刷新",
     loading: "正在加载设备…",
     online: "在线",
     offline: "离线",
     unnamed: "未命名设备",
     connections: (count: number) => `${count} 个连接`,
-    notFound: "没看到你的电脑？在电脑端 ANet One 登录同一账号并开启远程控制，然后刷新。",
+    notFound: "未列出所需电脑时，请在该电脑的 ANet One 中开启远程控制，然后刷新。",
     emptyTitle: "暂无设备",
-    emptyDescription: "在电脑端登录同一账号并开启 Web 远程控制，然后刷新列表。",
-    error: "无法加载设备，请检查网络后刷新。",
+    emptyDescription: "请在电脑端 ANet One 中开启远程控制，然后刷新列表。",
+    error: "无法加载设备。请检查网络连接后刷新。",
   },
   "en-US": {
     title: "Choose a computer",
-    switchAccount: "Switch",
-    switchAccountFallback: "Switch account",
     refresh: "Refresh",
     loading: "Loading devices…",
     online: "Online",
@@ -43,28 +37,20 @@ const copyByLocale = {
     unnamed: "Unnamed device",
     connections: (count: number) => `${count} connections`,
     notFound:
-      "Don't see your computer? Sign in to ANet One on it with the same account, turn on remote control, then refresh.",
-    emptyTitle: "No devices yet",
-    emptyDescription:
-      "Sign in with the same account on your computer, enable Web remote control, then refresh this list.",
-    error: "Could not load devices. Check your connection and refresh.",
+      "If a computer is not listed, turn on remote control in ANet One on that computer, then refresh.",
+    emptyTitle: "No devices",
+    emptyDescription: "Turn on remote control in ANet One on the computer, then refresh this list.",
+    error: "Devices could not be loaded. Check the network connection, then refresh.",
   },
 };
 
 type DeviceListCopy = (typeof copyByLocale)["zh-CN"];
-
-const PROVIDER_LABELS: Record<WebRemoteControlDeviceListAccount["provider"], string> = {
-  zai: "Z.ai",
-  zai_cn: "Z.ai",
-  bigmodel: "BigModel",
-};
 
 interface WebRemoteControlDeviceListPageProps {
   view: WebRemoteControlDeviceListView;
   locale: WebRemoteControlScreenLocale;
   onSelect(sid: string): void;
   onRefresh(): void;
-  onSwitchAccount(): void;
   /** 多连接弹层的“启动于”相对时间基准，测试注入。 */
   now?: () => number;
 }
@@ -176,64 +162,11 @@ function DeviceSection({
   );
 }
 
-function AccountRow({
-  account,
-  copy,
-  locale,
-  onSwitchAccount,
-}: {
-  account?: WebRemoteControlDeviceListAccount;
-  copy: DeviceListCopy;
-  locale: WebRemoteControlScreenLocale;
-  onSwitchAccount(): void;
-}) {
-  const switchButton = (label: string) => (
-    <WebRemoteControlSwitchAccountDialog locale={locale} onConfirm={onSwitchAccount}>
-      <Button
-        type="button"
-        variant="ghost"
-        className="-my-2 h-9 shrink-0 rounded-lg px-2 font-medium focus-visible:bg-hover"
-      >
-        {label}
-      </Button>
-    </WebRemoteControlSwitchAccountDialog>
-  );
-  if (!account) {
-    return (
-      <div className="-ml-2 mt-1 flex items-center">{switchButton(copy.switchAccountFallback)}</div>
-    );
-  }
-  return (
-    <div className="mt-1 flex min-w-0 items-center gap-2 text-ui-sm text-foreground-subtle">
-      {account.avatarUrl ? (
-        <img
-          src={account.avatarUrl}
-          alt=""
-          aria-hidden="true"
-          className="size-5 shrink-0 rounded-full object-cover"
-        />
-      ) : (
-        <span
-          aria-hidden="true"
-          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-ui-xs font-semibold text-foreground"
-        >
-          {Array.from(account.displayName.trim())[0]?.toUpperCase() ?? "?"}
-        </span>
-      )}
-      <span className="min-w-0 truncate">
-        {account.displayName} · {PROVIDER_LABELS[account.provider]}
-      </span>
-      {switchButton(copy.switchAccount)}
-    </div>
-  );
-}
-
 export function WebRemoteControlDeviceListPage({
   view,
   locale,
   onSelect,
   onRefresh,
-  onSwitchAccount,
   now = () => Date.now(),
 }: WebRemoteControlDeviceListPageProps) {
   const copy = copyByLocale[locale];
@@ -272,12 +205,6 @@ export function WebRemoteControlDeviceListPage({
             />
           </Button>
         </div>
-        <AccountRow
-          account={view.account}
-          copy={copy}
-          locale={locale}
-          onSwitchAccount={onSwitchAccount}
-        />
 
         {view.error ? (
           <p role="alert" className="mt-5 px-1 text-ui-sm text-destructive">

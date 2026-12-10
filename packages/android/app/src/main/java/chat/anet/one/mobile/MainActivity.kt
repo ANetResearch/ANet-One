@@ -1,4 +1,4 @@
-package com.example.anet_one_mobile
+package chat.anet.one.mobile
 
 import android.Manifest
 import android.content.Intent
@@ -12,12 +12,12 @@ import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
-import com.example.anet_one_mobile.remote.RemoteControlKeepAliveService
-import com.example.anet_one_mobile.remote.RemoteControlRecentLink
-import com.example.anet_one_mobile.remote.RemoteControlRecentLinksStore
-import com.example.anet_one_mobile.remote.RemoteControlUrlPolicy
-import com.example.anet_one_mobile.ui.RemoteControlApp
-import com.example.anet_one_mobile.ui.theme.AnetOnemobileTheme
+import chat.anet.one.mobile.remote.RemoteControlKeepAliveService
+import chat.anet.one.mobile.remote.RemoteControlRecentLink
+import chat.anet.one.mobile.remote.RemoteControlRecentLinksStore
+import chat.anet.one.mobile.remote.RemoteControlUrlPolicy
+import chat.anet.one.mobile.ui.RemoteControlApp
+import chat.anet.one.mobile.ui.theme.ANetOneMobileTheme
 
 class MainActivity : ComponentActivity() {
     private var remoteUrl by mutableStateOf<String?>(null)
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         launchRemoteUrl?.let { openRemoteUrl(it) }
 
         setContent {
-            AnetOnemobileTheme {
+            ANetOneMobileTheme {
                 RemoteControlApp(
                     remoteUrl = remoteUrl,
                     recentLinks = recentLinks,

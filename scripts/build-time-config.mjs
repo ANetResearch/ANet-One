@@ -21,6 +21,8 @@ const ENABLED_VALUES = new Set(["1", "true", "yes"]);
 export const BUILD_TIME_PRODUCT_SERVICE_ENV_KEYS = Object.freeze([
   "ANET_ONE_SHARE_SERVICE_ORIGIN",
   "ANET_ONE_SHARE_WEB_URL",
+  "ANET_ONE_REMOTE_RELAY_WS_URL",
+  "ANET_ONE_REMOTE_WEB_URL",
 ]);
 
 async function readPrivateDefaults(path) {

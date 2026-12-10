@@ -3276,10 +3276,6 @@ const idID: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Sedang menghubungkan ponsel",
   "webRemoteControl.triggerStatus.connected": "Ponsel terhubung",
   "webRemoteControl.triggerStatus.error": "Kendali jarak jauh gagal",
-  "webRemoteControl.authRequired.title": "Anda perlu masuk",
-  "webRemoteControl.authRequired.description":
-    "Masuk untuk mengendalikan komputer ini dari ponsel. Gunakan akun yang sama di kedua perangkat.",
-  "webRemoteControl.authRequired.login": "Masuk",
   "webRemoteControl.title": "Kendali jarak jauh dari ponsel",
   "webRemoteControl.description":
     "Pindai kode QR atau buka tautan di ponsel untuk mengendalikan workspace ini.",

@@ -111,6 +111,28 @@ which the application shows as a refusal with a retry action. The public share
 page requests previews anonymously from the configured share origin, or from
 its own origin when none is set.
 
+Remote control
+==============
+
+Remote control from a phone needs a relay (``ANET_ONE_REMOTE_RELAY_WS_URL``,
+``ws`` or ``wss``) and the phone page (``ANET_ONE_REMOTE_WEB_URL``, ``http`` or
+``https``), set at build time or in the environment at launch. Without both, the
+remote control manager does not start or poll, and no part of the interface
+offers remote control; the bot integrations (WeChat, Feishu, Lark, Telegram),
+which are set up from the remote control dialog, are hidden with it.
+
+Upstream paired a phone through the vendor's account: the phone signed in to
+the vendor, and the relay matched both sides by the vendor's user id. That
+sign-in is removed and no other pairing method exists yet, so even with both
+addresses configured, pairing reports that it is not available and no request
+reaches the relay. The phone page shows the same notice. The phone no longer
+sends usage reports to the desktop application.
+
+The Android shell (``packages/android``) has the application id
+``chat.anet.one.mobile``. Its default remote control address is the Gradle
+property ``remoteControlDefaultUrl``, empty by default; only ``https``
+addresses on that host are opened.
+
 Model requests
 ==============
 

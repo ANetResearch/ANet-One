@@ -175,7 +175,7 @@ describe("SID01–SID05: 会话 ID 创建、历史引用和完整重启恢复", 
 
   it("手机 shared-host 恢复两种旧 ID，引用发送后刷新仍保留原身份", async function () {
     this.timeout(180000);
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint) throw new Error("SID 手机验收需要隔离 Web/relay fixture");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
@@ -571,7 +571,7 @@ function pendingCreateEntry(command: CommandEnvelope) {
 }
 
 async function resendOnMobile(command: CommandEnvelope): Promise<string> {
-  const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+  const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
   if (!endpoint) throw new Error("SID 手机重发需要隔离 Web/relay fixture");
   const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
   const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;

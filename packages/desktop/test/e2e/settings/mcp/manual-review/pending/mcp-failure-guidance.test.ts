@@ -140,9 +140,7 @@ describe("MCP 启动失败处理建议（候选）", () => {
   it("MCP-DIAG-02: 手机窄屏可读，恢复后刷新清除旧错误", async function () {
     this.timeout(180_000);
     await clickTestIdByDom(TID_SETTINGS_BACK_BUTTON);
-    const url = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
-    );
+    const url = await obtainUnreadPairingUrl(new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin);
     const mobile = await chromium.launch({ channel: "chrome", headless: true });
     const context = await mobile.newContext({ viewport: { width: 390, height: 844 } });
     await seedMobileFixtureLogin(context);

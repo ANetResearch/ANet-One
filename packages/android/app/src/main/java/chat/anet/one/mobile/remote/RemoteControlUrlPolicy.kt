@@ -1,12 +1,23 @@
-package com.example.anet_one_mobile.remote
+package chat.anet.one.mobile.remote
 
 import android.net.Uri
-import com.example.anet_one_mobile.BuildConfig
+import chat.anet.one.mobile.BuildConfig
 
 private const val ANET_ONE_REMOTE_SCHEME = "anet-one"
 private const val ANET_ONE_REMOTE_HOST = "remote"
 
+/**
+ * 远程控制页面地址的准入规则。
+ *
+ * 所有构建只接受 https 且主机与 Gradle 属性 remoteControlDefaultUrl
+ * （BuildConfig.REMOTE_CONTROL_DEFAULT_URL）主机相同的地址；该属性为空时不接受任何地址，
+ * anet-one://remote 链接也无法展开。debug 包另外接受本机与局域网的开发地址。
+ */
 object RemoteControlUrlPolicy {
+    private val configuredBaseUri: Uri? by lazy {
+        parseConfiguredBaseUri(BuildConfig.REMOTE_CONTROL_DEFAULT_URL)
+    }
+
     fun resolve(raw: String?): String? {
         val trimmed = raw?.trim().orEmpty()
         if (trimmed.isEmpty()) {
@@ -38,8 +49,21 @@ object RemoteControlUrlPolicy {
         return isAllowedRemoteUrl(uri)
     }
 
-    private fun buildDefaultRemoteUrl(uri: Uri): String {
-        val base = Uri.parse(BuildConfig.REMOTE_CONTROL_DEFAULT_URL).buildUpon()
+    private fun parseConfiguredBaseUri(raw: String): Uri? {
+        val trimmed = raw.trim()
+        if (trimmed.isEmpty()) {
+            return null
+        }
+        val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return null
+        if (uri.scheme?.lowercase() != "https" || uri.host.isNullOrEmpty()) {
+            return null
+        }
+        return uri
+    }
+
+    /** anet-one://remote?... 展开为已配置的手机网页地址；未配置时返回 null。 */
+    private fun buildDefaultRemoteUrl(uri: Uri): String? {
+        val base = configuredBaseUri?.buildUpon() ?: return null
         uri.encodedQuery?.let { base.encodedQuery(it) }
         uri.encodedFragment?.let { base.encodedFragment(it) }
         return base.build().toString()
@@ -48,9 +72,9 @@ object RemoteControlUrlPolicy {
     private fun isAllowedRemoteUrl(uri: Uri): Boolean {
         val scheme = uri.scheme?.lowercase()
         val host = uri.host?.lowercase().orEmpty()
-        val path = uri.path.orEmpty()
+        val configuredHost = configuredBaseUri?.host?.lowercase()
 
-        if (scheme == "https" && host == "zcode.z.ai" && path.startsWith("/remote")) {
+        if (scheme == "https" && configuredHost != null && host == configuredHost) {
             return true
         }
 
@@ -58,13 +82,10 @@ object RemoteControlUrlPolicy {
             return false
         }
 
-        // Bugfix: 开发机真机调试时二维码会指向局域网 Vite 地址。
-        // 生产包仍只允许 zcode.z.ai，debug 包才放开测试域、本机和局域网 http/https，避免远控壳变成任意浏览器。
-        if (!path.startsWith("/remote")) {
+        // 开发机真机调试时二维码会指向本机或局域网 Vite 地址。
+        // 只有 debug 包放开本机和局域网的 http/https 地址，避免远控壳变成任意浏览器。
+        if (!uri.path.orEmpty().startsWith("/remote")) {
             return false
-        }
-        if (host == "zcode.z.ai") {
-            return scheme == "https"
         }
         return (scheme == "http" || scheme == "https") && isDebugHost(host)
     }

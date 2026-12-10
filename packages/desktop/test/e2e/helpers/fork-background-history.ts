@@ -196,7 +196,7 @@ function hasForkFailureToast() {
 
 async function assertMobileFork(parentId: string, finalText: string) {
   const pairingUrl = await obtainUnreadPairingUrl(
-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
   );
   const webBrowser = await chromium.launch({
     executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,

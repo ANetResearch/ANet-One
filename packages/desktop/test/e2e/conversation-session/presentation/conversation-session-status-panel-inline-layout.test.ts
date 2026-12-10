@@ -180,7 +180,7 @@ describe("会话区 status panel inline layout E2E", () => {
 
   it("手机 Web 打开历史对话和刷新时输入区无布局过渡，深浅主题均不溢出", async function () {
     this.timeout(180000);
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint || !completedTaskId) throw new Error("mobile fixture or completed task missing");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;

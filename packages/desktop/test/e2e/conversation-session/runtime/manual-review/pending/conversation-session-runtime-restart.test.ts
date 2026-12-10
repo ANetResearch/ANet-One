@@ -82,7 +82,7 @@ describe("单任务运行实例重启", () => {
     if (!sessionId) throw new Error("缺少持久任务身份");
     const selector = `[data-session-id="${sessionId}"]`;
     const pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
     );
     webBrowser = await chromium.launch({
       executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,

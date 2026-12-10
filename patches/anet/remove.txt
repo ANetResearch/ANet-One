@@ -319,3 +319,11 @@ packages/web-share/src/ShareAuthPages.tsx
 packages/web/src/share-manage/
 packages/web/test/e2e/sharing/authentication/
 packages/web/test/e2e/sharing/content/manual-review/pending/share-manage.mjs
+
+# 0031-remote-control-configured: Make remote control a configured service, off by default
+packages/desktop/test/e2e/fixtures/cases/auth-config/web-remote-control-regional-login.json
+packages/desktop/test/e2e/remote-control/authentication/manual-review/
+packages/web/src/auth/
+packages/web/src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.tsx
+packages/web/test/e2e/remote-control/authentication/manual-review/pending/regional-login.mjs
+packages/web/test/e2e/remote-control/authentication/manual-review/pending/remote-login-v2.mjs

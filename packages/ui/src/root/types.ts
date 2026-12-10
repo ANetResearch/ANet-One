@@ -97,7 +97,7 @@ export interface RootProps {
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
   /** 手机 Web 远控初始 workspace 注入前继续展示的入口 loading，桌面端不使用 */
   initialWorkspaceLoadingFallback?: ReactNode;
-  /** Web 远程控制入口能力开关；默认只在 development 启用 */
+  /** Web 远程控制入口能力开关；缺省关闭，桌面端在产品配置了中继与手机网页地址时开启。 */
   webRemoteControlFeatureEnabled?: boolean;
   /** Assistant code-comment 卡片灰度；默认关闭，关闭时保留原始 directive。 */
   assistantCodeCommentCardsEnabled?: boolean;

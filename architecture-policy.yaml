@@ -695,7 +695,6 @@ modules:
       - shared
       - ui
       - web
-      - web-auth
       - web-remote-relay
     publicEntrypoints:
       - packages/web/src/web-remote-control/index.ts
@@ -1738,21 +1737,6 @@ modules:
     layers:
       ui: .
     owner: conversation
-
-  - id: web-auth
-    roots:
-      - packages/web/src/auth
-    managed: true
-    requires:
-      - mobile-ui
-      - shared
-      - ui
-    publicEntrypoints:
-      - packages/web/src/auth/index.ts
-      - packages/web/src/auth/contract.ts
-    layers:
-      app: .
-    owner: identity
 
   - id: credential-security
     roots:

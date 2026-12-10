@@ -1,4 +1,4 @@
-package com.example.anet_one_mobile.ui
+package chat.anet.one.mobile.ui
 
 import android.annotation.SuppressLint
 import android.Manifest
@@ -67,12 +67,12 @@ import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.LifecycleOwner
 import androidx.lifecycle.compose.LocalLifecycleOwner
-import com.example.anet_one_mobile.BuildConfig
-import com.example.anet_one_mobile.R
-import com.example.anet_one_mobile.remote.RemoteControlRecentLink
-import com.example.anet_one_mobile.remote.RemoteControlUrlPolicy
-import com.example.anet_one_mobile.remote.displaySubtitle
-import com.example.anet_one_mobile.remote.displayTitle
+import chat.anet.one.mobile.BuildConfig
+import chat.anet.one.mobile.R
+import chat.anet.one.mobile.remote.RemoteControlRecentLink
+import chat.anet.one.mobile.remote.RemoteControlUrlPolicy
+import chat.anet.one.mobile.remote.displaySubtitle
+import chat.anet.one.mobile.remote.displayTitle
 import com.google.mlkit.vision.barcode.BarcodeScanner
 import com.google.mlkit.vision.barcode.BarcodeScanning
 import com.google.mlkit.vision.barcode.common.Barcode

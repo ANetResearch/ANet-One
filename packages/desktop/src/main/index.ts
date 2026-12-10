@@ -65,8 +65,6 @@ import { homedir, hostname } from "node:os";
 import {
   createCredentialService,
   createSettingService,
-  createTelemetryUserIdLoader,
-  createTelemetryAuthorizationLoader,
   buildRuntimeProcessEnvPatch,
   captureLoginShellEnvSnapshot,
   getAppConfigDir,
@@ -94,13 +92,12 @@ import {
   ANET_ONE_RELEASE_FEED_URL,
   resolveConversationShareEndpoints,
   resolveRuntimeANetOneProductServices,
+  resolveWebRemoteControlEndpoints,
   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
   toZhOrEnLocale,
   TEST_ANET_ONE_ENDPOINT_ORIGIN,
   ANET_ONE_VERSION,
-  buildANetOneEndpointUrls,
-  resolveWebRemoteControlRelayWsUrl,
   resolveANetOneEndpointOrigin,
   resolveConfigServiceUrl,
   type UpdateStatePayload,
@@ -702,6 +699,9 @@ const desktopProductServices = resolveRuntimeANetOneProductServices({
   ...process.env,
 });
 const conversationShareEnabled = resolveConversationShareEndpoints(desktopProductServices) !== null;
+// 远程控制：中继与手机网页地址都配置时才开放入口；未配置时功能门关闭，不连接任何中继。
+const webRemoteControlEndpoints = resolveWebRemoteControlEndpoints(desktopProductServices);
+const webRemoteControlEnabled = webRemoteControlEndpoints !== null;
 interface RuntimeProcessEnvPreparation {
   patchPromise: Promise<Record<string, string>>;
   fallbackPatch: Record<string, string>;
@@ -1037,11 +1037,6 @@ const remoteSessionManager = createRemoteWorkspaceSessionManager({
   webRemoteControlManagerRef,
 });
 
-// 复用既有只读账号入口；HTTP 由 main 的 Node fetch 执行，不触发 host OAuth 登出。
-const loadRemoteControlUserId = createTelemetryUserIdLoader(webRemoteControlCredentialService);
-const loadRemoteControlAuthorization = createTelemetryAuthorizationLoader(
-  webRemoteControlCredentialService,
-);
 const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAttachments({
   windowHostProcessMap,
   attachRemoteWorkspaceSessionHost: remoteSessionManager.attachRemoteWorkspaceSessionHost,
@@ -1082,12 +1077,6 @@ const rendererActionTraceBroker = createRendererActionTraceBroker({
 });
 let disposeRendererActionTraceIpc: (() => void) | undefined;
 const webRemoteControlAppVersion = ANET_ONE_VERSION || app.getVersion();
-const defaultANetOneEndpointUrls = buildANetOneEndpointUrls(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN, {
-  appVersion: webRemoteControlAppVersion,
-});
-const webRemoteControlRelayWsEnvOverride =
-  process.env["ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL"]?.trim();
-const webRemoteControlUrlEnvOverride = process.env["ANET_ONE_WEB_REMOTE_CONTROL_URL"]?.trim();
 
 function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
   try {
@@ -1124,34 +1113,17 @@ function getMobileLogSink(): MobileLogSink {
 
 const webRemoteControlManager = createWebRemoteControlManager({
   mobileLogSink: { append: (target, events) => getMobileLogSink().append(target, events) },
-  getEndpointUrls: async () => {
-    const derived = buildANetOneEndpointUrls(await resolveCurrentANetOneEndpointOrigin(), {
-      appVersion: webRemoteControlAppVersion,
-    });
-    return {
-      ...derived,
-      relayWsUrl: resolveWebRemoteControlRelayWsUrl({
-        endpointOrigin: derived.origin,
-        overrideUrl: webRemoteControlRelayWsEnvOverride,
-      }),
-      remoteUrl: webRemoteControlUrlEnvOverride || derived.remoteUrl,
-    };
-  },
-  relayWsUrl: resolveWebRemoteControlRelayWsUrl({
-    endpointOrigin: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-    overrideUrl: webRemoteControlRelayWsEnvOverride,
-  }),
-  mobileRemoteControlUrl: webRemoteControlUrlEnvOverride || defaultANetOneEndpointUrls.remoteUrl,
+  // 产品配置的中继与手机网页地址；未配置时功能门关闭，这两个值不会被使用。
+  relayWsUrl: webRemoteControlEndpoints?.relayWsUrl ?? "",
+  mobileRemoteControlUrl: webRemoteControlEndpoints?.remoteWebUrl ?? "",
   // 远控通知轮询在模块加载时就启动，界面语言确定前不带语言头（不拿默认中文冒充）。
   getClientLanguage: resolveKnownApplicationLocale,
   deviceMid,
   deviceName: hostname(),
   appVersion: webRemoteControlAppVersion,
-  getLogin: async () => {
-    const userId = await loadRemoteControlUserId();
-    const authorization = await loadRemoteControlAuthorization(userId);
-    return authorization ? { userId, jwt: authorization.slice("Bearer ".length) } : undefined;
-  },
+  // 中继凭据端口：不读取厂商 JWT 与用户 id。自托管中继的配对方案不在本分发范围内，
+  // 因此始终没有凭据；开启远程控制时报告需要授权，且在发出任何网络请求之前停止。
+  getLogin: async () => undefined,
   deviceStorage: createWebRemoteControlDeviceStorage({
     deleteLegacyCredential: () =>
       webRemoteControlCredentialService.delete("web-remote-control:external-relay:pass_hash"),
@@ -1175,7 +1147,7 @@ const webRemoteControlManager = createWebRemoteControlManager({
       });
     },
   },
-  featureGate: createWebRemoteControlFeatureGate(),
+  featureGate: createWebRemoteControlFeatureGate(webRemoteControlEnabled),
   logger,
   relayMessageLogger: webRemoteControlRelayLogger,
   platformHandlers: {
@@ -2333,6 +2305,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
       initialWorkspacePurpose: startupBootstrap.initialWorkspacePurpose,
       unavailableWorkspacePath: startupBootstrap.unavailableWorkspacePath,
       conversationShareEnabled,
+      webRemoteControlEnabled,
     },
     agentWarmupTargets: startupBootstrap.agentWarmupTargets,
     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有

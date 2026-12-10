@@ -18,7 +18,8 @@ interface ImportMetaEnv {
   readonly VITE_ANET_ONE_ENDPOINT_ORIGIN?: string;
   /** 分享 API 源（产品配置 shareServiceOrigin）；为空时与页面同源。 */
   readonly VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?: string;
-  readonly VITE_ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL?: string;
+  /** 远程控制中继地址（产品配置 remoteRelayWsUrl）；为空时使用页面同源的 /api/v1/remote/ws2。 */
+  readonly VITE_ANET_ONE_REMOTE_RELAY_WS_URL?: string;
   /** 产品配置的反馈表单地址（feedbackFormUrl），构建期注入；为空时不显示入口。 */
   readonly VITE_ANET_ONE_FEEDBACK_FORM_URL?: string;
 }

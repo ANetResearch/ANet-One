@@ -249,7 +249,7 @@ describe("CST Composer 首发结算与提示交接", () => {
   it("CST05 手机 Enter 换行，按钮首发清空且提示连续", async function () {
     this.timeout(150_000);
     const pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
     );
     const mobileBrowser = await chromium.launch({ channel: "chrome", headless: true });
     try {

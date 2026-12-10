@@ -89,7 +89,7 @@ it.each([
     const root = await mkdtemp(join(tmpdir(), "remote-mobile-fixture-"));
     const credentialsFile = join(root, "credentials.json");
     const settingsFile = join(root, "setting.json");
-    const previousUrl = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const previousUrl = process.env.ANET_ONE_REMOTE_WEB_URL;
     const previousForceColor = process.env.FORCE_COLOR;
     // wdio CLI 会给 worker 注入 FORCE_COLOR（非 TTY 为 "0"，TTY 为 "1"），fixture 必须在该环境下识别 Web 就绪。
     process.env.FORCE_COLOR = "0";
@@ -104,7 +104,7 @@ it.each([
         webUrl: "http://127.0.0.1:0/remote/v4",
       });
       expect(close).not.toBeNull();
-      const webUrl = new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!);
+      const webUrl = new URL(process.env.ANET_ONE_REMOTE_WEB_URL!);
       expect(webUrl.hostname).toBe("127.0.0.1");
       expect(Number(webUrl.port)).toBeGreaterThan(0);
       expect(webUrl.pathname).toBe("/remote/v4");
@@ -127,7 +127,7 @@ it.each([
       expect(mapClientScenesToDraftSuggestedPromptItems(scenes.data)).toEqual([]);
       await close!();
       close = null;
-      expect(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL).toBe(previousUrl);
+      expect(process.env.ANET_ONE_REMOTE_WEB_URL).toBe(previousUrl);
       await expect(fetch(new URL("/api/v1/remote/device", origin))).rejects.toThrow();
     } finally {
       await close?.();

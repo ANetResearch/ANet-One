@@ -271,7 +271,7 @@ describe("B09 排队消息冻结编辑：桌面与手机", () => {
 
   async function openMobileTask(taskId: string): Promise<Page> {
     const pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
     );
     webBrowser = await chromium.launch({
       ...(process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE

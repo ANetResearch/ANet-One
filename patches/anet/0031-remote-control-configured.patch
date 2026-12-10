@@ -1,0 +1,3073 @@
+Subject: Make remote control a configured service, off by default
+
+Remote control now reads the product services remoteRelayWsUrl and
+remoteWebUrl (ANET_ONE_REMOTE_RELAY_WS_URL, ANET_ONE_REMOTE_WEB_URL),
+resolved from the runtime environment over the build-time product
+configuration. Both addresses are empty by default.
+
+Changed:
+- shared: resolveWebRemoteControlEndpoints returns the relay (ws/wss)
+  and phone page (http/https) addresses only when both are configured.
+  The build-time product service keys include both addresses.
+- Desktop main: without both addresses the manager is created with
+  createWebRemoteControlFeatureGate(false), so it neither starts nor
+  polls notifications; the renderer receives a webRemoteControl window
+  flag and passes it to Root, whose feature context now defaults to off.
+  With both addresses the relay and QR base come from the product
+  configuration. The relay credential port returns no credential: no
+  vendor JWT and no vendor user id are read, so starting reports
+  auth-required before any network request. A self-hosted pairing
+  design is out of scope.
+- Desktop dialog: the auth-required panel explains that pairing is not
+  available; the sign-in button is removed (new keys
+  webRemoteControl.pairingUnavailable.* in en-US and zh-CN).
+- Phone web page: the entry takes a relay credential port instead of
+  the vendor auth service; the default port returns null and the page
+  shows a pairing-unavailable screen without requesting the relay. The
+  relay address comes from the build-time remoteRelayWsUrl, else the
+  page origin. Account rows, switch-account dialogs and vendor
+  provider labels are removed; the copy is neutral.
+- Android shell: applicationId and namespace chat.anet.one.mobile, Kotlin
+  package moved to chat.anet.one.mobile, theme Theme.ANetOneMobile and
+  ANetOneMobileTheme. The Gradle property remoteControlDefaultUrl (empty
+  by default) feeds BuildConfig.REMOTE_CONTROL_DEFAULT_URL and the App
+  Link filter host; RemoteControlUrlPolicy accepts only https URLs on
+  that host, nothing when it is empty, and keeps the debug-only local
+  allowances. Strings use a neutral example URL and formal wording.
+
+Removed:
+- The phone vendor OAuth flow: packages/web/src/auth (login, callback,
+  regional login, credential repository), its architecture policy
+  entry, the OAuth defines in the web Vite configuration and the
+  vendor login manual-review scripts and e2e case.
+- The telemetry-report payload from the remote protocol, the phone
+  sender and the desktop handler; no capability flag depended on it.
+- The webRemoteControl.authRequired.* keys in all locales and the old
+  ANET_ONE_WEB_REMOTE_CONTROL_* environment names (e2e fixtures and the
+  dev script now use the product names).
+
+Tests: new unit checks for the unconfigured state
+(webRemoteControlEndpoints, webRemoteControlFeatureGate), updated web
+Vite configuration and build-time configuration tests, and the remote
+auth gate e2e spec now asserts the pairing-unavailable panel with no
+relay HTTP or WebSocket traffic.
+
+Files: 77 modified, 3 added, 9 renamed; 20 removed files are listed in remove.txt
+---
+diff --git a/.env.example b/.env.example
+index 5d181041..ea49e07b 100644
+--- a/.env.example
++++ b/.env.example
+@@ -12,6 +12,12 @@ ANET_ONE_CDN_BASE_URL=https://cdn-zcode.z.ai
+ # 路径须为 /cn/share。请求不携带任何凭据。
+ ANET_ONE_SHARE_SERVICE_ORIGIN=
+ ANET_ONE_SHARE_WEB_URL=
++
++# 远程控制（缺省为空：功能关闭，不显示入口，不连接中继）。两项都填写时启用。
++# 中继 WebSocket 地址（ws/wss）与手机网页地址（http/https，二维码以它为基址）。
++# 本分发不提供中继配对凭据，启用后入口说明无法配对；配对方案需由部署方另行提供。
++ANET_ONE_REMOTE_RELAY_WS_URL=
++ANET_ONE_REMOTE_WEB_URL=
+ # 远程资源完整覆盖地址，必须包含与运行版本匹配的版本号；删除此项可自动按版本推导。
+ ANET_ONE_REMOTE_ASSET_CDN_BASE_URL=https://cdn-zcode.z.ai/anet-one/electron/releases/3.14.0
+ 
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 04affe64..40b3d593 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -695,7 +695,6 @@ modules:
+       - shared
+       - ui
+       - web
+-      - web-auth
+       - web-remote-relay
+     publicEntrypoints:
+       - packages/web/src/web-remote-control/index.ts
+@@ -1739,21 +1738,6 @@ modules:
+       ui: .
+     owner: conversation
+ 
+-  - id: web-auth
+-    roots:
+-      - packages/web/src/auth
+-    managed: true
+-    requires:
+-      - mobile-ui
+-      - shared
+-      - ui
+-    publicEntrypoints:
+-      - packages/web/src/auth/index.ts
+-      - packages/web/src/auth/contract.ts
+-    layers:
+-      app: .
+-    owner: identity
+-
+   - id: credential-security
+     roots:
+       - packages/shared/src/credential-security
+diff --git a/packages/android/app/build.gradle.kts b/packages/android/app/build.gradle.kts
+index e4159cf0..3478cb5a 100644
+--- a/packages/android/app/build.gradle.kts
++++ b/packages/android/app/build.gradle.kts
+@@ -3,8 +3,26 @@ plugins {
+     alias(libs.plugins.kotlin.compose)
+ }
+ 
++// 远程控制手机网页地址（对应产品配置 remoteWebUrl），由 Gradle 属性 remoteControlDefaultUrl 提供，缺省为空。
++// 为空时发布包不接受任何远程地址；设置后只接受 https 且主机与该地址相同的链接。
++// 例：./gradlew assembleRelease -PremoteControlDefaultUrl=https://remote.example.com/remote
++val remoteControlDefaultUrl: String =
++    providers.gradleProperty("remoteControlDefaultUrl").orNull?.trim().orEmpty()
++val remoteControlDefaultUri: java.net.URI? =
++    remoteControlDefaultUrl.takeIf { it.isNotEmpty() }?.let { raw ->
++        val uri = runCatching { java.net.URI(raw) }.getOrNull()
++        require(uri != null && uri.scheme == "https" && !uri.host.isNullOrEmpty()) {
++            "remoteControlDefaultUrl must be an absolute https URL"
++        }
++        uri
++    }
++// App Link 过滤器只能在清单中静态声明；未配置时使用保留域名 .invalid（RFC 2606），不会匹配任何真实链接。
++val remoteControlLinkHost: String = remoteControlDefaultUri?.host?.lowercase() ?: "remote-control.invalid"
++val remoteControlLinkPathPrefix: String =
++    remoteControlDefaultUri?.path?.takeIf { it.isNotEmpty() } ?: "/"
++
+ android {
+-    namespace = "com.example.anet_one_mobile"
++    namespace = "chat.anet.one.mobile"
+     buildToolsVersion = "36.1.0"
+     compileSdk {
+         version = release(36) {
+@@ -13,7 +31,7 @@ android {
+     }
+ 
+     defaultConfig {
+-        applicationId = "com.example.anet_one_mobile"
++        applicationId = "chat.anet.one.mobile"
+         minSdk = 24
+         targetSdk = 36
+         versionCode = 1
+@@ -21,13 +39,15 @@ android {
+ 
+         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
+         manifestPlaceholders["usesCleartextTraffic"] = "false"
+-        buildConfigField("String", "REMOTE_CONTROL_DEFAULT_URL", "\"https://zcode.z.ai/remote\"")
++        manifestPlaceholders["remoteControlLinkHost"] = remoteControlLinkHost
++        manifestPlaceholders["remoteControlLinkPathPrefix"] = remoteControlLinkPathPrefix
++        // 已校验为合法 URI，不含引号与反斜杠，可直接写入 Java 字符串字面量。
++        buildConfigField("String", "REMOTE_CONTROL_DEFAULT_URL", "\"$remoteControlDefaultUrl\"")
+     }
+ 
+     buildTypes {
+         debug {
+             manifestPlaceholders["usesCleartextTraffic"] = "true"
+-            buildConfigField("String", "REMOTE_CONTROL_DEFAULT_URL", "\"https://zcode.z.ai/remote\"")
+         }
+         release {
+             isMinifyEnabled = false
+diff --git a/packages/android/app/src/androidTest/java/com/example/anet_one_mobile/ExampleInstrumentedTest.kt b/packages/android/app/src/androidTest/java/chat/anet/one/mobile/ExampleInstrumentedTest.kt
+similarity index 83%
+rename from packages/android/app/src/androidTest/java/com/example/anet_one_mobile/ExampleInstrumentedTest.kt
+rename to packages/android/app/src/androidTest/java/chat/anet/one/mobile/ExampleInstrumentedTest.kt
+index 9f72e5ad..c50ed755 100644
+--- a/packages/android/app/src/androidTest/java/com/example/anet_one_mobile/ExampleInstrumentedTest.kt
++++ b/packages/android/app/src/androidTest/java/chat/anet/one/mobile/ExampleInstrumentedTest.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile
++package chat.anet.one.mobile
+ 
+ import androidx.test.platform.app.InstrumentationRegistry
+ import androidx.test.ext.junit.runners.AndroidJUnit4
+@@ -19,6 +19,6 @@ class ExampleInstrumentedTest {
+     fun useAppContext() {
+         // Context of the app under test.
+         val appContext = InstrumentationRegistry.getInstrumentation().targetContext
+-        assertEquals("com.example.anet_one_mobile", appContext.packageName)
++        assertEquals("chat.anet.one.mobile", appContext.packageName)
+     }
+ }
+\ No newline at end of file
+diff --git a/packages/android/app/src/main/AndroidManifest.xml b/packages/android/app/src/main/AndroidManifest.xml
+index a632e96f..42aa3d44 100644
+--- a/packages/android/app/src/main/AndroidManifest.xml
++++ b/packages/android/app/src/main/AndroidManifest.xml
+@@ -21,7 +21,7 @@
+         android:roundIcon="@mipmap/ic_launcher_round"
+         android:supportsRtl="true"
+         android:usesCleartextTraffic="${usesCleartextTraffic}"
+-        android:theme="@style/Theme.AnetOnemobile">
++        android:theme="@style/Theme.ANetOneMobile">
+         <service
+             android:name=".remote.RemoteControlKeepAliveService"
+             android:exported="false"
+@@ -31,7 +31,7 @@
+             android:name=".MainActivity"
+             android:exported="true"
+             android:label="@string/app_name"
+-            android:theme="@style/Theme.AnetOnemobile">
++            android:theme="@style/Theme.ANetOneMobile">
+             <intent-filter>
+                 <action android:name="android.intent.action.MAIN" />
+ 
+@@ -53,9 +53,10 @@
+                 <category android:name="android.intent.category.DEFAULT" />
+                 <category android:name="android.intent.category.BROWSABLE" />
+ 
++                <!-- 主机与路径来自 Gradle 属性 remoteControlDefaultUrl；未配置时为保留域名，不匹配任何链接。 -->
+                 <data
+-                    android:host="zcode.z.ai"
+-                    android:pathPrefix="/remote"
++                    android:host="${remoteControlLinkHost}"
++                    android:pathPrefix="${remoteControlLinkPathPrefix}"
+                     android:scheme="https" />
+             </intent-filter>
+         </activity>
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/MainActivity.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/MainActivity.kt
+similarity index 89%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/MainActivity.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/MainActivity.kt
+index 63cfb2eb..ae750b8c 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/MainActivity.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/MainActivity.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile
++package chat.anet.one.mobile
+ 
+ import android.Manifest
+ import android.content.Intent
+@@ -12,12 +12,12 @@ import androidx.activity.enableEdgeToEdge
+ import androidx.compose.runtime.getValue
+ import androidx.compose.runtime.mutableStateOf
+ import androidx.compose.runtime.setValue
+-import com.example.anet_one_mobile.remote.RemoteControlKeepAliveService
+-import com.example.anet_one_mobile.remote.RemoteControlRecentLink
+-import com.example.anet_one_mobile.remote.RemoteControlRecentLinksStore
+-import com.example.anet_one_mobile.remote.RemoteControlUrlPolicy
+-import com.example.anet_one_mobile.ui.RemoteControlApp
+-import com.example.anet_one_mobile.ui.theme.AnetOnemobileTheme
++import chat.anet.one.mobile.remote.RemoteControlKeepAliveService
++import chat.anet.one.mobile.remote.RemoteControlRecentLink
++import chat.anet.one.mobile.remote.RemoteControlRecentLinksStore
++import chat.anet.one.mobile.remote.RemoteControlUrlPolicy
++import chat.anet.one.mobile.ui.RemoteControlApp
++import chat.anet.one.mobile.ui.theme.ANetOneMobileTheme
+ 
+ class MainActivity : ComponentActivity() {
+     private var remoteUrl by mutableStateOf<String?>(null)
+@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
+         launchRemoteUrl?.let { openRemoteUrl(it) }
+ 
+         setContent {
+-            AnetOnemobileTheme {
++            ANetOneMobileTheme {
+                 RemoteControlApp(
+                     remoteUrl = remoteUrl,
+                     recentLinks = recentLinks,
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlKeepAliveService.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlKeepAliveService.kt
+similarity index 94%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlKeepAliveService.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlKeepAliveService.kt
+index 3c4c334b..9566648e 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlKeepAliveService.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlKeepAliveService.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.remote
++package chat.anet.one.mobile.remote
+ 
+ import android.app.NotificationChannel
+ import android.app.NotificationManager
+@@ -11,8 +11,8 @@ import android.os.Build
+ import android.os.IBinder
+ import androidx.core.app.NotificationCompat
+ import androidx.core.content.ContextCompat
+-import com.example.anet_one_mobile.MainActivity
+-import com.example.anet_one_mobile.R
++import chat.anet.one.mobile.MainActivity
++import chat.anet.one.mobile.R
+ 
+ class RemoteControlKeepAliveService : Service() {
+     override fun onBind(intent: Intent?): IBinder? = null
+@@ -88,7 +88,7 @@ class RemoteControlKeepAliveService : Service() {
+     companion object {
+         private const val CHANNEL_ID = "anet_one_remote_control"
+         private const val NOTIFICATION_ID = 1001
+-        const val EXTRA_REMOTE_URL = "com.example.anet_one_mobile.remote.REMOTE_URL"
++        const val EXTRA_REMOTE_URL = "chat.anet.one.mobile.remote.REMOTE_URL"
+ 
+         fun start(context: Context, remoteUrl: String) {
+             val intent = Intent(context, RemoteControlKeepAliveService::class.java)
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlRecentLinksStore.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlRecentLinksStore.kt
+similarity index 98%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlRecentLinksStore.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlRecentLinksStore.kt
+index be090c15..b6c0b70a 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlRecentLinksStore.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlRecentLinksStore.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.remote
++package chat.anet.one.mobile.remote
+ 
+ import android.content.Context
+ import android.net.Uri
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlUrlPolicy.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlUrlPolicy.kt
+similarity index 55%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlUrlPolicy.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlUrlPolicy.kt
+index 72117120..f1da2d94 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/remote/RemoteControlUrlPolicy.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/remote/RemoteControlUrlPolicy.kt
+@@ -1,12 +1,23 @@
+-package com.example.anet_one_mobile.remote
++package chat.anet.one.mobile.remote
+ 
+ import android.net.Uri
+-import com.example.anet_one_mobile.BuildConfig
++import chat.anet.one.mobile.BuildConfig
+ 
+ private const val ANET_ONE_REMOTE_SCHEME = "anet-one"
+ private const val ANET_ONE_REMOTE_HOST = "remote"
+ 
++/**
++ * 远程控制页面地址的准入规则。
++ *
++ * 所有构建只接受 https 且主机与 Gradle 属性 remoteControlDefaultUrl
++ * （BuildConfig.REMOTE_CONTROL_DEFAULT_URL）主机相同的地址；该属性为空时不接受任何地址，
++ * anet-one://remote 链接也无法展开。debug 包另外接受本机与局域网的开发地址。
++ */
+ object RemoteControlUrlPolicy {
++    private val configuredBaseUri: Uri? by lazy {
++        parseConfiguredBaseUri(BuildConfig.REMOTE_CONTROL_DEFAULT_URL)
++    }
++
+     fun resolve(raw: String?): String? {
+         val trimmed = raw?.trim().orEmpty()
+         if (trimmed.isEmpty()) {
+@@ -38,8 +49,21 @@ object RemoteControlUrlPolicy {
+         return isAllowedRemoteUrl(uri)
+     }
+ 
+-    private fun buildDefaultRemoteUrl(uri: Uri): String {
+-        val base = Uri.parse(BuildConfig.REMOTE_CONTROL_DEFAULT_URL).buildUpon()
++    private fun parseConfiguredBaseUri(raw: String): Uri? {
++        val trimmed = raw.trim()
++        if (trimmed.isEmpty()) {
++            return null
++        }
++        val uri = runCatching { Uri.parse(trimmed) }.getOrNull() ?: return null
++        if (uri.scheme?.lowercase() != "https" || uri.host.isNullOrEmpty()) {
++            return null
++        }
++        return uri
++    }
++
++    /** anet-one://remote?... 展开为已配置的手机网页地址；未配置时返回 null。 */
++    private fun buildDefaultRemoteUrl(uri: Uri): String? {
++        val base = configuredBaseUri?.buildUpon() ?: return null
+         uri.encodedQuery?.let { base.encodedQuery(it) }
+         uri.encodedFragment?.let { base.encodedFragment(it) }
+         return base.build().toString()
+@@ -48,9 +72,9 @@ object RemoteControlUrlPolicy {
+     private fun isAllowedRemoteUrl(uri: Uri): Boolean {
+         val scheme = uri.scheme?.lowercase()
+         val host = uri.host?.lowercase().orEmpty()
+-        val path = uri.path.orEmpty()
++        val configuredHost = configuredBaseUri?.host?.lowercase()
+ 
+-        if (scheme == "https" && host == "zcode.z.ai" && path.startsWith("/remote")) {
++        if (scheme == "https" && configuredHost != null && host == configuredHost) {
+             return true
+         }
+ 
+@@ -58,14 +82,11 @@ object RemoteControlUrlPolicy {
+             return false
+         }
+ 
+-        // Bugfix: 开发机真机调试时二维码会指向局域网 Vite 地址。
+-        // 生产包仍只允许 zcode.z.ai，debug 包才放开测试域、本机和局域网 http/https，避免远控壳变成任意浏览器。
+-        if (!path.startsWith("/remote")) {
++        // 开发机真机调试时二维码会指向本机或局域网 Vite 地址。
++        // 只有 debug 包放开本机和局域网的 http/https 地址，避免远控壳变成任意浏览器。
++        if (!uri.path.orEmpty().startsWith("/remote")) {
+             return false
+         }
+-        if (host == "zcode.z.ai") {
+-            return scheme == "https"
+-        }
+         return (scheme == "http" || scheme == "https") && isDebugHost(host)
+     }
+ 
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/RemoteControlApp.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/RemoteControlApp.kt
+similarity index 98%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/ui/RemoteControlApp.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/ui/RemoteControlApp.kt
+index ae77ffee..f47837eb 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/RemoteControlApp.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/RemoteControlApp.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.ui
++package chat.anet.one.mobile.ui
+ 
+ import android.annotation.SuppressLint
+ import android.Manifest
+@@ -67,12 +67,12 @@ import androidx.compose.ui.viewinterop.AndroidView
+ import androidx.core.content.ContextCompat
+ import androidx.lifecycle.LifecycleOwner
+ import androidx.lifecycle.compose.LocalLifecycleOwner
+-import com.example.anet_one_mobile.BuildConfig
+-import com.example.anet_one_mobile.R
+-import com.example.anet_one_mobile.remote.RemoteControlRecentLink
+-import com.example.anet_one_mobile.remote.RemoteControlUrlPolicy
+-import com.example.anet_one_mobile.remote.displaySubtitle
+-import com.example.anet_one_mobile.remote.displayTitle
++import chat.anet.one.mobile.BuildConfig
++import chat.anet.one.mobile.R
++import chat.anet.one.mobile.remote.RemoteControlRecentLink
++import chat.anet.one.mobile.remote.RemoteControlUrlPolicy
++import chat.anet.one.mobile.remote.displaySubtitle
++import chat.anet.one.mobile.remote.displayTitle
+ import com.google.mlkit.vision.barcode.BarcodeScanner
+ import com.google.mlkit.vision.barcode.BarcodeScanning
+ import com.google.mlkit.vision.barcode.common.Barcode
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Color.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Color.kt
+similarity index 91%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Color.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Color.kt
+index 8dab02c8..da972dbd 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Color.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Color.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.ui.theme
++package chat.anet.one.mobile.ui.theme
+ 
+ import androidx.compose.ui.graphics.Color
+ 
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Theme.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Theme.kt
+similarity index 95%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Theme.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Theme.kt
+index 873a3e52..78b13266 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Theme.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Theme.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.ui.theme
++package chat.anet.one.mobile.ui.theme
+ 
+ import androidx.compose.foundation.isSystemInDarkTheme
+ import androidx.compose.material3.MaterialTheme
+@@ -31,7 +31,7 @@ private val LightColorScheme = lightColorScheme(
+ )
+ 
+ @Composable
+-fun AnetOnemobileTheme(
++fun ANetOneMobileTheme(
+     darkTheme: Boolean = isSystemInDarkTheme(),
+     content: @Composable () -> Unit
+ ) {
+diff --git a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Type.kt b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Type.kt
+similarity index 95%
+rename from packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Type.kt
+rename to packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Type.kt
+index 516141a4..cc23dbd4 100644
+--- a/packages/android/app/src/main/java/com/example/anet_one_mobile/ui/theme/Type.kt
++++ b/packages/android/app/src/main/java/chat/anet/one/mobile/ui/theme/Type.kt
+@@ -1,4 +1,4 @@
+-package com.example.anet_one_mobile.ui.theme
++package chat.anet.one.mobile.ui.theme
+ 
+ import androidx.compose.material3.Typography
+ import androidx.compose.ui.text.TextStyle
+diff --git a/packages/android/app/src/main/res/values-zh-rCN/strings.xml b/packages/android/app/src/main/res/values-zh-rCN/strings.xml
+index bcb69f80..0b28285d 100644
+--- a/packages/android/app/src/main/res/values-zh-rCN/strings.xml
++++ b/packages/android/app/src/main/res/values-zh-rCN/strings.xml
+@@ -2,26 +2,26 @@
+ <resources>
+     <string name="app_name">ANet One</string>
+     <string name="remote_launcher_title">ANet One 远程控制</string>
+-    <string name="remote_launcher_description">打开桌面二维码里的远控链接。</string>
+-    <string name="remote_url_label">远控链接</string>
+-    <string name="remote_url_placeholder">https://zcode.z.ai/remote?sid=...</string>
+-    <string name="remote_url_invalid">请输入 ANet One 远控链接。</string>
++    <string name="remote_launcher_description">打开桌面端二维码中的远程控制链接。</string>
++    <string name="remote_url_label">远程控制链接</string>
++    <string name="remote_url_placeholder">https://remote.example.com/remote?sid=…</string>
++    <string name="remote_url_invalid">请输入 ANet One 远程控制链接。</string>
+     <string name="remote_open_button">打开远程控制</string>
+     <string name="remote_scan_button">扫码打开</string>
+     <string name="remote_scan_title">扫描桌面二维码</string>
+     <string name="remote_scan_hint">将摄像头对准 ANet One 远程控制二维码。</string>
+-    <string name="remote_scan_invalid">这个二维码不是 ANet One 远控链接。</string>
++    <string name="remote_scan_invalid">该二维码不是 ANet One 远程控制链接。</string>
+     <string name="remote_scan_permission_denied">需要相机权限才能扫描二维码。</string>
+     <string name="remote_scan_camera_failed">无法启动相机。</string>
+     <string name="remote_recent_title">最近打开</string>
+     <string name="remote_recent_clear">清空</string>
+     <string name="remote_screen_title">远程控制</string>
+-    <string name="remote_reload_button">重载</string>
++    <string name="remote_reload_button">重新加载</string>
+     <string name="remote_close_button">关闭</string>
+     <string name="remote_retry_button">重试</string>
+     <string name="remote_load_failed_title">远程控制加载失败</string>
+     <string name="remote_keep_alive_title">ANet One 远程控制运行中</string>
+-    <string name="remote_keep_alive_text">正在保持本次手机远控会话可恢复。</string>
++    <string name="remote_keep_alive_text">正在保持本次远程控制会话可恢复。</string>
+     <string name="remote_keep_alive_channel">远程控制</string>
+-    <string name="remote_keep_alive_channel_description">ANet One 手机远控会话的连接状态。</string>
++    <string name="remote_keep_alive_channel_description">ANet One 远程控制会话的连接状态。</string>
+ </resources>
+diff --git a/packages/android/app/src/main/res/values/strings.xml b/packages/android/app/src/main/res/values/strings.xml
+index 16fb7fac..7dfdf04c 100644
+--- a/packages/android/app/src/main/res/values/strings.xml
++++ b/packages/android/app/src/main/res/values/strings.xml
+@@ -1,24 +1,24 @@
+ <resources>
+     <string name="app_name">ANet One</string>
+     <string name="remote_launcher_title">ANet One Remote</string>
+-    <string name="remote_launcher_description">Open the remote control link from your desktop QR code.</string>
++    <string name="remote_launcher_description">Open the remote control link shown as a QR code on the desktop.</string>
+     <string name="remote_url_label">Remote URL</string>
+-    <string name="remote_url_placeholder">https://zcode.z.ai/remote?sid=...</string>
+-    <string name="remote_url_invalid">Use a ANet One remote link.</string>
++    <string name="remote_url_placeholder">https://remote.example.com/remote?sid=…</string>
++    <string name="remote_url_invalid">Enter an ANet One remote control link.</string>
+     <string name="remote_open_button">Open remote control</string>
+     <string name="remote_scan_button">Scan QR code</string>
+     <string name="remote_scan_title">Scan desktop QR code</string>
+     <string name="remote_scan_hint">Point the camera at the ANet One remote control QR code.</string>
+-    <string name="remote_scan_invalid">This QR code is not a ANet One remote link.</string>
+-    <string name="remote_scan_permission_denied">Camera permission is needed to scan the QR code.</string>
+-    <string name="remote_scan_camera_failed">Could not start the camera.</string>
++    <string name="remote_scan_invalid">This QR code is not an ANet One remote control link.</string>
++    <string name="remote_scan_permission_denied">Camera permission is required to scan the QR code.</string>
++    <string name="remote_scan_camera_failed">The camera could not be started.</string>
+     <string name="remote_recent_title">Recent links</string>
+     <string name="remote_recent_clear">Clear</string>
+     <string name="remote_screen_title">Remote control</string>
+     <string name="remote_reload_button">Reload</string>
+     <string name="remote_close_button">Close</string>
+     <string name="remote_retry_button">Retry</string>
+-    <string name="remote_load_failed_title">Could not load remote control</string>
++    <string name="remote_load_failed_title">Remote control could not be loaded</string>
+     <string name="remote_keep_alive_title">ANet One remote control is active</string>
+     <string name="remote_keep_alive_text">Keeping the remote session ready while this phone is in use.</string>
+     <string name="remote_keep_alive_channel">Remote control</string>
+diff --git a/packages/android/app/src/main/res/values/themes.xml b/packages/android/app/src/main/res/values/themes.xml
+index 73447ad3..4fc399cd 100644
+--- a/packages/android/app/src/main/res/values/themes.xml
++++ b/packages/android/app/src/main/res/values/themes.xml
+@@ -1,5 +1,5 @@
+ <?xml version="1.0" encoding="utf-8"?>
+ <resources>
+ 
+-    <style name="Theme.AnetOnemobile" parent="android:Theme.Material.Light.NoActionBar" />
++    <style name="Theme.ANetOneMobile" parent="android:Theme.Material.Light.NoActionBar" />
+ </resources>
+\ No newline at end of file
+diff --git a/packages/android/gradle.properties b/packages/android/gradle.properties
+index 34c5e9eb..ee7ba048 100644
+--- a/packages/android/gradle.properties
++++ b/packages/android/gradle.properties
+@@ -12,4 +12,7 @@ org.gradle.jvmargs=-Xmx2048m -Dfile.encoding=UTF-8
+ # https://developer.android.com/r/tools/gradle-multi-project-decoupled-projects
+ # org.gradle.parallel=true
+ # Kotlin code style for this project: "official" or "obsolete":
+-kotlin.code.style=official
+\ No newline at end of file
++kotlin.code.style=official
++# Remote control phone page URL (product setting remoteWebUrl). Empty by default: the release
++# build then accepts no remote control address. Set it here or pass -PremoteControlDefaultUrl=...
++remoteControlDefaultUrl=
+diff --git a/packages/desktop/src/main/desktopHostProcess.ts b/packages/desktop/src/main/desktopHostProcess.ts
+index d96b5af4..7e54137d 100644
+--- a/packages/desktop/src/main/desktopHostProcess.ts
++++ b/packages/desktop/src/main/desktopHostProcess.ts
+@@ -73,6 +73,8 @@ export interface WindowBootstrapOptions {
+   locale?: string;
+   /** 会话分享是否已配置（产品配置 shareServiceOrigin 与 shareWebUrl）；未配置时界面不提供分享入口。 */
+   conversationShareEnabled?: boolean;
++  /** 远程控制是否已配置（产品配置 remoteRelayWsUrl 与 remoteWebUrl）；未配置时界面不提供远程控制入口。 */
++  webRemoteControlEnabled?: boolean;
+ }
+ 
+ export interface HostInitMessage {
+@@ -141,6 +143,10 @@ export function loadWindow(
+         bootstrap?.conversationShareEnabled == null
+           ? undefined
+           : String(bootstrap.conversationShareEnabled),
++      webRemoteControl:
++        bootstrap?.webRemoteControlEnabled == null
++          ? undefined
++          : String(bootstrap.webRemoteControlEnabled),
+     }).filter((entry): entry is [string, string] => entry[1] != null),
+   );
+ 
+diff --git a/packages/desktop/src/main/desktopWindowLifecycle.ts b/packages/desktop/src/main/desktopWindowLifecycle.ts
+index 86c8235b..7128f39f 100644
+--- a/packages/desktop/src/main/desktopWindowLifecycle.ts
++++ b/packages/desktop/src/main/desktopWindowLifecycle.ts
+@@ -89,6 +89,7 @@ export function createWindow(options: {
+       initialWorkspacePurpose: options.bootstrap?.initialWorkspacePurpose,
+       unavailableWorkspacePath: options.bootstrap?.unavailableWorkspacePath,
+       conversationShareEnabled: options.bootstrap?.conversationShareEnabled,
++      webRemoteControlEnabled: options.bootstrap?.webRemoteControlEnabled,
+     },
+     logger: options.logger,
+     deviceMid: options.deviceMid,
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index e8f7fcbb..b9196da6 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -65,8 +65,6 @@ import { homedir, hostname } from "node:os";
+ import {
+   createCredentialService,
+   createSettingService,
+-  createTelemetryUserIdLoader,
+-  createTelemetryAuthorizationLoader,
+   buildRuntimeProcessEnvPatch,
+   captureLoginShellEnvSnapshot,
+   getAppConfigDir,
+@@ -94,13 +92,12 @@ import {
+   ANET_ONE_RELEASE_FEED_URL,
+   resolveConversationShareEndpoints,
+   resolveRuntimeANetOneProductServices,
++  resolveWebRemoteControlEndpoints,
+   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+   DEFAULT_LOCALE,
+   toZhOrEnLocale,
+   TEST_ANET_ONE_ENDPOINT_ORIGIN,
+   ANET_ONE_VERSION,
+-  buildANetOneEndpointUrls,
+-  resolveWebRemoteControlRelayWsUrl,
+   resolveANetOneEndpointOrigin,
+   resolveConfigServiceUrl,
+   type UpdateStatePayload,
+@@ -702,6 +699,9 @@ const desktopProductServices = resolveRuntimeANetOneProductServices({
+   ...process.env,
+ });
+ const conversationShareEnabled = resolveConversationShareEndpoints(desktopProductServices) !== null;
++// 远程控制：中继与手机网页地址都配置时才开放入口；未配置时功能门关闭，不连接任何中继。
++const webRemoteControlEndpoints = resolveWebRemoteControlEndpoints(desktopProductServices);
++const webRemoteControlEnabled = webRemoteControlEndpoints !== null;
+ interface RuntimeProcessEnvPreparation {
+   patchPromise: Promise<Record<string, string>>;
+   fallbackPatch: Record<string, string>;
+@@ -1037,11 +1037,6 @@ const remoteSessionManager = createRemoteWorkspaceSessionManager({
+   webRemoteControlManagerRef,
+ });
+ 
+-// 复用既有只读账号入口；HTTP 由 main 的 Node fetch 执行，不触发 host OAuth 登出。
+-const loadRemoteControlUserId = createTelemetryUserIdLoader(webRemoteControlCredentialService);
+-const loadRemoteControlAuthorization = createTelemetryAuthorizationLoader(
+-  webRemoteControlCredentialService,
+-);
+ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAttachments({
+   windowHostProcessMap,
+   attachRemoteWorkspaceSessionHost: remoteSessionManager.attachRemoteWorkspaceSessionHost,
+@@ -1082,12 +1077,6 @@ const rendererActionTraceBroker = createRendererActionTraceBroker({
+ });
+ let disposeRendererActionTraceIpc: (() => void) | undefined;
+ const webRemoteControlAppVersion = ANET_ONE_VERSION || app.getVersion();
+-const defaultANetOneEndpointUrls = buildANetOneEndpointUrls(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN, {
+-  appVersion: webRemoteControlAppVersion,
+-});
+-const webRemoteControlRelayWsEnvOverride =
+-  process.env["ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL"]?.trim();
+-const webRemoteControlUrlEnvOverride = process.env["ANET_ONE_WEB_REMOTE_CONTROL_URL"]?.trim();
+ 
+ function extractOpenWorkspacePathFromDeepLinkUrl(url: string): string | null {
+   try {
+@@ -1124,34 +1113,17 @@ function getMobileLogSink(): MobileLogSink {
+ 
+ const webRemoteControlManager = createWebRemoteControlManager({
+   mobileLogSink: { append: (target, events) => getMobileLogSink().append(target, events) },
+-  getEndpointUrls: async () => {
+-    const derived = buildANetOneEndpointUrls(await resolveCurrentANetOneEndpointOrigin(), {
+-      appVersion: webRemoteControlAppVersion,
+-    });
+-    return {
+-      ...derived,
+-      relayWsUrl: resolveWebRemoteControlRelayWsUrl({
+-        endpointOrigin: derived.origin,
+-        overrideUrl: webRemoteControlRelayWsEnvOverride,
+-      }),
+-      remoteUrl: webRemoteControlUrlEnvOverride || derived.remoteUrl,
+-    };
+-  },
+-  relayWsUrl: resolveWebRemoteControlRelayWsUrl({
+-    endpointOrigin: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-    overrideUrl: webRemoteControlRelayWsEnvOverride,
+-  }),
+-  mobileRemoteControlUrl: webRemoteControlUrlEnvOverride || defaultANetOneEndpointUrls.remoteUrl,
++  // 产品配置的中继与手机网页地址；未配置时功能门关闭，这两个值不会被使用。
++  relayWsUrl: webRemoteControlEndpoints?.relayWsUrl ?? "",
++  mobileRemoteControlUrl: webRemoteControlEndpoints?.remoteWebUrl ?? "",
+   // 远控通知轮询在模块加载时就启动，界面语言确定前不带语言头（不拿默认中文冒充）。
+   getClientLanguage: resolveKnownApplicationLocale,
+   deviceMid,
+   deviceName: hostname(),
+   appVersion: webRemoteControlAppVersion,
+-  getLogin: async () => {
+-    const userId = await loadRemoteControlUserId();
+-    const authorization = await loadRemoteControlAuthorization(userId);
+-    return authorization ? { userId, jwt: authorization.slice("Bearer ".length) } : undefined;
+-  },
++  // 中继凭据端口：不读取厂商 JWT 与用户 id。自托管中继的配对方案不在本分发范围内，
++  // 因此始终没有凭据；开启远程控制时报告需要授权，且在发出任何网络请求之前停止。
++  getLogin: async () => undefined,
+   deviceStorage: createWebRemoteControlDeviceStorage({
+     deleteLegacyCredential: () =>
+       webRemoteControlCredentialService.delete("web-remote-control:external-relay:pass_hash"),
+@@ -1175,7 +1147,7 @@ const webRemoteControlManager = createWebRemoteControlManager({
+       });
+     },
+   },
+-  featureGate: createWebRemoteControlFeatureGate(),
++  featureGate: createWebRemoteControlFeatureGate(webRemoteControlEnabled),
+   logger,
+   relayMessageLogger: webRemoteControlRelayLogger,
+   platformHandlers: {
+@@ -2333,6 +2305,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
+       initialWorkspacePurpose: startupBootstrap.initialWorkspacePurpose,
+       unavailableWorkspacePath: startupBootstrap.unavailableWorkspacePath,
+       conversationShareEnabled,
++      webRemoteControlEnabled,
+     },
+     agentWarmupTargets: startupBootstrap.agentWarmupTargets,
+     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有
+diff --git a/packages/desktop/src/main/webRemoteControlManager.ts b/packages/desktop/src/main/webRemoteControlManager.ts
+index 4546711a..1f09f25d 100644
+--- a/packages/desktop/src/main/webRemoteControlManager.ts
++++ b/packages/desktop/src/main/webRemoteControlManager.ts
+@@ -1,4 +1,3 @@
+-import type { RendererTelemetryEventPayload } from "@anet-one/shared";
+ /* eslint-disable max-lines -- Web 远程控制 manager 承担外部 relay app payload 路由与 workspace bridge 编排。 */
+ import type { MessagePortMain, UtilityProcess as ElectronUtilityProcess } from "electron";
+ import { randomUUID } from "node:crypto";
+@@ -211,7 +210,6 @@ interface WebRemoteControlManagerDependencies {
+   ) => Promise<HostPreparedProjectWorkspace>;
+   cancelProjectPreparation?: (windowId: number, requestId: string) => void;
+   reportRemoteUsageEvent?: (windowId: number, event: TelemetryEventPayload) => void;
+-  reportRendererTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
+   onStatusChanged?: (windowId: number, status: WebRemoteControlStatus) => void;
+   attachWorkspaceHost: (
+     windowId: number,
+@@ -1613,10 +1611,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
+       case "rpc-frame-ack":
+         routeRpcTransportPayload(runtime, payload);
+         break;
+-      case "telemetry-report":
+-        // 手机已在创建边界构造事件；Main 只转发，不维护会话事实或干预 replayable 链路。
+-        dependencies.reportRendererTelemetryEvent?.(payload.event);
+-        break;
+       case "mobile-diagnostic":
+         logMobileDiagnostic(runtime, payload);
+         break;
+diff --git a/packages/desktop/src/renderer/src/main.tsx b/packages/desktop/src/renderer/src/main.tsx
+index 1a21e879..3176f1c4 100644
+--- a/packages/desktop/src/renderer/src/main.tsx
++++ b/packages/desktop/src/renderer/src/main.tsx
+@@ -142,6 +142,7 @@ const unavailableWorkspacePath = readStringFlag("unavailableWorkspacePath");
+ const windowKind = readStringFlag("windowKind");
+ // 在线服务是否已配置由 Main 按产品配置判断后写入窗口地址；缺省按未配置处理。
+ const conversationShareAvailable = readBooleanFlag("conversationShare", false);
++const webRemoteControlFeatureEnabled = readBooleanFlag("webRemoteControl", false);
+ const initialLocaleFlag = readStringFlag("locale");
+ const initialLocale: Locale = isLocale(initialLocaleFlag) ? initialLocaleFlag : DEFAULT_LOCALE;
+ let baseServicesForRemoteSessions: IServiceAccessor | null = null;
+@@ -394,6 +395,7 @@ function initializeBusinessRoot(port: MessagePort): void {
+             initialWorkspacePurpose === "conversation" ? "conversation" : "project"
+           }
+           unavailableWorkspacePath={unavailableWorkspacePath}
++          webRemoteControlFeatureEnabled={webRemoteControlFeatureEnabled}
+         />
+       </ANetOneIntlProvider>
+     </AppErrorBoundary>,
+diff --git a/packages/desktop/test/e2e/conversation-session/background/manual-review/pending/conversation-session-background-history-layout.test.ts b/packages/desktop/test/e2e/conversation-session/background/manual-review/pending/conversation-session-background-history-layout.test.ts
+index 3c7bd5df..c20c504c 100644
+--- a/packages/desktop/test/e2e/conversation-session/background/manual-review/pending/conversation-session-background-history-layout.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/background/manual-review/pending/conversation-session-background-history-layout.test.ts
+@@ -32,7 +32,7 @@ const CONTENT = '[data-testid^="chat-assistant-history-content-"]';
+ async function assertMobileEmptyHistory() {
+   const sessionId = (await getV4PaneSnapshot()).sessionId!;
+   const pairingUrl = await obtainUnreadPairingUrl(
+-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+   );
+   const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+   const mobileBrowser = await chromium.launch({
+diff --git a/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-cold-start-membership.test.ts b/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-cold-start-membership.test.ts
+index cf161ca8..09afe55c 100644
+--- a/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-cold-start-membership.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-cold-start-membership.test.ts
+@@ -339,7 +339,7 @@ function readCliSession(sessionId: string): {
+ 
+ async function verifyMobileFork(parentId: string, projectId: string, otherProjectId: string) {
+   const pairingUrl = await obtainUnreadPairingUrl(
+-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+   );
+   const webBrowser = await chromium.launch({
+     executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,
+diff --git a/packages/desktop/test/e2e/conversation-session/composer/conversation-session-v4-composer-toolbar.test.ts b/packages/desktop/test/e2e/conversation-session/composer/conversation-session-v4-composer-toolbar.test.ts
+index 7a72fe56..3ba957e6 100644
+--- a/packages/desktop/test/e2e/conversation-session/composer/conversation-session-v4-composer-toolbar.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/composer/conversation-session-v4-composer-toolbar.test.ts
+@@ -1438,7 +1438,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
+       await waitForV4Pane((p) => !p.canStop && Boolean(p.sessionId), "手机 A 未完成", 45000)
+     ).sessionId!;
+     await switchV4Model(UPSTREAM_PROVIDER_ID, UPSTREAM_ALTERNATE_MODEL, "high");
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("CPG01 缺少手机 fixture");
+     await $(
+       'button[aria-label="移动端远程控制"], button[aria-label="Mobile remote control"]',
+diff --git a/packages/desktop/test/e2e/conversation-session/composer/manual-review/pending/conversation-session-composer-settlement.test.ts b/packages/desktop/test/e2e/conversation-session/composer/manual-review/pending/conversation-session-composer-settlement.test.ts
+index 8ed30ebc..aa6fbc21 100644
+--- a/packages/desktop/test/e2e/conversation-session/composer/manual-review/pending/conversation-session-composer-settlement.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/composer/manual-review/pending/conversation-session-composer-settlement.test.ts
+@@ -249,7 +249,7 @@ describe("CST Composer 首发结算与提示交接", () => {
+   it("CST05 手机 Enter 换行，按钮首发清空且提示连续", async function () {
+     this.timeout(150_000);
+     const pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+     );
+     const mobileBrowser = await chromium.launch({ channel: "chrome", headless: true });
+     try {
+diff --git a/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hook-trust.test.ts b/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hook-trust.test.ts
+index 766b9f7e..98f65433 100644
+--- a/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hook-trust.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hook-trust.test.ts
+@@ -302,7 +302,7 @@ describe("Workspace Hook Trust (HK05–HK07, HK18–HK19, HK21)", () => {
+     }
+     // 远控 fixture（web-remote-control-auth-gate-fixture 登记本 spec）提供本地 relay 与测试登录态，
+     // 否则桌面端的远控弹窗会停在登录门禁，拿不到配对链接。
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("HK19 requires the web remote control fixture");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath =
+diff --git a/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hooks-mobile.test.ts b/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hooks-mobile.test.ts
+index 6dfa7259..1d8ec249 100644
+--- a/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hooks-mobile.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/hooks/conversation-session-hooks-mobile.test.ts
+@@ -94,7 +94,7 @@ describe("Hook 详情手机 Web 远控", () => {
+     );
+     const turnId = triggerTestId.slice(TID_V4_HOOK_DETAILS_TRIGGER.length + 1);
+ 
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("mobile fixture missing");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-block-order.test.ts b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-block-order.test.ts
+index 33f07968..bc0835c1 100644
+--- a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-block-order.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-block-order.test.ts
+@@ -530,7 +530,7 @@ async function expectTaskSearchFinds(query: string, sessionId: string) {
+ 
+ // 手机远控读取同一会话：展开过程区后，停止消息与反馈消息的文字行顺序和桌面相同。
+ async function expectPhoneRowOrder(sessionId: string) {
+-  const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++  const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+   const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
+   if (!endpoint || !artifactDir) throw new Error("缺少手机 fixture 或 artifact 目录");
+   const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+diff --git a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts
+index a0215a81..d900f0ac 100644
+--- a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts
+@@ -75,7 +75,7 @@ describe("Assistant code-comment 兼容语法：手机 /remote", () => {
+       60_000,
+     );
+ 
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("mobile fixture missing");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-pdf-preview-mobile.test.ts b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-pdf-preview-mobile.test.ts
+index 46b00597..a0d68b3a 100644
+--- a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-pdf-preview-mobile.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-pdf-preview-mobile.test.ts
+@@ -42,7 +42,7 @@ describe("PDF 预览手机 Web 远控", () => {
+     this.timeout(240000);
+     await openWorkspaceDraftFromSidebar(DEFAULT_WORKSPACE);
+ 
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("mobile fixture missing");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-status-panel-inline-layout.test.ts b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-status-panel-inline-layout.test.ts
+index 3226832d..7c8b8187 100644
+--- a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-status-panel-inline-layout.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-status-panel-inline-layout.test.ts
+@@ -180,7 +180,7 @@ describe("会话区 status panel inline layout E2E", () => {
+ 
+   it("手机 Web 打开历史对话和刷新时输入区无布局过渡，深浅主题均不溢出", async function () {
+     this.timeout(180000);
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint || !completedTaskId) throw new Error("mobile fixture or completed task missing");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-switch-stability.test.ts b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-switch-stability.test.ts
+index eeb7d957..3cc8ea4c 100644
+--- a/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-switch-stability.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/presentation/conversation-session-switch-stability.test.ts
+@@ -134,7 +134,7 @@ async function mark(label: string) {
+ 
+ async function verifyMobileSwitch(taskId: string, expectedTitle: string) {
+   const pairingUrl = await obtainUnreadPairingUrl(
+-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+   );
+   const mobile = await chromium.launch({ channel: "chrome", headless: true });
+   try {
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
+index bf202ccc..386ddcbe 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
+@@ -188,9 +188,7 @@ describe("项目管理", () => {
+     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 45000);
+     await setLocaleAndTheme("zh-CN", "zai-light");
+     // 在进入设置前从首页配对；设置页和首页各有 footer，不能用全局定位器猜测当前入口。
+-    pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+-    );
++    pairingUrl = await obtainUnreadPairingUrl(new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin);
+   });
+ 
+   it("PJM01：侧栏更多菜单与设置导航都进入项目管理页，页头说明移除后果", async () => {
+diff --git a/packages/desktop/test/e2e/conversation-session/queue/conversation-session-queue-edit-freeze-mobile.test.ts b/packages/desktop/test/e2e/conversation-session/queue/conversation-session-queue-edit-freeze-mobile.test.ts
+index aaa617c0..0138aaf2 100644
+--- a/packages/desktop/test/e2e/conversation-session/queue/conversation-session-queue-edit-freeze-mobile.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/queue/conversation-session-queue-edit-freeze-mobile.test.ts
+@@ -271,7 +271,7 @@ describe("B09 排队消息冻结编辑：桌面与手机", () => {
+ 
+   async function openMobileTask(taskId: string): Promise<Page> {
+     const pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+     );
+     webBrowser = await chromium.launch({
+       ...(process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE
+diff --git a/packages/desktop/test/e2e/conversation-session/queue/conversation-session-v4-queue.test.ts b/packages/desktop/test/e2e/conversation-session/queue/conversation-session-v4-queue.test.ts
+index 49deb2aa..b51d82fa 100644
+--- a/packages/desktop/test/e2e/conversation-session/queue/conversation-session-v4-queue.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/queue/conversation-session-v4-queue.test.ts
+@@ -212,7 +212,7 @@ describe("v4 M4/B09 门禁：queue 单项管理与冻结编辑", () => {
+     const taskId = (await getV4PaneSnapshot()).sessionId;
+     await clickV4Stop();
+     await waitForV4Pane((snapshot) => !snapshot.canStop, "手机配对前停止首轮", 30000);
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint || !taskId) throw new Error("缺少手机 fixture / task");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/runtime/conversation-session-id-compatibility.test.ts b/packages/desktop/test/e2e/conversation-session/runtime/conversation-session-id-compatibility.test.ts
+index d488d62b..dd531d72 100644
+--- a/packages/desktop/test/e2e/conversation-session/runtime/conversation-session-id-compatibility.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/runtime/conversation-session-id-compatibility.test.ts
+@@ -175,7 +175,7 @@ describe("SID01–SID05: 会话 ID 创建、历史引用和完整重启恢复",
+ 
+   it("手机 shared-host 恢复两种旧 ID，引用发送后刷新仍保留原身份", async function () {
+     this.timeout(180000);
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("SID 手机验收需要隔离 Web/relay fixture");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+@@ -571,7 +571,7 @@ function pendingCreateEntry(command: CommandEnvelope) {
+ }
+ 
+ async function resendOnMobile(command: CommandEnvelope): Promise<string> {
+-  const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++  const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+   if (!endpoint) throw new Error("SID 手机重发需要隔离 Web/relay fixture");
+   const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+   const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+diff --git a/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-runtime-restart.test.ts b/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-runtime-restart.test.ts
+index a1b4bbe3..33c00039 100644
+--- a/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-runtime-restart.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-runtime-restart.test.ts
+@@ -82,7 +82,7 @@ describe("单任务运行实例重启", () => {
+     if (!sessionId) throw new Error("缺少持久任务身份");
+     const selector = `[data-session-id="${sessionId}"]`;
+     const pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+     );
+     webBrowser = await chromium.launch({
+       executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,
+diff --git a/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-shared-cli.test.ts b/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-shared-cli.test.ts
+index 98582769..5d0c2808 100644
+--- a/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-shared-cli.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/runtime/manual-review/pending/conversation-session-shared-cli.test.ts
+@@ -156,7 +156,7 @@ describe("无项目工作区共享 CLI", () => {
+     await sendAndFinish("E2E_SHARED_CLI_A_RESTARTED");
+ 
+     const pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+     );
+     webBrowser = await chromium.launch({
+       executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-v4-session-action-locks.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-v4-session-action-locks.test.ts
+index 9d184d77..c2ae24da 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-v4-session-action-locks.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-v4-session-action-locks.test.ts
+@@ -279,7 +279,7 @@ async function waitForFileContent(expected: string) {
+ 
+ async function openMobileSession(taskId: string): Promise<{ browser: Browser; page: Page }> {
+   const pairingUrl = await obtainUnreadPairingUrl(
+-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+   );
+   const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;
+   const chrome = await chromium.launch({
+diff --git a/packages/desktop/test/e2e/fixtures/cases/auth-config/web-remote-control-auth-gate.json b/packages/desktop/test/e2e/fixtures/cases/auth-config/web-remote-control-auth-gate.json
+index 8aa13928..d0407525 100644
+--- a/packages/desktop/test/e2e/fixtures/cases/auth-config/web-remote-control-auth-gate.json
++++ b/packages/desktop/test/e2e/fixtures/cases/auth-config/web-remote-control-auth-gate.json
+@@ -9,7 +9,7 @@
+     {
+       "kind": "app-config-seed",
+       "path": "~/.anet-one/v2/credentials.json",
+-      "purpose": "先以空 OAuth/JWT 凭据验证未登录门禁，再写入缓存用户与合成JWT验证远控401后的当前渠道重新登录；HTTP/WS/OAuth启动计数由case fixture配置。"
++      "purpose": "先以空凭据验证已配置中继时的「无法配对」门禁，再写入缓存用户与合成JWT验证该凭据不会被用作中继凭据；HTTP/WS/OAuth启动计数由case fixture配置，均须为0。"
+     }
+   ],
+   "requests": []
+diff --git a/packages/desktop/test/e2e/helpers/fork-background-history.ts b/packages/desktop/test/e2e/helpers/fork-background-history.ts
+index 9f00492e..2f0ce4e8 100644
+--- a/packages/desktop/test/e2e/helpers/fork-background-history.ts
++++ b/packages/desktop/test/e2e/helpers/fork-background-history.ts
+@@ -196,7 +196,7 @@ function hasForkFailureToast() {
+ 
+ async function assertMobileFork(parentId: string, finalText: string) {
+   const pairingUrl = await obtainUnreadPairingUrl(
+-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+   );
+   const webBrowser = await chromium.launch({
+     executablePath: process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE,
+diff --git a/packages/desktop/test/e2e/helpers/web-remote-control-auth-gate-fixture.ts b/packages/desktop/test/e2e/helpers/web-remote-control-auth-gate-fixture.ts
+index 8d6e8c7d..24009055 100644
+--- a/packages/desktop/test/e2e/helpers/web-remote-control-auth-gate-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/web-remote-control-auth-gate-fixture.ts
+@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
+ import { createServer } from "node:http";
+ import { prepareWebRemoteControlSessionEventsFixture } from "./web-remote-control-session-events-fixture.js";
+ 
+-/** 观测未登录门禁与远控401后的登录启动；不模拟认证成功。 */
++/** 观测已配置中继时的「无法配对」门禁：记录中继 HTTP/WS 与 OAuth 启动次数，不模拟认证成功。 */
+ export async function prepareWebRemoteControlAuthGateFixture(options: {
+   specs: string[];
+   credentialsFile: string;
+@@ -102,12 +102,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
+           ? "http://127.0.0.1:0/remote/v4"
+           : "http://127.0.0.1:5173/remote/v4"),
+     });
+-  if (options.specs.some((spec) => spec.endsWith("web-remote-control-regional-login.test.ts")))
+-    return prepareWebRemoteControlSessionEventsFixture({
+-      ...options,
+-      regionalDesktop: true,
+-      webUrl: "http://127.0.0.1:0/remote/v4",
+-    });
+   if (options.specs.some((spec) => spec.endsWith("mobile-event-push.test.ts")))
+     return prepareWebRemoteControlSessionEventsFixture({ ...options, mobilePush: true });
+   if (options.specs.some((spec) => spec.endsWith("web-remote-control-session-events.test.ts")))
+@@ -128,7 +122,7 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
+       response.end(JSON.stringify(evidence));
+       return;
+     }
+-    // 场景接口要求数组；配置对象会让草稿组件调用 find 时崩溃，遮住真正的登录门禁。
++    // 场景接口要求数组；配置对象会让草稿组件调用 find 时崩溃，遮住真正的配对门禁。
+     if (path === "/api/v1/client/scenes") {
+       response.end(JSON.stringify({ code: 0, data: [] }));
+       return;
+@@ -184,8 +178,8 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
+     ANET_ONE_BASE_URL: baseUrl,
+     ANET_ONE_ENDPOINT_ORIGIN: baseUrl,
+     ANET_ONE_TEST_BASE_URL: baseUrl,
+-    ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
+-    ANET_ONE_WEB_REMOTE_CONTROL_URL: `${baseUrl}/remote/v4`,
++    ANET_ONE_REMOTE_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
++    ANET_ONE_REMOTE_WEB_URL: `${baseUrl}/remote/v4`,
+   };
+   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
+   Object.assign(process.env, envPatch);
+diff --git a/packages/desktop/test/e2e/helpers/web-remote-control-session-events-fixture.ts b/packages/desktop/test/e2e/helpers/web-remote-control-session-events-fixture.ts
+index e1dbbe17..be8908a7 100644
+--- a/packages/desktop/test/e2e/helpers/web-remote-control-session-events-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/web-remote-control-session-events-fixture.ts
+@@ -25,7 +25,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
+   mobilePush?: boolean;
+   /** 上次启用远控时的 workspace；缺省为启动后会恢复的 workspacePath。 */
+   lastEnabledWorkspacePath?: string;
+-  regionalDesktop?: boolean;
+ }): Promise<() => Promise<void>> {
+   let linkedProfileEnabled = false;
+   // 用例经 /__e2e/client-configs 追加的公开配置（如草稿模型迁移规则），只合并进 client/configs。
+@@ -33,7 +32,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
+   const relay = await createFakeRelayV2({
+     users: {
+       "mock-token": "anet-one-e2e-user",
+-      ...(options.regionalDesktop ? { "mobile-own-token": "anet-one-e2e-user" } : {}),
+     },
+     onHttp: (call) => {
+       if (call.path === "/__e2e/client-configs" && call.method === "POST") {
+@@ -127,8 +125,8 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
+     ANET_ONE_BASE_URL: relay.httpUrl,
+     ANET_ONE_ENDPOINT_ORIGIN: relay.httpUrl,
+     ANET_ONE_TEST_BASE_URL: relay.httpUrl,
+-    ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL: relay.wsUrl,
+-    ANET_ONE_WEB_REMOTE_CONTROL_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
++    ANET_ONE_REMOTE_RELAY_WS_URL: relay.wsUrl,
++    ANET_ONE_REMOTE_WEB_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
+   };
+   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
+   Object.assign(process.env, envPatch);
+@@ -167,7 +165,7 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
+         }
+         if (!origin) return;
+         // 独立夹具可能避开已占用端口，手机配对必须使用 Vite 实际监听的端口。
+-        process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL = new URL(
++        process.env.ANET_ONE_REMOTE_WEB_URL = new URL(
+           new URL(options.webUrl!).pathname,
+           origin,
+         ).href;
+@@ -176,21 +174,9 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
+       web.stderr.on("data", (chunk) => process.stderr.write(chunk));
+     });
+   }
+-  const desktopCredentials = options.regionalDesktop
+-    ? {
+-        "oauth:active_provider": "zai_cn",
+-        "oauth:session_revision": "cn-mobile-initial",
+-        "oauth:zai_cn:access_token": "cn-upstream-not-relay",
+-        "oauth:zai_cn:user_info": JSON.stringify({ user_id: "anet-one-e2e-user", name: "ANet One E2E" }),
+-        "oauth:linked_bigmodel": JSON.stringify({
+-          userId: "anet-one-e2e-user",
+-          customerId: "associated-customer",
+-          accessToken: "linked-before",
+-        }),
+-        anetonejwttoken: "mock-token",
+-      }
+-    : WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS;
+-  await writeFile(options.credentialsFile, JSON.stringify(desktopCredentials), { mode: 0o600 });
++  await writeFile(options.credentialsFile, JSON.stringify(WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS), {
++    mode: 0o600,
++  });
+   const settings = JSON.parse(await readFile(options.settingsFile, "utf8"));
+   await writeFile(
+     options.settingsFile,
+diff --git a/packages/desktop/test/e2e/helpers/web-remote-terminal-scenario.ts b/packages/desktop/test/e2e/helpers/web-remote-terminal-scenario.ts
+index a56ac68e..e0e94143 100644
+--- a/packages/desktop/test/e2e/helpers/web-remote-terminal-scenario.ts
++++ b/packages/desktop/test/e2e/helpers/web-remote-terminal-scenario.ts
+@@ -294,7 +294,7 @@ export function createMobileTerminalScenario(remote: boolean) {
+       if (!taskId) throw new Error(`${CASE}: remote persisted task required`);
+     }
+     const pairingUrl = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
++      new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
+     );
+     webBrowser = await chromium.launch({
+       ...(process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE
+diff --git a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-write.test.ts b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-write.test.ts
+index c0c8a034..126b2e0d 100644
+--- a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-write.test.ts
++++ b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-write.test.ts
+@@ -631,7 +631,7 @@ describe("PLM-EXT-P3C 扩展经 ctx.sessions.* 写会话", () => {
+     this.timeout(300000);
+     requirePluginManualReview();
+     expect(sessionId).toBeTruthy();
+-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
+     if (!endpoint) throw new Error("the mobile Web fixture is not configured for this spec");
+     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
+     mobile = await chromium.launch({
+diff --git a/packages/desktop/test/e2e/remote-control/authentication/web-remote-control-auth-gate.test.ts b/packages/desktop/test/e2e/remote-control/authentication/web-remote-control-auth-gate.test.ts
+index 827cb164..bf169661 100644
+--- a/packages/desktop/test/e2e/remote-control/authentication/web-remote-control-auth-gate.test.ts
++++ b/packages/desktop/test/e2e/remote-control/authentication/web-remote-control-auth-gate.test.ts
+@@ -1,11 +1,6 @@
+ import { writeFile } from "node:fs/promises";
+ import { join } from "node:path";
+-import {
+-  TID_LOGIN_TRIGGER,
+-  TID_OAUTH_CANCEL,
+-  TID_OAUTH_LOGIN_BUTTON,
+-  TID_TASK_SETTINGS_BUTTON,
+-} from "@anet-one/shared/test-ids";
++import { TID_TASK_SETTINGS_BUTTON } from "@anet-one/shared/test-ids";
+ import { pinE2ELocale, seedCredentials, waitForTestIdByDom } from "#e2e/helpers/desktop-app";
+ 
+ async function enterWorkspace() {
+@@ -34,18 +29,20 @@ async function openRemoteControlDialog(label: string) {
+   );
+ }
+ 
+-describe("桌面远控登录门禁", () => {
+-  it("AUTH-08: 未登录时只展示登录入口，四种主题语言组合无HTTP或WS连接", async function () {
++// 远程控制已配置（产品配置的中继与手机网页地址指向本地 fixture），但本分发不提供中继配对凭据：
++// 入口只说明无法配对，不提供登录，也不向中继发出 HTTP 或 WebSocket 请求。
++describe("桌面远控配对门禁", () => {
++  it("AUTH-08: 已配置中继时只说明无法配对，四种主题语言组合无HTTP或WS连接", async function () {
+     this.timeout(180_000);
+     const baseUrl = process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL;
+     const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
+     if (!baseUrl || !artifactDir) throw new Error("缺少远控门禁 fixture 或产物目录");
+     const endpoint = await browser.electron.execute(() => ({
+-      origin: process.env.ANET_ONE_ENDPOINT_ORIGIN,
+-      relay: process.env.ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL,
++      relay: process.env.ANET_ONE_REMOTE_RELAY_WS_URL,
++      web: process.env.ANET_ONE_REMOTE_WEB_URL,
+     }));
+-    expect(endpoint.origin).toBe(baseUrl);
+     expect(endpoint.relay).toBe(`${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`);
++    expect(endpoint.web).toBe(`${baseUrl}/remote/v4`);
+     await enterWorkspace();
+     for (const locale of ["zh-CN", "en-US"] as const) {
+       for (const theme of ["zai-light", "zai-dark"] as const) {
+@@ -65,11 +62,9 @@ describe("桌面远控登录门禁", () => {
+         await waitForTestIdByDom("web-remote-control-auth-required");
+         const card = $('[data-testid="web-remote-control-auth-required"]');
+         expect(await card.getText()).toContain(
+-          locale === "zh-CN" ? "需要先登录" : "Sign in required",
+-        );
+-        expect(await $('[data-testid="web-remote-control-login"]').getText()).toBe(
+-          locale === "zh-CN" ? "登录" : "Sign in",
++          locale === "zh-CN" ? "无法配对" : "Pairing is not available",
+         );
++        expect(await card.$("button").isExisting()).toBe(false);
+         expect(await $('[data-testid="web-remote-control-copy-link-row"]').isExisting()).toBe(
+           false,
+         );
+@@ -90,72 +85,43 @@ describe("桌面远控登录门禁", () => {
+           status: "auth-required",
+         });
+         await $('[role="dialog"]').saveScreenshot(
+-          join(artifactDir, `auth-required-${locale}-${theme}.png`),
++          join(artifactDir, `pairing-unavailable-${locale}-${theme}.png`),
+         );
+         await browser.keys("Escape");
+       }
+     }
+-    // 最后一轮仍通过真实远控登录按钮进入现有 OAuth 渠道面板。
+-    await openRemoteControlDialog("Mobile remote control");
+-    await $('[data-testid="web-remote-control-login"]').click();
+-    await waitForTestIdByDom(TID_OAUTH_LOGIN_BUTTON);
+     const evidence: unknown = await (await fetch(`${baseUrl}/__e2e/status`)).json();
+     expect(evidence).toEqual({ remoteHttp: 0, wsUpgrades: 0, oauthProviders: [] });
+     await writeFile(
+-      join(artifactDir, "auth-required-network.json"),
++      join(artifactDir, "pairing-unavailable-network.json"),
+       JSON.stringify(evidence, null, 2),
+     );
+   });
+ 
+-  it("AUTH-08: 远控401保留全局用户时，登录按钮仍启动当前渠道OAuth并停留在等待页", async function () {
++  it("AUTH-08: 存在缓存账号凭据时也不把它用作中继凭据", async function () {
+     this.timeout(90_000);
+     const baseUrl = process.env.ANET_ONE_E2E_REMOTE_AUTH_GATE_URL;
+     const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
+     if (!baseUrl || !artifactDir) throw new Error("缺少远控门禁 fixture 或产物目录");
+-    const openExternal = await browser.electron.mock("shell", "openExternal");
+-    await openExternal.mockResolvedValue(undefined);
+-    try {
+-      await seedCredentials();
+-      await browser.refresh();
+-      await enterWorkspace();
+-      // 上一条用例停在 OAuth 页面；先恢复工作区，语言操作入口才重新挂载。
+-      await pinE2ELocale("en-US");
+-      await browser.waitUntil(
+-        async () =>
+-          (await $(`[data-testid="${TID_LOGIN_TRIGGER}"]`).getText()).includes("ANet One E2E"),
+-        { timeout: 20_000, timeoutMsg: "缓存OAuth用户未恢复" },
+-      );
+-      await openRemoteControlDialog("Mobile remote control");
+-      await waitForTestIdByDom("web-remote-control-auth-required");
+-      expect(await $(`[data-testid="${TID_LOGIN_TRIGGER}"]`).getText()).toContain("ANet One E2E");
+-      const login = $('[data-testid="web-remote-control-login"]');
+-      await login.waitForEnabled({ timeout: 10_000 });
+-      await login.click();
+-      await waitForTestIdByDom(TID_OAUTH_CANCEL);
+-      await browser.waitUntil(
+-        async () => {
+-          await openExternal.update();
+-          return openExternal.mock.calls.length === 1;
+-        },
+-        { timeout: 20_000, timeoutMsg: "远控重新登录没有启动浏览器OAuth授权" },
+-      );
+-      expect(await $('[data-testid="web-remote-control-auth-required"]').isExisting()).toBe(false);
+-      const evidence = (await (await fetch(`${baseUrl}/__e2e/status`)).json()) as {
+-        remoteHttp: number;
+-        wsUpgrades: number;
+-        oauthProviders: string[];
+-      };
+-      expect(evidence.remoteHttp).toBeGreaterThan(0);
+-      expect(evidence.wsUpgrades).toBe(0);
+-      expect(evidence.oauthProviders).toEqual(["zai"]);
+-      expect(await $(`[data-testid="${TID_OAUTH_CANCEL}"]`).isDisplayed()).toBe(true);
+-      await browser.saveScreenshot(join(artifactDir, "remote-401-relogin.png"));
+-      await writeFile(
+-        join(artifactDir, "remote-401-relogin.json"),
+-        JSON.stringify(evidence, null, 2),
+-      );
+-    } finally {
+-      await browser.electron.restoreAllMocks();
+-    }
++    await seedCredentials();
++    await browser.refresh();
++    await enterWorkspace();
++    await pinE2ELocale("en-US");
++    await openRemoteControlDialog("Mobile remote control");
++    await waitForTestIdByDom("web-remote-control-auth-required");
++    expect(await $('[data-testid="web-remote-control-auth-required"] button').isExisting()).toBe(
++      false,
++    );
++    const evidence = (await (await fetch(`${baseUrl}/__e2e/status`)).json()) as {
++      remoteHttp: number;
++      wsUpgrades: number;
++      oauthProviders: string[];
++    };
++    expect(evidence).toEqual({ remoteHttp: 0, wsUpgrades: 0, oauthProviders: [] });
++    await browser.saveScreenshot(join(artifactDir, "pairing-unavailable-cached-account.png"));
++    await writeFile(
++      join(artifactDir, "pairing-unavailable-cached-account.json"),
++      JSON.stringify(evidence, null, 2),
++    );
+   });
+ });
+diff --git a/packages/desktop/test/e2e/settings/mcp/manual-review/pending/mcp-failure-guidance.test.ts b/packages/desktop/test/e2e/settings/mcp/manual-review/pending/mcp-failure-guidance.test.ts
+index 5cbdd747..a81f916f 100644
+--- a/packages/desktop/test/e2e/settings/mcp/manual-review/pending/mcp-failure-guidance.test.ts
++++ b/packages/desktop/test/e2e/settings/mcp/manual-review/pending/mcp-failure-guidance.test.ts
+@@ -140,9 +140,7 @@ describe("MCP 启动失败处理建议（候选）", () => {
+   it("MCP-DIAG-02: 手机窄屏可读，恢复后刷新清除旧错误", async function () {
+     this.timeout(180_000);
+     await clickTestIdByDom(TID_SETTINGS_BACK_BUTTON);
+-    const url = await obtainUnreadPairingUrl(
+-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+-    );
++    const url = await obtainUnreadPairingUrl(new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin);
+     const mobile = await chromium.launch({ channel: "chrome", headless: true });
+     const context = await mobile.newContext({ viewport: { width: 390, height: 844 } });
+     await seedMobileFixtureLogin(context);
+diff --git a/packages/desktop/test/webRemoteControlAuthGateFixture.test.ts b/packages/desktop/test/webRemoteControlAuthGateFixture.test.ts
+index 3d72d75a..732dd45c 100644
+--- a/packages/desktop/test/webRemoteControlAuthGateFixture.test.ts
++++ b/packages/desktop/test/webRemoteControlAuthGateFixture.test.ts
+@@ -89,7 +89,7 @@ it.each([
+     const root = await mkdtemp(join(tmpdir(), "remote-mobile-fixture-"));
+     const credentialsFile = join(root, "credentials.json");
+     const settingsFile = join(root, "setting.json");
+-    const previousUrl = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
++    const previousUrl = process.env.ANET_ONE_REMOTE_WEB_URL;
+     const previousForceColor = process.env.FORCE_COLOR;
+     // wdio CLI 会给 worker 注入 FORCE_COLOR（非 TTY 为 "0"，TTY 为 "1"），fixture 必须在该环境下识别 Web 就绪。
+     process.env.FORCE_COLOR = "0";
+@@ -104,7 +104,7 @@ it.each([
+         webUrl: "http://127.0.0.1:0/remote/v4",
+       });
+       expect(close).not.toBeNull();
+-      const webUrl = new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!);
++      const webUrl = new URL(process.env.ANET_ONE_REMOTE_WEB_URL!);
+       expect(webUrl.hostname).toBe("127.0.0.1");
+       expect(Number(webUrl.port)).toBeGreaterThan(0);
+       expect(webUrl.pathname).toBe("/remote/v4");
+@@ -127,7 +127,7 @@ it.each([
+       expect(mapClientScenesToDraftSuggestedPromptItems(scenes.data)).toEqual([]);
+       await close!();
+       close = null;
+-      expect(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL).toBe(previousUrl);
++      expect(process.env.ANET_ONE_REMOTE_WEB_URL).toBe(previousUrl);
+       await expect(fetch(new URL("/api/v1/remote/device", origin))).rejects.toThrow();
+     } finally {
+       await close?.();
+diff --git a/packages/desktop/test/webRemoteControlFeatureGate.test.ts b/packages/desktop/test/webRemoteControlFeatureGate.test.ts
+new file mode 100644
+index 00000000..b54b4c17
+--- /dev/null
++++ b/packages/desktop/test/webRemoteControlFeatureGate.test.ts
+@@ -0,0 +1,33 @@
++import { describe, expect, it } from "vitest";
++import {
++  resolveRuntimeANetOneProductServices,
++  resolveWebRemoteControlEndpoints,
++} from "@anet-one/shared";
++import { createWebRemoteControlFeatureGate } from "../src/main/webRemoteControlFeatureGate";
++
++// 与 Main 的装配一致：中继与手机网页地址都配置时才开启功能门。
++function gateFor(env: Record<string, string | undefined>) {
++  return createWebRemoteControlFeatureGate(
++    resolveWebRemoteControlEndpoints(resolveRuntimeANetOneProductServices(env)) !== null,
++  );
++}
++
++describe("web remote control feature gate", () => {
++  it("stays closed when the distribution configures no relay", () => {
++    const gate = gateFor({});
++    expect(gate.isEnabled()).toBe(false);
++    expect(() => gate.assertEnabled()).toThrow(/disabled/u);
++  });
++
++  it("opens only when both the relay and the phone page are configured", () => {
++    expect(
++      gateFor({ ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws" }).isEnabled(),
++    ).toBe(false);
++    const gate = gateFor({
++      ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws",
++      ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
++    });
++    expect(gate.isEnabled()).toBe(true);
++    expect(() => gate.assertEnabled()).not.toThrow();
++  });
++});
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 70be6d09..cee5cb83 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -113,6 +113,7 @@ export * from "./anet-one-network-debug-status.js";
+ export * from "./anet-one-session-visible-content.js";
+ export * from "./conversation-message-projection-policy.js";
+ export * from "./conversation-share.js";
++export * from "./webRemoteControlEndpoints.js";
+ export * from "./conversation-share-content.js";
+ export * from "./conversation-preview-artifacts.js";
+ export * from "./anet-one-session-task-status.js";
+diff --git a/packages/shared/src/validation.ts b/packages/shared/src/validation.ts
+index e653e655..3caf4236 100644
+--- a/packages/shared/src/validation.ts
++++ b/packages/shared/src/validation.ts
+@@ -1,4 +1,3 @@
+-import { mobilePluginDiscoveryTelemetrySchema } from "./telemetry.js";
+ import { databaseStartupControlSchema, databaseStartupStateSchema } from "./database-startup.js";
+ import { mcpAppInstanceSchema } from "./mcp-apps/instance.js";
+ import {
+@@ -7,7 +6,6 @@ import {
+   DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
+   DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
+ } from "./settings-errors.js";
+-import { sessionCreateTelemetrySchema } from "./sessionCreateTelemetry.js";
+ /* eslint-disable max-lines -- 运行时 schema 当前集中在共享包入口，外部 relay payload 校验加入后先保持单一导出面。 */
+ import { z } from "zod";
+ 
+@@ -374,12 +372,6 @@ const webRemoteControlActionPayloadSchemas = [
+ ] as const;
+ 
+ const webRemoteControlAppPayloadSchemas = [
+-  z
+-    .object({
+-      anet_one_type: z.literal("telemetry-report"),
+-      event: z.union([sessionCreateTelemetrySchema, mobilePluginDiscoveryTelemetrySchema]),
+-    })
+-    .strict(),
+   z.object({
+     anet_one_type: z.literal("bootstrap-request"),
+     terminalClientSessionId: webRemoteControlTransportIdSchema.optional(),
+diff --git a/packages/shared/src/web-remote-control.ts b/packages/shared/src/web-remote-control.ts
+index 8efdf3e6..290c314a 100644
+--- a/packages/shared/src/web-remote-control.ts
++++ b/packages/shared/src/web-remote-control.ts
+@@ -1,6 +1,4 @@
+-import type { MobilePluginDiscoveryTelemetry } from "./telemetry.js";
+ import { z } from "zod";
+-import type { MobileSessionCreateTelemetry } from "./sessionCreateTelemetry.js";
+ /* eslint-disable max-lines -- Web 远程控制共享 App payload 与 workspace bridge 契约。 */
+ import type { WebRemoteControlRelayV2PairStatus } from "#src/web-remote-relay/index.js";
+ import type {
+@@ -608,10 +606,6 @@ export interface WebRemoteControlMobileDiagnosticPayload {
+ }
+ 
+ export type WebRemoteControlAppPayload =
+-  | {
+-      anet_one_type: "telemetry-report";
+-      event: MobileSessionCreateTelemetry | MobilePluginDiscoveryTelemetry;
+-    }
+   | WebRemoteControlBootstrapRequestPayload
+   | WebRemoteControlBootstrapResponsePayload
+   | WebRemoteControlWorkspaceListRequestPayload
+diff --git a/packages/shared/src/webRemoteControlEndpoints.ts b/packages/shared/src/webRemoteControlEndpoints.ts
+new file mode 100644
+index 00000000..4edee676
+--- /dev/null
++++ b/packages/shared/src/webRemoteControlEndpoints.ts
+@@ -0,0 +1,30 @@
++import type { ANetOneProductServices } from "./anetOneProduct.js";
++
++/**
++ * 远程控制的中继与手机网页地址（产品配置 remoteRelayWsUrl / remoteWebUrl）。
++ * 两项都配置时功能可用；任一为空或格式不符时返回 null，桌面端关闭远程控制入口且不发起连接。
++ */
++export interface WebRemoteControlEndpoints {
++  /** 中继 WebSocket 地址（ws/wss），桌面端设备连接使用。 */
++  readonly relayWsUrl: string;
++  /** 手机网页地址（http/https），二维码以它为基址；设备注册与中继 token 接口位于它的源。 */
++  readonly remoteWebUrl: string;
++}
++
++function readEndpoint(value: string, protocols: readonly string[]): string | null {
++  const trimmed = value.trim();
++  if (!trimmed) return null;
++  try {
++    return protocols.includes(new URL(trimmed).protocol) ? trimmed.replace(/\/+$/u, "") : null;
++  } catch {
++    return null;
++  }
++}
++
++export function resolveWebRemoteControlEndpoints(
++  services: Pick<ANetOneProductServices, "remoteRelayWsUrl" | "remoteWebUrl">,
++): WebRemoteControlEndpoints | null {
++  const relayWsUrl = readEndpoint(services.remoteRelayWsUrl, ["wss:", "ws:"]);
++  const remoteWebUrl = readEndpoint(services.remoteWebUrl, ["https:", "http:"]);
++  return relayWsUrl && remoteWebUrl ? { relayWsUrl, remoteWebUrl } : null;
++}
+diff --git a/packages/shared/test/webRemoteControlEndpoints.test.ts b/packages/shared/test/webRemoteControlEndpoints.test.ts
+new file mode 100644
+index 00000000..a33571d1
+--- /dev/null
++++ b/packages/shared/test/webRemoteControlEndpoints.test.ts
+@@ -0,0 +1,60 @@
++import { describe, expect, it } from "vitest";
++import { ANET_ONE_PRODUCT_SERVICE_DEFAULTS } from "../src/anetOneProduct";
++import { resolveRuntimeANetOneProductServices } from "../src/env";
++import { resolveWebRemoteControlEndpoints } from "../src/webRemoteControlEndpoints";
++
++describe("web remote control endpoints", () => {
++  it("leaves remote control off when the distribution configures no relay", () => {
++    expect(resolveWebRemoteControlEndpoints(ANET_ONE_PRODUCT_SERVICE_DEFAULTS)).toBeNull();
++    expect(resolveWebRemoteControlEndpoints(resolveRuntimeANetOneProductServices({}))).toBeNull();
++  });
++
++  it("requires both the relay and the phone page address", () => {
++    expect(
++      resolveWebRemoteControlEndpoints({
++        remoteRelayWsUrl: "wss://relay.example.com/ws",
++        remoteWebUrl: "",
++      }),
++    ).toBeNull();
++    expect(
++      resolveWebRemoteControlEndpoints({
++        remoteRelayWsUrl: "",
++        remoteWebUrl: "https://remote.example.com/remote",
++      }),
++    ).toBeNull();
++  });
++
++  it("accepts a WebSocket relay and an http(s) phone page only", () => {
++    expect(
++      resolveWebRemoteControlEndpoints({
++        remoteRelayWsUrl: "https://relay.example.com/ws",
++        remoteWebUrl: "https://remote.example.com/remote",
++      }),
++    ).toBeNull();
++    expect(
++      resolveWebRemoteControlEndpoints({
++        remoteRelayWsUrl: "wss://relay.example.com/ws",
++        remoteWebUrl: "wss://remote.example.com/remote",
++      }),
++    ).toBeNull();
++  });
++
++  it("returns the configured addresses, an explicit empty value turns the feature off", () => {
++    const services = resolveRuntimeANetOneProductServices({
++      ANET_ONE_REMOTE_RELAY_WS_URL: " wss://relay.example.com/ws ",
++      ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote/",
++    });
++    expect(resolveWebRemoteControlEndpoints(services)).toEqual({
++      relayWsUrl: "wss://relay.example.com/ws",
++      remoteWebUrl: "https://remote.example.com/remote",
++    });
++    expect(
++      resolveWebRemoteControlEndpoints(
++        resolveRuntimeANetOneProductServices({
++          ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws",
++          ANET_ONE_REMOTE_WEB_URL: "",
++        }),
++      ),
++    ).toBeNull();
++  });
++});
+diff --git a/packages/ui/src/WebRemoteControlFeatureProvider.tsx b/packages/ui/src/WebRemoteControlFeatureProvider.tsx
+index 66796109..a680266d 100644
+--- a/packages/ui/src/WebRemoteControlFeatureProvider.tsx
++++ b/packages/ui/src/WebRemoteControlFeatureProvider.tsx
+@@ -1,6 +1,7 @@
+ import { createContext, useContext } from "react";
+ import type { ReactNode } from "react";
+-const DEFAULT_WEB_REMOTE_CONTROL_FEATURE_ENABLED = true;
++// 远程控制依赖产品配置的中继与手机网页地址；宿主未声明已配置时按关闭处理。
++const DEFAULT_WEB_REMOTE_CONTROL_FEATURE_ENABLED = false;
+ 
+ const WebRemoteControlFeatureContext = createContext(
+   DEFAULT_WEB_REMOTE_CONTROL_FEATURE_ENABLED,
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index ef3e4adc..d90d106e 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -3287,10 +3287,9 @@ const enUS: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Connecting phone",
+   "webRemoteControl.triggerStatus.connected": "Phone connected",
+   "webRemoteControl.triggerStatus.error": "Remote control failed",
+-  "webRemoteControl.authRequired.title": "Sign in required",
+-  "webRemoteControl.authRequired.description":
+-    "Sign in to control this computer from your phone. Use the same account on both devices.",
+-  "webRemoteControl.authRequired.login": "Sign in",
++  "webRemoteControl.pairingUnavailable.title": "Pairing is not available",
++  "webRemoteControl.pairingUnavailable.description":
++    "The remote control relay requires a pairing credential that this build does not provide.",
+   "webRemoteControl.title": "Mobile remote control",
+   "webRemoteControl.description":
+     "Scan the QR code or open the link on your phone to control this workspace.",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index e3a40cde..f14e3dad 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -3340,10 +3340,6 @@ const esES: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Conectando el teléfono",
+   "webRemoteControl.triggerStatus.connected": "Teléfono conectado",
+   "webRemoteControl.triggerStatus.error": "Error del control remoto",
+-  "webRemoteControl.authRequired.title": "Inicio de sesión requerido",
+-  "webRemoteControl.authRequired.description":
+-    "Inicia sesión para controlar este ordenador desde tu teléfono. Usa la misma cuenta en ambos dispositivos.",
+-  "webRemoteControl.authRequired.login": "Iniciar sesión",
+   "webRemoteControl.title": "Control remoto móvil",
+   "webRemoteControl.description":
+     "Escanea el código QR o abre el enlace en tu teléfono para controlar este espacio de trabajo.",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 05b12d85..d6829bb4 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -3170,10 +3170,6 @@ const hiIN: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "फ़ोन कनेक्ट हो रहा है",
+   "webRemoteControl.triggerStatus.connected": "फ़ोन कनेक्ट हो गया",
+   "webRemoteControl.triggerStatus.error": "रिमोट कंट्रोल विफल रहा",
+-  "webRemoteControl.authRequired.title": "लॉगिन करना ज़रूरी है",
+-  "webRemoteControl.authRequired.description":
+-    "अपने फ़ोन से इस कंप्यूटर को नियंत्रित करने के लिए लॉगिन करें। दोनों डिवाइस पर एक ही खाते का इस्तेमाल करें।",
+-  "webRemoteControl.authRequired.login": "लॉगिन करें",
+   "webRemoteControl.title": "मोबाइल रिमोट कंट्रोल",
+   "webRemoteControl.description":
+     "इस वर्कस्पेस को नियंत्रित करने के लिए अपने फ़ोन से QR कोड स्कैन करें या फ़ोन पर लिंक खोलें।",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index a80d06b8..9a113c7c 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -3276,10 +3276,6 @@ const idID: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Sedang menghubungkan ponsel",
+   "webRemoteControl.triggerStatus.connected": "Ponsel terhubung",
+   "webRemoteControl.triggerStatus.error": "Kendali jarak jauh gagal",
+-  "webRemoteControl.authRequired.title": "Anda perlu masuk",
+-  "webRemoteControl.authRequired.description":
+-    "Masuk untuk mengendalikan komputer ini dari ponsel. Gunakan akun yang sama di kedua perangkat.",
+-  "webRemoteControl.authRequired.login": "Masuk",
+   "webRemoteControl.title": "Kendali jarak jauh dari ponsel",
+   "webRemoteControl.description":
+     "Pindai kode QR atau buka tautan di ponsel untuk mengendalikan workspace ini.",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 5dac2be3..7a3c3dc1 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -2865,10 +2865,6 @@ const jaJP: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "スマートフォンを接続中",
+   "webRemoteControl.triggerStatus.connected": "スマートフォン接続済み",
+   "webRemoteControl.triggerStatus.error": "リモート操作に失敗しました",
+-  "webRemoteControl.authRequired.title": "サインインが必要です",
+-  "webRemoteControl.authRequired.description":
+-    "スマートフォンからこのコンピューターを操作するにはサインインしてください。両方のデバイスで同じアカウントを使用してください。",
+-  "webRemoteControl.authRequired.login": "サインイン",
+   "webRemoteControl.title": "モバイルリモート操作",
+   "webRemoteControl.description":
+     "スマートフォンで QR コードをスキャンするかリンクを開くと、このワークスペースを操作できます。",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index a8954309..75805ead 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -2782,10 +2782,6 @@ const koKR: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "휴대폰 연결 중",
+   "webRemoteControl.triggerStatus.connected": "휴대폰 연결됨",
+   "webRemoteControl.triggerStatus.error": "원격 제어 실패",
+-  "webRemoteControl.authRequired.title": "로그인 필요",
+-  "webRemoteControl.authRequired.description":
+-    "휴대폰에서 이 컴퓨터를 제어하려면 로그인하세요. 두 기기에서 같은 계정을 사용하세요.",
+-  "webRemoteControl.authRequired.login": "로그인",
+   "webRemoteControl.title": "모바일 원격 제어",
+   "webRemoteControl.description":
+     "휴대폰에서 QR 코드를 스캔하거나 링크를 열어 이 워크스페이스를 제어하세요.",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 21477716..2bb9b202 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -3310,10 +3310,6 @@ const ptBR: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Conectando o celular",
+   "webRemoteControl.triggerStatus.connected": "Celular conectado",
+   "webRemoteControl.triggerStatus.error": "Falha no controle remoto",
+-  "webRemoteControl.authRequired.title": "É necessário entrar",
+-  "webRemoteControl.authRequired.description":
+-    "Entre para controlar este computador pelo celular. Use a mesma conta nos dois dispositivos.",
+-  "webRemoteControl.authRequired.login": "Entrar",
+   "webRemoteControl.title": "Controle remoto pelo celular",
+   "webRemoteControl.description":
+     "Escaneie o QR code ou abra o link no celular para controlar este espaço de trabalho.",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 24b5a581..5375eeb5 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -2837,10 +2837,6 @@ const ruRU: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Подключение телефона",
+   "webRemoteControl.triggerStatus.connected": "Телефон подключён",
+   "webRemoteControl.triggerStatus.error": "Ошибка удалённого управления",
+-  "webRemoteControl.authRequired.title": "Требуется вход",
+-  "webRemoteControl.authRequired.description":
+-    "Войдите, чтобы управлять этим компьютером с телефона. Используйте один аккаунт на обоих устройствах.",
+-  "webRemoteControl.authRequired.login": "Войти",
+   "webRemoteControl.title": "Мобильное управление",
+   "webRemoteControl.description":
+     "Отсканируйте QR-код или откройте ссылку на телефоне, чтобы управлять этим рабочим пространством.",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 7ef910a5..2e6b8d5e 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -3290,10 +3290,6 @@ const trTR: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "Telefon bağlanıyor",
+   "webRemoteControl.triggerStatus.connected": "Telefon bağlandı",
+   "webRemoteControl.triggerStatus.error": "Uzaktan denetim bağlantısı kurulamadı",
+-  "webRemoteControl.authRequired.title": "Oturum açmanız gerekiyor",
+-  "webRemoteControl.authRequired.description":
+-    "Bu bilgisayarı telefonunuzdan denetlemek için oturum açın. Her iki cihazda da aynı hesabı kullanın.",
+-  "webRemoteControl.authRequired.login": "Oturum aç",
+   "webRemoteControl.title": "Telefondan uzaktan denetim",
+   "webRemoteControl.description":
+     "Bu çalışma alanını denetlemek için telefonunuzla QR kodunu tarayın veya bağlantıyı telefonunuzda açın.",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 8406f203..65844f37 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -3040,10 +3040,9 @@ const zhCN: Record<string, string> = {
+   "webRemoteControl.triggerStatus.connecting": "正在连接手机",
+   "webRemoteControl.triggerStatus.connected": "手机已连接",
+   "webRemoteControl.triggerStatus.error": "远程控制连接失败",
+-  "webRemoteControl.authRequired.title": "需要先登录",
+-  "webRemoteControl.authRequired.description":
+-    "登录后即可使用手机远程控制。手机和电脑需登录同一账号。",
+-  "webRemoteControl.authRequired.login": "登录",
++  "webRemoteControl.pairingUnavailable.title": "无法配对",
++  "webRemoteControl.pairingUnavailable.description":
++    "远程控制中继需要配对凭据，本构建不提供该凭据。",
+   "webRemoteControl.title": "移动端远程控制",
+   "webRemoteControl.description": "扫码或在手机上打开链接，即可远程控制当前工作区。",
+   "webRemoteControl.statusLabel": "会话状态",
+diff --git a/packages/ui/src/root/types.ts b/packages/ui/src/root/types.ts
+index 4a5cb14e..6c453255 100644
+--- a/packages/ui/src/root/types.ts
++++ b/packages/ui/src/root/types.ts
+@@ -97,7 +97,7 @@ export interface RootProps {
+   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
+   /** 手机 Web 远控初始 workspace 注入前继续展示的入口 loading，桌面端不使用 */
+   initialWorkspaceLoadingFallback?: ReactNode;
+-  /** Web 远程控制入口能力开关；默认只在 development 启用 */
++  /** Web 远程控制入口能力开关；缺省关闭，桌面端在产品配置了中继与手机网页地址时开启。 */
+   webRemoteControlFeatureEnabled?: boolean;
+   /** Assistant code-comment 卡片灰度；默认关闭，关闭时保留原始 directive。 */
+   assistantCodeCommentCardsEnabled?: boolean;
+diff --git a/packages/ui/src/web-remote-control/WebRemoteControlDialog.tsx b/packages/ui/src/web-remote-control/WebRemoteControlDialog.tsx
+index ad623b6b..6118e9dc 100644
+--- a/packages/ui/src/web-remote-control/WebRemoteControlDialog.tsx
++++ b/packages/ui/src/web-remote-control/WebRemoteControlDialog.tsx
+@@ -32,9 +32,7 @@ import {
+   DialogTitle,
+ } from "@/components/ui/dialog.js";
+ import { toast } from "@/components/ui/toast.js";
+-import { useANetOneStore } from "@/store/StoreProvider.js";
+ import { usePlatform } from "@/hooks/usePlatform.js";
+-import { useOAuth } from "@/hooks/useOAuth.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { logger } from "@/logger.js";
+ import { getBotProviderRegionTagLabelId } from "@/botsUi.js";
+@@ -50,34 +48,6 @@ const REMOTE_CONTROL_BOT_ENTRIES: Array<{
+   { provider: "telegram" },
+ ];
+ 
+-function WebRemoteControlLoginButton({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
+-  const { intl } = useANetOneIntl();
+-  const hasUser = useANetOneStore((state) => Boolean(state.user));
+-  const requestLoginEntry = useANetOneStore((state) => state.requestLoginEntry);
+-  const { activeProvider, loadingProviders, refreshProviders } = useOAuth();
+-
+-  return (
+-    <Button
+-      type="button"
+-      data-testid="web-remote-control-login"
+-      className="enabled:cursor-pointer"
+-      disabled={loadingProviders}
+-      onClick={() => {
+-        // 远控401不清全局用户；必须指定当前渠道建立新登录尝试，避免统一入口把缓存用户当作成功。
+-        if (hasUser && !activeProvider) {
+-          toast(intl.formatMessage({ id: "login.oauth.loginFailure" }));
+-          void refreshProviders();
+-          return;
+-        }
+-        onOpenChange(false);
+-        requestLoginEntry(activeProvider ?? undefined, "app-login");
+-      }}
+-    >
+-      {intl.formatMessage({ id: "webRemoteControl.authRequired.login" })}
+-    </Button>
+-  );
+-}
+-
+ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogComponent({
+   open,
+   onOpenChange,
+@@ -421,6 +391,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
+                 className="flex min-h-[360px] flex-col rounded-xl border border-border bg-card p-4"
+               >
+                 {status.status === "auth-required" ? (
++                  // 本分发不提供中继配对凭据（自托管配对方案不在范围内），这里只说明原因，不提供登录。
+                   <div
+                     data-testid="web-remote-control-auth-required"
+                     className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 text-center"
+@@ -428,13 +399,14 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
+                     <MonitorSmartphone className="size-8 text-foreground-subtle" />
+                     <div className="space-y-2">
+                       <h3 className="text-ui-base font-medium text-foreground">
+-                        {intl.formatMessage({ id: "webRemoteControl.authRequired.title" })}
++                        {intl.formatMessage({ id: "webRemoteControl.pairingUnavailable.title" })}
+                       </h3>
+                       <p className="text-ui-base/relaxed text-foreground-subtle">
+-                        {intl.formatMessage({ id: "webRemoteControl.authRequired.description" })}
++                        {intl.formatMessage({
++                          id: "webRemoteControl.pairingUnavailable.description",
++                        })}
+                       </p>
+                     </div>
+-                    <WebRemoteControlLoginButton onOpenChange={onOpenChange} />
+                   </div>
+                 ) : (
+                   <>
+diff --git a/packages/web/src/env.d.ts b/packages/web/src/env.d.ts
+index 1a7903bc..9b466ddb 100644
+--- a/packages/web/src/env.d.ts
++++ b/packages/web/src/env.d.ts
+@@ -18,7 +18,8 @@ interface ImportMetaEnv {
+   readonly VITE_ANET_ONE_ENDPOINT_ORIGIN?: string;
+   /** 分享 API 源（产品配置 shareServiceOrigin）；为空时与页面同源。 */
+   readonly VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?: string;
+-  readonly VITE_ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL?: string;
++  /** 远程控制中继地址（产品配置 remoteRelayWsUrl）；为空时使用页面同源的 /api/v1/remote/ws2。 */
++  readonly VITE_ANET_ONE_REMOTE_RELAY_WS_URL?: string;
+   /** 产品配置的反馈表单地址（feedbackFormUrl），构建期注入；为空时不显示入口。 */
+   readonly VITE_ANET_ONE_FEEDBACK_FORM_URL?: string;
+ }
+diff --git a/packages/web/src/main.tsx b/packages/web/src/main.tsx
+index 9dab48c7..3c7c4678 100644
+--- a/packages/web/src/main.tsx
++++ b/packages/web/src/main.tsx
+@@ -8,9 +8,7 @@ import "core-js/stable/array/to-sorted";
+ import "core-js/stable/array/to-reversed";
+ import "core-js/stable/object/group-by";
+ import { createWebPlatform } from "#src/platform/index.js";
+-import { mobilePluginDiscoveryTelemetrySchema } from "@anet-one/shared";
+ import {
+-  sessionCreateTelemetrySchema,
+   WEB_REMOTE_CONTROL_WORKSPACE_RECONNECT_TIMEOUT_MS,
+   createWebRemoteControlConnectionRecoveryTimeoutFailure,
+   resolveWebRemoteControlRelayWsUrl,
+@@ -40,10 +38,6 @@ import {
+   createAcknowledgedWebRemoteControlRelayProtocol,
+ } from "@anet-one/client";
+ 
+-import { WebCallbackPage } from "./auth/WebCallbackPage.js";
+-import { WebLoginPage } from "./auth/WebLoginPage.js";
+-import { createWebAuthService } from "./auth/webAuthService.js";
+-import { WEB_ZAI_OAUTH_CONFIG, resolveWebAuthDevReturnTo } from "./auth/webZaiOAuthConfig.js";
+ import {
+   ConversationShareLandingLoader,
+   ConversationShareLandingStatus,
+@@ -77,7 +71,6 @@ import type {
+ 
+ import {
+   WebRemoteControlEntry,
+-  isWebRemoteControlOAuthCallback,
+   type WebRemoteControlEntryConnection,
+   createWebRemoteControlV2TokenClient,
+   readKnownDevices,
+@@ -227,7 +220,6 @@ function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFA
+ }
+ 
+ const root = createRoot(document.getElementById("root")!);
+-const webAuthService = createWebAuthService();
+ let isPageUnloading = false;
+ 
+ // 初始化 Web 端流式 clientId，确保所有 hook 在首次渲染前就使用稳定 ID
+@@ -257,15 +249,9 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
+     <WebRemoteControlFailureScreen
+       failure={failure}
+       locale={resolveWebRemoteControlScreenLocale(navigator.language)}
+-      primaryActionLabel={
+-        failure.reason === "device-not-owned"
+-          ? isZhLocale()
+-            ? "切换账号"
+-            : "Switch account"
+-          : undefined
+-      }
+       secondaryAction={
+-        isWebRemoteControlRoute()
++        // 无法配对时换设备不会改变结果，不提供该操作。
++        isWebRemoteControlRoute() && failure.reason !== "auth-required"
+           ? {
+               label: isZhLocale() ? "选择其他设备" : "Choose another device",
+               onClick: () => {
+@@ -275,29 +261,7 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
+           : undefined
+       }
+       onReload={() => {
+-        if (failure.reason === "device-not-owned") void remoteEntry.switchAccount();
+-        else window.location.reload();
+-      }}
+-    />,
+-  );
+-}
+-
+-function isWebOAuthCallback(): boolean {
+-  return isWebRemoteControlOAuthCallback(new URL(window.location.href));
+-}
+-
+-function renderWebAuthCallbackPage(): void {
+-  document.title = "ANet One - Web Remote Control Sign In";
+-  // 区域登录的 state 来自服务端，回跳地址只记在 pending 里；必须在 handleCallback 取出前读取。
+-  const safeRetryTarget = webAuthService.resolveCallbackReturnTo(window.location.href);
+-  root.render(
+-    <WebCallbackPage
+-      authService={webAuthService}
+-      onSuccess={({ appReturnTo }) => {
+-        window.location.replace(appReturnTo ?? "/remote/v4");
+-      }}
+-      onRetry={() => {
+-        window.location.replace(safeRetryTarget ?? "/remote/v4");
++        window.location.reload();
+       }}
+     />,
+   );
+@@ -352,13 +316,6 @@ async function renderConversationSharePage(): Promise<void> {
+   );
+ }
+ 
+-function renderWebLoginPage(): void {
+-  document.title = "ANet One - Web Remote Control Sign In";
+-  root.render(
+-    <WebLoginPage onLogin={(provider, signal) => remoteEntry.startLogin(provider, signal)} />,
+-  );
+-}
+-
+ // 访问 window.localStorage 本身在部分浏览器会抛错，统一包在方法里交给调用方兜底。
+ const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
+   getItem: (key) => window.localStorage.getItem(key),
+@@ -366,7 +323,8 @@ const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
+ };
+ 
+ const remoteEntry = new WebRemoteControlEntry({
+-  auth: webAuthService,
++  // 自托管中继的配对方案不在本分发范围内：不提供凭据，入口显示「无法配对」，不请求中继。
++  credentials: { getCredential: () => null },
+   getHref: () => window.location.href,
+   replaceHref: (href) => window.history.replaceState(window.history.state, "", href),
+   storage: webRemoteControlStorage,
+@@ -379,15 +337,12 @@ const remoteEntry = new WebRemoteControlEntry({
+     document.addEventListener("visibilitychange", onVisibilityChange);
+     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
+   },
+-  loginOptions: { devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG) },
+   token: createWebRemoteControlV2TokenClient(window.location.origin),
+   connect: (connection) => {
+     void bootstrapExternalRelayWebRemoteControl(connection);
+   },
+   onView: (view) => {
+-    if (view.kind === "callback") renderWebAuthCallbackPage();
+-    else if (view.kind === "login") renderWebLoginPage();
+-    else if (view.kind === "devices") {
++    if (view.kind === "devices") {
+       document.title = "ANet One - Web Remote Control";
+       root.render(
+         <WebRemoteControlDeviceListPage
+@@ -396,9 +351,6 @@ const remoteEntry = new WebRemoteControlEntry({
+           onRefresh={() => {
+             void remoteEntry.refreshDevices();
+           }}
+-          onSwitchAccount={() => {
+-            void remoteEntry.switchAccount();
+-          }}
+           locale={resolveWebRemoteControlScreenLocale(navigator.language)}
+         />,
+       );
+@@ -777,7 +729,11 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
+ }
+ 
+ function resolveExternalRelayWsUrl(): string {
+-  return resolveWebRemoteControlRelayWsUrl({ endpointOrigin: window.location.origin });
++  // 中继地址来自构建时的产品配置 remoteRelayWsUrl；未配置时中继与手机网页同源部署。
++  return resolveWebRemoteControlRelayWsUrl({
++    endpointOrigin: window.location.origin,
++    overrideUrl: import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL,
++  });
+ }
+ 
+ function isZhLocale(): boolean {
+@@ -1519,16 +1475,7 @@ async function bootstrapExternalRelayWebRemoteControl(
+           <Root
+             services={services}
+             platform={createWebPlatform({
+-              externalWebRemoteControlProxy: {
+-                requestPlatformMethod,
+-                reportTelemetryEvent: (event) => {
+-                  const parsed = sessionCreateTelemetrySchema
+-                    .or(mobilePluginDiscoveryTelemetrySchema)
+-                    .safeParse(event);
+-                  if (parsed.success)
+-                    transport.sendPayload({ anet_one_type: "telemetry-report", event: parsed.data });
+-                },
+-              },
++              externalWebRemoteControlProxy: { requestPlatformMethod },
+             })}
+             // Bug 原因：手机复用 Desktop Host 中已持久化的 Assistant row，但 Root 默认关闭
+             // code-comment 投影，导致 replay hydration 暴露原始 directive。该开关只修正展示能力，
+@@ -1652,16 +1599,7 @@ async function bootstrapExternalRelayWebRemoteControl(
+             composerClientNamespace={`mobile:${relayParams.deviceMid ?? relayParams.deviceSid}`}
+             services={createHomeOnlyWebRemoteControlServices()}
+             platform={createWebPlatform({
+-              externalWebRemoteControlProxy: {
+-                requestPlatformMethod,
+-                reportTelemetryEvent: (event) => {
+-                  const parsed = sessionCreateTelemetrySchema
+-                    .or(mobilePluginDiscoveryTelemetrySchema)
+-                    .safeParse(event);
+-                  if (parsed.success)
+-                    transport.sendPayload({ anet_one_type: "telemetry-report", event: parsed.data });
+-                },
+-              },
++              externalWebRemoteControlProxy: { requestPlatformMethod },
+             })}
+             initialWorkspaceAbsPath={workspaceKey}
+             initialTaskId={taskId}
+@@ -1791,13 +1729,9 @@ async function bootstrapExternalRelayWebRemoteControl(
+ }
+ 
+ async function bootstrapWebApp() {
+-  if (isWebRemoteControlRoute() || isWebRemoteControlOAuthCallback(new URL(window.location.href))) {
++  if (isWebRemoteControlRoute()) {
+     document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
+   }
+-  if (isWebOAuthCallback()) {
+-    renderWebAuthCallbackPage();
+-    return;
+-  }
+ 
+   if (isConversationSharePath(window.location.pathname)) {
+     await renderConversationSharePage();
+diff --git a/packages/web/src/platform/contract.ts b/packages/web/src/platform/contract.ts
+index 0b31560c..19de2812 100644
+--- a/packages/web/src/platform/contract.ts
++++ b/packages/web/src/platform/contract.ts
+@@ -1,12 +1,10 @@
+ import type {
+-  RendererTelemetryEventPayload,
+   WebRemoteControlPlatformMethod,
+   WebRemoteControlPlatformMethodArgsMap,
+   WebRemoteControlPlatformMethodResultMap,
+ } from "@anet-one/shared";
+ 
+ export interface WebRemoteControlPlatformProxy {
+-  reportTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
+   requestPlatformMethod<K extends WebRemoteControlPlatformMethod>(
+     method: K,
+     args?: WebRemoteControlPlatformMethodArgsMap[K],
+diff --git a/packages/web/src/platform/index.ts b/packages/web/src/platform/index.ts
+index 2b5e72a0..4f07722d 100644
+--- a/packages/web/src/platform/index.ts
++++ b/packages/web/src/platform/index.ts
+@@ -1,7 +1,5 @@
+ import {
+   isEndpointConfigured,
+-  mobilePluginDiscoveryTelemetrySchema,
+-  sessionCreateTelemetrySchema,
+   type IPlatformService,
+   type RemoteTarget,
+   type WebRemoteControlStatus,
+@@ -120,13 +118,8 @@ export function createWebPlatform(options?: {
+     onPaymentCallback: () => () => {},
+     onShareImport: () => () => {},
+     notifyRendererReady: () => {},
+-    reportTelemetryEvent: async (event) => {
+-      // 手机只开放 session_create 和插件发现事件；管理结果仍由 Desktop Host 唯一上报。
+-      const parsed = sessionCreateTelemetrySchema
+-        .or(mobilePluginDiscoveryTelemetrySchema)
+-        .safeParse(event);
+-      if (parsed.success) platformProxy?.reportTelemetryEvent?.(parsed.data);
+-    },
++    // 手机端不上报遥测，也不经中继转发给桌面端。
++    reportTelemetryEvent: () => Promise.resolve(),
+     reportArmsCustomEvent: () => Promise.resolve(),
+     showTaskNotification: (payload) => {
+       if (document.hasFocus()) {
+diff --git a/packages/web/src/web-remote-control/CONTRACT.md b/packages/web/src/web-remote-control/CONTRACT.md
+index d3b59e6b..1fa0ea60 100644
+--- a/packages/web/src/web-remote-control/CONTRACT.md
++++ b/packages/web/src/web-remote-control/CONTRACT.md
+@@ -2,7 +2,7 @@
+ 
+ 手机远控 admission、设备列表、transport 与只读页面。
+ 
+-入口通过 auth/HTTP/location/storage 端口操作外部状态；契约的设备分组与缓存展示类型不依赖实现。entry 的 AbortSignal 控制本次导航；transport 的 socket/generation 控制连接；挂起与原 socket 探测期间，只有当前有效配对 socket 的 raw 帧进入 adapter 并只放行其 ACK，普通 app data 与新发送仍需 paired。只提取帧解析与独立请求关联，不创建第二份恢复 owner。Main/Host/CLI 继续拥有业务状态，手机仍为 replayable。
++入口通过中继凭据/HTTP/location/storage 端口操作外部状态；中继凭据端口缺省返回 null（本分发不内置配对方案），此时入口直接显示「无法配对」，不请求设备列表或中继 token。契约的设备分组与缓存展示类型不依赖实现。entry 的 AbortSignal 控制本次导航；transport 的 socket/generation 控制连接；挂起与原 socket 探测期间，只有当前有效配对 socket 的 raw 帧进入 adapter 并只放行其 ACK，普通 app data 与新发送仍需 paired。只提取帧解析与独立请求关联，不创建第二份恢复 owner。Main/Host/CLI 继续拥有业务状态，手机仍为 replayable。
+ 
+ bootstrap 请求只读取响应。version guard 校验当前请求代际与版本后，同步通过 `onAccepted` 提交查看 epoch 等接受副作用；失效、释放或版本不匹配的回包不得产生该副作用。
+ 
+diff --git a/packages/web/src/web-remote-control/adapters/webRemoteControlDeviceClient.ts b/packages/web/src/web-remote-control/adapters/webRemoteControlDeviceClient.ts
+index c6378857..69dfe636 100644
+--- a/packages/web/src/web-remote-control/adapters/webRemoteControlDeviceClient.ts
++++ b/packages/web/src/web-remote-control/adapters/webRemoteControlDeviceClient.ts
+@@ -6,16 +6,19 @@ import {
+ } from "@anet-one/shared/web-remote-relay";
+ import { withWebRemoteControlHttpSignal } from "#src/web-remote-control/adapters/webRemoteControlHttpSignal.js";
+ 
+-/** 列表只是当前账号的在线快照；不缓存 JWT、设备元数据或失败响应正文。 */
++/** 列表只是当前凭据的在线快照；不缓存凭据、设备元数据或失败响应正文。 */
+ export function createWebRemoteControlDeviceClient(origin: string, fetcher = fetch) {
+-  return async (jwt: string, signal: AbortSignal): Promise<WebRemoteControlRelayV2Device[]> => {
++  return async (
++    credential: string,
++    signal: AbortSignal,
++  ): Promise<WebRemoteControlRelayV2Device[]> => {
+     try {
+       return await withWebRemoteControlHttpSignal(signal, async (requestSignal) => {
+         const response = await fetcher(
+           new URL(WEB_REMOTE_CONTROL_RELAY_V2_HTTP.list.path, origin),
+           {
+             method: "GET",
+-            headers: { Authorization: `Bearer ${jwt}` },
++            headers: { Authorization: `Bearer ${credential}` },
+             cache: "no-store",
+             signal: requestSignal,
+             redirect: "error",
+diff --git a/packages/web/src/web-remote-control/adapters/webRemoteControlV2Token.ts b/packages/web/src/web-remote-control/adapters/webRemoteControlV2Token.ts
+index ce30c0d4..92c795cf 100644
+--- a/packages/web/src/web-remote-control/adapters/webRemoteControlV2Token.ts
++++ b/packages/web/src/web-remote-control/adapters/webRemoteControlV2Token.ts
+@@ -7,14 +7,14 @@ import { withWebRemoteControlHttpSignal } from "#src/web-remote-control/adapters
+ 
+ /** 一次性 token 不缓存；401 交给入口恢复登录，网络故障交给 transport 退避。 */
+ export function createWebRemoteControlV2TokenClient(origin: string, fetcher = fetch) {
+-  return async (jwt: string, signal: AbortSignal): Promise<string> => {
++  return async (credential: string, signal: AbortSignal): Promise<string> => {
+     try {
+       return await withWebRemoteControlHttpSignal(signal, async (requestSignal) => {
+         const response = await fetcher(
+           new URL(WEB_REMOTE_CONTROL_RELAY_V2_HTTP.token.path, origin),
+           {
+             method: "POST",
+-            headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
++            headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" },
+             body: JSON.stringify({ role: "terminal" }),
+             signal: requestSignal,
+             redirect: "error",
+@@ -37,7 +37,7 @@ export function createWebRemoteControlV2TokenClient(origin: string, fetcher = fe
+         return result.data.token;
+       });
+     } catch (error) {
+-      // 不传播 fetch/服务端正文，避免一次性 token 与 JWT 进入 UI 或诊断日志。
++      // 不传播 fetch/服务端正文，避免一次性 token 与凭据进入 UI 或诊断日志。
+       if (error instanceof WebRemoteControlV2ConnectionError) throw error;
+       throw new WebRemoteControlV2ConnectionError("relay-unavailable", true);
+     }
+diff --git a/packages/web/src/web-remote-control/app/webRemoteControlEntry.ts b/packages/web/src/web-remote-control/app/webRemoteControlEntry.ts
+index 4ae173d6..d9e5ba88 100644
+--- a/packages/web/src/web-remote-control/app/webRemoteControlEntry.ts
++++ b/packages/web/src/web-remote-control/app/webRemoteControlEntry.ts
+@@ -7,24 +7,12 @@ import type {
+ import type { WebRemoteControlRelayV2Device } from "@anet-one/shared/web-remote-relay";
+ import { parseWebRemoteControlExternalQrParams, type WebRemoteControlFailure } from "@anet-one/shared";
+ import { WebRemoteControlV2ConnectionError } from "@anet-one/shared/web-remote-relay";
+-import type { WebOAuthProviderId } from "#src/auth/contract.js";
+ import { groupWebRemoteControlDevices } from "#src/web-remote-control/domain/webRemoteControlDeviceGroups.js";
+ import {
+   readKnownDevices,
+   rememberKnownDevices,
+ } from "#src/web-remote-control/app/webRemoteControlKnownDevices.js";
+ 
+-export function isWebRemoteControlOAuthCallback(url: URL): boolean {
+-  return (
+-    ["/remote/v4", "/remote/v4/"].includes(url.pathname) &&
+-    url.searchParams.has("state") &&
+-    // BigModel 使用 authCode；必须先进入既有回调校验，不能落回未登录门禁。
+-    (url.searchParams.has("code") ||
+-      url.searchParams.has("authCode") ||
+-      url.searchParams.has("error"))
+-  );
+-}
+-
+ const LAST_DEVICE_KEY = "anet-one-web-remote-last-device-sid";
+ const LAST_DEVICE_MID_KEY = "anet-one-web-remote-last-device-mid";
+ 
+@@ -63,8 +51,7 @@ export class WebRemoteControlEntry {
+         request?: Promise<void>;
+         lastSid: string | null;
+         lastMid: string | null;
+-        acceptedJwt?: string;
+-        acceptedRevision?: string | null;
++        acceptedCredential?: string;
+       }
+     | undefined;
+ 
+@@ -79,30 +66,23 @@ export class WebRemoteControlEntry {
+   private reset(): void {
+     this.dispose();
+     this.scope = new AbortController();
+-    const jwt = this.options.auth.getANetOneJwtToken();
+-    const revision = this.options.auth.getSessionRevision();
+-    const unsubscribe = this.options.auth.subscribeSessionChange(() => {
+-      if (!this.matchesSession(jwt, revision)) void this.start();
+-    });
+-    this.scope.signal.addEventListener("abort", unsubscribe, { once: true });
+   }
+ 
+-  private matchesSession(jwt: string | null, revision: string | null): boolean {
+-    return (
+-      this.options.auth.getANetOneJwtToken() === jwt &&
+-      this.options.auth.getSessionRevision() === revision
+-    );
++  private matchesCredential(credential: string | null): boolean {
++    return this.options.credentials.getCredential() === credential;
++  }
++
++  /** 没有中继凭据：不请求设备列表或中继 token，直接说明无法配对。 */
++  private showPairingUnavailable(): void {
++    this.reset();
++    this.options.onView({ kind: "failure", failure: { reason: "auth-required" } });
+   }
+ 
+   async start(): Promise<void> {
+     this.reset();
+     const url = new URL(this.options.getHref());
+-    if (isWebRemoteControlOAuthCallback(url)) {
+-      this.options.onView({ kind: "callback" });
+-      return;
+-    }
+-    if (!this.options.auth.getANetOneJwtToken()) {
+-      this.options.onView({ kind: "login" });
++    if (!this.options.credentials.getCredential()) {
++      this.showPairingUnavailable();
+       return;
+     }
+     const params = parseWebRemoteControlExternalQrParams(url.searchParams);
+@@ -129,15 +109,8 @@ export class WebRemoteControlEntry {
+     } catch {
+       // iOS 私密模式等环境可能禁用存储；最近设备只是偏好，不阻断入口。
+     }
+-    const account = this.options.auth.getActiveAccount() ?? undefined;
+     this.list = {
+-      view: {
+-        kind: "devices",
+-        devices: [],
+-        loading: false,
+-        error: false,
+-        ...(account ? { account } : {}),
+-      },
++      view: { kind: "devices", devices: [], loading: false, error: false },
+       unsubscribe: this.options.subscribeVisible(() => {
+         void this.refreshDevices();
+       }),
+@@ -151,22 +124,20 @@ export class WebRemoteControlEntry {
+     const list = this.list;
+     if (!list) return;
+     if (list.request) return list.request;
+-    const jwt = this.options.auth.getANetOneJwtToken();
+-    const revision = this.options.auth.getSessionRevision();
+-    if (!jwt) return this.switchAccount();
+-    if (list.acceptedJwt && !this.matchesSession(list.acceptedJwt, list.acceptedRevision ?? null))
++    const credential = this.options.credentials.getCredential();
++    if (!credential) return this.showPairingUnavailable();
++    if (list.acceptedCredential && !this.matchesCredential(list.acceptedCredential))
+       return this.start();
+     const { signal } = this.scope;
+     list.view = { ...list.view, loading: true, error: false };
+     this.options.onView(list.view);
+     list.request = (async () => {
+       try {
+-        const devices = await this.options.devices(jwt, signal);
++        const devices = await this.options.devices(credential, signal);
+         if (signal.aborted) return;
+-        // 账号变更后的响应不能为新账号提供设备或自动连接依据。
+-        if (!this.matchesSession(jwt, revision)) return this.start();
+-        list.acceptedJwt = jwt;
+-        list.acceptedRevision = revision;
++        // 凭据变更后的响应不能为新凭据提供设备或自动连接依据。
++        if (!this.matchesCredential(credential)) return this.start();
++        list.acceptedCredential = credential;
+         // 先读缓存补全离线记录的名字/平台，再把本次在线记录写回；它们只是展示偏好，不进入 admission。
+         const knownDevices = readKnownDevices(this.options.storage);
+         const groups = groupWebRemoteControlDevices(devices, this.options.locale, knownDevices);
+@@ -180,12 +151,12 @@ export class WebRemoteControlEntry {
+         else this.options.onView(list.view);
+       } catch (error) {
+         if (signal.aborted) return;
+-        if (!this.matchesSession(jwt, revision)) return this.start();
++        if (!this.matchesCredential(credential)) return this.start();
+         if (
+           error instanceof WebRemoteControlV2ConnectionError &&
+           error.reason === "auth-required"
+         ) {
+-          await this.switchAccount();
++          this.showPairingUnavailable();
+           return;
+         }
+         list.view = { ...list.view, loading: false, error: true };
+@@ -199,7 +170,7 @@ export class WebRemoteControlEntry {
+ 
+   selectDevice(sid: string): void {
+     if (!this.list || this.list.view.loading || this.list.view.error) return;
+-    if (!this.matchesSession(this.list.acceptedJwt ?? null, this.list.acceptedRevision ?? null)) {
++    if (!this.matchesCredential(this.list.acceptedCredential ?? null)) {
+       void this.start();
+       return;
+     }
+@@ -233,7 +204,7 @@ export class WebRemoteControlEntry {
+   /**
+    * Bugfix: 桌面收到 AUTH_FAILED 后会重新注册，同一台电脑（MID）换了新 SID；旧链接或已配对页面仍带旧 SID，
+    * 旧实现只显示失败页，用户要手动“选择其他设备”或重新扫码。这里复用无 SID 入口的最近设备落点规则，
+-   * 用当前账号设备列表查一次：同 MID 恰好一个其他在线 SID 才接续，其余情况仍显示原失败页。
++   * 用当前凭据的设备列表查一次：同 MID 恰好一个其他在线 SID 才接续，其余情况仍显示原失败页。
+    */
+   private async resolveLostTarget(
+     params: WebRemoteControlEntryConnection["params"],
+@@ -241,14 +212,13 @@ export class WebRemoteControlEntry {
+   ): Promise<void> {
+     this.reset();
+     const { signal } = this.scope;
+-    const jwt = this.options.auth.getANetOneJwtToken();
+-    const revision = this.options.auth.getSessionRevision();
+-    if (!jwt) return this.switchAccount();
++    const credential = this.options.credentials.getCredential();
++    if (!credential) return this.showPairingUnavailable();
+     try {
+-      const devices = await this.options.devices(jwt, signal);
++      const devices = await this.options.devices(credential, signal);
+       if (signal.aborted) return;
+-      // 与列表一致：账号变更后的响应不能作为接续依据。
+-      if (!this.matchesSession(jwt, revision)) return this.start();
++      // 与列表一致：凭据变更后的响应不能作为接续依据。
++      if (!this.matchesCredential(credential)) return this.start();
+       const groups = groupWebRemoteControlDevices(
+         devices,
+         this.options.locale,
+@@ -269,9 +239,9 @@ export class WebRemoteControlEntry {
+       if (device) return this.admit(device, false);
+     } catch (error) {
+       if (signal.aborted) return;
+-      if (!this.matchesSession(jwt, revision)) return this.start();
++      if (!this.matchesCredential(credential)) return this.start();
+       if (error instanceof WebRemoteControlV2ConnectionError && error.reason === "auth-required")
+-        return this.switchAccount();
++        return this.showPairingUnavailable();
+     }
+     this.options.onView({ kind: "failure", failure });
+   }
+@@ -305,24 +275,23 @@ export class WebRemoteControlEntry {
+       params,
+       signal,
+       getToken: async (tokenSignal) => {
+-        const jwt = this.options.auth.getANetOneJwtToken();
+-        const revision = this.options.auth.getSessionRevision();
+-        if (!jwt) throw new WebRemoteControlV2ConnectionError("auth-required");
++        const credential = this.options.credentials.getCredential();
++        if (!credential) throw new WebRemoteControlV2ConnectionError("auth-required");
+         try {
+-          const token = await this.options.token(jwt, tokenSignal);
+-          // 同JWT的新revision也必须丢弃旧请求结果，不能让旧会话继续配对。
+-          if (!this.matchesSession(jwt, revision))
+-            throw new DOMException("Session changed", "AbortError");
++          const token = await this.options.token(credential, tokenSignal);
++          // 凭据在请求期间变化时丢弃旧结果，不能让旧凭据继续配对。
++          if (!this.matchesCredential(credential))
++            throw new DOMException("Credential changed", "AbortError");
+           return token;
+         } catch (error) {
+-          // Bugfix: 401 只否定这次请求用的 JWT。请求在途时其他标签页写入了新 JWT，旧实现仍按 401
+-          // 登出，把新登录一起清掉并回登录页；这里改为可重试，transport 下一轮读取新 JWT 重新申请。
+-          const current = this.options.auth.getANetOneJwtToken();
++          // 401 只否定这次请求用的凭据；请求在途时凭据已更新则改为可重试，
++          // transport 下一轮读取新凭据重新申请。
++          const current = this.options.credentials.getCredential();
+           if (
+             error instanceof WebRemoteControlV2ConnectionError &&
+             error.reason === "auth-required" &&
+             current &&
+-            !this.matchesSession(jwt, revision)
++            !this.matchesCredential(credential)
+           )
+             throw new WebRemoteControlV2ConnectionError("relay-unavailable", true);
+           throw error;
+@@ -335,27 +304,11 @@ export class WebRemoteControlEntry {
+       },
+       onFailure: (failure) => {
+         if (signal.aborted) return;
+-        if (failure.reason === "auth-required") void this.switchAccount();
++        if (failure.reason === "auth-required") this.showPairingUnavailable();
+         else if (resolveLostTarget && LOST_TARGET_FAILURES.has(failure.reason))
+           void this.resolveLostTarget(params, failure);
+         else this.options.onView({ kind: "failure", failure });
+       },
+     });
+   }
+-
+-  startLogin(provider?: WebOAuthProviderId, signal?: AbortSignal): Promise<void> {
+-    return this.options.auth.startLogin({
+-      ...this.options.loginOptions,
+-      ...(provider ? { provider } : {}),
+-      appReturnTo: this.options.getHref(),
+-      signal,
+-    });
+-  }
+-
+-  async switchAccount(): Promise<void> {
+-    this.reset();
+-    const { signal } = this.scope;
+-    await this.options.auth.logout();
+-    if (!signal.aborted) this.options.onView({ kind: "login" });
+-  }
+ }
+diff --git a/packages/web/src/web-remote-control/contract.ts b/packages/web/src/web-remote-control/contract.ts
+index 033c3267..e6e6c568 100644
+--- a/packages/web/src/web-remote-control/contract.ts
++++ b/packages/web/src/web-remote-control/contract.ts
+@@ -1,7 +1,5 @@
+ import type { WebRemoteControlFailure, WebRemoteControlV2QrParams } from "@anet-one/shared";
+ import type { WebRemoteControlRelayV2Device } from "@anet-one/shared/web-remote-relay";
+-import type { WebOAuthProviderId } from "#src/auth/contract.js";
+-import type { WebAuthService } from "#src/auth/contract.js";
+ 
+ export interface WebRemoteControlDeviceGroup {
+   deviceMid: string;
+@@ -17,26 +15,26 @@ export interface KnownDevice {
+   platform?: string;
+ }
+ 
+-/** 设备页账号行的只读展示资料；不是登录事实，登录门禁仍以 JWT 为准。 */
+-export interface WebRemoteControlDeviceListAccount {
+-  displayName: string;
+-  avatarUrl?: string;
+-  provider: WebOAuthProviderId;
+-}
+-
+ export type WebRemoteControlDeviceListView = {
+   kind: "devices";
+   devices: WebRemoteControlDeviceGroup[];
+   loading: boolean;
+   error: boolean;
+-  account?: WebRemoteControlDeviceListAccount;
+ };
+ 
+ export type WebRemoteControlEntryView =
+-  | { kind: "callback" | "login" }
+   | WebRemoteControlDeviceListView
+   | { kind: "failure"; failure: WebRemoteControlFailure };
+ 
++/**
++ * 中继凭据端口：设备列表与中继 token 请求使用的凭据。
++ * 本分发不内置配对方案（自托管中继的配对设计不在范围内），缺省实现返回 null，
++ * 入口因此显示「无法配对」且不发出任何中继请求。
++ */
++export interface WebRemoteControlRelayCredentialPort {
++  getCredential(): string | null;
++}
++
+ export interface WebRemoteControlEntryConnection {
+   params: WebRemoteControlV2QrParams & { deviceSid: string };
+   signal: AbortSignal;
+@@ -46,24 +44,15 @@ export interface WebRemoteControlEntryConnection {
+ }
+ 
+ export interface WebRemoteControlEntryOptions {
+-  // 浏览器 location/history/storage 经现有边界注入，不另存一份登录事实。
+-  auth: Pick<
+-    WebAuthService,
+-    | "getANetOneJwtToken"
+-    | "getSessionRevision"
+-    | "subscribeSessionChange"
+-    | "getActiveAccount"
+-    | "startLogin"
+-    | "logout"
+-  >;
++  // 浏览器 location/history/storage 经现有边界注入。
++  credentials: WebRemoteControlRelayCredentialPort;
+   getHref(): string;
+   replaceHref(href: string): void;
+   storage: Pick<Storage, "getItem" | "setItem">;
+   locale: "zh-CN" | "en-US";
+-  devices(jwt: string, signal: AbortSignal): Promise<WebRemoteControlRelayV2Device[]>;
++  devices(credential: string, signal: AbortSignal): Promise<WebRemoteControlRelayV2Device[]>;
+   subscribeVisible(listener: () => void): () => void;
+-  loginOptions?: Parameters<WebAuthService["startLogin"]>[0];
+-  token(jwt: string, signal: AbortSignal): Promise<string>;
++  token(credential: string, signal: AbortSignal): Promise<string>;
+   connect(connection: WebRemoteControlEntryConnection): void;
+   onView(view: WebRemoteControlEntryView): void;
+ }
+diff --git a/packages/web/src/web-remote-control/domain/webRemoteControlScreenCopy.ts b/packages/web/src/web-remote-control/domain/webRemoteControlScreenCopy.ts
+index 0d2143d9..0f884771 100644
+--- a/packages/web/src/web-remote-control/domain/webRemoteControlScreenCopy.ts
++++ b/packages/web/src/web-remote-control/domain/webRemoteControlScreenCopy.ts
+@@ -15,14 +15,24 @@ export interface WebRemoteControlScreenCopy {
+ 
+ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
+   "zh-CN": {
++    "auth-required": {
++      tone: "neutral",
++      badge: "无法配对",
++      title: "此页面无法与电脑配对",
++      description: "远程控制中继需要配对凭据，本构建不提供该凭据。",
++      detailLabel: "失败原因",
++      nextStepsTitle: "下一步",
++      nextSteps: ["确认远程控制服务已配置配对方式。", "如需协助，请联系远程控制服务的管理员。"],
++      action: "重新加载",
++    },
+     "device-not-owned": {
+       tone: "warning",
+-      badge: "账号不匹配",
+-      title: "该设备不属于当前账号",
+-      description: "请使用与电脑端相同的账号登录。",
++      badge: "无权访问",
++      title: "无法访问该电脑",
++      description: "中继报告该电脑不属于当前连接的所有者。",
+       detailLabel: "失败原因",
+       nextStepsTitle: "下一步",
+-      nextSteps: ["确认电脑端当前登录的账号。", "切换为相同账号后重新连接。"],
++      nextSteps: ["在电脑端重新开启远程控制。", "扫描电脑上显示的最新二维码。"],
+       action: "重新连接",
+     },
+     "session-not-found": {
+@@ -140,16 +150,30 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
+     },
+   },
+   "en-US": {
++    "auth-required": {
++      tone: "neutral",
++      badge: "Pairing unavailable",
++      title: "This page cannot pair with a computer",
++      description:
++        "The remote control relay requires a pairing credential that this build does not provide.",
++      detailLabel: "Failure detail",
++      nextStepsTitle: "Next steps",
++      nextSteps: [
++        "Confirm that the remote control service is configured for pairing.",
++        "For assistance, contact the administrator of the remote control service.",
++      ],
++      action: "Reload",
++    },
+     "device-not-owned": {
+       tone: "warning",
+-      badge: "Account mismatch",
+-      title: "This device does not belong to this account",
+-      description: "Sign in with the same account as the computer.",
++      badge: "Access denied",
++      title: "This computer is not available",
++      description: "The relay reports that this computer belongs to a different owner.",
+       detailLabel: "Failure detail",
+       nextStepsTitle: "Next steps",
+       nextSteps: [
+-        "Check which account is signed in on the computer.",
+-        "Switch to the same account and reconnect.",
++        "Turn remote control off and on again on the computer.",
++        "Scan the latest QR code shown on the computer.",
+       ],
+       action: "Try Again",
+     },
+@@ -296,7 +320,7 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
+   },
+ } satisfies Record<
+   WebRemoteControlScreenLocale,
+-  Record<Exclude<WebRemoteControlFailureReason, "auth-required">, WebRemoteControlScreenCopy>
++  Record<WebRemoteControlFailureReason, WebRemoteControlScreenCopy>
+ >;
+ 
+ export function resolveWebRemoteControlScreenLocale(
+@@ -309,7 +333,5 @@ export function resolveWebRemoteControlScreenCopy(
+   failure: WebRemoteControlFailure,
+   locale: WebRemoteControlScreenLocale,
+ ): WebRemoteControlScreenCopy {
+-  // auth-required 由入口回登录页；此处仅作为非入口调用者的防御性兜底。
+-  const reason = failure.reason === "auth-required" ? "relay-unavailable" : failure.reason;
+-  return WEB_REMOTE_CONTROL_SCREEN_COPY[locale][reason];
++  return WEB_REMOTE_CONTROL_SCREEN_COPY[locale][failure.reason];
+ }
+diff --git a/packages/web/src/web-remote-control/module.ts b/packages/web/src/web-remote-control/module.ts
+index 9b3dca73..10250d19 100644
+--- a/packages/web/src/web-remote-control/module.ts
++++ b/packages/web/src/web-remote-control/module.ts
+@@ -1,7 +1,7 @@
+ // 依赖与 architecture-policy.yaml 同步；新增文件必须属于此 managed 边界。
+ export const webRemoteControlModule = {
+   id: "web-remote-control",
+-  requires: ["client", "mobile-ui", "shared", "ui", "web", "web-auth", "web-remote-relay"],
++  requires: ["client", "mobile-ui", "shared", "ui", "web", "web-remote-relay"],
+   provides: ["web-remote-control"],
+   publicEntrypoints: [
+     "index.ts",
+diff --git a/packages/web/src/web-remote-control/ui/webRemoteControlDeviceListPage.tsx b/packages/web/src/web-remote-control/ui/webRemoteControlDeviceListPage.tsx
+index b1e24856..55dc7178 100644
+--- a/packages/web/src/web-remote-control/ui/webRemoteControlDeviceListPage.tsx
++++ b/packages/web/src/web-remote-control/ui/webRemoteControlDeviceListPage.tsx
+@@ -9,33 +9,27 @@ import {
+ } from "#src/web-remote-control/ui/webRemoteControlConnectionSheet.js";
+ import type {
+   WebRemoteControlDeviceGroup,
+-  WebRemoteControlDeviceListAccount,
+   WebRemoteControlDeviceListView,
+ } from "#src/web-remote-control/contract.js";
+ 
+ import type { WebRemoteControlScreenLocale } from "#src/web-remote-control/domain/webRemoteControlScreenCopy.js";
+-import { WebRemoteControlSwitchAccountDialog } from "#src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.js";
+ 
+ const copyByLocale = {
+   "zh-CN": {
+     title: "选择电脑",
+-    switchAccount: "切换",
+-    switchAccountFallback: "切换账号",
+     refresh: "刷新",
+     loading: "正在加载设备…",
+     online: "在线",
+     offline: "离线",
+     unnamed: "未命名设备",
+     connections: (count: number) => `${count} 个连接`,
+-    notFound: "没看到你的电脑？在电脑端 ANet One 登录同一账号并开启远程控制，然后刷新。",
++    notFound: "未列出所需电脑时，请在该电脑的 ANet One 中开启远程控制，然后刷新。",
+     emptyTitle: "暂无设备",
+-    emptyDescription: "在电脑端登录同一账号并开启 Web 远程控制，然后刷新列表。",
+-    error: "无法加载设备，请检查网络后刷新。",
++    emptyDescription: "请在电脑端 ANet One 中开启远程控制，然后刷新列表。",
++    error: "无法加载设备。请检查网络连接后刷新。",
+   },
+   "en-US": {
+     title: "Choose a computer",
+-    switchAccount: "Switch",
+-    switchAccountFallback: "Switch account",
+     refresh: "Refresh",
+     loading: "Loading devices…",
+     online: "Online",
+@@ -43,28 +37,20 @@ const copyByLocale = {
+     unnamed: "Unnamed device",
+     connections: (count: number) => `${count} connections`,
+     notFound:
+-      "Don't see your computer? Sign in to ANet One on it with the same account, turn on remote control, then refresh.",
+-    emptyTitle: "No devices yet",
+-    emptyDescription:
+-      "Sign in with the same account on your computer, enable Web remote control, then refresh this list.",
+-    error: "Could not load devices. Check your connection and refresh.",
++      "If a computer is not listed, turn on remote control in ANet One on that computer, then refresh.",
++    emptyTitle: "No devices",
++    emptyDescription: "Turn on remote control in ANet One on the computer, then refresh this list.",
++    error: "Devices could not be loaded. Check the network connection, then refresh.",
+   },
+ };
+ 
+ type DeviceListCopy = (typeof copyByLocale)["zh-CN"];
+ 
+-const PROVIDER_LABELS: Record<WebRemoteControlDeviceListAccount["provider"], string> = {
+-  zai: "Z.ai",
+-  zai_cn: "Z.ai",
+-  bigmodel: "BigModel",
+-};
+-
+ interface WebRemoteControlDeviceListPageProps {
+   view: WebRemoteControlDeviceListView;
+   locale: WebRemoteControlScreenLocale;
+   onSelect(sid: string): void;
+   onRefresh(): void;
+-  onSwitchAccount(): void;
+   /** 多连接弹层的“启动于”相对时间基准，测试注入。 */
+   now?: () => number;
+ }
+@@ -176,64 +162,11 @@ function DeviceSection({
+   );
+ }
+ 
+-function AccountRow({
+-  account,
+-  copy,
+-  locale,
+-  onSwitchAccount,
+-}: {
+-  account?: WebRemoteControlDeviceListAccount;
+-  copy: DeviceListCopy;
+-  locale: WebRemoteControlScreenLocale;
+-  onSwitchAccount(): void;
+-}) {
+-  const switchButton = (label: string) => (
+-    <WebRemoteControlSwitchAccountDialog locale={locale} onConfirm={onSwitchAccount}>
+-      <Button
+-        type="button"
+-        variant="ghost"
+-        className="-my-2 h-9 shrink-0 rounded-lg px-2 font-medium focus-visible:bg-hover"
+-      >
+-        {label}
+-      </Button>
+-    </WebRemoteControlSwitchAccountDialog>
+-  );
+-  if (!account) {
+-    return (
+-      <div className="-ml-2 mt-1 flex items-center">{switchButton(copy.switchAccountFallback)}</div>
+-    );
+-  }
+-  return (
+-    <div className="mt-1 flex min-w-0 items-center gap-2 text-ui-sm text-foreground-subtle">
+-      {account.avatarUrl ? (
+-        <img
+-          src={account.avatarUrl}
+-          alt=""
+-          aria-hidden="true"
+-          className="size-5 shrink-0 rounded-full object-cover"
+-        />
+-      ) : (
+-        <span
+-          aria-hidden="true"
+-          className="flex size-5 shrink-0 items-center justify-center rounded-full bg-surface-hover text-ui-xs font-semibold text-foreground"
+-        >
+-          {Array.from(account.displayName.trim())[0]?.toUpperCase() ?? "?"}
+-        </span>
+-      )}
+-      <span className="min-w-0 truncate">
+-        {account.displayName} · {PROVIDER_LABELS[account.provider]}
+-      </span>
+-      {switchButton(copy.switchAccount)}
+-    </div>
+-  );
+-}
+-
+ export function WebRemoteControlDeviceListPage({
+   view,
+   locale,
+   onSelect,
+   onRefresh,
+-  onSwitchAccount,
+   now = () => Date.now(),
+ }: WebRemoteControlDeviceListPageProps) {
+   const copy = copyByLocale[locale];
+@@ -272,12 +205,6 @@ export function WebRemoteControlDeviceListPage({
+             />
+           </Button>
+         </div>
+-        <AccountRow
+-          account={view.account}
+-          copy={copy}
+-          locale={locale}
+-          onSwitchAccount={onSwitchAccount}
+-        />
+ 
+         {view.error ? (
+           <p role="alert" className="mt-5 px-1 text-ui-sm text-destructive">
+diff --git a/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx b/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
+index b1e61db2..521b7308 100644
+--- a/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
++++ b/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
+@@ -1,6 +1,5 @@
+ import { Button } from "@anet-one/ui/button";
+ import type { WebRemoteControlFailure } from "@anet-one/shared";
+-import { WebRemoteControlSwitchAccountDialog } from "#src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.js";
+ 
+ import {
+   resolveWebRemoteControlScreenCopy,
+@@ -100,17 +99,9 @@ export function WebRemoteControlFailureScreen({
+           </section>
+         ) : null}
+ 
+-        {failure.reason === "device-not-owned" ? (
+-          <WebRemoteControlSwitchAccountDialog locale={locale} onConfirm={onReload}>
+-            <Button type="button" className="mt-5 w-full">
+-              {primaryActionLabel ?? copy.action}
+-            </Button>
+-          </WebRemoteControlSwitchAccountDialog>
+-        ) : (
+-          <Button type="button" className="mt-5 w-full" onClick={onReload}>
+-            {primaryActionLabel ?? copy.action}
+-          </Button>
+-        )}
++        <Button type="button" className="mt-5 w-full" onClick={onReload}>
++          {primaryActionLabel ?? copy.action}
++        </Button>
+         {secondaryAction ? (
+           <Button
+             type="button"
+diff --git a/packages/web/src/web-remote-control/views.ts b/packages/web/src/web-remote-control/views.ts
+index d796ce4a..ed387e41 100644
+--- a/packages/web/src/web-remote-control/views.ts
++++ b/packages/web/src/web-remote-control/views.ts
+@@ -5,5 +5,4 @@ export * from "#src/web-remote-control/ui/webRemoteControlConnectionSheet.js";
+ export * from "#src/web-remote-control/ui/webRemoteControlDeviceListPage.js";
+ export * from "#src/web-remote-control/ui/webRemoteControlFailureScreen.js";
+ export * from "#src/web-remote-control/ui/webRemoteControlScanPage.js";
+-export * from "#src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.js";
+ export * from "#src/web-remote-control/ui/webRemoteControlVersionNotice.js";
+diff --git a/packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs b/packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs
+index ad54a967..d4a097e9 100644
+--- a/packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs
++++ b/packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs
+@@ -1,5 +1,6 @@
+ // MD08–MD10：设备按完整 MID 聚合，SID 保持独立选择和连接。
+-// 启动及受控 OAuth/relay 边界同 remote-login-v2.mjs；本用例保持 pending，不操作线上设备。
++// 启动及受控 relay 边界见 remote-login-v2.helpers.mjs；本用例保持 pending，不操作线上设备。
++// 手机端不再提供登录，中继凭据端口缺省返回 null；在提供配对方案之前本用例无法完成配对。
+ // 运行：node packages/web/test/e2e/remote-control/projects/manual-review/pending/remote-device-groups.mjs
+ import assert from "node:assert/strict";
+ import { mkdir, writeFile } from "node:fs/promises";
+diff --git a/packages/web/test/viteConfigLoad.test.ts b/packages/web/test/viteConfigLoad.test.ts
+index 4c692ff8..4a9fc2e5 100644
+--- a/packages/web/test/viteConfigLoad.test.ts
++++ b/packages/web/test/viteConfigLoad.test.ts
+@@ -61,7 +61,7 @@ describe("web Vite config", () => {
+     );
+   });
+ 
+-  it("显式 ANET_ONE_ENV=production 时注入生产 ZAI OAuth 和 API 链接", async () => {
++  it("显式 ANET_ONE_ENV=production 时注入生产 API 链接，不注入 OAuth 配置", async () => {
+     vi.stubEnv("ANET_ONE_ENV", "production");
+     const webRoot = resolve(import.meta.dirname, "..");
+     const configFile = resolve(webRoot, "vite.config.ts");
+@@ -78,38 +78,47 @@ describe("web Vite config", () => {
+     );
+ 
+     expect(result?.config.define).toMatchObject({
+-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
+       "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
+     });
++    const defineKeys = Object.keys(result?.config.define ?? {});
++    expect(defineKeys.filter((key) => /OAUTH/u.test(key))).toEqual([]);
+   });
+ 
+-  it.each([
+-    ["test", "https://bigmodel.cn"],
+-    ["production", "https://bigmodel.cn"],
+-  ])("%s 构建向远控登录页注入对应 BigModel 授权域名", async (environment, origin) => {
+-    vi.stubEnv("ANET_ONE_ENV", environment);
++  it("注入产品配置的分享 API 源与中继地址，缺省为空", async () => {
++    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "");
++    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "");
+     const webRoot = resolve(import.meta.dirname, "..");
+-    const result = await loadConfigFromFile(
+-      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+-      resolve(webRoot, "vite.config.ts"),
+-      webRoot,
+-      "silent",
+-    );
+-    expect(result?.config.define?.["import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN"]).toBe(
+-      JSON.stringify(origin),
+-    );
++    const load = () =>
++      loadConfigFromFile(
++        { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
++        resolve(webRoot, "vite.config.ts"),
++        webRoot,
++        "silent",
++      );
++    expect((await load())?.config.define).toMatchObject({
++      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(""),
++      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(""),
++    });
++    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "https://share.example.com");
++    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "wss://relay.example.com/ws");
++    expect((await load())?.config.define).toMatchObject({
++      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
++        "https://share.example.com",
++      ),
++      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
++        "wss://relay.example.com/ws",
++      ),
++    });
+   });
+ 
+   // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
+   const isWindows = process.platform === "win32";
+ 
+   (isWindows ? it.skip : it)(
+-    "uses the same public ZAI OAuth origin in local development mode",
++    "uses the default endpoint origin in local development mode",
+     async () => {
+       vi.stubEnv("ANET_ONE_ENV", "");
+       vi.stubEnv("ANET_ONE_BASE_URL", "");
+-      vi.stubEnv("ZAI_OAUTH_ORIGIN", "");
+-      vi.stubEnv("ZAI_OAUTH_CLIENT_ID", "");
+       const webRoot = resolve(import.meta.dirname, "..");
+       const configFile = resolve(webRoot, "vite.config.ts");
+       const result = await loadConfigFromFile(
+@@ -125,9 +134,7 @@ describe("web Vite config", () => {
+       );
+ 
+       expect(result?.config.define).toMatchObject({
+-        "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify("client_P8X5CMWmlaRO9gyO-KSqtg"),
+         "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://zcode.z.ai"),
+-        "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify("https://chat.z.ai"),
+       });
+     },
+   );
+diff --git a/packages/web/vite.config.ts b/packages/web/vite.config.ts
+index 2b5b5859..bf46be0c 100644
+--- a/packages/web/vite.config.ts
++++ b/packages/web/vite.config.ts
+@@ -9,12 +9,7 @@ import { thirdPartyNoticesVitePlugin } from "../../scripts/third-party-notices.m
+ import { resolveRemoteFrontendVersion } from "./vite/remoteFrontendVersion.mjs";
+ // Bugfix: Vite 配置在 Node 加载期执行，不能导入 @anet-one/shared 根入口。
+ // 根入口包含 NodeNext 风格的源码 re-export，Node 会按真实文件查找 .js 并在 bootstrap 阶段失败。
+-import {
+-  resolveBigModelApiOrigin,
+-  resolveRuntimeANetOneEndpointOrigin,
+-  resolveZaiOAuthClientId,
+-  resolveZaiOAuthOrigin,
+-} from "@anet-one/shared/anetOneEndpoint";
++import { resolveRuntimeANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
+ import { resolveANetOneProductServices } from "@anet-one/shared/anetOneProduct";
+ 
+ const HERE = fileURLToPath(new URL(".", import.meta.url));
+@@ -39,12 +34,7 @@ export default defineConfig(({ mode }) => {
+     ANET_ONE_ENV: anetOneEnv,
+   };
+   const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(endpointEnv);
+-  const zaiOAuthOrigin = resolveZaiOAuthOrigin(endpointEnv);
+-  // 远控与桌面/分享页一致，BigModel 授权域名必须跟随产品环境。
+-  const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
+-  // ZAI OAuth client_id 是公开标识，允许注入浏览器包；secret/token 不得走 VITE_。
+-  const zaiOAuthClientId = resolveZaiOAuthClientId(endpointEnv);
+-  // 在线服务地址（产品配置），缺省为空。分享 API 源为空时，分享页与分享 API 同源部署。
++  // 在线服务地址（产品配置），缺省为空。分享 API 源或中继地址为空时，与页面同源部署。
+   const productServices = resolveANetOneProductServices(env);
+ 
+   return {
+@@ -78,13 +68,7 @@ export default defineConfig(({ mode }) => {
+     server: {
+       port: 5173,
+       proxy: {
+-        // Web 登录本地调试时，OAuth token 交换必须先命中线上同源接口。
+-        // 该专用代理放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
+-        "/api/v1/oauth": {
+-          target: anetOneEndpointOrigin,
+-          changeOrigin: true,
+-          secure: true,
+-        },
++        // 中继接口放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
+         "/api/v1/remote": {
+           target: anetOneEndpointOrigin,
+           changeOrigin: true,
+@@ -122,10 +106,6 @@ export default defineConfig(({ mode }) => {
+       "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(anetOneEndpointOrigin),
+       // 兼容旧 Web runtime 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
+       "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
+-      // 明确注入 OAuth 公开配置，避免 Web 端在不同 mode 下隐式依赖源码 fallback。
+-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(zaiOAuthClientId),
+-      "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(zaiOAuthOrigin),
+-      "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
+       // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
+       "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
+         productServices.feedbackFormUrl,
+@@ -133,6 +113,9 @@ export default defineConfig(({ mode }) => {
+       "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
+         productServices.shareServiceOrigin,
+       ),
++      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
++        productServices.remoteRelayWsUrl,
++      ),
+     },
+     build: {
+       // 生产不在浏览器产物暴露 sourceMappingURL，避免客户端侧还原业务源码。
+diff --git a/scripts/build-time-config.mjs b/scripts/build-time-config.mjs
+index 74a80674..2a401ad1 100644
+--- a/scripts/build-time-config.mjs
++++ b/scripts/build-time-config.mjs
+@@ -21,6 +21,8 @@ const ENABLED_VALUES = new Set(["1", "true", "yes"]);
+ export const BUILD_TIME_PRODUCT_SERVICE_ENV_KEYS = Object.freeze([
+   "ANET_ONE_SHARE_SERVICE_ORIGIN",
+   "ANET_ONE_SHARE_WEB_URL",
++  "ANET_ONE_REMOTE_RELAY_WS_URL",
++  "ANET_ONE_REMOTE_WEB_URL",
+ ]);
+ 
+ async function readPrivateDefaults(path) {
+diff --git a/scripts/dev-web-remote-control-desktop.mjs b/scripts/dev-web-remote-control-desktop.mjs
+index 453660f8..e534a4f1 100644
+--- a/scripts/dev-web-remote-control-desktop.mjs
++++ b/scripts/dev-web-remote-control-desktop.mjs
+@@ -5,16 +5,24 @@ import process from "node:process";
+ const DEFAULT_WEB_REMOTE_CONTROL_URL = "http://localhost:5173/remote/v4";
+ 
+ const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
++// 手机网页地址缺省指向本地 Vite；中继地址没有缺省值，未提供 ANET_ONE_REMOTE_RELAY_WS_URL 时远程控制保持关闭。
+ const webRemoteControlUrl =
+-  process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL?.trim() || DEFAULT_WEB_REMOTE_CONTROL_URL;
++  process.env.ANET_ONE_REMOTE_WEB_URL?.trim() || DEFAULT_WEB_REMOTE_CONTROL_URL;
++const relayWsUrl = process.env.ANET_ONE_REMOTE_RELAY_WS_URL?.trim() ?? "";
+ 
+-console.log(`[dev:web-remote-control] desktop ANET_ONE_WEB_REMOTE_CONTROL_URL=${webRemoteControlUrl}`);
++console.log(`[dev:web-remote-control] desktop ANET_ONE_REMOTE_WEB_URL=${webRemoteControlUrl}`);
++if (!relayWsUrl) {
++  console.log(
++    "[dev:web-remote-control] ANET_ONE_REMOTE_RELAY_WS_URL is not set; remote control stays off",
++  );
++}
+ 
+ const child = spawn(pnpmCommand, ["--filter", "@anet-one/desktop", "dev:local-cli"], {
+   stdio: "inherit",
+   env: {
+     ...process.env,
+-    ANET_ONE_WEB_REMOTE_CONTROL_URL: webRemoteControlUrl,
++    ANET_ONE_REMOTE_WEB_URL: webRemoteControlUrl,
++    ANET_ONE_REMOTE_RELAY_WS_URL: relayWsUrl,
+   },
+ });
+ 
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 6c593cc0..1cc674fe 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -160,6 +160,7 @@
+   "packages/desktop/test/viteRendererConfig.test.ts",
+   "packages/desktop/test/mobileRpcFrameGate.test.ts",
+   "packages/desktop/test/webRemoteControlAuthGateFixture.test.ts",
++  "packages/desktop/test/webRemoteControlFeatureGate.test.ts",
+   "packages/desktop/test/webRemoteTerminalProbe.test.ts",
+   "packages/desktop/test/windows-e2e-shards.test.ts",
+   "packages/desktop/test/windowsInstallerCompile.test.ts",
+@@ -172,6 +173,7 @@
+   "packages/services/test/configServiceConsumers.test.ts",
+   "packages/shared/test/anetOneProduct.test.ts",
+   "packages/shared/test/conversationShareEndpoints.test.ts",
++  "packages/shared/test/webRemoteControlEndpoints.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/web/test/viteConfigLoad.test.ts",
+   "packages/anet-one-server-cli/test/packaging.test.ts",
+diff --git a/scripts/test/build-time-config.test.mjs b/scripts/test/build-time-config.test.mjs
+index ecdf607d..5364009a 100644
+--- a/scripts/test/build-time-config.test.mjs
++++ b/scripts/test/build-time-config.test.mjs
+@@ -51,13 +51,20 @@ test("在线服务地址只写入非空项，环境变量显式为空时覆盖
+   const defaultsPath = await writeDefaults("services.json", {
+     ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
+     ANET_ONE_SHARE_WEB_URL: "https://share.example.com/cn/share",
++    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
+   });
+   const config = await resolveBuildTimeConfig(
+-    { ANET_ONE_SHARE_WEB_URL: "", ANET_ONE_UNRELATED_URL: "https://other.example.com" },
++    {
++      ANET_ONE_SHARE_WEB_URL: "",
++      ANET_ONE_REMOTE_RELAY_WS_URL: " wss://relay.example.com/ws ",
++      ANET_ONE_UNRELATED_URL: "https://other.example.com",
++    },
+     { defaultsPath },
+   );
+   assert.deepEqual(config.productServiceEnv, {
+     ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
++    ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws",
++    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
+   });
+ });
+ 

@@ -142,6 +142,7 @@ const unavailableWorkspacePath = readStringFlag("unavailableWorkspacePath");
 const windowKind = readStringFlag("windowKind");
 // 在线服务是否已配置由 Main 按产品配置判断后写入窗口地址；缺省按未配置处理。
 const conversationShareAvailable = readBooleanFlag("conversationShare", false);
+const webRemoteControlFeatureEnabled = readBooleanFlag("webRemoteControl", false);
 const initialLocaleFlag = readStringFlag("locale");
 const initialLocale: Locale = isLocale(initialLocaleFlag) ? initialLocaleFlag : DEFAULT_LOCALE;
 let baseServicesForRemoteSessions: IServiceAccessor | null = null;
@@ -394,6 +395,7 @@ function initializeBusinessRoot(port: MessagePort): void {
             initialWorkspacePurpose === "conversation" ? "conversation" : "project"
           }
           unavailableWorkspacePath={unavailableWorkspacePath}
+          webRemoteControlFeatureEnabled={webRemoteControlFeatureEnabled}
         />
       </ANetOneIntlProvider>
     </AppErrorBoundary>,

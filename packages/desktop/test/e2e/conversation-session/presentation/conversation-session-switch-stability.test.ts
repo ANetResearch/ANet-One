@@ -134,7 +134,7 @@ async function mark(label: string) {
 
 async function verifyMobileSwitch(taskId: string, expectedTitle: string) {
   const pairingUrl = await obtainUnreadPairingUrl(
-    new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
+    new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin,
   );
   const mobile = await chromium.launch({ channel: "chrome", headless: true });
   try {

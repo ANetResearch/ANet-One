@@ -631,7 +631,7 @@ describe("PLM-EXT-P3C 扩展经 ctx.sessions.* 写会话", () => {
     this.timeout(300000);
     requirePluginManualReview();
     expect(sessionId).toBeTruthy();
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint) throw new Error("the mobile Web fixture is not configured for this spec");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     mobile = await chromium.launch({

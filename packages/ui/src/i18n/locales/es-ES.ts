@@ -3340,10 +3340,6 @@ const esES: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Conectando el teléfono",
   "webRemoteControl.triggerStatus.connected": "Teléfono conectado",
   "webRemoteControl.triggerStatus.error": "Error del control remoto",
-  "webRemoteControl.authRequired.title": "Inicio de sesión requerido",
-  "webRemoteControl.authRequired.description":
-    "Inicia sesión para controlar este ordenador desde tu teléfono. Usa la misma cuenta en ambos dispositivos.",
-  "webRemoteControl.authRequired.login": "Iniciar sesión",
   "webRemoteControl.title": "Control remoto móvil",
   "webRemoteControl.description":
     "Escanea el código QR o abre el enlace en tu teléfono para controlar este espacio de trabajo.",

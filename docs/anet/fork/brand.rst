@@ -147,7 +147,8 @@ ANet One must be installable next to the upstream product, and nothing that
 identifies upstream may identify ANet One.
 
 * Application id ``chat.anet.one`` (macOS bundle id, Windows AppUserModelID),
-  set by the rename (:doc:`rename`); release files are named
+  set by the rename (:doc:`rename`); the Android shell is
+  ``chat.anet.one.mobile``; release files are named
   ``ANet-One-<version>-<platform>-<arch>``. Development builds use
   ``chat.anet.one.development`` on macOS and Windows.
 * Package metadata (homepage, author, Linux package maintainer) and the

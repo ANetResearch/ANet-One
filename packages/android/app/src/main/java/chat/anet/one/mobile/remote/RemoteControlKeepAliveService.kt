@@ -1,4 +1,4 @@
-package com.example.anet_one_mobile.remote
+package chat.anet.one.mobile.remote
 
 import android.app.NotificationChannel
 import android.app.NotificationManager
@@ -11,8 +11,8 @@ import android.os.Build
 import android.os.IBinder
 import androidx.core.app.NotificationCompat
 import androidx.core.content.ContextCompat
-import com.example.anet_one_mobile.MainActivity
-import com.example.anet_one_mobile.R
+import chat.anet.one.mobile.MainActivity
+import chat.anet.one.mobile.R
 
 class RemoteControlKeepAliveService : Service() {
     override fun onBind(intent: Intent?): IBinder? = null
@@ -88,7 +88,7 @@ class RemoteControlKeepAliveService : Service() {
     companion object {
         private const val CHANNEL_ID = "anet_one_remote_control"
         private const val NOTIFICATION_ID = 1001
-        const val EXTRA_REMOTE_URL = "com.example.anet_one_mobile.remote.REMOTE_URL"
+        const val EXTRA_REMOTE_URL = "chat.anet.one.mobile.remote.REMOTE_URL"
 
         fun start(context: Context, remoteUrl: String) {
             val intent = Intent(context, RemoteControlKeepAliveService::class.java)

@@ -7,23 +7,11 @@ import type {
 import type { WebRemoteControlRelayV2Device } from "@anet-one/shared/web-remote-relay";
 import { parseWebRemoteControlExternalQrParams, type WebRemoteControlFailure } from "@anet-one/shared";
 import { WebRemoteControlV2ConnectionError } from "@anet-one/shared/web-remote-relay";
-import type { WebOAuthProviderId } from "#src/auth/contract.js";
 import { groupWebRemoteControlDevices } from "#src/web-remote-control/domain/webRemoteControlDeviceGroups.js";
 import {
   readKnownDevices,
   rememberKnownDevices,
 } from "#src/web-remote-control/app/webRemoteControlKnownDevices.js";
-
-export function isWebRemoteControlOAuthCallback(url: URL): boolean {
-  return (
-    ["/remote/v4", "/remote/v4/"].includes(url.pathname) &&
-    url.searchParams.has("state") &&
-    // BigModel 使用 authCode；必须先进入既有回调校验，不能落回未登录门禁。
-    (url.searchParams.has("code") ||
-      url.searchParams.has("authCode") ||
-      url.searchParams.has("error"))
-  );
-}
 
 const LAST_DEVICE_KEY = "anet-one-web-remote-last-device-sid";
 const LAST_DEVICE_MID_KEY = "anet-one-web-remote-last-device-mid";
@@ -63,8 +51,7 @@ export class WebRemoteControlEntry {
         request?: Promise<void>;
         lastSid: string | null;
         lastMid: string | null;
-        acceptedJwt?: string;
-        acceptedRevision?: string | null;
+        acceptedCredential?: string;
       }
     | undefined;
 
@@ -79,30 +66,23 @@ export class WebRemoteControlEntry {
   private reset(): void {
     this.dispose();
     this.scope = new AbortController();
-    const jwt = this.options.auth.getANetOneJwtToken();
-    const revision = this.options.auth.getSessionRevision();
-    const unsubscribe = this.options.auth.subscribeSessionChange(() => {
-      if (!this.matchesSession(jwt, revision)) void this.start();
-    });
-    this.scope.signal.addEventListener("abort", unsubscribe, { once: true });
   }
 
-  private matchesSession(jwt: string | null, revision: string | null): boolean {
-    return (
-      this.options.auth.getANetOneJwtToken() === jwt &&
-      this.options.auth.getSessionRevision() === revision
-    );
+  private matchesCredential(credential: string | null): boolean {
+    return this.options.credentials.getCredential() === credential;
+  }
+
+  /** 没有中继凭据：不请求设备列表或中继 token，直接说明无法配对。 */
+  private showPairingUnavailable(): void {
+    this.reset();
+    this.options.onView({ kind: "failure", failure: { reason: "auth-required" } });
   }
 
   async start(): Promise<void> {
     this.reset();
     const url = new URL(this.options.getHref());
-    if (isWebRemoteControlOAuthCallback(url)) {
-      this.options.onView({ kind: "callback" });
-      return;
-    }
-    if (!this.options.auth.getANetOneJwtToken()) {
-      this.options.onView({ kind: "login" });
+    if (!this.options.credentials.getCredential()) {
+      this.showPairingUnavailable();
       return;
     }
     const params = parseWebRemoteControlExternalQrParams(url.searchParams);
@@ -129,15 +109,8 @@ export class WebRemoteControlEntry {
     } catch {
       // iOS 私密模式等环境可能禁用存储；最近设备只是偏好，不阻断入口。
     }
-    const account = this.options.auth.getActiveAccount() ?? undefined;
     this.list = {
-      view: {
-        kind: "devices",
-        devices: [],
-        loading: false,
-        error: false,
-        ...(account ? { account } : {}),
-      },
+      view: { kind: "devices", devices: [], loading: false, error: false },
       unsubscribe: this.options.subscribeVisible(() => {
         void this.refreshDevices();
       }),
@@ -151,22 +124,20 @@ export class WebRemoteControlEntry {
     const list = this.list;
     if (!list) return;
     if (list.request) return list.request;
-    const jwt = this.options.auth.getANetOneJwtToken();
-    const revision = this.options.auth.getSessionRevision();
-    if (!jwt) return this.switchAccount();
-    if (list.acceptedJwt && !this.matchesSession(list.acceptedJwt, list.acceptedRevision ?? null))
+    const credential = this.options.credentials.getCredential();
+    if (!credential) return this.showPairingUnavailable();
+    if (list.acceptedCredential && !this.matchesCredential(list.acceptedCredential))
       return this.start();
     const { signal } = this.scope;
     list.view = { ...list.view, loading: true, error: false };
     this.options.onView(list.view);
     list.request = (async () => {
       try {
-        const devices = await this.options.devices(jwt, signal);
+        const devices = await this.options.devices(credential, signal);
         if (signal.aborted) return;
-        // 账号变更后的响应不能为新账号提供设备或自动连接依据。
-        if (!this.matchesSession(jwt, revision)) return this.start();
-        list.acceptedJwt = jwt;
-        list.acceptedRevision = revision;
+        // 凭据变更后的响应不能为新凭据提供设备或自动连接依据。
+        if (!this.matchesCredential(credential)) return this.start();
+        list.acceptedCredential = credential;
         // 先读缓存补全离线记录的名字/平台，再把本次在线记录写回；它们只是展示偏好，不进入 admission。
         const knownDevices = readKnownDevices(this.options.storage);
         const groups = groupWebRemoteControlDevices(devices, this.options.locale, knownDevices);
@@ -180,12 +151,12 @@ export class WebRemoteControlEntry {
         else this.options.onView(list.view);
       } catch (error) {
         if (signal.aborted) return;
-        if (!this.matchesSession(jwt, revision)) return this.start();
+        if (!this.matchesCredential(credential)) return this.start();
         if (
           error instanceof WebRemoteControlV2ConnectionError &&
           error.reason === "auth-required"
         ) {
-          await this.switchAccount();
+          this.showPairingUnavailable();
           return;
         }
         list.view = { ...list.view, loading: false, error: true };
@@ -199,7 +170,7 @@ export class WebRemoteControlEntry {
 
   selectDevice(sid: string): void {
     if (!this.list || this.list.view.loading || this.list.view.error) return;
-    if (!this.matchesSession(this.list.acceptedJwt ?? null, this.list.acceptedRevision ?? null)) {
+    if (!this.matchesCredential(this.list.acceptedCredential ?? null)) {
       void this.start();
       return;
     }
@@ -233,7 +204,7 @@ export class WebRemoteControlEntry {
   /**
    * Bugfix: 桌面收到 AUTH_FAILED 后会重新注册，同一台电脑（MID）换了新 SID；旧链接或已配对页面仍带旧 SID，
    * 旧实现只显示失败页，用户要手动“选择其他设备”或重新扫码。这里复用无 SID 入口的最近设备落点规则，
-   * 用当前账号设备列表查一次：同 MID 恰好一个其他在线 SID 才接续，其余情况仍显示原失败页。
+   * 用当前凭据的设备列表查一次：同 MID 恰好一个其他在线 SID 才接续，其余情况仍显示原失败页。
    */
   private async resolveLostTarget(
     params: WebRemoteControlEntryConnection["params"],
@@ -241,14 +212,13 @@ export class WebRemoteControlEntry {
   ): Promise<void> {
     this.reset();
     const { signal } = this.scope;
-    const jwt = this.options.auth.getANetOneJwtToken();
-    const revision = this.options.auth.getSessionRevision();
-    if (!jwt) return this.switchAccount();
+    const credential = this.options.credentials.getCredential();
+    if (!credential) return this.showPairingUnavailable();
     try {
-      const devices = await this.options.devices(jwt, signal);
+      const devices = await this.options.devices(credential, signal);
       if (signal.aborted) return;
-      // 与列表一致：账号变更后的响应不能作为接续依据。
-      if (!this.matchesSession(jwt, revision)) return this.start();
+      // 与列表一致：凭据变更后的响应不能作为接续依据。
+      if (!this.matchesCredential(credential)) return this.start();
       const groups = groupWebRemoteControlDevices(
         devices,
         this.options.locale,
@@ -269,9 +239,9 @@ export class WebRemoteControlEntry {
       if (device) return this.admit(device, false);
     } catch (error) {
       if (signal.aborted) return;
-      if (!this.matchesSession(jwt, revision)) return this.start();
+      if (!this.matchesCredential(credential)) return this.start();
       if (error instanceof WebRemoteControlV2ConnectionError && error.reason === "auth-required")
-        return this.switchAccount();
+        return this.showPairingUnavailable();
     }
     this.options.onView({ kind: "failure", failure });
   }
@@ -305,24 +275,23 @@ export class WebRemoteControlEntry {
       params,
       signal,
       getToken: async (tokenSignal) => {
-        const jwt = this.options.auth.getANetOneJwtToken();
-        const revision = this.options.auth.getSessionRevision();
-        if (!jwt) throw new WebRemoteControlV2ConnectionError("auth-required");
+        const credential = this.options.credentials.getCredential();
+        if (!credential) throw new WebRemoteControlV2ConnectionError("auth-required");
         try {
-          const token = await this.options.token(jwt, tokenSignal);
-          // 同JWT的新revision也必须丢弃旧请求结果，不能让旧会话继续配对。
-          if (!this.matchesSession(jwt, revision))
-            throw new DOMException("Session changed", "AbortError");
+          const token = await this.options.token(credential, tokenSignal);
+          // 凭据在请求期间变化时丢弃旧结果，不能让旧凭据继续配对。
+          if (!this.matchesCredential(credential))
+            throw new DOMException("Credential changed", "AbortError");
           return token;
         } catch (error) {
-          // Bugfix: 401 只否定这次请求用的 JWT。请求在途时其他标签页写入了新 JWT，旧实现仍按 401
-          // 登出，把新登录一起清掉并回登录页；这里改为可重试，transport 下一轮读取新 JWT 重新申请。
-          const current = this.options.auth.getANetOneJwtToken();
+          // 401 只否定这次请求用的凭据；请求在途时凭据已更新则改为可重试，
+          // transport 下一轮读取新凭据重新申请。
+          const current = this.options.credentials.getCredential();
           if (
             error instanceof WebRemoteControlV2ConnectionError &&
             error.reason === "auth-required" &&
             current &&
-            !this.matchesSession(jwt, revision)
+            !this.matchesCredential(credential)
           )
             throw new WebRemoteControlV2ConnectionError("relay-unavailable", true);
           throw error;
@@ -335,27 +304,11 @@ export class WebRemoteControlEntry {
       },
       onFailure: (failure) => {
         if (signal.aborted) return;
-        if (failure.reason === "auth-required") void this.switchAccount();
+        if (failure.reason === "auth-required") this.showPairingUnavailable();
         else if (resolveLostTarget && LOST_TARGET_FAILURES.has(failure.reason))
           void this.resolveLostTarget(params, failure);
         else this.options.onView({ kind: "failure", failure });
       },
     });
-  }
-
-  startLogin(provider?: WebOAuthProviderId, signal?: AbortSignal): Promise<void> {
-    return this.options.auth.startLogin({
-      ...this.options.loginOptions,
-      ...(provider ? { provider } : {}),
-      appReturnTo: this.options.getHref(),
-      signal,
-    });
-  }
-
-  async switchAccount(): Promise<void> {
-    this.reset();
-    const { signal } = this.scope;
-    await this.options.auth.logout();
-    if (!signal.aborted) this.options.onView({ kind: "login" });
   }
 }

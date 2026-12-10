@@ -3040,10 +3040,9 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "正在连接手机",
   "webRemoteControl.triggerStatus.connected": "手机已连接",
   "webRemoteControl.triggerStatus.error": "远程控制连接失败",
-  "webRemoteControl.authRequired.title": "需要先登录",
-  "webRemoteControl.authRequired.description":
-    "登录后即可使用手机远程控制。手机和电脑需登录同一账号。",
-  "webRemoteControl.authRequired.login": "登录",
+  "webRemoteControl.pairingUnavailable.title": "无法配对",
+  "webRemoteControl.pairingUnavailable.description":
+    "远程控制中继需要配对凭据，本构建不提供该凭据。",
   "webRemoteControl.title": "移动端远程控制",
   "webRemoteControl.description": "扫码或在手机上打开链接，即可远程控制当前工作区。",
   "webRemoteControl.statusLabel": "会话状态",

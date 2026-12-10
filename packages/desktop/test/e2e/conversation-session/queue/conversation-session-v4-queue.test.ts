@@ -212,7 +212,7 @@ describe("v4 M4/B09 门禁：queue 单项管理与冻结编辑", () => {
     const taskId = (await getV4PaneSnapshot()).sessionId;
     await clickV4Stop();
     await waitForV4Pane((snapshot) => !snapshot.canStop, "手机配对前停止首轮", 30000);
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint || !taskId) throw new Error("缺少手机 fixture / task");
     const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);
     const executablePath = process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE;

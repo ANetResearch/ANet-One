@@ -73,6 +73,8 @@ export interface WindowBootstrapOptions {
   locale?: string;
   /** 会话分享是否已配置（产品配置 shareServiceOrigin 与 shareWebUrl）；未配置时界面不提供分享入口。 */
   conversationShareEnabled?: boolean;
+  /** 远程控制是否已配置（产品配置 remoteRelayWsUrl 与 remoteWebUrl）；未配置时界面不提供远程控制入口。 */
+  webRemoteControlEnabled?: boolean;
 }
 
 export interface HostInitMessage {
@@ -141,6 +143,10 @@ export function loadWindow(
         bootstrap?.conversationShareEnabled == null
           ? undefined
           : String(bootstrap.conversationShareEnabled),
+      webRemoteControl:
+        bootstrap?.webRemoteControlEnabled == null
+          ? undefined
+          : String(bootstrap.webRemoteControlEnabled),
     }).filter((entry): entry is [string, string] => entry[1] != null),
   );
 

@@ -530,7 +530,7 @@ async function expectTaskSearchFinds(query: string, sessionId: string) {
 
 // 手机远控读取同一会话：展开过程区后，停止消息与反馈消息的文字行顺序和桌面相同。
 async function expectPhoneRowOrder(sessionId: string) {
-  const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+  const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
   const artifactDir = process.env.ANET_ONE_E2E_ARTIFACT_DIR;
   if (!endpoint || !artifactDir) throw new Error("缺少手机 fixture 或 artifact 目录");
   const pairingUrl = await obtainUnreadPairingUrl(new URL(endpoint).origin);

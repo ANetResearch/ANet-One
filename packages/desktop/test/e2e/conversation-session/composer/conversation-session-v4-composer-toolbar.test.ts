@@ -1438,7 +1438,7 @@ describe("v4 M5 门禁：composer 工具条与 slash 候选面板", () => {
       await waitForV4Pane((p) => !p.canStop && Boolean(p.sessionId), "手机 A 未完成", 45000)
     ).sessionId!;
     await switchV4Model(UPSTREAM_PROVIDER_ID, UPSTREAM_ALTERNATE_MODEL, "high");
-    const endpoint = process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL;
+    const endpoint = process.env.ANET_ONE_REMOTE_WEB_URL;
     if (!endpoint) throw new Error("CPG01 缺少手机 fixture");
     await $(
       'button[aria-label="移动端远程控制"], button[aria-label="Mobile remote control"]',

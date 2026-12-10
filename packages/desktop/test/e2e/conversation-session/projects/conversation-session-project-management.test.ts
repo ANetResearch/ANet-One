@@ -188,9 +188,7 @@ describe("项目管理", () => {
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 45000);
     await setLocaleAndTheme("zh-CN", "zai-light");
     // 在进入设置前从首页配对；设置页和首页各有 footer，不能用全局定位器猜测当前入口。
-    pairingUrl = await obtainUnreadPairingUrl(
-      new URL(process.env.ANET_ONE_WEB_REMOTE_CONTROL_URL!).origin,
-    );
+    pairingUrl = await obtainUnreadPairingUrl(new URL(process.env.ANET_ONE_REMOTE_WEB_URL!).origin);
   });
 
   it("PJM01：侧栏更多菜单与设置导航都进入项目管理页，页头说明移除后果", async () => {

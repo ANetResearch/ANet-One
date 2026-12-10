@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { prepareWebRemoteControlSessionEventsFixture } from "./web-remote-control-session-events-fixture.js";
 
-/** 观测未登录门禁与远控401后的登录启动；不模拟认证成功。 */
+/** 观测已配置中继时的「无法配对」门禁：记录中继 HTTP/WS 与 OAuth 启动次数，不模拟认证成功。 */
 export async function prepareWebRemoteControlAuthGateFixture(options: {
   specs: string[];
   credentialsFile: string;
@@ -102,12 +102,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
           ? "http://127.0.0.1:0/remote/v4"
           : "http://127.0.0.1:5173/remote/v4"),
     });
-  if (options.specs.some((spec) => spec.endsWith("web-remote-control-regional-login.test.ts")))
-    return prepareWebRemoteControlSessionEventsFixture({
-      ...options,
-      regionalDesktop: true,
-      webUrl: "http://127.0.0.1:0/remote/v4",
-    });
   if (options.specs.some((spec) => spec.endsWith("mobile-event-push.test.ts")))
     return prepareWebRemoteControlSessionEventsFixture({ ...options, mobilePush: true });
   if (options.specs.some((spec) => spec.endsWith("web-remote-control-session-events.test.ts")))
@@ -128,7 +122,7 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
       response.end(JSON.stringify(evidence));
       return;
     }
-    // 场景接口要求数组；配置对象会让草稿组件调用 find 时崩溃，遮住真正的登录门禁。
+    // 场景接口要求数组；配置对象会让草稿组件调用 find 时崩溃，遮住真正的配对门禁。
     if (path === "/api/v1/client/scenes") {
       response.end(JSON.stringify({ code: 0, data: [] }));
       return;
@@ -184,8 +178,8 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     ANET_ONE_BASE_URL: baseUrl,
     ANET_ONE_ENDPOINT_ORIGIN: baseUrl,
     ANET_ONE_TEST_BASE_URL: baseUrl,
-    ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
-    ANET_ONE_WEB_REMOTE_CONTROL_URL: `${baseUrl}/remote/v4`,
+    ANET_ONE_REMOTE_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
+    ANET_ONE_REMOTE_WEB_URL: `${baseUrl}/remote/v4`,
   };
   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
   Object.assign(process.env, envPatch);

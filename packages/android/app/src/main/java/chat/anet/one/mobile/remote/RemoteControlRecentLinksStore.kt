@@ -1,4 +1,4 @@
-package com.example.anet_one_mobile.remote
+package chat.anet.one.mobile.remote
 
 import android.content.Context
 import android.net.Uri

@@ -184,3 +184,7 @@ Current patches
      - Conversation sharing uses the configured share service and is off
        without one; the vendor sign-in for sharing is removed
        (:doc:`services`).
+   * - ``0031-remote-control-configured.patch``
+     - Remote control uses the configured relay and phone page and is off
+       without them; the phone's vendor sign-in is removed; the Android shell
+       becomes ``chat.anet.one.mobile`` (:doc:`services`, :doc:`brand`).

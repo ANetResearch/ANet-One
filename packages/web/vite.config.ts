@@ -9,12 +9,7 @@ import { thirdPartyNoticesVitePlugin } from "../../scripts/third-party-notices.m
 import { resolveRemoteFrontendVersion } from "./vite/remoteFrontendVersion.mjs";
 // Bugfix: Vite 配置在 Node 加载期执行，不能导入 @anet-one/shared 根入口。
 // 根入口包含 NodeNext 风格的源码 re-export，Node 会按真实文件查找 .js 并在 bootstrap 阶段失败。
-import {
-  resolveBigModelApiOrigin,
-  resolveRuntimeANetOneEndpointOrigin,
-  resolveZaiOAuthClientId,
-  resolveZaiOAuthOrigin,
-} from "@anet-one/shared/anetOneEndpoint";
+import { resolveRuntimeANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
 import { resolveANetOneProductServices } from "@anet-one/shared/anetOneProduct";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
@@ -39,12 +34,7 @@ export default defineConfig(({ mode }) => {
     ANET_ONE_ENV: anetOneEnv,
   };
   const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(endpointEnv);
-  const zaiOAuthOrigin = resolveZaiOAuthOrigin(endpointEnv);
-  // 远控与桌面/分享页一致，BigModel 授权域名必须跟随产品环境。
-  const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
-  // ZAI OAuth client_id 是公开标识，允许注入浏览器包；secret/token 不得走 VITE_。
-  const zaiOAuthClientId = resolveZaiOAuthClientId(endpointEnv);
-  // 在线服务地址（产品配置），缺省为空。分享 API 源为空时，分享页与分享 API 同源部署。
+  // 在线服务地址（产品配置），缺省为空。分享 API 源或中继地址为空时，与页面同源部署。
   const productServices = resolveANetOneProductServices(env);
 
   return {
@@ -78,13 +68,7 @@ export default defineConfig(({ mode }) => {
     server: {
       port: 5173,
       proxy: {
-        // Web 登录本地调试时，OAuth token 交换必须先命中线上同源接口。
-        // 该专用代理放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
-        "/api/v1/oauth": {
-          target: anetOneEndpointOrigin,
-          changeOrigin: true,
-          secure: true,
-        },
+        // 中继接口放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
         "/api/v1/remote": {
           target: anetOneEndpointOrigin,
           changeOrigin: true,
@@ -122,16 +106,15 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(anetOneEndpointOrigin),
       // 兼容旧 Web runtime 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
       "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
-      // 明确注入 OAuth 公开配置，避免 Web 端在不同 mode 下隐式依赖源码 fallback。
-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(zaiOAuthClientId),
-      "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(zaiOAuthOrigin),
-      "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
       // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
       "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
         productServices.feedbackFormUrl,
       ),
       "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
         productServices.shareServiceOrigin,
+      ),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
+        productServices.remoteRelayWsUrl,
       ),
     },
     build: {
