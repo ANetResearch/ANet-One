@@ -16,8 +16,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   GripVerticalIcon,
   LoaderCircle,
   Maximize2Icon,
@@ -75,6 +73,7 @@ import type {
   SidePaneFullViewHostMode,
 } from "@/side-pane-full-view/contract.js";
 import { ConversationPanePresentationContext } from "@/side-pane-full-view/conversationPanePresentation.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 const FLOATING_HEADER_HEIGHT_PX = 40;
 /** 操作栏隐藏时抽屉藏在输入框后面的高度；聚焦时从这里向上滑出。 */
@@ -413,7 +412,6 @@ export function SidePaneFullViewConversationHost({
   const expandLabel = intl.formatMessage({
     id: isExpanded ? "sidePane.fullView.collapseMessages" : "sidePane.fullView.expandMessages",
   });
-  const ExpandIcon = isExpanded ? ChevronDownIcon : ChevronUpIcon;
 
   return (
     <div
@@ -505,7 +503,7 @@ export function SidePaneFullViewConversationHost({
                   title={expandLabel}
                   onClick={handleToggleExpanded}
                 >
-                  <ExpandIcon className="size-4" />
+                  <MorphIcon icon={isExpanded ? "chevronDown" : "chevronUp"} className="size-4" />
                 </Button>
                 {status.running ? (
                   <span

@@ -9,7 +9,7 @@
 import { Button } from "../ui/button.js";
 import { cn } from "../lib/utils.js";
 import RawAnsi from "ansi-to-react";
-import { CheckIcon, CopyIcon, TerminalIcon, Trash2Icon } from "lucide-react";
+import { TerminalIcon, Trash2Icon } from "lucide-react";
 import type { ComponentProps, ComponentType, HTMLAttributes } from "react";
 import {
   createContext,
@@ -20,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 type AnsiProps = {
   children?: string;
@@ -134,8 +135,6 @@ export const TerminalCopyButton = ({
     [],
   );
 
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-
   return (
     <Button
       className={cn(
@@ -147,7 +146,7 @@ export const TerminalCopyButton = ({
       variant="ghost"
       {...props}
     >
-      {children ?? <Icon size={14} />}
+      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
     </Button>
   );
 };

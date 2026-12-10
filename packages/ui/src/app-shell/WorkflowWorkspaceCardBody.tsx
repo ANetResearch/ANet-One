@@ -6,7 +6,6 @@
 // changed-files，带行号、按行有界）、文本（read / diff，diff 按首字符着墨）。
 
 import { memo, useCallback, useState, type ReactNode } from "react";
-import { CheckIcon, CopyIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useWorkflowRunNodeResult } from "@/hooks/useWorkflowRunNodeResult.js";
@@ -15,6 +14,7 @@ import {
   formatWorkspaceDuration,
   type WorkspaceCardModel,
 } from "@/app-shell/workflowWorkspaceTranscript.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /** 正文最多画多少行：网关按 32 KB 有界，这里再按行有界——一屏读不完的东西留在 journal 里。 */
 const WORKSPACE_RESULT_MAX_LINES = 200;
@@ -87,7 +87,7 @@ function CopyButton({ text }: { text: string }) {
       onClick={copy}
       type="button"
     >
-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
+      <MorphIcon icon={copied ? "check" : "copy"} className="size-3" />
       {intl.formatMessage({
         id: copied ? "chat.toolCall.copyError.copied" : "chat.toolCall.copyError",
       })}

@@ -16,7 +16,7 @@ import {
 import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
-import { Hash, Maximize2, Minimize2 } from "lucide-react";
+import { Hash } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
@@ -66,6 +66,7 @@ import {
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /** 恢复删除前的组件与手势（fd2f4f38a4a^1）；仅将旧事实缓存/applyOrder 改接当前 owner。 */
 export function TaskGroupedView({
@@ -380,11 +381,7 @@ export function TaskGroupedView({
                   )
                 }
               >
-                {allExpanded ? (
-                  <Minimize2 className="size-3.5" />
-                ) : (
-                  <Maximize2 className="size-3.5" />
-                )}
+                <MorphIcon icon={allExpanded ? "minimize" : "maximize"} className="size-3.5" />
               </Button>
             </ControlHintTooltip>
             <ControlHintTooltip title={intl.formatMessage({ id: "taskGroup.newGroup" })}>

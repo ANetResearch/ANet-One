@@ -26,14 +26,13 @@ import {
   MarsIcon,
   MarsStrokeIcon,
   NonBinaryIcon,
-  PauseIcon,
-  PlayIcon,
   TransgenderIcon,
   VenusAndMarsIcon,
   VenusIcon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 interface VoiceSelectorContextValue {
   value: string | undefined;
@@ -380,13 +379,11 @@ export const VoiceSelectorPreview = ({
     [onClick, onPlay]
   );
 
-  let icon = <PlayIcon className="size-3" />;
-
-  if (loading) {
-    icon = <Spinner className="size-3" />;
-  } else if (playing) {
-    icon = <PauseIcon className="size-3" />;
-  }
+  const icon = loading ? (
+    <Spinner className="size-3" />
+  ) : (
+    <MorphIcon icon={playing ? "pause" : "play"} className="size-3" />
+  );
 
   return (
     <Button

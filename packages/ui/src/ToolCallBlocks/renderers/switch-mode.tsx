@@ -7,7 +7,8 @@ import { getToolCallErrorText } from "@/lib/toolError.js";
 import { extractPlanToolCallContent, getPlanFileLabel } from "@/lib/planToolCall.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import type { ToolCallBlockRenderContext } from "../shared.js";
-import { ArrowRightIcon, CheckIcon, CopyIcon, NotepadTextIcon } from "lucide-react";
+import { ArrowRightIcon, NotepadTextIcon } from "lucide-react";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 function isInteractiveDescendant(target: EventTarget | null, card: HTMLElement): boolean {
   if (!(target instanceof Element)) return false;
@@ -105,7 +106,7 @@ export function SwitchModeToolCallBlock(context: ToolCallBlockRenderContext) {
                   handleCopy();
                 }}
               >
-                {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+                <MorphIcon icon={copied ? "check" : "copy"} className="size-3.5" />
               </Button>
             </div>
           </header>

@@ -9,7 +9,7 @@ import {
 } from "react";
 import type { ANetOneElicitationQuestion, ANetOneElicitationRequest } from "@anet-one/shared";
 import type { InteractionAutoResolution } from "@anet-one/shared/anet-one-protocol-v4";
-import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Info } from "lucide-react";
+import { CheckIcon, ChevronLeft, ChevronRight, ChevronUp, Info } from "lucide-react";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
@@ -18,6 +18,7 @@ import { InteractionRequestOriginBadge } from "@/InteractionRequestOriginBadge.j
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
 import type { ElicitationFormDraft } from "@/store/anetOneSessionStoreTypes.js";
 import { useANetOneIntl } from "./i18n/IntlProvider.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 interface ElicitationDialogProps {
   request: ANetOneElicitationRequest;
@@ -1013,11 +1014,10 @@ function ElicitationDialogContent({
                     onClick={() => setIsQuestionExpanded((expanded) => !expanded)}
                     className="mt-2 hidden max-md:inline-flex"
                   >
-                    {isQuestionExpanded ? (
-                      <ChevronUp className="size-3" />
-                    ) : (
-                      <ChevronDown className="size-3" />
-                    )}
+                    <MorphIcon
+                      icon={isQuestionExpanded ? "chevronUp" : "chevronDown"}
+                      className="size-3"
+                    />
                     <span>{questionCollapseLabel}</span>
                   </Button>
                 ) : null}
@@ -1034,11 +1034,10 @@ function ElicitationDialogContent({
                   onClick={() => setIsDialogExpanded((expanded) => !expanded)}
                   className="hidden max-md:inline-flex"
                 >
-                  {isDialogExpanded ? (
-                    <ChevronDown className="size-3" />
-                  ) : (
-                    <ChevronUp className="size-3" />
-                  )}
+                  <MorphIcon
+                    icon={isDialogExpanded ? "chevronDown" : "chevronUp"}
+                    className="size-3"
+                  />
                 </Button>
                 <Button
                   type="button"

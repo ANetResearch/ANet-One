@@ -7,13 +7,7 @@ import type {
   WheelEvent as ReactWheelEvent,
 } from "react";
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import {
-  ArrowLeftFromLine,
-  ArrowRightToLine,
-  CopyIcon,
-  DownloadIcon,
-  Maximize2Icon,
-} from "lucide-react";
+import { CopyIcon, DownloadIcon, Maximize2Icon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -26,6 +20,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 type MarkdownTableNodeProp = {
   node?: unknown;
@@ -1184,11 +1179,10 @@ export function MarkdownTable({ className, children, node: _node, ...props }: Ma
         </MarkdownTableActionButton>
         {canToggleExpandedScroll ? (
           <MarkdownTableActionButton label={scrollModeLabel} onClick={handleToggleExpandedScroll}>
-            {expandedScrollEnabled ? (
-              <ArrowLeftFromLine className="size-3.5" />
-            ) : (
-              <ArrowRightToLine className="size-3.5" />
-            )}
+            <MorphIcon
+              icon={expandedScrollEnabled ? "arrowLeftFromLine" : "arrowRightToLine"}
+              className="size-3.5"
+            />
           </MarkdownTableActionButton>
         ) : null}
       </div>

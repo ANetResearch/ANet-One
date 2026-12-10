@@ -13,7 +13,7 @@ import {
   sortableKeyboardCoordinates,
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
-import { Plus, MessageCirclePlus, ListChevronsDownUp, ListChevronsUpDown } from "lucide-react";
+import { Plus, MessageCirclePlus } from "lucide-react";
 import { WorkspacePurposeSection } from "@/WorkspaceSidebar/WorkspacePurposeSection.js";
 import {
   readSidebarPurposeSectionPreferences,
@@ -23,6 +23,7 @@ import {
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 // 原因：横向拖动会撑宽 overflow-y:auto 的侧栏并触发水平自动滚动；在碰撞计算前固定纵轴。
 const sectionDragModifiers: Modifier[] = [({ transform }) => ({ ...transform, x: 0 })];
@@ -122,11 +123,10 @@ export function PurposeSections({
                           disabled={!canToggleProjects}
                           onClick={onToggleProjects}
                         >
-                          {hasExpandedProjects ? (
-                            <ListChevronsDownUp className="size-3.5" />
-                          ) : (
-                            <ListChevronsUpDown className="size-3.5" />
-                          )}
+                          <MorphIcon
+                            icon={hasExpandedProjects ? "listChevronsDownUp" : "listChevronsUpDown"}
+                            className="size-3.5"
+                          />
                         </Button>
                       </ControlHintTooltip>
                     )}

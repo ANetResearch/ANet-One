@@ -16,7 +16,7 @@ import { PluginScopeMenu } from "@/settings/PluginScopeMenu.js";
 import type { ConfigWorkspaceTarget } from "@/workspace-config-catalog/index.js";
 import { SettingsFormTextarea } from "@/settings/SettingsFormTextarea.js";
 import { SettingsFormActions } from "@/settings/SettingsFormActions.js";
-import { ChevronDown, ChevronUpIcon as ChevronUp, Trash2 } from "lucide-react";
+import { Trash2 } from "lucide-react";
 import {
   EMPTY_FORM,
   formToJsonDraft,
@@ -26,6 +26,7 @@ import {
   type McpEditorMode,
   McpJsonDraftError,
 } from "./mcpSettingsShared.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /** JSON 草稿解析失败的提示。结构问题按 reason 翻译；JSON 语法错误保留引擎原文（带出错位置）。 */
 function formatMcpJsonDraftError(
@@ -407,7 +408,7 @@ export function McpServerForm({
               className="flex items-center gap-1 text-ui-base text-foreground-subtle hover:text-foreground"
               onClick={() => setShowEnv((v) => !v)}
             >
-              {showEnv ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
+              <MorphIcon icon={showEnv ? "chevronUp" : "chevronDown"} className="size-3.5" />
               {envToggleLabel}
             </button>
             {showEnv && (

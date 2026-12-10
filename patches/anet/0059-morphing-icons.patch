@@ -1,0 +1,1983 @@
+Subject: Icon state changes morph
+
+One wrapper, MorphIcon (packages/ui/src/components/ui/morph-icon.tsx),
+morphs between the Lucide icons of a control's states: copy and copied,
+show and hide, expand and collapse, pin, edit, sidebar and panels,
+theme, play and pause, send and stop in the prompt input, record and
+stop. 48 controls use it. It keeps the lucide class names that tests
+select on, finishes in 250 ms without overshoot and honours reduced
+motion.
+
+Dependencies added to packages/ui: morphicons 2.0.2 and lucide 1.17.0.
+
+Not converted: the composer's separate send and stop buttons, spinner
+swaps, and icons that show content type or status.
+
+Files: 48 modified, 2 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/package.json b/packages/ui/package.json
+index f8d04ba4..29c9a408 100644
+--- a/packages/ui/package.json
++++ b/packages/ui/package.json
+@@ -9,6 +9,7 @@
+     "./alert-dialog": "./src/components/ui/alert-dialog.tsx",
+     "./dropdown-menu": "./src/components/ui/dropdown-menu.tsx",
+     "./select": "./src/components/ui/select.tsx",
++    "./morph-icon": "./src/components/ui/morph-icon.tsx",
+     "./useTheme": "./src/useTheme.ts",
+     "./conversation-share-readonly": "./src/v4/ConversationShareReadonlyTimeline.tsx",
+     "./oauth-provider-icon": "./src/lib/oauthProviderIcon.tsx",
+@@ -65,8 +66,10 @@
+     "embla-carousel-react": "^8.6.0",
+     "katex": "^0.16.45",
+     "lexical": "^0.42.0",
++    "lucide": "1.17.0",
+     "lucide-react": "^1.17.0",
+     "media-chrome": "^4.18.2",
++    "morphicons": "2.0.2",
+     "motion": "^12.38.0",
+     "nanoid": "^5.1.7",
+     "pdfjs-dist": "5.4.296",
+diff --git a/packages/ui/src/DesktopTopOverlay.tsx b/packages/ui/src/DesktopTopOverlay.tsx
+index 71549f14..84267ccf 100644
+--- a/packages/ui/src/DesktopTopOverlay.tsx
++++ b/packages/ui/src/DesktopTopOverlay.tsx
+@@ -1,4 +1,3 @@
+-import { PanelLeftExpanded, PanelLeftCollapsed } from "@/components/icons/windowIcons.js";
+ import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
+ import type { IPlatformService, UpdateStatePayload } from "@anet-one/shared";
+ import { cn } from "@/components/lib/utils.js";
+@@ -7,6 +6,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { UpdateStatusButton } from "@/UpdateStatusButton.js";
+ import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
+ import { ANetOneStartupLogoBadge } from "@/root/RootStartupLoading.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ import {
+   createWindowsCaptionControlsStyle,
+   WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
+@@ -72,7 +72,6 @@ export function DesktopTopOverlay({
+   newTaskDisabledReason,
+ }: DesktopTopOverlayProps) {
+   const { intl } = useANetOneIntl();
+-  const SidebarToggleIcon = isSidebarVisible ? PanelLeftExpanded : PanelLeftCollapsed;
+   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
+   const usesCustomCaptionArea = isWindowsDesktop || isLinuxDesktop;
+   const toggleSidebarTitle = intl.formatMessage({
+@@ -146,7 +145,10 @@ export function DesktopTopOverlay({
+                 >
+                   <ANetOneStartupLogoBadge size="titlebar" animated={false} />
+                 </span>
+-                <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
++                <MorphIcon
++                  icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
++                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
++                />
+               </DesktopTopOverlayActionButton>
+             )}
+ 
+@@ -157,7 +159,10 @@ export function DesktopTopOverlay({
+                 ariaLabel={toggleSidebarTitle}
+                 onClick={onToggleSidebar}
+               >
+-                <SidebarToggleIcon className="size-4" />
++                <MorphIcon
++                  icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
++                  className="size-4"
++                />
+               </DesktopTopOverlayActionButton>
+             )}
+ 
+diff --git a/packages/ui/src/ElicitationDialog.tsx b/packages/ui/src/ElicitationDialog.tsx
+index 8604bc74..1b86c46d 100644
+--- a/packages/ui/src/ElicitationDialog.tsx
++++ b/packages/ui/src/ElicitationDialog.tsx
+@@ -9,7 +9,7 @@ import {
+ } from "react";
+ import type { ANetOneElicitationQuestion, ANetOneElicitationRequest } from "@anet-one/shared";
+ import type { InteractionAutoResolution } from "@anet-one/shared/anet-one-protocol-v4";
+-import { CheckIcon, ChevronDown, ChevronLeft, ChevronRight, ChevronUp, Info } from "lucide-react";
++import { CheckIcon, ChevronLeft, ChevronRight, ChevronUp, Info } from "lucide-react";
+ import { Badge } from "@/components/ui/badge.js";
+ import { Button } from "@/components/ui/button.js";
+ import { cn } from "@/components/lib/utils.js";
+@@ -18,6 +18,7 @@ import { InteractionRequestOriginBadge } from "@/InteractionRequestOriginBadge.j
+ import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
+ import type { ElicitationFormDraft } from "@/store/anetOneSessionStoreTypes.js";
+ import { useANetOneIntl } from "./i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ interface ElicitationDialogProps {
+   request: ANetOneElicitationRequest;
+@@ -1013,11 +1014,10 @@ function ElicitationDialogContent({
+                     onClick={() => setIsQuestionExpanded((expanded) => !expanded)}
+                     className="mt-2 hidden max-md:inline-flex"
+                   >
+-                    {isQuestionExpanded ? (
+-                      <ChevronUp className="size-3" />
+-                    ) : (
+-                      <ChevronDown className="size-3" />
+-                    )}
++                    <MorphIcon
++                      icon={isQuestionExpanded ? "chevronUp" : "chevronDown"}
++                      className="size-3"
++                    />
+                     <span>{questionCollapseLabel}</span>
+                   </Button>
+                 ) : null}
+@@ -1034,11 +1034,10 @@ function ElicitationDialogContent({
+                   onClick={() => setIsDialogExpanded((expanded) => !expanded)}
+                   className="hidden max-md:inline-flex"
+                 >
+-                  {isDialogExpanded ? (
+-                    <ChevronDown className="size-3" />
+-                  ) : (
+-                    <ChevronUp className="size-3" />
+-                  )}
++                  <MorphIcon
++                    icon={isDialogExpanded ? "chevronDown" : "chevronUp"}
++                    className="size-3"
++                  />
+                 </Button>
+                 <Button
+                   type="button"
+diff --git a/packages/ui/src/ModelTrajectoryExpandedContent.tsx b/packages/ui/src/ModelTrajectoryExpandedContent.tsx
+index ab611a20..3187cd1a 100644
+--- a/packages/ui/src/ModelTrajectoryExpandedContent.tsx
++++ b/packages/ui/src/ModelTrajectoryExpandedContent.tsx
+@@ -1,5 +1,4 @@
+ import type { ANetOneModelTrajectoryMessage } from "@anet-one/services";
+-import { Maximize2Icon, Minimize2Icon } from "lucide-react";
+ import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
+ import { Badge } from "@/components/ui/badge.js";
+ import { Button } from "@/components/ui/button.js";
+@@ -12,6 +11,7 @@ import {
+   trajectoryToolMetadata,
+   trajectoryToolOutputs,
+ } from "@/ModelTrajectoryToolPayload.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ type IntlShape = ReturnType<typeof useANetOneIntl>["intl"];
+ 
+@@ -150,11 +150,7 @@ export function TrajectoryExpandedContent({
+             className="rounded-full bg-surface/90 px-2 text-ui-sm shadow-sm supports-[backdrop-filter]:bg-surface/70 supports-[backdrop-filter]:backdrop-blur-md"
+             onClick={() => setShowAll((current) => !current)}
+           >
+-            {showAll ? (
+-              <Minimize2Icon className="size-3.5" />
+-            ) : (
+-              <Maximize2Icon className="size-3.5" />
+-            )}
++            <MorphIcon icon={showAll ? "minimize" : "maximize"} className="size-3.5" />
+             {intl.formatMessage({
+               id: showAll ? "modelTrajectory.collapseContent" : "modelTrajectory.showAll",
+             })}
+diff --git a/packages/ui/src/ModelTrajectoryPane.tsx b/packages/ui/src/ModelTrajectoryPane.tsx
+index 3712cd45..f208f54d 100644
+--- a/packages/ui/src/ModelTrajectoryPane.tsx
++++ b/packages/ui/src/ModelTrajectoryPane.tsx
+@@ -1,12 +1,5 @@
+ import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
+-import {
+-  FolderOpenIcon,
+-  Maximize2Icon,
+-  Minimize2Icon,
+-  RefreshCwIcon,
+-  SearchIcon,
+-  XIcon,
+-} from "lucide-react";
++import { FolderOpenIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
+ import { Button } from "@/components/ui/button.js";
+ import { toast } from "@/components/ui/toast.js";
+ import { cn } from "@/components/lib/utils.js";
+@@ -35,6 +28,7 @@ import {
+ } from "@/ModelTrajectoryTimeline.js";
+ import type { TrajectoryVisualRole } from "@/ModelTrajectoryRoleStyles.js";
+ import { EmptyState, summarizeRecords } from "@/ModelTrajectoryPaneParts.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function ModelTrajectoryPane({
+   taskId,
+@@ -214,11 +208,7 @@ export function ModelTrajectoryPane({
+               aria-label={toggleAllLabel}
+               title={toggleAllLabel}
+             >
+-              {willExpandAll ? (
+-                <Maximize2Icon className="size-3.5" />
+-              ) : (
+-                <Minimize2Icon className="size-3.5" />
+-              )}
++              <MorphIcon icon={willExpandAll ? "maximize" : "minimize"} className="size-3.5" />
+             </Button>
+           ) : null}
+           {sourceDirectory ? (
+diff --git a/packages/ui/src/ToolCallBlocks/ToolLayout.tsx b/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
+index e1e6f14f..42c589c2 100644
+--- a/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
++++ b/packages/ui/src/ToolCallBlocks/ToolLayout.tsx
+@@ -3,7 +3,6 @@ import { memo, useContext, type ReactNode, useEffect, useRef, useState } from "r
+ import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible.js";
+ import { Button } from "@/components/ui/button.js";
+ import { cn } from "@/components/lib/utils.js";
+-import { CheckIcon, CopyIcon } from "lucide-react";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import {
+   Tooltip,
+@@ -13,6 +12,7 @@ import {
+ } from "@/components/ui/tooltip.js";
+ import { ToolSummaryRow, type ToolSummaryAction } from "@/ToolCallBlocks/ToolSummaryRow.js";
+ import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ const toolLayoutOpenState = new Map<string, boolean>();
+ // 内存诊断计数器：该表按 toolId 只增不减，先落日志。
+@@ -277,11 +277,10 @@ function ToolLayoutComponent({
+                         : "chat.toolCall.copyError",
+                     })}
+                   >
+-                    {isFailureTooltipCopied ? (
+-                      <CheckIcon className="size-3" />
+-                    ) : (
+-                      <CopyIcon className="size-3" />
+-                    )}
++                    <MorphIcon
++                      icon={isFailureTooltipCopied ? "check" : "copy"}
++                      className="size-3"
++                    />
+                   </Button>
+                 ) : null}
+               </div>
+diff --git a/packages/ui/src/ToolCallBlocks/renderers/switch-mode.tsx b/packages/ui/src/ToolCallBlocks/renderers/switch-mode.tsx
+index dc6cd2bc..2daf2e5c 100644
+--- a/packages/ui/src/ToolCallBlocks/renderers/switch-mode.tsx
++++ b/packages/ui/src/ToolCallBlocks/renderers/switch-mode.tsx
+@@ -7,7 +7,8 @@ import { getToolCallErrorText } from "@/lib/toolError.js";
+ import { extractPlanToolCallContent, getPlanFileLabel } from "@/lib/planToolCall.js";
+ import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
+ import type { ToolCallBlockRenderContext } from "../shared.js";
+-import { ArrowRightIcon, CheckIcon, CopyIcon, NotepadTextIcon } from "lucide-react";
++import { ArrowRightIcon, NotepadTextIcon } from "lucide-react";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ function isInteractiveDescendant(target: EventTarget | null, card: HTMLElement): boolean {
+   if (!(target instanceof Element)) return false;
+@@ -105,7 +106,7 @@ export function SwitchModeToolCallBlock(context: ToolCallBlockRenderContext) {
+                   handleCopy();
+                 }}
+               >
+-                {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
++                <MorphIcon icon={copied ? "check" : "copy"} className="size-3.5" />
+               </Button>
+             </div>
+           </header>
+diff --git a/packages/ui/src/ToolCallBlocks/session/ToolDetailSection.tsx b/packages/ui/src/ToolCallBlocks/session/ToolDetailSection.tsx
+index 2dd993ad..882a2910 100644
+--- a/packages/ui/src/ToolCallBlocks/session/ToolDetailSection.tsx
++++ b/packages/ui/src/ToolCallBlocks/session/ToolDetailSection.tsx
+@@ -1,7 +1,7 @@
+-import { CheckIcon, CopyIcon } from "lucide-react";
+ import { useState, type ReactNode } from "react";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { Button } from "@/components/ui/button.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function ToolDetailSection({
+   label,
+@@ -43,7 +43,7 @@ export function ToolDetailSection({
+               }
+             }}
+           >
+-            {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
++            <MorphIcon icon={copied ? "check" : "copy"} className="size-3.5" />
+           </Button>
+         ) : null}
+       </header>
+diff --git a/packages/ui/src/WorkspaceSidePaneToggleButton.tsx b/packages/ui/src/WorkspaceSidePaneToggleButton.tsx
+index 1c78ed5d..93024a17 100644
+--- a/packages/ui/src/WorkspaceSidePaneToggleButton.tsx
++++ b/packages/ui/src/WorkspaceSidePaneToggleButton.tsx
+@@ -1,10 +1,10 @@
+ import { TID_SIDE_PANE_TOGGLE } from "@anet-one/shared/test-ids";
+-import { PanelRightExpanded, PanelRightCollapsed } from "@/components/icons/windowIcons.js";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function WorkspaceSidePaneToggleButton({
+   isSidePaneOpen,
+@@ -18,7 +18,6 @@ export function WorkspaceSidePaneToggleButton({
+   useWindowsCaptionSpacing?: boolean;
+ }) {
+   const { intl } = useANetOneIntl();
+-  const SidePaneToggleIcon = isSidePaneOpen ? PanelRightExpanded : PanelRightCollapsed;
+ 
+   return (
+     <ControlHintTooltip
+@@ -42,7 +41,10 @@ export function WorkspaceSidePaneToggleButton({
+         })}
+         onClick={onToggleSidePane}
+       >
+-        <SidePaneToggleIcon className="size-4" />
++        <MorphIcon
++          icon={isSidePaneOpen ? "panelRightExpanded" : "panelRightCollapsed"}
++          className="size-4"
++        />
+       </Button>
+     </ControlHintTooltip>
+   );
+diff --git a/packages/ui/src/WorkspaceSidebar/WorkspacePurposeSection.tsx b/packages/ui/src/WorkspaceSidebar/WorkspacePurposeSection.tsx
+index 9dc1b5a3..1f67e3f7 100644
+--- a/packages/ui/src/WorkspaceSidebar/WorkspacePurposeSection.tsx
++++ b/packages/ui/src/WorkspaceSidebar/WorkspacePurposeSection.tsx
+@@ -1,5 +1,4 @@
+ import type { CSSProperties, ReactNode } from "react";
+-import { ChevronDown, ChevronRight } from "lucide-react";
+ import { useSortable } from "@dnd-kit/sortable";
+ import { CSS } from "@dnd-kit/utilities";
+ import {
+@@ -8,6 +7,7 @@ import {
+   CollapsibleTrigger,
+ } from "@/components/ui/collapsible.js";
+ import { cn } from "@/components/lib/utils.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function WorkspacePurposeSection({
+   title,
+@@ -94,19 +94,12 @@ export function WorkspacePurposeSection({
+               className="flex h-7 min-w-0 flex-1 touch-none items-center gap-1 px-2.5 text-left text-ui-base font-medium text-foreground-subtlest outline-none transition-colors hover:text-foreground focus-visible:text-foreground focus-visible:ring-2 focus-visible:ring-ring/30"
+             >
+               <span className="min-w-0 truncate">{title}</span>
+-              {open ? (
+-                <ChevronDown
+-                  aria-hidden="true"
+-                  data-purpose-section-chevron="expanded"
+-                  className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/purpose-section:opacity-100 group-focus-within/purpose-section:opacity-100 [@media(hover:none)]:opacity-100"
+-                />
+-              ) : (
+-                <ChevronRight
+-                  aria-hidden="true"
+-                  data-purpose-section-chevron="collapsed"
+-                  className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/purpose-section:opacity-100 group-focus-within/purpose-section:opacity-100 [@media(hover:none)]:opacity-100"
+-                />
+-              )}
++              <MorphIcon
++                icon={open ? "chevronDown" : "chevronRight"}
++                aria-hidden="true"
++                data-purpose-section-chevron={open ? "expanded" : "collapsed"}
++                className="size-3.5 shrink-0 opacity-0 transition-opacity group-hover/purpose-section:opacity-100 group-focus-within/purpose-section:opacity-100 [@media(hover:none)]:opacity-100"
++              />
+             </button>
+           </CollapsibleTrigger>
+           {/* 标题操作缺少项目行的 4px 间距，会让倒数第二个按钮向右偏移。 */}
+diff --git a/packages/ui/src/anet-link/ui/ANetCopyButton.tsx b/packages/ui/src/anet-link/ui/ANetCopyButton.tsx
+index 906c3c4d..15b20f87 100644
+--- a/packages/ui/src/anet-link/ui/ANetCopyButton.tsx
++++ b/packages/ui/src/anet-link/ui/ANetCopyButton.tsx
+@@ -1,8 +1,8 @@
+-import { Check, Copy } from "lucide-react";
+ import { useEffect, useState } from "react";
+ import { Button } from "@/components/ui/button.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { logger } from "@/logger.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ const COPIED_FEEDBACK_MS = 1_500;
+ 
+@@ -47,11 +47,7 @@ export function ANetCopyButton({
+       data-testid={testId}
+       onClick={() => void copy()}
+     >
+-      {copied ? (
+-        <Check className={iconClass} aria-hidden="true" />
+-      ) : (
+-        <Copy className={iconClass} aria-hidden="true" />
+-      )}
++      <MorphIcon icon={copied ? "check" : "copy"} className={iconClass} aria-hidden="true" />
+     </Button>
+   );
+ }
+diff --git a/packages/ui/src/app-shell/WorkflowWorkspaceCardBody.tsx b/packages/ui/src/app-shell/WorkflowWorkspaceCardBody.tsx
+index beed6b2c..e6f2c1b2 100644
+--- a/packages/ui/src/app-shell/WorkflowWorkspaceCardBody.tsx
++++ b/packages/ui/src/app-shell/WorkflowWorkspaceCardBody.tsx
+@@ -6,7 +6,6 @@
+ // changed-files，带行号、按行有界）、文本（read / diff，diff 按首字符着墨）。
+ 
+ import { memo, useCallback, useState, type ReactNode } from "react";
+-import { CheckIcon, CopyIcon } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useWorkflowRunNodeResult } from "@/hooks/useWorkflowRunNodeResult.js";
+@@ -15,6 +14,7 @@ import {
+   formatWorkspaceDuration,
+   type WorkspaceCardModel,
+ } from "@/app-shell/workflowWorkspaceTranscript.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** 正文最多画多少行：网关按 32 KB 有界，这里再按行有界——一屏读不完的东西留在 journal 里。 */
+ const WORKSPACE_RESULT_MAX_LINES = 200;
+@@ -87,7 +87,7 @@ function CopyButton({ text }: { text: string }) {
+       onClick={copy}
+       type="button"
+     >
+-      {copied ? <CheckIcon className="size-3" /> : <CopyIcon className="size-3" />}
++      <MorphIcon icon={copied ? "check" : "copy"} className="size-3" />
+       {intl.formatMessage({
+         id: copied ? "chat.toolCall.copyError.copied" : "chat.toolCall.copyError",
+       })}
+diff --git a/packages/ui/src/components/ai-elements/code-block.tsx b/packages/ui/src/components/ai-elements/code-block.tsx
+index 3e692e01..6e988262 100644
+--- a/packages/ui/src/components/ai-elements/code-block.tsx
++++ b/packages/ui/src/components/ai-elements/code-block.tsx
+@@ -9,7 +9,7 @@
+ import { Button } from "../ui/button.js";
+ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select.js";
+ import { cn } from "../lib/utils.js";
+-import { CheckIcon, CopyIcon, Maximize2Icon, WrapTextIcon } from "lucide-react";
++import { Maximize2Icon, WrapTextIcon } from "lucide-react";
+ import type { ComponentProps, CSSProperties, HTMLAttributes } from "react";
+ import {
+   createContext,
+@@ -34,6 +34,7 @@ import { DiagramPreviewDialog } from "@/components/ai-elements/diagram-preview-d
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { logger } from "@/logger.js";
+ import type { Theme } from "@/useTheme.js";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ // Types
+ type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
+@@ -517,8 +518,6 @@ export const CodeBlockCopyButton = ({
+     [],
+   );
+ 
+-  const Icon = isCopied ? CheckIcon : CopyIcon;
+-
+   return (
+     <ControlHintTooltip title={label} side="top">
+       <Button
+@@ -530,7 +529,7 @@ export const CodeBlockCopyButton = ({
+         variant="ghost"
+         {...props}
+       >
+-        {children ?? <Icon className="size-3.5" />}
++        {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} className="size-3.5" />}
+       </Button>
+     </ControlHintTooltip>
+   );
+diff --git a/packages/ui/src/components/ai-elements/commit.tsx b/packages/ui/src/components/ai-elements/commit.tsx
+index 7e87c385..d55f13b8 100644
+--- a/packages/ui/src/components/ai-elements/commit.tsx
++++ b/packages/ui/src/components/ai-elements/commit.tsx
+@@ -10,9 +10,10 @@ import { Avatar, AvatarFallback } from "../ui/avatar.js";
+ import { Button } from "../ui/button.js";
+ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible.js";
+ import { cn } from "../lib/utils.js";
+-import { CheckIcon, CopyIcon, FileIcon, GitCommitIcon, MinusIcon, PlusIcon } from "lucide-react";
++import { FileIcon, GitCommitIcon, MinusIcon, PlusIcon } from "lucide-react";
+ import type { ComponentProps, HTMLAttributes } from "react";
+ import { useCallback, useEffect, useRef, useState } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ export type CommitProps = ComponentProps<typeof Collapsible>;
+ 
+@@ -191,8 +192,6 @@ export const CommitCopyButton = ({
+     [],
+   );
+ 
+-  const Icon = isCopied ? CheckIcon : CopyIcon;
+-
+   return (
+     <Button
+       className={cn("size-7 shrink-0", className)}
+@@ -201,7 +200,7 @@ export const CommitCopyButton = ({
+       variant="ghost"
+       {...props}
+     >
+-      {children ?? <Icon size={14} />}
++      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
+     </Button>
+   );
+ };
+diff --git a/packages/ui/src/components/ai-elements/environment-variables.tsx b/packages/ui/src/components/ai-elements/environment-variables.tsx
+index 98ec9148..7db3ba07 100644
+--- a/packages/ui/src/components/ai-elements/environment-variables.tsx
++++ b/packages/ui/src/components/ai-elements/environment-variables.tsx
+@@ -2,9 +2,9 @@
+ 
+ import { Badge } from "../ui/badge.js";
+ import { Button } from "../ui/button.js";
++import { MorphIcon } from "../ui/morph-icon.js";
+ import { Switch } from "../ui/switch.js";
+ import { cn } from "../lib/utils.js";
+-import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "lucide-react";
+ import type { ComponentProps, HTMLAttributes } from "react";
+ import {
+   createContext,
+@@ -115,7 +115,7 @@ export const EnvironmentVariablesToggle = ({
+   return (
+     <div className={cn("flex items-center gap-2", className)}>
+       <span className="text-muted-foreground text-ui-base">
+-        {showValues ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
++        <MorphIcon icon={showValues ? "eye" : "eyeOff"} size={14} />
+       </span>
+       <Switch
+         aria-label="Toggle value visibility"
+@@ -296,8 +296,6 @@ export const EnvironmentVariableCopyButton = ({
+     []
+   );
+ 
+-  const Icon = isCopied ? CheckIcon : CopyIcon;
+-
+   return (
+     <Button
+       className={cn("size-6 shrink-0", className)}
+@@ -306,7 +304,7 @@ export const EnvironmentVariableCopyButton = ({
+       variant="ghost"
+       {...props}
+     >
+-      {children ?? <Icon size={12} />}
++      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={12} />}
+     </Button>
+   );
+ };
+diff --git a/packages/ui/src/components/ai-elements/file-tree.tsx b/packages/ui/src/components/ai-elements/file-tree.tsx
+index 6ae03559..7266ff1c 100644
+--- a/packages/ui/src/components/ai-elements/file-tree.tsx
++++ b/packages/ui/src/components/ai-elements/file-tree.tsx
+@@ -6,12 +6,7 @@ import {
+   CollapsibleTrigger,
+ } from "../ui/collapsible.js";
+ import { cn } from "../lib/utils.js";
+-import {
+-  ChevronRightIcon,
+-  FileIcon,
+-  FolderIcon,
+-  FolderOpenIcon,
+-} from "lucide-react";
++import { ChevronRightIcon, FileIcon } from "lucide-react";
+ import type { HTMLAttributes, ReactNode } from "react";
+ import {
+   createContext,
+@@ -20,6 +15,7 @@ import {
+   useMemo,
+   useState,
+ } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ interface FileTreeContextType {
+   expandedPaths: Set<string>;
+@@ -194,11 +190,10 @@ export const FileTreeFolder = ({
+               type="button"
+             >
+               <FileTreeIcon>
+-                {isExpanded ? (
+-                  <FolderOpenIcon className="size-4 text-blue-500" />
+-                ) : (
+-                  <FolderIcon className="size-4 text-blue-500" />
+-                )}
++                <MorphIcon
++                  icon={isExpanded ? "folderOpen" : "folder"}
++                  className="size-4 text-blue-500"
++                />
+               </FileTreeIcon>
+               <FileTreeName>{name}</FileTreeName>
+             </button>
+diff --git a/packages/ui/src/components/ai-elements/markdown-table.tsx b/packages/ui/src/components/ai-elements/markdown-table.tsx
+index 07ee8863..7195127c 100644
+--- a/packages/ui/src/components/ai-elements/markdown-table.tsx
++++ b/packages/ui/src/components/ai-elements/markdown-table.tsx
+@@ -7,13 +7,7 @@ import type {
+   WheelEvent as ReactWheelEvent,
+ } from "react";
+ import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+-import {
+-  ArrowLeftFromLine,
+-  ArrowRightToLine,
+-  CopyIcon,
+-  DownloadIcon,
+-  Maximize2Icon,
+-} from "lucide-react";
++import { CopyIcon, DownloadIcon, Maximize2Icon } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import {
+@@ -26,6 +20,7 @@ import {
+ import { toast } from "@/components/ui/toast.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ type MarkdownTableNodeProp = {
+   node?: unknown;
+@@ -1184,11 +1179,10 @@ export function MarkdownTable({ className, children, node: _node, ...props }: Ma
+         </MarkdownTableActionButton>
+         {canToggleExpandedScroll ? (
+           <MarkdownTableActionButton label={scrollModeLabel} onClick={handleToggleExpandedScroll}>
+-            {expandedScrollEnabled ? (
+-              <ArrowLeftFromLine className="size-3.5" />
+-            ) : (
+-              <ArrowRightToLine className="size-3.5" />
+-            )}
++            <MorphIcon
++              icon={expandedScrollEnabled ? "arrowLeftFromLine" : "arrowRightToLine"}
++              className="size-3.5"
++            />
+           </MarkdownTableActionButton>
+         ) : null}
+       </div>
+diff --git a/packages/ui/src/components/ai-elements/prompt-input-buttons.tsx b/packages/ui/src/components/ai-elements/prompt-input-buttons.tsx
+index 58636e0c..928f70f8 100644
+--- a/packages/ui/src/components/ai-elements/prompt-input-buttons.tsx
++++ b/packages/ui/src/components/ai-elements/prompt-input-buttons.tsx
+@@ -7,11 +7,11 @@
+ "use client";
+ 
+ import { InputGroupButton } from "../ui/input-group.js";
++import { MorphIcon } from "../ui/morph-icon.js";
+ import { Spinner } from "../ui/spinner.js";
+ import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
+ import { cn } from "../lib/utils.js";
+ import type { ChatStatus } from "ai";
+-import { CornerDownLeftIcon, SquareIcon, XIcon } from "lucide-react";
+ import type { ComponentProps, ReactNode } from "react";
+ import { Children, useCallback } from "react";
+ 
+@@ -82,15 +82,15 @@ export const PromptInputSubmit = ({
+ }: PromptInputSubmitProps) => {
+   const isGenerating = status === "submitted" || status === "streaming";
+ 
+-  let Icon = <CornerDownLeftIcon className="size-4" />;
+-
+-  if (status === "submitted") {
+-    Icon = <Spinner />;
+-  } else if (status === "streaming") {
+-    Icon = <SquareIcon className="size-4" />;
+-  } else if (status === "error") {
+-    Icon = <XIcon className="size-4" />;
+-  }
++  const Icon =
++    status === "submitted" ? (
++      <Spinner />
++    ) : (
++      <MorphIcon
++        icon={status === "streaming" ? "square" : status === "error" ? "x" : "cornerDownLeft"}
++        className="size-4"
++      />
++    );
+ 
+   const handleClick = useCallback(
+     (e: React.MouseEvent<HTMLButtonElement>) => {
+diff --git a/packages/ui/src/components/ai-elements/snippet.tsx b/packages/ui/src/components/ai-elements/snippet.tsx
+index 369cc5f3..024474e3 100644
+--- a/packages/ui/src/components/ai-elements/snippet.tsx
++++ b/packages/ui/src/components/ai-elements/snippet.tsx
+@@ -14,7 +14,6 @@ import {
+   InputGroupText,
+ } from "../ui/input-group.js";
+ import { cn } from "../lib/utils.js";
+-import { CheckIcon, CopyIcon } from "lucide-react";
+ import type { ComponentProps } from "react";
+ import {
+   createContext,
+@@ -25,6 +24,7 @@ import {
+   useRef,
+   useState,
+ } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ interface SnippetContextType {
+   code: string;
+@@ -118,8 +118,6 @@ export const SnippetCopyButton = ({
+     [],
+   );
+ 
+-  const Icon = isCopied ? CheckIcon : CopyIcon;
+-
+   return (
+     <InputGroupButton
+       aria-label="Copy"
+@@ -129,7 +127,7 @@ export const SnippetCopyButton = ({
+       title="Copy"
+       {...props}
+     >
+-      {children ?? <Icon className="size-3.5" size={14} />}
++      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} className="size-3.5" size={14} />}
+     </InputGroupButton>
+   );
+ };
+diff --git a/packages/ui/src/components/ai-elements/speech-input.tsx b/packages/ui/src/components/ai-elements/speech-input.tsx
+index d92f3052..e5f755cb 100644
+--- a/packages/ui/src/components/ai-elements/speech-input.tsx
++++ b/packages/ui/src/components/ai-elements/speech-input.tsx
+@@ -3,7 +3,7 @@
+ import { Button } from "../ui/button.js";
+ import { Spinner } from "../ui/spinner.js";
+ import { cn } from "../lib/utils.js";
+-import { MicIcon, SquareIcon } from "lucide-react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ import type { ComponentProps } from "react";
+ import { useCallback, useEffect, useRef, useState } from "react";
+ 
+@@ -319,9 +319,11 @@ export const SpeechInput = ({
+         onClick={toggleListening}
+         {...props}
+       >
+-        {isProcessing && <Spinner />}
+-        {!isProcessing && isListening && <SquareIcon className="size-4" />}
+-        {!(isProcessing || isListening) && <MicIcon className="size-4" />}
++        {isProcessing ? (
++          <Spinner />
++        ) : (
++          <MorphIcon icon={isListening ? "square" : "mic"} className="size-4" />
++        )}
+       </Button>
+     </div>
+   );
+diff --git a/packages/ui/src/components/ai-elements/stack-trace.tsx b/packages/ui/src/components/ai-elements/stack-trace.tsx
+index 1416ea0f..e8ab18d4 100644
+--- a/packages/ui/src/components/ai-elements/stack-trace.tsx
++++ b/packages/ui/src/components/ai-elements/stack-trace.tsx
+@@ -8,12 +8,7 @@ import {
+   CollapsibleTrigger,
+ } from "../ui/collapsible.js";
+ import { cn } from "../lib/utils.js";
+-import {
+-  AlertTriangleIcon,
+-  CheckIcon,
+-  ChevronDownIcon,
+-  CopyIcon,
+-} from "lucide-react";
++import { AlertTriangleIcon, ChevronDownIcon } from "lucide-react";
+ import type { ComponentProps } from "react";
+ import {
+   createContext,
+@@ -25,6 +20,7 @@ import {
+   useRef,
+   useState,
+ } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ // Regex patterns for parsing stack traces
+ const STACK_FRAME_WITH_PARENS_REGEX = /^at\s+(.+?)\s+\((.+):(\d+):(\d+)\)$/;
+@@ -352,7 +348,6 @@ export const StackTraceCopyButton = memo(
+       []
+     );
+ 
+-    const Icon = isCopied ? CheckIcon : CopyIcon;
+ 
+     return (
+       <Button
+@@ -362,7 +357,7 @@ export const StackTraceCopyButton = memo(
+         variant="ghost"
+         {...props}
+       >
+-        {children ?? <Icon size={14} />}
++        {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
+       </Button>
+     );
+   }
+diff --git a/packages/ui/src/components/ai-elements/terminal.tsx b/packages/ui/src/components/ai-elements/terminal.tsx
+index 769a9005..76f41ba2 100644
+--- a/packages/ui/src/components/ai-elements/terminal.tsx
++++ b/packages/ui/src/components/ai-elements/terminal.tsx
+@@ -9,7 +9,7 @@
+ import { Button } from "../ui/button.js";
+ import { cn } from "../lib/utils.js";
+ import RawAnsi from "ansi-to-react";
+-import { CheckIcon, CopyIcon, TerminalIcon, Trash2Icon } from "lucide-react";
++import { TerminalIcon, Trash2Icon } from "lucide-react";
+ import type { ComponentProps, ComponentType, HTMLAttributes } from "react";
+ import {
+   createContext,
+@@ -20,6 +20,7 @@ import {
+   useRef,
+   useState,
+ } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ type AnsiProps = {
+   children?: string;
+@@ -134,8 +135,6 @@ export const TerminalCopyButton = ({
+     [],
+   );
+ 
+-  const Icon = isCopied ? CheckIcon : CopyIcon;
+-
+   return (
+     <Button
+       className={cn(
+@@ -147,7 +146,7 @@ export const TerminalCopyButton = ({
+       variant="ghost"
+       {...props}
+     >
+-      {children ?? <Icon size={14} />}
++      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
+     </Button>
+   );
+ };
+diff --git a/packages/ui/src/components/ai-elements/voice-selector.tsx b/packages/ui/src/components/ai-elements/voice-selector.tsx
+index d8d604b7..d253c6f3 100644
+--- a/packages/ui/src/components/ai-elements/voice-selector.tsx
++++ b/packages/ui/src/components/ai-elements/voice-selector.tsx
+@@ -26,14 +26,13 @@ import {
+   MarsIcon,
+   MarsStrokeIcon,
+   NonBinaryIcon,
+-  PauseIcon,
+-  PlayIcon,
+   TransgenderIcon,
+   VenusAndMarsIcon,
+   VenusIcon,
+ } from "lucide-react";
+ import type { ComponentProps, ReactNode } from "react";
+ import { createContext, useCallback, useContext, useMemo } from "react";
++import { MorphIcon } from "../ui/morph-icon.js";
+ 
+ interface VoiceSelectorContextValue {
+   value: string | undefined;
+@@ -380,13 +379,11 @@ export const VoiceSelectorPreview = ({
+     [onClick, onPlay]
+   );
+ 
+-  let icon = <PlayIcon className="size-3" />;
+-
+-  if (loading) {
+-    icon = <Spinner className="size-3" />;
+-  } else if (playing) {
+-    icon = <PauseIcon className="size-3" />;
+-  }
++  const icon = loading ? (
++    <Spinner className="size-3" />
++  ) : (
++    <MorphIcon icon={playing ? "pause" : "play"} className="size-3" />
++  );
+ 
+   return (
+     <Button
+diff --git a/packages/ui/src/components/icons/windowIcons.ts b/packages/ui/src/components/icons/windowIcons.ts
+index 5e0c8010..eda915d4 100644
+--- a/packages/ui/src/components/icons/windowIcons.ts
++++ b/packages/ui/src/components/icons/windowIcons.ts
+@@ -33,33 +33,45 @@ const PANEL_FRAME: IconNode[number] = [
+   },
+ ];
+ 
+-export const PanelLeftExpanded = createLucideIcon("PanelLeftExpanded", [
++// 面板图形同时导出图形数据，供状态切换时的形变图标（components/ui/morph-icon.tsx）使用。
++export const PANEL_LEFT_EXPANDED_NODE: IconNode = [
+   PANEL_FRAME,
+   ["path", { d: "M9 3V21", key: "divider" }],
+-]);
+-
+-export const PanelLeftCollapsed = createLucideIcon("PanelLeftCollapsed", [
++];
++export const PANEL_LEFT_COLLAPSED_NODE: IconNode = [
+   PANEL_FRAME,
+   ["path", { d: "M7 7V17", key: "divider" }],
+-]);
+-
+-export const PanelRightExpanded = createLucideIcon("PanelRightExpanded", [
++];
++export const PANEL_RIGHT_EXPANDED_NODE: IconNode = [
+   PANEL_FRAME,
+   ["path", { d: "M15 3V21", key: "divider" }],
+-]);
+-
+-export const PanelRightCollapsed = createLucideIcon("PanelRightCollapsed", [
++];
++export const PANEL_RIGHT_COLLAPSED_NODE: IconNode = [
+   PANEL_FRAME,
+   ["path", { d: "M17 7V17", key: "divider" }],
+-]);
++];
++
++export const PanelLeftExpanded = createLucideIcon("PanelLeftExpanded", PANEL_LEFT_EXPANDED_NODE);
++export const PanelLeftCollapsed = createLucideIcon("PanelLeftCollapsed", PANEL_LEFT_COLLAPSED_NODE);
++export const PanelRightExpanded = createLucideIcon("PanelRightExpanded", PANEL_RIGHT_EXPANDED_NODE);
++export const PanelRightCollapsed = createLucideIcon(
++  "PanelRightCollapsed",
++  PANEL_RIGHT_COLLAPSED_NODE,
++);
+ 
+ // 完整视图入口与退出使用相向的直角，保持用户提供的路径。
+-export const PanelFullViewEnter = createLucideIcon("PanelFullViewEnter", [
++export const PANEL_FULL_VIEW_ENTER_NODE: IconNode = [
+   ["path", { d: "M13 5H19V11", key: "top" }],
+   ["path", { d: "M11 19H5V13", key: "bottom" }],
+-]);
++];
+ 
+-export const PanelFullViewExit = createLucideIcon("PanelFullViewExit", [
++export const PANEL_FULL_VIEW_EXIT_NODE: IconNode = [
+   ["path", { d: "M20 10H14V4", key: "top" }],
+   ["path", { d: "M4 14H10V20", key: "bottom" }],
+-]);
++];
++
++export const PanelFullViewEnter = createLucideIcon(
++  "PanelFullViewEnter",
++  PANEL_FULL_VIEW_ENTER_NODE,
++);
++export const PanelFullViewExit = createLucideIcon("PanelFullViewExit", PANEL_FULL_VIEW_EXIT_NODE);
+diff --git a/packages/ui/src/components/ui/morph-icon.tsx b/packages/ui/src/components/ui/morph-icon.tsx
+new file mode 100644
+index 00000000..9c1303b4
+--- /dev/null
++++ b/packages/ui/src/components/ui/morph-icon.tsx
+@@ -0,0 +1,136 @@
++import type { ComponentProps } from "react";
++import {
++  ArrowLeftFromLine,
++  ArrowRightToLine,
++  Check,
++  ChevronDown,
++  ChevronRight,
++  ChevronUp,
++  Copy,
++  CornerDownLeft,
++  Eye,
++  EyeOff,
++  Folder,
++  FolderOpen,
++  ListChevronsDownUp,
++  ListChevronsUpDown,
++  Maximize2,
++  Mic,
++  Minimize2,
++  Moon,
++  Pause,
++  Pencil,
++  Pin,
++  PinOff,
++  Play,
++  RotateCcw,
++  Square,
++  Sun,
++  Trash2,
++  X,
++} from "lucide";
++import { useLucideContext } from "lucide-react";
++import { MorphIcon as MorphiconsIcon, type IconNode } from "morphicons/react";
++import {
++  PANEL_FULL_VIEW_ENTER_NODE,
++  PANEL_FULL_VIEW_EXIT_NODE,
++  PANEL_LEFT_COLLAPSED_NODE,
++  PANEL_LEFT_EXPANDED_NODE,
++  PANEL_RIGHT_COLLAPSED_NODE,
++  PANEL_RIGHT_EXPANDED_NODE,
++} from "@/components/icons/windowIcons.js";
++import { cn } from "@/components/lib/utils.js";
++
++/*
++ * 状态图标：同一个控件在两个或多个状态之间换图标时（复制与已复制、展开与收起、显示与隐藏、
++ * 固定与取消固定、侧栏开与关、浅色与深色……），图标用 morphicons 从一个形状形变到另一个形状，
++ * 而不是瞬间替换。图形数据取自 lucide 包（与 lucide-react 组件是同一套图形），面板图形取自
++ * windowIcons。每个名称对应 lucide-react 的图标名，用来生成同样的 `lucide-*` 类名。
++ */
++const MORPH_ICONS = {
++  arrowLeftFromLine: ["arrow-left-from-line", ArrowLeftFromLine],
++  arrowRightToLine: ["arrow-right-to-line", ArrowRightToLine],
++  check: ["check", Check],
++  chevronDown: ["chevron-down", ChevronDown],
++  chevronRight: ["chevron-right", ChevronRight],
++  chevronUp: ["chevron-up", ChevronUp],
++  copy: ["copy", Copy],
++  cornerDownLeft: ["corner-down-left", CornerDownLeft],
++  eye: ["eye", Eye],
++  eyeOff: ["eye-off", EyeOff],
++  folder: ["folder", Folder],
++  folderOpen: ["folder-open", FolderOpen],
++  listChevronsDownUp: ["list-chevrons-down-up", ListChevronsDownUp],
++  listChevronsUpDown: ["list-chevrons-up-down", ListChevronsUpDown],
++  maximize: ["maximize-2", Maximize2],
++  mic: ["mic", Mic],
++  minimize: ["minimize-2", Minimize2],
++  moon: ["moon", Moon],
++  panelFullViewEnter: ["PanelFullViewEnter", PANEL_FULL_VIEW_ENTER_NODE],
++  panelFullViewExit: ["PanelFullViewExit", PANEL_FULL_VIEW_EXIT_NODE],
++  panelLeftCollapsed: ["PanelLeftCollapsed", PANEL_LEFT_COLLAPSED_NODE],
++  panelLeftExpanded: ["PanelLeftExpanded", PANEL_LEFT_EXPANDED_NODE],
++  panelRightCollapsed: ["PanelRightCollapsed", PANEL_RIGHT_COLLAPSED_NODE],
++  panelRightExpanded: ["PanelRightExpanded", PANEL_RIGHT_EXPANDED_NODE],
++  pause: ["pause", Pause],
++  pencil: ["pencil", Pencil],
++  pin: ["pin", Pin],
++  pinOff: ["pin-off", PinOff],
++  play: ["play", Play],
++  rotateCcw: ["rotate-ccw", RotateCcw],
++  square: ["square", Square],
++  sun: ["sun", Sun],
++  trash: ["trash-2", Trash2],
++  x: ["x", X],
++} as const satisfies Record<string, readonly [string, IconNode]>;
++
++export type MorphIconName = keyof typeof MORPH_ICONS;
++
++/**
++ * 临界阻尼弹簧（ζ = 1，ω ≈ 26.5 rad/s）：形变在 250 毫秒（--motion-duration-view）时完成 99%，
++ * 没有回弹。系统要求减少动态效果时直接换成目标图形（reducedMotion="user"）。
++ */
++const MORPH_SPRING = { stiffness: 700, damping: 53 } as const;
++
++function lucideClassNames(name: string): string {
++  const pascal = name.replace(/(^\w|-\w)/g, (part) => part.replace("-", "").toUpperCase());
++  const kebab = pascal.replace(/([a-z0-9])([A-Z])/g, "$1-$2").toLowerCase();
++  return kebab === name ? `lucide-${name}` : `lucide-${kebab} lucide-${name}`;
++}
++
++export type MorphIconProps = Omit<ComponentProps<"svg">, "ref" | "children" | "from" | "to"> & {
++  /** 当前状态的图标；换成另一个名称时图标形变过去。 */
++  icon: MorphIconName;
++  size?: number | string;
++  strokeWidth?: number | string;
++  absoluteStrokeWidth?: boolean;
++  /** 可访问名称；不给时图标对辅助技术隐藏，与 lucide-react 图标相同。 */
++  label?: string;
++};
++
++/** 状态图标：在 lucide-react 图标的位置使用，尺寸、线宽与类名的规则与之相同。 */
++export function MorphIcon({
++  icon,
++  className,
++  size,
++  strokeWidth,
++  absoluteStrokeWidth,
++  ...props
++}: MorphIconProps) {
++  const context = useLucideContext() ?? {};
++  const [name, node] = MORPH_ICONS[icon];
++  return (
++    <MorphiconsIcon
++      icon={node}
++      spring={MORPH_SPRING}
++      reducedMotion="user"
++      size={size ?? context.size ?? 24}
++      strokeWidth={strokeWidth ?? context.strokeWidth ?? 2}
++      absoluteStrokeWidth={absoluteStrokeWidth ?? context.absoluteStrokeWidth ?? false}
++      color={props.color ?? context.color ?? "currentColor"}
++      className={cn("lucide", lucideClassNames(name), context.className, className)}
++      data-morph-icon={icon}
++      {...props}
++    />
++  );
++}
+diff --git a/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx b/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
+index f7d63f28..18317cc3 100644
+--- a/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
++++ b/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
+@@ -1,9 +1,7 @@
+ import { useCallback, useEffect, useRef, useState } from "react";
+ import {
+   ArrowUpRightIcon,
+-  CheckIcon,
+   CircleXIcon,
+-  CopyIcon,
+   EllipsisIcon,
+   MessageSquareIcon,
+   RotateCcwIcon,
+@@ -36,6 +34,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { getConversationShareErrorDetails } from "@/lib/conversationShareError.js";
+ import { logger } from "@/logger.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export interface SettingsShareTaskTarget {
+   workspacePath: string;
+@@ -220,7 +219,7 @@ function ManagedShareRow({
+             data-testid="share-management-copy"
+             onClick={handleCopy}
+           >
+-            {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
++            <MorphIcon icon={copied ? "check" : "copy"} aria-hidden="true" />
+           </Button>
+           <Button
+             variant="ghost"
+diff --git a/packages/ui/src/gen-ui/components/GenUiCard.tsx b/packages/ui/src/gen-ui/components/GenUiCard.tsx
+index e0d37623..dd08b4eb 100644
+--- a/packages/ui/src/gen-ui/components/GenUiCard.tsx
++++ b/packages/ui/src/gen-ui/components/GenUiCard.tsx
+@@ -6,7 +6,7 @@ import {
+   useState,
+   useSyncExternalStore,
+ } from "react";
+-import { Copy, LoaderCircle, Maximize2, SlidersHorizontal, X } from "lucide-react";
++import { Copy, LoaderCircle, SlidersHorizontal } from "lucide-react";
+ import type { GenUiReference } from "@anet-one/shared/gen-ui";
+ import { Button } from "@/components/ui/button.js";
+ import {
+@@ -23,6 +23,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useGenUi } from "@/hooks/useGenUi.js";
+ import { EMPTY_GEN_UI_SNAPSHOT, type GenUiCardTarget, type GenUiPage } from "../contract.js";
+ import { TweakPanel } from "./TweakPanel.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ const subscribeEmpty = () => () => {};
+ function PageAnchor({ page, height }: { page: GenUiPage; height: number }) {
+   const ref = useRef<HTMLDivElement>(null);
+@@ -180,7 +181,7 @@ export function GenUiCard({
+         aria-label={label(preview ? "collapse" : "expand")}
+         onClick={() => setExpanded(!preview)}
+       >
+-        {preview ? <X /> : <Maximize2 />}
++        <MorphIcon icon={preview ? "x" : "maximize"} />
+       </Button>
+     </div>
+   );
+diff --git a/packages/ui/src/image-preview-editor/ImagePreviewSurface.tsx b/packages/ui/src/image-preview-editor/ImagePreviewSurface.tsx
+index 9dda205b..5edf2e2e 100644
+--- a/packages/ui/src/image-preview-editor/ImagePreviewSurface.tsx
++++ b/packages/ui/src/image-preview-editor/ImagePreviewSurface.tsx
+@@ -6,7 +6,7 @@ import {
+   useState,
+   type PointerEvent,
+ } from "react";
+-import { MinusIcon, PlusIcon, PencilIcon, ChevronRightIcon, MessageSquarePlus } from "lucide-react";
++import { MinusIcon, PlusIcon, MessageSquarePlus } from "lucide-react";
+ import { Button } from "@/components/ui/button.js";
+ import {
+   AlertDialog,
+@@ -36,6 +36,7 @@ import {
+   type History,
+   type Transform,
+ } from "@/image-preview-editor/geometry.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ type Gesture = { start: Point; transform: Transform; annotation?: Annotation; moving?: boolean };
+ const ZERO = { x: 0, y: 0 };
+@@ -589,7 +590,7 @@ export function ImagePreviewSurface({
+               setTextDraft(null);
+             }}
+           >
+-            {editing ? <ChevronRightIcon /> : <PencilIcon />}
++            <MorphIcon icon={editing ? "chevronRight" : "pencil"} />
+           </Button>
+         </div>
+         {editing ? (
+diff --git a/packages/ui/src/plugin-ui/components/PluginUiToolCallBlock.tsx b/packages/ui/src/plugin-ui/components/PluginUiToolCallBlock.tsx
+index 3f9145e7..cbf2af1d 100644
+--- a/packages/ui/src/plugin-ui/components/PluginUiToolCallBlock.tsx
++++ b/packages/ui/src/plugin-ui/components/PluginUiToolCallBlock.tsx
+@@ -3,7 +3,8 @@ import { PluginIcon } from "@/components/PluginIcon.js";
+ import { PluginUiCard } from "@/plugin-ui/components/PluginUiCard.js";
+ import type { PluginUiToolCallViewProps } from "@/plugin-ui/contract.js";
+ import { TID_PLUGIN_UI_OPEN_SIDE_PANE } from "@anet-one/shared/test-ids";
+-import { PanelRightOpenIcon, PinIcon, PinOffIcon } from "lucide-react";
++import { PanelRightOpenIcon } from "lucide-react";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** 纯工具卡片视图：平台能力、结果与侧栏归属都由适配器提供。 */
+ export function PluginUiToolCallView(props: PluginUiToolCallViewProps) {
+@@ -69,11 +70,7 @@ export function PluginUiToolCallView(props: PluginUiToolCallViewProps) {
+                 title={props.pinned ? props.unpinLabel : props.pinLabel}
+                 onClick={props.onTogglePin}
+               >
+-                {props.pinned ? (
+-                  <PinOffIcon className="size-3.5" />
+-                ) : (
+-                  <PinIcon className="size-3.5" />
+-                )}
++                <MorphIcon icon={props.pinned ? "pinOff" : "pin"} className="size-3.5" />
+               </Button>
+             ) : null}
+             {props.onOpenSidePane ? (
+diff --git a/packages/ui/src/project-sidebar/PurposeSections.tsx b/packages/ui/src/project-sidebar/PurposeSections.tsx
+index c009a76c..bc303047 100644
+--- a/packages/ui/src/project-sidebar/PurposeSections.tsx
++++ b/packages/ui/src/project-sidebar/PurposeSections.tsx
+@@ -13,7 +13,7 @@ import {
+   sortableKeyboardCoordinates,
+   verticalListSortingStrategy,
+ } from "@dnd-kit/sortable";
+-import { Plus, MessageCirclePlus, ListChevronsDownUp, ListChevronsUpDown } from "lucide-react";
++import { Plus, MessageCirclePlus } from "lucide-react";
+ import { WorkspacePurposeSection } from "@/WorkspaceSidebar/WorkspacePurposeSection.js";
+ import {
+   readSidebarPurposeSectionPreferences,
+@@ -23,6 +23,7 @@ import {
+ import { Button } from "@/components/ui/button.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ // 原因：横向拖动会撑宽 overflow-y:auto 的侧栏并触发水平自动滚动；在碰撞计算前固定纵轴。
+ const sectionDragModifiers: Modifier[] = [({ transform }) => ({ ...transform, x: 0 })];
+@@ -122,11 +123,10 @@ export function PurposeSections({
+                           disabled={!canToggleProjects}
+                           onClick={onToggleProjects}
+                         >
+-                          {hasExpandedProjects ? (
+-                            <ListChevronsDownUp className="size-3.5" />
+-                          ) : (
+-                            <ListChevronsUpDown className="size-3.5" />
+-                          )}
++                          <MorphIcon
++                            icon={hasExpandedProjects ? "listChevronsDownUp" : "listChevronsUpDown"}
++                            className="size-3.5"
++                          />
+                         </Button>
+                       </ControlHintTooltip>
+                     )}
+diff --git a/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx b/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
+index d24d823d..f7343921 100644
+--- a/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
++++ b/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
+@@ -1,5 +1,5 @@
+ import { useEffect, useState } from "react";
+-import { Check, Copy, LoaderCircle } from "lucide-react";
++import { LoaderCircle } from "lucide-react";
+ import { buildRemoteHostWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet-one/shared";
+ import type { RemoteProjectHost } from "@/project-sidebar/contract.js";
+ import { cn } from "@/components/lib/utils.js";
+@@ -14,6 +14,7 @@ import {
+   type RemoteConnectionStatus,
+ } from "@/lib/remoteConnectionPresentation.js";
+ import { resolveRemoteOperationProgress } from "@/remote-connection/RemoteConnectionConnectingStep.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** 与 Host 侧 resolveProjectHostService 相同的解析；URL Server 直连不属于 Source 管理域。 */
+ function sourceServerIdForHost(host: RemoteProjectHost): string | undefined {
+@@ -174,11 +175,11 @@ export function RemoteConnectionProgressSection({
+             });
+         }}
+       >
+-        {copiedError === error ? (
+-          <Check aria-hidden="true" className="size-3.5" />
+-        ) : (
+-          <Copy aria-hidden="true" className="size-3.5" />
+-        )}
++        <MorphIcon
++          icon={copiedError === error ? "check" : "copy"}
++          aria-hidden="true"
++          className="size-3.5"
++        />
+         {msg(copiedError === error ? "remote.progress.copied" : "remote.progress.copyError")}
+       </button>
+     </div>
+diff --git a/packages/ui/src/project-sidebar/TaskGroupedView.tsx b/packages/ui/src/project-sidebar/TaskGroupedView.tsx
+index 5156ab23..1533af65 100644
+--- a/packages/ui/src/project-sidebar/TaskGroupedView.tsx
++++ b/packages/ui/src/project-sidebar/TaskGroupedView.tsx
+@@ -16,7 +16,7 @@ import {
+ import { createPortal } from "react-dom";
+ import { useShallow } from "zustand/react/shallow";
+ import { DndContext, DragOverlay } from "@dnd-kit/core";
+-import { Hash, Maximize2, Minimize2 } from "lucide-react";
++import { Hash } from "lucide-react";
+ import { Button } from "@/components/ui/button.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { TaskRenameDialog } from "@/TaskRenameDialog.js";
+@@ -66,6 +66,7 @@ import {
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { toast } from "@/components/ui/toast.js";
+ import { logger } from "@/logger.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** 恢复删除前的组件与手势（fd2f4f38a4a^1）；仅将旧事实缓存/applyOrder 改接当前 owner。 */
+ export function TaskGroupedView({
+@@ -380,11 +381,7 @@ export function TaskGroupedView({
+                   )
+                 }
+               >
+-                {allExpanded ? (
+-                  <Minimize2 className="size-3.5" />
+-                ) : (
+-                  <Maximize2 className="size-3.5" />
+-                )}
++                <MorphIcon icon={allExpanded ? "minimize" : "maximize"} className="size-3.5" />
+               </Button>
+             </ControlHintTooltip>
+             <ControlHintTooltip title={intl.formatMessage({ id: "taskGroup.newGroup" })}>
+diff --git a/packages/ui/src/project-sidebar/grouped/group-item.tsx b/packages/ui/src/project-sidebar/grouped/group-item.tsx
+index 3e76ae1c..5f72c357 100644
+--- a/packages/ui/src/project-sidebar/grouped/group-item.tsx
++++ b/packages/ui/src/project-sidebar/grouped/group-item.tsx
+@@ -9,7 +9,7 @@ import type { KeyboardEvent } from "react";
+ import { useDraggable, useDroppable } from "@dnd-kit/core";
+ 
+ import { CRON_DEFAULT_GROUP_ID } from "@anet-one/shared";
+-import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
++import { MessageCirclePlus } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import {
+@@ -49,6 +49,7 @@ import {
+   TaskGroupColorMark,
+ } from "@/project-sidebar/grouped/shared.js";
+ import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/shared.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function GroupItem({
+   node,
+@@ -632,17 +633,11 @@ export function GroupItem({
+                   </button>
+                 </SidebarNativeTooltip>
+               )}
+-              {visualCollapsed ? (
+-                <ChevronRightIcon
+-                  aria-hidden="true"
+-                  className="size-3.5 shrink-0 text-foreground-subtlest"
+-                />
+-              ) : (
+-                <ChevronDownIcon
+-                  aria-hidden="true"
+-                  className="size-3.5 shrink-0 text-foreground-subtlest"
+-                />
+-              )}
++              <MorphIcon
++                icon={visualCollapsed ? "chevronRight" : "chevronDown"}
++                aria-hidden="true"
++                className="size-3.5 shrink-0 text-foreground-subtlest"
++              />
+             </div>
+             <span className={TASK_GROUP_COUNT_BADGE_CLASS}>
+               {node.tasks.length + (hasDraftTask ? 1 : 0)}
+diff --git a/packages/ui/src/project-sidebar/grouped/sticky-group-header.tsx b/packages/ui/src/project-sidebar/grouped/sticky-group-header.tsx
+index 8a28557e..3ad8bde9 100644
+--- a/packages/ui/src/project-sidebar/grouped/sticky-group-header.tsx
++++ b/packages/ui/src/project-sidebar/grouped/sticky-group-header.tsx
+@@ -4,7 +4,7 @@ import type {
+   ANetOneTaskGroupColor,
+ } from "@/project-sidebar/grouped/types.js";
+ 
+-import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
++import { MessageCirclePlus } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import {
+@@ -33,6 +33,7 @@ import {
+   TaskGroupColorDot,
+   TaskGroupColorMark,
+ } from "@/project-sidebar/grouped/shared.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ type StickyGroupNode = Extract<ANetOneGroupedTaskViewNode, { type: "group" }>;
+ 
+@@ -158,17 +159,11 @@ export function StickyGroupHeader({
+                   {displayTitle}
+                 </span>
+               </SidebarNativeTooltip>
+-              {collapsed ? (
+-                <ChevronRightIcon
+-                  aria-hidden="true"
+-                  className="size-3.5 shrink-0 text-foreground-subtlest"
+-                />
+-              ) : (
+-                <ChevronDownIcon
+-                  aria-hidden="true"
+-                  className="size-3.5 shrink-0 text-foreground-subtlest"
+-                />
+-              )}
++              <MorphIcon
++                icon={collapsed ? "chevronRight" : "chevronDown"}
++                aria-hidden="true"
++                className="size-3.5 shrink-0 text-foreground-subtlest"
++              />
+             </div>
+             <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-tag/50 px-1.5 py-0.5 text-ui-sm font-medium leading-none text-foreground-subtle">
+               {taskCount}
+diff --git a/packages/ui/src/remote-connection/RemotePasswordInput.tsx b/packages/ui/src/remote-connection/RemotePasswordInput.tsx
+index 1e767909..421a074f 100644
+--- a/packages/ui/src/remote-connection/RemotePasswordInput.tsx
++++ b/packages/ui/src/remote-connection/RemotePasswordInput.tsx
+@@ -1,9 +1,9 @@
+ import { useState, type ComponentProps } from "react";
+-import { EyeIcon, EyeOffIcon } from "lucide-react";
+ import { Input } from "@/components/ui/input.js";
+ import { Button } from "@/components/ui/button.js";
+ import { cn } from "@/components/lib/utils.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** 显隐只属于字段草稿，不复制凭据值，也不触发表单提交。 */
+ export function RemotePasswordInput({
+@@ -23,7 +23,7 @@ export function RemotePasswordInput({
+         aria-label={intl.formatMessage({ id: visible ? "ssh.hidePassword" : "ssh.showPassword" })}
+         onClick={() => setVisible((value) => !value)}
+       >
+-        {visible ? <EyeOffIcon className="size-4" /> : <EyeIcon className="size-4" />}
++        <MorphIcon icon={visible ? "eyeOff" : "eye"} className="size-4" />
+       </Button>
+     </div>
+   );
+diff --git a/packages/ui/src/settings/ExternalAgentImportDialog.tsx b/packages/ui/src/settings/ExternalAgentImportDialog.tsx
+index 5a58882c..c1782d2d 100644
+--- a/packages/ui/src/settings/ExternalAgentImportDialog.tsx
++++ b/packages/ui/src/settings/ExternalAgentImportDialog.tsx
+@@ -4,7 +4,6 @@ import {
+   AlertCircleIcon,
+   CheckIcon,
+   ChevronDown,
+-  ChevronRight,
+   LoaderCircle,
+   MinusIcon,
+   RefreshCw,
+@@ -50,6 +49,7 @@ import {
+ import type { ISettingsSyncService } from "@anet-one/services";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { logger } from "@/logger.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ type ImportStep = "selection" | "importing" | "complete";
+ export type ImportResourceCategory = Extract<
+@@ -1363,11 +1363,10 @@ function ImportSelectionList({
+                   onClick={() => onToggleExpanded(sourceKey)}
+                   className="shrink-0"
+                 >
+-                  {isExpanded ? (
+-                    <ChevronDown className="size-3" />
+-                  ) : (
+-                    <ChevronRight className="size-3" />
+-                  )}
++                  <MorphIcon
++                    icon={isExpanded ? "chevronDown" : "chevronRight"}
++                    className="size-3"
++                  />
+                 </Button>
+               </div>
+               {isExpanded ? (
+diff --git a/packages/ui/src/settings/McpServerForm.tsx b/packages/ui/src/settings/McpServerForm.tsx
+index cbf92464..560caa96 100644
+--- a/packages/ui/src/settings/McpServerForm.tsx
++++ b/packages/ui/src/settings/McpServerForm.tsx
+@@ -16,7 +16,7 @@ import { PluginScopeMenu } from "@/settings/PluginScopeMenu.js";
+ import type { ConfigWorkspaceTarget } from "@/workspace-config-catalog/index.js";
+ import { SettingsFormTextarea } from "@/settings/SettingsFormTextarea.js";
+ import { SettingsFormActions } from "@/settings/SettingsFormActions.js";
+-import { ChevronDown, ChevronUpIcon as ChevronUp, Trash2 } from "lucide-react";
++import { Trash2 } from "lucide-react";
+ import {
+   EMPTY_FORM,
+   formToJsonDraft,
+@@ -26,6 +26,7 @@ import {
+   type McpEditorMode,
+   McpJsonDraftError,
+ } from "./mcpSettingsShared.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** JSON 草稿解析失败的提示。结构问题按 reason 翻译；JSON 语法错误保留引擎原文（带出错位置）。 */
+ function formatMcpJsonDraftError(
+@@ -407,7 +408,7 @@ export function McpServerForm({
+               className="flex items-center gap-1 text-ui-base text-foreground-subtle hover:text-foreground"
+               onClick={() => setShowEnv((v) => !v)}
+             >
+-              {showEnv ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
++              <MorphIcon icon={showEnv ? "chevronUp" : "chevronDown"} className="size-3.5" />
+               {envToggleLabel}
+             </button>
+             {showEnv && (
+diff --git a/packages/ui/src/settings/PluginConfigControls.tsx b/packages/ui/src/settings/PluginConfigControls.tsx
+index 1b5c44ed..6807ee74 100644
+--- a/packages/ui/src/settings/PluginConfigControls.tsx
++++ b/packages/ui/src/settings/PluginConfigControls.tsx
+@@ -1,4 +1,4 @@
+-import { Eye, EyeOff, RotateCcw, Save, Trash2 } from "lucide-react";
++import { Save } from "lucide-react";
+ import { useState } from "react";
+ import type { ANetOnePluginInfo, ANetOnePluginScope, ANetOnePluginUserConfigOption } from "@anet-one/shared";
+ import { Button } from "@/components/ui/button.js";
+@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input.js";
+ import { Switch } from "@/components/ui/switch.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { SettingsScopeBadge } from "@/settings/SettingsScopeBadge.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ interface PluginConfigControlsProps {
+   getValue: (
+@@ -83,11 +84,11 @@ export function PluginConfigControls({
+               disabled={isSaving}
+               onClick={() => onClearOption?.(plugin.id, key, !clearPending)}
+             >
+-              {clearPending ? (
+-                <RotateCcw className="size-3.5" aria-hidden="true" />
+-              ) : (
+-                <Trash2 className="size-3.5" aria-hidden="true" />
+-              )}
++              <MorphIcon
++                icon={clearPending ? "rotateCcw" : "trash"}
++                className="size-3.5"
++                aria-hidden="true"
++              />
+             </Button>
+           ) : null;
+           return (
+@@ -137,11 +138,11 @@ export function PluginConfigControls({
+                       }))
+                     }
+                   >
+-                    {revealedSecrets[key] ? (
+-                      <EyeOff className="size-3.5" aria-hidden="true" />
+-                    ) : (
+-                      <Eye className="size-3.5" aria-hidden="true" />
+-                    )}
++                    <MorphIcon
++                      icon={revealedSecrets[key] ? "eyeOff" : "eye"}
++                      className="size-3.5"
++                      aria-hidden="true"
++                    />
+                   </Button>
+                   {clearButton}
+                 </div>
+diff --git a/packages/ui/src/settings/SkillsSection.tsx b/packages/ui/src/settings/SkillsSection.tsx
+index fe15193c..952ba315 100644
+--- a/packages/ui/src/settings/SkillsSection.tsx
++++ b/packages/ui/src/settings/SkillsSection.tsx
+@@ -2,8 +2,6 @@
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import {
+   AlertTriangle,
+-  ChevronDown,
+-  ChevronRight,
+   ExternalLink,
+   Import,
+   Plus,
+@@ -65,6 +63,7 @@ import {
+   selectPluginsForScope,
+   selectSkillsForScope,
+ } from "@/settings/pluginCapabilityProjection.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ function getWorkspaceBasename(workspacePath: string | null): string {
+   if (!workspacePath) return "";
+@@ -748,11 +747,11 @@ export function SkillsSection({
+                   })
+             }
+           >
+-            {diagnosticsOpen ? (
+-              <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
+-            ) : (
+-              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+-            )}
++            <MorphIcon
++              icon={diagnosticsOpen ? "chevronDown" : "chevronRight"}
++              className="size-3.5 shrink-0"
++              aria-hidden="true"
++            />
+             <AlertTriangle className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
+             <span className="flex-1 truncate font-medium">{diagnosticsSummary}</span>
+           </button>
+diff --git a/packages/ui/src/settings/SourceServerManagementPanel.tsx b/packages/ui/src/settings/SourceServerManagementPanel.tsx
+index 4bc62265..ce016ee6 100644
+--- a/packages/ui/src/settings/SourceServerManagementPanel.tsx
++++ b/packages/ui/src/settings/SourceServerManagementPanel.tsx
+@@ -12,11 +12,11 @@ import {
+ } from "@/components/ui/dialog.js";
+ import { useOptionalPlatform } from "@/hooks/usePlatform.js";
+ import { DesktopCommandIds, ANET_ONE_VERSION } from "@anet-one/shared";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ /* eslint-disable max-lines -- Source/Profile/迁移三类管理操作共享同一 Host 快照和错误状态。 */
+ import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
+ import {
+   ArrowUpRight,
+-  ChevronDown,
+   ChevronRight,
+   Ellipsis,
+   FileWarning,
+@@ -1868,11 +1868,10 @@ export function SourceServerManagementPanel({
+                               )
+                             }
+                           >
+-                            {otherProfilesExpanded ? (
+-                              <ChevronDown className="size-3.5" />
+-                            ) : (
+-                              <ChevronRight className="size-3.5" />
+-                            )}
++                            <MorphIcon
++                              icon={otherProfilesExpanded ? "chevronDown" : "chevronRight"}
++                              className="size-3.5"
++                            />
+                             {intl.formatMessage(
+                               { id: "settings.source.otherSavedConnectionsCount" },
+                               { count: otherProfiles.length },
+@@ -1929,11 +1928,10 @@ export function SourceServerManagementPanel({
+                         className="-ml-2 justify-start text-ui-base text-remote-foreground-muted"
+                         onClick={() => toggleMigrationReport(server.sourceServerId)}
+                       >
+-                        {migrationReport ? (
+-                          <ChevronDown className="size-3.5" />
+-                        ) : (
+-                          <ChevronRight className="size-3.5" />
+-                        )}
++                        <MorphIcon
++                          icon={migrationReport ? "chevronDown" : "chevronRight"}
++                          className="size-3.5"
++                        />
+                         <FileWarning className="size-3.5 text-warning" />
+                         {intl.formatMessage({
+                           id: "settings.source.connectionHistoryNeedsAttention",
+diff --git a/packages/ui/src/settings/model-provider-section/ApiKeyInput.tsx b/packages/ui/src/settings/model-provider-section/ApiKeyInput.tsx
+index dd4ec28b..be5faf34 100644
+--- a/packages/ui/src/settings/model-provider-section/ApiKeyInput.tsx
++++ b/packages/ui/src/settings/model-provider-section/ApiKeyInput.tsx
+@@ -1,9 +1,9 @@
+-import { EyeIcon, EyeOffIcon } from "lucide-react";
+ import { TID_MODEL_PROVIDER_API_KEY_INPUT } from "@anet-one/shared/test-ids";
+ import { Button } from "@/components/ui/button.js";
+ import { Input } from "@/components/ui/input.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { TECHNICAL_INPUT_ATTRIBUTES } from "@/lib/technicalInputAttributes.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export function ApiKeyInput({
+   value,
+@@ -64,7 +64,7 @@ export function ApiKeyInput({
+         className="absolute top-1/2 right-1.5 -translate-y-1/2"
+         onClick={onToggleVisibility}
+       >
+-        {visible ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
++        <MorphIcon icon={visible ? "eyeOff" : "eye"} className="size-3.5" />
+       </Button>
+     </div>
+   );
+diff --git a/packages/ui/src/side-pane-full-view/ConversationHost.tsx b/packages/ui/src/side-pane-full-view/ConversationHost.tsx
+index e00e3040..9a746540 100644
+--- a/packages/ui/src/side-pane-full-view/ConversationHost.tsx
++++ b/packages/ui/src/side-pane-full-view/ConversationHost.tsx
+@@ -16,8 +16,6 @@ import {
+   type ReactNode,
+ } from "react";
+ import {
+-  ChevronDownIcon,
+-  ChevronUpIcon,
+   GripVerticalIcon,
+   LoaderCircle,
+   Maximize2Icon,
+@@ -75,6 +73,7 @@ import type {
+   SidePaneFullViewHostMode,
+ } from "@/side-pane-full-view/contract.js";
+ import { ConversationPanePresentationContext } from "@/side-pane-full-view/conversationPanePresentation.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ const FLOATING_HEADER_HEIGHT_PX = 40;
+ /** 操作栏隐藏时抽屉藏在输入框后面的高度；聚焦时从这里向上滑出。 */
+@@ -413,7 +412,6 @@ export function SidePaneFullViewConversationHost({
+   const expandLabel = intl.formatMessage({
+     id: isExpanded ? "sidePane.fullView.collapseMessages" : "sidePane.fullView.expandMessages",
+   });
+-  const ExpandIcon = isExpanded ? ChevronDownIcon : ChevronUpIcon;
+ 
+   return (
+     <div
+@@ -505,7 +503,7 @@ export function SidePaneFullViewConversationHost({
+                   title={expandLabel}
+                   onClick={handleToggleExpanded}
+                 >
+-                  <ExpandIcon className="size-4" />
++                  <MorphIcon icon={isExpanded ? "chevronDown" : "chevronUp"} className="size-4" />
+                 </Button>
+                 {status.running ? (
+                   <span
+diff --git a/packages/ui/src/side-pane-full-view/ToggleButton.tsx b/packages/ui/src/side-pane-full-view/ToggleButton.tsx
+index 46f0226d..de81797f 100644
+--- a/packages/ui/src/side-pane-full-view/ToggleButton.tsx
++++ b/packages/ui/src/side-pane-full-view/ToggleButton.tsx
+@@ -1,9 +1,9 @@
+-import { PanelFullViewEnter, PanelFullViewExit } from "@/components/icons/windowIcons.js";
+ import { TID_SIDE_PANE_FULL_VIEW_TOGGLE } from "@anet-one/shared/test-ids";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /** Side Pane 右上角「进入 / 退出完整视图」按钮（spec：docs/ui/side-pane-full-view.md）。 */
+ export function SidePaneFullViewToggleButton({
+@@ -19,7 +19,6 @@ export function SidePaneFullViewToggleButton({
+   const label = intl.formatMessage({
+     id: active ? "sidePane.fullView.exit" : "sidePane.fullView.enter",
+   });
+-  const Icon = active ? PanelFullViewExit : PanelFullViewEnter;
+   return (
+     <ControlHintTooltip title={label} side="bottom" align="end" shortcut={shortcutLabel}>
+       <Button
+@@ -36,7 +35,7 @@ export function SidePaneFullViewToggleButton({
+         )}
+         onClick={onToggle}
+       >
+-        <Icon className="size-4" />
++        <MorphIcon icon={active ? "panelFullViewExit" : "panelFullViewEnter"} className="size-4" />
+         {active ? <span>{label}</span> : null}
+       </Button>
+     </ControlHintTooltip>
+diff --git a/packages/ui/src/v4/ConversationRowView.tsx b/packages/ui/src/v4/ConversationRowView.tsx
+index 91e8b63f..a128f905 100644
+--- a/packages/ui/src/v4/ConversationRowView.tsx
++++ b/packages/ui/src/v4/ConversationRowView.tsx
+@@ -3,6 +3,7 @@ import { GenUiMessageResponse } from "@/gen-ui/index.js";
+ import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
+ import { expandTopicInputMessages } from "@/v4/topicInputMessages.js";
+ import { ConnectedBotGroupDeliveryAction } from "@/v4/BotGroupDeliveryAction.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ /* oxlint-disable eslint(max-lines) -- v4 逐行 row 渲染分发集中收口（每种 row 一个 memo 叶子 + timelineMarker 分隔线），拆分会打散行类型对照。 */
+ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
+ import {
+@@ -16,9 +17,7 @@ import {
+   useState,
+ } from "react";
+ import {
+-  CheckIcon,
+   Clock,
+-  CopyIcon,
+   FileIcon,
+   InfoIcon,
+   PencilIcon,
+@@ -311,7 +310,10 @@ const CopyRowAction = memo(function CopyRowAction({
+       disabled={text.length === 0}
+       onClick={handleCopy}
+     >
+-      {copied ? <CheckIcon className="size-3.5 text-success" /> : <CopyIcon className="size-3.5" />}
++      <MorphIcon
++        icon={copied ? "check" : "copy"}
++        className={copied ? "size-3.5 text-success" : "size-3.5"}
++      />
+     </MessageAction>
+   );
+ });
+diff --git a/packages/ui/src/v4/ConversationUserInputBody.tsx b/packages/ui/src/v4/ConversationUserInputBody.tsx
+index 4944be76..08031af9 100644
+--- a/packages/ui/src/v4/ConversationUserInputBody.tsx
++++ b/packages/ui/src/v4/ConversationUserInputBody.tsx
+@@ -1,8 +1,8 @@
+ import { useEffect, useRef, useState, type ReactNode } from "react";
+-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ export const COLLAPSED_USER_INPUT_CONTENT_MAX_HEIGHT_PX = 120;
+ const USER_INPUT_CONTENT_OVERFLOW_TOLERANCE_PX = 1;
+@@ -135,11 +135,11 @@ export function ConversationUserInputBody({
+             onClick={() => setExpanded((current) => !current)}
+             className="rounded-full bg-background shadow-sm backdrop-blur-sm transition-colors"
+           >
+-            {expanded ? (
+-              <ChevronUpIcon aria-hidden="true" className="size-4" />
+-            ) : (
+-              <ChevronDownIcon aria-hidden="true" className="size-4" />
+-            )}
++            <MorphIcon
++              icon={expanded ? "chevronUp" : "chevronDown"}
++              aria-hidden="true"
++              className="size-4"
++            />
+           </Button>
+         </div>
+       ) : null}
+diff --git a/packages/ui/src/v4/ConversationUserInputEpilogue.tsx b/packages/ui/src/v4/ConversationUserInputEpilogue.tsx
+index 5540a2b6..d7badd97 100644
+--- a/packages/ui/src/v4/ConversationUserInputEpilogue.tsx
++++ b/packages/ui/src/v4/ConversationUserInputEpilogue.tsx
+@@ -1,6 +1,6 @@
+ import { useState } from "react";
+-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
+ 
+ /**
+  * 用户消息里的引擎附加文本。
+@@ -42,11 +42,11 @@ export function ConversationUserInputEpilogue({ text }: { text: string }) {
+         onClick={() => setOpen((current) => !current)}
+         type="button"
+       >
+-        {open ? (
+-          <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0" />
+-        ) : (
+-          <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
+-        )}
++        <MorphIcon
++          icon={open ? "chevronDown" : "chevronRight"}
++          aria-hidden="true"
++          className="size-3 shrink-0"
++        />
+         {label}
+       </button>
+       {open ? (
+diff --git a/packages/ui/test/morphIcon.test.ts b/packages/ui/test/morphIcon.test.ts
+new file mode 100644
+index 00000000..d2286e46
+--- /dev/null
++++ b/packages/ui/test/morphIcon.test.ts
+@@ -0,0 +1,48 @@
++import { createElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { LucideProvider } from "lucide-react";
++import { describe, expect, it } from "vitest";
++import { MorphIcon } from "@/components/ui/morph-icon.js";
++
++/* 状态图标（components/ui/morph-icon.tsx）：类名、线宽与无障碍属性与 lucide-react 图标一致。 */
++
++function render(element: Parameters<typeof renderToStaticMarkup>[0]): string {
++  return renderToStaticMarkup(element);
++}
++
++describe("MorphIcon", () => {
++  it("renders the icon with the lucide-react class names and stroke", () => {
++    const html = render(createElement(MorphIcon, { icon: "check", className: "size-4" }));
++    expect(html).toContain('class="lucide lucide-check size-4"');
++    expect(html).toContain('stroke-width="2"');
++    expect(html).toContain('aria-hidden="true"');
++    expect(html).toContain('data-morph-icon="check"');
++    expect(html).toMatch(/<path d="M[^"]+"/);
++  });
++
++  it("derives both lucide-react class names for numbered and custom icons", () => {
++    expect(render(createElement(MorphIcon, { icon: "maximize" }))).toContain(
++      'class="lucide lucide-maximize2 lucide-maximize-2"',
++    );
++    expect(render(createElement(MorphIcon, { icon: "panelRightExpanded" }))).toContain(
++      'class="lucide lucide-panel-right-expanded lucide-PanelRightExpanded"',
++    );
++  });
++
++  it("takes the default stroke width from LucideProvider", () => {
++    const html = render(
++      createElement(LucideProvider, {
++        strokeWidth: 1.5,
++        children: createElement(MorphIcon, { icon: "copy" }),
++      }),
++    );
++    expect(html).toContain('stroke-width="1.5"');
++  });
++
++  it("exposes an accessible name only when a label is given", () => {
++    const html = render(createElement(MorphIcon, { icon: "eye", label: "Show value" }));
++    expect(html).toContain('role="img"');
++    expect(html).toContain("<title>Show value</title>");
++    expect(html).not.toContain("aria-hidden");
++  });
++});
+diff --git a/packages/web/src/share/ConversationShareLandingPage.tsx b/packages/web/src/share/ConversationShareLandingPage.tsx
+index 37f33d89..785b2fe5 100644
+--- a/packages/web/src/share/ConversationShareLandingPage.tsx
++++ b/packages/web/src/share/ConversationShareLandingPage.tsx
+@@ -8,7 +8,7 @@ import {
+   type CSSProperties,
+   type MouseEvent,
+ } from "react";
+-import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
++import { ArrowUpRightIcon, MoonIcon } from "lucide-react";
+ import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
+ import { ANET_ONE_PRODUCT, type ConversationSharePreview } from "@anet-one/shared";
+ import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
+@@ -20,6 +20,7 @@ import {
+   type ConversationSharePreviewErrorKind,
+ } from "./conversationSharePreviewClient.js";
+ import { resolveShareHeaderView, type ShareHeaderView } from "./shareHeaderLayout.js";
++import { MorphIcon } from "@anet-one/ui/morph-icon";
+ 
+ export type ConversationShareLandingLocale = "zh-CN" | "en-US";
+ export type ConversationShareLandingState =
+@@ -211,7 +212,6 @@ export function ShareThemeToggle({
+   const resolvedTheme = resolveTheme(theme);
+   const nextTheme = resolvedTheme === "dark" ? "anet-light" : "anet-dark";
+   const label = resolvedTheme === "dark" ? copy.switchToLightTheme : copy.switchToDarkTheme;
+-  const Icon = resolvedTheme === "dark" ? SunIcon : MoonIcon;
+ 
+   return (
+     <button
+@@ -222,7 +222,11 @@ export function ShareThemeToggle({
+       title={label}
+       onClick={() => onThemeChange?.(nextTheme)}
+     >
+-      <Icon className="size-4" aria-hidden="true" />
++      <MorphIcon
++        icon={resolvedTheme === "dark" ? "sun" : "moon"}
++        className="size-4"
++        aria-hidden="true"
++      />
+     </button>
+   );
+ }
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index 3dfa184b..36e380be 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1905,12 +1905,18 @@ importers:
+       lexical:
+         specifier: ^0.42.0
+         version: 0.42.0
++      lucide:
++        specifier: 1.17.0
++        version: 1.17.0
+       lucide-react:
+         specifier: ^1.17.0
+         version: 1.17.0(react@19.2.7)
+       media-chrome:
+         specifier: ^4.18.2
+         version: 4.19.0(react@19.2.7)
++      morphicons:
++        specifier: 2.0.2
++        version: 2.0.2(react@19.2.7)
+       motion:
+         specifier: ^12.38.0
+         version: 12.38.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+@@ -10212,6 +10218,9 @@ packages:
+     peerDependencies:
+       react: 19.2.7
+ 
++  lucide@1.17.0:
++    resolution: {integrity: sha512-icbHK+hG15rWoacjNi3aw+UXHRmZ9Ee1fJ6ZSu7lbC4GOig7evVEXYCfK77FvjQHusPgi0D/QN7zTO+5wZ8PwQ==}
++
+   macos-release@3.4.0:
+     resolution: {integrity: sha512-wpGPwyg/xrSp4H4Db4xYSeAr6+cFQGHfspHzDUdYxswDnUW0L5Ov63UuJiSr8NMSpyaChO4u1n0MXUvVPtrN6A==}
+     engines: {node: ^12.20.0 || ^14.13.1 || >=16.0.0}
+@@ -10606,6 +10615,26 @@ packages:
+   moment@2.30.1:
+     resolution: {integrity: sha512-uEmtNhbDOrWPFS+hdjFCBfy9f2YoyzRpwcl+DqpC6taX21FzsTLQVbMV/W7PzNSX6x/bhC1zA3c2UQ5NzH6how==}
+ 
++  morphicons@2.0.2:
++    resolution: {integrity: sha512-/GFSrsZDuyZ3a2QK8wXnVpsHzrVIZ8eLhg0QbGxeeOPyOZmtKUC8i0z3QQ3bbIX5DV/LOLYpp/8unJMWQU0Qgw==}
++    peerDependencies:
++      react: 19.2.7
++      react-native: '>=0.71'
++      react-native-svg: '>=14'
++      svelte: '>=5'
++      vue: '>=3.3'
++    peerDependenciesMeta:
++      react:
++        optional: true
++      react-native:
++        optional: true
++      react-native-svg:
++        optional: true
++      svelte:
++        optional: true
++      vue:
++        optional: true
++
+   motion-dom@12.38.0:
+     resolution: {integrity: sha512-pdkHLD8QYRp8VfiNLb8xIBJis1byQ9gPT3Jnh2jqfFtAsWUA3dEepDlsWe/xMpO8McV+VdpKVcp+E+TGJEtOoA==}
+ 
+@@ -22008,6 +22037,8 @@ snapshots:
+     dependencies:
+       react: 19.2.7
+ 
++  lucide@1.17.0: {}
++
+   macos-release@3.4.0: {}
+ 
+   magic-string@0.30.21:
+@@ -22646,6 +22677,10 @@ snapshots:
+ 
+   moment@2.30.1: {}
+ 
++  morphicons@2.0.2(react@19.2.7):
++    optionalDependencies:
++      react: 19.2.7
++
+   motion-dom@12.38.0:
+     dependencies:
+       motion-utils: 12.36.0
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index bd2277a8..aa79c462 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -187,6 +187,7 @@
+   "packages/ui/test/modelProviderDetailView.test.ts",
+   "packages/ui/test/pluginStoreCommunity.test.ts",
+   "packages/ui/test/interfaceGlyphs.test.ts",
++  "packages/ui/test/morphIcon.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

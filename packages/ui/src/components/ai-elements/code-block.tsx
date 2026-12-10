@@ -9,7 +9,7 @@
 import { Button } from "../ui/button.js";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "../ui/select.js";
 import { cn } from "../lib/utils.js";
-import { CheckIcon, CopyIcon, Maximize2Icon, WrapTextIcon } from "lucide-react";
+import { Maximize2Icon, WrapTextIcon } from "lucide-react";
 import type { ComponentProps, CSSProperties, HTMLAttributes } from "react";
 import {
   createContext,
@@ -34,6 +34,7 @@ import { DiagramPreviewDialog } from "@/components/ai-elements/diagram-preview-d
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import type { Theme } from "@/useTheme.js";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 // Types
 type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
@@ -517,8 +518,6 @@ export const CodeBlockCopyButton = ({
     [],
   );
 
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-
   return (
     <ControlHintTooltip title={label} side="top">
       <Button
@@ -530,7 +529,7 @@ export const CodeBlockCopyButton = ({
         variant="ghost"
         {...props}
       >
-        {children ?? <Icon className="size-3.5" />}
+        {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} className="size-3.5" />}
       </Button>
     </ControlHintTooltip>
   );

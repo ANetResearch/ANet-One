@@ -6,7 +6,7 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Copy, LoaderCircle, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import { Copy, LoaderCircle, SlidersHorizontal } from "lucide-react";
 import type { GenUiReference } from "@anet-one/shared/gen-ui";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -23,6 +23,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useGenUi } from "@/hooks/useGenUi.js";
 import { EMPTY_GEN_UI_SNAPSHOT, type GenUiCardTarget, type GenUiPage } from "../contract.js";
 import { TweakPanel } from "./TweakPanel.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 const subscribeEmpty = () => () => {};
 function PageAnchor({ page, height }: { page: GenUiPage; height: number }) {
   const ref = useRef<HTMLDivElement>(null);
@@ -180,7 +181,7 @@ export function GenUiCard({
         aria-label={label(preview ? "collapse" : "expand")}
         onClick={() => setExpanded(!preview)}
       >
-        {preview ? <X /> : <Maximize2 />}
+        <MorphIcon icon={preview ? "x" : "maximize"} />
       </Button>
     </div>
   );

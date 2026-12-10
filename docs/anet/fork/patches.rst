@@ -296,3 +296,7 @@ Current patches
      - ANet One carries the anet daemon, ANet Inbox and ANet Local and
        installs them at first launch (``specs/anet-components.md``,
        :doc:`release`).
+   * - ``0063-agent-runtime-id.patch``
+     - The internal identifier of the built-in agent runtime is
+       ``anet-one-agent`` in code, resource directories and stored data; values
+       written by earlier versions are migrated and still read.

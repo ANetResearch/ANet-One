@@ -1,6 +1,6 @@
 import { useState } from "react";
-import { ChevronDownIcon, ChevronRightIcon } from "lucide-react";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /**
  * 用户消息里的引擎附加文本。
@@ -42,11 +42,11 @@ export function ConversationUserInputEpilogue({ text }: { text: string }) {
         onClick={() => setOpen((current) => !current)}
         type="button"
       >
-        {open ? (
-          <ChevronDownIcon aria-hidden="true" className="size-3 shrink-0" />
-        ) : (
-          <ChevronRightIcon aria-hidden="true" className="size-3 shrink-0" />
-        )}
+        <MorphIcon
+          icon={open ? "chevronDown" : "chevronRight"}
+          aria-hidden="true"
+          className="size-3 shrink-0"
+        />
         {label}
       </button>
       {open ? (

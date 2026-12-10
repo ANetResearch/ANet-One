@@ -1,9 +1,9 @@
-import { EyeIcon, EyeOffIcon } from "lucide-react";
 import { TID_MODEL_PROVIDER_API_KEY_INPUT } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { TECHNICAL_INPUT_ATTRIBUTES } from "@/lib/technicalInputAttributes.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function ApiKeyInput({
   value,
@@ -64,7 +64,7 @@ export function ApiKeyInput({
         className="absolute top-1/2 right-1.5 -translate-y-1/2"
         onClick={onToggleVisibility}
       >
-        {visible ? <EyeOffIcon className="size-3.5" /> : <EyeIcon className="size-3.5" />}
+        <MorphIcon icon={visible ? "eyeOff" : "eye"} className="size-3.5" />
       </Button>
     </div>
   );

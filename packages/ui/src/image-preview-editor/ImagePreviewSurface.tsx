@@ -6,7 +6,7 @@ import {
   useState,
   type PointerEvent,
 } from "react";
-import { MinusIcon, PlusIcon, PencilIcon, ChevronRightIcon, MessageSquarePlus } from "lucide-react";
+import { MinusIcon, PlusIcon, MessageSquarePlus } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import {
   AlertDialog,
@@ -36,6 +36,7 @@ import {
   type History,
   type Transform,
 } from "@/image-preview-editor/geometry.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 type Gesture = { start: Point; transform: Transform; annotation?: Annotation; moving?: boolean };
 const ZERO = { x: 0, y: 0 };
@@ -589,7 +590,7 @@ export function ImagePreviewSurface({
               setTextDraft(null);
             }}
           >
-            {editing ? <ChevronRightIcon /> : <PencilIcon />}
+            <MorphIcon icon={editing ? "chevronRight" : "pencil"} />
           </Button>
         </div>
         {editing ? (

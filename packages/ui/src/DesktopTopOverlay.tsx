@@ -1,4 +1,3 @@
-import { PanelLeftExpanded, PanelLeftCollapsed } from "@/components/icons/windowIcons.js";
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
 import type { IPlatformService, UpdateStatePayload } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
@@ -7,6 +6,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
 import { ANetOneStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 import {
   createWindowsCaptionControlsStyle,
   WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
@@ -72,7 +72,6 @@ export function DesktopTopOverlay({
   newTaskDisabledReason,
 }: DesktopTopOverlayProps) {
   const { intl } = useANetOneIntl();
-  const SidebarToggleIcon = isSidebarVisible ? PanelLeftExpanded : PanelLeftCollapsed;
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesCustomCaptionArea = isWindowsDesktop || isLinuxDesktop;
   const toggleSidebarTitle = intl.formatMessage({
@@ -146,7 +145,10 @@ export function DesktopTopOverlay({
                 >
                   <ANetOneStartupLogoBadge size="titlebar" animated={false} />
                 </span>
-                <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
+                <MorphIcon
+                  icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
+                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
+                />
               </DesktopTopOverlayActionButton>
             )}
 
@@ -157,7 +159,10 @@ export function DesktopTopOverlay({
                 ariaLabel={toggleSidebarTitle}
                 onClick={onToggleSidebar}
               >
-                <SidebarToggleIcon className="size-4" />
+                <MorphIcon
+                  icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
+                  className="size-4"
+                />
               </DesktopTopOverlayActionButton>
             )}
 

@@ -12,11 +12,11 @@ import {
 } from "@/components/ui/dialog.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { DesktopCommandIds, ANET_ONE_VERSION } from "@anet-one/shared";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 /* eslint-disable max-lines -- Source/Profile/迁移三类管理操作共享同一 Host 快照和错误状态。 */
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   ArrowUpRight,
-  ChevronDown,
   ChevronRight,
   Ellipsis,
   FileWarning,
@@ -1868,11 +1868,10 @@ export function SourceServerManagementPanel({
                               )
                             }
                           >
-                            {otherProfilesExpanded ? (
-                              <ChevronDown className="size-3.5" />
-                            ) : (
-                              <ChevronRight className="size-3.5" />
-                            )}
+                            <MorphIcon
+                              icon={otherProfilesExpanded ? "chevronDown" : "chevronRight"}
+                              className="size-3.5"
+                            />
                             {intl.formatMessage(
                               { id: "settings.source.otherSavedConnectionsCount" },
                               { count: otherProfiles.length },
@@ -1929,11 +1928,10 @@ export function SourceServerManagementPanel({
                         className="-ml-2 justify-start text-ui-base text-remote-foreground-muted"
                         onClick={() => toggleMigrationReport(server.sourceServerId)}
                       >
-                        {migrationReport ? (
-                          <ChevronDown className="size-3.5" />
-                        ) : (
-                          <ChevronRight className="size-3.5" />
-                        )}
+                        <MorphIcon
+                          icon={migrationReport ? "chevronDown" : "chevronRight"}
+                          className="size-3.5"
+                        />
                         <FileWarning className="size-3.5 text-warning" />
                         {intl.formatMessage({
                           id: "settings.source.connectionHistoryNeedsAttention",

@@ -9,7 +9,7 @@ import type { KeyboardEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 
 import { CRON_DEFAULT_GROUP_ID } from "@anet-one/shared";
-import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
+import { MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -49,6 +49,7 @@ import {
   TaskGroupColorMark,
 } from "@/project-sidebar/grouped/shared.js";
 import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/shared.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function GroupItem({
   node,
@@ -632,17 +633,11 @@ export function GroupItem({
                   </button>
                 </SidebarNativeTooltip>
               )}
-              {visualCollapsed ? (
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              ) : (
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              )}
+              <MorphIcon
+                icon={visualCollapsed ? "chevronRight" : "chevronDown"}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-foreground-subtlest"
+              />
             </div>
             <span className={TASK_GROUP_COUNT_BADGE_CLASS}>
               {node.tasks.length + (hasDraftTask ? 1 : 0)}

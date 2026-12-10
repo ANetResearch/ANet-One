@@ -4,7 +4,6 @@ import {
   AlertCircleIcon,
   CheckIcon,
   ChevronDown,
-  ChevronRight,
   LoaderCircle,
   MinusIcon,
   RefreshCw,
@@ -50,6 +49,7 @@ import {
 import type { ISettingsSyncService } from "@anet-one/services";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 type ImportStep = "selection" | "importing" | "complete";
 export type ImportResourceCategory = Extract<
@@ -1363,11 +1363,10 @@ function ImportSelectionList({
                   onClick={() => onToggleExpanded(sourceKey)}
                   className="shrink-0"
                 >
-                  {isExpanded ? (
-                    <ChevronDown className="size-3" />
-                  ) : (
-                    <ChevronRight className="size-3" />
-                  )}
+                  <MorphIcon
+                    icon={isExpanded ? "chevronDown" : "chevronRight"}
+                    className="size-3"
+                  />
                 </Button>
               </div>
               {isExpanded ? (
