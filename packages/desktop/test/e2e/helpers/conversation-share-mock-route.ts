@@ -1,7 +1,12 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
 import type { ApiClient } from "@anet-one/shared";
 
-/** 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。 */
+/**
+ * 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。
+ * 客户端不发送凭据，fake 按不做鉴权的自建分享服务处理：无 Authorization 头的请求属于同一个 owner。
+ */
+export const CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER = "e2e-anonymous-owner";
+
 export async function createConversationShareMockRoute() {
   // 根因：首个预检请求才加载契约 fake，Windows 冷加载会超过 UI 等待预算。
   // 服务器监听前等待模块就绪；保留测试期 URL 装载，避免编入产品或越过 TS rootDir。
@@ -16,6 +21,7 @@ export async function createConversationShareMockRoute() {
     const origin = `http://${request.headers.host}`;
     client ??= new ConversationShareMockApiClient({
       shareBaseUrl: `${origin}/cn/share`,
+      anonymousOwnerToken: CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER,
       contentBlockVersions: { workflow: 2, "tool-presentation": 1 },
     });
     const chunks: Buffer[] = [];

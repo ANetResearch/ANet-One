@@ -889,8 +889,7 @@ const jaJP: Record<string, string> = {
   "conversationShare.publishFailed": "共有リンクを生成できませんでした。もう一度お試しください。",
   "conversationShare.error.authenticationRequired":
     "共有する前に ANet One にサインインしてください。既にサインインしている場合は、再度サインインしてから再試行してください。",
-  "conversationShare.error.featureDisabled":
-    "共有は現在利用できません。しばらくしてからもう一度お試しください。",
+  "conversationShare.error.featureDisabled": "共有は現在利用できません。",
   "conversationShare.error.artifactNotAllowed":
     "プレビュー中のファイル形式は共有に対応していません。その会話の選択を外して再試行してください。",
   "conversationShare.error.limitExceeded":

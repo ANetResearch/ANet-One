@@ -282,14 +282,8 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
   );
 }
 
-function isWebOAuthCallback(params: URLSearchParams): boolean {
-  return (
-    isWebRemoteControlOAuthCallback(new URL(window.location.href)) ||
-    (["/cn/share/callback", "/share/callback"].includes(window.location.pathname) &&
-      params.has("state") &&
-      // BigModel 的 authCode 要先进入回调页，才能由 provider 归一化为 code。
-      (params.has("code") || params.has("authCode") || params.has("error")))
-  );
+function isWebOAuthCallback(): boolean {
+  return isWebRemoteControlOAuthCallback(new URL(window.location.href));
 }
 
 function renderWebAuthCallbackPage(): void {
@@ -328,8 +322,10 @@ async function renderConversationSharePage(): Promise<void> {
     return;
   }
 
+  // 分享 API 源来自产品配置 shareServiceOrigin；未配置时与分享页同源。
   const endpointOrigin =
-    import.meta.env.VITE_ANET_ONE_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
+    import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?.trim().replace(/\/+$/u, "") ||
+    window.location.origin;
   const mockMode =
     import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
   // Share 加载失败不能只有通用 network 文案：需要区分 mock、endpoint 配置或跨域 fetch。
@@ -345,38 +341,11 @@ async function renderConversationSharePage(): Promise<void> {
         await import("./share/mockConversationSharePreviewClient.js")
       ).MockConversationSharePreviewClient()
     : new ConversationSharePreviewClient({ baseUrl: `${endpointOrigin}/api/v1` });
-  const getMockToken = () =>
-    mockMode && window.sessionStorage.getItem("anet-one:share:mock-auth") === "owner"
-      ? "mock-owner-token"
-      : null;
-  const onLogout = () => {
-    if (mockMode) {
-      window.sessionStorage.removeItem("anet-one:share:mock-auth");
-      window.location.reload();
-      return;
-    }
-    void webAuthService.logout();
-  };
+  // 分享页不发送任何凭据，也不提供登录：分享服务的鉴权方案不在本分发范围内。
   root.render(
     <ConversationShareLandingLoader
       shareCode={shareCode}
       client={client}
-      getAccessToken={() => getMockToken() ?? webAuthService.getANetOneJwtToken()}
-      onLogin={(provider, signal) => {
-        if (mockMode) {
-          window.sessionStorage.setItem("anet-one:share:mock-auth", "owner");
-          window.location.reload();
-          return;
-        }
-        return webAuthService.startLogin({
-          signal,
-          provider,
-          appReturnTo: window.location.href,
-          redirectUri: WEB_ZAI_OAUTH_CONFIG.shareRedirectUri,
-          devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG, "share"),
-        });
-      }}
-      onLogout={onLogout}
       locale={routeLocale}
       theme={resolveWebThemePreference("zai-light")}
     />,
@@ -1822,11 +1791,10 @@ async function bootstrapExternalRelayWebRemoteControl(
 }
 
 async function bootstrapWebApp() {
-  const params = new URLSearchParams(window.location.search);
   if (isWebRemoteControlRoute() || isWebRemoteControlOAuthCallback(new URL(window.location.href))) {
     document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
   }
-  if (isWebOAuthCallback(params)) {
+  if (isWebOAuthCallback()) {
     renderWebAuthCallbackPage();
     return;
   }

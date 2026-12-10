@@ -92,6 +92,8 @@ import {
   ANET_ONE_PRODUCT_FLAVOR,
   ANET_ONE_AUTO_UPDATE_ENABLED,
   ANET_ONE_RELEASE_FEED_URL,
+  resolveConversationShareEndpoints,
+  resolveRuntimeANetOneProductServices,
   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
   toZhOrEnLocale,
@@ -693,6 +695,13 @@ mainMemoryDiagnosticsRegistry.register("app", () => ({
   willDownloadListeners: session.defaultSession.listenerCount("will-download"),
 }));
 const hostProcessLocalEnv = loadHostProcessEnvFromLocalFiles();
+// 在线服务地址（产品配置）：进程环境变量 > 构建期写入值 > 空。Host 进程继承同一份环境
+// （本地 .env 叠加进程环境），因此 Main 与 Host 对功能是否开启的判断一致。
+const desktopProductServices = resolveRuntimeANetOneProductServices({
+  ...hostProcessLocalEnv,
+  ...process.env,
+});
+const conversationShareEnabled = resolveConversationShareEndpoints(desktopProductServices) !== null;
 interface RuntimeProcessEnvPreparation {
   patchPromise: Promise<Record<string, string>>;
   fallbackPatch: Record<string, string>;
@@ -2323,6 +2332,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
       initialWorkspacePath: startupBootstrap.initialWorkspacePath,
       initialWorkspacePurpose: startupBootstrap.initialWorkspacePurpose,
       unavailableWorkspacePath: startupBootstrap.unavailableWorkspacePath,
+      conversationShareEnabled,
     },
     agentWarmupTargets: startupBootstrap.agentWarmupTargets,
     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有

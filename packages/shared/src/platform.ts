@@ -1370,6 +1370,12 @@ export interface IPlatformService {
   /** 是否为本地开发运行形态；桌面端用 !app.isPackaged 注入，Web 端可省略。 */
   isLocalDevelopmentRuntime?: boolean;
 
+  /**
+   * 会话分享是否可用：本分发配置了分享服务（产品配置 shareServiceOrigin 与 shareWebUrl）。
+   * 未配置或省略时，界面不提供分享入口与设置页「分享」分区。
+   */
+  conversationShareAvailable?: boolean;
+
   /** 设置文件由桌面菜单命令更新后的通知，renderer 用于刷新 settings snapshot。 */
   onSettingsChanged?(callback: () => void): () => void;
 

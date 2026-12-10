@@ -140,6 +140,8 @@ const initialWorkspaceAbsPath = readStringFlag("initialWorkspacePath");
 const initialWorkspacePurpose = readStringFlag("initialWorkspacePurpose");
 const unavailableWorkspacePath = readStringFlag("unavailableWorkspacePath");
 const windowKind = readStringFlag("windowKind");
+// 在线服务是否已配置由 Main 按产品配置判断后写入窗口地址；缺省按未配置处理。
+const conversationShareAvailable = readBooleanFlag("conversationShare", false);
 const initialLocaleFlag = readStringFlag("locale");
 const initialLocale: Locale = isLocale(initialLocaleFlag) ? initialLocaleFlag : DEFAULT_LOCALE;
 let baseServicesForRemoteSessions: IServiceAccessor | null = null;
@@ -147,7 +149,10 @@ const pendingRemoteWorkspaceServicePorts: RemoteWorkspaceServicePortRegistration
 // 登记对象 → attachment：释放通知只作用于当时那次登记；用 WeakMap 随 session 注销自动回收。
 const remoteSessionAttachmentIds = new WeakMap<object, string>();
 
-const desktopPlatform = createDesktopPlatform({ isLocalDevelopmentRuntime });
+const desktopPlatform = createDesktopPlatform({
+  isLocalDevelopmentRuntime,
+  conversationShareAvailable,
+});
 const restartAfterCrash = () =>
   desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
 initializeDesktopLocalTtft(desktopPlatform);

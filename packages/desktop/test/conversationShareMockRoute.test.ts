@@ -70,6 +70,45 @@ it("分享 HTTP Mock 保留 multipart 文件字节和描述，校验真实上传
   }
 });
 
+it("分享 HTTP Mock 按无鉴权的自建服务处理不带凭据的请求", async () => {
+  const route = await createConversationShareMockRoute();
+  const server = createServer((request, response) => {
+    void route(request, response).catch((error) => {
+      response.writeHead(500);
+      response.end(String(error));
+    });
+  });
+  server.listen(0, "127.0.0.1");
+  await once(server, "listening");
+  const address = server.address();
+  if (!address || typeof address === "string") throw new Error("missing test server address");
+  const base = `http://127.0.0.1:${address.port}/api/v1/shares`;
+  try {
+    // 桌面端不发送任何凭据：能力发现、发布准备与管理列表都必须在没有 Authorization 头时可用。
+    const capabilities = await fetch(`${base}/capabilities`);
+    expect(capabilities.status).toBe(200);
+    const preparation = await fetch(`${base}/preparations`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json" },
+      body: JSON.stringify({
+        client_request_id: "anonymous-owner",
+        title: "Anonymous owner",
+        schema_version: 1,
+        access_mode: "private",
+        payload_sha256: "b".repeat(64),
+        artifact_count: 0,
+      }),
+    });
+    expect(preparation.status).toBe(200);
+    const managed = await fetch(`${base}/mine?limit=20`);
+    expect(managed.status).toBe(200);
+  } finally {
+    await new Promise<void>((resolve, reject) =>
+      server.close((error) => (error ? reject(error) : resolve())),
+    );
+  }
+});
+
 it("分享夹具装载失败在服务器监听前暴露，不留到首个 HTTP 请求", async () => {
   const fixtureUrl = new URL(
     "../../services/test/helpers/conversationShareMockApiClient.ts",

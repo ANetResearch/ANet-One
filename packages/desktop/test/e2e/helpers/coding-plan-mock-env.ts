@@ -36,7 +36,7 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "settings-ui-polish-ssh.test.ts",
   "side-pane-tabs-responsive-interactions.test.ts",
   "conversation-session-share-tool-presentation.test.ts",
-  // 发布入口要求登录；遗漏此用例会播种匿名账号，连分享按钮都无法展示。
+  // 分享入口要求已配置分享服务；team mock 同时提供分享服务地址，遗漏此用例则分享按钮不会出现。
   "conversation-session-share-publish-import.test.ts",
   // 分享浮窗仅测 Desktop 交互，账号与套餐旁路请求必须留在本地。
   "conversation-session-share-popover.test.ts",
@@ -94,6 +94,13 @@ export function shouldPrepareCodingPlanTeamMock(specs: readonly string[]) {
   });
 }
 
+/**
+ * team mock 同时承载分享 API（conversation-share-mock-route）。分享服务地址缺省为空、功能关闭，
+ * 用例需要显式配置分享服务源与分享页地址，桌面端才注册真实分享服务并显示入口。
+ */
+const CONVERSATION_SHARE_SERVICE_ORIGIN_ENV = "ANET_ONE_SHARE_SERVICE_ORIGIN";
+const CONVERSATION_SHARE_WEB_URL_ENV = "ANET_ONE_SHARE_WEB_URL";
+
 export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {
   environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] = baseUrl;
   environment.ANET_ONE_ENV = "test";
@@ -102,6 +109,8 @@ export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, base
   }
   environment.ANET_ONE_BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
   environment.BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
+  environment[CONVERSATION_SHARE_SERVICE_ORIGIN_ENV] = baseUrl;
+  environment[CONVERSATION_SHARE_WEB_URL_ENV] = `${baseUrl}/cn/share`;
 }
 
 /**
@@ -141,6 +150,8 @@ export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, base
     ...CODING_PLAN_COMMON_ENV_KEYS,
     "ANET_ONE_BIGMODEL_USAGE_QUOTA_URL",
     "BIGMODEL_USAGE_QUOTA_URL",
+    CONVERSATION_SHARE_SERVICE_ORIGIN_ENV,
+    CONVERSATION_SHARE_WEB_URL_ENV,
   ]);
   if (environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] === baseUrl) {
     delete environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV];
@@ -182,7 +193,11 @@ function clearOwnedEnvironmentValues(
   baseUrl: string,
   keys: readonly string[],
 ) {
-  const ownedValues = new Set([baseUrl, `${baseUrl}/api/monitor/usage/quota/limit`]);
+  const ownedValues = new Set([
+    baseUrl,
+    `${baseUrl}/api/monitor/usage/quota/limit`,
+    `${baseUrl}/cn/share`,
+  ]);
   for (const key of keys) {
     if (ownedValues.has(environment[key] ?? "")) {
       delete environment[key];

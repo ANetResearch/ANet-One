@@ -12,6 +12,8 @@ import { createDesktopPluginSandboxPlatform } from "./plugin-sandbox/desktopPlug
 
 export function createDesktopPlatform(options: {
   isLocalDevelopmentRuntime: boolean;
+  /** Main 按产品配置判断的会话分享可用性。 */
+  conversationShareAvailable?: boolean;
 }): IPlatformService {
   return {
     onAppControlNavigation: (handler) =>
@@ -32,6 +34,7 @@ export function createDesktopPlatform(options: {
     pluginSandbox: createDesktopPluginSandboxPlatform(),
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
     isLocalDevelopmentRuntime: options.isLocalDevelopmentRuntime,
+    conversationShareAvailable: options.conversationShareAvailable === true,
     selectDirectory: () => window.anetone.selectDirectory(),
     updateDataBaseDir: (dataBaseDir) => window.anetone.updateDataBaseDir(dataBaseDir),
     selectDirectories: () => window.anetone.selectDirectories(),

@@ -113,10 +113,6 @@ const idID: Record<string, string> = {
     "Tidak dapat menyalin gambar. Periksa akses clipboard lalu coba lagi.",
   "archives.nav": "Manajemen arsip",
   "conversationShare.manage.nav": "Berbagi",
-  "conversationShare.manage.loginTitle": "Masuk untuk mengelola tautan berbagi Anda",
-  "conversationShare.manage.loginDescription":
-    "Masuk dengan akun yang Anda gunakan untuk membuat tautan berbagi.",
-  "conversationShare.manage.login": "Masuk",
   "conversationShare.manage.loading": "Memuat…",
   "conversationShare.manage.loadFailed": "Tidak dapat memuat tautan berbagi Anda.",
   "conversationShare.manage.retry": "Coba lagi",
@@ -1148,8 +1144,7 @@ const idID: Record<string, string> = {
   "conversationShare.publishFailed": "Tidak dapat membuat tautan berbagi. Coba lagi.",
   "conversationShare.error.authenticationRequired":
     "Masuk ke ANet One sebelum berbagi. Jika Anda sudah masuk, masuk kembali lalu coba lagi.",
-  "conversationShare.error.featureDisabled":
-    "Fitur berbagi sedang tidak tersedia. Coba lagi nanti.",
+  "conversationShare.error.featureDisabled": "Fitur berbagi sedang tidak tersedia.",
   "conversationShare.error.artifactNotAllowed":
     "Jenis file pratinjau tidak didukung untuk dibagikan. Batalkan pilihan percakapan tersebut lalu coba lagi.",
   "conversationShare.error.limitExceeded":

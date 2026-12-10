@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
   const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
   // ZAI OAuth client_id 是公开标识，允许注入浏览器包；secret/token 不得走 VITE_。
   const zaiOAuthClientId = resolveZaiOAuthClientId(endpointEnv);
+  // 在线服务地址（产品配置），缺省为空。分享 API 源为空时，分享页与分享 API 同源部署。
+  const productServices = resolveANetOneProductServices(env);
 
   return {
     plugins: [pdfJsCMapsPlugin(), react(), tailwindcss(), thirdPartyNoticesVitePlugin()],
@@ -126,7 +128,10 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
       // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
       "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
-        resolveANetOneProductServices(env).feedbackFormUrl,
+        productServices.feedbackFormUrl,
+      ),
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
+        productServices.shareServiceOrigin,
       ),
     },
     build: {

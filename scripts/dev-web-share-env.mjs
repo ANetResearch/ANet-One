@@ -1,10 +1,15 @@
 import { spawn } from "node:child_process";
 
-const TEST_SHARE_ENDPOINT_ORIGIN = "https://zcode.z.ai";
-
 const mode = process.argv[2]?.trim().toLowerCase();
 if (mode !== "test" && mode !== "mock") {
   console.error("Usage: node scripts/dev-web-share-env.mjs <test|mock>");
+  process.exit(1);
+}
+
+// test 模式连接一个已部署的分享服务；分享服务地址没有缺省值，必须显式提供。
+const shareServiceOrigin = process.env.ANET_ONE_SHARE_SERVICE_ORIGIN?.trim() ?? "";
+if (mode === "test" && !shareServiceOrigin) {
+  console.error("[dev:web-share] test mode requires ANET_ONE_SHARE_SERVICE_ORIGIN");
   process.exit(1);
 }
 
@@ -12,7 +17,7 @@ const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
 const env = {
   ...process.env,
   ANET_ONE_ENV: "test",
-  VITE_ANET_ONE_BASE_URL: TEST_SHARE_ENDPOINT_ORIGIN,
+  ANET_ONE_SHARE_SERVICE_ORIGIN: shareServiceOrigin,
   VITE_DEV_ORIGIN: "http://localhost:5173",
   VITE_CONVERSATION_SHARE_PREVIEW_MOCK: mode === "mock" ? "true" : "false",
 };
@@ -39,7 +44,7 @@ if (mode === "mock") {
 }
 
 console.info(
-  `[dev:web-share] mode=${mode} endpoint=${TEST_SHARE_ENDPOINT_ORIGIN} ` +
+  `[dev:web-share] mode=${mode} endpoint=${shareServiceOrigin || "(mock)"} ` +
     "share code is read from /cn/share/<code> (zh) or /share/<code> (en)",
 );
 

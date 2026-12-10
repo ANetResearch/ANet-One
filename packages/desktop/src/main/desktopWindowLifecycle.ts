@@ -88,6 +88,7 @@ export function createWindow(options: {
       initialWorkspacePath: options.bootstrap?.initialWorkspacePath,
       initialWorkspacePurpose: options.bootstrap?.initialWorkspacePurpose,
       unavailableWorkspacePath: options.bootstrap?.unavailableWorkspacePath,
+      conversationShareEnabled: options.bootstrap?.conversationShareEnabled,
     },
     logger: options.logger,
     deviceMid: options.deviceMid,

@@ -108,9 +108,6 @@ const hiIN: Record<string, string> = {
   "preview.image.copyFailed": "इमेज कॉपी नहीं हो सकी। क्लिपबोर्ड की अनुमति जाँचें और फिर कोशिश करें।",
   "archives.nav": "आर्काइव प्रबंधन",
   "conversationShare.manage.nav": "शेयर किए गए लिंक",
-  "conversationShare.manage.loginTitle": "अपने शेयर किए गए लिंक प्रबंधित करने के लिए लॉगिन करें",
-  "conversationShare.manage.loginDescription": "उसी खाते से लॉगिन करें जिससे आपने शेयर लिंक बनाए थे।",
-  "conversationShare.manage.login": "लॉगिन करें",
   "conversationShare.manage.loading": "लोड हो रहा है...",
   "conversationShare.manage.loadFailed": "आपके शेयर किए गए लिंक लोड नहीं हो सके।",
   "conversationShare.manage.retry": "फिर कोशिश करें",
@@ -1103,8 +1100,7 @@ const hiIN: Record<string, string> = {
   "conversationShare.publishFailed": "शेयर लिंक नहीं बन सका। फिर कोशिश करें।",
   "conversationShare.error.authenticationRequired":
     "शेयर करने से पहले ANet One में लॉगिन करें। अगर पहले से लॉगिन हैं, तो दोबारा लॉगिन करके फिर कोशिश करें।",
-  "conversationShare.error.featureDisabled":
-    "फ़िलहाल शेयर करने की सुविधा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
+  "conversationShare.error.featureDisabled": "फ़िलहाल शेयर करने की सुविधा उपलब्ध नहीं है।",
   "conversationShare.error.artifactNotAllowed":
     "प्रीव्यू में दिखाई गई एक फ़ाइल का प्रकार शेयर करने के लिए समर्थित नहीं है। उस बातचीत का चयन हटाकर फिर कोशिश करें।",
   "conversationShare.error.limitExceeded":

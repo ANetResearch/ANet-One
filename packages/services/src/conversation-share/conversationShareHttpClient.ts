@@ -221,10 +221,14 @@ function normalizeRequestId(value: string | null | undefined): string | undefine
   return trimmed && /^[A-Za-z0-9._:-]{1,128}$/u.test(trimmed) ? trimmed : undefined;
 }
 
+/**
+ * 分享 HTTP 客户端。请求不携带任何凭据：分享服务的鉴权方案不在本分发范围内，
+ * 服务端返回 401 时按 authentication_required 归类，由调用方展示。
+ */
 export interface ConversationShareHttpClientOptions {
   apiClient: ApiClient;
+  /** 分享 API 根地址（产品配置 shareServiceOrigin + `/api/v1`）。 */
   baseUrl: string;
-  tokenProvider: () => Promise<string | null>;
   timeoutMs?: number;
   /** confirm 单次请求超时；缺省 2min。 */
   confirmTimeoutMs?: number;
@@ -241,14 +245,12 @@ function parseJson(text: string): unknown {
 export class ConversationShareHttpClient {
   private readonly apiClient: ApiClient;
   private readonly baseUrl: string;
-  private readonly tokenProvider: () => Promise<string | null>;
   private readonly timeoutMs: number;
   private readonly confirmTimeoutMs: number;
 
   constructor(options: ConversationShareHttpClientOptions) {
     this.apiClient = options.apiClient;
     this.baseUrl = options.baseUrl;
-    this.tokenProvider = options.tokenProvider;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.confirmTimeoutMs = options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS;
   }
@@ -258,7 +260,6 @@ export class ConversationShareHttpClient {
       "/shares/capabilities",
       { method: "GET" },
       conversationShareCapabilitiesWireSchema,
-      "required",
     );
     const { capabilities, unsupportedArtifactTypes, unsupportedAccessModes } =
       narrowConversationShareCapabilities(wire);
@@ -282,7 +283,6 @@ export class ConversationShareHttpClient {
       "/shares/preparations",
       this.jsonRequest("POST", body),
       conversationSharePreparationDataSchema,
-      "required",
     );
   }
 
@@ -306,7 +306,6 @@ export class ConversationShareHttpClient {
       `/shares/preparations/${encodeURIComponent(preparationId)}/artifacts`,
       { method: "POST", body: form },
       conversationShareArtifactUploadDataSchema,
-      "required",
       computeUploadTimeoutMs(file.size, this.timeoutMs),
     );
   }
@@ -320,7 +319,6 @@ export class ConversationShareHttpClient {
       `/shares/preparations/${encodeURIComponent(preparationId)}/confirm`,
       this.jsonRequest("POST", body),
       conversationShareConfirmDataSchema,
-      "required",
       this.confirmTimeoutMs,
     );
   }
@@ -330,7 +328,6 @@ export class ConversationShareHttpClient {
       `/shares/${encodeURIComponent(shareCode)}/preview`,
       { method: "GET" },
       conversationSharePreviewDataSchema,
-      "optional",
     );
     this.assertSupportedSchemaVersion(wire.schema_version, "preview");
     const decoded = this.decodeRows(wire.rows, "preview");
@@ -346,9 +343,6 @@ export class ConversationShareHttpClient {
       `/shares/${encodeURIComponent(shareCode)}/continuation`,
       this.jsonRequest("POST", body),
       conversationShareContinuationDataSchema,
-      // public_importable 分享的 continuation 由 share code + client request id 授权，
-      // 不应因为 ANet One 本地没有登录态而在请求发出前被客户端拦截。
-      "optional",
     );
     this.assertSupportedSchemaVersion(wire.schema_version, "continuation");
     // 完整性对服务端原样发来的值校验，不对解析产物——否则发布端加一个 optional 字段就会
@@ -408,7 +402,7 @@ export class ConversationShareHttpClient {
     return decoded;
   }
 
-  /** 当前登录账号未过期的 active/revoked 分享；cursor 原样回传服务端的 next_cursor。 */
+  /** 服务端认定的当前用户未过期的 active/revoked 分享；cursor 原样回传服务端的 next_cursor。 */
   listManagedShares(cursor?: string): Promise<ConversationShareManagedList> {
     const query = new URLSearchParams({ limit: String(CONVERSATION_SHARE_MANAGE_PAGE_SIZE) });
     if (cursor) query.set("cursor", cursor);
@@ -416,7 +410,6 @@ export class ConversationShareHttpClient {
       `/shares/mine?${query.toString()}`,
       { method: "GET" },
       conversationShareManagedListSchema,
-      "required",
     );
   }
 
@@ -425,7 +418,6 @@ export class ConversationShareHttpClient {
       `/shares/mine/${encodeURIComponent(shareId)}/revoke`,
       { method: "POST" },
       conversationShareManagedItemSchema,
-      "required",
     );
   }
 
@@ -434,7 +426,6 @@ export class ConversationShareHttpClient {
       `/shares/mine/${encodeURIComponent(shareId)}/restore`,
       { method: "POST" },
       conversationShareManagedItemSchema,
-      "required",
     );
   }
 
@@ -444,7 +435,6 @@ export class ConversationShareHttpClient {
       `/shares/mine/${encodeURIComponent(shareId)}`,
       { method: "DELETE" },
       z.unknown(),
-      "required",
     );
   }
 
@@ -460,22 +450,11 @@ export class ConversationShareHttpClient {
     path: string,
     init: ApiRequestInit,
     dataSchema: z.ZodType<T>,
-    auth: "required" | "optional",
     timeoutMsOverride?: number,
   ): Promise<T> {
-    const token = (await this.tokenProvider())?.trim() || null;
-    if (auth === "required" && !token) {
-      throw new ConversationShareClientError({
-        kind: "authentication_required",
-        message: "Conversation share authentication required",
-        status: 401,
-      });
-    }
-
     // ApiClient 会兜底注入 request id；在这里先生成并保留同一个值，确保非标准 ApiClient
     //（例如远端 Host facade 或测试替身）也能把请求 ID 和服务端响应关联起来。
     const headers = withRequestIdHeader(init.headers);
-    if (token) headers.set("Authorization", `Bearer ${token}`);
     const url = joinUrl(this.baseUrl, path);
     const clientRequestId = normalizeRequestId(headers.get(REQUEST_ID_HEADER_NAME));
     let response: Response;

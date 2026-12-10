@@ -118,9 +118,9 @@ const zhCN: Record<string, string> = {
   "preview.image.copyFailed": "复制图片失败，请检查剪贴板权限后重试。",
   "archives.nav": "归档管理",
   "conversationShare.manage.nav": "分享管理",
-  "conversationShare.manage.loginTitle": "登录后管理分享",
-  "conversationShare.manage.loginDescription": "请使用创建分享时的账号登录，查看和管理你的分享。",
-  "conversationShare.manage.login": "登录",
+  "conversationShare.manage.unauthorizedTitle": "分享服务拒绝了此请求",
+  "conversationShare.manage.unauthorizedDescription":
+    "所配置的分享服务要求授权，本构建不提供该授权方式。",
   "conversationShare.manage.loading": "正在加载…",
   "conversationShare.manage.loadFailed": "分享列表加载失败。",
   "conversationShare.manage.retry": "重试",
@@ -1058,7 +1058,7 @@ const zhCN: Record<string, string> = {
   "conversationShare.publishFailed": "生成分享链接失败，请重试",
   "conversationShare.error.authenticationRequired":
     "请先登录 ANet One 后再分享。若已登录，请重新登录后重试。",
-  "conversationShare.error.featureDisabled": "分享功能当前不可用，请稍后再试。",
+  "conversationShare.error.featureDisabled": "分享功能当前不可用。",
   "conversationShare.error.artifactNotAllowed":
     "某个预览文件的类型暂不支持分享，请取消选择对应对话后重试。",
   "conversationShare.error.limitExceeded": "所选对话或文件超过分享限制，请减少选择的对话数量。",

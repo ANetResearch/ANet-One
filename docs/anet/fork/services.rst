@@ -95,6 +95,22 @@ manifest, and the code signature on Windows and macOS.
 
 Help > Changelog opens the releases page of the repository.
 
+Sharing
+=======
+
+Conversation sharing (publishing a conversation, importing a shared one, and
+Settings > Shares) is available only when both ``ANET_ONE_SHARE_SERVICE_ORIGIN``
+(the API, requested under ``<origin>/api/v1``) and ``ANET_ONE_SHARE_WEB_URL``
+(the root of the public share pages) are set, at build time or in the
+environment at launch. Otherwise the share menu and Settings > Shares are
+hidden and every share operation is refused without a request.
+
+Requests carry no credential; upstream's sign-in to the vendor's share service
+is removed. A share service that requires authorization answers with HTTP 401,
+which the application shows as a refusal with a retry action. The public share
+page requests previews anonymously from the configured share origin, or from
+its own origin when none is set.
+
 Model requests
 ==============
 

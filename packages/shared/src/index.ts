@@ -87,6 +87,8 @@ export {
   RUNTIME_ANET_ONE_DEBUG,
   ANET_ONE_AUTO_UPDATE_ENABLED,
   ANET_ONE_RELEASE_FEED_URL,
+  ANET_ONE_BUILD_PRODUCT_SERVICE_ENV,
+  resolveRuntimeANetOneProductServices,
   mapANetOneEnvToArmsRumEnv,
   normalizeANetOneEnv,
   normalizeANetOneProductFlavor,

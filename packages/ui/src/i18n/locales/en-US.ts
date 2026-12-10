@@ -130,10 +130,9 @@ const enUS: Record<string, string> = {
   "preview.image.copyFailed": "Could not copy image. Check clipboard access and try again.",
   "archives.nav": "Archive management",
   "conversationShare.manage.nav": "Shares",
-  "conversationShare.manage.loginTitle": "Sign in to manage your shares",
-  "conversationShare.manage.loginDescription":
-    "Sign in with the account you used to create the shares.",
-  "conversationShare.manage.login": "Sign in",
+  "conversationShare.manage.unauthorizedTitle": "The share service declined this request",
+  "conversationShare.manage.unauthorizedDescription":
+    "The configured share service requires authorization that this build does not provide.",
   "conversationShare.manage.loading": "Loading…",
   "conversationShare.manage.loadFailed": "Unable to load your shares.",
   "conversationShare.manage.retry": "Retry",
@@ -1159,7 +1158,7 @@ const enUS: Record<string, string> = {
   "conversationShare.publishFailed": "Could not generate the share link. Try again.",
   "conversationShare.error.authenticationRequired":
     "Sign in to ANet One before sharing. If you're already signed in, sign in again and retry.",
-  "conversationShare.error.featureDisabled": "Sharing is currently unavailable. Try again later.",
+  "conversationShare.error.featureDisabled": "Sharing is currently unavailable.",
   "conversationShare.error.artifactNotAllowed":
     "A previewed file type is not supported for sharing. Deselect that conversation and retry.",
   "conversationShare.error.limitExceeded":

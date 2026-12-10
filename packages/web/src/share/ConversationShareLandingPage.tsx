@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- share 公开页的状态文案、Row allow-list 和登录态需保持同一安全边界。 */
+/* eslint-disable max-lines -- share 公开页的状态文案与 Row allow-list 需保持同一安全边界。 */
 import {
   useCallback,
   useEffect,
@@ -10,12 +10,8 @@ import {
 } from "react";
 import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
 import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
-import type { ConversationSharePreview } from "@anet-one/shared";
+import { ANET_ONE_PRODUCT, type ConversationSharePreview } from "@anet-one/shared";
 import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
-import {
-  WebRegionalLoginActions,
-  type WebRegionalLoginActionsProps,
-} from "#src/auth/WebRegionalLoginActions.js";
 import { applyTheme, resolveTheme, type Theme } from "@anet-one/ui/useTheme";
 import "./conversationShareLandingPage.css";
 import {
@@ -28,7 +24,6 @@ import { resolveShareHeaderView, type ShareHeaderView } from "./shareHeaderLayou
 export type ConversationShareLandingLocale = "zh-CN" | "en-US";
 export type ConversationShareLandingState =
   | { kind: "loading" }
-  | { kind: "login_required" }
   | { kind: "ready"; preview: ConversationSharePreview }
   | {
       kind: "error";
@@ -38,14 +33,9 @@ export type ConversationShareLandingState =
       requestId?: string;
     };
 
-function logPreviewLoadFailure(
-  stage: "anonymous" | "authenticated",
-  error: unknown,
-  kind: ConversationSharePreviewErrorKind,
-): void {
+function logPreviewLoadFailure(error: unknown, kind: ConversationSharePreviewErrorKind): void {
   const clientError = error as Partial<ConversationSharePreviewClientError> | null;
   console.warn("[conversation-share-web]", "preview_load_failed", {
-    stage,
     kind,
     errorName: error instanceof Error ? error.name : typeof error,
     status: typeof clientError?.status === "number" ? clientError.status : undefined,
@@ -57,18 +47,15 @@ interface Copy {
   brand: string;
   loading: string;
   loadingDescription: string;
-  loginTitle: string;
-  loginDescription: string;
-  login: string;
-  /** 每个 provider 的登录按钮文案与区域徽标，对齐桌面端 login.oauth.* 口径。 */
+  /** 分享服务要求授权；本页面不发送凭据，也不提供登录。 */
+  authorizationRequiredTitle: string;
+  authorizationRequiredDescription: string;
   expiredTitle: string;
   expiredDescription: string;
   revokedTitle: string;
   revokedDescription: string;
-  manageShares: string;
   notFoundTitle: string;
   notFoundDescription: string;
-  notFoundAccountHint: string;
   backToHome: string;
   rateLimitedTitle: string;
   rateLimitedDescription: string;
@@ -99,25 +86,22 @@ interface Copy {
   artifactCountOther: string;
 }
 
-// 站点首页本身就是下载入口，没有 /download 这个 path（单独的下载链接会 404）。
-const ANET_ONE_DOWNLOAD_URL = "https://zcode.z.ai";
+// 产品的发布页即下载入口。
+const ANET_ONE_DOWNLOAD_URL = ANET_ONE_PRODUCT.releasesUrl;
 
 const COPY: Record<ConversationShareLandingLocale, Copy> = {
   "zh-CN": {
     brand: "ANet One 会话分享",
     loading: "正在加载分享内容",
     loadingDescription: "请稍候，我们正在验证分享链接。",
-    loginTitle: "登录后查看分享",
-    loginDescription: "请登录后确认你是否有权限查看这个分享。",
-    login: "登录",
+    authorizationRequiredTitle: "此分享需要授权",
+    authorizationRequiredDescription: "分享服务要求授权后才能查看此分享，本页面不提供该授权方式。",
     expiredTitle: "分享已过期",
     expiredDescription: "这个分享链接已经过期，请让分享者重新生成链接。",
     revokedTitle: "分享已撤销",
     revokedDescription: "分享者已撤销这个链接。如需查看，请让分享者重新分享。",
-    manageShares: "管理我的分享",
     notFoundTitle: "找不到分享内容",
-    notFoundDescription: "链接可能无效、分享已被移除，或当前登录账号无法访问。",
-    notFoundAccountHint: "请确认所选区域和账号与分享者授予访问权限的账号一致。",
+    notFoundDescription: "链接可能无效、分享已被移除，或该分享不对外公开。",
     backToHome: "回到首页",
     rateLimitedTitle: "访问过于频繁",
     rateLimitedDescription: "请稍后重试。",
@@ -150,19 +134,16 @@ const COPY: Record<ConversationShareLandingLocale, Copy> = {
     brand: "ANet One Conversation Share",
     loading: "Loading shared conversation",
     loadingDescription: "Please wait while we verify this share link.",
-    loginTitle: "Sign in to view this share",
-    loginDescription: "Sign in to check whether you can view this shared conversation.",
-    login: "Sign in",
+    authorizationRequiredTitle: "This share requires authorization",
+    authorizationRequiredDescription:
+      "The share service requires authorization to view this share, which this page does not provide.",
     expiredTitle: "Share expired",
     expiredDescription: "This share link has expired. Ask the author to create a new one.",
     revokedTitle: "Share revoked",
     revokedDescription: "The author revoked this link. Ask them to share it again.",
-    manageShares: "Manage my shares",
     notFoundTitle: "Share not found",
     notFoundDescription:
-      "The link may be invalid, the share may have been removed, or your current account may not have access.",
-    notFoundAccountHint:
-      "Check that your account and region match the account granted access by the author.",
+      "The link may be invalid, the share may have been removed, or the share may not be public.",
     backToHome: "Back to home",
     rateLimitedTitle: "Too many requests",
     rateLimitedDescription: "Try again later.",
@@ -301,15 +282,12 @@ export function ConversationShareLandingPage({
   locale,
   theme,
   onThemeChange,
-  manageHref,
 }: {
   shareCode: string;
   preview: ConversationSharePreview;
   locale?: ConversationShareLandingLocale;
   theme?: Theme;
   onThemeChange?: (theme: Theme) => void;
-  /** 已登录时显示「管理我的分享」入口；放在元信息行，不改变顶部栏的连续几何轨道。 */
-  manageHref?: string;
 }) {
   const resolvedLocale = localeOf(locale);
   const copy = COPY[resolvedLocale];
@@ -565,15 +543,6 @@ export function ConversationShareLandingPage({
               // 「2026年9月3日 11:55 · 1 artifact」这种中英混排。
               <span aria-label={artifactCountLabel}>· {artifactCountLabel}</span>
             ) : null}
-            {manageHref ? (
-              <a
-                data-share-manage-link="true"
-                className="ml-auto text-brand underline-offset-2 hover:underline"
-                href={manageHref}
-              >
-                {copy.manageShares}
-              </a>
-            ) : null}
           </div>
         </ShareContentInset>
         {importLink && showContinueHelp ? (
@@ -633,62 +602,55 @@ export function ConversationShareLandingPage({
 export function ConversationShareLandingStatus({
   state,
   locale,
-  onLogin,
   onRetry,
-  loginCopy,
 }: {
   state: Exclude<ConversationShareLandingState, { kind: "ready" }>;
   locale?: ConversationShareLandingLocale;
-  onLogin?: WebRegionalLoginActionsProps["onLogin"];
   onRetry?: () => void;
-  /** 管理页复用同一登录卡片，只替换标题与说明。 */
-  loginCopy?: { title: string; description: string };
 }) {
   const copy = COPY[localeOf(locale)];
   const content =
     state.kind === "loading"
       ? { title: copy.loading, description: copy.loadingDescription }
-      : state.kind === "login_required"
-        ? (loginCopy ?? { title: copy.loginTitle, description: copy.loginDescription })
-        : state.error === "rate_limited"
-          ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
-          : state.error === "feature_disabled"
-            ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
-            : state.error === "service_unavailable" || state.error === "unknown"
-              ? {
-                  title: copy.serviceUnavailableTitle,
-                  description: copy.serviceUnavailableDescription,
-                }
-              : state.error === "expired"
-                ? { title: copy.expiredTitle, description: copy.expiredDescription }
-                : state.error === "revoked"
-                  ? { title: copy.revokedTitle, description: copy.revokedDescription }
-                  : state.error === "not_found"
-                    ? { title: copy.notFoundTitle, description: copy.notFoundDescription }
-                    : state.error === "unsupported_schema_version"
-                      ? { title: copy.outdatedTitle, description: copy.outdatedDescription }
-                      : state.error === "invalid_contract"
-                        ? { title: copy.invalidTitle, description: copy.invalidDescription }
-                        : state.error === "authentication_required"
-                          ? { title: copy.loginTitle, description: copy.loginDescription }
-                          : { title: copy.networkTitle, description: copy.networkDescription };
-  const showLogin =
-    state.kind === "login_required" ||
-    (state.kind === "error" && state.error === "authentication_required");
+      : state.error === "rate_limited"
+        ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
+        : state.error === "feature_disabled"
+          ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
+          : state.error === "service_unavailable" || state.error === "unknown"
+            ? {
+                title: copy.serviceUnavailableTitle,
+                description: copy.serviceUnavailableDescription,
+              }
+            : state.error === "expired"
+              ? { title: copy.expiredTitle, description: copy.expiredDescription }
+              : state.error === "revoked"
+                ? { title: copy.revokedTitle, description: copy.revokedDescription }
+                : state.error === "not_found"
+                  ? { title: copy.notFoundTitle, description: copy.notFoundDescription }
+                  : state.error === "unsupported_schema_version"
+                    ? { title: copy.outdatedTitle, description: copy.outdatedDescription }
+                    : state.error === "invalid_contract"
+                      ? { title: copy.invalidTitle, description: copy.invalidDescription }
+                      : state.error === "authentication_required"
+                        ? {
+                            title: copy.authorizationRequiredTitle,
+                            description: copy.authorizationRequiredDescription,
+                          }
+                        : { title: copy.networkTitle, description: copy.networkDescription };
   const isNotFound = state.kind === "error" && state.error === "not_found";
   /**
    * 只在「重发同一个请求有可能得到不同结果」时给重试。
    *
-   * 需要登录时该做的是登录，重发未授权请求结果不变；已过期不会自己变回未过期；载荷版本
+   * 本页面不发送凭据，需要授权时重发结果不变；已过期不会自己变回未过期；载荷版本
    * 高于本 build 得升级客户端。这几种给重试等于给一个必然无效的动作。
    */
   const canRetry =
     Boolean(onRetry) &&
     state.kind !== "loading" &&
-    !showLogin &&
     !(
       state.kind === "error" &&
-      (state.error === "expired" ||
+      (state.error === "authentication_required" ||
+        state.error === "expired" ||
         state.error === "revoked" ||
         state.error === "unsupported_schema_version" ||
         state.error === "feature_disabled" ||
@@ -717,17 +679,6 @@ export function ConversationShareLandingStatus({
               ),
             )}
           </details>
-        ) : null}
-        {/* 服务端会隐匿无权限分享的存在性，账号提示仅作排查建议，不能断言用户登录错了。 */}
-        {isNotFound ? (
-          <p className="mt-4 text-ui-base leading-6 text-foreground-subtle">
-            {copy.notFoundAccountHint}
-          </p>
-        ) : null}
-        {showLogin && onLogin ? (
-          <div className="mt-5">
-            <WebRegionalLoginActions onLogin={onLogin} locale={locale} />
-          </div>
         ) : null}
         {canRetry || isNotFound ? (
           <div className="mt-5 flex flex-wrap gap-2">
@@ -758,23 +709,15 @@ export function ConversationShareLandingStatus({
 export function ConversationShareLandingLoader({
   shareCode,
   client,
-  getAccessToken,
-  onLogin,
-  onLogout,
   locale,
   theme,
-  manageHref,
 }: {
   shareCode: string;
   client: {
-    getPreview: (shareCode: string, accessToken?: string) => Promise<ConversationSharePreview>;
+    getPreview: (shareCode: string) => Promise<ConversationSharePreview>;
   };
-  getAccessToken?: () => string | null;
-  onLogin?: WebRegionalLoginActionsProps["onLogin"];
-  onLogout?: () => void;
   locale?: ConversationShareLandingLocale;
   theme?: Theme;
-  manageHref?: string;
 }) {
   const [state, setState] = useState<ConversationShareLandingState>({ kind: "loading" });
   const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "zai-light");
@@ -792,12 +735,9 @@ export function ConversationShareLandingLoader({
   }, [activeTheme]);
   const load = useCallback(async () => {
     setState({ kind: "loading" });
-    // 有登录态就第一次直接带上：private 分享匿名请求必然被服务端按存在性隐匿判 404，
-    // 先发一次注定失败的匿名请求只是白跑一个往返。没有登录态时仍然匿名试——公开分享
-    // 不需要登录，不能因为没 token 就先弹登录。
-    const initialToken = getAccessToken?.() ?? null;
+    // 页面不发送任何凭据：公开分享直接可见；需要授权或不对外公开的分享由服务端决定返回什么。
     try {
-      const preview = await client.getPreview(shareCode, initialToken ?? undefined);
+      const preview = await client.getPreview(shareCode);
       setState({ kind: "ready", preview });
     } catch (error) {
       const kind =
@@ -805,26 +745,16 @@ export function ConversationShareLandingLoader({
           ? (error as ConversationSharePreviewClientError).kind
           : "network";
       const failure = error as Partial<ConversationSharePreviewClientError> | null;
-      const diagnostics = {
+      logPreviewLoadFailure(error, kind);
+      setState({
+        kind: "error",
+        error: kind,
         status: failure?.status,
         code: failure?.code,
         requestId: failure?.requestId,
-      };
-      logPreviewLoadFailure(initialToken ? "authenticated" : "anonymous", error, kind);
-      if (kind === "authentication_required" || kind === "not_found") {
-        // 带过 token 还失败就没有第二次机会了：要么本地登录态已失效（让宿主清理并重新登录），
-        // 要么服务端确实不认这个访问者。
-        if (initialToken) {
-          setState({ kind: "error", error: kind, ...diagnostics });
-          if (kind === "authentication_required") onLogout?.();
-          return;
-        }
-        setState({ kind: "login_required" });
-        return;
-      }
-      setState({ kind: "error", error: kind, ...diagnostics });
+      });
     }
-  }, [client, getAccessToken, onLogout, shareCode]);
+  }, [client, shareCode]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -836,15 +766,9 @@ export function ConversationShareLandingLoader({
         locale={locale}
         theme={activeTheme}
         onThemeChange={handleThemeChange}
-        manageHref={getAccessToken?.() ? manageHref : undefined}
       />
     );
   return (
-    <ConversationShareLandingStatus
-      state={state}
-      locale={locale}
-      onLogin={onLogin}
-      onRetry={() => void load()}
-    />
+    <ConversationShareLandingStatus state={state} locale={locale} onRetry={() => void load()} />
   );
 }

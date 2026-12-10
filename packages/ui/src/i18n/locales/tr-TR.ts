@@ -112,10 +112,6 @@ const trTR: Record<string, string> = {
     "Görüntü kopyalanamadı. Pano erişim iznini kontrol edip tekrar deneyin.",
   "archives.nav": "Arşiv yönetimi",
   "conversationShare.manage.nav": "Paylaşımlar",
-  "conversationShare.manage.loginTitle": "Paylaşımlarınızı yönetmek için oturum açın",
-  "conversationShare.manage.loginDescription":
-    "Paylaşımları oluştururken kullandığınız hesapla oturum açın.",
-  "conversationShare.manage.login": "Oturum aç",
   "conversationShare.manage.loading": "Yükleniyor...",
   "conversationShare.manage.loadFailed": "Paylaşımlarınız yüklenemedi.",
   "conversationShare.manage.retry": "Tekrar dene",
@@ -1160,8 +1156,7 @@ const trTR: Record<string, string> = {
   "conversationShare.publishFailed": "Paylaşım bağlantısı oluşturulamadı. Tekrar deneyin.",
   "conversationShare.error.authenticationRequired":
     "Paylaşmadan önce ANet One'da oturum açın. Oturumunuz zaten açıksa yeniden oturum açıp tekrar deneyin.",
-  "conversationShare.error.featureDisabled":
-    "Paylaşım şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
+  "conversationShare.error.featureDisabled": "Paylaşım şu anda kullanılamıyor.",
   "conversationShare.error.artifactNotAllowed":
     "Önizlenen dosyalardan birinin türü paylaşım için desteklenmiyor. İlgili sohbeti seçimden çıkarıp tekrar deneyin.",
   "conversationShare.error.limitExceeded":

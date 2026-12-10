@@ -313,3 +313,9 @@ packages/ui/src/feedback/
 packages/ui/src/lib/errorFeedbackDraft.ts
 packages/ui/src/lib/taskFeedbackDraft.ts
 packages/web/src/communityUrl.ts
+
+# 0030-sharing-configured: Make conversation sharing a configured service, off by default
+packages/web-share/src/ShareAuthPages.tsx
+packages/web/src/share-manage/
+packages/web/test/e2e/sharing/authentication/
+packages/web/test/e2e/sharing/content/manual-review/pending/share-manage.mjs

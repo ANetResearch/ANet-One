@@ -1,3 +1,4 @@
+import { resolveANetOneProductServices, type ANetOneProductServices } from "./anetOneProduct.js";
 import type { ANetOneRuntimeEnv } from "./runtimeEnv.js";
 
 export type ANetOneEnv = "test" | "production";
@@ -10,6 +11,7 @@ declare const __ANET_ONE_ENV__: string;
 declare const __ANET_ONE_PRODUCT_FLAVOR__: string;
 declare const __ANET_ONE_AUTO_UPDATE_ENABLED__: boolean;
 declare const __ANET_ONE_RELEASE_FEED_URL__: string;
+declare const __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__: string;
 
 export function normalizeANetOneEnv(value: string | undefined): ANetOneEnv {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
@@ -60,6 +62,48 @@ export const ANET_ONE_AUTO_UPDATE_ENABLED: boolean =
 /** 桌面更新的发布源（产品配置 releaseFeedUrl，构建期写入）；为空时不检查更新。 */
 export const ANET_ONE_RELEASE_FEED_URL: string =
   typeof __ANET_ONE_RELEASE_FEED_URL__ !== "undefined" ? __ANET_ONE_RELEASE_FEED_URL__ : "";
+
+function parseBuildProductServiceEnv(json: string | undefined): Readonly<Record<string, string>> {
+  if (!json) return {};
+  try {
+    const parsed: unknown = JSON.parse(json);
+    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
+    return Object.freeze(
+      Object.fromEntries(
+        Object.entries(parsed).filter(
+          (entry): entry is [string, string] => typeof entry[1] === "string",
+        ),
+      ),
+    );
+  } catch {
+    return {};
+  }
+}
+
+/**
+ * 构建期写入的在线服务地址，键为 ANET_ONE_PRODUCT_SERVICE_ENV 中的环境变量名；构建时未设置的服务不出现。
+ * 打包后的应用没有构建环境，这些值就是它的缺省地址。
+ */
+export const ANET_ONE_BUILD_PRODUCT_SERVICE_ENV: Readonly<Record<string, string>> =
+  parseBuildProductServiceEnv(
+    typeof __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__ !== "undefined"
+      ? __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__
+      : undefined,
+  );
+
+/**
+ * 运行时的在线服务地址：进程环境变量优先，其次是构建期写入的值，都没有时为空（对应功能关闭）。
+ * 环境变量显式设为空字符串时，即使构建期写入了地址，该服务也关闭。
+ */
+export function resolveRuntimeANetOneProductServices(
+  env: Record<string, string | undefined> = {},
+): ANetOneProductServices {
+  const merged: Record<string, string> = { ...ANET_ONE_BUILD_PRODUCT_SERVICE_ENV };
+  for (const [key, value] of Object.entries(env)) {
+    if (typeof value === "string") merged[key] = value;
+  }
+  return resolveANetOneProductServices(merged);
+}
 
 /** 将本地运行态与编译期 ANET_ONE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
 export function mapANetOneEnvToArmsRumEnv(runtimeEnv: ANetOneRuntimeEnv): ArmsRumEnv {

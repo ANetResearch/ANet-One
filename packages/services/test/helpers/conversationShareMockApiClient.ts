@@ -51,6 +51,11 @@ export interface ConversationShareMockApiClientOptions {
   /** 创建者可选的有效期范围；null 模拟未声明范围的旧服务端。默认 1 小时至 30 天。 */
   ttlRange?: { minMs: number; maxMs: number } | null;
   authenticatedToken?: string;
+  /**
+   * 模拟不做鉴权的自建分享服务：没有 Authorization 头的请求按这个 owner 处理。
+   * 客户端不发送任何凭据，E2E 用它跑通发布、管理与导入。
+   */
+  anonymousOwnerToken?: string;
   shareBaseUrl?: string;
   scenario?: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
   confirmSafetyCheckPendingAttempts?: number;
@@ -153,6 +158,7 @@ export class ConversationShareMockApiClient implements ApiClient {
   private readonly ttlMs: number;
   private readonly ttlRange: { minMs: number; maxMs: number } | null;
   private readonly shareBaseUrl: string;
+  private readonly anonymousOwnerToken: string | null;
   private readonly scenario: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
   private readonly confirmSafetyCheckPendingAttempts: number;
   /** 仅 E2E：下一次管理路由请求返回的一次性失败，消费后清空。 */
@@ -190,9 +196,10 @@ export class ConversationShareMockApiClient implements ApiClient {
     // Mock 生成的链接必须指向当前可运行的 share 页面；示例域名会让本地发布结果变成不可访问的假链接。
     this.shareBaseUrl = (
       options.shareBaseUrl ??
-      process.env.ANET_ONE_CONVERSATION_SHARE_WEB_URL ??
+      process.env.ANET_ONE_SHARE_WEB_URL ??
       "http://127.0.0.1:5173/cn/share"
     ).replace(/\/+$/u, "");
+    this.anonymousOwnerToken = options.anonymousOwnerToken?.trim() || null;
     this.scenario = options.scenario ?? {};
   }
 
@@ -278,8 +285,12 @@ export class ConversationShareMockApiClient implements ApiClient {
     return injected ? failure(injected) : handler();
   }
 
+  private readToken(init?: ApiRequestInit): string | null {
+    return parseBearer(init) ?? this.anonymousOwnerToken;
+  }
+
   private requireToken(init?: ApiRequestInit): string | Response {
-    const token = parseBearer(init);
+    const token = this.readToken(init);
     return token ?? new Response(null, { status: 401 });
   }
 
@@ -536,7 +547,7 @@ export class ConversationShareMockApiClient implements ApiClient {
   private async getPreview(shareCode: string, init?: ApiRequestInit): Promise<Response> {
     const share = this.availableShare(shareCode);
     if (share instanceof Response) return share;
-    const token = parseBearer(init);
+    const token = this.readToken(init);
     if (share.accessMode === "private" && token !== share.ownerToken) {
       return failure({ status: 404, code: 3211, msg: "share not found" });
     }

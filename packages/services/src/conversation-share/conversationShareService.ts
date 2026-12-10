@@ -25,7 +25,6 @@ import {
   type ConversationPreviewArtifactCandidate,
   localizeConversationShareUrl,
   resolveConversationShareTtlOptions,
-  resolveRuntimeANetOneEndpointOrigin,
   toZhOrEnLocale,
 } from "@anet-one/shared";
 import {
@@ -332,8 +331,8 @@ export interface ConversationShareServiceOptions {
   /** 单个 artifact 下载的超时（含读 body）；缺省 120s。 */
   downloadTimeoutMs?: number;
   conversationWorkspaceRoot?: string;
-  /** 只由 Desktop Host 注入的 canonical share 页面根地址。 */
-  shareWebUrl?: string;
+  /** 分享页根地址（产品配置 shareWebUrl）；导入记录中的分享链接为 `<shareWebUrl>/<code>`。 */
+  shareWebUrl: string;
   logger?: ServiceLogger;
 }
 
@@ -1045,15 +1044,8 @@ export class ConversationShareService implements IConversationShareService {
     this.downloadTimeoutMs = options.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
     this.conversationWorkspaceRoot =
       options.conversationWorkspaceRoot ?? getConversationWorkspaceDir();
-    // 兜底写死生产站 https://zcode.z.ai/cn/share，于是测试环境（API base 走
-    // 配置的 ANet One origin）导入后回链仍指向生产站，点分割线打开的是另一个环境的分享。
-    // 改用与 API base 同一个环境解析器（buildRuntimeANetOneApiUrl 也走它），保证同环境。
-    // 优先级不变：显式 option > ANET_ONE_CONVERSATION_SHARE_WEB_URL > 按环境推导。
-    this.shareWebUrl = (
-      options.shareWebUrl ??
-      process.env.ANET_ONE_CONVERSATION_SHARE_WEB_URL ??
-      `${resolveRuntimeANetOneEndpointOrigin(process.env)}/cn/share`
-    ).replace(/\/+$/u, "");
+    // 分享页地址只来自产品配置，与 API 根地址同源配置，没有指向第三方站点的兜底值。
+    this.shareWebUrl = options.shareWebUrl.replace(/\/+$/u, "");
     this.importIndexPath = join(this.conversationWorkspaceRoot, ".anet-one-share-imports.json");
     this.logger = options.logger ?? createServiceLogger("conversation-share");
     this.completedImportsLoaded = this.loadCompletedImportIndex();

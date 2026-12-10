@@ -4,12 +4,7 @@ import { fileURLToPath } from "node:url";
 import { defineConfig, loadEnv } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import {
-  resolveBigModelApiOrigin,
-  resolveRuntimeANetOneEndpointOrigin,
-  resolveZaiOAuthClientId,
-  resolveZaiOAuthOrigin,
-} from "../shared/src/anetOneEndpoint.js";
+import { resolveANetOneProductServices } from "../shared/src/anetOneProduct.js";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = resolve(HERE, "../..");
@@ -17,13 +12,10 @@ const { version } = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"), 
 
 export default defineConfig(({ mode }) => {
   const env = { ...loadEnv(mode, REPO_ROOT, ""), ...process.env };
-  const anetOneEnv = env.ANET_ONE_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
-  const endpointEnv = { ...env, ANET_ONE_ENV: anetOneEnv };
-  const endpointOrigin = resolveRuntimeANetOneEndpointOrigin(endpointEnv);
-  const oauthOrigin = resolveZaiOAuthOrigin(endpointEnv);
-  const oauthClientId = resolveZaiOAuthClientId(endpointEnv);
-  // BigModel 授权入口必须跟随 ANET_ONE_ENV，否则测试环境会把测试账号带到生产授权页。
-  const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
+  const anetOneEnv =
+    env.ANET_ONE_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
+  // 分享 API 源来自产品配置 ANET_ONE_SHARE_SERVICE_ORIGIN；为空时页面与分享 API 同源部署。
+  const shareServiceOrigin = resolveANetOneProductServices(env).shareServiceOrigin;
 
   return {
     root: resolve(HERE),
@@ -70,27 +62,9 @@ export default defineConfig(({ mode }) => {
           find: "@anet-one/shared/test-ids",
           replacement: resolve(REPO_ROOT, "packages/shared/src/test-ids.ts"),
         },
-        // 分享管理页复用的基础控件；只依赖 radix-ui / cva / lucide，均在 share-ui 依赖闭包内。
-        {
-          find: "@anet-one/ui/button",
-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/button.tsx"),
-        },
-        {
-          find: "@anet-one/ui/dropdown-menu",
-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/dropdown-menu.tsx"),
-        },
-        {
-          find: "@anet-one/ui/alert-dialog",
-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/alert-dialog.tsx"),
-        },
         {
           find: "@anet-one/ui/conversation-share-readonly",
           replacement: resolve(REPO_ROOT, "packages/share-ui/src/index.ts"),
-        },
-        // 登录卡片要用 provider 图标；只依赖 shared/lucide/cn，不引入 services/rpc。
-        {
-          find: "@anet-one/ui/oauth-provider-icon",
-          replacement: resolve(REPO_ROOT, "packages/ui/src/lib/oauthProviderIcon.tsx"),
         },
       ],
     },
@@ -98,11 +72,7 @@ export default defineConfig(({ mode }) => {
       __ANET_ONE_VERSION__: JSON.stringify(version),
       __ANET_ONE_COMMIT__: JSON.stringify(env.ANET_ONE_COMMIT || "unknown"),
       __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
-      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(endpointOrigin),
-      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(endpointOrigin),
-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(oauthClientId),
-      "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(oauthOrigin),
-      "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(shareServiceOrigin),
     },
     build: {
       outDir: resolve(REPO_ROOT, "packages/web-share/dist"),

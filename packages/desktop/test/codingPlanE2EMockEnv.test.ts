@@ -191,6 +191,17 @@ describe("Coding Plan E2E mock env", () => {
     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(upgradeBaseUrl);
     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(upgradeBaseUrl);
     expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(upgradeBaseUrl);
+    // 分享 API 只由 team mock 承载；撤掉 team mock 时分享服务地址一并清除，分享回到未配置状态。
+    expect(environment.ANET_ONE_SHARE_SERVICE_ORIGIN).toBeUndefined();
+    expect(environment.ANET_ONE_SHARE_WEB_URL).toBeUndefined();
+  });
+
+  it("configures the share service on the team mock, which hosts the share API", () => {
+    const environment: Record<string, string | undefined> = {};
+    const teamBaseUrl = "http://127.0.0.1:43001";
+    applyCodingPlanTeamMockEnv(environment, teamBaseUrl);
+    expect(environment.ANET_ONE_SHARE_SERVICE_ORIGIN).toBe(teamBaseUrl);
+    expect(environment.ANET_ONE_SHARE_WEB_URL).toBe(`${teamBaseUrl}/cn/share`);
   });
 
   it("prepares the team mock for targeted login, provider transition, and off-peak cases", () => {

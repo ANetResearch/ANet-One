@@ -79,7 +79,7 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
 }
 
 export class MockConversationSharePreviewClient {
-  async getPreview(shareCode: string, accessToken?: string): Promise<ConversationSharePreview> {
+  async getPreview(shareCode: string): Promise<ConversationSharePreview> {
     if (shareCode === "mock-expired") {
       throw new ConversationSharePreviewClientError({
         kind: "expired",
@@ -104,7 +104,8 @@ export class MockConversationSharePreviewClient {
         code: 3211,
       });
     }
-    if (shareCode === "mock-private" && accessToken !== "mock-owner-token") {
+    // 不对外公开的分享：页面不发送凭据，服务端按存在性隐匿返回 not_found。
+    if (shareCode === "mock-private") {
       throw new ConversationSharePreviewClientError({
         kind: "not_found",
         message: "Share not found",
@@ -125,7 +126,6 @@ export class MockConversationSharePreviewClient {
       return { ...previewFor("public_importable"), unsupportedRowCount: 1 };
     }
     if (shareCode === "mock-readonly") return previewFor("public_readonly");
-    if (shareCode === "mock-private") return previewFor("private");
     return previewFor("public_importable");
   }
 }

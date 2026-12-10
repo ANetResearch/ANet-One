@@ -4,6 +4,7 @@ import {
   SHARE_CONTENT_LIMITS,
 } from "./conversation-share-content.js";
 
+import type { ANetOneProductServices } from "./anetOneProduct.js";
 import { toZhOrEnLocale } from "./locale.js";
 import type { Locale } from "./protocol.js";
 import {
@@ -54,6 +55,40 @@ export function localizeConversationShareUrl(shareUrl: string, locale: Locale): 
   // 分享站只有中英两套路径；非中文界面语言走英文站。
   url.pathname = `${CONVERSATION_SHARE_LOCALE_PATH_PREFIX[toZhOrEnLocale(locale)]}/share/${parsed.rawCode}`;
   return url.toString();
+}
+
+/** 已配置的分享服务地址：API 根地址与分享页根地址。 */
+export interface ConversationShareEndpoints {
+  /** 分享 API 根地址，形如 `https://share.example.com/api/v1`。 */
+  apiBaseUrl: string;
+  /** 分享页根地址；导入记录中的分享链接为 `<shareWebUrl>/<code>`。 */
+  shareWebUrl: string;
+}
+
+function readHttpEndpoint(value: string): string | null {
+  const trimmed = value.trim();
+  if (!trimmed) return null;
+  try {
+    const url = new URL(trimmed);
+    return url.protocol === "https:" || url.protocol === "http:"
+      ? trimmed.replace(/\/+$/u, "")
+      : null;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * 由产品配置得到分享服务地址。分享服务源（shareServiceOrigin）与分享页地址（shareWebUrl）
+ * 都是 http(s) 绝对地址时才返回；任一未配置时返回 null，分享功能关闭且不发出请求。
+ */
+export function resolveConversationShareEndpoints(
+  services: Pick<ANetOneProductServices, "shareServiceOrigin" | "shareWebUrl">,
+): ConversationShareEndpoints | null {
+  const origin = readHttpEndpoint(services.shareServiceOrigin);
+  const shareWebUrl = readHttpEndpoint(services.shareWebUrl);
+  if (!origin || !shareWebUrl) return null;
+  return { apiBaseUrl: `${origin}/api/v1`, shareWebUrl };
 }
 
 export const conversationShareAccessModeSchema = z.enum([

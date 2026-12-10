@@ -44,14 +44,12 @@ export interface SettingsShareTaskTarget {
 }
 
 export interface SettingsShareManagementProps {
-  /** 桌面登录态；未登录时只显示登录提示，不请求管理 API。 */
-  signedIn: boolean;
-  onLogin?: () => void;
   onOpenTask?: (target: SettingsShareTaskTarget) => void;
 }
 
 type ConfirmAction = { kind: "revoke" | "delete"; item: ConversationShareManagedItem };
-type LoadState = "loading" | "ready" | "login_required" | "error";
+/** unauthorized：分享服务拒绝了不带凭据的请求（本分发不提供分享服务的鉴权方案）。 */
+type LoadState = "loading" | "ready" | "unauthorized" | "error";
 
 const HOUR_MS = 60 * 60 * 1000;
 const DAY_MS = 24 * HOUR_MS;
@@ -287,16 +285,12 @@ function ManagedShareRow({
  * 设置页分享管理（桌面端，只读权限与有效期）。
  * 列表、分页游标、行状态与确认对话框只由本组件持有；服务端响应是唯一事实源，不做乐观更新。
  */
-export function SettingsShareManagement({
-  signedIn,
-  onLogin,
-  onOpenTask,
-}: SettingsShareManagementProps) {
+export function SettingsShareManagement({ onOpenTask }: SettingsShareManagementProps) {
   const { msg } = useMessage();
   const services = useBaseWorkspaceServices();
   const shareService = services.conversationShareService;
   const controller = services.windowControllerService;
-  const [state, setState] = useState<LoadState>(signedIn ? "loading" : "login_required");
+  const [state, setState] = useState<LoadState>("loading");
   const [items, setItems] = useState<ConversationShareManagedItem[]>([]);
   const [nextCursor, setNextCursor] = useState<string | undefined>();
   const [loadingMore, setLoadingMore] = useState(false);
@@ -306,7 +300,7 @@ export function SettingsShareManagement({
   const [rowErrors, setRowErrors] = useState<Readonly<Record<string, string>>>({});
   const [notice, setNotice] = useState<string | null>(null);
   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
-  // 登录态切换或重新加载后，旧请求的响应不得写回新列表。
+  // 重新加载后，旧请求的响应不得写回新列表。
   const generationRef = useRef(0);
 
   // 跳转目标只读 Host 本地索引：命中才显示「跳转对话」，未命中（其他设备、已删除、旧分享）不显示。
@@ -364,15 +358,11 @@ export function SettingsShareManagement({
     generationRef.current += 1;
     setItems([]);
     setNextCursor(undefined);
-    setState("login_required");
+    setState("unauthorized");
   }, []);
 
   const loadFirstPage = useCallback(async () => {
     const generation = ++generationRef.current;
-    if (!signedIn) {
-      setState("login_required");
-      return;
-    }
     setState("loading");
     setTargets({});
     try {
@@ -391,7 +381,7 @@ export function SettingsShareManagement({
       }
       setState("error");
     }
-  }, [handleAuthLost, resolveTargets, shareService, signedIn]);
+  }, [handleAuthLost, resolveTargets, shareService]);
 
   useEffect(() => {
     void loadFirstPage();
@@ -487,33 +477,25 @@ export function SettingsShareManagement({
     }
   };
 
-  if (state === "login_required") {
+  if (state === "unauthorized") {
     return (
       <section
         data-testid="share-management"
-        data-state="login_required"
+        data-state="unauthorized"
         className="rounded-xl border border-card-border bg-card p-6"
       >
-        <h2 className="text-ui-base font-medium">{msg("loginTitle")}</h2>
-        <p className="mt-2 text-ui-sm text-foreground-subtle">{msg("loginDescription")}</p>
-        {onLogin ? (
-          <Button className="mt-4" size="lg" onClick={onLogin}>
-            {msg("login")}
-          </Button>
-        ) : signedIn ? (
-          // Bugfix：已登录时 Root 不注入 onLogin。服务端 401 通常由 Host 全局登录失效流程清空 user，
-          // 页面随之进入未登录分支；但全局流程不触发时（本地取不到 token、401 属于已被替换的旧凭据），
-          // signedIn 保持 true、加载依赖不变，页面原先没有任何出口。这里提供重试，重新加载首屏。
-          <Button
-            className="mt-4"
-            variant="outline"
-            size="lg"
-            data-testid="share-management-retry"
-            onClick={() => void loadFirstPage()}
-          >
-            {msg("retry")}
-          </Button>
-        ) : null}
+        <h2 className="text-ui-base font-medium">{msg("unauthorizedTitle")}</h2>
+        <p className="mt-2 text-ui-sm text-foreground-subtle">{msg("unauthorizedDescription")}</p>
+        {/* 服务端的授权规则可能已调整，重试会重新加载首屏。 */}
+        <Button
+          className="mt-4"
+          variant="outline"
+          size="lg"
+          data-testid="share-management-retry"
+          onClick={() => void loadFirstPage()}
+        >
+          {msg("retry")}
+        </Button>
       </section>
     );
   }

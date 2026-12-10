@@ -853,8 +853,7 @@ const koKR: Record<string, string> = {
   "conversationShare.publishFailed": "공유 링크를 생성할 수 없습니다. 다시 시도하세요.",
   "conversationShare.error.authenticationRequired":
     "공유하기 전에 ANet One에 로그인하세요. 이미 로그인되어 있다면 다시 로그인한 후 시도하세요.",
-  "conversationShare.error.featureDisabled":
-    "현재 공유를 사용할 수 없습니다. 나중에 다시 시도하세요.",
+  "conversationShare.error.featureDisabled": "현재 공유를 사용할 수 없습니다.",
   "conversationShare.error.artifactNotAllowed":
     "미리 본 파일 유형 중 공유가 지원되지 않는 것이 있습니다. 해당 대화를 선택 해제하고 다시 시도하세요.",
   "conversationShare.error.limitExceeded":

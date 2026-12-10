@@ -115,10 +115,6 @@ const esES: Record<string, string> = {
     "No se pudo copiar la imagen. Comprueba el acceso al portapapeles e inténtalo de nuevo.",
   "archives.nav": "Gestión de archivados",
   "conversationShare.manage.nav": "Compartidos",
-  "conversationShare.manage.loginTitle": "Inicia sesión para gestionar lo que has compartido",
-  "conversationShare.manage.loginDescription":
-    "Inicia sesión con la cuenta que usaste para crear los enlaces compartidos.",
-  "conversationShare.manage.login": "Iniciar sesión",
   "conversationShare.manage.loading": "Cargando…",
   "conversationShare.manage.loadFailed": "No se pudieron cargar tus elementos compartidos.",
   "conversationShare.manage.retry": "Reintentar",
@@ -1193,7 +1189,7 @@ const esES: Record<string, string> = {
   "conversationShare.error.authenticationRequired":
     "Inicia sesión en ANet One antes de compartir. Si ya has iniciado sesión, vuelve a iniciarla e inténtalo de nuevo.",
   "conversationShare.error.featureDisabled":
-    "La función de compartir no está disponible en este momento. Inténtalo más tarde.",
+    "La función de compartir no está disponible en este momento.",
   "conversationShare.error.artifactNotAllowed":
     "Un tipo de archivo de vista previa no se puede compartir. Anula la selección de esa conversación e inténtalo de nuevo.",
   "conversationShare.error.limitExceeded":

@@ -238,8 +238,8 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
       data: { share_ids: seededShareIds },
     } = (await seed.json()) as { data: { share_ids: [string, string] } };
 
-    // 已登录但列表请求认证失效：业务码 3213 走 HTTP 400，不触发 Host 全局登录失效流程，
-    // 用来覆盖 signedIn 仍为 true 时页面必须有出口（重试）且重试后重新加载。
+    // 分享服务拒绝不带凭据的列表请求（业务码 3213）：页面显示授权被拒绝的说明，
+    // 必须有出口（重试），且重试后重新加载。
     const failNext = await fetch(`${link.origin}/api/v1/shares/__e2e/fail-next-manage`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -249,7 +249,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
 
     await $('[data-testid="task-settings-button"]').click();
     await $('[data-testid="settings-section-nav-shares"]').click();
-    await $('[data-testid="share-management"][data-state="login_required"]').waitForDisplayed({
+    await $('[data-testid="share-management"][data-state="unauthorized"]').waitForDisplayed({
       timeout: 30_000,
     });
     await $('[data-testid="share-management-retry"]').click();

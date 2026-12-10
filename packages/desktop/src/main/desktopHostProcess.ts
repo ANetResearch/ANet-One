@@ -71,6 +71,8 @@ export interface WindowBootstrapOptions {
   unavailableWorkspacePath?: string;
   windowKind?: "main" | "update-status";
   locale?: string;
+  /** 会话分享是否已配置（产品配置 shareServiceOrigin 与 shareWebUrl）；未配置时界面不提供分享入口。 */
+  conversationShareEnabled?: boolean;
 }
 
 export interface HostInitMessage {
@@ -135,6 +137,10 @@ export function loadWindow(
       unavailableWorkspacePath: bootstrap?.unavailableWorkspacePath,
       windowKind: bootstrap?.windowKind,
       locale: bootstrap?.locale,
+      conversationShare:
+        bootstrap?.conversationShareEnabled == null
+          ? undefined
+          : String(bootstrap.conversationShareEnabled),
     }).filter((entry): entry is [string, string] => entry[1] != null),
   );
 

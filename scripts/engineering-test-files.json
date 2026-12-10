@@ -171,6 +171,8 @@
   "packages/server/test/tsupConfig.test.ts",
   "packages/services/test/configServiceConsumers.test.ts",
   "packages/shared/test/anetOneProduct.test.ts",
+  "packages/shared/test/conversationShareEndpoints.test.ts",
+  "packages/ui/test/settingsPageConfigShares.test.ts",
   "packages/web/test/viteConfigLoad.test.ts",
   "packages/anet-one-server-cli/test/packaging.test.ts",
   "packages/anet-one-server-cli/test/stageRemoteAssetsCli.test.ts",

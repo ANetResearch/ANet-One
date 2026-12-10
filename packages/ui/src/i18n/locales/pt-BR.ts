@@ -114,10 +114,6 @@ const ptBR: Record<string, string> = {
     "Não foi possível copiar a imagem. Verifique o acesso à área de transferência e tente novamente.",
   "archives.nav": "Gerenciar arquivados",
   "conversationShare.manage.nav": "Compartilhamentos",
-  "conversationShare.manage.loginTitle": "Entre para gerenciar seus compartilhamentos",
-  "conversationShare.manage.loginDescription":
-    "Entre com a conta que você usou para criar os compartilhamentos.",
-  "conversationShare.manage.login": "Entrar",
   "conversationShare.manage.loading": "Carregando…",
   "conversationShare.manage.loadFailed": "Não foi possível carregar seus compartilhamentos.",
   "conversationShare.manage.retry": "Tentar novamente",
@@ -1176,8 +1172,7 @@ const ptBR: Record<string, string> = {
     "Não foi possível gerar o link de compartilhamento. Tente novamente.",
   "conversationShare.error.authenticationRequired":
     "Entre no ANet One antes de compartilhar. Se você já entrou, entre novamente e tente outra vez.",
-  "conversationShare.error.featureDisabled":
-    "O compartilhamento está indisponível no momento. Tente novamente mais tarde.",
+  "conversationShare.error.featureDisabled": "O compartilhamento está indisponível no momento.",
   "conversationShare.error.artifactNotAllowed":
     "Um tipo de arquivo pré-visualizado não é compatível com o compartilhamento. Desmarque essa conversa e tente novamente.",
   "conversationShare.error.limitExceeded":

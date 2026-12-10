@@ -180,3 +180,7 @@ Current patches
    * - ``0029-config-service.patch``
      - Client configuration, scenes and the built-in model catalogue are read
        only from the configured config service (:doc:`services`).
+   * - ``0030-sharing-configured.patch``
+     - Conversation sharing uses the configured share service and is off
+       without one; the vendor sign-in for sharing is removed
+       (:doc:`services`).

@@ -662,7 +662,8 @@ import {
   anetOneAccountAccessSchema,
   anetOneProviderAccountAccessSchema,
   ANET_ONE_VERSION,
-  buildRuntimeANetOneApiUrl,
+  resolveConversationShareEndpoints,
+  resolveRuntimeANetOneProductServices,
 } from "@anet-one/shared";
 
 // 这些 conversation-share 实现依赖 Node 文件系统；仅通过 @anet-one/services/node 暴露，
@@ -2892,30 +2893,32 @@ export function createLocalServices(options: {
     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
   });
-  const conversationShareClient = new ConversationShareHttpClient({
-    // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
-    // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
-    apiClient,
-    baseUrl: buildRuntimeANetOneApiUrl(process.env, "/api/v1"),
-    tokenProvider: async (): Promise<string | null> => {
-      const activeProvider = await oauthCredentialRepo.getActiveProvider();
-      if (!activeProvider) {
-        return null;
-      }
-      const tokenSet = await oauthCredentialRepo.loadTokenSet(activeProvider);
-      return tokenSet?.anetOneJwtToken ?? tokenSet?.accessToken ?? null;
-    },
-  });
+  // 分享服务地址来自产品配置（ANET_ONE_SHARE_SERVICE_ORIGIN / ANET_ONE_SHARE_WEB_URL），缺省为空。
+  // 未配置时注册不支持的实现：入口隐藏、导入报告不可用，不发出任何请求。
+  // 已配置时请求不携带任何凭据；分享服务的鉴权方案不在本分发范围内，由服务端自行决定是否放行。
+  const conversationShareEndpoints = resolveConversationShareEndpoints(
+    resolveRuntimeANetOneProductServices(process.env),
+  );
   const conversationShareService: IConversationShareServiceType = isDesktopAttachedRemote
     ? createUnsupportedConversationShareService({
         message: "Conversation publishing is not available for remote workspaces",
       })
-    : new ConversationShareService({
-        anetOneAgentService,
-        anetOneSessionService,
-        client: conversationShareClient,
-        artifactSource: createLocalConversationShareArtifactSource(),
-      });
+    : !conversationShareEndpoints
+      ? createUnsupportedConversationShareService({
+          message: "Conversation sharing is not configured in this distribution",
+        })
+      : new ConversationShareService({
+          anetOneAgentService,
+          anetOneSessionService,
+          // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
+          // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
+          client: new ConversationShareHttpClient({
+            apiClient,
+            baseUrl: conversationShareEndpoints.apiBaseUrl,
+          }),
+          artifactSource: createLocalConversationShareArtifactSource(),
+          shareWebUrl: conversationShareEndpoints.shareWebUrl,
+        });
   // 注册链上的懒工厂（如 OffPeak）会各自创建 tasks-index sqlite repo；先收集到本数组，
   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
   const sqliteReposToClose: Array<{ close(): void }> = [];

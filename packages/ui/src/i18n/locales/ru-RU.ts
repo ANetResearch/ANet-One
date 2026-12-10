@@ -876,7 +876,7 @@ const ruRU: Record<string, string> = {
   "conversationShare.publishFailed": "Не удалось создать ссылку. Повторите попытку.",
   "conversationShare.error.authenticationRequired":
     "Войдите в ANet One, чтобы поделиться. Если вы уже вошли, войдите снова и повторите попытку.",
-  "conversationShare.error.featureDisabled": "Публикация сейчас недоступна. Повторите позже.",
+  "conversationShare.error.featureDisabled": "Публикация сейчас недоступна.",
   "conversationShare.error.artifactNotAllowed":
     "Тип просматриваемого файла не поддерживается для публикации. Снимите выбор с этого диалога и повторите.",
   "conversationShare.error.limitExceeded":
