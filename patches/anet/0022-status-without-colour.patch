@@ -1,0 +1,319 @@
+Subject: Status without colour in settings, task rows and tool states
+
+Outside the theme tokens, some components still coloured states directly:
+green, yellow and red status dots (MCP servers, Computer Use), a green draft
+dot and a sky-blue unread dot in the project sidebar, amber warning boxes and
+text, per-kind colours for plugin component badges, coloured tool and queue
+state icons, blue links and radio buttons.
+
+States are now told apart by shape, icon and text: a solid dot in the text
+colour for a normal or unread state, a secondary colour for pending or
+warning, a hollow ring for an error; the icons (clock, check, cross) carry
+tool states; badges share one neutral style; links are underlined in the text
+colour; radio buttons use the primary colour. The code preview in settings
+uses the brand canvas.
+
+Colours chosen by the user (subagent and task-group colours) and colours of
+content (Mermaid diagrams, the terminal) are not changed.
+
+Files: packages/ui/src/settings/{StatusDot,McpServerList,McpSettingsSection,
+ ComputerUseSection,DataBaseDirControl,PluginComponentGroups,SkillsSection,
+ AutomationEditView,SettingsPageParts}.tsx,
+ packages/ui/src/project-sidebar/grouped/{task-row,draft-task-row}.tsx,
+ packages/ui/src/components/ai-elements/{tool,queue}.tsx
+---
+diff --git a/packages/ui/src/components/ai-elements/queue.tsx b/packages/ui/src/components/ai-elements/queue.tsx
+index 1f292333..52ae395a 100644
+--- a/packages/ui/src/components/ai-elements/queue.tsx
++++ b/packages/ui/src/components/ai-elements/queue.tsx
+@@ -66,8 +66,8 @@ const queueItemIndicatorIconMap = {
+ 
+ const queueItemIndicatorClassMap: Record<QueueItemStatus, string> = {
+   pending: "text-muted-foreground/70",
+-  in_progress: "text-blue-500",
+-  completed: "text-green-500",
++  in_progress: "text-foreground",
++  completed: "text-foreground-subtle",
+ };
+ 
+ export const QueueItemIndicator = ({
+diff --git a/packages/ui/src/components/ai-elements/tool.tsx b/packages/ui/src/components/ai-elements/tool.tsx
+index c2a605c3..46154294 100644
+--- a/packages/ui/src/components/ai-elements/tool.tsx
++++ b/packages/ui/src/components/ai-elements/tool.tsx
+@@ -57,13 +57,13 @@ const statusLabels: Record<ToolPart["state"], string> = {
+ };
+ 
+ const statusIcons: Record<ToolPart["state"], ReactNode> = {
+-  "approval-requested": <ClockIcon className="size-4 text-yellow-600" />,
+-  "approval-responded": <CheckCircleIcon className="size-4 text-blue-600" />,
++  "approval-requested": <ClockIcon className="size-4 text-foreground-subtle" />,
++  "approval-responded": <CheckCircleIcon className="size-4 text-foreground-subtle" />,
+   "input-available": <ClockIcon className="size-4 animate-pulse" />,
+   "input-streaming": <CircleIcon className="size-4" />,
+-  "output-available": <CheckCircleIcon className="size-4 text-green-600" />,
+-  "output-denied": <XCircleIcon className="size-4 text-orange-600" />,
+-  "output-error": <XCircleIcon className="size-4 text-red-600" />,
++  "output-available": <CheckCircleIcon className="size-4 text-foreground" />,
++  "output-denied": <XCircleIcon className="size-4 text-foreground-subtle" />,
++  "output-error": <XCircleIcon className="size-4 text-foreground" />,
+ };
+ 
+ export const getStatusBadge = (status: ToolPart["state"]) => (
+diff --git a/packages/ui/src/project-sidebar/grouped/draft-task-row.tsx b/packages/ui/src/project-sidebar/grouped/draft-task-row.tsx
+index 03d9d714..d455490d 100644
+--- a/packages/ui/src/project-sidebar/grouped/draft-task-row.tsx
++++ b/packages/ui/src/project-sidebar/grouped/draft-task-row.tsx
+@@ -72,7 +72,7 @@ export function GroupedDraftTaskRow({
+                 onClose && "group-hover/task-row:hidden",
+               )}
+             >
+-              <span className="size-1.5 rounded-full bg-green-500 dark:bg-green-400" />
++              <span className="size-1.5 rounded-full bg-foreground-subtle" />
+             </span>
+             {onClose ? (
+               <span className="absolute inset-0 hidden items-center justify-center group-hover/task-row:flex">
+diff --git a/packages/ui/src/project-sidebar/grouped/task-row.tsx b/packages/ui/src/project-sidebar/grouped/task-row.tsx
+index 92d67ba0..236cab47 100644
+--- a/packages/ui/src/project-sidebar/grouped/task-row.tsx
++++ b/packages/ui/src/project-sidebar/grouped/task-row.tsx
+@@ -134,10 +134,10 @@ function GroupedTaskRowComponent({
+   const worktreeLabel = formatWorktreeLabel(intl, task.worktreeRoot);
+   const statusDotClassName =
+     leadingIndicator === "error"
+-      ? "bg-destructive"
++      ? // 品牌标准不以颜色表达状态：未读为实心点，出错为空心圈。
++        "bg-transparent ring-1 ring-foreground"
+       : leadingIndicator === "unread"
+-        ? // Bugfix: grouped task 未读点需要和普通 task list 共用 sky 色，避免 brand 色在不同主题下表达漂移。
+-          "bg-sky-500 dark:bg-sky-400"
++        ? "bg-foreground"
+         : null;
+   const canShowHoverActions = !dragOverlay;
+   // 工作流运行行：分组行同样长在标题下；
+diff --git a/packages/ui/src/settings/AutomationEditView.tsx b/packages/ui/src/settings/AutomationEditView.tsx
+index bc0eeb5a..33a4cea4 100644
+--- a/packages/ui/src/settings/AutomationEditView.tsx
++++ b/packages/ui/src/settings/AutomationEditView.tsx
+@@ -982,10 +982,10 @@ function CustomRepeatDialog({
+                   <span
+                     className={cn(
+                       "flex size-4 items-center justify-center rounded-full border-[1.33px]",
+-                      !ends ? "border-[#4099FF] bg-[#4099FF]" : "border-border",
++                      !ends ? "border-primary bg-primary" : "border-border",
+                     )}
+                   >
+-                    {!ends ? <span className="size-1.5 rounded-full bg-white" /> : null}
++                    {!ends ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+                   </span>
+                 </span>
+                 {intl.formatMessage({
+@@ -1001,10 +1001,10 @@ function CustomRepeatDialog({
+                   <span
+                     className={cn(
+                       "flex size-4 items-center justify-center rounded-full border-[1.33px]",
+-                      ends ? "border-[#4099FF] bg-[#4099FF]" : "border-border",
++                      ends ? "border-primary bg-primary" : "border-border",
+                     )}
+                   >
+-                    {ends ? <span className="size-1.5 rounded-full bg-white" /> : null}
++                    {ends ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
+                   </span>
+                 </span>
+                 {intl.formatMessage({
+diff --git a/packages/ui/src/settings/ComputerUseSection.tsx b/packages/ui/src/settings/ComputerUseSection.tsx
+index 11ed362b..d3db7a8f 100644
+--- a/packages/ui/src/settings/ComputerUseSection.tsx
++++ b/packages/ui/src/settings/ComputerUseSection.tsx
+@@ -528,7 +528,7 @@ export function ComputerUseSection({
+         type="button"
+         variant="link"
+         size="sm"
+-        className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
++        className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
+         aria-label={intl.formatMessage({ id: labelId })}
+         title={intl.formatMessage({ id: labelId })}
+         disabled={!settled}
+diff --git a/packages/ui/src/settings/DataBaseDirControl.tsx b/packages/ui/src/settings/DataBaseDirControl.tsx
+index 02dc50c3..0f3671e0 100644
+--- a/packages/ui/src/settings/DataBaseDirControl.tsx
++++ b/packages/ui/src/settings/DataBaseDirControl.tsx
+@@ -138,7 +138,7 @@ export function DataBaseDirControl({
+         <p
+           data-testid={TID_SETTINGS_DATA_BASE_DIR_STATUS}
+           data-state="saved"
+-          className="text-ui-base text-amber-600 dark:text-amber-400"
++          className="text-ui-base text-foreground-subtle"
+         >
+           {intl.formatMessage({ id: "settings.dataBaseDirRestartRequired" })}
+         </p>
+diff --git a/packages/ui/src/settings/McpServerList.tsx b/packages/ui/src/settings/McpServerList.tsx
+index e85ed540..a400b257 100644
+--- a/packages/ui/src/settings/McpServerList.tsx
++++ b/packages/ui/src/settings/McpServerList.tsx
+@@ -29,23 +29,24 @@ export function McpStatusDot({
+   disabled?: boolean;
+   reason: string;
+ }) {
++  // 不以颜色表达状态：已连接为实心前景色，出错为空心圆，其余为次要色；悬停提示说明原因。
+   const color = disabled
+-    ? "text-foreground-subtlest"
++    ? "text-foreground-subtlest fill-current"
+     : status === "connected"
+-      ? "text-green-500"
++      ? "text-foreground fill-current"
+       : status === "connecting"
+-        ? "text-yellow-500"
++        ? "text-foreground-subtle"
+         : status === "error"
+-          ? "text-red-500"
++          ? "text-foreground fill-transparent"
+           : attention || status === "untrusted"
+-            ? "text-warning"
+-            : "text-foreground-subtlest";
++            ? "text-warning fill-current"
++            : "text-foreground-subtlest fill-current";
+ 
+   const icon =
+     !disabled && status === "connecting" ? (
+       <LoaderCircle className={`size-3 shrink-0 animate-spin ${color}`} aria-hidden="true" />
+     ) : (
+-      <CircleIcon className={`size-2.5 shrink-0 fill-current ${color}`} aria-hidden="true" />
++      <CircleIcon className={`size-2.5 shrink-0 ${color}`} aria-hidden="true" />
+     );
+ 
+   return (
+@@ -183,7 +184,7 @@ function McpServerItem({
+           <Button
+             variant="link"
+             size="sm"
+-            className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
++            className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
+             aria-label={openAuthorizationLabel}
+             data-testid={testId(TID_MCP_OPEN_AUTHORIZATION_BUTTON, server.name)}
+             title={openAuthorizationLabel}
+diff --git a/packages/ui/src/settings/McpSettingsSection.tsx b/packages/ui/src/settings/McpSettingsSection.tsx
+index 82a424f3..26c4db5d 100644
+--- a/packages/ui/src/settings/McpSettingsSection.tsx
++++ b/packages/ui/src/settings/McpSettingsSection.tsx
+@@ -526,7 +526,7 @@ function PluginMcpServerList({
+                 <Button
+                   variant="link"
+                   size="sm"
+-                  className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
++                  className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
+                   aria-label={openAuthorizationLabel}
+                   data-testid={testId(TID_MCP_OPEN_AUTHORIZATION_BUTTON, item.runtimeServerName)}
+                   title={openAuthorizationLabel}
+diff --git a/packages/ui/src/settings/PluginComponentGroups.tsx b/packages/ui/src/settings/PluginComponentGroups.tsx
+index 1e435c82..59a08733 100644
+--- a/packages/ui/src/settings/PluginComponentGroups.tsx
++++ b/packages/ui/src/settings/PluginComponentGroups.tsx
+@@ -17,13 +17,13 @@ export interface PluginComponentDisplayGroup {
+   items: PluginComponentDisplayItem[];
+ }
+ 
+-/** 组件分组徽标配色：复用主题里已有的 Tailwind 调色板做轻量底色，深浅主题均正确。 */
++/** 组件分组徽标：品牌标准不按功能着色，各类组件共用中性底色，由文字区分。 */
+ const COMPONENT_BADGE_STYLES: Record<ANetOnePluginComponentKind, string> = {
+-  agent: "bg-violet-500/15 text-violet-500 dark:text-violet-300",
+-  command: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
+-  skill: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
+-  hook: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
+-  mcp: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
++  agent: "bg-surface-hover text-foreground-subtle",
++  command: "bg-surface-hover text-foreground-subtle",
++  skill: "bg-surface-hover text-foreground-subtle",
++  hook: "bg-surface-hover text-foreground-subtle",
++  mcp: "bg-surface-hover text-foreground-subtle",
+ };
+ 
+ const COMPONENT_LABEL_IDS: Record<ANetOnePluginComponentKind, string> = {
+diff --git a/packages/ui/src/settings/SettingsPageParts.tsx b/packages/ui/src/settings/SettingsPageParts.tsx
+index 6126c32c..20325930 100644
+--- a/packages/ui/src/settings/SettingsPageParts.tsx
++++ b/packages/ui/src/settings/SettingsPageParts.tsx
+@@ -67,9 +67,9 @@ export function ThemePreviewCard({
+   const { intl } = useANetOneIntl();
+   const previewSurfaceClassName = mode === "light" ? "ring-1 ring-black/5" : "ring-1 ring-white/8";
+   const previewThemeStyle = {
+-    "--color-background": mode === "light" ? "#f8f8f8" : "#161616",
+-    "--color-card": mode === "light" ? "#f8f8f8" : "#161616",
+-    "--color-foreground": mode === "light" ? "#0d0d0d" : "#ffffff",
++    "--color-background": mode === "light" ? "#f9fafb" : "#0a0b0d",
++    "--color-card": mode === "light" ? "#f9fafb" : "#0a0b0d",
++    "--color-foreground": mode === "light" ? "#111316" : "#f9fafb",
+   } as CSSProperties;
+ 
+   return (
+diff --git a/packages/ui/src/settings/SkillsSection.tsx b/packages/ui/src/settings/SkillsSection.tsx
+index 2d697be5..fe15193c 100644
+--- a/packages/ui/src/settings/SkillsSection.tsx
++++ b/packages/ui/src/settings/SkillsSection.tsx
+@@ -732,7 +732,7 @@ export function SkillsSection({
+       ) : null}
+ 
+       {targetServiceResolution.rpcReady && diagnostics.length > 0 ? (
+-        <div className="overflow-hidden rounded-lg border border-amber-500/40 bg-amber-500/10 text-ui-base text-foreground">
++        <div className="overflow-hidden rounded-lg border border-border bg-surface text-ui-base text-foreground">
+           <button
+             type="button"
+             className="flex w-full items-center gap-2 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
+@@ -753,11 +753,11 @@ export function SkillsSection({
+             ) : (
+               <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
+             )}
+-            <AlertTriangle className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
++            <AlertTriangle className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
+             <span className="flex-1 truncate font-medium">{diagnosticsSummary}</span>
+           </button>
+           {diagnosticsOpen ? (
+-            <ul className="space-y-1 border-t border-amber-500/30 px-3 py-2">
++            <ul className="space-y-1 border-t border-border px-3 py-2">
+               {diagnostics.map((diagnostic, index) => (
+                 <li
+                   key={`${diagnostic.code}-${diagnostic.path ?? "no-path"}-${index}`}
+@@ -768,7 +768,7 @@ export function SkillsSection({
+                       className={
+                         diagnostic.severity === "error"
+                           ? "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-destructive"
+-                          : "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-amber-500"
++                          : "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-foreground-subtle"
+                       }
+                     >
+                       {diagnostic.severity}
+diff --git a/packages/ui/src/settings/StatusDot.tsx b/packages/ui/src/settings/StatusDot.tsx
+index 2f025d40..d0449b90 100644
+--- a/packages/ui/src/settings/StatusDot.tsx
++++ b/packages/ui/src/settings/StatusDot.tsx
+@@ -1,15 +1,16 @@
+-// 通用状态圆点：tone 映射颜色，spinning 用旋转 loader。复用于设置页多处状态指示
+-// (McpServerList 的连接态、Computer Use 的权限 / Helper 运行态)，统一圆点样式与配色，避免各处重写。
++// 通用状态圆点：tone 映射样式，spinning 用旋转 loader。复用于设置页多处状态指示
++// (McpServerList 的连接态、Computer Use 的权限 / Helper 运行态)，统一圆点样式，避免各处重写。
++// 品牌标准不以颜色表达状态：正常为实心前景色，提示为实心次要色，错误为空心圆；旁边的文字说明含义。
+ import { CircleIcon, LoaderCircle } from "lucide-react";
+ 
+ export type StatusDotTone = "green" | "amber" | "red" | "muted" | "subtle";
+ 
+ const TONE_CLASS: Record<StatusDotTone, string> = {
+-  green: "text-green-500",
+-  amber: "text-yellow-500",
+-  red: "text-red-500",
+-  muted: "text-muted-foreground",
+-  subtle: "text-foreground-subtle",
++  green: "text-foreground fill-current",
++  amber: "text-foreground-subtle fill-current",
++  red: "text-foreground fill-transparent",
++  muted: "text-muted-foreground fill-current",
++  subtle: "text-foreground-subtle fill-current",
+ };
+ 
+ export function StatusDot({ tone, spinning }: { tone: StatusDotTone; spinning?: boolean }) {
+@@ -17,5 +18,5 @@ export function StatusDot({ tone, spinning }: { tone: StatusDotTone; spinning?:
+   if (spinning) {
+     return <LoaderCircle className={`size-3 animate-spin ${color}`} />;
+   }
+-  return <CircleIcon className={`size-2 fill-current ${color}`} />;
++  return <CircleIcon className={`size-2 ${color}`} />;
+ }

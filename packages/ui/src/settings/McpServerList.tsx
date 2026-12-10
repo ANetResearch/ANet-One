@@ -29,23 +29,24 @@ export function McpStatusDot({
   disabled?: boolean;
   reason: string;
 }) {
+  // 不以颜色表达状态：已连接为实心前景色，出错为空心圆，其余为次要色；悬停提示说明原因。
   const color = disabled
-    ? "text-foreground-subtlest"
+    ? "text-foreground-subtlest fill-current"
     : status === "connected"
-      ? "text-green-500"
+      ? "text-foreground fill-current"
       : status === "connecting"
-        ? "text-yellow-500"
+        ? "text-foreground-subtle"
         : status === "error"
-          ? "text-red-500"
+          ? "text-foreground fill-transparent"
           : attention || status === "untrusted"
-            ? "text-warning"
-            : "text-foreground-subtlest";
+            ? "text-warning fill-current"
+            : "text-foreground-subtlest fill-current";
 
   const icon =
     !disabled && status === "connecting" ? (
       <LoaderCircle className={`size-3 shrink-0 animate-spin ${color}`} aria-hidden="true" />
     ) : (
-      <CircleIcon className={`size-2.5 shrink-0 fill-current ${color}`} aria-hidden="true" />
+      <CircleIcon className={`size-2.5 shrink-0 ${color}`} aria-hidden="true" />
     );
 
   return (
@@ -183,7 +184,7 @@ function McpServerItem({
           <Button
             variant="link"
             size="sm"
-            className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
+            className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
             aria-label={openAuthorizationLabel}
             data-testid={testId(TID_MCP_OPEN_AUTHORIZATION_BUTTON, server.name)}
             title={openAuthorizationLabel}

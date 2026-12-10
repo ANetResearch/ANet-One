@@ -67,9 +67,9 @@ export function ThemePreviewCard({
   const { intl } = useANetOneIntl();
   const previewSurfaceClassName = mode === "light" ? "ring-1 ring-black/5" : "ring-1 ring-white/8";
   const previewThemeStyle = {
-    "--color-background": mode === "light" ? "#f8f8f8" : "#161616",
-    "--color-card": mode === "light" ? "#f8f8f8" : "#161616",
-    "--color-foreground": mode === "light" ? "#0d0d0d" : "#ffffff",
+    "--color-background": mode === "light" ? "#f9fafb" : "#0a0b0d",
+    "--color-card": mode === "light" ? "#f9fafb" : "#0a0b0d",
+    "--color-foreground": mode === "light" ? "#111316" : "#f9fafb",
   } as CSSProperties;
 
   return (

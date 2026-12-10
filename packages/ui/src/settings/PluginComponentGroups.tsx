@@ -17,13 +17,13 @@ export interface PluginComponentDisplayGroup {
   items: PluginComponentDisplayItem[];
 }
 
-/** 组件分组徽标配色：复用主题里已有的 Tailwind 调色板做轻量底色，深浅主题均正确。 */
+/** 组件分组徽标：品牌标准不按功能着色，各类组件共用中性底色，由文字区分。 */
 const COMPONENT_BADGE_STYLES: Record<ANetOnePluginComponentKind, string> = {
-  agent: "bg-violet-500/15 text-violet-500 dark:text-violet-300",
-  command: "bg-sky-500/15 text-sky-600 dark:text-sky-300",
-  skill: "bg-emerald-500/15 text-emerald-600 dark:text-emerald-300",
-  hook: "bg-amber-500/15 text-amber-600 dark:text-amber-300",
-  mcp: "bg-slate-500/15 text-slate-600 dark:text-slate-300",
+  agent: "bg-surface-hover text-foreground-subtle",
+  command: "bg-surface-hover text-foreground-subtle",
+  skill: "bg-surface-hover text-foreground-subtle",
+  hook: "bg-surface-hover text-foreground-subtle",
+  mcp: "bg-surface-hover text-foreground-subtle",
 };
 
 const COMPONENT_LABEL_IDS: Record<ANetOnePluginComponentKind, string> = {

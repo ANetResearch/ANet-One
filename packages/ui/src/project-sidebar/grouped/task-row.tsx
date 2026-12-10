@@ -134,10 +134,10 @@ function GroupedTaskRowComponent({
   const worktreeLabel = formatWorktreeLabel(intl, task.worktreeRoot);
   const statusDotClassName =
     leadingIndicator === "error"
-      ? "bg-destructive"
+      ? // 品牌标准不以颜色表达状态：未读为实心点，出错为空心圈。
+        "bg-transparent ring-1 ring-foreground"
       : leadingIndicator === "unread"
-        ? // Bugfix: grouped task 未读点需要和普通 task list 共用 sky 色，避免 brand 色在不同主题下表达漂移。
-          "bg-sky-500 dark:bg-sky-400"
+        ? "bg-foreground"
         : null;
   const canShowHoverActions = !dragOverlay;
   // 工作流运行行：分组行同样长在标题下；

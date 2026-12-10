@@ -154,3 +154,6 @@ Current patches
    * - ``0021-dot-grid-surfaces.patch``
      - Onboarding, sign-in and plugin detail headers use the dot grid instead
        of animated blue meshes and gradients (:doc:`brand`).
+   * - ``0022-status-without-colour.patch``
+     - Status dots, badges, warnings, tool states and links outside the theme
+       tokens no longer use colour to carry meaning (:doc:`brand`).

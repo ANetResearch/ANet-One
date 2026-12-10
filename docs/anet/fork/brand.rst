@@ -113,8 +113,14 @@ with it.
      - grey scale
      - grey scale
 
+Outside the tokens, components follow the same rule: a state is told apart by
+shape, icon and text, not by colour (a solid dot for a normal or unread state,
+a secondary colour for pending or warning, a hollow ring for an error); links
+are underlined in the text colour.
+
 The brand red ``#E60000`` is reserved for emphasis and is not a status colour.
-Content keeps its own colours: the terminal's ANSI palette, the added and
+Colours chosen by the user, such as the colour of a subagent or of a task
+group, are kept. Content keeps its own colours: the terminal's ANSI palette, the added and
 removed lines of a diff, syntax highlighting, charts and pages produced by the
 user or a model, third-party service logos.
 
