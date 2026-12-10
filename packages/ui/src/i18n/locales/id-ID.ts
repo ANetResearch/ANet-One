@@ -24,7 +24,7 @@ const idID: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "{name} sedang digunakan oleh Agent. Coba lagi nanti.",
   "resourceManager.storage.category.preinstalledTools": "Alat prainstal",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Alat dokumen terkelola. Hapus melalui Bantuan → Alat prainstal.",
+    "Alat dokumen terkelola. Untuk menghapusnya, buka menu Bantuan lalu pilih Alat prainstal.",
   "preinstalledTools.autoInstall": "Prainstal otomatis",
   "preinstalledTools.entryOutOfSync":
     "Pengaturan Anda tersimpan tetapi belum berlaku. Silakan coba lagi.",
@@ -45,7 +45,7 @@ const idID: Record<string, string> = {
     "Untuk konversi dokumen ke PDF, konversi presentasi, dan penghitungan ulang rumus spreadsheet",
   "preinstalledTools.loading": "Memuat…",
   "preinstalledTools.loadFailed":
-    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Bantuan → Ekspor log.",
+    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Ekspor log di menu Bantuan.",
   "preinstalledTools.unavailable": "Versi ini belum menyediakan alat ini.",
   "preinstalledTools.readyInfo": "Versi {version} · {size} GB digunakan",
   "preinstalledTools.downloadInfo": "Mengunduh {loaded} / {total} MB",
@@ -65,7 +65,7 @@ const idID: Record<string, string> = {
   "preinstalledTools.error.checksum": "File yang diunduh rusak. Silakan coba lagi.",
   "preinstalledTools.error.extract": "Ekstraksi gagal. Silakan coba lagi.",
   "preinstalledTools.error.runtime":
-    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Bantuan → Ekspor log.",
+    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Ekspor log di menu Bantuan.",
   "preinstalledTools.error.unsupported": "Sistem ini belum didukung.",
   "chat.capsule.todo.running": "Sedang berjalan",
   "chat.capsule.todo.completed": "Selesai",
@@ -2067,7 +2067,7 @@ const idID: Record<string, string> = {
   "browser.loadError.title": "Halaman ini tidak dapat dibuka",
   "browser.loadError.certTitle": "Sertifikat HTTPS situs ini tidak dipercaya",
   "browser.loadError.certHint":
-    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di Pengaturan → Browser → Keamanan, lalu mulai ulang aplikasi untuk mengaksesnya.',
+    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di bagian Keamanan pada pengaturan Browser, lalu mulai ulang aplikasi untuk mengaksesnya.',
   "browser.loadError.retry": "Muat ulang",
   "browser.resizeDuringOperationWarning":
     "Ukuran browser berubah dan dapat memengaruhi tindakan otomatis yang sedang berlangsung",
@@ -3440,7 +3440,7 @@ const idID: Record<string, string> = {
   "settings.source.update": "Perbarui",
   "settings.source.updateNow": "Perbarui sekarang",
   "sourceServer.updateAvailableToast":
-    "Pembaruan tersedia untuk {source}\nVersi perangkat: {current} → {available}.",
+    "Pembaruan tersedia untuk {source}\nVersi perangkat {current}, versi tersedia {available}.",
   "sourceServer.updateRequiredToast":
     "{source} harus diperbarui sebelum dapat terhubung\nVersi saat ini: {current}. Versi yang diperlukan: {available}.",
   "sourceServer.updateStartedToast": "Memperbarui {source}…",
@@ -3458,7 +3458,7 @@ const idID: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Gagal memulai ulang layanan jarak jauh di {source}. Lihat detail.",
   "sourceServer.controllerUpdateAvailableToast":
-    "Pembaruan ANet One tersedia untuk {source}\nDesktop: {current} → {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
+    "Pembaruan ANet One tersedia untuk {source}\nVersi desktop {current}, versi tersedia {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
   "settings.source.forceUpdate": "Paksa pembaruan",
   "settings.source.forceUpdateTitle": "Paksa pembaruan perangkat ini?",
   "settings.source.forceUpdateDescription":
@@ -3903,7 +3903,7 @@ const idID: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Misalnya: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Gagal menyimpan bahasa balasan",
   "settings.replyLanguageLocalOnly":
-    "Bahasa balasan hanya dapat diatur di desktop lokal. Buka Pengaturan → Perilaku dan alat di aplikasi desktop.",
+    "Bahasa balasan hanya dapat diatur di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Perilaku dan alat.",
   "settings.memory": "Memori",
   "settings.personalization.title": "Personalisasi",
   "settings.personalization.description":
@@ -3914,7 +3914,7 @@ const idID: Record<string, string> = {
   "settings.personalization.saveFailed": "Gagal menyimpan. Periksa log",
   "settings.personalization.loadFailed": "Gagal memuat instruksi kustom. Periksa log",
   "settings.personalization.localOnly":
-    "Instruksi kustom hanya dapat diedit di desktop lokal. Buka Pengaturan → Personalisasi di aplikasi desktop.",
+    "Instruksi kustom hanya dapat diedit di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Personalisasi.",
   "settings.personalization.unsaved": "Perubahan belum disimpan",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -5299,7 +5299,7 @@ const idID: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Copot plugin",
   "settings.plugins.detail.uninstall": "Copot",
   "settings.plugins.detail.update": "Perbarui",
-  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia → v{version}",
+  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia: v{version}",
   "settings.plugins.detail.versionChanged": "Versi lain tersedia",
   "settings.plugins.detail.updateNewSessionsNote": "Berlaku di sesi baru",
   "settings.plugins.checkForUpdates": "Periksa pembaruan",
@@ -6025,7 +6025,7 @@ const idID: Record<string, string> = {
   "chat.contextCompaction.retrying": "Mencoba lagi mengompresi konteks ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Konteks sudah mutakhir dan tidak perlu dikompresi",
   "chat.contextCompaction.completed": "Konteks telah dikompresi",
-  "chat.modelChange.switched": "Model berganti: {from} → {to}",
+  "chat.modelChange.switched": "Model berganti dari {from} ke {to}",
   "chat.modelChange.using": "Menggunakan {model}",
   "chat.contextCompaction.completedAuto": "Konteks telah dikompresi secara otomatis",
   "chat.contextCompaction.failed": "Kompresi konteks gagal",
@@ -6446,6 +6446,7 @@ const idID: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "model sesi",
   "chat.workflowLaunch.settings.defaultLimit": "default",
   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
+  "chat.workflowLaunch.settings.changedValue": "dari {from} ke {to}",
   "chat.toolCall.workflow.save.saving": "Sedang menyimpan alur kerja",
   "chat.toolCall.workflow.save.saved": "Alur kerja tersimpan",
   "chat.toolCall.workflow.save.overwrite": "timpa",
@@ -6964,8 +6965,10 @@ const idID: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Menunggu penyedia ({reason}) · coba lagi dalam {seconds} detik",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Permintaan dikirim",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Konkurensi {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Batas konkurensi {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Konkurensi berubah dari {previous} ke {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Batas konkurensi berubah dari {previous} ke {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "laju permintaan dibatasi",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "kelebihan beban",
   "chat.toolCall.workflow.run.throttle.reason.transient": "kesalahan sementara",

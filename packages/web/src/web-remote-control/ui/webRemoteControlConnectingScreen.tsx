@@ -116,7 +116,7 @@ export function WebRemoteControlLoadingScreen({
         {stage.description ? (
           <p className="mt-1.5 max-w-xs text-ui-sm text-foreground-subtlest">{stage.description}</p>
         ) : null}
-        <ol className="mt-5 flex gap-1.5" aria-label={copy.steps.join(" → ")}>
+        <ol className="mt-5 flex gap-1.5" aria-label={copy.steps.join(", ")}>
           {copy.steps.map((step, index) => (
             <li
               key={step}

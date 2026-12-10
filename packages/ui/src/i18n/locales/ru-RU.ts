@@ -1642,7 +1642,7 @@ const ruRU: Record<string, string> = {
   "browser.loadError.title": "Не удалось открыть страницу",
   "browser.loadError.certTitle": "HTTPS-сертификат этого сайта не является доверенным",
   "browser.loadError.certHint":
-    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Настройки → Браузер → Безопасность» и перезапустите приложение.",
+    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Безопасность» настроек браузера и перезапустите приложение.",
   "browser.loadError.retry": "Перезагрузить",
   "browser.resizeDuringOperationWarning":
     "Размер браузера изменился, это может повлиять на текущее автоматическое действие",
@@ -3014,7 +3014,7 @@ const ruRU: Record<string, string> = {
   "settings.source.update": "Обновить",
   "settings.source.updateNow": "Обновить сейчас",
   "sourceServer.updateAvailableToast":
-    "Для {source} доступно обновление\nУстройство {current} → {available}.",
+    "Для {source} доступно обновление\nВерсия на устройстве {current}, доступная версия {available}.",
   "sourceServer.updateRequiredToast":
     "{source} нужно обновить перед подключением\nТекущая {current}; требуется {available}.",
   "sourceServer.updateStartedToast": "Обновление {source}…",
@@ -3031,7 +3031,7 @@ const ruRU: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Не удалось перезапустить удалённый сервис на {source}. См. подробности.",
   "sourceServer.controllerUpdateAvailableToast":
-    "Для {source} есть обновление ANetOne\nПриложение {current} → {available}; обновите ANet One под этот источник.",
+    "Для {source} есть обновление ANet One\nВерсия приложения {current}, доступная версия {available}; обновите ANet One под этот источник.",
   "settings.source.forceUpdate": "Принудительное обновление",
   "settings.source.forceUpdateTitle": "Принудительно обновить это устройство?",
   "settings.source.forceUpdateDescription":
@@ -3479,7 +3479,7 @@ const ruRU: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Например: Русский, English, 日本語",
   "settings.replyLanguageSaveError": "Не удалось сохранить язык ответов",
   "settings.replyLanguageLocalOnly":
-    "Язык ответов можно задать только в локальном приложении. Откройте «Настройки → Поведение и инструменты» в настольном приложении.",
+    "Язык ответов можно задать только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Поведение и инструменты».",
   "settings.memory": "Память",
   "settings.personalization.title": "Персонализация",
   "settings.personalization.description":
@@ -3491,7 +3491,7 @@ const ruRU: Record<string, string> = {
   "settings.personalization.loadFailed":
     "Не удалось загрузить пользовательские инструкции. Проверьте логи",
   "settings.personalization.localOnly":
-    "Пользовательские инструкции можно изменить только в локальном приложении. Откройте «Настройки → Персонализация» в настольном приложении.",
+    "Пользовательские инструкции можно изменить только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Персонализация».",
   "settings.personalization.unsaved": "Несохранённые изменения",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4876,7 +4876,7 @@ const ruRU: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Удалить плагин",
   "settings.plugins.detail.uninstall": "Удалить",
   "settings.plugins.detail.update": "Обновить",
-  "settings.plugins.detail.updateAvailable": "Доступно обновление → v{version}",
+  "settings.plugins.detail.updateAvailable": "Доступно обновление: v{version}",
   "settings.plugins.detail.versionChanged": "Доступна другая версия",
   "settings.plugins.detail.updateNewSessionsNote": "Вступит в силу в новых сеансах",
   "settings.plugins.checkForUpdates": "Проверить обновления",
@@ -5582,7 +5582,7 @@ const ruRU: Record<string, string> = {
   "chat.contextCompaction.retrying": "Повтор сжатия контекста ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Контекст актуален; сжатие не требуется",
   "chat.contextCompaction.completed": "Контекст сжат",
-  "chat.modelChange.switched": "Модель переключена: {from} → {to}",
+  "chat.modelChange.switched": "Модель переключена с {from} на {to}",
   "chat.modelChange.using": "Используется {model}",
   "chat.contextCompaction.completedAuto": "Контекст сжат автоматически",
   "chat.contextCompaction.failed": "Не удалось сжать контекст",
@@ -5802,7 +5802,7 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.sendMessage.target": "Целевой субагент",
   "chat.toolCall.sendMessage.summary": "Сводка",
   "chat.toolCall.sendMessage.message": "Сообщение",
-  "chat.toolCall.sendMessage.to": "→",
+  "chat.toolCall.sendMessage.to": "кому",
   "chat.toolCall.respondToCoordinator.replying": "Ответ",
   "chat.toolCall.respondToCoordinator.queued": "Ответ в очереди",
   "chat.toolCall.respondToCoordinator.completed": "Завершено",
@@ -5978,6 +5978,7 @@ const ruRU: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "модель сеанса",
   "chat.workflowLaunch.settings.defaultLimit": "по умолчанию",
   "chat.workflowLaunch.settings.defaultLimitValue": "по умолчанию {n}",
+  "chat.workflowLaunch.settings.changedValue": "с {from} на {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6513,9 +6514,11 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Ожидание провайдера ({reason}) · повтор через {seconds} с",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Запрос отправлен",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Параллельность {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Параллельность изменена с {previous} на {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Лимит параллельности {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Лимит параллельности изменён с {previous} на {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "превышен лимит запросов",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "перегрузка",
   "chat.toolCall.workflow.run.throttle.reason.transient": "временная ошибка",

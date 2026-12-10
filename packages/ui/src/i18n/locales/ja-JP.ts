@@ -1661,7 +1661,7 @@ const jaJP: Record<string, string> = {
   "browser.loadError.title": "このページを開けませんでした",
   "browser.loadError.certTitle": "このサイトの HTTPS 証明書は信頼されていません",
   "browser.loadError.certHint":
-    "このアドレスを信頼できる場合は、設定 → ブラウザ → セキュリティで「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
+    "このアドレスを信頼できる場合は、ブラウザ設定の「セキュリティ」で「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
   "browser.loadError.retry": "再読み込み",
   "browser.resizeDuringOperationWarning":
     "ブラウザのサイズが変更されました。現在の自動操作に影響する可能性があります",
@@ -3038,7 +3038,7 @@ const jaJP: Record<string, string> = {
   "settings.source.update": "更新",
   "settings.source.updateNow": "今すぐ更新",
   "sourceServer.updateAvailableToast":
-    "{source}に更新があります\nデバイス {current} → {available}。",
+    "{source}に更新があります\nデバイスのバージョン {current}、利用可能なバージョン {available}。",
   "sourceServer.updateRequiredToast":
     "{source}は接続する前に更新が必要です\n現在 {current}、必要 {available}。",
   "sourceServer.updateStartedToast": "{source}を更新中…",
@@ -3055,7 +3055,7 @@ const jaJP: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source}のリモートサービスを再起動できませんでした。詳細を確認してください。",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} 向けの ANet One の更新があります\nデスクトップ {current} → {available}。この Source に合わせて ANet One を更新してください。",
+    "{source} 向けの ANet One の更新があります\nデスクトップのバージョン {current}、利用可能なバージョン {available}。この Source に合わせて ANet One を更新してください。",
   "settings.source.forceUpdate": "強制更新",
   "settings.source.forceUpdateTitle": "このデバイスを強制更新しますか？",
   "settings.source.forceUpdateDescription":
@@ -3501,7 +3501,7 @@ const jaJP: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "例：日本語、English、简体中文",
   "settings.replyLanguageSaveError": "応答言語を保存できませんでした",
   "settings.replyLanguageLocalOnly":
-    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで 設定 → 動作とツール を開いてください。",
+    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで「設定」を開き、「動作とツール」を選択してください。",
   "settings.memory": "メモリ",
   "settings.personalization.title": "パーソナライズ",
   "settings.personalization.description":
@@ -3513,7 +3513,7 @@ const jaJP: Record<string, string> = {
   "settings.personalization.loadFailed":
     "カスタム指示を読み込めませんでした。ログを確認してください",
   "settings.personalization.localOnly":
-    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで 設定 → パーソナライズ を開いてください。",
+    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで「設定」を開き、「パーソナライズ」を選択してください。",
   "settings.personalization.unsaved": "未保存の変更",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4901,7 +4901,7 @@ const jaJP: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "プラグインをアンインストール",
   "settings.plugins.detail.uninstall": "アンインストール",
   "settings.plugins.detail.update": "更新",
-  "settings.plugins.detail.updateAvailable": "アップデートがあります → v{version}",
+  "settings.plugins.detail.updateAvailable": "アップデートがあります（v{version}）",
   "settings.plugins.detail.versionChanged": "別のバージョンが利用可能です",
   "settings.plugins.detail.updateNewSessionsNote": "新しいセッションで有効になります",
   "settings.plugins.checkForUpdates": "アップデートを確認",
@@ -5607,7 +5607,7 @@ const jaJP: Record<string, string> = {
   "chat.contextCompaction.retrying": "コンテキストの圧縮を再試行中（{attempt}/{maxAttempts}）",
   "chat.contextCompaction.skipped": "コンテキストは最新のため、圧縮は不要です",
   "chat.contextCompaction.completed": "コンテキストを圧縮しました",
-  "chat.modelChange.switched": "モデルを切り替えました {from} → {to}",
+  "chat.modelChange.switched": "モデルを {from} から {to} に切り替えました",
   "chat.modelChange.using": "{model}を使用中",
   "chat.contextCompaction.completedAuto": "コンテキストを自動的に圧縮しました",
   "chat.contextCompaction.failed": "コンテキストの圧縮に失敗しました",
@@ -6008,6 +6008,7 @@ const jaJP: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "セッションのモデル",
   "chat.workflowLaunch.settings.defaultLimit": "デフォルト",
   "chat.workflowLaunch.settings.defaultLimitValue": "デフォルト {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} から {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6543,9 +6544,11 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "プロバイダーを待機中（{reason}）· {seconds}秒後に再試行",
   "chat.toolCall.workflow.run.event.nodeExecuting": "リクエストを送信しました",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "同時実行数 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "同時実行数を {previous} から {next} に変更しました",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "同時実行数の上限 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "同時実行数の上限を {previous} から {next} に変更しました",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "レート制限",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "過負荷",
   "chat.toolCall.workflow.run.throttle.reason.transient": "一時的なエラー",

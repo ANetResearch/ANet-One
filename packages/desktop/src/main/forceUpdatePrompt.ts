@@ -191,18 +191,8 @@ function renderForceUpdatePromptHtml(text: ForceUpdateDialogText, locale: Locale
       cursor: pointer;
       -webkit-app-region: no-drag;
     }
-    /* Bugfix: 字体字符 × 的字形基线会让视觉中心偏移，改用两条线保证和主窗口关闭按钮一致居中。 */
-    .close::before,
-    .close::after {
-      content: "";
-      position: absolute;
-      width: 15px;
-      height: 2px;
-      border-radius: 999px;
-      background: currentColor;
-    }
-    .close::before { transform: rotate(45deg); }
-    .close::after { transform: rotate(-45deg); }
+    /* 关闭图标为 Lucide X 线条（不用字体字符），与主窗口关闭按钮一致居中。 */
+    .close svg { width: 16px; height: 16px; }
     .close:hover { background: #f8f8f8; color: #0d0d0d; }
     .content {
       padding: 18px 20px 20px;
@@ -306,7 +296,7 @@ function renderForceUpdatePromptHtml(text: ForceUpdateDialogText, locale: Locale
           <div class="brand-icon">${icon ? `<img src="${icon}" alt="" />` : "Z"}</div>
           <div class="brand-title">ANet One</div>
         </div>
-        <button class="close" type="button" data-action="quit" aria-label="${escapeHtml(text.quitButton)}">×</button>
+        <button class="close" type="button" data-action="quit" aria-label="${escapeHtml(text.quitButton)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
       </header>
       <section class="content">
         <div class="hero">

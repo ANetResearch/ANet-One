@@ -1,3 +1,4 @@
+import { CircleAlert } from "lucide-react";
 import { Button } from "@anet-one/ui/button";
 import type { WebRemoteControlFailure } from "@anet-one/shared";
 
@@ -60,10 +61,10 @@ export function WebRemoteControlFailureScreen({
       <main className="w-full max-w-md rounded-xl border border-card-border bg-card p-5 shadow-sm">
         <div className="flex items-start gap-3">
           <div
-            className={`flex size-10 shrink-0 items-center justify-center rounded-lg border text-ui-lg font-semibold ${toneClassName.icon}`}
+            className={`flex size-10 shrink-0 items-center justify-center rounded-lg border ${toneClassName.icon}`}
             aria-hidden="true"
           >
-            !
+            <CircleAlert className="size-5" />
           </div>
           <div className="min-w-0 flex-1">
             <div

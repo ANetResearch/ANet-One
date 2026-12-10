@@ -22,7 +22,7 @@ const trTR: Record<string, string> = {
     "Ajan şu anda {name} aracını kullanıyor. Daha sonra tekrar deneyin.",
   "resourceManager.storage.category.preinstalledTools": "Önceden yüklenmiş araçlar",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Yönetilen belge araçları. Bunları Yardım → Önceden yüklenmiş araçlar bölümünden silin.",
+    "Yönetilen belge araçları. Bunları silmek için Yardım menüsünü açıp Önceden yüklenmiş araçlar seçeneğini belirleyin.",
   "preinstalledTools.autoInstall": "Otomatik ön kurulum",
   "preinstalledTools.entryOutOfSync":
     "Ayarınız kaydedildi ancak henüz uygulanmadı. Tekrar deneyin.",
@@ -43,7 +43,7 @@ const trTR: Record<string, string> = {
     "Belgeleri PDF biçimine dönüştürür, sunumları dönüştürür ve elektronik tablo formüllerini yeniden hesaplar",
   "preinstalledTools.loading": "Yükleniyor...",
   "preinstalledTools.loadFailed":
-    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
   "preinstalledTools.unavailable": "Bu araç henüz bu sürümde sunulmuyor.",
   "preinstalledTools.readyInfo": "Sürüm {version} · Kullanılan alan: {size} GB",
   "preinstalledTools.downloadInfo": "İndiriliyor: {loaded} / {total} MB",
@@ -64,7 +64,7 @@ const trTR: Record<string, string> = {
   "preinstalledTools.error.checksum": "İndirilen dosya bozuk. Tekrar deneyin.",
   "preinstalledTools.error.extract": "Dosyalar çıkarılamadı. Tekrar deneyin.",
   "preinstalledTools.error.runtime":
-    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
   "preinstalledTools.error.unsupported": "Bu sistem henüz desteklenmiyor.",
   "chat.capsule.todo.running": "Devam ediyor",
   "chat.capsule.todo.completed": "Tamamlandı",
@@ -2091,7 +2091,7 @@ const trTR: Record<string, string> = {
   "browser.loadError.title": "Bu sayfa açılamadı",
   "browser.loadError.certTitle": "Bu sitenin HTTPS sertifikasına güvenilmiyor",
   "browser.loadError.certHint":
-    'Bu adrese güveniyorsanız Ayarlar → Tarayıcı → Güvenlik altında "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
+    'Bu adrese güveniyorsanız Tarayıcı ayarlarının Güvenlik bölümünde "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
   "browser.loadError.retry": "Yeniden yükle",
   "browser.resizeDuringOperationWarning":
     "Tarayıcı boyutu değişti. Bu, devam eden otomatik işlemi etkileyebilir",
@@ -3456,7 +3456,7 @@ const trTR: Record<string, string> = {
   "settings.source.update": "Güncelle",
   "settings.source.updateNow": "Şimdi güncelle",
   "sourceServer.updateAvailableToast":
-    "{source} için güncelleme var\nCihaz sürümü: {current} → {available}.",
+    "{source} için güncelleme var\nCihaz sürümü {current}, kullanılabilir sürüm {available}.",
   "sourceServer.updateRequiredToast":
     "{source} bağlanmadan önce güncellenmeli\nMevcut sürüm: {current}. Gereken sürüm: {available}.",
   "sourceServer.updateStartedToast": "{source} güncelleniyor…",
@@ -3474,7 +3474,7 @@ const trTR: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source} üzerindeki uzak hizmet yeniden başlatılamadı. Ayrıntıları görüntüleyin.",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü: {current} → {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
+    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü {current}, kullanılabilir sürüm {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
   "settings.source.forceUpdate": "Güncellemeyi zorla",
   "settings.source.forceUpdateTitle": "Bu cihaz zorla güncellensin mi?",
   "settings.source.forceUpdateDescription":
@@ -3914,7 +3914,7 @@ const trTR: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Örneğin: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Yanıt dili kaydedilemedi",
   "settings.replyLanguageLocalOnly":
-    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar → Davranış ve araçlar bölümünü açın.",
+    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar’ı açıp Davranış ve araçlar bölümünü seçin.",
   "settings.memory": "Bellek",
   "settings.personalization.title": "Kişiselleştirme",
   "settings.personalization.description":
@@ -3925,7 +3925,7 @@ const trTR: Record<string, string> = {
   "settings.personalization.saveFailed": "Kaydedilemedi. Günlükleri kontrol edin.",
   "settings.personalization.loadFailed": "Özel talimatlar yüklenemedi. Günlükleri kontrol edin.",
   "settings.personalization.localOnly":
-    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar → Kişiselleştirme bölümünü açın.",
+    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar’ı açıp Kişiselleştirme bölümünü seçin.",
   "settings.personalization.unsaved": "Kaydedilmemiş değişiklikler",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -5317,7 +5317,7 @@ const trTR: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Eklentiyi kaldır",
   "settings.plugins.detail.uninstall": "Kaldır",
   "settings.plugins.detail.update": "Güncelle",
-  "settings.plugins.detail.updateAvailable": "Güncelleme var → v{version}",
+  "settings.plugins.detail.updateAvailable": "Güncelleme var: v{version}",
   "settings.plugins.detail.versionChanged": "Farklı bir sürüm mevcut",
   "settings.plugins.detail.updateNewSessionsNote": "Yeni oturumlarda geçerli olur",
   "settings.plugins.checkForUpdates": "Güncellemeleri denetle",
@@ -6051,7 +6051,7 @@ const trTR: Record<string, string> = {
     "Bağlam sıkıştırma yeniden deneniyor ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Bağlam güncel, sıkıştırma gerekmiyor",
   "chat.contextCompaction.completed": "Bağlam sıkıştırıldı",
-  "chat.modelChange.switched": "Model değiştirildi: {from} → {to}",
+  "chat.modelChange.switched": "Model değiştirildi: {from} yerine {to}",
   "chat.modelChange.using": "{model} kullanılıyor",
   "chat.contextCompaction.completedAuto": "Bağlam otomatik olarak sıkıştırıldı",
   "chat.contextCompaction.failed": "Bağlam sıkıştırılamadı",
@@ -6473,6 +6473,7 @@ const trTR: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "oturum modeli",
   "chat.workflowLaunch.settings.defaultLimit": "varsayılan",
   "chat.workflowLaunch.settings.defaultLimitValue": "varsayılan: {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} yerine {to}",
   "chat.toolCall.workflow.save.saving": "İş akışı kaydediliyor",
   "chat.toolCall.workflow.save.saved": "İş akışı kaydedildi",
   "chat.toolCall.workflow.save.overwrite": "üzerine yaz",
@@ -6990,8 +6991,9 @@ const trTR: Record<string, string> = {
     "Sağlayıcı bekleniyor ({reason}) · {seconds} sn sonra yeniden denenecek",
   "chat.toolCall.workflow.run.event.nodeExecuting": "İstek gönderildi",
   "chat.toolCall.workflow.run.event.concurrencyChanged":
-    "Eşzamanlı işlem sayısı {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Eşzamanlı işlem sınırı {previous} → {next}",
+    "Eşzamanlı işlem sayısı {previous} değerinden {next} değerine değişti",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Eşzamanlı işlem sınırı {previous} değerinden {next} değerine değişti",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "istek hız sınırına ulaşıldı",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "aşırı yük altında",
   "chat.toolCall.workflow.run.throttle.reason.transient": "geçici hata",

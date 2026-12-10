@@ -279,3 +279,20 @@ Current patches
    * - ``0057-no-community-plugins.patch``
      - The plugin marketplace has no Community segment and lists no community
        entries.
+   * - ``0058-no-interface-glyphs.patch``
+     - Symbol glyphs and emoji used as icons or status marks replaced with
+       Lucide icons or words, in code and in all ten locales; a test scans for
+       them with an explicit allowlist.
+   * - ``0059-morphing-icons.patch``
+     - Controls that show different icons for their states morph between them
+       through one wrapper component (``MorphIcon``).
+   * - ``0060-motion-tokens.patch``
+     - Motion tokens defined once (150 ms, 250 ms, one easing, 8 px) and used
+       by the primitives, the views and the stylesheets; reduced motion keeps
+       short fades only.
+   * - ``0061-shadcn-primitives.patch``
+     - Hand-made buttons and a checkbox replaced with the shadcn primitives.
+   * - ``0062-anet-components.patch``
+     - ANet One carries the anet daemon, ANet Inbox and ANet Local and
+       installs them at first launch (``specs/anet-components.md``,
+       :doc:`release`).

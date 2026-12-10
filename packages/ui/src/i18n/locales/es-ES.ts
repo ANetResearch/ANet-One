@@ -23,7 +23,7 @@ const esES: Record<string, string> = {
     "El agente está usando {name}. Inténtalo de nuevo más tarde.",
   "resourceManager.storage.category.preinstalledTools": "Herramientas preinstaladas",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Herramientas de documentos gestionadas. Elimínalas desde Ayuda → Herramientas preinstaladas.",
+    "Herramientas de documentos gestionadas. Para eliminarlas, abre el menú Ayuda y elige Herramientas preinstaladas.",
   "preinstalledTools.autoInstall": "Preinstalación automática",
   "preinstalledTools.entryOutOfSync":
     "La configuración se ha guardado, pero aún no se ha aplicado. Inténtalo de nuevo.",
@@ -45,7 +45,7 @@ const esES: Record<string, string> = {
     "Para convertir documentos a PDF, convertir presentaciones y recalcular fórmulas de hojas de cálculo",
   "preinstalledTools.loading": "Cargando…",
   "preinstalledTools.loadFailed":
-    "No se pudieron iniciar las herramientas preinstaladas. Reinicia ANet One e inténtalo de nuevo. Si el problema continúa, infórmalo desde Ayuda → Exportar registros.",
+    "No se pudieron iniciar las herramientas preinstaladas. Reinicia ANet One e inténtalo de nuevo. Si el problema continúa, infórmalo con Exportar registros en el menú Ayuda.",
   "preinstalledTools.unavailable": "Esta versión aún no ofrece esta herramienta.",
   "preinstalledTools.readyInfo": "Versión {version} · {size} GB ocupados",
   "preinstalledTools.downloadInfo": "Descargando {loaded} / {total} MB",
@@ -66,7 +66,7 @@ const esES: Record<string, string> = {
   "preinstalledTools.error.checksum": "El archivo descargado está dañado. Inténtalo de nuevo.",
   "preinstalledTools.error.extract": "Error al extraer. Inténtalo de nuevo.",
   "preinstalledTools.error.runtime":
-    "La herramienta no puede ejecutarse en este equipo. Informa del problema desde Ayuda → Exportar registros.",
+    "La herramienta no puede ejecutarse en este equipo. Informa del problema con Exportar registros en el menú Ayuda.",
   "preinstalledTools.error.unsupported": "Este sistema aún no es compatible.",
   "chat.capsule.todo.running": "En curso",
   "chat.capsule.todo.completed": "Completado",
@@ -2119,7 +2119,7 @@ const esES: Record<string, string> = {
   "browser.loadError.title": "No se pudo abrir esta página",
   "browser.loadError.certTitle": "El certificado HTTPS de este sitio no es de confianza",
   "browser.loadError.certHint":
-    "Si confías en esta dirección, activa «Ignorar errores de certificado» en Configuración → Navegador → Seguridad y reinicia la app para acceder.",
+    "Si confías en esta dirección, activa «Ignorar errores de certificado» en la sección Seguridad de la configuración del Navegador y reinicia la app para acceder.",
   "browser.loadError.retry": "Recargar",
   "browser.resizeDuringOperationWarning":
     "El tamaño del navegador cambió y puede afectar a la acción automatizada en curso",
@@ -3507,7 +3507,7 @@ const esES: Record<string, string> = {
   "settings.source.update": "Actualizar",
   "settings.source.updateNow": "Actualizar ahora",
   "sourceServer.updateAvailableToast":
-    "{source} tiene una actualización\nDispositivo {current} → {available}.",
+    "{source} tiene una actualización\nVersión del dispositivo {current}, versión disponible {available}.",
   "sourceServer.updateRequiredToast":
     "{source} debe actualizarse antes de poder conectarse\nActual: {current}; requerida: {available}.",
   "sourceServer.updateStartedToast": "Actualizando {source}…",
@@ -3525,7 +3525,7 @@ const esES: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "No se pudo reiniciar el servicio remoto en {source}. Ver detalles.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet One tiene una actualización para {source}\nEscritorio {current} → {available}; actualiza ANet One para que coincida con este dispositivo.",
+    "ANet One tiene una actualización para {source}\nVersión del escritorio {current}, versión disponible {available}. Actualiza ANet One para que coincida con este dispositivo.",
   "settings.source.forceUpdate": "Forzar actualización",
   "settings.source.forceUpdateTitle": "¿Forzar la actualización de este dispositivo?",
   "settings.source.forceUpdateDescription":
@@ -3974,7 +3974,7 @@ const esES: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Por ejemplo: Español, English, 日本語",
   "settings.replyLanguageSaveError": "No se pudo guardar el idioma de respuesta",
   "settings.replyLanguageLocalOnly":
-    "El idioma de respuesta solo se puede configurar en el escritorio local. Abre Configuración → Comportamiento y herramientas en la aplicación de escritorio.",
+    "El idioma de respuesta solo se puede configurar en el escritorio local. En la aplicación de escritorio, abre Configuración y selecciona Comportamiento y herramientas.",
   "settings.memory": "Memoria",
   "settings.personalization.title": "Personalización",
   "settings.personalization.description":
@@ -3986,7 +3986,7 @@ const esES: Record<string, string> = {
   "settings.personalization.loadFailed":
     "No se pudieron cargar las instrucciones personalizadas. Consulta los registros",
   "settings.personalization.localOnly":
-    "Las instrucciones personalizadas solo se pueden editar en el escritorio local. Abre Configuración → Personalización en la aplicación de escritorio.",
+    "Las instrucciones personalizadas solo se pueden editar en el escritorio local. En la aplicación de escritorio, abre Configuración y selecciona Personalización.",
   "settings.personalization.unsaved": "Cambios sin guardar",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -5396,7 +5396,7 @@ const esES: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Desinstalar plugin",
   "settings.plugins.detail.uninstall": "Desinstalar",
   "settings.plugins.detail.update": "Actualizar",
-  "settings.plugins.detail.updateAvailable": "Actualización disponible → v{version}",
+  "settings.plugins.detail.updateAvailable": "Actualización disponible: v{version}",
   "settings.plugins.detail.versionChanged": "Hay una versión diferente disponible",
   "settings.plugins.detail.updateNewSessionsNote": "Se aplica en las sesiones nuevas",
   "settings.plugins.checkForUpdates": "Buscar actualizaciones",
@@ -6130,7 +6130,7 @@ const esES: Record<string, string> = {
     "Reintentando la compresión del contexto ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "El contexto está actualizado; no es necesario comprimirlo",
   "chat.contextCompaction.completed": "Contexto comprimido",
-  "chat.modelChange.switched": "Modelo cambiado {from} → {to}",
+  "chat.modelChange.switched": "Modelo cambiado de {from} a {to}",
   "chat.modelChange.using": "Usando {model}",
   "chat.contextCompaction.completedAuto": "Contexto comprimido automáticamente",
   "chat.contextCompaction.failed": "No se pudo comprimir el contexto",
@@ -6553,6 +6553,7 @@ const esES: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "modelo de la sesión",
   "chat.workflowLaunch.settings.defaultLimit": "predeterminado",
   "chat.workflowLaunch.settings.defaultLimitValue": "predeterminado: {n}",
+  "chat.workflowLaunch.settings.changedValue": "de {from} a {to}",
   "chat.toolCall.workflow.save.saving": "Guardando flujo de trabajo",
   "chat.toolCall.workflow.save.saved": "Flujo de trabajo guardado",
   "chat.toolCall.workflow.save.overwrite": "sobrescribir",
@@ -7076,8 +7077,10 @@ const esES: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Esperando al proveedor ({reason}) · reintento en {seconds} s",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Solicitud enviada",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concurrencia {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Límite de concurrencia {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Concurrencia cambiada de {previous} a {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Límite de concurrencia cambiado de {previous} a {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "límite de frecuencia",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "sobrecargado",
   "chat.toolCall.workflow.run.throttle.reason.transient": "error transitorio",

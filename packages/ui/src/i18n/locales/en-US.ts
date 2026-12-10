@@ -38,7 +38,7 @@ const enUS: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "{name} is being used by the Agent. Please try again later.",
   "resourceManager.storage.category.preinstalledTools": "Preinstalled tools",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Managed document tools. Delete them from Help → Preinstalled tools.",
+    "Managed document tools. To delete them, open the Help menu and choose Preinstalled tools.",
   "preinstalledTools.autoInstall": "Automatic preinstall",
   "preinstalledTools.entryOutOfSync":
     "Your setting is saved but has not taken effect. Please retry.",
@@ -59,7 +59,7 @@ const enUS: Record<string, string> = {
     "For document to PDF conversion, presentation conversion, and spreadsheet formula recalculation",
   "preinstalledTools.loading": "Loading…",
   "preinstalledTools.loadFailed":
-    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it via Help → Export logs.",
+    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it with Export logs in the Help menu.",
   "preinstalledTools.unavailable": "This version does not provide this tool yet.",
   "preinstalledTools.readyInfo": "Version {version} · {size} GB used",
   "preinstalledTools.downloadInfo": "Downloading {loaded} / {total} MB",
@@ -80,7 +80,7 @@ const enUS: Record<string, string> = {
   "preinstalledTools.error.checksum": "The downloaded file is corrupted. Please retry.",
   "preinstalledTools.error.extract": "Extraction failed. Please retry.",
   "preinstalledTools.error.runtime":
-    "The tool cannot run on this computer. Report the issue via Help → Export logs.",
+    "The tool cannot run on this computer. Report the issue with Export logs in the Help menu.",
   "preinstalledTools.error.unsupported": "This system is not supported yet.",
   "chat.capsule.todo.running": "In progress",
   "chat.capsule.todo.completed": "Completed",
@@ -2087,7 +2087,7 @@ const enUS: Record<string, string> = {
   "browser.loadError.title": "This page could not be opened",
   "browser.loadError.certTitle": "This site's HTTPS certificate is not trusted",
   "browser.loadError.certHint":
-    'If you trust this address, enable "Ignore certificate errors" under Settings → Browser → Security, then restart the app to access it.',
+    'If you trust this address, enable "Ignore certificate errors" in the Security section of the Browser settings, then restart the app to access it.',
   "browser.loadError.retry": "Reload",
   "browser.resizeDuringOperationWarning":
     "The browser size changed and may affect the current automated action",
@@ -3448,7 +3448,8 @@ const enUS: Record<string, string> = {
   "settings.source.newTask": "New task",
   "settings.source.update": "Update",
   "settings.source.updateNow": "Update now",
-  "sourceServer.updateAvailableToast": "{source} has an update\nDevice {current} → {available}.",
+  "sourceServer.updateAvailableToast":
+    "{source} has an update\nDevice version {current}, available version {available}.",
   "sourceServer.updateRequiredToast":
     "{source} must be updated before it can connect\nCurrent {current}; required {available}.",
   "sourceServer.updateStartedToast": "Updating {source}…",
@@ -3464,7 +3465,7 @@ const enUS: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Couldn't restart the remote service on {source}. View details.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet One has an update for {source}\nDesktop {current} → {available}; update ANet One to match this Source.",
+    "ANet One has an update for {source}\nDesktop version {current}, available version {available}. Update ANet One to match this Source.",
   "settings.source.forceUpdate": "Force update",
   "settings.source.forceUpdateTitle": "Force-update this device?",
   "settings.source.forceUpdateDescription":
@@ -3910,7 +3911,7 @@ const enUS: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "For example: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Could not save the reply language",
   "settings.replyLanguageLocalOnly":
-    "The reply language can only be set on the local desktop. Open Settings → Behavior and tools in the desktop app.",
+    "The reply language can only be set on the local desktop. In the desktop app, open Settings and select Behavior and tools.",
   "settings.memory": "Memory",
   "settings.personalization.title": "Personalization",
   "settings.personalization.description":
@@ -3921,7 +3922,7 @@ const enUS: Record<string, string> = {
   "settings.personalization.saveFailed": "Failed to save. Check the logs",
   "settings.personalization.loadFailed": "Failed to load custom instructions. Check the logs",
   "settings.personalization.localOnly":
-    "Custom instructions can only be edited on the local desktop. Open Settings → Personalization in the desktop app.",
+    "Custom instructions can only be edited on the local desktop. In the desktop app, open Settings and select Personalization.",
   "settings.personalization.unsaved": "Unsaved changes",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -5293,7 +5294,7 @@ const enUS: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Uninstall plugin",
   "settings.plugins.detail.uninstall": "Uninstall",
   "settings.plugins.detail.update": "Update",
-  "settings.plugins.detail.updateAvailable": "Update available → v{version}",
+  "settings.plugins.detail.updateAvailable": "Update available: v{version}",
   "settings.plugins.detail.versionChanged": "A different version is available",
   "settings.plugins.detail.updateNewSessionsNote": "Takes effect in new sessions",
   "settings.plugins.checkForUpdates": "Check for updates",
@@ -6005,7 +6006,7 @@ const enUS: Record<string, string> = {
   "chat.contextCompaction.retrying": "Retrying context compression ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Context is up to date; no compression needed",
   "chat.contextCompaction.completed": "Context compressed",
-  "chat.modelChange.switched": "Model switched {from} → {to}",
+  "chat.modelChange.switched": "Model switched from {from} to {to}",
   "chat.modelChange.using": "Using {model}",
   "chat.contextCompaction.completedAuto": "Context automatically compressed",
   "chat.contextCompaction.failed": "Context compression failed",
@@ -6429,6 +6430,7 @@ const enUS: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "session model",
   "chat.workflowLaunch.settings.defaultLimit": "default",
   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
+  "chat.workflowLaunch.settings.changedValue": "from {from} to {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6959,9 +6961,11 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Waiting for provider ({reason}) · retry in {seconds}s",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Request sent",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concurrency {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Concurrency changed from {previous} to {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Concurrency limit {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Concurrency limit changed from {previous} to {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "rate limited",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "overloaded",
   "chat.toolCall.workflow.run.throttle.reason.transient": "transient error",

@@ -1607,7 +1607,7 @@ const koKR: Record<string, string> = {
   "browser.loadError.title": "이 페이지를 열 수 없습니다",
   "browser.loadError.certTitle": "이 사이트의 HTTPS 인증서를 신뢰할 수 없습니다",
   "browser.loadError.certHint":
-    '이 주소를 신뢰한다면 설정 → 브라우저 → 보안에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
+    '이 주소를 신뢰한다면 브라우저 설정의 보안 섹션에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
   "browser.loadError.retry": "다시 로드",
   "browser.resizeDuringOperationWarning":
     "브라우저 크기가 변경되어 현재 자동화 작업에 영향을 줄 수 있습니다",
@@ -2951,7 +2951,7 @@ const koKR: Record<string, string> = {
   "settings.source.update": "업데이트",
   "settings.source.updateNow": "지금 업데이트",
   "sourceServer.updateAvailableToast":
-    "{source}에 업데이트가 있습니다\n기기 {current} → {available}.",
+    "{source}에 업데이트가 있습니다\n기기 버전 {current}, 사용 가능한 버전 {available}.",
   "sourceServer.updateRequiredToast":
     "{source}은(는) 연결하기 전에 업데이트해야 합니다\n현재 {current}, 필요 {available}.",
   "sourceServer.updateStartedToast": "{source} 업데이트 중…",
@@ -2968,7 +2968,7 @@ const koKR: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source}의 원격 서비스를 다시 시작할 수 없습니다. 세부 정보를 확인하세요.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 {current} → {available}, 이 Source에 맞게 ANet One를 업데이트하세요.",
+    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 버전 {current}, 사용 가능한 버전 {available}. 이 Source에 맞게 ANet One을 업데이트하세요.",
   "settings.source.forceUpdate": "강제 업데이트",
   "settings.source.forceUpdateTitle": "이 기기를 강제로 업데이트하시겠습니까?",
   "settings.source.forceUpdateDescription":
@@ -3406,7 +3406,7 @@ const koKR: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "예: 한국어, English, 日本語",
   "settings.replyLanguageSaveError": "응답 언어를 저장할 수 없습니다",
   "settings.replyLanguageLocalOnly":
-    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정 → 동작 및 도구를 여세요.",
+    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정을 열고 동작 및 도구를 선택하세요.",
   "settings.memory": "메모리",
   "settings.personalization.title": "개인 설정",
   "settings.personalization.description":
@@ -3418,7 +3418,7 @@ const koKR: Record<string, string> = {
   "settings.personalization.loadFailed":
     "사용자 지정 지침을 불러오지 못했습니다. 로그를 확인하세요",
   "settings.personalization.localOnly":
-    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정 → 개인 설정을 여세요.",
+    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정을 열고 개인 설정을 선택하세요.",
   "settings.personalization.unsaved": "저장되지 않은 변경 사항",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4780,7 +4780,7 @@ const koKR: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "플러그인 제거",
   "settings.plugins.detail.uninstall": "제거",
   "settings.plugins.detail.update": "업데이트",
-  "settings.plugins.detail.updateAvailable": "업데이트 가능 → v{version}",
+  "settings.plugins.detail.updateAvailable": "업데이트 가능: v{version}",
   "settings.plugins.detail.versionChanged": "다른 버전을 사용할 수 있습니다",
   "settings.plugins.detail.updateNewSessionsNote": "새 세션에서 적용됩니다",
   "settings.plugins.checkForUpdates": "업데이트 확인",
@@ -5468,7 +5468,7 @@ const koKR: Record<string, string> = {
   "chat.contextCompaction.retrying": "컨텍스트 압축 재시도 중({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "컨텍스트가 최신 상태이므로 압축할 필요가 없습니다",
   "chat.contextCompaction.completed": "컨텍스트가 압축되었습니다",
-  "chat.modelChange.switched": "모델 전환됨 {from} → {to}",
+  "chat.modelChange.switched": "모델 전환됨: {from}에서 {to}(으)로",
   "chat.modelChange.using": "{model} 사용 중",
   "chat.contextCompaction.completedAuto": "컨텍스트가 자동으로 압축되었습니다",
   "chat.contextCompaction.failed": "컨텍스트 압축 실패",
@@ -5685,7 +5685,7 @@ const koKR: Record<string, string> = {
   "chat.toolCall.sendMessage.target": "대상 하위 에이전트",
   "chat.toolCall.sendMessage.summary": "요약",
   "chat.toolCall.sendMessage.message": "메시지",
-  "chat.toolCall.sendMessage.to": "→",
+  "chat.toolCall.sendMessage.to": "받는 사람",
   "chat.toolCall.respondToCoordinator.replying": "응답 중",
   "chat.toolCall.respondToCoordinator.queued": "응답 대기열에 추가됨",
   "chat.toolCall.respondToCoordinator.completed": "완료됨",
@@ -5861,6 +5861,7 @@ const koKR: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "세션 모델",
   "chat.workflowLaunch.settings.defaultLimit": "기본값",
   "chat.workflowLaunch.settings.defaultLimitValue": "기본값 {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from}에서 {to}(으)로",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6386,9 +6387,11 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "공급자 대기 중({reason}) · {seconds}초 후 재시도",
   "chat.toolCall.workflow.run.event.nodeExecuting": "요청 전송됨",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "동시 실행 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "동시 실행 변경됨: {previous}에서 {next}(으)로",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "동시 실행 제한 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "동시 실행 제한 변경됨: {previous}에서 {next}(으)로",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "요청 한도 초과",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "과부하",
   "chat.toolCall.workflow.run.throttle.reason.transient": "일시적 오류",

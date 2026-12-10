@@ -35,7 +35,7 @@ const zhCN: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "{name} 正在被 Agent 使用，请稍后再试。",
   "resourceManager.storage.category.preinstalledTools": "预装工具",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "受管文档工具。请在“帮助 → 预装工具”中删除。",
+    "受管文档工具。请打开“帮助”菜单，选择“预装工具”进行删除。",
   "preinstalledTools.autoInstall": "自动预装",
   "preinstalledTools.entryOutOfSync": "开关已保存，但尚未生效，请重试。",
   "preinstalledTools.agentEnabled": "Agent 使用预装版本",
@@ -52,7 +52,7 @@ const zhCN: Record<string, string> = {
   "preinstalledTools.purpose.libreoffice": "用于文档转 PDF、PPT 转换和表格公式重算",
   "preinstalledTools.loading": "正在读取…",
   "preinstalledTools.loadFailed":
-    "预装工具未能启动。请重启 ANet One 后再试；如果仍然失败，请通过“帮助 → 导出日志”反馈问题。",
+    "预装工具未能启动。请重启 ANet One 后再试；如果仍然失败，请通过“帮助”菜单中的“导出日志”反馈问题。",
   "preinstalledTools.unavailable": "当前版本暂未提供此工具。",
   "preinstalledTools.readyInfo": "版本 {version} · 占用 {size} GB",
   "preinstalledTools.downloadInfo": "正在下载 {loaded} / {total} MB",
@@ -69,7 +69,8 @@ const zhCN: Record<string, string> = {
   "preinstalledTools.error.disk-space": "磁盘空间不足，需要约 {size} GB 可用空间。",
   "preinstalledTools.error.checksum": "下载的文件已损坏，请重试。",
   "preinstalledTools.error.extract": "解压失败，请重试。",
-  "preinstalledTools.error.runtime": "工具无法在这台电脑上运行。请通过“帮助 → 导出日志”反馈问题。",
+  "preinstalledTools.error.runtime":
+    "工具无法在这台电脑上运行。请通过“帮助”菜单中的“导出日志”反馈问题。",
   "preinstalledTools.error.unsupported": "暂不支持当前系统。",
   "chat.capsule.todo.running": "处理中",
   "chat.capsule.todo.completed": "已完成",
@@ -1908,7 +1909,7 @@ const zhCN: Record<string, string> = {
   "browser.loadError.title": "无法打开该页面",
   "browser.loadError.certTitle": "该站点的 HTTPS 证书不受信任",
   "browser.loadError.certHint":
-    "如确认此地址可信，可在「设置 → 浏览器 → 安全」里开启「忽略证书校验」，再重启 App 后即可访问。",
+    "如确认此地址可信，可在浏览器设置的「安全」中开启「忽略证书校验」，再重启 App 后即可访问。",
   "browser.loadError.retry": "重新加载",
   "browser.resizeDuringOperationWarning": "浏览器尺寸发生变化，可能影响当前自动操作",
   "diff.title": "Diff",
@@ -3198,7 +3199,8 @@ const zhCN: Record<string, string> = {
   "settings.source.newTask": "新任务",
   "settings.source.update": "更新",
   "settings.source.updateNow": "立即更新",
-  "sourceServer.updateAvailableToast": "{source} 有可用更新\n设备 {current} → {available}。",
+  "sourceServer.updateAvailableToast":
+    "{source} 有可用更新\n设备版本 {current}，可用版本 {available}。",
   "sourceServer.updateRequiredToast":
     "{source} 必须更新后才能连接\n当前 {current}，需要 {available}。",
   "sourceServer.updateStartedToast": "正在更新 {source}…",
@@ -3211,7 +3213,7 @@ const zhCN: Record<string, string> = {
   "sourceServer.restartCompletedToast": "已重启 {source} 的远端服务并重新连接。",
   "sourceServer.restartFailedToast": "未能重启 {source} 的远端服务，请查看详情。",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} 需要更新 ANetOne\nDesktop {current} → {available}，请更新 ANet One 后重新连接。",
+    "{source} 需要更新 ANet One\n桌面端版本 {current}，可用版本 {available}，请更新 ANet One 后重新连接。",
   "settings.source.forceUpdate": "强制更新",
   "settings.source.forceUpdateTitle": "强制更新此设备？",
   "settings.source.forceUpdateDescription":
@@ -4931,7 +4933,7 @@ const zhCN: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "卸载插件",
   "settings.plugins.detail.uninstall": "卸载",
   "settings.plugins.detail.update": "更新",
-  "settings.plugins.detail.updateAvailable": "有可用更新 → v{version}",
+  "settings.plugins.detail.updateAvailable": "有可用更新：v{version}",
   "settings.plugins.detail.versionChanged": "有不同版本可用",
   "settings.plugins.detail.updateNewSessionsNote": "将在新会话中生效",
   "settings.plugins.checkForUpdates": "检查更新",
@@ -5594,7 +5596,7 @@ const zhCN: Record<string, string> = {
   "chat.contextCompaction.retrying": "正在重试压缩上下文（{attempt}/{maxAttempts}）",
   "chat.contextCompaction.skipped": "上下文已是最新，无需压缩",
   "chat.contextCompaction.completed": "上下文已压缩",
-  "chat.modelChange.switched": "模型已切换 {from} → {to}",
+  "chat.modelChange.switched": "模型已从 {from} 切换为 {to}",
   "chat.modelChange.using": "正在使用 {model}",
   "chat.contextCompaction.completedAuto": "上下文已自动压缩",
   "chat.contextCompaction.failed": "上下文压缩失败",
@@ -6042,6 +6044,7 @@ const zhCN: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "会话模型",
   "chat.workflowLaunch.settings.defaultLimit": "默认",
   "chat.workflowLaunch.settings.defaultLimitValue": "默认 {n}",
+  "chat.workflowLaunch.settings.changedValue": "从 {from} 改为 {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。「覆盖」这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6592,9 +6595,9 @@ const zhCN: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "等待 provider（{reason}）· {seconds}s 后重试",
   "chat.toolCall.workflow.run.event.nodeExecuting": "请求已发出",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "并发 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged": "并发已从 {previous} 调整为 {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "并发上限 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged": "并发上限已从 {previous} 调整为 {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "限流",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "过载",
   "chat.toolCall.workflow.run.throttle.reason.transient": "瞬态错误",

@@ -69,7 +69,7 @@ export type CommitSeparatorProps = HTMLAttributes<HTMLSpanElement>;
 
 export const CommitSeparator = ({ className, children, ...props }: CommitSeparatorProps) => (
   <span className={className} {...props}>
-    {children ?? "•"}
+    {children ?? "·"}
   </span>
 );
 

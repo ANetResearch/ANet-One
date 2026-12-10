@@ -22,7 +22,7 @@ const hiIN: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "एजेंट अभी {name} इस्तेमाल कर रहा है। बाद में फिर कोशिश करें।",
   "resourceManager.storage.category.preinstalledTools": "प्रीइंस्टॉल किए गए टूल",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें सहायता → प्रीइंस्टॉल किए गए टूल से हटाएँ।",
+    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें हटाने के लिए सहायता मेन्यू खोलें और प्रीइंस्टॉल किए गए टूल चुनें।",
   "preinstalledTools.autoInstall": "ऑटोमैटिक प्रीइंस्टॉल",
   "preinstalledTools.entryOutOfSync": "आपकी सेटिंग सहेज ली गई है, लेकिन अभी लागू नहीं हुई है। फिर कोशिश करें।",
   "preinstalledTools.agentEnabled": "एजेंट प्रीइंस्टॉल किया गया वर्शन इस्तेमाल करता है",
@@ -42,7 +42,7 @@ const hiIN: Record<string, string> = {
     "दस्तावेज़ों को PDF में बदलने, प्रेज़ेंटेशन का फ़ॉर्मैट बदलने और स्प्रेडशीट फ़ॉर्मूलों की दोबारा गणना करने के लिए",
   "preinstalledTools.loading": "लोड हो रहा है...",
   "preinstalledTools.loadFailed":
-    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता → लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
+    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
   "preinstalledTools.unavailable": "इस वर्शन में यह टूल अभी उपलब्ध नहीं है।",
   "preinstalledTools.readyInfo": "वर्शन {version} · {size} GB इस्तेमाल में",
   "preinstalledTools.downloadInfo": "{loaded} / {total} MB डाउनलोड हो रहा है",
@@ -61,7 +61,7 @@ const hiIN: Record<string, string> = {
   "preinstalledTools.error.checksum": "डाउनलोड की गई फ़ाइल खराब है। फिर कोशिश करें।",
   "preinstalledTools.error.extract": "फ़ाइलें निकाली नहीं जा सकीं। फिर कोशिश करें।",
   "preinstalledTools.error.runtime":
-    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता → लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
+    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
   "preinstalledTools.error.unsupported": "इस सिस्टम के लिए अभी सपोर्ट उपलब्ध नहीं है।",
   "chat.capsule.todo.running": "काम जारी है",
   "chat.capsule.todo.completed": "पूरा हुआ",
@@ -1999,7 +1999,7 @@ const hiIN: Record<string, string> = {
   "browser.loadError.title": "यह पेज नहीं खुल सका",
   "browser.loadError.certTitle": "इस साइट का HTTPS सर्टिफ़िकेट विश्वसनीय नहीं है",
   "browser.loadError.certHint":
-    'अगर आपको इस पते पर भरोसा है, तो सेटिंग्स → ब्राउज़र → सुरक्षा में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
+    'अगर आपको इस पते पर भरोसा है, तो ब्राउज़र सेटिंग्स के सुरक्षा सेक्शन में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
   "browser.loadError.retry": "फिर लोड करें",
   "browser.resizeDuringOperationWarning":
     "ब्राउज़र का आकार बदल गया है। इससे मौजूदा स्वचालित कार्रवाई प्रभावित हो सकती है",
@@ -3334,7 +3334,7 @@ const hiIN: Record<string, string> = {
   "settings.source.update": "अपडेट करें",
   "settings.source.updateNow": "अभी अपडेट करें",
   "sourceServer.updateAvailableToast":
-    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस {current} → {available}।",
+    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस का वर्शन {current}, उपलब्ध वर्शन {available}।",
   "sourceServer.updateRequiredToast":
     "कनेक्ट करने से पहले {source} को अपडेट करना ज़रूरी है\nमौजूदा वर्शन {current}, ज़रूरी वर्शन {available}।",
   "sourceServer.updateStartedToast": "{source} अपडेट हो रहा है...",
@@ -3350,7 +3350,7 @@ const hiIN: Record<string, string> = {
     "{source} पर रिमोट सेवा रीस्टार्ट हो गई और कनेक्शन दोबारा स्थापित हो गया।",
   "sourceServer.restartFailedToast": "{source} पर रिमोट सेवा रीस्टार्ट नहीं हो सकी। विवरण देखें।",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप {current} → {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
+    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप का वर्शन {current}, उपलब्ध वर्शन {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
   "settings.source.forceUpdate": "फ़ोर्स अपडेट करें",
   "settings.source.forceUpdateTitle": "इस डिवाइस को फ़ोर्स अपडेट करें?",
   "settings.source.forceUpdateDescription":
@@ -3783,7 +3783,7 @@ const hiIN: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "उदाहरण: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "जवाब की भाषा सहेजी नहीं जा सकी",
   "settings.replyLanguageLocalOnly":
-    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स → व्यवहार और टूल खोलें।",
+    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स खोलें और व्यवहार और टूल चुनें।",
   "settings.memory": "मेमोरी",
   "settings.personalization.title": "पर्सनलाइज़ेशन",
   "settings.personalization.description":
@@ -3794,7 +3794,7 @@ const hiIN: Record<string, string> = {
   "settings.personalization.saveFailed": "सहेजा नहीं जा सका। लॉग देखें",
   "settings.personalization.loadFailed": "कस्टम निर्देश लोड नहीं हो सके। लॉग देखें",
   "settings.personalization.localOnly":
-    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स → पर्सनलाइज़ेशन खोलें।",
+    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स खोलें और पर्सनलाइज़ेशन चुनें।",
   "settings.personalization.unsaved": "बदलाव अभी सहेजे नहीं गए हैं",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -5138,7 +5138,7 @@ const hiIN: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "प्लगइन अनइंस्टॉल करें",
   "settings.plugins.detail.uninstall": "अनइंस्टॉल करें",
   "settings.plugins.detail.update": "अपडेट करें",
-  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है → v{version}",
+  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है: v{version}",
   "settings.plugins.detail.versionChanged": "एक अलग वर्शन उपलब्ध है",
   "settings.plugins.detail.updateNewSessionsNote": "नए सेशन में लागू होगा",
   "settings.plugins.checkForUpdates": "अपडेट की जाँच करें",
@@ -5835,7 +5835,7 @@ const hiIN: Record<string, string> = {
     "कॉन्टेक्स्ट कंप्रेस करने की फिर कोशिश हो रही है ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "कॉन्टेक्स्ट अप टू डेट है। कंप्रेस करने की ज़रूरत नहीं है",
   "chat.contextCompaction.completed": "कॉन्टेक्स्ट कंप्रेस हो गया",
-  "chat.modelChange.switched": "मॉडल बदला: {from} → {to}",
+  "chat.modelChange.switched": "मॉडल {from} से बदलकर {to} किया गया",
   "chat.modelChange.using": "{model} इस्तेमाल हो रहा है",
   "chat.contextCompaction.completedAuto": "कॉन्टेक्स्ट अपने आप कंप्रेस हो गया",
   "chat.contextCompaction.failed": "कॉन्टेक्स्ट कंप्रेस नहीं हो सका",
@@ -6246,6 +6246,7 @@ const hiIN: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "सेशन मॉडल",
   "chat.workflowLaunch.settings.defaultLimit": "डिफ़ॉल्ट",
   "chat.workflowLaunch.settings.defaultLimitValue": "डिफ़ॉल्ट {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} से {to}",
   "chat.toolCall.workflow.save.saving": "वर्कफ़्लो सहेजा जा रहा है...",
   "chat.toolCall.workflow.save.saved": "वर्कफ़्लो सहेजा गया",
   "chat.toolCall.workflow.save.overwrite": "ओवरराइट करें",
@@ -6745,9 +6746,9 @@ const hiIN: Record<string, string> = {
     "प्रोवाइडर का इंतज़ार है ({reason}) · {seconds} सेकंड बाद फिर कोशिश होगी",
   "chat.toolCall.workflow.run.event.nodeExecuting": "अनुरोध भेजा गया",
   "chat.toolCall.workflow.run.event.concurrencyChanged":
-    "एक साथ चलने वाले कामों की संख्या {previous} → {next}",
+    "एक साथ चलने वाले कामों की संख्या {previous} से बदलकर {next} की गई",
   "chat.toolCall.workflow.run.event.runCapsChanged":
-    "एक साथ चलने वाले कामों की सीमा {previous} → {next}",
+    "एक साथ चलने वाले कामों की सीमा {previous} से बदलकर {next} की गई",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "अनुरोधों की दर सीमित है",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "लोड बहुत ज़्यादा है",
   "chat.toolCall.workflow.run.throttle.reason.transient": "अस्थायी त्रुटि",
