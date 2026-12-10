@@ -50,7 +50,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
         spec.endsWith("conversation-session-background-history-layout.test.ts") ||
         spec.endsWith("conversation-session-v4-queue.test.ts") ||
         spec.endsWith("conversation-session-v4-composer-toolbar.test.ts") ||
-        spec.endsWith("conversation-session-highspeed-card.test.ts") ||
         spec.endsWith("conversation-session-gen-ui-context.test.ts") ||
         spec.endsWith("conversation-session-v4-session-action-locks.test.ts") ||
         spec.endsWith("conversation-session-assistant-block-order.test.ts") ||
@@ -68,12 +67,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
   )
     return prepareWebRemoteControlSessionEventsFixture({
       ...options,
-      // Highspeed 准备阶段替换登录凭据；配对两端仍需映射到同一个测试用户。
-      additionalRelayUsers: options.specs.some((spec) =>
-        spec.endsWith("conversation-session-highspeed-card.test.ts"),
-      )
-        ? { "e2e-highspeed-anet-one-jwt": "anet-one-e2e-user" }
-        : undefined,
       // 新回归使用独立端口；既有手机用例仍保留固定入口。
       webUrl:
         options.webUrl ??
@@ -93,7 +86,6 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
             spec.endsWith("conversation-session-background-history-layout.test.ts") ||
             spec.endsWith("conversation-session-v4-queue.test.ts") ||
             spec.endsWith("conversation-session-v4-composer-toolbar.test.ts") ||
-            spec.endsWith("conversation-session-highspeed-card.test.ts") ||
             spec.endsWith("conversation-session-r3-mobile-startup-restore.test.ts") ||
             spec.endsWith("conversation-session-project-management.test.ts") ||
             spec.endsWith("conversation-session-new-task-missing-root-mobile.test.ts") ||

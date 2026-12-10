@@ -33,10 +33,6 @@ interface CodingPlanUpgradeMockState {
   associatedProfileWaiters: Array<() => void>;
   webviewMode: "hold" | "fail" | "ready";
   webviewWaiters: Array<() => void>;
-  highspeedHeld: boolean;
-  highspeedOwnerRace: boolean;
-  highspeedLifetimeMs: number;
-  highspeedWaiters: Array<() => void>;
   subscriptionListHeld: boolean;
   subscriptionListWaiters: Array<() => void>;
   customerInfoHeld: boolean;
@@ -78,8 +74,7 @@ export function resolveCodingPlanUpgradeMockScenario(
         /(?:^|[/\\])conversation-session-(?:activity-retention|file-summary-cold-start|git-review-entry|activity-subagent-retention|virtual-project(?:-mentions|-mobile)?)\.test\.ts$/.test(
           spec,
         ) ||
-        spec.includes("coding-plan-upgrade-webview-refresh-provider") ||
-        spec.includes("highspeed-owner-ui-race.test.ts"),
+        spec.includes("coding-plan-upgrade-webview-refresh-provider"),
     )
   ) {
     return "webview-refresh-provider";
@@ -135,7 +130,6 @@ export async function startCodingPlanUpgradeMockServer(
         state.webviewWaiters.splice(0).forEach((release) => release());
         state.customerInfoWaiters.splice(0).forEach((release) => release());
         state.subscriptionListWaiters.splice(0).forEach((release) => release());
-        state.highspeedWaiters.splice(0).forEach((release) => release());
         state.associatedProfileWaiters.splice(0).forEach((release) => release());
         state.associatedBusinessWaiters.splice(0).forEach((release) => release());
         state.inventoryWaiters.splice(0).forEach((release) => release());
@@ -171,7 +165,6 @@ export async function startCodingPlanUpgradeMockServer(
       state.webviewWaiters.splice(0).forEach((release) => release());
       state.customerInfoWaiters.splice(0).forEach((release) => release());
       state.subscriptionListWaiters.splice(0).forEach((release) => release());
-      state.highspeedWaiters.splice(0).forEach((release) => release());
       state.associatedProfileWaiters.splice(0).forEach((release) => release());
       state.associatedBusinessWaiters.splice(0).forEach((release) => release());
       state.inventoryWaiters.splice(0).forEach((release) => release());
@@ -270,54 +263,6 @@ async function handleRequest(
     state.subscriptionListHeld = held;
     if (!held) state.subscriptionListWaiters.splice(0).forEach((release) => release());
     sendJson(response, { ok: true });
-    return;
-  }
-
-  if (request.method === "POST" && url.pathname === "/__e2e/coding-plan/highspeed-hold") {
-    const { held } = await readJsonBody<{ held: boolean }>(request);
-    state.highspeedHeld = held;
-    if (!held) state.highspeedWaiters.splice(0).forEach((release) => release());
-    sendJson(response, { ok: true });
-    return;
-  }
-
-  if (request.method === "POST" && url.pathname === "/__e2e/coding-plan/highspeed-owner-race") {
-    state.highspeedOwnerRace = true;
-    state.highspeedLifetimeMs = 5_000;
-    state.highspeedHeld = true;
-    // draw 正常返回，只挂起 healthy。按 FIFO 单独释放旧响应，保留新请求占位。
-    sendJson(response, { ok: true });
-    return;
-  }
-  if (request.method === "POST" && url.pathname === "/__e2e/coding-plan/highspeed-release-one") {
-    const release = state.highspeedWaiters.shift();
-    release?.();
-    sendJson(response, { released: !!release });
-    return;
-  }
-  if (state.highspeedOwnerRace && url.pathname === "/api/v1/oauth/cli/init") {
-    sendJson(response, {
-      code: 0,
-      data: {
-        flow_id: "owner-ui-relogin",
-        authorize_url: "https://example.com/authorize?state=owner-ui-relogin",
-        expires_at: Math.floor(Date.now() / 1000) + 300,
-        poll_interval_sec: 1,
-      },
-    });
-    return;
-  }
-  if (state.highspeedOwnerRace && url.pathname === "/api/v1/oauth/cli/poll/owner-ui-relogin") {
-    sendJson(response, {
-      code: 0,
-      data: {
-        status: "ready",
-        token: "e2e-owner-new-primary",
-        user: { user_id: "e2e-owner-user", name: "Owner User" },
-        zai: { access_token: "e2e-owner-cn-upstream" },
-        bigmodel: { customer_id: "e2e-user", access_token: "e2e-linked-bigmodel-jwt" },
-      },
-    });
     return;
   }
 
@@ -754,49 +699,6 @@ async function handleRequest(
     sendJson(response, { can_take_number: true });
     return;
   }
-  if (state.highspeedOwnerRace && url.pathname === "/api/monitor/usage/model-performance-day") {
-    sendJson(response, { code: 200, data: { proMaxDecodeSpeed: [25] } });
-    return;
-  }
-  if (
-    request.method === "GET" &&
-    url.pathname === "/api/v1/highspeed/e2e-linked-highspeed/healthy"
-  ) {
-    if (state.highspeedHeld)
-      await new Promise<void>((resolve) => state.highspeedWaiters.push(resolve));
-    sendJson(response, {
-      code: 0,
-      msg: "ok",
-      data: {
-        card_id: "e2e-linked-highspeed",
-        prompt_tokens: 1,
-        completion_tokens: 100,
-        duration_seconds: 2,
-      },
-    });
-    return;
-  }
-  if (request.method === "POST" && url.pathname === "/api/v1/highspeed/draw") {
-    const body = await readJsonBody<{ task_id: string; provider: string; model: string }>(request);
-    if (state.highspeedHeld && !state.highspeedOwnerRace)
-      await new Promise<void>((resolve) => state.highspeedWaiters.push(resolve));
-    sendJson(response, {
-      code: 0,
-      msg: "ok",
-      data: {
-        card: {
-          card_id: "e2e-linked-highspeed",
-          task_id: body.task_id,
-          provider: body.provider,
-          model: body.model,
-          issued_at: Date.now(),
-          expires_at: Date.now() + state.highspeedLifetimeMs,
-        },
-        next_draw_at: Date.now() + 60_000,
-      },
-    });
-    return;
-  }
   if (request.method === "GET" && url.pathname === "/api/v1/coding-plan/reset/status") {
     sendJson(response, {
       code: 0,
@@ -861,10 +763,6 @@ function createCodingPlanUpgradeMockState(
     manualClaimCompleted: false,
     manualClaimShouldFail: false,
     startPlanExpired: false,
-    highspeedHeld: false,
-    highspeedOwnerRace: false,
-    highspeedLifetimeMs: 60_000,
-    highspeedWaiters: [],
     associatedAuthMode: "off",
     associatedProfileHeld: false,
     associatedBusinessHeld: false,

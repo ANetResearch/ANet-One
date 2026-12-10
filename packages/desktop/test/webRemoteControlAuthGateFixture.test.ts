@@ -83,7 +83,6 @@ it.each([
   "conversation-session-background-history-layout.test.ts",
   "conversation-session-r3-mobile-startup-restore.test.ts",
   "conversation-session-project-management.test.ts",
-  "conversation-session-highspeed-card.test.ts",
 ])(
   "provides %s with an isolated authenticated relay and the current Web frontend",
   async (spec) => {
@@ -124,17 +123,6 @@ it.each([
       });
       expect(token.status).toBe(200);
       expect((await token.json()).data.token).toEqual(expect.any(String));
-      if (spec === "conversation-session-highspeed-card.test.ts") {
-        const highspeedToken = await fetch(new URL("/api/v1/remote/token", origin), {
-          method: "POST",
-          headers: {
-            Authorization: "Bearer e2e-highspeed-anet-one-jwt",
-            "Content-Type": "application/json",
-          },
-          body: JSON.stringify({ role: "terminal" }),
-        });
-        expect(highspeedToken.status).toBe(200);
-      }
       const scenes = await (await fetch(new URL("/api/v1/client/scenes", origin))).json();
       expect(mapClientScenesToDraftSuggestedPromptItems(scenes.data)).toEqual([]);
       await close!();

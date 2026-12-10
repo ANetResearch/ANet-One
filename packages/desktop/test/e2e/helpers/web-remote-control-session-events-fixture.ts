@@ -23,7 +23,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
   workspacePath: string;
   webUrl?: string;
   mobilePush?: boolean;
-  additionalRelayUsers?: Record<string, string>;
   /** 上次启用远控时的 workspace；缺省为启动后会恢复的 workspacePath。 */
   lastEnabledWorkspacePath?: string;
   regionalDesktop?: boolean;
@@ -35,7 +34,6 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
     users: {
       "mock-token": "anet-one-e2e-user",
       ...(options.regionalDesktop ? { "mobile-own-token": "anet-one-e2e-user" } : {}),
-      ...options.additionalRelayUsers,
     },
     onHttp: (call) => {
       if (call.path === "/__e2e/client-configs" && call.method === "POST") {
@@ -120,7 +118,7 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
     // 账号后台请求也必须走 loopback；合成凭据发到默认业务 API 会触发401并提前登出。
     ...(options.webUrl ? { VITE_ANET_ONE_E2E_STORE_BRIDGE: "1" } : {}),
     ZAI_BUSINESS_BASE_URL: relay.httpUrl,
-    // Bug 原因：Highspeed 等团队套餐用例也复用此手机夹具，团队 mock 已接管 BigModel 业务 API；
+    // Bug 原因：团队套餐用例也复用此手机夹具，团队 mock 已接管 BigModel 业务 API；
     // 无条件改指 relay 会让团队入口校验收到 503，模型菜单没有团队行。两者都是本地 loopback。
     ...(process.env[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]
       ? {}

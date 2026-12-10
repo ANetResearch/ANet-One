@@ -57,19 +57,8 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   // 草稿模型迁移的账号套餐分支需要已开通的个人/团队套餐与可注入的 client/configs。
   "conversation-session-draft-model-migration-account-plan.test.ts",
   "conversation-session-worker-effective-selection.test.ts",
-  "highspeed-owner-compat.test.ts",
-  "highspeed-owner-ui-race.test.ts",
   "conversation-session-model-provider-turbo-recovery.test.ts",
   "conversation-session-model-provider-turbo-switch.test.ts",
-  // Highspeed 抽卡 case 要按 Coding Plan 权益判定资格，缺 team mock 时抽卡入口不曝光。
-  "conversation-session-highspeed-card.test.ts",
-  "conversation-session-highspeed-card-draw-timeout.test.ts",
-  "conversation-session-highspeed-card-draw-miss.test.ts",
-  // 创建期退回 case 也依赖同一份 Team 权益；漏配会让假账号请求真实控制面，
-  // 登录过期弹窗先于 Highspeed 断言遮住工作区。
-  "conversation-session-highspeed-card-fallback-unlocks-model.test.ts",
-  "conversation-session-highspeed-card-admission-retains-draft.test.ts",
-  "conversation-session-highspeed-queue-edit.test.ts",
   "conversation-session-model-provider-plan-surface.test.ts",
   // Bug 原因：连续切模回放也播种了模拟登录态；未隔离控制面时，线上 401
   // 会触发登录过期弹窗，遮住第二轮的模型菜单，导致与切模无关的失败。

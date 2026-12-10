@@ -164,13 +164,6 @@ async function hasOnboardingIdentityRecord(userId: string): Promise<boolean> {
   );
 }
 
-/** 为需要经过 Highspeed 网关鉴权的 E2E 补齐登录 JWT。 */
-export async function seedHighspeedLoginCredential() {
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    anetonejwttoken: "e2e-highspeed-anet-one-jwt",
-  });
-}
-
 /**
  * 为需要实际进入 BigModel Start Plan 的 E2E 补齐 anet-one JWT。
  *

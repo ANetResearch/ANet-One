@@ -45,10 +45,7 @@ import type {
   ConversationShareAccessMode,
   ConversationShareTtlOptions,
   GitChangeSourceId,
-  HighspeedCardSnapshot,
-  HighspeedPrepareTurnResult,
   GitRepositorySummary,
-  ModelSelection,
   ANetOneProvider,
   ANetOneTaskChangeSummary,
 } from "@anet-one/shared";
@@ -96,55 +93,6 @@ import { buildChatSessionScrollMemoryKey } from "@/lib/chatSessionScrollMemory.j
 import type { MessageFileLinkTarget } from "@/components/ai-elements/message.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { browserGlobalNoticeStore } from "@/global-notice/globalNoticeStore.js";
-import {
-  HIGHSPEED_SEND_WAIT_BUDGET_MS,
-  prepareHighspeedSendContext,
-  readRegularTpsWithinSendBudget,
-  resolveHighspeedPrepareSelection,
-  type HighspeedSendContext,
-  type HighspeedTurnPreparer,
-} from "@/highspeed/highspeedSend.js";
-import {
-  calculateHighspeedSavedDurationFromMetrics,
-  readHighspeedRegularTpsFromHealth,
-} from "@/highspeed/highspeedSavedTime.js";
-import { buildHighspeedShareNotice } from "@/highspeed/highspeedShare.js";
-import {
-  findTurnHeaderBySourceCommandId,
-  findUserInputBySourceCommandId,
-  listHighspeedInputRows,
-} from "@/highspeed/highspeedConversationRows.js";
-import {
-  claimHighspeedCardAutoShare,
-  claimHighspeedHealthyAttempt,
-  releaseHighspeedHealthyAttempt,
-  resetHighspeedHealthyAttempts,
-  completeHighspeedTurn,
-  discardHighspeedTurn,
-  getHighspeedCardTps,
-  getHighspeedSessionDependencies,
-  hydrateHighspeedTurnsFromTranscript,
-  listExpiredHighspeedCardsAwaitingTps,
-  listHighspeedCardAutoShareCandidates,
-  listHighspeedTurnsAwaitingMetricsPersistence,
-  listPendingHighspeedTurns,
-  markHighspeedCardAutoShared,
-  markHighspeedTurnMetricsPersisted,
-  recordHighspeedTurn,
-  resolveNextHighspeedAutoShareAt,
-  setHighspeedCardTps,
-  subscribeHighspeedTurns,
-} from "@/highspeed/highspeedTurnStore.js";
-import {
-  claimHighspeedCardInvalidation,
-  claimHighspeedFallbackToast,
-  releaseHighspeedCardInvalidation,
-} from "@/highspeed/highspeedToastClaims.js";
-import {
-  collectHighspeedCardShareBlockers,
-  listHighspeedCardsAwaitingAutoShare,
-} from "@/highspeed/highspeedShareDiagnostics.js";
 import type { SessionOpenTrigger } from "@/lib/sessionOpenArmsTelemetry.js";
 import { useDynamicWorkflowAvailability } from "@/hooks/useDynamicWorkflowAvailability.js";
 import { resolveWorkflowResumeHandler } from "@/v4/workflowResumeGate.js";
@@ -176,8 +124,6 @@ import {
   resolveSessionConfigModelId,
   toFeedbackModelRef,
 } from "@/feedback/feedbackSubmitModelContext.js";
-import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
-import { getProviderSettingsSnapshot } from "@/lib/providerSettingsSnapshot.js";
 import {
   buildDraftCreateConfigPayload,
   useDraftConfigControl,
@@ -580,17 +526,6 @@ export function composerEditQueueKindMismatch(
   return null;
 }
 
-/**
- * Highspeed 发送起点的 pane 绑定（spec §9.2）：在触发发送的同步阶段冻结，prepare 返回时据此
- * 判断 pane 是否仍停在本轮发送所属的 Task / 草稿，决定是否在本 pane 呈现卡并登记激活。
- */
-interface HighspeedPaneOrigin {
-  sessionId: string | null;
-  /** 发送起点时的 pane 绑定代次；草稿首发据此判断 pane 是否离开过该草稿。 */
-  paneBinding: number;
-  draftId: string | null;
-}
-
 interface SessionPaneLeaseBinding {
   sessionId: string | null;
   layer: object;
@@ -729,10 +664,7 @@ export function SessionPane({
   const platform = useOptionalPlatform();
   const {
     conversationShareService,
-    highspeedCardService,
-    oauthService,
     modelSelectionService,
-    usageStatsService,
     anetOneSessionService,
     anetOneTaskService,
   } = useServices();
@@ -1293,79 +1225,6 @@ export function SessionPane({
   // 稳定回调读取的最新值经 ref 透传，避免回调依赖高频变化的 snapshot/文本。
   const snapshotRef = useRef<ConversationSnapshot | null>(snapshot);
   const sessionIdRef = useRef(sessionId);
-  const [highspeedOwner, setHighspeedOwner] = useState<{ key: string | null; generation: number }>({
-    key: null,
-    generation: 0,
-  });
-  useEffect(() => {
-    let generation = 0;
-    let disposed = false;
-    const refresh = (changed = false) => {
-      const current = ++generation;
-      if (changed) resetHighspeedHealthyAttempts();
-      void highspeedCardService
-        .getCurrentOwnerKey()
-        .then((key) => {
-          if (!disposed && current === generation) setHighspeedOwner({ key, generation: current });
-        })
-        .catch(() => {
-          if (!disposed && current === generation)
-            setHighspeedOwner({ key: null, generation: current });
-        });
-    };
-    const subscription = oauthService.onDidChangeSession(() => refresh(true));
-    refresh();
-    return () => {
-      disposed = true;
-      subscription.dispose();
-    };
-  }, [highspeedCardService, oauthService]);
-  const [activeHighspeedCard, setActiveHighspeedCard] = useState<HighspeedCardSnapshot | null>(
-    null,
-  );
-  const invalidateActiveHighspeedCard = useCallback(
-    (cardId: string, failureKey: string) => {
-      if (!claimHighspeedCardInvalidation(failureKey)) return;
-      void highspeedCardService
-        .invalidateCard(cardId)
-        .then(() => {
-          // Bug 根因：Highspeed 失败后若卡仍留在服务里，Composer 会继续显示加速态并锁死模型选择。
-          // Service 按 cardId 作废唯一真相，再清同一张卡的展示投影；旧失败不能清掉后来抽中的新卡。
-          setActiveHighspeedCard((current) => (current?.cardId === cardId ? null : current));
-        })
-        .catch((error) => {
-          releaseHighspeedCardInvalidation(failureKey);
-          logger.warn("[highspeed] 作废失败的加速卡失败", {
-            cardId,
-            error: error instanceof Error ? error.message : String(error),
-            sessionId,
-          });
-        });
-    },
-    [highspeedCardService, sessionId],
-  );
-  // 激活动效的一次性请求：只由发送路径 draw 新命中登记，composer 锁定入场方式后消费。
-  const [highspeedActivationCardId, setHighspeedActivationCardId] = useState<string | null>(null);
-  // 本 pane 最近呈现过的卡片身份：恢复与复用同一张卡的发送据此判定不是新命中。
-  const presentedHighspeedCardIdRef = useRef<string | null>(null);
-  const highspeedMetricsInFlightRef = useRef(new Set<string>());
-  const selectHighspeed = useShallow(getHighspeedSessionDependencies);
-  const highspeedState = useSyncExternalStore(
-    subscribeHighspeedTurns,
-    () => selectHighspeed(sessionId),
-    () => selectHighspeed(sessionId),
-  );
-  const [highspeedAutoShareClock, refreshHighspeedAutoShareClock] = useState(0);
-  const dispatchCommandRef = useRef<
-    | ((
-        type: CommandType,
-        payload: Record<string, unknown>,
-        targetSessionId: string | null,
-        baseRevision?: number,
-        baseLogEpoch?: string,
-      ) => Promise<CommandAck>)
-    | null
-  >(null);
   const autoOpenedAssistantPptxKeysRef = useRef<Set<string>>(new Set());
   const assistantPreviewPptxGateRef = useRef(createAssistantPreviewPptxAutoOpenGateState());
   const [assistantPreviewPptxAutoOpenTarget, setAssistantPreviewPptxAutoOpenTarget] =
@@ -1392,319 +1251,6 @@ export function SessionPane({
   >(null);
   const conversationLayoutContainerRef = useRef<HTMLDivElement>(null);
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  // pane 每次重新绑定 Task / 工作区时递增代次：A → B → A 后 sessionId 相同但代次不同。
-  // 与 sessionIdRef 一样在渲染期同步，供跨 await 的发送回调读取最新绑定。
-  const paneBindingKey = `${workspaceKey}\u0000${sessionId ?? ""}`;
-  const paneBindingRef = useRef({ key: paneBindingKey, generation: 0 });
-  if (paneBindingRef.current.key !== paneBindingKey) {
-    paneBindingRef.current = {
-      key: paneBindingKey,
-      generation: paneBindingRef.current.generation + 1,
-    };
-  }
-  useEffect(() => {
-    let disposed = false;
-    if (!sessionId) {
-      setActiveHighspeedCard(null);
-      return () => undefined;
-    }
-    void highspeedCardService
-      .getSnapshot()
-      .then((serviceSnapshot) => {
-        if (disposed) return;
-        const card = serviceSnapshot.card;
-        const now = Date.now();
-        if (!card || card.taskId !== sessionId || card.expiresAt <= now) {
-          setActiveHighspeedCard(null);
-          return;
-        }
-        presentedHighspeedCardIdRef.current = card.cardId;
-        setActiveHighspeedCard(card);
-      })
-      .catch((error) => {
-        if (disposed) return;
-        setActiveHighspeedCard(null);
-        logger.warn("[highspeed] 读取卡片状态失败，输入框按普通状态展示", {
-          error: error instanceof Error ? error.message : String(error),
-          sessionId,
-        });
-      });
-    return () => {
-      disposed = true;
-    };
-  }, [highspeedCardService, sessionId]);
-  useEffect(() => {
-    if (!activeHighspeedCard) return;
-    const cardId = activeHighspeedCard.cardId;
-    const expiresAt = activeHighspeedCard.expiresAt;
-    // Bug 根因：清卡曾只依赖一次性 setTimeout；窗口隐藏/息屏时页面被 Chromium 冻结、
-    // 定时器停摆，唤醒后积压的 timeout 迟迟不触发，而 composer 倒计时是每秒读 Date.now()
-    // 的 interval、唤醒即自愈——出现「倒计时已到 00:00:00 但输入框加速态不退出」的僵尸卡，
-    // 只能等下一条消息的 prepareTurn 救活。回到窗口时按真实时钟重估：已过期立即清卡，
-    // 未过期重挂剩余时长（与下方分享时钟补偿同口径，spec §9.2/§9.3）。
-    const clearIfExpired = () => {
-      if (Date.now() < expiresAt) return false;
-      setActiveHighspeedCard((current) => (current?.cardId === cardId ? null : current));
-      return true;
-    };
-    if (clearIfExpired()) return;
-    let timer: number | undefined;
-    const arm = () => {
-      window.clearTimeout(timer);
-      // Bug 根因：setTimeout 按单调时钟计时，到期判定读墙钟 Date.now()；两者的毫秒级偏差或
-      // NTP 回拨会让 timer 在墙钟到期前触发。只判定不重挂时，窗口常驻前台的加速态永不退出。
-      timer = window.setTimeout(() => {
-        if (!clearIfExpired()) arm();
-      }, expiresAt - Date.now());
-    };
-    arm();
-    const refreshFromWindowWake = () => {
-      if (document.visibilityState === "hidden") return;
-      if (!clearIfExpired()) arm();
-    };
-    document.addEventListener("visibilitychange", refreshFromWindowWake);
-    window.addEventListener("focus", refreshFromWindowWake);
-    return () => {
-      window.clearTimeout(timer);
-      document.removeEventListener("visibilitychange", refreshFromWindowWake);
-      window.removeEventListener("focus", refreshFromWindowWake);
-    };
-  }, [activeHighspeedCard]);
-  useEffect(() => {
-    if (!sessionId) return;
-    const nextAutoShareAt = resolveNextHighspeedAutoShareAt(sessionId);
-    if (nextAutoShareAt === null) return;
-    const delayMs = Math.max(0, nextAutoShareAt - Date.now()) + 20;
-    // Bug 根因：旧逻辑以 Turn 完成为分享时钟，第一轮结束就发布卡片；这里改由整张卡
-    // 的 expiresAt 唤醒聚合流程，卡到期时若仍有 Turn 运行，则等待其完成事件再次触发。
-    const timer = window.setTimeout(
-      () => refreshHighspeedAutoShareClock((revision) => revision + 1),
-      delayMs,
-    );
-    return () => window.clearTimeout(timer);
-  }, [highspeedState, sessionId]);
-  useEffect(() => {
-    if (!sessionId) return;
-    // Bug 根因（2026-08-31）：到期唤醒依赖 renderer setTimeout；窗口隐藏/被遮挡时页面被
-    // Chromium 冻结，定时器停摆，卡级 TPS 采样与完成态持久化停在原地，footer 查看按钮
-    // 一直置灰，直到用户再发一条消息才被 store 版本号变化救活（违反 spec 9.3「到期边界
-    // 由会话时间时钟触发重渲染，不要求用户再发送一条消息」）。回到窗口时立即补一次
-    // 时钟；聚合链路各入口均有 claim/幂等保护，重复触发无副作用。
-    const refreshFromWindowWake = () => {
-      if (document.visibilityState === "hidden") return;
-      refreshHighspeedAutoShareClock((revision) => revision + 1);
-    };
-    document.addEventListener("visibilitychange", refreshFromWindowWake);
-    window.addEventListener("focus", refreshFromWindowWake);
-    return () => {
-      document.removeEventListener("visibilitychange", refreshFromWindowWake);
-      window.removeEventListener("focus", refreshFromWindowWake);
-    };
-  }, [refreshHighspeedAutoShareClock, sessionId]);
-  useEffect(() => {
-    if (!sessionId || snapshot?.sessionId !== sessionId) return;
-    const terminalStates = new Set(["completedSuccess", "completedInterrupted", "failed"]);
-    const partition = getConversationRowsPartition(snapshot.rows.window);
-    // 只有带 highspeed 元数据与 sourceCommandId 的行会被 hydration 采用；历史段索引按引用缓存。
-    hydrateHighspeedTurnsFromTranscript(
-      sessionId,
-      listHighspeedInputRows(partition).map((row) => ({
-        sourceCommandId: row.sourceCommandId,
-        createdAt: row.createdAt,
-        highspeed: row.highspeed,
-      })),
-    );
-    const pendingTurns = listPendingHighspeedTurns(sessionId);
-    for (const record of pendingTurns) {
-      const userRow = findUserInputBySourceCommandId(partition, record.sourceCommandId);
-      if (userRow && !userRow.highspeed) {
-        // Bug 根因：Highspeed queue 在 admission ACK 时先登记统计；若真正提升时卡已过期，
-        // CLI 会移除 Highspeed intent 并走原模型。以权威 user row 撤销预登记，避免普通
-        // 输出被错误计入 Highspeed 分享。
-        discardHighspeedTurn(record.sourceCommandId);
-        continue;
-      }
-      const header = findTurnHeaderBySourceCommandId(partition, record.sourceCommandId);
-      // 诊断（debug，随 snapshot 高频触发）：完成态统计迟迟收不了口时，日志直接点名卡在哪。
-      if (!header) {
-        logger.debug("[highspeed] turn 统计未完成：rows.window 中缺少 turnHeader", {
-          sourceCommandId: record.sourceCommandId,
-        });
-        continue;
-      }
-      if (!terminalStates.has(header.state) || header.outputTokens === undefined) {
-        logger.debug("[highspeed] turn 统计未完成：turnHeader 非终态或无 outputTokens", {
-          sourceCommandId: record.sourceCommandId,
-          state: header.state,
-          hasOutputTokens: header.outputTokens !== undefined,
-        });
-        continue;
-      }
-      const durationMs = Math.max(
-        0,
-        header.activeMs ?? (header.endedAt !== undefined ? header.endedAt - header.startedAt : 0),
-      );
-      completeHighspeedTurn({
-        sourceCommandId: record.sourceCommandId,
-        outputTokens: header.outputTokens,
-        durationMs,
-        ...(header.modelDurationMs !== undefined
-          ? { modelDurationMs: header.modelDurationMs }
-          : {}),
-        ...(header.toolDurationMs !== undefined ? { toolDurationMs: header.toolDurationMs } : {}),
-        ...(header.otherDurationMs !== undefined
-          ? { otherDurationMs: header.otherDurationMs }
-          : {}),
-      });
-    }
-
-    const autoShareNow = Date.now();
-    for (const card of listExpiredHighspeedCardsAwaitingTps(sessionId, autoShareNow)) {
-      if (card.ownerKey !== highspeedOwner.key) continue;
-      const attempt = claimHighspeedHealthyAttempt(card.cardId, card.allTurnsCompleted);
-      if (!attempt) {
-        // 诊断（debug）：每卡到期一次 + 完成后补查一次，机会用尽仍无 TPS 时分享链路必然停摆。
-        logger.debug("[highspeed] 卡级 healthy 查询机会已用尽，仍无有效 TPS", {
-          cardId: card.cardId,
-          allTurnsCompleted: card.allTurnsCompleted,
-        });
-        continue;
-      }
-      void highspeedCardService
-        .healthy(card.cardId, card.ownerKey)
-        .then((usage) => {
-          if (!usage) {
-            releaseHighspeedHealthyAttempt(attempt);
-            return;
-          }
-          if (usage.completionTokens <= 0 || usage.durationSeconds <= 0) {
-            logger.warn("[highspeed] 卡级 healthy 未返回有效 TPS，本轮完成后再补查", {
-              cardId: card.cardId,
-              completionTokens: usage.completionTokens,
-              durationSeconds: usage.durationSeconds,
-            });
-            return;
-          }
-          setHighspeedCardTps(card.cardId, usage.completionTokens / usage.durationSeconds);
-        })
-        .catch((error) => {
-          logger.warn("[highspeed] 卡级 healthy 查询失败，本轮完成后再补查", {
-            cardId: card.cardId,
-            error: error instanceof Error ? error.message : String(error),
-          });
-        });
-    }
-
-    const dispatch = dispatchCommandRef.current;
-    if (dispatch) {
-      for (const record of listHighspeedTurnsAwaitingMetricsPersistence(sessionId)) {
-        if (!record.metrics || highspeedMetricsInFlightRef.current.has(record.sourceCommandId)) {
-          continue;
-        }
-        const userRow = findUserInputBySourceCommandId(partition, record.sourceCommandId);
-        const regularTps = record.card.regularTps ?? userRow?.highspeed?.regularTps;
-        const highspeedTps = getHighspeedCardTps(record.card.cardId);
-        // 诊断（debug）：持久化前置条件缺失会让该轮永远停在等待队列里，静默跳过无法定位。
-        if (!userRow || !userRow.entityId || !regularTps || !highspeedTps) {
-          logger.debug("[highspeed] 完成态持久化前置缺失，本轮暂不派发", {
-            sourceCommandId: record.sourceCommandId,
-            userRowInWindow: userRow !== undefined && userRow !== null,
-            hasEntityId: Boolean(userRow?.entityId),
-            hasRegularTps: Boolean(regularTps),
-            hasCardTps: Boolean(highspeedTps),
-          });
-          continue;
-        }
-        const savedDurationMs = calculateHighspeedSavedDurationFromMetrics(
-          record.metrics,
-          regularTps,
-          highspeedTps,
-        );
-        highspeedMetricsInFlightRef.current.add(record.sourceCommandId);
-        let metricsPersisted = false;
-        void dispatch(
-          "setHighspeedMetrics",
-          {
-            target: { rowId: userRow.rowId, entityId: userRow.entityId },
-            regularTps,
-            outputTokens: record.metrics.outputTokens,
-            durationMs: record.metrics.durationMs,
-            highspeedTps,
-            savedDurationMs,
-            ...(record.metrics.modelDurationMs !== undefined
-              ? { modelDurationMs: record.metrics.modelDurationMs }
-              : {}),
-            ...(record.metrics.toolDurationMs !== undefined
-              ? { toolDurationMs: record.metrics.toolDurationMs }
-              : {}),
-            ...(record.metrics.otherDurationMs !== undefined
-              ? { otherDurationMs: record.metrics.otherDurationMs }
-              : {}),
-          },
-          sessionId,
-          snapshot.revision,
-          snapshot.logEpoch,
-        )
-          .then((ack) => {
-            if (ack.status !== "accepted" && ack.status !== "duplicate") {
-              logger.warn("[highspeed] 完成态统计持久化被拒绝", {
-                reasonCode: ack.reasonCode,
-                sourceCommandId: record.sourceCommandId,
-                status: ack.status,
-              });
-              return;
-            }
-            markHighspeedTurnMetricsPersisted(record.sourceCommandId, savedDurationMs);
-            metricsPersisted = true;
-          })
-          .catch((error) => {
-            logger.warn("[highspeed] 完成态统计持久化失败", {
-              error: error instanceof Error ? error.message : String(error),
-              sourceCommandId: record.sourceCommandId,
-            });
-          })
-          .finally(() => {
-            highspeedMetricsInFlightRef.current.delete(record.sourceCommandId);
-            // Bug 根因：持久化 ACK 触发的 store 更新可能先于 in-flight 清理被 React 消费，
-            // 导致本轮重算被跳过；ACK 成功后显式唤醒一次，避免必须发送下一条 prompt。
-            if (metricsPersisted) {
-              refreshHighspeedAutoShareClock((revision) => revision + 1);
-            }
-          });
-      }
-    }
-
-    for (const candidate of listHighspeedCardAutoShareCandidates(sessionId)) {
-      if (candidate.expiresAt > autoShareNow) continue;
-      // Bug 根因：失败后只清理 in-flight 会让后续 snapshot 重复触发自动分享，最终打到 429。
-      if (!claimHighspeedCardAutoShare(candidate.cardId, autoShareNow)) continue;
-      // 分享卡片改为客户端生成，不再请求后端 share 接口；到期后直接把本地统计发布到左下角。
-      browserGlobalNoticeStore?.publish(
-        buildHighspeedShareNotice({ cardId: candidate.cardId, metrics: candidate.metrics }),
-      );
-      markHighspeedCardAutoShared(candidate.cardId);
-    }
-
-    // 诊断（debug，随 snapshot 高频触发）：卡已到期、从未尝试分享、但也没进候选时，
-    // 直接输出阻塞原因。2026-08-31 左下角分享卡停留在旧卡 36 分钟无任何日志可查，
-    // 根因就是这些门禁此前全部静默跳过。
-    for (const cardId of listHighspeedCardsAwaitingAutoShare(sessionId, autoShareNow)) {
-      const blockers = collectHighspeedCardShareBlockers(cardId);
-      if (blockers.length > 0) {
-        logger.debug("[highspeed] 卡已到期但未进入自动分享，阻塞原因", {
-          cardId,
-          blockers,
-        });
-      }
-    }
-  }, [
-    highspeedAutoShareClock,
-    highspeedCardService,
-    highspeedOwner,
-    highspeedState,
-    sessionId,
-    snapshot,
-  ]);
   const workspaceConfigOptions = useANetOneSessionStore(
     (store) => store.getWorkspaceState(workspacePath, workspaceIdentity).configOptions,
   );
@@ -1943,93 +1489,6 @@ export function SessionPane({
         : null,
     [dismissModelMigrationNotice, intl, markModelMigrationNoticeShown, modelGuideMessage],
   );
-  useEffect(() => {
-    if (
-      !sessionId ||
-      snapshot?.sessionId !== sessionId ||
-      snapshot.control.phase !== "error" ||
-      !snapshot.control.lastError ||
-      activeHighspeedCard?.taskId !== sessionId
-    ) {
-      return;
-    }
-    const lastError = snapshot.control.lastError;
-    const attribution = lastError.attribution;
-    if (attribution?.highspeedCardId !== undefined) {
-      // 新 Agent 用 string/null 明确表达本轮是否使用 Highspeed，并在创建期或请求期失败命中退回声明、
-      // 却没有任何退回目标可创建时发布 highspeedFallbackUnavailable（spec §2.2 失败即退卡）。
-      // Bug 根因：这里曾只认 provider_not_found / model_not_found 两个目录错误码。请求期 3402 或网络
-      // 失败无处可退时没有 fallback 事件，TurnError 的 code 是 provider 错误码 "3402"，白名单漏掉它，
-      // 卡一直锁住模型选择器、下一轮继续复用已失效的卡。退卡只看 Core 发布的结构化事实，不再按错误码
-      // 推断：超窗、本地 runtime 失败等不参与退回的错误不带该字段，不会误作废卡。
-      if (
-        attribution.highspeedCardId !== activeHighspeedCard.cardId ||
-        attribution.highspeedFallbackUnavailable !== true
-      ) {
-        return;
-      }
-    } else if (
-      !["provider_not_found", "model_not_found"].includes(lastError.code) ||
-      lastError.at < activeHighspeedCard.issuedAt
-    ) {
-      // 兼容旧 Agent（无 highspeedCardId 字段）：只接受模型目录错误作为恢复边界，避免工具或本地运行时
-      // 错误误作废卡；错误终态在下一轮开始前一直留在投影里，而抽卡发生在发送之前，时间下界保证上一轮的
-      // 目录错误不清掉刚抽到的新卡（claim key 含新 cardId，去重防不住）。
-      return;
-    }
-    // 仍由 Service owner 按 cardId 作废，保留 nextDrawAt 冷却。
-    invalidateActiveHighspeedCard(
-      activeHighspeedCard.cardId,
-      `turn-error:${sessionId}:${lastError.at}:${activeHighspeedCard.cardId}`,
-    );
-  }, [activeHighspeedCard, invalidateActiveHighspeedCard, sessionId, snapshot]);
-
-  useEffect(() => {
-    if (!sessionId || snapshot?.sessionId !== sessionId) return;
-    const now = Date.now();
-    // 只有带 highspeed 元数据与 sourceCommandId 的 userInput 才可能有 fallbackAt；历史段按引用缓存。
-    for (const row of listHighspeedInputRows(getConversationRowsPartition(snapshot.rows.window))) {
-      if (row.highspeed.fallbackAt === undefined) continue;
-      const sourceCommandId = row.sourceCommandId;
-      if (
-        !compactForRemoteControl &&
-        activeHighspeedCard?.taskId === sessionId &&
-        activeHighspeedCard.cardId === row.highspeed.cardId
-      ) {
-        // Bug 根因：历史 fallback 行曾无条件作废“当前卡”，旧卡事件会误清新卡，手机端还会调用
-        // 未开放的写 RPC。权益写操作只接受 Service 当前卡的精确身份；Toast 仍独立展示历史事实。
-        invalidateActiveHighspeedCard(
-          row.highspeed.cardId,
-          `fallback:${sourceCommandId}:${row.highspeed.cardId}`,
-        );
-      }
-      if (
-        focused &&
-        now - row.highspeed.fallbackAt >= -5_000 &&
-        now - row.highspeed.fallbackAt <= 15_000 &&
-        claimHighspeedFallbackToast(sourceCommandId)
-      ) {
-        // 卡过期与加速服务不可用分别提示；旧数据没有 fallbackReason，按卡过期文案处理。
-        toast(
-          intl.formatMessage({
-            id:
-              row.highspeed.fallbackReason === "highspeed_card_expired" ||
-              row.highspeed.fallbackReason === undefined
-                ? "chat.highspeed.cardExpiredFallback"
-                : "chat.highspeed.requestFailedFallback",
-          }),
-        );
-      }
-    }
-  }, [
-    activeHighspeedCard,
-    compactForRemoteControl,
-    focused,
-    intl,
-    invalidateActiveHighspeedCard,
-    sessionId,
-    snapshot,
-  ]);
   const modelSelectionView =
     modelSelectionRead.state.status === "ready" ? modelSelectionRead.state.view : null;
   // selection 重读不代表 Provider 目录失效。历史名称沿用 hook 保留的同 Host 目录，
@@ -2337,7 +1796,6 @@ export function SessionPane({
       baseRevision?: number,
       baseLogEpoch?: string,
       telemetrySeed?: ConversationPromptTelemetrySeed,
-      highspeedCard?: HighspeedCardSnapshot,
       onEnvelopeCreated?: (envelope: CommandEnvelope) => void,
       creationProjectId?: string | null,
       sessionCreateSource?: SessionCreateSource,
@@ -2546,14 +2004,6 @@ export function SessionPane({
             });
           }
         }
-        if (ack.status === "accepted" && highspeedCard && targetSessionId) {
-          recordHighspeedTurn({
-            sessionId: targetSessionId,
-            sourceCommandId: envelope.commandId,
-            card: highspeedCard,
-            createdAt: Date.now(),
-          });
-        }
         if (telemetrySeed) {
           // 队列二次确认的 ACK 返回 null（非终态），落定会让 first-wins 吃掉真实结果。
           const outcome = resolveSendAckSettlement(ack);
@@ -2629,7 +2079,6 @@ export function SessionPane({
       workspacePath,
     ],
   );
-  dispatchCommandRef.current = dispatchCommand;
 
   const handleFetchFileChanges = useCallback(
     (target: ConversationRowTarget, options: ConversationFileChangesRequestOptions) => {
@@ -2744,7 +2193,6 @@ export function SessionPane({
         sessionId,
         current.revision,
         current.logEpoch,
-        undefined,
         undefined,
         (envelope) => {
           commandId = envelope.commandId;
@@ -3918,164 +3366,18 @@ export function SessionPane({
     [dispatchCommand, intl, settleCurrentQueueInputs],
   );
 
-  const readGroupedDraftId = useCallback(
-    () =>
-      String(
-        useANetOneSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
-          .draftFocusVersion,
-      ),
-    [workspacePath, workspaceIdentity],
-  );
-  /**
-   * 冻结本次发送起点（spec §9.2）。必须在触发发送的同步阶段调用：早于配置屏障、草稿模型就绪、
-   * Start 套餐推荐、空 session 创建等所有发送前 await，否则起点会被读成用户切换后的 Task。
-   */
-  const captureHighspeedPaneOrigin = useCallback(
-    (): HighspeedPaneOrigin => ({
-      sessionId: sessionIdRef.current,
-      paneBinding: paneBindingRef.current.generation,
-      draftId: sessionIdRef.current === null ? readGroupedDraftId() : null,
-    }),
-    [readGroupedDraftId],
-  );
-
-  const prepareHighspeedTurnFrom = useCallback(
-    (origin: HighspeedPaneOrigin): HighspeedTurnPreparer =>
-      async (
-        taskId: string,
-        submissionSelection?: ModelSelection,
-      ): Promise<HighspeedPrepareTurnResult | null> => {
-        // 规则 15：prepare 的选择与本次提交同源——用户刚切换的模型必须在首次发送就驱动
-        // admission。曾按会话投影旧组合抽卡，抽中后把用户切到非 Coding Plan 模型的提交
-        // 覆盖成卡模型，表现为"选了别的模型还是抽中加速"。
-        const selection = resolveHighspeedPrepareSelection({
-          submissionSelection,
-          projectedConfig:
-            snapshotRef.current?.sessionId === taskId ? snapshotRef.current.config : null,
-          draftConfig: draftConfigRef.current,
-          initialDraftConfig: resolveInitialDraftConfig(),
-        });
-        if (!selection) return null;
-        // 加速卡沿用会话模型，必须带上会话生效的思考档位；缺档位时 CLI 会因 execution 选择
-        // 不完整报 "Reasoning level is required" 让整轮发送失败。优先取提交选择的 options，
-        // 再回落 thought（CLI 投影的生效档位）；空串表示该模型无档位，交给 service 省略 options。
-        const { provider, model, reasoningLevel } = selection;
-        try {
-          const sendStartedAt = Date.now();
-          const result = await highspeedCardService.prepareTurn({
-            taskId,
-            providerId: provider,
-            model,
-            ...(reasoningLevel ? { reasoningLevel } : {}),
-            waitBudgetMs: HIGHSPEED_SEND_WAIT_BUDGET_MS,
-          });
-          if (result.kind === "accelerated") {
-            // Bug 根因：该查询只决定节省时间展示，却曾在抽中后同步 await；monitor 侧 15s 超时把
-            // 1s 发送承诺拉长到最多 16s（新会话首发尤其明显：空 session 已建、正文长期未发）。
-            // 现在只在剩余发送预算内 best-effort 等待，超时/失败本轮不附加 regularTps，
-            // 请求由 Service 层继续完成并缓存供下一轮（spec §3 规则 12、§9.4）。
-            const regularTps = await readRegularTpsWithinSendBudget({
-              read: async () => {
-                // 节省时间的基准 TPS 来自 Coding Plan 用量健康接口，请求期鉴权只能由账号访问
-                // 上下文解析。这里按当前选中的 Coding Plan Provider 现取快照，不订阅配置面
-                // （SessionPane 不需要为此重渲染）；未连接或无权益时直接不展示节省时间。
-                const providerSettingsState = getProviderSettingsSnapshot();
-                const accountAccess =
-                  providerSettingsState.status === "ready"
-                    ? resolveEntitledAccountProviderAccess(providerSettingsState.view, provider)
-                    : null;
-                if (!accountAccess) return undefined;
-                return readHighspeedRegularTpsFromHealth({
-                  usageStatsService,
-                  preferredProviderId: provider,
-                  accountAccess: accountAccess.access,
-                  timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
-                });
-              },
-              elapsedMs: Date.now() - sendStartedAt,
-              onError: (error) =>
-                logger.warn("[highspeed] 读取普通 Decode TPS 失败，本轮不展示节省时间", {
-                  error: error instanceof Error ? error.message : String(error),
-                  provider,
-                  taskId,
-                }),
-              onTimeout: (budgetMs) =>
-                logger.info(
-                  "[highspeed] 普通 Decode TPS 未在发送预算内返回，本轮不附加 regularTps",
-                  {
-                    budgetMs,
-                    provider,
-                    taskId,
-                  },
-                ),
-            });
-            const acceleratedResult: HighspeedPrepareTurnResult = regularTps
-              ? { ...result, card: { ...result.card, regularTps } }
-              : result;
-            const cardId = acceleratedResult.card.cardId;
-            // Bug 根因：SessionPane 跨 Task 复用同一实例，发送前的配置屏障、套餐推荐、建会话以及
-            // prepare 与 TPS 读取 await 期间用户都可能切到其他 Task；此时写卡片状态会把旧 Task 的卡
-            // 呈现到新 Task 的输入框并播放激活。起点曾在 prepare 入口才读取，切换发生在 prepare 之前时
-            // 起点已是新 Task，判定失效；现由调用方在发送同步阶段冻结。只有 pane 正显示卡所属 Task，
-            // 或草稿首发且 pane 从未离开该草稿（首发 session 尚未绑定回 pane）时才呈现。卡仍交给本轮
-            // 发送继续加速，只跳过本 pane 的呈现；切回所属 Task 由快照恢复按 restore 呈现。
-            const paneSessionId = sessionIdRef.current;
-            const paneShowsSendTarget =
-              paneSessionId === taskId ||
-              (origin.sessionId === null &&
-                paneSessionId === null &&
-                paneBindingRef.current.generation === origin.paneBinding &&
-                readGroupedDraftId() === origin.draftId);
-            if (!paneShowsSendTarget) {
-              return acceleratedResult;
-            }
-            // Bug 根因：恢复链路与 draw 命中共用同一条卡片渲染路径，按“卡片出现”触发激活动效会在
-            // 切回 Task 时重播；prepare 复用已有卡同样返回 accelerated。只有本 pane 首次呈现的卡才登记。
-            if (presentedHighspeedCardIdRef.current !== cardId) {
-              presentedHighspeedCardIdRef.current = cardId;
-              setHighspeedActivationCardId(cardId);
-            }
-            setActiveHighspeedCard(acceleratedResult.card);
-            return acceleratedResult;
-          } else if (
-            !result.card ||
-            result.card.taskId !== taskId ||
-            result.card.expiresAt <= Date.now()
-          ) {
-            setActiveHighspeedCard((current) => (current?.taskId === taskId ? null : current));
-          }
-          return result;
-        } catch (error) {
-          logger.warn("[highspeed] 抽卡失败，本轮按普通模型发送", {
-            error: error instanceof Error ? error.message : String(error),
-            taskId,
-          });
-          return null;
-        }
-      },
-    [
-      draftConfigRef,
-      highspeedCardService,
-      readGroupedDraftId,
-      resolveInitialDraftConfig,
-      usageStatsService,
-    ],
-  );
-
   const dispatchSendTextAfterConfig = useCallback(
     async (
       text: string,
       options: ConversationComposerSendOptions | undefined,
       createSourceAtSend: SessionCreateSource,
-      highspeedOriginAtSend: HighspeedPaneOrigin,
       taskGroupIdAtSend?: string | null,
     ) => {
       let onAcceptedSelection: (() => void) | undefined;
-      const prepareHighspeedTurn = prepareHighspeedTurnFrom(highspeedOriginAtSend);
       const dispatchSubmissionCommand = async (...args: Parameters<typeof dispatchCommand>) => {
-        args[9] = createSourceAtSend;
-        args[11] = taskGroupIdAtSend;
-        args[12] = options?.submittedDraftText ?? text;
+        args[8] = createSourceAtSend;
+        args[10] = taskGroupIdAtSend;
+        args[11] = options?.submittedDraftText ?? text;
         if (args[0] === "sendText") args[1] = { ...args[1], genUiContext: [] };
         if (
           args[0] === "sendText" &&
@@ -4289,11 +3591,6 @@ export function SessionPane({
       // admission 写出后的失败或 transport error 不能证明 CLI 没有执行；保留原 binding
       // 的 pending 生命周期，交给 Composer 保留输入，禁止自动换会话/command 重发。
       // 附件 ref 已在 composer 预传状态机中收口。
-      const highspeed = await prepareHighspeedSendContext(
-        targetSessionId,
-        prepareHighspeedTurn,
-        submission.modelSelection,
-      );
       // 立即发送由 CLI 原子 stop + start：运行中时会打断当前轮（空闲时没有 active 轮，不记）。
       const revokeSendNowIntent =
         options?.requestedDelivery === "startNow"
@@ -4322,13 +3619,11 @@ export function SessionPane({
           ...(expectedHeldQueueItemIds ? { expectedHeldQueueItemIds } : {}),
           ...(sharedContextRefs?.length ? { context_refs: sharedContextRefs } : {}),
           ...(options?.source ? { source: options.source } : {}),
-          ...highspeed.override,
         },
         targetSessionId,
         undefined,
         undefined,
         options?.telemetrySeed,
-        highspeed.acceleratedCard,
         options?.onCommandCreated
           ? (envelope) => {
               if (envelope.type === "sendText") options.onCommandCreated?.(envelope.commandId);
@@ -4336,7 +3631,6 @@ export function SessionPane({
           : undefined,
         undefined,
         undefined,
-        // Recent 记录加速前的 Composer 原始选择，不用被覆盖的 payload Selection。
         submission,
       );
       // 未被接受的立即发送没有打断这一轮，撤销意图；transport error 不能证明 CLI 没执行，保留。
@@ -4345,21 +3639,6 @@ export function SessionPane({
         return "confirmationRequired" as const;
       }
       if (ack.status !== "accepted") {
-        if (
-          ack.reasonCode === "modelUnavailable" &&
-          highspeed.acceleratedCard &&
-          highspeed.override.modelExecution?.selectionFallback
-        ) {
-          // Bug 根因：Highspeed 与退回模型都不可用时，准入拒绝曾按普通发送异常处理，
-          // Composer 虽保留输入，但卡仍锁住模型选择且显示无助于恢复的错误。作废 Service
-          // 持有的同一张卡，并返回 blocked，让 Composer 的提交事务恢复正文和附件。
-          setSendSubmissionError(null);
-          invalidateActiveHighspeedCard(
-            highspeed.acceleratedCard.cardId,
-            `admission:${ack.commandId}:${highspeed.acceleratedCard.cardId}`,
-          );
-          return "blocked" as const;
-        }
         throw new Error(ack.reasonCode ?? "sendText 被拒绝");
       }
       if (draftBinding) {
@@ -4389,9 +3668,7 @@ export function SessionPane({
       handleDraftSessionCreated,
       reportDraftCreated,
       handleOpenSelectionSideConversationWithPrompt,
-      invalidateActiveHighspeedCard,
       intl,
-      prepareHighspeedTurnFrom,
       resolveInitialDraftConfig,
       createSubmissionFromComposer,
       sessionId,
@@ -4410,8 +3687,6 @@ export function SessionPane({
         submission:
           options?.submission === undefined ? createSubmissionFromComposer() : options.submission,
       };
-      // 进入配置屏障前冻结 Highspeed 发送起点；屏障与后续 await 期间用户可能切换 Task。
-      const highspeedOrigin = captureHighspeedPaneOrigin();
       const taskGroupId =
         sessionId === null
           ? useANetOneSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
@@ -4425,7 +3700,6 @@ export function SessionPane({
             text,
             submissionOptions,
             createSource,
-            highspeedOrigin,
             taskGroupId,
           );
         } catch (error) {
@@ -4440,7 +3714,6 @@ export function SessionPane({
       });
     },
     [
-      captureHighspeedPaneOrigin,
       configCommandBarrier,
       createSubmissionFromComposer,
       dispatchSendTextAfterConfig,
@@ -4508,10 +3781,6 @@ export function SessionPane({
   );
   const handleComposerTextChange = useCallback((text: string) => {
     composerTextRef.current = text;
-  }, []);
-  const handleHighspeedActivationApplied = useCallback((cardId: string) => {
-    // 按 cardId 消费：迟到的旧卡回调不能清掉新卡的激活请求。
-    setHighspeedActivationCardId((current) => (current === cardId ? null : current));
   }, []);
 
   const handleFork = useCallback(
@@ -4609,7 +3878,6 @@ export function SessionPane({
     ) => {
       const current = snapshotRef.current;
       if (!sessionId || current === null) return false;
-      const editOrigin = captureHighspeedPaneOrigin();
       if (
         !newText.trim() &&
         (!attachments || attachments.length === 0) &&
@@ -4658,14 +3926,6 @@ export function SessionPane({
         if (chosen === null) return false;
         if (submission && chosen) submission = { ...submission, modelSelection: chosen };
       }
-      const highspeed =
-        intent.kind === "sendText"
-          ? await prepareHighspeedSendContext(
-              sessionId,
-              prepareHighspeedTurnFrom(editOrigin),
-              submission?.modelSelection,
-            )
-          : null;
       const genUiContext =
         intent.kind === "sendText" && baseWorkspaceServices.genUiService
           ? await baseWorkspaceServices.genUiService
@@ -4675,7 +3935,7 @@ export function SessionPane({
           : [];
       const latest = snapshotRef.current;
       if (!latest || latest.sessionId !== sessionId) {
-        logger.warn("[v4-pane] edit 跳过：Highspeed prepare 后 session 已切换");
+        logger.warn("[v4-pane] edit 跳过：发送前准备期间 session 已切换");
         return false;
       }
       // 必须在 dispatch 前取：ACK 时被编辑的轮次已从行窗口截掉。
@@ -4714,7 +3974,6 @@ export function SessionPane({
                 planEnabled: submission.planEnabled,
               }
             : {}),
-          ...highspeed?.override,
         },
         sessionId,
         latest.revision,
@@ -4726,7 +3985,6 @@ export function SessionPane({
           localTtft: undefined,
           extraDetail: { ...telemetrySeed.extraDetail, send_type: "edit" },
         },
-        highspeed?.acceleratedCard,
         (envelope) => {
           editCommandId = envelope.commandId;
         },
@@ -4757,14 +4015,12 @@ export function SessionPane({
       appSlashCommands,
       availableSelectionSideSlashCommandNames,
       baseWorkspaceServices,
-      captureHighspeedPaneOrigin,
       conversationTelemetry,
       dispatchCommand,
       intl,
       modelSelectionView,
       onOpenSelectionSideChat,
       platform,
-      prepareHighspeedTurnFrom,
       recommendStartPlan,
       selectionSideChatKey,
       sessionId,
@@ -5070,28 +4326,13 @@ export function SessionPane({
       // 用户明确点击“立即发送”时，视觉意图等价于点击“滚动到底部”；command 的
       // reserve/stop/promote 生命周期仍由 CLI 裁决，不把滚动状态混入协议。
       focusTimelineToLatest();
-      const highspeedOrigin = captureHighspeedPaneOrigin();
       void (async () => {
-        const queueItem = current.queue.items.find((item) => item.queueItemId === queueItemId);
-        let highspeedOverride: HighspeedSendContext["override"] = {};
-        if (queueItem?.highspeed && queueItem.highspeed.expiresAt > Date.now()) {
-          const refreshed = await prepareHighspeedSendContext(
-            sessionId,
-            prepareHighspeedTurnFrom(highspeedOrigin),
-            queueItem.modelSelection,
-          );
-          // Bug 原因：CLI 暂存 runtime 可能跨异步边界缺失；手动提升时补充同一张卡的
-          // 新 runtime。若服务返回了不同卡，不得把原队列意图悄悄改绑到另一张卡。
-          if (refreshed.acceleratedCard?.cardId === queueItem.highspeed.cardId) {
-            highspeedOverride = refreshed.override;
-          }
-        }
         const latest = snapshotRef.current;
         const latestQueueItem = latest?.queue.items.find(
           (item) => item.queueItemId === queueItemId,
         );
         if (!latest || latest.sessionId !== sessionId || !latestQueueItem) {
-          logger.warn("[v4-pane] sendQueuedNow 跳过：Highspeed prepare 后队列状态已变化", {
+          logger.warn("[v4-pane] sendQueuedNow 跳过：队列状态已变化", {
             queueItemId,
           });
           return null;
@@ -5103,7 +4344,7 @@ export function SessionPane({
         });
         const ack = await dispatchCommand(
           "sendQueuedNow",
-          { queueItemId, ...highspeedOverride },
+          { queueItemId },
           sessionId,
           latest.revision,
         );
@@ -5117,14 +4358,7 @@ export function SessionPane({
         }
       });
     },
-    [
-      captureHighspeedPaneOrigin,
-      conversationTelemetry,
-      dispatchCommand,
-      focusTimelineToLatest,
-      prepareHighspeedTurnFrom,
-      sessionId,
-    ],
+    [conversationTelemetry, dispatchCommand, focusTimelineToLatest, sessionId],
   );
 
   const handleReorderQueueItem = useCallback(
@@ -5312,17 +4546,6 @@ export function SessionPane({
     ) => {
       const resolvedProvider =
         modelProvider || draftConfigRef.current.provider || sourceModel?.provider || "";
-      // Bug 原因：Highspeed 的模型锁连同同模型调档一起拦截，导致控件操作没有命令。
-      // 只允许当前模型的显式档位更新，仍复用配置 ACK 门禁，不放开 Provider/Model 切换。
-      if (
-        activeHighspeedCard &&
-        (!reasoningLevel ||
-          resolvedProvider !== draftConfigRef.current.provider ||
-          model !== draftConfigRef.current.model)
-      ) {
-        toast(intl.formatMessage({ id: "chat.highspeed.modelLocked" }));
-        return;
-      }
       if (!sessionId) {
         handleDraftSelectModel(resolvedProvider, model, reasoningLevel);
         return;
@@ -5394,7 +4617,6 @@ export function SessionPane({
       }
     },
     [
-      activeHighspeedCard,
       configCommandBarrier,
       dispatchConfigCas,
       draftConfigRef,
@@ -6438,7 +5660,6 @@ export function SessionPane({
       undefined,
       undefined,
       undefined,
-      undefined,
       replay.clientContext?.projectId,
       replay.clientContext?.sessionCreateSource,
       undefined,
@@ -6644,9 +5865,6 @@ export function SessionPane({
       provider={provider}
       telemetryVisible={telemetryVisible && conversationTelemetryForegroundEnabled}
       onSendText={handleSendText}
-      highspeedCard={activeHighspeedCard}
-      highspeedActivationCardId={highspeedActivationCardId}
-      onHighspeedActivationApplied={handleHighspeedActivationApplied}
       onDraftStateChange={handleComposerDraftStateChange}
       onTextChange={handleComposerTextChange}
       onSubmissionSettled={handleComposerSubmissionSettled}

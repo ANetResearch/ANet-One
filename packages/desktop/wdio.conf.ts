@@ -111,10 +111,6 @@ import {
   dataPlaneResponseHeaders,
   type DataPlaneTurnFixture,
 } from "./test/e2e/helpers/coding-plan-data-plane-response.js";
-import {
-  HIGHSPEED_MOCK_SCENARIO_ENV,
-  resolveHighspeedE2EMockScenario,
-} from "./test/e2e/helpers/highspeed-mock-env.js";
 import { createE2ERendererBridgeRootHooks } from "./test/e2e/helpers/e2e-renderer-bridge-root-hook.js";
 import { resetDraftRegenerationResend } from "#e2e/helpers/draft-regeneration-resend";
 import { installHookTrustFixture } from "./test/e2e/helpers/hook-trust-fixture.js";
@@ -2599,14 +2595,6 @@ async function stopCodingPlanTeamMock() {
   clearCodingPlanTeamMockEnv(process.env, ownedBaseUrl);
 }
 
-const HIGHSPEED_DATA_PLANE_FIXTURE_PATHS = [
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-draw-timeout.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-draw-miss.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-fallback-unlocks-model.json",
-  "test/e2e/fixtures/upstream/auth-config/highspeed-owner-ui-race.json",
-];
-
 async function readDataPlaneTurnFixtures(path: string): Promise<DataPlaneTurnFixture[]> {
   return (
     JSON.parse(await readFile(resolve(DESKTOP_DIR, path), "utf8")) as {
@@ -2642,19 +2630,6 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
         "test/e2e/fixtures/upstream/conversation-session/conversation-session-start-plan-independent.json",
       )
     : null;
-  // Highspeed 抽卡 case 的每轮请求都走 Team Coding Plan 内建 HTTPS Endpoint（spec §7）；
-  // 静态 body 无法区分轮次，多轮 case 会在首轮就误判完成，必须按轮次标记回放。
-  const highspeedFixtures = specs.some(
-    (spec) =>
-      spec.includes("conversation-session-highspeed-card") ||
-      spec.includes("highspeed-owner-ui-race.test.ts"),
-  )
-    ? (
-        await Promise.all(
-          HIGHSPEED_DATA_PLANE_FIXTURE_PATHS.map((path) => readDataPlaneTurnFixtures(path)),
-        )
-      ).flat()
-    : null;
   const mcpFixtures = specs.some((spec) =>
     spec.includes("conversation-session-mcp-async-startup-wait.test.ts"),
   )
@@ -2687,10 +2662,8 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
     artifactPath: CODING_PLAN_DATA_PLANE_ARTIFACT_PATH,
     caDir: E2E_CODING_PLAN_DATA_PLANE_CA_DIR,
     // SR87 直接取首条正文会绕过 matcher，把标题也返回为主请求 SSE；与受控流共用真实回放入口。
-    requestRedirects: specs.some(
-      (spec) =>
-        spec.includes("conversation-session-highspeed-queue-edit.test.ts") ||
-        spec.includes("conversation-session-model-provider-effective-selection.test.ts"),
+    requestRedirects: specs.some((spec) =>
+      spec.includes("conversation-session-model-provider-effective-selection.test.ts"),
     )
       ? [
           {
@@ -2732,12 +2705,7 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
       {
         ...(mcpResponse
           ? { body: mcpResponse, headers: dataPlaneResponseHeaders }
-          : highspeedFixtures
-            ? createCodingPlanDataPlaneResponse(highspeedFixtures, {
-                fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
-                title: { id: "highspeed-title", text: '{"title":"Highspeed draw"}' },
-              })
-            : codingPlanDefaultDataPlaneResponse),
+          : codingPlanDefaultDataPlaneResponse),
         host: "open.bigmodel.cn",
         method: "POST",
         path: "/api/anthropic/v1/messages",
@@ -2998,17 +2966,6 @@ async function materializeOffPeakMockANetOneBuiltinProviderConfig(
     `${JSON.stringify(document, null, 2)}\n`,
     "utf8",
   );
-}
-
-// Highspeed E2E 使用 Host 内置的确定性 transport；按 spec 注入场景，避免普通会话
-// 在默认测试套件里意外抽到卡。该变量必须在 Electron 启动前设置，Host 才能装配 mock。
-function configureHighspeedE2EMock(specs: string[] = []): void {
-  const scenario = resolveHighspeedE2EMockScenario(specs);
-  if (scenario) {
-    process.env[HIGHSPEED_MOCK_SCENARIO_ENV] = scenario;
-  } else {
-    delete process.env[HIGHSPEED_MOCK_SCENARIO_ENV];
-  }
 }
 
 async function stopCodingPlanUpgradeE2EMock() {
@@ -5209,7 +5166,7 @@ function resolveMochaTimeout(specs: string[]): number {
         {
           // 修复原因：以下用例内 this.timeout 无法突破外层 120 秒，Windows 上实测都会被截断：
           // SIP 串行验证多入口推荐并在多宽度、双主题截图（约 10 分钟）；插件市场 17 个评审步骤
-          // 全程录屏（约 5 分钟）；Highspeed 抽卡含两次重启（约 5 分钟）；VP13 串行完成桌面项目
+          // 全程录屏（约 5 分钟）；VP13 串行完成桌面项目
           // 操作、手机配对与草稿恢复。预算与用例内声明一致。
           matched: specs.some((spec) =>
             spec.endsWith("conversation-session-start-plan-independent.test.ts"),
@@ -5223,12 +5180,6 @@ function resolveMochaTimeout(specs: string[]): number {
               spec.endsWith("conversation-session-virtual-project-mobile.test.ts"),
           ),
           ms: 600000,
-        },
-        {
-          matched: specs.some((spec) =>
-            spec.endsWith("conversation-session-highspeed-card.test.ts"),
-          ),
-          ms: 420000,
         },
         {
           // 后台 Bash 冷恢复回归等待真实 child 结束、120s publisher grace 及 60s 清理节拍。
@@ -5595,7 +5546,6 @@ export const config: WebdriverIO.Config = {
     applyUpstreamE2EHttpModeForWorker(specs);
     applyAskUserQuestionClockScaleForWorker(specs);
     applyE2EProviderEnv(specs);
-    configureHighspeedE2EMock(specs);
     currentE2EBeforeSessionError = null;
     applyE2EWorkerModelRetryEnv(process.env, specs, configuredModelRetryMaxRetries);
     currentE2EChromiumUserDataDir = resolveE2EWorkerChromiumProfileDir(

@@ -157,16 +157,13 @@ describe(`${CASE_MARKER}: SSH remote workspace P0`, () => {
     await assertTaskRow(taskA, { active: false, running: false });
     await assertTaskRow(taskB, { active: true, running: false });
     expect(await readHostProcesses()).toEqual(initialHosts);
-    // Bug 回归（3.16.2 远程发送卡顿）：远程 workspace 曾把高速卡与闲时任务请求发到远端，
-    // 远端没有这两个频道，每次发送先等满 Host ChannelServer 的 1000ms 未知频道超时。
-    // 三者只在本地生效：worktree 创建记录也必须读 base Host，不能因切到远程任务而误发订阅。
+    // Bug 回归（3.16.2 远程发送卡顿）：远程 workspace 曾把闲时任务请求发到远端，
+    // 远端没有该频道，每次发送先等满 Host ChannelServer 的 1000ms 未知频道超时。
+    // 两者只在本地生效：worktree 创建记录也必须读 base Host，不能因切到远程任务而误发订阅。
     // 四次远程发送与期间的后台查询不得出现这些未知频道超时。
     expect(
-      await runtimeLogCursor.newLines(
-        /Unknown channel: (?:highspeed-card|off-peak-task|managed-worktrees)\b/u,
-      ),
+      await runtimeLogCursor.newLines(/Unknown channel: (?:off-peak-task|managed-worktrees)\b/u),
     ).toEqual([]);
-    expect(await runtimeLogCursor.newLines(/getCurrentOwnerKey.*is not a function/u)).toEqual([]);
 
     expect(runningRowMismatches).toEqual([]);
   });
@@ -404,12 +401,8 @@ async function switchTaskAndSendFollowTurn(
 }
 
 async function assertRemoteComposerMounted(): Promise<void> {
-  // Bug 回归：远程 Highspeed 占位实现漏掉 owner 查询，SessionPane 挂载即同步抛错。
   // 草稿和历史任务都必须实际渲染输入框，不能只凭远程 tab 注册成功判断聊天可用。
   await expect($(`[data-testid="${TID_V4_COMPOSER_INPUT}"]`)).toBeDisplayed();
-  expect(await browser.execute(() => document.body.innerText)).not.toContain(
-    "getCurrentOwnerKey is not a function",
-  );
 }
 
 async function assertTaskRow(
