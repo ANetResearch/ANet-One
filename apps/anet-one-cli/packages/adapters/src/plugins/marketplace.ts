@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, resolve } from "node:path";
 import { execFile } from "node:child_process";
-import { promisify } from "node:util";
+import { isDeepStrictEqual, promisify } from "node:util";
 import type {
   PluginDiagnostic,
   PluginManifest,
@@ -11,7 +11,13 @@ import type {
   PluginStoreRegion,
 } from "@anet-one/contracts";
 import { isOfficialMarketplaceId, ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE } from "@anet-one/contracts";
-import { DEFAULT_PLUGIN_MARKETPLACES, sanitizeANetOneRuntimeEnv } from "@anet-one/shared";
+import {
+  buildPluginAssetUrl,
+  DEFAULT_PLUGIN_MARKETPLACES,
+  resolveANetOneProductServices,
+  resolveOfficialPluginMarketplaceSource,
+  sanitizeANetOneRuntimeEnv,
+} from "@anet-one/shared";
 import { loadPluginMcpServerDefinitions, resolvePluginMcpServers } from "./mcp.js";
 import {
   appendPluginSourceCleanupError,
@@ -57,8 +63,15 @@ const INSTALLED_PLUGINS_FILE = "installed_plugins.json";
 const MARKETPLACE_FILE = "marketplace.json";
 const CLAUDE_OFFICIAL_MARKETPLACE = "claude-plugins-official";
 const PLUGIN_ICON_SOURCES_FILE = "icon-sources.json";
-const PLUGIN_ICON_ASSETS_BASE_URL = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/";
-const PLUGIN_ICON_SOURCES_URL = `${PLUGIN_ICON_ASSETS_BASE_URL}${PLUGIN_ICON_SOURCES_FILE}`;
+/**
+ * 插件图标素材根地址取自产品配置 pluginAssetsBaseUrl（ANET_ONE_PLUGIN_ASSETS_BASE_URL）；
+ * 未配置时不补图标，也不请求任何远端。
+ */
+function resolvePluginIconAssetsBaseUrl(): string | undefined {
+  return buildPluginAssetUrl("", resolveANetOneProductServices(process.env));
+}
+/** 上游构建登记官方市场时写入的远端目录路径；带这一路径的旧记录改为当前产品配置的来源。 */
+const UPSTREAM_OFFICIAL_CATALOG_PATH = "/anet-one/official-plugin/marketplace.json";
 const MARKETPLACE_JSON_MAX_BYTES = 10 * 1024 * 1024;
 const MARKETPLACE_JSON_MAX_REDIRECTS = 5;
 const MARKETPLACE_JSON_TIMEOUT_MS = 180_000;
@@ -86,7 +99,9 @@ export type MarketplaceSource =
   | { source: "directory"; path: string }
   | { hostPattern: string; source: "hostPattern" }
   | { pathPattern: string; source: "pathPattern" }
-  | { source: "settings"; marketplace: PluginMarketplaceManifest };
+  | { source: "settings"; marketplace: PluginMarketplaceManifest }
+  // 官方市场未配置远端目录（产品配置 pluginMarketplaceUrl 为空）：只含随包插件，刷新为空操作。
+  | { source: "bundled" };
 
 export interface PluginMarketplaceEntry {
   name: string;
@@ -348,10 +363,32 @@ export function loadKnownMarketplacesSync(storageRoot: string): KnownMarketplace
   return [];
 }
 
+/**
+ * 上游构建登记的官方市场记录指向上游目录；改为当前产品配置的来源（未配置时为 bundled），
+ * 避免刷新时请求上游。其它记录原样返回。
+ */
+function migrateUpstreamOfficialMarketplaceRecord(
+  record: KnownMarketplaceRecord,
+): KnownMarketplaceRecord {
+  if (record.id !== ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE) return record;
+  if (record.source.source !== "url") return record;
+  let pathname: string;
+  try {
+    pathname = new URL(record.source.url).pathname;
+  } catch {
+    return record;
+  }
+  if (!pathname.endsWith(UPSTREAM_OFFICIAL_CATALOG_PATH)) return record;
+  const current = defaultMarketplaceSourceFromString(resolveOfficialPluginMarketplaceSource());
+  return isDeepStrictEqual(current, record.source) ? record : { ...record, source: current };
+}
+
 export async function ensureDefaultPluginMarketplaces(
   storageRoot: string,
 ): Promise<KnownMarketplaceRecord[]> {
-  const known = loadKnownMarketplacesSync(storageRoot);
+  const stored = loadKnownMarketplacesSync(storageRoot);
+  const known = stored.map(migrateUpstreamOfficialMarketplaceRecord);
+  const migrated = known.some((record, index) => record !== stored[index]);
   const existingIds = new Set(known.map((record) => record.id));
   const now = new Date().toISOString();
   const missing = DEFAULT_PLUGIN_MARKETPLACES.filter(
@@ -367,7 +404,7 @@ export async function ensureDefaultPluginMarketplaces(
       pluginCount: marketplace.pluginCount,
     }),
   );
-  if (missing.length === 0) return known;
+  if (missing.length === 0 && !migrated) return known;
   const next = [...known, ...missing];
   // 热查询不持锁，首次登记也必须发布完整一代，不能让读者看见半份 JSON。
   await writeKnownMarketplaces(storageRoot, next);
@@ -399,11 +436,14 @@ export async function ensureMarketplaceManifestAvailable(input: {
     (item) => item.id === input.marketplace,
   );
   if (!record) return null;
+  const source = resolveRefreshSource(record);
+  // 未配置远端目录的官方市场只有随包插件，没有可拉取的来源。
+  if (!source) return record;
   // 受信任的内部懒加载：用 known record 的规范 source 拉取，并以 record.id 作为 trustedId，
   // 使官方 id 只能由本来就是该官方 id 的记录刷新得到。
   return await addMarketplace({
     signal: input.signal,
-    source: record.source,
+    source,
     storageRoot: input.storageRoot,
     trustedId: record.id,
   });
@@ -552,9 +592,12 @@ export async function addMarketplace(input: {
   }
 }
 
-export function parsePluginIconSources(value: unknown): Map<string, string> {
+export function parsePluginIconSources(
+  value: unknown,
+  assetsBaseUrl: string | undefined = resolvePluginIconAssetsBaseUrl(),
+): Map<string, string> {
   const result = new Map<string, string>();
-  if (!Array.isArray(value)) return result;
+  if (!Array.isArray(value) || !assetsBaseUrl) return result;
   for (const item of value) {
     if (!isRecord(item)) continue;
     const name = typeof item.name === "string" ? item.name.trim() : "";
@@ -564,7 +607,7 @@ export function parsePluginIconSources(value: unknown): Map<string, string> {
     if (!PLUGIN_NAME_PATTERN.test(name) || !isSafePluginIconPath(icon)) continue;
     if (mimeType !== undefined && mimeType !== "image/png") continue;
     if (sha256 !== undefined && !SOURCE_SHA256_PATTERN.test(sha256)) continue;
-    result.set(name, new URL(icon, PLUGIN_ICON_ASSETS_BASE_URL).href);
+    result.set(name, new URL(icon, assetsBaseUrl).href);
   }
   return result;
 }
@@ -623,26 +666,29 @@ async function loadClaudePluginIconSources(
   storageRoot: string,
   operationSignal?: AbortSignal,
 ): Promise<Map<string, string>> {
+  const assetsBaseUrl = resolvePluginIconAssetsBaseUrl();
+  if (!assetsBaseUrl) return new Map();
   const cachePath = join(storageRoot, PLUGIN_ICON_SOURCES_FILE);
-  const cached = (): Map<string, string> => parsePluginIconSources(readJsonFileSync(cachePath));
+  const cached = (): Map<string, string> =>
+    parsePluginIconSources(readJsonFileSync(cachePath), assetsBaseUrl);
   const controller = new AbortController();
   const abort = (): void => controller.abort();
   operationSignal?.addEventListener("abort", abort, { once: true });
   const timeout = setTimeout(abort, 10_000);
   try {
     const response = await requestMarketplaceJson(
-      PLUGIN_ICON_SOURCES_URL,
+      new URL(PLUGIN_ICON_SOURCES_FILE, assetsBaseUrl).href,
       undefined,
       controller.signal,
       10_000,
     );
     const value = response;
-    const parsed = parsePluginIconSources(value);
+    const parsed = parsePluginIconSources(value, assetsBaseUrl);
     if (parsed.size === 0) return cached();
     // 缓存只保留产品需要的字段，不落盘素材源机器路径等 provenance 信息。
     const sanitized: PluginIconSourceRecord[] = [...parsed.entries()].map(([name, iconUrl]) => ({
       name,
-      icon: new URL(iconUrl).pathname.slice(new URL(PLUGIN_ICON_ASSETS_BASE_URL).pathname.length),
+      icon: new URL(iconUrl).pathname.slice(new URL(assetsBaseUrl).pathname.length),
       mimeType: "image/png",
     }));
     try {
@@ -708,6 +754,15 @@ function isMarketplaceJsonRedirectStatus(status: number): boolean {
   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
 }
 
+/**
+ * 刷新所用的来源。bundled 记录在产品配置后来提供了目录地址时改用该地址；仍未配置则返回 undefined。
+ */
+function resolveRefreshSource(record: KnownMarketplaceRecord): MarketplaceSource | undefined {
+  if (record.source.source !== "bundled") return record.source;
+  const current = defaultMarketplaceSourceFromString(resolveOfficialPluginMarketplaceSource());
+  return current.source === "bundled" ? undefined : current;
+}
+
 export async function updateMarketplace(input: {
   marketplace?: string;
   signal?: AbortSignal;
@@ -725,13 +780,19 @@ export async function updateMarketplace(input: {
   for (const record of selected) {
     throwIfPluginOperationAborted(input.signal);
 
+    const source = resolveRefreshSource(record);
+    // 未配置远端目录的官方市场只有随包插件：刷新为空操作，不记失败。
+    if (!source) {
+      updated.push(record);
+      continue;
+    }
     // 受信任的刷新会重新拉取已知 marketplace 自带的 source；record.id 作为 trustedId，
     // 使官方 id 只能由原本就是该 id 的记录刷新得到。
     try {
       updated.push(
         await addMarketplace({
           signal: input.signal,
-          source: record.source,
+          source,
           storageRoot: input.storageRoot,
           trustedId: record.id,
         }),
@@ -1851,6 +1912,9 @@ async function loadMarketplaceFromSource(
       throw new UnsupportedMarketplaceSourceError("hostPattern");
     case "pathPattern":
       throw new UnsupportedMarketplaceSourceError("pathPattern");
+    case "bundled":
+      // 随包目录由 seed 写入，没有可拉取的远端；调用方在刷新前已跳过此类来源。
+      throw new UnsupportedMarketplaceSourceError("bundled");
   }
 }
 
@@ -2126,6 +2190,7 @@ async function writeKnownMarketplaces(
 
 function defaultMarketplaceSourceFromString(source: string): MarketplaceSource {
   const trimmed = source.trim();
+  if (trimmed === "") return { source: "bundled" };
   if (/^[^/]+\/[^/]+(?:[#@].+)?$/u.test(trimmed) && !trimmed.includes(":")) {
     const { ref, url } = splitGitHubShorthand(trimmed);
     return ref ? { source: "github", repo: url, ref } : { source: "github", repo: url };

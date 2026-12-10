@@ -7,7 +7,7 @@ import { createServer, type Server } from "node:http";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
-import { afterEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   addMarketplace,
   applyClaudePluginIcons,
@@ -852,6 +852,11 @@ describe("NodePluginAdapter", () => {
     }
   });
 
+  beforeEach(() => {
+    // 插件图标素材地址来自产品配置；这些用例使用示例地址。
+    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "https://assets.example.com/plugins/");
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.unstubAllGlobals();
@@ -864,10 +869,13 @@ describe("NodePluginAdapter", () => {
       { name: "svg", icon: "svg/icon.svg", mimeType: "image/svg+xml" },
     ]);
     expect(icons.get("figma")).toBe(
-      "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+      "https://assets.example.com/plugins/figma/icon.png",
     );
     expect(icons.has("unsafe")).toBe(false);
     expect(icons.has("svg")).toBe(false);
+    // 未配置素材地址时不生成任何图标地址。
+    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "");
+    expect(parsePluginIconSources([{ name: "figma", icon: "figma/icon.png" }]).size).toBe(0);
 
     const enriched = applyClaudePluginIcons(
       {
@@ -885,7 +893,7 @@ describe("NodePluginAdapter", () => {
     expect(enriched.plugins).toEqual([
       {
         name: "figma",
-        icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+        icon: "https://assets.example.com/plugins/figma/icon.png",
         source: "./figma",
       },
       { name: "existing", icon: "https://example.com/existing.png", source: "./existing" },
@@ -1055,7 +1063,7 @@ describe("NodePluginAdapter", () => {
         plugins: [
           {
             name: "figma",
-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+            icon: "https://assets.example.com/plugins/figma/icon.png",
           },
         ],
       });
@@ -1125,7 +1133,7 @@ describe("NodePluginAdapter", () => {
         plugins: [
           {
             name: "figma",
-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+            icon: "https://assets.example.com/plugins/figma/icon.png",
           },
         ],
       });
@@ -1172,7 +1180,7 @@ describe("NodePluginAdapter", () => {
         plugins: [
           {
             name: "figma",
-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+            icon: "https://assets.example.com/plugins/figma/icon.png",
           },
         ],
       });

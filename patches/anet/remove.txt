@@ -327,3 +327,7 @@ packages/web/src/auth/
 packages/web/src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.tsx
 packages/web/test/e2e/remote-control/authentication/manual-review/pending/regional-login.mjs
 packages/web/test/e2e/remote-control/authentication/manual-review/pending/remote-login-v2.mjs
+
+# 0032-plugin-marketplace-configured: Plugin marketplace and plugin icons from the configured addresses
+packages/ui/src/onboarding/assets/feishu.png
+packages/ui/src/v4/officeSuggestedPrompts.ts

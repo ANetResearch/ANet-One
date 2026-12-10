@@ -3,7 +3,8 @@
   "version": "0.7.2",
   "description": "Shared node_repl runtime host for ANet One official capabilities. Not user-facing: it carries no skill and appears in no marketplace listing; Browser Use and Computer Use enable it and contribute their own skills, docs and runtime assets.",
   "author": {
-    "name": "Z.ai"
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
   },
   "license": "MIT"
 }

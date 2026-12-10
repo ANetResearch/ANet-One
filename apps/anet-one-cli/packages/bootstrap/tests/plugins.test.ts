@@ -180,6 +180,8 @@ describe("ANet One plugins", () => {
   });
 
   it("starts cached Claude icon migration without blocking overview callers", async () => {
+    // 插件图标素材地址来自产品配置；本用例使用示例地址。
+    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "https://assets.example.com/plugins/");
     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-icon-migration-"));
     const pluginStorageRoot = join(root, "plugins");
     const marketplaceRoot = join(pluginStorageRoot, "marketplaces", "claude-plugins-official");
@@ -222,12 +224,11 @@ describe("ANet One plugins", () => {
         const saved = JSON.parse(
           await readFile(join(marketplaceRoot, "marketplace.json"), "utf8"),
         ) as { plugins: Array<{ icon?: string }> };
-        expect(saved.plugins[0]?.icon).toBe(
-          "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
-        );
+        expect(saved.plugins[0]?.icon).toBe("https://assets.example.com/plugins/figma/icon.png");
       });
     } finally {
       vi.unstubAllGlobals();
+      vi.unstubAllEnvs();
       await rm(root, { force: true, recursive: true });
     }
   });
@@ -765,11 +766,9 @@ describe("ANet One plugins", () => {
             id: "anet-one-plugins-official",
             isOfficial: true,
             name: "anet-one-plugins-official",
-            pluginCount: 16,
-            source: {
-              source: "url",
-              url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
-            },
+            pluginCount: 14,
+            // 未配置远端目录时官方市场只含随包插件。
+            source: { source: "bundled" },
           }),
           expect.objectContaining({
             id: "claude-plugins-official",
@@ -2711,11 +2710,8 @@ describe("ANet One plugins", () => {
       expect(
         overview.marketplaces.find((marketplace) => marketplace.id === "anet-one-plugins-official"),
       ).toMatchObject({
-        pluginCount: 16,
-        source: {
-          source: "url",
-          url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
-        },
+        pluginCount: 14,
+        source: { source: "bundled" },
       });
       expect(overview.diagnostics).toEqual(
         expect.arrayContaining([

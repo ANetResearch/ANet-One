@@ -1,4 +1,9 @@
 import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE } from "@anet-one/contracts";
+import {
+  ANET_ONE_PRODUCT,
+  buildPluginAssetUrl,
+  resolveANetOneProductServices,
+} from "@anet-one/shared";
 
 // 内置插件的商店信息 seed（原样写入官方 marketplace.json 的条目 raw，键名与 CDN 目录
 // schema 一致：displayName_i18n / examplePrompts_i18n 等），解析复用 adapter 的
@@ -65,8 +70,17 @@ export interface OfficialPluginDefinition {
   version: string;
 }
 
-const ZAI_AUTHOR = { name: "Z.ai", url: "https://z.ai" } as const;
-const OFFICIAL_PLUGIN_ASSETS_BASE_URL = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets";
+/** 随 ANet One 分发并由其维护的官方插件；上游来源见 NOTICE.md。 */
+const ANET_ONE_AUTHOR = {
+  name: ANET_ONE_PRODUCT.maintainerName,
+  url: ANET_ONE_PRODUCT.homepageUrl,
+} as const;
+
+/** 官方插件图标取自产品配置的素材地址（pluginAssetsBaseUrl）；未配置时不设图标，界面显示默认图标。 */
+function officialPluginIcon(name: string): { icon?: string } {
+  const icon = buildPluginAssetUrl(`${name}/icon.png`, resolveANetOneProductServices(process.env));
+  return icon ? { icon } : {};
+}
 
 export const OFFICIAL_NODE_REPL_HOST_REQUIRED_SEED_PATHS = ["dist/mcp/server.js"] as const;
 const NODE_REPL_HOST_BUILD_IDENTITY_PATH = "dist/build-identity.json";
@@ -147,7 +161,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     // 交互视图默认关闭，避免默认注入固定上下文；旧开关由配置迁移关闭一次。
     defaultEnabled: false,
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "productivity",
       displayName: "Visualize",
       displayName_i18n: { "zh-CN": "交互视图" },
@@ -210,11 +224,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
   },
   {
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "developer-tools",
       displayName: "Android Emulator",
       displayName_i18n: { "zh-CN": "Android 模拟器" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/android-emulator/icon.png`,
+      ...officialPluginIcon("android-emulator"),
       description_i18n: {
         "zh-CN": "提供 Android 开发工作流与模拟器自动化能力。",
       },
@@ -234,11 +248,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     defaultEnabled: true,
     hostMcpServerNames: ["node_repl"],
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "productivity",
       displayName: "Browser Use",
       displayName_i18n: { "zh-CN": "浏览器操作" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/browser-use/icon.png`,
+      ...officialPluginIcon("browser-use"),
       description_i18n: {
         "zh-CN": "操作 ANet One 内置浏览器，检查网页并验证交互。",
       },
@@ -270,12 +284,12 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
       componentTypes: ["ui"],
       defaultEnabled: true,
       listing: {
-        author: ZAI_AUTHOR,
+        author: ANET_ONE_AUTHOR,
         category: "productivity",
         displayName,
         displayName_i18n: { "zh-CN": chineseName },
         // 复用已发布的文档图标，拆分插件无需依赖新 CDN 资源。
-        icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/document-skills/icon.png`,
+        ...officialPluginIcon("document-skills"),
         description_i18n: { "zh-CN": `创建、编辑与审阅${chineseName}（${skill.toUpperCase()}）。` },
       },
       name,
@@ -298,11 +312,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
   ),
   {
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "developer-tools",
       displayName: "iOS Simulator",
       displayName_i18n: { "zh-CN": "iOS 模拟器" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/ios-simulator/icon.png`,
+      ...officialPluginIcon("ios-simulator"),
       description_i18n: {
         "zh-CN": "提供 iOS 开发工作流与模拟器自动化能力。",
       },
@@ -318,11 +332,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
   },
   {
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "utilities",
       displayName: "Restore Legacy Sessions",
       displayName_i18n: { "zh-CN": "恢复旧版会话" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/restore-legacy-sessions/icon.png`,
+      ...officialPluginIcon("restore-legacy-sessions"),
       description_i18n: {
         "zh-CN": "将旧版会话恢复为 ANet One 任务与会话记录。",
       },
@@ -341,7 +355,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     name: "plugin-creator",
     version: "0.1.1",
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "utilities",
       displayName: "Plugin Creator",
       // 创建器使用客户端自带图标，不再借用 skill-creator 的远端图片。
@@ -370,11 +384,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
   {
     defaultEnabled: true,
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "utilities",
       displayName: "Skill Creator",
       displayName_i18n: { "zh-CN": "技能创建器" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/skill-creator/icon.png`,
+      ...officialPluginIcon("skill-creator"),
       description_i18n: { "zh-CN": "创建、编辑和验证可复用的 ANet One 技能。" },
     },
     name: "skill-creator",
@@ -391,11 +405,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     // 让用户/agent 开箱即用地拿到 ANet One 配置指南、自诊断技能与 dynamic workflow 编写指南。
     defaultEnabled: true,
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "utilities",
       displayName: "ANet One Guide",
       displayName_i18n: { "zh-CN": "ANet One 使用指南" },
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/anet-one-guide/icon.png`,
+      ...officialPluginIcon("anet-one-guide"),
       description_i18n: {
         "zh-CN": "提供 ANet One 配置指南与插件、技能、MCP、命令和钩子诊断。",
       },
@@ -421,7 +435,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     // 设计工作流（HTML 设计稿、交互原型、HTML 演示稿）。纯内容型，默认关闭；用户可启用、可停用、不可卸载。
     // 版本与 package.json / 两份 plugin.json / sea-official-plugin-assets.mjs 同步 bump。
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "productivity",
       displayName: "Design",
       // 英文名与描述回退到 manifest（displayName / description）；这里只放 zh-CN 覆盖。
@@ -459,7 +473,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
     // 以兼容原生 Helper identity；EN 描述基线走 manifest
     // description，这里只放 zh-CN 覆盖；resolveLocalizedText 在 en-US 时回退到 manifest。
     listing: {
-      author: ZAI_AUTHOR,
+      author: ANET_ONE_AUTHOR,
       category: "productivity",
       displayName: "Computer Use",
       displayName_i18n: { "zh-CN": "电脑控制" },
@@ -467,7 +481,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] = 
         "zh-CN": "自动化桌面应用：智能体驱动鼠标、键盘与界面元素，代你完成实际任务。",
       },
       // 插件更名为 computer-use 后，CDN 图标仍发布在 anet-one-cua 目录；沿用资源路径避免 404。
-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/anet-one-cua/icon.png`,
+      ...officialPluginIcon("anet-one-cua"),
     },
     rootCandidates: [
       "packages/anet-one-cua-plugin",

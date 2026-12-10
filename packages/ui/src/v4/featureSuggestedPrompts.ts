@@ -1,14 +1,11 @@
 /* eslint-disable max-lines -- 推荐语料按表格逐条维护，集中放置便于对照审核。 */
 import finderIcon from "@/onboarding/assets/finder.png";
 import terminalIcon from "@/onboarding/assets/terminal.png";
-import feishuIcon from "@/onboarding/assets/feishu.png";
 import documentsIcon from "@/assets/plugin-icons/documents.png";
 import pdfIcon from "@/assets/plugin-icons/pdf.png";
 import presentationsIcon from "@/assets/plugin-icons/presentations.png";
 import spreadsheetsIcon from "@/assets/plugin-icons/spreadsheets.png";
 import type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
-
-const ASSETS = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets";
 
 type FeatureRecommendedPrompt = DraftSuggestedPromptItem & {
   mode: "office" | "coding";
@@ -32,8 +29,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-recvvsQoVaqVGC",
     mode: "office",
-    iconUrl: `${ASSETS}/browser-use/icon.png`,
-    iconStyle: "plugin",
+    iconName: "globe",
     label: {
       cn: "每天推送我关注方向的最新新闻并生成简报",
       en: "Send me a daily briefing on news I care about",
@@ -50,8 +46,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-office-browser-business-reading",
     mode: "office",
-    iconUrl: `${ASSETS}/browser-use/icon.png`,
-    iconStyle: "plugin",
+    iconName: "globe",
     label: {
       cn: "帮我挑出今天值得读的三篇商业文章",
       en: "Find three business stories worth reading today",
@@ -68,8 +63,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-office-browser-work-reading",
     mode: "office",
-    iconUrl: `${ASSETS}/browser-use/icon.png`,
-    iconStyle: "plugin",
+    iconName: "globe",
     label: {
       cn: "帮我找几篇能用在工作中的好文章",
       en: "Find practical articles I can use at work",
@@ -86,8 +80,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-office-browser-economic-data",
     mode: "office",
-    iconUrl: `${ASSETS}/browser-use/icon.png`,
-    iconStyle: "plugin",
+    iconName: "globe",
     label: {
       cn: "帮我看懂最近公布的重要经济数据",
       en: "Explain the latest economic data in plain language",
@@ -120,27 +113,9 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
     },
   },
   {
-    id: "feature-recvvsPdvcA0k8",
-    mode: "office",
-    iconUrl: feishuIcon,
-    label: {
-      cn: "每天自动回顾昨天的工作并整理今天要做的事",
-      en: "Review yesterday’s work and plan today automatically",
-    },
-    prompt: {
-      cn: "帮我设置一个每个工作日上午 9 点运行的定时任务：使用 [@飞书 CLI](plugin://lark-cli@anet-one-plugins-official) 读取我昨天的飞书日程、任务和我可访问的工作记录，生成简短的昨日日报，并整理今天最值得先做的三件事。只写有记录依据的内容；如果插件未启用或缺少访问权限，先告诉我需要完成什么配置。",
-      en: "Set up a scheduled task for 9 a.m. every workday. Use [@Lark CLI](plugin://lark-cli@anet-one-plugins-official) to read my accessible calendar events, tasks, and work records from yesterday. Give me a brief daily report and the three most important things to do today. Only include claims supported by those records; tell me what to connect if access is missing.",
-    },
-    plugin: {
-      stableId: "lark-cli@anet-one-plugins-official",
-      label: { cn: "飞书 CLI", en: "Lark CLI" },
-    },
-  },
-  {
     id: "feature-recvvsS2usyGu7",
     mode: "office",
-    iconUrl: `${ASSETS}/anet-one-cua/icon.png`,
-    iconStyle: "plugin",
+    iconName: "monitor",
     label: {
       cn: "帮我设置一个闲时任务，体验网站的完整用户旅程",
       en: "Review a website’s complete first-time user journey",
@@ -183,23 +158,6 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
     plugin: {
       stableId: "pdf@anet-one-plugins-official",
       label: { cn: "PDF", en: "PDF" },
-    },
-  },
-  {
-    id: "feature-recvvsPdvciNsr",
-    mode: "office",
-    iconUrl: feishuIcon,
-    label: {
-      cn: "每周自动汇总进展并准备下周的重点工作",
-      en: "Summarize this week and prepare next week’s priorities",
-    },
-    prompt: {
-      cn: "帮我设置一个每周五下午 5 点运行的定时任务：使用 [@飞书 CLI](plugin://lark-cli@anet-one-plugins-official) 读取我本周可访问的飞书日程、任务和工作记录，整理已完成、仍在推进和需要我决定的事项，再列出下周建议优先处理的三件事。没有记录依据的进展不要补写；如果插件或权限未就绪，先提示我配置。",
-      en: "Set up a scheduled task for 5 p.m. every Friday. Use [@Lark CLI](plugin://lark-cli@anet-one-plugins-official) to review my accessible calendar, tasks, and work records for the week. Summarize what was completed, what is ongoing, and what needs my decision, then suggest three priorities for next week. Do not invent progress that the records do not support.",
-    },
-    plugin: {
-      stableId: "lark-cli@anet-one-plugins-official",
-      label: { cn: "飞书 CLI", en: "Lark CLI" },
     },
   },
   {
@@ -254,8 +212,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-recvvsPdvclWR1",
     mode: "office",
-    iconUrl: `${ASSETS}/anet-one-cua/icon.png`,
-    iconStyle: "plugin",
+    iconName: "monitor",
     label: {
       cn: "帮我把下载文件夹里的截图按月份批量归档",
       en: "File my downloaded screenshots by month",
@@ -267,128 +224,6 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
     plugin: {
       stableId: "computer-use@anet-one-plugins-official",
       label: { cn: "电脑控制", en: "Computer Use" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4aOFp",
-    mode: "office",
-    iconUrl: `${ASSETS}/wind/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用 Wind 看一个行业最近发生了什么变化",
-      en: "See what has changed in an industry with Wind",
-    },
-    prompt: {
-      cn: "我想了解 [目标行业] 最近三个月发生了什么变化。请使用已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official) 数据，梳理最值得关注的行业指标、重要事件和研究观点，说明变化方向、数据截至日期及来源，最后给我一份能继续追查的行业速览。若 Wind 未连接或没有对应数据，先说明缺口，不要用别的来源冒充 Wind。",
-      en: "I want to understand changes in [target industry] over the past three months. Use connected [@Wind](plugin://wind@anet-one-plugins-official) data to review key indicators, major events, and research views. Explain the direction of change, data dates, and sources in a concise industry brief. If Wind is unavailable, describe the gap rather than substituting another source without saying so.",
-    },
-    plugin: {
-      stableId: "wind@anet-one-plugins-official",
-      label: { cn: "Wind 万得", en: "Wind" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4bCq1",
-    mode: "office",
-    iconUrl: `${ASSETS}/wind/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用 Wind 梳理一家公司的经营与市场表现",
-      en: "Review a company’s operating and market performance",
-    },
-    prompt: {
-      cn: "帮我研究 [目标公司] 近四个季度的经营变化。请使用已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official) 数据，整理收入、利润、现金流等能查到的关键指标；如果它是上市公司，再补充近一年的市场表现和可比公司。标清数据期间、口径与来源，把事实、分析和未确认的问题分开。",
-      en: "Research [target company] over the past four quarters using connected [@Wind](plugin://wind@anet-one-plugins-official) data. Summarize available revenue, profit, and cash-flow metrics. If it is listed, add one year of market performance and relevant peers. State periods, definitions, and sources; separate facts, analysis, and open questions.",
-    },
-    plugin: {
-      stableId: "wind@anet-one-plugins-official",
-      label: { cn: "Wind 万得", en: "Wind" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4ivrd",
-    mode: "office",
-    iconUrl: `${ASSETS}/hexin/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用同花顺 iFinD 比较一个行业的龙头公司",
-      en: "Compare leading companies in an industry",
-    },
-    prompt: {
-      cn: "我想快速看懂 [目标行业] 的主要公司。请使用已连接的 [@同花顺](plugin://hexin@anet-one-plugins-official) 数据，选取三到五家有代表性的公司，对比最近四个季度的增长、盈利、现金流和能查到的估值指标，解释差异与异常项。每组数字标明期间、口径和来源；没有数据的指标留空，不要给买卖建议。",
-      en: "Help me understand the main companies in [target industry]. Use connected [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official) data to compare three to five representative companies on recent growth, profitability, cash flow, and available valuation metrics. Explain differences and anomalies, show dates and sources, leave missing values blank, and avoid buy or sell advice.",
-    },
-    plugin: {
-      stableId: "hexin@anet-one-plugins-official",
-      label: { cn: "同花顺", en: "RoyalFlush iFinD" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4g9yq",
-    mode: "office",
-    iconUrl: `${ASSETS}/hexin/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用同花顺 iFinD 整理一家公司的重要公告",
-      en: "Summarize a company’s important recent filings",
-    },
-    prompt: {
-      cn: "帮我查看 [目标公司] 最近九十天有哪些值得关注的公告。请使用已连接的 [@同花顺](plugin://hexin@anet-one-plugins-official)，按时间梳理公告中的主要事实、相关金额或指标，以及可能影响后续判断的待核实问题。附公告日期和原文入口；不要把推测写成公司已确认的计划。",
-      en: "Use connected [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official) to review [target company] announcements from the past 90 days. Build a timeline of important facts, figures, and questions to verify, with filing dates and original links. Do not present speculation as confirmed company plans.",
-    },
-    plugin: {
-      stableId: "hexin@anet-one-plugins-official",
-      label: { cn: "同花顺", en: "RoyalFlush iFinD" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4AtLY",
-    mode: "office",
-    iconUrl: `${ASSETS}/tianyancha/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用天眼查摸清一家企业的股权与经营风险",
-      en: "Check a company’s ownership and business risks",
-    },
-    prompt: {
-      cn: "我想先了解 [目标企业] 是否值得进一步接触。请使用已连接的 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，核对企业当前登记状态、主要股东与实际控制人、对外投资，以及可查到的经营和司法风险。整理成简短尽调清单，标明信息更新日期与来源；同名企业先核对主体，风险记录不要直接等同于违法结论。",
-      en: "Use connected [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) to review [target company] before I contact it. Verify the legal entity, registration status, key shareholders, controlling parties, investments, and available business or legal risk records. Provide a concise due-diligence checklist with source dates. Do not treat a risk record alone as proof of wrongdoing.",
-    },
-    plugin: {
-      stableId: "tianyancha@anet-one-plugins-official",
-      label: { cn: "天眼查", en: "Tianyancha" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4Hsa3",
-    mode: "office",
-    iconUrl: `${ASSETS}/tianyancha/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "用天眼查核对一家企业的关联公司和人员",
-      en: "Map a company’s related entities and key people",
-    },
-    prompt: {
-      cn: "帮我梳理 [目标企业] 的股东、对外投资、分支机构和关键人员之间的关系。请使用已连接的 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，先确认企业主体，再把直接关系和间接关系分开，给我一份关系清单，说明每条关系的依据、更新时间及仍需人工核实的地方。",
-      en: "Use connected [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) to map shareholders, investments, branches, and key people for [target company]. Verify the legal entity first, distinguish direct from indirect links, and provide a relationship list with evidence, update dates, and points requiring manual confirmation.",
-    },
-    plugin: {
-      stableId: "tianyancha@anet-one-plugins-official",
-      label: { cn: "天眼查", en: "Tianyancha" },
-    },
-  },
-  {
-    id: "feature-recvvsV4e4FqWU",
-    mode: "office",
-    iconUrl: `${ASSETS}/wind/icon.png`,
-    iconStyle: "plugin",
-    label: {
-      cn: "结合 Wind、同花顺和天眼查研究一家企业",
-      en: "Research a company across three data sources",
-    },
-    prompt: {
-      cn: "我想全面了解 [目标企业]。请结合我已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official)、[@同花顺](plugin://hexin@anet-one-plugins-official) 和 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，分别核对经营与市场数据、近期公告及企业关系和风险，再整理一份简短研究报告。相互矛盾的数据请列出口径和时间差，不要强行合并；缺少某个数据源就说明未覆盖的部分。",
-      en: "Help me understand [target company]. Cross-check connected [@Wind](plugin://wind@anet-one-plugins-official), [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official), and [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) for operating and market data, recent filings, company relationships, and risks. Write a concise report, preserve conflicting figures with their dates and definitions, and say which sources were unavailable.",
     },
   },
   {
@@ -407,8 +242,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-branch-review",
     mode: "coding",
-    iconUrl: `${ASSETS}/gitlab/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-merge",
     label: {
       cn: "帮我检查当前分支提交前的问题",
       en: "Check this branch before I submit it",
@@ -434,8 +268,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-mr-summary",
     mode: "coding",
-    iconUrl: `${ASSETS}/gitlab/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-merge",
     label: {
       cn: "帮我整理当前分支的 MR 描述",
       en: "Draft a merge request description for this branch",
@@ -461,8 +294,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-recvvsWf8gXmsB",
     mode: "coding",
-    iconUrl: `${ASSETS}/github/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-pull-request",
     label: {
       cn: "帮我设置一个闲时任务，全面验证仓库的测试覆盖",
       en: "Run a thorough test coverage review of a repository",
@@ -475,8 +307,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-recvvsWf8g0Cg0",
     mode: "coding",
-    iconUrl: `${ASSETS}/github/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-pull-request",
     label: {
       cn: "帮我设置一个闲时任务，读透仓库并画出功能地图",
       en: "Read a repository deeply and map its features",
@@ -489,8 +320,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-recvvsWf8grDkJ",
     mode: "coding",
-    iconUrl: `${ASSETS}/github/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-pull-request",
     label: {
       cn: "帮我设置一个闲时任务，深查仓库潜在问题",
       en: "Find significant issues across a repository",
@@ -503,8 +333,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-browser-deployed",
     mode: "coding",
-    iconUrl: `${ASSETS}/browser-use/icon.png`,
-    iconStyle: "plugin",
+    iconName: "globe",
     label: {
       cn: "帮我检查刚部署的网站有没有明显错误",
       en: "Check a deployed website for obvious problems",
@@ -521,8 +350,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-scheduled-ci",
     mode: "coding",
-    iconUrl: `${ASSETS}/gitlab/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-merge",
     label: {
       cn: "每天检查当前仓库有没有新的 CI 失败",
       en: "Check this repository for new CI failures daily",
@@ -535,8 +363,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-scheduled-weekly-changes",
     mode: "coding",
-    iconUrl: `${ASSETS}/gitlab/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-merge",
     label: {
       cn: "每周汇总当前仓库的改动和待处理风险",
       en: "Summarize this repository’s changes and risks weekly",
@@ -549,8 +376,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
   {
     id: "feature-coding-idle-external-failures",
     mode: "coding",
-    iconUrl: `${ASSETS}/github/icon.png`,
-    iconStyle: "plugin",
+    iconName: "git-pull-request",
     label: {
       cn: "帮我设置闲时任务，深查外部服务失败路径",
       en: "Deeply review external-service failure paths in idle time",

@@ -157,6 +157,9 @@ identifies upstream may identify ANet One.
   ``https://github.com/ANetResearch/ANet-One``. The About window states
   "Copyright (c) <year> Agent Network"; the upstream licence and notices stay
   in ``LICENSE`` and ``NOTICE.md``.
+* Built-in plugins (``apps/anet-one-cli/packages/*-plugin``) name Agent Network,
+  with the repository address, as author; ``NOTICE.md`` records that they
+  derive from ZCode. Third-party plugins keep their authors.
 * Browser extension (ANet One Browser Bridge): the ``key`` in
   ``packages/desktop/resources/chrome-extension/manifest.json`` is the public
   key of an ANet One key pair, which gives the extension the id

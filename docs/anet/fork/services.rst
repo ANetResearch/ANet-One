@@ -133,6 +133,24 @@ The Android shell (``packages/android``) has the application id
 property ``remoteControlDefaultUrl``, empty by default; only ``https``
 addresses on that host are opened.
 
+Plugin marketplace
+==================
+
+The official marketplace (``anet-one-plugins-official``) always contains the
+plugins bundled with the application. A remote catalogue is added to it only
+when ``ANET_ONE_PLUGIN_MARKETPLACE_URL`` (an ``http`` or ``https`` address) is
+set; otherwise refreshing the official marketplace makes no request and records
+no failure. A marketplace record left by an earlier build that still points at
+upstream's catalogue is switched to the configured source, or to the bundled
+plugins alone. Marketplaces added by the user, and the Claude Code marketplace
+on GitHub, are fetched from their own sources as before.
+
+Plugin icons that are not bundled (for the official plugins and the Claude Code
+marketplace) are loaded from ``ANET_ONE_PLUGIN_ASSETS_BASE_URL``; without it the
+interface shows a default icon and no icon list is requested. Suggested prompts
+on an empty conversation use Lucide icons, and those that needed plugins from
+upstream's catalogue (financial data, Feishu and similar services) are removed.
+
 Model requests
 ==============
 

@@ -1,3 +1,5 @@
+import { resolveANetOneProductServices } from "./anetOneProduct.js";
+
 export interface DefaultPluginMarketplace {
   id: string;
   source: string;
@@ -34,14 +36,25 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
   // bootstrap 的「Settings 默认启用集合与 CLI 的官方插件声明一致」单测机械对照两者。
 ]);
 
+/**
+ * 官方市场的远端目录地址取自产品配置 pluginMarketplaceUrl（ANET_ONE_PLUGIN_MARKETPLACE_URL）。
+ * 未配置时为空串：官方市场只含随包插件，不向任何远端拉取目录。浏览器端没有 process，同样为空。
+ */
+export function resolveOfficialPluginMarketplaceSource(
+  env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env,
+): string {
+  const url = resolveANetOneProductServices(env).pluginMarketplaceUrl.trim();
+  return /^https?:\/\//iu.test(url) ? url : "";
+}
+
 export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
   {
-    // ANet One 官方唯一市场：本地 seed 分片与 CDN 分片在 Agent storage 内合并。
-    // CDN manifest 的 name 必须与该 canonical id 一致。
+    // ANet One 官方唯一市场：随包 seed 分片与远端目录分片（仅在配置了目录地址时）在 Agent storage 内合并。
+    // 远端 manifest 的 name 必须与该 canonical id 一致。
     id: ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    source: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
+    source: resolveOfficialPluginMarketplaceSource(),
     name: ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-    description: "Official ANet One plugins marketplace: built-in and community plugins for ANet One.",
+    description: "Official ANet One plugins marketplace: plugins bundled with ANet One.",
     pluginCount: 0,
   },
   {

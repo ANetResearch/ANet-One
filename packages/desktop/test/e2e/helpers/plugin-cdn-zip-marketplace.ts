@@ -136,12 +136,10 @@ export function seedPluginCdnZipMarketplaceFixture(input: {
     marketplaces: [
       {
         id: PLUGIN_CDN_ZIP_MARKETPLACE_ID,
-        source: {
-          source: "url",
-          url: input.localCatalog
-            ? `${input.server.baseUrl}/marketplace.json`
-            : "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
-        },
+        // 本地目录用例指向夹具服务；离线用例按未配置远端目录处理，官方市场只含随包插件。
+        source: input.localCatalog
+          ? { source: "url", url: `${input.server.baseUrl}/marketplace.json` }
+          : { source: "bundled" },
         name: PLUGIN_CDN_ZIP_MARKETPLACE_NAME,
         description: manifest.description,
         addedAt: "2026-01-01T00:00:00.000Z",

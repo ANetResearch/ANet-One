@@ -7,7 +7,8 @@
     "zh-CN": "设计工作流：UI、网页、App 原型与 HTML 演示稿，交付为工作区文件。"
   },
   "author": {
-    "name": "Z.ai"
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
   },
   "license": "Apache-2.0",
   "skills": "./skills"

@@ -2,7 +2,10 @@
   "name": "android-emulator",
   "version": "0.1.3",
   "description": "Provides Android development workflows and emulator automation for ANet One.",
-  "author": { "name": "Z.ai" },
+  "author": {
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
+  },
   "license": "MIT",
   "skills": "skills",
   "commands": "commands",

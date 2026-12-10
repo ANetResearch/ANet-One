@@ -9,6 +9,7 @@ ANet One 是 ZCode 的修改分发版。ZCode 依照 Apache License 2.0 发布�
 - 全部源文件经机械改名：产品名、包作用域、命令名、数据目录、环境变量与标识符由 `scripts/anet-rebrand.mjs` 按固定规则替换，规则见 `docs/anet/fork/rename.rst`。
 - 在改名之上，`patches/anet/` 中的补丁按编号顺序修改部分文件；每个补丁的头部列出它修改的文件。
 - 未经修改的上游源码保存在本仓库的 `upstream` 分支，每个上游版本对应一个标签（如 `upstream/v4.2.0`）。
+- 随附的官方插件（`apps/anet-one-cli/packages/*-plugin`）同样源自 ZCode，其清单中的作者字段标注当前维护方 Agent Network；第三方插件（如 superpowers）保留原作者。
 - 根目录的 [LICENSE](LICENSE) 为上游许可全文，未作修改。下文各节为上游的功能与风险说明，保留原文；其中提到 ZCode 之处指本分发所基于的上游软件。补丁改变的行为在 `docs/anet/` 中说明。
 
 ## 一、AI 输出、执行权限与自动化风险

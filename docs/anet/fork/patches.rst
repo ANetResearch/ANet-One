@@ -188,3 +188,7 @@ Current patches
      - Remote control uses the configured relay and phone page and is off
        without them; the phone's vendor sign-in is removed; the Android shell
        becomes ``chat.anet.one.mobile`` (:doc:`services`, :doc:`brand`).
+   * - ``0032-plugin-marketplace-configured.patch``
+     - The official plugin marketplace and plugin icons use the configured
+       addresses and hold only the bundled plugins without them; built-in
+       plugins name Agent Network as author (:doc:`services`, :doc:`brand`).

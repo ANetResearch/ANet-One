@@ -3,7 +3,8 @@
   "version": "0.6.6",
   "description": "Computer Use: automate desktop apps with mouse, keyboard, and UI element control.",
   "author": {
-    "name": "Z.ai"
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
   },
   "license": "Apache-2.0",
   "skills": "skills"

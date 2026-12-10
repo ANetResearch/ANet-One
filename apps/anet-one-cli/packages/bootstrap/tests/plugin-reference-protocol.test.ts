@@ -156,9 +156,8 @@ describe("plugins/referenceCatalog protocol", () => {
       const anetOneGuide = result.plugins.find(
         (entry) => entry.pluginId === "anet-one-guide@anet-one-plugins-official",
       );
-      expect(anetOneGuide?.icon).toBe(
-        "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/anet-one-guide/icon.png",
-      );
+      // 未配置插件素材地址时官方插件没有远端图标。
+      expect(anetOneGuide?.icon).toBeUndefined();
       // 内置 seed listing 的本地化显示名沿 display-only 通道进入 catalog，
       // 供 Picker 中文搜索/展示（插件 @ 引用中文搜索）。
       expect(anetOneGuide?.category).toBeUndefined();

@@ -212,10 +212,8 @@ async function seedLifecycleMarketplaceCache(marketplaceRoot: string): Promise<v
             lastUpdated: "2099-01-01T00:00:00.000Z",
             name: "anet-one-plugins-official",
             pluginCount: 1,
-            source: {
-              source: "url",
-              url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
-            },
+            // 未配置远端目录时官方市场只含随包插件。
+            source: { source: "bundled" },
           },
           {
             addedAt: "2026-07-31T00:00:00.000Z",

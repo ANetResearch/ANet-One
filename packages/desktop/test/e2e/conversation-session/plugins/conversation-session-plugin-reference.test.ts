@@ -38,8 +38,8 @@ import {
 
 const PLUGIN_STABLE_ID = "skill-creator@anet-one-plugins-official";
 const STORE_TRY_PLUGIN_STABLE_ID = "anet-one-guide@anet-one-plugins-official";
-const STORE_TRY_PLUGIN_ICON =
-  "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/anet-one-guide/icon.png";
+// 未配置插件素材地址（ANET_ONE_PLUGIN_ASSETS_BASE_URL）时官方插件没有远端图标，候选与标签显示默认图标。
+const STORE_TRY_PLUGIN_ICON = null;
 const PROMPT_MARKER = "E2E_PLUGIN_REFERENCE";
 const REPLY_MARKER = "PLUGIN_REFERENCE_REPLY_OK";
 const NOTE_RELATIVE_PATH = "plugin-reference-e2e/note.md";
