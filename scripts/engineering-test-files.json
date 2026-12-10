@@ -189,6 +189,7 @@
   "packages/ui/test/settingsPageConfigShares.test.ts",
   "packages/ui/test/themePreferenceMigration.test.ts",
   "packages/web/test/themePreferenceMigration.test.ts",
+  "packages/ui/test/workingIndicatorMark.test.ts",
   "packages/web/test/viteConfigLoad.test.ts",
   "packages/anet-one-server-cli/test/packaging.test.ts",
   "packages/anet-one-server-cli/test/stageRemoteAssetsCli.test.ts",

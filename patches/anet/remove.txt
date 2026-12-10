@@ -635,3 +635,6 @@ packages/ui/src/assets/provider-icons/model-provider-zai.png
 packages/ui/src/components/ui/GlmMonochromeIcon.tsx
 scripts/test/builtin-provider-glm53-context.test.mjs
 scripts/test/builtin-provider-glm54-config.test.mjs
+
+# 0055-working-indicator: Working indicator without the upstream letter mark
+packages/ui/src/assets/cloud-content/

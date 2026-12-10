@@ -561,12 +561,14 @@ for (const mobile of [false, true])
             ]),
           );
           const animationBefore = await animationState();
-          const orbs = page.getByTestId("fixture-chat-loading").locator("svg g");
-          const orbsBefore = await orbs.innerHTML();
+          const indicator = page
+            .getByTestId("fixture-chat-loading")
+            .locator('svg[data-chat-loading-indicator="node-grid"]');
           await page.waitForTimeout(150);
           const animationAfter = await animationState();
-          // 消息区已改为 RAF 驱动的球体，旧像素 CSS 动画断言不再适用；侧栏仍验证合成旋转。
-          assert.notEqual(await orbs.innerHTML(), orbsBefore);
+          // 消息区为 3×3 节点网格，由 SVG 动画逐个点亮，不经 RAF 或 CSS 动画；侧栏仍验证合成旋转。
+          assert.equal(await indicator.locator("rect").count(), 9);
+          assert.equal(await indicator.locator("animate").count(), 9);
           assert.equal(animationBefore.length, 1);
           assert.equal(animationAfter.length, 1);
           for (let index = 0; index < animationBefore.length; index++) {
