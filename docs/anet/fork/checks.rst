@@ -64,8 +64,5 @@ patch lowers a count, record the new count:
 
 A check at 0 must stay at 0. The aim of the brand work is a baseline of zeros.
 
-The workflow is kept in ``scripts/anet-ci/anet-checks.yml``. To run it on
-GitHub, copy it to ``.github/workflows/``; pushing a workflow file needs a
-token with the ``workflow`` scope, or the file can be added in the GitHub web
-interface. It runs the checks against the baseline and builds this
-documentation with warnings treated as errors.
+The workflow ``.github/workflows/anet-checks.yml`` runs the checks against the
+baseline and builds this documentation with warnings treated as errors.

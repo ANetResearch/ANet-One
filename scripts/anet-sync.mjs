@@ -19,7 +19,6 @@ const repo = path.resolve(path.dirname(fileURLToPath(import.meta.url)), "..");
 const KIT = [
   ".github/workflows/anet-checks.yml",
   ".readthedocs.yaml",
-  "scripts/anet-ci",
   "docs/anet",
   "patches/anet",
   "scripts/anet-checks-baseline.json",
