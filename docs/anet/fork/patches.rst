@@ -312,3 +312,6 @@ Current patches
        the same computer: local inference, node setup, sharing scope, named
        users, limits and usage; the Components section is mounted
        (``specs/anet-local-core-link.md``).
+   * - ``0067-release-4.4.0.patch``
+     - Version 4.4.0, README news entries, and third-party notices regenerated
+       for the new version.

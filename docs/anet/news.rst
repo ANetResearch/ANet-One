@@ -2,8 +2,41 @@
 Release notes
 =============
 
-4.4.0 (unreleased)
+4.4.0 (2026-12-11)
 ==================
+
+* Services: the ANet page has sections. "Services" manages what ANet Local
+  provides on the same computer: starting and stopping local inference,
+  setting up the node and registering it with a hub, and for each service the
+  switch, the engine, the sharing scope (my devices, named users, everyone),
+  named users with label, expiry and their own limits, limits per caller
+  class, and the usage of the last 24 hours by caller. "Models" chooses and
+  downloads the local model. ANet Local 0.2.0 or later is required; an older
+  one is reported as such (patch 0066).
+* Permission requests of ANet One's own agent are offered to the owner's
+  devices through ANet Inbox; the first answer wins. The setting "Offer
+  permission requests to my devices through ANet Inbox" is on by default
+  (patch 0053).
+* Mobile remote control shows the ANet page. A phone session cannot allow a
+  high-risk request, and it sees Services and Models read-only.
+* Updates: release builds for macOS check the GitHub releases of the
+  repository for a newer version (:doc:`fork/release`).
+* Fixed: on first launch the model provider settings showed a loading state
+  without end; they now show the presets (patch 0054).
+* Fixed: the working indicator of a conversation drew the letter mark of the
+  upstream product; it is a neutral grid (patch 0055).
+* Empty model responses state the provider, the model and the finish reason
+  as returned (patch 0056).
+* The plugin marketplace has no Community segment (patch 0057).
+* Interface: symbol glyphs and emoji replaced with icons or words; icons
+  morph between the states of a control; one set of motion tokens; charts and
+  data tables drawn by one in-tree module; ``recharts`` and eight unused
+  dependencies removed (patches 0052, 0058 to 0061, 0064, 0065).
+* Identifiers: the built-in theme ids are ``anet-light`` and ``anet-dark``
+  and the agent runtime identifier is ``anet-one-agent``. Values saved by
+  4.2.0 and 4.3.0 are migrated or still read. After the upgrade, a build
+  older than 4.4.0 does not list the migrated tasks; the data is intact
+  (patches 0051 and 0063).
 
 * ANet components: the desktop package carries the anet daemon, ANet Inbox
   and, on macOS, ANet Local. On first launch, and after an update that

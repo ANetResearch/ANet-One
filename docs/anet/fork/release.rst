@@ -35,7 +35,9 @@ Steps
    keychain, imports the identity and the Developer ID G2 intermediate, and
    sets the key partition list. ``status --check-notary`` checks the
    notarisation credentials.
-2. ``ANET_ONE_ENV=production scripts/mac-build.sh --notarize`` builds the
+2. ``ANET_ONE_ENV=production ANET_ONE_AUTO_UPDATE=1
+   ANET_ONE_RELEASE_FEED_URL=https://github.com/ANetResearch/ANet-One/releases/latest/download/latest-mac.yml
+   scripts/mac-build.sh --notarize`` builds the
    desktop application,
    pre-signs the executables and libraries that electron-builder does not sign
    (derived from the electron-builder configuration by
