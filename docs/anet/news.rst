@@ -25,7 +25,9 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
 * Brand: the application icons, the favicon, the browser extension icons and
   the installer window are drawn from the ANet speech-bubble mark and the
   Agent Network badge (``scripts/anet-brand-assets.mjs``); the interface
-  defaults to English.
+  defaults to English. The interface follows the brand's monochrome palette
+  on a black canvas, with neutral status colours, Inter as its typeface and
+  the brand's radius and motion values.
 * Online services: a product module holds the addresses of every online
   service; all are empty by default, and an empty address turns the feature
   off. Model requests are no longer rerouted to the vendor's gateway and no

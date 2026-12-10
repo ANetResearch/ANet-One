@@ -108,3 +108,7 @@ Current patches
      - Model requests go to the address the user configured: the table that
        rerouted two vendor endpoints to the vendor's gateway is removed. Model
        requests carry only the product name, version and homepage.
+   * - ``0009-brand-tokens.patch``
+     - The brand values for upstream's design tokens (colours, type, radius,
+       motion, icon stroke) in ``anet-brand.css``, and the Inter font files
+       (:doc:`brand`).

@@ -1,0 +1,370 @@
+/*
+ * ANet 品牌标准（v1.1）在桌面界面上的取值：黑底单色；品牌红 #E60000 只用于强调，不作状态色；
+ * 成功、警告、错误等状态用中性色，含义由图标与文字表达；不按功能着色。
+ *
+ * 本文件只覆盖上游的令牌值，不改上游样式本身：选择器 html.theme-* 与 html:root 的优先级
+ * 高于上游的 .theme-* 与 :root，因此与引入顺序无关，上游令牌的增删也很少与本文件冲突。
+ *
+ * 例外（内容颜色，保持上游取值）：终端的 ANSI 调色板、代码差异的增删色、语法高亮主题、
+ * 用户生成的图表与网页、第三方服务商标志。详见 docs/anet/fork/brand.rst。
+ */
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-ext-wght-normal.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-wght-italic.woff2") format("woff2-variations");
+  unicode-range:
+    U+0000-00FF, U+0131, U+0152-0153, U+02BB-02BC, U+02C6, U+02DA, U+02DC, U+0304, U+0308,
+    U+0329, U+2000-206F, U+20AC, U+2122, U+2191, U+2193, U+2212, U+2215, U+FEFF, U+FFFD;
+}
+
+@font-face {
+  font-family: "Inter";
+  font-style: italic;
+  font-display: swap;
+  font-weight: 100 900;
+  src: url("./assets/fonts/inter-latin-ext-wght-italic.woff2") format("woff2-variations");
+  unicode-range:
+    U+0100-02BA, U+02BD-02C5, U+02C7-02CC, U+02CE-02D7, U+02DD-02FF, U+0304, U+0308, U+0329,
+    U+1D00-1DBF, U+1E00-1E9F, U+1EF2-1EFF, U+2020, U+20A0-20AB, U+20AD-20C0, U+2113, U+2C60-2C7F,
+    U+A720-A7FF;
+}
+
+/* 字体、圆角与动效：与主题无关。 */
+html:root {
+  /* Inter 是唯一的拉丁字族；中文依次取 Noto Sans CJK SC、Noto Sans SC 与系统字体。 */
+  --font-sans:
+    "Inter", "Noto Sans CJK SC", "Noto Sans SC", "PingFang SC", "Microsoft YaHei UI",
+    "Microsoft YaHei", system-ui, sans-serif;
+  --tracking-label: 0.09em;
+
+  /* 卡片 10 像素圆角。 */
+  --radius-xl: 10px;
+  --radius-2xl: 14px;
+
+  /* transitions.dev：150 与 250 毫秒，同一条曲线，位移 8 像素。 */
+  --anet-motion-fast: 150ms;
+  --anet-motion-base: 250ms;
+  --anet-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --anet-motion-offset: 8px;
+  --ease-out: var(--anet-motion-ease);
+  --default-transition-duration: var(--anet-motion-fast);
+  --default-transition-timing-function: var(--anet-motion-ease);
+  --anet-one-reveal-duration: var(--anet-motion-base);
+  --anet-one-reveal-ease: var(--anet-motion-ease);
+  --anet-one-enter-duration: var(--anet-motion-base);
+  --anet-one-enter-ease: var(--anet-motion-ease);
+
+  font-family: var(--font-sans);
+}
+
+/* 正文 Medium，标题 SemiBold。 */
+html:root body {
+  font-weight: 500;
+}
+
+html:root :is(h1, h2, h3, h4) {
+  font-weight: 600;
+}
+
+/* Lucide 图标线宽 1.75（默认 2 的图标；显式指定其他线宽的保持不变）。 */
+html:root svg.lucide[stroke-width="2"] {
+  stroke-width: 1.75;
+}
+
+/* 深色（缺省）：画布 #0A0B0D，表面 #111316，文字 #F9FAFB，边框 #292C30。 */
+html.theme-zai-dark {
+  --animated-gradient-text-strong: rgba(249, 250, 251, 1);
+  --animated-gradient-text-soft: rgba(249, 250, 251, 0.22);
+  --color-background: #0a0b0d;
+  --color-background-win-alt: #111316;
+  --color-sidebar: #0a0b0d;
+  --color-header: #111316;
+  --color-panel: #111316;
+  --color-card: #111316;
+  --color-popover: #111316;
+  --color-popover-header: #111316;
+  --color-input: #111316;
+  --color-menu: #111316;
+  --color-menu-hover: #1a1c1f;
+  --color-toast: #111316;
+  --color-tooltip: #1a1c1f;
+  --color-tooltip-foreground: #f9fafb;
+  --color-tooltip-tag: #292c30;
+  --color-tooltip-tag-foreground: #a1a5aa;
+  --color-tab: #111316;
+  --color-tab-active: #0a0b0d;
+  --color-tag: #1a1c1f;
+  --color-secondary: #1a1c1f;
+  --color-accent: #1a1c1f;
+  --color-brand: #f9fafb;
+
+  --color-border: #292c30;
+  --color-border-hover: #3d4146;
+  --color-hover: rgba(249, 250, 251, 0.05);
+  --color-selected: rgba(249, 250, 251, 0.08);
+  --color-surface: rgba(249, 250, 251, 0.04);
+  --color-surface-hover: rgba(249, 250, 251, 0.08);
+  --color-user-message-bubble: rgba(249, 250, 251, 0.06);
+
+  --color-foreground: #f9fafb;
+  --color-foreground-subtle: #a1a5aa;
+  --color-foreground-subtlest: #6f747a;
+  --color-foreground-inverse: #0a0b0d;
+  --color-remote-foreground-muted: #a1a5aa;
+  --color-primary: #f9fafb;
+  --color-primary-foreground: #0a0b0d;
+
+  /* 状态：中性色。 */
+  --color-success: #d1d4d7;
+  --color-success-foreground: #0a0b0d;
+  --color-success-surface: rgba(249, 250, 251, 0.06);
+  --color-success-surface-foreground: #d1d4d7;
+  --color-warning: #d1d4d7;
+  --color-warning-foreground: #0a0b0d;
+  --color-warning-surface: rgba(249, 250, 251, 0.06);
+  --color-warning-surface-foreground: #d1d4d7;
+  --color-destructive: #f9fafb;
+  --color-destructive-foreground: #0a0b0d;
+  --color-destructive-surface: rgba(249, 250, 251, 0.08);
+  --color-destructive-surface-foreground: #f9fafb;
+  --color-progress-surface: rgba(249, 250, 251, 0.06);
+  --color-progress-surface-foreground: #d1d4d7;
+  --color-feedback-privacy-hint: #d1d4d7;
+  --color-interaction-ask-surface: #1a1c1f;
+  --color-interaction-ask-foreground: #f9fafb;
+  --color-interaction-ask-fill: rgba(249, 250, 251, 0.12);
+  --color-interaction-confirmation-surface: rgba(249, 250, 251, 0.06);
+  --color-interaction-confirmation-foreground: #d1d4d7;
+  --color-idle-task: #a1a5aa;
+  --color-idle-task-surface: #1a1c1f;
+  --color-find-highlight: rgba(249, 250, 251, 0.16);
+  --color-find-highlight-active: rgba(249, 250, 251, 0.4);
+  --color-plugin-paid-plan-badge: #1a1c1f;
+  --color-plugin-paid-plan-badge-foreground: #d1d4d7;
+
+  /* 不按功能着色：Git 状态、远程类型、提及标签与轨迹角色用灰阶区分。 */
+  --color-git-modified: #d1d4d7;
+  --color-git-added: #f9fafb;
+  --color-git-deleted: #6f747a;
+  --color-git-renamed: #d1d4d7;
+  --color-git-untracked: #a1a5aa;
+  --color-git-descendant: #d1d4d7;
+  --color-remote-ssh-surface: rgba(249, 250, 251, 0.06);
+  --color-remote-ssh-foreground: #d1d4d7;
+  --color-remote-ssh-border: #3d4146;
+  --color-remote-wsl-surface: rgba(249, 250, 251, 0.06);
+  --color-remote-wsl-foreground: #d1d4d7;
+  --color-remote-wsl-border: #3d4146;
+  --color-remote-docker-surface: rgba(249, 250, 251, 0.06);
+  --color-remote-docker-foreground: #d1d4d7;
+  --color-remote-docker-border: #3d4146;
+  --color-file-node: rgba(249, 250, 251, 0.08);
+  --color-file-node-hover: rgba(249, 250, 251, 0.12);
+  --color-file-node-foreground: #d1d4d7;
+  --color-skill-node: rgba(249, 250, 251, 0.08);
+  --color-skill-node-hover: rgba(249, 250, 251, 0.12);
+  --color-skill-node-foreground: #d1d4d7;
+  --color-command-node: rgba(249, 250, 251, 0.08);
+  --color-command-node-hover: rgba(249, 250, 251, 0.12);
+  --color-command-node-foreground: #d1d4d7;
+  --color-subagent-node: rgba(249, 250, 251, 0.08);
+  --color-subagent-node-hover: rgba(249, 250, 251, 0.12);
+  --color-subagent-node-foreground: #d1d4d7;
+  --color-session-node: rgba(249, 250, 251, 0.08);
+  --color-session-node-hover: rgba(249, 250, 251, 0.12);
+  --color-session-node-foreground: #d1d4d7;
+  --color-plugin-node: rgba(249, 250, 251, 0.08);
+  --color-plugin-node-hover: rgba(249, 250, 251, 0.12);
+  --color-plugin-node-foreground: #d1d4d7;
+  --color-trajectory-user: #f9fafb;
+  --color-trajectory-assistant: #d1d4d7;
+  --color-trajectory-reasoning: #a1a5aa;
+  --color-trajectory-tool-call: #8a8f95;
+  --color-trajectory-tool-result: #6f747a;
+
+  /* 图表：灰阶。 */
+  --color-usage-chart-1: #f9fafb;
+  --color-usage-chart-2: #d1d4d7;
+  --color-usage-chart-3: #a1a5aa;
+  --color-usage-chart-4: #8a8f95;
+  --color-usage-chart-5: #6f747a;
+  --color-usage-chart-6: #52565c;
+  --color-context-breakdown-1: #f9fafb;
+  --color-context-breakdown-2: #e4e6e9;
+  --color-context-breakdown-3: #d1d4d7;
+  --color-context-breakdown-4: #a1a5aa;
+  --color-context-breakdown-5: #8a8f95;
+  --color-context-breakdown-6: #6f747a;
+  --color-context-breakdown-7: #52565c;
+  --color-usage-heatmap-0: var(--color-surface);
+  --color-usage-heatmap-1: color-mix(in oklab, #f9fafb 18%, var(--color-surface));
+  --color-usage-heatmap-2: color-mix(in oklab, #f9fafb 36%, var(--color-surface));
+  --color-usage-heatmap-3: color-mix(in oklab, #f9fafb 58%, var(--color-surface));
+  --color-usage-heatmap-4: color-mix(in oklab, #f9fafb 82%, var(--color-surface));
+
+  /* 终端：背景与选区随品牌；ANSI 调色板保持上游取值。 */
+  --color-terminal-cursor: #f9fafb;
+  --color-terminal-cursor-accent: #0a0b0d;
+  --color-terminal-selection: rgba(249, 250, 251, 0.2);
+  --color-terminal-selection-inactive: rgba(249, 250, 251, 0.1);
+}
+
+/* 浅色：画布 #FFFFFF，表面 #F9FAFB，文字 #111316，边框 #E4E6E9。 */
+html.theme-zai-light {
+  --animated-gradient-text-strong: rgba(17, 19, 22, 1);
+  --animated-gradient-text-soft: rgba(17, 19, 22, 0.22);
+  --color-background: #ffffff;
+  --color-background-win-alt: #f2f4f6;
+  --color-sidebar: #f9fafb;
+  --color-header: #ffffff;
+  --color-panel: #ffffff;
+  --color-card: #ffffff;
+  --color-popover: #ffffff;
+  --color-popover-header: #f9fafb;
+  --color-input: #ffffff;
+  --color-menu: #ffffff;
+  --color-menu-hover: #f2f4f6;
+  --color-toast: #ffffff;
+  --color-tooltip: #111316;
+  --color-tooltip-foreground: #f9fafb;
+  --color-tooltip-tag: #292c30;
+  --color-tooltip-tag-foreground: #a1a5aa;
+  --color-tab: #f9fafb;
+  --color-tab-active: #ffffff;
+  --color-tag: #f2f4f6;
+  --color-secondary: #f2f4f6;
+  --color-accent: #f2f4f6;
+  --color-brand: #111316;
+
+  --color-border: #e4e6e9;
+  --color-border-hover: #d1d4d7;
+  --color-hover: rgba(17, 19, 22, 0.04);
+  --color-selected: rgba(17, 19, 22, 0.06);
+  --color-surface: rgba(17, 19, 22, 0.03);
+  --color-surface-hover: rgba(17, 19, 22, 0.05);
+  --color-user-message-bubble: rgba(17, 19, 22, 0.05);
+
+  --color-foreground: #111316;
+  --color-foreground-subtle: #52565c;
+  --color-foreground-subtlest: #a1a5aa;
+  --color-foreground-inverse: #ffffff;
+  --color-remote-foreground-muted: #52565c;
+  --color-primary: #111316;
+  --color-primary-foreground: #ffffff;
+
+  --color-success: #3a3f47;
+  --color-success-foreground: #ffffff;
+  --color-success-surface: #f2f4f6;
+  --color-success-surface-foreground: #3a3f47;
+  --color-warning: #3a3f47;
+  --color-warning-foreground: #ffffff;
+  --color-warning-surface: #f2f4f6;
+  --color-warning-surface-foreground: #3a3f47;
+  --color-destructive: #111316;
+  --color-destructive-foreground: #ffffff;
+  --color-destructive-surface: #f2f4f6;
+  --color-destructive-surface-foreground: #111316;
+  --color-progress-surface: #f2f4f6;
+  --color-progress-surface-foreground: #3a3f47;
+  --color-feedback-privacy-hint: #3a3f47;
+  --color-interaction-ask-surface: #f2f4f6;
+  --color-interaction-ask-foreground: #111316;
+  --color-interaction-ask-fill: rgba(17, 19, 22, 0.1);
+  --color-interaction-confirmation-surface: #f2f4f6;
+  --color-interaction-confirmation-foreground: #3a3f47;
+  --color-idle-task: #52565c;
+  --color-idle-task-surface: #f2f4f6;
+  --color-find-highlight: rgba(17, 19, 22, 0.1);
+  --color-find-highlight-active: rgba(17, 19, 22, 0.28);
+  --color-plugin-paid-plan-badge: #f2f4f6;
+  --color-plugin-paid-plan-badge-foreground: #3a3f47;
+
+  --color-git-modified: #3a3f47;
+  --color-git-added: #111316;
+  --color-git-deleted: #a1a5aa;
+  --color-git-renamed: #3a3f47;
+  --color-git-untracked: #52565c;
+  --color-git-descendant: #3a3f47;
+  --color-remote-ssh-surface: #f2f4f6;
+  --color-remote-ssh-foreground: #3a3f47;
+  --color-remote-ssh-border: #d1d4d7;
+  --color-remote-wsl-surface: #f2f4f6;
+  --color-remote-wsl-foreground: #3a3f47;
+  --color-remote-wsl-border: #d1d4d7;
+  --color-remote-docker-surface: #f2f4f6;
+  --color-remote-docker-foreground: #3a3f47;
+  --color-remote-docker-border: #d1d4d7;
+  --color-file-node: rgba(17, 19, 22, 0.06);
+  --color-file-node-hover: rgba(17, 19, 22, 0.1);
+  --color-file-node-foreground: #3a3f47;
+  --color-skill-node: rgba(17, 19, 22, 0.06);
+  --color-skill-node-hover: rgba(17, 19, 22, 0.1);
+  --color-skill-node-foreground: #3a3f47;
+  --color-command-node: rgba(17, 19, 22, 0.06);
+  --color-command-node-hover: rgba(17, 19, 22, 0.1);
+  --color-command-node-foreground: #3a3f47;
+  --color-subagent-node: rgba(17, 19, 22, 0.06);
+  --color-subagent-node-hover: rgba(17, 19, 22, 0.1);
+  --color-subagent-node-foreground: #3a3f47;
+  --color-session-node: rgba(17, 19, 22, 0.06);
+  --color-session-node-hover: rgba(17, 19, 22, 0.1);
+  --color-session-node-foreground: #3a3f47;
+  --color-plugin-node: rgba(17, 19, 22, 0.06);
+  --color-plugin-node-hover: rgba(17, 19, 22, 0.1);
+  --color-plugin-node-foreground: #3a3f47;
+  --color-trajectory-user: #111316;
+  --color-trajectory-assistant: #3a3f47;
+  --color-trajectory-reasoning: #52565c;
+  --color-trajectory-tool-call: #6f747a;
+  --color-trajectory-tool-result: #8a8f95;
+
+  --color-usage-chart-1: #111316;
+  --color-usage-chart-2: #3a3f47;
+  --color-usage-chart-3: #52565c;
+  --color-usage-chart-4: #6f747a;
+  --color-usage-chart-5: #a1a5aa;
+  --color-usage-chart-6: #d1d4d7;
+  --color-context-breakdown-1: #111316;
+  --color-context-breakdown-2: #292c30;
+  --color-context-breakdown-3: #3a3f47;
+  --color-context-breakdown-4: #52565c;
+  --color-context-breakdown-5: #6f747a;
+  --color-context-breakdown-6: #a1a5aa;
+  --color-context-breakdown-7: #d1d4d7;
+  --color-usage-heatmap-0: var(--color-surface);
+  --color-usage-heatmap-1: color-mix(in oklab, #111316 14%, var(--color-surface));
+  --color-usage-heatmap-2: color-mix(in oklab, #111316 30%, var(--color-surface));
+  --color-usage-heatmap-3: color-mix(in oklab, #111316 50%, var(--color-surface));
+  --color-usage-heatmap-4: color-mix(in oklab, #111316 74%, var(--color-surface));
+
+  --color-terminal-cursor: #111316;
+  --color-terminal-cursor-accent: #ffffff;
+  --color-terminal-selection: rgba(17, 19, 22, 0.16);
+  --color-terminal-selection-inactive: rgba(17, 19, 22, 0.08);
+}

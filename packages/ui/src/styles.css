@@ -1,3 +1,5 @@
+/* ANet 品牌令牌：字体、颜色、圆角、动效（见 anet-brand.css 文件头）。 */
+@import "./anet-brand.css";
 @import "tailwindcss" source(".");
 @import "tw-animate-css";
 @import "tailwind-scrollbar-hide/v4";

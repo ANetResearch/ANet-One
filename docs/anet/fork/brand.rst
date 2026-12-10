@@ -65,6 +65,58 @@ The mark is drawn at its full detail down to 16 pixels. The brand standard sets
 favicon, extension toolbar) is subject to the brand owner's approval and is not
 used yet.
 
+Interface tokens
+================
+
+``packages/ui/src/anet-brand.css`` sets the brand values on upstream's design
+tokens. It does not change upstream's styles: its selectors
+(``html.theme-zai-dark``, ``html.theme-zai-light``, ``html:root``) outrank
+upstream's (``.theme-zai-*``, ``:root``), so the order of import does not
+matter and an upstream release that adds or changes tokens rarely conflicts
+with it.
+
+.. list-table::
+   :header-rows: 1
+   :widths: 25 35 40
+
+   * - Token group
+     - Dark (default)
+     - Light
+   * - Canvas, surface
+     - ``#0A0B0D``, ``#111316``
+     - ``#FFFFFF``, ``#F9FAFB``
+   * - Text, secondary text, disabled
+     - ``#F9FAFB``, ``#A1A5AA``, ``#6F747A``
+     - ``#111316``, ``#52565C``, ``#A1A5AA``
+   * - Border, border on hover
+     - ``#292C30``, ``#3D4146``
+     - ``#E4E6E9``, ``#D1D4D7``
+   * - Primary action
+     - ``#F9FAFB`` on ``#0A0B0D``
+     - ``#111316`` on ``#FFFFFF``
+   * - Status (success, warning, error, progress)
+     - neutral greys; the icon and the text carry the meaning
+     - neutral greys
+   * - Git status, remote types, mention chips, charts
+     - grey scale
+     - grey scale
+
+The brand red ``#E60000`` is reserved for emphasis and is not a status colour.
+Content keeps its own colours: the terminal's ANSI palette, the added and
+removed lines of a diff, syntax highlighting, charts and pages produced by the
+user or a model, third-party service logos.
+
+Type: Inter is the only Latin family (variable font, latin and latin-ext
+ranges, bundled in ``packages/ui/src/assets/fonts/`` under the SIL Open Font
+License 1.1); body text is set in Medium, headings in SemiBold. Chinese text
+uses Noto Sans CJK SC when it is installed, otherwise the system font
+(PingFang SC, Microsoft YaHei). Bundling Noto Sans SC (about 18 MB) is left
+for a later release.
+
+Shapes and motion: cards have a 10 pixel radius; transitions take 150 or 250
+milliseconds with the curve ``cubic-bezier(0.22, 1, 0.36, 1)``; Lucide icons
+are drawn with a 1.75 stroke.
+
 Language
 ========
 
