@@ -267,3 +267,15 @@ Current patches
        devices through ANet Inbox, first answer wins; the ANet page is open to
        mobile remote control, which cannot allow high-risk requests
        (``specs/anet-inbox-link.md``).
+   * - ``0054-first-run-provider-presets.patch``
+     - The model provider settings show the presets when no provider exists,
+       instead of a loading state that never ended.
+   * - ``0055-working-indicator.patch``
+     - The working indicator is a neutral grid; the upstream letter mark is
+       removed from it, from an unused page and from the terminal greeting.
+   * - ``0056-empty-response-errors.patch``
+     - Empty model responses state the provider, the model and the finish
+       reason as returned; refusals are reported instead of ending silently.
+   * - ``0057-no-community-plugins.patch``
+     - The plugin marketplace has no Community segment and lists no community
+       entries.

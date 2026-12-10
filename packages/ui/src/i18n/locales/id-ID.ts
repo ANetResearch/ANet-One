@@ -4559,6 +4559,8 @@ const idID: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Tidak ada penyedia yang ditemukan",
   "settings.modelProvider.addProviderAction": "Tambahkan penyedia",
   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
+  "settings.modelProvider.firstRunDescription":
+    "Belum ada penyedia model yang dikonfigurasi. Pilih prasetel lalu masukkan kunci API-nya, atau buat penyedia kustom.",
   "settings.modelProvider.templateGroup.other": "Lainnya",
   "settings.modelProvider.templateGroup.recommended": "Prasetel",
   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",

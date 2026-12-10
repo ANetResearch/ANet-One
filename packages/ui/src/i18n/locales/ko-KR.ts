@@ -4060,6 +4060,8 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "공급자를 찾을 수 없습니다",
   "settings.modelProvider.addProviderAction": "공급자 추가",
   "settings.modelProvider.templatePickerTitle": "공급자 추가",
+  "settings.modelProvider.firstRunDescription":
+    "구성된 모델 공급자가 없습니다. 사전 설정을 선택하고 API Key를 입력하거나 사용자 지정 공급자를 만드십시오.",
   "settings.modelProvider.templateGroup.other": "기타",
   "settings.modelProvider.templateGroup.recommended": "사전 설정",
   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",

@@ -4149,6 +4149,8 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Провайдеры не найдены",
   "settings.modelProvider.addProviderAction": "Добавить провайдера",
   "settings.modelProvider.templatePickerTitle": "Добавить провайдера",
+  "settings.modelProvider.firstRunDescription":
+    "Провайдер моделей не настроен. Выберите предустановку и введите её API Key или создайте своего провайдера.",
   "settings.modelProvider.templateGroup.other": "Другие",
   "settings.modelProvider.templateGroup.recommended": "Предустановки",
   "settings.modelProvider.templatePickerBack": "Назад к сведениям о провайдере",

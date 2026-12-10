@@ -4167,6 +4167,8 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "プロバイダーが見つかりません",
   "settings.modelProvider.addProviderAction": "プロバイダーを追加",
   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
+  "settings.modelProvider.firstRunDescription":
+    "モデルプロバイダーが構成されていません。プリセットを選択して API Key を入力するか、カスタムプロバイダーを作成してください。",
   "settings.modelProvider.templateGroup.other": "その他",
   "settings.modelProvider.templateGroup.recommended": "プリセット",
   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",

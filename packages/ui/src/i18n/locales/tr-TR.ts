@@ -4575,6 +4575,8 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Sağlayıcı bulunamadı",
   "settings.modelProvider.addProviderAction": "Sağlayıcı ekle",
   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
+  "settings.modelProvider.firstRunDescription":
+    "Yapılandırılmış bir model sağlayıcısı yok. Bir hazır ayar seçip API anahtarını girin veya özel bir sağlayıcı oluşturun.",
   "settings.modelProvider.templateGroup.other": "Diğer",
   "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",

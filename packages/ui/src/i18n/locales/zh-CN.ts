@@ -4250,6 +4250,8 @@ const zhCN: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "未找到供应商",
   "settings.modelProvider.addProviderAction": "添加供应商",
   "settings.modelProvider.templatePickerTitle": "添加供应商",
+  "settings.modelProvider.firstRunDescription":
+    "尚未配置模型供应商。请选择一个预设并填写其 API Key，或创建自定义供应商。",
   "settings.modelProvider.templateGroup.other": "其他",
   "settings.modelProvider.templateGroup.recommended": "预设",
   "settings.modelProvider.templatePickerBack": "返回供应商详情",

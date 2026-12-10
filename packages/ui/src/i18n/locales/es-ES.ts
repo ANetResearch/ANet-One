@@ -4647,6 +4647,8 @@ const esES: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "No se encontraron proveedores",
   "settings.modelProvider.addProviderAction": "Añadir proveedor",
   "settings.modelProvider.templatePickerTitle": "Añadir proveedor",
+  "settings.modelProvider.firstRunDescription":
+    "No hay ningún proveedor de modelos configurado. Elija un preajuste e introduzca su clave de API, o cree un proveedor personalizado.",
   "settings.modelProvider.templateGroup.other": "Otros",
   "settings.modelProvider.templateGroup.recommended": "Preajustes",
   "settings.modelProvider.templatePickerBack": "Volver a los detalles del proveedor",

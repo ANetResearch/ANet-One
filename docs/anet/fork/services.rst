@@ -177,7 +177,9 @@ ANet One needs no account. On first run, while no usable model provider
 exists, the application opens Settings at the model provider section. There a
 user adds a provider from the "Presets" group and enters only an API key, or
 chooses a custom provider (group "Other") for any OpenAI-compatible or
-Anthropic-compatible service with its base URL and key.
+Anthropic-compatible service with its base URL and key. While no provider is
+configured, the section shows these choices as soon as the local configuration
+is read; it makes no network request to do so.
 
 * gravitex: always offered. It uses the OpenAI-compatible Chat Completions API
   at ``https://api.gravitex.ai/v1``; keys are managed at

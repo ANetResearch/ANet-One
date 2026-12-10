@@ -4418,6 +4418,8 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "कोई प्रोवाइडर नहीं मिला",
   "settings.modelProvider.addProviderAction": "प्रोवाइडर जोड़ें",
   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
+  "settings.modelProvider.firstRunDescription":
+    "कोई मॉडल प्रोवाइडर कॉन्फ़िगर नहीं है। कोई प्रीसेट चुनें और उसकी API कुंजी दर्ज करें, या कस्टम प्रोवाइडर बनाएँ।",
   "settings.modelProvider.templateGroup.other": "अन्य",
   "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",

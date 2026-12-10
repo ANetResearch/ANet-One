@@ -4604,6 +4604,8 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Nenhum provedor encontrado",
   "settings.modelProvider.addProviderAction": "Adicionar provedor",
   "settings.modelProvider.templatePickerTitle": "Adicionar provedor",
+  "settings.modelProvider.firstRunDescription":
+    "Nenhum provedor de modelos está configurado. Escolha uma predefinição e insira a chave de API correspondente, ou crie um provedor personalizado.",
   "settings.modelProvider.templateGroup.other": "Outros",
   "settings.modelProvider.templateGroup.recommended": "Predefinições",
   "settings.modelProvider.templatePickerBack": "Voltar aos detalhes do provedor",
