@@ -145,6 +145,15 @@ upstream's catalogue is switched to the configured source, or to the bundled
 plugins alone. Marketplaces added by the user, and the Claude Code marketplace
 on GitHub, are fetched from their own sources as before.
 
+The marketplace has two segments, Public (the official marketplace) and
+Personal (marketplaces added by the user). Upstream's Community segment is
+removed: entries that a configured catalogue marks as community-published are
+not offered for installation, neither in the marketplace nor among the plugins
+recommended in a side pane. Plugins already installed from such entries remain
+in the list of installed plugins and keep working. The resource manager groups
+plugin processes as built-in plugins and as third-party plugins and MCP
+servers.
+
 Plugin icons that are not bundled (for the official plugins and the Claude Code
 marketplace) are loaded from ``ANET_ONE_PLUGIN_ASSETS_BASE_URL``; without it the
 interface shows a default icon and no icon list is requested. Suggested prompts
@@ -177,7 +186,9 @@ ANet One needs no account. On first run, while no usable model provider
 exists, the application opens Settings at the model provider section. There a
 user adds a provider from the "Presets" group and enters only an API key, or
 chooses a custom provider (group "Other") for any OpenAI-compatible or
-Anthropic-compatible service with its base URL and key.
+Anthropic-compatible service with its base URL and key. While no provider is
+configured, the section shows these choices as soon as the local configuration
+is read; it makes no network request to do so.
 
 * gravitex: always offered. It uses the OpenAI-compatible Chat Completions API
   at ``https://api.gravitex.ai/v1``; keys are managed at
@@ -209,6 +220,12 @@ address is rewritten. They carry three headers of their own:
 No device identifier, operating system, language, time zone or release
 channel is sent. The web fetch tool identifies itself as
 ``ANet-One-WebFetch/0.1`` with the repository address.
+
+When a provider ends a response without any output and states the reason as a
+content filter (``content_filter``, ``content-filter``, ``sensitive``) or a
+refusal (``refusal``), the turn ends with an error that names the model, the
+finish reason exactly as the provider returned it and the number of input
+tokens the provider reported. Such a turn is not retried automatically.
 
 .. _removed-services:
 

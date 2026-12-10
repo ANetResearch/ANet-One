@@ -10,7 +10,7 @@ import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
+  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
 let failure = params.get("failure");
 const calls = { list: 0, overview: 0 };
 const plugin = {

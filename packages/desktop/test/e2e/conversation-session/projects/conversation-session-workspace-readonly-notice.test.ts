@@ -82,7 +82,7 @@ describe("VP-ROOT-02：目录失效时的会话输入区提示", () => {
           );
         }
         await emulateViewport(width);
-        for (const theme of ["zai-light", "zai-dark"]) {
+        for (const theme of ["anet-light", "anet-dark"]) {
           for (const locale of ["zh-CN", "en-US"] as const) {
             await browser.execute(
               ({ theme, locale }) => {
@@ -245,7 +245,7 @@ function seedHistory(workspacePath: string) {
       );
     app
       .prepare(
-        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
+        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
       )
       .run(
         workspacePath,

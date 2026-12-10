@@ -81,7 +81,7 @@ async function closeMenu() {
   await browser.keys("Escape");
   await $('[role="menu"]').waitForDisplayed({ reverse: true });
 }
-async function setTheme(theme: "zai-light" | "zai-dark") {
+async function setTheme(theme: "anet-light" | "anet-dark") {
   await browser.execute((value) => {
     const actions = (
       window as typeof window & { __testActions?: { setTheme?: (theme: string) => void } }
@@ -176,7 +176,7 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
 
   it("HM-01 英文草稿菜单顺序、导出日志和关于窗口", async function () {
     this.timeout(60_000);
-    await setTheme("zai-light");
+    await setTheme("anet-light");
     await openMenu();
     const labels = await menuLabels();
     expect(labels).toEqual([
@@ -285,7 +285,7 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
     await enterWorkspace();
     // 中文菜单文案同样要走真实 setLocale，settings 写入不会改已加载的 renderer。
     await pinE2ELocale("zh-CN");
-    await setTheme("zai-dark");
+    await setTheme("anet-dark");
     await clickTestIdByWebDriver(TID_TASK_SETTINGS_BUTTON);
     await $(`[data-testid="${TID_SETTINGS_PAGE}"]`).waitForDisplayed();
     await openMenu();

@@ -23,7 +23,7 @@ export async function setup(
   {
     width = 390,
     height = 844,
-    theme = "zai-light",
+    theme = "anet-light",
     locale = "zh-CN",
     signedIn = false,
     tokenStatus = 200,

@@ -7,11 +7,11 @@
 "use client";
 
 import { InputGroupButton } from "../ui/input-group.js";
+import { MorphIcon } from "../ui/morph-icon.js";
 import { Spinner } from "../ui/spinner.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "../ui/tooltip.js";
 import { cn } from "../lib/utils.js";
 import type { ChatStatus } from "ai";
-import { CornerDownLeftIcon, SquareIcon, XIcon } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { Children, useCallback } from "react";
 
@@ -82,15 +82,15 @@ export const PromptInputSubmit = ({
 }: PromptInputSubmitProps) => {
   const isGenerating = status === "submitted" || status === "streaming";
 
-  let Icon = <CornerDownLeftIcon className="size-4" />;
-
-  if (status === "submitted") {
-    Icon = <Spinner />;
-  } else if (status === "streaming") {
-    Icon = <SquareIcon className="size-4" />;
-  } else if (status === "error") {
-    Icon = <XIcon className="size-4" />;
-  }
+  const Icon =
+    status === "submitted" ? (
+      <Spinner />
+    ) : (
+      <MorphIcon
+        icon={status === "streaming" ? "square" : status === "error" ? "x" : "cornerDownLeft"}
+        className="size-4"
+      />
+    );
 
   const handleClick = useCallback(
     (e: React.MouseEvent<HTMLButtonElement>) => {

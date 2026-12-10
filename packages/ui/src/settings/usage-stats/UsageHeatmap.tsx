@@ -3,6 +3,7 @@ import { useState } from "react";
 import type { AppUsageHeatmapCell, AppUsageHeatmapWeek } from "@anet-one/shared";
 import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { HeatDot, type HeatLevel } from "@/lieflat/index.js";
 import {
   HeatmapColumn,
   type HeatmapDisplayColumn,
@@ -185,11 +186,25 @@ function resolveHeatmapColumnMonthDate(week: AppUsageHeatmapWeek): string {
   return firstDayOfMonth?.date ?? week.days[0]?.date ?? week.days.find(Boolean)?.date ?? "";
 }
 
+/** 最忙的一天（用量最高，并列取较早的一天）；没有用量时为 null。 */
+export function findBusiestHeatmapDay(weeks: AppUsageHeatmapWeek[]): AppUsageHeatmapCell | null {
+  let busiest: AppUsageHeatmapCell | null = null;
+  for (const week of weeks) {
+    for (const cell of week.days) {
+      if (cell && cell.totalTokens > 0 && (!busiest || cell.totalTokens > busiest.totalTokens)) {
+        busiest = cell;
+      }
+    }
+  }
+  return busiest;
+}
+
 function buildDailyHeatmapColumns(
   locale: string,
   intl: ReturnType<typeof useANetOneIntl>["intl"],
   weeks: AppUsageHeatmapWeek[],
   countMetric: HeatmapCountMetric,
+  peakDate: string | null,
 ): HeatmapDisplayColumn[] {
   return weeks.map((week) => ({
     key: `daily-${week.weekIndex}`,
@@ -203,6 +218,7 @@ function buildDailyHeatmapColumns(
         level: displayCell.level,
         hasUsage: displayCell.totalTokens > 0,
         columnHover: false,
+        ...(cell !== null && displayCell.date === peakDate ? { peak: true } : {}),
         tooltipTitle: renderHeatmapTooltipTitle(locale, intl, displayCell, countMetric),
       };
     }),
@@ -279,9 +295,10 @@ function buildHeatmapDisplayColumns(
   weeks: AppUsageHeatmapWeek[],
   mode: TokenActivityMode,
   countMetric: HeatmapCountMetric,
+  peakDate: string | null,
 ): HeatmapDisplayColumn[] {
   if (mode === "daily") {
-    return buildDailyHeatmapColumns(locale, intl, weeks, countMetric);
+    return buildDailyHeatmapColumns(locale, intl, weeks, countMetric, peakDate);
   }
   return buildWeeklyLikeHeatmapColumns(locale, intl, weeks, mode, countMetric);
 }
@@ -333,16 +350,38 @@ export function UsageHeatmap({
 }) {
   const [mode, setMode] = useState<TokenActivityMode>("daily");
   const displayWeeks = buildDisplayHeatmapWeeks(weeks);
-  const displayColumns = buildHeatmapDisplayColumns(locale, intl, displayWeeks, mode, countMetric);
+  const busiest = findBusiestHeatmapDay(displayWeeks);
+  const displayColumns = buildHeatmapDisplayColumns(
+    locale,
+    intl,
+    displayWeeks,
+    mode,
+    countMetric,
+    busiest?.date ?? null,
+  );
   const monthLabels = buildHeatmapMonthLabels(locale, displayColumns);
 
   return (
     <div className="space-y-4">
       <div className="rounded-xl bg-surface px-3 py-3">
-        <div className="mb-3 flex items-center justify-between gap-3">
-          <h3 className="min-w-0 truncate text-ui-base font-medium text-foreground">
-            {intl.formatMessage({ id: "settings.usage.heatmapTitle" })}
-          </h3>
+        <div className="mb-3 flex items-start justify-between gap-3">
+          <div className="min-w-0 space-y-1">
+            <h3 className="min-w-0 truncate text-ui-base font-medium text-foreground">
+              {intl.formatMessage({ id: "settings.usage.heatmapTitle" })}
+            </h3>
+            {busiest ? (
+              // 品牌红虚线圈的说明：它标的是这一天（lieflat：强调色必须有文字交代）。
+              <p className="text-ui-sm text-foreground-subtle">
+                {intl.formatMessage(
+                  { id: "settings.usage.heatmapDescription" },
+                  {
+                    day: formatFullDay(locale, busiest.date),
+                    tokens: formatCompactTokenUsage(locale, busiest.totalTokens),
+                  },
+                )}
+              </p>
+            ) : null}
+          </div>
           <Tabs
             value={mode}
             onValueChange={(value) => setMode(value as TokenActivityMode)}
@@ -383,8 +422,32 @@ export function UsageHeatmap({
               </div>
             ))}
           </div>
+          <HeatmapSizeLegend
+            less={intl.formatMessage({ id: "settings.usage.heatmap.less" })}
+            more={intl.formatMessage({ id: "settings.usage.heatmap.more" })}
+          />
         </div>
       </div>
+    </div>
+  );
+}
+
+const HEATMAP_LEGEND_LEVELS: readonly HeatLevel[] = [0, 1, 2, 3, 4];
+
+/** 点面积图例：较少 → 较多，五个档位与格子里的画法相同。 */
+function HeatmapSizeLegend({ less, more }: { less: string; more: string }) {
+  return (
+    <div
+      aria-hidden="true"
+      className="mt-2 flex items-center justify-end gap-1.5 text-ui-sm text-foreground-subtle"
+    >
+      <span>{less}</span>
+      {HEATMAP_LEGEND_LEVELS.map((level) => (
+        <span className="size-3 shrink-0" key={level}>
+          <HeatDot level={level} />
+        </span>
+      ))}
+      <span>{more}</span>
     </div>
   );
 }

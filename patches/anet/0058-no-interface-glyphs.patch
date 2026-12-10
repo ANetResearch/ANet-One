@@ -1,0 +1,1731 @@
+Subject: Interface glyphs replaced with Lucide icons or words
+
+Emoji and symbol glyphs used as icons or status marks are replaced:
+about 30 sites in code and 113 locale strings. Voice accent flags are
+words; arrows in menu paths and value changes are words or Lucide
+arrows; the failure mark, the close mark and a status label use Lucide
+icons or status words. Platform keyboard notation is kept.
+
+An engineering test (interfaceGlyphs) scans interface sources and the
+locale files with an explicit allowlist.
+
+Files: 20 modified, 1 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/desktop/src/main/forceUpdatePrompt.ts b/packages/desktop/src/main/forceUpdatePrompt.ts
+index ff16827e..882a580c 100644
+--- a/packages/desktop/src/main/forceUpdatePrompt.ts
++++ b/packages/desktop/src/main/forceUpdatePrompt.ts
+@@ -191,18 +191,8 @@ function renderForceUpdatePromptHtml(text: ForceUpdateDialogText, locale: Locale
+       cursor: pointer;
+       -webkit-app-region: no-drag;
+     }
+-    /* Bugfix: 字体字符 × 的字形基线会让视觉中心偏移，改用两条线保证和主窗口关闭按钮一致居中。 */
+-    .close::before,
+-    .close::after {
+-      content: "";
+-      position: absolute;
+-      width: 15px;
+-      height: 2px;
+-      border-radius: 999px;
+-      background: currentColor;
+-    }
+-    .close::before { transform: rotate(45deg); }
+-    .close::after { transform: rotate(-45deg); }
++    /* 关闭图标为 Lucide X 线条（不用字体字符），与主窗口关闭按钮一致居中。 */
++    .close svg { width: 16px; height: 16px; }
+     .close:hover { background: #f8f8f8; color: #0d0d0d; }
+     .content {
+       padding: 18px 20px 20px;
+@@ -306,7 +296,7 @@ function renderForceUpdatePromptHtml(text: ForceUpdateDialogText, locale: Locale
+           <div class="brand-icon">${icon ? `<img src="${icon}" alt="" />` : "Z"}</div>
+           <div class="brand-title">ANet One</div>
+         </div>
+-        <button class="close" type="button" data-action="quit" aria-label="${escapeHtml(text.quitButton)}">×</button>
++        <button class="close" type="button" data-action="quit" aria-label="${escapeHtml(text.quitButton)}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 6 6 18" /><path d="m6 6 12 12" /></svg></button>
+       </header>
+       <section class="content">
+         <div class="hero">
+diff --git a/packages/ui/src/browser-use/BrowserDesignInspector.tsx b/packages/ui/src/browser-use/BrowserDesignInspector.tsx
+index ae95eec9..98e35658 100644
+--- a/packages/ui/src/browser-use/BrowserDesignInspector.tsx
++++ b/packages/ui/src/browser-use/BrowserDesignInspector.tsx
+@@ -1,5 +1,15 @@
+ import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
+-import { ArrowUpToLine, Blend, Scan, Type, X } from "lucide-react";
++import {
++  ArrowDown,
++  ArrowLeft,
++  ArrowRight,
++  ArrowUp,
++  ArrowUpToLine,
++  Blend,
++  Scan,
++  Type,
++  X,
++} from "lucide-react";
+ import type { DesignTweakControl } from "@anet-one/design-runtime";
+ import {
+   TID_BROWSER_DESIGN_INSPECTOR,
+@@ -180,18 +190,18 @@ function ElementProperties({
+           ))}
+           {(
+             [
+-              ["paddingTop", 0, "↑"],
+-              ["paddingRight", 1, "→"],
+-              ["paddingBottom", 2, "↓"],
+-              ["paddingLeft", 3, "←"],
++              ["paddingTop", 0, ArrowUp],
++              ["paddingRight", 1, ArrowRight],
++              ["paddingBottom", 2, ArrowDown],
++              ["paddingLeft", 3, ArrowLeft],
+             ] as const
+-          ).map(([key, index, prefix]) => (
++          ).map(([key, index, SideIcon]) => (
+             <NumberField
+               key={key}
+               dataAttribute={{ "data-design-field": key }}
+               disabled={disabled}
+               label={t(`browser.design.edit.${key}`)}
+-              prefix={prefix}
++              prefix={<SideIcon aria-hidden className="size-3.5" />}
+               value={padding[index] ?? 0}
+               onCommit={(next) => commit("padding")(setPadding(index)(next))}
+               onPreview={(next) => preview("padding")(setPadding(index)(next))}
+diff --git a/packages/ui/src/components/ai-elements/commit.tsx b/packages/ui/src/components/ai-elements/commit.tsx
+index 9d4cd744..7e87c385 100644
+--- a/packages/ui/src/components/ai-elements/commit.tsx
++++ b/packages/ui/src/components/ai-elements/commit.tsx
+@@ -69,7 +69,7 @@ export type CommitSeparatorProps = HTMLAttributes<HTMLSpanElement>;
+ 
+ export const CommitSeparator = ({ className, children, ...props }: CommitSeparatorProps) => (
+   <span className={className} {...props}>
+-    {children ?? "•"}
++    {children ?? "·"}
+   </span>
+ );
+ 
+diff --git a/packages/ui/src/components/ai-elements/context.tsx b/packages/ui/src/components/ai-elements/context.tsx
+index a120d541..44b6770d 100644
+--- a/packages/ui/src/components/ai-elements/context.tsx
++++ b/packages/ui/src/components/ai-elements/context.tsx
+@@ -256,7 +256,7 @@ export const ContextContentFooter = ({
+ const TokensWithCost = ({ tokens, costText }: { tokens?: number; costText?: string }) => (
+   <span>
+     {tokens === undefined ? "—" : formatCompactTokenNumber("", tokens)}
+-    {costText ? <span className="ml-2 text-muted-foreground">• {costText}</span> : null}
++    {costText ? <span className="ml-2 text-muted-foreground">· {costText}</span> : null}
+   </span>
+ );
+ 
+diff --git a/packages/ui/src/components/ai-elements/voice-selector.tsx b/packages/ui/src/components/ai-elements/voice-selector.tsx
+index 0ef54c84..d8d604b7 100644
+--- a/packages/ui/src/components/ai-elements/voice-selector.tsx
++++ b/packages/ui/src/components/ai-elements/voice-selector.tsx
+@@ -278,137 +278,18 @@ export const VoiceSelectorAccent = ({
+   children,
+   ...props
+ }: VoiceSelectorAccentProps) => {
+-  let emoji: string | null = null;
+-
+-  switch (value) {
+-    case "american": {
+-      emoji = "🇺🇸";
+-      break;
+-    }
+-    case "british": {
+-      emoji = "🇬🇧";
+-      break;
+-    }
+-    case "australian": {
+-      emoji = "🇦🇺";
+-      break;
+-    }
+-    case "canadian": {
+-      emoji = "🇨🇦";
+-      break;
+-    }
+-    case "irish": {
+-      emoji = "🇮🇪";
+-      break;
+-    }
+-    case "scottish": {
+-      emoji = "🏴󠁧󠁢󠁳󠁣󠁴󠁿";
+-      break;
+-    }
+-    case "indian": {
+-      emoji = "🇮🇳";
+-      break;
+-    }
+-    case "south-african": {
+-      emoji = "🇿🇦";
+-      break;
+-    }
+-    case "new-zealand": {
+-      emoji = "🇳🇿";
+-      break;
+-    }
+-    case "spanish": {
+-      emoji = "🇪🇸";
+-      break;
+-    }
+-    case "french": {
+-      emoji = "🇫🇷";
+-      break;
+-    }
+-    case "german": {
+-      emoji = "🇩🇪";
+-      break;
+-    }
+-    case "italian": {
+-      emoji = "🇮🇹";
+-      break;
+-    }
+-    case "portuguese": {
+-      emoji = "🇵🇹";
+-      break;
+-    }
+-    case "brazilian": {
+-      emoji = "🇧🇷";
+-      break;
+-    }
+-    case "mexican": {
+-      emoji = "🇲🇽";
+-      break;
+-    }
+-    case "argentinian": {
+-      emoji = "🇦🇷";
+-      break;
+-    }
+-    case "japanese": {
+-      emoji = "🇯🇵";
+-      break;
+-    }
+-    case "chinese": {
+-      emoji = "🇨🇳";
+-      break;
+-    }
+-    case "korean": {
+-      emoji = "🇰🇷";
+-      break;
+-    }
+-    case "russian": {
+-      emoji = "🇷🇺";
+-      break;
+-    }
+-    case "arabic": {
+-      emoji = "🇸🇦";
+-      break;
+-    }
+-    case "dutch": {
+-      emoji = "🇳🇱";
+-      break;
+-    }
+-    case "swedish": {
+-      emoji = "🇸🇪";
+-      break;
+-    }
+-    case "norwegian": {
+-      emoji = "🇳🇴";
+-      break;
+-    }
+-    case "danish": {
+-      emoji = "🇩🇰";
+-      break;
+-    }
+-    case "finnish": {
+-      emoji = "🇫🇮";
+-      break;
+-    }
+-    case "polish": {
+-      emoji = "🇵🇱";
+-      break;
+-    }
+-    case "turkish": {
+-      emoji = "🇹🇷";
+-      break;
+-    }
+-    case "greek": {
+-      emoji = "🇬🇷";
+-      break;
+-    }
+-    default: {
+-      emoji = null;
+-    }
+-  }
++  // 口音以文字表示（不用国旗表情）：值按连字符拆词并首字母大写，例如 south-african 显示为 South African。
++  const accentLabel = value
++    ? value
++        .split("-")
++        .filter(Boolean)
++        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
++        .join(" ")
++    : null;
+ 
+   return (
+     <span className={cn("text-muted-foreground text-ui-base", className)} {...props}>
+-      {children ?? emoji}
++      {children ?? accentLabel}
+     </span>
+   );
+ };
+@@ -469,7 +350,7 @@ export const VoiceSelectorBullet = ({
+     className={cn("select-none text-border", className)}
+     {...props}
+   >
+-    &bull;
++    &middot;
+   </span>
+ );
+ 
+diff --git a/packages/ui/src/components/workflow-timeline/workflowSettingsChange.ts b/packages/ui/src/components/workflow-timeline/workflowSettingsChange.ts
+index 0bd66b81..1cfe83d5 100644
+--- a/packages/ui/src/components/workflow-timeline/workflowSettingsChange.ts
++++ b/packages/ui/src/components/workflow-timeline/workflowSettingsChange.ts
+@@ -58,7 +58,7 @@ export interface WorkflowSettingsProvenanceRow {
+ }
+ 
+ /**
+- * 详情页来龙去脉块的 from → to 行。缺席的一端写默认：模型写「会话模型」，上限写默认（知道默认
++ * 详情页来龙去脉块的「从 A 改为 B」行（用文字，不用箭头字符）。缺席的一端写默认：模型写「会话模型」，上限写默认（知道默认
+  * 并发时带上数字，「默认 13 → 4」）。等于默认的一端同样写默认；高于默认的一端念数。
+  */
+ export function workflowSettingsProvenanceRows(
+@@ -75,7 +75,10 @@ export function workflowSettingsProvenanceRows(
+     rows.push({
+       key: "model",
+       label: formatMessage({ id: "chat.workflowLaunch.settings.model" }),
+-      value: `${end(amend.subagentModel.from)} → ${end(amend.subagentModel.to)}`,
++      value: formatMessage(
++        { id: "chat.workflowLaunch.settings.changedValue" },
++        { from: end(amend.subagentModel.from), to: end(amend.subagentModel.to) },
++      ),
+     });
+   }
+   if (amend.maxConcurrency !== undefined) {
+@@ -92,7 +95,10 @@ export function workflowSettingsProvenanceRows(
+     rows.push({
+       key: "limit",
+       label: formatMessage({ id: "chat.workflowLaunch.settings.limit" }),
+-      value: `${end(amend.maxConcurrency.from)} → ${end(amend.maxConcurrency.to)}`,
++      value: formatMessage(
++        { id: "chat.workflowLaunch.settings.changedValue" },
++        { from: end(amend.maxConcurrency.from), to: end(amend.maxConcurrency.to) },
++      ),
+     });
+   }
+   return rows;
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 0b3e94ca..ed1c524f 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -38,7 +38,7 @@ const enUS: Record<string, string> = {
+   "preinstalledTools.deletionBlocked": "{name} is being used by the Agent. Please try again later.",
+   "resourceManager.storage.category.preinstalledTools": "Preinstalled tools",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "Managed document tools. Delete them from Help → Preinstalled tools.",
++    "Managed document tools. To delete them, open the Help menu and choose Preinstalled tools.",
+   "preinstalledTools.autoInstall": "Automatic preinstall",
+   "preinstalledTools.entryOutOfSync":
+     "Your setting is saved but has not taken effect. Please retry.",
+@@ -59,7 +59,7 @@ const enUS: Record<string, string> = {
+     "For document to PDF conversion, presentation conversion, and spreadsheet formula recalculation",
+   "preinstalledTools.loading": "Loading…",
+   "preinstalledTools.loadFailed":
+-    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it via Help → Export logs.",
++    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it with Export logs in the Help menu.",
+   "preinstalledTools.unavailable": "This version does not provide this tool yet.",
+   "preinstalledTools.readyInfo": "Version {version} · {size} GB used",
+   "preinstalledTools.downloadInfo": "Downloading {loaded} / {total} MB",
+@@ -80,7 +80,7 @@ const enUS: Record<string, string> = {
+   "preinstalledTools.error.checksum": "The downloaded file is corrupted. Please retry.",
+   "preinstalledTools.error.extract": "Extraction failed. Please retry.",
+   "preinstalledTools.error.runtime":
+-    "The tool cannot run on this computer. Report the issue via Help → Export logs.",
++    "The tool cannot run on this computer. Report the issue with Export logs in the Help menu.",
+   "preinstalledTools.error.unsupported": "This system is not supported yet.",
+   "chat.capsule.todo.running": "In progress",
+   "chat.capsule.todo.completed": "Completed",
+@@ -2087,7 +2087,7 @@ const enUS: Record<string, string> = {
+   "browser.loadError.title": "This page could not be opened",
+   "browser.loadError.certTitle": "This site's HTTPS certificate is not trusted",
+   "browser.loadError.certHint":
+-    'If you trust this address, enable "Ignore certificate errors" under Settings → Browser → Security, then restart the app to access it.',
++    'If you trust this address, enable "Ignore certificate errors" in the Security section of the Browser settings, then restart the app to access it.',
+   "browser.loadError.retry": "Reload",
+   "browser.resizeDuringOperationWarning":
+     "The browser size changed and may affect the current automated action",
+@@ -3448,7 +3448,8 @@ const enUS: Record<string, string> = {
+   "settings.source.newTask": "New task",
+   "settings.source.update": "Update",
+   "settings.source.updateNow": "Update now",
+-  "sourceServer.updateAvailableToast": "{source} has an update\nDevice {current} → {available}.",
++  "sourceServer.updateAvailableToast":
++    "{source} has an update\nDevice version {current}, available version {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} must be updated before it can connect\nCurrent {current}; required {available}.",
+   "sourceServer.updateStartedToast": "Updating {source}…",
+@@ -3464,7 +3465,7 @@ const enUS: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "Couldn't restart the remote service on {source}. View details.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "ANet One has an update for {source}\nDesktop {current} → {available}; update ANet One to match this Source.",
++    "ANet One has an update for {source}\nDesktop version {current}, available version {available}. Update ANet One to match this Source.",
+   "settings.source.forceUpdate": "Force update",
+   "settings.source.forceUpdateTitle": "Force-update this device?",
+   "settings.source.forceUpdateDescription":
+@@ -3910,7 +3911,7 @@ const enUS: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "For example: English, 简体中文, 日本語",
+   "settings.replyLanguageSaveError": "Could not save the reply language",
+   "settings.replyLanguageLocalOnly":
+-    "The reply language can only be set on the local desktop. Open Settings → Behavior and tools in the desktop app.",
++    "The reply language can only be set on the local desktop. In the desktop app, open Settings and select Behavior and tools.",
+   "settings.memory": "Memory",
+   "settings.personalization.title": "Personalization",
+   "settings.personalization.description":
+@@ -3921,7 +3922,7 @@ const enUS: Record<string, string> = {
+   "settings.personalization.saveFailed": "Failed to save. Check the logs",
+   "settings.personalization.loadFailed": "Failed to load custom instructions. Check the logs",
+   "settings.personalization.localOnly":
+-    "Custom instructions can only be edited on the local desktop. Open Settings → Personalization in the desktop app.",
++    "Custom instructions can only be edited on the local desktop. In the desktop app, open Settings and select Personalization.",
+   "settings.personalization.unsaved": "Unsaved changes",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5293,7 +5294,7 @@ const enUS: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Uninstall plugin",
+   "settings.plugins.detail.uninstall": "Uninstall",
+   "settings.plugins.detail.update": "Update",
+-  "settings.plugins.detail.updateAvailable": "Update available → v{version}",
++  "settings.plugins.detail.updateAvailable": "Update available: v{version}",
+   "settings.plugins.detail.versionChanged": "A different version is available",
+   "settings.plugins.detail.updateNewSessionsNote": "Takes effect in new sessions",
+   "settings.plugins.checkForUpdates": "Check for updates",
+@@ -6005,7 +6006,7 @@ const enUS: Record<string, string> = {
+   "chat.contextCompaction.retrying": "Retrying context compression ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "Context is up to date; no compression needed",
+   "chat.contextCompaction.completed": "Context compressed",
+-  "chat.modelChange.switched": "Model switched {from} → {to}",
++  "chat.modelChange.switched": "Model switched from {from} to {to}",
+   "chat.modelChange.using": "Using {model}",
+   "chat.contextCompaction.completedAuto": "Context automatically compressed",
+   "chat.contextCompaction.failed": "Context compression failed",
+@@ -6429,6 +6430,7 @@ const enUS: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "session model",
+   "chat.workflowLaunch.settings.defaultLimit": "default",
+   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
++  "chat.workflowLaunch.settings.changedValue": "from {from} to {to}",
+   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
+   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
+   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
+@@ -6959,9 +6961,11 @@ const enUS: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "Waiting for provider ({reason}) · retry in {seconds}s",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "Request sent",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concurrency {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "Concurrency changed from {previous} to {next}",
+   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Concurrency limit {previous} → {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Concurrency limit changed from {previous} to {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "rate limited",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "overloaded",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "transient error",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index aab33332..d1932635 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -23,7 +23,7 @@ const esES: Record<string, string> = {
+     "El agente está usando {name}. Inténtalo de nuevo más tarde.",
+   "resourceManager.storage.category.preinstalledTools": "Herramientas preinstaladas",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "Herramientas de documentos gestionadas. Elimínalas desde Ayuda → Herramientas preinstaladas.",
++    "Herramientas de documentos gestionadas. Para eliminarlas, abre el menú Ayuda y elige Herramientas preinstaladas.",
+   "preinstalledTools.autoInstall": "Preinstalación automática",
+   "preinstalledTools.entryOutOfSync":
+     "La configuración se ha guardado, pero aún no se ha aplicado. Inténtalo de nuevo.",
+@@ -45,7 +45,7 @@ const esES: Record<string, string> = {
+     "Para convertir documentos a PDF, convertir presentaciones y recalcular fórmulas de hojas de cálculo",
+   "preinstalledTools.loading": "Cargando…",
+   "preinstalledTools.loadFailed":
+-    "No se pudieron iniciar las herramientas preinstaladas. Reinicia ANet One e inténtalo de nuevo. Si el problema continúa, infórmalo desde Ayuda → Exportar registros.",
++    "No se pudieron iniciar las herramientas preinstaladas. Reinicia ANet One e inténtalo de nuevo. Si el problema continúa, infórmalo con Exportar registros en el menú Ayuda.",
+   "preinstalledTools.unavailable": "Esta versión aún no ofrece esta herramienta.",
+   "preinstalledTools.readyInfo": "Versión {version} · {size} GB ocupados",
+   "preinstalledTools.downloadInfo": "Descargando {loaded} / {total} MB",
+@@ -66,7 +66,7 @@ const esES: Record<string, string> = {
+   "preinstalledTools.error.checksum": "El archivo descargado está dañado. Inténtalo de nuevo.",
+   "preinstalledTools.error.extract": "Error al extraer. Inténtalo de nuevo.",
+   "preinstalledTools.error.runtime":
+-    "La herramienta no puede ejecutarse en este equipo. Informa del problema desde Ayuda → Exportar registros.",
++    "La herramienta no puede ejecutarse en este equipo. Informa del problema con Exportar registros en el menú Ayuda.",
+   "preinstalledTools.error.unsupported": "Este sistema aún no es compatible.",
+   "chat.capsule.todo.running": "En curso",
+   "chat.capsule.todo.completed": "Completado",
+@@ -2119,7 +2119,7 @@ const esES: Record<string, string> = {
+   "browser.loadError.title": "No se pudo abrir esta página",
+   "browser.loadError.certTitle": "El certificado HTTPS de este sitio no es de confianza",
+   "browser.loadError.certHint":
+-    "Si confías en esta dirección, activa «Ignorar errores de certificado» en Configuración → Navegador → Seguridad y reinicia la app para acceder.",
++    "Si confías en esta dirección, activa «Ignorar errores de certificado» en la sección Seguridad de la configuración del Navegador y reinicia la app para acceder.",
+   "browser.loadError.retry": "Recargar",
+   "browser.resizeDuringOperationWarning":
+     "El tamaño del navegador cambió y puede afectar a la acción automatizada en curso",
+@@ -3507,7 +3507,7 @@ const esES: Record<string, string> = {
+   "settings.source.update": "Actualizar",
+   "settings.source.updateNow": "Actualizar ahora",
+   "sourceServer.updateAvailableToast":
+-    "{source} tiene una actualización\nDispositivo {current} → {available}.",
++    "{source} tiene una actualización\nVersión del dispositivo {current}, versión disponible {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} debe actualizarse antes de poder conectarse\nActual: {current}; requerida: {available}.",
+   "sourceServer.updateStartedToast": "Actualizando {source}…",
+@@ -3525,7 +3525,7 @@ const esES: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "No se pudo reiniciar el servicio remoto en {source}. Ver detalles.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "ANet One tiene una actualización para {source}\nEscritorio {current} → {available}; actualiza ANet One para que coincida con este dispositivo.",
++    "ANet One tiene una actualización para {source}\nVersión del escritorio {current}, versión disponible {available}. Actualiza ANet One para que coincida con este dispositivo.",
+   "settings.source.forceUpdate": "Forzar actualización",
+   "settings.source.forceUpdateTitle": "¿Forzar la actualización de este dispositivo?",
+   "settings.source.forceUpdateDescription":
+@@ -3974,7 +3974,7 @@ const esES: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "Por ejemplo: Español, English, 日本語",
+   "settings.replyLanguageSaveError": "No se pudo guardar el idioma de respuesta",
+   "settings.replyLanguageLocalOnly":
+-    "El idioma de respuesta solo se puede configurar en el escritorio local. Abre Configuración → Comportamiento y herramientas en la aplicación de escritorio.",
++    "El idioma de respuesta solo se puede configurar en el escritorio local. En la aplicación de escritorio, abre Configuración y selecciona Comportamiento y herramientas.",
+   "settings.memory": "Memoria",
+   "settings.personalization.title": "Personalización",
+   "settings.personalization.description":
+@@ -3986,7 +3986,7 @@ const esES: Record<string, string> = {
+   "settings.personalization.loadFailed":
+     "No se pudieron cargar las instrucciones personalizadas. Consulta los registros",
+   "settings.personalization.localOnly":
+-    "Las instrucciones personalizadas solo se pueden editar en el escritorio local. Abre Configuración → Personalización en la aplicación de escritorio.",
++    "Las instrucciones personalizadas solo se pueden editar en el escritorio local. En la aplicación de escritorio, abre Configuración y selecciona Personalización.",
+   "settings.personalization.unsaved": "Cambios sin guardar",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5396,7 +5396,7 @@ const esES: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Desinstalar plugin",
+   "settings.plugins.detail.uninstall": "Desinstalar",
+   "settings.plugins.detail.update": "Actualizar",
+-  "settings.plugins.detail.updateAvailable": "Actualización disponible → v{version}",
++  "settings.plugins.detail.updateAvailable": "Actualización disponible: v{version}",
+   "settings.plugins.detail.versionChanged": "Hay una versión diferente disponible",
+   "settings.plugins.detail.updateNewSessionsNote": "Se aplica en las sesiones nuevas",
+   "settings.plugins.checkForUpdates": "Buscar actualizaciones",
+@@ -6130,7 +6130,7 @@ const esES: Record<string, string> = {
+     "Reintentando la compresión del contexto ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "El contexto está actualizado; no es necesario comprimirlo",
+   "chat.contextCompaction.completed": "Contexto comprimido",
+-  "chat.modelChange.switched": "Modelo cambiado {from} → {to}",
++  "chat.modelChange.switched": "Modelo cambiado de {from} a {to}",
+   "chat.modelChange.using": "Usando {model}",
+   "chat.contextCompaction.completedAuto": "Contexto comprimido automáticamente",
+   "chat.contextCompaction.failed": "No se pudo comprimir el contexto",
+@@ -6553,6 +6553,7 @@ const esES: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "modelo de la sesión",
+   "chat.workflowLaunch.settings.defaultLimit": "predeterminado",
+   "chat.workflowLaunch.settings.defaultLimitValue": "predeterminado: {n}",
++  "chat.workflowLaunch.settings.changedValue": "de {from} a {to}",
+   "chat.toolCall.workflow.save.saving": "Guardando flujo de trabajo",
+   "chat.toolCall.workflow.save.saved": "Flujo de trabajo guardado",
+   "chat.toolCall.workflow.save.overwrite": "sobrescribir",
+@@ -7076,8 +7077,10 @@ const esES: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "Esperando al proveedor ({reason}) · reintento en {seconds} s",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "Solicitud enviada",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concurrencia {previous} → {next}",
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Límite de concurrencia {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "Concurrencia cambiada de {previous} a {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Límite de concurrencia cambiado de {previous} a {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "límite de frecuencia",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "sobrecargado",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "error transitorio",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 24458bbc..b3d89218 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -22,7 +22,7 @@ const hiIN: Record<string, string> = {
+   "preinstalledTools.deletionBlocked": "एजेंट अभी {name} इस्तेमाल कर रहा है। बाद में फिर कोशिश करें।",
+   "resourceManager.storage.category.preinstalledTools": "प्रीइंस्टॉल किए गए टूल",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें सहायता → प्रीइंस्टॉल किए गए टूल से हटाएँ।",
++    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें हटाने के लिए सहायता मेन्यू खोलें और प्रीइंस्टॉल किए गए टूल चुनें।",
+   "preinstalledTools.autoInstall": "ऑटोमैटिक प्रीइंस्टॉल",
+   "preinstalledTools.entryOutOfSync": "आपकी सेटिंग सहेज ली गई है, लेकिन अभी लागू नहीं हुई है। फिर कोशिश करें।",
+   "preinstalledTools.agentEnabled": "एजेंट प्रीइंस्टॉल किया गया वर्शन इस्तेमाल करता है",
+@@ -42,7 +42,7 @@ const hiIN: Record<string, string> = {
+     "दस्तावेज़ों को PDF में बदलने, प्रेज़ेंटेशन का फ़ॉर्मैट बदलने और स्प्रेडशीट फ़ॉर्मूलों की दोबारा गणना करने के लिए",
+   "preinstalledTools.loading": "लोड हो रहा है...",
+   "preinstalledTools.loadFailed":
+-    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता → लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
++    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
+   "preinstalledTools.unavailable": "इस वर्शन में यह टूल अभी उपलब्ध नहीं है।",
+   "preinstalledTools.readyInfo": "वर्शन {version} · {size} GB इस्तेमाल में",
+   "preinstalledTools.downloadInfo": "{loaded} / {total} MB डाउनलोड हो रहा है",
+@@ -61,7 +61,7 @@ const hiIN: Record<string, string> = {
+   "preinstalledTools.error.checksum": "डाउनलोड की गई फ़ाइल खराब है। फिर कोशिश करें।",
+   "preinstalledTools.error.extract": "फ़ाइलें निकाली नहीं जा सकीं। फिर कोशिश करें।",
+   "preinstalledTools.error.runtime":
+-    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता → लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
++    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
+   "preinstalledTools.error.unsupported": "इस सिस्टम के लिए अभी सपोर्ट उपलब्ध नहीं है।",
+   "chat.capsule.todo.running": "काम जारी है",
+   "chat.capsule.todo.completed": "पूरा हुआ",
+@@ -1999,7 +1999,7 @@ const hiIN: Record<string, string> = {
+   "browser.loadError.title": "यह पेज नहीं खुल सका",
+   "browser.loadError.certTitle": "इस साइट का HTTPS सर्टिफ़िकेट विश्वसनीय नहीं है",
+   "browser.loadError.certHint":
+-    'अगर आपको इस पते पर भरोसा है, तो सेटिंग्स → ब्राउज़र → सुरक्षा में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
++    'अगर आपको इस पते पर भरोसा है, तो ब्राउज़र सेटिंग्स के सुरक्षा सेक्शन में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
+   "browser.loadError.retry": "फिर लोड करें",
+   "browser.resizeDuringOperationWarning":
+     "ब्राउज़र का आकार बदल गया है। इससे मौजूदा स्वचालित कार्रवाई प्रभावित हो सकती है",
+@@ -3334,7 +3334,7 @@ const hiIN: Record<string, string> = {
+   "settings.source.update": "अपडेट करें",
+   "settings.source.updateNow": "अभी अपडेट करें",
+   "sourceServer.updateAvailableToast":
+-    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस {current} → {available}।",
++    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस का वर्शन {current}, उपलब्ध वर्शन {available}।",
+   "sourceServer.updateRequiredToast":
+     "कनेक्ट करने से पहले {source} को अपडेट करना ज़रूरी है\nमौजूदा वर्शन {current}, ज़रूरी वर्शन {available}।",
+   "sourceServer.updateStartedToast": "{source} अपडेट हो रहा है...",
+@@ -3350,7 +3350,7 @@ const hiIN: Record<string, string> = {
+     "{source} पर रिमोट सेवा रीस्टार्ट हो गई और कनेक्शन दोबारा स्थापित हो गया।",
+   "sourceServer.restartFailedToast": "{source} पर रिमोट सेवा रीस्टार्ट नहीं हो सकी। विवरण देखें।",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप {current} → {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
++    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप का वर्शन {current}, उपलब्ध वर्शन {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
+   "settings.source.forceUpdate": "फ़ोर्स अपडेट करें",
+   "settings.source.forceUpdateTitle": "इस डिवाइस को फ़ोर्स अपडेट करें?",
+   "settings.source.forceUpdateDescription":
+@@ -3783,7 +3783,7 @@ const hiIN: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "उदाहरण: English, 简体中文, 日本語",
+   "settings.replyLanguageSaveError": "जवाब की भाषा सहेजी नहीं जा सकी",
+   "settings.replyLanguageLocalOnly":
+-    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स → व्यवहार और टूल खोलें।",
++    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स खोलें और व्यवहार और टूल चुनें।",
+   "settings.memory": "मेमोरी",
+   "settings.personalization.title": "पर्सनलाइज़ेशन",
+   "settings.personalization.description":
+@@ -3794,7 +3794,7 @@ const hiIN: Record<string, string> = {
+   "settings.personalization.saveFailed": "सहेजा नहीं जा सका। लॉग देखें",
+   "settings.personalization.loadFailed": "कस्टम निर्देश लोड नहीं हो सके। लॉग देखें",
+   "settings.personalization.localOnly":
+-    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स → पर्सनलाइज़ेशन खोलें।",
++    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स खोलें और पर्सनलाइज़ेशन चुनें।",
+   "settings.personalization.unsaved": "बदलाव अभी सहेजे नहीं गए हैं",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5138,7 +5138,7 @@ const hiIN: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "प्लगइन अनइंस्टॉल करें",
+   "settings.plugins.detail.uninstall": "अनइंस्टॉल करें",
+   "settings.plugins.detail.update": "अपडेट करें",
+-  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है → v{version}",
++  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है: v{version}",
+   "settings.plugins.detail.versionChanged": "एक अलग वर्शन उपलब्ध है",
+   "settings.plugins.detail.updateNewSessionsNote": "नए सेशन में लागू होगा",
+   "settings.plugins.checkForUpdates": "अपडेट की जाँच करें",
+@@ -5835,7 +5835,7 @@ const hiIN: Record<string, string> = {
+     "कॉन्टेक्स्ट कंप्रेस करने की फिर कोशिश हो रही है ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "कॉन्टेक्स्ट अप टू डेट है। कंप्रेस करने की ज़रूरत नहीं है",
+   "chat.contextCompaction.completed": "कॉन्टेक्स्ट कंप्रेस हो गया",
+-  "chat.modelChange.switched": "मॉडल बदला: {from} → {to}",
++  "chat.modelChange.switched": "मॉडल {from} से बदलकर {to} किया गया",
+   "chat.modelChange.using": "{model} इस्तेमाल हो रहा है",
+   "chat.contextCompaction.completedAuto": "कॉन्टेक्स्ट अपने आप कंप्रेस हो गया",
+   "chat.contextCompaction.failed": "कॉन्टेक्स्ट कंप्रेस नहीं हो सका",
+@@ -6246,6 +6246,7 @@ const hiIN: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "सेशन मॉडल",
+   "chat.workflowLaunch.settings.defaultLimit": "डिफ़ॉल्ट",
+   "chat.workflowLaunch.settings.defaultLimitValue": "डिफ़ॉल्ट {n}",
++  "chat.workflowLaunch.settings.changedValue": "{from} से {to}",
+   "chat.toolCall.workflow.save.saving": "वर्कफ़्लो सहेजा जा रहा है...",
+   "chat.toolCall.workflow.save.saved": "वर्कफ़्लो सहेजा गया",
+   "chat.toolCall.workflow.save.overwrite": "ओवरराइट करें",
+@@ -6745,9 +6746,9 @@ const hiIN: Record<string, string> = {
+     "प्रोवाइडर का इंतज़ार है ({reason}) · {seconds} सेकंड बाद फिर कोशिश होगी",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "अनुरोध भेजा गया",
+   "chat.toolCall.workflow.run.event.concurrencyChanged":
+-    "एक साथ चलने वाले कामों की संख्या {previous} → {next}",
++    "एक साथ चलने वाले कामों की संख्या {previous} से बदलकर {next} की गई",
+   "chat.toolCall.workflow.run.event.runCapsChanged":
+-    "एक साथ चलने वाले कामों की सीमा {previous} → {next}",
++    "एक साथ चलने वाले कामों की सीमा {previous} से बदलकर {next} की गई",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "अनुरोधों की दर सीमित है",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "लोड बहुत ज़्यादा है",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "अस्थायी त्रुटि",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 52057086..0a661fd9 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -24,7 +24,7 @@ const idID: Record<string, string> = {
+   "preinstalledTools.deletionBlocked": "{name} sedang digunakan oleh Agent. Coba lagi nanti.",
+   "resourceManager.storage.category.preinstalledTools": "Alat prainstal",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "Alat dokumen terkelola. Hapus melalui Bantuan → Alat prainstal.",
++    "Alat dokumen terkelola. Untuk menghapusnya, buka menu Bantuan lalu pilih Alat prainstal.",
+   "preinstalledTools.autoInstall": "Prainstal otomatis",
+   "preinstalledTools.entryOutOfSync":
+     "Pengaturan Anda tersimpan tetapi belum berlaku. Silakan coba lagi.",
+@@ -45,7 +45,7 @@ const idID: Record<string, string> = {
+     "Untuk konversi dokumen ke PDF, konversi presentasi, dan penghitungan ulang rumus spreadsheet",
+   "preinstalledTools.loading": "Memuat…",
+   "preinstalledTools.loadFailed":
+-    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Bantuan → Ekspor log.",
++    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Ekspor log di menu Bantuan.",
+   "preinstalledTools.unavailable": "Versi ini belum menyediakan alat ini.",
+   "preinstalledTools.readyInfo": "Versi {version} · {size} GB digunakan",
+   "preinstalledTools.downloadInfo": "Mengunduh {loaded} / {total} MB",
+@@ -65,7 +65,7 @@ const idID: Record<string, string> = {
+   "preinstalledTools.error.checksum": "File yang diunduh rusak. Silakan coba lagi.",
+   "preinstalledTools.error.extract": "Ekstraksi gagal. Silakan coba lagi.",
+   "preinstalledTools.error.runtime":
+-    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Bantuan → Ekspor log.",
++    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Ekspor log di menu Bantuan.",
+   "preinstalledTools.error.unsupported": "Sistem ini belum didukung.",
+   "chat.capsule.todo.running": "Sedang berjalan",
+   "chat.capsule.todo.completed": "Selesai",
+@@ -2067,7 +2067,7 @@ const idID: Record<string, string> = {
+   "browser.loadError.title": "Halaman ini tidak dapat dibuka",
+   "browser.loadError.certTitle": "Sertifikat HTTPS situs ini tidak dipercaya",
+   "browser.loadError.certHint":
+-    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di Pengaturan → Browser → Keamanan, lalu mulai ulang aplikasi untuk mengaksesnya.',
++    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di bagian Keamanan pada pengaturan Browser, lalu mulai ulang aplikasi untuk mengaksesnya.',
+   "browser.loadError.retry": "Muat ulang",
+   "browser.resizeDuringOperationWarning":
+     "Ukuran browser berubah dan dapat memengaruhi tindakan otomatis yang sedang berlangsung",
+@@ -3440,7 +3440,7 @@ const idID: Record<string, string> = {
+   "settings.source.update": "Perbarui",
+   "settings.source.updateNow": "Perbarui sekarang",
+   "sourceServer.updateAvailableToast":
+-    "Pembaruan tersedia untuk {source}\nVersi perangkat: {current} → {available}.",
++    "Pembaruan tersedia untuk {source}\nVersi perangkat {current}, versi tersedia {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} harus diperbarui sebelum dapat terhubung\nVersi saat ini: {current}. Versi yang diperlukan: {available}.",
+   "sourceServer.updateStartedToast": "Memperbarui {source}…",
+@@ -3458,7 +3458,7 @@ const idID: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "Gagal memulai ulang layanan jarak jauh di {source}. Lihat detail.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "Pembaruan ANet One tersedia untuk {source}\nDesktop: {current} → {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
++    "Pembaruan ANet One tersedia untuk {source}\nVersi desktop {current}, versi tersedia {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
+   "settings.source.forceUpdate": "Paksa pembaruan",
+   "settings.source.forceUpdateTitle": "Paksa pembaruan perangkat ini?",
+   "settings.source.forceUpdateDescription":
+@@ -3903,7 +3903,7 @@ const idID: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "Misalnya: English, 简体中文, 日本語",
+   "settings.replyLanguageSaveError": "Gagal menyimpan bahasa balasan",
+   "settings.replyLanguageLocalOnly":
+-    "Bahasa balasan hanya dapat diatur di desktop lokal. Buka Pengaturan → Perilaku dan alat di aplikasi desktop.",
++    "Bahasa balasan hanya dapat diatur di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Perilaku dan alat.",
+   "settings.memory": "Memori",
+   "settings.personalization.title": "Personalisasi",
+   "settings.personalization.description":
+@@ -3914,7 +3914,7 @@ const idID: Record<string, string> = {
+   "settings.personalization.saveFailed": "Gagal menyimpan. Periksa log",
+   "settings.personalization.loadFailed": "Gagal memuat instruksi kustom. Periksa log",
+   "settings.personalization.localOnly":
+-    "Instruksi kustom hanya dapat diedit di desktop lokal. Buka Pengaturan → Personalisasi di aplikasi desktop.",
++    "Instruksi kustom hanya dapat diedit di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Personalisasi.",
+   "settings.personalization.unsaved": "Perubahan belum disimpan",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5299,7 +5299,7 @@ const idID: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Copot plugin",
+   "settings.plugins.detail.uninstall": "Copot",
+   "settings.plugins.detail.update": "Perbarui",
+-  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia → v{version}",
++  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia: v{version}",
+   "settings.plugins.detail.versionChanged": "Versi lain tersedia",
+   "settings.plugins.detail.updateNewSessionsNote": "Berlaku di sesi baru",
+   "settings.plugins.checkForUpdates": "Periksa pembaruan",
+@@ -6025,7 +6025,7 @@ const idID: Record<string, string> = {
+   "chat.contextCompaction.retrying": "Mencoba lagi mengompresi konteks ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "Konteks sudah mutakhir dan tidak perlu dikompresi",
+   "chat.contextCompaction.completed": "Konteks telah dikompresi",
+-  "chat.modelChange.switched": "Model berganti: {from} → {to}",
++  "chat.modelChange.switched": "Model berganti dari {from} ke {to}",
+   "chat.modelChange.using": "Menggunakan {model}",
+   "chat.contextCompaction.completedAuto": "Konteks telah dikompresi secara otomatis",
+   "chat.contextCompaction.failed": "Kompresi konteks gagal",
+@@ -6446,6 +6446,7 @@ const idID: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "model sesi",
+   "chat.workflowLaunch.settings.defaultLimit": "default",
+   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
++  "chat.workflowLaunch.settings.changedValue": "dari {from} ke {to}",
+   "chat.toolCall.workflow.save.saving": "Sedang menyimpan alur kerja",
+   "chat.toolCall.workflow.save.saved": "Alur kerja tersimpan",
+   "chat.toolCall.workflow.save.overwrite": "timpa",
+@@ -6964,8 +6965,10 @@ const idID: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "Menunggu penyedia ({reason}) · coba lagi dalam {seconds} detik",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "Permintaan dikirim",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Konkurensi {previous} → {next}",
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Batas konkurensi {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "Konkurensi berubah dari {previous} ke {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Batas konkurensi berubah dari {previous} ke {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "laju permintaan dibatasi",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "kelebihan beban",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "kesalahan sementara",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 53863234..e4d022e0 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -1661,7 +1661,7 @@ const jaJP: Record<string, string> = {
+   "browser.loadError.title": "このページを開けませんでした",
+   "browser.loadError.certTitle": "このサイトの HTTPS 証明書は信頼されていません",
+   "browser.loadError.certHint":
+-    "このアドレスを信頼できる場合は、設定 → ブラウザ → セキュリティで「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
++    "このアドレスを信頼できる場合は、ブラウザ設定の「セキュリティ」で「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
+   "browser.loadError.retry": "再読み込み",
+   "browser.resizeDuringOperationWarning":
+     "ブラウザのサイズが変更されました。現在の自動操作に影響する可能性があります",
+@@ -3038,7 +3038,7 @@ const jaJP: Record<string, string> = {
+   "settings.source.update": "更新",
+   "settings.source.updateNow": "今すぐ更新",
+   "sourceServer.updateAvailableToast":
+-    "{source}に更新があります\nデバイス {current} → {available}。",
++    "{source}に更新があります\nデバイスのバージョン {current}、利用可能なバージョン {available}。",
+   "sourceServer.updateRequiredToast":
+     "{source}は接続する前に更新が必要です\n現在 {current}、必要 {available}。",
+   "sourceServer.updateStartedToast": "{source}を更新中…",
+@@ -3055,7 +3055,7 @@ const jaJP: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "{source}のリモートサービスを再起動できませんでした。詳細を確認してください。",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "{source} 向けの ANet One の更新があります\nデスクトップ {current} → {available}。この Source に合わせて ANet One を更新してください。",
++    "{source} 向けの ANet One の更新があります\nデスクトップのバージョン {current}、利用可能なバージョン {available}。この Source に合わせて ANet One を更新してください。",
+   "settings.source.forceUpdate": "強制更新",
+   "settings.source.forceUpdateTitle": "このデバイスを強制更新しますか？",
+   "settings.source.forceUpdateDescription":
+@@ -3501,7 +3501,7 @@ const jaJP: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "例：日本語、English、简体中文",
+   "settings.replyLanguageSaveError": "応答言語を保存できませんでした",
+   "settings.replyLanguageLocalOnly":
+-    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで 設定 → 動作とツール を開いてください。",
++    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで「設定」を開き、「動作とツール」を選択してください。",
+   "settings.memory": "メモリ",
+   "settings.personalization.title": "パーソナライズ",
+   "settings.personalization.description":
+@@ -3513,7 +3513,7 @@ const jaJP: Record<string, string> = {
+   "settings.personalization.loadFailed":
+     "カスタム指示を読み込めませんでした。ログを確認してください",
+   "settings.personalization.localOnly":
+-    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで 設定 → パーソナライズ を開いてください。",
++    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで「設定」を開き、「パーソナライズ」を選択してください。",
+   "settings.personalization.unsaved": "未保存の変更",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -4901,7 +4901,7 @@ const jaJP: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "プラグインをアンインストール",
+   "settings.plugins.detail.uninstall": "アンインストール",
+   "settings.plugins.detail.update": "更新",
+-  "settings.plugins.detail.updateAvailable": "アップデートがあります → v{version}",
++  "settings.plugins.detail.updateAvailable": "アップデートがあります（v{version}）",
+   "settings.plugins.detail.versionChanged": "別のバージョンが利用可能です",
+   "settings.plugins.detail.updateNewSessionsNote": "新しいセッションで有効になります",
+   "settings.plugins.checkForUpdates": "アップデートを確認",
+@@ -5607,7 +5607,7 @@ const jaJP: Record<string, string> = {
+   "chat.contextCompaction.retrying": "コンテキストの圧縮を再試行中（{attempt}/{maxAttempts}）",
+   "chat.contextCompaction.skipped": "コンテキストは最新のため、圧縮は不要です",
+   "chat.contextCompaction.completed": "コンテキストを圧縮しました",
+-  "chat.modelChange.switched": "モデルを切り替えました {from} → {to}",
++  "chat.modelChange.switched": "モデルを {from} から {to} に切り替えました",
+   "chat.modelChange.using": "{model}を使用中",
+   "chat.contextCompaction.completedAuto": "コンテキストを自動的に圧縮しました",
+   "chat.contextCompaction.failed": "コンテキストの圧縮に失敗しました",
+@@ -6008,6 +6008,7 @@ const jaJP: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "セッションのモデル",
+   "chat.workflowLaunch.settings.defaultLimit": "デフォルト",
+   "chat.workflowLaunch.settings.defaultLimitValue": "デフォルト {n}",
++  "chat.workflowLaunch.settings.changedValue": "{from} から {to}",
+   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
+   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
+   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
+@@ -6543,9 +6544,11 @@ const jaJP: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "プロバイダーを待機中（{reason}）· {seconds}秒後に再試行",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "リクエストを送信しました",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "同時実行数 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "同時実行数を {previous} から {next} に変更しました",
+   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "同時実行数の上限 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "同時実行数の上限を {previous} から {next} に変更しました",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "レート制限",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "過負荷",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "一時的なエラー",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index 0bbedccf..0f56b622 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -1607,7 +1607,7 @@ const koKR: Record<string, string> = {
+   "browser.loadError.title": "이 페이지를 열 수 없습니다",
+   "browser.loadError.certTitle": "이 사이트의 HTTPS 인증서를 신뢰할 수 없습니다",
+   "browser.loadError.certHint":
+-    '이 주소를 신뢰한다면 설정 → 브라우저 → 보안에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
++    '이 주소를 신뢰한다면 브라우저 설정의 보안 섹션에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
+   "browser.loadError.retry": "다시 로드",
+   "browser.resizeDuringOperationWarning":
+     "브라우저 크기가 변경되어 현재 자동화 작업에 영향을 줄 수 있습니다",
+@@ -2951,7 +2951,7 @@ const koKR: Record<string, string> = {
+   "settings.source.update": "업데이트",
+   "settings.source.updateNow": "지금 업데이트",
+   "sourceServer.updateAvailableToast":
+-    "{source}에 업데이트가 있습니다\n기기 {current} → {available}.",
++    "{source}에 업데이트가 있습니다\n기기 버전 {current}, 사용 가능한 버전 {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source}은(는) 연결하기 전에 업데이트해야 합니다\n현재 {current}, 필요 {available}.",
+   "sourceServer.updateStartedToast": "{source} 업데이트 중…",
+@@ -2968,7 +2968,7 @@ const koKR: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "{source}의 원격 서비스를 다시 시작할 수 없습니다. 세부 정보를 확인하세요.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 {current} → {available}, 이 Source에 맞게 ANet One를 업데이트하세요.",
++    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 버전 {current}, 사용 가능한 버전 {available}. 이 Source에 맞게 ANet One을 업데이트하세요.",
+   "settings.source.forceUpdate": "강제 업데이트",
+   "settings.source.forceUpdateTitle": "이 기기를 강제로 업데이트하시겠습니까?",
+   "settings.source.forceUpdateDescription":
+@@ -3406,7 +3406,7 @@ const koKR: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "예: 한국어, English, 日本語",
+   "settings.replyLanguageSaveError": "응답 언어를 저장할 수 없습니다",
+   "settings.replyLanguageLocalOnly":
+-    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정 → 동작 및 도구를 여세요.",
++    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정을 열고 동작 및 도구를 선택하세요.",
+   "settings.memory": "메모리",
+   "settings.personalization.title": "개인 설정",
+   "settings.personalization.description":
+@@ -3418,7 +3418,7 @@ const koKR: Record<string, string> = {
+   "settings.personalization.loadFailed":
+     "사용자 지정 지침을 불러오지 못했습니다. 로그를 확인하세요",
+   "settings.personalization.localOnly":
+-    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정 → 개인 설정을 여세요.",
++    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정을 열고 개인 설정을 선택하세요.",
+   "settings.personalization.unsaved": "저장되지 않은 변경 사항",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -4780,7 +4780,7 @@ const koKR: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "플러그인 제거",
+   "settings.plugins.detail.uninstall": "제거",
+   "settings.plugins.detail.update": "업데이트",
+-  "settings.plugins.detail.updateAvailable": "업데이트 가능 → v{version}",
++  "settings.plugins.detail.updateAvailable": "업데이트 가능: v{version}",
+   "settings.plugins.detail.versionChanged": "다른 버전을 사용할 수 있습니다",
+   "settings.plugins.detail.updateNewSessionsNote": "새 세션에서 적용됩니다",
+   "settings.plugins.checkForUpdates": "업데이트 확인",
+@@ -5468,7 +5468,7 @@ const koKR: Record<string, string> = {
+   "chat.contextCompaction.retrying": "컨텍스트 압축 재시도 중({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "컨텍스트가 최신 상태이므로 압축할 필요가 없습니다",
+   "chat.contextCompaction.completed": "컨텍스트가 압축되었습니다",
+-  "chat.modelChange.switched": "모델 전환됨 {from} → {to}",
++  "chat.modelChange.switched": "모델 전환됨: {from}에서 {to}(으)로",
+   "chat.modelChange.using": "{model} 사용 중",
+   "chat.contextCompaction.completedAuto": "컨텍스트가 자동으로 압축되었습니다",
+   "chat.contextCompaction.failed": "컨텍스트 압축 실패",
+@@ -5685,7 +5685,7 @@ const koKR: Record<string, string> = {
+   "chat.toolCall.sendMessage.target": "대상 하위 에이전트",
+   "chat.toolCall.sendMessage.summary": "요약",
+   "chat.toolCall.sendMessage.message": "메시지",
+-  "chat.toolCall.sendMessage.to": "→",
++  "chat.toolCall.sendMessage.to": "받는 사람",
+   "chat.toolCall.respondToCoordinator.replying": "응답 중",
+   "chat.toolCall.respondToCoordinator.queued": "응답 대기열에 추가됨",
+   "chat.toolCall.respondToCoordinator.completed": "완료됨",
+@@ -5861,6 +5861,7 @@ const koKR: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "세션 모델",
+   "chat.workflowLaunch.settings.defaultLimit": "기본값",
+   "chat.workflowLaunch.settings.defaultLimitValue": "기본값 {n}",
++  "chat.workflowLaunch.settings.changedValue": "{from}에서 {to}(으)로",
+   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
+   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
+   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
+@@ -6386,9 +6387,11 @@ const koKR: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "공급자 대기 중({reason}) · {seconds}초 후 재시도",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "요청 전송됨",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "동시 실행 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "동시 실행 변경됨: {previous}에서 {next}(으)로",
+   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "동시 실행 제한 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "동시 실행 제한 변경됨: {previous}에서 {next}(으)로",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "요청 한도 초과",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "과부하",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "일시적 오류",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 420a672c..8006944e 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -23,7 +23,7 @@ const ptBR: Record<string, string> = {
+     "{name} está sendo usado pelo Agent. Tente novamente mais tarde.",
+   "resourceManager.storage.category.preinstalledTools": "Ferramentas pré-instaladas",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "Ferramentas de documentos gerenciadas. Exclua-as em Ajuda → Ferramentas pré-instaladas.",
++    "Ferramentas de documentos gerenciadas. Para excluí-las, abra o menu Ajuda e escolha Ferramentas pré-instaladas.",
+   "preinstalledTools.autoInstall": "Pré-instalação automática",
+   "preinstalledTools.entryOutOfSync":
+     "Sua configuração foi salva, mas ainda não entrou em vigor. Tente novamente.",
+@@ -45,7 +45,7 @@ const ptBR: Record<string, string> = {
+     "Para conversão de documentos em PDF, conversão de apresentações e recálculo de fórmulas de planilhas",
+   "preinstalledTools.loading": "Carregando…",
+   "preinstalledTools.loadFailed":
+-    "Não foi possível iniciar as ferramentas pré-instaladas. Reinicie o ANet One e tente novamente. Se o problema persistir, relate-o em Ajuda → Exportar logs.",
++    "Não foi possível iniciar as ferramentas pré-instaladas. Reinicie o ANet One e tente novamente. Se o problema persistir, relate-o com Exportar logs no menu Ajuda.",
+   "preinstalledTools.unavailable": "Esta versão ainda não oferece esta ferramenta.",
+   "preinstalledTools.readyInfo": "Versão {version} · {size} GB em uso",
+   "preinstalledTools.downloadInfo": "Baixando {loaded} / {total} MB",
+@@ -66,7 +66,7 @@ const ptBR: Record<string, string> = {
+   "preinstalledTools.error.checksum": "O arquivo baixado está corrompido. Tente novamente.",
+   "preinstalledTools.error.extract": "Falha na extração. Tente novamente.",
+   "preinstalledTools.error.runtime":
+-    "A ferramenta não pode ser executada neste computador. Relate o problema em Ajuda → Exportar logs.",
++    "A ferramenta não pode ser executada neste computador. Relate o problema com Exportar logs no menu Ajuda.",
+   "preinstalledTools.error.unsupported": "Este sistema ainda não é compatível.",
+   "chat.capsule.todo.running": "Em andamento",
+   "chat.capsule.todo.completed": "Concluído",
+@@ -2099,7 +2099,7 @@ const ptBR: Record<string, string> = {
+   "browser.loadError.title": "Não foi possível abrir esta página",
+   "browser.loadError.certTitle": "O certificado HTTPS deste site não é confiável",
+   "browser.loadError.certHint":
+-    'Se você confia neste endereço, ative "Ignorar erros de certificado" em Configurações → Navegador → Segurança e reinicie o app para acessá-lo.',
++    'Se você confia neste endereço, ative "Ignorar erros de certificado" na seção Segurança das configurações do Navegador e reinicie o app para acessá-lo.',
+   "browser.loadError.retry": "Recarregar",
+   "browser.resizeDuringOperationWarning":
+     "O tamanho do navegador mudou e pode afetar a ação automatizada atual",
+@@ -3476,7 +3476,7 @@ const ptBR: Record<string, string> = {
+   "settings.source.update": "Atualizar",
+   "settings.source.updateNow": "Atualizar agora",
+   "sourceServer.updateAvailableToast":
+-    "{source} tem uma atualização\nDispositivo {current} → {available}.",
++    "{source} tem uma atualização\nVersão do dispositivo {current}, versão disponível {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} precisa ser atualizado antes de conectar\nAtual {current}; necessária {available}.",
+   "sourceServer.updateStartedToast": "Atualizando {source}…",
+@@ -3494,7 +3494,7 @@ const ptBR: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "Não foi possível reiniciar o serviço remoto em {source}. Ver detalhes.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "O ANet One tem uma atualização para {source}\nDesktop {current} → {available}; atualize o ANet One para corresponder a esta origem.",
++    "O ANet One tem uma atualização para {source}\nVersão do desktop {current}, versão disponível {available}. Atualize o ANet One para corresponder a esta origem.",
+   "settings.source.forceUpdate": "Forçar atualização",
+   "settings.source.forceUpdateTitle": "Forçar a atualização deste dispositivo?",
+   "settings.source.forceUpdateDescription":
+@@ -3936,7 +3936,7 @@ const ptBR: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "Por exemplo: English, 简体中文, 日本語",
+   "settings.replyLanguageSaveError": "Não foi possível salvar o idioma das respostas",
+   "settings.replyLanguageLocalOnly":
+-    "O idioma das respostas só pode ser definido no desktop local. Abra Configurações → Comportamento e ferramentas no app desktop.",
++    "O idioma das respostas só pode ser definido no desktop local. No app desktop, abra Configurações e selecione Comportamento e ferramentas.",
+   "settings.memory": "Memória",
+   "settings.personalization.title": "Personalização",
+   "settings.personalization.description":
+@@ -3948,7 +3948,7 @@ const ptBR: Record<string, string> = {
+   "settings.personalization.loadFailed":
+     "Falha ao carregar as instruções personalizadas. Verifique os logs",
+   "settings.personalization.localOnly":
+-    "As instruções personalizadas só podem ser editadas no desktop local. Abra Configurações → Personalização no app desktop.",
++    "As instruções personalizadas só podem ser editadas no desktop local. No app desktop, abra Configurações e selecione Personalização.",
+   "settings.personalization.unsaved": "Alterações não salvas",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5346,7 +5346,7 @@ const ptBR: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Desinstalar plugin",
+   "settings.plugins.detail.uninstall": "Desinstalar",
+   "settings.plugins.detail.update": "Atualizar",
+-  "settings.plugins.detail.updateAvailable": "Atualização disponível → v{version}",
++  "settings.plugins.detail.updateAvailable": "Atualização disponível: v{version}",
+   "settings.plugins.detail.versionChanged": "Uma versão diferente está disponível",
+   "settings.plugins.detail.updateNewSessionsNote": "Entra em vigor em novas sessões",
+   "settings.plugins.checkForUpdates": "Verificar atualizações",
+@@ -6077,7 +6077,7 @@ const ptBR: Record<string, string> = {
+     "Tentando comprimir o contexto novamente ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "O contexto está atualizado; não é necessário comprimir",
+   "chat.contextCompaction.completed": "Contexto comprimido",
+-  "chat.modelChange.switched": "Modelo alterado {from} → {to}",
++  "chat.modelChange.switched": "Modelo alterado de {from} para {to}",
+   "chat.modelChange.using": "Usando {model}",
+   "chat.contextCompaction.completedAuto": "Contexto comprimido automaticamente",
+   "chat.contextCompaction.failed": "Falha ao comprimir o contexto",
+@@ -6501,6 +6501,7 @@ const ptBR: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "modelo da sessão",
+   "chat.workflowLaunch.settings.defaultLimit": "padrão",
+   "chat.workflowLaunch.settings.defaultLimitValue": "padrão {n}",
++  "chat.workflowLaunch.settings.changedValue": "de {from} para {to}",
+   "chat.toolCall.workflow.save.saving": "Salvando fluxo de trabalho",
+   "chat.toolCall.workflow.save.saved": "Fluxo de trabalho salvo",
+   "chat.toolCall.workflow.save.overwrite": "substituir",
+@@ -7023,8 +7024,10 @@ const ptBR: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "Aguardando o provedor ({reason}) · nova tentativa em {seconds}s",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "Solicitação enviada",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concorrência {previous} → {next}",
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Limite de concorrência {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "Concorrência alterada de {previous} para {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Limite de concorrência alterado de {previous} para {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "limite de taxa atingido",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "sobrecarregado",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "erro transitório",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 333c3734..21aabfb1 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -1642,7 +1642,7 @@ const ruRU: Record<string, string> = {
+   "browser.loadError.title": "Не удалось открыть страницу",
+   "browser.loadError.certTitle": "HTTPS-сертификат этого сайта не является доверенным",
+   "browser.loadError.certHint":
+-    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Настройки → Браузер → Безопасность» и перезапустите приложение.",
++    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Безопасность» настроек браузера и перезапустите приложение.",
+   "browser.loadError.retry": "Перезагрузить",
+   "browser.resizeDuringOperationWarning":
+     "Размер браузера изменился, это может повлиять на текущее автоматическое действие",
+@@ -3014,7 +3014,7 @@ const ruRU: Record<string, string> = {
+   "settings.source.update": "Обновить",
+   "settings.source.updateNow": "Обновить сейчас",
+   "sourceServer.updateAvailableToast":
+-    "Для {source} доступно обновление\nУстройство {current} → {available}.",
++    "Для {source} доступно обновление\nВерсия на устройстве {current}, доступная версия {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} нужно обновить перед подключением\nТекущая {current}; требуется {available}.",
+   "sourceServer.updateStartedToast": "Обновление {source}…",
+@@ -3031,7 +3031,7 @@ const ruRU: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "Не удалось перезапустить удалённый сервис на {source}. См. подробности.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "Для {source} есть обновление ANetOne\nПриложение {current} → {available}; обновите ANet One под этот источник.",
++    "Для {source} есть обновление ANet One\nВерсия приложения {current}, доступная версия {available}; обновите ANet One под этот источник.",
+   "settings.source.forceUpdate": "Принудительное обновление",
+   "settings.source.forceUpdateTitle": "Принудительно обновить это устройство?",
+   "settings.source.forceUpdateDescription":
+@@ -3479,7 +3479,7 @@ const ruRU: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "Например: Русский, English, 日本語",
+   "settings.replyLanguageSaveError": "Не удалось сохранить язык ответов",
+   "settings.replyLanguageLocalOnly":
+-    "Язык ответов можно задать только в локальном приложении. Откройте «Настройки → Поведение и инструменты» в настольном приложении.",
++    "Язык ответов можно задать только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Поведение и инструменты».",
+   "settings.memory": "Память",
+   "settings.personalization.title": "Персонализация",
+   "settings.personalization.description":
+@@ -3491,7 +3491,7 @@ const ruRU: Record<string, string> = {
+   "settings.personalization.loadFailed":
+     "Не удалось загрузить пользовательские инструкции. Проверьте логи",
+   "settings.personalization.localOnly":
+-    "Пользовательские инструкции можно изменить только в локальном приложении. Откройте «Настройки → Персонализация» в настольном приложении.",
++    "Пользовательские инструкции можно изменить только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Персонализация».",
+   "settings.personalization.unsaved": "Несохранённые изменения",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -4876,7 +4876,7 @@ const ruRU: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Удалить плагин",
+   "settings.plugins.detail.uninstall": "Удалить",
+   "settings.plugins.detail.update": "Обновить",
+-  "settings.plugins.detail.updateAvailable": "Доступно обновление → v{version}",
++  "settings.plugins.detail.updateAvailable": "Доступно обновление: v{version}",
+   "settings.plugins.detail.versionChanged": "Доступна другая версия",
+   "settings.plugins.detail.updateNewSessionsNote": "Вступит в силу в новых сеансах",
+   "settings.plugins.checkForUpdates": "Проверить обновления",
+@@ -5582,7 +5582,7 @@ const ruRU: Record<string, string> = {
+   "chat.contextCompaction.retrying": "Повтор сжатия контекста ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "Контекст актуален; сжатие не требуется",
+   "chat.contextCompaction.completed": "Контекст сжат",
+-  "chat.modelChange.switched": "Модель переключена: {from} → {to}",
++  "chat.modelChange.switched": "Модель переключена с {from} на {to}",
+   "chat.modelChange.using": "Используется {model}",
+   "chat.contextCompaction.completedAuto": "Контекст сжат автоматически",
+   "chat.contextCompaction.failed": "Не удалось сжать контекст",
+@@ -5802,7 +5802,7 @@ const ruRU: Record<string, string> = {
+   "chat.toolCall.sendMessage.target": "Целевой субагент",
+   "chat.toolCall.sendMessage.summary": "Сводка",
+   "chat.toolCall.sendMessage.message": "Сообщение",
+-  "chat.toolCall.sendMessage.to": "→",
++  "chat.toolCall.sendMessage.to": "кому",
+   "chat.toolCall.respondToCoordinator.replying": "Ответ",
+   "chat.toolCall.respondToCoordinator.queued": "Ответ в очереди",
+   "chat.toolCall.respondToCoordinator.completed": "Завершено",
+@@ -5978,6 +5978,7 @@ const ruRU: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "модель сеанса",
+   "chat.workflowLaunch.settings.defaultLimit": "по умолчанию",
+   "chat.workflowLaunch.settings.defaultLimitValue": "по умолчанию {n}",
++  "chat.workflowLaunch.settings.changedValue": "с {from} на {to}",
+   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
+   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
+   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
+@@ -6513,9 +6514,11 @@ const ruRU: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "Ожидание провайдера ({reason}) · повтор через {seconds} с",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "Запрос отправлен",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Параллельность {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged":
++    "Параллельность изменена с {previous} на {next}",
+   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Лимит параллельности {previous} → {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Лимит параллельности изменён с {previous} на {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "превышен лимит запросов",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "перегрузка",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "временная ошибка",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index dadd878b..c3bd1ef3 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -22,7 +22,7 @@ const trTR: Record<string, string> = {
+     "Ajan şu anda {name} aracını kullanıyor. Daha sonra tekrar deneyin.",
+   "resourceManager.storage.category.preinstalledTools": "Önceden yüklenmiş araçlar",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "Yönetilen belge araçları. Bunları Yardım → Önceden yüklenmiş araçlar bölümünden silin.",
++    "Yönetilen belge araçları. Bunları silmek için Yardım menüsünü açıp Önceden yüklenmiş araçlar seçeneğini belirleyin.",
+   "preinstalledTools.autoInstall": "Otomatik ön kurulum",
+   "preinstalledTools.entryOutOfSync":
+     "Ayarınız kaydedildi ancak henüz uygulanmadı. Tekrar deneyin.",
+@@ -43,7 +43,7 @@ const trTR: Record<string, string> = {
+     "Belgeleri PDF biçimine dönüştürür, sunumları dönüştürür ve elektronik tablo formüllerini yeniden hesaplar",
+   "preinstalledTools.loading": "Yükleniyor...",
+   "preinstalledTools.loadFailed":
+-    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
++    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+   "preinstalledTools.unavailable": "Bu araç henüz bu sürümde sunulmuyor.",
+   "preinstalledTools.readyInfo": "Sürüm {version} · Kullanılan alan: {size} GB",
+   "preinstalledTools.downloadInfo": "İndiriliyor: {loaded} / {total} MB",
+@@ -64,7 +64,7 @@ const trTR: Record<string, string> = {
+   "preinstalledTools.error.checksum": "İndirilen dosya bozuk. Tekrar deneyin.",
+   "preinstalledTools.error.extract": "Dosyalar çıkarılamadı. Tekrar deneyin.",
+   "preinstalledTools.error.runtime":
+-    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
++    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+   "preinstalledTools.error.unsupported": "Bu sistem henüz desteklenmiyor.",
+   "chat.capsule.todo.running": "Devam ediyor",
+   "chat.capsule.todo.completed": "Tamamlandı",
+@@ -2091,7 +2091,7 @@ const trTR: Record<string, string> = {
+   "browser.loadError.title": "Bu sayfa açılamadı",
+   "browser.loadError.certTitle": "Bu sitenin HTTPS sertifikasına güvenilmiyor",
+   "browser.loadError.certHint":
+-    'Bu adrese güveniyorsanız Ayarlar → Tarayıcı → Güvenlik altında "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
++    'Bu adrese güveniyorsanız Tarayıcı ayarlarının Güvenlik bölümünde "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
+   "browser.loadError.retry": "Yeniden yükle",
+   "browser.resizeDuringOperationWarning":
+     "Tarayıcı boyutu değişti. Bu, devam eden otomatik işlemi etkileyebilir",
+@@ -3456,7 +3456,7 @@ const trTR: Record<string, string> = {
+   "settings.source.update": "Güncelle",
+   "settings.source.updateNow": "Şimdi güncelle",
+   "sourceServer.updateAvailableToast":
+-    "{source} için güncelleme var\nCihaz sürümü: {current} → {available}.",
++    "{source} için güncelleme var\nCihaz sürümü {current}, kullanılabilir sürüm {available}.",
+   "sourceServer.updateRequiredToast":
+     "{source} bağlanmadan önce güncellenmeli\nMevcut sürüm: {current}. Gereken sürüm: {available}.",
+   "sourceServer.updateStartedToast": "{source} güncelleniyor…",
+@@ -3474,7 +3474,7 @@ const trTR: Record<string, string> = {
+   "sourceServer.restartFailedToast":
+     "{source} üzerindeki uzak hizmet yeniden başlatılamadı. Ayrıntıları görüntüleyin.",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü: {current} → {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
++    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü {current}, kullanılabilir sürüm {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
+   "settings.source.forceUpdate": "Güncellemeyi zorla",
+   "settings.source.forceUpdateTitle": "Bu cihaz zorla güncellensin mi?",
+   "settings.source.forceUpdateDescription":
+@@ -3914,7 +3914,7 @@ const trTR: Record<string, string> = {
+   "settings.replyLanguagePlaceholder": "Örneğin: English, 简体中文, 日本語",
+   "settings.replyLanguageSaveError": "Yanıt dili kaydedilemedi",
+   "settings.replyLanguageLocalOnly":
+-    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar → Davranış ve araçlar bölümünü açın.",
++    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar’ı açıp Davranış ve araçlar bölümünü seçin.",
+   "settings.memory": "Bellek",
+   "settings.personalization.title": "Kişiselleştirme",
+   "settings.personalization.description":
+@@ -3925,7 +3925,7 @@ const trTR: Record<string, string> = {
+   "settings.personalization.saveFailed": "Kaydedilemedi. Günlükleri kontrol edin.",
+   "settings.personalization.loadFailed": "Özel talimatlar yüklenemedi. Günlükleri kontrol edin.",
+   "settings.personalization.localOnly":
+-    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar → Kişiselleştirme bölümünü açın.",
++    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar’ı açıp Kişiselleştirme bölümünü seçin.",
+   "settings.personalization.unsaved": "Kaydedilmemiş değişiklikler",
+   "settings.personalization.sizeCount": "{used} / {limit}",
+   "settings.personalization.sizeOverLimit":
+@@ -5317,7 +5317,7 @@ const trTR: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "Eklentiyi kaldır",
+   "settings.plugins.detail.uninstall": "Kaldır",
+   "settings.plugins.detail.update": "Güncelle",
+-  "settings.plugins.detail.updateAvailable": "Güncelleme var → v{version}",
++  "settings.plugins.detail.updateAvailable": "Güncelleme var: v{version}",
+   "settings.plugins.detail.versionChanged": "Farklı bir sürüm mevcut",
+   "settings.plugins.detail.updateNewSessionsNote": "Yeni oturumlarda geçerli olur",
+   "settings.plugins.checkForUpdates": "Güncellemeleri denetle",
+@@ -6051,7 +6051,7 @@ const trTR: Record<string, string> = {
+     "Bağlam sıkıştırma yeniden deneniyor ({attempt}/{maxAttempts})",
+   "chat.contextCompaction.skipped": "Bağlam güncel, sıkıştırma gerekmiyor",
+   "chat.contextCompaction.completed": "Bağlam sıkıştırıldı",
+-  "chat.modelChange.switched": "Model değiştirildi: {from} → {to}",
++  "chat.modelChange.switched": "Model değiştirildi: {from} yerine {to}",
+   "chat.modelChange.using": "{model} kullanılıyor",
+   "chat.contextCompaction.completedAuto": "Bağlam otomatik olarak sıkıştırıldı",
+   "chat.contextCompaction.failed": "Bağlam sıkıştırılamadı",
+@@ -6473,6 +6473,7 @@ const trTR: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "oturum modeli",
+   "chat.workflowLaunch.settings.defaultLimit": "varsayılan",
+   "chat.workflowLaunch.settings.defaultLimitValue": "varsayılan: {n}",
++  "chat.workflowLaunch.settings.changedValue": "{from} yerine {to}",
+   "chat.toolCall.workflow.save.saving": "İş akışı kaydediliyor",
+   "chat.toolCall.workflow.save.saved": "İş akışı kaydedildi",
+   "chat.toolCall.workflow.save.overwrite": "üzerine yaz",
+@@ -6990,8 +6991,9 @@ const trTR: Record<string, string> = {
+     "Sağlayıcı bekleniyor ({reason}) · {seconds} sn sonra yeniden denenecek",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "İstek gönderildi",
+   "chat.toolCall.workflow.run.event.concurrencyChanged":
+-    "Eşzamanlı işlem sayısı {previous} → {next}",
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "Eşzamanlı işlem sınırı {previous} → {next}",
++    "Eşzamanlı işlem sayısı {previous} değerinden {next} değerine değişti",
++  "chat.toolCall.workflow.run.event.runCapsChanged":
++    "Eşzamanlı işlem sınırı {previous} değerinden {next} değerine değişti",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "istek hız sınırına ulaşıldı",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "aşırı yük altında",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "geçici hata",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 8a4775d5..de5683e9 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -35,7 +35,7 @@ const zhCN: Record<string, string> = {
+   "preinstalledTools.deletionBlocked": "{name} 正在被 Agent 使用，请稍后再试。",
+   "resourceManager.storage.category.preinstalledTools": "预装工具",
+   "resourceManager.storage.categoryDescription.preinstalledTools":
+-    "受管文档工具。请在“帮助 → 预装工具”中删除。",
++    "受管文档工具。请打开“帮助”菜单，选择“预装工具”进行删除。",
+   "preinstalledTools.autoInstall": "自动预装",
+   "preinstalledTools.entryOutOfSync": "开关已保存，但尚未生效，请重试。",
+   "preinstalledTools.agentEnabled": "Agent 使用预装版本",
+@@ -52,7 +52,7 @@ const zhCN: Record<string, string> = {
+   "preinstalledTools.purpose.libreoffice": "用于文档转 PDF、PPT 转换和表格公式重算",
+   "preinstalledTools.loading": "正在读取…",
+   "preinstalledTools.loadFailed":
+-    "预装工具未能启动。请重启 ANet One 后再试；如果仍然失败，请通过“帮助 → 导出日志”反馈问题。",
++    "预装工具未能启动。请重启 ANet One 后再试；如果仍然失败，请通过“帮助”菜单中的“导出日志”反馈问题。",
+   "preinstalledTools.unavailable": "当前版本暂未提供此工具。",
+   "preinstalledTools.readyInfo": "版本 {version} · 占用 {size} GB",
+   "preinstalledTools.downloadInfo": "正在下载 {loaded} / {total} MB",
+@@ -69,7 +69,8 @@ const zhCN: Record<string, string> = {
+   "preinstalledTools.error.disk-space": "磁盘空间不足，需要约 {size} GB 可用空间。",
+   "preinstalledTools.error.checksum": "下载的文件已损坏，请重试。",
+   "preinstalledTools.error.extract": "解压失败，请重试。",
+-  "preinstalledTools.error.runtime": "工具无法在这台电脑上运行。请通过“帮助 → 导出日志”反馈问题。",
++  "preinstalledTools.error.runtime":
++    "工具无法在这台电脑上运行。请通过“帮助”菜单中的“导出日志”反馈问题。",
+   "preinstalledTools.error.unsupported": "暂不支持当前系统。",
+   "chat.capsule.todo.running": "处理中",
+   "chat.capsule.todo.completed": "已完成",
+@@ -1908,7 +1909,7 @@ const zhCN: Record<string, string> = {
+   "browser.loadError.title": "无法打开该页面",
+   "browser.loadError.certTitle": "该站点的 HTTPS 证书不受信任",
+   "browser.loadError.certHint":
+-    "如确认此地址可信，可在「设置 → 浏览器 → 安全」里开启「忽略证书校验」，再重启 App 后即可访问。",
++    "如确认此地址可信，可在浏览器设置的「安全」中开启「忽略证书校验」，再重启 App 后即可访问。",
+   "browser.loadError.retry": "重新加载",
+   "browser.resizeDuringOperationWarning": "浏览器尺寸发生变化，可能影响当前自动操作",
+   "diff.title": "Diff",
+@@ -3198,7 +3199,8 @@ const zhCN: Record<string, string> = {
+   "settings.source.newTask": "新任务",
+   "settings.source.update": "更新",
+   "settings.source.updateNow": "立即更新",
+-  "sourceServer.updateAvailableToast": "{source} 有可用更新\n设备 {current} → {available}。",
++  "sourceServer.updateAvailableToast":
++    "{source} 有可用更新\n设备版本 {current}，可用版本 {available}。",
+   "sourceServer.updateRequiredToast":
+     "{source} 必须更新后才能连接\n当前 {current}，需要 {available}。",
+   "sourceServer.updateStartedToast": "正在更新 {source}…",
+@@ -3211,7 +3213,7 @@ const zhCN: Record<string, string> = {
+   "sourceServer.restartCompletedToast": "已重启 {source} 的远端服务并重新连接。",
+   "sourceServer.restartFailedToast": "未能重启 {source} 的远端服务，请查看详情。",
+   "sourceServer.controllerUpdateAvailableToast":
+-    "{source} 需要更新 ANetOne\nDesktop {current} → {available}，请更新 ANet One 后重新连接。",
++    "{source} 需要更新 ANet One\n桌面端版本 {current}，可用版本 {available}，请更新 ANet One 后重新连接。",
+   "settings.source.forceUpdate": "强制更新",
+   "settings.source.forceUpdateTitle": "强制更新此设备？",
+   "settings.source.forceUpdateDescription":
+@@ -4931,7 +4933,7 @@ const zhCN: Record<string, string> = {
+   "settings.plugins.installedMarketplace.uninstall": "卸载插件",
+   "settings.plugins.detail.uninstall": "卸载",
+   "settings.plugins.detail.update": "更新",
+-  "settings.plugins.detail.updateAvailable": "有可用更新 → v{version}",
++  "settings.plugins.detail.updateAvailable": "有可用更新：v{version}",
+   "settings.plugins.detail.versionChanged": "有不同版本可用",
+   "settings.plugins.detail.updateNewSessionsNote": "将在新会话中生效",
+   "settings.plugins.checkForUpdates": "检查更新",
+@@ -5594,7 +5596,7 @@ const zhCN: Record<string, string> = {
+   "chat.contextCompaction.retrying": "正在重试压缩上下文（{attempt}/{maxAttempts}）",
+   "chat.contextCompaction.skipped": "上下文已是最新，无需压缩",
+   "chat.contextCompaction.completed": "上下文已压缩",
+-  "chat.modelChange.switched": "模型已切换 {from} → {to}",
++  "chat.modelChange.switched": "模型已从 {from} 切换为 {to}",
+   "chat.modelChange.using": "正在使用 {model}",
+   "chat.contextCompaction.completedAuto": "上下文已自动压缩",
+   "chat.contextCompaction.failed": "上下文压缩失败",
+@@ -6042,6 +6044,7 @@ const zhCN: Record<string, string> = {
+   "chat.workflowLaunch.settings.sessionModel": "会话模型",
+   "chat.workflowLaunch.settings.defaultLimit": "默认",
+   "chat.workflowLaunch.settings.defaultLimitValue": "默认 {n}",
++  "chat.workflowLaunch.settings.changedValue": "从 {from} 改为 {to}",
+   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
+   // 的聊天卡。「覆盖」这个词由保存确认窗共用——同一次保存在两个面上必须同名，
+   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
+@@ -6592,9 +6595,9 @@ const zhCN: Record<string, string> = {
+   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
+     "等待 provider（{reason}）· {seconds}s 后重试",
+   "chat.toolCall.workflow.run.event.nodeExecuting": "请求已发出",
+-  "chat.toolCall.workflow.run.event.concurrencyChanged": "并发 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.concurrencyChanged": "并发已从 {previous} 调整为 {next}",
+   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
+-  "chat.toolCall.workflow.run.event.runCapsChanged": "并发上限 {previous} → {next}",
++  "chat.toolCall.workflow.run.event.runCapsChanged": "并发上限已从 {previous} 调整为 {next}",
+   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "限流",
+   "chat.toolCall.workflow.run.throttle.reason.overloaded": "过载",
+   "chat.toolCall.workflow.run.throttle.reason.transient": "瞬态错误",
+diff --git a/packages/ui/src/workspace-file-tree/WorkspaceFileTreeRowView.tsx b/packages/ui/src/workspace-file-tree/WorkspaceFileTreeRowView.tsx
+index b1fd3cee..93532e88 100644
+--- a/packages/ui/src/workspace-file-tree/WorkspaceFileTreeRowView.tsx
++++ b/packages/ui/src/workspace-file-tree/WorkspaceFileTreeRowView.tsx
+@@ -345,7 +345,12 @@ export function WorkspaceFileTreeRowView({
+             sideOffset={4}
+             triggerClassName="ml-1"
+           >
+-            <span className="flex shrink-0 items-center" aria-label="●">
++            <span
++              className="flex shrink-0 items-center"
++              aria-label={directoryGitStatuses
++                .map((status) => gitStatusLabelByStatus[status])
++                .join(", ")}
++            >
+               <span
+                 className={cn(
+                   "size-1.5 rounded-full",
+diff --git a/packages/ui/test/interfaceGlyphs.test.ts b/packages/ui/test/interfaceGlyphs.test.ts
+new file mode 100644
+index 00000000..2efe38f3
+--- /dev/null
++++ b/packages/ui/test/interfaceGlyphs.test.ts
+@@ -0,0 +1,271 @@
++import fs from "node:fs";
++import path from "node:path";
++import ts from "typescript";
++import { describe, expect, it } from "vitest";
++
++/*
++ * 界面不用表情符号，也不把符号字符当图标或状态标记（DESIGN.md「ANet One brand」）：图标用 Lucide
++ * 组件，状态用图标或文字。本测试扫描界面源码里的字符串字面量、模板字符串与 JSX 文本（注释、
++ * 正则字面量与日志调用不扫），以及样式表里 `content:` 生成的文字；例外逐条写在下面的允许清单里，
++ * 每条写明理由。用户或模型的内容、终端输出与测试夹具不在扫描范围内。
++ */
++
++const REPO_ROOT = path.resolve(__dirname, "../../..");
++
++const SCAN_ROOTS = [
++  "packages/ui/src",
++  "packages/web/src",
++  "packages/web-share/src",
++  "packages/share-ui/src",
++  "packages/desktop/src/main",
++  "packages/desktop/src/renderer",
++];
++
++const SKIP_DIR = /(^|\/)(node_modules|dist|out|build|test|tests|__tests__|fixtures?|e2e)(\/|$)/;
++const SKIP_FILE = /\.(test|spec|stories|d)\.[cm]?[jt]sx?$/;
++
++// 表情符号（不含 © ® ™ 这类排版符号）、国旗、箭头、技术符号、带圈数字、制表符与几何图形、
++// 杂项符号与装饰符号、项目符号、乘号与信息符号。
++const GLYPH =
++  /(?![©®™])[\p{Extended_Pictographic}\p{Emoji_Presentation}\p{Regional_Indicator}←-⇿⌀-⏿①-⓿─-➿⟰-⟿⤀-⥿⬀-⯿•‣⁃∙×ℹ️]/u;
++const GLYPHS = new RegExp(GLYPH.source, "gu");
++
++type AllowEntry = {
++  /** 相对仓库根的路径（精确匹配）或路径正则。 */
++  file: string | RegExp;
++  /** 允许的字符。 */
++  chars: string;
++  /** 只在字面量本身也匹配时允许（用于把语言包里的例外限定在快捷键说明里）。 */
++  when?: RegExp;
++  reason: string;
++};
++
++const ALLOW: AllowEntry[] = [
++  {
++    file: "packages/ui/src/lib/keyboardShortcuts.ts",
++    chars: "⌘⌃⌥⇧",
++    reason: "平台自己的快捷键记法（macOS 修饰键符号）",
++  },
++  {
++    file: "packages/ui/src/shortcuts/label.ts",
++    chars: "⌘⌃⌥⇧",
++    reason: "平台自己的快捷键记法（macOS 修饰键符号）",
++  },
++  {
++    file: "packages/ui/src/ToolCallBlocks/renderers/cuaActionDetail.ts",
++    chars: "⌘⌃⌥⇧",
++    reason: "电脑操作工具卡复述按键组合，用平台的修饰键记法",
++  },
++  {
++    file: "packages/ui/src/v4/composer/followupModeSettings.ts",
++    chars: "⌘",
++    reason: "快捷键说明（⌘ + Enter）",
++  },
++  {
++    file: "packages/ui/src/components/ui/code-viewer.tsx",
++    chars: "↵",
++    reason: "快捷键说明（回车键）",
++  },
++  {
++    file: "packages/ui/src/GitActionMenu.tsx",
++    chars: "⏎",
++    reason: "快捷键说明（回车键）",
++  },
++  {
++    file: "packages/ui/src/AlertDialogHost.tsx",
++    chars: "⏎",
++    reason: "确认按钮上的回车键提示",
++  },
++  {
++    file: "packages/ui/src/ConfirmDialog.tsx",
++    chars: "⏎",
++    reason: "确认按钮上的回车键提示",
++  },
++  {
++    file: /^packages\/ui\/src\/i18n\/locales\/[a-z]{2}-[A-Z]{2}\.ts$/,
++    chars: "↵↑↓",
++    when: /Shift|Tab/,
++    reason: "快捷键说明里的按键（Shift + 回车、方向键）",
++  },
++  {
++    file: "packages/ui/src/ToolCallBlocks/renderers/CuaScreenshotSection.tsx",
++    chars: "×",
++    reason: "尺寸记法中的乘号（宽 × 高）",
++  },
++  {
++    file: "packages/ui/src/ToolCallBlocks/renderers/cuaListDetails.tsx",
++    chars: "×",
++    reason: "尺寸记法中的乘号（宽 × 高）",
++  },
++  {
++    file: "packages/ui/src/browser-use/BrowserViewportToolbar.tsx",
++    chars: "×",
++    reason: "宽、高两个输入框之间的乘号",
++  },
++  {
++    file: "packages/ui/src/components/ai-elements/environment-variables.tsx",
++    chars: "•",
++    reason: "隐藏密值时的掩码",
++  },
++  {
++    file: "packages/ui/src/data-sync/domain/providers.ts",
++    chars: "•",
++    reason: "隐藏密钥时的掩码",
++  },
++  {
++    file: "packages/ui/src/project-sidebar/useArchiveManagement.ts",
++    chars: "•",
++    reason: "纯文本确认框正文里的列表项标记",
++  },
++  {
++    file: "packages/ui/src/presentation/presentationPdfPrintExport.ts",
++    chars: "◆▶▥✦★☻♪",
++    reason: "导出 PDF 前检测字体覆盖的样本文字，不显示",
++  },
++  {
++    file: "packages/desktop/src/main/browserView/electronBrowserWebmRecorder.ts",
++    chars: "→",
++    reason: "注入页面的脚本源码（其中的注释），不是界面文字",
++  },
++];
++
++type Finding = { file: string; line: number; char: string; text: string };
++
++function listFiles(dir: string, extension: RegExp, out: string[] = []): string[] {
++  if (!fs.existsSync(dir)) return out;
++  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
++    const full = path.join(dir, entry.name);
++    const rel = path.relative(REPO_ROOT, full).split(path.sep).join("/");
++    if (entry.isDirectory()) {
++      if (!SKIP_DIR.test(`${rel}/`)) listFiles(full, extension, out);
++    } else if (extension.test(entry.name) && !SKIP_FILE.test(entry.name)) {
++      out.push(rel);
++    }
++  }
++  return out;
++}
++
++function isLogCall(node: ts.Node): boolean {
++  for (let current: ts.Node | undefined = node.parent; current; current = current.parent) {
++    if (ts.isCallExpression(current)) {
++      const callee = current.expression;
++      if (
++        ts.isPropertyAccessExpression(callee) &&
++        /^(console|logger|log|.*Logger)$/i.test(callee.expression.getText())
++      ) {
++        return true;
++      }
++      return false;
++    }
++    if (ts.isBlock(current) || ts.isSourceFile(current)) return false;
++  }
++  return false;
++}
++
++function literalsOf(file: string, text: string): Array<{ line: number; value: string }> {
++  const kind = file.endsWith("x") ? ts.ScriptKind.TSX : ts.ScriptKind.TS;
++  const source = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true, kind);
++  const out: Array<{ line: number; value: string }> = [];
++  const visit = (node: ts.Node) => {
++    let value: string | undefined;
++    if (ts.isStringLiteral(node) || ts.isNoSubstitutionTemplateLiteral(node)) value = node.text;
++    else if (ts.isTemplateHead(node) || ts.isTemplateMiddle(node) || ts.isTemplateTail(node)) {
++      value = node.text;
++    } else if (ts.isJsxText(node)) value = node.text;
++    if (value !== undefined && GLYPH.test(value) && !isLogCall(node)) {
++      out.push({ line: source.getLineAndCharacterOfPosition(node.getStart()).line + 1, value });
++    }
++    ts.forEachChild(node, visit);
++  };
++  visit(source);
++  return out;
++}
++
++function cssContentValues(text: string): Array<{ line: number; value: string }> {
++  const out: Array<{ line: number; value: string }> = [];
++  text.split("\n").forEach((line, index) => {
++    for (const match of line.matchAll(/content:\s*(["'])(.*?)\1/g)) {
++      if (GLYPH.test(match[2])) out.push({ line: index + 1, value: match[2] });
++    }
++  });
++  return out;
++}
++
++function allowed(file: string, char: string, value: string): boolean {
++  return ALLOW.some(
++    (entry) =>
++      (typeof entry.file === "string" ? entry.file === file : entry.file.test(file)) &&
++      entry.chars.includes(char) &&
++      (!entry.when || entry.when.test(value)),
++  );
++}
++
++function scan(): Finding[] {
++  const findings: Finding[] = [];
++  for (const root of SCAN_ROOTS) {
++    const base = path.join(REPO_ROOT, root);
++    for (const file of listFiles(base, /\.(tsx?|mts|cts)$/)) {
++      const text = fs.readFileSync(path.join(REPO_ROOT, file), "utf8");
++      for (const { line, value } of literalsOf(file, text)) {
++        for (const char of new Set(value.match(GLYPHS) ?? [])) {
++          if (!allowed(file, char, value)) {
++            findings.push({ file, line, char, text: value.trim().slice(0, 80) });
++          }
++        }
++      }
++    }
++    for (const file of listFiles(base, /\.css$/)) {
++      const text = fs.readFileSync(path.join(REPO_ROOT, file), "utf8");
++      for (const { line, value } of cssContentValues(text)) {
++        for (const char of new Set(value.match(GLYPHS) ?? [])) {
++          if (!allowed(file, char, value)) findings.push({ file, line, char, text: value });
++        }
++      }
++    }
++  }
++  return findings;
++}
++
++describe("Interface glyphs", () => {
++  it("uses Lucide icons or words instead of emoji and symbol glyphs", () => {
++    const findings = scan().map(
++      ({ file, line, char, text }) =>
++        `${file}:${line} U+${char.codePointAt(0)!.toString(16).toUpperCase()} ${char} ${JSON.stringify(text)}`,
++    );
++    expect(findings).toEqual([]);
++  });
++
++  it("keeps every allowlist entry in use", () => {
++    const unused = ALLOW.filter((entry) => {
++      const files =
++        typeof entry.file === "string"
++          ? [entry.file]
++          : SCAN_ROOTS.flatMap((root) =>
++              listFiles(path.join(REPO_ROOT, root), /\.(tsx?|mts|cts)$/),
++            ).filter((file) => (entry.file as RegExp).test(file));
++      return !files.some((file) => {
++        const full = path.join(REPO_ROOT, file);
++        if (!fs.existsSync(full)) return false;
++        return literalsOf(file, fs.readFileSync(full, "utf8")).some(
++          ({ value }) =>
++            [...entry.chars].some((char) => value.includes(char)) &&
++            (!entry.when || entry.when.test(value)),
++        );
++      });
++    });
++    expect(unused.map((entry) => `${String(entry.file)} ${entry.chars}`)).toEqual([]);
++  });
++
++  it("detects glyphs in literals and ignores comments", () => {
++    const sample = [
++      "// 注释里的 ✓ 不算",
++      'const a = "✓ done";',
++      "const b = <span>▶</span>;",
++      "const c = `${x} → ${y}`;",
++      'const d = "🇺🇸";',
++      "const e = /×/u;",
++    ].join("\n");
++    const values = literalsOf("sample.tsx", sample).map(({ value }) => value.trim());
++    expect(values).toEqual(["✓ done", "▶", "→", "🇺🇸"]);
++  });
++});
+diff --git a/packages/web/src/web-remote-control/ui/webRemoteControlConnectingScreen.tsx b/packages/web/src/web-remote-control/ui/webRemoteControlConnectingScreen.tsx
+index 516be552..1417d973 100644
+--- a/packages/web/src/web-remote-control/ui/webRemoteControlConnectingScreen.tsx
++++ b/packages/web/src/web-remote-control/ui/webRemoteControlConnectingScreen.tsx
+@@ -116,7 +116,7 @@ export function WebRemoteControlLoadingScreen({
+         {stage.description ? (
+           <p className="mt-1.5 max-w-xs text-ui-sm text-foreground-subtlest">{stage.description}</p>
+         ) : null}
+-        <ol className="mt-5 flex gap-1.5" aria-label={copy.steps.join(" → ")}>
++        <ol className="mt-5 flex gap-1.5" aria-label={copy.steps.join(", ")}>
+           {copy.steps.map((step, index) => (
+             <li
+               key={step}
+diff --git a/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx b/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
+index 521b7308..c7c45168 100644
+--- a/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
++++ b/packages/web/src/web-remote-control/ui/webRemoteControlFailureScreen.tsx
+@@ -1,3 +1,4 @@
++import { CircleAlert } from "lucide-react";
+ import { Button } from "@anet-one/ui/button";
+ import type { WebRemoteControlFailure } from "@anet-one/shared";
+ 
+@@ -60,10 +61,10 @@ export function WebRemoteControlFailureScreen({
+       <main className="w-full max-w-md rounded-xl border border-card-border bg-card p-5 shadow-sm">
+         <div className="flex items-start gap-3">
+           <div
+-            className={`flex size-10 shrink-0 items-center justify-center rounded-lg border text-ui-lg font-semibold ${toneClassName.icon}`}
++            className={`flex size-10 shrink-0 items-center justify-center rounded-lg border ${toneClassName.icon}`}
+             aria-hidden="true"
+           >
+-            !
++            <CircleAlert className="size-5" />
+           </div>
+           <div className="min-w-0 flex-1">
+             <div
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 1168dfbc..bd2277a8 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -186,6 +186,7 @@
+   "packages/ui/test/anetLinkRemoteControl.test.ts",
+   "packages/ui/test/modelProviderDetailView.test.ts",
+   "packages/ui/test/pluginStoreCommunity.test.ts",
++  "packages/ui/test/interfaceGlyphs.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

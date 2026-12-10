@@ -4,7 +4,7 @@
 // (apps/anet-one-cli/packages/browser-use-plugin/dist/mcp/server.js) externalizes `sharp` because it loads a native `.node`
 // binary that esbuild cannot inline. In dev the workspace's hoisted
 // `node_modules/sharp` resolves fine. In the installed ANet One.app the server
-// runs from `<Resources>/glm/packages/browser-use-plugin/dist/mcp/server.js` and
+// runs from `<Resources>/anet-one-agent/packages/browser-use-plugin/dist/mcp/server.js` and
 // Node walks up looking for `node_modules/sharp`. Nothing in that walk reaches
 // the Electron app.asar tree, so without staging sharp into the agent runtime
 // tree the server fails at top-level ESM resolution and product CUA never comes
@@ -26,6 +26,10 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
+import {
+  AGENT_RUNTIME_RESOURCE_DIR,
+  resolveBundledAgentRuntimeDir,
+} from "./agent-runtime-layout.mjs";
 
 const requireFromDesktop = createRequire(import.meta.url);
 
@@ -103,7 +107,7 @@ function resolvePackageRoot(packageName, fromDir) {
  * Copy a node_modules-style package directory while pruning the same
  * non-runtime files electron-builder would (maps / READMEs / tests). Source
  * tree comes from the dev workspace; target is inside the bundled agent tree
- * which is later copied verbatim into Resources/glm/.
+ * which is later copied verbatim into Resources/anet-one-agent/.
  */
 function copyRuntimePackage(sourceRoot, targetRoot) {
   if (!existsSync(sourceRoot)) {
@@ -153,7 +157,7 @@ function copyRuntimePackage(sourceRoot, targetRoot) {
 
 /**
  * Stage Sharp's JS dependencies and target-specific native packages into
- * `<glmDir>/node_modules/...` so the shared node_repl server.js can
+ * `<anetOneAgentDir>/node_modules/...` so the shared node_repl server.js can
  * resolve the bare specifier `import sharp from "sharp"` from either official
  * plugin root. CUA passes its own root explicitly and does not depend on
  * Browser Use's staged files.
@@ -178,12 +182,12 @@ export function isSharpRequiredByComputerUse({ desktopPackageRoot }) {
   }
 }
 
-export function stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform }) {
+export function stageSharpIntoBundledAgents({ desktopPackageRoot, anetOneAgentDir, targetPlatform }) {
   if (!desktopPackageRoot) {
     throw new Error("[sharp-package-assets] desktopPackageRoot is required");
   }
-  if (!glmDir) {
-    throw new Error("[sharp-package-assets] glmDir is required");
+  if (!anetOneAgentDir) {
+    throw new Error("[sharp-package-assets] anetOneAgentDir is required");
   }
   if (!targetPlatform?.os || !targetPlatform?.arch) {
     throw new Error(
@@ -193,7 +197,7 @@ export function stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, target
 
   const runtimePackageNames = resolveSharpRuntimePackageNames(targetPlatform);
 
-  const stagedNodeModulesDir = resolve(glmDir, "node_modules");
+  const stagedNodeModulesDir = resolve(anetOneAgentDir, "node_modules");
   mkdirSync(stagedNodeModulesDir, { recursive: true });
 
   const staged = [];
@@ -218,7 +222,13 @@ export function resolvePackagedSharpDir({
   resourcesDir,
   pluginRelativePath = "packages/browser-use-plugin",
 }) {
-  return resolve(resourcesDir, "glm", pluginRelativePath, "node_modules", "sharp");
+  return resolve(
+    resourcesDir,
+    AGENT_RUNTIME_RESOURCE_DIR,
+    pluginRelativePath,
+    "node_modules",
+    "sharp",
+  );
 }
 
 /**
@@ -233,7 +243,7 @@ export function resolvePackagedSharpNativeDir({
   const suffix = resolveSharpPlatformSuffix(targetPlatform);
   return resolve(
     resourcesDir,
-    "glm",
+    AGENT_RUNTIME_RESOURCE_DIR,
     pluginRelativePath,
     "node_modules",
     "@img",
@@ -304,7 +314,7 @@ export function verifyStagedSharp({
 
   const libvipsDir = resolve(
     resourcesDir,
-    "glm",
+    AGENT_RUNTIME_RESOURCE_DIR,
     pluginRelativePath,
     "node_modules",
     "@img",
@@ -330,7 +340,7 @@ export function verifyStagedSharp({
   return problems;
 }
 
-// Allow `node sharp-package-assets.mjs --glm-dir=... --os=... --arch=...` for
+// Allow `node sharp-package-assets.mjs --anet-one-agent-dir=... --os=... --arch=...` for
 // manual smoke testing outside the prepare:agent-bundle pipeline.
 const entryHref =
   typeof process !== "undefined" && process.argv[1]
@@ -351,18 +361,19 @@ if (entryHref === import.meta.url) {
   const desktopPackageRoot = import.meta.dirname
     ? resolve(import.meta.dirname, "..")
     : process.cwd();
-  const glmDir =
-    args["glm-dir"] ?? resolve(desktopPackageRoot, "bundled-agents", targetPlatform.key, "glm");
-  stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform });
+  const anetOneAgentDir =
+    args["anet-one-agent-dir"] ??
+    resolveBundledAgentRuntimeDir(desktopPackageRoot, targetPlatform.key);
+  stageSharpIntoBundledAgents({ desktopPackageRoot, anetOneAgentDir, targetPlatform });
   // verifyStagedSharp expects resourcesDir to be the parent of the agent runtime
-  // directory, i.e. `<Resources>/` in the packaged app or `dirname(glmDir)` for
+  // directory, i.e. `<Resources>/` in the packaged app or `dirname(anetOneAgentDir)` for
   // ad-hoc tests.
   const problems = verifyStagedSharp({
-    resourcesDir: resolve(glmDir, ".."),
+    resourcesDir: resolve(anetOneAgentDir, ".."),
     targetPlatform,
     // CLI smoke can target any staging root. The desktop product passes the
     // plugin-local relative path by default; this direct smoke stages sharp at
-    // <glmDir>/node_modules, so verify that exact tree.
+    // <anetOneAgentDir>/node_modules, so verify that exact tree.
     pluginRelativePath: "",
   });
   if (problems.length > 0) {
@@ -370,7 +381,7 @@ if (entryHref === import.meta.url) {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  console.log(`[sharp-package-assets] OK at ${glmDir}/node_modules`);
+  console.log(`[sharp-package-assets] OK at ${anetOneAgentDir}/node_modules`);
   // Touch statSync to keep the import list honest for unused-symbol linters.
   void statSync;
 }

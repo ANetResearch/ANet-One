@@ -8,12 +8,7 @@ import {
   CollapsibleTrigger,
 } from "../ui/collapsible.js";
 import { cn } from "../lib/utils.js";
-import {
-  AlertTriangleIcon,
-  CheckIcon,
-  ChevronDownIcon,
-  CopyIcon,
-} from "lucide-react";
+import { AlertTriangleIcon, ChevronDownIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   createContext,
@@ -25,6 +20,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 // Regex patterns for parsing stack traces
 const STACK_FRAME_WITH_PARENS_REGEX = /^at\s+(.+?)\s+\((.+):(\d+):(\d+)\)$/;
@@ -352,7 +348,6 @@ export const StackTraceCopyButton = memo(
       []
     );
 
-    const Icon = isCopied ? CheckIcon : CopyIcon;
 
     return (
       <Button
@@ -362,7 +357,7 @@ export const StackTraceCopyButton = memo(
         variant="ghost"
         {...props}
       >
-        {children ?? <Icon size={14} />}
+        {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
       </Button>
     );
   }

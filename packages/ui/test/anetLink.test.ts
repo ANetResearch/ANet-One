@@ -1,4 +1,4 @@
-import { describe, expect, it } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import type {
   ANetInboxAsk,
   ANetInboxDevice,
@@ -18,6 +18,17 @@ import {
   sortDevicesForDisplay,
 } from "@/anet-link/domain/devices.js";
 import { firstPollDelay, pollingClassOf, pollingPlanOf } from "@/anet-link/domain/polling.js";
+import {
+  ANET_OVERVIEW_SECTION,
+  currentANetPageSection,
+  isANetPageSectionId,
+} from "@/anet-link/domain/sections.js";
+import {
+  addANetPageOpenListener,
+  getANetPageSection,
+  requestANetPageOpen,
+  selectANetPageSection,
+} from "@/anet-link/app/anetPageNavigation.js";
 import { INITIAL_ANET_VIEW_STATE, reduceANetView } from "@/anet-link/domain/state.js";
 
 /* ANet 页的界面逻辑（specs/anet-inbox-link.md）：轮询档位、应答归约、请求操作、会话分组与设备。 */
@@ -197,6 +208,7 @@ describe("pending approvals", () => {
         { kind: "deny", choice: 1 },
       ],
       outcome: null,
+      allowElsewhere: false,
     });
   });
 
@@ -391,5 +403,51 @@ describe("devices", () => {
   it("shortens long AIDs only", () => {
     expect(shortAid("short.aid")).toBe("short.aid");
     expect(shortAid("abcdefghijklmnopqrstuvwxyz.example")).toBe("abcdefghijkl…xample");
+  });
+});
+
+describe("page sections", () => {
+  afterEach(() => {
+    selectANetPageSection(ANET_OVERVIEW_SECTION);
+    vi.unstubAllGlobals();
+  });
+
+  it("shows the chosen section only where the window offers it", () => {
+    const available = ["services", "models", "components"];
+    expect(currentANetPageSection("components", available)).toBe("components");
+    // 手机没有组件分区：显示概览，而不是空分区。
+    expect(currentANetPageSection("components", ["services", "models"])).toBe(
+      ANET_OVERVIEW_SECTION,
+    );
+    expect(currentANetPageSection(ANET_OVERVIEW_SECTION, [])).toBe(ANET_OVERVIEW_SECTION);
+  });
+
+  it("accepts only well-formed section identifiers", () => {
+    expect(["overview", "services", "models", "components"].every(isANetPageSectionId)).toBe(true);
+    expect(
+      ["", "Components", "../x", "a b", "x".repeat(33), 3, null].some(isANetPageSectionId),
+    ).toBe(false);
+  });
+
+  it("keeps the selection for the window session and ignores invalid requests", () => {
+    selectANetPageSection("models");
+    expect(getANetPageSection()).toBe("models");
+    selectANetPageSection("Not A Section");
+    expect(getANetPageSection()).toBe("models");
+  });
+
+  it("opens the page at a requested section", () => {
+    const target = new EventTarget();
+    vi.stubGlobal("window", target);
+    const opened: string[] = [];
+    const stop = addANetPageOpenListener(() => opened.push(getANetPageSection()));
+    requestANetPageOpen("components");
+    // 无效的分区只打开页面，保留原来的选择。
+    requestANetPageOpen("../services");
+    requestANetPageOpen();
+    stop();
+    requestANetPageOpen("services");
+    expect(opened).toEqual(["components", "components", "components"]);
+    expect(getANetPageSection()).toBe("services");
   });
 });

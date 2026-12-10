@@ -122,6 +122,7 @@ export * from "./anet-one-slash-command-help.js";
 export * from "./anetOneEndpoint.js";
 export * from "./anetOneProduct.js";
 export * from "./anet-one-source-headers.js";
+export * from "./anet-one-agent-runtime-id.js";
 export * from "./anet-one-agent-policy.js";
 export * from "./anet-one-media-policy.js";
 export * from "./media-preview.js";
@@ -336,6 +337,7 @@ export * from "#src/web-remote-relay/index.js";
 
 export * from "./web-remote-control-rpc-transport.js";
 export * from "./settings-sync.js";
+export * from "./theme-ids.js";
 export * from "./uuid.js";
 export * from "./usage-stats.js";
 export * from "./forceUpdate.js";

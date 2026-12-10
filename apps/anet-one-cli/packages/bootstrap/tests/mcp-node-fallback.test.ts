@@ -22,9 +22,9 @@ async function writeNpmPackage(npmRoot: string): Promise<void> {
 describe("bundledNpmRootCandidates", () => {
   it("looks next to the entry file first, then next to the bundle, without duplicates", () => {
     expect(
-      bundledNpmRootCandidates(["/app/resources/glm", "/app/other", "/app/resources/glm"]),
+      bundledNpmRootCandidates(["/app/resources/anet-one-agent", "/app/other", "/app/resources/anet-one-agent"]),
     ).toEqual([
-      join("/app/resources/glm", "node-runtime", "npm"),
+      join("/app/resources/anet-one-agent", "node-runtime", "npm"),
       join("/app/other", "node-runtime", "npm"),
     ]);
   });
@@ -43,7 +43,7 @@ describe("resolveMcpNodeFallbackProvider", () => {
   it("uses the Electron executable and the staged npm next to the agent bundle", async () => {
     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-node-fallback-"));
     tempRoots.push(root);
-    const agentResourceDir = join(root, "resources", "glm");
+    const agentResourceDir = join(root, "resources", "anet-one-agent");
     await writeNpmPackage(join(agentResourceDir, "node-runtime", "npm"));
 
     const provider = resolveMcpNodeFallbackProvider({

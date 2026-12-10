@@ -1,5 +1,114 @@
+import { anetServicesMessagesRuRU } from "@/anet-services/messages/ru-RU.js";
 /** Russian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const ruRU: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "Компоненты",
+  "anetComponents.description":
+    "Программы, поставляемые с ANet One, которые подключают этот компьютер к сети ANet. Они устанавливаются для текущего пользователя и не требуют прав администратора.",
+  "anetComponents.loading": "Чтение установленных компонентов",
+  "anetComponents.loadFailed": "Не удаётся прочитать состояние компонентов ({reason}).",
+  "anetComponents.retry": "Проверить снова",
+  "anetComponents.availability.notIncluded":
+    "Эта сборка ANet One не содержит компонентов ANet. Ранее установленные компоненты перечислены ниже.",
+  "anetComponents.availability.unsupported": "Компоненты ANet недоступны в этой системе.",
+  "anetComponents.availability.invalid":
+    "Не удаётся прочитать список компонентов этой сборки ({detail}).",
+  "anetComponents.automatic.label": "Автоматически устанавливать и обновлять компоненты ANet",
+  "anetComponents.automatic.description":
+    "Поставляемые компоненты устанавливаются в фоновом режиме при первом запуске ANet One и после обновления, содержащего более новые версии. Компонент, удалённый здесь, не устанавливается повторно автоматически.",
+  "anetComponents.about.anet":
+    "Демон anet предоставляет этому компьютеру удостоверение в сети ANet и передаёт подписанные сообщения между агентами и устройствами.",
+  "anetComponents.about.anet-local":
+    "ANet Local предоставляет локальные модели и службы для ANet Card и настраивает узел anet этого компьютера.",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox связывает агентов на этом компьютере с вашими устройствами: уведомления, запросы на решение и задачи.",
+  "anetComponents.state.unsupported": "Недоступно в этой системе",
+  "anetComponents.state.not-carried": "Не установлено; не входит в эту сборку",
+  "anetComponents.state.not-installed": "Не установлено; в сборку входит версия {carried}",
+  "anetComponents.state.up-to-date": "Версия {installed}, актуальна",
+  "anetComponents.state.update-available": "Версия {installed}; в сборку входит версия {carried}",
+  "anetComponents.state.newer-installed": "Версия {installed}, новее поставляемой версии {carried}",
+  "anetComponents.state.version-unknown": "Установлено; версию не удаётся прочитать",
+  "anetComponents.state.files-differ": "Версия {installed}; файлы отличаются от поставляемой копии",
+  "anetComponents.state.installed": "Версия {installed}",
+  "anetComponents.state.installed-unknown": "Установлено",
+  "anetComponents.running.yes": "Работает",
+  "anetComponents.running.no": "Не работает",
+  "anetComponents.location": "Расположение",
+  "anetComponents.heldBack": "Удалено в ANet One; автоматически не устанавливается",
+  "anetComponents.action.install": "Установить",
+  "anetComponents.action.update": "Обновить",
+  "anetComponents.action.repair": "Восстановить",
+  "anetComponents.action.uninstall": "Удалить",
+  "anetComponents.uninstall.title": "Удалить {name}?",
+  "anetComponents.uninstall.anet":
+    "Программа будет перемещена в {path}. Данные узла в ~/.anet сохраняются, а работающий демон продолжает работу до остановки. ANet Inbox и ANet Local используют демон anet.",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox отзывает свои возможности и больше не запускается при входе в систему. Программа будет перемещена в {path}; её данные в ~/.anet-inbox сохраняются.",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local получит запрос на завершение и будет перемещён в {path}. Его данные и настройки сохраняются.",
+  "anetComponents.uninstall.noReinstall": "Повторно автоматически он не устанавливается.",
+  "anetComponents.uninstall.confirm": "Удалить",
+  "anetComponents.result.installed": "{name} установлен.",
+  "anetComponents.result.repaired": "{name} восстановлен.",
+  "anetComponents.result.uninstalled": "{name} удалён; его данные сохранены.",
+  "anetComponents.result.unchanged": "{name} не требует изменений.",
+  "anetComponents.result.failed": "{name} не изменён; прежнее состояние сохранено.",
+  "anetComponents.result.busy":
+    "Выполняется другая установка. Повторите попытку после её завершения.",
+  "anetComponents.result.unavailable": "Эта сборка не содержит {name}.",
+  "anetComponents.result.keyStep": "{step}: {reason}.",
+  "anetComponents.details.show": "Показать шаги",
+  "anetComponents.details.hide": "Скрыть шаги",
+  "anetComponents.step.check": "Проверка установленной версии",
+  "anetComponents.step.verify-source": "Проверка поставляемых файлов",
+  "anetComponents.step.prepare-target": "Подготовка целевой папки",
+  "anetComponents.step.copy": "Копирование",
+  "anetComponents.step.verify-copy": "Проверка копии",
+  "anetComponents.step.quit-app": "Завершение работающего приложения",
+  "anetComponents.step.backup": "Сохранение предыдущей версии",
+  "anetComponents.step.replace": "Замена",
+  "anetComponents.step.register-service": "Регистрация службы",
+  "anetComponents.step.unregister-service": "Отзыв службы",
+  "anetComponents.step.open-app": "Запуск приложения",
+  "anetComponents.step.login-item": "Запуск при входе в систему",
+  "anetComponents.step.remove": "Удаление",
+  "anetComponents.step.remember-choice": "Сохранение выбора",
+  "anetComponents.outcome.done": "Выполнено",
+  "anetComponents.outcome.skipped": "Пропущено",
+  "anetComponents.outcome.failed": "Ошибка",
+  "anetComponents.code.not-writable": "папка недоступна для записи",
+  "anetComponents.code.checksum-mismatch": "контрольная сумма SHA-256 не совпадает",
+  "anetComponents.code.source-missing": "поставляемый файл отсутствует",
+  "anetComponents.code.same-version": "установлена та же версия",
+  "anetComponents.code.newer-version": "установлена более новая версия",
+  "anetComponents.code.unknown-version": "не удаётся прочитать установленную версию",
+  "anetComponents.code.older-version": "установлена более старая версия",
+  "anetComponents.code.files-match": "установленные файлы совпадают",
+  "anetComponents.code.files-differ": "установленные файлы отличаются",
+  "anetComponents.code.not-installed": "не установлено",
+  "anetComponents.code.nothing-to-keep": "предыдущей версии нет",
+  "anetComponents.code.not-running": "не работает",
+  "anetComponents.code.was-not-running": "ранее не работало",
+  "anetComponents.code.still-running": "приложение не завершилось",
+  "anetComponents.code.no-interface": "локальный интерфейс ANet Local недоступен",
+  "anetComponents.code.not-offered": "ANet Local не предоставляет этот параметр",
+  "anetComponents.code.timeout": "команда не завершилась вовремя",
+  "anetComponents.code.command-failed": "команда сообщила об ошибке",
+  "anetComponents.code.held-back": "больше не устанавливается автоматически",
+  "anetComponents.code.cleared": "автоматические обновления возобновлены",
+  "anetComponents.code.data-kept": "данные сохранены",
+  "anetComponents.code.interface": "через локальный интерфейс",
+  "anetComponents.code.apple-event": "через стандартный запрос на завершение",
+  "anetComponents.code.enabled": "включено",
+  "anetComponents.code.disabled": "выключено",
+  "anetComponents.notice.installing": "Установка компонентов ANet: {items}",
+  "anetComponents.notice.progress": "Завершено {finished} из {total}",
+  "anetComponents.notice.installed": "Компоненты ANet установлены: {items}",
+  "anetComponents.notice.failed": "Не удалось установить {failed} из {total} компонентов ANet",
+  "anetComponents.notice.failedHint": "Неудавшийся шаг показан в разделе «Компоненты».",
+  "anetComponents.notice.view": "Показать",
+  "anetComponents.notice.dismiss": "Закрыть",
   "newTab.unavailable": "Недоступно в этой среде",
   "newTab.open": "Открыть",
   "newTab.recent": "Недавно открытые сайты",
@@ -1642,7 +1751,7 @@ const ruRU: Record<string, string> = {
   "browser.loadError.title": "Не удалось открыть страницу",
   "browser.loadError.certTitle": "HTTPS-сертификат этого сайта не является доверенным",
   "browser.loadError.certHint":
-    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Настройки → Браузер → Безопасность» и перезапустите приложение.",
+    "Если вы доверяете этому адресу, включите «Игнорировать ошибки сертификатов» в разделе «Безопасность» настроек браузера и перезапустите приложение.",
   "browser.loadError.retry": "Перезагрузить",
   "browser.resizeDuringOperationWarning":
     "Размер браузера изменился, это может повлиять на текущее автоматическое действие",
@@ -2916,7 +3025,8 @@ const ruRU: Record<string, string> = {
   "settings.machine.unknownRemote": "Удалённое устройство",
   "settings.source.connectionName": "Имя подключения",
   "settings.source.connectionAddress": "Адрес",
-  "settings.source.connectionNameHint": "Используется только для различения подключения в ANet One.",
+  "settings.source.connectionNameHint":
+    "Используется только для различения подключения в ANet One.",
   "settings.source.deviceNameRequired": "Имя устройства обязательно.",
   "settings.source.error.connection-profile-unavailable":
     "Это подключение больше недоступно. Обновите и повторите.",
@@ -3013,7 +3123,7 @@ const ruRU: Record<string, string> = {
   "settings.source.update": "Обновить",
   "settings.source.updateNow": "Обновить сейчас",
   "sourceServer.updateAvailableToast":
-    "Для {source} доступно обновление\nУстройство {current} → {available}.",
+    "Для {source} доступно обновление\nВерсия на устройстве {current}, доступная версия {available}.",
   "sourceServer.updateRequiredToast":
     "{source} нужно обновить перед подключением\nТекущая {current}; требуется {available}.",
   "sourceServer.updateStartedToast": "Обновление {source}…",
@@ -3030,7 +3140,7 @@ const ruRU: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Не удалось перезапустить удалённый сервис на {source}. См. подробности.",
   "sourceServer.controllerUpdateAvailableToast":
-    "Для {source} есть обновление ANetOne\nПриложение {current} → {available}; обновите ANet One под этот источник.",
+    "Для {source} есть обновление ANet One\nВерсия приложения {current}, доступная версия {available}; обновите ANet One под этот источник.",
   "settings.source.forceUpdate": "Принудительное обновление",
   "settings.source.forceUpdateTitle": "Принудительно обновить это устройство?",
   "settings.source.forceUpdateDescription":
@@ -3362,8 +3472,8 @@ const ruRU: Record<string, string> = {
   "settings.themeModeDescription": "Выберите светлую, тёмную или системную тему.",
   "settings.themeMode.light": "Светлая",
   "settings.themeMode.dark": "Тёмная",
-  "settings.themeMode.zai-light": "Светлая",
-  "settings.themeMode.zai-dark": "Тёмная",
+  "settings.themeMode.anet-light": "Светлая",
+  "settings.themeMode.anet-dark": "Тёмная",
   "settings.themeMode.system": "Системная",
   "settings.appearanceTitle": "Внешний вид",
   "settings.shortcuts.saveFailed": "Не удалось сохранить сочетания клавиш. Повторите попытку.",
@@ -3478,7 +3588,7 @@ const ruRU: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Например: Русский, English, 日本語",
   "settings.replyLanguageSaveError": "Не удалось сохранить язык ответов",
   "settings.replyLanguageLocalOnly":
-    "Язык ответов можно задать только в локальном приложении. Откройте «Настройки → Поведение и инструменты» в настольном приложении.",
+    "Язык ответов можно задать только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Поведение и инструменты».",
   "settings.memory": "Память",
   "settings.personalization.title": "Персонализация",
   "settings.personalization.description":
@@ -3490,7 +3600,7 @@ const ruRU: Record<string, string> = {
   "settings.personalization.loadFailed":
     "Не удалось загрузить пользовательские инструкции. Проверьте логи",
   "settings.personalization.localOnly":
-    "Пользовательские инструкции можно изменить только в локальном приложении. Откройте «Настройки → Персонализация» в настольном приложении.",
+    "Пользовательские инструкции можно изменить только в локальном приложении. В настольном приложении откройте «Настройки» и выберите «Персонализация».",
   "settings.personalization.unsaved": "Несохранённые изменения",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -3672,8 +3782,8 @@ const ruRU: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "Масштаб интерфейса",
   "sidebar.settings.theme.light": "Светлая тема",
-  "sidebar.settings.theme.zai-light": "Светлая тема",
-  "sidebar.settings.theme.zai-dark": "Тёмная тема",
+  "sidebar.settings.theme.anet-light": "Светлая тема",
+  "sidebar.settings.theme.anet-dark": "Тёмная тема",
   "sidebar.settings.theme.dark": "Тёмная тема",
   "settings.migration.title": "Миграция",
   "settings.migration.sectionTitle": "Миграция истории Claude",
@@ -4148,6 +4258,8 @@ const ruRU: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Провайдеры не найдены",
   "settings.modelProvider.addProviderAction": "Добавить провайдера",
   "settings.modelProvider.templatePickerTitle": "Добавить провайдера",
+  "settings.modelProvider.firstRunDescription":
+    "Провайдер моделей не настроен. Выберите предустановку и введите её API Key или создайте своего провайдера.",
   "settings.modelProvider.templateGroup.other": "Другие",
   "settings.modelProvider.templateGroup.recommended": "Предустановки",
   "settings.modelProvider.templatePickerBack": "Назад к сведениям о провайдере",
@@ -4760,8 +4872,6 @@ const ruRU: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Нет плагинов, соответствующих запросу",
   "settings.plugins.store.installedStrip": "Установленные",
   "settings.plugins.store.manageInstalled": "Управление плагинами",
-  "settings.plugins.store.segment.community": "Сообщество",
-  "settings.plugins.store.communityEmpty": "Плагинов сообщества пока нет",
   "settings.plugins.store.ui.open": "Открыть",
   "settings.plugins.store.ui.unsupported":
     "Интерфейс плагинов доступен только в локальных десктопных проектах.",
@@ -4875,7 +4985,7 @@ const ruRU: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Удалить плагин",
   "settings.plugins.detail.uninstall": "Удалить",
   "settings.plugins.detail.update": "Обновить",
-  "settings.plugins.detail.updateAvailable": "Доступно обновление → v{version}",
+  "settings.plugins.detail.updateAvailable": "Доступно обновление: v{version}",
   "settings.plugins.detail.versionChanged": "Доступна другая версия",
   "settings.plugins.detail.updateNewSessionsNote": "Вступит в силу в новых сеансах",
   "settings.plugins.checkForUpdates": "Проверить обновления",
@@ -5581,7 +5691,7 @@ const ruRU: Record<string, string> = {
   "chat.contextCompaction.retrying": "Повтор сжатия контекста ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Контекст актуален; сжатие не требуется",
   "chat.contextCompaction.completed": "Контекст сжат",
-  "chat.modelChange.switched": "Модель переключена: {from} → {to}",
+  "chat.modelChange.switched": "Модель переключена с {from} на {to}",
   "chat.modelChange.using": "Используется {model}",
   "chat.contextCompaction.completedAuto": "Контекст сжат автоматически",
   "chat.contextCompaction.failed": "Не удалось сжать контекст",
@@ -5801,7 +5911,7 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.sendMessage.target": "Целевой субагент",
   "chat.toolCall.sendMessage.summary": "Сводка",
   "chat.toolCall.sendMessage.message": "Сообщение",
-  "chat.toolCall.sendMessage.to": "→",
+  "chat.toolCall.sendMessage.to": "кому",
   "chat.toolCall.respondToCoordinator.replying": "Ответ",
   "chat.toolCall.respondToCoordinator.queued": "Ответ в очереди",
   "chat.toolCall.respondToCoordinator.completed": "Завершено",
@@ -5977,6 +6087,7 @@ const ruRU: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "модель сеанса",
   "chat.workflowLaunch.settings.defaultLimit": "по умолчанию",
   "chat.workflowLaunch.settings.defaultLimitValue": "по умолчанию {n}",
+  "chat.workflowLaunch.settings.changedValue": "с {from} на {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6512,9 +6623,11 @@ const ruRU: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Ожидание провайдера ({reason}) · повтор через {seconds} с",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Запрос отправлен",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Параллельность {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Параллельность изменена с {previous} на {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Лимит параллельности {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Лимит параллельности изменён с {previous} на {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "превышен лимит запросов",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "перегрузка",
   "chat.toolCall.workflow.run.throttle.reason.transient": "временная ошибка",
@@ -6934,7 +7047,8 @@ const ruRU: Record<string, string> = {
   // ANet One Agent
   "anet-one.unavailable": "ИИ-агент недоступен",
   "anetone.initFailed": "Не удалось запустить ИИ-агента",
-  "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "Эта задача уже выполняется в другом подключённом окне.",
+  "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
+    "Эта задача уже выполняется в другом подключённом окне.",
   "anet-one.error.STALE_TASK_OWNER_COMMAND":
     "Это действие относится к более старому запуску и было проигнорировано.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "Для этого действия нет активного владельца задачи.",
@@ -7003,7 +7117,7 @@ const ruRU: Record<string, string> = {
   "resourceManager.category.base": "Базовые службы",
   "resourceManager.category.task": "Процессы задач",
   "resourceManager.category.builtinPlugin": "Встроенные плагины",
-  "resourceManager.category.communityPlugin": "Плагины сообщества",
+  "resourceManager.category.thirdPartyPlugin": "Сторонние плагины и MCP-серверы",
   "resourceManager.empty": "Нет процессов",
   "resourceManager.sampling": "Сбор метрик",
   "resourceManager.column.process": "Процесс",
@@ -7613,6 +7727,8 @@ const ruRU: Record<string, string> = {
   "anetLink.approvals.answering": "Отправка ответа",
   "anetLink.approvals.contextOnly":
     "На этот запрос можно ответить только на телефоне. Здесь его можно отклонить.",
+  "anetLink.approvals.allowElsewhere":
+    "Запросы высокого риска можно разрешить только на самом компьютере либо на телефоне или компьютере, сопряжённом с ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Ответ дан на этом компьютере",
   "anetLink.approvals.outcome.closedBy": "Решено на устройстве {device}",
   "anetLink.approvals.outcome.closed": "Решено на другом устройстве",
@@ -7632,6 +7748,8 @@ const ruRU: Record<string, string> = {
   "anetLink.answer.expired": "Срок действия этого запроса истёк.",
   "anetLink.answer.unknown": "Этот запрос больше не существует.",
   "anetLink.answer.needsConfirmation": "Чтобы разрешить этот запрос, требуется подтверждение.",
+  "anetLink.answer.remoteHighRisk":
+    "Запросы высокого риска нельзя разрешить через удалённое управление. Разрешите этот запрос на самом компьютере либо на телефоне или компьютере, сопряжённом с ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox не принял ответ ({reason}).",
   "anetLink.answer.failed": "Не удалось отправить ответ. Повторите попытку.",
   "anetLink.conversations.title": "Беседы",
@@ -7665,6 +7783,20 @@ const ruRU: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox не принял сообщение ({reason}).",
   "anetLink.compose.failed": "Не удалось отправить сообщение. Повторите попытку.",
   "anetLink.compose.tooLong": "Сообщение длиннее {max} символов.",
+  "anetLink.permissionBridge.setting":
+    "Отправлять запросы разрешений на мои устройства через ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Когда агент запрашивает разрешение, запрос также отправляется на устройства, сопряжённые с ANet Inbox, и действует первый полученный ответ. На устройствах можно разрешить однократно или отклонить. Без ANet Inbox этот параметр не действует.",
+  "anetLink.permissionBridge.saveError": "Не удалось сохранить параметр.",
+  "anetLink.permissionBridge.allowed":
+    "Разрешение для {tool} однократно предоставлено на устройстве {device} через ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "Разрешение для {tool} отклонено на устройстве {device} через ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Разрешение для {tool} однократно предоставлено на сопряжённом устройстве через ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Разрешение для {tool} отклонено на сопряжённом устройстве через ANet Inbox.",
+  ...anetServicesMessagesRuRU,
 };
 
 export default ruRU;

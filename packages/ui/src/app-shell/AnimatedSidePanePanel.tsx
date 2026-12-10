@@ -127,8 +127,10 @@ import {
   SquareTerminalIcon,
   type LucideIcon,
 } from "lucide-react";
+import { MOTION_DURATION_FAST_MS } from "@/lib/motionTokens.js";
 
-const PREVIEW_PANE_RESIZE_SETTLE_DELAY_MS = 220;
+// 面板宽度过渡为视图时长（250 毫秒，useAnimatedResizablePanel）；等它结束后再结算。
+const PREVIEW_PANE_RESIZE_SETTLE_DELAY_MS = MOTION_DURATION_FAST_MS + 20;
 type TabsScrollMaskEdges = {
   left: boolean;
   right: boolean;
@@ -1577,7 +1579,7 @@ export function AnimatedSidePanePanel({
           ref={panelElementRef}
           aria-hidden={!isVisible}
           className={cn(
-            "h-full w-full min-w-0 border-l border-border bg-background transition-opacity duration-200 ease-out",
+            "h-full w-full min-w-0 border-l border-border bg-background transition-opacity duration-fast ease-smooth-out",
             isVisible || isScreenshotSurfaceActive
               ? "opacity-100"
               : "pointer-events-none opacity-0",
@@ -1615,7 +1617,7 @@ export function AnimatedSidePanePanel({
         // 收起后禁用面板 resize target，避免用户绕过显式开关从右侧边缘拖出面板。
         disabled={isResizeDisabled}
         className={cn(
-          "!overflow-hidden transition-opacity duration-200 ease-out motion-reduce:transition-none",
+          "!overflow-hidden transition-opacity duration-fast ease-smooth-out motion-reduce:transition-none",
           mobileOverlay &&
             "max-md:!h-full max-md:!w-full max-md:!min-w-0 max-md:!max-w-none max-md:!flex-1 max-md:!basis-auto max-md:border-l",
           mobileStacked &&

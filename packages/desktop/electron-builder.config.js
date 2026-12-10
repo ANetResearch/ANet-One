@@ -13,6 +13,7 @@ import {
 import { loadBuiltinProviderConfig } from "../../scripts/builtin-provider-config.mjs";
 import { noticesFileName, stageElectronNotices } from "../../scripts/third-party-notices.mjs";
 import { resolveNativeSearchReleasePlan } from "../../scripts/native-search-tools-config.mjs";
+import { verifyComponents } from "../../scripts/components-bundle.mjs";
 import { getBuildMetadata } from "./scripts/build-metadata.mjs";
 import { collectRuntimeModuleClosureEntries } from "./scripts/runtime-dependency-closure.mjs";
 import {
@@ -40,6 +41,7 @@ import {
   resolveMacElectronFrameworkResourcesDir,
 } from "./scripts/mac-electron-locales.mjs";
 import { verifyStagedKoffi } from "./scripts/koffi-package-assets.mjs";
+import { AGENT_RUNTIME_RESOURCE_DIR } from "./scripts/agent-runtime-layout.mjs";
 import {
   finalizePackagedWindowsCuaHelper,
   resolveElectronBuilderWindowsTarget,
@@ -233,6 +235,30 @@ function assertPackagedMacElectronLocales(context) {
       `Packaged ANet One is missing Electron locales: ${missing.map((l) => `${l}.lproj`).join(", ")} in ${resourcesDir}`,
     );
   }
+}
+
+// ANet 组件（specs/anet-components.md）：包内副本必须与 manifest 一致——Host 只安装 manifest 记载的文件，
+// 不一致的包在首次启动时只会报告校验失败。源目录有组件而包内没有时同样失败（extraResources 缺源不报错）。
+async function assertPackagedANetComponents(context) {
+  if (targetPlatform.os !== "darwin" && targetPlatform.os !== "linux") return;
+  const packagedDir = resolve(resolvePackagedResourcesDir(context), "anet-components");
+  const staged = await verifyComponents(
+    resolve(desktopPackageRoot, "bundled-components", targetPlatform.key, "anet-components"),
+  );
+  const packaged = await verifyComponents(packagedDir, {
+    os: targetPlatform.os,
+    arch: targetPlatform.arch,
+  });
+  if ((staged.manifest?.components.length ?? 0) > 0 && !packaged.manifest) {
+    throw new Error(`Packaged ANet One is missing its ANet components: ${packagedDir}`);
+  }
+  if (packaged.problems.length > 0) {
+    throw new Error(`Packaged ANet components do not match their manifest:\n- ${packaged.problems.join("\n- ")}`);
+  }
+  const carried = packaged.manifest?.components ?? [];
+  console.log(
+    `[anet-components] packaged: ${carried.map((item) => `${item.id} ${item.version}`).join(", ") || "none"}`,
+  );
 }
 
 function assertPackagedCuaHelper(context) {
@@ -779,6 +805,9 @@ export default {
     runTimedSync("afterPack:assertPackagedCuaSharp", () => assertPackagedCuaSharp(context));
     runTimedSync("afterPack:assertPackagedCuaKoffi", () => assertPackagedCuaKoffi(context));
     runTimedSync("afterPack:assertPackagedCuaHelper", () => assertPackagedCuaHelper(context));
+    await runTimedAsync("afterPack:assertPackagedANetComponents", () =>
+      assertPackagedANetComponents(context),
+    );
     runTimedSync("afterPack:assertPackagedMacElectronLocales", () =>
       assertPackagedMacElectronLocales(context),
     );
@@ -954,12 +983,12 @@ export default {
         ]
       : []),
     {
-      // agent 运行时资产，打包到 resources/glm。
-      // 桌面端内置的是 agent 的 JS bundle（glm/anet-one.cjs，由 prepare:agent-bundle 生成），
+      // agent 运行时资产，打包到 resources/anet-one-agent（AGENT_RUNTIME_RESOURCE_DIR）。
+      // 桌面端内置的是 agent 的 JS bundle（anet-one-agent/anet-one.cjs，由 prepare:agent-bundle 生成），
       // Host 进程用 app 自带的 Electron Node runtime（ELECTRON_RUN_AS_NODE）执行 `anet-one.cjs app-server --stdio`，
-      // 不再随包内置独立 Node 二进制。远端 SSH/WSL 仍走原生二进制（无 Electron）。
-      from: `bundled-agents/${targetPlatform.key}/glm`,
-      to: "glm",
+      // 不再随包内置独立 Node 二进制。远端 SSH/WSL 由 Source Server archive 自带目标 Node。
+      from: `bundled-agents/${targetPlatform.key}/${AGENT_RUNTIME_RESOURCE_DIR}`,
+      to: AGENT_RUNTIME_RESOURCE_DIR,
       filter: ["**/*", "!**/*.map"],
     },
     {
@@ -975,6 +1004,17 @@ export default {
       to: `tools/${toolId}`,
       filter: ["**/*"],
     })),
+    ...(targetPlatform.os === "darwin" || targetPlatform.os === "linux"
+      ? [
+          {
+            // ANet 组件（specs/anet-components.md）：anet、anet-inbox 与 macOS 上的 ANet Local.app，
+            // 由 scripts/components-bundle.mjs stage 准备，manifest 记录版本与 SHA-256；Host 首次启动时安装。
+            from: `bundled-components/${targetPlatform.key}/anet-components`,
+            to: "anet-components",
+            filter: ["**/*"],
+          },
+        ]
+      : []),
   ],
   // pnpm 依赖图不完整时禁止仅记录警告并继续生成安装包；afterPack 只能补齐可解析依赖，
   // collector 已确认缺失的生产依赖必须在打包阶段停止。
@@ -1035,8 +1075,11 @@ export default {
     // electron-builder 若再次签名嵌套 Helper 会改变 CDHash，使最终用户包中的 staple 失效。
     signIgnore: [
       "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
-      "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
+      `[/\\\\]Contents[/\\\\]Resources[/\\\\]${AGENT_RUNTIME_RESOURCE_DIR}([/\\\\]|$)`,
       "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
+      // ANet 组件由 scripts/mac-presign.sh 按 manifest 签名（应用程序包由内而外）后再记录摘要；
+      // electron-builder 再签会改变字节，使 Host 安装时的 SHA-256 校验失败。
+      "[/\\\\]Contents[/\\\\]Resources[/\\\\]anet-components([/\\\\]|$)",
     ],
   },
   win: {

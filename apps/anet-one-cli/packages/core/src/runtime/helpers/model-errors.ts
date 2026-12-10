@@ -31,43 +31,77 @@ function isContentFilterFinishReason(reason: string | undefined): boolean {
   return reason !== undefined && CONTENT_FILTER_FINISH_REASONS.has(reason.trim().toLowerCase());
 }
 
-/** 无正文、无工具调用且 provider 以内容过滤终止；思考内容和 usage 不影响判定。 */
-export function isContentFilteredEmptyModelResult(
+function isRefusalFinishReason(reason: string | undefined): boolean {
+  return reason?.trim().toLowerCase() === "refusal";
+}
+
+/** provider 以明确原因结束了一个没有任何输出的回复。 */
+export type EmptyModelResultStop = "content_filter" | "refusal";
+
+/**
+ * 无正文、无工具调用时，provider 是否给出了明确的终止原因；思考内容和 usage 不影响判定。
+ *
+ * - refusal：模型拒绝回答。Anthropic 协议下 SDK 把它归一成 content-filter，只有原始值能区分；
+ *   OpenAI 兼容网关若原样透传，SDK 归一成 other。此前后一种情况既不报错也没有输出，回合静默结束。
+ * - content_filter：provider 的内容安全审核拦截了请求或输出。
+ */
+export function classifyEmptyModelResultStop(
   finishReason: string | undefined,
   rawFinishReason: string | undefined,
   responseLength: number,
   toolCallCount: number,
-): boolean {
-  return (
-    responseLength === 0 &&
-    toolCallCount === 0 &&
-    (isContentFilterFinishReason(finishReason) || isContentFilterFinishReason(rawFinishReason))
-  );
+): EmptyModelResultStop | undefined {
+  if (responseLength !== 0 || toolCallCount !== 0) return undefined;
+  if (isRefusalFinishReason(rawFinishReason) || isRefusalFinishReason(finishReason)) {
+    return "refusal";
+  }
+  if (isContentFilterFinishReason(finishReason) || isContentFilterFinishReason(rawFinishReason)) {
+    return "content_filter";
+  }
+  return undefined;
 }
 
-export function createContentFilteredModelResultError(input: {
+/**
+ * 文案写明 provider 实际返回了什么（模型、原始终止原因、已计费的输入量），
+ * 让用户能判断是请求被拦截、模型拒绝，还是网关把别的原因映射成了内容过滤。
+ */
+export function describeEmptyModelResultStop(input: {
+  stop: EmptyModelResultStop;
   finishReason: string | undefined;
   model?: { modelId: string; providerId: string };
   rawFinishReason: string | undefined;
+  usage?: ModelUsage;
+}): string {
+  const reported = input.rawFinishReason?.trim() || input.finishReason?.trim() || "unknown";
+  const model = input.model ? ` for ${input.model.providerId}/${input.model.modelId}` : "";
+  const inputTokens = input.usage?.inputTokens;
+  const usage =
+    typeof inputTokens === "number" && inputTokens > 0 ? ` after ${inputTokens} input tokens` : "";
+  const returned = `The provider returned no output${model} and ended the response with finish reason "${reported}"${usage}.`;
+  return input.stop === "refusal"
+    ? `The model declined to respond. ${returned}`
+    : `Model output was blocked by the provider's content safety filter. ${returned}`;
+}
+
+export function createEmptyModelResultStopError(input: {
+  stop: EmptyModelResultStop;
+  finishReason: string | undefined;
+  model?: { modelId: string; providerId: string };
+  rawFinishReason: string | undefined;
+  usage?: ModelUsage;
 }) {
-  // 同一上下文重发会被同样拦截；不能落到 suspicious empty（retryable），否则会白跑恢复重试。
-  return createCoreError(
-    CoreErrorType.ModelError,
-    "Model output was blocked by the provider's content safety filter.",
-    {
-      context: {
-        finishReason: input.finishReason,
-        ...(input.model
-          ? { modelId: input.model.modelId, providerId: input.model.providerId }
-          : {}),
-        rawFinishReason: input.rawFinishReason,
-        reason: "content_filter",
-        source: "provider",
-      },
-      recoverable: true,
-      retryable: false,
+  // 同一上下文重发会被同样拦截或拒绝；不能落到 suspicious empty（retryable），否则会白跑恢复重试。
+  return createCoreError(CoreErrorType.ModelError, describeEmptyModelResultStop(input), {
+    context: {
+      finishReason: input.finishReason,
+      ...(input.model ? { modelId: input.model.modelId, providerId: input.model.providerId } : {}),
+      rawFinishReason: input.rawFinishReason,
+      reason: input.stop === "refusal" ? "model_refusal" : "content_filter",
+      source: "provider",
     },
-  );
+    recoverable: true,
+    retryable: false,
+  });
 }
 
 export function createModelContextExceededFinishError(input: {

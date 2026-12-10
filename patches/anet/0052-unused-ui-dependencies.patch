@@ -1,0 +1,127 @@
+Subject: Unused dependencies removed from packages/ui
+
+packages/ui declared eight dependencies that no file in the workspace
+imports: @dnd-kit/dom, @dnd-kit/helpers, @dnd-kit/react,
+@stripe/react-stripe-js, @stripe/stripe-js, highlight.js, lottie-web and
+marked. They are removed from its manifest. The lockfile loses those
+importer entries and lottie-web; the other packages stay locked because
+other workspace packages still declare them.
+
+Checked with a frozen install, the root typecheck and the architecture
+check.
+
+Files: 2 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/package.json b/packages/ui/package.json
+index 8ef7e8ef..f8d04ba4 100644
+--- a/packages/ui/package.json
++++ b/packages/ui/package.json
+@@ -28,9 +28,6 @@
+   "dependencies": {
+     "@aiden0z/pptx-renderer": "1.2.4",
+     "@dnd-kit/core": "^6.3.1",
+-    "@dnd-kit/dom": "^0.4.0",
+-    "@dnd-kit/helpers": "^0.4.0",
+-    "@dnd-kit/react": "^0.4.0",
+     "@dnd-kit/sortable": "^10.0.0",
+     "@dnd-kit/utilities": "^3.2.2",
+     "@extend-ai/react-docx": "^0.8.1",
+@@ -50,8 +47,6 @@
+     "@streamdown/code": "^1.1.1",
+     "@streamdown/math": "^1.0.2",
+     "@streamdown/mermaid": "^1.0.2",
+-    "@stripe/react-stripe-js": "^6.4.0",
+-    "@stripe/stripe-js": "^9.6.0",
+     "@xterm/addon-clipboard": "^0.2.0",
+     "@xterm/addon-fit": "^0.10.0",
+     "@xterm/xterm": "^5.5.0",
+@@ -68,12 +63,9 @@
+     "cmdk": "^1.1.1",
+     "docx-preview": "^0.4.0",
+     "embla-carousel-react": "^8.6.0",
+-    "highlight.js": "^11.11.1",
+     "katex": "^0.16.45",
+     "lexical": "^0.42.0",
+-    "lottie-web": "5.13.0",
+     "lucide-react": "^1.17.0",
+-    "marked": "16.4.2",
+     "media-chrome": "^4.18.2",
+     "motion": "^12.38.0",
+     "nanoid": "^5.1.7",
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index eaff5631..3dfa184b 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1794,15 +1794,6 @@ importers:
+       '@dnd-kit/core':
+         specifier: ^6.3.1
+         version: 6.3.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+-      '@dnd-kit/dom':
+-        specifier: ^0.4.0
+-        version: 0.4.0
+-      '@dnd-kit/helpers':
+-        specifier: ^0.4.0
+-        version: 0.4.0
+-      '@dnd-kit/react':
+-        specifier: ^0.4.0
+-        version: 0.4.0(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+       '@dnd-kit/sortable':
+         specifier: ^10.0.0
+         version: 10.0.0(@dnd-kit/core@6.3.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7))(react@19.2.7)
+@@ -1860,12 +1851,6 @@ importers:
+       '@streamdown/mermaid':
+         specifier: ^1.0.2
+         version: 1.0.2(react@19.2.7)
+-      '@stripe/react-stripe-js':
+-        specifier: ^6.4.0
+-        version: 6.4.0(@stripe/stripe-js@9.6.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+-      '@stripe/stripe-js':
+-        specifier: ^9.6.0
+-        version: 9.6.0
+       '@xterm/addon-clipboard':
+         specifier: ^0.2.0
+         version: 0.2.0
+@@ -1914,24 +1899,15 @@ importers:
+       embla-carousel-react:
+         specifier: ^8.6.0
+         version: 8.6.0(react@19.2.7)
+-      highlight.js:
+-        specifier: ^11.11.1
+-        version: 11.11.1
+       katex:
+         specifier: ^0.16.45
+         version: 0.16.45
+       lexical:
+         specifier: ^0.42.0
+         version: 0.42.0
+-      lottie-web:
+-        specifier: 5.13.0
+-        version: 5.13.0
+       lucide-react:
+         specifier: ^1.17.0
+         version: 1.17.0(react@19.2.7)
+-      marked:
+-        specifier: 16.4.2
+-        version: 16.4.2
+       media-chrome:
+         specifier: ^4.18.2
+         version: 4.19.0(react@19.2.7)
+@@ -10206,9 +10182,6 @@ packages:
+     resolution: {integrity: sha512-lyuxPGr/Wfhrlem2CL/UcnUc1zcqKAImBDzukY7Y5F/yQiNdko6+fRLevlw1HgMySw7f611UIY408EtxRSoK3Q==}
+     hasBin: true
+ 
+-  lottie-web@5.13.0:
+-    resolution: {integrity: sha512-+gfBXl6sxXMPe8tKQm7qzLnUy5DUPJPKIyRHwtpCpyUEYjHYRJC/5gjUvdkuO2c3JllrPtHXH5UJJK8LRYl5yQ==}
+-
+   lowercase-keys@2.0.0:
+     resolution: {integrity: sha512-tqNXrS78oMOE73NMxK4EMLQsQowWf8jKooH9g7xPavRT706R6bkQJ6DY2Te7QukaZsulxa30wQ7bk0pm4XiHmA==}
+     engines: {node: '>=8'}
+@@ -22013,8 +21986,6 @@ snapshots:
+     dependencies:
+       js-tokens: 4.0.0
+ 
+-  lottie-web@5.13.0: {}
+-
+   lowercase-keys@2.0.0: {}
+ 
+   lru-cache@10.4.3: {}

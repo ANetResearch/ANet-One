@@ -484,8 +484,8 @@ async function scenario({ width, theme, locale, remote }) {
 try {
   results.push(await boundaryControls());
   for (const config of [
-    { width: 390, theme: "zai-light", locale: "zh-CN", remote: true },
-    { width: 1440, theme: "zai-dark", locale: "en-US", remote: false },
+    { width: 390, theme: "anet-light", locale: "zh-CN", remote: true },
+    { width: 1440, theme: "anet-dark", locale: "en-US", remote: false },
   ])
     results.push(await scenario(config));
 } finally {

@@ -1,5 +1,112 @@
+import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
 /** Korean translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const koKR: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "구성 요소",
+  "anetComponents.description":
+    "ANet One에 포함되어 이 컴퓨터를 ANet 네트워크에 연결하는 프로그램입니다. 현재 사용자에게 설치되며 관리자 권한이 필요하지 않습니다.",
+  "anetComponents.loading": "설치된 구성 요소를 읽는 중",
+  "anetComponents.loadFailed": "구성 요소 상태를 읽을 수 없습니다({reason}).",
+  "anetComponents.retry": "다시 확인",
+  "anetComponents.availability.notIncluded":
+    "이 ANet One 빌드에는 ANet 구성 요소가 포함되어 있지 않습니다. 이전에 설치된 구성 요소는 아래에 표시됩니다.",
+  "anetComponents.availability.unsupported": "이 시스템에서는 ANet 구성 요소를 사용할 수 없습니다.",
+  "anetComponents.availability.invalid": "이 빌드의 구성 요소 목록을 읽을 수 없습니다({detail}).",
+  "anetComponents.automatic.label": "ANet 구성 요소 자동 설치 및 업데이트",
+  "anetComponents.automatic.description":
+    "ANet One을 처음 시작할 때와 새 버전이 포함된 업데이트 후에 포함된 구성 요소를 백그라운드에서 설치합니다. 여기에서 제거한 구성 요소는 자동으로 다시 설치되지 않습니다.",
+  "anetComponents.about.anet":
+    "anet 데몬은 ANet 네트워크에서 이 컴퓨터의 ID를 제공하고 에이전트와 기기 사이에서 서명된 메시지를 전달합니다.",
+  "anetComponents.about.anet-local":
+    "ANet Local은 ANet Card에 로컬 모델과 서비스를 제공하고 이 컴퓨터의 anet 노드를 구성합니다.",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox는 이 컴퓨터의 에이전트를 사용자의 기기와 연결합니다. 알림, 결정 요청, 작업을 다룹니다.",
+  "anetComponents.state.unsupported": "이 시스템에서 사용할 수 없음",
+  "anetComponents.state.not-carried": "설치되지 않음. 이 빌드에 포함되지 않음",
+  "anetComponents.state.not-installed": "설치되지 않음. 버전 {carried} 포함",
+  "anetComponents.state.up-to-date": "버전 {installed}, 최신 상태",
+  "anetComponents.state.update-available": "버전 {installed}. 버전 {carried} 포함",
+  "anetComponents.state.newer-installed": "버전 {installed}, 포함된 버전 {carried}보다 최신",
+  "anetComponents.state.version-unknown": "설치됨. 버전을 읽을 수 없음",
+  "anetComponents.state.files-differ": "버전 {installed}. 파일이 포함된 사본과 다름",
+  "anetComponents.state.installed": "버전 {installed}",
+  "anetComponents.state.installed-unknown": "설치됨",
+  "anetComponents.running.yes": "실행 중",
+  "anetComponents.running.no": "실행 중이 아님",
+  "anetComponents.location": "위치",
+  "anetComponents.heldBack": "ANet One에서 제거됨. 자동으로 설치되지 않음",
+  "anetComponents.action.install": "설치",
+  "anetComponents.action.update": "업데이트",
+  "anetComponents.action.repair": "복구",
+  "anetComponents.action.uninstall": "제거",
+  "anetComponents.uninstall.title": "{name}을(를) 제거하시겠습니까?",
+  "anetComponents.uninstall.anet":
+    "프로그램이 {path}(으)로 이동됩니다. ~/.anet의 노드 데이터는 유지되며, 실행 중인 데몬은 중지될 때까지 계속 실행됩니다. ANet Inbox와 ANet Local은 anet 데몬을 사용합니다.",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox가 기능 선언을 철회하고 더 이상 로그인 시 시작되지 않습니다. 프로그램은 {path}(으)로 이동되며 ~/.anet-inbox의 데이터는 유지됩니다.",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local에 종료를 요청하고 {path}(으)로 이동합니다. 데이터와 설정은 유지됩니다.",
+  "anetComponents.uninstall.noReinstall": "이후 자동으로 다시 설치되지 않습니다.",
+  "anetComponents.uninstall.confirm": "제거",
+  "anetComponents.result.installed": "{name}이(가) 설치되었습니다.",
+  "anetComponents.result.repaired": "{name}이(가) 복구되었습니다.",
+  "anetComponents.result.uninstalled": "{name}이(가) 제거되었습니다. 데이터는 유지됩니다.",
+  "anetComponents.result.unchanged": "{name}은(는) 변경할 필요가 없습니다.",
+  "anetComponents.result.failed": "{name}이(가) 변경되지 않았습니다. 이전 상태가 유지됩니다.",
+  "anetComponents.result.busy": "다른 설치가 진행 중입니다. 완료된 후 다시 시도하십시오.",
+  "anetComponents.result.unavailable": "이 빌드에는 {name}이(가) 포함되어 있지 않습니다.",
+  "anetComponents.result.keyStep": "{step}: {reason}.",
+  "anetComponents.details.show": "단계 표시",
+  "anetComponents.details.hide": "단계 숨기기",
+  "anetComponents.step.check": "설치된 버전 확인",
+  "anetComponents.step.verify-source": "포함된 파일 검증",
+  "anetComponents.step.prepare-target": "대상 폴더 준비",
+  "anetComponents.step.copy": "복사",
+  "anetComponents.step.verify-copy": "사본 검증",
+  "anetComponents.step.quit-app": "실행 중인 애플리케이션 종료",
+  "anetComponents.step.backup": "이전 버전 유지",
+  "anetComponents.step.replace": "교체",
+  "anetComponents.step.register-service": "서비스 등록",
+  "anetComponents.step.unregister-service": "서비스 철회",
+  "anetComponents.step.open-app": "애플리케이션 시작",
+  "anetComponents.step.login-item": "로그인 시 시작",
+  "anetComponents.step.remove": "제거",
+  "anetComponents.step.remember-choice": "선택 기록",
+  "anetComponents.outcome.done": "완료",
+  "anetComponents.outcome.skipped": "건너뜀",
+  "anetComponents.outcome.failed": "실패",
+  "anetComponents.code.not-writable": "폴더에 쓸 수 없음",
+  "anetComponents.code.checksum-mismatch": "SHA-256 체크섬이 일치하지 않음",
+  "anetComponents.code.source-missing": "포함된 파일이 없음",
+  "anetComponents.code.same-version": "같은 버전이 설치되어 있음",
+  "anetComponents.code.newer-version": "더 최신 버전이 설치되어 있음",
+  "anetComponents.code.unknown-version": "설치된 버전을 읽을 수 없음",
+  "anetComponents.code.older-version": "이전 버전이 설치되어 있음",
+  "anetComponents.code.files-match": "설치된 파일이 일치함",
+  "anetComponents.code.files-differ": "설치된 파일이 다름",
+  "anetComponents.code.not-installed": "설치되지 않음",
+  "anetComponents.code.nothing-to-keep": "이전 버전 없음",
+  "anetComponents.code.not-running": "실행 중이 아님",
+  "anetComponents.code.was-not-running": "이전에도 실행 중이 아니었음",
+  "anetComponents.code.still-running": "애플리케이션이 종료되지 않음",
+  "anetComponents.code.no-interface": "ANet Local의 로컬 인터페이스를 사용할 수 없음",
+  "anetComponents.code.not-offered": "ANet Local이 이 설정을 제공하지 않음",
+  "anetComponents.code.timeout": "명령이 제한 시간 내에 완료되지 않음",
+  "anetComponents.code.command-failed": "명령이 오류를 보고함",
+  "anetComponents.code.held-back": "이후 자동으로 설치되지 않음",
+  "anetComponents.code.cleared": "자동 업데이트 재개",
+  "anetComponents.code.data-kept": "데이터 유지됨",
+  "anetComponents.code.interface": "로컬 인터페이스를 통해",
+  "anetComponents.code.apple-event": "표준 종료 요청을 통해",
+  "anetComponents.code.enabled": "켜짐",
+  "anetComponents.code.disabled": "꺼짐",
+  "anetComponents.notice.installing": "ANet 구성 요소 설치 중: {items}",
+  "anetComponents.notice.progress": "{total}개 중 {finished}개 완료",
+  "anetComponents.notice.installed": "ANet 구성 요소 설치됨: {items}",
+  "anetComponents.notice.failed": "ANet 구성 요소 {total}개 중 {failed}개를 설치할 수 없습니다",
+  "anetComponents.notice.failedHint": "실패한 단계는 구성 요소 섹션에 표시됩니다.",
+  "anetComponents.notice.view": "보기",
+  "anetComponents.notice.dismiss": "닫기",
   "newTab.unavailable": "현재 환경에서는 지원되지 않습니다",
   "newTab.open": "열기",
   "newTab.recent": "최근에 연 웹사이트",
@@ -1607,7 +1714,7 @@ const koKR: Record<string, string> = {
   "browser.loadError.title": "이 페이지를 열 수 없습니다",
   "browser.loadError.certTitle": "이 사이트의 HTTPS 인증서를 신뢰할 수 없습니다",
   "browser.loadError.certHint":
-    '이 주소를 신뢰한다면 설정 → 브라우저 → 보안에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
+    '이 주소를 신뢰한다면 브라우저 설정의 보안 섹션에서 "인증서 오류 무시"를 켠 다음, 앱을 다시 시작하여 액세스하세요.',
   "browser.loadError.retry": "다시 로드",
   "browser.resizeDuringOperationWarning":
     "브라우저 크기가 변경되어 현재 자동화 작업에 영향을 줄 수 있습니다",
@@ -2951,7 +3058,7 @@ const koKR: Record<string, string> = {
   "settings.source.update": "업데이트",
   "settings.source.updateNow": "지금 업데이트",
   "sourceServer.updateAvailableToast":
-    "{source}에 업데이트가 있습니다\n기기 {current} → {available}.",
+    "{source}에 업데이트가 있습니다\n기기 버전 {current}, 사용 가능한 버전 {available}.",
   "sourceServer.updateRequiredToast":
     "{source}은(는) 연결하기 전에 업데이트해야 합니다\n현재 {current}, 필요 {available}.",
   "sourceServer.updateStartedToast": "{source} 업데이트 중…",
@@ -2968,7 +3075,7 @@ const koKR: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source}의 원격 서비스를 다시 시작할 수 없습니다. 세부 정보를 확인하세요.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 {current} → {available}, 이 Source에 맞게 ANet One를 업데이트하세요.",
+    "ANet One에 {source}용 업데이트가 있습니다\n데스크톱 버전 {current}, 사용 가능한 버전 {available}. 이 Source에 맞게 ANet One을 업데이트하세요.",
   "settings.source.forceUpdate": "강제 업데이트",
   "settings.source.forceUpdateTitle": "이 기기를 강제로 업데이트하시겠습니까?",
   "settings.source.forceUpdateDescription":
@@ -3293,8 +3400,8 @@ const koKR: Record<string, string> = {
   "settings.themeModeDescription": "라이트, 다크 또는 시스템 테마 따르기를 선택하세요.",
   "settings.themeMode.light": "라이트",
   "settings.themeMode.dark": "다크",
-  "settings.themeMode.zai-light": "라이트",
-  "settings.themeMode.zai-dark": "다크",
+  "settings.themeMode.anet-light": "라이트",
+  "settings.themeMode.anet-dark": "다크",
   "settings.themeMode.system": "시스템",
   "settings.appearanceTitle": "모양",
   "settings.shortcuts.saveFailed": "단축키를 저장하지 못했습니다. 다시 시도하세요.",
@@ -3406,7 +3513,7 @@ const koKR: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "예: 한국어, English, 日本語",
   "settings.replyLanguageSaveError": "응답 언어를 저장할 수 없습니다",
   "settings.replyLanguageLocalOnly":
-    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정 → 동작 및 도구를 여세요.",
+    "응답 언어는 로컬 데스크톱에서만 설정할 수 있습니다. 데스크톱 앱에서 설정을 열고 동작 및 도구를 선택하세요.",
   "settings.memory": "메모리",
   "settings.personalization.title": "개인 설정",
   "settings.personalization.description":
@@ -3418,7 +3525,7 @@ const koKR: Record<string, string> = {
   "settings.personalization.loadFailed":
     "사용자 지정 지침을 불러오지 못했습니다. 로그를 확인하세요",
   "settings.personalization.localOnly":
-    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정 → 개인 설정을 여세요.",
+    "사용자 지정 지침은 로컬 데스크톱에서만 편집할 수 있습니다. 데스크톱 앱에서 설정을 열고 개인 설정을 선택하세요.",
   "settings.personalization.unsaved": "저장되지 않은 변경 사항",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -3594,8 +3701,8 @@ const koKR: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "인터페이스 확대/축소",
   "sidebar.settings.theme.light": "라이트 테마",
-  "sidebar.settings.theme.zai-light": "라이트 테마",
-  "sidebar.settings.theme.zai-dark": "다크 테마",
+  "sidebar.settings.theme.anet-light": "라이트 테마",
+  "sidebar.settings.theme.anet-dark": "다크 테마",
   "sidebar.settings.theme.dark": "다크 테마",
   "settings.migration.title": "마이그레이션",
   "settings.migration.sectionTitle": "Claude 기록 마이그레이션",
@@ -3735,7 +3842,8 @@ const koKR: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "인증서 설정이 저장되었습니다. 앱을 다시 시작해야 적용됩니다.",
   "settings.browser.data.section": "브라우저 데이터",
-  "settings.browser.desktopOnly": "브라우저 데이터는 ANet One 데스크톱 앱에서만 관리할 수 있습니다.",
+  "settings.browser.desktopOnly":
+    "브라우저 데이터는 ANet One 데스크톱 앱에서만 관리할 수 있습니다.",
   "settings.browser.otherBrowser.defaultBrowser": "기본 브라우저",
   "settings.browser.otherBrowser.defaultBrowserDescription":
     "내장 브라우저 또는 Google Chrome 같은 외부 브라우저를 선택합니다.",
@@ -4059,6 +4167,8 @@ const koKR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "공급자를 찾을 수 없습니다",
   "settings.modelProvider.addProviderAction": "공급자 추가",
   "settings.modelProvider.templatePickerTitle": "공급자 추가",
+  "settings.modelProvider.firstRunDescription":
+    "구성된 모델 공급자가 없습니다. 사전 설정을 선택하고 API Key를 입력하거나 사용자 지정 공급자를 만드십시오.",
   "settings.modelProvider.templateGroup.other": "기타",
   "settings.modelProvider.templateGroup.recommended": "사전 설정",
   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",
@@ -4665,8 +4775,6 @@ const koKR: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "검색과 일치하는 플러그인이 없습니다",
   "settings.plugins.store.installedStrip": "설치됨",
   "settings.plugins.store.manageInstalled": "플러그인 관리",
-  "settings.plugins.store.segment.community": "커뮤니티",
-  "settings.plugins.store.communityEmpty": "아직 커뮤니티 플러그인이 없습니다",
   "settings.plugins.store.ui.open": "열기",
   "settings.plugins.store.ui.unsupported":
     "플러그인 UI는 로컬 데스크톱 프로젝트에서만 사용할 수 있습니다.",
@@ -4779,7 +4887,7 @@ const koKR: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "플러그인 제거",
   "settings.plugins.detail.uninstall": "제거",
   "settings.plugins.detail.update": "업데이트",
-  "settings.plugins.detail.updateAvailable": "업데이트 가능 → v{version}",
+  "settings.plugins.detail.updateAvailable": "업데이트 가능: v{version}",
   "settings.plugins.detail.versionChanged": "다른 버전을 사용할 수 있습니다",
   "settings.plugins.detail.updateNewSessionsNote": "새 세션에서 적용됩니다",
   "settings.plugins.checkForUpdates": "업데이트 확인",
@@ -5467,7 +5575,7 @@ const koKR: Record<string, string> = {
   "chat.contextCompaction.retrying": "컨텍스트 압축 재시도 중({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "컨텍스트가 최신 상태이므로 압축할 필요가 없습니다",
   "chat.contextCompaction.completed": "컨텍스트가 압축되었습니다",
-  "chat.modelChange.switched": "모델 전환됨 {from} → {to}",
+  "chat.modelChange.switched": "모델 전환됨: {from}에서 {to}(으)로",
   "chat.modelChange.using": "{model} 사용 중",
   "chat.contextCompaction.completedAuto": "컨텍스트가 자동으로 압축되었습니다",
   "chat.contextCompaction.failed": "컨텍스트 압축 실패",
@@ -5684,7 +5792,7 @@ const koKR: Record<string, string> = {
   "chat.toolCall.sendMessage.target": "대상 하위 에이전트",
   "chat.toolCall.sendMessage.summary": "요약",
   "chat.toolCall.sendMessage.message": "메시지",
-  "chat.toolCall.sendMessage.to": "→",
+  "chat.toolCall.sendMessage.to": "받는 사람",
   "chat.toolCall.respondToCoordinator.replying": "응답 중",
   "chat.toolCall.respondToCoordinator.queued": "응답 대기열에 추가됨",
   "chat.toolCall.respondToCoordinator.completed": "완료됨",
@@ -5860,6 +5968,7 @@ const koKR: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "세션 모델",
   "chat.workflowLaunch.settings.defaultLimit": "기본값",
   "chat.workflowLaunch.settings.defaultLimitValue": "기본값 {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from}에서 {to}(으)로",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6385,9 +6494,11 @@ const koKR: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "공급자 대기 중({reason}) · {seconds}초 후 재시도",
   "chat.toolCall.workflow.run.event.nodeExecuting": "요청 전송됨",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "동시 실행 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "동시 실행 변경됨: {previous}에서 {next}(으)로",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "동시 실행 제한 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "동시 실행 제한 변경됨: {previous}에서 {next}(으)로",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "요청 한도 초과",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "과부하",
   "chat.toolCall.workflow.run.throttle.reason.transient": "일시적 오류",
@@ -6871,7 +6982,7 @@ const koKR: Record<string, string> = {
   "resourceManager.category.base": "기본 서비스",
   "resourceManager.category.task": "작업 프로세스",
   "resourceManager.category.builtinPlugin": "기본 제공 플러그인",
-  "resourceManager.category.communityPlugin": "커뮤니티 플러그인",
+  "resourceManager.category.thirdPartyPlugin": "타사 플러그인 및 MCP 서버",
   "resourceManager.empty": "프로세스 없음",
   "resourceManager.sampling": "지표 샘플링 중",
   "resourceManager.column.process": "프로세스",
@@ -7461,6 +7572,8 @@ const koKR: Record<string, string> = {
   "anetLink.approvals.answering": "응답을 보내는 중",
   "anetLink.approvals.contextOnly":
     "이 요청은 휴대폰에서만 응답할 수 있습니다. 여기에서는 거부할 수 있습니다.",
+  "anetLink.approvals.allowElsewhere":
+    "높은 위험 요청은 컴퓨터 자체 또는 ANet Inbox와 페어링된 휴대폰이나 컴퓨터에서만 허용할 수 있습니다.",
   "anetLink.approvals.outcome.answered": "이 컴퓨터에서 응답함",
   "anetLink.approvals.outcome.closedBy": "{device}에서 결정됨",
   "anetLink.approvals.outcome.closed": "다른 기기에서 결정됨",
@@ -7480,6 +7593,8 @@ const koKR: Record<string, string> = {
   "anetLink.answer.expired": "이 요청은 만료되었습니다.",
   "anetLink.answer.unknown": "이 요청은 더 이상 존재하지 않습니다.",
   "anetLink.answer.needsConfirmation": "이 요청을 허용하려면 확인이 필요합니다.",
+  "anetLink.answer.remoteHighRisk":
+    "원격 제어로는 높은 위험 요청을 허용할 수 없습니다. 컴퓨터 자체 또는 ANet Inbox와 페어링된 휴대폰이나 컴퓨터에서 이 요청을 허용하십시오.",
   "anetLink.answer.refused": "ANet Inbox에서 응답을 받아들이지 않았습니다({reason}).",
   "anetLink.answer.failed": "응답을 보내지 못했습니다. 다시 시도하십시오.",
   "anetLink.conversations.title": "대화",
@@ -7513,6 +7628,19 @@ const koKR: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox에서 메시지를 받아들이지 않았습니다({reason}).",
   "anetLink.compose.failed": "메시지를 보내지 못했습니다. 다시 시도하십시오.",
   "anetLink.compose.tooLong": "메시지가 {max}자를 초과합니다.",
+  "anetLink.permissionBridge.setting": "ANet Inbox를 통해 권한 요청을 내 기기로 보내기",
+  "anetLink.permissionBridge.settingDescription":
+    "에이전트가 권한을 요청하면 요청이 ANet Inbox와 페어링된 기기에도 전송되며, 가장 먼저 도착한 응답이 적용됩니다. 기기에서는 한 번 허용하거나 거부할 수 있습니다. ANet Inbox가 없으면 이 설정은 적용되지 않습니다.",
+  "anetLink.permissionBridge.saveError": "설정을 저장하지 못했습니다.",
+  "anetLink.permissionBridge.allowed":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 {device}에서 한 번 허용되었습니다.",
+  "anetLink.permissionBridge.denied":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 {device}에서 거부되었습니다.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 한 번 허용되었습니다.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 거부되었습니다.",
+  ...anetServicesMessagesKoKR,
 };
 
 export default koKR;

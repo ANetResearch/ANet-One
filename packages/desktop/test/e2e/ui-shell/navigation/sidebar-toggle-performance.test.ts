@@ -33,8 +33,8 @@ describe("STF 左右侧栏开关布局性能", () => {
   it("STF01–04：左右展开收起动画、保留工具、重内容与双主题", async () => {
     const results: Awaited<ReturnType<typeof measure>>[] = [];
     for (const [width, theme, locale] of [
-      [1400, "zai-light", "zh-CN"],
-      [1000, "zai-dark", "en-US"],
+      [1400, "anet-light", "zh-CN"],
+      [1000, "anet-dark", "en-US"],
     ] as const) {
       await setRendererViewport(width, 900);
       await browser.execute(
@@ -253,7 +253,7 @@ describe("STF 左右侧栏开关布局性能", () => {
   });
 
   it("STF04：窗口缩放不触发开关动画，双主题视觉验收", async () => {
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await setRendererViewport(1400, 900);
       await browser.execute(
         (theme) =>

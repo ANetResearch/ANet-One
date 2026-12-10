@@ -41,7 +41,7 @@ export async function seedSidebarRichContentFixture(options: {
       assistantText: syntheticText,
       modelId: "missing-model",
       runtimeProviderId: "missing-provider",
-      taskProviderId: "glm",
+      taskProviderId: "anet-one-agent",
       assistantInputTokens: 100,
       assistantOutputTokens: 100,
     },

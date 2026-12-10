@@ -53,14 +53,14 @@ export function bundledNpmTarballUrl(version) {
 }
 
 /**
- * 校验并缓存 tarball，解包后拷进 `<glmDir>/node-runtime/npm`。返回 stage 后的 npm 根目录。
+ * 校验并缓存 tarball，解包后拷进 `<anetOneAgentDir>/node-runtime/npm`。返回 stage 后的 npm 根目录。
  * download / extract 可注入，测试无需网络。
  */
 export async function stageBundledNpm({
   cacheDir,
   download = downloadPrebuiltArchive,
   extract = extractPrebuiltArchive,
-  glmDir,
+  anetOneAgentDir,
   integrity = BUNDLED_NPM_INTEGRITY,
   version = BUNDLED_NPM_VERSION,
 }) {
@@ -71,7 +71,7 @@ export async function stageBundledNpm({
     const packageRoot = join(workDir, NPM_TARBALL_PACKAGE_DIR);
     await assertNpmEntries(packageRoot);
     await patchNpmRunScriptWindowsHide(packageRoot);
-    const targetRoot = join(glmDir, ...BUNDLED_NPM_STAGED_SEGMENTS);
+    const targetRoot = join(anetOneAgentDir, ...BUNDLED_NPM_STAGED_SEGMENTS);
     await rm(targetRoot, { force: true, recursive: true });
     await cp(packageRoot, targetRoot, {
       filter: (source) => !isExcludedTopLevelEntry(packageRoot, source),

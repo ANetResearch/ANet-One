@@ -102,8 +102,6 @@ describe("PLM-UI-001 UI 插件市场与项目配置", () => {
       // 截图按 PRD 章节编号，便于逐项对照（PRD：插件市场 & Side Pane 交互调整）。
       await step("01-market-header-public");
       await addLifecycleMarketplaceThroughUi(fixture);
-      await clickPluginControl("plugin-store-segment-community");
-      await step("02-market-community");
       await clickPluginControl("plugin-store-segment-personal");
       await waitForPluginControl("plugin-store-ui-section");
       await step("03-market-personal-ui-section");

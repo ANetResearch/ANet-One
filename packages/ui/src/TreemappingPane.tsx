@@ -561,7 +561,7 @@ function DirectoryBox({
       className={cn(
         // CSS 的 :hover 会同时命中所有祖先目录，子文件 hover 时父目录也会变色。
         // 目录容器只表达层级和选中态，悬停反馈留给当前文件块，避免父级被子级 hover 牵连。
-        "flex min-w-0 flex-col rounded-lg border-2 border-border p-2 transition-colors duration-150",
+        "flex min-w-0 flex-col rounded-lg border-2 border-border p-2 transition-colors duration-quick",
         depth > 0 && "flex-1",
         selectedPath === node.path && "!border-primary",
       )}
@@ -639,7 +639,7 @@ function FileBox({
       data-selected={selected ? "true" : undefined}
       style={style}
       className={cn(
-        "relative min-w-20 flex-1 self-stretch rounded-md border-2 p-2 text-left text-ui-base transition-colors duration-150 hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none",
+        "relative min-w-20 flex-1 self-stretch rounded-md border-2 p-2 text-left text-ui-base transition-colors duration-quick hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none",
         "animate-in fade-in zoom-in-95",
         getFileTone(node.kind),
         // 最近触达高亮之前使用 ring（box-shadow），点击后的 focus reset 会把它清掉；

@@ -4,6 +4,7 @@ import { useServices } from "@/hooks/useServices.js";
 import { useScopedPluginManagementStore } from "@/store/pluginManagementStore.js";
 import {
   buildStoreItems,
+  isCommunityCatalogItem,
   isItemBusy,
   type StorePluginItem,
 } from "@/settings/pluginStoreListing.js";
@@ -71,6 +72,8 @@ export function useRecommendedUiPlugins(target: {
     const item = items.find((candidate) => candidate.id === entry.pluginId);
     if (
       !item ||
+      // 社区条目不提供安装入口；已安装的照常打开。
+      (isCommunityCatalogItem(item) && !item.installed) ||
       recommendations.findIndex(
         (candidate) =>
           candidate.pluginId === entry.pluginId && candidate.surfaceId === entry.surfaceId,

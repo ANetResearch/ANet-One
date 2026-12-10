@@ -151,11 +151,11 @@ async function verifyMobileSwitch(taskId: string, expectedTitle: string) {
       phase: "switch",
       readySelector: '[data-testid="sidebar"], [data-mobile-page="chat"]',
     });
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await page.evaluate((theme) => (window as any).__testActions.setTheme(theme), theme);
       await page.evaluate(
         (locale) => (window as any).__testActions.setLocale(locale),
-        theme === "zai-light" ? "zh-CN" : "en-US",
+        theme === "anet-light" ? "zh-CN" : "en-US",
       );
       await showMobileTaskHome(page);
       await page.getByTestId("virtual-project-new-task").click();
@@ -281,7 +281,7 @@ describe("SSV01/02/04 后台运行 session 的切换稳定性", () => {
       // 采样窗口只用于观测绘制；运行态由受控真实 Provider 流保持，不改业务时钟。
       for (let i = 0; i < 2; i++) {
         await browser.execute((iteration) => {
-          (window as any).__testActions.setTheme(iteration === 0 ? "zai-light" : "zai-dark");
+          (window as any).__testActions.setTheme(iteration === 0 ? "anet-light" : "anet-dark");
           (window as any).__testActions.setLocale(iteration === 0 ? "zh-CN" : "en-US");
         }, i);
         await mark(`draft-${i}:start`);

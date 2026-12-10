@@ -247,11 +247,25 @@ export interface StoreCategoryGroup {
   items: StorePluginItem[];
 }
 
-export type PluginStoreSegment = "public" | "community" | "personal";
+/**
+ * 商店来源分段：公开（ANet One 官方市场）与个人（用户添加的市场）。
+ * 上游另有“社区”分段，展示官方目录中标为社区发布的条目；ANet One 不提供社区插件。
+ */
+export const PLUGIN_STORE_SEGMENTS = ["public", "personal"] as const;
+export type PluginStoreSegment = (typeof PLUGIN_STORE_SEGMENTS)[number];
 
 export function resolvePluginStoreSegment(item: StorePluginItem): PluginStoreSegment {
-  if (!isPublicStoreMarketplaceId(item.marketplace)) return "personal";
-  return item.listing?.publisherType === "community" ? "community" : "public";
+  return isPublicStoreMarketplaceId(item.marketplace) ? "public" : "personal";
+}
+
+/**
+ * 官方目录中标为社区发布的条目不在商店与推荐入口提供安装。
+ * 已安装的此类插件照常在已安装插件中管理和使用。
+ */
+export function isCommunityCatalogItem(item: Pick<StorePluginItem, "marketplace" | "listing">) {
+  return (
+    isPublicStoreMarketplaceId(item.marketplace) && item.listing?.publisherType === "community"
+  );
 }
 
 export function isUiPluginItem(item: StorePluginItem): boolean {

@@ -43,7 +43,7 @@ describe("资源管理器", () => {
     await waitForResourceManagerReady();
 
     // 默认 CPU tab：四类分组固定存在（空组也要显示），CPU 指标卡带 ANet One / 整机两个读数。
-    for (const category of ["base", "task", "builtin-plugin", "community-plugin"]) {
+    for (const category of ["base", "task", "builtin-plugin", "third-party-plugin"]) {
       await expect($(`[data-testid="resource-manager-group-${category}"]`)).toBeDisplayed();
     }
     await expect($('[data-testid="resource-manager-cpu-app"]')).toBeDisplayed();
@@ -119,7 +119,7 @@ describe("资源管理器", () => {
       locale: localStorage.getItem("anet-one-locale-preference"),
     }));
     try {
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         for (const [width, locale, title] of [
           [640, "zh-CN", "任务进程"],
           [1200, "en-US", "Task processes"],

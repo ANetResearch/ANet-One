@@ -42,7 +42,7 @@ export type ArtifactItem = {
 };
 
 export type ChartSeriesModel = {
-  /** recharts 的 dataKey；用序号而不是字段路径，点路径里的 "." 会被 recharts 当嵌套读法。 */
+  /** 点上的数据键；用序号而不是字段路径，点路径里的 "." 不必在渲染层再转义。 */
   key: string;
   field: string;
   label: string;

@@ -4,7 +4,7 @@ import type {
   ANetOneTaskGroupColor,
 } from "@/project-sidebar/grouped/types.js";
 
-import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
+import { MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -33,6 +33,7 @@ import {
   TaskGroupColorDot,
   TaskGroupColorMark,
 } from "@/project-sidebar/grouped/shared.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 type StickyGroupNode = Extract<ANetOneGroupedTaskViewNode, { type: "group" }>;
 
@@ -158,17 +159,11 @@ export function StickyGroupHeader({
                   {displayTitle}
                 </span>
               </SidebarNativeTooltip>
-              {collapsed ? (
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              ) : (
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              )}
+              <MorphIcon
+                icon={collapsed ? "chevronRight" : "chevronDown"}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-foreground-subtlest"
+              />
             </div>
             <span className="inline-flex min-w-5 shrink-0 items-center justify-center rounded-full bg-tag/50 px-1.5 py-0.5 text-ui-sm font-medium leading-none text-foreground-subtle">
               {taskCount}

@@ -1,8 +1,8 @@
-import { Check, Copy } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 const COPIED_FEEDBACK_MS = 1_500;
 
@@ -47,11 +47,7 @@ export function ANetCopyButton({
       data-testid={testId}
       onClick={() => void copy()}
     >
-      {copied ? (
-        <Check className={iconClass} aria-hidden="true" />
-      ) : (
-        <Copy className={iconClass} aria-hidden="true" />
-      )}
+      <MorphIcon icon={copied ? "check" : "copy"} className={iconClass} aria-hidden="true" />
     </Button>
   );
 }

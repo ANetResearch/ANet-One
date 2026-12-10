@@ -11,6 +11,7 @@ import {
 } from "#src/session/tasksDatabase/schema-v1.js";
 import { importLegacyAutomationSelections } from "#src/session/tasksDatabase/provider-selection-v2.js";
 import { OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL } from "#src/session/tasksDatabase/official-model-id-case-v3.js";
+import { AGENT_RUNTIME_ID_MIGRATION_SQL } from "#src/session/tasksDatabase/agent-runtime-id-v8.js";
 import { CONTROLLER_REMOTE_SCHEMA_SQL } from "#src/session/tasksDatabase/controller-remote-schema-v4.js";
 import {
   adoptSourceServerWorkspaceSchema,
@@ -137,6 +138,14 @@ const definitions = [
       WHEN EXISTS(SELECT 1 FROM task_purge WHERE workspace_key=new.workspace_key AND task_id=new.task_id AND state='deleted')
       BEGIN SELECT RAISE(ABORT, 'task.permanently-deleted'); END;
     `),
+  },
+  {
+    // 内置 Agent 运行时标识改名：存量 task 行改写为新标识。读取侧仍接受旧标识
+    // （回滚到 4.3.0 后新写入的行、旧插件写入的行），见 anet-one-agent-runtime-id.ts。
+    id: "0008_agent_runtime_identifier",
+    touchedTables: ["tasks"],
+    checksumInput: [AGENT_RUNTIME_ID_MIGRATION_SQL],
+    apply: (db: DatabaseSync) => db.exec(AGENT_RUNTIME_ID_MIGRATION_SQL),
   },
 ] as const;
 

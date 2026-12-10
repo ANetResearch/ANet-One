@@ -110,7 +110,7 @@ describe(`${CASE}: App session tools on a long turn and a retried creation`, () 
             assistantText: COLD_ASSISTANT_TEXT,
             modelId: "deepseek-v4-flash",
             runtimeProviderId: "e2e-upstream",
-            taskProviderId: "glm",
+            taskProviderId: "anet-one-agent",
             assistantInputTokens: 0,
             assistantOutputTokens: 0,
           },

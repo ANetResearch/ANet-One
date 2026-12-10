@@ -2,8 +2,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   AlertTriangle,
-  ChevronDown,
-  ChevronRight,
   ExternalLink,
   Import,
   Plus,
@@ -65,6 +63,7 @@ import {
   selectPluginsForScope,
   selectSkillsForScope,
 } from "@/settings/pluginCapabilityProjection.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 function getWorkspaceBasename(workspacePath: string | null): string {
   if (!workspacePath) return "";
@@ -748,11 +747,11 @@ export function SkillsSection({
                   })
             }
           >
-            {diagnosticsOpen ? (
-              <ChevronDown className="size-3.5 shrink-0" aria-hidden="true" />
-            ) : (
-              <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
-            )}
+            <MorphIcon
+              icon={diagnosticsOpen ? "chevronDown" : "chevronRight"}
+              className="size-3.5 shrink-0"
+              aria-hidden="true"
+            />
             <AlertTriangle className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
             <span className="flex-1 truncate font-medium">{diagnosticsSummary}</span>
           </button>

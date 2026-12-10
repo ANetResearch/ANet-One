@@ -1,8 +1,13 @@
+import {
+  ANET_ONE_AGENT_RUNTIME_ID,
+  normalizeANetOneAgentRuntimeId,
+} from "./anet-one-agent-runtime-id.js";
+
 export const REMOTE_RESOURCE_PACKAGE_IDS = [
   "server-bundle",
   "node-runtime",
   "node-pty",
-  "glm",
+  ANET_ONE_AGENT_RUNTIME_ID,
   "bfs",
   "ripgrep",
   "ugrep",
@@ -14,7 +19,7 @@ export const ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS = [
   "server-bundle",
   "node-runtime",
   "node-pty",
-  "glm",
+  ANET_ONE_AGENT_RUNTIME_ID,
   "bfs",
   "ripgrep",
   "ugrep",
@@ -64,8 +69,18 @@ export function isActiveRemoteResourcePackage(packageId: RemoteResourcePackageId
   return ACTIVE_REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId);
 }
 
+/**
+ * 资源包 id 归一：4.3.0 及更早写入 settings（remote target 的 resourcePackages.selectedPackageIds）
+ * 的 Agent 运行时资源包使用旧运行时 id，读取时映射为当前 id。
+ */
+export function normalizeRemoteResourcePackageId(packageId: string): string {
+  return normalizeANetOneAgentRuntimeId(packageId);
+}
+
 export function isKnownRemoteResourcePackageId(packageId: string): boolean {
-  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId as RemoteResourcePackageId);
+  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(
+    normalizeRemoteResourcePackageId(packageId) as RemoteResourcePackageId,
+  );
 }
 
 export function isRequiredRemoteResourcePackage(packageId: RemoteResourcePackageId): boolean {

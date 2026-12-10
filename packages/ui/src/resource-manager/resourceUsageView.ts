@@ -1,11 +1,11 @@
 import type { ResourceUsageCategory, ResourceUsageProcess } from "@anet-one/shared";
 
-/** 四组固定顺序：基础服务 / 任务进程 / 内置插件 / 社区插件 */
+/** 四组固定顺序：基础服务 / 任务进程 / 内置插件 / 第三方插件与 MCP 服务器 */
 export const RESOURCE_USAGE_CATEGORY_ORDER: readonly ResourceUsageCategory[] = [
   "base",
   "task",
   "builtin-plugin",
-  "community-plugin",
+  "third-party-plugin",
 ];
 
 export interface ResourceUsageGroupView {

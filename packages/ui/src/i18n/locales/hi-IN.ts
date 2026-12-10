@@ -1,5 +1,112 @@
+import { anetServicesMessagesHiIN } from "@/anet-services/messages/hi-IN.js";
 /** Hindi translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const hiIN: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "घटक",
+  "anetComponents.description":
+    "ANet One के साथ आने वाले प्रोग्राम, जो इस कंप्यूटर को ANet नेटवर्क से जोड़ते हैं। ये वर्तमान उपयोगकर्ता के लिए इंस्टॉल होते हैं और इनके लिए व्यवस्थापक अधिकार आवश्यक नहीं हैं।",
+  "anetComponents.loading": "इंस्टॉल किए गए घटक पढ़े जा रहे हैं",
+  "anetComponents.loadFailed": "घटकों की स्थिति पढ़ी नहीं जा सकती ({reason})।",
+  "anetComponents.retry": "फिर से जाँचें",
+  "anetComponents.availability.notIncluded":
+    "ANet One के इस बिल्ड में ANet घटक शामिल नहीं हैं। पहले इंस्टॉल किए गए घटक नीचे सूचीबद्ध हैं।",
+  "anetComponents.availability.unsupported": "इस सिस्टम पर ANet घटक उपलब्ध नहीं हैं।",
+  "anetComponents.availability.invalid": "इस बिल्ड की घटक सूची पढ़ी नहीं जा सकती ({detail})।",
+  "anetComponents.automatic.label": "ANet घटकों को स्वचालित रूप से इंस्टॉल और अपडेट करें",
+  "anetComponents.automatic.description":
+    "ANet One के पहली बार शुरू होने पर, और नए संस्करण लाने वाले अपडेट के बाद, शामिल घटक पृष्ठभूमि में इंस्टॉल किए जाते हैं। यहाँ अनइंस्टॉल किया गया घटक फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
+  "anetComponents.about.anet":
+    "anet डेमन इस कंप्यूटर को ANet नेटवर्क पर उसकी पहचान देता है और एजेंटों तथा डिवाइसों के बीच हस्ताक्षरित संदेश पहुँचाता है।",
+  "anetComponents.about.anet-local":
+    "ANet Local, ANet Card को स्थानीय मॉडल और सेवाएँ प्रदान करता है और इस कंप्यूटर के anet नोड को कॉन्फ़िगर करता है।",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox इस कंप्यूटर के एजेंटों को आपके डिवाइसों से जोड़ता है: सूचनाएँ, निर्णय के अनुरोध और कार्य।",
+  "anetComponents.state.unsupported": "इस सिस्टम पर उपलब्ध नहीं",
+  "anetComponents.state.not-carried": "इंस्टॉल नहीं; इस बिल्ड में शामिल नहीं",
+  "anetComponents.state.not-installed": "इंस्टॉल नहीं; संस्करण {carried} शामिल है",
+  "anetComponents.state.up-to-date": "संस्करण {installed}, अद्यतन",
+  "anetComponents.state.update-available": "संस्करण {installed}; संस्करण {carried} शामिल है",
+  "anetComponents.state.newer-installed": "संस्करण {installed}, शामिल संस्करण {carried} से नया",
+  "anetComponents.state.version-unknown": "इंस्टॉल है; संस्करण पढ़ा नहीं जा सकता",
+  "anetComponents.state.files-differ": "संस्करण {installed}; फ़ाइलें शामिल प्रति से भिन्न हैं",
+  "anetComponents.state.installed": "संस्करण {installed}",
+  "anetComponents.state.installed-unknown": "इंस्टॉल है",
+  "anetComponents.running.yes": "चल रहा है",
+  "anetComponents.running.no": "नहीं चल रहा",
+  "anetComponents.location": "स्थान",
+  "anetComponents.heldBack": "ANet One में अनइंस्टॉल किया गया; स्वचालित रूप से इंस्टॉल नहीं होगा",
+  "anetComponents.action.install": "इंस्टॉल करें",
+  "anetComponents.action.update": "अपडेट करें",
+  "anetComponents.action.repair": "सुधारें",
+  "anetComponents.action.uninstall": "अनइंस्टॉल करें",
+  "anetComponents.uninstall.title": "{name} अनइंस्टॉल करें?",
+  "anetComponents.uninstall.anet":
+    "प्रोग्राम {path} में ले जाया जाता है। ~/.anet में नोड डेटा रखा जाता है, और चल रहा डेमन रोके जाने तक चलता रहता है। ANet Inbox और ANet Local, anet डेमन का उपयोग करते हैं।",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox अपनी क्षमताएँ वापस लेता है और अब लॉगिन पर शुरू नहीं होता। प्रोग्राम {path} में ले जाया जाता है; ~/.anet-inbox में उसका डेटा रखा जाता है।",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local से बंद होने का अनुरोध किया जाता है और उसे {path} में ले जाया जाता है। उसका डेटा और सेटिंग्स रखी जाती हैं।",
+  "anetComponents.uninstall.noReinstall": "इसे फिर से स्वचालित रूप से इंस्टॉल नहीं किया जाता।",
+  "anetComponents.uninstall.confirm": "अनइंस्टॉल करें",
+  "anetComponents.result.installed": "{name} इंस्टॉल हो गया है।",
+  "anetComponents.result.repaired": "{name} सुधार दिया गया है।",
+  "anetComponents.result.uninstalled": "{name} अनइंस्टॉल हो गया है; उसका डेटा रखा गया है।",
+  "anetComponents.result.unchanged": "{name} में किसी बदलाव की आवश्यकता नहीं है।",
+  "anetComponents.result.failed": "{name} नहीं बदला गया; पिछली स्थिति बनी हुई है।",
+  "anetComponents.result.busy": "एक अन्य इंस्टॉलेशन चल रहा है। उसके पूरा होने के बाद पुनः प्रयास करें।",
+  "anetComponents.result.unavailable": "इस बिल्ड में {name} शामिल नहीं है।",
+  "anetComponents.result.keyStep": "{step}: {reason}।",
+  "anetComponents.details.show": "चरण दिखाएँ",
+  "anetComponents.details.hide": "चरण छिपाएँ",
+  "anetComponents.step.check": "इंस्टॉल किया गया संस्करण जाँचें",
+  "anetComponents.step.verify-source": "शामिल फ़ाइलें सत्यापित करें",
+  "anetComponents.step.prepare-target": "लक्ष्य फ़ोल्डर तैयार करें",
+  "anetComponents.step.copy": "कॉपी करें",
+  "anetComponents.step.verify-copy": "कॉपी सत्यापित करें",
+  "anetComponents.step.quit-app": "चल रहे ऐप्लिकेशन को बंद करें",
+  "anetComponents.step.backup": "पिछला संस्करण रखें",
+  "anetComponents.step.replace": "बदलें",
+  "anetComponents.step.register-service": "सेवा पंजीकृत करें",
+  "anetComponents.step.unregister-service": "सेवा वापस लें",
+  "anetComponents.step.open-app": "ऐप्लिकेशन शुरू करें",
+  "anetComponents.step.login-item": "लॉगिन पर शुरू करें",
+  "anetComponents.step.remove": "हटाएँ",
+  "anetComponents.step.remember-choice": "चयन दर्ज करें",
+  "anetComponents.outcome.done": "पूर्ण",
+  "anetComponents.outcome.skipped": "छोड़ा गया",
+  "anetComponents.outcome.failed": "विफल",
+  "anetComponents.code.not-writable": "फ़ोल्डर में लिखा नहीं जा सकता",
+  "anetComponents.code.checksum-mismatch": "SHA-256 चेकसम मेल नहीं खाता",
+  "anetComponents.code.source-missing": "शामिल फ़ाइल मौजूद नहीं है",
+  "anetComponents.code.same-version": "वही संस्करण इंस्टॉल है",
+  "anetComponents.code.newer-version": "एक नया संस्करण इंस्टॉल है",
+  "anetComponents.code.unknown-version": "इंस्टॉल किया गया संस्करण पढ़ा नहीं जा सकता",
+  "anetComponents.code.older-version": "एक पुराना संस्करण इंस्टॉल है",
+  "anetComponents.code.files-match": "इंस्टॉल की गई फ़ाइलें मेल खाती हैं",
+  "anetComponents.code.files-differ": "इंस्टॉल की गई फ़ाइलें भिन्न हैं",
+  "anetComponents.code.not-installed": "इंस्टॉल नहीं",
+  "anetComponents.code.nothing-to-keep": "कोई पिछला संस्करण नहीं",
+  "anetComponents.code.not-running": "नहीं चल रहा",
+  "anetComponents.code.was-not-running": "यह पहले से नहीं चल रहा था",
+  "anetComponents.code.still-running": "ऐप्लिकेशन बंद नहीं हुआ",
+  "anetComponents.code.no-interface": "ANet Local का स्थानीय इंटरफ़ेस उपलब्ध नहीं है",
+  "anetComponents.code.not-offered": "ANet Local यह सेटिंग प्रदान नहीं करता",
+  "anetComponents.code.timeout": "कमांड समय पर पूरा नहीं हुआ",
+  "anetComponents.code.command-failed": "कमांड ने एक त्रुटि बताई",
+  "anetComponents.code.held-back": "अब से स्वचालित रूप से इंस्टॉल नहीं होगा",
+  "anetComponents.code.cleared": "स्वचालित अपडेट फिर से शुरू",
+  "anetComponents.code.data-kept": "डेटा रखा गया",
+  "anetComponents.code.interface": "उसके स्थानीय इंटरफ़ेस के माध्यम से",
+  "anetComponents.code.apple-event": "मानक बंद करने के अनुरोध के माध्यम से",
+  "anetComponents.code.enabled": "चालू किया गया",
+  "anetComponents.code.disabled": "बंद किया गया",
+  "anetComponents.notice.installing": "ANet घटक इंस्टॉल किए जा रहे हैं: {items}",
+  "anetComponents.notice.progress": "{total} में से {finished} पूर्ण",
+  "anetComponents.notice.installed": "ANet घटक इंस्टॉल हो गए: {items}",
+  "anetComponents.notice.failed": "{total} में से {failed} ANet घटक इंस्टॉल नहीं किए जा सके",
+  "anetComponents.notice.failedHint": "विफल चरण घटक अनुभाग में दिखाया जाता है।",
+  "anetComponents.notice.view": "देखें",
+  "anetComponents.notice.dismiss": "बंद करें",
   "preinstalledTools.purpose.python":
     "दस्तावेज़ प्लगइन की स्क्रिप्ट चलाता है और स्प्रेडशीट, Word और PDF के लिए लाइब्रेरी उपलब्ध कराता है",
   "preinstalledTools.purpose.qpdf":
@@ -22,7 +129,7 @@ const hiIN: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "एजेंट अभी {name} इस्तेमाल कर रहा है। बाद में फिर कोशिश करें।",
   "resourceManager.storage.category.preinstalledTools": "प्रीइंस्टॉल किए गए टूल",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें सहायता → प्रीइंस्टॉल किए गए टूल से हटाएँ।",
+    "दस्तावेज़ों के लिए प्रबंधित टूल। इन्हें हटाने के लिए सहायता मेन्यू खोलें और प्रीइंस्टॉल किए गए टूल चुनें।",
   "preinstalledTools.autoInstall": "ऑटोमैटिक प्रीइंस्टॉल",
   "preinstalledTools.entryOutOfSync": "आपकी सेटिंग सहेज ली गई है, लेकिन अभी लागू नहीं हुई है। फिर कोशिश करें।",
   "preinstalledTools.agentEnabled": "एजेंट प्रीइंस्टॉल किया गया वर्शन इस्तेमाल करता है",
@@ -42,7 +149,7 @@ const hiIN: Record<string, string> = {
     "दस्तावेज़ों को PDF में बदलने, प्रेज़ेंटेशन का फ़ॉर्मैट बदलने और स्प्रेडशीट फ़ॉर्मूलों की दोबारा गणना करने के लिए",
   "preinstalledTools.loading": "लोड हो रहा है...",
   "preinstalledTools.loadFailed":
-    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता → लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
+    "प्रीइंस्टॉल किए गए टूल शुरू नहीं हो सके। ANet One रीस्टार्ट करें और फिर कोशिश करें। समस्या बनी रहे तो सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए इसकी रिपोर्ट करें।",
   "preinstalledTools.unavailable": "इस वर्शन में यह टूल अभी उपलब्ध नहीं है।",
   "preinstalledTools.readyInfo": "वर्शन {version} · {size} GB इस्तेमाल में",
   "preinstalledTools.downloadInfo": "{loaded} / {total} MB डाउनलोड हो रहा है",
@@ -61,7 +168,7 @@ const hiIN: Record<string, string> = {
   "preinstalledTools.error.checksum": "डाउनलोड की गई फ़ाइल खराब है। फिर कोशिश करें।",
   "preinstalledTools.error.extract": "फ़ाइलें निकाली नहीं जा सकीं। फिर कोशिश करें।",
   "preinstalledTools.error.runtime":
-    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता → लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
+    "यह टूल इस कंप्यूटर पर नहीं चल सकता। सहायता मेन्यू में लॉग एक्सपोर्ट करें के ज़रिए समस्या की रिपोर्ट करें।",
   "preinstalledTools.error.unsupported": "इस सिस्टम के लिए अभी सपोर्ट उपलब्ध नहीं है।",
   "chat.capsule.todo.running": "काम जारी है",
   "chat.capsule.todo.completed": "पूरा हुआ",
@@ -1999,7 +2106,7 @@ const hiIN: Record<string, string> = {
   "browser.loadError.title": "यह पेज नहीं खुल सका",
   "browser.loadError.certTitle": "इस साइट का HTTPS सर्टिफ़िकेट विश्वसनीय नहीं है",
   "browser.loadError.certHint":
-    'अगर आपको इस पते पर भरोसा है, तो सेटिंग्स → ब्राउज़र → सुरक्षा में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
+    'अगर आपको इस पते पर भरोसा है, तो ब्राउज़र सेटिंग्स के सुरक्षा सेक्शन में "सर्टिफ़िकेट की गड़बड़ियाँ अनदेखी करें" चालू करें। फिर साइट खोलने के लिए ऐप रीस्टार्ट करें।',
   "browser.loadError.retry": "फिर लोड करें",
   "browser.resizeDuringOperationWarning":
     "ब्राउज़र का आकार बदल गया है। इससे मौजूदा स्वचालित कार्रवाई प्रभावित हो सकती है",
@@ -3334,7 +3441,7 @@ const hiIN: Record<string, string> = {
   "settings.source.update": "अपडेट करें",
   "settings.source.updateNow": "अभी अपडेट करें",
   "sourceServer.updateAvailableToast":
-    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस {current} → {available}।",
+    "{source} के लिए अपडेट उपलब्ध है\nडिवाइस का वर्शन {current}, उपलब्ध वर्शन {available}।",
   "sourceServer.updateRequiredToast":
     "कनेक्ट करने से पहले {source} को अपडेट करना ज़रूरी है\nमौजूदा वर्शन {current}, ज़रूरी वर्शन {available}।",
   "sourceServer.updateStartedToast": "{source} अपडेट हो रहा है...",
@@ -3350,7 +3457,7 @@ const hiIN: Record<string, string> = {
     "{source} पर रिमोट सेवा रीस्टार्ट हो गई और कनेक्शन दोबारा स्थापित हो गया।",
   "sourceServer.restartFailedToast": "{source} पर रिमोट सेवा रीस्टार्ट नहीं हो सकी। विवरण देखें।",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप {current} → {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
+    "{source} के लिए ANet One का अपडेट उपलब्ध है\nडेस्कटॉप का वर्शन {current}, उपलब्ध वर्शन {available}। इस स्रोत से मेल खाने के लिए ANet One अपडेट करें।",
   "settings.source.forceUpdate": "फ़ोर्स अपडेट करें",
   "settings.source.forceUpdateTitle": "इस डिवाइस को फ़ोर्स अपडेट करें?",
   "settings.source.forceUpdateDescription":
@@ -3669,8 +3776,8 @@ const hiIN: Record<string, string> = {
   "settings.themeModeDescription": "लाइट या डार्क थीम चुनें या सिस्टम की थीम अपनाएँ।",
   "settings.themeMode.light": "लाइट",
   "settings.themeMode.dark": "डार्क",
-  "settings.themeMode.zai-light": "लाइट",
-  "settings.themeMode.zai-dark": "डार्क",
+  "settings.themeMode.anet-light": "लाइट",
+  "settings.themeMode.anet-dark": "डार्क",
   "settings.themeMode.system": "सिस्टम",
   "settings.appearanceTitle": "रूप-रंग",
   "settings.shortcuts.saveFailed": "शॉर्टकट सहेजे नहीं जा सके। फिर कोशिश करें।",
@@ -3783,7 +3890,7 @@ const hiIN: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "उदाहरण: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "जवाब की भाषा सहेजी नहीं जा सकी",
   "settings.replyLanguageLocalOnly":
-    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स → व्यवहार और टूल खोलें।",
+    "जवाब की भाषा केवल लोकल डेस्कटॉप पर सेट की जा सकती है। डेस्कटॉप ऐप में सेटिंग्स खोलें और व्यवहार और टूल चुनें।",
   "settings.memory": "मेमोरी",
   "settings.personalization.title": "पर्सनलाइज़ेशन",
   "settings.personalization.description":
@@ -3794,7 +3901,7 @@ const hiIN: Record<string, string> = {
   "settings.personalization.saveFailed": "सहेजा नहीं जा सका। लॉग देखें",
   "settings.personalization.loadFailed": "कस्टम निर्देश लोड नहीं हो सके। लॉग देखें",
   "settings.personalization.localOnly":
-    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स → पर्सनलाइज़ेशन खोलें।",
+    "कस्टम निर्देश केवल लोकल डेस्कटॉप पर संपादित किए जा सकते हैं। डेस्कटॉप ऐप में सेटिंग्स खोलें और पर्सनलाइज़ेशन चुनें।",
   "settings.personalization.unsaved": "बदलाव अभी सहेजे नहीं गए हैं",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -3964,8 +4071,8 @@ const hiIN: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "सरलीकृत चीनी",
   "sidebar.settings.interfaceZoom": "इंटरफ़ेस ज़ूम",
   "sidebar.settings.theme.light": "लाइट थीम",
-  "sidebar.settings.theme.zai-light": "लाइट थीम",
-  "sidebar.settings.theme.zai-dark": "डार्क थीम",
+  "sidebar.settings.theme.anet-light": "लाइट थीम",
+  "sidebar.settings.theme.anet-dark": "डार्क थीम",
   "sidebar.settings.theme.dark": "डार्क थीम",
   "settings.migration.title": "माइग्रेशन",
   "settings.migration.sectionTitle": "Claude हिस्ट्री का माइग्रेशन",
@@ -4418,6 +4525,8 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "कोई प्रोवाइडर नहीं मिला",
   "settings.modelProvider.addProviderAction": "प्रोवाइडर जोड़ें",
   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
+  "settings.modelProvider.firstRunDescription":
+    "कोई मॉडल प्रोवाइडर कॉन्फ़िगर नहीं है। कोई प्रीसेट चुनें और उसकी API कुंजी दर्ज करें, या कस्टम प्रोवाइडर बनाएँ।",
   "settings.modelProvider.templateGroup.other": "अन्य",
   "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",
@@ -5018,8 +5127,6 @@ const hiIN: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "आपकी खोज से मेल खाता कोई प्लगइन नहीं मिला",
   "settings.plugins.store.installedStrip": "इंस्टॉल किए गए",
   "settings.plugins.store.manageInstalled": "प्लगइन प्रबंधित करें",
-  "settings.plugins.store.segment.community": "समुदाय",
-  "settings.plugins.store.communityEmpty": "अभी समुदाय का कोई प्लगइन नहीं है",
   "settings.plugins.store.ui.open": "खोलें",
   "settings.plugins.store.ui.unsupported": "प्लगइन UI केवल लोकल डेस्कटॉप प्रोजेक्ट में उपलब्ध है।",
   "settings.plugins.store.ui.needsSession": "इस प्लगइन को मौजूदा प्रोजेक्ट के किसी उपलब्ध सेशन में खोलें।",
@@ -5138,7 +5245,7 @@ const hiIN: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "प्लगइन अनइंस्टॉल करें",
   "settings.plugins.detail.uninstall": "अनइंस्टॉल करें",
   "settings.plugins.detail.update": "अपडेट करें",
-  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है → v{version}",
+  "settings.plugins.detail.updateAvailable": "अपडेट उपलब्ध है: v{version}",
   "settings.plugins.detail.versionChanged": "एक अलग वर्शन उपलब्ध है",
   "settings.plugins.detail.updateNewSessionsNote": "नए सेशन में लागू होगा",
   "settings.plugins.checkForUpdates": "अपडेट की जाँच करें",
@@ -5835,7 +5942,7 @@ const hiIN: Record<string, string> = {
     "कॉन्टेक्स्ट कंप्रेस करने की फिर कोशिश हो रही है ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "कॉन्टेक्स्ट अप टू डेट है। कंप्रेस करने की ज़रूरत नहीं है",
   "chat.contextCompaction.completed": "कॉन्टेक्स्ट कंप्रेस हो गया",
-  "chat.modelChange.switched": "मॉडल बदला: {from} → {to}",
+  "chat.modelChange.switched": "मॉडल {from} से बदलकर {to} किया गया",
   "chat.modelChange.using": "{model} इस्तेमाल हो रहा है",
   "chat.contextCompaction.completedAuto": "कॉन्टेक्स्ट अपने आप कंप्रेस हो गया",
   "chat.contextCompaction.failed": "कॉन्टेक्स्ट कंप्रेस नहीं हो सका",
@@ -6246,6 +6353,7 @@ const hiIN: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "सेशन मॉडल",
   "chat.workflowLaunch.settings.defaultLimit": "डिफ़ॉल्ट",
   "chat.workflowLaunch.settings.defaultLimitValue": "डिफ़ॉल्ट {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} से {to}",
   "chat.toolCall.workflow.save.saving": "वर्कफ़्लो सहेजा जा रहा है...",
   "chat.toolCall.workflow.save.saved": "वर्कफ़्लो सहेजा गया",
   "chat.toolCall.workflow.save.overwrite": "ओवरराइट करें",
@@ -6745,9 +6853,9 @@ const hiIN: Record<string, string> = {
     "प्रोवाइडर का इंतज़ार है ({reason}) · {seconds} सेकंड बाद फिर कोशिश होगी",
   "chat.toolCall.workflow.run.event.nodeExecuting": "अनुरोध भेजा गया",
   "chat.toolCall.workflow.run.event.concurrencyChanged":
-    "एक साथ चलने वाले कामों की संख्या {previous} → {next}",
+    "एक साथ चलने वाले कामों की संख्या {previous} से बदलकर {next} की गई",
   "chat.toolCall.workflow.run.event.runCapsChanged":
-    "एक साथ चलने वाले कामों की सीमा {previous} → {next}",
+    "एक साथ चलने वाले कामों की सीमा {previous} से बदलकर {next} की गई",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "अनुरोधों की दर सीमित है",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "लोड बहुत ज़्यादा है",
   "chat.toolCall.workflow.run.throttle.reason.transient": "अस्थायी त्रुटि",
@@ -7125,7 +7233,8 @@ const hiIN: Record<string, string> = {
   "anet-one.unavailable": "AI एजेंट उपलब्ध नहीं है",
   "anetone.initFailed": "AI एजेंट शुरू नहीं हो सका",
   "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "यह टास्क पहले से किसी दूसरे जुड़े हुए व्यू में चल रहा है।",
-  "anet-one.error.STALE_TASK_OWNER_COMMAND": "यह कार्रवाई पिछले रन से जुड़ी थी, इसलिए इसे अनदेखा किया गया।",
+  "anet-one.error.STALE_TASK_OWNER_COMMAND":
+    "यह कार्रवाई पिछले रन से जुड़ी थी, इसलिए इसे अनदेखा किया गया।",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "इस कार्रवाई के लिए कोई सक्रिय टास्क स्वामी उपलब्ध नहीं है।",
   "anet-one.error.OWNER_COMMAND_FAILED": "टास्क स्वामी यह कार्रवाई पूरी नहीं कर सका।",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
@@ -7153,7 +7262,8 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.3010":
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
-  "anet-one.error.providerBusiness.2007": "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+  "anet-one.error.providerBusiness.2007":
+    "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.429": "आप बहुत तेज़ी से अनुरोध भेज रहे हैं। थोड़ी देर बाद फिर कोशिश करें।",
   "debugInfo.taskId": "टास्क ID",
   "debugInfo.traceId": "ट्रेस ID",
@@ -7186,7 +7296,7 @@ const hiIN: Record<string, string> = {
   "resourceManager.category.base": "बुनियादी सेवाएँ",
   "resourceManager.category.task": "टास्क प्रोसेस",
   "resourceManager.category.builtinPlugin": "बिल्ट-इन प्लगइन",
-  "resourceManager.category.communityPlugin": "कम्युनिटी प्लगइन",
+  "resourceManager.category.thirdPartyPlugin": "थर्ड-पार्टी प्लगइन और MCP सर्वर",
   "resourceManager.empty": "कोई प्रोसेस नहीं है",
   "resourceManager.sampling": "मेट्रिक्स के सैंपल लिए जा रहे हैं",
   "resourceManager.column.process": "प्रोसेस",
@@ -7763,6 +7873,8 @@ const hiIN: Record<string, string> = {
   "anetLink.approvals.answering": "उत्तर भेजा जा रहा है",
   "anetLink.approvals.contextOnly":
     "इस अनुरोध का उत्तर केवल फ़ोन पर दिया जा सकता है। यहाँ इसे अस्वीकार किया जा सकता है।",
+  "anetLink.approvals.allowElsewhere":
+    "उच्च जोखिम वाले अनुरोधों की अनुमति केवल स्वयं कंप्यूटर पर या ANet Inbox के साथ पेयर किए गए फ़ोन या कंप्यूटर पर दी जा सकती है।",
   "anetLink.approvals.outcome.answered": "इस कंप्यूटर पर उत्तर दिया गया",
   "anetLink.approvals.outcome.closedBy": "{device} पर निर्णय लिया गया",
   "anetLink.approvals.outcome.closed": "किसी अन्य डिवाइस पर निर्णय लिया गया",
@@ -7781,6 +7893,8 @@ const hiIN: Record<string, string> = {
   "anetLink.answer.expired": "यह अनुरोध समाप्त हो गया है।",
   "anetLink.answer.unknown": "यह अनुरोध अब मौजूद नहीं है।",
   "anetLink.answer.needsConfirmation": "इस अनुरोध की अनुमति देने से पहले पुष्टि आवश्यक है।",
+  "anetLink.answer.remoteHighRisk":
+    "रिमोट कंट्रोल से उच्च जोखिम वाले अनुरोधों की अनुमति नहीं दी जा सकती। इस अनुरोध की अनुमति स्वयं कंप्यूटर पर या ANet Inbox के साथ पेयर किए गए फ़ोन या कंप्यूटर पर दें।",
   "anetLink.answer.refused": "ANet Inbox ने उत्तर स्वीकार नहीं किया ({reason})।",
   "anetLink.answer.failed": "उत्तर भेजा नहीं जा सका। फिर से प्रयास करें।",
   "anetLink.conversations.title": "बातचीत",
@@ -7814,6 +7928,19 @@ const hiIN: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox ने संदेश स्वीकार नहीं किया ({reason})।",
   "anetLink.compose.failed": "संदेश भेजा नहीं जा सका। फिर से प्रयास करें।",
   "anetLink.compose.tooLong": "संदेश {max} वर्णों से लंबा है।",
+  "anetLink.permissionBridge.setting": "ANet Inbox के माध्यम से अनुमति अनुरोध मेरे डिवाइस पर भेजें",
+  "anetLink.permissionBridge.settingDescription":
+    "जब कोई एजेंट अनुमति माँगता है, तो अनुरोध ANet Inbox के साथ पेयर किए गए डिवाइस पर भी भेजा जाता है और पहला उत्तर लागू होता है। डिवाइस पर एक बार अनुमति दी जा सकती है या अनुरोध अस्वीकार किया जा सकता है। ANet Inbox के बिना इस सेटिंग का कोई प्रभाव नहीं है।",
+  "anetLink.permissionBridge.saveError": "सेटिंग सहेजी नहीं जा सकी।",
+  "anetLink.permissionBridge.allowed":
+    "{tool} की अनुमति ANet Inbox के माध्यम से {device} पर एक बार दी गई।",
+  "anetLink.permissionBridge.denied":
+    "{tool} की अनुमति ANet Inbox के माध्यम से {device} पर अस्वीकार की गई।",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर एक बार दी गई।",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} की अनुमति ANet Inbox के माध्यम से पेयर किए गए एक डिवाइस पर अस्वीकार की गई।",
+  ...anetServicesMessagesHiIN,
 };
 
 export default hiIN;

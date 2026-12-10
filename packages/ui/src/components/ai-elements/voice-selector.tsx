@@ -26,14 +26,13 @@ import {
   MarsIcon,
   MarsStrokeIcon,
   NonBinaryIcon,
-  PauseIcon,
-  PlayIcon,
   TransgenderIcon,
   VenusAndMarsIcon,
   VenusIcon,
 } from "lucide-react";
 import type { ComponentProps, ReactNode } from "react";
 import { createContext, useCallback, useContext, useMemo } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 interface VoiceSelectorContextValue {
   value: string | undefined;
@@ -278,137 +277,18 @@ export const VoiceSelectorAccent = ({
   children,
   ...props
 }: VoiceSelectorAccentProps) => {
-  let emoji: string | null = null;
-
-  switch (value) {
-    case "american": {
-      emoji = "🇺🇸";
-      break;
-    }
-    case "british": {
-      emoji = "🇬🇧";
-      break;
-    }
-    case "australian": {
-      emoji = "🇦🇺";
-      break;
-    }
-    case "canadian": {
-      emoji = "🇨🇦";
-      break;
-    }
-    case "irish": {
-      emoji = "🇮🇪";
-      break;
-    }
-    case "scottish": {
-      emoji = "🏴󠁧󠁢󠁳󠁣󠁴󠁿";
-      break;
-    }
-    case "indian": {
-      emoji = "🇮🇳";
-      break;
-    }
-    case "south-african": {
-      emoji = "🇿🇦";
-      break;
-    }
-    case "new-zealand": {
-      emoji = "🇳🇿";
-      break;
-    }
-    case "spanish": {
-      emoji = "🇪🇸";
-      break;
-    }
-    case "french": {
-      emoji = "🇫🇷";
-      break;
-    }
-    case "german": {
-      emoji = "🇩🇪";
-      break;
-    }
-    case "italian": {
-      emoji = "🇮🇹";
-      break;
-    }
-    case "portuguese": {
-      emoji = "🇵🇹";
-      break;
-    }
-    case "brazilian": {
-      emoji = "🇧🇷";
-      break;
-    }
-    case "mexican": {
-      emoji = "🇲🇽";
-      break;
-    }
-    case "argentinian": {
-      emoji = "🇦🇷";
-      break;
-    }
-    case "japanese": {
-      emoji = "🇯🇵";
-      break;
-    }
-    case "chinese": {
-      emoji = "🇨🇳";
-      break;
-    }
-    case "korean": {
-      emoji = "🇰🇷";
-      break;
-    }
-    case "russian": {
-      emoji = "🇷🇺";
-      break;
-    }
-    case "arabic": {
-      emoji = "🇸🇦";
-      break;
-    }
-    case "dutch": {
-      emoji = "🇳🇱";
-      break;
-    }
-    case "swedish": {
-      emoji = "🇸🇪";
-      break;
-    }
-    case "norwegian": {
-      emoji = "🇳🇴";
-      break;
-    }
-    case "danish": {
-      emoji = "🇩🇰";
-      break;
-    }
-    case "finnish": {
-      emoji = "🇫🇮";
-      break;
-    }
-    case "polish": {
-      emoji = "🇵🇱";
-      break;
-    }
-    case "turkish": {
-      emoji = "🇹🇷";
-      break;
-    }
-    case "greek": {
-      emoji = "🇬🇷";
-      break;
-    }
-    default: {
-      emoji = null;
-    }
-  }
+  // 口音以文字表示（不用国旗表情）：值按连字符拆词并首字母大写，例如 south-african 显示为 South African。
+  const accentLabel = value
+    ? value
+        .split("-")
+        .filter(Boolean)
+        .map((word) => word.charAt(0).toUpperCase() + word.slice(1))
+        .join(" ")
+    : null;
 
   return (
     <span className={cn("text-muted-foreground text-ui-base", className)} {...props}>
-      {children ?? emoji}
+      {children ?? accentLabel}
     </span>
   );
 };
@@ -469,7 +349,7 @@ export const VoiceSelectorBullet = ({
     className={cn("select-none text-border", className)}
     {...props}
   >
-    &bull;
+    &middot;
   </span>
 );
 
@@ -499,13 +379,11 @@ export const VoiceSelectorPreview = ({
     [onClick, onPlay]
   );
 
-  let icon = <PlayIcon className="size-3" />;
-
-  if (loading) {
-    icon = <Spinner className="size-3" />;
-  } else if (playing) {
-    icon = <PauseIcon className="size-3" />;
-  }
+  const icon = loading ? (
+    <Spinner className="size-3" />
+  ) : (
+    <MorphIcon icon={playing ? "pause" : "play"} className="size-3" />
+  );
 
   return (
     <Button

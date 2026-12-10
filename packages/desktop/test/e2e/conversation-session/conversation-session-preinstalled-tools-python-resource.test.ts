@@ -48,7 +48,7 @@ describe("Python 真实预装资源（待审核）", () => {
     );
     expect(imported.stdout.trim()).toBe("delete-probe");
     for (const locale of ["zh-CN", "en-US"] as const) {
-      for (const theme of ["zai-dark", "zai-light"] as const) {
+      for (const theme of ["anet-dark", "anet-light"] as const) {
         await setPluginPresentation({ locale, theme, width: 760, height: 640 });
         await card.$('[data-testid="preinstalled-tools-delete"]').click();
         const confirmation = $('[data-testid="preinstalled-tools-delete-confirm"]');

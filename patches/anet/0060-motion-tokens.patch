@@ -1,0 +1,1561 @@
+Subject: Motion tokens for all transitions
+
+packages/ui/src/anet-motion.css defines the motion tokens once: 150 ms
+for small elements, 250 ms for views, cubic-bezier(0.22, 1, 0.36, 1),
+8 px offsets, with classes for dropdowns, modals, overlays, sheets,
+tooltips, accordions and pages. Under reduced motion, movement and
+scaling are removed and fades stay short.
+
+The dialog, popover, menu, select, tooltip, accordion, tabs, toast and
+bottom-sheet primitives use them; the workspace views fade up 8 px on
+entry; 55 ad hoc durations and easings and seven motion configurations
+are replaced. Ambient loops (spinners, shimmer, caret) and one-off
+highlight animations are unchanged.
+
+Test: motionTokens.
+
+Files: 52 modified, 3 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/DesktopTopOverlay.tsx b/packages/ui/src/DesktopTopOverlay.tsx
+index 84267ccf..06e71f26 100644
+--- a/packages/ui/src/DesktopTopOverlay.tsx
++++ b/packages/ui/src/DesktopTopOverlay.tsx
+@@ -141,13 +141,13 @@ export function DesktopTopOverlay({
+                 <span
+                   aria-hidden="true"
+                   data-desktop-logo-visual
+-                  className="flex size-5 items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
++                  className="flex size-5 items-center justify-center transition-opacity duration-quick group-hover:opacity-0 group-focus-visible:opacity-0"
+                 >
+                   <ANetOneStartupLogoBadge size="titlebar" animated={false} />
+                 </span>
+                 <MorphIcon
+                   icon={isSidebarVisible ? "panelLeftExpanded" : "panelLeftCollapsed"}
+-                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100"
++                  className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-quick group-hover:opacity-100 group-focus-visible:opacity-100"
+                 />
+               </DesktopTopOverlayActionButton>
+             )}
+@@ -195,7 +195,7 @@ export function DesktopTopOverlay({
+               aria-hidden={!isNewTaskButtonVisible}
+               className={cn(
+                 // 宽度动画会在侧栏已收敛后继续触发布局，完整视图也受影响；这里只淡入淡出。
+-                "inline-flex overflow-hidden transition-opacity duration-300 ease-out",
++                "inline-flex overflow-hidden transition-opacity duration-fast ease-smooth-out",
+                 isNewTaskButtonVisible ? "w-7 opacity-100" : "pointer-events-none w-0 opacity-0",
+               )}
+             >
+diff --git a/packages/ui/src/ToolCallBlocks/QueuedSummaryContent.tsx b/packages/ui/src/ToolCallBlocks/QueuedSummaryContent.tsx
+index 9bf41727..637e7171 100644
+--- a/packages/ui/src/ToolCallBlocks/QueuedSummaryContent.tsx
++++ b/packages/ui/src/ToolCallBlocks/QueuedSummaryContent.tsx
+@@ -1,14 +1,20 @@
+ import { type ReactNode, useEffect, useRef, useState } from "react";
+ import { AnimatePresence, motion } from "motion/react";
+-
+-export const SUMMARY_ROLL_TRANSITION_MS = 300;
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_QUICK_MS,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
++
++// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
++export const SUMMARY_ROLL_TRANSITION_MS = MOTION_DURATION_QUICK_MS;
+ export const SUMMARY_ROLL_HOLD_MS = 500;
+ export const SUMMARY_ROLL_TOTAL_MS = SUMMARY_ROLL_TRANSITION_MS + SUMMARY_ROLL_HOLD_MS;
+ const SUMMARY_ROLL_TIMER_DRIFT_SKIP_MS = 250;
+ const SUMMARY_ROLL_MAX_PENDING = 2;
+ const SUMMARY_ROLL_TRANSITION = {
+   duration: SUMMARY_ROLL_TRANSITION_MS / 1000,
+-  ease: [0.4, 0, 0.2, 1],
++  ease: MOTION_EASE_SMOOTH_OUT,
+ } as const;
+ 
+ function getCurrentTimestamp() {
+@@ -223,9 +229,9 @@ function AnimatedSummaryContent({ content }: { content: SummaryContentSnapshot }
+         <motion.span
+           key={renderedContent.key}
+           className="inline-flex min-w-0 items-center gap-2"
+-          initial={{ y: "0.8em", opacity: 0 }}
++          initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+           animate={{ y: 0, opacity: 1 }}
+-          exit={{ y: "-0.8em", opacity: 0 }}
++          exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+           transition={SUMMARY_ROLL_TRANSITION}
+         >
+           {renderedContent.primaryText}
+diff --git a/packages/ui/src/ToolCallBlocks/ToolCallProgressIndicator.tsx b/packages/ui/src/ToolCallBlocks/ToolCallProgressIndicator.tsx
+index 0e39c72a..cc163c1e 100644
+--- a/packages/ui/src/ToolCallBlocks/ToolCallProgressIndicator.tsx
++++ b/packages/ui/src/ToolCallBlocks/ToolCallProgressIndicator.tsx
+@@ -30,7 +30,7 @@ export function ToolCallProgressIndicator({ progress }: { progress: ToolProgress
+       <span className="relative inline-block h-1 w-16 shrink-0 overflow-hidden rounded-full bg-surface-hover">
+         {fraction !== undefined ? (
+           <span
+-            className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-200"
++            className="absolute inset-y-0 left-0 rounded-full bg-brand transition-[width] duration-quick ease-smooth-out"
+             style={{ width: `${Math.round(fraction * 100)}%` }}
+           />
+         ) : (
+diff --git a/packages/ui/src/ToolCallBlocks/ToolSummaryRow.tsx b/packages/ui/src/ToolCallBlocks/ToolSummaryRow.tsx
+index a3b604b5..675552db 100644
+--- a/packages/ui/src/ToolCallBlocks/ToolSummaryRow.tsx
++++ b/packages/ui/src/ToolCallBlocks/ToolSummaryRow.tsx
+@@ -236,7 +236,7 @@ export function ToolSummaryRow(props: ToolSummaryRowProps) {
+             data-summary-chevron
+             aria-hidden
+             className={cn(
+-              "size-4 text-foreground-subtlest opacity-0 transition-transform transition-opacity duration-200 ease-out will-change-transform group-hover/tool-summary:opacity-100 shrink-0",
++              "size-4 text-foreground-subtlest opacity-0 transition-transform transition-opacity duration-quick ease-smooth-out will-change-transform group-hover/tool-summary:opacity-100 shrink-0",
+               isExpanded ? "rotate-90 opacity-100" : "rotate-0",
+               forceOpen && "opacity-100",
+             )}
+diff --git a/packages/ui/src/TreemappingPane.tsx b/packages/ui/src/TreemappingPane.tsx
+index f4970eb7..1254b79b 100644
+--- a/packages/ui/src/TreemappingPane.tsx
++++ b/packages/ui/src/TreemappingPane.tsx
+@@ -561,7 +561,7 @@ function DirectoryBox({
+       className={cn(
+         // CSS 的 :hover 会同时命中所有祖先目录，子文件 hover 时父目录也会变色。
+         // 目录容器只表达层级和选中态，悬停反馈留给当前文件块，避免父级被子级 hover 牵连。
+-        "flex min-w-0 flex-col rounded-lg border-2 border-border p-2 transition-colors duration-150",
++        "flex min-w-0 flex-col rounded-lg border-2 border-border p-2 transition-colors duration-quick",
+         depth > 0 && "flex-1",
+         selectedPath === node.path && "!border-primary",
+       )}
+@@ -639,7 +639,7 @@ function FileBox({
+       data-selected={selected ? "true" : undefined}
+       style={style}
+       className={cn(
+-        "relative min-w-20 flex-1 self-stretch rounded-md border-2 p-2 text-left text-ui-base transition-colors duration-150 hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none",
++        "relative min-w-20 flex-1 self-stretch rounded-md border-2 p-2 text-left text-ui-base transition-colors duration-quick hover:border-primary/60 focus-visible:border-primary focus-visible:outline-none",
+         "animate-in fade-in zoom-in-95",
+         getFileTone(node.kind),
+         // 最近触达高亮之前使用 ring（box-shadow），点击后的 focus reset 会把它清掉；
+diff --git a/packages/ui/src/WebRemoteControlMobileShell.tsx b/packages/ui/src/WebRemoteControlMobileShell.tsx
+index 6208055e..7917e0ef 100644
+--- a/packages/ui/src/WebRemoteControlMobileShell.tsx
++++ b/packages/ui/src/WebRemoteControlMobileShell.tsx
+@@ -222,7 +222,7 @@ export function WebRemoteControlMobileShell({
+                 {sidePaneContent ? (
+                   <div
+                     className={[
+-                      "absolute inset-0 z-30 transition-opacity duration-200 ease-out",
++                      "absolute inset-0 z-30 transition-opacity duration-fast ease-smooth-out",
+                       isSidePaneOpen ? "opacity-100" : "pointer-events-none opacity-0",
+                     ].join(" ")}
+                     aria-hidden={!isSidePaneOpen}
+@@ -236,7 +236,7 @@ export function WebRemoteControlMobileShell({
+                     />
+                     <div
+                       className={[
+-                        "absolute top-0 right-0 h-full w-[min(88vw,28rem)] max-w-full border-l border-border bg-background shadow-2xl transition-transform duration-200 ease-out",
++                        "absolute top-0 right-0 h-full w-[min(88vw,28rem)] max-w-full border-l border-border bg-background shadow-2xl transition-transform duration-fast ease-smooth-out motion-reduce:transition-none",
+                         isSidePaneOpen ? "translate-x-0" : "translate-x-full",
+                       ].join(" ")}
+                     >
+diff --git a/packages/ui/src/anet-brand.css b/packages/ui/src/anet-brand.css
+index 910ec16e..a226b65a 100644
+--- a/packages/ui/src/anet-brand.css
++++ b/packages/ui/src/anet-brand.css
+@@ -55,7 +55,7 @@
+     U+A720-A7FF;
+ }
+ 
+-/* 字体、圆角与动效：与主题无关。 */
++/* 字体与圆角：与主题无关。 */
+ html:root {
+   /* Inter 是唯一的拉丁字族；中文依次取 Noto Sans CJK SC、Noto Sans SC 与系统字体。 */
+   --font-sans:
+@@ -67,18 +67,7 @@ html:root {
+   --radius-xl: 10px;
+   --radius-2xl: 14px;
+ 
+-  /* transitions.dev：150 与 250 毫秒，同一条曲线，位移 8 像素。 */
+-  --anet-motion-fast: 150ms;
+-  --anet-motion-base: 250ms;
+-  --anet-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
+-  --anet-motion-offset: 8px;
+-  --ease-out: var(--anet-motion-ease);
+-  --default-transition-duration: var(--anet-motion-fast);
+-  --default-transition-timing-function: var(--anet-motion-ease);
+-  --anet-one-reveal-duration: var(--anet-motion-base);
+-  --anet-one-reveal-ease: var(--anet-motion-ease);
+-  --anet-one-enter-duration: var(--anet-motion-base);
+-  --anet-one-enter-ease: var(--anet-motion-ease);
++  /* 动效令牌（transitions.dev）只在 anet-motion.css 中定义。 */
+ 
+   font-family: var(--font-sans);
+ }
+diff --git a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+index bef3c122..ffa2e046 100644
+--- a/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
++++ b/packages/ui/src/anet-link/ui/ANetApprovalsSection.tsx
+@@ -104,7 +104,7 @@ function AskRow({
+   const contextOnly = view.phase === "open" && ask.type !== "approval" && ask.type !== "choice";
+   return (
+     <li
+-      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-250"
++      className="flex min-w-0 flex-col gap-2 py-3 first:pt-0 last:pb-0 motion-safe:animate-in motion-safe:fade-in-0 motion-safe:duration-fast motion-safe:ease-smooth-out"
+       data-testid="anet-ask"
+       data-phase={view.phase}
+     >
+diff --git a/packages/ui/src/anet-motion.css b/packages/ui/src/anet-motion.css
+new file mode 100644
+index 00000000..cd8e31ad
+--- /dev/null
++++ b/packages/ui/src/anet-motion.css
+@@ -0,0 +1,192 @@
++/*
++ * ANet One 动效令牌与过渡（transitions.dev，https://transitions.dev）。
++ *
++ * 按 transitions.dev 的接入方式：先把动效令牌放进 :root（只放一次），再让各个过渡读取语义变量；
++ * 每个过渡都带 prefers-reduced-motion 守卫。品牌只允许两个时长：150 毫秒（小元素：菜单、浮层、
++ * 提示、关闭、图标与文字替换）与 250 毫秒（视图：对话框、面板、页面、标签页、折叠区、通知），
++ * 曲线统一为 cubic-bezier(0.22, 1, 0.36, 1)，位移 8 像素。因此 transitions.dev 中长于 250 毫秒的
++ * 令牌（--duration-medium / slow / very-slow）不引入。JS 动画读取同值的 lib/motionTokens.ts，
++ * 两处数值由工程测试 packages/ui/test/motionTokens.test.ts 核对。
++ *
++ * 选择器用 html:root，与 anet-brand.css 相同，优先级高于上游的 :root 定义，与引入顺序无关。
++ */
++html:root {
++  /* transitions.dev 动效令牌（取 150 与 250 毫秒两档）。 */
++  --duration-quick: 150ms;
++  --duration-fast: 250ms;
++  --ease-smooth-out: cubic-bezier(0.22, 1, 0.36, 1);
++  --distance-base: 8px;
++  --scale-large: 0.96;
++  --scale-medium: 0.97;
++  --scale-small: 0.98;
++  --scale-tiny: 0.99;
++
++  /* transitions.dev 各过渡的语义变量（名称取自其 _root.css）。菜单类浮层属于小元素，开合都用 150 毫秒。 */
++  --dropdown-open-dur: var(--duration-quick);
++  --dropdown-close-dur: var(--duration-quick);
++  --dropdown-pre-scale: var(--scale-medium);
++  --dropdown-closing-scale: var(--scale-tiny);
++  --dropdown-ease: var(--ease-smooth-out);
++  --modal-open-dur: var(--duration-fast);
++  --modal-close-dur: var(--duration-quick);
++  --modal-scale: var(--scale-large);
++  --modal-scale-close: var(--scale-large);
++  --modal-ease: var(--ease-smooth-out);
++  --tt-open-dur: var(--duration-quick);
++  --tt-scale: var(--scale-small);
++  --tt-ease: var(--ease-smooth-out);
++  --toast-open-dur: var(--duration-fast);
++  --toast-close-dur: var(--duration-quick);
++  --toast-distance: var(--distance-base);
++  --acc-dur: var(--duration-fast);
++  --acc-ease: var(--ease-smooth-out);
++  --page-dur: var(--duration-fast);
++  --page-distance: var(--distance-base);
++  --page-ease: var(--ease-smooth-out);
++
++  /* 代码中已有的名称，全部指向上面的令牌。 */
++  --anet-motion-fast: var(--duration-quick);
++  --anet-motion-base: var(--duration-fast);
++  --anet-motion-ease: var(--ease-smooth-out);
++  --anet-motion-offset: var(--distance-base);
++  --ease-out: var(--ease-smooth-out);
++  --default-transition-duration: var(--duration-quick);
++  --default-transition-timing-function: var(--ease-smooth-out);
++  --anet-one-reveal-duration: var(--duration-fast);
++  --anet-one-reveal-ease: var(--ease-smooth-out);
++  --anet-one-enter-duration: var(--duration-fast);
++  --anet-one-enter-ease: var(--ease-smooth-out);
++}
++
++/* 减少动态效果：去掉位移与缩放，只保留短的透明度变化（视图也用 150 毫秒）。 */
++@media (prefers-reduced-motion: reduce) {
++  html:root {
++    --duration-fast: var(--duration-quick);
++    --distance-base: 0px;
++    --scale-large: 1;
++    --scale-medium: 1;
++    --scale-small: 1;
++    --scale-tiny: 1;
++  }
++
++  /* tw-animate 的进出场关键帧读取这些变量；在这里统一归零，覆盖各处的 slide / zoom 类。 */
++  *,
++  ::before,
++  ::after {
++    --tw-enter-translate-x: 0 !important;
++    --tw-enter-translate-y: 0 !important;
++    --tw-enter-scale: 1 !important;
++    --tw-enter-rotate: 0 !important;
++    --tw-enter-blur: 0 !important;
++    --tw-exit-translate-x: 0 !important;
++    --tw-exit-translate-y: 0 !important;
++    --tw-exit-scale: 1 !important;
++    --tw-exit-rotate: 0 !important;
++    --tw-exit-blur: 0 !important;
++  }
++}
++
++/* 令牌工具类：替代 duration-100 / duration-200 / ease-[...] 这类临时取值。 */
++@utility duration-quick {
++  --tw-duration: var(--duration-quick);
++  transition-duration: var(--duration-quick);
++}
++
++@utility duration-fast {
++  --tw-duration: var(--duration-fast);
++  transition-duration: var(--duration-fast);
++}
++
++@utility ease-smooth-out {
++  --tw-ease: var(--ease-smooth-out);
++  transition-timing-function: var(--ease-smooth-out);
++}
++
++/*
++ * 以下 t-* 类按 transitions.dev 的过渡改写为 Radix 的 data-state 写法：Radix 的 Presence 等待
++ * 退出动画结束再卸载，因此沿用 tw-animate 的 enter / exit 关键帧（组件上保留
++ * data-open:animate-in 与 data-closed:animate-out），t-* 类只设置时长、曲线、缩放与位移。
++ */
++
++/* 05 Menu dropdown：菜单、弹出层、下拉选择、右键菜单、悬停卡片。从触发方向位移 8 像素并略微缩放。 */
++@utility t-dropdown {
++  --tw-duration: var(--dropdown-open-dur);
++  --tw-ease: var(--dropdown-ease);
++  --tw-enter-opacity: 0;
++  --tw-enter-scale: var(--dropdown-pre-scale);
++  --tw-exit-opacity: 0;
++  --tw-exit-scale: var(--dropdown-closing-scale);
++
++  &:where([data-side="bottom"]) {
++    --tw-enter-translate-y: calc(var(--distance-base) * -1);
++  }
++  &:where([data-side="top"]) {
++    --tw-enter-translate-y: var(--distance-base);
++  }
++  &:where([data-side="left"]) {
++    --tw-enter-translate-x: var(--distance-base);
++  }
++  &:where([data-side="right"]) {
++    --tw-enter-translate-x: calc(var(--distance-base) * -1);
++  }
++  &:where([data-state="closed"]) {
++    --tw-duration: var(--dropdown-close-dur);
++  }
++}
++
++/* 06 Modal：对话框与确认框，打开 250 毫秒、关闭 150 毫秒，从 0.96 放大。 */
++@utility t-modal {
++  --tw-duration: var(--modal-open-dur);
++  --tw-ease: var(--modal-ease);
++  --tw-enter-opacity: 0;
++  --tw-enter-scale: var(--modal-scale);
++  --tw-exit-opacity: 0;
++  --tw-exit-scale: var(--modal-scale-close);
++
++  &:where([data-state="closed"]) {
++    --tw-duration: var(--modal-close-dur);
++  }
++}
++
++/* 对话框与底部面板的遮罩：与面板同时长，只变透明度。 */
++@utility t-overlay {
++  --tw-duration: var(--modal-open-dur);
++  --tw-ease: var(--modal-ease);
++  --tw-enter-opacity: 0;
++  --tw-exit-opacity: 0;
++
++  &:where([data-state="closed"]) {
++    --tw-duration: var(--modal-close-dur);
++  }
++}
++
++/* 07 Panel reveal 的时长用于底部面板：位移由组件的 slide 类给出（整块从边缘进入）。 */
++@utility t-sheet {
++  --tw-duration: var(--modal-open-dur);
++  --tw-ease: var(--modal-ease);
++
++  &:where([data-state="closed"]) {
++    --tw-duration: var(--modal-close-dur);
++  }
++}
++
++/* 17 Tooltip：延迟后淡入并从 0.98 放大，关闭不做动画（立即消失）。 */
++@utility t-tooltip {
++  --tw-duration: var(--tt-open-dur);
++  --tw-ease: var(--tt-ease);
++  --tw-enter-opacity: 0;
++  --tw-enter-scale: var(--tt-scale);
++}
++
++/* 21 Accordion：折叠区高度动画（Radix 的 accordion / collapsible 关键帧）用视图时长。 */
++@utility t-acc {
++  --tw-duration: var(--acc-dur);
++  --tw-ease: var(--acc-ease);
++}
++
++/* 08 Page side-by-side 的进入一半：视图切换时新视图从下方 8 像素淡入。只在挂载时播放一次。 */
++@utility t-page {
++  animation: enter var(--page-dur) var(--page-ease) both;
++  --tw-enter-opacity: 0;
++  --tw-enter-translate-y: var(--page-distance);
++}
+diff --git a/packages/ui/src/app-shell/AnimatedSidePanePanel.tsx b/packages/ui/src/app-shell/AnimatedSidePanePanel.tsx
+index c01667f0..c8038440 100644
+--- a/packages/ui/src/app-shell/AnimatedSidePanePanel.tsx
++++ b/packages/ui/src/app-shell/AnimatedSidePanePanel.tsx
+@@ -127,8 +127,10 @@ import {
+   SquareTerminalIcon,
+   type LucideIcon,
+ } from "lucide-react";
++import { MOTION_DURATION_FAST_MS } from "@/lib/motionTokens.js";
+ 
+-const PREVIEW_PANE_RESIZE_SETTLE_DELAY_MS = 220;
++// 面板宽度过渡为视图时长（250 毫秒，useAnimatedResizablePanel）；等它结束后再结算。
++const PREVIEW_PANE_RESIZE_SETTLE_DELAY_MS = MOTION_DURATION_FAST_MS + 20;
+ type TabsScrollMaskEdges = {
+   left: boolean;
+   right: boolean;
+@@ -1577,7 +1579,7 @@ export function AnimatedSidePanePanel({
+           ref={panelElementRef}
+           aria-hidden={!isVisible}
+           className={cn(
+-            "h-full w-full min-w-0 border-l border-border bg-background transition-opacity duration-200 ease-out",
++            "h-full w-full min-w-0 border-l border-border bg-background transition-opacity duration-fast ease-smooth-out",
+             isVisible || isScreenshotSurfaceActive
+               ? "opacity-100"
+               : "pointer-events-none opacity-0",
+@@ -1615,7 +1617,7 @@ export function AnimatedSidePanePanel({
+         // 收起后禁用面板 resize target，避免用户绕过显式开关从右侧边缘拖出面板。
+         disabled={isResizeDisabled}
+         className={cn(
+-          "!overflow-hidden transition-opacity duration-200 ease-out motion-reduce:transition-none",
++          "!overflow-hidden transition-opacity duration-fast ease-smooth-out motion-reduce:transition-none",
+           mobileOverlay &&
+             "max-md:!h-full max-md:!w-full max-md:!min-w-0 max-md:!max-w-none max-md:!flex-1 max-md:!basis-auto max-md:border-l",
+           mobileStacked &&
+diff --git a/packages/ui/src/app-shell/AnimatedTerminalPanel.tsx b/packages/ui/src/app-shell/AnimatedTerminalPanel.tsx
+index 323ec38b..460d28f4 100644
+--- a/packages/ui/src/app-shell/AnimatedTerminalPanel.tsx
++++ b/packages/ui/src/app-shell/AnimatedTerminalPanel.tsx
+@@ -115,7 +115,7 @@ export function AnimatedTerminalPanel({
+         // 禁用隐藏终端面板的 resize target，避免用户从边缘把 terminal 拖出来。
+         disabled={isResizeDisabled}
+         className={cn(
+-          "transition-opacity duration-200 ease-out",
++          "transition-opacity duration-fast ease-smooth-out",
+           isVisible ? "opacity-100" : "pointer-events-none opacity-0",
+         )}
+       >
+diff --git a/packages/ui/src/app-shell/WorkflowWorkspaceCard.tsx b/packages/ui/src/app-shell/WorkflowWorkspaceCard.tsx
+index c9d2101c..22cec951 100644
+--- a/packages/ui/src/app-shell/WorkflowWorkspaceCard.tsx
++++ b/packages/ui/src/app-shell/WorkflowWorkspaceCard.tsx
+@@ -349,7 +349,7 @@ export const WorkflowWorkspaceCard = memo(function WorkflowWorkspaceCard({
+           {expandable ? (
+             <ChevronRightIcon
+               className={cn(
+-                "ml-0.5 size-3.5 shrink-0 self-center text-foreground-subtlest opacity-0 transition-[opacity,transform] duration-[160ms] group-hover/ws:opacity-100 group-focus-visible/ws:opacity-100",
++                "ml-0.5 size-3.5 shrink-0 self-center text-foreground-subtlest opacity-0 transition-[opacity,transform] duration-quick ease-smooth-out group-hover/ws:opacity-100 group-focus-visible/ws:opacity-100",
+                 open && "rotate-90 opacity-100",
+               )}
+             />
+diff --git a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+index b8d6c08c..09549540 100644
+--- a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
++++ b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+@@ -2344,7 +2344,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+           workspaceMainView === "automations" && !isWebRemoteControlShell ? (
+             <main
+               id={AUTOMATIONS_TOAST_ANCHOR_ID}
+-              className="flex h-full min-h-0 flex-1 flex-col bg-background"
++              className="t-page flex h-full min-h-0 flex-1 flex-col bg-background"
+             >
+               <AutomationsMainBreadcrumbFrame
+                 isDesktop={Boolean(isDesktop)}
+@@ -2411,7 +2411,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+               </div>
+             </main>
+           ) : workspaceMainView === "plugin-store" && !isWebRemoteControlShell ? (
+-            <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
++            <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+               <AutomationsMainBreadcrumbFrame
+                 isDesktop={Boolean(isDesktop)}
+                 leadingInsetClassName={topOverlayLeadingInsetClassName}
+@@ -2542,7 +2542,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+           data-workspace-sidebar-panel="true"
+           id="sidebar"
+           className={cn(
+-            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-200 ease-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity motion-reduce:transition-none",
++            "w-[var(--workspace-sidebar-panel-width)] max-w-[50%] flex-none overflow-hidden duration-fast ease-smooth-out transition-[width,opacity] data-[workspace-sidebar-resizing=true]:transition-opacity motion-reduce:transition-none",
+             // Bugfix：性能优化曾删掉展开/收起的宽度过渡，导致侧栏瞬切。
+             // 恢复原动画；拖动仍直接跟手，不把指针位移变成延迟的尺寸过渡。
+             isWebRemoteControlShell &&
+@@ -2808,7 +2808,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+                         {workspaceMainView === "automations" && !isWebRemoteControlShell ? (
+                           <main
+                             id={AUTOMATIONS_TOAST_ANCHOR_ID}
+-                            className="flex h-full min-h-0 flex-1 flex-col bg-background"
++                            className="t-page flex h-full min-h-0 flex-1 flex-col bg-background"
+                           >
+                             <AutomationsMainBreadcrumbFrame
+                               isDesktop={Boolean(isDesktop)}
+@@ -2863,7 +2863,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+                             </AutomationsMainBreadcrumbFrame>
+                           </main>
+                         ) : workspaceMainView === "plugin-store" && !isWebRemoteControlShell ? (
+-                          <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
++                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+                             <AutomationsMainBreadcrumbFrame
+                               isDesktop={Boolean(isDesktop)}
+                               leadingInsetClassName={topOverlayLeadingInsetClassName}
+@@ -2895,7 +2895,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+                             </AutomationsMainBreadcrumbFrame>
+                           </main>
+                         ) : workspaceMainView === "anet" && anetInboxService ? (
+-                          <main className="flex h-full min-h-0 flex-1 flex-col bg-background">
++                          <main className="t-page flex h-full min-h-0 flex-1 flex-col bg-background">
+                             <AutomationsMainBreadcrumbFrame
+                               isDesktop={Boolean(isDesktop)}
+                               leadingInsetClassName={topOverlayLeadingInsetClassName}
+diff --git a/packages/ui/src/app-shell/useAnimatedResizablePanel.ts b/packages/ui/src/app-shell/useAnimatedResizablePanel.ts
+index 4036529f..1bc4b394 100644
+--- a/packages/ui/src/app-shell/useAnimatedResizablePanel.ts
++++ b/packages/ui/src/app-shell/useAnimatedResizablePanel.ts
+@@ -100,8 +100,8 @@ export function useAnimatedResizablePanel({
+ 
+ const WIDTH_TRANSITION_CLASSES = [
+   "transition-[flex-grow]",
+-  "duration-200",
+-  "ease-out",
++  "duration-fast",
++  "ease-smooth-out",
+   "motion-reduce:transition-none",
+ ];
+ 
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/parts.tsx b/packages/ui/src/app-shell/workflow-artifacts/presets/parts.tsx
+index 8305ef4c..61af7d2c 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/parts.tsx
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/parts.tsx
+@@ -24,7 +24,7 @@ export type PresetLabels = {
+  * `motion-reduce` 下整个关掉。
+  */
+ export const REVEAL_ANIMATION_CLASS =
+-  "animate-in fade-in duration-300 ease-out motion-reduce:animate-none";
++  "animate-in fade-in duration-fast ease-smooth-out motion-reduce:animate-none";
+ 
+ /** 一条数据都没有时的占位。压到最低存在感：看板本身在运行期就是会先空着的。 */
+ export function PresetEmpty({ label, compact }: { label: string; compact?: boolean }) {
+diff --git a/packages/ui/src/chat-input-toolbar/ComposerTriggerTransition.tsx b/packages/ui/src/chat-input-toolbar/ComposerTriggerTransition.tsx
+index c35ea961..0848ad9a 100644
+--- a/packages/ui/src/chat-input-toolbar/ComposerTriggerTransition.tsx
++++ b/packages/ui/src/chat-input-toolbar/ComposerTriggerTransition.tsx
+@@ -1,5 +1,10 @@
+ import type { ReactNode } from "react";
+ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_QUICK_S,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
+ 
+ export function ComposerTriggerTransition({
+   open,
+@@ -16,10 +21,16 @@ export function ComposerTriggerTransition({
+           key={open ? "open" : "closed"}
+           data-composer-trigger-frame={open ? "open" : "closed"}
+           className="relative flex h-[1.3em] w-full min-w-0 items-center gap-1 group-data-[composer-model-icon=true]/toolbar:transform-none! group-data-[composer-model-icon=true]/toolbar:opacity-100!"
+-          initial={{ y: reducedMotion ? 0 : "0.75em", opacity: reducedMotion ? 1 : 0 }}
++          initial={{
++            y: reducedMotion ? 0 : MOTION_DISTANCE_BASE_PX,
++            opacity: reducedMotion ? 1 : 0,
++          }}
+           animate={{ y: 0, opacity: 1 }}
+-          exit={{ y: reducedMotion ? 0 : "-0.75em", opacity: reducedMotion ? 1 : 0 }}
+-          transition={{ duration: reducedMotion ? 0 : 0.2, ease: [0.4, 0, 0.2, 1] }}
++          exit={{ y: reducedMotion ? 0 : -MOTION_DISTANCE_BASE_PX, opacity: reducedMotion ? 1 : 0 }}
++          transition={{
++            duration: reducedMotion ? 0 : MOTION_DURATION_QUICK_S,
++            ease: MOTION_EASE_SMOOTH_OUT,
++          }}
+         >
+           {children}
+         </motion.span>
+diff --git a/packages/ui/src/chat-input-toolbar/RollingToolbarLabel.tsx b/packages/ui/src/chat-input-toolbar/RollingToolbarLabel.tsx
+index 3bfaae95..25514580 100644
+--- a/packages/ui/src/chat-input-toolbar/RollingToolbarLabel.tsx
++++ b/packages/ui/src/chat-input-toolbar/RollingToolbarLabel.tsx
+@@ -1,10 +1,16 @@
+ import { useEffect, useState } from "react";
+ import { AnimatePresence, motion } from "motion/react";
+ import { cn } from "@/components/lib/utils.js";
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_QUICK_S,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
+ 
++// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
+ const LABEL_ROLL_TRANSITION = {
+-  duration: 0.2,
+-  ease: [0.4, 0, 0.2, 1],
++  duration: MOTION_DURATION_QUICK_S,
++  ease: MOTION_EASE_SMOOTH_OUT,
+ } as const;
+ 
+ function usePrefersReducedMotion() {
+@@ -77,9 +83,9 @@ export function RollingToolbarLabel({
+           <motion.span
+             key={label}
+             className="inline-flex min-w-0 whitespace-nowrap leading-[1.25]"
+-            initial={{ y: "0.75em", opacity: 0 }}
++            initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+             animate={{ y: 0, opacity: 1 }}
+-            exit={{ y: "-0.75em", opacity: 0 }}
++            exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+             transition={LABEL_ROLL_TRANSITION}
+           >
+             {content}
+diff --git a/packages/ui/src/chat-input-toolbar/ThoughtLevelCycleControl.tsx b/packages/ui/src/chat-input-toolbar/ThoughtLevelCycleControl.tsx
+index e0160975..ee915f0e 100644
+--- a/packages/ui/src/chat-input-toolbar/ThoughtLevelCycleControl.tsx
++++ b/packages/ui/src/chat-input-toolbar/ThoughtLevelCycleControl.tsx
+@@ -212,7 +212,7 @@ export function ThoughtLevelCycleControl({
+       >
+         <span
+           className={cn(
+-            "absolute bottom-0 left-0 w-full rounded-full bg-success transition-[height] duration-300 ease-[cubic-bezier(0.34,1.56,0.64,1)]",
++            "absolute bottom-0 left-0 w-full rounded-full bg-success transition-[height] duration-quick ease-smooth-out",
+             progressPercent > 0 ? "min-h-1" : undefined,
+           )}
+           style={{ height: `${progressPercent}%` }}
+diff --git a/packages/ui/src/chat-input-toolbar/composer-thought-slider.css b/packages/ui/src/chat-input-toolbar/composer-thought-slider.css
+index 7e7488d6..765ae879 100644
+--- a/packages/ui/src/chat-input-toolbar/composer-thought-slider.css
++++ b/packages/ui/src/chat-input-toolbar/composer-thought-slider.css
+@@ -16,12 +16,12 @@
+ /* 拖拽也是离散档位切换，禁用过渡会造成跳动；保留与点击一致的短过渡。 */
+ .composer-thought-slider-thumb {
+   background: var(--composer-thought-slider-thumb);
+-  transition: left 120ms ease-out;
++  transition: left var(--duration-quick) var(--ease-smooth-out);
+ }
+ 
+ .composer-thought-slider-fill {
+   background: var(--color-success);
+-  transition: width 120ms ease-out;
++  transition: width var(--duration-quick) var(--ease-smooth-out);
+ }
+ 
+ /* 普通档和入口竖条共用 Highspeed 蓝色，避免渐变退场后回到普通模型的绿色。 */
+@@ -37,7 +37,7 @@
+   inset: 0;
+   border-radius: inherit;
+   opacity: 0;
+-  transition: opacity 200ms ease-out;
++  transition: opacity var(--duration-quick) var(--ease-smooth-out);
+   /* 沿较短色相路径经过青色，保留高饱和度，避免中段发灰。 */
+   background: linear-gradient(
+     270deg in oklch shorter hue,
+@@ -84,8 +84,8 @@
+   background: var(--color-foreground-subtlest);
+   scale: 1;
+   transition:
+-    scale 120ms ease-out,
+-    opacity 120ms ease-out;
++    scale var(--duration-quick) var(--ease-smooth-out),
++    opacity var(--duration-quick) var(--ease-smooth-out);
+ }
+ 
+ .composer-thought-slider-stop[data-filled="true"] {
+diff --git a/packages/ui/src/components/ai-elements/attachments.tsx b/packages/ui/src/components/ai-elements/attachments.tsx
+index 8c88aa31..2757f348 100644
+--- a/packages/ui/src/components/ai-elements/attachments.tsx
++++ b/packages/ui/src/components/ai-elements/attachments.tsx
+@@ -464,7 +464,7 @@ export const AttachmentRemove = ({
+     return (
+       <span
+         className={cn(
+-          "pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center transition-opacity duration-150 ease-out",
++          "pointer-events-none absolute inset-y-0 right-0 z-10 flex items-center transition-opacity duration-quick ease-smooth-out",
+           alwaysVisible
+             ? "opacity-100"
+             : "opacity-0 group-hover:opacity-100 focus-within:opacity-100",
+diff --git a/packages/ui/src/components/ai-elements/markdown-table.tsx b/packages/ui/src/components/ai-elements/markdown-table.tsx
+index 7195127c..289af27d 100644
+--- a/packages/ui/src/components/ai-elements/markdown-table.tsx
++++ b/packages/ui/src/components/ai-elements/markdown-table.tsx
+@@ -1254,7 +1254,7 @@ export function MarkdownTable({ className, children, node: _node, ...props }: Ma
+           // overflow 测量变化时只切换可见性，保留节点和纵向占位，避免扰动 timeline 高度。
+           style={{ width: scrollbarWidth }}
+           className={cn(
+-            "pointer-events-none py-1 opacity-0 transition-opacity duration-200 ease-out motion-reduce:transition-none",
++            "pointer-events-none py-1 opacity-0 transition-opacity duration-quick ease-smooth-out motion-reduce:transition-none",
+             virtualScrollbarVisible
+               ? "visible group-hover/markdown-table-frame:pointer-events-auto group-hover/markdown-table-frame:opacity-100"
+               : "invisible",
+diff --git a/packages/ui/src/components/ai-elements/speech-input.tsx b/packages/ui/src/components/ai-elements/speech-input.tsx
+index e5f755cb..4529d019 100644
+--- a/packages/ui/src/components/ai-elements/speech-input.tsx
++++ b/packages/ui/src/components/ai-elements/speech-input.tsx
+@@ -309,7 +309,7 @@ export const SpeechInput = ({
+       {/* Main record button */}
+       <Button
+         className={cn(
+-          "relative z-10 rounded-full transition-all duration-300",
++          "relative z-10 rounded-full transition-all duration-quick",
+           isListening
+             ? "bg-destructive text-white hover:bg-destructive/80 hover:text-white"
+             : "bg-primary text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground",
+diff --git a/packages/ui/src/components/ai-elements/web-preview.tsx b/packages/ui/src/components/ai-elements/web-preview.tsx
+index 8eb4868d..da873bc0 100644
+--- a/packages/ui/src/components/ai-elements/web-preview.tsx
++++ b/packages/ui/src/components/ai-elements/web-preview.tsx
+@@ -208,7 +208,10 @@ export const WebPreviewConsole = ({
+         >
+           Console
+           <ChevronDownIcon
+-            className={cn("h-4 w-4 transition-transform duration-200", consoleOpen && "rotate-180")}
++            className={cn(
++              "h-4 w-4 transition-transform duration-quick",
++              consoleOpen && "rotate-180",
++            )}
+           />
+         </Button>
+       </CollapsibleTrigger>
+diff --git a/packages/ui/src/components/mobile-ui/bottom-sheet.tsx b/packages/ui/src/components/mobile-ui/bottom-sheet.tsx
+index c514c42f..6ea54e91 100644
+--- a/packages/ui/src/components/mobile-ui/bottom-sheet.tsx
++++ b/packages/ui/src/components/mobile-ui/bottom-sheet.tsx
+@@ -26,12 +26,12 @@ function BottomSheetContent({ className, children, ...props }: BottomSheetConten
+     <DialogPrimitive.Portal>
+       <DialogPrimitive.Overlay
+         data-slot="bottom-sheet-overlay"
+-        className="fixed inset-0 z-50 bg-black/45 duration-150 data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0"
++        className="fixed inset-0 z-50 bg-black/45 t-overlay data-open:animate-in data-closed:animate-out"
+       />
+       <DialogPrimitive.Content
+         data-slot="bottom-sheet-content"
+         className={cn(
+-          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border-t border-popover-border bg-popover pb-[calc(env(safe-area-inset-bottom)+12px)] text-foreground shadow-2xl outline-none duration-200 data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
++          "fixed inset-x-0 bottom-0 z-50 mx-auto flex max-h-[85dvh] w-full max-w-md flex-col rounded-t-2xl border-t border-popover-border bg-popover pb-[calc(env(safe-area-inset-bottom)+12px)] text-foreground shadow-2xl outline-none t-sheet data-open:animate-in data-open:slide-in-from-bottom data-closed:animate-out data-closed:slide-out-to-bottom",
+           className,
+         )}
+         {...props}
+diff --git a/packages/ui/src/components/ui/accordion.tsx b/packages/ui/src/components/ui/accordion.tsx
+index 08ff6a59..b64a050f 100644
+--- a/packages/ui/src/components/ui/accordion.tsx
++++ b/packages/ui/src/components/ui/accordion.tsx
+@@ -64,7 +64,7 @@ function AccordionContent({
+   return (
+     <AccordionPrimitive.Content
+       data-slot="accordion-content"
+-      className="overflow-hidden px-2 text-ui-base/relaxed data-open:animate-accordion-down data-closed:animate-accordion-up"
++      className="overflow-hidden px-2 text-ui-base/relaxed t-acc data-open:animate-accordion-down data-closed:animate-accordion-up"
+       {...props}
+     >
+       <div
+diff --git a/packages/ui/src/components/ui/alert-dialog.tsx b/packages/ui/src/components/ui/alert-dialog.tsx
+index fdfc35a7..94d7ba90 100644
+--- a/packages/ui/src/components/ui/alert-dialog.tsx
++++ b/packages/ui/src/components/ui/alert-dialog.tsx
+@@ -27,7 +27,7 @@ function AlertDialogOverlay({
+       data-slot="alert-dialog-overlay"
+       className={cn(
+         // Linux 旧标题栏避让会留下未遮罩的顶部亮条；确认弹窗也应覆盖完整窗口。
+-        "fixed inset-0 isolate z-50 bg-black/60 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
++        "fixed inset-0 isolate z-50 bg-black/60 t-overlay supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-closed:animate-out",
+         className,
+       )}
+       {...props}
+@@ -45,7 +45,7 @@ function AlertDialogContent({
+       <AlertDialogPrimitive.Content
+         data-slot="alert-dialog-content"
+         className={cn(
+-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl border-none bg-popover/98 p-5 text-ui-base/relaxed text-foreground ring-border shadow-2xl duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 sm:max-w-md",
++          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] -translate-x-1/2 -translate-y-1/2 gap-5 rounded-2xl border-none bg-popover/98 p-5 text-ui-base/relaxed text-foreground ring-border shadow-2xl t-modal outline-none data-open:animate-in data-closed:animate-out sm:max-w-md",
+           className,
+         )}
+         {...props}
+diff --git a/packages/ui/src/components/ui/collapsible.tsx b/packages/ui/src/components/ui/collapsible.tsx
+index 08da5f7c..6adf59e9 100644
+--- a/packages/ui/src/components/ui/collapsible.tsx
++++ b/packages/ui/src/components/ui/collapsible.tsx
+@@ -21,14 +21,14 @@ function CollapsibleContent({
+       data-slot="collapsible-content"
+       className={cn(
+         "overflow-hidden",
+-        "data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up data-[state=closed]:[animation-fill-mode:forwards] transition-none duration-300 ease-in-out",
++        "data-[state=open]:animate-collapsible-down data-[state=closed]:animate-collapsible-up data-[state=closed]:[animation-fill-mode:forwards] transition-none t-acc",
+         "data-[state=open]:[&>div]:animate-in data-[state=open]:[&>div]:fade-in-0",
+         "data-[state=closed]:[&>div]:animate-out data-[state=closed]:[&>div]:fade-out-0 data-[state=closed]:[&>div]:[animation-fill-mode:forwards]",
+         className,
+       )}
+       {...props}
+     >
+-      <div className="transition-none duration-300 ease-in-out [--radix-collapsible-content-height:initial] [--radix-collapsible-content-width:initial]">
++      <div className="transition-none t-acc [--radix-collapsible-content-height:initial] [--radix-collapsible-content-width:initial]">
+         {/* 折叠尺寸只供外层高度动画消费；继承到大型详情子树会在测量更新时
+             使无关后代重算样式。内部截断继承，嵌套折叠仍使用自身的测量值。 */}
+         {/* Bugfix: 大会话 resize trace 显示 collapsible 动画层只设置 duration/ease 时，
+diff --git a/packages/ui/src/components/ui/context-menu.tsx b/packages/ui/src/components/ui/context-menu.tsx
+index 2036e8ce..9b5c95b0 100644
+--- a/packages/ui/src/components/ui/context-menu.tsx
++++ b/packages/ui/src/components/ui/context-menu.tsx
+@@ -39,7 +39,7 @@ function ContextMenuContent({
+         }}
+         className={cn(
+           // 右键菜单与 Dropdown 共用菜单语言，也必须高于仅提供说明的 tooltip。
+-          "z-[60] flex flex-col gap-0.5 min-w-44 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++          "z-[60] flex flex-col gap-0.5 min-w-44 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md t-dropdown data-open:animate-in data-closed:animate-out",
+           className,
+         )}
+         {...props}
+@@ -120,7 +120,7 @@ function ContextMenuSubContent({
+     <ContextMenuPrimitive.SubContent
+       data-slot="context-menu-sub-content"
+       className={cn(
+-        "z-[60] flex flex-col gap-0.5 min-w-32 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++        "z-[60] flex flex-col gap-0.5 min-w-32 origin-(--radix-context-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md t-dropdown data-open:animate-in data-closed:animate-out",
+         className,
+       )}
+       {...props}
+diff --git a/packages/ui/src/components/ui/dialog.tsx b/packages/ui/src/components/ui/dialog.tsx
+index e83249b1..127670b3 100644
+--- a/packages/ui/src/components/ui/dialog.tsx
++++ b/packages/ui/src/components/ui/dialog.tsx
+@@ -37,7 +37,7 @@ function DialogOverlay({
+       className={cn(
+         // Linux 旧标题栏避让让模态遮罩从 48px 以下开始，窗口顶部仍保持高亮且 tooltip 可见。
+         // renderer 自绘窗控位于同一窗口，模态态应与其它平台一致覆盖完整视口。
+-        "fixed inset-0 isolate z-50 bg-black/60 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
++        "fixed inset-0 isolate z-50 bg-black/60 t-overlay supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-closed:animate-out",
+         className,
+       )}
+       {...props}
+@@ -70,7 +70,7 @@ function DialogContent({
+           // max-width（日文反馈窗口在 480px 窗口下内容 501px > 弹窗 446px），溢出部分被裁，
+           // 聚焦时还会被浏览器横向滚动导致左侧被截。这里把列轨道固定为 minmax(0,1fr)，
+           // 内容宽度永远不超过弹窗，由内部元素自行换行或截断。见 docs/ui/feedback-dialog-narrow-window-layout.md。
+-          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-popover-border bg-popover p-4 text-ui-base/relaxed text-foreground shadow-md duration-100 outline-none data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 [app-region:no-drag]",
++          "fixed top-1/2 left-1/2 z-50 grid w-full max-w-[calc(100%-2rem)] grid-cols-[minmax(0,1fr)] -translate-x-1/2 -translate-y-1/2 gap-4 rounded-2xl border border-popover-border bg-popover p-4 text-ui-base/relaxed text-foreground shadow-md t-modal outline-none data-open:animate-in data-closed:animate-out [app-region:no-drag]",
+           className,
+         )}
+         {...props}
+diff --git a/packages/ui/src/components/ui/dropdown-menu.tsx b/packages/ui/src/components/ui/dropdown-menu.tsx
+index 74e48ba6..8bd6966d 100644
+--- a/packages/ui/src/components/ui/dropdown-menu.tsx
++++ b/packages/ui/src/components/ui/dropdown-menu.tsx
+@@ -56,7 +56,7 @@ function DropdownMenuContent({
+           // 全仓 40+ 处调用因此各自传 w-*/min-w-* 兜底。菜单不是 Select，宽度应按内容撑开
+           // （Radix popper 外层是 min-width:max-content），只保留 min-w-32 下限，并用可用宽度
+           // 变量做上限，窄屏 Web 端长文案才回退折行而不是撑出视口。
+-          "z-[60] flex flex-col gap-0.5 max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 text-foreground !shadow-md focus:!shadow-md focus-visible:!shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-[state=closed]:overflow-hidden data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++          "z-[60] flex flex-col gap-0.5 max-h-(--radix-dropdown-menu-content-available-height) max-w-(--radix-dropdown-menu-content-available-width) min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 text-foreground !shadow-md focus:!shadow-md focus-visible:!shadow-md t-dropdown data-[state=closed]:overflow-hidden data-open:animate-in data-closed:animate-out",
+           className,
+         )}
+         {...props}
+@@ -264,7 +264,7 @@ function DropdownMenuSubContent({
+     <DropdownMenuPrimitive.SubContent
+       data-slot="dropdown-menu-sub-content"
+       className={cn(
+-        "z-[60] flex flex-col gap-0.5 min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground !shadow-md focus:!shadow-md focus-visible:!shadow-md duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++        "z-[60] flex flex-col gap-0.5 min-w-32 origin-(--radix-dropdown-menu-content-transform-origin) overflow-hidden rounded-lg border border-popover-border bg-menu p-1 text-foreground !shadow-md focus:!shadow-md focus-visible:!shadow-md t-dropdown data-open:animate-in data-closed:animate-out",
+         className,
+       )}
+       {...props}
+diff --git a/packages/ui/src/components/ui/flip-metric-value.tsx b/packages/ui/src/components/ui/flip-metric-value.tsx
+index af945430..e6bb9157 100644
+--- a/packages/ui/src/components/ui/flip-metric-value.tsx
++++ b/packages/ui/src/components/ui/flip-metric-value.tsx
+@@ -1,10 +1,11 @@
+ import { useEffect, useMemo, useState } from "react";
+ import { AnimatePresence, motion } from "motion/react";
+ import { cn } from "@/components/lib/utils.js";
++import { MOTION_DURATION_QUICK_S, MOTION_EASE_SMOOTH_OUT } from "@/lib/motionTokens.js";
+ 
+ const FLIP_TRANSITION = {
+-  duration: 0.16,
+-  ease: [0.4, 0, 0.2, 1],
++  duration: MOTION_DURATION_QUICK_S,
++  ease: MOTION_EASE_SMOOTH_OUT,
+ } as const;
+ 
+ function usePrefersReducedMotion() {
+diff --git a/packages/ui/src/components/ui/hover-card.tsx b/packages/ui/src/components/ui/hover-card.tsx
+index 6b769689..945c1b28 100644
+--- a/packages/ui/src/components/ui/hover-card.tsx
++++ b/packages/ui/src/components/ui/hover-card.tsx
+@@ -31,7 +31,7 @@ function HoverCardContent({
+         align={align}
+         sideOffset={sideOffset}
+         className={cn(
+-          "z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-lg bg-popover p-2.5 text-ui-base/relaxed text-popover-foreground shadow-md outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++          "z-50 w-72 origin-(--radix-hover-card-content-transform-origin) rounded-lg bg-popover p-2.5 text-ui-base/relaxed text-popover-foreground shadow-md outline-hidden t-dropdown data-open:animate-in data-closed:animate-out",
+           className,
+         )}
+         {...props}
+diff --git a/packages/ui/src/components/ui/popover.tsx b/packages/ui/src/components/ui/popover.tsx
+index 85c693b4..95b073a9 100644
+--- a/packages/ui/src/components/ui/popover.tsx
++++ b/packages/ui/src/components/ui/popover.tsx
+@@ -27,7 +27,7 @@ function PopoverContent({
+         sideOffset={sideOffset}
+         className={cn(
+           // Popover 与 tooltip 同为 z-50 时，后挂载的辅助提示会覆盖正在操作的浮层。
+-          "z-[60] flex w-72 origin-(--radix-popover-content-transform-origin) flex-col gap-4 rounded-xl bg-popover p-2.5 text-ui-base text-popover-foreground shadow-md border border-border overflow-hidden outline-hidden duration-100 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++          "z-[60] flex w-72 origin-(--radix-popover-content-transform-origin) flex-col gap-4 rounded-xl bg-popover p-2.5 text-ui-base text-popover-foreground shadow-md border border-border overflow-hidden outline-hidden t-dropdown data-open:animate-in data-closed:animate-out",
+           className,
+         )}
+         {...props}
+diff --git a/packages/ui/src/components/ui/select.tsx b/packages/ui/src/components/ui/select.tsx
+index d1603937..a7bf6ed4 100644
+--- a/packages/ui/src/components/ui/select.tsx
++++ b/packages/ui/src/components/ui/select.tsx
+@@ -103,7 +103,7 @@ function SelectContent({
+         data-align-trigger={position === "item-aligned"}
+         className={cn(
+           // 可操作的 Select 必须高于 z-50 tooltip，避免提示遮住选项。
+-          "relative z-[60] max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md duration-100 data-[align-trigger=true]:animate-none data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95 [app-region:no-drag]",
++          "relative z-[60] max-h-(--radix-select-content-available-height) min-w-32 origin-(--radix-select-content-transform-origin) overflow-x-hidden overflow-y-auto rounded-lg border border-popover-border bg-menu p-1 text-foreground shadow-md t-dropdown data-[align-trigger=true]:animate-none data-open:animate-in data-closed:animate-out [app-region:no-drag]",
+           className,
+         )}
+         position={position}
+diff --git a/packages/ui/src/components/ui/tabs.tsx b/packages/ui/src/components/ui/tabs.tsx
+index 1b6b4e8d..e3b2b84e 100644
+--- a/packages/ui/src/components/ui/tabs.tsx
++++ b/packages/ui/src/components/ui/tabs.tsx
+@@ -69,7 +69,10 @@ function TabsContent({ className, ...props }: React.ComponentProps<typeof TabsPr
+   return (
+     <TabsPrimitive.Content
+       data-slot="tabs-content"
+-      className={cn("flex-1 text-ui-base outline-none", className)}
++      className={cn(
++        "flex-1 text-ui-base outline-none data-[state=active]:animate-in data-[state=active]:fade-in-0 duration-fast ease-smooth-out",
++        className,
++      )}
+       {...props}
+     />
+   );
+diff --git a/packages/ui/src/components/ui/toast.tsx b/packages/ui/src/components/ui/toast.tsx
+index 5bf03801..519806e5 100644
+--- a/packages/ui/src/components/ui/toast.tsx
++++ b/packages/ui/src/components/ui/toast.tsx
+@@ -8,6 +8,7 @@ import { createRoot } from "react-dom/client";
+ import { useEffect, useState } from "react";
+ import { CircleCheck, Info, LoaderCircle, TriangleAlert, X } from "lucide-react";
+ import { cn } from "@/components/lib/utils.js";
++import { MOTION_DURATION_QUICK_MS } from "@/lib/motionTokens.js";
+ import { Progress } from "@/components/ui/progress.js";
+ 
+ export type ToastPosition = "top-center" | "top-right" | "bottom-left" | "bottom-center";
+@@ -78,7 +79,7 @@ const pendingToastIds = new Set<number>();
+ const pendingToastUpdates = new Map<number, ToastUpdate>();
+ const dismissedBeforeMountToastIds = new Set<number>();
+ const DEFAULT_TOAST_DURATION_MS = 3000;
+-const TOAST_TRANSITION_DURATION_MS = 200;
++const TOAST_TRANSITION_DURATION_MS = MOTION_DURATION_QUICK_MS;
+ 
+ function ensureHost() {
+   if (addToast) {
+@@ -323,7 +324,7 @@ export function ToastMessageView({
+   return (
+     <div
+       className={cn(
+-        "rounded-2xl border bg-toast/60 text-ui-base shadow-lg backdrop-blur-xl transition-[transform,opacity] duration-200 ease-[cubic-bezier(0.77,0,0.175,1)] motion-reduce:transform-none motion-reduce:transition-opacity",
++        "rounded-2xl border bg-toast/60 text-ui-base shadow-lg backdrop-blur-xl transition-[transform,opacity] ease-smooth-out motion-reduce:transform-none motion-reduce:transition-opacity",
+         isSourceServerUpdate
+           ? "w-[min(480px,calc(100vw-2rem))] border-popover-border text-foreground"
+           : isUpdate
+@@ -339,10 +340,12 @@ export function ToastMessageView({
+           : isBottom
+             ? visible
+               ? "translate-y-0 scale-100 opacity-100"
+-              : "translate-y-1 scale-[0.98] opacity-0"
++              : "translate-y-2 scale-[0.98] opacity-0"
+             : visible
+               ? "translate-y-0 scale-100 opacity-100"
+-              : "-translate-y-1 scale-[0.98] opacity-0",
++              : "-translate-y-2 scale-[0.98] opacity-0",
++        // transitions.dev 22 Toast：进入 250 毫秒，退出 150 毫秒（与 TOAST_TRANSITION_DURATION_MS 一致）。
++        visible ? "duration-fast" : "duration-quick",
+       )}
+     >
+       {isSourceServerUpdate ? (
+diff --git a/packages/ui/src/components/ui/tooltip.tsx b/packages/ui/src/components/ui/tooltip.tsx
+index 83e8f0c7..3c76744f 100644
+--- a/packages/ui/src/components/ui/tooltip.tsx
++++ b/packages/ui/src/components/ui/tooltip.tsx
+@@ -61,7 +61,7 @@ function TooltipContent({
+       data-slot="tooltip-content"
+       sideOffset={sideOffset}
+       className={cn(
+-        "z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-lg border border-border bg-tooltip px-3 py-1.5 text-ui-sm text-tooltip-foreground has-data-[slot=kbd]:pr-1.5 data-[side=bottom]:slide-in-from-top-2 data-[side=left]:slide-in-from-right-2 data-[side=right]:slide-in-from-left-2 data-[side=top]:slide-in-from-bottom-2 **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-[state=delayed-open]:fade-in-0 data-[state=delayed-open]:zoom-in-95 data-open:animate-in data-open:fade-in-0 data-open:zoom-in-95 data-closed:animate-out data-closed:fade-out-0 data-closed:zoom-out-95",
++        "z-50 inline-flex w-fit max-w-xs origin-(--radix-tooltip-content-transform-origin) items-center gap-1.5 rounded-lg border border-border bg-tooltip px-3 py-1.5 text-ui-sm text-tooltip-foreground has-data-[slot=kbd]:pr-1.5 t-tooltip **:data-[slot=kbd]:relative **:data-[slot=kbd]:isolate **:data-[slot=kbd]:z-50 **:data-[slot=kbd]:rounded-sm data-[state=delayed-open]:animate-in data-open:animate-in",
+         className,
+       )}
+       style={hoverDelay === undefined ? style : { ...style, pointerEvents: "none" }}
+diff --git a/packages/ui/src/lib/motionTokens.ts b/packages/ui/src/lib/motionTokens.ts
+new file mode 100644
+index 00000000..875cdc22
+--- /dev/null
++++ b/packages/ui/src/lib/motionTokens.ts
+@@ -0,0 +1,13 @@
++/**
++ * transitions.dev 动效令牌的 JS 版本，供 motion/react 动画与依赖动画时长的计时器使用。
++ * 数值与 anet-motion.css 中的 --duration-quick / --duration-fast / --ease-smooth-out /
++ * --distance-base 相同，由工程测试 packages/ui/test/motionTokens.test.ts 核对。
++ *
++ * 品牌只允许两个时长：150 毫秒用于小元素（菜单、提示、替换、关闭），250 毫秒用于视图。
++ */
++export const MOTION_DURATION_QUICK_MS = 150;
++export const MOTION_DURATION_FAST_MS = 250;
++export const MOTION_DURATION_QUICK_S = MOTION_DURATION_QUICK_MS / 1000;
++export const MOTION_DURATION_FAST_S = MOTION_DURATION_FAST_MS / 1000;
++export const MOTION_EASE_SMOOTH_OUT = [0.22, 1, 0.36, 1] as const;
++export const MOTION_DISTANCE_BASE_PX = 8;
+diff --git a/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx b/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
+index f7343921..afbe5ecf 100644
+--- a/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
++++ b/packages/ui/src/project-sidebar/RemoteConnectionProgressSection.tsx
+@@ -122,7 +122,7 @@ export function RemoteConnectionProgressSection({
+               >
+                 <div
+                   className={cn(
+-                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-200",
++                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-quick ease-smooth-out",
+                     state === "active" &&
+                       progress.percent === undefined &&
+                       "animate-pulse motion-reduce:animate-none",
+diff --git a/packages/ui/src/project-sidebar/TaskGroupedView.tsx b/packages/ui/src/project-sidebar/TaskGroupedView.tsx
+index 1533af65..476d6f04 100644
+--- a/packages/ui/src/project-sidebar/TaskGroupedView.tsx
++++ b/packages/ui/src/project-sidebar/TaskGroupedView.tsx
+@@ -519,7 +519,7 @@ export function TaskGroupedView({
+           <DragOverlay dropAnimation={GROUPED_TASK_DROP_ANIMATION}>
+             {activeTask ? (
+               <div
+-                className="transition-[width,max-width] duration-150 ease-out motion-reduce:transition-none"
++                className="transition-[width,max-width] duration-quick ease-smooth-out motion-reduce:transition-none"
+                 style={overlayStyle}
+               >
+                 <GroupedTaskItem
+@@ -536,7 +536,7 @@ export function TaskGroupedView({
+               <GroupDragOverlay
+                 node={activeGroup}
+                 style={overlayStyle}
+-                className="transition-[width,max-width] duration-150 ease-out motion-reduce:transition-none"
++                className="transition-[width,max-width] duration-quick ease-smooth-out motion-reduce:transition-none"
+               />
+             ) : null}
+           </DragOverlay>,
+diff --git a/packages/ui/src/project-sidebar/grouped/group-item.tsx b/packages/ui/src/project-sidebar/grouped/group-item.tsx
+index 5f72c357..7b37267e 100644
+--- a/packages/ui/src/project-sidebar/grouped/group-item.tsx
++++ b/packages/ui/src/project-sidebar/grouped/group-item.tsx
+@@ -693,7 +693,7 @@ export function GroupItem({
+         aria-hidden={visualCollapsed}
+         className={cn(
+           "grid overflow-hidden",
+-          "transition-[grid-template-rows,opacity] duration-200 ease-out",
++          "transition-[grid-template-rows,opacity] duration-fast ease-smooth-out",
+           visualCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
+         )}
+       >
+@@ -776,7 +776,7 @@ export function GroupItem({
+         ref={expandedGroupFooterDroppable.setNodeRef}
+         aria-hidden="true"
+         className={cn(
+-          "transition-[height,opacity] duration-150 ease-out motion-reduce:transition-none",
++          "transition-[height,opacity] duration-quick ease-smooth-out motion-reduce:transition-none",
+           visualCollapsed ? "h-0 pointer-events-none opacity-0" : "h-2.5 opacity-100",
+         )}
+       />
+diff --git a/packages/ui/src/project-sidebar/grouped/sticky-group-header-slot.tsx b/packages/ui/src/project-sidebar/grouped/sticky-group-header-slot.tsx
+index b7ed7f5c..7e0c0140 100644
+--- a/packages/ui/src/project-sidebar/grouped/sticky-group-header-slot.tsx
++++ b/packages/ui/src/project-sidebar/grouped/sticky-group-header-slot.tsx
+@@ -30,7 +30,7 @@ export function StickyGroupHeaderSlot({ header }: { header: ReactNode | null })
+     <div
+       className={cn(
+         "pointer-events-auto absolute left-0 right-0 top-0 z-20 pt-1",
+-        "transition-[opacity,transform] duration-150 ease-out motion-reduce:translate-y-0 motion-reduce:transition-none",
++        "transition-[opacity,transform] duration-quick ease-smooth-out motion-reduce:translate-y-0 motion-reduce:transition-none",
+         visible ? "translate-y-0 opacity-100" : "-translate-y-1 opacity-0",
+       )}
+     >
+diff --git a/packages/ui/src/project-sidebar/grouped/task-item.tsx b/packages/ui/src/project-sidebar/grouped/task-item.tsx
+index 1af11533..47882386 100644
+--- a/packages/ui/src/project-sidebar/grouped/task-item.tsx
++++ b/packages/ui/src/project-sidebar/grouped/task-item.tsx
+@@ -30,7 +30,7 @@ export function EmptyGroupDropZone({
+       type="button"
+       data-grouped-empty-drop-zone-id={groupId}
+       className={cn(
+-        "flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-2 py-2 text-center text-ui-base text-foreground-subtle transition-[background-color,border-color,color] duration-150 ease-out motion-reduce:transition-none",
++        "flex h-8 w-full items-center justify-center gap-1.5 rounded-lg border border-dashed border-border px-2 py-2 text-center text-ui-base text-foreground-subtle transition-[background-color,border-color,color] duration-quick ease-smooth-out motion-reduce:transition-none",
+         "hover:border-border-hover hover:bg-surface-hover hover:text-foreground",
+         "focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-input-border-focused",
+       )}
+diff --git a/packages/ui/src/project-sidebar/grouped/types.ts b/packages/ui/src/project-sidebar/grouped/types.ts
+index 7fa344a4..c0c52f56 100644
+--- a/packages/ui/src/project-sidebar/grouped/types.ts
++++ b/packages/ui/src/project-sidebar/grouped/types.ts
+@@ -37,7 +37,7 @@ const TASK_GROUP_BORDER_COLOR_CLASS: Record<ANetOneTaskGroupColor, string> = {
+   purple: "border-violet-500/70 dark:border-violet-400/52",
+ };
+ const TASK_GROUP_CONTAINER_CLASS =
+-  "relative pt-2.5 pb-0 transition-[width,max-width] duration-200 ease-out";
++  "relative pt-2.5 pb-0 transition-[width,max-width] duration-fast ease-smooth-out";
+ const TASK_GROUP_HEADER_CLASS =
+   "mb-0.5 flex h-8 items-center gap-1 rounded-lg border border-transparent pl-1.5 pr-1 text-ui-base text-foreground transition-[background-color,border-color,box-shadow] hover:bg-surface-hover";
+ const TASK_GROUP_TITLE_CLASS =
+diff --git a/packages/ui/src/settings/AutomationSwitchToggle.tsx b/packages/ui/src/settings/AutomationSwitchToggle.tsx
+index 2a5e9847..3839857b 100644
+--- a/packages/ui/src/settings/AutomationSwitchToggle.tsx
++++ b/packages/ui/src/settings/AutomationSwitchToggle.tsx
+@@ -36,7 +36,7 @@ export function AutomationSwitchToggle({
+     >
+       <span
+         className={cn(
+-          "absolute inline-block size-3.5 rounded-full shadow transition-all duration-200",
++          "absolute inline-block size-3.5 rounded-full shadow transition-all duration-quick",
+           checked
+             ? color === "blue"
+               ? "bg-foreground-inverse"
+diff --git a/packages/ui/src/settings/model-provider-section/ModelEditorAdvanced.tsx b/packages/ui/src/settings/model-provider-section/ModelEditorAdvanced.tsx
+index 913e0a74..1e624f72 100644
+--- a/packages/ui/src/settings/model-provider-section/ModelEditorAdvanced.tsx
++++ b/packages/ui/src/settings/model-provider-section/ModelEditorAdvanced.tsx
+@@ -73,7 +73,7 @@ export function ModelEditorAdvanced({
+         id={contentId}
+         inert={!expanded}
+         aria-hidden={!expanded}
+-        className={`-mx-1 grid transition-[grid-template-rows,opacity,visibility] duration-200 motion-reduce:transition-none ${expanded ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
++        className={`-mx-1 grid transition-[grid-template-rows,opacity,visibility] duration-fast ease-smooth-out motion-reduce:transition-none ${expanded ? "visible grid-rows-[1fr] opacity-100" : "invisible grid-rows-[0fr] opacity-0"}`}
+       >
+         <div className="min-h-0 overflow-hidden">
+           <div className="space-y-4 px-1 pt-4 pb-1">{children}</div>
+diff --git a/packages/ui/src/side-pane-full-view/ConversationHost.tsx b/packages/ui/src/side-pane-full-view/ConversationHost.tsx
+index 9a746540..14554af4 100644
+--- a/packages/ui/src/side-pane-full-view/ConversationHost.tsx
++++ b/packages/ui/src/side-pane-full-view/ConversationHost.tsx
+@@ -428,7 +428,7 @@ export function SidePaneFullViewConversationHost({
+         mode === "normal" && "relative h-full w-full",
+         mode === "conversation" && "fixed z-30 flex flex-col",
+         isFloating &&
+-          "fixed z-30 transition-[left,top,width,height] duration-150 ease-out data-[dragging=true]:transition-none",
++          "fixed z-30 transition-[left,top,width,height] duration-quick ease-smooth-out data-[dragging=true]:transition-none",
+       )}
+     >
+       <ConversationPanePresentationContext.Provider value={presentationValue}>
+@@ -470,7 +470,7 @@ export function SidePaneFullViewConversationHost({
+             data-testid={TID_SIDE_PANE_FULL_VIEW_DRAWER}
+             data-open={headerVisible ? "true" : "false"}
+             className={cn(
+-              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-150 ease-out",
++              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-quick ease-smooth-out",
+               headerVisible ? "opacity-100" : "pointer-events-none opacity-0",
+             )}
+           >
+diff --git a/packages/ui/src/styles.css b/packages/ui/src/styles.css
+index 56e7cd1b..afcb118b 100644
+--- a/packages/ui/src/styles.css
++++ b/packages/ui/src/styles.css
+@@ -1,5 +1,7 @@
+-/* ANet 品牌令牌：字体、颜色、圆角、动效（见 anet-brand.css 文件头）。 */
++/* ANet 品牌令牌：字体、颜色与圆角（见 anet-brand.css 文件头）。 */
+ @import "./anet-brand.css";
++/* ANet 动效令牌与 transitions.dev 过渡（见 anet-motion.css 文件头）。 */
++@import "./anet-motion.css";
+ @import "tailwindcss" source(".");
+ @import "tw-animate-css";
+ @import "tailwind-scrollbar-hide/v4";
+@@ -962,7 +964,7 @@ body {
+ }
+ @media (prefers-reduced-motion: no-preference) {
+   :is(.platform-mac-desktop, .platform-windows-desktop, .platform-linux-desktop) .v4-conversation-inset {
+-    transition: --conversation-inset 150ms ease-out;
++    transition: --conversation-inset var(--duration-quick) var(--ease-smooth-out);
+   }
+ }
+ 
+@@ -1092,7 +1094,7 @@ body {
+ 
+ @media (prefers-reduced-motion: no-preference) {
+   .anet-one-turn-navigator-enter {
+-    animation: anet-one-turn-navigator-enter 180ms ease-out;
++    animation: anet-one-turn-navigator-enter var(--duration-quick) var(--ease-smooth-out);
+   }
+ }
+ 
+@@ -1121,7 +1123,7 @@ body {
+ }
+ 
+ .anet-one-draft-prompt-waterfall {
+-  animation: anet-one-draft-prompt-waterfall 260ms cubic-bezier(0.22, 1, 0.36, 1)
++  animation: anet-one-draft-prompt-waterfall var(--duration-fast) var(--ease-smooth-out)
+     var(--anet-one-draft-prompt-waterfall-delay, 0ms) both;
+ }
+ 
+@@ -1165,12 +1167,7 @@ body {
+    词出现后第一帧（30ms）就到 69% 不透明，同时处在渐变中的词只有 1–2 帧，肉眼看就是直接出现。
+    逐词浮现要靠尾部好几帧的词处在不同透明度，形成渐隐的尾巴才看得出来，所以逐词单独用
+    300ms + ease-out（低于 90% 不透明的约 7 帧）；整块入场是一次性的，保留原来的急起曲线。 */
+-:root {
+-  --anet-one-reveal-duration: 300ms;
+-  --anet-one-reveal-ease: ease-out;
+-  --anet-one-enter-duration: 260ms;
+-  --anet-one-enter-ease: cubic-bezier(0.16, 1, 0.3, 1);
+-}
++/* 取值见 anet-motion.css：--anet-one-reveal-* 与 --anet-one-enter-* 指向视图时长与品牌曲线。 */
+ 
+ /* 逐字 / 逐词浮现。只动 opacity：文本从第一帧起就占满最终位置，高度恒定，
+    不触发 ResizeObserver，也就不会撞进虚拟滚动测高和底部跟随。
+@@ -1223,11 +1220,11 @@ body {
+    assistant 历史区自动结束收起需要在延迟卸载期间继续播放高度动画，
+    所以这里用 !important 覆盖 Radix 的 inline style，只作用于显式标记的收起窗口。 */
+ [data-anet-one-collapsible-animate-close="true"][data-state="closed"] {
+-  animation: anet-one-collapsible-up 300ms ease-in-out forwards !important;
++  animation: anet-one-collapsible-up var(--duration-fast) var(--ease-smooth-out) forwards !important;
+ }
+ 
+ [data-anet-one-collapsible-animate-close="true"][data-state="closed"] > * {
+-  animation: anet-one-collapsible-fade-out 300ms ease-in-out forwards !important;
++  animation: anet-one-collapsible-fade-out var(--duration-fast) var(--ease-smooth-out) forwards !important;
+ }
+ 
+ @keyframes anet-one-collapsible-up {
+@@ -1272,7 +1269,7 @@ body {
+ }
+ 
+ .anet-one-reaction-burst > svg {
+-  animation: anet-one-reaction-pop 450ms cubic-bezier(0.34, 1.56, 0.64, 1);
++  animation: anet-one-reaction-pop var(--duration-fast) var(--ease-smooth-out);
+ }
+ 
+ .anet-one-reaction-burst::after {
+@@ -1287,7 +1284,7 @@ body {
+   background: transparent;
+   opacity: 0;
+   pointer-events: none;
+-  animation: anet-one-reaction-particles 560ms cubic-bezier(0.16, 1, 0.3, 1) 60ms forwards;
++  animation: anet-one-reaction-particles var(--duration-fast) var(--ease-smooth-out) forwards;
+ }
+ 
+ .animate-anet-one-alarm-ring {
+@@ -1470,7 +1467,7 @@ body {
+  * filter 不增加点击遮罩，地址栏也不在该节点内，因此自动操作与用户控制仍保持可用。
+  */
+ .browser-use-viewport {
+-  transition: filter 160ms ease-out;
++  transition: filter var(--duration-quick) var(--ease-smooth-out);
+ }
+ 
+ .browser-use-viewport[data-browser-resize-dimmed="true"] {
+@@ -1624,11 +1621,12 @@ body {
+  * 一条曲线，卡片、确认窗与侧栏清单共用。到场 / 弹入 / 展开 / 换词只动 opacity 与 transform，
+  * 灯与墨迹只动颜色；从不动布局属性。reduced-motion 下全部归零，循环停在静止帧。 */
+ .wf-motion {
+-  --wf-t-fast: 120ms;
+-  --wf-t-base: 160ms;
+-  --wf-t-enter: 200ms;
+-  --wf-t-ink: 320ms;
+-  --wf-ease: cubic-bezier(0.22, 0.61, 0.36, 1);
++  /* 四个时长落在品牌的两档令牌上（anet-motion.css）：小动作 150 毫秒，到场与墨迹 250 毫秒。 */
++  --wf-t-fast: var(--duration-quick);
++  --wf-t-base: var(--duration-quick);
++  --wf-t-enter: var(--duration-fast);
++  --wf-t-ink: var(--duration-fast);
++  --wf-ease: var(--ease-smooth-out);
+   /* 正在运行的灯的心跳周期；脊线与卡共用。 */
+   --wf-beat: 1.6s;
+ }
+@@ -1812,7 +1810,7 @@ body {
+   transform-origin: top left;
+   padding: 22px 26px;
+   overflow: hidden;
+-  animation: wf-arrive var(--wf-t-ink, 320ms) var(--wf-ease, ease);
++  animation: wf-arrive var(--wf-t-ink, var(--duration-fast)) var(--wf-ease, var(--ease-smooth-out));
+ }
+ .wf-station {
+   transition: color var(--wf-t-base) var(--wf-ease);
+@@ -1873,7 +1871,7 @@ body {
+ .wf-fill-frame-fresh {
+   stroke: var(--color-warning);
+   stroke-width: 1.5;
+-  animation: wf-fill-stroke 420ms var(--wf-ease);
++  animation: wf-fill-stroke var(--duration-fast) var(--wf-ease);
+ }
+ @keyframes wf-fill-stroke {
+   from {
+@@ -1907,7 +1905,7 @@ body {
+ }
+ .wf-mark {
+   transform-origin: center;
+-  animation: wf-mark 180ms var(--wf-ease);
++  animation: wf-mark var(--duration-quick) var(--wf-ease);
+   transition:
+     opacity var(--wf-t-base) var(--wf-ease),
+     transform var(--wf-t-base) var(--wf-ease);
+@@ -1922,7 +1920,7 @@ body {
+ .wf-draw {
+   stroke-dasharray: 1;
+   stroke-dashoffset: 1;
+-  animation: wf-draw 420ms var(--wf-ease) forwards;
++  animation: wf-draw var(--duration-fast) var(--wf-ease) forwards;
+ }
+ .wf-caret {
+   animation: wf-caret 1s step-end infinite;
+@@ -1938,7 +1936,7 @@ body {
+ /* 补全的生长（docs/dynamic-workflow/presentation.md「Holes on the timeline」的「Growth」）：插入列右侧的站
+  * 从 −插入宽度（`--wf-slide`）滑到布局位置，320ms；播完即是布局位置，无需再提交。 */
+ .wf-slide {
+-  animation: wf-slide 320ms var(--wf-ease);
++  animation: wf-slide var(--duration-fast) var(--wf-ease);
+ }
+ /* 轮尾摘要（追记「轮尾摘要」）：展开 / 收起时外框高度在两个值之间过渡；展开时药丸挂载、依次
+  * 落地（wf-arrive + 30 ms 错位），收起时只收高度。 */
+@@ -2094,7 +2092,7 @@ body {
+ }
+ .wf-face-eyes {
+   transform: translate(var(--wf-face-x), var(--wf-face-y));
+-  transition: transform 360ms ease-in-out;
++  transition: transform var(--duration-fast) var(--ease-smooth-out);
+ }
+ .wf-face-lids {
+   transform-box: fill-box;
+diff --git a/packages/ui/src/v4/ConversationBottomDockTransition.tsx b/packages/ui/src/v4/ConversationBottomDockTransition.tsx
+index 18f858d4..c910f671 100644
+--- a/packages/ui/src/v4/ConversationBottomDockTransition.tsx
++++ b/packages/ui/src/v4/ConversationBottomDockTransition.tsx
+@@ -1,12 +1,19 @@
+ import type { ReactNode } from "react";
+ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_FAST_S,
++  MOTION_DURATION_QUICK_S,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
+ 
+-export const CONVERSATION_BOTTOM_DOCK_TRANSITION_OFFSET_PX = 32;
++// transitions.dev 06 Modal 的节奏：进入 250 毫秒，退出 150 毫秒，位移 8 像素。
++export const CONVERSATION_BOTTOM_DOCK_TRANSITION_OFFSET_PX = MOTION_DISTANCE_BASE_PX;
+ export const CONVERSATION_BOTTOM_DOCK_ENTER_SCALE = 0.96;
+ export const CONVERSATION_BOTTOM_DOCK_EXIT_SCALE = 0.97;
+-export const CONVERSATION_BOTTOM_DOCK_ENTER_DURATION_SECONDS = 0.26;
+-export const CONVERSATION_BOTTOM_DOCK_EXIT_DURATION_SECONDS = 0.18;
+-export const CONVERSATION_BOTTOM_DOCK_TRANSITION_EASING = [0.23, 1, 0.32, 1] as const;
++export const CONVERSATION_BOTTOM_DOCK_ENTER_DURATION_SECONDS = MOTION_DURATION_FAST_S;
++export const CONVERSATION_BOTTOM_DOCK_EXIT_DURATION_SECONDS = MOTION_DURATION_QUICK_S;
++export const CONVERSATION_BOTTOM_DOCK_TRANSITION_EASING = MOTION_EASE_SMOOTH_OUT;
+ 
+ const CONVERSATION_BOTTOM_DOCK_VISIBLE_TRANSFORM = "translate3d(0, 0, 0) scale(1)";
+ const CONVERSATION_BOTTOM_DOCK_ENTER_TRANSFORM = `translate3d(0, ${CONVERSATION_BOTTOM_DOCK_TRANSITION_OFFSET_PX}px, 0) scale(${CONVERSATION_BOTTOM_DOCK_ENTER_SCALE})`;
+diff --git a/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx b/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
+index be474952..1a539896 100644
+--- a/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
++++ b/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
+@@ -14,6 +14,11 @@ import {
+ import type { CSSProperties } from "react";
+ import { X, Check, Info, LoaderCircle, SquareCode, TriangleAlert } from "lucide-react";
+ import { AnimatePresence, motion, useReducedMotion } from "motion/react";
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_QUICK_S,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
+ import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
+ import { Button } from "@/components/ui/button.js";
+ import { cn } from "@/components/lib/utils.js";
+@@ -27,9 +32,10 @@ import type { DraftSuggestedPluginActionPopoverState } from "@/v4/useDraftSugges
+ 
+ export type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
+ 
++// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
+ const PLUGIN_SUCCESS_ROLL_TRANSITION = {
+-  duration: 0.2,
+-  ease: [0.4, 0, 0.2, 1],
++  duration: MOTION_DURATION_QUICK_S,
++  ease: MOTION_EASE_SMOOTH_OUT,
+ } as const;
+ 
+ function DraftSuggestedPromptIcon({ name }: { name?: string }) {
+@@ -147,9 +153,9 @@ function DraftSuggestedPluginActionPopoverContent({
+                 state.phase === "success" ? "true" : undefined
+               }
+               className="flex min-w-0 items-center gap-1.5"
+-              initial={{ y: "0.75em", opacity: 0 }}
++              initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+               animate={{ y: 0, opacity: 1 }}
+-              exit={{ y: "-0.75em", opacity: 0 }}
++              exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
+               transition={PLUGIN_SUCCESS_ROLL_TRANSITION}
+             >
+               {statusContent}
+diff --git a/packages/ui/src/v4/ConversationTurnNavigator.tsx b/packages/ui/src/v4/ConversationTurnNavigator.tsx
+index 408b9aa3..35fd9a16 100644
+--- a/packages/ui/src/v4/ConversationTurnNavigator.tsx
++++ b/packages/ui/src/v4/ConversationTurnNavigator.tsx
+@@ -147,7 +147,7 @@ function ConversationTurnNavigatorImpl({
+       data-testid={TID_V4_TURN_NAVIGATOR}
+       data-item-count={items.length}
+       data-rendered-item-count={virtualRows.length}
+-      className="pointer-events-none invisible absolute inset-y-0 left-3 z-10 w-6 -translate-x-2 opacity-0 transition-[opacity,transform,visibility] duration-150 ease-out motion-reduce:transition-none @min-[800px]/conversation:visible @min-[800px]/conversation:translate-x-0 @min-[800px]/conversation:opacity-100"
++      className="pointer-events-none invisible absolute inset-y-0 left-3 z-10 w-6 -translate-x-2 opacity-0 transition-[opacity,transform,visibility] duration-quick ease-smooth-out motion-reduce:transition-none @min-[800px]/conversation:visible @min-[800px]/conversation:translate-x-0 @min-[800px]/conversation:opacity-100"
+     >
+       {/* 导航保留 12px 左侧间距；timeline 同步预留偏移，24px 命中区不截获正文行首操作。 */}
+       <div
+@@ -258,7 +258,7 @@ const ConversationTurnNavigatorItemView = memo(function ConversationTurnNavigato
+             <span className="anet-one-turn-navigator-enter block" aria-hidden="true">
+               <span
+                 className={cn(
+-                  "block h-0.5 w-2 origin-left rounded-full transition-[height,opacity,transform,background-color] duration-150 ease-out motion-reduce:transition-none",
++                  "block h-0.5 w-2 origin-left rounded-full transition-[height,opacity,transform,background-color] duration-quick ease-smooth-out motion-reduce:transition-none",
+                   visualState.colorTone === "focus" && "bg-foreground",
+                   visualState.colorTone === "muted" &&
+                     (showScrollActiveColor ? "bg-foreground" : "bg-foreground-subtlest"),
+diff --git a/packages/ui/src/v4/ConversationUserInputBody.tsx b/packages/ui/src/v4/ConversationUserInputBody.tsx
+index 08031af9..e13a270d 100644
+--- a/packages/ui/src/v4/ConversationUserInputBody.tsx
++++ b/packages/ui/src/v4/ConversationUserInputBody.tsx
+@@ -110,7 +110,7 @@ export function ConversationUserInputBody({
+         data-v4-user-input-collapsible-content="true"
+         style={{ maxHeight: resolvedMaxHeight }}
+         className={cn(
+-          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-300 ease-out motion-reduce:transition-none",
++          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-fast ease-smooth-out motion-reduce:transition-none",
+           !expanded && expandable
+             ? "[mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
+             : "",
+diff --git a/packages/ui/src/v4/conversationShareModeMotion.ts b/packages/ui/src/v4/conversationShareModeMotion.ts
+index 20270e46..d4e0184a 100644
+--- a/packages/ui/src/v4/conversationShareModeMotion.ts
++++ b/packages/ui/src/v4/conversationShareModeMotion.ts
+@@ -1,6 +1,13 @@
+-export const CONVERSATION_SHARE_MODE_PANEL_OFFSET_PX = 8;
+-export const CONVERSATION_SHARE_MODE_TRANSITION_DURATION_SECONDS = 0.2;
+-export const CONVERSATION_SHARE_MODE_EASING = [0.4, 0, 0.2, 1] as const;
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_FAST_S,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
++
++// transitions.dev 07 Panel reveal：面板进入视图用 250 毫秒，位移 8 像素。
++export const CONVERSATION_SHARE_MODE_PANEL_OFFSET_PX = MOTION_DISTANCE_BASE_PX;
++export const CONVERSATION_SHARE_MODE_TRANSITION_DURATION_SECONDS = MOTION_DURATION_FAST_S;
++export const CONVERSATION_SHARE_MODE_EASING = MOTION_EASE_SMOOTH_OUT;
+ 
+ const PANEL_VISIBLE_TRANSFORM = "translate3d(0, -50%, 0)";
+ const PANEL_HIDDEN_TRANSFORM = `translate3d(-${CONVERSATION_SHARE_MODE_PANEL_OFFSET_PX}px, -50%, 0)`;
+diff --git a/packages/ui/test/motionTokens.test.ts b/packages/ui/test/motionTokens.test.ts
+new file mode 100644
+index 00000000..8fceac0a
+--- /dev/null
++++ b/packages/ui/test/motionTokens.test.ts
+@@ -0,0 +1,92 @@
++import fs from "node:fs";
++import path from "node:path";
++import { describe, expect, it } from "vitest";
++import {
++  MOTION_DISTANCE_BASE_PX,
++  MOTION_DURATION_FAST_MS,
++  MOTION_DURATION_QUICK_MS,
++  MOTION_EASE_SMOOTH_OUT,
++} from "@/lib/motionTokens.js";
++
++/*
++ * 动效令牌（anet-motion.css 与 lib/motionTokens.ts）：两处数值一致，时长只有 150 与 250 毫秒；
++ * 界面代码不再写临时的 Tailwind 时长与曲线（duration-100、ease-[...] 等），只用令牌工具类。
++ */
++
++const REPO_ROOT = path.resolve(__dirname, "../../..");
++const MOTION_CSS = path.join(REPO_ROOT, "packages/ui/src/anet-motion.css");
++
++// 临时取值的例外：倒计时进度条按秒线性推进，时长与曲线描述的是计时本身，不是视图过渡。
++const AD_HOC_ALLOW = new Set(["packages/ui/src/BotsDialog/ProviderSettingsCard.tsx"]);
++
++function rootTokens(): Map<string, string> {
++  const css = fs.readFileSync(MOTION_CSS, "utf8");
++  const block = /html:root\s*\{([\s\S]*?)\n\}/.exec(css)?.[1] ?? "";
++  const tokens = new Map<string, string>();
++  for (const match of block.matchAll(/(--[\w-]+):\s*([^;]+);/g)) {
++    tokens.set(match[1]!, match[2]!.trim());
++  }
++  return tokens;
++}
++
++function listSources(dir: string, out: string[] = []): string[] {
++  for (const entry of fs.readdirSync(dir, { withFileTypes: true })) {
++    const full = path.join(dir, entry.name);
++    if (entry.isDirectory()) {
++      if (!/^(node_modules|dist|test|tests|__tests__|fixtures?)$/.test(entry.name)) {
++        listSources(full, out);
++      }
++    } else if (/\.(tsx?|mts)$/.test(entry.name) && !/\.(test|spec|d)\./.test(entry.name)) {
++      out.push(path.relative(REPO_ROOT, full).split(path.sep).join("/"));
++    }
++  }
++  return out;
++}
++
++describe("Motion tokens", () => {
++  it("defines the transitions.dev tokens once with the brand values", () => {
++    const tokens = rootTokens();
++    expect(tokens.get("--duration-quick")).toBe(`${MOTION_DURATION_QUICK_MS}ms`);
++    expect(tokens.get("--duration-fast")).toBe(`${MOTION_DURATION_FAST_MS}ms`);
++    expect(tokens.get("--ease-smooth-out")).toBe(
++      `cubic-bezier(${MOTION_EASE_SMOOTH_OUT.join(", ")})`,
++    );
++    expect(tokens.get("--distance-base")).toBe(`${MOTION_DISTANCE_BASE_PX}px`);
++    expect([MOTION_DURATION_QUICK_MS, MOTION_DURATION_FAST_MS]).toEqual([150, 250]);
++    expect(MOTION_EASE_SMOOTH_OUT).toEqual([0.22, 1, 0.36, 1]);
++    expect(MOTION_DISTANCE_BASE_PX).toBe(8);
++  });
++
++  it("keeps every literal duration in the motion stylesheet at 150 or 250 ms", () => {
++    const css = fs.readFileSync(MOTION_CSS, "utf8").replace(/\/\*[\s\S]*?\*\//g, "");
++    const literals = [...css.matchAll(/\b(\d+(?:\.\d+)?)(ms|s)\b/g)].map(([, value, unit]) =>
++      unit === "s" ? Number(value) * 1000 : Number(value),
++    );
++    expect(literals.every((ms) => ms === 150 || ms === 250)).toBe(true);
++  });
++
++  it("does not move the motion tokens back into the brand stylesheet", () => {
++    const brand = fs.readFileSync(path.join(REPO_ROOT, "packages/ui/src/anet-brand.css"), "utf8");
++    expect(brand).not.toMatch(/--(anet-motion|duration|ease-smooth-out|default-transition)/);
++  });
++
++  it("uses token utilities instead of ad hoc Tailwind durations and easings", () => {
++    const findings: string[] = [];
++    for (const root of ["packages/ui/src", "packages/web/src"]) {
++      for (const file of listSources(path.join(REPO_ROOT, root))) {
++        if (AD_HOC_ALLOW.has(file)) continue;
++        const text = fs.readFileSync(path.join(REPO_ROOT, file), "utf8");
++        text.split("\n").forEach((line, index) => {
++          const match =
++            /(?<![\w-])(duration-(?:\d+|\[[^\]]+\])|ease-\[[^\]]+\]|ease-in-out|ease-linear)(?![\w-])/.exec(
++              line,
++            );
++          if (match && !/^\s*(\/\/|\*|\/\*)/.test(line)) {
++            findings.push(`${file}:${index + 1} ${match[1]}`);
++          }
++        });
++      }
++    }
++    expect(findings).toEqual([]);
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index aa79c462..6cd2c838 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -188,6 +188,7 @@
+   "packages/ui/test/pluginStoreCommunity.test.ts",
+   "packages/ui/test/interfaceGlyphs.test.ts",
+   "packages/ui/test/morphIcon.test.ts",
++  "packages/ui/test/motionTokens.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

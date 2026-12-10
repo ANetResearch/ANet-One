@@ -35,7 +35,7 @@ const activePopover = '[data-testid="mcp-failure-popover"][data-state="open"]';
 type PresentationWindow = Window & {
   __testActions?: {
     setLocale(locale: "zh-CN" | "en-US"): void;
-    setTheme(theme: "zai-light" | "zai-dark"): void;
+    setTheme(theme: "anet-light" | "anet-dark"): void;
   };
 };
 
@@ -113,8 +113,8 @@ describe("MCP 启动失败处理建议（候选）", () => {
       await browser.keys("Escape");
     }
     for (const [locale, theme] of [
-      ["zh-CN", "zai-dark"],
-      ["en-US", "zai-light"],
+      ["zh-CN", "anet-dark"],
+      ["en-US", "anet-light"],
     ] as const) {
       await browser.execute(
         ({ locale, theme }) => {
@@ -155,8 +155,8 @@ describe("MCP 启动失败处理建议（候选）", () => {
       await page.getByTestId(TID_TASK_SETTINGS_BUTTON).click();
       await page.getByTestId(testId(TID_SETTINGS_SECTION_NAV, "mcp")).click();
       for (const [locale, theme] of [
-        ["zh-CN", "zai-light"],
-        ["en-US", "zai-dark"],
+        ["zh-CN", "anet-light"],
+        ["en-US", "anet-dark"],
       ] as const) {
         await page.evaluate(
           ({ locale, theme }) => {

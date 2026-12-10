@@ -2,9 +2,9 @@
 
 import { Badge } from "../ui/badge.js";
 import { Button } from "../ui/button.js";
+import { MorphIcon } from "../ui/morph-icon.js";
 import { Switch } from "../ui/switch.js";
 import { cn } from "../lib/utils.js";
-import { CheckIcon, CopyIcon, EyeIcon, EyeOffIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes } from "react";
 import {
   createContext,
@@ -115,7 +115,7 @@ export const EnvironmentVariablesToggle = ({
   return (
     <div className={cn("flex items-center gap-2", className)}>
       <span className="text-muted-foreground text-ui-base">
-        {showValues ? <EyeIcon size={14} /> : <EyeOffIcon size={14} />}
+        <MorphIcon icon={showValues ? "eye" : "eyeOff"} size={14} />
       </span>
       <Switch
         aria-label="Toggle value visibility"
@@ -296,8 +296,6 @@ export const EnvironmentVariableCopyButton = ({
     []
   );
 
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-
   return (
     <Button
       className={cn("size-6 shrink-0", className)}
@@ -306,7 +304,7 @@ export const EnvironmentVariableCopyButton = ({
       variant="ghost"
       {...props}
     >
-      {children ?? <Icon size={12} />}
+      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={12} />}
     </Button>
   );
 };

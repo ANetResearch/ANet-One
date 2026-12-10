@@ -300,7 +300,7 @@ describe("PLM-EXT-H10L 扩展 sendToSession 的 model 带档位后缀", () => {
       },
     });
     await prepareV4ConversationE2E();
-    await setPluginPresentation({ locale: "zh-CN", theme: "zai-light", width: 1400, height: 900 });
+    await setPluginPresentation({ locale: "zh-CN", theme: "anet-light", width: 1400, height: 900 });
     await log.waitFor(
       (line) => line.includes(`E2E_WRITES_ACTIVATED plugin=${PLUGIN_ID}`),
       "the write fixture should activate",

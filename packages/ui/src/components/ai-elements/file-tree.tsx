@@ -6,12 +6,7 @@ import {
   CollapsibleTrigger,
 } from "../ui/collapsible.js";
 import { cn } from "../lib/utils.js";
-import {
-  ChevronRightIcon,
-  FileIcon,
-  FolderIcon,
-  FolderOpenIcon,
-} from "lucide-react";
+import { ChevronRightIcon, FileIcon } from "lucide-react";
 import type { HTMLAttributes, ReactNode } from "react";
 import {
   createContext,
@@ -20,6 +15,7 @@ import {
   useMemo,
   useState,
 } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 interface FileTreeContextType {
   expandedPaths: Set<string>;
@@ -194,11 +190,10 @@ export const FileTreeFolder = ({
               type="button"
             >
               <FileTreeIcon>
-                {isExpanded ? (
-                  <FolderOpenIcon className="size-4 text-blue-500" />
-                ) : (
-                  <FolderIcon className="size-4 text-blue-500" />
-                )}
+                <MorphIcon
+                  icon={isExpanded ? "folderOpen" : "folder"}
+                  className="size-4 text-blue-500"
+                />
               </FileTreeIcon>
               <FileTreeName>{name}</FileTreeName>
             </button>

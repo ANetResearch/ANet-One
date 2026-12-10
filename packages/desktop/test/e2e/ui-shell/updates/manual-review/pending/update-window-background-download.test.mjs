@@ -337,7 +337,7 @@ async function runUpdateFixture(windowsVerification = false) {
         'import {UpdateStatusWindowRoot} from "@/UpdateStatusWindowRoot";',
         'import {ANetOneIntlProvider} from "@/i18n/IntlProvider";import "@/styles.css";',
         'const params=new URLSearchParams(location.search);const locale=params.get("locale")||"zh-CN";',
-        'document.documentElement.classList.add("theme-"+(params.get("theme")||"zai-light"));',
+        'document.documentElement.classList.add("theme-"+(params.get("theme")||"anet-light"));',
         'document.body.style.background="var(--color-background)";const platform=window.updateFixture;',
         'function Main(){const[state,setState]=useState(null);useEffect(()=>{platform.getUpdateState().then(setState);return platform.onUpdateStateChanged(setState)},[]);return <ANetOneIntlProvider initialLocale={locale}><TooltipProvider><main style={{padding:32}}><UpdateStatusButton platform={platform} updateState={state} version={null}/><button id="workspace">Workspace</button></main></TooltipProvider></ANetOneIntlProvider>}',
         'createRoot(document.getElementById("root")!).render(params.get("windowKind")==="update-status"?<UpdateStatusWindowRoot platform={platform} initialLocale={locale} onRequestClose={()=>window.close()}/>:<Main/>);',
@@ -357,7 +357,7 @@ async function runUpdateFixture(windowsVerification = false) {
     const source = [
       'import {app,BrowserWindow,ipcMain} from "electron";',
       'import {buildWindowsTitleBarOverlayColors} from "./src/main/desktopWindowButtonPosition.ts";',
-      'const getWindowOverlayTheme=()=>theme==="zai-dark"?"dark":"light";',
+      'const getWindowOverlayTheme=()=>theme==="anet-dark"?"dark":"light";',
       'import {createServer as createHttpServer} from "node:http";',
       'import {createHash} from "node:crypto";',
       'import {stat,writeFile} from "node:fs/promises";',
@@ -369,7 +369,7 @@ async function runUpdateFixture(windowsVerification = false) {
       "let listenerCount=0;function onAutoUpdaterStateChanged(fn){listenerCount++;const dispose=subscribeState(fn);return()=>{listenerCount--;dispose()}}",
       "let updateStatusWindow=null;const forceQuitRef={current:false};const explicitQuitRef={current:false};",
       'const windowsCuaOperationIndicator={ownsWindow:()=>false};const iconPath=undefined;const deviceMid="update-fixture";',
-      'const preloadPath=PRELOAD_PATH;let currentApplicationLocale="zh-CN";let theme="zai-light";let offeredVersion="99.0.1";',
+      'const preloadPath=PRELOAD_PATH;let currentApplicationLocale="zh-CN";let theme="anet-light";let offeredVersion="99.0.1";',
       "const localMediaPreviewPathRegistry={clear(){}};let hasPreparedAppQuit=false;let preparationCalls=0;",
       "function shouldConfirmAppQuit(){return false}function confirmAppQuit(){return true}",
       'async function prepareAppQuit(){preparationCalls++;hasPreparedAppQuit=true;forceQuitRef.current=true;await writeFile(FIXTURE_DIR+"/quit.json",JSON.stringify(globalThis.finalEvidence?.()??{}));}',
@@ -540,7 +540,7 @@ async function runUpdateFixture(windowsVerification = false) {
       await until(async () => (await snapshot()).windowId === null, "无效包窗口未关窗");
       assert.deepEqual((await snapshot()).verificationPaths, [rejected.ready.installerPath]);
 
-      await app.evaluate(() => globalThis.control.setView("en-US", "zai-dark"));
+      await app.evaluate(() => globalThis.control.setView("en-US", "anet-dark"));
       const retryable = await download("99.0.2", 2);
       await retryable.win.getByRole("button", { name: "Restart to update", exact: true }).click();
       await until(
@@ -605,7 +605,7 @@ async function runUpdateFixture(windowsVerification = false) {
     await until(async () => (await snapshot()).windowCount === 1, "重试窗口未关闭");
     let version = 1;
     for (const locale of ["zh-CN", "en-US"])
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         const offered = "99.0." + version++;
         await app.evaluate(
           (_electron, { locale, theme }) => globalThis.control.setView(locale, theme),

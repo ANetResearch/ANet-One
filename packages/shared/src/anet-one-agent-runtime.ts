@@ -1,3 +1,5 @@
+import { ANET_ONE_AGENT_RUNTIME_ID } from "./anet-one-agent-runtime-id.js";
+
 export type ANetOneAgentBinaryKind = "native-binary";
 
 export interface ANetOneAgentRuntimeDescriptor {
@@ -26,7 +28,8 @@ export function resolvePlatformBinaryName(binaryName: string, platform: string):
 export const ANET_ONE_AGENT_RUNTIME: ANetOneAgentRuntimeDescriptor = {
   binaryKind: "native-binary",
   binaryEnvVar: "ANET_ONE_AGENT_BINARY",
-  bundledResourceDir: "glm",
+  // 打包资源目录 resources/anet-one-agent 与 bundled-agents/<platform>/anet-one-agent 都由此派生。
+  bundledResourceDir: ANET_ONE_AGENT_RUNTIME_ID,
   version: "0.13.3",
   spawnArgs: ["app-server", "--stdio"],
   nativeConfigDir: ".anet-one/cli",

@@ -10,9 +10,10 @@ import { Avatar, AvatarFallback } from "../ui/avatar.js";
 import { Button } from "../ui/button.js";
 import { Collapsible, CollapsibleContent, CollapsibleTrigger } from "../ui/collapsible.js";
 import { cn } from "../lib/utils.js";
-import { CheckIcon, CopyIcon, FileIcon, GitCommitIcon, MinusIcon, PlusIcon } from "lucide-react";
+import { FileIcon, GitCommitIcon, MinusIcon, PlusIcon } from "lucide-react";
 import type { ComponentProps, HTMLAttributes } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 export type CommitProps = ComponentProps<typeof Collapsible>;
 
@@ -69,7 +70,7 @@ export type CommitSeparatorProps = HTMLAttributes<HTMLSpanElement>;
 
 export const CommitSeparator = ({ className, children, ...props }: CommitSeparatorProps) => (
   <span className={className} {...props}>
-    {children ?? "•"}
+    {children ?? "·"}
   </span>
 );
 
@@ -191,8 +192,6 @@ export const CommitCopyButton = ({
     [],
   );
 
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-
   return (
     <Button
       className={cn("size-7 shrink-0", className)}
@@ -201,7 +200,7 @@ export const CommitCopyButton = ({
       variant="ghost"
       {...props}
     >
-      {children ?? <Icon size={14} />}
+      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} size={14} />}
     </Button>
   );
 };

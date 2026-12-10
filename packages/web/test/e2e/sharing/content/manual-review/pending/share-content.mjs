@@ -99,7 +99,7 @@ const browser = await chromium.launch({ channel: "chrome", headless: true });
 try {
   for (const locale of ["cn/share", "share"])
     for (const width of [375, 1280])
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         const context = await browser.newContext({
           viewport: { width, height: 1000 },
           reducedMotion: "reduce",

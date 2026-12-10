@@ -96,8 +96,12 @@ export function ANetDevicesSection({
                     <span className="truncate text-ui-sm text-foreground-subtle">
                       {intl.formatMessage({ id: `anetLink.devices.kind.${kind}` })}
                     </span>
+                    {/* 手机宽度：最近联系移到名称下方，名称不被挤到只剩几个字。 */}
+                    <span className="truncate text-ui-sm text-foreground-subtle sm:hidden">
+                      {lastSeenText(device)}
+                    </span>
                   </div>
-                  <span className="shrink-0 text-ui-sm text-foreground-subtle">
+                  <span className="hidden shrink-0 text-ui-sm text-foreground-subtle sm:inline">
                     {lastSeenText(device)}
                   </span>
                 </li>

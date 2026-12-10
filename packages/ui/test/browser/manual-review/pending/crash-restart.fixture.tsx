@@ -5,7 +5,7 @@ import "@/styles.css";
 const params = new URLSearchParams(location.search);
 localStorage.setItem("anet-one-locale-preference", params.get("locale") ?? "en-US");
 document.documentElement.className =
-  params.get("theme") === "light" ? "theme-zai-light" : "theme-zai-dark dark";
+  params.get("theme") === "light" ? "theme-anet-light" : "theme-anet-dark dark";
 function Broken(): never {
   throw new Error("E2E_CRASH_RESTART_COMPONENT");
 }

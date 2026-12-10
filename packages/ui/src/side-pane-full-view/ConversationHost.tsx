@@ -16,8 +16,6 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ChevronDownIcon,
-  ChevronUpIcon,
   GripVerticalIcon,
   LoaderCircle,
   Maximize2Icon,
@@ -75,6 +73,7 @@ import type {
   SidePaneFullViewHostMode,
 } from "@/side-pane-full-view/contract.js";
 import { ConversationPanePresentationContext } from "@/side-pane-full-view/conversationPanePresentation.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 const FLOATING_HEADER_HEIGHT_PX = 40;
 /** 操作栏隐藏时抽屉藏在输入框后面的高度；聚焦时从这里向上滑出。 */
@@ -413,7 +412,6 @@ export function SidePaneFullViewConversationHost({
   const expandLabel = intl.formatMessage({
     id: isExpanded ? "sidePane.fullView.collapseMessages" : "sidePane.fullView.expandMessages",
   });
-  const ExpandIcon = isExpanded ? ChevronDownIcon : ChevronUpIcon;
 
   return (
     <div
@@ -430,7 +428,7 @@ export function SidePaneFullViewConversationHost({
         mode === "normal" && "relative h-full w-full",
         mode === "conversation" && "fixed z-30 flex flex-col",
         isFloating &&
-          "fixed z-30 transition-[left,top,width,height] duration-150 ease-out data-[dragging=true]:transition-none",
+          "fixed z-30 transition-[left,top,width,height] duration-quick ease-smooth-out data-[dragging=true]:transition-none",
       )}
     >
       <ConversationPanePresentationContext.Provider value={presentationValue}>
@@ -472,7 +470,7 @@ export function SidePaneFullViewConversationHost({
             data-testid={TID_SIDE_PANE_FULL_VIEW_DRAWER}
             data-open={headerVisible ? "true" : "false"}
             className={cn(
-              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-150 ease-out",
+              "absolute inset-x-0 top-0 h-[var(--side-pane-full-view-drawer-height)] overflow-hidden rounded-2xl border border-border bg-background shadow-lg transition-[height,opacity] duration-quick ease-smooth-out",
               headerVisible ? "opacity-100" : "pointer-events-none opacity-0",
             )}
           >
@@ -505,7 +503,7 @@ export function SidePaneFullViewConversationHost({
                   title={expandLabel}
                   onClick={handleToggleExpanded}
                 >
-                  <ExpandIcon className="size-4" />
+                  <MorphIcon icon={isExpanded ? "chevronDown" : "chevronUp"} className="size-4" />
                 </Button>
                 {status.running ? (
                   <span

@@ -345,7 +345,12 @@ export function WorkspaceFileTreeRowView({
             sideOffset={4}
             triggerClassName="ml-1"
           >
-            <span className="flex shrink-0 items-center" aria-label="●">
+            <span
+              className="flex shrink-0 items-center"
+              aria-label={directoryGitStatuses
+                .map((status) => gitStatusLabelByStatus[status])
+                .join(", ")}
+            >
               <span
                 className={cn(
                   "size-1.5 rounded-full",

@@ -45,7 +45,7 @@ describe("桌面远控配对门禁", () => {
     expect(endpoint.web).toBe(`${baseUrl}/remote/v4`);
     await enterWorkspace();
     for (const locale of ["zh-CN", "en-US"] as const) {
-      for (const theme of ["zai-light", "zai-dark"] as const) {
+      for (const theme of ["anet-light", "anet-dark"] as const) {
         // 运行中只改 setting.json 不会覆盖浏览器已保存的语言；走真实语言操作后再验证刷新。
         await pinE2ELocale(locale);
         await browser.execute((value) => localStorage.setItem("anet-one-theme", value), theme);

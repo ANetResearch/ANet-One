@@ -5,6 +5,8 @@
  * - `compact`：run 侧板卡片里的行数 + 前 3 行；
  * - 全尺寸：`workflow-artifact` tab 里的完整表格，表头吸顶、自带纵横滚动。
  *
+ * 画法是 lieflat-charts 的账本表（`@/lieflat` 的 LedgerTable）：表头实线、行间点线、数字列右对齐。
+ *
  * 刻意**不复用** `MarkdownTable`：那是一份 1400 行、带排序 / 选区 / 复制 / 虚拟化的富组件，
  * 为一张只读投影表把它整棵拖进来不划算（spec 允许「或轻量表格，实现期定」）。行数用一个
  * 固定上限兜住 DOM 规模，超出的部分在表头的计数里如实呈现——这比装一个虚拟器便宜得多，
@@ -25,11 +27,42 @@ import {
 } from "@/app-shell/workflow-artifacts/presets/parts.js";
 import type { TableSpec } from "@/app-shell/workflow-artifacts/presets/spec.js";
 import { cn } from "@/components/lib/utils.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+} from "@/lieflat/index.js";
 
 /** 小卡片里只露前几行——它是一个「有东西了」的信号，不是阅读面。 */
 const COMPACT_ROWS = 3;
 /** 全尺寸下真正挂进 DOM 的行数上限；再多也读不过来，且 DOM 规模必须有界。 */
 const ARTIFACT_TABLE_MAX_ROWS = 200;
+
+/** 纯数字的单元格（作者报上来的数值原样显示，只决定对齐）。 */
+const NUMERIC_CELL = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/u;
+
+/**
+ * 账本表的数字列：一列里每个非空单元格都是数字时右对齐、等宽（lieflat `table.log`）。
+ * 只看已挂进 DOM 的行，判定随数据到达而稳定下来；文字本身不改。
+ */
+export function numericColumnFlags(
+  columnCount: number,
+  rows: readonly { cells: readonly string[] }[],
+): boolean[] {
+  return Array.from({ length: columnCount }, (_, index) => {
+    let seen = false;
+    for (const row of rows) {
+      const cell = row.cells[index]?.trim() ?? "";
+      if (cell.length === 0) continue;
+      if (!NUMERIC_CELL.test(cell)) return false;
+      seen = true;
+    }
+    return seen;
+  });
+}
 
 export const ArtifactTable = memo(function ArtifactTable({
   spec,
@@ -49,6 +82,7 @@ export const ArtifactTable = memo(function ArtifactTable({
   const visible = compact
     ? model.rows.slice(0, COMPACT_ROWS)
     : model.rows.slice(0, ARTIFACT_TABLE_MAX_ROWS);
+  const numericColumns = numericColumnFlags(model.columns.length, visible);
 
   if (total === 0) {
     return (
@@ -89,45 +123,43 @@ export const ArtifactTable = memo(function ArtifactTable({
           compact ? "" : "max-h-128",
         )}
       >
-        <table className="w-full border-collapse text-left">
-          <thead className="sticky top-0 z-10 bg-surface">
+        <LedgerTable>
+          <LedgerHeader className="sticky top-0 z-10 bg-surface">
             <tr>
-              {model.columns.map((column) => (
-                <th
-                  className="whitespace-nowrap border-b border-border px-2 py-1.5 text-ui-xs font-medium text-foreground-subtle"
+              {model.columns.map((column, index) => (
+                <LedgerHead
+                  className="whitespace-nowrap px-2 py-1.5 text-ui-xs"
                   key={column.field}
-                  scope="col"
+                  numeric={numericColumns[index]}
                 >
                   {fieldHeading(column.label, column.unit)}
-                </th>
+                </LedgerHead>
               ))}
             </tr>
-          </thead>
-          <tbody>
+          </LedgerHeader>
+          <LedgerBody>
             {visible.map((row) => (
               // 身份是行 id（spec 的 key 值，或 journal 的 siteId@ordinal）——它稳定，
               // 于是只有**新行**会播揭示动画，既有行原地更新不闪。
-              <tr
-                className={cn(
-                  "border-b border-border/60 last:border-b-0 hover:bg-hover",
-                  REVEAL_ANIMATION_CLASS,
-                )}
+              <LedgerRow
+                className={cn("hover:bg-hover", REVEAL_ANIMATION_CLASS)}
                 data-testid="artifact-table-row"
                 key={row.id}
               >
                 {row.cells.map((cell, index) => (
-                  <td
+                  <LedgerCell
                     className="max-w-56 truncate px-2 py-1 font-mono text-ui-xs text-foreground"
                     key={model.columns[index]?.field ?? index}
+                    numeric={numericColumns[index]}
                     title={cell}
                   >
                     {cell}
-                  </td>
+                  </LedgerCell>
                 ))}
-              </tr>
+              </LedgerRow>
             ))}
-          </tbody>
-        </table>
+          </LedgerBody>
+        </LedgerTable>
       </div>
     </div>
   );

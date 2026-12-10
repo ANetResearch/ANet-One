@@ -36,6 +36,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
+import { ANetPermissionBridgeSetting } from "@/anet-link/index.js";
 import { Switch } from "@/components/ui/switch.js";
 import { Input } from "@/components/ui/input.js";
 import { Button } from "@/components/ui/button.js";
@@ -67,7 +68,10 @@ export { SETTINGS_SECTION_GROUPS, SETTINGS_SECTIONS };
 export { isSettingsSectionAvailable };
 
 const TASK_AUTO_ARCHIVE_DAY_OPTIONS = [3, 7, 14, 30] as const;
-const ANET_ONE_INTERACTION_BEHAVIOR_OPTIONS: readonly ANetOneInteractionBehavior[] = ["queue", "guide"];
+const ANET_ONE_INTERACTION_BEHAVIOR_OPTIONS: readonly ANetOneInteractionBehavior[] = [
+  "queue",
+  "guide",
+];
 
 /**
  * 归档偏好与归档列表集中展示，设置值和保存动作继续由 SettingsPage 持有。
@@ -713,6 +717,8 @@ export function GeneralSectionContent({
             }
           />
         ) : null}
+        {/* 权限桥（specs/anet-inbox-link.md）：只在连接提供本机 ANet Inbox 服务时显示。 */}
+        <ANetPermissionBridgeSetting />
         {isWindowsDesktop || isLinuxDesktop ? (
           <SettingsRow
             searchId="settings.closeToTrayOnWindows"

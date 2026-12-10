@@ -635,3 +635,14 @@ packages/ui/src/assets/provider-icons/model-provider-zai.png
 packages/ui/src/components/ui/GlmMonochromeIcon.tsx
 scripts/test/builtin-provider-glm53-context.test.mjs
 scripts/test/builtin-provider-glm54-config.test.mjs
+
+# 0055-working-indicator: Working indicator without the upstream letter mark
+packages/ui/src/assets/cloud-content/
+
+# 0064-charts-and-tables: Charts and data tables drawn by one in-tree module
+packages/ui/src/app-shell/workflow-artifacts/presets/palette.ts
+packages/ui/src/components/ui/chart.tsx
+packages/ui/src/settings/usage-stats/appUsageChartPalette.ts
+
+# 0065-no-recharts: Recharts dependency removed
+third-party/upstream/34dee5fd5e5cc756efb5ad4d64652bce719bdf5e900ca5d7538253e737930bc4.txt

@@ -109,7 +109,7 @@ function defaultRunNodeGyp({ args, cuaRoot, cwd }) {
 function defaultStageSharp({ desktopPackageRoot, stagingDirectory, os, arch }) {
   stageSharpIntoBundledAgents({
     desktopPackageRoot,
-    glmDir: stagingDirectory,
+    anetOneAgentDir: stagingDirectory,
     targetPlatform: { os, arch, key: `${os}-${arch}` },
   });
 }

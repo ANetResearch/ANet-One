@@ -13,6 +13,7 @@ import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplat
 import { useModelProviderNavigation } from "./model-provider-section/useModelProviderNavigation.js";
 import { createCustomProviderNodeKey } from "./model-provider-section/utils.js";
 import { confirmAndDeleteModelProvider } from "./model-provider-section/modelProviderActions.js";
+import { resolveModelProviderDetailView } from "./model-provider-section/detailView.js";
 import { sortModelProvidersForDisplay } from "@/lib/modelProviderOrdering.js";
 
 export {
@@ -185,6 +186,13 @@ export function ModelProviderSection({
     [testModelConnectivity],
   );
 
+  const detailView = resolveModelProviderDetailView({
+    viewReady: providerSettingsView !== null,
+    providerCount: modelProviders.length,
+    templatePickerOpen,
+    hasSelectedProvider: selectedNavItem !== null,
+  });
+
   if (loadError) {
     return (
       <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-ui-base">
@@ -218,11 +226,17 @@ export function ModelProviderSection({
       onReorderProviderIds={handleReorderProviderIds}
       reorderableProviderIds={reorderableProviderIds}
     >
-      {templatePickerOpen ? (
+      {detailView === "template-picker" || detailView === "first-run-picker" ? (
         <ProviderTemplatePicker
           templates={providerTemplates}
           creating={creatingProvider}
-          onBack={() => setTemplatePickerOpen(false)}
+          // 首次启动没有可返回的供应商详情：不显示返回按钮，改为说明下一步。
+          onBack={detailView === "template-picker" ? () => setTemplatePickerOpen(false) : undefined}
+          description={
+            detailView === "first-run-picker"
+              ? intl.formatMessage({ id: "settings.modelProvider.firstRunDescription" })
+              : undefined
+          }
           onCreateFromTemplate={(templateId) => {
             return handleCreateProvider({ templateId });
           }}

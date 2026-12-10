@@ -303,7 +303,7 @@ describe("虚拟项目", () => {
           await ensureSidebarExpanded();
           await openMenu();
         }
-        for (const theme of ["zai-light", "zai-dark"]) {
+        for (const theme of ["anet-light", "anet-dark"]) {
           await browser.execute((value) => {
             (
               window as Window & { __testActions?: { setTheme(theme: string): void } }
@@ -400,12 +400,12 @@ describe("虚拟项目", () => {
         const layouts =
           project.paths.length === 2
             ? ([
-                { width: 1200, theme: "zai-light", locale: "zh-CN" },
-                { width: 1200, theme: "zai-dark", locale: "en-US" },
-                { width: 390, theme: "zai-light", locale: "en-US" },
-                { width: 390, theme: "zai-dark", locale: "zh-CN" },
+                { width: 1200, theme: "anet-light", locale: "zh-CN" },
+                { width: 1200, theme: "anet-dark", locale: "en-US" },
+                { width: 390, theme: "anet-light", locale: "en-US" },
+                { width: 390, theme: "anet-dark", locale: "zh-CN" },
               ] as const)
-            : ([{ width: 1200, theme: "zai-light", locale: "zh-CN" }] as const);
+            : ([{ width: 1200, theme: "anet-light", locale: "zh-CN" }] as const);
         for (const { width, theme, locale } of layouts) {
           const previousWidth = await browser.execute(() => innerWidth);
           await setRendererViewport(width, 844);
@@ -1729,7 +1729,7 @@ async function captureProjectDialogLayouts(stage: string) {
       await emulate(width);
       await browser.waitUntil(() => browser.execute((expected) => innerWidth === expected, width));
       for (const dark of [false, true]) {
-        await setTheme(dark ? "zai-dark" : "zai-light");
+        await setTheme(dark ? "anet-dark" : "anet-light");
         const fit = await browser.execute(() => {
           const dialog = document.querySelector('[role="dialog"]')!;
           const bounds = dialog.getBoundingClientRect();

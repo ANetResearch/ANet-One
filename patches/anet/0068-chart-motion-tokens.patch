@@ -1,0 +1,45 @@
+Subject: Chart module uses the motion tokens
+
+Three transitions of the chart module used ad hoc durations and easing; they use the token utilities of 0060 (duration-quick, duration-fast, ease-smooth-out). The motionTokens test passes again.
+
+Files: 3 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/lieflat/domain/tokens.ts b/packages/ui/src/lieflat/domain/tokens.ts
+index 3c14b3ae..8b6d62f8 100644
+--- a/packages/ui/src/lieflat/domain/tokens.ts
++++ b/packages/ui/src/lieflat/domain/tokens.ts
+@@ -82,7 +82,7 @@ export const LIEFLAT_MOTION = {
+ 
+ /** 新出现的单位（点、档、刻度）淡入一次；稳定 key 保证老单位不重播。 */
+ export const LIEFLAT_REVEAL_CLASS =
+-  "animate-in fade-in duration-250 ease-out motion-reduce:animate-none";
++  "animate-in fade-in duration-fast ease-smooth-out motion-reduce:animate-none";
+ 
+ /**
+  * 确定性伪随机（lieflat `rnd`）：刻度长短与透明度的抖动必须每次渲染都一样，
+diff --git a/packages/ui/src/lieflat/ui/ChartReadout.tsx b/packages/ui/src/lieflat/ui/ChartReadout.tsx
+index d6f768af..a8f64dbc 100644
+--- a/packages/ui/src/lieflat/ui/ChartReadout.tsx
++++ b/packages/ui/src/lieflat/ui/ChartReadout.tsx
+@@ -33,7 +33,7 @@ export function ChartReadout({
+       aria-hidden="true"
+       className={cn(
+         "pointer-events-none absolute top-1 z-20 grid min-w-32 max-w-64 gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-ui-sm/relaxed text-foreground shadow-xl",
+-        "animate-in fade-in duration-150 ease-out motion-reduce:animate-none",
++        "animate-in fade-in duration-quick ease-smooth-out motion-reduce:animate-none",
+         className,
+       )}
+       data-testid="lieflat-readout"
+diff --git a/packages/ui/src/lieflat/ui/TickDonut.tsx b/packages/ui/src/lieflat/ui/TickDonut.tsx
+index c6b27a30..78274e89 100644
+--- a/packages/ui/src/lieflat/ui/TickDonut.tsx
++++ b/packages/ui/src/lieflat/ui/TickDonut.tsx
+@@ -136,7 +136,7 @@ export function TickDonut({ slices, ariaLabel, formatShare, children, className
+       >
+         {ticks.map((tick) => (
+           <line
+-            className="transition-opacity duration-150 ease-out motion-reduce:transition-none"
++            className="transition-opacity duration-quick ease-smooth-out motion-reduce:transition-none"
+             key={tick.unit}
+             opacity={active === null || active.index === tick.sliceIndex ? 1 : 0.3}
+             stroke={

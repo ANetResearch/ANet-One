@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { Check, Copy, LoaderCircle } from "lucide-react";
+import { LoaderCircle } from "lucide-react";
 import { buildRemoteHostWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet-one/shared";
 import type { RemoteProjectHost } from "@/project-sidebar/contract.js";
 import { cn } from "@/components/lib/utils.js";
@@ -14,6 +14,7 @@ import {
   type RemoteConnectionStatus,
 } from "@/lib/remoteConnectionPresentation.js";
 import { resolveRemoteOperationProgress } from "@/remote-connection/RemoteConnectionConnectingStep.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /** 与 Host 侧 resolveProjectHostService 相同的解析；URL Server 直连不属于 Source 管理域。 */
 function sourceServerIdForHost(host: RemoteProjectHost): string | undefined {
@@ -121,7 +122,7 @@ export function RemoteConnectionProgressSection({
               >
                 <div
                   className={cn(
-                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-200",
+                    "h-full rounded-full bg-progress-surface-foreground transition-[width] duration-quick ease-smooth-out",
                     state === "active" &&
                       progress.percent === undefined &&
                       "animate-pulse motion-reduce:animate-none",
@@ -174,11 +175,11 @@ export function RemoteConnectionProgressSection({
             });
         }}
       >
-        {copiedError === error ? (
-          <Check aria-hidden="true" className="size-3.5" />
-        ) : (
-          <Copy aria-hidden="true" className="size-3.5" />
-        )}
+        <MorphIcon
+          icon={copiedError === error ? "check" : "copy"}
+          aria-hidden="true"
+          className="size-3.5"
+        />
         {msg(copiedError === error ? "remote.progress.copied" : "remote.progress.copyError")}
       </button>
     </div>

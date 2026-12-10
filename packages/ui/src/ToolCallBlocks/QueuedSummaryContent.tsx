@@ -1,14 +1,20 @@
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { AnimatePresence, motion } from "motion/react";
+import {
+  MOTION_DISTANCE_BASE_PX,
+  MOTION_DURATION_QUICK_MS,
+  MOTION_EASE_SMOOTH_OUT,
+} from "@/lib/motionTokens.js";
 
-export const SUMMARY_ROLL_TRANSITION_MS = 300;
+// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
+export const SUMMARY_ROLL_TRANSITION_MS = MOTION_DURATION_QUICK_MS;
 export const SUMMARY_ROLL_HOLD_MS = 500;
 export const SUMMARY_ROLL_TOTAL_MS = SUMMARY_ROLL_TRANSITION_MS + SUMMARY_ROLL_HOLD_MS;
 const SUMMARY_ROLL_TIMER_DRIFT_SKIP_MS = 250;
 const SUMMARY_ROLL_MAX_PENDING = 2;
 const SUMMARY_ROLL_TRANSITION = {
   duration: SUMMARY_ROLL_TRANSITION_MS / 1000,
-  ease: [0.4, 0, 0.2, 1],
+  ease: MOTION_EASE_SMOOTH_OUT,
 } as const;
 
 function getCurrentTimestamp() {
@@ -223,9 +229,9 @@ function AnimatedSummaryContent({ content }: { content: SummaryContentSnapshot }
         <motion.span
           key={renderedContent.key}
           className="inline-flex min-w-0 items-center gap-2"
-          initial={{ y: "0.8em", opacity: 0 }}
+          initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
           animate={{ y: 0, opacity: 1 }}
-          exit={{ y: "-0.8em", opacity: 0 }}
+          exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
           transition={SUMMARY_ROLL_TRANSITION}
         >
           {renderedContent.primaryText}

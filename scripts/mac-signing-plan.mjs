@@ -3,7 +3,7 @@
 //
 // electron-builder signs the application bundle itself, but `mac.signIgnore` in
 // packages/desktop/electron-builder.config.js excludes the directories under
-// Contents/Resources that carry runtime executables (glm, tools, cua-helper). Those
+// Contents/Resources that carry runtime executables (anet-one-agent, tools, cua-helper). Those
 // files must be signed before electron-builder copies them into the bundle, otherwise
 // notarisation rejects the unsigned or ad-hoc signed Mach-O files.
 //
@@ -16,6 +16,7 @@ import { lstat, open, readdir } from "node:fs/promises";
 import { isAbsolute, join, resolve } from "node:path";
 import process from "node:process";
 import { pathToFileURL } from "node:url";
+import { readComponentsManifest } from "./components-bundle.mjs";
 
 const workspaceRoot = resolve(import.meta.dirname, "..");
 const desktopPackageRoot = resolve(workspaceRoot, "packages", "desktop");
@@ -37,6 +38,11 @@ const MH_BUNDLE = 0x8;
 // version (45 or higher), whereas a universal binary stores a small slice count.
 const MAX_FAT_ARCH_COUNT = 44;
 const HEADER_BYTES = 4096;
+// ANet components (scripts/components-bundle.mjs, specs/anet-components.md) are carried in this
+// resource directory. Their binaries are signed one by one and the nested application
+// inside-out, after which the manifest records the signed digests.
+const COMPONENTS_RESOURCE_DIR = "anet-components";
+const NESTED_BUNDLE_PATTERN = /\.(?:app|framework|xpc|appex|bundle|plugin)$/;
 
 /**
  * Classifies a Mach-O header.
@@ -125,6 +131,10 @@ export function resolvePresignRoots({ config, desktopRoot = desktopPackageRoot }
     const destination = `${resourcesPrefix}${to.replace(/^\.?\/+/, "")}`;
     if (!ignore.some((pattern) => pattern.test(destination))) continue;
     const source = isAbsolute(from) ? from : resolve(desktopRoot, from);
+    if (to.replace(/^\.?\/+/, "").replace(/\/+$/, "") === COMPONENTS_RESOURCE_DIR) {
+      roots.push({ source, destination: to, kind: "components" });
+      continue;
+    }
     // A nested .app was signed, notarised and stapled on its own; re-signing it would
     // change its CDHash and invalidate the stapled ticket, so it is only verified.
     const kind = /\.app\/?$/.test(source) ? "bundle-verify" : "scan";
@@ -158,6 +168,46 @@ async function* walkFiles(root) {
   }
 }
 
+async function* walkBundle(root) {
+  for (const entry of await readdir(root, { withFileTypes: true })) {
+    const child = join(root, entry.name);
+    if (entry.isSymbolicLink()) continue;
+    if (entry.isDirectory()) {
+      yield* walkBundle(child);
+      if (NESTED_BUNDLE_PATTERN.test(entry.name)) yield { path: child, bundle: true };
+    } else if (entry.isFile()) {
+      yield { path: child, bundle: false };
+    }
+  }
+}
+
+/**
+ * The signing plan of the ANet components directory: each carried binary; for the
+ * application, every Mach-O file and nested bundle below it (deepest first, so that code is
+ * signed before the bundle that contains it) and then the application itself; finally the
+ * manifest, whose digests must be recomputed after signing.
+ */
+export async function collectComponentsPresignItems(dir) {
+  const manifest = await readComponentsManifest(dir);
+  if (!manifest) return [{ kind: "missing-root", path: dir }];
+  const items = [];
+  for (const component of manifest.components) {
+    const path = join(dir, component.path);
+    if (component.kind !== "app") {
+      items.push({ kind: "component-binary", path });
+      continue;
+    }
+    for await (const entry of walkBundle(path)) {
+      if (entry.bundle || (await classifyMachOFile(entry.path)) != null) {
+        items.push({ kind: "component-app-code", path: entry.path });
+      }
+    }
+    items.push({ kind: "component-app", path });
+  }
+  if (manifest.components.length > 0) items.push({ kind: "components-manifest", path: dir });
+  return items;
+}
+
 function depth(filePath) {
   return filePath.split(/[\\/]/).length;
 }
@@ -183,13 +233,27 @@ export async function collectPresignPlan(roots) {
       items.push({ kind: "bundle-verify", path: root.source });
       continue;
     }
+    if (root.kind === "components") {
+      items.push(...(await collectComponentsPresignItems(root.source)));
+      continue;
+    }
     for await (const filePath of walkFiles(root.source)) {
       const kind = await classifyMachOFile(filePath);
       if (kind == null) continue;
       items.push({ kind, path: filePath });
     }
   }
-  const order = { library: 0, other: 1, executable: 2, object: 3, "bundle-verify": 4 };
+  const order = {
+    library: 0,
+    other: 1,
+    executable: 2,
+    object: 3,
+    "bundle-verify": 4,
+    "component-binary": 5,
+    "component-app-code": 6,
+    "component-app": 7,
+    "components-manifest": 8,
+  };
   return items.sort((left, right) => {
     if (left.kind === "missing-root" || right.kind === "missing-root") {
       return left.kind === right.kind ? 0 : left.kind === "missing-root" ? -1 : 1;
@@ -228,7 +292,9 @@ const usage = `Usage: node scripts/mac-signing-plan.mjs [--arch arm64|x64] [--ro
 Prints the Mach-O files that must be signed before electron-builder runs, derived from
 mac.signIgnore and extraResources in packages/desktop/electron-builder.config.js.
 Output lines are "<kind><TAB><path>"; kinds: library, executable, other, object,
-bundle-verify, missing-root. --roots prints the pre-sign roots only.`;
+bundle-verify, missing-root, and for the ANet components component-binary,
+component-app-code, component-app and components-manifest. --roots prints the pre-sign
+roots only.`;
 
 async function loadDesktopBuilderConfig(arch) {
   // The configuration reads the target platform when it is imported.

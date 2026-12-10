@@ -73,7 +73,7 @@ describe("会话区 status panel inline layout E2E", () => {
     if (!taskId) throw new Error("completed task missing");
     completedTaskId = taskId;
     await mkdir(artifactDir, { recursive: true });
-    for (const theme of ["zai-light", "zai-dark"] as const) {
+    for (const theme of ["anet-light", "anet-dark"] as const) {
       await browser.execute((value) => {
         const actions = (window as Window & { __testActions?: { setTheme(theme: string): void } })
           .__testActions;
@@ -203,7 +203,7 @@ describe("会话区 status panel inline layout E2E", () => {
         phase: "pairing",
         readySelector: '[data-testid="sidebar"], [data-mobile-page="chat"]',
       });
-      for (const theme of ["zai-light", "zai-dark"] as const) {
+      for (const theme of ["anet-light", "anet-dark"] as const) {
         await page.evaluate((value) => {
           const actions = (window as Window & { __testActions?: { setTheme(theme: string): void } })
             .__testActions;
@@ -264,7 +264,7 @@ describe("会话区 status panel inline layout E2E", () => {
           await page.screenshot({
             path: join(artifactDir, `composer-mobile-${theme}-${phase}.png`),
           });
-          if (theme === "zai-dark" && phase === "reload") {
+          if (theme === "anet-dark" && phase === "reload") {
             await changes.click();
             await page.getByTestId("status-git-view-all").click();
             const review = page.getByTestId("git-pane");

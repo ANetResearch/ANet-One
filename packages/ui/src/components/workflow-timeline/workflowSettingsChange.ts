@@ -58,7 +58,7 @@ export interface WorkflowSettingsProvenanceRow {
 }
 
 /**
- * 详情页来龙去脉块的 from → to 行。缺席的一端写默认：模型写「会话模型」，上限写默认（知道默认
+ * 详情页来龙去脉块的「从 A 改为 B」行（用文字，不用箭头字符）。缺席的一端写默认：模型写「会话模型」，上限写默认（知道默认
  * 并发时带上数字，「默认 13 → 4」）。等于默认的一端同样写默认；高于默认的一端念数。
  */
 export function workflowSettingsProvenanceRows(
@@ -75,7 +75,10 @@ export function workflowSettingsProvenanceRows(
     rows.push({
       key: "model",
       label: formatMessage({ id: "chat.workflowLaunch.settings.model" }),
-      value: `${end(amend.subagentModel.from)} → ${end(amend.subagentModel.to)}`,
+      value: formatMessage(
+        { id: "chat.workflowLaunch.settings.changedValue" },
+        { from: end(amend.subagentModel.from), to: end(amend.subagentModel.to) },
+      ),
     });
   }
   if (amend.maxConcurrency !== undefined) {
@@ -92,7 +95,10 @@ export function workflowSettingsProvenanceRows(
     rows.push({
       key: "limit",
       label: formatMessage({ id: "chat.workflowLaunch.settings.limit" }),
-      value: `${end(amend.maxConcurrency.from)} → ${end(amend.maxConcurrency.to)}`,
+      value: formatMessage(
+        { id: "chat.workflowLaunch.settings.changedValue" },
+        { from: end(amend.maxConcurrency.from), to: end(amend.maxConcurrency.to) },
+      ),
     });
   }
   return rows;

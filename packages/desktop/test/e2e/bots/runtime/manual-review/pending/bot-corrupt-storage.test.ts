@@ -46,14 +46,15 @@ describe("BOT-E2E-STORAGE-01 invalid Bot JSON", () => {
           (theme) => {
             const actions = (
               window as Window & {
-                __testActions?: { setTheme(value: "zai-light" | "zai-dark"): void };
+                __testActions?: { setTheme(value: "anet-light" | "anet-dark"): void };
               }
             ).__testActions;
             if (!actions) throw new Error("E2E presentation actions unavailable");
-            if (theme !== "zai-light" && theme !== "zai-dark") throw new Error("Invalid E2E theme");
+            if (theme !== "anet-light" && theme !== "anet-dark")
+              throw new Error("Invalid E2E theme");
             actions.setTheme(theme);
           },
-          filename.includes("config") ? "zai-dark" : "zai-light",
+          filename.includes("config") ? "anet-dark" : "anet-light",
         );
         await setCurrentElectronRendererContentSize(provider === "微信" ? 1200 : 560, 900);
         const remote = await $('button[aria-label="移动端远程控制"]');

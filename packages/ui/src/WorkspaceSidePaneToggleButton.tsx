@@ -1,10 +1,10 @@
 import { TID_SIDE_PANE_TOGGLE } from "@anet-one/shared/test-ids";
-import { PanelRightExpanded, PanelRightCollapsed } from "@/components/icons/windowIcons.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function WorkspaceSidePaneToggleButton({
   isSidePaneOpen,
@@ -18,7 +18,6 @@ export function WorkspaceSidePaneToggleButton({
   useWindowsCaptionSpacing?: boolean;
 }) {
   const { intl } = useANetOneIntl();
-  const SidePaneToggleIcon = isSidePaneOpen ? PanelRightExpanded : PanelRightCollapsed;
 
   return (
     <ControlHintTooltip
@@ -42,7 +41,10 @@ export function WorkspaceSidePaneToggleButton({
         })}
         onClick={onToggleSidePane}
       >
-        <SidePaneToggleIcon className="size-4" />
+        <MorphIcon
+          icon={isSidePaneOpen ? "panelRightExpanded" : "panelRightCollapsed"}
+          className="size-4"
+        />
       </Button>
     </ControlHintTooltip>
   );

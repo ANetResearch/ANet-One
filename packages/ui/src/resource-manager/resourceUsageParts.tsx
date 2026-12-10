@@ -1,10 +1,20 @@
 /**
- * 资源管理器 CPU / 内存 tab 的展示零件：双层指标卡、分组列表、进程行。
+ * 资源管理器 CPU / 内存 tab 的展示零件：读数条（lieflat 刻度条）、分组列表、进程账本表。
  * 只做格式化与布局，不持有任何指标状态。
  */
 import { ChevronRight } from "lucide-react";
 import type { ResourceUsageProcess } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+  SeriesSwatch,
+  TickBar,
+} from "@/lieflat/index.js";
 import { formatBytes, formatPercent, type ResourceUsageGroupView } from "./resourceUsageView.js";
 
 export const UNSAMPLED_PLACEHOLDER = "—";
@@ -22,7 +32,18 @@ interface UsageMeterProps {
   systemLabel: string;
 }
 
-/** 双层进度条：灰色 = 整机总占用，brand = ANet One 自身占用；图例文字做颜色之外的第二编码 */
+/** 应用自身的刻度用最重的灰阶，整机其余占用用中灰，空闲为短而淡的刻度（lieflat 刻度条）。 */
+const APP_TONE = 0;
+const SYSTEM_TONE = 3;
+
+function clampShare(percent: number): number {
+  return Number.isFinite(percent) ? Math.min(1, Math.max(0, percent / 100)) : 0;
+}
+
+/**
+ * 读数条：lieflat 刻度条，一刻 = 1%；重灰 = ANet One 自身占用，中灰 = 整机其余占用，
+ * 图例文字做灰阶之外的第二编码。
+ */
 export function UsageMeter({
   testId,
   label,
@@ -42,27 +63,25 @@ export function UsageMeter({
         </span>
         <span className="text-ui-xs text-foreground-subtlest">{appLabel}</span>
       </div>
-      <div
-        className="relative mt-3 h-2 overflow-hidden rounded-sm bg-surface-hover"
-        role="img"
-        aria-label={`${appLabel} ${appValue}, ${systemLabel} ${systemValue}`}
-      >
-        <div
-          className="absolute inset-y-0 left-0 rounded-sm bg-foreground-subtlest/40"
-          style={{ width: `${systemPercent}%` }}
-        />
-        <div
-          className="absolute inset-y-0 left-0 rounded-sm bg-brand"
-          style={{ width: `${appPercent}%` }}
-        />
-      </div>
+      <TickBar
+        ariaLabel={`${appLabel} ${appValue}, ${systemLabel} ${systemValue}`}
+        className="mt-3"
+        segments={[
+          { key: "app", share: clampShare(appPercent), tone: APP_TONE },
+          {
+            key: "system",
+            share: Math.max(0, clampShare(systemPercent) - clampShare(appPercent)),
+            tone: SYSTEM_TONE,
+          },
+        ]}
+      />
       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-xs text-foreground-subtle">
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-sm bg-brand" aria-hidden="true" />
+          <SeriesSwatch tone={APP_TONE} variant="block" />
           {appLabel}
         </span>
         <span className="inline-flex items-center gap-1">
-          <span className="size-2 rounded-sm bg-foreground-subtlest/40" aria-hidden="true" />
+          <SeriesSwatch tone={SYSTEM_TONE} variant="block" />
           {systemLabel}
           <span className="font-mono text-foreground" data-testid={`${testId}-system`}>
             {systemValue}
@@ -83,8 +102,6 @@ interface UsageGroupProps {
   samplingText: string;
   columns: { process: string; pid: string; cpu: string; memory: string };
 }
-
-const ROW_GRID_CLASS = "grid grid-cols-[minmax(0,1fr)_72px_96px] items-center gap-2";
 
 export function UsageGroup({
   group,
@@ -128,25 +145,34 @@ export function UsageGroup({
             {emptyText}
           </div>
         ) : (
-          <div className="border-t border-border">
-            <div
-              className={cn(
-                ROW_GRID_CLASS,
-                "h-7 border-b border-border px-3 text-ui-xs font-medium text-foreground-subtle",
-              )}
-            >
-              <div>{columns.process}</div>
-              <div className="text-right">{columns.pid}</div>
-              <div className="text-right">{metric === "cpu" ? columns.cpu : columns.memory}</div>
-            </div>
-            {group.processes.map((process) => (
-              <ProcessRow
-                key={process.pid}
-                process={process}
-                metric={metric}
-                samplingText={samplingText}
-              />
-            ))}
+          <div className="border-t border-border px-3 pb-1">
+            {/* 进程明细是一张账本表（lieflat）：表头实线、行间点线、数字列右对齐。 */}
+            <LedgerTable className="table-fixed">
+              <colgroup>
+                <col />
+                <col className="w-[72px]" />
+                <col className="w-[104px]" />
+              </colgroup>
+              <LedgerHeader>
+                <tr className="h-7 text-ui-xs">
+                  <LedgerHead>{columns.process}</LedgerHead>
+                  <LedgerHead numeric>{columns.pid}</LedgerHead>
+                  <LedgerHead className="pl-2" numeric>
+                    {metric === "cpu" ? columns.cpu : columns.memory}
+                  </LedgerHead>
+                </tr>
+              </LedgerHeader>
+              <LedgerBody>
+                {group.processes.map((process) => (
+                  <ProcessRow
+                    key={process.pid}
+                    process={process}
+                    metric={metric}
+                    samplingText={samplingText}
+                  />
+                ))}
+              </LedgerBody>
+            </LedgerTable>
           </div>
         )
       ) : null}
@@ -164,27 +190,27 @@ function ProcessRow({
   samplingText: string;
 }) {
   return (
-    <div
-      className={cn(
-        ROW_GRID_CLASS,
-        "min-h-8 border-b border-border px-3 text-ui-sm last:border-b-0",
-      )}
+    <LedgerRow
+      className="h-8 text-ui-sm"
       data-testid="resource-manager-process-row"
       data-process-name={process.name}
     >
-      <div className="min-w-0">
+      <LedgerCell className="py-1">
         <div className="truncate font-medium text-foreground" title={process.name}>
           {process.name}
         </div>
-        {process.category === "builtin-plugin" || process.category === "community-plugin" ? (
+        {process.category === "builtin-plugin" || process.category === "third-party-plugin" ? (
           <div className="truncate text-ui-xs text-foreground-subtlest" title={process.groupLabel}>
             {process.groupLabel}
           </div>
         ) : null}
-      </div>
-      <div className="text-right font-mono text-foreground-subtle">{process.pid}</div>
-      <div
-        className="text-right font-mono text-foreground-subtle"
+      </LedgerCell>
+      <LedgerCell className="font-mono text-foreground-subtle" numeric>
+        {process.pid}
+      </LedgerCell>
+      <LedgerCell
+        className="pl-2 font-mono text-foreground-subtle"
+        numeric
         title={process.sampled ? undefined : samplingText}
       >
         {!process.sampled
@@ -192,7 +218,7 @@ function ProcessRow({
           : metric === "cpu"
             ? formatPercent(process.cpuPercent)
             : formatBytes(process.memoryBytes)}
-      </div>
-    </div>
+      </LedgerCell>
+    </LedgerRow>
   );
 }

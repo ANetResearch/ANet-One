@@ -32,7 +32,7 @@ describe("DGJ01 草稿标题适配不推动输入框回弹", () => {
 
   it("左右侧栏开关和拖动期间，中英文双主题均无临时换行", async function () {
     this.timeout(120000);
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       for (const locale of ["zh-CN", "en-US"]) {
         await browser.execute(
           (theme, locale) => {

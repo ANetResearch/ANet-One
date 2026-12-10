@@ -3,6 +3,14 @@ import type { NetworkCaptureBridge, NetworkCaptureSnapshot } from "@anet-one/sha
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { useANetOneIntl } from "@/i18n/index.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+} from "@/lieflat/index.js";
 
 const PAGE_SIZE = 100;
 
@@ -138,33 +146,33 @@ export function NetworkSection({ bridge }: { bridge?: NetworkCaptureBridge }) {
         data-testid="resource-network-list"
         className="overflow-x-auto rounded-xl border border-border bg-background"
       >
-        <table className="w-full table-fixed text-left text-ui-sm">
-          <thead className="text-muted-foreground">
-            <tr className="border-b border-border">
-              <th className="w-24 px-3 py-2 font-medium">{label("time")}</th>
-              <th className="w-28 px-3 py-2 font-medium">{label("process")}</th>
-              <th className="w-20 px-3 py-2 font-medium">{label("method")}</th>
-              <th className="px-3 py-2 font-medium">URL</th>
+        <LedgerTable className="table-fixed text-ui-sm">
+          <LedgerHeader>
+            <tr>
+              <LedgerHead className="w-24 px-3 py-2">{label("time")}</LedgerHead>
+              <LedgerHead className="w-28 px-3 py-2">{label("process")}</LedgerHead>
+              <LedgerHead className="w-20 px-3 py-2">{label("method")}</LedgerHead>
+              <LedgerHead className="px-3 py-2">URL</LedgerHead>
             </tr>
-          </thead>
-          <tbody>
+          </LedgerHeader>
+          <LedgerBody>
             {records.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((record) => (
-              <tr key={record.id} className="border-b border-border last:border-0 hover:bg-hover">
-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">
+              <LedgerRow key={record.id} className="hover:bg-hover">
+                <LedgerCell className="whitespace-nowrap px-3 py-2 tabular-nums">
                   {timeFormat.format(record.timestamp)}
-                </td>
-                <td className="px-3 py-2">
+                </LedgerCell>
+                <LedgerCell className="px-3 py-2">
                   <div>{record.processType}</div>
                   <div className="text-muted-foreground tabular-nums">{record.pid}</div>
-                </td>
-                <td className="px-3 py-2 font-mono">{record.method}</td>
-                <td className="break-all px-3 py-2 select-text" title={record.url}>
+                </LedgerCell>
+                <LedgerCell className="px-3 py-2 font-mono">{record.method}</LedgerCell>
+                <LedgerCell className="break-all px-3 py-2 select-text" title={record.url}>
                   {record.url}
-                </td>
-              </tr>
+                </LedgerCell>
+              </LedgerRow>
             ))}
-          </tbody>
-        </table>
+          </LedgerBody>
+        </LedgerTable>
         {records.length === 0 ? (
           <p className="p-6 text-center text-ui-sm text-muted-foreground">
             {label(filter ? "noMatches" : "empty")}

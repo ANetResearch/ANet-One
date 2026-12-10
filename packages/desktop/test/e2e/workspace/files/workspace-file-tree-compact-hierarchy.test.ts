@@ -55,7 +55,7 @@ describe("工作区文件树 compact hierarchy E2E", () => {
     await waitForWorkspaceFileTreeRow(FIRST_CHAT_FILE);
     await assertNestedHierarchy();
 
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         if (!("__testActions" in window)) throw new Error("缺少主题测试入口");
         const actions = window.__testActions;

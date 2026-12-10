@@ -69,7 +69,7 @@ async function readPixel(path, x, y) {
   return Array.from(data.subarray(offset, offset + 3));
 }
 
-async function openFixture(theme = "zai-dark") {
+async function openFixture(theme = "anet-dark") {
   const page = await browser.newPage({ viewport: { width: 1100, height: 844 } });
   // 首次访问要冷编译整条 ui 依赖链，放宽默认超时避免误报。
   page.setDefaultTimeout(60_000);
@@ -181,7 +181,7 @@ test("PCA06 overlay button supports keyboard Enter activation", async () => {
 });
 
 test("PCA07 preview card hover matches summary header across themes", async () => {
-  for (const theme of ["light", "dark", "zai-light", "zai-dark"]) {
+  for (const theme of ["light", "dark", "anet-light", "anet-dark"]) {
     const { page, errors, fileCard, readEvents } = await openFixture(theme);
     try {
       const overlay = fileCard.locator(':scope > [aria-hidden="true"]');
@@ -225,7 +225,7 @@ test("PCA07 preview card hover matches summary header across themes", async () =
         beforePixel,
         `${theme}: hover must visibly change the surface`,
       );
-      if (theme === "dark" || theme === "zai-dark") {
+      if (theme === "dark" || theme === "anet-dark") {
         assert.ok(
           cardPixel.every((channel, index) => channel > beforePixel[index]),
           `${theme}: hover must brighten the card`,

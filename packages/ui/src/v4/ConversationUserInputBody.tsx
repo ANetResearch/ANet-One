@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState, type ReactNode } from "react";
-import { ChevronDownIcon, ChevronUpIcon } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export const COLLAPSED_USER_INPUT_CONTENT_MAX_HEIGHT_PX = 120;
 const USER_INPUT_CONTENT_OVERFLOW_TOLERANCE_PX = 1;
@@ -110,7 +110,7 @@ export function ConversationUserInputBody({
         data-v4-user-input-collapsible-content="true"
         style={{ maxHeight: resolvedMaxHeight }}
         className={cn(
-          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-300 ease-out motion-reduce:transition-none",
+          "min-w-0 overflow-hidden whitespace-pre-wrap break-words transition-[max-height] duration-fast ease-smooth-out motion-reduce:transition-none",
           !expanded && expandable
             ? "[mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)] [-webkit-mask-image:linear-gradient(to_bottom,black_0%,black_70%,transparent_100%)]"
             : "",
@@ -135,11 +135,11 @@ export function ConversationUserInputBody({
             onClick={() => setExpanded((current) => !current)}
             className="rounded-full bg-background shadow-sm backdrop-blur-sm transition-colors"
           >
-            {expanded ? (
-              <ChevronUpIcon aria-hidden="true" className="size-4" />
-            ) : (
-              <ChevronDownIcon aria-hidden="true" className="size-4" />
-            )}
+            <MorphIcon
+              icon={expanded ? "chevronUp" : "chevronDown"}
+              aria-hidden="true"
+              className="size-4"
+            />
           </Button>
         </div>
       ) : null}

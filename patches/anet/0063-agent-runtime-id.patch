@@ -1,0 +1,3178 @@
+Subject: Agent runtime identifier renamed to anet-one-agent
+
+The built-in agent runtime was identified internally by the name of the
+upstream vendor's model family. It is now anet-one-agent: the runtime
+provider id, the resource directory (Resources/anet-one-agent and
+bundled-agents/<platform>/anet-one-agent), the remote component id, the
+download scripts (scripts/download-anet-one-agent.*) and an internal
+event name.
+
+Stored data
+- Task index: migration 0008_agent_runtime_identifier rewrites the
+  provider column and the provider in the stored metadata. Readers also
+  accept the old value, so rows written again by an older build stay
+  visible.
+- Task metadata, session bindings, bot state and configuration, the
+  enabled built-in agents setting, remote package selections and the
+  last selected agent in local storage: the schemas accept both values
+  and return the new one.
+- packages/shared/src/anet-one-agent-runtime-id.ts holds the only
+  mapping. The old literal remains there, in migration 0008, in frozen
+  earlier migrations and their ids, and in one script that cannot
+  import the shared package.
+
+Packaging
+- The packaged directory name is defined once in
+  packages/desktop/scripts/agent-runtime-layout.mjs and used by the
+  electron-builder configuration, the staging and after-pack scripts,
+  the macOS signing plan and the Windows install locks.
+
+Compatibility
+- Host process events accept both names during an upgrade. Server and
+  mobile clients refuse a different version, so no other wire literal
+  is kept.
+- After the migration, a build older than 4.4 does not list migrated
+  tasks; the data is intact and reappears after upgrading again.
+
+Tests: 49 tests in eleven files; typecheck, CLI build and package
+typechecks, the desktop end-to-end typecheck and the architecture check
+pass. The packaged application is checked with an installer build.
+
+Files: 92 modified, 9 added; 0 removed files are listed in remove.txt
+---
+diff --git a/.agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.mjs b/.agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.mjs
+index ef70ff55..41d85286 100755
+--- a/.agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.mjs
++++ b/.agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.mjs
+@@ -109,9 +109,9 @@ function generateTask({ workspacePath, turnCount, title, backup }) {
+ 
+     execTx(idx, () => {
+       const searchable = repeatLine(`Performance Fixture Large Mixed Task ${sessionId}: toolcall thinking content diff permission ask user question patch compaction subagent retry todo usage`, 1800).slice(0, 200000);
+-      const meta = { taskId: sessionId, traceId, title, workspacePath, createdAt: baseTime, updatedAt: now, mode: "build", model, provider: "glm", status: "completed", changeSummary: { additions: 42000, deletions: 17000, files: 1300 } };
++      const meta = { taskId: sessionId, traceId, title, workspacePath, createdAt: baseTime, updatedAt: now, mode: "build", model, provider: "anet-one-agent", status: "completed", changeSummary: { additions: 42000, deletions: 17000, files: 1300 } };
+       idx.prepare("delete from tasks where workspace_key = ? and task_id = ?").run(workspaceKey, sessionId);
+-      idx.prepare(`insert into tasks (workspace_key, workspace_path, workspace_identity, task_id, title, task_status, provider, mode, model, migration_source, forked_from_task_id, created_at, updated_at, unread_at, pinned, archived, deleted, title_overridden, searchable_text, meta_json) values (?, ?, null, ?, ?, ?, ?, ?, ?, null, null, ?, ?, null, 1, 0, 0, 1, ?, ?)`).run(workspaceKey, workspacePath, sessionId, title, "completed", "glm", "build", model, baseTime, now, searchable, json(meta));
++      idx.prepare(`insert into tasks (workspace_key, workspace_path, workspace_identity, task_id, title, task_status, provider, mode, model, migration_source, forked_from_task_id, created_at, updated_at, unread_at, pinned, archived, deleted, title_overridden, searchable_text, meta_json) values (?, ?, null, ?, ?, ?, ?, ?, ?, null, null, ?, ?, null, 1, 0, 0, 1, ?, ?)`).run(workspaceKey, workspacePath, sessionId, title, "completed", "anet-one-agent", "build", model, baseTime, now, searchable, json(meta));
+     });
+   } finally {
+     cli.close();
+diff --git a/apps/anet-one-cli/packages/anet-one-cua-plugin/scripts/sync-cache.mjs b/apps/anet-one-cli/packages/anet-one-cua-plugin/scripts/sync-cache.mjs
+index 1ed09b9f..0ef87b4c 100644
+--- a/apps/anet-one-cli/packages/anet-one-cua-plugin/scripts/sync-cache.mjs
++++ b/apps/anet-one-cli/packages/anet-one-cua-plugin/scripts/sync-cache.mjs
+@@ -97,13 +97,13 @@ for (const entry of ENTRIES) {
+ // 函数，把当前平台的 JS/native 运行时放在插件自身 node_modules，避免两条链路漂移。
+ stageSharpIntoBundledAgents({
+   desktopPackageRoot: resolve(packageRoot, "../../../../packages/desktop"),
+-  glmDir: cacheDir,
++  anetOneAgentDir: cacheDir,
+   targetPlatform: { os: process.platform, arch: process.arch },
+ });
+ copied.push("node_modules/sharp runtime");
+ stageKoffiIntoBundledAgents({
+   koffiPackageRoot: resolve(packageRoot, "../adapters"),
+-  glmDir: cacheDir,
++  anetOneAgentDir: cacheDir,
+   targetPlatform: { os: process.platform, arch: process.arch },
+ });
+ copied.push("node_modules/koffi runtime");
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/skill-reference-catalog.ts b/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/skill-reference-catalog.ts
+index 033a5b81..fe7dd352 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/skill-reference-catalog.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol/skill-reference-catalog.ts
+@@ -58,8 +58,9 @@ function toReferenceCatalogEntry(skill: SkillMetadata): ANetOneSkillReferenceCat
+   const scope =
+     skill.source === "plugin" ? "plugin" : skill.scope === "project" ? "workspace" : "user";
+   return {
+-    // id 前缀是现有 UI 按运行时 provider 过滤的契约；路径使同名不同来源仍有稳定行身份。
+-    id: `glm:${scope}:${skill.path}`,
++    // id 前缀是现有 UI 按运行时 provider 过滤的契约（与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME_ID
++    // 一致）；路径使同名不同来源仍有稳定行身份。
++    id: `anet-one-agent:${scope}:${skill.path}`,
+     name: skill.name,
+     description: skill.description,
+     path: skill.path,
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/automation-port.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/automation-port.test.ts
+index 0ae41a2c..cb236bf3 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/automation-port.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/automation-port.test.ts
+@@ -679,7 +679,7 @@ describe("createProtocolAutomationPort", () => {
+         cronExpr: "0 9 * * *",
+         prompt: "write daily report",
+         model: "provider-a/model-a",
+-        provider: "glm",
++        provider: "anet-one-agent",
+         mode: "yolo" as const,
+         thoughtLevel: "nothink",
+         enabled: true,
+@@ -841,7 +841,7 @@ describe("createProtocolAutomationPort", () => {
+         cronExpr: "0 9 * * *",
+         prompt: "write daily report",
+         model: "provider-a/model-a",
+-        provider: "glm",
++        provider: "anet-one-agent",
+         mode: "plan" as const,
+         thoughtLevel: "think-hard",
+         enabled: true,
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/database-rollback-readability.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/database-rollback-readability.test.ts
+index ca2f1d32..c22f8992 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/database-rollback-readability.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/database-rollback-readability.test.ts
+@@ -236,7 +236,7 @@ describe("DB109：配置可失效，回滚和再升级的内容读取不可报
+     const raw = db.prepare("SELECT data FROM message WHERE id=?").get(`msg_legacy_${sessionID}_0`)!;
+     expect(JSON.parse(String(raw.data))).toMatchObject({
+       model: {},
+-      modelSelection: { providerId: "glm", modelId: "historic-model" },
++      modelSelection: { providerId: "anet-one-agent", modelId: "historic-model" },
+     });
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/mcp-node-fallback.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/mcp-node-fallback.test.ts
+index 369d12bb..e2fb4607 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/mcp-node-fallback.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/mcp-node-fallback.test.ts
+@@ -22,9 +22,9 @@ async function writeNpmPackage(npmRoot: string): Promise<void> {
+ describe("bundledNpmRootCandidates", () => {
+   it("looks next to the entry file first, then next to the bundle, without duplicates", () => {
+     expect(
+-      bundledNpmRootCandidates(["/app/resources/glm", "/app/other", "/app/resources/glm"]),
++      bundledNpmRootCandidates(["/app/resources/anet-one-agent", "/app/other", "/app/resources/anet-one-agent"]),
+     ).toEqual([
+-      join("/app/resources/glm", "node-runtime", "npm"),
++      join("/app/resources/anet-one-agent", "node-runtime", "npm"),
+       join("/app/other", "node-runtime", "npm"),
+     ]);
+   });
+@@ -43,7 +43,7 @@ describe("resolveMcpNodeFallbackProvider", () => {
+   it("uses the Electron executable and the staged npm next to the agent bundle", async () => {
+     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-node-fallback-"));
+     tempRoots.push(root);
+-    const agentResourceDir = join(root, "resources", "glm");
++    const agentResourceDir = join(root, "resources", "anet-one-agent");
+     await writeNpmPackage(join(agentResourceDir, "node-runtime", "npm"));
+ 
+     const provider = resolveMcpNodeFallbackProvider({
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+index a323a03d..7bf9ad73 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+@@ -1878,7 +1878,7 @@ describe("ANet One plugins", () => {
+ 
+   it("preserves hook executable mode when rebuilding an older filesystem version", async () => {
+     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-plugin-mode-reseed-"));
+-    const entryRoot = join(root, "resources", "glm");
++    const entryRoot = join(root, "resources", "anet-one-agent");
+     const pluginStorageRoot = join(root, "plugins");
+     // 用仍登记的官方插件（skill-creator）做载体；文件全是 fixture 伪造的，
+     // 真实 skill-creator 是否带 hook 无关紧要——seed 逻辑按伪造目录 reseed。
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/skill-reference-catalog.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/skill-reference-catalog.test.ts
+index ef1bbffb..26d6aece 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/skill-reference-catalog.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/skill-reference-catalog.test.ts
+@@ -53,7 +53,7 @@ describe("skills/referenceCatalog protocol", () => {
+       authority: "session",
+       skills: [
+         {
+-          id: "glm:workspace:/workspace/.anet-one/skills/frozen/SKILL.md",
++          id: "anet-one-agent:workspace:/workspace/.anet-one/skills/frozen/SKILL.md",
+           name: "frozen",
+           description: "Frozen session skill",
+           path: "/workspace/.anet-one/skills/frozen/SKILL.md",
+diff --git a/apps/anet-one-cli/packages/cli/scripts/sea-cua-runtime-assets.mjs b/apps/anet-one-cli/packages/cli/scripts/sea-cua-runtime-assets.mjs
+index a511ad5a..6dc36f00 100644
+--- a/apps/anet-one-cli/packages/cli/scripts/sea-cua-runtime-assets.mjs
++++ b/apps/anet-one-cli/packages/cli/scripts/sea-cua-runtime-assets.mjs
+@@ -109,7 +109,7 @@ function defaultRunNodeGyp({ args, cuaRoot, cwd }) {
+ function defaultStageSharp({ desktopPackageRoot, stagingDirectory, os, arch }) {
+   stageSharpIntoBundledAgents({
+     desktopPackageRoot,
+-    glmDir: stagingDirectory,
++    anetOneAgentDir: stagingDirectory,
+     targetPlatform: { os, arch, key: `${os}-${arch}` },
+   });
+ }
+diff --git a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/SKILL.md b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/SKILL.md
+index f8585929..ccf29d7e 100644
+--- a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/SKILL.md
++++ b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/SKILL.md
+@@ -19,7 +19,7 @@ Use `restoredTaskId = meta.acpSessionId || meta.taskId`. The legacy snapshot fil
+ 
+ The scan script defaults to the live legacy source `~/.anet-one/v2/sessions`; pass `--legacy-dir <path>` only when the user explicitly asks to inspect another source directory.
+ 
+-Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must carry the ANet One Agent runtime provider id `glm`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
++Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must carry the ANet One Agent runtime provider id `anet-one-agent`. Snapshots written by ANet One 4.3.0 and earlier carry the earlier runtime id; the scan script reports it as `anet-one-agent`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
+ 
+ ## Selection Workflow
+ 
+@@ -34,13 +34,13 @@ node scripts/scan-legacy-sessions.mjs agents
+ After the user chooses an agent, list workspaces for that agent:
+ 
+ ```bash
+-node scripts/scan-legacy-sessions.mjs workspaces --agent glm
++node scripts/scan-legacy-sessions.mjs workspaces --agent anet-one-agent
+ ```
+ 
+ After the user chooses a workspace, list conversations:
+ 
+ ```bash
+-node scripts/scan-legacy-sessions.mjs conversations --agent glm --workspace /Users/dev/test/z-m
++node scripts/scan-legacy-sessions.mjs conversations --agent anet-one-agent --workspace /Users/dev/test/z-m
+ ```
+ 
+ Use `--query <text>` to narrow conversations by title, message content, task id, or session id. Use `--json` when feeding the result into `jq` or another script.
+@@ -82,7 +82,7 @@ Do not write data during selection. Before any apply step:
+ - Keep writes idempotent; never overwrite a new real session that already contains user continuation messages.
+ - Preserve task-index `pinned`, `archived`, `deleted`, and `title_overridden`.
+ - Use `workspaceKey = workspaceIdentity?.trim() || workspacePath` for identity/isolation semantics.
+-- Write task-index `provider = "glm"` and CLI message `providerID = "glm"` regardless of the snapshot provider.
++- Write task-index `provider = "anet-one-agent"` and CLI message `providerID = "anet-one-agent"` regardless of the snapshot provider.
+ - Keep `task-index.meta_json.taskId = restoredTaskId`; never leave it as the old snapshot `meta.taskId`.
+ - Leave task-index `migration_source` empty for ACP-era restores. If a previous restore wrote `legacy-session`, clear it before validating visibility.
+ - Write CLI DB `part` rows for visible text and tool calls. The app detail page renders from `part`; `message.data.content` alone is not enough.
+diff --git a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/restore-conversation.mjs b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/restore-conversation.mjs
+index d8863066..db82c441 100755
+--- a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/restore-conversation.mjs
++++ b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/restore-conversation.mjs
+@@ -24,8 +24,9 @@ process.emitWarning = function filterSqliteExperimentalWarning(warning, ...args)
+ const { DatabaseSync } = await import("node:sqlite");
+ process.emitWarning = originalEmitWarning;
+ 
+-// ANet One Agent 运行时的 provider id：任务列表按它过滤，已有数据也以它写入；改名需要数据迁移。
+-const ANET_ONE_PROVIDER = "glm";
++// ANet One Agent 运行时的 provider id（与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME_ID 一致）：
++// 任务列表按它过滤。4.3.0 及更早写入的旧标识由 tasks 迁移 0008 改写，读取侧仍接受旧标识。
++const ANET_ONE_PROVIDER = "anet-one-agent";
+ const defaultTaskIndexPath = join(homedir(), ".anet-one", "v2", "tasks-index.sqlite");
+ const defaultCliDbPath = join(homedir(), ".anet-one", "cli", "db", "db.sqlite");
+ 
+diff --git a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/scan-legacy-sessions.mjs b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/scan-legacy-sessions.mjs
+index 8606d0c6..636f8b9a 100755
+--- a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/scan-legacy-sessions.mjs
++++ b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/skills/restore-legacy-sessions/scripts/scan-legacy-sessions.mjs
+@@ -12,6 +12,15 @@ process.emitWarning = function filterSqliteExperimentalWarning(warning, ...args)
+ const { DatabaseSync } = await import("node:sqlite");
+ process.emitWarning = originalEmitWarning;
+ 
++// 内置 Agent 运行时标识（与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME_ID 一致）。旧快照与 4.3.0 及更早
++// 写入的是旧标识；读取快照与解析 --agent 时都映射为当前标识，两种写法都能筛选同一批会话。
++const ANET_ONE_AGENT_RUNTIME_ID = "anet-one-agent";
++const LEGACY_ANET_ONE_AGENT_RUNTIME_ID = "glm";
++
++function normalizeAgentProvider(value) {
++  return value === LEGACY_ANET_ONE_AGENT_RUNTIME_ID ? ANET_ONE_AGENT_RUNTIME_ID : value;
++}
++
+ const defaultLegacyDir = join(homedir(), ".anet-one", "v2", "sessions");
+ const defaultTaskIndexPath = join(homedir(), ".anet-one", "v2", "tasks-index.sqlite");
+ const defaultCliDbPath = join(homedir(), ".anet-one", "cli", "db", "db.sqlite");
+@@ -27,7 +36,7 @@ Options:
+   --legacy-dir <path>   Legacy snapshot root. Default: ${defaultLegacyDir}
+   --task-index <path>   Task index sqlite path. Default: ${defaultTaskIndexPath}
+   --cli-db <path>       New ANet One session sqlite path. Default: ${defaultCliDbPath}
+-  --agent <provider>    Filter by provider, such as glm (ANet One Agent), claude, codex, opencode.
++  --agent <provider>    Filter by provider, such as anet-one-agent (ANet One Agent), claude, codex, opencode.
+   --workspace <path>    Filter by exact workspace path.
+   --query <text>        Filter conversations by title, ids, or visible message text.
+   --conversation <id>   Filter by restored task id, legacy task id, or ACP session id.
+@@ -63,7 +72,7 @@ function parseArgs(argv) {
+     if (item === "--legacy-dir") args.legacyDir = next;
+     else if (item === "--task-index") args.taskIndexPath = next;
+     else if (item === "--cli-db") args.cliDbPath = next;
+-    else if (item === "--agent") args.agent = next;
++    else if (item === "--agent") args.agent = normalizeAgentProvider(next);
+     else if (item === "--workspace") args.workspace = next;
+     else if (item === "--query") args.query = next;
+     else if (item === "--conversation") args.conversation = next;
+@@ -97,7 +106,8 @@ function readSnapshot(filePath) {
+     const acpSessionId = typeof meta.acpSessionId === "string" ? meta.acpSessionId : "";
+     const restoredTaskId = acpSessionId || legacyTaskId;
+     const workspacePath = typeof meta.workspacePath === "string" ? meta.workspacePath : "";
+-    const provider = typeof meta.provider === "string" ? meta.provider : "unknown";
++    const provider =
++      typeof meta.provider === "string" ? normalizeAgentProvider(meta.provider) : "unknown";
+     const firstUser = messages.find((message) => message?.role === "user");
+     const title =
+       typeof meta.title === "string" && meta.title.trim()
+diff --git a/packages/desktop/docs/macos-signing.md b/packages/desktop/docs/macos-signing.md
+index e2506c97..6d1a4f02 100644
+--- a/packages/desktop/docs/macos-signing.md
++++ b/packages/desktop/docs/macos-signing.md
+@@ -7,14 +7,14 @@ to work over ssh, where the login keychain is locked.
+ 
+ ## Overview
+ 
+-| Component                                                                                                           | Signed by                                                                                       | Entitlements                                                                     |
+-| ------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
+-| `ANet One.app` main executable                                                                                      | electron-builder (`ANET_ONE_ENABLE_MAC_SIGN=1`)                                                 | `packages/desktop/build/entitlements.mac.plist`                                  |
+-| Electron helpers, frameworks, `app.asar.unpacked` native modules (keyring, node-pty), `macos-window-bounds`         | electron-builder                                                                                | `packages/desktop/build/entitlements.mac.inherit.plist`                          |
+-| `Contents/Resources/glm` (agent bundle, staged native add-ons) and `Contents/Resources/tools` (ripgrep, bfs, ugrep) | `scripts/mac-presign.sh`, before electron-builder runs                                          | executables: `packages/desktop/build/entitlements.helper.plist`; libraries: none |
+-| `Contents/Resources/cua-helper` (Computer Use Helper)                                                               | not packaged in this build; when present it must arrive signed and stapled and is only verified | its own                                                                          |
+-| `.dmg`                                                                                                              | `scripts/mac-notarize.sh`                                                                       | none                                                                             |
+-| CLI single executable `anet-one-darwin-<arch>`                                                                      | `scripts/mac-sign-cli.sh`                                                                       | `apps/anet-one-cli/packages/cli/entitlements.mac.plist`                          |
++| Component                                                                                                                      | Signed by                                                                                       | Entitlements                                                                     |
++| ------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------- | -------------------------------------------------------------------------------- |
++| `ANet One.app` main executable                                                                                                 | electron-builder (`ANET_ONE_ENABLE_MAC_SIGN=1`)                                                 | `packages/desktop/build/entitlements.mac.plist`                                  |
++| Electron helpers, frameworks, `app.asar.unpacked` native modules (keyring, node-pty), `macos-window-bounds`                    | electron-builder                                                                                | `packages/desktop/build/entitlements.mac.inherit.plist`                          |
++| `Contents/Resources/anet-one-agent` (agent bundle, staged native add-ons) and `Contents/Resources/tools` (ripgrep, bfs, ugrep) | `scripts/mac-presign.sh`, before electron-builder runs                                          | executables: `packages/desktop/build/entitlements.helper.plist`; libraries: none |
++| `Contents/Resources/cua-helper` (Computer Use Helper)                                                                          | not packaged in this build; when present it must arrive signed and stapled and is only verified | its own                                                                          |
++| `.dmg`                                                                                                                         | `scripts/mac-notarize.sh`                                                                       | none                                                                             |
++| CLI single executable `anet-one-darwin-<arch>`                                                                                 | `scripts/mac-sign-cli.sh`                                                                       | `apps/anet-one-cli/packages/cli/entitlements.mac.plist`                          |
+ 
+ All code is signed with hardened runtime and a secure timestamp. electron-builder's own
+ notarisation is disabled; notarisation is a separate step.
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 6dcd3f3c..6dd72425 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -41,6 +41,7 @@ import {
+   resolveMacElectronFrameworkResourcesDir,
+ } from "./scripts/mac-electron-locales.mjs";
+ import { verifyStagedKoffi } from "./scripts/koffi-package-assets.mjs";
++import { AGENT_RUNTIME_RESOURCE_DIR } from "./scripts/agent-runtime-layout.mjs";
+ import {
+   finalizePackagedWindowsCuaHelper,
+   resolveElectronBuilderWindowsTarget,
+@@ -982,12 +983,12 @@ export default {
+         ]
+       : []),
+     {
+-      // agent 运行时资产，打包到 resources/glm。
+-      // 桌面端内置的是 agent 的 JS bundle（glm/anet-one.cjs，由 prepare:agent-bundle 生成），
++      // agent 运行时资产，打包到 resources/anet-one-agent（AGENT_RUNTIME_RESOURCE_DIR）。
++      // 桌面端内置的是 agent 的 JS bundle（anet-one-agent/anet-one.cjs，由 prepare:agent-bundle 生成），
+       // Host 进程用 app 自带的 Electron Node runtime（ELECTRON_RUN_AS_NODE）执行 `anet-one.cjs app-server --stdio`，
+-      // 不再随包内置独立 Node 二进制。远端 SSH/WSL 仍走原生二进制（无 Electron）。
+-      from: `bundled-agents/${targetPlatform.key}/glm`,
+-      to: "glm",
++      // 不再随包内置独立 Node 二进制。远端 SSH/WSL 由 Source Server archive 自带目标 Node。
++      from: `bundled-agents/${targetPlatform.key}/${AGENT_RUNTIME_RESOURCE_DIR}`,
++      to: AGENT_RUNTIME_RESOURCE_DIR,
+       filter: ["**/*", "!**/*.map"],
+     },
+     {
+@@ -1074,7 +1075,7 @@ export default {
+     // electron-builder 若再次签名嵌套 Helper 会改变 CDHash，使最终用户包中的 staple 失效。
+     signIgnore: [
+       "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
+-      "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
++      `[/\\\\]Contents[/\\\\]Resources[/\\\\]${AGENT_RUNTIME_RESOURCE_DIR}([/\\\\]|$)`,
+       "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
+       // ANet 组件由 scripts/mac-presign.sh 按 manifest 签名（应用程序包由内而外）后再记录摘要；
+       // electron-builder 再签会改变字节，使 Host 安装时的 SHA-256 校验失败。
+diff --git a/packages/desktop/package.json b/packages/desktop/package.json
+index 4be2e446..9b7cebed 100644
+--- a/packages/desktop/package.json
++++ b/packages/desktop/package.json
+@@ -22,7 +22,7 @@
+     "dev:runtime": "concurrently -k -n tsup,vite,electron \"tsup --watch src --watch ../services/src --watch ../server/src --watch ../shared/src --watch ../rpc/src --watch ../client/src --watch ../provider/src --watch ../provider-node/src --ignore-watch 'mock-cdn/**' --ignore-watch 'bundled-agents/**' --ignore-watch '.e2e-cache/**' --ignore-watch '.e2e-artifacts/**' --ignore-watch '.e2e-home-*/**' --ignore-watch 'dist-cua-helper/**'\" \"vite dev\" \"node scripts/dev.mjs\"",
+     "prepare:build-meta": "node scripts/build-metadata.mjs",
+     "prepare:runtime-assets": "node scripts/prepare-runtime-assets.mjs",
+-    "prepare:glm": "node ../../scripts/download-glm.mjs",
++    "prepare:anet-one-agent": "node ../../scripts/download-anet-one-agent.mjs",
+     "prepare:agent-bundle": "node scripts/prepare-agent-node-bundle.mjs",
+     "prepare:windows-cua-helper": "node scripts/prepare-windows-cua-helper.mjs",
+     "prepare:windows-runtime-host": "node ../../scripts/build-windows-runtime-host.mjs --with-update-signature --ensure",
+diff --git a/packages/desktop/scripts/agent-runtime-layout.mjs b/packages/desktop/scripts/agent-runtime-layout.mjs
+new file mode 100644
+index 00000000..a882457d
+--- /dev/null
++++ b/packages/desktop/scripts/agent-runtime-layout.mjs
+@@ -0,0 +1,20 @@
++// 内置 Agent 运行时在桌面安装包中的资源布局，供打包、预签名、暂存与校验脚本共用。
++//
++// - 暂存目录：packages/desktop/bundled-agents/<platform>-<arch>/<AGENT_RUNTIME_RESOURCE_DIR>
++// - 安装包内：<Resources>/<AGENT_RUNTIME_RESOURCE_DIR>（electron-builder extraResources）
++//
++// 必须与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME.bundledResourceDir 一致：运行时按后者解析
++// resources 下的 Agent 入口，两者不一致时安装包里没有可用的 Agent。
++// packages/desktop/test/agentRuntimeLayout.test.ts 校验两者一致，并校验 electron-builder 配置引用本常量。
++import { resolve } from "node:path";
++
++export const AGENT_RUNTIME_RESOURCE_DIR = "anet-one-agent";
++
++/**
++ * @param {string} desktopRoot packages/desktop 的绝对路径
++ * @param {string} platformKey 形如 darwin-arm64
++ * @returns {string} bundled-agents 下该平台的 Agent 运行时暂存目录
++ */
++export function resolveBundledAgentRuntimeDir(desktopRoot, platformKey) {
++  return resolve(desktopRoot, "bundled-agents", platformKey, AGENT_RUNTIME_RESOURCE_DIR);
++}
+diff --git a/packages/desktop/scripts/bundled-npm-assets.mjs b/packages/desktop/scripts/bundled-npm-assets.mjs
+index 9667699c..1950e98c 100644
+--- a/packages/desktop/scripts/bundled-npm-assets.mjs
++++ b/packages/desktop/scripts/bundled-npm-assets.mjs
+@@ -53,14 +53,14 @@ export function bundledNpmTarballUrl(version) {
+ }
+ 
+ /**
+- * 校验并缓存 tarball，解包后拷进 `<glmDir>/node-runtime/npm`。返回 stage 后的 npm 根目录。
++ * 校验并缓存 tarball，解包后拷进 `<anetOneAgentDir>/node-runtime/npm`。返回 stage 后的 npm 根目录。
+  * download / extract 可注入，测试无需网络。
+  */
+ export async function stageBundledNpm({
+   cacheDir,
+   download = downloadPrebuiltArchive,
+   extract = extractPrebuiltArchive,
+-  glmDir,
++  anetOneAgentDir,
+   integrity = BUNDLED_NPM_INTEGRITY,
+   version = BUNDLED_NPM_VERSION,
+ }) {
+@@ -71,7 +71,7 @@ export async function stageBundledNpm({
+     const packageRoot = join(workDir, NPM_TARBALL_PACKAGE_DIR);
+     await assertNpmEntries(packageRoot);
+     await patchNpmRunScriptWindowsHide(packageRoot);
+-    const targetRoot = join(glmDir, ...BUNDLED_NPM_STAGED_SEGMENTS);
++    const targetRoot = join(anetOneAgentDir, ...BUNDLED_NPM_STAGED_SEGMENTS);
+     await rm(targetRoot, { force: true, recursive: true });
+     await cp(packageRoot, targetRoot, {
+       filter: (source) => !isExcludedTopLevelEntry(packageRoot, source),
+diff --git a/packages/desktop/scripts/koffi-package-assets.mjs b/packages/desktop/scripts/koffi-package-assets.mjs
+index 60d6d23d..2b0f734e 100644
+--- a/packages/desktop/scripts/koffi-package-assets.mjs
++++ b/packages/desktop/scripts/koffi-package-assets.mjs
+@@ -5,6 +5,7 @@
+ // node_modules, so keep only the target binary beside the plugin.
+ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync } from "node:fs";
+ import { resolve } from "node:path";
++import { AGENT_RUNTIME_RESOURCE_DIR } from "./agent-runtime-layout.mjs";
+ 
+ function resolveKoffiRoot(koffiPackageRoot) {
+   const candidates = [
+@@ -37,10 +38,10 @@ function koffiPlatformKey(targetPlatform) {
+   return `${targetPlatform.os}_${targetPlatform.arch}`;
+ }
+ 
+-export function stageKoffiIntoBundledAgents({ koffiPackageRoot, glmDir, targetPlatform }) {
+-  if (!koffiPackageRoot || !glmDir || !targetPlatform?.os || !targetPlatform?.arch) {
++export function stageKoffiIntoBundledAgents({ koffiPackageRoot, anetOneAgentDir, targetPlatform }) {
++  if (!koffiPackageRoot || !anetOneAgentDir || !targetPlatform?.os || !targetPlatform?.arch) {
+     throw new Error(
+-      "[koffi-package-assets] koffiPackageRoot, glmDir and targetPlatform are required",
++      "[koffi-package-assets] koffiPackageRoot, anetOneAgentDir and targetPlatform are required",
+     );
+   }
+   const sourceRoot = resolveKoffiRoot(koffiPackageRoot);
+@@ -52,7 +53,7 @@ export function stageKoffiIntoBundledAgents({ koffiPackageRoot, glmDir, targetPl
+     );
+   }
+ 
+-  const targetRoot = resolve(glmDir, "node_modules", "koffi");
++  const targetRoot = resolve(anetOneAgentDir, "node_modules", "koffi");
+   rmSync(targetRoot, { recursive: true, force: true });
+   mkdirSync(resolve(targetRoot, "build", "koffi", platformKey), { recursive: true });
+   for (const file of ["index.js", "package.json", "index.d.ts"]) {
+@@ -71,7 +72,13 @@ export function verifyStagedKoffi({
+   pluginRelativePath = "packages/anet-one-cua-plugin",
+ }) {
+   const platformKey = koffiPlatformKey(targetPlatform);
+-  const koffiRoot = resolve(resourcesDir, "glm", pluginRelativePath, "node_modules", "koffi");
++  const koffiRoot = resolve(
++    resourcesDir,
++    AGENT_RUNTIME_RESOURCE_DIR,
++    pluginRelativePath,
++    "node_modules",
++    "koffi",
++  );
+   const nativePath = resolve(koffiRoot, "build", "koffi", platformKey, "koffi.node");
+   return existsSync(nativePath) && existsSync(resolve(koffiRoot, "index.js"))
+     ? []
+diff --git a/packages/desktop/scripts/prepare-agent-node-bundle.mjs b/packages/desktop/scripts/prepare-agent-node-bundle.mjs
+index fad9b23e..0db9abc5 100644
+--- a/packages/desktop/scripts/prepare-agent-node-bundle.mjs
++++ b/packages/desktop/scripts/prepare-agent-node-bundle.mjs
+@@ -1,6 +1,6 @@
+ #!/usr/bin/env node
+ 
+-// 桌面打包态的 agent 运行时资产：把 agent 的 JS bundle（anet-one.cjs）放进 bundled-agents/<platform>/glm，
++// 桌面打包态的 agent 运行时资产：把 agent 的 JS bundle（anet-one.cjs）放进 bundled-agents/<platform>/anet-one-agent，
+ // 由 app 内置的 Electron Node runtime（ELECTRON_RUN_AS_NODE）执行，替代以前随包内置的独立 Node 二进制。
+ //
+ // 为什么这么做：
+@@ -18,6 +18,7 @@ import process from "node:process";
+ import { fileURLToPath } from "node:url";
+ import { runCommand } from "../../../scripts/spawn-command.mjs";
+ import { stageAgentBundle } from "./stage-agent-bundle.mjs";
++import { resolveBundledAgentRuntimeDir } from "./agent-runtime-layout.mjs";
+ import {
+   isSharpRequiredByComputerUse,
+   stageSharpIntoBundledAgents,
+@@ -78,7 +79,7 @@ const platform = normalizePlatform(process.env.ANET_ONE_TARGET_OS || "") || proc
+ const arch = normalizeArch(process.env.ANET_ONE_TARGET_ARCH || "") || process.arch;
+ const platformKey = `${platform}-${arch}`;
+ 
+-const glmDir = resolve(desktopRoot, "bundled-agents", platformKey, "glm");
++const anetOneAgentDir = resolveBundledAgentRuntimeDir(desktopRoot, platformKey);
+ // anet-one.cjs / .node-bundle-meta.json 的落点由 stage-agent-bundle.mjs 自己解析（同源）。
+ // node_repl 宿主抽成独立包
+ // @anet-one/node-repl-host 之后，browser-use 不再产出 dist/mcp/server.js，CUA 资产
+@@ -244,7 +245,7 @@ const officialPluginPackages = [
+   },
+   {
+     // 修复原因：anet-one-guide 已注册为官方默认启用内容型插件（见 official-plugin-definitions.ts）。
+-    // Electron 生产包不是 SEA 路径，官方插件 seed 依赖这里 stage 的 resources/glm/packages/*-plugin；
++    // Electron 生产包不是 SEA 路径，官方插件 seed 依赖这里 stage 的 resources/anet-one-agent/packages/*-plugin；
+     // 漏掉它会导致生产桌面包首启 seed 不到该插件，用户拿不到默认启用的配置指南技能。
+     packageName: "@anet-one/anet-one-guide-plugin",
+     relativePath: "apps/anet-one-cli/packages/anet-one-guide-plugin",
+@@ -428,7 +429,7 @@ function stageOfficialPlugins() {
+       throw new Error(`[prepare:agent-bundle] missing official plugin manifest: ${manifestPath}`);
+     }
+ 
+-    const targetRoot = resolve(glmDir, plugin.stagedPath);
++    const targetRoot = resolve(anetOneAgentDir, plugin.stagedPath);
+     mkdirSync(targetRoot, { recursive: true });
+     for (const entryName of includedOfficialPluginTopLevelPaths) {
+       const sourcePath = resolve(sourceRoot, entryName);
+@@ -452,7 +453,7 @@ function stageOfficialPlugins() {
+ 
+ function stageBundledSkillPack() {
+   const sourceRoot = resolve(repoRoot, bundledSkillPack.relativePath);
+-  const targetRoot = resolve(glmDir, bundledSkillPack.stagedPath);
++  const targetRoot = resolve(anetOneAgentDir, bundledSkillPack.stagedPath);
+   mkdirSync(targetRoot, { recursive: true });
+   for (const entryName of bundledSkillPack.topLevelPaths) {
+     const sourcePath = resolve(sourceRoot, entryName);
+@@ -478,7 +479,7 @@ function stageBundledSkillPack() {
+ async function stageBundledNpmRuntime() {
+   const stagedRoot = await stageBundledNpm({
+     cacheDir: resolve(repoRoot, "node_modules", ".cache", "anet-one-bundled-npm"),
+-    glmDir,
++    anetOneAgentDir,
+   });
+   console.log(`[prepare:agent-bundle] staged npm@${BUNDLED_NPM_VERSION} into ${stagedRoot}`);
+ }
+@@ -497,9 +498,9 @@ function stageSharpForNodeReplPlugin() {
+   // Browser Use 目录保留一份兼容 staging。三份 staging 都位于 plugin 子目录下，避免
+   // electron-builder 过滤 extraResources 根目录的 node_modules。
+   const pluginStagedDirs = [
+-    [NODE_REPL_HOST_PACKAGE_NAME, resolve(glmDir, "packages", "node-repl-host")],
+-    [BROWSER_USE_PLUGIN_PACKAGE_NAME, resolve(glmDir, "packages", "browser-use-plugin")],
+-    [CUA_PLUGIN_PACKAGE_NAME, resolve(glmDir, "packages", "anet-one-cua-plugin")],
++    [NODE_REPL_HOST_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "node-repl-host")],
++    [BROWSER_USE_PLUGIN_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "browser-use-plugin")],
++    [CUA_PLUGIN_PACKAGE_NAME, resolve(anetOneAgentDir, "packages", "anet-one-cua-plugin")],
+   ];
+   for (const [packageName, pluginStagedDir] of pluginStagedDirs) {
+     if (!existsSync(resolve(pluginStagedDir, ".anet-one-plugin", "plugin.json"))) {
+@@ -508,7 +509,7 @@ function stageSharpForNodeReplPlugin() {
+     }
+     stageSharpIntoBundledAgents({
+       desktopPackageRoot: desktopRoot,
+-      glmDir: pluginStagedDir,
++      anetOneAgentDir: pluginStagedDir,
+       targetPlatform: { os: platform, arch },
+     });
+     console.log(
+@@ -518,14 +519,14 @@ function stageSharpForNodeReplPlugin() {
+ }
+ 
+ function stageKoffiForCuaPlugin() {
+-  const cuaPluginStagedDir = resolve(glmDir, "packages", "anet-one-cua-plugin");
++  const cuaPluginStagedDir = resolve(anetOneAgentDir, "packages", "anet-one-cua-plugin");
+   if (!existsSync(resolve(cuaPluginStagedDir, ".anet-one-plugin", "plugin.json"))) {
+     console.log("[prepare:agent-bundle] anet-one-cua-plugin not staged, skip koffi staging");
+     return;
+   }
+   stageKoffiIntoBundledAgents({
+     koffiPackageRoot: adaptersRoot,
+-    glmDir: cuaPluginStagedDir,
++    anetOneAgentDir: cuaPluginStagedDir,
+     targetPlatform: { os: platform, arch },
+   });
+   console.log(
+@@ -533,9 +534,9 @@ function stageKoffiForCuaPlugin() {
+   );
+ }
+ 
+-// 修复原因：Electron 生产包只带 resources/glm/anet-one.cjs 时，app-server 进程的
++// 修复原因：Electron 生产包只带 resources/anet-one-agent/anet-one.cjs 时，app-server 进程的
+ // __dirname 附近没有官方插件目录，启动时 seed 找不到 source，用户侧不会自动得到内置插件。
+-// 这里把官方插件按 bootstrap 的 rootCandidates 期望放到 glm/packages/*-plugin，
++// 这里把官方插件按 bootstrap 的 rootCandidates 期望放到 anet-one-agent/packages/*-plugin，
+ // 让 Electron Node 运行 anet-one.cjs 时复用同一套 filesystem seed 逻辑。
+ // browser-use runtime 的声明生成依赖 @anet-one/core/dist。CI 干净检出没有该产物，
+ // 必须先构建 CLI 依赖，再构建官方插件；开发机残留的 dist 曾掩盖这个顺序问题。
+diff --git a/packages/desktop/scripts/prepare-runtime-assets.mjs b/packages/desktop/scripts/prepare-runtime-assets.mjs
+index 6091567c..eccc2539 100644
+--- a/packages/desktop/scripts/prepare-runtime-assets.mjs
++++ b/packages/desktop/scripts/prepare-runtime-assets.mjs
+@@ -28,7 +28,7 @@ const shouldPrepareWindowsCuaHelper =
+ // 到屏幕底部，仍可用），所以无条件挂在 darwin 上不会让构建变脆。
+ const shouldPrepareMacosWindowBounds = target.os === "darwin";
+ 
+-// 本机桌面包不再内置 agent 运行时原生二进制（prepare:glm），改为内置 agent 的 JS bundle（prepare:agent-bundle），
++// 本机桌面包不再内置 agent 运行时原生二进制（prepare:anet-one-agent），改为内置 agent 的 JS bundle（prepare:agent-bundle），
+ // 运行时由 app 的 Electron Node runtime 执行。Source Server 资源由独立 stage:remote-assets 入口负责。
+ const localRuntimeScripts = [
+   "prepare:agent-bundle",
+diff --git a/packages/desktop/scripts/sharp-package-assets.mjs b/packages/desktop/scripts/sharp-package-assets.mjs
+index 70b43d1f..376a7546 100644
+--- a/packages/desktop/scripts/sharp-package-assets.mjs
++++ b/packages/desktop/scripts/sharp-package-assets.mjs
+@@ -4,7 +4,7 @@
+ // (apps/anet-one-cli/packages/browser-use-plugin/dist/mcp/server.js) externalizes `sharp` because it loads a native `.node`
+ // binary that esbuild cannot inline. In dev the workspace's hoisted
+ // `node_modules/sharp` resolves fine. In the installed ANet One.app the server
+-// runs from `<Resources>/glm/packages/browser-use-plugin/dist/mcp/server.js` and
++// runs from `<Resources>/anet-one-agent/packages/browser-use-plugin/dist/mcp/server.js` and
+ // Node walks up looking for `node_modules/sharp`. Nothing in that walk reaches
+ // the Electron app.asar tree, so without staging sharp into the agent runtime
+ // tree the server fails at top-level ESM resolution and product CUA never comes
+@@ -26,6 +26,10 @@
+ import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+ import { createRequire } from "node:module";
+ import { dirname, resolve } from "node:path";
++import {
++  AGENT_RUNTIME_RESOURCE_DIR,
++  resolveBundledAgentRuntimeDir,
++} from "./agent-runtime-layout.mjs";
+ 
+ const requireFromDesktop = createRequire(import.meta.url);
+ 
+@@ -103,7 +107,7 @@ function resolvePackageRoot(packageName, fromDir) {
+  * Copy a node_modules-style package directory while pruning the same
+  * non-runtime files electron-builder would (maps / READMEs / tests). Source
+  * tree comes from the dev workspace; target is inside the bundled agent tree
+- * which is later copied verbatim into Resources/glm/.
++ * which is later copied verbatim into Resources/anet-one-agent/.
+  */
+ function copyRuntimePackage(sourceRoot, targetRoot) {
+   if (!existsSync(sourceRoot)) {
+@@ -153,7 +157,7 @@ function copyRuntimePackage(sourceRoot, targetRoot) {
+ 
+ /**
+  * Stage Sharp's JS dependencies and target-specific native packages into
+- * `<glmDir>/node_modules/...` so the shared node_repl server.js can
++ * `<anetOneAgentDir>/node_modules/...` so the shared node_repl server.js can
+  * resolve the bare specifier `import sharp from "sharp"` from either official
+  * plugin root. CUA passes its own root explicitly and does not depend on
+  * Browser Use's staged files.
+@@ -178,12 +182,12 @@ export function isSharpRequiredByComputerUse({ desktopPackageRoot }) {
+   }
+ }
+ 
+-export function stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform }) {
++export function stageSharpIntoBundledAgents({ desktopPackageRoot, anetOneAgentDir, targetPlatform }) {
+   if (!desktopPackageRoot) {
+     throw new Error("[sharp-package-assets] desktopPackageRoot is required");
+   }
+-  if (!glmDir) {
+-    throw new Error("[sharp-package-assets] glmDir is required");
++  if (!anetOneAgentDir) {
++    throw new Error("[sharp-package-assets] anetOneAgentDir is required");
+   }
+   if (!targetPlatform?.os || !targetPlatform?.arch) {
+     throw new Error(
+@@ -193,7 +197,7 @@ export function stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, target
+ 
+   const runtimePackageNames = resolveSharpRuntimePackageNames(targetPlatform);
+ 
+-  const stagedNodeModulesDir = resolve(glmDir, "node_modules");
++  const stagedNodeModulesDir = resolve(anetOneAgentDir, "node_modules");
+   mkdirSync(stagedNodeModulesDir, { recursive: true });
+ 
+   const staged = [];
+@@ -218,7 +222,13 @@ export function resolvePackagedSharpDir({
+   resourcesDir,
+   pluginRelativePath = "packages/browser-use-plugin",
+ }) {
+-  return resolve(resourcesDir, "glm", pluginRelativePath, "node_modules", "sharp");
++  return resolve(
++    resourcesDir,
++    AGENT_RUNTIME_RESOURCE_DIR,
++    pluginRelativePath,
++    "node_modules",
++    "sharp",
++  );
+ }
+ 
+ /**
+@@ -233,7 +243,7 @@ export function resolvePackagedSharpNativeDir({
+   const suffix = resolveSharpPlatformSuffix(targetPlatform);
+   return resolve(
+     resourcesDir,
+-    "glm",
++    AGENT_RUNTIME_RESOURCE_DIR,
+     pluginRelativePath,
+     "node_modules",
+     "@img",
+@@ -304,7 +314,7 @@ export function verifyStagedSharp({
+ 
+   const libvipsDir = resolve(
+     resourcesDir,
+-    "glm",
++    AGENT_RUNTIME_RESOURCE_DIR,
+     pluginRelativePath,
+     "node_modules",
+     "@img",
+@@ -330,7 +340,7 @@ export function verifyStagedSharp({
+   return problems;
+ }
+ 
+-// Allow `node sharp-package-assets.mjs --glm-dir=... --os=... --arch=...` for
++// Allow `node sharp-package-assets.mjs --anet-one-agent-dir=... --os=... --arch=...` for
+ // manual smoke testing outside the prepare:agent-bundle pipeline.
+ const entryHref =
+   typeof process !== "undefined" && process.argv[1]
+@@ -351,18 +361,19 @@ if (entryHref === import.meta.url) {
+   const desktopPackageRoot = import.meta.dirname
+     ? resolve(import.meta.dirname, "..")
+     : process.cwd();
+-  const glmDir =
+-    args["glm-dir"] ?? resolve(desktopPackageRoot, "bundled-agents", targetPlatform.key, "glm");
+-  stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform });
++  const anetOneAgentDir =
++    args["anet-one-agent-dir"] ??
++    resolveBundledAgentRuntimeDir(desktopPackageRoot, targetPlatform.key);
++  stageSharpIntoBundledAgents({ desktopPackageRoot, anetOneAgentDir, targetPlatform });
+   // verifyStagedSharp expects resourcesDir to be the parent of the agent runtime
+-  // directory, i.e. `<Resources>/` in the packaged app or `dirname(glmDir)` for
++  // directory, i.e. `<Resources>/` in the packaged app or `dirname(anetOneAgentDir)` for
+   // ad-hoc tests.
+   const problems = verifyStagedSharp({
+-    resourcesDir: resolve(glmDir, ".."),
++    resourcesDir: resolve(anetOneAgentDir, ".."),
+     targetPlatform,
+     // CLI smoke can target any staging root. The desktop product passes the
+     // plugin-local relative path by default; this direct smoke stages sharp at
+-    // <glmDir>/node_modules, so verify that exact tree.
++    // <anetOneAgentDir>/node_modules, so verify that exact tree.
+     pluginRelativePath: "",
+   });
+   if (problems.length > 0) {
+@@ -370,7 +381,7 @@ if (entryHref === import.meta.url) {
+     for (const problem of problems) console.error(`  - ${problem}`);
+     process.exit(1);
+   }
+-  console.log(`[sharp-package-assets] OK at ${glmDir}/node_modules`);
++  console.log(`[sharp-package-assets] OK at ${anetOneAgentDir}/node_modules`);
+   // Touch statSync to keep the import list honest for unused-symbol linters.
+   void statSync;
+ }
+diff --git a/packages/desktop/scripts/stage-agent-bundle.mjs b/packages/desktop/scripts/stage-agent-bundle.mjs
+index bcd38a78..f76ae09b 100644
+--- a/packages/desktop/scripts/stage-agent-bundle.mjs
++++ b/packages/desktop/scripts/stage-agent-bundle.mjs
+@@ -1,5 +1,5 @@
+ // Agent bundle 的暂存动作：把 apps/anet-one-cli/packages/cli/dist/anet-one.cjs 放进
+-// bundled-agents/<平台>/glm，并写 meta。
++// bundled-agents/<平台>/anet-one-agent，并写 meta。
+ //
+ // dev 与打包**必须**用同一份暂存实现。
+ // 只有打包链（prepare-agent-node-bundle.mjs）会暂存是不够的，dev 链
+@@ -11,6 +11,7 @@
+ import { stageCredentialKeyring } from "../../../scripts/stage-credential-keyring.mjs";
+ import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+ import { resolve } from "node:path";
++import { resolveBundledAgentRuntimeDir } from "./agent-runtime-layout.mjs";
+ 
+ export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/anet-one-cli/packages/cli/dist/anet-one.cjs";
+ 
+@@ -21,7 +22,7 @@ export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/anet-one-cli/packages/cli/dist
+  * 解析不到 apps/anet-one-cli/packages/node-repl-host（cwd 是工作区不是仓库布局），
+  * 于是 dev agent 只能消费 cache 现有内容；cache 的唯一写入者是生产版 agent 的
+  * SEA seed（内嵌旧副本），agent 侧改动在 dev 里永远跑不上。
+- * 与生产包布局对齐：把源码包 stage 到 glm/packages/node-repl-host，dev agent 的
++ * 与生产包布局对齐：把源码包 stage 到 anet-one-agent/packages/node-repl-host，dev agent 的
+  * entrypointDir + rootCandidates[0] 即可命中，每次 dev 启动 seed 都从这份最新
+  * 构建刷新 cache（生产版翻写只影响它自己后续起的会话——node_repl server 进程
+  * 加载代码后不受 cache 变化影响）。
+@@ -37,30 +38,33 @@ const STAGED_NODE_REPL_HOST_ENTRIES = [
+ ];
+ 
+ export function resolveAgentBundlePaths({ repoRoot, platformKey }) {
+-  const glmDir = resolve(repoRoot, "packages", "desktop", "bundled-agents", platformKey, "glm");
++  const anetOneAgentDir = resolveBundledAgentRuntimeDir(
++    resolve(repoRoot, "packages", "desktop"),
++    platformKey,
++  );
+   return {
+     cliBundlePath: resolve(repoRoot, AGENT_BUNDLE_SOURCE_RELATIVE),
+-    glmDir,
+-    stagedBundlePath: resolve(glmDir, "anet-one.cjs"),
+-    stagedMetaPath: resolve(glmDir, ".node-bundle-meta.json"),
++    anetOneAgentDir,
++    stagedBundlePath: resolve(anetOneAgentDir, "anet-one.cjs"),
++    stagedMetaPath: resolve(anetOneAgentDir, ".node-bundle-meta.json"),
+   };
+ }
+ 
+ /**
+  * 干净重建 agent 运行时目录再拷贝。清空是刻意的：electron-builder 整目录拷贝
+- * bundled-agents/<平台>/glm → resources/glm，本地工作树里上一次构建残留的原生二进制
++ * bundled-agents/<平台>/anet-one-agent → resources/anet-one-agent，本地工作树里上一次构建残留的原生二进制
+  * （anet-one-agent / anet-one-acp 等）和旧 meta 会被一并打进安装包（CI 干净检出不会有，本地会）。
+  */
+ export async function stageAgentBundle({ repoRoot, platformKey, log = console.log }) {
+-  const { cliBundlePath, glmDir, stagedBundlePath, stagedMetaPath } = resolveAgentBundlePaths({
++  const { cliBundlePath, anetOneAgentDir, stagedBundlePath, stagedMetaPath } = resolveAgentBundlePaths({
+     repoRoot,
+     platformKey,
+   });
+   if (!existsSync(cliBundlePath)) {
+     throw new Error(`[stage:agent-bundle] agent bundle 源产物不存在：${cliBundlePath}`);
+   }
+-  rmSync(glmDir, { recursive: true, force: true });
+-  mkdirSync(glmDir, { recursive: true });
++  rmSync(anetOneAgentDir, { recursive: true, force: true });
++  mkdirSync(anetOneAgentDir, { recursive: true });
+   copyFileSync(cliBundlePath, stagedBundlePath);
+   const meta = {
+     runtime: "electron-node",
+@@ -73,7 +77,7 @@ export async function stageAgentBundle({ repoRoot, platformKey, log = console.lo
+   // 还没构建它（build-desktop-agent-cli 的 defaultBuildFilters 会先建再 stage），跳过
+   // 并留给打包链报错，不在共享实现里重复校验。
+   const nodeReplHostSource = resolve(repoRoot, "apps", "anet-one-cli", "packages", "node-repl-host");
+-  const nodeReplHostTarget = resolve(glmDir, "packages", "node-repl-host");
++  const nodeReplHostTarget = resolve(anetOneAgentDir, "packages", "node-repl-host");
+   if (existsSync(resolve(nodeReplHostSource, "dist", "mcp", "server.js"))) {
+     mkdirSync(nodeReplHostTarget, { recursive: true });
+     for (const entry of STAGED_NODE_REPL_HOST_ENTRIES) {
+@@ -86,7 +90,7 @@ export async function stageAgentBundle({ repoRoot, platformKey, log = console.lo
+   }
+   await stageCredentialKeyring({
+     sourceRoot: resolve(repoRoot, "packages/shared"),
+-    targetRoot: glmDir,
++    targetRoot: anetOneAgentDir,
+     platformKey,
+   });
+   log(`[stage:agent-bundle] staged ${stagedBundlePath}`);
+diff --git a/packages/desktop/src/host/index.ts b/packages/desktop/src/host/index.ts
+index 58940df2..c2eddf84 100644
+--- a/packages/desktop/src/host/index.ts
++++ b/packages/desktop/src/host/index.ts
+@@ -132,6 +132,7 @@ import {
+   REMOTE_BIND_CANCELED_ERROR_CODE,
+   REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
+   formatModelPickerValue,
++  ANET_ONE_AGENT_PROVIDER,
+   type ANetOnePromptAttachment,
+   type ANetOneStreamEvent,
+   type ANetOneTaskMeta,
+@@ -1919,7 +1920,7 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
+     await services.get(IANetOneTaskService).releaseWorkspacePreparation({
+       workspacePath: context.workspacePath,
+       ...(context.workspaceIdentity ? { workspaceIdentity: context.workspaceIdentity } : {}),
+-      provider: "glm",
++      provider: ANET_ONE_AGENT_PROVIDER,
+     });
+     logger.info(
+       `released WSL workspace runtime, workspaceKey=${context.workspaceIdentity?.trim() || context.workspacePath}`,
+diff --git a/packages/desktop/src/main/autoUpdater.ts b/packages/desktop/src/main/autoUpdater.ts
+index d54c7965..e5f250c3 100644
+--- a/packages/desktop/src/main/autoUpdater.ts
++++ b/packages/desktop/src/main/autoUpdater.ts
+@@ -719,13 +719,13 @@ async function quitAndInstallUpdate(rejectUnavailable = false, showLinuxAuthoriz
+   // 这里先通知主进程进入“允许真正关窗”的状态，再把控制权交给 updater。
+   let canInstall: void | boolean;
+   try {
+-    // Windows 更新会替换 resources/glm 等随包资源；
++    // Windows 更新会替换 resources/anet-one-agent 等随包资源；
+     // 若 quitAndInstall 先于 host/agent 子进程完成退出，安装器可能在文件仍被占用时开始覆盖，
+     // 最终留下“应用能启动但 bundled agent 丢失”的半更新状态。
+     // 这里显式等待主进程完成退出准备，再进入安装器，尽量把资源替换和子进程回收时序拉直。
+     canInstall = await onBeforeQuitAndInstall?.();
+   } catch (error) {
+-    // 安装前退出准备是释放 host/agent 与 resources/glm 文件锁的硬前置条件。
++    // 安装前退出准备是释放 host/agent 与 resources/anet-one-agent 文件锁的硬前置条件。
+     // 如果这里失败后仍启动安装器，Windows 可能在资源仍被占用时覆盖安装目录，形成半更新。
+     handleAutoUpdateFailure(error, "prepare quit and install failed");
+     recoverFromFailedUpdateInstall();
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index bafba5bf..9df34196 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -100,6 +100,7 @@ import {
+   type UpdateStatePayload,
+   HostMessageTypes,
+   InternalChannels,
++  ANET_ONE_AGENT_PROVIDER,
+ } from "@anet-one/shared";
+ import { logger, webRemoteControlRelayLogger, flushLocalTtftLogs } from "./logger.js";
+ import { markMainLaunchAppReady } from "./desktopLaunchMarks.js";
+@@ -1607,7 +1608,7 @@ function logWindowsBundledRuntimeIntegrityDiagnostic() {
+   }
+ 
+   const binaryPaths = {
+-    glm: resolveBundledANetOneAgentBinaryPath(),
++    [ANET_ONE_AGENT_PROVIDER]: resolveBundledANetOneAgentBinaryPath(),
+   };
+   const missingProviders = Object.entries(binaryPaths)
+     .filter(([, binaryPath]) => !binaryPath)
+@@ -1659,7 +1660,7 @@ async function prepareWindowsProcessesForUpdateInstall() {
+   }
+ 
+   // 少量 Windows 用户更新后安装目录里的 bundled agent 文件会缺失。
+-  // 根因通常是 NSIS 覆盖 resources/glm 等目录时，旧 agent/helper 进程或杀软触发的残留进程仍持有句柄；
++  // 根因通常是 NSIS 覆盖 resources/anet-one-agent 等目录时，旧 agent/helper 进程或杀软触发的残留进程仍持有句柄；
+   // 只杀 host 上报过的 agent pid 会漏掉未登记或已经脱离登记的后代。这里在更新前按命令行再扫描一次安装资源路径，
+   // 对仍引用随包资源的进程树做强制清理，降低半更新导致环境损坏的概率。
+   logger.info(
+diff --git a/packages/desktop/src/main/windowsInstallResourceLocks.ts b/packages/desktop/src/main/windowsInstallResourceLocks.ts
+index b9ef2574..ad5393eb 100644
+--- a/packages/desktop/src/main/windowsInstallResourceLocks.ts
++++ b/packages/desktop/src/main/windowsInstallResourceLocks.ts
+@@ -8,10 +8,11 @@ import {
+ } from "node:fs";
+ import { join } from "node:path";
+ import { promisify } from "node:util";
++import { ANET_ONE_AGENT_RUNTIME } from "@anet-one/shared";
+ 
+ const execFileAsync = promisify(execFile);
+ const WINDOWS_PROCESS_QUERY_TIMEOUT_MS = 3_000;
+-const WINDOWS_PACKAGED_RESOURCE_DIRS = ["glm", "tools"];
++const WINDOWS_PACKAGED_RESOURCE_DIRS = [ANET_ONE_AGENT_RUNTIME.bundledResourceDir, "tools"];
+ // taskkill 返回不代表 Windows 已完成文件句柄释放；沿用已验证的 750ms
+ // 交接窗口。
+ export const WINDOWS_UPDATE_LOCK_RELEASE_GRACE_MS = 750;
+diff --git a/packages/desktop/test/agentRuntimeLayout.test.ts b/packages/desktop/test/agentRuntimeLayout.test.ts
+new file mode 100644
+index 00000000..bf5a9d28
+--- /dev/null
++++ b/packages/desktop/test/agentRuntimeLayout.test.ts
+@@ -0,0 +1,70 @@
++import { execFileSync } from "node:child_process";
++import { dirname, join, resolve } from "node:path";
++import { fileURLToPath } from "node:url";
++import { describe, expect, it } from "vitest";
++import { ANET_ONE_AGENT_RUNTIME, ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
++import {
++  AGENT_RUNTIME_RESOURCE_DIR,
++  resolveBundledAgentRuntimeDir,
++} from "../scripts/agent-runtime-layout.mjs";
++import { verifyStagedKoffi } from "../scripts/koffi-package-assets.mjs";
++import { resolvePackagedSharpDir } from "../scripts/sharp-package-assets.mjs";
++import {
++  resolveWindowsPackagedResourceLockMarkers,
++  snapshotWindowsPackagedResources,
++} from "../src/main/windowsInstallResourceLocks.js";
++
++const REPO_ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
++const DESKTOP_ROOT = resolve(REPO_ROOT, "packages/desktop");
++
++// 打包脚本、安装包布局与运行时解析必须指向同一个 Agent 运行时资源目录；
++// 任何一处漏改都会产出没有 Agent 的安装包，或运行时找不到随包 Agent。
++describe("Agent 运行时资源目录", () => {
++  it("打包脚本常量与运行时描述一致，且使用当前运行时标识", () => {
++    expect(AGENT_RUNTIME_RESOURCE_DIR).toBe(ANET_ONE_AGENT_RUNTIME.bundledResourceDir);
++    expect(AGENT_RUNTIME_RESOURCE_DIR).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(resolveBundledAgentRuntimeDir(DESKTOP_ROOT, "darwin-arm64")).toBe(
++      join(DESKTOP_ROOT, "bundled-agents", "darwin-arm64", "anet-one-agent"),
++    );
++  });
++
++  it("真实 electron-builder 配置把暂存目录打进 Resources，并交给预签名", () => {
++    const output = execFileSync(
++      process.execPath,
++      [resolve(REPO_ROOT, "scripts/mac-signing-plan.mjs"), "--arch", "arm64", "--roots", "--json"],
++      { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
++    );
++    const roots = JSON.parse(output) as Array<{ source: string; destination: string }>;
++    expect(roots).toContainEqual(
++      expect.objectContaining({
++        source: resolveBundledAgentRuntimeDir(DESKTOP_ROOT, "darwin-arm64"),
++        destination: AGENT_RUNTIME_RESOURCE_DIR,
++      }),
++    );
++  });
++
++  it("打包后校验、Windows 更新锁检测按同一目录查找", () => {
++    const resourcesDir = join("/install", "resources");
++    expect(resolvePackagedSharpDir({ resourcesDir })).toBe(
++      join(
++        resourcesDir,
++        "anet-one-agent",
++        "packages",
++        "browser-use-plugin",
++        "node_modules",
++        "sharp",
++      ),
++    );
++    expect(
++      verifyStagedKoffi({ resourcesDir, targetPlatform: { os: "darwin", arch: "arm64" } })[0],
++    ).toContain(join(resourcesDir, "anet-one-agent", "packages", "anet-one-cua-plugin"));
++    expect(resolveWindowsPackagedResourceLockMarkers(resourcesDir)).toEqual([
++      join(resourcesDir, "anet-one-agent"),
++      join(resourcesDir, "tools"),
++    ]);
++    expect(snapshotWindowsPackagedResources(resourcesDir).map((entry) => entry.dir)).toEqual([
++      "anet-one-agent",
++      "tools",
++    ]);
++  });
++});
+diff --git a/packages/desktop/test/bundledNpmAssets.test.ts b/packages/desktop/test/bundledNpmAssets.test.ts
+index 5491e536..e461708b 100644
+--- a/packages/desktop/test/bundledNpmAssets.test.ts
++++ b/packages/desktop/test/bundledNpmAssets.test.ts
+@@ -94,7 +94,7 @@ describe("stageBundledNpm", () => {
+         cacheDir: join(root, "cache"),
+         download: async (_url: string, destination: string) =>
+           copyFile(fake.tarballPath, destination),
+-        glmDir: join(root, "glm"),
++        anetOneAgentDir: join(root, "anet-one-agent"),
+         integrity: fake.integrity,
+         version: "1.2.3",
+       });
+@@ -136,8 +136,8 @@ describe("stageBundledNpm", () => {
+   ])("rejects a $name patch anchor before replacing staged files", async ({ source }) => {
+     const root = await makeRoot();
+     const fake = await createFakeNpmTarball(root, { spawnSource: source });
+-    const glmDir = join(root, "glm");
+-    const previousRoot = join(glmDir, "node-runtime", "npm");
++    const anetOneAgentDir = join(root, "anet-one-agent");
++    const previousRoot = join(anetOneAgentDir, "node-runtime", "npm");
+     await mkdir(previousRoot, { recursive: true });
+     await writeFile(join(previousRoot, "previous.txt"), "previous npm");
+     await expect(
+@@ -145,7 +145,7 @@ describe("stageBundledNpm", () => {
+         cacheDir: join(root, "cache"),
+         download: async (_url: string, destination: string) =>
+           copyFile(fake.tarballPath, destination),
+-        glmDir,
++        anetOneAgentDir,
+         integrity: fake.integrity,
+         version: "1.2.3",
+       }),
+@@ -162,7 +162,7 @@ describe("stageBundledNpm", () => {
+     const options = {
+       cacheDir: join(root, "cache"),
+       download,
+-      glmDir: join(root, "glm"),
++      anetOneAgentDir: join(root, "anet-one-agent"),
+       integrity: fake.integrity,
+       version: "1.2.3",
+     };
+@@ -183,17 +183,17 @@ describe("stageBundledNpm", () => {
+     const download = vi.fn(async (_url: string, destination: string) => {
+       await copyFile(fake.tarballPath, destination);
+     });
+-    const glmDir = join(root, "glm");
++    const anetOneAgentDir = join(root, "anet-one-agent");
+ 
+     const stagedRoot = await stageBundledNpm({
+       cacheDir: join(root, "cache"),
+       download,
+-      glmDir,
++      anetOneAgentDir,
+       integrity: fake.integrity,
+       version: "1.2.3",
+     });
+ 
+-    expect(stagedRoot).toBe(join(glmDir, "node-runtime", "npm"));
++    expect(stagedRoot).toBe(join(anetOneAgentDir, "node-runtime", "npm"));
+     expect(download).toHaveBeenCalledWith(
+       "https://registry.npmjs.org/npm/-/npm-1.2.3.tgz",
+       expect.any(String),
+@@ -216,7 +216,7 @@ describe("stageBundledNpm", () => {
+     await stageBundledNpm({
+       cacheDir,
+       download,
+-      glmDir: join(root, "glm"),
++      anetOneAgentDir: join(root, "anet-one-agent"),
+       integrity: fake.integrity,
+       version: "1.2.3",
+     });
+@@ -237,7 +237,7 @@ describe("stageBundledNpm", () => {
+     await stageBundledNpm({
+       cacheDir,
+       download,
+-      glmDir: join(root, "glm"),
++      anetOneAgentDir: join(root, "anet-one-agent"),
+       integrity: fake.integrity,
+       version: "1.2.3",
+     });
+@@ -259,7 +259,7 @@ describe("stageBundledNpm", () => {
+         download: async (_url: string, destination: string) => {
+           await copyFile(fake.tarballPath, destination);
+         },
+-        glmDir: join(root, "glm"),
++        anetOneAgentDir: join(root, "anet-one-agent"),
+         integrity: "sha512-AAAA",
+         version: "1.2.3",
+       }),
+@@ -277,7 +277,7 @@ describe("stageBundledNpm", () => {
+         download: async (_url: string, destination: string) => {
+           await copyFile(fake.tarballPath, destination);
+         },
+-        glmDir: join(root, "glm"),
++        anetOneAgentDir: join(root, "anet-one-agent"),
+         integrity: fake.integrity,
+         version: "1.2.3",
+       }),
+diff --git a/packages/desktop/test/desktopAppTestIdLookup.test.ts b/packages/desktop/test/desktopAppTestIdLookup.test.ts
+index 49317a98..7bd7156c 100644
+--- a/packages/desktop/test/desktopAppTestIdLookup.test.ts
++++ b/packages/desktop/test/desktopAppTestIdLookup.test.ts
+@@ -27,7 +27,7 @@ describe("desktop e2e test id lookup", () => {
+   });
+ 
+   it("dispatches mousedown for a Windows skill option id", () => {
+-    const optionId = String.raw`skill:glm:workspace:C:\gitlab-runner\builds\project\.anet-one\skills\demo\SKILL.md`;
++    const optionId = String.raw`skill:anet-one-agent:workspace:C:\gitlab-runner\builds\project\.anet-one\skills\demo\SKILL.md`;
+     const testId = `prompt-suggestion-option-${optionId}`;
+     const element = document.createElement("button");
+     const onMouseDown = vi.fn();
+diff --git a/packages/desktop/test/e2e/bots/channels/feishu-group-collaboration.test.ts b/packages/desktop/test/e2e/bots/channels/feishu-group-collaboration.test.ts
+index 60733431..4f520616 100644
+--- a/packages/desktop/test/e2e/bots/channels/feishu-group-collaboration.test.ts
++++ b/packages/desktop/test/e2e/bots/channels/feishu-group-collaboration.test.ts
+@@ -33,7 +33,7 @@ describe("BOT-E2E-GR-01 group provider admission", () => {
+         taskId: `group-task-${++created}`,
+         title: "E2E Group",
+         workspacePath: resolveE2ERuntimePath("bots", "e2e-bot-workspace"),
+-        provider: "glm",
++        provider: "anet-one-agent",
+       });
+       h.anetOneTaskService.submitBotGroupInput = async (params: (typeof admissions)[number]) => {
+         admissions.push(params);
+diff --git a/packages/desktop/test/e2e/bots/delivery/feishu-streaming-card-lifecycle.test.ts b/packages/desktop/test/e2e/bots/delivery/feishu-streaming-card-lifecycle.test.ts
+index 3da6e6ce..5a49592c 100644
+--- a/packages/desktop/test/e2e/bots/delivery/feishu-streaming-card-lifecycle.test.ts
++++ b/packages/desktop/test/e2e/bots/delivery/feishu-streaming-card-lifecycle.test.ts
+@@ -64,7 +64,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
+           taskId: "task-e2e-bot-streaming-card",
+           title: "E2E Bot Streaming Card",
+           workspacePath: E2E_BOT_WORKSPACE,
+-          provider: "glm",
++          provider: "anet-one-agent",
+         };
+       },
+       sendPrompt: async (params: unknown) => {
+@@ -92,7 +92,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
+         taskId: "task-e2e-bot-streaming-card",
+         title: "E2E Bot Streaming Card",
+         workspacePath: E2E_BOT_WORKSPACE,
+-        provider: "glm",
++        provider: "anet-one-agent",
+       }),
+       respondPermission: async () => true,
+       respondElicitation: async () => true,
+@@ -119,7 +119,7 @@ describe("BOT-E2E-SC-01 Feishu streaming card lifecycle", () => {
+           locale: "zh-CN",
+           recentProjects: [E2E_BOT_WORKSPACE],
+           lastWorkspaceSession: [{ kind: "local", workspacePath: E2E_BOT_WORKSPACE }],
+-          enabledBuiltinAgentCliProviders: ["glm"],
++          enabledBuiltinAgentCliProviders: ["anet-one-agent"],
+         }),
+         update: async () => undefined,
+         updateDataBaseDir: async () => undefined,
+diff --git a/packages/desktop/test/e2e/bots/helpers/bots-service-harness.ts b/packages/desktop/test/e2e/bots/helpers/bots-service-harness.ts
+index 23fada06..c9c80a58 100644
+--- a/packages/desktop/test/e2e/bots/helpers/bots-service-harness.ts
++++ b/packages/desktop/test/e2e/bots/helpers/bots-service-harness.ts
+@@ -134,7 +134,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
+         taskId: "task-e2e-bot",
+         title: "E2E Bot Task",
+         workspacePath: E2E_BOT_WORKSPACE,
+-        provider: "glm",
++        provider: "anet-one-agent",
+       };
+     },
+     sendPrompt: async (params: unknown) => {
+@@ -166,7 +166,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
+       taskId: "task-e2e-bot",
+       title: "E2E Bot Task",
+       workspacePath: E2E_BOT_WORKSPACE,
+-      provider: "glm",
++      provider: "anet-one-agent",
+     }),
+     respondPermission: async () => true,
+     respondElicitation: async (params: unknown) => {
+@@ -196,7 +196,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
+         locale: "zh-CN",
+         recentProjects: [E2E_BOT_WORKSPACE],
+         lastWorkspaceSession: [],
+-        enabledBuiltinAgentCliProviders: ["glm"],
++        enabledBuiltinAgentCliProviders: ["anet-one-agent"],
+       }),
+       update: async () => undefined,
+       updateDataBaseDir: async () => undefined,
+diff --git a/packages/desktop/test/e2e/bots/runtime/bot-effective-selection.test.ts b/packages/desktop/test/e2e/bots/runtime/bot-effective-selection.test.ts
+index 616bf94d..7b57c82b 100644
+--- a/packages/desktop/test/e2e/bots/runtime/bot-effective-selection.test.ts
++++ b/packages/desktop/test/e2e/bots/runtime/bot-effective-selection.test.ts
+@@ -123,7 +123,7 @@ describe("BOT-E2E-SR87 有效选择", () => {
+             mode: "draft",
+             activeTaskId: null,
+             updatedAt: 1,
+-            draftOptions: { provider: "glm" },
++            draftOptions: { provider: "anet-one-agent" },
+           },
+         },
+       },
+@@ -206,7 +206,7 @@ describe("BOT-E2E-SR87 有效选择", () => {
+               workspacePath: "/workspace/e2e-bot-selection",
+               mode: "draft",
+               activeTaskId: null,
+-              draftOptions: { provider: "glm", modelSelection: original },
++              draftOptions: { provider: "anet-one-agent", modelSelection: original },
+               updatedAt: 1,
+             },
+           },
+diff --git a/packages/desktop/test/e2e/bots/runtime/bot-r3-workspace-identity.test.ts b/packages/desktop/test/e2e/bots/runtime/bot-r3-workspace-identity.test.ts
+index f8e8da25..43c7f255 100644
+--- a/packages/desktop/test/e2e/bots/runtime/bot-r3-workspace-identity.test.ts
++++ b/packages/desktop/test/e2e/bots/runtime/bot-r3-workspace-identity.test.ts
+@@ -102,7 +102,7 @@ it("BOT-E2E-RW-02 legacy 与 stable Bot 通过同一 Source 身份完成任务
+       title: "Remote task",
+       workspacePath: path,
+       workspaceIdentity: stable,
+-      provider: "glm",
++      provider: "anet-one-agent",
+     }),
+     listTasks: async () => [
+       {
+@@ -110,7 +110,7 @@ it("BOT-E2E-RW-02 legacy 与 stable Bot 通过同一 Source 身份完成任务
+         title: "Remote task",
+         workspacePath: path,
+         workspaceIdentity: stable,
+-        provider: "glm",
++        provider: "anet-one-agent",
+       },
+     ],
+     listDeletedTaskIds: async (input: unknown) => {
+diff --git a/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-rollback-isolation.test.ts b/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-rollback-isolation.test.ts
+index 9b9d4911..a051e850 100644
+--- a/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-rollback-isolation.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/branching/conversation-session-fork-rollback-isolation.test.ts
+@@ -80,7 +80,7 @@ function seedTaskMembership(sessionId: string): void {
+       INSERT INTO tasks (
+         workspace_key, workspace_path, task_id, title, provider, mode,
+         created_at, updated_at, meta_json
+-      ) VALUES (?, ?, ?, ?, 'glm', 'build', ?, ?, ?)
++      ) VALUES (?, ?, ?, ?, 'anet-one-agent', 'build', ?, ?, ?)
+     `)
+       .run(
+         DEFAULT_WORKSPACE,
+@@ -96,7 +96,7 @@ function seedTaskMembership(sessionId: string): void {
+           createdAt: now,
+           updatedAt: now,
+           mode: "build",
+-          provider: "glm",
++          provider: "anet-one-agent",
+         }),
+       );
+   } finally {
+diff --git a/packages/desktop/test/e2e/conversation-session/execution/conversation-session-running-guide-steer.test.ts b/packages/desktop/test/e2e/conversation-session/execution/conversation-session-running-guide-steer.test.ts
+index 658d583e..97c1c6dd 100644
+--- a/packages/desktop/test/e2e/conversation-session/execution/conversation-session-running-guide-steer.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/execution/conversation-session-running-guide-steer.test.ts
+@@ -378,7 +378,7 @@ Message from coordinator:
+       (snapshot) => snapshot.workspaceKey !== null,
+       "running guide steer 基础消息没有进入 task store",
+     );
+-    expect(storeSnapshot.selectedProvider).toBe("glm");
++    expect(storeSnapshot.selectedProvider).toBe("anet-one-agent");
+     expect(storeSnapshot.queueCount).toBe(0);
+ 
+     const guidedPrompt = `${guidedMarker}: Keep guiding the current turn and preserve this message.`;
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
+index ca98d8ed..07ecd837 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-management.test.ts
+@@ -148,7 +148,7 @@ describe("项目管理", () => {
+               )
+               .run(id, "pjm-cli-scope", id, root, title, updated, updated);
+             db.prepare(
+-              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm',?,?,'local',?,?,0,?,'custom',?,?,'completed',0,?)",
++              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent',?,?,'local',?,?,0,?,'custom',?,?,'completed',0,?)",
+             ).run(
+               root,
+               root,
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-missing-primary-root.test.ts b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-missing-primary-root.test.ts
+index 75202f30..c65df9a7 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-missing-primary-root.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-missing-primary-root.test.ts
+@@ -551,7 +551,7 @@ function seedHistory(workspacePath: string) {
+       );
+     app
+       .prepare(
+-        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
++        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
+       )
+       .run(
+         workspacePath,
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-upgrade-order.test.ts b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-upgrade-order.test.ts
+index 24507401..5c2fc132 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-upgrade-order.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-project-upgrade-order.test.ts
+@@ -1,5 +1,6 @@
+ import { join } from "node:path";
+ import { DatabaseSync } from "node:sqlite";
++import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
+ import { waitForWorkspaceApp, DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
+ import { loginWithApiKey } from "#e2e/helpers/conversation-session";
+ import {
+@@ -96,6 +97,8 @@ describe("虚拟项目升级顺序", () => {
+         "0006_task_group_admissions",
+         // 同上：tasks 库新增 0007 迁移后清单没有同步。
+         "0007_task_permanent_deletion",
++        // 4.4.0：内置 Agent 运行时标识改名，旧标识行改写为新标识。
++        "0008_agent_runtime_identifier",
+       ]);
+       const projectAppliedAt = db
+         .prepare("SELECT applied_at FROM schema_migration WHERE id='0005_projects'")
+@@ -186,7 +189,12 @@ describe("虚拟项目升级顺序", () => {
+         db
+           .prepare("SELECT provider,migration_source,pinned,archived FROM tasks WHERE task_id=?")
+           .get(CURRENT_IMPORTED_TASK_ID),
+-      ).toEqual({ provider: "glm", migration_source: "claudeCode", pinned: 0, archived: 1 });
++      ).toEqual({
++        provider: ANET_ONE_AGENT_PROVIDER,
++        migration_source: "claudeCode",
++        pinned: 0,
++        archived: 1,
++      });
+     } finally {
+       db.close();
+     }
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-workspace-readonly-notice.test.ts b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-workspace-readonly-notice.test.ts
+index 98ce443d..6d5f20ae 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/conversation-session-workspace-readonly-notice.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/conversation-session-workspace-readonly-notice.test.ts
+@@ -245,7 +245,7 @@ function seedHistory(workspacePath: string) {
+       );
+     app
+       .prepare(
+-        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
++        "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent','default',?,?,'local',?,?,?,'custom',?,?,'completed',0,?)",
+       )
+       .run(
+         workspacePath,
+diff --git a/packages/desktop/test/e2e/conversation-session/projects/manual-review/pending/conversation-session-project-behavior.test.ts b/packages/desktop/test/e2e/conversation-session/projects/manual-review/pending/conversation-session-project-behavior.test.ts
+index f11ec266..92cdbc19 100644
+--- a/packages/desktop/test/e2e/conversation-session/projects/manual-review/pending/conversation-session-project-behavior.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/projects/manual-review/pending/conversation-session-project-behavior.test.ts
+@@ -88,7 +88,7 @@ describe("虚拟项目旧产品体验", () => {
+             ).run(id, label, position);
+           }
+           const insert = db.prepare(
+-            "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,pinned,unread_at,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?, 'glm',1,1,'local',?,?,?,?,?,'custom',?,?,'completed',0,?)",
++            "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,pinned,unread_at,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?, 'anet-one-agent',1,1,'local',?,?,?,?,?,'custom',?,?,'completed',0,?)",
+           );
+           const baselineTime = Date.now() - 100_000;
+           const yesterday = new Date();
+@@ -117,7 +117,7 @@ describe("虚拟项目旧产品体验", () => {
+                 createdAt: baselineTime + i + 1,
+                 updatedAt: i < 18 ? baselineTime + 100 - i : yesterday.getTime() - i,
+                 mode: "build",
+-                provider: "glm",
++                provider: "anet-one-agent",
+                 status: "completed",
+               }),
+             );
+diff --git a/packages/desktop/test/e2e/conversation-session/session-control/manual-review/pending/app-control-long-turn-retry.test.ts b/packages/desktop/test/e2e/conversation-session/session-control/manual-review/pending/app-control-long-turn-retry.test.ts
+index 8bd50cf9..d6347d99 100644
+--- a/packages/desktop/test/e2e/conversation-session/session-control/manual-review/pending/app-control-long-turn-retry.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/session-control/manual-review/pending/app-control-long-turn-retry.test.ts
+@@ -110,7 +110,7 @@ describe(`${CASE}: App session tools on a long turn and a retried creation`, ()
+             assistantText: COLD_ASSISTANT_TEXT,
+             modelId: "deepseek-v4-flash",
+             runtimeProviderId: "e2e-upstream",
+-            taskProviderId: "glm",
++            taskProviderId: "anet-one-agent",
+             assistantInputTokens: 0,
+             assistantOutputTokens: 0,
+           },
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-active-task-metadata.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-active-task-metadata.test.ts
+index 422ae2af..2a2dee4b 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-active-task-metadata.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-active-task-metadata.test.ts
+@@ -112,7 +112,7 @@ describe("当前任务元数据与自动归档", () => {
+             JSON.stringify({ type: "text", text: `E2E_AMT_BODY_${index}` }),
+           );
+         db.prepare(
+-          "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,unread_at,pinned,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted) VALUES(?,?,?,?,'glm','default',?,?,'local',?,?,?,?,?,'custom',?,?,'completed',0)",
++          "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,mode,created_at,updated_at,host_id,root_path,project_id,unread_at,pinned,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted) VALUES(?,?,?,?,'anet-one-agent','default',?,?,'local',?,?,?,?,?,'custom',?,?,'completed',0)",
+         ).run(
+           DEFAULT_WORKSPACE,
+           DEFAULT_WORKSPACE,
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-archive-management.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-archive-management.test.ts
+index efd8c88c..ec4e7ba1 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-archive-management.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-archive-management.test.ts
+@@ -106,7 +106,7 @@ describe("归档管理", () => {
+               )
+               .run(id, "arm-cli-scope", id, DEFAULT_WORKSPACE, title, now, updated);
+             db.prepare(
+-              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm',?,?,'local',?,?,1,?,'custom',?,?,'completed',0,?)",
++              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent',?,?,'local',?,?,1,?,'custom',?,?,'completed',0,?)",
+             ).run(
+               DEFAULT_WORKSPACE,
+               DEFAULT_WORKSPACE,
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-delete-all-archived-tasks.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-delete-all-archived-tasks.test.ts
+index cd7ad982..c7db0f2d 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-delete-all-archived-tasks.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-delete-all-archived-tasks.test.ts
+@@ -44,7 +44,7 @@ describe("TSL39：一键删除全部归档任务", () => {
+               )
+               .run(id, "e2e-bulk-cli-scope", id, DEFAULT_WORKSPACE, title, now, now);
+             db.prepare(
+-              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm',?,?,'local',?,?,?,?, 'custom',?,?,'completed',0,?)",
++              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent',?,?,'local',?,?,?,?, 'custom',?,?,'completed',0,?)",
+             ).run(
+               DEFAULT_WORKSPACE,
+               DEFAULT_WORKSPACE,
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-show-more-typography.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-show-more-typography.test.ts
+index 390fa2d3..d9f7f373 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-show-more-typography.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-show-more-typography.test.ts
+@@ -32,7 +32,7 @@ async function seedRows() {
+     }
+     const insert = db.prepare(
+       `INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,provider,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,handoff_pending,meta_json)
+-       VALUES(?,?,?,?,?,?,'glm','local',?,?,?,'custom',?,?,'completed',0,8,?)`,
++       VALUES(?,?,?,?,?,?,'anet-one-agent','local',?,?,?,'custom',?,?,'completed',0,8,?)`,
+     );
+     for (let index = 0; index < 6; index++) {
+       const id = `${projectId}_${index}`;
+diff --git a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-width-stability.test.ts b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-width-stability.test.ts
+index 216a81f4..4cdb15f6 100644
+--- a/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-width-stability.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/task-management/conversation-session-sidebar-width-stability.test.ts
+@@ -29,7 +29,7 @@ async function seedTaskRows() {
+     ).run(projectId, root);
+     const insert =
+       db.prepare(`INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,provider,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,handoff_pending)
+-      VALUES(?,?,?,?,?,?,'glm','local',?,?,?,'custom',?,?,'completed',0,8)`);
++      VALUES(?,?,?,?,?,?,'anet-one-agent','local',?,?,?,'custom',?,?,'completed',0,8)`);
+     for (const group of [projectId, null]) {
+       for (let index = 0; index < 25; index++) {
+         const id = `E2E_WIDTH_${group ?? "TASKS"}_${index}`;
+diff --git a/packages/desktop/test/e2e/helpers/bot-worker-integration.ts b/packages/desktop/test/e2e/helpers/bot-worker-integration.ts
+index 81f81eb2..0fafa60e 100644
+--- a/packages/desktop/test/e2e/helpers/bot-worker-integration.ts
++++ b/packages/desktop/test/e2e/helpers/bot-worker-integration.ts
+@@ -129,7 +129,7 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
+             workspacePath,
+             mode: "draft",
+             activeTaskId: null,
+-            draftOptions: { provider: "glm", modelSelection },
++            draftOptions: { provider: "anet-one-agent", modelSelection },
+             updatedAt: Date.now(),
+           },
+         },
+diff --git a/packages/desktop/test/e2e/helpers/project-upgrade-order-fixture.ts b/packages/desktop/test/e2e/helpers/project-upgrade-order-fixture.ts
+index 8a710703..63a69050 100644
+--- a/packages/desktop/test/e2e/helpers/project-upgrade-order-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/project-upgrade-order-fixture.ts
+@@ -1,6 +1,7 @@
+ import { mkdir, readFile, writeFile } from "node:fs/promises";
+ import { join } from "node:path";
+ import { DatabaseSync } from "node:sqlite";
++import { LEGACY_ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
+ 
+ export const PROJECT_UPGRADE_ORDER_SPEC = "conversation-session-project-upgrade-order.test.ts";
+ export const SAVED_PROJECT_NAMES = ["z-saved", "b-saved", "empty-saved"];
+@@ -8,7 +9,10 @@ export const MIGRATED_REMOTE_NAME = "upgrade-remote";
+ export const LEGACY_PINNED_TASK_IDS = ["e2e-legacy-pinned", "e2e-legacy-imported-pinned"];
+ export const CURRENT_IMPORTED_TASK_ID = "e2e-current-imported";
+ 
+-/** 旧执行后端与当前后端的导入会话必须分开：migration_source 不决定可见性。 */
++/**
++ * 旧执行后端与当前后端的导入会话必须分开：migration_source 不决定可见性。
++ * 夹具模拟 4.3.0 及更早的库，当前运行时的行带旧运行时标识，由 tasks 迁移 0008 改写。
++ */
+ export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string) {
+   const insert = db.prepare(`INSERT INTO tasks
+     (workspace_key,workspace_path,task_id,title,task_status,provider,migration_source,created_at,updated_at,pinned)
+@@ -31,7 +35,7 @@ export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string)
+     workspacePath,
+     CURRENT_IMPORTED_TASK_ID,
+     "E2E_CURRENT_IMPORTED",
+-    "glm",
++    LEGACY_ANET_ONE_AGENT_RUNTIME_ID,
+     "claudeCode",
+     now,
+     now,
+@@ -96,13 +100,22 @@ export async function seedProjectUpgradeOrderFixture(home: string, settingsFile:
+       PRIMARY KEY(workspace_key,task_id));`);
+     const insert = db.prepare(`INSERT INTO tasks
+       (workspace_key,workspace_path,task_id,title,task_status,provider,created_at,updated_at,archived)
+-      VALUES(?,?,?,?,'completed','glm',?,?,1)`);
++      VALUES(?,?,?,?,'completed',?,?,?,1)`);
+     const now = Date.now();
+-    insert.run(defaultPath, defaultPath, "e2e-system-default", "E2E_SYSTEM_DEFAULT", now, now);
++    const legacyProvider = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
++    insert.run(
++      defaultPath,
++      defaultPath,
++      "e2e-system-default",
++      "E2E_SYSTEM_DEFAULT",
++      legacyProvider,
++      now,
++      now,
++    );
+     db.exec("UPDATE tasks SET archived=0 WHERE task_id='e2e-system-default'");
+     for (const name of ["a-history", "archived-history", "deleted-history", "b-saved", "z-saved"]) {
+       const path = join(root, name);
+-      insert.run(path, path, `e2e-order-${name}`, `E2E_ORDER_${name}`, now, now);
++      insert.run(path, path, `e2e-order-${name}`, `E2E_ORDER_${name}`, legacyProvider, now, now);
+     }
+     db.exec(
+       "UPDATE tasks SET archived=0,pinned=0,unread_at=7 WHERE task_id='e2e-order-a-history'; UPDATE tasks SET deleted=1 WHERE task_id='e2e-order-deleted-history'",
+diff --git a/packages/desktop/test/e2e/helpers/provider-readiness-history-fixture.ts b/packages/desktop/test/e2e/helpers/provider-readiness-history-fixture.ts
+index cb7caa6a..50797e91 100644
+--- a/packages/desktop/test/e2e/helpers/provider-readiness-history-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/provider-readiness-history-fixture.ts
+@@ -46,7 +46,7 @@ const DEFAULT_PROVIDER_READINESS_HISTORY_FIXTURE: ProviderReadinessHistoryFixtur
+   modelId: "missing-model",
+   runtimeProviderId: "missing-provider",
+   sessionId: PROVIDER_READINESS_HISTORY_SESSION_ID,
+-  taskProviderId: "glm",
++  taskProviderId: "anet-one-agent",
+   title: PROVIDER_READINESS_HISTORY_TITLE,
+   userText: PROVIDER_READINESS_HISTORY_USER_TEXT,
+ };
+diff --git a/packages/desktop/test/e2e/helpers/session-history-first-fixture.ts b/packages/desktop/test/e2e/helpers/session-history-first-fixture.ts
+index a9d61f1f..966c3c29 100644
+--- a/packages/desktop/test/e2e/helpers/session-history-first-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/session-history-first-fixture.ts
+@@ -34,7 +34,7 @@ export async function seedSessionHistoryFirstFixture(options: {
+         assistantOutputTokens: 10,
+         modelId: options.modelId,
+         runtimeProviderId: options.providerId,
+-        taskProviderId: "glm",
++        taskProviderId: "anet-one-agent",
+       },
+     });
+     // 通用 fixture 用于测试缺失 provider；此处补齐正式会话的 durable 模型选择，验证 ready 后续发。
+diff --git a/packages/desktop/test/e2e/helpers/session-pane-retention-fixture.ts b/packages/desktop/test/e2e/helpers/session-pane-retention-fixture.ts
+index 6cb9b5b6..f45cf066 100644
+--- a/packages/desktop/test/e2e/helpers/session-pane-retention-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/session-pane-retention-fixture.ts
+@@ -35,7 +35,7 @@ export async function seedSessionPaneRetentionFixture(options: {
+         assistantOutputTokens: 100,
+         modelId: "probe-model",
+         runtimeProviderId: "probe-local",
+-        taskProviderId: "glm",
++        taskProviderId: "anet-one-agent",
+       },
+     });
+   }
+diff --git a/packages/desktop/test/e2e/helpers/sidebar-rich-content-fixture.ts b/packages/desktop/test/e2e/helpers/sidebar-rich-content-fixture.ts
+index 2ae4ac0d..affac1c8 100644
+--- a/packages/desktop/test/e2e/helpers/sidebar-rich-content-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/sidebar-rich-content-fixture.ts
+@@ -41,7 +41,7 @@ export async function seedSidebarRichContentFixture(options: {
+       assistantText: syntheticText,
+       modelId: "missing-model",
+       runtimeProviderId: "missing-provider",
+-      taskProviderId: "glm",
++      taskProviderId: "anet-one-agent",
+       assistantInputTokens: 100,
+       assistantOutputTokens: 100,
+     },
+diff --git a/packages/desktop/test/e2e/helpers/task-list-row-authority-fixture.ts b/packages/desktop/test/e2e/helpers/task-list-row-authority-fixture.ts
+index 16cdef9b..5130ecdd 100644
+--- a/packages/desktop/test/e2e/helpers/task-list-row-authority-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/task-list-row-authority-fixture.ts
+@@ -43,7 +43,7 @@ export async function seedTaskIndexRowAuthorityFixture(
+       provider, mode, model, migration_source, forked_from_task_id, cron_automation_id,
+       created_at, updated_at, unread_at, pinned, archived, deleted, title_overridden,
+       searchable_text, meta_json
+-    ) VALUES (?, ?, null, ?, ?, ?, 'glm', 'build', 'missing-model', null, null,
++    ) VALUES (?, ?, null, ?, ?, ?, 'anet-one-agent', 'build', 'missing-model', null, null,
+       null, ?, ?, null, 0, 0, 0, 1, ?, ?)
+   `);
+   const baseTimestamp = Date.now() - 120_000;
+@@ -72,7 +72,7 @@ export async function seedTaskIndexRowAuthorityFixture(
+         updatedAt,
+         mode: "build",
+         model: "missing-model",
+-        provider: "glm",
++        provider: "anet-one-agent",
+         status,
+       };
+ 
+diff --git a/packages/desktop/test/e2e/helpers/task-title-marquee-fixture.ts b/packages/desktop/test/e2e/helpers/task-title-marquee-fixture.ts
+index aa65deec..21eeacad 100644
+--- a/packages/desktop/test/e2e/helpers/task-title-marquee-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/task-title-marquee-fixture.ts
+@@ -35,7 +35,7 @@ export async function seedTaskTitleMarqueeFixture(
+       provider, mode, model, migration_source, forked_from_task_id, cron_automation_id,
+       created_at, updated_at, unread_at, pinned, archived, deleted, title_overridden,
+       searchable_text, meta_json
+-    ) VALUES (?, ?, null, ?, ?, 'completed', 'glm', 'build', 'missing-model', null, null,
++    ) VALUES (?, ?, null, ?, ?, 'completed', 'anet-one-agent', 'build', 'missing-model', null, null,
+       null, ?, ?, null, ?, 0, 0, 1, ?, ?)
+   `);
+   const now = Date.now();
+@@ -71,7 +71,7 @@ export async function seedTaskTitleMarqueeFixture(
+         updatedAt: timestamp,
+         mode: "build",
+         model: "missing-model",
+-        provider: "glm",
++        provider: "anet-one-agent",
+         status: "completed",
+       };
+       insertTask.run(
+diff --git a/packages/desktop/test/e2e/helpers/turn-navigator-history-fixture.ts b/packages/desktop/test/e2e/helpers/turn-navigator-history-fixture.ts
+index 6a90ce9b..fdc45531 100644
+--- a/packages/desktop/test/e2e/helpers/turn-navigator-history-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/turn-navigator-history-fixture.ts
+@@ -25,7 +25,7 @@ export async function seedTurnNavigatorHistory(
+       assistantOutputTokens: 0,
+       modelId: "missing-model",
+       runtimeProviderId: "missing-provider",
+-      taskProviderId: "glm",
++      taskProviderId: "anet-one-agent",
+     },
+   });
+ }
+diff --git a/packages/desktop/test/e2e/helpers/usage-stats-app-usage-fixture.ts b/packages/desktop/test/e2e/helpers/usage-stats-app-usage-fixture.ts
+index 465fbf52..9d5f9d4e 100644
+--- a/packages/desktop/test/e2e/helpers/usage-stats-app-usage-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/usage-stats-app-usage-fixture.ts
+@@ -95,7 +95,7 @@ async function seedHistory(
+       modelId: "e2e-model-alpha",
+       runtimeProviderId: "e2e-usage-provider",
+       sessionId,
+-      taskProviderId: "glm",
++      taskProviderId: "anet-one-agent",
+       title,
+       userText: `${sessionId} user history`,
+     },
+diff --git a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-read.test.ts b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-read.test.ts
+index fe94caf2..e37a1838 100644
+--- a/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-read.test.ts
++++ b/packages/desktop/test/e2e/plugins/extensions/plugin-extension-sessions-read.test.ts
+@@ -166,7 +166,7 @@ async function seedSessions(): Promise<void> {
+         assistantText: `E2E_READS_SEED_REPLY_${index}`,
+         modelId: "missing-model",
+         runtimeProviderId: "missing-provider",
+-        taskProviderId: "glm",
++        taskProviderId: "anet-one-agent",
+         assistantInputTokens: 0,
+         assistantOutputTokens: 0,
+       },
+diff --git a/packages/desktop/test/e2e/ui-shell/navigation/command-center-history-search.test.ts b/packages/desktop/test/e2e/ui-shell/navigation/command-center-history-search.test.ts
+index a69fbc86..bc680a54 100644
+--- a/packages/desktop/test/e2e/ui-shell/navigation/command-center-history-search.test.ts
++++ b/packages/desktop/test/e2e/ui-shell/navigation/command-center-history-search.test.ts
+@@ -55,7 +55,7 @@ describe("Command Center Host 历史搜索", () => {
+               assistantText: `Persisted history ${name}`,
+               modelId: "missing-model",
+               runtimeProviderId: "missing-provider",
+-              taskProviderId: "glm",
++              taskProviderId: "anet-one-agent",
+               assistantInputTokens: 0,
+               assistantOutputTokens: 0,
+             },
+diff --git a/packages/desktop/test/e2e/ui-shell/navigation/command-center-selection.test.ts b/packages/desktop/test/e2e/ui-shell/navigation/command-center-selection.test.ts
+index 941af337..4a6a65f3 100644
+--- a/packages/desktop/test/e2e/ui-shell/navigation/command-center-selection.test.ts
++++ b/packages/desktop/test/e2e/ui-shell/navigation/command-center-selection.test.ts
+@@ -47,7 +47,7 @@ describe("Command Center 重名任务选中", () => {
+           workspace_key, workspace_path, task_id, title, created_at, updated_at, provider,
+           host_id, root_path, cli_title, cli_title_source, cli_created_at,
+           cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, meta_json
+-        ) VALUES (?, ?, ?, ?, ?, ?, 'glm', 'local', ?, ?, 'custom', ?, ?, 'completed', 0, 8, ?)
++        ) VALUES (?, ?, ?, ?, ?, ?, 'anet-one-agent', 'local', ?, ?, 'custom', ?, ?, 'completed', 0, 8, ?)
+       `);
+       db.exec("BEGIN IMMEDIATE");
+       for (let index = 0; index < 4; index++) {
+@@ -73,7 +73,7 @@ describe("Command Center 重名任务选中", () => {
+             createdAt: timestamp,
+             updatedAt: timestamp,
+             mode: "build",
+-            provider: "glm",
++            provider: "anet-one-agent",
+             status: "completed",
+           }),
+         );
+diff --git a/packages/desktop/test/macSigning.test.ts b/packages/desktop/test/macSigning.test.ts
+index 030826c0..b0069a0f 100644
+--- a/packages/desktop/test/macSigning.test.ts
++++ b/packages/desktop/test/macSigning.test.ts
+@@ -58,7 +58,7 @@ function writeFile(path: string, content: Buffer | string, mode = 0o644) {
+ 
+ const realSignIgnore = [
+   "[/\\\\]Contents[/\\\\]Resources[/\\\\]cua-helper([/\\\\]|$)",
+-  "[/\\\\]Contents[/\\\\]Resources[/\\\\]glm([/\\\\]|$)",
++  "[/\\\\]Contents[/\\\\]Resources[/\\\\]anet-one-agent([/\\\\]|$)",
+   "[/\\\\]Contents[/\\\\]Resources[/\\\\]tools([/\\\\]|$)",
+ ];
+ 
+@@ -98,7 +98,7 @@ describe("pre-sign roots", () => {
+             from: "resources/macos-window-bounds/anet-one-window-bounds",
+             to: "macos-window-bounds/x",
+           },
+-          { from: "bundled-agents/darwin-arm64/glm", to: "glm" },
++          { from: "bundled-agents/darwin-arm64/anet-one-agent", to: "anet-one-agent" },
+           { from: "bundled-tools/darwin-arm64/ripgrep", to: "tools/ripgrep" },
+           { from: "bundled-tools/darwin-arm64/bfs", to: "tools/bfs" },
+         ],
+@@ -111,8 +111,8 @@ describe("pre-sign roots", () => {
+         kind: "bundle-verify",
+       },
+       {
+-        source: "/repo/packages/desktop/bundled-agents/darwin-arm64/glm",
+-        destination: "glm",
++        source: "/repo/packages/desktop/bundled-agents/darwin-arm64/anet-one-agent",
++        destination: "anet-one-agent",
+         kind: "scan",
+       },
+       {
+@@ -135,32 +135,35 @@ describe("pre-sign roots", () => {
+       { cwd: REPO_ROOT, encoding: "utf8", stdio: ["ignore", "pipe", "pipe"] },
+     );
+     const sources = (JSON.parse(output) as Array<{ source: string }>).map((root) => root.source);
+-    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-agents/darwin-arm64/glm"));
++    expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-agents/darwin-arm64/anet-one-agent"));
+     expect(sources).toContain(resolve(DESKTOP_ROOT, "bundled-tools/darwin-arm64/ripgrep"));
+     expect(sources.some((source) => source.includes("macos-window-bounds"))).toBe(false);
+   });
+ 
+   it("orders libraries before executables and reports missing roots", async () => {
+     const root = makeTempDir("anet-one-presign-");
+-    writeFile(join(root, "glm/anet-one.cjs"), "module.exports = 1;\n");
+-    writeFile(join(root, "glm/node_modules/a/build/Release/a.node"), thinHeader(8));
+-    writeFile(join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib"), fatBinary(6));
+-    writeFile(join(root, "glm/node_modules/c/prebuilt.o"), thinHeader(1));
++    writeFile(join(root, "anet-one-agent/anet-one.cjs"), "module.exports = 1;\n");
++    writeFile(join(root, "anet-one-agent/node_modules/a/build/Release/a.node"), thinHeader(8));
++    writeFile(join(root, "anet-one-agent/node_modules/b/lib/deep/nested/libb.dylib"), fatBinary(6));
++    writeFile(join(root, "anet-one-agent/node_modules/c/prebuilt.o"), thinHeader(1));
+     writeFile(join(root, "tools/ripgrep/rg"), thinHeader(2), 0o755);
+     if (!isWindows)
+       symlinkSync(join(root, "tools/ripgrep/rg"), join(root, "tools/ripgrep/rg-link"));
+ 
+     const plan = await collectPresignPlan([
+       { source: join(root, "missing"), destination: "tools/missing", kind: "scan" },
+-      { source: join(root, "glm"), destination: "glm", kind: "scan" },
++      { source: join(root, "anet-one-agent"), destination: "anet-one-agent", kind: "scan" },
+       { source: join(root, "tools/ripgrep"), destination: "tools/ripgrep", kind: "scan" },
+     ]);
+     expect(plan).toEqual([
+       { kind: "missing-root", path: join(root, "missing") },
+-      { kind: "library", path: join(root, "glm/node_modules/b/lib/deep/nested/libb.dylib") },
+-      { kind: "library", path: join(root, "glm/node_modules/a/build/Release/a.node") },
++      {
++        kind: "library",
++        path: join(root, "anet-one-agent/node_modules/b/lib/deep/nested/libb.dylib"),
++      },
++      { kind: "library", path: join(root, "anet-one-agent/node_modules/a/build/Release/a.node") },
+       { kind: "executable", path: join(root, "tools/ripgrep/rg") },
+-      { kind: "object", path: join(root, "glm/node_modules/c/prebuilt.o") },
++      { kind: "object", path: join(root, "anet-one-agent/node_modules/c/prebuilt.o") },
+     ]);
+   });
+ });
+diff --git a/packages/server/src/remote/deploy.ts b/packages/server/src/remote/deploy.ts
+index c525ac20..69a32b76 100644
+--- a/packages/server/src/remote/deploy.ts
++++ b/packages/server/src/remote/deploy.ts
+@@ -1,6 +1,8 @@
+ /* eslint-disable max-lines -- 远端部署入口集中编排 server/node/agent/tool 资源，拆分需单独整理边界。 */
+ import { join } from "node:path";
+ import {
++  ANET_ONE_AGENT_RUNTIME,
++  ANET_ONE_AGENT_RUNTIME_ID,
+   ANET_ONE_VERSION,
+   formatLogPrefix,
+   normalizeRemoteResourcePackageSelection,
+@@ -253,7 +255,7 @@ export async function deployServer(
+     expectedServerBundleSha256: string | null,
+   ): Promise<boolean> => {
+     const hasPendingAppVersionRefresh = await hasRemoteAssetComponentRefreshPending(backend, {
+-      componentId: "glm",
++      componentId: ANET_ONE_AGENT_RUNTIME_ID,
+       platformArch,
+     });
+     const shouldForceRefreshContentAddressedAssets =
+@@ -265,7 +267,7 @@ export async function deployServer(
+       // server 会先于 Agent 运行时组件更新；若后续步骤失败，下次连接时 server 版本
+       // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 Agent 运行时组件成功覆盖 marker。
+       await markRemoteAssetComponentRefreshPending(backend, {
+-        componentId: "glm",
++        componentId: ANET_ONE_AGENT_RUNTIME_ID,
+         platformArch,
+         appVersion: ANET_ONE_VERSION,
+       });
+@@ -728,12 +730,14 @@ function resolveRequiredMockReleasePaths(
+           requiredPaths.add(`node-pty/${platformArch}/spawn-helper`);
+         }
+         break;
+-      case "glm":
+-        requiredPaths.add(`glm/${platformArch}/anet-one.cjs`);
++      case ANET_ONE_AGENT_RUNTIME_ID: {
++        const agentDir = `${ANET_ONE_AGENT_RUNTIME.bundledResourceDir}/${platformArch}`;
++        requiredPaths.add(`${agentDir}/anet-one.cjs`);
+         for (const relativePath of REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS) {
+-          requiredPaths.add(`glm/${platformArch}/packages/${relativePath}`);
++          requiredPaths.add(`${agentDir}/packages/${relativePath}`);
+         }
+         break;
++      }
+       case "bfs":
+         requiredPaths.add(`tools/${platformArch}/bfs/bfs`);
+         break;
+diff --git a/packages/server/src/remote/remoteAssetCache.ts b/packages/server/src/remote/remoteAssetCache.ts
+index b332f9b8..cf2ea1ce 100644
+--- a/packages/server/src/remote/remoteAssetCache.ts
++++ b/packages/server/src/remote/remoteAssetCache.ts
+@@ -22,6 +22,7 @@ import { dirname, join, resolve, sep } from "node:path";
+ import { Readable, Transform } from "node:stream";
+ import { pipeline } from "node:stream/promises";
+ import { setTimeout as sleep } from "node:timers/promises";
++import { ANET_ONE_AGENT_RUNTIME, ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
+ import { fileExists } from "@anet-one/server/remote/deployShared.js";
+ import { extractTarGzArchive } from "@anet-one/server/remote/localTarGz.js";
+ import {
+@@ -54,7 +55,7 @@ const REMOTE_ASSET_PROGRESS_INTERVAL_MS = 1_000;
+ const REMOTE_ASSET_PROGRESS_PERCENT_STEP = 5;
+ const CONTENT_ADDRESSED_COMPONENT_RELEASE_DIRS: Record<string, string> = {
+   "server-bundle": "server-content",
+-  glm: "glm-content",
++  [ANET_ONE_AGENT_RUNTIME_ID]: `${ANET_ONE_AGENT_RUNTIME_ID}-content`,
+ };
+ const REMOTE_ASSET_DIRECTORY_COMMIT_RETRY_DELAYS_MS = [
+   50, 100, 200, 400, 800, 1_600, 3_200,
+@@ -100,9 +101,10 @@ const REMOTE_COMPONENT_MOUNT_RULES: Record<string, ComponentMountRule> = {
+     platformScoped: true,
+     resolveExpectedMount: (platformArch) => `node-pty/${platformArch}`,
+   },
+-  glm: {
++  [ANET_ONE_AGENT_RUNTIME_ID]: {
+     platformScoped: true,
+-    resolveExpectedMount: (platformArch) => `glm/${platformArch}`,
++    resolveExpectedMount: (platformArch) =>
++      `${ANET_ONE_AGENT_RUNTIME.bundledResourceDir}/${platformArch}`,
+   },
+   bfs: {
+     platformScoped: true,
+@@ -1374,7 +1376,7 @@ function resolveContentAddressedReleaseSegments(
+     // 安装始终显式请求 server-bundle，因此仍会进入独立 SHA release。
+     if (
+       requestedComponentIds === null
+-        ? componentId !== "glm"
++        ? componentId !== ANET_ONE_AGENT_RUNTIME_ID
+         : !requestedComponentIds.has(componentId)
+     ) {
+       continue;
+diff --git a/packages/services/src/anet-one-agent/anetOneAgentService.ts b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+index 090a13c9..b8fdc781 100644
+--- a/packages/services/src/anet-one-agent/anetOneAgentService.ts
++++ b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+@@ -7018,7 +7018,7 @@ export function createANetOneAgentService(
+             await automationTaskIndexRepo.listTaskMetas({
+               workspacePath: params.workspacePath,
+               workspaceIdentity: params.workspaceIdentity,
+-              provider: "glm",
++              provider: ANET_ONE_AGENT_PROVIDER,
+             })
+           )
+             .slice(0, MAX_LEGACY_TASK_IDS_PER_SUBSCRIBE)
+@@ -7045,7 +7045,7 @@ export function createANetOneAgentService(
+               ...(params.workspaceIdentity?.trim()
+                 ? { workspaceIdentity: params.workspaceIdentity.trim() }
+                 : {}),
+-              provider: "glm",
++              provider: ANET_ONE_AGENT_PROVIDER,
+             })
+           )
+             .filter((task) => Boolean(task.worktreeRoot))
+diff --git a/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts b/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
+index 5b2291a2..5d019ef6 100644
+--- a/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
++++ b/packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts
+@@ -3982,7 +3982,7 @@ function mapStateUpdated(
+       availableModes: getANetOneAgentAvailableModes(),
+     },
+     {
+-      type: "glm_agent_model_state_update",
++      type: "anet_one_agent_model_state_update",
+       taskId: params.taskId,
+       traceId,
+       version: 1,
+diff --git a/packages/services/src/bots/botsService.ts b/packages/services/src/bots/botsService.ts
+index b855904e..8264c637 100644
+--- a/packages/services/src/bots/botsService.ts
++++ b/packages/services/src/bots/botsService.ts
+@@ -35,6 +35,7 @@ import {
+   CONVERSATION_SELECTION_MAX_TEXT_LENGTH,
+   generateTraceId,
+   normalizeAgentProviderToANetOneAgent,
++  isANetOneAgentRuntimeId,
+   ANET_ONE_AGENT_PROVIDER,
+   BOT_TASK_BROADCAST_CHANNEL,
+   BOT_TASK_STREAM_BROADCAST_CHANNEL,
+@@ -204,7 +205,8 @@ const botsLogger = createServiceLogger("bots");
+ 
+ function formatBotModelSelectionValue(selection: ModelSelection | undefined): string | undefined {
+   if (!selection) return undefined;
+-  return selection.providerId === ANET_ONE_AGENT_PROVIDER
++  // 4.3.0 及更早保存的 bot 选择可能以旧运行时 id 作 providerId，同样按裸模型值展示。
++  return isANetOneAgentRuntimeId(selection.providerId)
+     ? selection.modelId
+     : encodeCustomModelValue(selection.providerId, selection.modelId);
+ }
+@@ -2314,7 +2316,7 @@ export function createBotsService(
+     }
+     const isEnglish = locale === "en-US";
+     const labels: Partial<Record<ANetOneProvider, Record<string, string>>> = {
+-      glm: {
++      [ANET_ONE_AGENT_PROVIDER]: {
+         default: isEnglish ? "Default" : "默认",
+         yolo: "Yolo",
+         plan: isEnglish ? "Plan" : "计划",
+diff --git a/packages/services/src/project-storage/CONTRACT.md b/packages/services/src/project-storage/CONTRACT.md
+index 0921989b..5cbac20f 100644
+--- a/packages/services/src/project-storage/CONTRACT.md
++++ b/packages/services/src/project-storage/CONTRACT.md
+@@ -18,7 +18,7 @@ App 控制创建与普通创建共用 `reserveCreatedTask` 的创建回执：会
+ 
+ 项目仓库的事务面：save/delete/move/reorder/reserveCreatedTask 不写 cli\_\* 列。列表与目录解析在同步 SQLite 读事务中完成，不跨 await。缺 root 移动需要 addMissingRoot=true；恢复必须同 host 且 roots 集合完全相同。项目唯一名称在写事务中分配。新建 task 归属只在未决定时提交，后续由 moveTask 显式变更。
+ 
+-项目树任务沿用原列表/Controller 的执行后端过滤：仅 `provider=ANET_ONE_AGENT_PROVIDER`（当前 Agent 运行时）。旧后端行即使已补齐 cli\_\* 也不进入项目、置顶、未归类、时间线、归档和未读投影；新导入的当前 CLI 会话保留，不按 migration_source、模型供应商或目录存在性过滤。只读，不改旧数据或 migration，已升级数据库无需再次转换；本地与远端持库 Host 使用同一规则。
++项目树任务沿用原列表/Controller 的执行后端过滤：仅 `provider` 为当前 Agent 运行时标识（`ANET_ONE_AGENT_RUNTIME_ID_VALUES`：当前标识与 4.3.0 及更早写入的旧标识；存量行由 tasks 迁移 0008 改写，读取仍接受旧标识）。旧后端行即使已补齐 cli\_\* 也不进入项目、置顶、未归类、时间线、归档和未读投影；新导入的当前 CLI 会话保留，不按 migration_source、模型供应商或目录存在性过滤。只读，不改旧数据或 migration，已升级数据库无需再次转换；本地与远端持库 Host 使用同一规则。
+ 
+ 新建项目在原写事务内分配同 Host 的最小 position 减一（空集合为 0），排在已有项目之前；编辑/恢复不改 position。position 保留为首次显示的初始化依据；控制端拖拽使用侧栏偏好，不向远端调用 reorderProjects。既有行不重排，不增加迁移。
+ 
+diff --git a/packages/services/src/project-storage/project-repository.ts b/packages/services/src/project-storage/project-repository.ts
+index c008e125..38b12748 100644
+--- a/packages/services/src/project-storage/project-repository.ts
++++ b/packages/services/src/project-storage/project-repository.ts
+@@ -7,7 +7,7 @@ import {
+   generateTraceId,
+   isRemoteWorkspaceIdentity,
+   resolveWorkspaceKey,
+-  ANET_ONE_AGENT_PROVIDER,
++  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
+ } from "@anet-one/shared";
+ import type {
+   AutoArchiveInput,
+@@ -165,16 +165,17 @@ function resolveDirectories(
+ }
+ 
+ function readTasks(db: DatabaseSync): ProjectTask[] {
+-  // 迁移后的旧后端行也有 CLI 时间；沿用列表的 provider 边界，避免展示 Controller 无法操作的会话。
++  // 迁移后的旧后端行也有 CLI 时间；沿用列表的 provider 边界（含旧运行时标识），避免展示 Controller 无法操作的会话。
+   return db
+     .prepare(
+-      "SELECT * FROM tasks WHERE provider=? AND deleted=0 AND coalesce(cli_deleted,0)=0 AND cli_created_at IS NOT NULL ORDER BY cli_updated_at DESC,task_id",
++      "SELECT * FROM tasks WHERE provider IN (?,?) AND deleted=0 AND coalesce(cli_deleted,0)=0 AND cli_created_at IS NOT NULL ORDER BY cli_updated_at DESC,task_id",
+     )
+-    .all(ANET_ONE_AGENT_PROVIDER)
++    .all(...ANET_ONE_AGENT_RUNTIME_ID_VALUES)
+     .map((row) => {
+       const meta = typeof row.meta_json === "string" ? JSON.parse(row.meta_json) : {};
+       return {
+         ...meta,
++        ...(meta.provider === undefined ? {} : { provider: ANET_ONE_AGENT_RUNTIME_ID_VALUES[0] }),
+         taskId: String(row.task_id),
+         traceId: meta.traceId ?? generateTraceId(String(row.task_id)),
+         // workspacePath 是任务所属 workspace；worktree 任务的 cwd 另由 cwd 给出
+diff --git a/packages/services/src/runtime-tools/providerRuntimeResolver.ts b/packages/services/src/runtime-tools/providerRuntimeResolver.ts
+index 9c57bd14..0d989fce 100644
+--- a/packages/services/src/runtime-tools/providerRuntimeResolver.ts
++++ b/packages/services/src/runtime-tools/providerRuntimeResolver.ts
+@@ -1,7 +1,11 @@
+ import { existsSync } from "node:fs";
+ import { homedir } from "node:os";
+ import { dirname, resolve as resolvePath } from "node:path";
+-import { ANET_ONE_AGENT_RUNTIME, sanitizeANetOneRuntimeEnvInPlace } from "@anet-one/shared";
++import {
++  ANET_ONE_AGENT_RUNTIME,
++  isANetOneAgentRuntimeId,
++  sanitizeANetOneRuntimeEnvInPlace,
++} from "@anet-one/shared";
+ import { getDataBaseDir, getProviderWorkspaceConfigDir } from "../paths.js";
+ import { buildRuntimeProcessEnvPatch } from "./runtimeCommandEnv.js";
+ 
+@@ -60,7 +64,8 @@ export function buildCleanEnv(
+       delete env[nonCanonicalPathKey];
+     }
+   }
+-  if (provider === "glm") {
++  // provider 可能来自存量数据，4.3.0 及更早的运行时 id 同样视为 Agent 运行时。
++  if (isANetOneAgentRuntimeId(provider)) {
+     const agentHome = getDataBaseDir();
+     // Bugfix: Agent 运行时会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
+     // 这里统一把子进程 HOME 切到 dataBaseDir，保证“写入目录”和“运行时读取目录”始终一致。
+@@ -169,7 +174,7 @@ export function findANetOneAgentRuntimeNodeBundle(): string | null {
+ 
+ /** 根据 provider 查找对应 binary 路径 */
+ export function findBinary(provider: string): string | null {
+-  if (provider !== "glm") {
++  if (!isANetOneAgentRuntimeId(provider)) {
+     return null;
+   }
+   // Agent 运行时开发态：ANET_ONE_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"
+diff --git a/packages/services/src/session/taskIndexRepo.ts b/packages/services/src/session/taskIndexRepo.ts
+index b0fb51f8..53b9a6af 100644
+--- a/packages/services/src/session/taskIndexRepo.ts
++++ b/packages/services/src/session/taskIndexRepo.ts
+@@ -9,6 +9,8 @@ import { mkdir } from "node:fs/promises";
+ import { createRequire } from "node:module";
+ import { dirname, join } from "node:path";
+ import {
++  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
++  isANetOneAgentRuntimeId,
+   isRemoteWorkspaceIdentity,
+   normalizeAgentProviderToANetOneAgent,
+   anetOneTaskMetaSchema,
+@@ -34,6 +36,16 @@ import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migration
+ const require = createRequire(import.meta.url);
+ const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
+ 
++/**
++ * provider 列中代表同一运行时的全部取值。迁移 0008 已把存量行改为当前标识，但回滚到 4.3.0 后
++ * 新写入的行与旧版插件脚本写入的行仍可能带旧标识，读取时必须一并算作当前 Agent 运行时。
++ */
++function storedProviderValues(provider: ANetOneProvider): readonly [string, string] {
++  return isANetOneAgentRuntimeId(provider)
++    ? ANET_ONE_AGENT_RUNTIME_ID_VALUES
++    : [provider, provider];
++}
++
+ function appendANetOneAgentIndexedProviderFilter(
+   where: string[],
+   args: Array<string | number>,
+@@ -41,8 +53,8 @@ function appendANetOneAgentIndexedProviderFilter(
+ ): void {
+   // Bugfix: ANet One Agent 列表入口只展示当前 Agent 运行时产生的 task。
+   // 旧 Claude Code 导入也不再例外，否则其他运行时的历史数据仍会混入项目树与任务区。
+-  where.push("provider = ?");
+-  args.push(provider);
++  where.push("provider IN (?, ?)");
++  args.push(...storedProviderValues(provider));
+ }
+ type DatabaseSyncInstance = InstanceType<typeof DatabaseSync>;
+ type SQLInputValue = import("node:sqlite").SQLInputValue;
+@@ -1236,7 +1248,7 @@ export class TaskIndexRepo {
+           AND cli_created_at IS NOT NULL
+           AND (@include_deleted = 1 OR (deleted = 0 AND coalesce(cli_deleted,0) = 0))
+           -- Bugfix: ANet One Agent 列表只接受当前 Agent 运行时 provider；Claude Code 导入也属于其他运行时的历史数据。
+-          AND (@provider IS NULL OR provider = @provider)
++          AND (@provider IS NULL OR provider IN (@provider, @legacy_provider))
+           AND (@pinned IS NULL OR pinned = @pinned)
+           AND (@archived IS NULL OR archived = @archived)
+         ORDER BY cli_updated_at DESC, cli_created_at DESC, task_id DESC`,
+@@ -1245,6 +1257,7 @@ export class TaskIndexRepo {
+         workspace_key: targetWorkspaceKey,
+         include_deleted: params.includeDeleted ? 1 : 0,
+         provider: params.provider ?? null,
++        legacy_provider: params.provider ? storedProviderValues(params.provider)[1] : null,
+         pinned: typeof params.pinned === "boolean" ? (params.pinned ? 1 : 0) : null,
+         archived: typeof params.archived === "boolean" ? (params.archived ? 1 : 0) : null,
+       }) as unknown as TaskIndexRow[];
+@@ -1273,13 +1286,14 @@ export class TaskIndexRepo {
+         FROM tasks
+         WHERE workspace_key = @workspace_key
+           AND deleted = 1
+-          AND (@provider IS NULL OR provider = @provider)
++          AND (@provider IS NULL OR provider IN (@provider, @legacy_provider))
+         UNION SELECT task_id FROM task_purge WHERE workspace_key=@workspace_key AND state='deleted'
+         ORDER BY task_id`,
+       )
+       .all({
+         workspace_key: workspaceKeyValue,
+         provider: params.provider ?? null,
++        legacy_provider: params.provider ? storedProviderValues(params.provider)[1] : null,
+       }) as Array<{ task_id: string }>;
+     return rows.map((row) => row.task_id);
+   }
+diff --git a/packages/services/src/session/tasksDatabase/agent-runtime-id-v8.ts b/packages/services/src/session/tasksDatabase/agent-runtime-id-v8.ts
+new file mode 100644
+index 00000000..56a33d51
+--- /dev/null
++++ b/packages/services/src/session/tasksDatabase/agent-runtime-id-v8.ts
+@@ -0,0 +1,15 @@
++// 冻结 0008 的 SQL：迁移不能引用会随发布变化的实时常量（ANET_ONE_AGENT_RUNTIME_ID 等），
++// 否则后续改动会改变已应用 checksum。
++//
++// 4.3.0 及更早把内置 Agent 运行时记作继承自上游的旧标识 'glm'，4.4.0 起改为 'anet-one-agent'。
++// 只改 tasks 的运行时 provider 列与 meta_json.provider；其它 provider 取值（已移除的第三方 CLI
++// 历史行）、模型供应商与 automations 的冻结旧列（只供 0002 读取）都不改。
++// 坏 JSON 行只改列不改 meta_json，读取侧仍按旧值归一，不影响启动。
++export const AGENT_RUNTIME_ID_MIGRATION_SQL = `
++UPDATE tasks SET provider = 'anet-one-agent' WHERE provider = 'glm';
++UPDATE tasks
++SET meta_json = json_set(meta_json, '$.provider', 'anet-one-agent')
++WHERE CASE WHEN json_valid(meta_json) THEN
++  json_type(meta_json) = 'object' AND json_extract(meta_json, '$.provider') = 'glm'
++  ELSE 0 END;
++`;
+diff --git a/packages/services/src/session/tasksDatabase/migrations.ts b/packages/services/src/session/tasksDatabase/migrations.ts
+index 01844e81..02f0b860 100644
+--- a/packages/services/src/session/tasksDatabase/migrations.ts
++++ b/packages/services/src/session/tasksDatabase/migrations.ts
+@@ -11,6 +11,7 @@ import {
+ } from "#src/session/tasksDatabase/schema-v1.js";
+ import { importLegacyAutomationSelections } from "#src/session/tasksDatabase/provider-selection-v2.js";
+ import { OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL } from "#src/session/tasksDatabase/official-model-id-case-v3.js";
++import { AGENT_RUNTIME_ID_MIGRATION_SQL } from "#src/session/tasksDatabase/agent-runtime-id-v8.js";
+ import { CONTROLLER_REMOTE_SCHEMA_SQL } from "#src/session/tasksDatabase/controller-remote-schema-v4.js";
+ import {
+   adoptSourceServerWorkspaceSchema,
+@@ -138,6 +139,14 @@ const definitions = [
+       BEGIN SELECT RAISE(ABORT, 'task.permanently-deleted'); END;
+     `),
+   },
++  {
++    // 内置 Agent 运行时标识改名：存量 task 行改写为新标识。读取侧仍接受旧标识
++    // （回滚到 4.3.0 后新写入的行、旧插件写入的行），见 anet-one-agent-runtime-id.ts。
++    id: "0008_agent_runtime_identifier",
++    touchedTables: ["tasks"],
++    checksumInput: [AGENT_RUNTIME_ID_MIGRATION_SQL],
++    apply: (db: DatabaseSync) => db.exec(AGENT_RUNTIME_ID_MIGRATION_SQL),
++  },
+ ] as const;
+ 
+ export type TasksDatabaseMigrationScope = "base" | "controller-remote" | "source-server";
+diff --git a/packages/services/src/skills/skillsService.ts b/packages/services/src/skills/skillsService.ts
+index 65fd3698..cf120e96 100644
+--- a/packages/services/src/skills/skillsService.ts
++++ b/packages/services/src/skills/skillsService.ts
+@@ -15,7 +15,7 @@ import type {
+   SkillsListResult,
+   SkillsCapability,
+ } from "@anet-one/shared";
+-import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
++import { ANET_ONE_AGENT_PROVIDER, DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
+ import type { ISkillsService } from "./skills.js";
+ import { SKILL_FILE_NAME, walkSkillMarkdownPaths } from "./skillDiscoveryWalk.js";
+ import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
+@@ -1060,7 +1060,7 @@ export function createSkillsService(options?: SkillsServiceOptions): ISkillsServ
+       provider?: ANetOneProvider;
+     }): Promise<SkillsListResult> {
+       const capability = resolveCapabilities(options);
+-      const provider = "glm";
++      const provider = ANET_ONE_AGENT_PROVIDER;
+       const { skills: discovered, diagnostics } = await discoverSkills({
+         workspacePath: params.workspacePath,
+         workspaceIdentity: params.workspaceIdentity,
+@@ -1084,7 +1084,7 @@ export function createSkillsService(options?: SkillsServiceOptions): ISkillsServ
+       enabled: boolean;
+     }): Promise<void> {
+       const runUpdate = async () => {
+-        const provider = "glm";
++        const provider = ANET_ONE_AGENT_PROVIDER;
+         const capability = resolveCapabilities(options);
+         const { skills } = await discoverSkills({
+           workspacePath: params.workspacePath,
+diff --git a/packages/services/test/agentRuntimeIdTaskRows.test.ts b/packages/services/test/agentRuntimeIdTaskRows.test.ts
+new file mode 100644
+index 00000000..459a59e7
+--- /dev/null
++++ b/packages/services/test/agentRuntimeIdTaskRows.test.ts
+@@ -0,0 +1,159 @@
++import { mkdtemp, rm } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { DatabaseSync } from "node:sqlite";
++import { afterEach, beforeEach, describe, expect, it } from "vitest";
++import {
++  ANET_ONE_AGENT_PROVIDER,
++  LEGACY_ANET_ONE_AGENT_RUNTIME_ID,
++  generateTraceId,
++  type ANetOneTaskMeta,
++} from "@anet-one/shared";
++import { getTasksIndexDatabasePath, setDataBaseDir } from "../src/paths.js";
++import { TaskIndexRepo } from "../src/session/taskIndexRepo.js";
++
++/* 内置 Agent 运行时标识改名（tasks 迁移 0008）：4.3.0 及更早写入旧标识的 task 行升级后改写为新标识；
++   迁移之后旧版本（回滚、旧插件脚本）再写入的旧标识行，列表、项目树与删除记录仍按当前运行时读取。 */
++const WORKSPACE_PATH = "/workspace/runtime-id";
++const MIGRATION_ID = "0008_agent_runtime_identifier";
++const LEGACY = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
++
++function meta(taskId: string, updatedAt: number): ANetOneTaskMeta {
++  return {
++    taskId,
++    workspacePath: WORKSPACE_PATH,
++    traceId: generateTraceId(taskId),
++    title: `Task ${taskId}`,
++    createdAt: 1,
++    updatedAt,
++    mode: "default",
++    provider: ANET_ONE_AGENT_PROVIDER,
++  };
++}
++
++function withRawDatabase<T>(run: (db: DatabaseSync) => T): T {
++  const db = new DatabaseSync(getTasksIndexDatabasePath());
++  try {
++    return run(db);
++  } finally {
++    db.close();
++  }
++}
++
++/** 模拟旧版本写入：列与 meta_json 都带旧标识。 */
++function writeLegacyProvider(db: DatabaseSync, taskId: string, provider = LEGACY): void {
++  db.prepare(
++    "UPDATE tasks SET provider = ?, meta_json = json_set(meta_json, '$.provider', ?) WHERE task_id = ?",
++  ).run(provider, provider, taskId);
++}
++
++function readRow(db: DatabaseSync, taskId: string) {
++  return db.prepare("SELECT provider, meta_json FROM tasks WHERE task_id = ?").get(taskId) as {
++    provider: string;
++    meta_json: string;
++  };
++}
++
++describe("tasks-index 的运行时标识", () => {
++  let dir: string;
++  let repo: TaskIndexRepo | undefined;
++
++  beforeEach(async () => {
++    dir = await mkdtemp(join(tmpdir(), "anet-one-runtime-id-"));
++    setDataBaseDir(dir);
++  });
++
++  afterEach(async () => {
++    repo?.close();
++    repo = undefined;
++    setDataBaseDir(null);
++    await rm(dir, { force: true, recursive: true });
++  });
++
++  it("迁移 0008 改写旧标识行，坏 JSON 与第三方历史行按原规则保留", async () => {
++    repo = new TaskIndexRepo();
++    for (const [index, taskId] of ["legacy", "broken-json", "third-party"].entries()) {
++      await repo.applyCliFacts({ meta: meta(taskId, 10 + index), lastOutcome: "completed" });
++    }
++    repo.close();
++    // 回到 4.3.0 的库状态：旧标识行，迁移账本里没有 0008。
++    withRawDatabase((db) => {
++      writeLegacyProvider(db, "legacy");
++      writeLegacyProvider(db, "broken-json");
++      db.prepare("UPDATE tasks SET meta_json = '{not json' WHERE task_id = 'broken-json'").run();
++      writeLegacyProvider(db, "third-party", "claude");
++      db.prepare("DELETE FROM tasks_schema_migration WHERE id = ?").run(MIGRATION_ID);
++    });
++
++    repo = new TaskIndexRepo();
++    const listed = await repo.listTaskMetas({
++      workspacePath: WORKSPACE_PATH,
++      provider: ANET_ONE_AGENT_PROVIDER,
++    });
++    expect(listed.map((task) => task.taskId).sort()).toEqual(["broken-json", "legacy"]);
++    expect(listed.every((task) => task.provider === ANET_ONE_AGENT_PROVIDER)).toBe(true);
++
++    withRawDatabase((db) => {
++      expect(
++        db
++          .prepare("SELECT 1 AS applied FROM tasks_schema_migration WHERE id = ?")
++          .get(MIGRATION_ID),
++      ).toEqual({ applied: 1 });
++      const legacy = readRow(db, "legacy");
++      expect(legacy.provider).toBe(ANET_ONE_AGENT_PROVIDER);
++      expect(JSON.parse(legacy.meta_json)).toMatchObject({
++        taskId: "legacy",
++        provider: ANET_ONE_AGENT_PROVIDER,
++      });
++      expect(readRow(db, "broken-json")).toEqual({
++        provider: ANET_ONE_AGENT_PROVIDER,
++        meta_json: "{not json",
++      });
++      const thirdParty = readRow(db, "third-party");
++      expect(thirdParty.provider).toBe("claude");
++      expect(JSON.parse(thirdParty.meta_json)).toMatchObject({ provider: "claude" });
++    });
++  });
++
++  it("迁移后由旧版本写入的旧标识行，仍按当前运行时列出", async () => {
++    repo = new TaskIndexRepo();
++    await repo.applyCliFacts({ meta: meta("current", 20), lastOutcome: "completed" });
++    await repo.applyCliFacts({ meta: meta("written-by-4.3", 21), lastOutcome: "completed" });
++    await repo.applyCliFacts({ meta: meta("deleted-by-4.3", 22), lastOutcome: "completed" });
++    withRawDatabase((db) => {
++      writeLegacyProvider(db, "written-by-4.3");
++      writeLegacyProvider(db, "deleted-by-4.3");
++      db.prepare("UPDATE tasks SET deleted = 1 WHERE task_id = 'deleted-by-4.3'").run();
++    });
++
++    const listed = await repo.listTaskMetas({
++      workspacePath: WORKSPACE_PATH,
++      provider: ANET_ONE_AGENT_PROVIDER,
++    });
++    expect(listed.map((task) => task.taskId)).toEqual(["written-by-4.3", "current"]);
++    expect(listed.map((task) => task.provider)).toEqual([
++      ANET_ONE_AGENT_PROVIDER,
++      ANET_ONE_AGENT_PROVIDER,
++    ]);
++
++    const page = await repo.queryTaskList({
++      kind: "all",
++      workspaceScopes: [{ workspacePath: WORKSPACE_PATH }],
++      sortBy: "updated",
++      provider: ANET_ONE_AGENT_PROVIDER,
++    });
++    expect(page.items.map((task) => task.taskId)).toEqual(["written-by-4.3", "current"]);
++
++    expect(
++      await repo.listDeletedTaskIds({
++        workspacePath: WORKSPACE_PATH,
++        provider: ANET_ONE_AGENT_PROVIDER,
++      }),
++    ).toEqual(["deleted-by-4.3"]);
++
++    const tree = (await repo.getProjectRepository()).readTree();
++    const treeTasks = tree.tasks.filter((task) => task.workspacePath === WORKSPACE_PATH);
++    expect(treeTasks.map((task) => task.taskId).sort()).toEqual(["current", "written-by-4.3"]);
++    expect(treeTasks.every((task) => task.provider === ANET_ONE_AGENT_PROVIDER)).toBe(true);
++  });
++});
+diff --git a/packages/shared/src/anet-one-agent-policy.ts b/packages/shared/src/anet-one-agent-policy.ts
+index a7eb1eb2..ada7d5dc 100644
+--- a/packages/shared/src/anet-one-agent-policy.ts
++++ b/packages/shared/src/anet-one-agent-policy.ts
+@@ -1,18 +1,49 @@
+ import { z } from "zod";
+ import type { CommandAgentSource } from "./command-types.js";
+ import type { ANetOneProvider } from "./anet-one-task-types-core.js";
++import {
++  ANET_ONE_AGENT_RUNTIME_ID,
++  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
++} from "./anet-one-agent-runtime-id.js";
+ 
+-export const ANET_ONE_AGENT_PROVIDER = "glm" satisfies ANetOneProvider;
++export const ANET_ONE_AGENT_PROVIDER = ANET_ONE_AGENT_RUNTIME_ID satisfies ANetOneProvider;
+ export const ANET_ONE_AGENT_PROVIDER_LABEL = "ANet One Agent";
+ export const ANET_ONE_COMMAND_AGENT_SOURCE = "anetOneAgent" satisfies CommandAgentSource;
+ 
++/**
++ * 已移除的第三方 CLI provider 历史值。旧 task meta、bot 配置与 settings 中仍可能出现，只作为归一化输入。
++ */
++export const REMOVED_THIRD_PARTY_AGENT_PROVIDERS = [
++  "claude",
++  "opencode",
++  "gemini",
++  "codex",
++] as const;
++
++/**
++ * 持久化/relay 数据中可能出现的全部 agent provider 取值：当前运行时 id、4.3.0 及更早写入的旧运行时 id、
++ * 已移除的第三方 provider。解析时一律归一为 ANET_ONE_AGENT_PROVIDER。
++ */
++export const STORED_AGENT_PROVIDER_VALUES = [
++  ...ANET_ONE_AGENT_RUNTIME_ID_VALUES,
++  ...REMOVED_THIRD_PARTY_AGENT_PROVIDERS,
++] as const;
++
+ /**
+  * 解析持久化/relay 数据时的 provider 归一 schema：
+- * 已移除的第三方 provider 历史值仅作为归一化输入保留，统一收敛为 ANET_ONE_AGENT_PROVIDER；
++ * 当前运行时 id、旧运行时 id 与已移除的第三方 provider 历史值统一收敛为 ANET_ONE_AGENT_PROVIDER；
+  * 其它非法值保持拒绝，与收窄前的校验边界一致。
+  */
+ export const legacyANetOneProviderSchema = z
+-  .enum(["claude", "opencode", "gemini", "codex", "glm"])
++  .enum(STORED_AGENT_PROVIDER_VALUES)
++  .transform((): typeof ANET_ONE_AGENT_PROVIDER => ANET_ONE_AGENT_PROVIDER);
++
++/**
++ * 进程事件等只会携带运行时 id 的输入：接受当前与旧运行时 id（滚动升级期间仍在运行的旧 Host），
++ * 输出当前 id。其它值保持拒绝。
++ */
++export const anetOneAgentProviderInputSchema = z
++  .enum(ANET_ONE_AGENT_RUNTIME_ID_VALUES)
+   .transform((): typeof ANET_ONE_AGENT_PROVIDER => ANET_ONE_AGENT_PROVIDER);
+ 
+ export const ANET_ONE_ENABLED_AGENT_PROVIDERS = [
+diff --git a/packages/shared/src/anet-one-agent-runtime-id.ts b/packages/shared/src/anet-one-agent-runtime-id.ts
+new file mode 100644
+index 00000000..34303f81
+--- /dev/null
++++ b/packages/shared/src/anet-one-agent-runtime-id.ts
+@@ -0,0 +1,37 @@
++/**
++ * 内置 Agent 运行时（ANet One Agent）的标识。
++ *
++ * 该标识用于：task 行的运行时 provider（`tasks.provider`、`meta_json.provider`）、bot 状态、
++ * settings 与 realtime 载荷、技能 id 前缀、运行时资源目录名（`resources/anet-one-agent`）
++ * 以及远端运行时组件 id。
++ *
++ * ANet One 4.3.0 及更早版本写入的是继承自上游项目的旧标识。带旧标识的存量数据与旧载荷必须一直可读：
++ * 所有读取方同时接受两个取值，并经 {@link normalizeANetOneAgentRuntimeId} 映射为当前标识；
++ * 新写入只用 {@link ANET_ONE_AGENT_RUNTIME_ID}。旧字面量只允许出现在本模块、数据库迁移及其测试中。
++ *
++ * 叶子模块，不导入任何模块，schema、Repo 与脚本都可无环引用。
++ */
++export const ANET_ONE_AGENT_RUNTIME_ID = "anet-one-agent";
++
++/** ANet One 4.3.0 及更早版本写入的运行时标识。只作为输入接受，不再写入。 */
++export const LEGACY_ANET_ONE_AGENT_RUNTIME_ID = "glm";
++
++/** 存量数据或旧载荷中可能出现的全部运行时标识，当前标识在前。 */
++export const ANET_ONE_AGENT_RUNTIME_ID_VALUES = [
++  ANET_ONE_AGENT_RUNTIME_ID,
++  LEGACY_ANET_ONE_AGENT_RUNTIME_ID,
++] as const;
++
++export type ANetOneAgentRuntimeIdValue = (typeof ANET_ONE_AGENT_RUNTIME_ID_VALUES)[number];
++
++/** 当前或旧运行时标识均返回 true。 */
++export function isANetOneAgentRuntimeId(value: unknown): value is ANetOneAgentRuntimeIdValue {
++  return value === ANET_ONE_AGENT_RUNTIME_ID || value === LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
++}
++
++/** 旧运行时标识映射为当前标识；其它取值原样返回。 */
++export function normalizeANetOneAgentRuntimeId<T extends string | null | undefined>(
++  value: T,
++): T | typeof ANET_ONE_AGENT_RUNTIME_ID {
++  return value === LEGACY_ANET_ONE_AGENT_RUNTIME_ID ? ANET_ONE_AGENT_RUNTIME_ID : value;
++}
+diff --git a/packages/shared/src/anet-one-agent-runtime.ts b/packages/shared/src/anet-one-agent-runtime.ts
+index ad63631d..5ded69cc 100644
+--- a/packages/shared/src/anet-one-agent-runtime.ts
++++ b/packages/shared/src/anet-one-agent-runtime.ts
+@@ -1,3 +1,5 @@
++import { ANET_ONE_AGENT_RUNTIME_ID } from "./anet-one-agent-runtime-id.js";
++
+ export type ANetOneAgentBinaryKind = "native-binary";
+ 
+ export interface ANetOneAgentRuntimeDescriptor {
+@@ -26,7 +28,8 @@ export function resolvePlatformBinaryName(binaryName: string, platform: string):
+ export const ANET_ONE_AGENT_RUNTIME: ANetOneAgentRuntimeDescriptor = {
+   binaryKind: "native-binary",
+   binaryEnvVar: "ANET_ONE_AGENT_BINARY",
+-  bundledResourceDir: "glm",
++  // 打包资源目录 resources/anet-one-agent 与 bundled-agents/<platform>/anet-one-agent 都由此派生。
++  bundledResourceDir: ANET_ONE_AGENT_RUNTIME_ID,
+   version: "0.13.3",
+   spawnArgs: ["app-server", "--stdio"],
+   nativeConfigDir: ".anet-one/cli",
+diff --git a/packages/shared/src/anet-one-task-types-core.ts b/packages/shared/src/anet-one-task-types-core.ts
+index 6d2aa725..86341d42 100644
+--- a/packages/shared/src/anet-one-task-types-core.ts
++++ b/packages/shared/src/anet-one-task-types-core.ts
+@@ -32,7 +32,7 @@ export type QueryId = string;
+ // ---- ANet One Provider ----
+ 
+ /** 支持的 ANet One agent 提供方；当前仅保留内置 Agent 运行时一项。 */
+-export type ANetOneProvider = "glm";
++export type ANetOneProvider = "anet-one-agent";
+ export type ANetOneAgentModelStateUpdateReason =
+   | "session_initialized"
+   | "model_changed"
+@@ -857,7 +857,7 @@ export interface ANetOneConfigOptionUpdate {
+ }
+ /** anet-one-cli（ANet One Agent）专属：模型变化后同步思考等级选项和上下文窗口。 */
+ export interface ANetOneAgentModelStateUpdate extends ANetOneAgentModelStateUpdatePayload {
+-  type: "glm_agent_model_state_update";
++  type: "anet_one_agent_model_state_update";
+   taskId: string;
+   traceId: TraceId;
+   inputId?: InputId;
+diff --git a/packages/shared/src/bots.ts b/packages/shared/src/bots.ts
+index 174d1f05..802f2104 100644
+--- a/packages/shared/src/bots.ts
++++ b/packages/shared/src/bots.ts
+@@ -7,7 +7,11 @@ import { channelContentPartsSchema, type ChannelContentPart } from "./channel-me
+ import { z } from "zod";
+ import { modelSelectionSchema, type ModelSelection } from "./model-selection.js";
+ import { conversationQuotesSchema } from "./conversationSelection.js";
+-import { ANET_ONE_AGENT_PROVIDER, ANET_ONE_AGENT_PROVIDER_LABEL } from "./anet-one-agent-policy.js";
++import {
++  ANET_ONE_AGENT_PROVIDER,
++  ANET_ONE_AGENT_PROVIDER_LABEL,
++  STORED_AGENT_PROVIDER_VALUES,
++} from "./anet-one-agent-policy.js";
+ import type {
+   ANetOneConfigOption,
+   ANetOneElicitationRequest,
+@@ -737,8 +741,9 @@ export const botCommandPolicySchema = botAllowedCommandsSchema;
+ // 但旧 bot 配置与状态文件里可能仍存有已移除 provider 的历史值。改成严格 literal 会让整份文件
+ // parse 失败、Bot 全部不可用；
+ // 因此解析时继续接受这些历史值，并统一归一到当前唯一的 agent provider。
++// 4.3.0 及更早写入的旧运行时 id 同样在此归一（STORED_AGENT_PROVIDER_VALUES）。
+ const legacyBotAgentProviderSchema = z
+-  .enum(["codex", "claude", "opencode", "gemini", "glm"])
++  .enum(STORED_AGENT_PROVIDER_VALUES)
+   .transform((): typeof ANET_ONE_AGENT_PROVIDER => ANET_ONE_AGENT_PROVIDER);
+ 
+ export const botCurrentOptionsSchema = z
+diff --git a/packages/shared/src/conversation-telemetry/runtimeModelTelemetry.ts b/packages/shared/src/conversation-telemetry/runtimeModelTelemetry.ts
+index 73bb4cdb..1193aeb9 100644
+--- a/packages/shared/src/conversation-telemetry/runtimeModelTelemetry.ts
++++ b/packages/shared/src/conversation-telemetry/runtimeModelTelemetry.ts
+@@ -1,4 +1,4 @@
+-import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
++import { isANetOneAgentRuntimeId } from "@anet-one/shared";
+ import {
+   legacyTelemetryModelValue,
+   legacyTelemetryProviderId,
+@@ -9,7 +9,7 @@ export function resolveLegacyRuntimeModelValue(params: {
+ }): string | null | undefined {
+   const configProvider = params.configProvider?.trim();
+   const modelName = params.modelName?.trim();
+-  if (!configProvider || !modelName || configProvider === ANET_ONE_AGENT_PROVIDER) {
++  if (!configProvider || !modelName || isANetOneAgentRuntimeId(configProvider)) {
+     return params.modelName;
+   }
+   if (modelName.startsWith(`${configProvider}/`)) return legacyTelemetryModelValue(modelName);
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 86c83089..b4332d4c 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -122,6 +122,7 @@ export * from "./anet-one-slash-command-help.js";
+ export * from "./anetOneEndpoint.js";
+ export * from "./anetOneProduct.js";
+ export * from "./anet-one-source-headers.js";
++export * from "./anet-one-agent-runtime-id.js";
+ export * from "./anet-one-agent-policy.js";
+ export * from "./anet-one-media-policy.js";
+ export * from "./media-preview.js";
+diff --git a/packages/shared/src/providers.ts b/packages/shared/src/providers.ts
+index 25d5ea0a..ccec24a6 100644
+--- a/packages/shared/src/providers.ts
++++ b/packages/shared/src/providers.ts
+@@ -1,4 +1,5 @@
+ import { z } from "zod";
++import { ANET_ONE_AGENT_RUNTIME_ID } from "./anet-one-agent-runtime-id.js";
+ 
+ /**
+  * ANet One agent 提供方的单一真源。
+@@ -7,7 +8,7 @@ import { z } from "zod";
+  * 避免各处内联 z.enum([...]) 副本随新增/删除 provider 漂移。
+  * 本模块只依赖 zod(叶子),可被 validation / anet-one-protocol 等无环引用。
+  */
+-export const ANET_ONE_PROVIDERS = ["glm"] as const;
++export const ANET_ONE_PROVIDERS = [ANET_ONE_AGENT_RUNTIME_ID] as const;
+ 
+ export const anetOneProviderSchema = z.enum(ANET_ONE_PROVIDERS);
+ 
+diff --git a/packages/shared/src/remoteResourcePackages.ts b/packages/shared/src/remoteResourcePackages.ts
+index 567e66f4..e9047447 100644
+--- a/packages/shared/src/remoteResourcePackages.ts
++++ b/packages/shared/src/remoteResourcePackages.ts
+@@ -1,8 +1,13 @@
++import {
++  ANET_ONE_AGENT_RUNTIME_ID,
++  normalizeANetOneAgentRuntimeId,
++} from "./anet-one-agent-runtime-id.js";
++
+ export const REMOTE_RESOURCE_PACKAGE_IDS = [
+   "server-bundle",
+   "node-runtime",
+   "node-pty",
+-  "glm",
++  ANET_ONE_AGENT_RUNTIME_ID,
+   "bfs",
+   "ripgrep",
+   "ugrep",
+@@ -14,7 +19,7 @@ export const ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS = [
+   "server-bundle",
+   "node-runtime",
+   "node-pty",
+-  "glm",
++  ANET_ONE_AGENT_RUNTIME_ID,
+   "bfs",
+   "ripgrep",
+   "ugrep",
+@@ -64,8 +69,18 @@ export function isActiveRemoteResourcePackage(packageId: RemoteResourcePackageId
+   return ACTIVE_REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId);
+ }
+ 
++/**
++ * 资源包 id 归一：4.3.0 及更早写入 settings（remote target 的 resourcePackages.selectedPackageIds）
++ * 的 Agent 运行时资源包使用旧运行时 id，读取时映射为当前 id。
++ */
++export function normalizeRemoteResourcePackageId(packageId: string): string {
++  return normalizeANetOneAgentRuntimeId(packageId);
++}
++
+ export function isKnownRemoteResourcePackageId(packageId: string): boolean {
+-  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(packageId as RemoteResourcePackageId);
++  return REMOTE_RESOURCE_PACKAGE_ID_SET.has(
++    normalizeRemoteResourcePackageId(packageId) as RemoteResourcePackageId,
++  );
+ }
+ 
+ export function isRequiredRemoteResourcePackage(packageId: RemoteResourcePackageId): boolean {
+diff --git a/packages/shared/src/validation.ts b/packages/shared/src/validation.ts
+index 9a3dd31e..bc069816 100644
+--- a/packages/shared/src/validation.ts
++++ b/packages/shared/src/validation.ts
+@@ -92,7 +92,10 @@ import {
+   taskStreamMirrorTargetSchema,
+ } from "./task-realtime-core.js";
+ import { wslUserSchema } from "./wslUserValidation.js";
+-import { legacyANetOneProviderSchema } from "./anet-one-agent-policy.js";
++import {
++  anetOneAgentProviderInputSchema,
++  legacyANetOneProviderSchema,
++} from "./anet-one-agent-policy.js";
+ import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
+ import {
+   anetOneMcpResourceSamplesSchema,
+@@ -1301,7 +1304,8 @@ export const hostAgentProcessSpawnedResponseSchema = z.object({
+   /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+   lane: nonEmptyStringSchema.optional(),
+   pid: z.number().int().positive(),
+-  provider: anetOneProviderSchema,
++  // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
++  provider: anetOneAgentProviderInputSchema,
+   workspacePath: nonEmptyStringSchema,
+   command: z.string(),
+   args: z.array(z.string()),
+@@ -1316,7 +1320,8 @@ export const hostAgentProcessExitedResponseSchema = z.object({
+   /** 进程泳道（mcp-status 等），旧 Host 不带该字段。 */
+   lane: nonEmptyStringSchema.optional(),
+   pid: z.number().int().positive(),
+-  provider: anetOneProviderSchema,
++  // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
++  provider: anetOneAgentProviderInputSchema,
+   workspacePath: nonEmptyStringSchema,
+   exitCode: z.number().int().nullable(),
+   signal: z.string().nullable(),
+diff --git a/packages/shared/src/validationAppSettings.ts b/packages/shared/src/validationAppSettings.ts
+index 823feb4a..9e107cbb 100644
+--- a/packages/shared/src/validationAppSettings.ts
++++ b/packages/shared/src/validationAppSettings.ts
+@@ -9,7 +9,10 @@ import { resolvePersistedUiLocale, resolvePersistedUiLocalePreference } from "./
+ import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
+ import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
+ import { wslUserSchema } from "./wslUserValidation.js";
+-import { ANET_ONE_ENABLED_AGENT_PROVIDERS } from "./anet-one-agent-policy.js";
++import {
++  ANET_ONE_ENABLED_AGENT_PROVIDERS,
++  STORED_AGENT_PROVIDER_VALUES,
++} from "./anet-one-agent-policy.js";
+ import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
+ import { normalizeANetOneEndpointOrigin } from "./anetOneEndpoint.js";
+ import {
+@@ -76,8 +79,8 @@ export const integratedTerminalShellSelectionSchema = z.discriminatedUnion("mode
+   }),
+ ]);
+ const enabledBuiltinAgentCliProvidersSchema = z
+-  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 ANet One Agent。
+-  .array(z.enum(["claude", "opencode", "gemini", "codex", "glm"]))
++  // 兼容旧 settings：历史列表可能残留三方 CLI provider 或 4.3.0 及更早的运行时 id，解析后统一归一为 ANet One Agent。
++  .array(z.enum(STORED_AGENT_PROVIDER_VALUES))
+   .transform(() => [...ANET_ONE_ENABLED_AGENT_PROVIDERS]);
+ 
+ export const postUpdateReleaseNotesPayloadSchema = z.object({
+diff --git a/packages/shared/test/anetOneAgentRuntimeId.test.ts b/packages/shared/test/anetOneAgentRuntimeId.test.ts
+new file mode 100644
+index 00000000..29c5f9e5
+--- /dev/null
++++ b/packages/shared/test/anetOneAgentRuntimeId.test.ts
+@@ -0,0 +1,173 @@
++import { describe, expect, it } from "vitest";
++import {
++  ANET_ONE_AGENT_RUNTIME_ID,
++  ANET_ONE_AGENT_RUNTIME_ID_VALUES,
++  LEGACY_ANET_ONE_AGENT_RUNTIME_ID,
++  isANetOneAgentRuntimeId,
++  normalizeANetOneAgentRuntimeId,
++} from "../src/anet-one-agent-runtime-id";
++import {
++  ANET_ONE_AGENT_PROVIDER,
++  anetOneAgentProviderInputSchema,
++  legacyANetOneProviderSchema,
++} from "../src/anet-one-agent-policy";
++import { ANET_ONE_AGENT_RUNTIME } from "../src/anet-one-agent-runtime";
++import { botCurrentOptionsSchema, botDraftOptionsSchema } from "../src/bots";
++import { resolveLegacyRuntimeModelValue } from "../src/conversation-telemetry/runtimeModelTelemetry";
++import { ANET_ONE_PROVIDERS } from "../src/providers";
++import {
++  ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS,
++  isKnownRemoteResourcePackageId,
++  normalizeRemoteResourcePackageId,
++} from "../src/remoteResourcePackages";
++import {
++  anetOneTaskMetaSchema,
++  anetOneTaskSessionBindingSchema,
++  hostAgentProcessExitedResponseSchema,
++  hostAgentProcessSpawnedResponseSchema,
++} from "../src/validation";
++import { appSettingsSchema } from "../src/validationAppSettings";
++
++/* 内置 Agent 运行时标识改名：4.3.0 及更早写入旧标识的存量数据与旧载荷必须按当前运行时读取，
++   新写入只用当前标识。每个读取入口：旧值进，与当前值相同的结果出。 */
++
++const LEGACY = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
++
++describe("运行时标识归一", () => {
++  it("当前标识统一了 provider、资源目录与远端组件", () => {
++    expect(ANET_ONE_AGENT_RUNTIME_ID).toBe("anet-one-agent");
++    expect(ANET_ONE_AGENT_PROVIDER).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(ANET_ONE_PROVIDERS).toEqual([ANET_ONE_AGENT_RUNTIME_ID]);
++    expect(ANET_ONE_AGENT_RUNTIME.bundledResourceDir).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(ACTIVE_REMOTE_RESOURCE_PACKAGE_IDS).toContain(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(ANET_ONE_AGENT_RUNTIME_ID_VALUES).toEqual([ANET_ONE_AGENT_RUNTIME_ID, LEGACY]);
++  });
++
++  it("旧标识映射为当前标识，其它取值原样返回", () => {
++    expect(isANetOneAgentRuntimeId(LEGACY)).toBe(true);
++    expect(isANetOneAgentRuntimeId(ANET_ONE_AGENT_RUNTIME_ID)).toBe(true);
++    expect(isANetOneAgentRuntimeId("claude")).toBe(false);
++    expect(isANetOneAgentRuntimeId(undefined)).toBe(false);
++    expect(normalizeANetOneAgentRuntimeId(LEGACY)).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(normalizeANetOneAgentRuntimeId(ANET_ONE_AGENT_RUNTIME_ID)).toBe(
++      ANET_ONE_AGENT_RUNTIME_ID,
++    );
++    expect(normalizeANetOneAgentRuntimeId("provider-a")).toBe("provider-a");
++    expect(normalizeANetOneAgentRuntimeId(null)).toBeNull();
++  });
++
++  it("持久化/relay provider schema 接受新旧标识与已移除的第三方值", () => {
++    for (const value of [ANET_ONE_AGENT_RUNTIME_ID, LEGACY, "claude", "codex"]) {
++      expect(legacyANetOneProviderSchema.parse(value)).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    }
++    expect(legacyANetOneProviderSchema.safeParse("unknown").success).toBe(false);
++    expect(anetOneAgentProviderInputSchema.parse(LEGACY)).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(anetOneAgentProviderInputSchema.safeParse("claude").success).toBe(false);
++  });
++});
++
++describe("存量数据读取：旧值进，结果与当前值相同", () => {
++  const meta = (provider: string) => ({
++    taskId: "task-1",
++    traceId: "trace-1",
++    title: "Task",
++    workspacePath: "/workspace",
++    createdAt: 1,
++    updatedAt: 2,
++    mode: "default",
++    provider,
++  });
++
++  it("tasks meta_json 与会话绑定（tasks-index、旧 session 文件）", () => {
++    const current = anetOneTaskMetaSchema.parse(meta(ANET_ONE_AGENT_RUNTIME_ID));
++    expect(anetOneTaskMetaSchema.parse(meta(LEGACY))).toEqual(current);
++    expect(current.provider).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    const binding = (provider: string) => ({
++      provider,
++      sessionId: "session-1",
++      lastSyncedTurnIndex: -1,
++      state: "ready",
++    });
++    expect(anetOneTaskSessionBindingSchema.parse(binding(LEGACY))).toEqual(
++      anetOneTaskSessionBindingSchema.parse(binding(ANET_ONE_AGENT_RUNTIME_ID)),
++    );
++  });
++
++  it("bot-state.json 草稿选项与 bot-config.json 的 cli 字段", () => {
++    expect(botDraftOptionsSchema.parse({ provider: LEGACY, mode: "default" })).toEqual(
++      botDraftOptionsSchema.parse({ provider: ANET_ONE_AGENT_RUNTIME_ID, mode: "default" }),
++    );
++    expect(botCurrentOptionsSchema.parse({ cli: LEGACY })).toEqual(
++      botCurrentOptionsSchema.parse({ cli: ANET_ONE_AGENT_RUNTIME_ID }),
++    );
++  });
++
++  it("setting.json：启用的内置 Agent 与远端 target 的资源包选择", () => {
++    const settings = (agentId: string) => ({
++      enabledBuiltinAgentCliProviders: [agentId],
++      lastWorkspaceSession: [
++        {
++          kind: "remote",
++          workspacePurpose: "project",
++          workspacePath: "/srv/project",
++          target: {
++            kind: "ssh",
++            host: "127.0.0.1",
++            username: "dev",
++            resourcePackages: { selectedPackageIds: ["server-bundle", "node-runtime", agentId] },
++          },
++          lastOpenedAt: 1,
++          lastConnectionStatus: "connected",
++        },
++      ],
++    });
++    const legacy = appSettingsSchema.parse(settings(LEGACY));
++    const current = appSettingsSchema.parse(settings(ANET_ONE_AGENT_RUNTIME_ID));
++    expect(legacy.enabledBuiltinAgentCliProviders).toEqual([ANET_ONE_AGENT_RUNTIME_ID]);
++    expect(legacy.enabledBuiltinAgentCliProviders).toEqual(current.enabledBuiltinAgentCliProviders);
++    expect(legacy.lastWorkspaceSession).toHaveLength(1);
++    expect(isKnownRemoteResourcePackageId(LEGACY)).toBe(true);
++    expect(normalizeRemoteResourcePackageId(LEGACY)).toBe(ANET_ONE_AGENT_RUNTIME_ID);
++    expect(normalizeRemoteResourcePackageId("node-pty")).toBe("node-pty");
++    expect(isKnownRemoteResourcePackageId("unknown-package")).toBe(false);
++  });
++
++  it("Host 进程事件（滚动升级期间的旧 Host）", () => {
++    const spawned = (provider: string) => ({
++      type: "agent-process-spawned",
++      pid: 42,
++      provider,
++      workspacePath: "/workspace",
++      command: "node",
++      args: [],
++      startedAt: 1,
++    });
++    expect(hostAgentProcessSpawnedResponseSchema.parse(spawned(LEGACY))).toEqual(
++      hostAgentProcessSpawnedResponseSchema.parse(spawned(ANET_ONE_AGENT_RUNTIME_ID)),
++    );
++    const exited = (provider: string) => ({
++      type: "agent-process-exited",
++      pid: 42,
++      provider,
++      workspacePath: "/workspace",
++      exitCode: 0,
++      signal: null,
++      endedAt: 2,
++      terminationKind: "expected",
++      runtimeGeneration: 1,
++      uptimeMs: 1,
++      stderrLineCount: 0,
++    });
++    expect(hostAgentProcessExitedResponseSchema.parse(exited(LEGACY)).provider).toBe(
++      ANET_ONE_AGENT_RUNTIME_ID,
++    );
++  });
++
++  it("模型选择以运行时标识作 provider 时按裸模型值处理", () => {
++    for (const configProvider of [LEGACY, ANET_ONE_AGENT_RUNTIME_ID]) {
++      expect(resolveLegacyRuntimeModelValue({ configProvider, modelName: "model-a" })).toBe(
++        "model-a",
++      );
++    }
++  });
++});
+diff --git a/packages/ui/src/lib/anetOneSessionProjection.ts b/packages/ui/src/lib/anetOneSessionProjection.ts
+index d413732f..273863c1 100644
+--- a/packages/ui/src/lib/anetOneSessionProjection.ts
++++ b/packages/ui/src/lib/anetOneSessionProjection.ts
+@@ -1184,7 +1184,7 @@ export function anetOneStateUpdatedToANetOneStreamEvents(params: {
+       availableModes: getANetOneAgentAvailableModes(),
+     },
+     {
+-      type: "glm_agent_model_state_update",
++      type: "anet_one_agent_model_state_update",
+       taskId: params.taskId,
+       traceId,
+       version: 1,
+diff --git a/packages/ui/src/lib/skillSourceFilter.ts b/packages/ui/src/lib/skillSourceFilter.ts
+index 428afcb3..d92fafab 100644
+--- a/packages/ui/src/lib/skillSourceFilter.ts
++++ b/packages/ui/src/lib/skillSourceFilter.ts
+@@ -1,4 +1,4 @@
+-import { ANET_ONE_AGENT_PROVIDER, type ANetOneProvider } from "@anet-one/shared";
++import { isANetOneAgentRuntimeId, type ANetOneProvider } from "@anet-one/shared";
+ 
+ type SkillSourceType = "anet-one" | "unknown";
+ 
+@@ -13,15 +13,20 @@ export function resolveSkillSourceType(skillPath: string): SkillSourceType {
+   return "unknown";
+ }
+ 
+-// 运行时生成的技能 id 以内置 Agent 运行时的 provider id 作前缀。
+-const SKILL_ID_PROVIDER_PREFIX = `${ANET_ONE_AGENT_PROVIDER}:`;
++// 运行时生成的技能 id 以内置 Agent 运行时的 provider id 作前缀；
++// 4.3.0 及更早的运行时以旧标识作前缀，同样识别。
++function hasAgentRuntimeSkillIdPrefix(id: string | undefined): boolean {
++  if (typeof id !== "string") return false;
++  const separator = id.indexOf(":");
++  return separator > 0 && isANetOneAgentRuntimeId(id.slice(0, separator));
++}
+ 
+ function isAnetOneSkill(skill: { id?: string; path: string; scope?: string }): boolean {
+   return (
+     // plugin skill 的真实路径在 CLI plugin cache 下，不在 `.anet-one/skills`。
+     // 服务层已用 scope 标记来源，前端过滤时要放行，否则 `/` 和 `$` 面板会漏掉插件技能。
+     skill.scope === "plugin" ||
+-    (typeof skill.id === "string" && skill.id.startsWith(SKILL_ID_PROVIDER_PREFIX)) ||
++    hasAgentRuntimeSkillIdPrefix(skill.id) ||
+     resolveSkillSourceType(skill.path) === "anet-one"
+   );
+ }
+diff --git a/packages/ui/src/v4/telemetry/conversationPromptTelemetry.ts b/packages/ui/src/v4/telemetry/conversationPromptTelemetry.ts
+index e892b273..60767cc4 100644
+--- a/packages/ui/src/v4/telemetry/conversationPromptTelemetry.ts
++++ b/packages/ui/src/v4/telemetry/conversationPromptTelemetry.ts
+@@ -1,5 +1,6 @@
+ import {
+   normalizeTelemetryUiMode,
++  isANetOneAgentRuntimeId,
+   ANET_ONE_AGENT_PROVIDER,
+   type TelemetryUiMode,
+   type PlanIdentitySnapshot,
+@@ -15,7 +16,7 @@ export function resolveLegacyConversationModelValue(params: {
+ }): string | null | undefined {
+   const configProvider = params.configProvider?.trim();
+   const modelName = params.modelName?.trim();
+-  if (!configProvider || !modelName || configProvider === ANET_ONE_AGENT_PROVIDER) {
++  if (!configProvider || !modelName || isANetOneAgentRuntimeId(configProvider)) {
+     return params.modelName;
+   }
+   // 修复原因：V4 config 把 provider/model 拆开保存，直接上报 model 会丢失旧 UI
+diff --git a/packages/ui/test/agentRuntimeIdCompat.test.ts b/packages/ui/test/agentRuntimeIdCompat.test.ts
+new file mode 100644
+index 00000000..a1325137
+--- /dev/null
++++ b/packages/ui/test/agentRuntimeIdCompat.test.ts
+@@ -0,0 +1,53 @@
++import { describe, expect, it } from "vitest";
++import { ANET_ONE_AGENT_PROVIDER, LEGACY_ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
++import {
++  LAST_SELECTED_AGENT_PROVIDER_STORAGE_KEY,
++  persistLastSelectedAgentProvider,
++  readLastSelectedAgentProvider,
++} from "@/lib/anetOneProviderPreference.js";
++import { filterSkillsForProvider } from "@/lib/skillSourceFilter.js";
++import { resolveLegacyConversationModelValue } from "@/v4/telemetry/conversationPromptTelemetry.js";
++
++/* 内置 Agent 运行时标识改名：界面侧读取的旧值（localStorage、旧运行时生成的技能 id、
++   以运行时标识作 provider 的模型选择）按当前运行时处理，写入只用当前标识。 */
++const LEGACY = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
++
++function memoryStorage(initial: Record<string, string> = {}) {
++  const values = new Map(Object.entries(initial));
++  return {
++    getItem: (key: string) => values.get(key) ?? null,
++    setItem: (key: string, value: string) => void values.set(key, value),
++  };
++}
++
++describe("界面侧的运行时标识兼容", () => {
++  it("localStorage 中的旧标识读为当前运行时，写回当前标识", () => {
++    const storage = memoryStorage({ [LAST_SELECTED_AGENT_PROVIDER_STORAGE_KEY]: LEGACY });
++    expect(readLastSelectedAgentProvider(storage)).toBe(ANET_ONE_AGENT_PROVIDER);
++    persistLastSelectedAgentProvider(ANET_ONE_AGENT_PROVIDER, storage);
++    expect(storage.getItem(LAST_SELECTED_AGENT_PROVIDER_STORAGE_KEY)).toBe(ANET_ONE_AGENT_PROVIDER);
++    expect(readLastSelectedAgentProvider(storage)).toBe(ANET_ONE_AGENT_PROVIDER);
++  });
++
++  it("新旧运行时标识前缀的技能都归入 ANet One 技能", () => {
++    const skills = [
++      { id: `${LEGACY}:workspace:/repo/skill-a/SKILL.md`, path: "/repo/skill-a/SKILL.md" },
++      {
++        id: `${ANET_ONE_AGENT_PROVIDER}:user:/home/skill-b/SKILL.md`,
++        path: "/home/skill-b/SKILL.md",
++      },
++      { id: "other:user:/home/skill-c/SKILL.md", path: "/home/skill-c/SKILL.md" },
++    ];
++    expect(
++      filterSkillsForProvider(skills, ANET_ONE_AGENT_PROVIDER).map((skill) => skill.path),
++    ).toEqual(["/repo/skill-a/SKILL.md", "/home/skill-b/SKILL.md"]);
++  });
++
++  it("以运行时标识作 provider 的模型选择按裸模型值处理", () => {
++    for (const configProvider of [LEGACY, ANET_ONE_AGENT_PROVIDER]) {
++      expect(resolveLegacyConversationModelValue({ configProvider, modelName: "model-a" })).toBe(
++        "model-a",
++      );
++    }
++  });
++});
+diff --git a/packages/ui/test/browser/manual-review/pending/new-task-rendering.fixture.tsx b/packages/ui/test/browser/manual-review/pending/new-task-rendering.fixture.tsx
+index c8256d90..e184fe49 100644
+--- a/packages/ui/test/browser/manual-review/pending/new-task-rendering.fixture.tsx
++++ b/packages/ui/test/browser/manual-review/pending/new-task-rendering.fixture.tsx
+@@ -489,7 +489,7 @@ function Fixture() {
+                 providerWorkspaceConfigExists={false}
+                 providerWorkspaceConfigLoading={false}
+                 onRefreshGit={noop}
+-                workspaceHeaderState={{ selectedProvider: "glm" }}
++                workspaceHeaderState={{ selectedProvider: "anet-one-agent" }}
+                 selectedEditor={null}
+               />
+               <button data-testid="rename-header" onClick={() => setHeaderTitle("Renamed session")}>
+diff --git a/packages/ui/test/browser/manual-review/pending/share-import-selection.fixture.tsx b/packages/ui/test/browser/manual-review/pending/share-import-selection.fixture.tsx
+index 4c4a88b2..4516fe00 100644
+--- a/packages/ui/test/browser/manual-review/pending/share-import-selection.fixture.tsx
++++ b/packages/ui/test/browser/manual-review/pending/share-import-selection.fixture.tsx
+@@ -181,7 +181,7 @@ function Fixture() {
+           onSwitchMode={control.handleDraftSwitchMode}
+         />
+         <ModelConfigSelect
+-          modelGroups={buildRegistryModelSelectGroups("glm", view)}
++          modelGroups={buildRegistryModelSelectGroups("anet-one-agent", view)}
+           normalizedValue={
+             current ? encodeCustomModelValue(current.providerId, current.modelId) : ""
+           }
+diff --git a/scripts/audit-anet-one-agent-remnants.mjs b/scripts/audit-anet-one-agent-remnants.mjs
+index 7e361d23..5bac43e7 100644
+--- a/scripts/audit-anet-one-agent-remnants.mjs
++++ b/scripts/audit-anet-one-agent-remnants.mjs
+@@ -57,7 +57,7 @@ const categoryRules = [
+       /^packages\/desktop\/electron-builder\.config\.js$/u,
+       /^packages\/desktop\/wdio\.conf\.ts$/u,
+       /^packages\/server\/src\/remote\/anetOneAgentDeploy\.ts$/u,
+-      /^scripts\/(?:download-glm|sign-macos-runtime-binaries)\.(?:mjs|sh)$/u,
++      /^scripts\/(?:download-anet-one-agent|sign-macos-runtime-binaries)\.(?:mjs|sh)$/u,
+       /^packages\/services\/src\/providers\/(?:claude|codex|gemini)/u,
+       /^packages\/services\/src\/model-provider\/modelProviderServiceApply\.ts$/u,
+       /^packages\/services\/src\/model-selection\//u,
+diff --git a/scripts/download-glm.mjs b/scripts/download-anet-one-agent.mjs
+similarity index 94%
+rename from scripts/download-glm.mjs
+rename to scripts/download-anet-one-agent.mjs
+index 0bc75873..9172b4b3 100644
+--- a/scripts/download-glm.mjs
++++ b/scripts/download-anet-one-agent.mjs
+@@ -17,6 +17,10 @@ import { resolveIntranetDepsBaseUrl } from "./intranetDefaults.mjs";
+ const __dirname = path.dirname(fileURLToPath(import.meta.url));
+ const require = createRequire(import.meta.url);
+ const REPO_ROOT = path.resolve(__dirname, "..");
++// 内置 Agent 运行时标识：bundled-agents/<platform>/<id> 与 mock-cdn 的组件目录名，
++// 与 packages/shared/src/anet-one-agent-runtime-id.ts 的 ANET_ONE_AGENT_RUNTIME_ID 一致。
++// 旧缓存的 .bundle-meta.json 记录的是旧标识，不再命中缓存，按当前版本重新下载。
++export const AGENT_RUNTIME_ID = "anet-one-agent";
+ 
+ function readANetOneAgentRuntimeVersion() {
+   const runtimeSourcePath = path.join(REPO_ROOT, "packages/shared/src/anet-one-agent-runtime.ts");
+@@ -113,7 +117,7 @@ export function isAgentBundleMetaMatch(meta, expected) {
+   const source = typeof meta.source === "string" ? meta.source : null;
+ 
+   return (
+-    provider === "glm" &&
++    provider === AGENT_RUNTIME_ID &&
+     version === expected.version &&
+     platform === expected.platform &&
+     source === expected.source
+@@ -133,7 +137,7 @@ function readJsonFile(filePath) {
+ function writeAgentBundleMeta(outputDir, expectedMeta) {
+   const metadata = JSON.stringify(
+     {
+-      provider: "glm",
++      provider: AGENT_RUNTIME_ID,
+       version: expectedMeta.version,
+       platform: expectedMeta.platform,
+       source: expectedMeta.source,
+@@ -187,13 +191,18 @@ export async function main() {
+ 
+   const repoRoot = REPO_ROOT;
+ 
+-  const localOutputDir = path.join(repoRoot, "packages/desktop/bundled-agents", platformKey, "glm");
++  const localOutputDir = path.join(
++    repoRoot,
++    "packages/desktop/bundled-agents",
++    platformKey,
++    AGENT_RUNTIME_ID,
++  );
+   const version = require(path.join(repoRoot, "package.json")).version;
+   const remoteOutputDir = path.join(
+     repoRoot,
+     "packages/desktop/mock-cdn/releases",
+     version,
+-    "glm",
++    AGENT_RUNTIME_ID,
+     platformKey,
+   );
+   const outputDir = forceRemoteOutput
+diff --git a/scripts/download-glm.sh b/scripts/download-anet-one-agent.sh
+similarity index 97%
+rename from scripts/download-glm.sh
+rename to scripts/download-anet-one-agent.sh
+index ac91ee95..e9cc5de4 100755
+--- a/scripts/download-glm.sh
++++ b/scripts/download-anet-one-agent.sh
+@@ -45,9 +45,9 @@ PLATFORM_KEY="$PLATFORM-$ARCH"
+ LOCAL_KEY="$LOCAL_PLATFORM-$LOCAL_ARCH"
+ 
+ if [ "$PLATFORM_KEY" = "$LOCAL_KEY" ]; then
+-  OUTPUT_DIR="$REPO_ROOT/packages/desktop/bundled-agents/$PLATFORM_KEY/glm"
++  OUTPUT_DIR="$REPO_ROOT/packages/desktop/bundled-agents/$PLATFORM_KEY/anet-one-agent"
+ else
+-  OUTPUT_DIR="$REPO_ROOT/packages/desktop/mock-cdn/releases/$(node -p "require('$REPO_ROOT/package.json').version")/glm/$PLATFORM_KEY"
++  OUTPUT_DIR="$REPO_ROOT/packages/desktop/mock-cdn/releases/$(node -p "require('$REPO_ROOT/package.json').version")/anet-one-agent/$PLATFORM_KEY"
+ fi
+ 
+ BINARY_NAME="anet-one-agent"
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index ef771e28..0f4ea484 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -2,6 +2,7 @@
+   ".agents/skills/anet-one-large-task-fixture/scripts/generate-large-task-fixture.test.mjs",
+   "packages/desktop/scripts/gen-ui-runtime-assets.test.ts",
+   "packages/desktop/test/anetComponentsPackaging.test.ts",
++  "packages/desktop/test/agentRuntimeLayout.test.ts",
+   "packages/desktop/test/app-asar-repack.test.ts",
+   "packages/desktop/test/build-native-search-tools.test.ts",
+   "packages/desktop/test/bundleMirrorFallback.test.ts",
+@@ -172,6 +173,7 @@
+   "packages/server/test/remoteOfficialPluginAssets.test.ts",
+   "packages/server/test/tsupConfig.test.ts",
+   "packages/services/test/anetComponentsService.test.ts",
++  "packages/services/test/agentRuntimeIdTaskRows.test.ts",
+   "packages/services/test/anetInboxClient.test.ts",
+   "packages/services/test/anetInboxService.test.ts",
+   "packages/services/test/anetInboxPermissionAsk.test.ts",
+@@ -179,12 +181,14 @@
+   "packages/services/test/anetInboxRemoteControl.test.ts",
+   "packages/services/test/configServiceConsumers.test.ts",
+   "packages/services/test/retiredOffPeakTaskRows.test.ts",
++  "packages/shared/test/anetOneAgentRuntimeId.test.ts",
+   "packages/shared/test/anetOneProduct.test.ts",
+   "packages/shared/test/conversationShareEndpoints.test.ts",
+   "packages/shared/test/removedAccountSettingsCompatibility.test.ts",
+   "packages/shared/test/themeIds.test.ts",
+   "packages/shared/test/webRemoteControlEndpoints.test.ts",
+   "packages/ui/test/anetComponents.test.ts",
++  "packages/ui/test/agentRuntimeIdCompat.test.ts",
+   "packages/ui/test/anetLink.test.ts",
+   "packages/ui/test/anetLinkRemoteControl.test.ts",
+   "packages/ui/test/modelProviderDetailView.test.ts",
+diff --git a/scripts/mac-presign.sh b/scripts/mac-presign.sh
+index e460144d..bd09471e 100755
+--- a/scripts/mac-presign.sh
++++ b/scripts/mac-presign.sh
+@@ -1,9 +1,9 @@
+ #!/usr/bin/env bash
+ # Pre-signs the runtime executables and libraries that electron-builder does not sign.
+ #
+-# packages/desktop/electron-builder.config.js excludes Contents/Resources/{glm,tools,
+-# cua-helper} from electron-builder's signing pass (mac.signIgnore). Their sources
+-# (packages/desktop/bundled-agents/darwin-<arch>/glm and bundled-tools/darwin-<arch>/*)
++# packages/desktop/electron-builder.config.js excludes Contents/Resources/{anet-one-agent,
++# tools,cua-helper} from electron-builder's signing pass (mac.signIgnore). Their sources
++# (packages/desktop/bundled-agents/darwin-<arch>/anet-one-agent and bundled-tools/darwin-<arch>/*)
+ # are signed here, after `prepare:runtime-assets` and before electron-builder copies
+ # them into the application bundle. The list is derived from the configuration by
+ # scripts/mac-signing-plan.mjs.
+diff --git a/scripts/mac-signing-plan.mjs b/scripts/mac-signing-plan.mjs
+index 727a175a..7fb06929 100644
+--- a/scripts/mac-signing-plan.mjs
++++ b/scripts/mac-signing-plan.mjs
+@@ -3,7 +3,7 @@
+ //
+ // electron-builder signs the application bundle itself, but `mac.signIgnore` in
+ // packages/desktop/electron-builder.config.js excludes the directories under
+-// Contents/Resources that carry runtime executables (glm, tools, cua-helper). Those
++// Contents/Resources that carry runtime executables (anet-one-agent, tools, cua-helper). Those
+ // files must be signed before electron-builder copies them into the bundle, otherwise
+ // notarisation rejects the unsigned or ad-hoc signed Mach-O files.
+ //
+diff --git a/scripts/stage-dev-cua-plugin-runtime.mjs b/scripts/stage-dev-cua-plugin-runtime.mjs
+index 2a1b1ec2..902c6ca0 100644
+--- a/scripts/stage-dev-cua-plugin-runtime.mjs
++++ b/scripts/stage-dev-cua-plugin-runtime.mjs
+@@ -29,7 +29,7 @@ export function stageDevCuaPluginRuntime({
+   // shared node_repl host，不再作为 CUA native 依赖的解析根目录。
+   return stageSharpIntoBundledAgents({
+     desktopPackageRoot,
+-    glmDir: pluginRoot,
++    anetOneAgentDir: pluginRoot,
+     targetPlatform: {
+       os: platform,
+       arch,
+diff --git a/scripts/verify-project-upgrade.mts b/scripts/verify-project-upgrade.mts
+index 501a041d..9c94ac3a 100644
+--- a/scripts/verify-project-upgrade.mts
++++ b/scripts/verify-project-upgrade.mts
+@@ -45,6 +45,8 @@ const create = async (id: string) => {
+       workspacePath: cwd,
+       createdAt: 100,
+       updatedAt: 200,
++      // 跨版本升级验证：old-seed 阶段运行旧提交的 Repo，只接受 4.3.0 及更早的运行时标识；
++      // 新 Repo 读取时归一为当前标识（tasks 迁移 0008）。
+       provider: "glm",
+       mode: "default",
+       status: "completed",
+diff --git a/third-party/SPEC.md b/third-party/SPEC.md
+index c48eadad..b0b341aa 100644
+--- a/third-party/SPEC.md
++++ b/third-party/SPEC.md
+@@ -44,7 +44,7 @@
+ | Server HTTP / remote bundle | `packages/server/dist/`、`dist/remote/` | `tsup.config.ts` 的 `onSuccess`、`build-remote.ts` |
+ | CLI | `apps/zcode-cli/packages/cli/dist/THIRD-PARTY-NOTICES.md` | `scripts/build.mjs` |
+ | 搜索工具 | 每个工具目录的 `THIRD-PARTY-NOTICES.txt`、`SOURCES.json`；SEA 内嵌同名资产 | `prepare-native-search-tools.mjs`、`sea-runtime-tool-assets.mjs` |
+-| 远端组件 | `server/`、`node-pty/<platform>/`、`glm/<platform>/` 的声明，`node/<platform>/LICENSE.node.txt` | `prepare-prebuilds.mjs`，在组件哈希计算前复制 |
++| 远端组件 | `server/`、`node-pty/<platform>/`、`anet-one-agent/<platform>/` 的声明，`node/<platform>/LICENSE.node.txt` | `prepare-prebuilds.mjs`，在组件哈希计算前复制 |
+ | 独立 Server 发行包 | `runtime/THIRD-PARTY-NOTICES.md`、`LICENSE.node.txt`、`NODE-SOURCES.json`、`licenses/{agent,official-plugins}/`、工具目录声明 | `stageCli.ts` 读取后显式传入 `stage.ts` |
+ | 统一分发包 | `agent/THIRD-PARTY-NOTICES.md` | `scripts/build-zcode.mjs` |
+ 

@@ -281,7 +281,7 @@ describe("自动化与插件市场主视图顶栏按钮", () => {
         }
       }
 
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await setTheme(theme);
         await browser.saveScreenshot(
           join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `${view.id}-${theme}.png`),
@@ -311,7 +311,7 @@ describe("自动化与插件市场主视图顶栏按钮", () => {
       await setSidebarCollapsed(collapsed);
       const layout = await readTitleSafeAreaLayout();
       const state = collapsed ? "sidebar-collapsed" : "sidebar-expanded";
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await setTheme(theme);
         await browser.saveScreenshot(
           join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `MVCA03-${state}-${theme}.png`),
@@ -342,7 +342,7 @@ describe("自动化与插件市场主视图顶栏按钮", () => {
 
     await setSidebarCollapsed(true);
     const layout = await readTitleSafeAreaLayout();
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await setTheme(theme);
       await browser.saveScreenshot(
         join(process.env.ANET_ONE_E2E_ARTIFACT_DIR!, `MVCA04-sidebar-collapsed-${theme}.png`),

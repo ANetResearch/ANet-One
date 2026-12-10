@@ -3,7 +3,8 @@ import { PluginIcon } from "@/components/PluginIcon.js";
 import { PluginUiCard } from "@/plugin-ui/components/PluginUiCard.js";
 import type { PluginUiToolCallViewProps } from "@/plugin-ui/contract.js";
 import { TID_PLUGIN_UI_OPEN_SIDE_PANE } from "@anet-one/shared/test-ids";
-import { PanelRightOpenIcon, PinIcon, PinOffIcon } from "lucide-react";
+import { PanelRightOpenIcon } from "lucide-react";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 /** 纯工具卡片视图：平台能力、结果与侧栏归属都由适配器提供。 */
 export function PluginUiToolCallView(props: PluginUiToolCallViewProps) {
@@ -69,11 +70,7 @@ export function PluginUiToolCallView(props: PluginUiToolCallViewProps) {
                 title={props.pinned ? props.unpinLabel : props.pinLabel}
                 onClick={props.onTogglePin}
               >
-                {props.pinned ? (
-                  <PinOffIcon className="size-3.5" />
-                ) : (
-                  <PinIcon className="size-3.5" />
-                )}
+                <MorphIcon icon={props.pinned ? "pinOff" : "pin"} className="size-3.5" />
               </Button>
             ) : null}
             {props.onOpenSidePane ? (

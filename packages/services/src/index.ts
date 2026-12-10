@@ -263,7 +263,44 @@ export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/ind
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 // ANet Inbox（specs/anet-inbox-link.md）：浏览器安全的合同与数据类型。
-export { IANetInboxService } from "./anet-inbox/index.js";
+export {
+  ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
+  IANetInboxService,
+  scopeANetInboxServiceForRemoteControl,
+} from "./anet-inbox/index.js";
+// ANet 组件（specs/anet-components.md）：浏览器安全的合同与数据类型。
+export { ANET_COMPONENT_IDS, IANetComponentsService } from "./anet-components/index.js";
+export type {
+  ANetComponentAction,
+  ANetComponentActionResult,
+  ANetComponentComparison,
+  ANetComponentId,
+  ANetComponentKind,
+  ANetComponentRequest,
+  ANetComponentStatus,
+  ANetComponentStep,
+  ANetComponentStepId,
+  ANetComponentsActivity,
+  ANetComponentsActivityItem,
+  ANetComponentsActivityReply,
+  ANetComponentsAvailability,
+  ANetComponentsStatus,
+} from "./anet-components/index.js";
+// ANet Local（specs/anet-local-core-link.md）：浏览器安全的合同、数据类型与手机只读包装。
+export {
+  ANET_LOCAL_READ_METHODS,
+  ANET_LOCAL_READ_ONLY,
+  ANET_LOCAL_TRY_CAPABILITIES,
+  IANetLocalService,
+  scopeANetLocalServiceForMobile,
+} from "./anet-local/index.js";
+export type * from "./anet-local/types.js";
+export type {
+  ANetLocalCorePage,
+  ANetLocalInferenceChange,
+  ANetLocalServiceChange,
+  ANetLocalTryRequest,
+} from "./anet-local/index.js";
 export type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,
@@ -274,6 +311,7 @@ export type {
   ANetInboxMessage,
   ANetInboxOffline,
   ANetInboxPanel,
+  ANetInboxPermissionAnswer,
   ANetInboxRecipient,
   ANetInboxReply,
   ANetInboxSendRequest,

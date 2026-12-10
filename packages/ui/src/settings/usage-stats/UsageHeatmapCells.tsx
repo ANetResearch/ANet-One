@@ -1,15 +1,7 @@
-import type { CSSProperties } from "react";
 import type { AppUsageHeatmapCell } from "@anet-one/shared";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "@/components/lib/utils.js";
-
-const HEATMAP_LEVEL_STYLES = [
-  "var(--color-usage-heatmap-0)",
-  "var(--color-usage-heatmap-1)",
-  "var(--color-usage-heatmap-2)",
-  "var(--color-usage-heatmap-3)",
-  "var(--color-usage-heatmap-4)",
-];
+import { HeatDot } from "@/lieflat/index.js";
 
 export type TokenActivityMode = "daily" | "weekly" | "cumulative";
 
@@ -19,6 +11,8 @@ export interface HeatmapDisplayCell {
   level: AppUsageHeatmapCell["level"];
   hasUsage: boolean;
   columnHover: boolean;
+  /** 整张热力图唯一的峰值（最忙的一天），以品牌红虚线圈标出。 */
+  peak?: boolean;
 }
 
 export interface HeatmapDisplayColumn {
@@ -26,12 +20,6 @@ export interface HeatmapDisplayColumn {
   monthDate: string;
   tooltipTitle: string | null;
   cells: HeatmapDisplayCell[];
-}
-
-function getHeatmapCellStyle(level: number): CSSProperties {
-  return {
-    backgroundColor: HEATMAP_LEVEL_STYLES[level] ?? HEATMAP_LEVEL_STYLES[0],
-  };
 }
 
 export function HeatmapColumn({
@@ -61,16 +49,21 @@ export function HeatmapColumn({
   return <ControlHintTooltip title={column.tooltipTitle}>{node}</ControlHintTooltip>;
 }
 
+/**
+ * 一格一天（lieflat L17 Calendar Heat）：点面积随档位递增，静默的一天留一粒小点，
+ * 峰值加品牌红虚线圈；格子本身仍是网格里的正方形，提示与悬停照旧。
+ */
 function HeatmapCell({ cell }: { cell: HeatmapDisplayCell }) {
   const node = (
     <div
       className={cn(
-        "aspect-square w-full min-w-0 rounded-[4px] border transition-transform hover:scale-110 hover:border-border-hover",
-        cell.hasUsage ? "border-border" : "border-transparent",
-        cell.columnHover && "group-hover/usage-heatmap-column:border-border-hover",
+        "aspect-square w-full min-w-0 rounded-full p-px transition-transform hover:scale-110 hover:bg-surface-hover",
+        cell.columnHover && "group-hover/usage-heatmap-column:bg-surface-hover",
       )}
-      style={getHeatmapCellStyle(cell.level)}
-    />
+      data-usage-heatmap-cell={cell.hasUsage ? "used" : "quiet"}
+    >
+      <HeatDot level={cell.level} {...(cell.peak ? { emphasis: true } : {})} />
+    </div>
   );
 
   if (cell.tooltipTitle) {

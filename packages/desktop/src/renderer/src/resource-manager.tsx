@@ -1,8 +1,9 @@
 import { createRoot } from "react-dom/client";
-import type {
-  NetworkCaptureBridge,
-  ResourceUsageSnapshot,
-  StorageManagementBridge,
+import {
+  migrateLegacyThemeId,
+  type NetworkCaptureBridge,
+  type ResourceUsageSnapshot,
+  type StorageManagementBridge,
 } from "@anet-one/shared";
 import "@anet-one/ui/styles.css";
 import {
@@ -24,31 +25,33 @@ declare global {
   }
 }
 
-type Theme = "light" | "dark" | "zai-light" | "zai-dark" | "system";
+type Theme = "light" | "dark" | "anet-light" | "anet-dark" | "system";
 
 function resolveTheme(theme: Theme): "light" | "dark" {
   if (theme === "system") {
     return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
   }
-  return theme === "dark" || theme === "zai-dark" ? "dark" : "light";
+  return theme === "dark" || theme === "anet-dark" ? "dark" : "light";
 }
 
 function applyResourceManagerTheme(): void {
-  const savedTheme = (localStorage.getItem("anet-one-theme") as Theme | null) ?? "zai-dark";
+  // 早期版本保存的主题标识在读取时映射到当前标识。
+  const savedTheme =
+    (migrateLegacyThemeId(localStorage.getItem("anet-one-theme")) as Theme | null) ?? "anet-dark";
   const resolvedTheme = resolveTheme(savedTheme);
   const appliedTheme =
     savedTheme === "system"
       ? resolvedTheme === "dark"
-        ? "zai-dark"
-        : "zai-light"
+        ? "anet-dark"
+        : "anet-light"
       : savedTheme === "dark"
-        ? "zai-dark"
+        ? "anet-dark"
         : savedTheme === "light"
-          ? "zai-light"
+          ? "anet-light"
           : savedTheme;
   document.documentElement.classList.toggle("dark", resolvedTheme === "dark");
-  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
-  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
+  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
+  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
 }
 
 applyResourceManagerTheme();

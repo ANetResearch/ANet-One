@@ -115,7 +115,9 @@ for (const [width, locale, theme] of [
       await page.goto(`${origin}fixture?uiGroups=1&locale=${locale}&theme=${theme}`);
       const section = page.getByTestId("plugin-store-ui-section");
       const cards = section.getByTestId("plugin-store-card");
-      for (const segment of ["public", "community", "personal"]) {
+      // 市场不提供社区分段（4.4）。
+      assert.equal(await page.getByTestId("plugin-store-segment-community").count(), 0);
+      for (const segment of ["public", "personal"]) {
         await page.getByTestId(`plugin-store-segment-${segment}`).click();
         await section.waitFor();
         assert.equal(await cards.count(), 8);

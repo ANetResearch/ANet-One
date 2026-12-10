@@ -64,7 +64,7 @@ async function expectLocated(id: string) {
 describe("设置项模糊搜索", () => {
   before(async () => {
     await prepareV4ConversationE2E({ skipProvider: true });
-    await setPresentation("zai-light", "zh-CN");
+    await setPresentation("anet-light", "zh-CN");
     await clickTestIdByDom(TID_TASK_SETTINGS_BUTTON);
     await page().waitForDisplayed();
     await clickTestIdByDom(testId(TID_SETTINGS_SECTION_NAV, "general"));
@@ -199,7 +199,7 @@ describe("设置项模糊搜索", () => {
           width,
           platformClasses,
         );
-        for (const theme of ["zai-light", "zai-dark"]) {
+        for (const theme of ["anet-light", "anet-dark"]) {
           for (const locale of ["zh-CN", "en-US"]) {
             await setPresentation(theme, locale);
             await openSearch();

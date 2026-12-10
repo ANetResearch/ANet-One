@@ -71,7 +71,7 @@ export function ProviderLogo({
   logo?: ProviderLogoRef | null;
   className?: string;
 }) {
-  const theme = useANetOneStoreWithDefault((state) => state.theme, "zai-dark");
+  const theme = useANetOneStoreWithDefault((state) => state.theme, "anet-dark");
   const src = resolveBuiltinProviderLogoAsset(logo, resolveTheme(theme));
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   if (!src || failedSrc === src) {

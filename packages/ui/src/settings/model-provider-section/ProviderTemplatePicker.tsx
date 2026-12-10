@@ -23,12 +23,15 @@ type CustomProviderCreate = (label: string) => Promise<void>;
 export function ProviderTemplatePicker({
   templates,
   onBack,
+  description,
   onCreateFromTemplate,
   onCreateCustom,
   creating,
 }: {
   templates: ProviderSettingsView["providerTemplates"];
-  onBack: () => void;
+  /** 未提供时不显示返回按钮（首次启动没有可返回的供应商详情）。 */
+  onBack?: () => void;
+  description?: string;
   onCreateFromTemplate: ProviderTemplateCreate;
   onCreateCustom: CustomProviderCreate;
   creating: boolean;
@@ -68,20 +71,27 @@ export function ProviderTemplatePicker({
   };
   return (
     <section className="space-y-5" data-testid={TID_MODEL_PROVIDER_TEMPLATE_PICKER}>
-      <div className="flex items-center gap-3">
-        <Button
-          type="button"
-          variant="ghost"
-          size="icon-sm"
-          data-testid={TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON}
-          aria-label={intl.formatMessage({ id: "settings.modelProvider.templatePickerBack" })}
-          onClick={onBack}
-        >
-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
-        </Button>
-        <h2 className="text-ui-lg font-semibold text-foreground">
-          {intl.formatMessage({ id: "settings.modelProvider.templatePickerTitle" })}
-        </h2>
+      <div className="space-y-1.5">
+        <div className="flex items-center gap-3">
+          {onBack ? (
+            <Button
+              type="button"
+              variant="ghost"
+              size="icon-sm"
+              data-testid={TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON}
+              aria-label={intl.formatMessage({ id: "settings.modelProvider.templatePickerBack" })}
+              onClick={onBack}
+            >
+              <ArrowLeftIcon className="size-4" aria-hidden="true" />
+            </Button>
+          ) : null}
+          <h2 className="text-ui-lg font-semibold text-foreground">
+            {intl.formatMessage({ id: "settings.modelProvider.templatePickerTitle" })}
+          </h2>
+        </div>
+        {description ? (
+          <p className="text-ui-base leading-6 text-foreground-subtle">{description}</p>
+        ) : null}
       </div>
 
       <div className="space-y-6">

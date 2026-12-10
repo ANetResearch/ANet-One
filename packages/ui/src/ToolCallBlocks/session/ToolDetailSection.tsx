@@ -1,7 +1,7 @@
-import { CheckIcon, CopyIcon } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function ToolDetailSection({
   label,
@@ -43,7 +43,7 @@ export function ToolDetailSection({
               }
             }}
           >
-            {copied ? <CheckIcon className="size-3.5" /> : <CopyIcon className="size-3.5" />}
+            <MorphIcon icon={copied ? "check" : "copy"} className="size-3.5" />
           </Button>
         ) : null}
       </header>

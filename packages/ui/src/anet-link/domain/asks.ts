@@ -1,4 +1,8 @@
-import type { ANetInboxAnswerResult, ANetInboxAsk } from "@anet-one/services";
+import {
+  ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL,
+  type ANetInboxAnswerResult,
+  type ANetInboxAsk,
+} from "@anet-one/services";
 
 /**
  * 待决请求的呈现规则（纯函数）。与 Inbox 的仲裁一致：审批的第 0 项为允许，deny 为拒绝；
@@ -35,6 +39,16 @@ export interface ANetAskView {
   /** 只在 open 时非空；没有可用操作时为空，界面不显示按钮。 */
   readonly actions: readonly ANetAskAction[];
   readonly outcome: ANetAskOutcome | null;
+  /** 这个表面不能允许它（手机远控上的高风险请求）：只能拒绝，允许须在电脑或本人设备上进行。 */
+  readonly allowElsewhere: boolean;
+}
+
+export interface ANetAskSurface {
+  /**
+   * 能否允许高风险请求。手机远控为 false：本人的审批模型不让远程表面允许高风险请求，
+   * Host 也会拒绝这样的回答。缺省为 true（电脑本身）。
+   */
+  readonly canAllowHighRisk?: boolean;
 }
 
 function isValidChoice(ask: ANetInboxAsk, choice: number): boolean {
@@ -93,13 +107,25 @@ function outcomeOf(ask: ANetInboxAsk, phase: ANetAskPhase): ANetAskOutcome | nul
   return { kind: "closed", by: ask.verdict?.by ?? null };
 }
 
-export function describeAsk(ask: ANetInboxAsk, nowSeconds: number): ANetAskView {
+export function describeAsk(
+  ask: ANetInboxAsk,
+  nowSeconds: number,
+  surface: ANetAskSurface = {},
+): ANetAskView {
   const phase = askPhaseOf(ask, nowSeconds);
+  // 上下文请求本来就只能拒绝（在手机上回答），不另作说明。
+  const allowElsewhere =
+    phase === "open" &&
+    ask.highRisk &&
+    surface.canAllowHighRisk === false &&
+    (ask.type === "approval" || ask.type === "choice");
+  const actions = phase === "open" ? actionsOf(ask) : [];
   return {
     phase,
     riskLevel: riskLevelOf(ask),
-    actions: phase === "open" ? actionsOf(ask) : [],
+    actions: allowElsewhere ? actions.filter((action) => action.kind === "deny") : actions,
     outcome: outcomeOf(ask, phase),
+    allowElsewhere,
   };
 }
 
@@ -135,6 +161,8 @@ export function answerFeedbackOf(
       return { id: "anetLink.answer.unknown" };
     case "needs_hold":
       return { id: "anetLink.answer.needsConfirmation" };
+    case ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL:
+      return { id: "anetLink.answer.remoteHighRisk" };
     default:
       return { id: "anetLink.answer.refused", values: { reason: result.reason ?? "unknown" } };
   }

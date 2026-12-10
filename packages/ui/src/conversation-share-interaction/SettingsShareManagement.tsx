@@ -1,9 +1,7 @@
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ArrowUpRightIcon,
-  CheckIcon,
   CircleXIcon,
-  CopyIcon,
   EllipsisIcon,
   MessageSquareIcon,
   RotateCcwIcon,
@@ -36,6 +34,7 @@ import { usePlatform } from "@/hooks/usePlatform.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { getConversationShareErrorDetails } from "@/lib/conversationShareError.js";
 import { logger } from "@/logger.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export interface SettingsShareTaskTarget {
   workspacePath: string;
@@ -220,7 +219,7 @@ function ManagedShareRow({
             data-testid="share-management-copy"
             onClick={handleCopy}
           >
-            {copied ? <CheckIcon aria-hidden="true" /> : <CopyIcon aria-hidden="true" />}
+            <MorphIcon icon={copied ? "check" : "copy"} aria-hidden="true" />
           </Button>
           <Button
             variant="ghost"

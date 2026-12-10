@@ -1878,7 +1878,7 @@ describe("ANet One plugins", () => {
 
   it("preserves hook executable mode when rebuilding an older filesystem version", async () => {
     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-plugin-mode-reseed-"));
-    const entryRoot = join(root, "resources", "glm");
+    const entryRoot = join(root, "resources", "anet-one-agent");
     const pluginStorageRoot = join(root, "plugins");
     // 用仍登记的官方插件（skill-creator）做载体；文件全是 fixture 伪造的，
     // 真实 skill-creator 是否带 hook 无关紧要——seed 逻辑按伪造目录 reseed。

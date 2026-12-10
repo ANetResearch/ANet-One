@@ -14,6 +14,11 @@ import {
 import type { CSSProperties } from "react";
 import { X, Check, Info, LoaderCircle, SquareCode, TriangleAlert } from "lucide-react";
 import { AnimatePresence, motion, useReducedMotion } from "motion/react";
+import {
+  MOTION_DISTANCE_BASE_PX,
+  MOTION_DURATION_QUICK_S,
+  MOTION_EASE_SMOOTH_OUT,
+} from "@/lib/motionTokens.js";
 import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
@@ -27,9 +32,10 @@ import type { DraftSuggestedPluginActionPopoverState } from "@/v4/useDraftSugges
 
 export type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
 
+// transitions.dev 04 Text states swap：150 毫秒，位移 8 像素。
 const PLUGIN_SUCCESS_ROLL_TRANSITION = {
-  duration: 0.2,
-  ease: [0.4, 0, 0.2, 1],
+  duration: MOTION_DURATION_QUICK_S,
+  ease: MOTION_EASE_SMOOTH_OUT,
 } as const;
 
 function DraftSuggestedPromptIcon({ name }: { name?: string }) {
@@ -147,9 +153,9 @@ function DraftSuggestedPluginActionPopoverContent({
                 state.phase === "success" ? "true" : undefined
               }
               className="flex min-w-0 items-center gap-1.5"
-              initial={{ y: "0.75em", opacity: 0 }}
+              initial={{ y: MOTION_DISTANCE_BASE_PX, opacity: 0 }}
               animate={{ y: 0, opacity: 1 }}
-              exit={{ y: "-0.75em", opacity: 0 }}
+              exit={{ y: -MOTION_DISTANCE_BASE_PX, opacity: 0 }}
               transition={PLUGIN_SUCCESS_ROLL_TRANSITION}
             >
               {statusContent}

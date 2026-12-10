@@ -10,7 +10,11 @@ import {
   IWindowProjectChangesService,
   IMcpSyncService,
   IGenUiService,
+  IANetInboxService,
+  IANetLocalService,
+  scopeANetLocalServiceForMobile,
   createWindowProjectChangesService,
+  scopeANetInboxServiceForRemoteControl,
   type ServiceExposurePolicy,
   type ANetOneAgentV4ClientMode,
 } from "@anet-one/services";
@@ -50,8 +54,15 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.ModelSelection,
   // ProviderProvisioningTarget 携带跨 Environment 凭据写入，只允许受信 Desktop Host 调用，绝不进手机 allowlist。
   ServiceChannels.SourceServerWorkspace,
-  // ANetInbox 不进手机 allowlist（specs/anet-inbox-link.md）：经 Host 的回答算作本机的回答，
-  // 可以批准高风险请求；手机必须以自己的身份、在自己的应用里回答，Inbox 才能按手机的上限仲裁。
+  // ANetInbox（specs/anet-inbox-link.md「Mobile remote control」）：经 Host 的回答算作本机的回答，
+  // 手机 attachment 因此只拿到受限实例（scopeANetInboxServiceForRemoteControl）：可读、可发消息、
+  // 可拒绝与回答低于高风险的请求，允许高风险请求由 Host 拒绝。本地 scope 经 overrides 替换，
+  // 远端 scope 由 exposeWindowHostAttachmentServices 用本机 Host 的实例注册。
+  ServiceChannels.ANetInbox,
+  // ANetLocal 对手机只读（specs/anet-local-core-link.md「Mobile remote control」）：
+  // resolveAttachmentOverrides 包装为只放行读取方法（scopeANetLocalServiceForMobile），
+  // 远端 scope 同样由 exposeWindowHostAttachmentServices 用本机 Host 的实例注册。
+  ServiceChannels.ANetLocal,
   ServiceChannels.UsageStats,
   ServiceChannels.ClientScenes,
   // 手机此前被白名单挡住，插件推荐、草稿模型迁移规则都读不到公开配置。
@@ -122,9 +133,23 @@ function resolveAttachmentOverrides(
   const mcpSync =
     (overrides?.get(IMcpSyncService.channelName) as IMcpSyncService | undefined) ??
     services.getOptional(IMcpSyncService);
-  if (!mcpSync) return overrides;
+  const anetInbox =
+    (overrides?.get(IANetInboxService.channelName) as IANetInboxService | undefined) ??
+    services.getOptional(IANetInboxService);
+  const anetLocal =
+    (overrides?.get(IANetLocalService.channelName) as IANetLocalService | undefined) ??
+    services.getOptional(IANetLocalService);
+  if (!mcpSync && !anetInbox && !anetLocal) return overrides;
   const scoped = new Map(overrides);
   if (mcpSync) scoped.set(IMcpSyncService.channelName, scopeMcpSyncServiceForMobile(mcpSync));
+  // 手机 attachment 绝不拿到完整的 ANet Inbox 服务：没有受限实例就不发布该频道。
+  if (anetInbox) {
+    scoped.set(IANetInboxService.channelName, scopeANetInboxServiceForRemoteControl(anetInbox));
+  }
+  // ANet Local 同理：手机只拿到只读实例，写方法在 Host 内以 anet-local.read-only 拒绝。
+  if (anetLocal) {
+    scoped.set(IANetLocalService.channelName, scopeANetLocalServiceForMobile(anetLocal));
+  }
   return scoped;
 }
 
@@ -174,6 +199,25 @@ export function exposeWindowHostAttachmentServices(params: {
   if (params.clientMode === "web-remote-replayable") {
     const controllerServices =
       params.attachmentScope?.kind === "remote" ? params.windowServices! : params.services;
+    if (params.attachmentScope?.kind === "remote") {
+      // ANet Inbox 属于这台电脑，不属于远端 workspace：远端 Host 不注册它，手机经本机 Host 的
+      // 受限实例访问。覆盖 exposeOnChannelServer 可能发布的同名频道。
+      const anetInbox = params.windowServices?.getOptional(IANetInboxService);
+      if (anetInbox) {
+        params.server.registerChannel(
+          IANetInboxService.channelName,
+          ProxyChannel.fromService(scopeANetInboxServiceForRemoteControl(anetInbox)),
+        );
+      }
+      // 本机核心 ANet Local 同理：远端 Host 不注册它，手机经本机 Host 的只读实例访问。
+      const anetLocal = params.windowServices?.getOptional(IANetLocalService);
+      if (anetLocal) {
+        params.server.registerChannel(
+          IANetLocalService.channelName,
+          ProxyChannel.fromService(scopeANetLocalServiceForMobile(anetLocal)),
+        );
+      }
+    }
     const genUi = controllerServices.getOptional(IGenUiService);
     if (genUi) {
       // 发送前 listState 曾因整频道被拒而固定等待超时。只发布控制端的只读上下文接口，

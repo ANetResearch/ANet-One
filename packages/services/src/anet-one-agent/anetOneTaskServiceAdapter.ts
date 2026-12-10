@@ -3982,7 +3982,7 @@ function mapStateUpdated(
       availableModes: getANetOneAgentAvailableModes(),
     },
     {
-      type: "glm_agent_model_state_update",
+      type: "anet_one_agent_model_state_update",
       taskId: params.taskId,
       traceId,
       version: 1,

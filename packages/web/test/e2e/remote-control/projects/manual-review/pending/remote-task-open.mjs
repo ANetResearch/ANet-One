@@ -90,7 +90,7 @@ const directory = {
   ],
 };
 try {
-  for (const theme of ["zai-light", "zai-dark"])
+  for (const theme of ["anet-light", "anet-dark"])
     for (const locale of ["zh-CN", "en-US"]) {
       const h = await setup(browser, { width: 390, theme, locale, signedIn: true });
       const { page } = h;

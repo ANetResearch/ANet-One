@@ -12,6 +12,15 @@ process.emitWarning = function filterSqliteExperimentalWarning(warning, ...args)
 const { DatabaseSync } = await import("node:sqlite");
 process.emitWarning = originalEmitWarning;
 
+// 内置 Agent 运行时标识（与 @anet-one/shared 的 ANET_ONE_AGENT_RUNTIME_ID 一致）。旧快照与 4.3.0 及更早
+// 写入的是旧标识；读取快照与解析 --agent 时都映射为当前标识，两种写法都能筛选同一批会话。
+const ANET_ONE_AGENT_RUNTIME_ID = "anet-one-agent";
+const LEGACY_ANET_ONE_AGENT_RUNTIME_ID = "glm";
+
+function normalizeAgentProvider(value) {
+  return value === LEGACY_ANET_ONE_AGENT_RUNTIME_ID ? ANET_ONE_AGENT_RUNTIME_ID : value;
+}
+
 const defaultLegacyDir = join(homedir(), ".anet-one", "v2", "sessions");
 const defaultTaskIndexPath = join(homedir(), ".anet-one", "v2", "tasks-index.sqlite");
 const defaultCliDbPath = join(homedir(), ".anet-one", "cli", "db", "db.sqlite");
@@ -27,7 +36,7 @@ Options:
   --legacy-dir <path>   Legacy snapshot root. Default: ${defaultLegacyDir}
   --task-index <path>   Task index sqlite path. Default: ${defaultTaskIndexPath}
   --cli-db <path>       New ANet One session sqlite path. Default: ${defaultCliDbPath}
-  --agent <provider>    Filter by provider, such as glm (ANet One Agent), claude, codex, opencode.
+  --agent <provider>    Filter by provider, such as anet-one-agent (ANet One Agent), claude, codex, opencode.
   --workspace <path>    Filter by exact workspace path.
   --query <text>        Filter conversations by title, ids, or visible message text.
   --conversation <id>   Filter by restored task id, legacy task id, or ACP session id.
@@ -63,7 +72,7 @@ function parseArgs(argv) {
     if (item === "--legacy-dir") args.legacyDir = next;
     else if (item === "--task-index") args.taskIndexPath = next;
     else if (item === "--cli-db") args.cliDbPath = next;
-    else if (item === "--agent") args.agent = next;
+    else if (item === "--agent") args.agent = normalizeAgentProvider(next);
     else if (item === "--workspace") args.workspace = next;
     else if (item === "--query") args.query = next;
     else if (item === "--conversation") args.conversation = next;
@@ -97,7 +106,8 @@ function readSnapshot(filePath) {
     const acpSessionId = typeof meta.acpSessionId === "string" ? meta.acpSessionId : "";
     const restoredTaskId = acpSessionId || legacyTaskId;
     const workspacePath = typeof meta.workspacePath === "string" ? meta.workspacePath : "";
-    const provider = typeof meta.provider === "string" ? meta.provider : "unknown";
+    const provider =
+      typeof meta.provider === "string" ? normalizeAgentProvider(meta.provider) : "unknown";
     const firstUser = messages.find((message) => message?.role === "user");
     const title =
       typeof meta.title === "string" && meta.title.trim()

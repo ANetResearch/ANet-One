@@ -1,4 +1,4 @@
-import { Eye, EyeOff, RotateCcw, Save, Trash2 } from "lucide-react";
+import { Save } from "lucide-react";
 import { useState } from "react";
 import type { ANetOnePluginInfo, ANetOnePluginScope, ANetOnePluginUserConfigOption } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input.js";
 import { Switch } from "@/components/ui/switch.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { SettingsScopeBadge } from "@/settings/SettingsScopeBadge.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 interface PluginConfigControlsProps {
   getValue: (
@@ -83,11 +84,11 @@ export function PluginConfigControls({
               disabled={isSaving}
               onClick={() => onClearOption?.(plugin.id, key, !clearPending)}
             >
-              {clearPending ? (
-                <RotateCcw className="size-3.5" aria-hidden="true" />
-              ) : (
-                <Trash2 className="size-3.5" aria-hidden="true" />
-              )}
+              <MorphIcon
+                icon={clearPending ? "rotateCcw" : "trash"}
+                className="size-3.5"
+                aria-hidden="true"
+              />
             </Button>
           ) : null;
           return (
@@ -137,11 +138,11 @@ export function PluginConfigControls({
                       }))
                     }
                   >
-                    {revealedSecrets[key] ? (
-                      <EyeOff className="size-3.5" aria-hidden="true" />
-                    ) : (
-                      <Eye className="size-3.5" aria-hidden="true" />
-                    )}
+                    <MorphIcon
+                      icon={revealedSecrets[key] ? "eyeOff" : "eye"}
+                      className="size-3.5"
+                      aria-hidden="true"
+                    />
                   </Button>
                   {clearButton}
                 </div>

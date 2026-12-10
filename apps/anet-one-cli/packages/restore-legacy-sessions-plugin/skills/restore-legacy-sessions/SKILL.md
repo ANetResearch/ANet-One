@@ -19,7 +19,7 @@ Use `restoredTaskId = meta.acpSessionId || meta.taskId`. The legacy snapshot fil
 
 The scan script defaults to the live legacy source `~/.anet-one/v2/sessions`; pass `--legacy-dir <path>` only when the user explicitly asks to inspect another source directory.
 
-Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must carry the ANet One Agent runtime provider id `glm`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
+Restored ACP-era conversations are normal ANet One Agent history, so persisted provider fields must carry the ANet One Agent runtime provider id `anet-one-agent`. Snapshots written by ANet One 4.3.0 and earlier carry the earlier runtime id; the scan script reports it as `anet-one-agent`. Treat the snapshot provider as legacy source context only; do not write task-index `migration_source` or `meta_json.migrationSource` for these restores. The `migrationSource` enum is reserved for the existing Claude Code native import path (`claudeCode`).
 
 ## Selection Workflow
 
@@ -34,13 +34,13 @@ node scripts/scan-legacy-sessions.mjs agents
 After the user chooses an agent, list workspaces for that agent:
 
 ```bash
-node scripts/scan-legacy-sessions.mjs workspaces --agent glm
+node scripts/scan-legacy-sessions.mjs workspaces --agent anet-one-agent
 ```
 
 After the user chooses a workspace, list conversations:
 
 ```bash
-node scripts/scan-legacy-sessions.mjs conversations --agent glm --workspace /Users/dev/test/z-m
+node scripts/scan-legacy-sessions.mjs conversations --agent anet-one-agent --workspace /Users/dev/test/z-m
 ```
 
 Use `--query <text>` to narrow conversations by title, message content, task id, or session id. Use `--json` when feeding the result into `jq` or another script.
@@ -82,7 +82,7 @@ Do not write data during selection. Before any apply step:
 - Keep writes idempotent; never overwrite a new real session that already contains user continuation messages.
 - Preserve task-index `pinned`, `archived`, `deleted`, and `title_overridden`.
 - Use `workspaceKey = workspaceIdentity?.trim() || workspacePath` for identity/isolation semantics.
-- Write task-index `provider = "glm"` and CLI message `providerID = "glm"` regardless of the snapshot provider.
+- Write task-index `provider = "anet-one-agent"` and CLI message `providerID = "anet-one-agent"` regardless of the snapshot provider.
 - Keep `task-index.meta_json.taskId = restoredTaskId`; never leave it as the old snapshot `meta.taskId`.
 - Leave task-index `migration_source` empty for ACP-era restores. If a previous restore wrote `legacy-session`, clear it before validating visibility.
 - Write CLI DB `part` rows for visible text and tool calls. The app detail page renders from `part`; `message.data.content` alone is not enough.

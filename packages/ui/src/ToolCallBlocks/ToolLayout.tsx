@@ -3,7 +3,6 @@ import { memo, useContext, type ReactNode, useEffect, useRef, useState } from "r
 import { Collapsible, CollapsibleContent } from "@/components/ui/collapsible.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import { CheckIcon, CopyIcon } from "lucide-react";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   Tooltip,
@@ -13,6 +12,7 @@ import {
 } from "@/components/ui/tooltip.js";
 import { ToolSummaryRow, type ToolSummaryAction } from "@/ToolCallBlocks/ToolSummaryRow.js";
 import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 const toolLayoutOpenState = new Map<string, boolean>();
 // 内存诊断计数器：该表按 toolId 只增不减，先落日志。
@@ -277,11 +277,10 @@ function ToolLayoutComponent({
                         : "chat.toolCall.copyError",
                     })}
                   >
-                    {isFailureTooltipCopied ? (
-                      <CheckIcon className="size-3" />
-                    ) : (
-                      <CopyIcon className="size-3" />
-                    )}
+                    <MorphIcon
+                      icon={isFailureTooltipCopied ? "check" : "copy"}
+                      className="size-3"
+                    />
                   </Button>
                 ) : null}
               </div>

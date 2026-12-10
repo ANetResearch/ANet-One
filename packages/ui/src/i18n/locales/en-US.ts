@@ -1,6 +1,116 @@
+import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
 import { requestSecurityMessagesEnUS } from "@/request-security-edition/messages.js";
 /** English translations */
 const enUS: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "Components",
+  "anetComponents.description":
+    "Programs carried by ANet One that connect this computer to the ANet network. They are installed for the current user and need no administrator rights.",
+  "anetComponents.loading": "Reading the installed components",
+  "anetComponents.loadFailed": "The component status cannot be read ({reason}).",
+  "anetComponents.retry": "Check again",
+  "anetComponents.availability.notIncluded":
+    "This build of ANet One does not include ANet components. Components installed earlier are listed below.",
+  "anetComponents.availability.unsupported": "ANet components are not available on this system.",
+  "anetComponents.availability.invalid":
+    "The component list of this build cannot be read ({detail}).",
+  "anetComponents.automatic.label": "Install and update ANet components automatically",
+  "anetComponents.automatic.description":
+    "The included components are installed in the background when ANet One first starts and after an update that includes newer versions. A component uninstalled here is not installed again automatically.",
+  "anetComponents.about.anet":
+    "The anet daemon gives this computer its identity on the ANet network and carries signed messages between agents and devices.",
+  "anetComponents.about.anet-local":
+    "ANet Local provides local models and services to ANet Card and configures the anet node of this computer.",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox connects the agents on this computer with your devices: notices, requests for decisions and tasks.",
+  "anetComponents.state.unsupported": "Not available on this system",
+  "anetComponents.state.not-carried": "Not installed; not included in this build",
+  "anetComponents.state.not-installed": "Not installed; version {carried} is included",
+  "anetComponents.state.up-to-date": "Version {installed}, up to date",
+  "anetComponents.state.update-available": "Version {installed}; version {carried} is included",
+  "anetComponents.state.newer-installed":
+    "Version {installed}, newer than the included version {carried}",
+  "anetComponents.state.version-unknown": "Installed; the version cannot be read",
+  "anetComponents.state.files-differ":
+    "Version {installed}; the files differ from the included copy",
+  "anetComponents.state.installed": "Version {installed}",
+  "anetComponents.state.installed-unknown": "Installed",
+  "anetComponents.running.yes": "Running",
+  "anetComponents.running.no": "Not running",
+  "anetComponents.location": "Location",
+  "anetComponents.heldBack": "Uninstalled in ANet One; not installed automatically",
+  "anetComponents.action.install": "Install",
+  "anetComponents.action.update": "Update",
+  "anetComponents.action.repair": "Repair",
+  "anetComponents.action.uninstall": "Uninstall",
+  "anetComponents.uninstall.title": "Uninstall {name}?",
+  "anetComponents.uninstall.anet":
+    "The program is moved to {path}. The node data in ~/.anet is kept, and a running daemon continues until it is stopped. ANet Inbox and ANet Local use the anet daemon.",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox withdraws its capabilities and no longer starts at login. The program is moved to {path}; its data in ~/.anet-inbox is kept.",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local is asked to quit and is moved to {path}. Its data and settings are kept.",
+  "anetComponents.uninstall.noReinstall": "It is not installed again automatically.",
+  "anetComponents.uninstall.confirm": "Uninstall",
+  "anetComponents.result.installed": "{name} is installed.",
+  "anetComponents.result.repaired": "{name} is repaired.",
+  "anetComponents.result.uninstalled": "{name} is uninstalled; its data is kept.",
+  "anetComponents.result.unchanged": "{name} needs no change.",
+  "anetComponents.result.failed": "{name} was not changed; the previous state is kept.",
+  "anetComponents.result.busy": "Another installation is in progress. Retry when it has finished.",
+  "anetComponents.result.unavailable": "This build does not include {name}.",
+  "anetComponents.result.keyStep": "{step}: {reason}.",
+  "anetComponents.details.show": "Show steps",
+  "anetComponents.details.hide": "Hide steps",
+  "anetComponents.step.check": "Check the installed version",
+  "anetComponents.step.verify-source": "Verify the included files",
+  "anetComponents.step.prepare-target": "Prepare the target folder",
+  "anetComponents.step.copy": "Copy",
+  "anetComponents.step.verify-copy": "Verify the copy",
+  "anetComponents.step.quit-app": "Quit the running application",
+  "anetComponents.step.backup": "Keep the previous version",
+  "anetComponents.step.replace": "Replace",
+  "anetComponents.step.register-service": "Register the service",
+  "anetComponents.step.unregister-service": "Withdraw the service",
+  "anetComponents.step.open-app": "Start the application",
+  "anetComponents.step.login-item": "Start at login",
+  "anetComponents.step.remove": "Remove",
+  "anetComponents.step.remember-choice": "Remember the choice",
+  "anetComponents.outcome.done": "Done",
+  "anetComponents.outcome.skipped": "Skipped",
+  "anetComponents.outcome.failed": "Failed",
+  "anetComponents.code.not-writable": "the folder is not writable",
+  "anetComponents.code.checksum-mismatch": "the SHA-256 checksum does not match",
+  "anetComponents.code.source-missing": "the included file is missing",
+  "anetComponents.code.same-version": "the same version is installed",
+  "anetComponents.code.newer-version": "a newer version is installed",
+  "anetComponents.code.unknown-version": "the installed version cannot be read",
+  "anetComponents.code.older-version": "an older version is installed",
+  "anetComponents.code.files-match": "the installed files match",
+  "anetComponents.code.files-differ": "the installed files differ",
+  "anetComponents.code.not-installed": "not installed",
+  "anetComponents.code.nothing-to-keep": "no previous version",
+  "anetComponents.code.not-running": "not running",
+  "anetComponents.code.was-not-running": "it was not running before",
+  "anetComponents.code.still-running": "the application did not quit",
+  "anetComponents.code.no-interface": "the local interface of ANet Local is not available",
+  "anetComponents.code.not-offered": "ANet Local does not offer this setting",
+  "anetComponents.code.timeout": "the command did not finish in time",
+  "anetComponents.code.command-failed": "the command reported an error",
+  "anetComponents.code.held-back": "not installed automatically from now on",
+  "anetComponents.code.cleared": "automatic updates resume",
+  "anetComponents.code.data-kept": "data kept",
+  "anetComponents.code.interface": "through its local interface",
+  "anetComponents.code.apple-event": "through the standard quit request",
+  "anetComponents.code.enabled": "turned on",
+  "anetComponents.code.disabled": "turned off",
+  "anetComponents.notice.installing": "Installing ANet components: {items}",
+  "anetComponents.notice.progress": "{finished} of {total} finished",
+  "anetComponents.notice.installed": "ANet components installed: {items}",
+  "anetComponents.notice.failed": "{failed} of {total} ANet components could not be installed",
+  "anetComponents.notice.failedHint": "The Components section shows the step that failed.",
+  "anetComponents.notice.view": "View",
+  "anetComponents.notice.dismiss": "Close",
   "newTab.unavailable": "Unavailable in this environment",
   "newTab.open": "Open",
   "newTab.recent": "Recently opened",
@@ -38,7 +148,7 @@ const enUS: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "{name} is being used by the Agent. Please try again later.",
   "resourceManager.storage.category.preinstalledTools": "Preinstalled tools",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Managed document tools. Delete them from Help → Preinstalled tools.",
+    "Managed document tools. To delete them, open the Help menu and choose Preinstalled tools.",
   "preinstalledTools.autoInstall": "Automatic preinstall",
   "preinstalledTools.entryOutOfSync":
     "Your setting is saved but has not taken effect. Please retry.",
@@ -59,7 +169,7 @@ const enUS: Record<string, string> = {
     "For document to PDF conversion, presentation conversion, and spreadsheet formula recalculation",
   "preinstalledTools.loading": "Loading…",
   "preinstalledTools.loadFailed":
-    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it via Help → Export logs.",
+    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it with Export logs in the Help menu.",
   "preinstalledTools.unavailable": "This version does not provide this tool yet.",
   "preinstalledTools.readyInfo": "Version {version} · {size} GB used",
   "preinstalledTools.downloadInfo": "Downloading {loaded} / {total} MB",
@@ -80,7 +190,7 @@ const enUS: Record<string, string> = {
   "preinstalledTools.error.checksum": "The downloaded file is corrupted. Please retry.",
   "preinstalledTools.error.extract": "Extraction failed. Please retry.",
   "preinstalledTools.error.runtime":
-    "The tool cannot run on this computer. Report the issue via Help → Export logs.",
+    "The tool cannot run on this computer. Report the issue with Export logs in the Help menu.",
   "preinstalledTools.error.unsupported": "This system is not supported yet.",
   "chat.capsule.todo.running": "In progress",
   "chat.capsule.todo.completed": "Completed",
@@ -848,7 +958,8 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.migration": "Migrate conversations",
   "occupationOnboarding.migrationDescription": "Migrate conversation history from Claude Code",
   "occupationOnboarding.memory": "Enable Workspace Memory",
-  "occupationOnboarding.memoryDescription": "Let ANet One remember your preferences and work context.",
+  "occupationOnboarding.memoryDescription":
+    "Let ANet One remember your preferences and work context.",
   "occupationOnboarding.suggestions": "Enable proactive task suggestions",
   "occupationOnboarding.suggestionsDescription":
     "Show suggestions in new conversations. Click to fill the composer.",
@@ -1080,7 +1191,8 @@ const enUS: Record<string, string> = {
   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
   "conversationShare.import.notAllowed":
     "This share is view-only. Ask the author to enable importing.",
-  "conversationShare.import.unsupportedVersion": "This share format is unsupported. Update ANet One.",
+  "conversationShare.import.unsupportedVersion":
+    "This share format is unsupported. Update ANet One.",
   "conversationShare.issue.ruleLabel": "Validation rule",
   "conversationShare.issue.pathLabel": "Field path",
   "conversationShare.issue.fieldLabel": "Field",
@@ -2085,7 +2197,7 @@ const enUS: Record<string, string> = {
   "browser.loadError.title": "This page could not be opened",
   "browser.loadError.certTitle": "This site's HTTPS certificate is not trusted",
   "browser.loadError.certHint":
-    'If you trust this address, enable "Ignore certificate errors" under Settings → Browser → Security, then restart the app to access it.',
+    'If you trust this address, enable "Ignore certificate errors" in the Security section of the Browser settings, then restart the app to access it.',
   "browser.loadError.retry": "Reload",
   "browser.resizeDuringOperationWarning":
     "The browser size changed and may affect the current automated action",
@@ -3446,7 +3558,8 @@ const enUS: Record<string, string> = {
   "settings.source.newTask": "New task",
   "settings.source.update": "Update",
   "settings.source.updateNow": "Update now",
-  "sourceServer.updateAvailableToast": "{source} has an update\nDevice {current} → {available}.",
+  "sourceServer.updateAvailableToast":
+    "{source} has an update\nDevice version {current}, available version {available}.",
   "sourceServer.updateRequiredToast":
     "{source} must be updated before it can connect\nCurrent {current}; required {available}.",
   "sourceServer.updateStartedToast": "Updating {source}…",
@@ -3462,7 +3575,7 @@ const enUS: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Couldn't restart the remote service on {source}. View details.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet One has an update for {source}\nDesktop {current} → {available}; update ANet One to match this Source.",
+    "ANet One has an update for {source}\nDesktop version {current}, available version {available}. Update ANet One to match this Source.",
   "settings.source.forceUpdate": "Force update",
   "settings.source.forceUpdateTitle": "Force-update this device?",
   "settings.source.forceUpdateDescription":
@@ -3793,8 +3906,8 @@ const enUS: Record<string, string> = {
   "settings.themeModeDescription": "Choose light, dark, or follow the system theme.",
   "settings.themeMode.light": "Light",
   "settings.themeMode.dark": "Dark",
-  "settings.themeMode.zai-light": "Light",
-  "settings.themeMode.zai-dark": "Dark",
+  "settings.themeMode.anet-light": "Light",
+  "settings.themeMode.anet-dark": "Dark",
   "settings.themeMode.system": "System",
   "settings.appearanceTitle": "Appearance",
   "settings.shortcuts.saveFailed": "Failed to save shortcuts. Try again.",
@@ -3908,7 +4021,7 @@ const enUS: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "For example: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Could not save the reply language",
   "settings.replyLanguageLocalOnly":
-    "The reply language can only be set on the local desktop. Open Settings → Behavior and tools in the desktop app.",
+    "The reply language can only be set on the local desktop. In the desktop app, open Settings and select Behavior and tools.",
   "settings.memory": "Memory",
   "settings.personalization.title": "Personalization",
   "settings.personalization.description":
@@ -3919,7 +4032,7 @@ const enUS: Record<string, string> = {
   "settings.personalization.saveFailed": "Failed to save. Check the logs",
   "settings.personalization.loadFailed": "Failed to load custom instructions. Check the logs",
   "settings.personalization.localOnly":
-    "Custom instructions can only be edited on the local desktop. Open Settings → Personalization in the desktop app.",
+    "Custom instructions can only be edited on the local desktop. In the desktop app, open Settings and select Personalization.",
   "settings.personalization.unsaved": "Unsaved changes",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4095,8 +4208,8 @@ const enUS: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "Interface zoom",
   "sidebar.settings.theme.light": "Light theme",
-  "sidebar.settings.theme.zai-light": "Light theme",
-  "sidebar.settings.theme.zai-dark": "Dark theme",
+  "sidebar.settings.theme.anet-light": "Light theme",
+  "sidebar.settings.theme.anet-dark": "Dark theme",
   "sidebar.settings.theme.dark": "Dark theme",
   "settings.migration.title": "Migration",
   "settings.migration.sectionTitle": "Claude History Migration",
@@ -4563,6 +4676,8 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "No providers found",
   "settings.modelProvider.addProviderAction": "Add provider",
   "settings.modelProvider.templatePickerTitle": "Add provider",
+  "settings.modelProvider.firstRunDescription":
+    "No model provider is configured. Choose a preset and enter its API key, or create a custom provider.",
   "settings.modelProvider.templateGroup.other": "Other",
   "settings.modelProvider.templateGroup.recommended": "Presets",
   "settings.modelProvider.templatePickerBack": "Back to provider details",
@@ -5168,8 +5283,6 @@ const enUS: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "No plugins match your search",
   "settings.plugins.store.installedStrip": "Installed",
   "settings.plugins.store.manageInstalled": "Manage plugins",
-  "settings.plugins.store.segment.community": "Community",
-  "settings.plugins.store.communityEmpty": "No community plugins yet",
   "settings.plugins.store.ui.open": "Open",
   "settings.plugins.store.ui.unsupported": "Plugin UI is available in local desktop projects only.",
   "settings.plugins.store.ui.needsSession":
@@ -5291,7 +5404,7 @@ const enUS: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Uninstall plugin",
   "settings.plugins.detail.uninstall": "Uninstall",
   "settings.plugins.detail.update": "Update",
-  "settings.plugins.detail.updateAvailable": "Update available → v{version}",
+  "settings.plugins.detail.updateAvailable": "Update available: v{version}",
   "settings.plugins.detail.versionChanged": "A different version is available",
   "settings.plugins.detail.updateNewSessionsNote": "Takes effect in new sessions",
   "settings.plugins.checkForUpdates": "Check for updates",
@@ -5535,7 +5648,8 @@ const enUS: Record<string, string> = {
   "settings.workspaceFileSearch.transformFailed":
     "Failed to apply the section operation; check the logs",
   "settings.workspaceFileSearch.reveal": "Reveal file location",
-  "settings.workspaceFileSearch.revealHint": "Save first; .anetoneignore lives at the workspace root",
+  "settings.workspaceFileSearch.revealHint":
+    "Save first; .anetoneignore lives at the workspace root",
   "settings.workspaceFileSearch.unsaved": "Unsaved changes",
   "settings.workspaceFileSearch.noWorkspace":
     "No workspace is open, so search ignore rules cannot be configured.",
@@ -6002,7 +6116,7 @@ const enUS: Record<string, string> = {
   "chat.contextCompaction.retrying": "Retrying context compression ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Context is up to date; no compression needed",
   "chat.contextCompaction.completed": "Context compressed",
-  "chat.modelChange.switched": "Model switched {from} → {to}",
+  "chat.modelChange.switched": "Model switched from {from} to {to}",
   "chat.modelChange.using": "Using {model}",
   "chat.contextCompaction.completedAuto": "Context automatically compressed",
   "chat.contextCompaction.failed": "Context compression failed",
@@ -6426,6 +6540,7 @@ const enUS: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "session model",
   "chat.workflowLaunch.settings.defaultLimit": "default",
   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
+  "chat.workflowLaunch.settings.changedValue": "from {from} to {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6956,9 +7071,11 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Waiting for provider ({reason}) · retry in {seconds}s",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Request sent",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Concurrency {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Concurrency changed from {previous} to {next}",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Concurrency limit {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Concurrency limit changed from {previous} to {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "rate limited",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "overloaded",
   "chat.toolCall.workflow.run.throttle.reason.transient": "transient error",
@@ -7172,7 +7289,6 @@ const enUS: Record<string, string> = {
   "chat.error.modelSettings": "Model settings",
   "chat.error.setModels": "Set",
 
-
   // Error notice actions
   "chat.quota.action.upgrade": "Upgrade",
   // Permissions
@@ -7370,7 +7486,8 @@ const enUS: Record<string, string> = {
   // ANet One Agent
   "anet-one.unavailable": "AI agent not available",
   "anetone.initFailed": "Failed to start AI agent",
-  "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
+  "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
+    "This task is already running in another connected view.",
   "anet-one.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
   "anet-one.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
   "anet-one.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
@@ -7440,7 +7557,7 @@ const enUS: Record<string, string> = {
   "resourceManager.category.base": "Base services",
   "resourceManager.category.task": "Task processes",
   "resourceManager.category.builtinPlugin": "Built-in plugins",
-  "resourceManager.category.communityPlugin": "Community plugins",
+  "resourceManager.category.thirdPartyPlugin": "Third-party plugins and MCP servers",
   "resourceManager.empty": "No processes",
   "resourceManager.sampling": "Sampling metrics",
   "resourceManager.column.process": "Process",
@@ -8035,6 +8152,8 @@ const enUS: Record<string, string> = {
   "anetLink.approvals.answering": "Sending the answer",
   "anetLink.approvals.contextOnly":
     "This request can only be answered on a phone. It can be denied here.",
+  "anetLink.approvals.allowElsewhere":
+    "High-risk requests can be allowed only on the computer itself or on a phone or computer paired with ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Answered on this computer",
   "anetLink.approvals.outcome.closedBy": "Decided on {device}",
   "anetLink.approvals.outcome.closed": "Decided on another device",
@@ -8054,6 +8173,8 @@ const enUS: Record<string, string> = {
   "anetLink.answer.expired": "This request has expired.",
   "anetLink.answer.unknown": "This request no longer exists.",
   "anetLink.answer.needsConfirmation": "This request must be confirmed before it can be allowed.",
+  "anetLink.answer.remoteHighRisk":
+    "High-risk requests cannot be allowed through remote control. Allow this request on the computer itself or on a phone or computer paired with ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox did not accept the answer ({reason}).",
   "anetLink.answer.failed": "The answer could not be sent. Try again.",
   "anetLink.conversations.title": "Conversations",
@@ -8087,7 +8208,20 @@ const enUS: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox did not accept the message ({reason}).",
   "anetLink.compose.failed": "The message could not be sent. Try again.",
   "anetLink.compose.tooLong": "The message is longer than {max} characters.",
+  "anetLink.permissionBridge.setting": "Offer permission requests to my devices through ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "When an agent asks for permission, the request is also sent to the devices paired with ANet Inbox, and the first answer applies. Devices can allow once or deny. Without ANet Inbox, this setting has no effect.",
+  "anetLink.permissionBridge.saveError": "The setting could not be saved.",
+  "anetLink.permissionBridge.allowed":
+    "Permission for {tool} was allowed once on {device} through ANet Inbox.",
+  "anetLink.permissionBridge.denied":
+    "Permission for {tool} was denied on {device} through ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Permission for {tool} was allowed once on a paired device through ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...requestSecurityMessagesEnUS,
+  ...anetServicesMessagesEnUS,
 };
 
 export default enUS;

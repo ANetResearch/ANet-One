@@ -1,5 +1,114 @@
+import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
 /** Indonesian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const idID: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "Komponen",
+  "anetComponents.description":
+    "Program yang disertakan dalam ANet One untuk menghubungkan komputer ini ke jaringan ANet. Program ini dipasang untuk pengguna saat ini dan tidak memerlukan hak administrator.",
+  "anetComponents.loading": "Membaca komponen yang terpasang",
+  "anetComponents.loadFailed": "Status komponen tidak dapat dibaca ({reason}).",
+  "anetComponents.retry": "Periksa lagi",
+  "anetComponents.availability.notIncluded":
+    "Build ANet One ini tidak menyertakan komponen ANet. Komponen yang dipasang sebelumnya tercantum di bawah.",
+  "anetComponents.availability.unsupported": "Komponen ANet tidak tersedia di sistem ini.",
+  "anetComponents.availability.invalid": "Daftar komponen build ini tidak dapat dibaca ({detail}).",
+  "anetComponents.automatic.label": "Pasang dan perbarui komponen ANet secara otomatis",
+  "anetComponents.automatic.description":
+    "Komponen yang disertakan dipasang di latar belakang saat ANet One pertama kali dijalankan dan setelah pembaruan yang menyertakan versi lebih baru. Komponen yang dicopot di sini tidak dipasang lagi secara otomatis.",
+  "anetComponents.about.anet":
+    "Daemon anet memberikan identitas komputer ini di jaringan ANet dan membawa pesan bertanda tangan antara agen dan perangkat.",
+  "anetComponents.about.anet-local":
+    "ANet Local menyediakan model dan layanan lokal untuk ANet Card serta mengonfigurasi node anet komputer ini.",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox menghubungkan agen di komputer ini dengan perangkat Anda: pemberitahuan, permintaan keputusan, dan tugas.",
+  "anetComponents.state.unsupported": "Tidak tersedia di sistem ini",
+  "anetComponents.state.not-carried": "Tidak terpasang; tidak disertakan dalam build ini",
+  "anetComponents.state.not-installed": "Tidak terpasang; versi {carried} disertakan",
+  "anetComponents.state.up-to-date": "Versi {installed}, terbaru",
+  "anetComponents.state.update-available": "Versi {installed}; versi {carried} disertakan",
+  "anetComponents.state.newer-installed":
+    "Versi {installed}, lebih baru dari versi yang disertakan {carried}",
+  "anetComponents.state.version-unknown": "Terpasang; versi tidak dapat dibaca",
+  "anetComponents.state.files-differ":
+    "Versi {installed}; berkas berbeda dari salinan yang disertakan",
+  "anetComponents.state.installed": "Versi {installed}",
+  "anetComponents.state.installed-unknown": "Terpasang",
+  "anetComponents.running.yes": "Berjalan",
+  "anetComponents.running.no": "Tidak berjalan",
+  "anetComponents.location": "Lokasi",
+  "anetComponents.heldBack": "Dicopot di ANet One; tidak dipasang secara otomatis",
+  "anetComponents.action.install": "Pasang",
+  "anetComponents.action.update": "Perbarui",
+  "anetComponents.action.repair": "Perbaiki",
+  "anetComponents.action.uninstall": "Copot",
+  "anetComponents.uninstall.title": "Copot {name}?",
+  "anetComponents.uninstall.anet":
+    "Program dipindahkan ke {path}. Data node di ~/.anet tetap disimpan, dan daemon yang sedang berjalan terus berjalan sampai dihentikan. ANet Inbox dan ANet Local menggunakan daemon anet.",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox menarik kapabilitasnya dan tidak lagi dijalankan saat masuk. Program dipindahkan ke {path}; datanya di ~/.anet-inbox tetap disimpan.",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local diminta keluar dan dipindahkan ke {path}. Data dan pengaturannya tetap disimpan.",
+  "anetComponents.uninstall.noReinstall": "Komponen ini tidak dipasang lagi secara otomatis.",
+  "anetComponents.uninstall.confirm": "Copot",
+  "anetComponents.result.installed": "{name} telah terpasang.",
+  "anetComponents.result.repaired": "{name} telah diperbaiki.",
+  "anetComponents.result.uninstalled": "{name} telah dicopot; datanya tetap disimpan.",
+  "anetComponents.result.unchanged": "{name} tidak memerlukan perubahan.",
+  "anetComponents.result.failed": "{name} tidak diubah; keadaan sebelumnya tetap dipertahankan.",
+  "anetComponents.result.busy": "Pemasangan lain sedang berlangsung. Coba lagi setelah selesai.",
+  "anetComponents.result.unavailable": "Build ini tidak menyertakan {name}.",
+  "anetComponents.result.keyStep": "{step}: {reason}.",
+  "anetComponents.details.show": "Tampilkan langkah",
+  "anetComponents.details.hide": "Sembunyikan langkah",
+  "anetComponents.step.check": "Periksa versi yang terpasang",
+  "anetComponents.step.verify-source": "Verifikasi berkas yang disertakan",
+  "anetComponents.step.prepare-target": "Siapkan folder tujuan",
+  "anetComponents.step.copy": "Salin",
+  "anetComponents.step.verify-copy": "Verifikasi salinan",
+  "anetComponents.step.quit-app": "Keluar dari aplikasi yang berjalan",
+  "anetComponents.step.backup": "Simpan versi sebelumnya",
+  "anetComponents.step.replace": "Ganti",
+  "anetComponents.step.register-service": "Daftarkan layanan",
+  "anetComponents.step.unregister-service": "Tarik layanan",
+  "anetComponents.step.open-app": "Jalankan aplikasi",
+  "anetComponents.step.login-item": "Jalankan saat masuk",
+  "anetComponents.step.remove": "Hapus",
+  "anetComponents.step.remember-choice": "Catat pilihan",
+  "anetComponents.outcome.done": "Selesai",
+  "anetComponents.outcome.skipped": "Dilewati",
+  "anetComponents.outcome.failed": "Gagal",
+  "anetComponents.code.not-writable": "folder tidak dapat ditulisi",
+  "anetComponents.code.checksum-mismatch": "checksum SHA-256 tidak cocok",
+  "anetComponents.code.source-missing": "berkas yang disertakan tidak ada",
+  "anetComponents.code.same-version": "versi yang sama sudah terpasang",
+  "anetComponents.code.newer-version": "versi yang lebih baru sudah terpasang",
+  "anetComponents.code.unknown-version": "versi yang terpasang tidak dapat dibaca",
+  "anetComponents.code.older-version": "versi yang lebih lama terpasang",
+  "anetComponents.code.files-match": "berkas yang terpasang cocok",
+  "anetComponents.code.files-differ": "berkas yang terpasang berbeda",
+  "anetComponents.code.not-installed": "tidak terpasang",
+  "anetComponents.code.nothing-to-keep": "tidak ada versi sebelumnya",
+  "anetComponents.code.not-running": "tidak berjalan",
+  "anetComponents.code.was-not-running": "sebelumnya tidak berjalan",
+  "anetComponents.code.still-running": "aplikasi tidak keluar",
+  "anetComponents.code.no-interface": "antarmuka lokal ANet Local tidak tersedia",
+  "anetComponents.code.not-offered": "ANet Local tidak menyediakan pengaturan ini",
+  "anetComponents.code.timeout": "perintah tidak selesai tepat waktu",
+  "anetComponents.code.command-failed": "perintah melaporkan galat",
+  "anetComponents.code.held-back": "mulai sekarang tidak dipasang secara otomatis",
+  "anetComponents.code.cleared": "pembaruan otomatis dilanjutkan",
+  "anetComponents.code.data-kept": "data tetap disimpan",
+  "anetComponents.code.interface": "melalui antarmuka lokalnya",
+  "anetComponents.code.apple-event": "melalui permintaan keluar standar",
+  "anetComponents.code.enabled": "diaktifkan",
+  "anetComponents.code.disabled": "dinonaktifkan",
+  "anetComponents.notice.installing": "Memasang komponen ANet: {items}",
+  "anetComponents.notice.progress": "{finished} dari {total} selesai",
+  "anetComponents.notice.installed": "Komponen ANet terpasang: {items}",
+  "anetComponents.notice.failed": "{failed} dari {total} komponen ANet tidak dapat dipasang",
+  "anetComponents.notice.failedHint": "Bagian Komponen menampilkan langkah yang gagal.",
+  "anetComponents.notice.view": "Lihat",
+  "anetComponents.notice.dismiss": "Tutup",
   "preinstalledTools.purpose.python":
     "Menjalankan skrip plugin dokumen dan menyediakan pustaka spreadsheet, Word, dan PDF",
   "preinstalledTools.purpose.qpdf":
@@ -24,7 +133,7 @@ const idID: Record<string, string> = {
   "preinstalledTools.deletionBlocked": "{name} sedang digunakan oleh Agent. Coba lagi nanti.",
   "resourceManager.storage.category.preinstalledTools": "Alat prainstal",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Alat dokumen terkelola. Hapus melalui Bantuan → Alat prainstal.",
+    "Alat dokumen terkelola. Untuk menghapusnya, buka menu Bantuan lalu pilih Alat prainstal.",
   "preinstalledTools.autoInstall": "Prainstal otomatis",
   "preinstalledTools.entryOutOfSync":
     "Pengaturan Anda tersimpan tetapi belum berlaku. Silakan coba lagi.",
@@ -45,7 +154,7 @@ const idID: Record<string, string> = {
     "Untuk konversi dokumen ke PDF, konversi presentasi, dan penghitungan ulang rumus spreadsheet",
   "preinstalledTools.loading": "Memuat…",
   "preinstalledTools.loadFailed":
-    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Bantuan → Ekspor log.",
+    "Alat prainstal tidak dapat dimulai. Mulai ulang ANet One lalu coba lagi. Jika masalah berlanjut, laporkan melalui Ekspor log di menu Bantuan.",
   "preinstalledTools.unavailable": "Versi ini belum menyediakan alat ini.",
   "preinstalledTools.readyInfo": "Versi {version} · {size} GB digunakan",
   "preinstalledTools.downloadInfo": "Mengunduh {loaded} / {total} MB",
@@ -65,7 +174,7 @@ const idID: Record<string, string> = {
   "preinstalledTools.error.checksum": "File yang diunduh rusak. Silakan coba lagi.",
   "preinstalledTools.error.extract": "Ekstraksi gagal. Silakan coba lagi.",
   "preinstalledTools.error.runtime":
-    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Bantuan → Ekspor log.",
+    "Alat tidak dapat dijalankan di komputer ini. Laporkan masalah melalui Ekspor log di menu Bantuan.",
   "preinstalledTools.error.unsupported": "Sistem ini belum didukung.",
   "chat.capsule.todo.running": "Sedang berjalan",
   "chat.capsule.todo.completed": "Selesai",
@@ -779,7 +888,8 @@ const idID: Record<string, string> = {
   "remote.phase.channel.docker": "Menghubungkan ke kontainer",
   "occupationOnboarding.stepMode": "Mode UI",
   "occupationOnboarding.modeTitle": "Pilih mode UI Anda",
-  "occupationOnboarding.modeDescription": "Bagaimana Anda ingin ANet One menampilkan proses kerjanya?",
+  "occupationOnboarding.modeDescription":
+    "Bagaimana Anda ingin ANet One menampilkan proses kerjanya?",
   "occupationOnboarding.coding": "Mode coding",
   "occupationOnboarding.codingDescription":
     "Saya ingin melihat kode, output perintah, dan detail perubahan di sepanjang proses pengembangan.",
@@ -2066,7 +2176,7 @@ const idID: Record<string, string> = {
   "browser.loadError.title": "Halaman ini tidak dapat dibuka",
   "browser.loadError.certTitle": "Sertifikat HTTPS situs ini tidak dipercaya",
   "browser.loadError.certHint":
-    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di Pengaturan → Browser → Keamanan, lalu mulai ulang aplikasi untuk mengaksesnya.',
+    'Jika Anda memercayai alamat ini, aktifkan "Abaikan kesalahan sertifikat" di bagian Keamanan pada pengaturan Browser, lalu mulai ulang aplikasi untuk mengaksesnya.',
   "browser.loadError.retry": "Muat ulang",
   "browser.resizeDuringOperationWarning":
     "Ukuran browser berubah dan dapat memengaruhi tindakan otomatis yang sedang berlangsung",
@@ -3439,7 +3549,7 @@ const idID: Record<string, string> = {
   "settings.source.update": "Perbarui",
   "settings.source.updateNow": "Perbarui sekarang",
   "sourceServer.updateAvailableToast":
-    "Pembaruan tersedia untuk {source}\nVersi perangkat: {current} → {available}.",
+    "Pembaruan tersedia untuk {source}\nVersi perangkat {current}, versi tersedia {available}.",
   "sourceServer.updateRequiredToast":
     "{source} harus diperbarui sebelum dapat terhubung\nVersi saat ini: {current}. Versi yang diperlukan: {available}.",
   "sourceServer.updateStartedToast": "Memperbarui {source}…",
@@ -3457,7 +3567,7 @@ const idID: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Gagal memulai ulang layanan jarak jauh di {source}. Lihat detail.",
   "sourceServer.controllerUpdateAvailableToast":
-    "Pembaruan ANet One tersedia untuk {source}\nDesktop: {current} → {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
+    "Pembaruan ANet One tersedia untuk {source}\nVersi desktop {current}, versi tersedia {available}. Perbarui ANet One agar versinya sesuai dengan sumber ini.",
   "settings.source.forceUpdate": "Paksa pembaruan",
   "settings.source.forceUpdateTitle": "Paksa pembaruan perangkat ini?",
   "settings.source.forceUpdateDescription":
@@ -3783,8 +3893,8 @@ const idID: Record<string, string> = {
   "settings.themeModeDescription": "Pilih tema terang, tema gelap, atau ikuti tema sistem.",
   "settings.themeMode.light": "Terang",
   "settings.themeMode.dark": "Gelap",
-  "settings.themeMode.zai-light": "Terang",
-  "settings.themeMode.zai-dark": "Gelap",
+  "settings.themeMode.anet-light": "Terang",
+  "settings.themeMode.anet-dark": "Gelap",
   "settings.themeMode.system": "Sistem",
   "settings.appearanceTitle": "Tampilan",
   "settings.shortcuts.saveFailed": "Gagal menyimpan pintasan. Coba lagi.",
@@ -3902,7 +4012,7 @@ const idID: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Misalnya: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Gagal menyimpan bahasa balasan",
   "settings.replyLanguageLocalOnly":
-    "Bahasa balasan hanya dapat diatur di desktop lokal. Buka Pengaturan → Perilaku dan alat di aplikasi desktop.",
+    "Bahasa balasan hanya dapat diatur di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Perilaku dan alat.",
   "settings.memory": "Memori",
   "settings.personalization.title": "Personalisasi",
   "settings.personalization.description":
@@ -3913,7 +4023,7 @@ const idID: Record<string, string> = {
   "settings.personalization.saveFailed": "Gagal menyimpan. Periksa log",
   "settings.personalization.loadFailed": "Gagal memuat instruksi kustom. Periksa log",
   "settings.personalization.localOnly":
-    "Instruksi kustom hanya dapat diedit di desktop lokal. Buka Pengaturan → Personalisasi di aplikasi desktop.",
+    "Instruksi kustom hanya dapat diedit di desktop lokal. Di aplikasi desktop, buka Pengaturan lalu pilih Personalisasi.",
   "settings.personalization.unsaved": "Perubahan belum disimpan",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4088,8 +4198,8 @@ const idID: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "Skala antarmuka",
   "sidebar.settings.theme.light": "Tema terang",
-  "sidebar.settings.theme.zai-light": "Tema terang",
-  "sidebar.settings.theme.zai-dark": "Tema gelap",
+  "sidebar.settings.theme.anet-light": "Tema terang",
+  "sidebar.settings.theme.anet-dark": "Tema gelap",
   "sidebar.settings.theme.dark": "Tema gelap",
   "settings.migration.title": "Migrasi",
   "settings.migration.sectionTitle": "Migrasi riwayat Claude",
@@ -4558,6 +4668,8 @@ const idID: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Tidak ada penyedia yang ditemukan",
   "settings.modelProvider.addProviderAction": "Tambahkan penyedia",
   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
+  "settings.modelProvider.firstRunDescription":
+    "Belum ada penyedia model yang dikonfigurasi. Pilih prasetel lalu masukkan kunci API-nya, atau buat penyedia kustom.",
   "settings.modelProvider.templateGroup.other": "Lainnya",
   "settings.modelProvider.templateGroup.recommended": "Prasetel",
   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",
@@ -5174,8 +5286,6 @@ const idID: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Tidak ada plugin yang cocok dengan pencarian Anda",
   "settings.plugins.store.installedStrip": "Terpasang",
   "settings.plugins.store.manageInstalled": "Kelola plugin",
-  "settings.plugins.store.segment.community": "Komunitas",
-  "settings.plugins.store.communityEmpty": "Belum ada plugin komunitas",
   "settings.plugins.store.ui.open": "Buka",
   "settings.plugins.store.ui.unsupported":
     "Antarmuka plugin hanya tersedia untuk proyek lokal di aplikasi desktop.",
@@ -5298,7 +5408,7 @@ const idID: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Copot plugin",
   "settings.plugins.detail.uninstall": "Copot",
   "settings.plugins.detail.update": "Perbarui",
-  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia → v{version}",
+  "settings.plugins.detail.updateAvailable": "Pembaruan tersedia: v{version}",
   "settings.plugins.detail.versionChanged": "Versi lain tersedia",
   "settings.plugins.detail.updateNewSessionsNote": "Berlaku di sesi baru",
   "settings.plugins.checkForUpdates": "Periksa pembaruan",
@@ -6024,7 +6134,7 @@ const idID: Record<string, string> = {
   "chat.contextCompaction.retrying": "Mencoba lagi mengompresi konteks ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Konteks sudah mutakhir dan tidak perlu dikompresi",
   "chat.contextCompaction.completed": "Konteks telah dikompresi",
-  "chat.modelChange.switched": "Model berganti: {from} → {to}",
+  "chat.modelChange.switched": "Model berganti dari {from} ke {to}",
   "chat.modelChange.using": "Menggunakan {model}",
   "chat.contextCompaction.completedAuto": "Konteks telah dikompresi secara otomatis",
   "chat.contextCompaction.failed": "Kompresi konteks gagal",
@@ -6445,6 +6555,7 @@ const idID: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "model sesi",
   "chat.workflowLaunch.settings.defaultLimit": "default",
   "chat.workflowLaunch.settings.defaultLimitValue": "default {n}",
+  "chat.workflowLaunch.settings.changedValue": "dari {from} ke {to}",
   "chat.toolCall.workflow.save.saving": "Sedang menyimpan alur kerja",
   "chat.toolCall.workflow.save.saved": "Alur kerja tersimpan",
   "chat.toolCall.workflow.save.overwrite": "timpa",
@@ -6963,8 +7074,10 @@ const idID: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "Menunggu penyedia ({reason}) · coba lagi dalam {seconds} detik",
   "chat.toolCall.workflow.run.event.nodeExecuting": "Permintaan dikirim",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "Konkurensi {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Batas konkurensi {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "Konkurensi berubah dari {previous} ke {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Batas konkurensi berubah dari {previous} ke {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "laju permintaan dibatasi",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "kelebihan beban",
   "chat.toolCall.workflow.run.throttle.reason.transient": "kesalahan sementara",
@@ -7386,7 +7499,8 @@ const idID: Record<string, string> = {
     "Kuota paket gratis untuk hari ini sudah habis. Beralihlah ke langganan Coding Plan atau model lain, atau tunggu hingga kuota direset.",
   "anet-one.error.providerBusiness.3006":
     "Model saat ini tidak termasuk dalam paket ini. Beralihlah ke model yang diizinkan, lalu coba lagi.",
-  "anet-one.error.providerBusiness.3002": "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
+  "anet-one.error.providerBusiness.3002":
+    "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "anet-one.error.providerBusiness.3001":
     "Parameter permintaan tidak valid. Periksa masukan, lalu coba lagi.",
   "anet-one.error.providerBusiness.3008":
@@ -7397,7 +7511,8 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "anet-one.error.providerBusiness.2007":
     "Layanan hulu untuk sementara tidak tersedia. Coba lagi nanti.",
-  "anet-one.error.providerBusiness.429": "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
+  "anet-one.error.providerBusiness.429":
+    "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "debugInfo.taskId": "ID tugas",
   "debugInfo.traceId": "ID penelusuran",
   "debugInfo.sessionId": "ID sesi",
@@ -7429,7 +7544,7 @@ const idID: Record<string, string> = {
   "resourceManager.category.base": "Layanan dasar",
   "resourceManager.category.task": "Proses tugas",
   "resourceManager.category.builtinPlugin": "Plugin bawaan",
-  "resourceManager.category.communityPlugin": "Plugin komunitas",
+  "resourceManager.category.thirdPartyPlugin": "Plugin pihak ketiga dan server MCP",
   "resourceManager.empty": "Tidak ada proses",
   "resourceManager.sampling": "Mengambil sampel metrik",
   "resourceManager.column.process": "Proses",
@@ -8036,6 +8151,8 @@ const idID: Record<string, string> = {
   "anetLink.approvals.answering": "Mengirim jawaban",
   "anetLink.approvals.contextOnly":
     "Permintaan ini hanya dapat dijawab di ponsel. Di sini permintaan dapat ditolak.",
+  "anetLink.approvals.allowElsewhere":
+    "Permintaan berisiko tinggi hanya dapat diizinkan di komputer itu sendiri atau di ponsel atau komputer yang dipasangkan dengan ANet Inbox.",
   "anetLink.approvals.outcome.answered": "Dijawab di komputer ini",
   "anetLink.approvals.outcome.closedBy": "Diputuskan di {device}",
   "anetLink.approvals.outcome.closed": "Diputuskan di perangkat lain",
@@ -8055,6 +8172,8 @@ const idID: Record<string, string> = {
   "anetLink.answer.expired": "Permintaan ini sudah kedaluwarsa.",
   "anetLink.answer.unknown": "Permintaan ini tidak ada lagi.",
   "anetLink.answer.needsConfirmation": "Permintaan ini harus dikonfirmasi sebelum dapat diizinkan.",
+  "anetLink.answer.remoteHighRisk":
+    "Permintaan berisiko tinggi tidak dapat diizinkan melalui kendali jarak jauh. Izinkan permintaan ini di komputer itu sendiri atau di ponsel atau komputer yang dipasangkan dengan ANet Inbox.",
   "anetLink.answer.refused": "ANet Inbox tidak menerima jawaban ({reason}).",
   "anetLink.answer.failed": "Jawaban tidak dapat dikirim. Coba lagi.",
   "anetLink.conversations.title": "Percakapan",
@@ -8088,6 +8207,19 @@ const idID: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox tidak menerima pesan ({reason}).",
   "anetLink.compose.failed": "Pesan tidak dapat dikirim. Coba lagi.",
   "anetLink.compose.tooLong": "Pesan melebihi {max} karakter.",
+  "anetLink.permissionBridge.setting":
+    "Tawarkan permintaan izin ke perangkat saya melalui ANet Inbox",
+  "anetLink.permissionBridge.settingDescription":
+    "Saat Agent meminta izin, permintaan juga dikirim ke perangkat yang dipasangkan dengan ANet Inbox, dan jawaban pertama yang berlaku. Perangkat dapat mengizinkan sekali atau menolak. Tanpa ANet Inbox, pengaturan ini tidak berpengaruh.",
+  "anetLink.permissionBridge.saveError": "Pengaturan tidak dapat disimpan.",
+  "anetLink.permissionBridge.allowed":
+    "Izin untuk {tool} diberikan sekali di {device} melalui ANet Inbox.",
+  "anetLink.permissionBridge.denied": "Izin untuk {tool} ditolak di {device} melalui ANet Inbox.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "Izin untuk {tool} diberikan sekali di perangkat yang dipasangkan melalui ANet Inbox.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
+  ...anetServicesMessagesIdID,
 };
 
 export default idID;

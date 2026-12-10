@@ -1253,6 +1253,7 @@ modules:
       - packages/services/src/anet-inbox
     managed: true
     requires:
+      - rpc
       - services
       - shared
     publicEntrypoints:
@@ -1261,6 +1262,57 @@ modules:
       - packages/services/src/anet-inbox/node.ts
     layers:
       adapters: .
+    owner: anet
+  # lieflat：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）
+  - id: lieflat
+    roots:
+      - packages/ui/src/lieflat
+    managed: true
+    requires:
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/lieflat/index.ts
+      - packages/ui/src/lieflat/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      ui: .
+    layerOrder: [contract, domain, ui]
+    owner: ui
+  # anet-local：本机核心 ANet Local 的类型化客户端与 Host 服务（specs/anet-local-core-link.md）
+  - id: anet-local
+    roots:
+      - packages/services/src/anet-local
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/anet-local/index.ts
+      - packages/services/src/anet-local/contract.ts
+      - packages/services/src/anet-local/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # anet-services：ANet 页的「服务」与「模型」分区（specs/anet-local-core-link.md）
+  - id: anet-services
+    roots:
+      - packages/ui/src/anet-services
+    managed: true
+    requires:
+      - anet-link
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/anet-services/index.ts
+      - packages/ui/src/anet-services/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
     owner: anet
   # anet-link：主导航「ANet」页——连接、设备、待决请求与会话（specs/anet-inbox-link.md）
   - id: anet-link
@@ -1274,6 +1326,40 @@ modules:
     publicEntrypoints:
       - packages/ui/src/anet-link/index.ts
       - packages/ui/src/anet-link/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
+  # anet-components：随包 ANet 组件的 Host 服务——状态、安装、修复、卸载（specs/anet-components.md）
+  - id: anet-components
+    roots:
+      - packages/services/src/anet-components
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/anet-components/index.ts
+      - packages/services/src/anet-components/contract.ts
+      - packages/services/src/anet-components/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # anet-components-ui：ANet 页「组件」分区与首次启动提示（specs/anet-components.md）
+  - id: anet-components-ui
+    roots:
+      - packages/ui/src/anet-components
+    managed: true
+    requires:
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/anet-components/index.ts
+      - packages/ui/src/anet-components/contract.ts
     layers:
       contract: contract.ts
       domain: domain
@@ -1827,7 +1913,7 @@ modules:
       - packages/ui/src/resource-manager
       - packages/services/src/process/processResourceSampler.ts
     managed: true
-    requires: [shared, ui]
+    requires: [shared, ui, lieflat]
     publicEntrypoints:
       - packages/ui/src/resource-manager/ResourceManagerApp.tsx
       - packages/ui/src/resource-manager/contract.ts
@@ -2598,3 +2684,7 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/desktop/src/main/desktopWindowTransform.ts]
     reason: v4.2.0 已合入的 Linux 窗口缩放/拖动状态跟踪器（commit 3f367f4680），位于既有的 desktopWindowChrome.ts 同目录并仅由其调用以在非拖动期间移除外壳 clip-path；原提交漏登架构例外，不新增模块边界，接管整个 desktop 主进程目录不在本次开源同步范围内。
+  - id: anet-inbox-permission-bridge-agent-observer
+    rule: unmanaged-new-file
+    paths: [packages/services/src/anet-one-agent/permissionRequestObserver.ts]
+    reason: ANet Inbox 权限桥（specs/anet-inbox-link.md「Permission bridge」）需要 Agent 服务在收到、重发与收口权限请求时发出通知；本文件只定义 Host 装配注入的观察者接口与吞掉失败的通知辅助函数，不经 RPC 暴露、不改变权限请求的应答路径。桥本身在受管模块 anet-inbox；接管整个 anet-one-agent 未受管目录不在本次范围内。

@@ -1,5 +1,113 @@
+import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
 /** Turkish translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const trTR: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "Bileşenler",
+  "anetComponents.description":
+    "ANet One ile birlikte gelen ve bu bilgisayarı ANet ağına bağlayan programlar. Geçerli kullanıcı için yüklenir ve yönetici hakları gerektirmez.",
+  "anetComponents.loading": "Yüklü bileşenler okunuyor",
+  "anetComponents.loadFailed": "Bileşen durumu okunamıyor ({reason}).",
+  "anetComponents.retry": "Yeniden denetle",
+  "anetComponents.availability.notIncluded":
+    "Bu ANet One derlemesi ANet bileşenlerini içermiyor. Daha önce yüklenen bileşenler aşağıda listelenir.",
+  "anetComponents.availability.unsupported": "ANet bileşenleri bu sistemde kullanılamaz.",
+  "anetComponents.availability.invalid": "Bu derlemenin bileşen listesi okunamıyor ({detail}).",
+  "anetComponents.automatic.label": "ANet bileşenlerini otomatik olarak yükle ve güncelle",
+  "anetComponents.automatic.description":
+    "Dahil edilen bileşenler, ANet One ilk kez başlatıldığında ve daha yeni sürümler içeren bir güncellemeden sonra arka planda yüklenir. Burada kaldırılan bir bileşen otomatik olarak yeniden yüklenmez.",
+  "anetComponents.about.anet":
+    "anet arka plan hizmeti, bu bilgisayara ANet ağındaki kimliğini sağlar ve ajanlar ile cihazlar arasında imzalı iletileri taşır.",
+  "anetComponents.about.anet-local":
+    "ANet Local, ANet Card için yerel modeller ve hizmetler sağlar ve bu bilgisayarın anet düğümünü yapılandırır.",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox, bu bilgisayardaki ajanları cihazlarınızla bağlar: bildirimler, karar istekleri ve görevler.",
+  "anetComponents.state.unsupported": "Bu sistemde kullanılamaz",
+  "anetComponents.state.not-carried": "Yüklü değil; bu derlemeye dahil değil",
+  "anetComponents.state.not-installed": "Yüklü değil; {carried} sürümü dahil",
+  "anetComponents.state.up-to-date": "Sürüm {installed}, güncel",
+  "anetComponents.state.update-available": "Sürüm {installed}; {carried} sürümü dahil",
+  "anetComponents.state.newer-installed":
+    "Sürüm {installed}, dahil edilen {carried} sürümünden daha yeni",
+  "anetComponents.state.version-unknown": "Yüklü; sürüm okunamıyor",
+  "anetComponents.state.files-differ": "Sürüm {installed}; dosyalar dahil edilen kopyadan farklı",
+  "anetComponents.state.installed": "Sürüm {installed}",
+  "anetComponents.state.installed-unknown": "Yüklü",
+  "anetComponents.running.yes": "Çalışıyor",
+  "anetComponents.running.no": "Çalışmıyor",
+  "anetComponents.location": "Konum",
+  "anetComponents.heldBack": "ANet One içinde kaldırıldı; otomatik olarak yüklenmez",
+  "anetComponents.action.install": "Yükle",
+  "anetComponents.action.update": "Güncelle",
+  "anetComponents.action.repair": "Onar",
+  "anetComponents.action.uninstall": "Kaldır",
+  "anetComponents.uninstall.title": "{name} kaldırılsın mı?",
+  "anetComponents.uninstall.anet":
+    "Program {path} konumuna taşınır. ~/.anet içindeki düğüm verileri korunur ve çalışan arka plan hizmeti durdurulana kadar çalışmaya devam eder. ANet Inbox ve ANet Local anet arka plan hizmetini kullanır.",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox yeteneklerini geri çeker ve artık oturum açıldığında başlamaz. Program {path} konumuna taşınır; ~/.anet-inbox içindeki verileri korunur.",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local uygulamasının kapanması istenir ve uygulama {path} konumuna taşınır. Verileri ve ayarları korunur.",
+  "anetComponents.uninstall.noReinstall": "Otomatik olarak yeniden yüklenmez.",
+  "anetComponents.uninstall.confirm": "Kaldır",
+  "anetComponents.result.installed": "{name} yüklendi.",
+  "anetComponents.result.repaired": "{name} onarıldı.",
+  "anetComponents.result.uninstalled": "{name} kaldırıldı; verileri korundu.",
+  "anetComponents.result.unchanged": "{name} için değişiklik gerekmiyor.",
+  "anetComponents.result.failed": "{name} değiştirilmedi; önceki durum korundu.",
+  "anetComponents.result.busy": "Başka bir yükleme sürüyor. Tamamlandığında yeniden deneyin.",
+  "anetComponents.result.unavailable": "Bu derleme {name} içermiyor.",
+  "anetComponents.result.keyStep": "{step}: {reason}.",
+  "anetComponents.details.show": "Adımları göster",
+  "anetComponents.details.hide": "Adımları gizle",
+  "anetComponents.step.check": "Yüklü sürümü denetle",
+  "anetComponents.step.verify-source": "Dahil edilen dosyaları doğrula",
+  "anetComponents.step.prepare-target": "Hedef klasörü hazırla",
+  "anetComponents.step.copy": "Kopyala",
+  "anetComponents.step.verify-copy": "Kopyayı doğrula",
+  "anetComponents.step.quit-app": "Çalışan uygulamadan çık",
+  "anetComponents.step.backup": "Önceki sürümü sakla",
+  "anetComponents.step.replace": "Değiştir",
+  "anetComponents.step.register-service": "Hizmeti kaydet",
+  "anetComponents.step.unregister-service": "Hizmeti geri çek",
+  "anetComponents.step.open-app": "Uygulamayı başlat",
+  "anetComponents.step.login-item": "Oturum açıldığında başlat",
+  "anetComponents.step.remove": "Kaldır",
+  "anetComponents.step.remember-choice": "Seçimi kaydet",
+  "anetComponents.outcome.done": "Tamamlandı",
+  "anetComponents.outcome.skipped": "Atlandı",
+  "anetComponents.outcome.failed": "Başarısız",
+  "anetComponents.code.not-writable": "klasöre yazılamıyor",
+  "anetComponents.code.checksum-mismatch": "SHA-256 sağlama toplamı eşleşmiyor",
+  "anetComponents.code.source-missing": "dahil edilen dosya eksik",
+  "anetComponents.code.same-version": "aynı sürüm yüklü",
+  "anetComponents.code.newer-version": "daha yeni bir sürüm yüklü",
+  "anetComponents.code.unknown-version": "yüklü sürüm okunamıyor",
+  "anetComponents.code.older-version": "daha eski bir sürüm yüklü",
+  "anetComponents.code.files-match": "yüklü dosyalar eşleşiyor",
+  "anetComponents.code.files-differ": "yüklü dosyalar farklı",
+  "anetComponents.code.not-installed": "yüklü değil",
+  "anetComponents.code.nothing-to-keep": "önceki sürüm yok",
+  "anetComponents.code.not-running": "çalışmıyor",
+  "anetComponents.code.was-not-running": "daha önce çalışmıyordu",
+  "anetComponents.code.still-running": "uygulama kapanmadı",
+  "anetComponents.code.no-interface": "ANet Local yerel arayüzü kullanılamıyor",
+  "anetComponents.code.not-offered": "ANet Local bu ayarı sunmuyor",
+  "anetComponents.code.timeout": "komut zamanında tamamlanmadı",
+  "anetComponents.code.command-failed": "komut bir hata bildirdi",
+  "anetComponents.code.held-back": "bundan sonra otomatik olarak yüklenmez",
+  "anetComponents.code.cleared": "otomatik güncellemeler sürdürülür",
+  "anetComponents.code.data-kept": "veriler korundu",
+  "anetComponents.code.interface": "yerel arayüzü üzerinden",
+  "anetComponents.code.apple-event": "standart çıkış isteği üzerinden",
+  "anetComponents.code.enabled": "açıldı",
+  "anetComponents.code.disabled": "kapatıldı",
+  "anetComponents.notice.installing": "ANet bileşenleri yükleniyor: {items}",
+  "anetComponents.notice.progress": "{total} öğeden {finished} tanesi tamamlandı",
+  "anetComponents.notice.installed": "ANet bileşenleri yüklendi: {items}",
+  "anetComponents.notice.failed": "{total} ANet bileşeninden {failed} tanesi yüklenemedi",
+  "anetComponents.notice.failedHint": "Başarısız adım Bileşenler bölümünde gösterilir.",
+  "anetComponents.notice.view": "Görüntüle",
+  "anetComponents.notice.dismiss": "Kapat",
   "preinstalledTools.purpose.python":
     "Belge eklentilerinin betiklerini çalıştırır ve elektronik tablo, Word ve PDF işlemleri için kitaplıklar sağlar",
   "preinstalledTools.purpose.qpdf": "PDF dosyalarını böler, birleştirir, şifreler ve onarır",
@@ -22,7 +130,7 @@ const trTR: Record<string, string> = {
     "Ajan şu anda {name} aracını kullanıyor. Daha sonra tekrar deneyin.",
   "resourceManager.storage.category.preinstalledTools": "Önceden yüklenmiş araçlar",
   "resourceManager.storage.categoryDescription.preinstalledTools":
-    "Yönetilen belge araçları. Bunları Yardım → Önceden yüklenmiş araçlar bölümünden silin.",
+    "Yönetilen belge araçları. Bunları silmek için Yardım menüsünü açıp Önceden yüklenmiş araçlar seçeneğini belirleyin.",
   "preinstalledTools.autoInstall": "Otomatik ön kurulum",
   "preinstalledTools.entryOutOfSync":
     "Ayarınız kaydedildi ancak henüz uygulanmadı. Tekrar deneyin.",
@@ -43,7 +151,7 @@ const trTR: Record<string, string> = {
     "Belgeleri PDF biçimine dönüştürür, sunumları dönüştürür ve elektronik tablo formüllerini yeniden hesaplar",
   "preinstalledTools.loading": "Yükleniyor...",
   "preinstalledTools.loadFailed":
-    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+    "Önceden yüklenmiş araçlar başlatılamadı. ANet One’u yeniden başlatıp tekrar deneyin. Sorun sürerse Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
   "preinstalledTools.unavailable": "Bu araç henüz bu sürümde sunulmuyor.",
   "preinstalledTools.readyInfo": "Sürüm {version} · Kullanılan alan: {size} GB",
   "preinstalledTools.downloadInfo": "İndiriliyor: {loaded} / {total} MB",
@@ -64,7 +172,7 @@ const trTR: Record<string, string> = {
   "preinstalledTools.error.checksum": "İndirilen dosya bozuk. Tekrar deneyin.",
   "preinstalledTools.error.extract": "Dosyalar çıkarılamadı. Tekrar deneyin.",
   "preinstalledTools.error.runtime":
-    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım → Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
+    "Bu araç bu bilgisayarda çalıştırılamıyor. Yardım menüsündeki Günlükleri dışa aktar seçeneğini kullanarak sorunu bildirin.",
   "preinstalledTools.error.unsupported": "Bu sistem henüz desteklenmiyor.",
   "chat.capsule.todo.running": "Devam ediyor",
   "chat.capsule.todo.completed": "Tamamlandı",
@@ -1036,7 +1144,8 @@ const trTR: Record<string, string> = {
   "conversationShare.readonly.execute": "Çalıştırma",
   "conversationShare.readonly.changes": "Değişiklikler",
   "conversationShare.readonly.artifactPreview": "Dosyayı indir",
-  "conversation.row.unreadable": "Bu mesajı görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
+  "conversation.row.unreadable":
+    "Bu mesajı görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
   "conversationShare.readonly.unsupportedRows":
     "Bazı içerikleri görüntülemek için daha yeni bir ANet One sürümü gerekiyor",
   "conversationShare.workflowSnapshot":
@@ -2090,7 +2199,7 @@ const trTR: Record<string, string> = {
   "browser.loadError.title": "Bu sayfa açılamadı",
   "browser.loadError.certTitle": "Bu sitenin HTTPS sertifikasına güvenilmiyor",
   "browser.loadError.certHint":
-    'Bu adrese güveniyorsanız Ayarlar → Tarayıcı → Güvenlik altında "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
+    'Bu adrese güveniyorsanız Tarayıcı ayarlarının Güvenlik bölümünde "Sertifika hatalarını yok say" seçeneğini etkinleştirin. Ardından siteye erişmek için uygulamayı yeniden başlatın.',
   "browser.loadError.retry": "Yeniden yükle",
   "browser.resizeDuringOperationWarning":
     "Tarayıcı boyutu değişti. Bu, devam eden otomatik işlemi etkileyebilir",
@@ -3455,7 +3564,7 @@ const trTR: Record<string, string> = {
   "settings.source.update": "Güncelle",
   "settings.source.updateNow": "Şimdi güncelle",
   "sourceServer.updateAvailableToast":
-    "{source} için güncelleme var\nCihaz sürümü: {current} → {available}.",
+    "{source} için güncelleme var\nCihaz sürümü {current}, kullanılabilir sürüm {available}.",
   "sourceServer.updateRequiredToast":
     "{source} bağlanmadan önce güncellenmeli\nMevcut sürüm: {current}. Gereken sürüm: {available}.",
   "sourceServer.updateStartedToast": "{source} güncelleniyor…",
@@ -3473,7 +3582,7 @@ const trTR: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source} üzerindeki uzak hizmet yeniden başlatılamadı. Ayrıntıları görüntüleyin.",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü: {current} → {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
+    "{source} için bir ANet One güncellemesi var\nMasaüstü sürümü {current}, kullanılabilir sürüm {available}. Bu kaynakla uyumlu olması için ANet One uygulamasını güncelleyin.",
   "settings.source.forceUpdate": "Güncellemeyi zorla",
   "settings.source.forceUpdateTitle": "Bu cihaz zorla güncellensin mi?",
   "settings.source.forceUpdateDescription":
@@ -3797,8 +3906,8 @@ const trTR: Record<string, string> = {
   "settings.themeModeDescription": "Açık veya koyu temayı seçin ya da sistem temasını izleyin.",
   "settings.themeMode.light": "Açık",
   "settings.themeMode.dark": "Koyu",
-  "settings.themeMode.zai-light": "Açık",
-  "settings.themeMode.zai-dark": "Koyu",
+  "settings.themeMode.anet-light": "Açık",
+  "settings.themeMode.anet-dark": "Koyu",
   "settings.themeMode.system": "Sistem",
   "settings.appearanceTitle": "Görünüm",
   "settings.shortcuts.saveFailed": "Kısayollar kaydedilemedi. Tekrar deneyin.",
@@ -3913,7 +4022,7 @@ const trTR: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "Örneğin: English, 简体中文, 日本語",
   "settings.replyLanguageSaveError": "Yanıt dili kaydedilemedi",
   "settings.replyLanguageLocalOnly":
-    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar → Davranış ve araçlar bölümünü açın.",
+    "Yanıt dili yalnızca yerel masaüstü uygulamasında ayarlanabilir. Masaüstü uygulamasında Ayarlar’ı açıp Davranış ve araçlar bölümünü seçin.",
   "settings.memory": "Bellek",
   "settings.personalization.title": "Kişiselleştirme",
   "settings.personalization.description":
@@ -3924,7 +4033,7 @@ const trTR: Record<string, string> = {
   "settings.personalization.saveFailed": "Kaydedilemedi. Günlükleri kontrol edin.",
   "settings.personalization.loadFailed": "Özel talimatlar yüklenemedi. Günlükleri kontrol edin.",
   "settings.personalization.localOnly":
-    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar → Kişiselleştirme bölümünü açın.",
+    "Özel talimatlar yalnızca yerel masaüstü uygulamasında düzenlenebilir. Masaüstü uygulamasında Ayarlar’ı açıp Kişiselleştirme bölümünü seçin.",
   "settings.personalization.unsaved": "Kaydedilmemiş değişiklikler",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -4098,8 +4207,8 @@ const trTR: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "Arayüz yakınlaştırması",
   "sidebar.settings.theme.light": "Açık tema",
-  "sidebar.settings.theme.zai-light": "Açık tema",
-  "sidebar.settings.theme.zai-dark": "Koyu tema",
+  "sidebar.settings.theme.anet-light": "Açık tema",
+  "sidebar.settings.theme.anet-dark": "Koyu tema",
   "sidebar.settings.theme.dark": "Koyu tema",
   "settings.migration.title": "Aktarım",
   "settings.migration.sectionTitle": "Claude geçmişini aktar",
@@ -4574,6 +4683,8 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "Sağlayıcı bulunamadı",
   "settings.modelProvider.addProviderAction": "Sağlayıcı ekle",
   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
+  "settings.modelProvider.firstRunDescription":
+    "Yapılandırılmış bir model sağlayıcısı yok. Bir hazır ayar seçip API anahtarını girin veya özel bir sağlayıcı oluşturun.",
   "settings.modelProvider.templateGroup.other": "Diğer",
   "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",
@@ -5191,8 +5302,6 @@ const trTR: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "Aramanızla eşleşen eklenti yok",
   "settings.plugins.store.installedStrip": "Yüklü",
   "settings.plugins.store.manageInstalled": "Eklentileri yönet",
-  "settings.plugins.store.segment.community": "Topluluk",
-  "settings.plugins.store.communityEmpty": "Henüz topluluk eklentisi yok",
   "settings.plugins.store.ui.open": "Aç",
   "settings.plugins.store.ui.unsupported":
     "Eklenti arayüzü yalnızca masaüstü uygulamasındaki yerel projelerde kullanılabilir.",
@@ -5316,7 +5425,7 @@ const trTR: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "Eklentiyi kaldır",
   "settings.plugins.detail.uninstall": "Kaldır",
   "settings.plugins.detail.update": "Güncelle",
-  "settings.plugins.detail.updateAvailable": "Güncelleme var → v{version}",
+  "settings.plugins.detail.updateAvailable": "Güncelleme var: v{version}",
   "settings.plugins.detail.versionChanged": "Farklı bir sürüm mevcut",
   "settings.plugins.detail.updateNewSessionsNote": "Yeni oturumlarda geçerli olur",
   "settings.plugins.checkForUpdates": "Güncellemeleri denetle",
@@ -6050,7 +6159,7 @@ const trTR: Record<string, string> = {
     "Bağlam sıkıştırma yeniden deneniyor ({attempt}/{maxAttempts})",
   "chat.contextCompaction.skipped": "Bağlam güncel, sıkıştırma gerekmiyor",
   "chat.contextCompaction.completed": "Bağlam sıkıştırıldı",
-  "chat.modelChange.switched": "Model değiştirildi: {from} → {to}",
+  "chat.modelChange.switched": "Model değiştirildi: {from} yerine {to}",
   "chat.modelChange.using": "{model} kullanılıyor",
   "chat.contextCompaction.completedAuto": "Bağlam otomatik olarak sıkıştırıldı",
   "chat.contextCompaction.failed": "Bağlam sıkıştırılamadı",
@@ -6472,6 +6581,7 @@ const trTR: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "oturum modeli",
   "chat.workflowLaunch.settings.defaultLimit": "varsayılan",
   "chat.workflowLaunch.settings.defaultLimitValue": "varsayılan: {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} yerine {to}",
   "chat.toolCall.workflow.save.saving": "İş akışı kaydediliyor",
   "chat.toolCall.workflow.save.saved": "İş akışı kaydedildi",
   "chat.toolCall.workflow.save.overwrite": "üzerine yaz",
@@ -6989,8 +7099,9 @@ const trTR: Record<string, string> = {
     "Sağlayıcı bekleniyor ({reason}) · {seconds} sn sonra yeniden denenecek",
   "chat.toolCall.workflow.run.event.nodeExecuting": "İstek gönderildi",
   "chat.toolCall.workflow.run.event.concurrencyChanged":
-    "Eşzamanlı işlem sayısı {previous} → {next}",
-  "chat.toolCall.workflow.run.event.runCapsChanged": "Eşzamanlı işlem sınırı {previous} → {next}",
+    "Eşzamanlı işlem sayısı {previous} değerinden {next} değerine değişti",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "Eşzamanlı işlem sınırı {previous} değerinden {next} değerine değişti",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "istek hız sınırına ulaşıldı",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "aşırı yük altında",
   "chat.toolCall.workflow.run.throttle.reason.transient": "geçici hata",
@@ -7173,7 +7284,8 @@ const trTR: Record<string, string> = {
   "chat.slash.skills.empty": "Eşleşen beceri yok",
   "chat.slash.subagents.title": "Ajanlar",
   "chat.slash.subagents.empty": "Eşleşen ajan yok",
-  "chat.slash.emptyUnavailable": "Geçerli ANet One Agent oturumu için eğik çizgi komutu yayımlanmadı",
+  "chat.slash.emptyUnavailable":
+    "Geçerli ANet One Agent oturumu için eğik çizgi komutu yayımlanmadı",
   "chat.slash.emptyResults": "Eşleşen eğik çizgi komutu yok",
   "chat.error.connectionLost": "Ajanla bağlantı kesildi",
   "chat.error.runtimeRecycledReconnectFailed":
@@ -7452,7 +7564,7 @@ const trTR: Record<string, string> = {
   "resourceManager.category.base": "Temel hizmetler",
   "resourceManager.category.task": "Görev işlemleri",
   "resourceManager.category.builtinPlugin": "Yerleşik eklentiler",
-  "resourceManager.category.communityPlugin": "Topluluk eklentileri",
+  "resourceManager.category.thirdPartyPlugin": "Üçüncü taraf eklentiler ve MCP sunucuları",
   "resourceManager.empty": "İşlem yok",
   "resourceManager.sampling": "Ölçüm örnekleri alınıyor",
   "resourceManager.column.process": "İşlem",
@@ -8048,6 +8160,8 @@ const trTR: Record<string, string> = {
   "anetLink.approvals.answering": "Yanıt gönderiliyor",
   "anetLink.approvals.contextOnly":
     "Bu istek yalnızca telefonda yanıtlanabilir. Burada reddedilebilir.",
+  "anetLink.approvals.allowElsewhere":
+    "Yüksek riskli isteklere yalnızca bilgisayarın kendisinde veya ANet Inbox ile eşlenmiş bir telefon ya da bilgisayarda izin verilebilir.",
   "anetLink.approvals.outcome.answered": "Bu bilgisayarda yanıtlandı",
   "anetLink.approvals.outcome.closedBy": "{device} üzerinde karar verildi",
   "anetLink.approvals.outcome.closed": "Başka bir cihazda karar verildi",
@@ -8066,6 +8180,8 @@ const trTR: Record<string, string> = {
   "anetLink.answer.expired": "Bu isteğin süresi doldu.",
   "anetLink.answer.unknown": "Bu istek artık mevcut değil.",
   "anetLink.answer.needsConfirmation": "Bu isteğe izin vermeden önce onay gerekiyor.",
+  "anetLink.answer.remoteHighRisk":
+    "Yüksek riskli isteklere uzaktan kumanda üzerinden izin verilemez. Bu isteğe bilgisayarın kendisinde veya ANet Inbox ile eşlenmiş bir telefon ya da bilgisayarda izin verin.",
   "anetLink.answer.refused": "ANet Inbox yanıtı kabul etmedi ({reason}).",
   "anetLink.answer.failed": "Yanıt gönderilemedi. Yeniden deneyin.",
   "anetLink.conversations.title": "Konuşmalar",
@@ -8099,6 +8215,20 @@ const trTR: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox mesajı kabul etmedi ({reason}).",
   "anetLink.compose.failed": "Mesaj gönderilemedi. Yeniden deneyin.",
   "anetLink.compose.tooLong": "Mesaj {max} karakterden uzun.",
+  "anetLink.permissionBridge.setting":
+    "İzin isteklerini ANet Inbox aracılığıyla cihazlarıma gönder",
+  "anetLink.permissionBridge.settingDescription":
+    "Bir ajan izin istediğinde istek, ANet Inbox ile eşlenmiş cihazlara da gönderilir ve ilk yanıt geçerli olur. Cihazlar bir kez izin verebilir veya reddedebilir. ANet Inbox olmadan bu ayarın etkisi yoktur.",
+  "anetLink.permissionBridge.saveError": "Ayar kaydedilemedi.",
+  "anetLink.permissionBridge.allowed":
+    "{tool} için izin ANet Inbox aracılığıyla {device} üzerinde bir kez verildi.",
+  "anetLink.permissionBridge.denied":
+    "{tool} için izin ANet Inbox aracılığıyla {device} üzerinde reddedildi.",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda bir kez verildi.",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
+  ...anetServicesMessagesTrTR,
 };
 
 export default trTR;

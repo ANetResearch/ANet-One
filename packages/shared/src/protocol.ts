@@ -233,7 +233,7 @@ export type PersistedWorkspaceSessionEntry =
 // ── Process Monitor ──
 
 /** 资源管理器分类：基础服务 / 任务进程 / 内置插件 / 社区插件 */
-export type ResourceUsageCategory = "base" | "task" | "builtin-plugin" | "community-plugin";
+export type ResourceUsageCategory = "base" | "task" | "builtin-plugin" | "third-party-plugin";
 
 /** 基础服务分组键；插件分组键为插件名或 MCP server name */
 export type ResourceUsageBaseGroupKey = "main" | "gpu" | "renderer" | "host" | "cli" | "utility";
@@ -327,6 +327,11 @@ export interface AppSettings {
   keepAwakeWhileRunning?: boolean;
   /** 本机 offline push 上报开关，缺省视为开启（spec：docs/web-remote-control/mobile-event-push.md 6.4）。 */
   mobilePushEnabled?: boolean;
+  /**
+   * 经 ANet Inbox 把 Agent 的权限请求发给本人的设备（权限桥，specs/anet-inbox-link.md）；
+   * 缺省视为开启。没有 Inbox 时不起作用。
+   */
+  anetInboxPermissionBridgeEnabled?: boolean;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**

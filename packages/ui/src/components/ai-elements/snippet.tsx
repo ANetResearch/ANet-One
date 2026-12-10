@@ -14,7 +14,6 @@ import {
   InputGroupText,
 } from "../ui/input-group.js";
 import { cn } from "../lib/utils.js";
-import { CheckIcon, CopyIcon } from "lucide-react";
 import type { ComponentProps } from "react";
 import {
   createContext,
@@ -25,6 +24,7 @@ import {
   useRef,
   useState,
 } from "react";
+import { MorphIcon } from "../ui/morph-icon.js";
 
 interface SnippetContextType {
   code: string;
@@ -118,8 +118,6 @@ export const SnippetCopyButton = ({
     [],
   );
 
-  const Icon = isCopied ? CheckIcon : CopyIcon;
-
   return (
     <InputGroupButton
       aria-label="Copy"
@@ -129,7 +127,7 @@ export const SnippetCopyButton = ({
       title="Copy"
       {...props}
     >
-      {children ?? <Icon className="size-3.5" size={14} />}
+      {children ?? <MorphIcon icon={isCopied ? "check" : "copy"} className="size-3.5" size={14} />}
     </InputGroupButton>
   );
 };

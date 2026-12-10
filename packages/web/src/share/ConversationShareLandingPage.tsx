@@ -8,7 +8,7 @@ import {
   type CSSProperties,
   type MouseEvent,
 } from "react";
-import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
+import { ArrowUpRightIcon, MoonIcon } from "lucide-react";
 import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
 import { ANET_ONE_PRODUCT, type ConversationSharePreview } from "@anet-one/shared";
 import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
@@ -20,6 +20,7 @@ import {
   type ConversationSharePreviewErrorKind,
 } from "./conversationSharePreviewClient.js";
 import { resolveShareHeaderView, type ShareHeaderView } from "./shareHeaderLayout.js";
+import { MorphIcon } from "@anet-one/ui/morph-icon";
 
 export type ConversationShareLandingLocale = "zh-CN" | "en-US";
 export type ConversationShareLandingState =
@@ -209,9 +210,8 @@ export function ShareThemeToggle({
   onThemeChange?: (theme: Theme) => void;
 }) {
   const resolvedTheme = resolveTheme(theme);
-  const nextTheme = resolvedTheme === "dark" ? "zai-light" : "zai-dark";
+  const nextTheme = resolvedTheme === "dark" ? "anet-light" : "anet-dark";
   const label = resolvedTheme === "dark" ? copy.switchToLightTheme : copy.switchToDarkTheme;
-  const Icon = resolvedTheme === "dark" ? SunIcon : MoonIcon;
 
   return (
     <button
@@ -222,7 +222,11 @@ export function ShareThemeToggle({
       title={label}
       onClick={() => onThemeChange?.(nextTheme)}
     >
-      <Icon className="size-4" aria-hidden="true" />
+      <MorphIcon
+        icon={resolvedTheme === "dark" ? "sun" : "moon"}
+        className="size-4"
+        aria-hidden="true"
+      />
     </button>
   );
 }
@@ -291,7 +295,7 @@ export function ConversationShareLandingPage({
 }) {
   const resolvedLocale = localeOf(locale);
   const copy = COPY[resolvedLocale];
-  const activeTheme = theme ?? "zai-light";
+  const activeTheme = theme ?? "anet-light";
   // preview 到手后把会话标题写进浏览器标签；main.tsx 只能先给一个语言正确的兜底标题。
   const shareTitle = preview.share.title;
   useEffect(() => {
@@ -720,7 +724,7 @@ export function ConversationShareLandingLoader({
   theme?: Theme;
 }) {
   const [state, setState] = useState<ConversationShareLandingState>({ kind: "loading" });
-  const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "zai-light");
+  const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "anet-light");
   const handleThemeChange = useCallback((nextTheme: Theme) => {
     localStorage.setItem("anet-one-theme", nextTheme);
     setActiveTheme(nextTheme);

@@ -17,7 +17,7 @@ import { aggregateConversationShareBlockingIssues } from "@/conversation-share-i
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
+  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
 const items = Array.from({ length: Number(params.get("items") ?? 9) }, (_, i) => ({
   key: String(i),
   rowId: i + 1,

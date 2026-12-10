@@ -29,7 +29,7 @@ async function seedTaskRows() {
     ).run(projectId, root);
     const insert =
       db.prepare(`INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,provider,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,handoff_pending)
-      VALUES(?,?,?,?,?,?,'glm','local',?,?,?,'custom',?,?,'completed',0,8)`);
+      VALUES(?,?,?,?,?,?,'anet-one-agent','local',?,?,?,'custom',?,?,'completed',0,8)`);
     for (const group of [projectId, null]) {
       for (let index = 0; index < 25; index++) {
         const id = `E2E_WIDTH_${group ?? "TASKS"}_${index}`;
@@ -93,7 +93,7 @@ describe("项目侧栏长标题宽度", () => {
     // 停在会话区，排除标题 hover 动画；连续观察真实 ResizeObserver 循环。
     await $('[data-workspace-conversation-frame="true"]').moveTo();
     const evidence = [];
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         const actions = (
           window as typeof window & { __testActions?: { setTheme(theme: string): void } }

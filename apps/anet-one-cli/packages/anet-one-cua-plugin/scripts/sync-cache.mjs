@@ -97,13 +97,13 @@ for (const entry of ENTRIES) {
 // 函数，把当前平台的 JS/native 运行时放在插件自身 node_modules，避免两条链路漂移。
 stageSharpIntoBundledAgents({
   desktopPackageRoot: resolve(packageRoot, "../../../../packages/desktop"),
-  glmDir: cacheDir,
+  anetOneAgentDir: cacheDir,
   targetPlatform: { os: process.platform, arch: process.arch },
 });
 copied.push("node_modules/sharp runtime");
 stageKoffiIntoBundledAgents({
   koffiPackageRoot: resolve(packageRoot, "../adapters"),
-  glmDir: cacheDir,
+  anetOneAgentDir: cacheDir,
   targetPlatform: { os: process.platform, arch: process.arch },
 });
 copied.push("node_modules/koffi runtime");

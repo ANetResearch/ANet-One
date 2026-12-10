@@ -106,7 +106,7 @@ describe("归档管理", () => {
               )
               .run(id, "arm-cli-scope", id, DEFAULT_WORKSPACE, title, now, updated);
             db.prepare(
-              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'glm',?,?,'local',?,?,1,?,'custom',?,?,'completed',0,?)",
+              "INSERT INTO tasks(workspace_key,workspace_path,task_id,title,provider,created_at,updated_at,host_id,root_path,project_id,archived,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,meta_json) VALUES(?,?,?,?,'anet-one-agent',?,?,'local',?,?,1,?,'custom',?,?,'completed',0,?)",
             ).run(
               DEFAULT_WORKSPACE,
               DEFAULT_WORKSPACE,
@@ -810,10 +810,10 @@ async function captureArchiveLayouts() {
         });
       }, width);
       for (const [locale, theme] of [
-        ["zh-CN", "zai-light"],
-        ["zh-CN", "zai-dark"],
-        ["en-US", "zai-light"],
-        ["en-US", "zai-dark"],
+        ["zh-CN", "anet-light"],
+        ["zh-CN", "anet-dark"],
+        ["en-US", "anet-light"],
+        ["en-US", "anet-dark"],
       ] as const) {
         await browser.execute(
           ({ locale, theme }) => {

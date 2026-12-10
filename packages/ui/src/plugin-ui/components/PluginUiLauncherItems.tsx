@@ -3,11 +3,7 @@ import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { toast } from "@/components/ui/toast.js";
 import { isRemoteWorkspaceIdentity } from "@anet-one/shared";
 import { useRecommendedUiPlugins } from "@/plugin-ui/adapters/useRecommendedUiPlugins.js";
-import {
-  resolveItemDisplayName,
-  resolveItemDescription,
-  resolvePluginStoreSegment,
-} from "@/settings/pluginStoreListing.js";
+import { resolveItemDisplayName, resolveItemDescription } from "@/settings/pluginStoreListing.js";
 import { useEffect, type ReactNode } from "react";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import { PuzzleIcon, type LucideIcon } from "lucide-react";
@@ -193,11 +189,6 @@ export function PluginUiLauncherItems(props: PluginUiLauncherItemsProps) {
             label={title}
             description={
               surface ? resolveItemDisplayName(item, locale) : resolveItemDescription(item, locale)
-            }
-            descriptionTag={
-              resolvePluginStoreSegment(item) === "community"
-                ? intl.formatMessage({ id: "settings.plugins.store.segment.community" })
-                : undefined
             }
             actionLabel={actionLabel}
             loading={isBusy}

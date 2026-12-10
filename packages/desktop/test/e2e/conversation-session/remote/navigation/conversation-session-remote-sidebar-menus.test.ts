@@ -89,7 +89,7 @@ async function waitForDetailsReady() {
 
 async function captureMatrix(state: string, identity: string) {
   for (const locale of ["zh-CN", "en-US"] as const) {
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute(
         (lang, appearance) => {
           const actions = (

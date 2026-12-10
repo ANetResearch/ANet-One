@@ -9,7 +9,10 @@ import { resolvePersistedUiLocale, resolvePersistedUiLocalePreference } from "./
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
-import { ANET_ONE_ENABLED_AGENT_PROVIDERS } from "./anet-one-agent-policy.js";
+import {
+  ANET_ONE_ENABLED_AGENT_PROVIDERS,
+  STORED_AGENT_PROVIDER_VALUES,
+} from "./anet-one-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
 import { normalizeANetOneEndpointOrigin } from "./anetOneEndpoint.js";
 import {
@@ -76,8 +79,8 @@ export const integratedTerminalShellSelectionSchema = z.discriminatedUnion("mode
   }),
 ]);
 const enabledBuiltinAgentCliProvidersSchema = z
-  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 ANet One Agent。
-  .array(z.enum(["claude", "opencode", "gemini", "codex", "glm"]))
+  // 兼容旧 settings：历史列表可能残留三方 CLI provider 或 4.3.0 及更早的运行时 id，解析后统一归一为 ANet One Agent。
+  .array(z.enum(STORED_AGENT_PROVIDER_VALUES))
   .transform(() => [...ANET_ONE_ENABLED_AGENT_PROVIDERS]);
 
 export const postUpdateReleaseNotesPayloadSchema = z.object({
@@ -569,6 +572,8 @@ const appSettingsObjectSchema = z.object({
   // 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4）。
   // 必须声明在完整 schema，否则合并后显式 false 会被剥离。
   mobilePushEnabled: z.boolean().default(true),
+  // 权限桥开关（specs/anet-inbox-link.md）：完整 schema 必须声明，否则显式 false 在合并后被剥离。
+  anetInboxPermissionBridgeEnabled: z.boolean().default(true),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
   desktopWindowSize: desktopWindowSizeSchema.optional(),
   desktopChromiumHardwareAccelerationEnabled: z.boolean().default(true),
@@ -667,6 +672,7 @@ export const appSettingsPatchSchema = z.object({
   closeToTrayOnWindows: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
   mobilePushEnabled: z.boolean().optional(),
+  anetInboxPermissionBridgeEnabled: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),

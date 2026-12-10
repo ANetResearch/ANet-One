@@ -32,7 +32,7 @@ async function seedRows() {
     }
     const insert = db.prepare(
       `INSERT INTO tasks(workspace_key,workspace_path,task_id,title,created_at,updated_at,provider,host_id,root_path,project_id,cli_title,cli_title_source,cli_created_at,cli_updated_at,cli_last_outcome,cli_deleted,handoff_pending,meta_json)
-       VALUES(?,?,?,?,?,?,'glm','local',?,?,?,'custom',?,?,'completed',0,8,?)`,
+       VALUES(?,?,?,?,?,?,'anet-one-agent','local',?,?,?,'custom',?,?,'completed',0,8,?)`,
     );
     for (let index = 0; index < 6; index++) {
       const id = `${projectId}_${index}`;
@@ -126,7 +126,7 @@ describe("侧栏显示更多文字", () => {
         );
         await $('button[aria-label="Toggle sidebar"], button[aria-label="切换侧边栏"]').click();
       }
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await browser.execute((value) => {
           (
             window as Window & { __testActions?: { setTheme(theme: string): void } }

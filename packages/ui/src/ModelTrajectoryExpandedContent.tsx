@@ -1,5 +1,4 @@
 import type { ANetOneModelTrajectoryMessage } from "@anet-one/services";
-import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
@@ -12,6 +11,7 @@ import {
   trajectoryToolMetadata,
   trajectoryToolOutputs,
 } from "@/ModelTrajectoryToolPayload.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 type IntlShape = ReturnType<typeof useANetOneIntl>["intl"];
 
@@ -150,11 +150,7 @@ export function TrajectoryExpandedContent({
             className="rounded-full bg-surface/90 px-2 text-ui-sm shadow-sm supports-[backdrop-filter]:bg-surface/70 supports-[backdrop-filter]:backdrop-blur-md"
             onClick={() => setShowAll((current) => !current)}
           >
-            {showAll ? (
-              <Minimize2Icon className="size-3.5" />
-            ) : (
-              <Maximize2Icon className="size-3.5" />
-            )}
+            <MorphIcon icon={showAll ? "minimize" : "maximize"} className="size-3.5" />
             {intl.formatMessage({
               id: showAll ? "modelTrajectory.collapseContent" : "modelTrajectory.showAll",
             })}

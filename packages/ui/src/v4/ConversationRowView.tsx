@@ -3,6 +3,7 @@ import { GenUiMessageResponse } from "@/gen-ui/index.js";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
 import { expandTopicInputMessages } from "@/v4/topicInputMessages.js";
 import { ConnectedBotGroupDeliveryAction } from "@/v4/BotGroupDeliveryAction.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 /* oxlint-disable eslint(max-lines) -- v4 逐行 row 渲染分发集中收口（每种 row 一个 memo 叶子 + timelineMarker 分隔线），拆分会打散行类型对照。 */
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import {
@@ -16,9 +17,7 @@ import {
   useState,
 } from "react";
 import {
-  CheckIcon,
   Clock,
-  CopyIcon,
   FileIcon,
   InfoIcon,
   PencilIcon,
@@ -311,7 +310,10 @@ const CopyRowAction = memo(function CopyRowAction({
       disabled={text.length === 0}
       onClick={handleCopy}
     >
-      {copied ? <CheckIcon className="size-3.5 text-success" /> : <CopyIcon className="size-3.5" />}
+      <MorphIcon
+        icon={copied ? "check" : "copy"}
+        className={copied ? "size-3.5 text-success" : "size-3.5"}
+      />
     </MessageAction>
   );
 });

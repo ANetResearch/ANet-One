@@ -290,7 +290,7 @@ describe("受管 worktree 任务 manual-review E2E", () => {
       timeout: 30_000,
       timeoutMsg: "侧栏任务行没有显示 worktree 图标",
     });
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         (
           window as Window & { __testActions?: { setTheme(theme: string): void } }

@@ -1,6 +1,6 @@
 import { useUiPluginRecommendations } from "@/plugin-ui/index.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
-/* eslint-disable max-lines -- 商店列表页把搜索/公开-社区-个人分段/Featured/分类折叠聚合成一个连贯浏览面，拆散反而难以维持 1:1 布局。 */
+/* eslint-disable max-lines -- 商店列表页把搜索/公开-个人分段/Featured/分类折叠聚合成一个连贯浏览面，拆散反而难以维持 1:1 布局。 */
 import { useMemo, useState } from "react";
 import type { PluginStoreOrder, ANetOnePluginMarketplaceSummary } from "@anet-one/shared";
 import { isPluginStoreVisible } from "@anet-one/shared";
@@ -13,6 +13,8 @@ import {
   FALLBACK_CATEGORY,
   KNOWN_CATEGORY_LABEL_IDS,
   groupItemsByCategory,
+  isCommunityCatalogItem,
+  PLUGIN_STORE_SEGMENTS,
   resolvePluginStoreSegment,
   isUiPluginItem,
   resolveItemDisplayName,
@@ -58,9 +60,12 @@ export function PluginStoreListView({
   const modeOrder = isOfficeMode ? order?.work : order?.code;
   const keyword = query.trim().toLowerCase();
   const [expandedGroups, setExpandedGroups] = useState<Record<string, boolean>>({});
-  // 旧版会话恢复入口退出市场；统一过滤所有浏览投影，旧缓存/精选也不能重新露出。
-  // 完整 ID 只命中官方插件，插件管理页继续使用原始条目管理已有安装。
-  const items = useMemo(() => allItems.filter((item) => isPluginStoreVisible(item.id)), [allItems]);
+  // 旧版会话恢复入口与官方目录中的社区条目退出市场；统一过滤所有浏览投影，
+  // 旧缓存/精选也不能重新露出。插件管理页继续使用原始条目管理已有安装。
+  const items = useMemo(
+    () => allItems.filter((item) => isPluginStoreVisible(item.id) && !isCommunityCatalogItem(item)),
+    [allItems],
+  );
 
   const segmentItems = useMemo(
     () => items.filter((item) => resolvePluginStoreSegment(item) === segment),
@@ -147,28 +152,15 @@ export function PluginStoreListView({
       {/* 对齐原型：来源分段在左、搜索右对齐同一行；搜索及专区均限定当前来源。 */}
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="flex flex-wrap items-center gap-1.5">
-          <SegmentPill
-            active={segment === "public"}
-            testId="plugin-store-segment-public"
-            label={intl.formatMessage({
-              id: "settings.plugins.store.segment.public",
-            })}
-            onClick={() => onSegmentChange("public")}
-          />
-          <SegmentPill
-            active={segment === "community"}
-            testId="plugin-store-segment-community"
-            label={intl.formatMessage({ id: "settings.plugins.store.segment.community" })}
-            onClick={() => onSegmentChange("community")}
-          />
-          <SegmentPill
-            active={segment === "personal"}
-            testId="plugin-store-segment-personal"
-            label={intl.formatMessage({
-              id: "settings.plugins.store.segment.personal",
-            })}
-            onClick={() => onSegmentChange("personal")}
-          />
+          {PLUGIN_STORE_SEGMENTS.map((candidate) => (
+            <SegmentPill
+              key={candidate}
+              active={segment === candidate}
+              testId={`plugin-store-segment-${candidate}`}
+              label={intl.formatMessage({ id: `settings.plugins.store.segment.${candidate}` })}
+              onClick={() => onSegmentChange(candidate)}
+            />
+          ))}
         </div>
         <SettingsSearchInput
           data-testid="plugin-store-search"
@@ -220,32 +212,19 @@ export function PluginStoreListView({
             <CardGrid items={searchResults} actions={actions} locale={locale} />
           )}
         </StoreSection>
-      ) : segment !== "personal" ? (
-        <>
-          {segment === "community" && segmentItems.length === 0 && !loading ? (
-            <p
-              data-testid="plugin-store-community-empty"
-              className="py-8 text-center text-ui-base text-foreground-subtle"
-            >
-              {intl.formatMessage({ id: "settings.plugins.store.communityEmpty" })}
-            </p>
-          ) : null}
-          {loading ||
-          categoryGroups.length > 0 ||
-          featuredItems.length > 0 ||
-          (segment === "public" && uiItems.length === 0) ? (
-            <PublicSegment
-              actions={actions}
-              categoryGroups={categoryGroups}
-              expandedGroups={expandedGroups}
-              featuredItems={featuredItems}
-              loading={loading}
-              locale={locale}
-              resolveCategoryLabel={resolveCategoryLabel}
-              onToggleGroup={toggleGroup}
-            />
-          ) : null}
-        </>
+      ) : segment === "public" ? (
+        loading || categoryGroups.length > 0 || featuredItems.length > 0 || uiItems.length === 0 ? (
+          <PublicSegment
+            actions={actions}
+            categoryGroups={categoryGroups}
+            expandedGroups={expandedGroups}
+            featuredItems={featuredItems}
+            loading={loading}
+            locale={locale}
+            resolveCategoryLabel={resolveCategoryLabel}
+            onToggleGroup={toggleGroup}
+          />
+        ) : null
       ) : (
         <PersonalSegment
           actions={actions}

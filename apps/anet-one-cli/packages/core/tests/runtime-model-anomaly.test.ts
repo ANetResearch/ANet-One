@@ -116,11 +116,11 @@ describe("AgentRuntime model anomaly guards", () => {
   });
 
   it.each([
-    { finishReason: "other", rawFinishReason: "sensitive" },
-    { finishReason: "content-filter", rawFinishReason: undefined },
+    { finishReason: "other", rawFinishReason: "sensitive", reported: "sensitive" },
+    { finishReason: "content-filter", rawFinishReason: undefined, reported: "content-filter" },
   ])(
     "fails once without retry when the provider content filter blocks output ($finishReason / $rawFinishReason)",
-    async ({ finishReason, rawFinishReason }) => {
+    async ({ finishReason, rawFinishReason, reported }) => {
       const sessionId = createSessionId(`runtime-content-filtered-${finishReason}`);
       const eventStore = createTestSessionEventStore();
       let calls = 0;
@@ -146,8 +146,15 @@ describe("AgentRuntime model anomaly guards", () => {
         },
       );
 
+      // 文案写明 provider 返回了什么：哪个模型、原始终止原因。
+      const message = expect.stringMatching(
+        new RegExp(
+          `^Model output was blocked by the provider's content safety filter\\. ` +
+            `The provider returned no output for \\S+/\\S+ and ended the response with finish reason "${reported}"\\.$`,
+        ),
+      );
       await expect(runtime.executeTurn("trigger content filter")).rejects.toMatchObject({
-        message: "Model output was blocked by the provider's content safety filter.",
+        message,
         retryable: false,
         type: CoreErrorType.ModelError,
       });
@@ -158,8 +165,61 @@ describe("AgentRuntime model anomaly guards", () => {
       expect(turnError?.payload).toMatchObject({
         error: {
           attribution: { reason: "content_filter", source: "provider" },
-          message: "Model output was blocked by the provider's content safety filter.",
+          message,
         },
+      });
+    },
+  );
+
+  // 4.3.0：OpenAI 兼容网关原样透传上游的 refusal 时，SDK 归一成 other；空回复不报错，回合静默结束。
+  it.each([
+    { finishReason: "other", rawFinishReason: "refusal", streaming: false },
+    { finishReason: "other", rawFinishReason: "refusal", streaming: true },
+    // Anthropic 协议：SDK 把 refusal 归一成 content-filter，原始值仍是 refusal。
+    { finishReason: "content-filter", rawFinishReason: "refusal", streaming: true },
+  ])(
+    "reports a model refusal with what the provider returned ($finishReason / $rawFinishReason, streaming $streaming)",
+    async ({ finishReason, rawFinishReason, streaming }) => {
+      const sessionId = createSessionId(`runtime-refusal-${finishReason}-${String(streaming)}`);
+      const eventStore = createTestSessionEventStore();
+      let calls = 0;
+      const response = {
+        finishReason,
+        providerMetadata: { rawFinishReason },
+        usage: { inputTokens: 12_000, outputTokens: 0, totalTokens: 12_000 },
+      };
+
+      const runtime = createTestAgentRuntime(
+        sessionId,
+        streaming ? { modelStreaming: "on" } : {},
+        {
+          eventStore,
+          modelFactory: createTestModelFactory({
+            async generateText() {
+              calls += 1;
+              if (streaming) throw new Error("streaming path expected");
+              return { ...response, text: "" };
+            },
+            async *streamText() {
+              calls += 1;
+              yield { type: "finish", ...response };
+            },
+          } as never),
+        },
+      );
+
+      await expect(runtime.executeTurn("hi")).rejects.toMatchObject({
+        message: expect.stringMatching(
+          /^The model declined to respond\. The provider returned no output for \S+\/\S+ and ended the response with finish reason "refusal" after 12000 input tokens\.$/,
+        ),
+        retryable: false,
+        type: CoreErrorType.ModelError,
+      });
+      expect(calls).toBe(1);
+      const events = await eventStore.getEvents(sessionId);
+      const turnError = events.find((event) => event.type === SessionEventType.TurnError);
+      expect(turnError?.payload).toMatchObject({
+        error: { attribution: { reason: "model_refusal", source: "provider" } },
       });
     },
   );

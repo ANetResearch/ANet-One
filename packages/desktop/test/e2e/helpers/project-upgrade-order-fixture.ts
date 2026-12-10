@@ -1,6 +1,7 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
+import { LEGACY_ANET_ONE_AGENT_RUNTIME_ID } from "@anet-one/shared";
 
 export const PROJECT_UPGRADE_ORDER_SPEC = "conversation-session-project-upgrade-order.test.ts";
 export const SAVED_PROJECT_NAMES = ["z-saved", "b-saved", "empty-saved"];
@@ -8,7 +9,10 @@ export const MIGRATED_REMOTE_NAME = "upgrade-remote";
 export const LEGACY_PINNED_TASK_IDS = ["e2e-legacy-pinned", "e2e-legacy-imported-pinned"];
 export const CURRENT_IMPORTED_TASK_ID = "e2e-current-imported";
 
-/** 旧执行后端与当前后端的导入会话必须分开：migration_source 不决定可见性。 */
+/**
+ * 旧执行后端与当前后端的导入会话必须分开：migration_source 不决定可见性。
+ * 夹具模拟 4.3.0 及更早的库，当前运行时的行带旧运行时标识，由 tasks 迁移 0008 改写。
+ */
 export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string) {
   const insert = db.prepare(`INSERT INTO tasks
     (workspace_key,workspace_path,task_id,title,task_status,provider,migration_source,created_at,updated_at,pinned)
@@ -31,7 +35,7 @@ export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string)
     workspacePath,
     CURRENT_IMPORTED_TASK_ID,
     "E2E_CURRENT_IMPORTED",
-    "glm",
+    LEGACY_ANET_ONE_AGENT_RUNTIME_ID,
     "claudeCode",
     now,
     now,
@@ -96,13 +100,22 @@ export async function seedProjectUpgradeOrderFixture(home: string, settingsFile:
       PRIMARY KEY(workspace_key,task_id));`);
     const insert = db.prepare(`INSERT INTO tasks
       (workspace_key,workspace_path,task_id,title,task_status,provider,created_at,updated_at,archived)
-      VALUES(?,?,?,?,'completed','glm',?,?,1)`);
+      VALUES(?,?,?,?,'completed',?,?,?,1)`);
     const now = Date.now();
-    insert.run(defaultPath, defaultPath, "e2e-system-default", "E2E_SYSTEM_DEFAULT", now, now);
+    const legacyProvider = LEGACY_ANET_ONE_AGENT_RUNTIME_ID;
+    insert.run(
+      defaultPath,
+      defaultPath,
+      "e2e-system-default",
+      "E2E_SYSTEM_DEFAULT",
+      legacyProvider,
+      now,
+      now,
+    );
     db.exec("UPDATE tasks SET archived=0 WHERE task_id='e2e-system-default'");
     for (const name of ["a-history", "archived-history", "deleted-history", "b-saved", "z-saved"]) {
       const path = join(root, name);
-      insert.run(path, path, `e2e-order-${name}`, `E2E_ORDER_${name}`, now, now);
+      insert.run(path, path, `e2e-order-${name}`, `E2E_ORDER_${name}`, legacyProvider, now, now);
     }
     db.exec(
       "UPDATE tasks SET archived=0,pinned=0,unread_at=7 WHERE task_id='e2e-order-a-history'; UPDATE tasks SET deleted=1 WHERE task_id='e2e-order-deleted-history'",

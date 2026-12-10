@@ -1,5 +1,15 @@
 import { useRef, useState, type KeyboardEvent as ReactKeyboardEvent, type ReactNode } from "react";
-import { ArrowUpToLine, Blend, Scan, Type, X } from "lucide-react";
+import {
+  ArrowDown,
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ArrowUpToLine,
+  Blend,
+  Scan,
+  Type,
+  X,
+} from "lucide-react";
 import type { DesignTweakControl } from "@anet-one/design-runtime";
 import {
   TID_BROWSER_DESIGN_INSPECTOR,
@@ -180,18 +190,18 @@ function ElementProperties({
           ))}
           {(
             [
-              ["paddingTop", 0, "↑"],
-              ["paddingRight", 1, "→"],
-              ["paddingBottom", 2, "↓"],
-              ["paddingLeft", 3, "←"],
+              ["paddingTop", 0, ArrowUp],
+              ["paddingRight", 1, ArrowRight],
+              ["paddingBottom", 2, ArrowDown],
+              ["paddingLeft", 3, ArrowLeft],
             ] as const
-          ).map(([key, index, prefix]) => (
+          ).map(([key, index, SideIcon]) => (
             <NumberField
               key={key}
               dataAttribute={{ "data-design-field": key }}
               disabled={disabled}
               label={t(`browser.design.edit.${key}`)}
-              prefix={prefix}
+              prefix={<SideIcon aria-hidden className="size-3.5" />}
               value={padding[index] ?? 0}
               onCommit={(next) => commit("padding")(setPadding(index)(next))}
               onPreview={(next) => preview("padding")(setPadding(index)(next))}

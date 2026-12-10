@@ -86,7 +86,7 @@ if (!sessionStorage.getItem("prepared")) {
     });
 }
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
+  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
 
 function Fixture() {
   const { intl } = useANetOneIntl();
@@ -181,7 +181,7 @@ function Fixture() {
           onSwitchMode={control.handleDraftSwitchMode}
         />
         <ModelConfigSelect
-          modelGroups={buildRegistryModelSelectGroups("glm", view)}
+          modelGroups={buildRegistryModelSelectGroups("anet-one-agent", view)}
           normalizedValue={
             current ? encodeCustomModelValue(current.providerId, current.modelId) : ""
           }

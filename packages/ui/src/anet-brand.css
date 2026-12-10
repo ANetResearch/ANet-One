@@ -55,7 +55,7 @@
     U+A720-A7FF;
 }
 
-/* 字体、圆角与动效：与主题无关。 */
+/* 字体与圆角：与主题无关。 */
 html:root {
   /* Inter 是唯一的拉丁字族；中文依次取 Noto Sans CJK SC、Noto Sans SC 与系统字体。 */
   --font-sans:
@@ -63,22 +63,14 @@ html:root {
     "Microsoft YaHei", system-ui, sans-serif;
   --tracking-label: 0.09em;
 
+  /* 品牌红：只用于一个强调主角（如图表的峰值、领先项），从不表示状态。 */
+  --anet-emphasis: #e60000;
+
   /* 卡片 10 像素圆角。 */
   --radius-xl: 10px;
   --radius-2xl: 14px;
 
-  /* transitions.dev：150 与 250 毫秒，同一条曲线，位移 8 像素。 */
-  --anet-motion-fast: 150ms;
-  --anet-motion-base: 250ms;
-  --anet-motion-ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --anet-motion-offset: 8px;
-  --ease-out: var(--anet-motion-ease);
-  --default-transition-duration: var(--anet-motion-fast);
-  --default-transition-timing-function: var(--anet-motion-ease);
-  --anet-one-reveal-duration: var(--anet-motion-base);
-  --anet-one-reveal-ease: var(--anet-motion-ease);
-  --anet-one-enter-duration: var(--anet-motion-base);
-  --anet-one-enter-ease: var(--anet-motion-ease);
+  /* 动效令牌（transitions.dev）只在 anet-motion.css 中定义。 */
 
   font-family: var(--font-sans);
 }
@@ -105,7 +97,7 @@ html:root svg.lucide[stroke-width="2"] {
 }
 
 /* 深色（缺省）：画布 #0A0B0D，表面 #111316，文字 #F9FAFB，边框 #292C30。 */
-html.theme-zai-dark {
+html.theme-anet-dark {
   --anet-dot-color: rgba(249, 250, 251, 0.08);
   --animated-gradient-text-strong: rgba(249, 250, 251, 1);
   --animated-gradient-text-soft: rgba(249, 250, 251, 0.22);
@@ -243,7 +235,7 @@ html.theme-zai-dark {
 }
 
 /* 浅色：画布 #FFFFFF，表面 #F9FAFB，文字 #111316，边框 #E4E6E9。 */
-html.theme-zai-light {
+html.theme-anet-light {
   --anet-dot-color: rgba(17, 19, 22, 0.08);
   --animated-gradient-text-strong: rgba(17, 19, 22, 1);
   --animated-gradient-text-soft: rgba(17, 19, 22, 0.22);

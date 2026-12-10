@@ -1,5 +1,118 @@
+import { anetServicesMessagesJaJP } from "@/anet-services/messages/ja-JP.js";
 /** Japanese translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const jaJP: Record<string, string> = {
+  // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
+  "anetComponents.title": "コンポーネント",
+  "anetComponents.description":
+    "ANet One に同梱され、このコンピューターを ANet ネットワークに接続するプログラムです。現在のユーザーにインストールされ、管理者権限は不要です。",
+  "anetComponents.loading": "インストール済みのコンポーネントを読み取っています",
+  "anetComponents.loadFailed": "コンポーネントの状態を読み取れません（{reason}）。",
+  "anetComponents.retry": "再確認",
+  "anetComponents.availability.notIncluded":
+    "このビルドの ANet One には ANet コンポーネントが含まれていません。以前にインストールされたコンポーネントを以下に示します。",
+  "anetComponents.availability.unsupported":
+    "このシステムでは ANet コンポーネントを利用できません。",
+  "anetComponents.availability.invalid":
+    "このビルドのコンポーネント一覧を読み取れません（{detail}）。",
+  "anetComponents.automatic.label": "ANet コンポーネントを自動的にインストールおよび更新する",
+  "anetComponents.automatic.description":
+    "ANet One の初回起動時、および新しいバージョンを含む更新の後に、同梱のコンポーネントをバックグラウンドでインストールします。ここでアンインストールしたコンポーネントは自動的に再インストールされません。",
+  "anetComponents.about.anet":
+    "anet デーモンは、ANet ネットワーク上でのこのコンピューターの ID を提供し、エージェントとデバイスの間で署名付きメッセージを運びます。",
+  "anetComponents.about.anet-local":
+    "ANet Local は ANet Card にローカルのモデルとサービスを提供し、このコンピューターの anet ノードを構成します。",
+  "anetComponents.about.anet-inbox":
+    "ANet Inbox は、このコンピューター上のエージェントとお使いのデバイスを結び付けます。通知、判断の依頼、タスクを扱います。",
+  "anetComponents.state.unsupported": "このシステムでは利用できません",
+  "anetComponents.state.not-carried": "未インストール。このビルドには含まれていません",
+  "anetComponents.state.not-installed": "未インストール。バージョン {carried} が含まれています",
+  "anetComponents.state.up-to-date": "バージョン {installed}、最新です",
+  "anetComponents.state.update-available":
+    "バージョン {installed}。バージョン {carried} が含まれています",
+  "anetComponents.state.newer-installed":
+    "バージョン {installed}。同梱のバージョン {carried} より新しいバージョンです",
+  "anetComponents.state.version-unknown": "インストール済み。バージョンを読み取れません",
+  "anetComponents.state.files-differ": "バージョン {installed}。ファイルが同梱のコピーと異なります",
+  "anetComponents.state.installed": "バージョン {installed}",
+  "anetComponents.state.installed-unknown": "インストール済み",
+  "anetComponents.running.yes": "実行中",
+  "anetComponents.running.no": "停止中",
+  "anetComponents.location": "場所",
+  "anetComponents.heldBack": "ANet One でアンインストール済み。自動的にはインストールされません",
+  "anetComponents.action.install": "インストール",
+  "anetComponents.action.update": "更新",
+  "anetComponents.action.repair": "修復",
+  "anetComponents.action.uninstall": "アンインストール",
+  "anetComponents.uninstall.title": "{name} をアンインストールしますか？",
+  "anetComponents.uninstall.anet":
+    "プログラムは {path} に移動されます。~/.anet のノードデータは保持され、実行中のデーモンは停止されるまで動作を続けます。ANet Inbox と ANet Local は anet デーモンを使用します。",
+  "anetComponents.uninstall.anet-inbox":
+    "ANet Inbox は機能の宣言を取り下げ、ログイン時に起動しなくなります。プログラムは {path} に移動され、~/.anet-inbox のデータは保持されます。",
+  "anetComponents.uninstall.anet-local":
+    "ANet Local に終了を依頼し、{path} に移動します。データと設定は保持されます。",
+  "anetComponents.uninstall.noReinstall": "以後、自動的にはインストールされません。",
+  "anetComponents.uninstall.confirm": "アンインストール",
+  "anetComponents.result.installed": "{name} をインストールしました。",
+  "anetComponents.result.repaired": "{name} を修復しました。",
+  "anetComponents.result.uninstalled":
+    "{name} をアンインストールしました。データは保持されています。",
+  "anetComponents.result.unchanged": "{name} に変更は不要です。",
+  "anetComponents.result.failed": "{name} は変更されていません。以前の状態が保持されています。",
+  "anetComponents.result.busy": "別のインストールが進行中です。完了後に再試行してください。",
+  "anetComponents.result.unavailable": "このビルドには {name} が含まれていません。",
+  "anetComponents.result.keyStep": "{step}：{reason}。",
+  "anetComponents.details.show": "手順を表示",
+  "anetComponents.details.hide": "手順を隠す",
+  "anetComponents.step.check": "インストール済みのバージョンを確認",
+  "anetComponents.step.verify-source": "同梱ファイルを検証",
+  "anetComponents.step.prepare-target": "インストール先フォルダーを準備",
+  "anetComponents.step.copy": "コピー",
+  "anetComponents.step.verify-copy": "コピーを検証",
+  "anetComponents.step.quit-app": "実行中のアプリケーションを終了",
+  "anetComponents.step.backup": "以前のバージョンを保持",
+  "anetComponents.step.replace": "置き換え",
+  "anetComponents.step.register-service": "サービスを登録",
+  "anetComponents.step.unregister-service": "サービスを取り下げ",
+  "anetComponents.step.open-app": "アプリケーションを起動",
+  "anetComponents.step.login-item": "ログイン時に起動",
+  "anetComponents.step.remove": "削除",
+  "anetComponents.step.remember-choice": "選択を記録",
+  "anetComponents.outcome.done": "完了",
+  "anetComponents.outcome.skipped": "スキップ",
+  "anetComponents.outcome.failed": "失敗",
+  "anetComponents.code.not-writable": "フォルダーに書き込めません",
+  "anetComponents.code.checksum-mismatch": "SHA-256 チェックサムが一致しません",
+  "anetComponents.code.source-missing": "同梱ファイルがありません",
+  "anetComponents.code.same-version": "同じバージョンがインストールされています",
+  "anetComponents.code.newer-version": "より新しいバージョンがインストールされています",
+  "anetComponents.code.unknown-version": "インストール済みのバージョンを読み取れません",
+  "anetComponents.code.older-version": "古いバージョンがインストールされています",
+  "anetComponents.code.files-match": "インストール済みのファイルは一致しています",
+  "anetComponents.code.files-differ": "インストール済みのファイルが異なります",
+  "anetComponents.code.not-installed": "未インストール",
+  "anetComponents.code.nothing-to-keep": "以前のバージョンはありません",
+  "anetComponents.code.not-running": "停止中",
+  "anetComponents.code.was-not-running": "以前から停止していました",
+  "anetComponents.code.still-running": "アプリケーションが終了しませんでした",
+  "anetComponents.code.no-interface": "ANet Local のローカルインターフェースを利用できません",
+  "anetComponents.code.not-offered": "ANet Local はこの設定を提供していません",
+  "anetComponents.code.timeout": "コマンドが制限時間内に完了しませんでした",
+  "anetComponents.code.command-failed": "コマンドがエラーを報告しました",
+  "anetComponents.code.held-back": "今後は自動的にインストールされません",
+  "anetComponents.code.cleared": "自動更新を再開します",
+  "anetComponents.code.data-kept": "データは保持されています",
+  "anetComponents.code.interface": "ローカルインターフェース経由",
+  "anetComponents.code.apple-event": "標準の終了要求経由",
+  "anetComponents.code.enabled": "オン",
+  "anetComponents.code.disabled": "オフ",
+  "anetComponents.notice.installing": "ANet コンポーネントをインストールしています：{items}",
+  "anetComponents.notice.progress": "{total} 件中 {finished} 件完了",
+  "anetComponents.notice.installed": "ANet コンポーネントをインストールしました：{items}",
+  "anetComponents.notice.failed":
+    "{total} 件中 {failed} 件の ANet コンポーネントをインストールできませんでした",
+  "anetComponents.notice.failedHint": "失敗した手順は「コンポーネント」セクションに表示されます。",
+  "anetComponents.notice.view": "表示",
+  "anetComponents.notice.dismiss": "閉じる",
   "newTab.unavailable": "この環境では利用できません",
   "newTab.open": "開く",
   "newTab.recent": "最近開いたサイト",
@@ -776,7 +889,8 @@ const jaJP: Record<string, string> = {
   "conversationShare.readonly.changes": "変更",
   "conversationShare.readonly.artifactPreview": "ファイルをダウンロード",
   "conversation.row.unreadable": "この内容の表示には新しいバージョンの ANet One が必要です",
-  "conversationShare.readonly.unsupportedRows": "一部の内容は新しいバージョンの ANet One が必要です",
+  "conversationShare.readonly.unsupportedRows":
+    "一部の内容は新しいバージョンの ANet One が必要です",
   "conversationShare.workflowSnapshot":
     "ツール実行時点のスナップショット。リアルタイムには更新されません",
   "conversationShare.shareTitle": "共有タイトル",
@@ -1660,7 +1774,7 @@ const jaJP: Record<string, string> = {
   "browser.loadError.title": "このページを開けませんでした",
   "browser.loadError.certTitle": "このサイトの HTTPS 証明書は信頼されていません",
   "browser.loadError.certHint":
-    "このアドレスを信頼できる場合は、設定 → ブラウザ → セキュリティで「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
+    "このアドレスを信頼できる場合は、ブラウザ設定の「セキュリティ」で「証明書エラーを無視」を有効にし、アプリを再起動してからアクセスしてください。",
   "browser.loadError.retry": "再読み込み",
   "browser.resizeDuringOperationWarning":
     "ブラウザのサイズが変更されました。現在の自動操作に影響する可能性があります",
@@ -3037,7 +3151,7 @@ const jaJP: Record<string, string> = {
   "settings.source.update": "更新",
   "settings.source.updateNow": "今すぐ更新",
   "sourceServer.updateAvailableToast":
-    "{source}に更新があります\nデバイス {current} → {available}。",
+    "{source}に更新があります\nデバイスのバージョン {current}、利用可能なバージョン {available}。",
   "sourceServer.updateRequiredToast":
     "{source}は接続する前に更新が必要です\n現在 {current}、必要 {available}。",
   "sourceServer.updateStartedToast": "{source}を更新中…",
@@ -3054,7 +3168,7 @@ const jaJP: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "{source}のリモートサービスを再起動できませんでした。詳細を確認してください。",
   "sourceServer.controllerUpdateAvailableToast":
-    "{source} 向けの ANet One の更新があります\nデスクトップ {current} → {available}。この Source に合わせて ANet One を更新してください。",
+    "{source} 向けの ANet One の更新があります\nデスクトップのバージョン {current}、利用可能なバージョン {available}。この Source に合わせて ANet One を更新してください。",
   "settings.source.forceUpdate": "強制更新",
   "settings.source.forceUpdateTitle": "このデバイスを強制更新しますか？",
   "settings.source.forceUpdateDescription":
@@ -3385,8 +3499,8 @@ const jaJP: Record<string, string> = {
   "settings.themeModeDescription": "ライト、ダーク、またはシステムのテーマに従うかを選択します。",
   "settings.themeMode.light": "ライト",
   "settings.themeMode.dark": "ダーク",
-  "settings.themeMode.zai-light": "ライト",
-  "settings.themeMode.zai-dark": "ダーク",
+  "settings.themeMode.anet-light": "ライト",
+  "settings.themeMode.anet-dark": "ダーク",
   "settings.themeMode.system": "システム",
   "settings.appearanceTitle": "外観",
   "settings.shortcuts.saveFailed": "ショートカットを保存できませんでした。もう一度お試しください。",
@@ -3500,7 +3614,7 @@ const jaJP: Record<string, string> = {
   "settings.replyLanguagePlaceholder": "例：日本語、English、简体中文",
   "settings.replyLanguageSaveError": "応答言語を保存できませんでした",
   "settings.replyLanguageLocalOnly":
-    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで 設定 → 動作とツール を開いてください。",
+    "応答言語はローカルのデスクトップでのみ設定できます。デスクトップアプリで「設定」を開き、「動作とツール」を選択してください。",
   "settings.memory": "メモリ",
   "settings.personalization.title": "パーソナライズ",
   "settings.personalization.description":
@@ -3512,7 +3626,7 @@ const jaJP: Record<string, string> = {
   "settings.personalization.loadFailed":
     "カスタム指示を読み込めませんでした。ログを確認してください",
   "settings.personalization.localOnly":
-    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで 設定 → パーソナライズ を開いてください。",
+    "カスタム指示はローカルのデスクトップでのみ編集できます。デスクトップアプリで「設定」を開き、「パーソナライズ」を選択してください。",
   "settings.personalization.unsaved": "未保存の変更",
   "settings.personalization.sizeCount": "{used} / {limit}",
   "settings.personalization.sizeOverLimit":
@@ -3692,8 +3806,8 @@ const jaJP: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "インターフェースのズーム",
   "sidebar.settings.theme.light": "ライトテーマ",
-  "sidebar.settings.theme.zai-light": "ライトテーマ",
-  "sidebar.settings.theme.zai-dark": "ダークテーマ",
+  "sidebar.settings.theme.anet-light": "ライトテーマ",
+  "sidebar.settings.theme.anet-dark": "ダークテーマ",
   "sidebar.settings.theme.dark": "ダークテーマ",
   "settings.migration.title": "移行",
   "settings.migration.sectionTitle": "Claude 履歴の移行",
@@ -3837,7 +3951,8 @@ const jaJP: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "証明書の設定を保存しました。反映にはアプリの再起動が必要です。",
   "settings.browser.data.section": "ブラウザデータ",
-  "settings.browser.desktopOnly": "ブラウザデータは ANet One デスクトップアプリでのみ管理できます。",
+  "settings.browser.desktopOnly":
+    "ブラウザデータは ANet One デスクトップアプリでのみ管理できます。",
   "settings.browser.otherBrowser.defaultBrowser": "既定のブラウザ",
   "settings.browser.otherBrowser.defaultBrowserDescription":
     "内蔵ブラウザか、Google Chrome などの外部ブラウザを選択します。",
@@ -4165,6 +4280,8 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.catalogProviderEmpty": "プロバイダーが見つかりません",
   "settings.modelProvider.addProviderAction": "プロバイダーを追加",
   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
+  "settings.modelProvider.firstRunDescription":
+    "モデルプロバイダーが構成されていません。プリセットを選択して API Key を入力するか、カスタムプロバイダーを作成してください。",
   "settings.modelProvider.templateGroup.other": "その他",
   "settings.modelProvider.templateGroup.recommended": "プリセット",
   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
@@ -4781,8 +4898,6 @@ const jaJP: Record<string, string> = {
   "settings.plugins.store.searchEmpty": "検索に一致するプラグインはありません",
   "settings.plugins.store.installedStrip": "インストール済み",
   "settings.plugins.store.manageInstalled": "プラグインを管理",
-  "settings.plugins.store.segment.community": "コミュニティ",
-  "settings.plugins.store.communityEmpty": "コミュニティプラグインはまだありません",
   "settings.plugins.store.ui.open": "開く",
   "settings.plugins.store.ui.unsupported":
     "プラグイン UI はローカルのデスクトッププロジェクトでのみ利用できます。",
@@ -4899,7 +5014,7 @@ const jaJP: Record<string, string> = {
   "settings.plugins.installedMarketplace.uninstall": "プラグインをアンインストール",
   "settings.plugins.detail.uninstall": "アンインストール",
   "settings.plugins.detail.update": "更新",
-  "settings.plugins.detail.updateAvailable": "アップデートがあります → v{version}",
+  "settings.plugins.detail.updateAvailable": "アップデートがあります（v{version}）",
   "settings.plugins.detail.versionChanged": "別のバージョンが利用可能です",
   "settings.plugins.detail.updateNewSessionsNote": "新しいセッションで有効になります",
   "settings.plugins.checkForUpdates": "アップデートを確認",
@@ -5605,7 +5720,7 @@ const jaJP: Record<string, string> = {
   "chat.contextCompaction.retrying": "コンテキストの圧縮を再試行中（{attempt}/{maxAttempts}）",
   "chat.contextCompaction.skipped": "コンテキストは最新のため、圧縮は不要です",
   "chat.contextCompaction.completed": "コンテキストを圧縮しました",
-  "chat.modelChange.switched": "モデルを切り替えました {from} → {to}",
+  "chat.modelChange.switched": "モデルを {from} から {to} に切り替えました",
   "chat.modelChange.using": "{model}を使用中",
   "chat.contextCompaction.completedAuto": "コンテキストを自動的に圧縮しました",
   "chat.contextCompaction.failed": "コンテキストの圧縮に失敗しました",
@@ -6006,6 +6121,7 @@ const jaJP: Record<string, string> = {
   "chat.workflowLaunch.settings.sessionModel": "セッションのモデル",
   "chat.workflowLaunch.settings.defaultLimit": "デフォルト",
   "chat.workflowLaunch.settings.defaultLimitValue": "デフォルト {n}",
+  "chat.workflowLaunch.settings.changedValue": "{from} から {to}",
   // ── 可复用工作流（docs/dynamic-workflow/launch.md）：SaveWorkflow / ListSavedWorkflows
   // 的聊天卡。overwrite 这个词由保存确认窗共用——同一次保存在两个面上必须同名，
   // 照 run 卡复用 chat.toolCall.workflow.run.status.* 词汇表的同一条先例。
@@ -6541,9 +6657,11 @@ const jaJP: Record<string, string> = {
   "chat.toolCall.workflow.run.event.nodeWaitingBackoff":
     "プロバイダーを待機中（{reason}）· {seconds}秒後に再試行",
   "chat.toolCall.workflow.run.event.nodeExecuting": "リクエストを送信しました",
-  "chat.toolCall.workflow.run.event.concurrencyChanged": "同時実行数 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.concurrencyChanged":
+    "同時実行数を {previous} から {next} に変更しました",
   // 上一条是治理器在压共享桶；这一条是用户改了这次 run 自己的上限（就地生效，不另起一次运行）。
-  "chat.toolCall.workflow.run.event.runCapsChanged": "同時実行数の上限 {previous} → {next}",
+  "chat.toolCall.workflow.run.event.runCapsChanged":
+    "同時実行数の上限を {previous} から {next} に変更しました",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "レート制限",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "過負荷",
   "chat.toolCall.workflow.run.throttle.reason.transient": "一時的なエラー",
@@ -6973,7 +7091,8 @@ const jaJP: Record<string, string> = {
   "anet-one.error.TASK_OWNED_BY_OTHER_HOST":
     "このタスクは、接続中の別のビューですでに実行されています。",
   "anet-one.error.STALE_TASK_OWNER_COMMAND": "この操作は古い実行に属するため、無視されました。",
-  "anet-one.error.NO_ACTIVE_TASK_OWNER": "この操作に対応できるアクティブなタスクオーナーがいません。",
+  "anet-one.error.NO_ACTIVE_TASK_OWNER":
+    "この操作に対応できるアクティブなタスクオーナーがいません。",
   "anet-one.error.OWNER_COMMAND_FAILED": "タスクオーナーはこの操作を完了できませんでした。",
   "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "現在の添付ファイルは 1 回のリクエストには大きすぎます。添付ファイルを削除または圧縮してから、もう一度お試しください。",
@@ -7042,7 +7161,7 @@ const jaJP: Record<string, string> = {
   "resourceManager.category.base": "基本サービス",
   "resourceManager.category.task": "タスクプロセス",
   "resourceManager.category.builtinPlugin": "組み込みプラグイン",
-  "resourceManager.category.communityPlugin": "コミュニティプラグイン",
+  "resourceManager.category.thirdPartyPlugin": "サードパーティ製プラグインと MCP サーバー",
   "resourceManager.empty": "プロセスはありません",
   "resourceManager.sampling": "メトリクスをサンプリング中",
   "resourceManager.column.process": "プロセス",
@@ -7645,6 +7764,8 @@ const jaJP: Record<string, string> = {
   "anetLink.approvals.answering": "回答を送信しています",
   "anetLink.approvals.contextOnly":
     "このリクエストはスマートフォンでのみ回答できます。ここでは拒否できます。",
+  "anetLink.approvals.allowElsewhere":
+    "高リスクのリクエストは、コンピューター本体、または ANet Inbox とペアリングされたスマートフォンやコンピューターでのみ許可できます。",
   "anetLink.approvals.outcome.answered": "このコンピューターで回答済み",
   "anetLink.approvals.outcome.closedBy": "{device} で決定済み",
   "anetLink.approvals.outcome.closed": "別のデバイスで決定済み",
@@ -7664,6 +7785,8 @@ const jaJP: Record<string, string> = {
   "anetLink.answer.expired": "このリクエストは期限切れです。",
   "anetLink.answer.unknown": "このリクエストは存在しません。",
   "anetLink.answer.needsConfirmation": "このリクエストを許可するには確認が必要です。",
+  "anetLink.answer.remoteHighRisk":
+    "リモートコントロールでは高リスクのリクエストを許可できません。コンピューター本体、または ANet Inbox とペアリングされたスマートフォンやコンピューターで許可してください。",
   "anetLink.answer.refused": "ANet Inbox は回答を受け付けませんでした（{reason}）。",
   "anetLink.answer.failed": "回答を送信できませんでした。もう一度お試しください。",
   "anetLink.conversations.title": "会話",
@@ -7697,6 +7820,19 @@ const jaJP: Record<string, string> = {
   "anetLink.compose.refused": "ANet Inbox はメッセージを受け付けませんでした（{reason}）。",
   "anetLink.compose.failed": "メッセージを送信できませんでした。もう一度お試しください。",
   "anetLink.compose.tooLong": "メッセージが {max} 文字を超えています。",
+  "anetLink.permissionBridge.setting": "ANet Inbox 経由で権限リクエストを自分のデバイスに送信する",
+  "anetLink.permissionBridge.settingDescription":
+    "エージェントが権限を求めると、リクエストは ANet Inbox とペアリングされたデバイスにも送信され、最初の回答が適用されます。デバイスでは 1 回だけ許可するか、拒否できます。ANet Inbox がない場合、この設定は効果がありません。",
+  "anetLink.permissionBridge.saveError": "設定を保存できませんでした。",
+  "anetLink.permissionBridge.allowed":
+    "{tool} の権限は ANet Inbox 経由で {device} により 1 回だけ許可されました。",
+  "anetLink.permissionBridge.denied":
+    "{tool} の権限は ANet Inbox 経由で {device} により拒否されました。",
+  "anetLink.permissionBridge.allowedOnDevice":
+    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより 1 回だけ許可されました。",
+  "anetLink.permissionBridge.deniedOnDevice":
+    "{tool} の権限は ANet Inbox 経由でペアリングされたデバイスにより拒否されました。",
+  ...anetServicesMessagesJaJP,
 };
 
 export default jaJP;

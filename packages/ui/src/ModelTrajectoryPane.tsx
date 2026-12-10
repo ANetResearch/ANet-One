@@ -1,12 +1,5 @@
 import { useCallback, useDeferredValue, useMemo, useRef, useState } from "react";
-import {
-  FolderOpenIcon,
-  Maximize2Icon,
-  Minimize2Icon,
-  RefreshCwIcon,
-  SearchIcon,
-  XIcon,
-} from "lucide-react";
+import { FolderOpenIcon, RefreshCwIcon, SearchIcon, XIcon } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { cn } from "@/components/lib/utils.js";
@@ -35,6 +28,7 @@ import {
 } from "@/ModelTrajectoryTimeline.js";
 import type { TrajectoryVisualRole } from "@/ModelTrajectoryRoleStyles.js";
 import { EmptyState, summarizeRecords } from "@/ModelTrajectoryPaneParts.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function ModelTrajectoryPane({
   taskId,
@@ -214,11 +208,7 @@ export function ModelTrajectoryPane({
               aria-label={toggleAllLabel}
               title={toggleAllLabel}
             >
-              {willExpandAll ? (
-                <Maximize2Icon className="size-3.5" />
-              ) : (
-                <Minimize2Icon className="size-3.5" />
-              )}
+              <MorphIcon icon={willExpandAll ? "maximize" : "minimize"} className="size-3.5" />
             </Button>
           ) : null}
           {sourceDirectory ? (

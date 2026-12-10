@@ -1,3 +1,4 @@
+import type { Event } from "@anet-one/rpc";
 import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
@@ -173,6 +174,23 @@ export interface ANetInboxSendResult {
   readonly reason: string | null;
 }
 
+/**
+ * 权限桥：ANet One 自己的 Agent 运行时的一次权限请求由本人的设备经 Inbox 决定，
+ * 本机请求已按该决定回答，弹窗随之关闭。
+ */
+export interface ANetInboxPermissionAnswer {
+  readonly workspacePath: string;
+  readonly workspaceIdentity: string | null;
+  readonly sessionId: string;
+  /** 运行时的业务 requestId（≡ v4 interactionId）。 */
+  readonly requestId: string;
+  readonly toolName: string;
+  /** allowed：允许一次；denied：拒绝。 */
+  readonly decision: "allowed" | "denied";
+  /** 作出决定的设备名称；Inbox 未给出时为 null。 */
+  readonly device: string | null;
+}
+
 export interface IANetInboxService {
   getStatus(): Promise<ANetInboxReply<{ readonly inbox: ANetInboxIdentity }>>;
   listDevices(): Promise<ANetInboxReply<{ readonly devices: readonly ANetInboxDevice[] }>>;
@@ -183,7 +201,12 @@ export interface IANetInboxService {
   sendMessage(
     request: ANetInboxSendRequest,
   ): Promise<ANetInboxReply<{ readonly sent: ANetInboxSendResult }>>;
+  /** 权限桥：设备的回答已交给本机的权限请求（界面据此说明由哪台设备回答）。 */
+  readonly onDidAnswerPermission: Event<ANetInboxPermissionAnswer>;
 }
+
+/** 手机远控经 Host 回答时 Host 给出的拒绝原因：高风险请求只能在电脑或本人设备上允许。 */
+export const ANET_INBOX_REMOTE_HIGH_RISK_REFUSAL = "remote_high_risk";
 
 export const IANetInboxService = createServiceDescriptor<IANetInboxService>(
   ServiceChannels.ANetInbox,

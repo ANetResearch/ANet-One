@@ -457,7 +457,7 @@ describe("草稿模型迁移（服务端规则）", () => {
       ).__testActions;
       if (!actions?.setTheme) throw new Error("缺少主题测试入口");
       actions.setTheme(theme);
-    }, "zai-light");
+    }, "anet-light");
     await startDraftFromProject(DEFAULT_WORKSPACE);
     await waitForComposerModel(OFFICIAL_PROVIDER_ID, TARGET_MODEL, "r3 规则没有生效");
     await expectGuideAndDismiss(3, NOTICE_EN);

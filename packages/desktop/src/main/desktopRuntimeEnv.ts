@@ -4,6 +4,7 @@ import { homedir } from "node:os";
 import { join, resolve, win32 } from "node:path";
 import type { ConnectOptions } from "@anet-one/server/remote";
 import { listSSHConfigAliasesFromLocalConfig } from "@anet-one/services/node";
+import { ANET_ONE_COMPONENTS_BUNDLE_DIR_ENV } from "@anet-one/services/node";
 import { DEV_HELPER_APP_NAME, HELPER_APP_NAME } from "@anet-one/anet-one-cua/broker/helperConstants";
 import {
   ANET_ONE_APP_VERSION_ENV,
@@ -604,5 +605,10 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
       : {}),
     ...(resolvedAgentBinaryPath ? { [agentBinaryEnvVar]: resolvedAgentBinaryPath } : {}),
     ...(resolvedLarkCliBinaryPath ? { ANET_ONE_LARK_CLI_BINARY: resolvedLarkCliBinaryPath } : {}),
+    // 随包 ANet 组件（specs/anet-components.md）：打包后固定为 Resources/anet-components，覆盖继承值，
+    // 本机环境变量不能让发布包从别处安装程序；开发态只沿用开发者自己设置的值。
+    ...(packagedDesktop
+      ? { [ANET_ONE_COMPONENTS_BUNDLE_DIR_ENV]: join(process.resourcesPath, "anet-components") }
+      : {}),
   };
 }

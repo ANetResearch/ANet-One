@@ -33,33 +33,45 @@ const PANEL_FRAME: IconNode[number] = [
   },
 ];
 
-export const PanelLeftExpanded = createLucideIcon("PanelLeftExpanded", [
+// 面板图形同时导出图形数据，供状态切换时的形变图标（components/ui/morph-icon.tsx）使用。
+export const PANEL_LEFT_EXPANDED_NODE: IconNode = [
   PANEL_FRAME,
   ["path", { d: "M9 3V21", key: "divider" }],
-]);
-
-export const PanelLeftCollapsed = createLucideIcon("PanelLeftCollapsed", [
+];
+export const PANEL_LEFT_COLLAPSED_NODE: IconNode = [
   PANEL_FRAME,
   ["path", { d: "M7 7V17", key: "divider" }],
-]);
-
-export const PanelRightExpanded = createLucideIcon("PanelRightExpanded", [
+];
+export const PANEL_RIGHT_EXPANDED_NODE: IconNode = [
   PANEL_FRAME,
   ["path", { d: "M15 3V21", key: "divider" }],
-]);
-
-export const PanelRightCollapsed = createLucideIcon("PanelRightCollapsed", [
+];
+export const PANEL_RIGHT_COLLAPSED_NODE: IconNode = [
   PANEL_FRAME,
   ["path", { d: "M17 7V17", key: "divider" }],
-]);
+];
+
+export const PanelLeftExpanded = createLucideIcon("PanelLeftExpanded", PANEL_LEFT_EXPANDED_NODE);
+export const PanelLeftCollapsed = createLucideIcon("PanelLeftCollapsed", PANEL_LEFT_COLLAPSED_NODE);
+export const PanelRightExpanded = createLucideIcon("PanelRightExpanded", PANEL_RIGHT_EXPANDED_NODE);
+export const PanelRightCollapsed = createLucideIcon(
+  "PanelRightCollapsed",
+  PANEL_RIGHT_COLLAPSED_NODE,
+);
 
 // 完整视图入口与退出使用相向的直角，保持用户提供的路径。
-export const PanelFullViewEnter = createLucideIcon("PanelFullViewEnter", [
+export const PANEL_FULL_VIEW_ENTER_NODE: IconNode = [
   ["path", { d: "M13 5H19V11", key: "top" }],
   ["path", { d: "M11 19H5V13", key: "bottom" }],
-]);
+];
 
-export const PanelFullViewExit = createLucideIcon("PanelFullViewExit", [
+export const PANEL_FULL_VIEW_EXIT_NODE: IconNode = [
   ["path", { d: "M20 10H14V4", key: "top" }],
   ["path", { d: "M4 14H10V20", key: "bottom" }],
-]);
+];
+
+export const PanelFullViewEnter = createLucideIcon(
+  "PanelFullViewEnter",
+  PANEL_FULL_VIEW_ENTER_NODE,
+);
+export const PanelFullViewExit = createLucideIcon("PanelFullViewExit", PANEL_FULL_VIEW_EXIT_NODE);

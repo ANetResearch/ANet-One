@@ -3,7 +3,7 @@
 import { Button } from "../ui/button.js";
 import { Spinner } from "../ui/spinner.js";
 import { cn } from "../lib/utils.js";
-import { MicIcon, SquareIcon } from "lucide-react";
+import { MorphIcon } from "../ui/morph-icon.js";
 import type { ComponentProps } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -309,7 +309,7 @@ export const SpeechInput = ({
       {/* Main record button */}
       <Button
         className={cn(
-          "relative z-10 rounded-full transition-all duration-300",
+          "relative z-10 rounded-full transition-all duration-quick",
           isListening
             ? "bg-destructive text-white hover:bg-destructive/80 hover:text-white"
             : "bg-primary text-primary-foreground hover:bg-primary/80 hover:text-primary-foreground",
@@ -319,9 +319,11 @@ export const SpeechInput = ({
         onClick={toggleListening}
         {...props}
       >
-        {isProcessing && <Spinner />}
-        {!isProcessing && isListening && <SquareIcon className="size-4" />}
-        {!(isProcessing || isListening) && <MicIcon className="size-4" />}
+        {isProcessing ? (
+          <Spinner />
+        ) : (
+          <MorphIcon icon={isListening ? "square" : "mic"} className="size-4" />
+        )}
       </Button>
     </div>
   );

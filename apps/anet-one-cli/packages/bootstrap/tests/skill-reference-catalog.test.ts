@@ -53,7 +53,7 @@ describe("skills/referenceCatalog protocol", () => {
       authority: "session",
       skills: [
         {
-          id: "glm:workspace:/workspace/.anet-one/skills/frozen/SKILL.md",
+          id: "anet-one-agent:workspace:/workspace/.anet-one/skills/frozen/SKILL.md",
           name: "frozen",
           description: "Frozen session skill",
           path: "/workspace/.anet-one/skills/frozen/SKILL.md",

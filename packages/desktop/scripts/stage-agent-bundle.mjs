@@ -1,5 +1,5 @@
 // Agent bundle 的暂存动作：把 apps/anet-one-cli/packages/cli/dist/anet-one.cjs 放进
-// bundled-agents/<平台>/glm，并写 meta。
+// bundled-agents/<平台>/anet-one-agent，并写 meta。
 //
 // dev 与打包**必须**用同一份暂存实现。
 // 只有打包链（prepare-agent-node-bundle.mjs）会暂存是不够的，dev 链
@@ -11,6 +11,7 @@
 import { stageCredentialKeyring } from "../../../scripts/stage-credential-keyring.mjs";
 import { copyFileSync, cpSync, existsSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
+import { resolveBundledAgentRuntimeDir } from "./agent-runtime-layout.mjs";
 
 export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/anet-one-cli/packages/cli/dist/anet-one.cjs";
 
@@ -21,7 +22,7 @@ export const AGENT_BUNDLE_SOURCE_RELATIVE = "apps/anet-one-cli/packages/cli/dist
  * 解析不到 apps/anet-one-cli/packages/node-repl-host（cwd 是工作区不是仓库布局），
  * 于是 dev agent 只能消费 cache 现有内容；cache 的唯一写入者是生产版 agent 的
  * SEA seed（内嵌旧副本），agent 侧改动在 dev 里永远跑不上。
- * 与生产包布局对齐：把源码包 stage 到 glm/packages/node-repl-host，dev agent 的
+ * 与生产包布局对齐：把源码包 stage 到 anet-one-agent/packages/node-repl-host，dev agent 的
  * entrypointDir + rootCandidates[0] 即可命中，每次 dev 启动 seed 都从这份最新
  * 构建刷新 cache（生产版翻写只影响它自己后续起的会话——node_repl server 进程
  * 加载代码后不受 cache 变化影响）。
@@ -37,30 +38,33 @@ const STAGED_NODE_REPL_HOST_ENTRIES = [
 ];
 
 export function resolveAgentBundlePaths({ repoRoot, platformKey }) {
-  const glmDir = resolve(repoRoot, "packages", "desktop", "bundled-agents", platformKey, "glm");
+  const anetOneAgentDir = resolveBundledAgentRuntimeDir(
+    resolve(repoRoot, "packages", "desktop"),
+    platformKey,
+  );
   return {
     cliBundlePath: resolve(repoRoot, AGENT_BUNDLE_SOURCE_RELATIVE),
-    glmDir,
-    stagedBundlePath: resolve(glmDir, "anet-one.cjs"),
-    stagedMetaPath: resolve(glmDir, ".node-bundle-meta.json"),
+    anetOneAgentDir,
+    stagedBundlePath: resolve(anetOneAgentDir, "anet-one.cjs"),
+    stagedMetaPath: resolve(anetOneAgentDir, ".node-bundle-meta.json"),
   };
 }
 
 /**
  * 干净重建 agent 运行时目录再拷贝。清空是刻意的：electron-builder 整目录拷贝
- * bundled-agents/<平台>/glm → resources/glm，本地工作树里上一次构建残留的原生二进制
+ * bundled-agents/<平台>/anet-one-agent → resources/anet-one-agent，本地工作树里上一次构建残留的原生二进制
  * （anet-one-agent / anet-one-acp 等）和旧 meta 会被一并打进安装包（CI 干净检出不会有，本地会）。
  */
 export async function stageAgentBundle({ repoRoot, platformKey, log = console.log }) {
-  const { cliBundlePath, glmDir, stagedBundlePath, stagedMetaPath } = resolveAgentBundlePaths({
+  const { cliBundlePath, anetOneAgentDir, stagedBundlePath, stagedMetaPath } = resolveAgentBundlePaths({
     repoRoot,
     platformKey,
   });
   if (!existsSync(cliBundlePath)) {
     throw new Error(`[stage:agent-bundle] agent bundle 源产物不存在：${cliBundlePath}`);
   }
-  rmSync(glmDir, { recursive: true, force: true });
-  mkdirSync(glmDir, { recursive: true });
+  rmSync(anetOneAgentDir, { recursive: true, force: true });
+  mkdirSync(anetOneAgentDir, { recursive: true });
   copyFileSync(cliBundlePath, stagedBundlePath);
   const meta = {
     runtime: "electron-node",
@@ -73,7 +77,7 @@ export async function stageAgentBundle({ repoRoot, platformKey, log = console.lo
   // 还没构建它（build-desktop-agent-cli 的 defaultBuildFilters 会先建再 stage），跳过
   // 并留给打包链报错，不在共享实现里重复校验。
   const nodeReplHostSource = resolve(repoRoot, "apps", "anet-one-cli", "packages", "node-repl-host");
-  const nodeReplHostTarget = resolve(glmDir, "packages", "node-repl-host");
+  const nodeReplHostTarget = resolve(anetOneAgentDir, "packages", "node-repl-host");
   if (existsSync(resolve(nodeReplHostSource, "dist", "mcp", "server.js"))) {
     mkdirSync(nodeReplHostTarget, { recursive: true });
     for (const entry of STAGED_NODE_REPL_HOST_ENTRIES) {
@@ -86,7 +90,7 @@ export async function stageAgentBundle({ repoRoot, platformKey, log = console.lo
   }
   await stageCredentialKeyring({
     sourceRoot: resolve(repoRoot, "packages/shared"),
-    targetRoot: glmDir,
+    targetRoot: anetOneAgentDir,
     platformKey,
   });
   log(`[stage:agent-bundle] staged ${stagedBundlePath}`);

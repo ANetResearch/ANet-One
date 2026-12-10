@@ -200,7 +200,7 @@ describe("手机新建任务的目录失效反馈", () => {
           locale === "zh-CN"
             ? "该项目主文件夹已被删除或移动"
             : "This project's main folder has been deleted or moved";
-        for (const theme of ["zai-dark", "zai-light"]) {
+        for (const theme of ["anet-dark", "anet-light"]) {
           await page.evaluate(
             (theme) => (window as TestWindow).__testActions!.setTheme(theme),
             theme,

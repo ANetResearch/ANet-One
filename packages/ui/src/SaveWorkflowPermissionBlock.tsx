@@ -15,6 +15,14 @@ import {
   type WorkflowArgDeclaration,
 } from "@/ToolCallBlocks/renderers/save-workflow.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+} from "@/lieflat/index.js";
 
 const NO_VALUE_PLACEHOLDER = "—";
 // 实参表折叠时显示的行数：8 行在笔记本高度的窗口里还能让脚本开关留在第一屏。
@@ -134,54 +142,69 @@ function WorkflowArgsTable({ args }: { args: readonly WorkflowArgDeclaration[] }
   });
 
   return (
-    <table
-      className="w-full border-separate border-spacing-0 text-left"
-      data-workflow-save-args="true"
-    >
-      <thead>
+    <LedgerTable className="border-separate border-spacing-0" data-workflow-save-args="true">
+      <LedgerHeader>
         <tr>
           {headers.map((header) => (
-            <th
+            <LedgerHead
               key={header}
-              scope="col"
-              className="sticky top-0 border-b border-border bg-popover pb-1 pr-3 text-ui-xs font-medium text-foreground-subtlest [@media(min-height:36rem)]:-top-3"
+              className="sticky top-0 bg-popover pb-1 pr-3 text-ui-xs [@media(min-height:36rem)]:-top-3"
             >
               {header}
-            </th>
+            </LedgerHead>
           ))}
         </tr>
-      </thead>
-      <tbody>
-        {args.map((arg) => (
-          <Fragment key={arg.name}>
-            <tr data-workflow-save-arg={arg.name}>
-              <td className="pr-3 pt-1.5 align-top font-mono text-ui-sm text-foreground-subtle [overflow-wrap:anywhere]">
-                {arg.name}
-              </td>
-              <td className="pr-3 pt-1.5 align-top font-mono text-ui-sm text-foreground-subtlest">
-                {arg.type ?? NO_VALUE_PLACEHOLDER}
-              </td>
-              <td className="pr-3 pt-1.5 align-top text-ui-sm text-foreground-subtlest">
-                {arg.required ? requiredLabel : optionalLabel}
-              </td>
-              <td className="pt-1.5 align-top font-mono text-ui-sm text-foreground-subtlest [overflow-wrap:anywhere]">
-                {arg.hasDefault ? formatWorkflowArgValue(arg.defaultValue) : NO_VALUE_PLACEHOLDER}
-              </td>
-            </tr>
-            {arg.description === undefined ? null : (
-              <tr>
-                <td
-                  colSpan={headers.length}
-                  className="whitespace-pre-wrap break-words pb-1 pt-0.5 text-ui-sm text-foreground-subtlest"
+      </LedgerHeader>
+      <LedgerBody>
+        {args.map((arg) => {
+          // 有说明的实参：说明行与实参行是同一条记录，点线画在说明行下方。
+          const rowCell = cn(
+            "pr-3 py-1.5 align-top",
+            arg.description !== undefined && "border-b-0 pb-0",
+          );
+          return (
+            <Fragment key={arg.name}>
+              <LedgerRow data-workflow-save-arg={arg.name}>
+                <LedgerCell
+                  className={cn(
+                    rowCell,
+                    "font-mono text-ui-sm text-foreground-subtle [overflow-wrap:anywhere]",
+                  )}
                 >
-                  {arg.description}
-                </td>
-              </tr>
-            )}
-          </Fragment>
-        ))}
-      </tbody>
-    </table>
+                  {arg.name}
+                </LedgerCell>
+                <LedgerCell
+                  className={cn(rowCell, "font-mono text-ui-sm text-foreground-subtlest")}
+                >
+                  {arg.type ?? NO_VALUE_PLACEHOLDER}
+                </LedgerCell>
+                <LedgerCell className={cn(rowCell, "text-ui-sm text-foreground-subtlest")}>
+                  {arg.required ? requiredLabel : optionalLabel}
+                </LedgerCell>
+                <LedgerCell
+                  className={cn(
+                    rowCell,
+                    "pr-0 font-mono text-ui-sm text-foreground-subtlest [overflow-wrap:anywhere]",
+                  )}
+                >
+                  {arg.hasDefault ? formatWorkflowArgValue(arg.defaultValue) : NO_VALUE_PLACEHOLDER}
+                </LedgerCell>
+              </LedgerRow>
+              {arg.description === undefined ? null : (
+                <LedgerRow>
+                  <LedgerCell
+                    colSpan={headers.length}
+                    className="whitespace-pre-wrap break-words pb-1.5 pt-0.5 text-ui-sm text-foreground-subtlest"
+                  >
+                    {arg.description}
+                  </LedgerCell>
+                </LedgerRow>
+              )}
+            </Fragment>
+          );
+        })}
+      </LedgerBody>
+    </LedgerTable>
   );
 }
 

@@ -47,7 +47,7 @@ describe("Command Center 重名任务选中", () => {
           workspace_key, workspace_path, task_id, title, created_at, updated_at, provider,
           host_id, root_path, cli_title, cli_title_source, cli_created_at,
           cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, meta_json
-        ) VALUES (?, ?, ?, ?, ?, ?, 'glm', 'local', ?, ?, 'custom', ?, ?, 'completed', 0, 8, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, 'anet-one-agent', 'local', ?, ?, 'custom', ?, ?, 'completed', 0, 8, ?)
       `);
       db.exec("BEGIN IMMEDIATE");
       for (let index = 0; index < 4; index++) {
@@ -73,7 +73,7 @@ describe("Command Center 重名任务选中", () => {
             createdAt: timestamp,
             updatedAt: timestamp,
             mode: "build",
-            provider: "glm",
+            provider: "anet-one-agent",
             status: "completed",
           }),
         );
@@ -91,7 +91,7 @@ describe("Command Center 重名任务选中", () => {
     // 最近任务按当前项目过滤；首次启动的全局草稿不属于索引 fixture 的项目。
     await startDraftFromProject(DEFAULT_WORKSPACE);
     const evidence = [];
-    for (const theme of ["zai-light", "zai-dark"]) {
+    for (const theme of ["anet-light", "anet-dark"]) {
       await browser.execute((value) => {
         const actions = (
           window as typeof window & {

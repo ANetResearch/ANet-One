@@ -65,7 +65,7 @@ async function repeatPrepare() {
 async function visualMatrix(phase: string) {
   // 仅用现有展示动作设置语言和主题；不改预装状态、操作归属或安装事实。
   for (const locale of ["zh-CN", "en-US"] as const)
-    for (const theme of ["zai-dark", "zai-light"] as const) {
+    for (const theme of ["anet-dark", "anet-light"] as const) {
       await setPluginPresentation({ locale, theme, width: 1000, height: 760 });
       await browser.waitUntil(
         async () =>
@@ -79,12 +79,12 @@ async function visualMatrix(phase: string) {
         `${process.env.ANET_ONE_E2E_ARTIFACT_DIR}/lop-controls-${phase}-${locale}-${theme}.png`,
       );
     }
-  await setPluginPresentation({ locale: "en-US", theme: "zai-light", width: 760, height: 640 });
+  await setPluginPresentation({ locale: "en-US", theme: "anet-light", width: 760, height: 640 });
   await assertDialogFits();
   await browser.saveScreenshot(
     `${process.env.ANET_ONE_E2E_ARTIFACT_DIR}/lop-controls-${phase}-small.png`,
   );
-  await setPluginPresentation({ locale: "zh-CN", theme: "zai-dark", width: 1000, height: 760 });
+  await setPluginPresentation({ locale: "zh-CN", theme: "anet-dark", width: 1000, height: 760 });
   await browser.waitUntil(
     async () =>
       browser.execute(() => {

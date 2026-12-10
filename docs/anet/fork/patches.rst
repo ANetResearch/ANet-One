@@ -257,3 +257,66 @@ Current patches
      - The ANet page and the Host service that reads ANet Inbox on the same
        computer: devices, pending approvals and agent conversations
        (``specs/anet-inbox-link.md``). Version 4.3.0.
+   * - ``0051-theme-ids.patch``
+     - The built-in theme ids are ``anet-light`` and ``anet-dark``; ids
+       saved by 4.2.0 and 4.3.0 are still read (:doc:`brand`).
+   * - ``0052-unused-ui-dependencies.patch``
+     - Eight dependencies of ``packages/ui`` that nothing imports removed.
+   * - ``0053-permission-bridge.patch``
+     - Permission requests of ANet One's own agent are offered to the owner's
+       devices through ANet Inbox, first answer wins; the ANet page is open to
+       mobile remote control, which cannot allow high-risk requests
+       (``specs/anet-inbox-link.md``).
+   * - ``0054-first-run-provider-presets.patch``
+     - The model provider settings show the presets when no provider exists,
+       instead of a loading state that never ended.
+   * - ``0055-working-indicator.patch``
+     - The working indicator is a neutral grid; the upstream letter mark is
+       removed from it, from an unused page and from the terminal greeting.
+   * - ``0056-empty-response-errors.patch``
+     - Empty model responses state the provider, the model and the finish
+       reason as returned; refusals are reported instead of ending silently.
+   * - ``0057-no-community-plugins.patch``
+     - The plugin marketplace has no Community segment and lists no community
+       entries.
+   * - ``0058-no-interface-glyphs.patch``
+     - Symbol glyphs and emoji used as icons or status marks replaced with
+       Lucide icons or words, in code and in all ten locales; a test scans for
+       them with an explicit allowlist.
+   * - ``0059-morphing-icons.patch``
+     - Controls that show different icons for their states morph between them
+       through one wrapper component (``MorphIcon``).
+   * - ``0060-motion-tokens.patch``
+     - Motion tokens defined once (150 ms, 250 ms, one easing, 8 px) and used
+       by the primitives, the views and the stylesheets; reduced motion keeps
+       short fades only.
+   * - ``0061-shadcn-primitives.patch``
+     - Hand-made buttons and a checkbox replaced with the shadcn primitives.
+   * - ``0062-anet-components.patch``
+     - ANet One carries the anet daemon, ANet Inbox and ANet Local and
+       installs them at first launch (``specs/anet-components.md``,
+       :doc:`release`).
+   * - ``0063-agent-runtime-id.patch``
+     - The internal identifier of the built-in agent runtime is
+       ``anet-one-agent`` in code, resource directories and stored data; values
+       written by earlier versions are migrated and still read.
+   * - ``0064-charts-and-tables.patch``
+     - Charts and data tables drawn with one in-tree module
+       (``packages/ui/src/lieflat``): hairline charts, tick donut and bars,
+       heat dots and ledger tables, in neutral shades with at most one
+       emphasised value.
+   * - ``0065-no-recharts.patch``
+     - The ``recharts`` dependency and the packages only it used are removed.
+   * - ``0066-local-core-services.patch``
+     - Services and Models sections of the ANet page, backed by ANet Local on
+       the same computer: local inference, node setup, sharing scope, named
+       users, limits and usage; the Components section is mounted
+       (``specs/anet-local-core-link.md``).
+   * - ``0067-release-4.4.0.patch``
+     - Version 4.4.0, README news entries, and third-party notices regenerated
+       for the new version.
+   * - ``0068-chart-motion-tokens.patch``
+     - The chart module uses the motion token utilities.
+   * - ``0069-lockfile-version.patch``
+     - The version recorded in ``package-lock.json`` follows the release
+       version.

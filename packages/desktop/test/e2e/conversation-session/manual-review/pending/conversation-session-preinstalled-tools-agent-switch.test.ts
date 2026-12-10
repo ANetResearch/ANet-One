@@ -270,7 +270,7 @@ describe("每工具 Agent 使用开关（待审核）", () => {
         entryOutOfSync: true,
       });
       for (const locale of ["zh-CN", "en-US"] as const)
-        for (const theme of ["zai-light", "zai-dark"] as const) {
+        for (const theme of ["anet-light", "anet-dark"] as const) {
           await setPluginPresentation({ locale, theme, width: 760, height: 640 });
           await syncRetry("qpdf").scrollIntoView();
           const layout = await browser.execute(() => {
@@ -295,7 +295,12 @@ describe("每工具 Agent 使用开关（待审核）", () => {
             `${process.env.ANET_ONE_E2E_ARTIFACT_DIR}/agent-switch-unsynced-${locale}-${theme}.png`,
           );
         }
-      await setPluginPresentation({ locale: "zh-CN", theme: "zai-dark", width: 1000, height: 760 });
+      await setPluginPresentation({
+        locale: "zh-CN",
+        theme: "anet-dark",
+        width: 1000,
+        height: 760,
+      });
     } finally {
       await unlockPreinstalledDirectory(bin);
     }

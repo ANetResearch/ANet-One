@@ -1,0 +1,349 @@
+Subject: Model provider settings show the presets on first run
+
+On first launch ANet One opens Settings at the model provider section.
+With no provider configured the section showed a loading card without
+end: the detail view waits for a selected provider, and the list was
+never empty while the vendor entries existed (removed by 0046 and 0047).
+
+Once local configuration is read and no provider exists, the section
+now shows the presets and the custom entry, with one explanatory line in
+all ten locales. The provider view reads local files only; the optional
+catalogue refresh stays in the background with its timeout.
+
+Test: modelProviderDetailView.
+
+Files: 13 modified, 2 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 83af7332..53f8a12f 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -4565,6 +4565,8 @@ const enUS: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "No providers found",
+   "settings.modelProvider.addProviderAction": "Add provider",
+   "settings.modelProvider.templatePickerTitle": "Add provider",
++  "settings.modelProvider.firstRunDescription":
++    "No model provider is configured. Choose a preset and enter its API key, or create a custom provider.",
+   "settings.modelProvider.templateGroup.other": "Other",
+   "settings.modelProvider.templateGroup.recommended": "Presets",
+   "settings.modelProvider.templatePickerBack": "Back to provider details",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index d9439a38..4ada0343 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -4647,6 +4647,8 @@ const esES: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "No se encontraron proveedores",
+   "settings.modelProvider.addProviderAction": "Añadir proveedor",
+   "settings.modelProvider.templatePickerTitle": "Añadir proveedor",
++  "settings.modelProvider.firstRunDescription":
++    "No hay ningún proveedor de modelos configurado. Elija un preajuste e introduzca su clave de API, o cree un proveedor personalizado.",
+   "settings.modelProvider.templateGroup.other": "Otros",
+   "settings.modelProvider.templateGroup.recommended": "Preajustes",
+   "settings.modelProvider.templatePickerBack": "Volver a los detalles del proveedor",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index d5a4b379..825394ca 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -4418,6 +4418,8 @@ const hiIN: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "कोई प्रोवाइडर नहीं मिला",
+   "settings.modelProvider.addProviderAction": "प्रोवाइडर जोड़ें",
+   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
++  "settings.modelProvider.firstRunDescription":
++    "कोई मॉडल प्रोवाइडर कॉन्फ़िगर नहीं है। कोई प्रीसेट चुनें और उसकी API कुंजी दर्ज करें, या कस्टम प्रोवाइडर बनाएँ।",
+   "settings.modelProvider.templateGroup.other": "अन्य",
+   "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
+   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 198b88b8..96e39a2e 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -4559,6 +4559,8 @@ const idID: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "Tidak ada penyedia yang ditemukan",
+   "settings.modelProvider.addProviderAction": "Tambahkan penyedia",
+   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
++  "settings.modelProvider.firstRunDescription":
++    "Belum ada penyedia model yang dikonfigurasi. Pilih prasetel lalu masukkan kunci API-nya, atau buat penyedia kustom.",
+   "settings.modelProvider.templateGroup.other": "Lainnya",
+   "settings.modelProvider.templateGroup.recommended": "Prasetel",
+   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index f71da000..8489057d 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -4167,6 +4167,8 @@ const jaJP: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "プロバイダーが見つかりません",
+   "settings.modelProvider.addProviderAction": "プロバイダーを追加",
+   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
++  "settings.modelProvider.firstRunDescription":
++    "モデルプロバイダーが構成されていません。プリセットを選択して API Key を入力するか、カスタムプロバイダーを作成してください。",
+   "settings.modelProvider.templateGroup.other": "その他",
+   "settings.modelProvider.templateGroup.recommended": "プリセット",
+   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index 7c130cf3..b23e5475 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -4060,6 +4060,8 @@ const koKR: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "공급자를 찾을 수 없습니다",
+   "settings.modelProvider.addProviderAction": "공급자 추가",
+   "settings.modelProvider.templatePickerTitle": "공급자 추가",
++  "settings.modelProvider.firstRunDescription":
++    "구성된 모델 공급자가 없습니다. 사전 설정을 선택하고 API Key를 입력하거나 사용자 지정 공급자를 만드십시오.",
+   "settings.modelProvider.templateGroup.other": "기타",
+   "settings.modelProvider.templateGroup.recommended": "사전 설정",
+   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 5bb164c3..ab6bee06 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -4604,6 +4604,8 @@ const ptBR: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "Nenhum provedor encontrado",
+   "settings.modelProvider.addProviderAction": "Adicionar provedor",
+   "settings.modelProvider.templatePickerTitle": "Adicionar provedor",
++  "settings.modelProvider.firstRunDescription":
++    "Nenhum provedor de modelos está configurado. Escolha uma predefinição e insira a chave de API correspondente, ou crie um provedor personalizado.",
+   "settings.modelProvider.templateGroup.other": "Outros",
+   "settings.modelProvider.templateGroup.recommended": "Predefinições",
+   "settings.modelProvider.templatePickerBack": "Voltar aos detalhes do provedor",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 54aa8740..2197dbec 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -4149,6 +4149,8 @@ const ruRU: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "Провайдеры не найдены",
+   "settings.modelProvider.addProviderAction": "Добавить провайдера",
+   "settings.modelProvider.templatePickerTitle": "Добавить провайдера",
++  "settings.modelProvider.firstRunDescription":
++    "Провайдер моделей не настроен. Выберите предустановку и введите её API Key или создайте своего провайдера.",
+   "settings.modelProvider.templateGroup.other": "Другие",
+   "settings.modelProvider.templateGroup.recommended": "Предустановки",
+   "settings.modelProvider.templatePickerBack": "Назад к сведениям о провайдере",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 6a966df8..9d0dfbcf 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -4575,6 +4575,8 @@ const trTR: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "Sağlayıcı bulunamadı",
+   "settings.modelProvider.addProviderAction": "Sağlayıcı ekle",
+   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
++  "settings.modelProvider.firstRunDescription":
++    "Yapılandırılmış bir model sağlayıcısı yok. Bir hazır ayar seçip API anahtarını girin veya özel bir sağlayıcı oluşturun.",
+   "settings.modelProvider.templateGroup.other": "Diğer",
+   "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
+   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index e3dd48bd..2bfdd924 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -4250,6 +4250,8 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.catalogProviderEmpty": "未找到供应商",
+   "settings.modelProvider.addProviderAction": "添加供应商",
+   "settings.modelProvider.templatePickerTitle": "添加供应商",
++  "settings.modelProvider.firstRunDescription":
++    "尚未配置模型供应商。请选择一个预设并填写其 API Key，或创建自定义供应商。",
+   "settings.modelProvider.templateGroup.other": "其他",
+   "settings.modelProvider.templateGroup.recommended": "预设",
+   "settings.modelProvider.templatePickerBack": "返回供应商详情",
+diff --git a/packages/ui/src/settings/ModelProviderSection.tsx b/packages/ui/src/settings/ModelProviderSection.tsx
+index d0604dfb..52ad9075 100644
+--- a/packages/ui/src/settings/ModelProviderSection.tsx
++++ b/packages/ui/src/settings/ModelProviderSection.tsx
+@@ -13,6 +13,7 @@ import { ProviderTemplatePicker } from "./model-provider-section/ProviderTemplat
+ import { useModelProviderNavigation } from "./model-provider-section/useModelProviderNavigation.js";
+ import { createCustomProviderNodeKey } from "./model-provider-section/utils.js";
+ import { confirmAndDeleteModelProvider } from "./model-provider-section/modelProviderActions.js";
++import { resolveModelProviderDetailView } from "./model-provider-section/detailView.js";
+ import { sortModelProvidersForDisplay } from "@/lib/modelProviderOrdering.js";
+ 
+ export {
+@@ -185,6 +186,13 @@ export function ModelProviderSection({
+     [testModelConnectivity],
+   );
+ 
++  const detailView = resolveModelProviderDetailView({
++    viewReady: providerSettingsView !== null,
++    providerCount: modelProviders.length,
++    templatePickerOpen,
++    hasSelectedProvider: selectedNavItem !== null,
++  });
++
+   if (loadError) {
+     return (
+       <div className="flex min-h-64 flex-col items-center justify-center gap-3 text-ui-base">
+@@ -218,11 +226,17 @@ export function ModelProviderSection({
+       onReorderProviderIds={handleReorderProviderIds}
+       reorderableProviderIds={reorderableProviderIds}
+     >
+-      {templatePickerOpen ? (
++      {detailView === "template-picker" || detailView === "first-run-picker" ? (
+         <ProviderTemplatePicker
+           templates={providerTemplates}
+           creating={creatingProvider}
+-          onBack={() => setTemplatePickerOpen(false)}
++          // 首次启动没有可返回的供应商详情：不显示返回按钮，改为说明下一步。
++          onBack={detailView === "template-picker" ? () => setTemplatePickerOpen(false) : undefined}
++          description={
++            detailView === "first-run-picker"
++              ? intl.formatMessage({ id: "settings.modelProvider.firstRunDescription" })
++              : undefined
++          }
+           onCreateFromTemplate={(templateId) => {
+             return handleCreateProvider({ templateId });
+           }}
+diff --git a/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx b/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
+index f4a59c03..dd380023 100644
+--- a/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
++++ b/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
+@@ -23,12 +23,15 @@ type CustomProviderCreate = (label: string) => Promise<void>;
+ export function ProviderTemplatePicker({
+   templates,
+   onBack,
++  description,
+   onCreateFromTemplate,
+   onCreateCustom,
+   creating,
+ }: {
+   templates: ProviderSettingsView["providerTemplates"];
+-  onBack: () => void;
++  /** 未提供时不显示返回按钮（首次启动没有可返回的供应商详情）。 */
++  onBack?: () => void;
++  description?: string;
+   onCreateFromTemplate: ProviderTemplateCreate;
+   onCreateCustom: CustomProviderCreate;
+   creating: boolean;
+@@ -68,20 +71,27 @@ export function ProviderTemplatePicker({
+   };
+   return (
+     <section className="space-y-5" data-testid={TID_MODEL_PROVIDER_TEMPLATE_PICKER}>
+-      <div className="flex items-center gap-3">
+-        <Button
+-          type="button"
+-          variant="ghost"
+-          size="icon-sm"
+-          data-testid={TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON}
+-          aria-label={intl.formatMessage({ id: "settings.modelProvider.templatePickerBack" })}
+-          onClick={onBack}
+-        >
+-          <ArrowLeftIcon className="size-4" aria-hidden="true" />
+-        </Button>
+-        <h2 className="text-ui-lg font-semibold text-foreground">
+-          {intl.formatMessage({ id: "settings.modelProvider.templatePickerTitle" })}
+-        </h2>
++      <div className="space-y-1.5">
++        <div className="flex items-center gap-3">
++          {onBack ? (
++            <Button
++              type="button"
++              variant="ghost"
++              size="icon-sm"
++              data-testid={TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON}
++              aria-label={intl.formatMessage({ id: "settings.modelProvider.templatePickerBack" })}
++              onClick={onBack}
++            >
++              <ArrowLeftIcon className="size-4" aria-hidden="true" />
++            </Button>
++          ) : null}
++          <h2 className="text-ui-lg font-semibold text-foreground">
++            {intl.formatMessage({ id: "settings.modelProvider.templatePickerTitle" })}
++          </h2>
++        </div>
++        {description ? (
++          <p className="text-ui-base leading-6 text-foreground-subtle">{description}</p>
++        ) : null}
+       </div>
+ 
+       <div className="space-y-6">
+diff --git a/packages/ui/src/settings/model-provider-section/detailView.ts b/packages/ui/src/settings/model-provider-section/detailView.ts
+new file mode 100644
+index 00000000..e9f2b029
+--- /dev/null
++++ b/packages/ui/src/settings/model-provider-section/detailView.ts
+@@ -0,0 +1,28 @@
++/**
++ * 模型供应商设置页右侧详情区显示什么。
++ *
++ * 首次启动没有任何供应商时，左栏为空、也就没有可选中的条目。上游总有厂商账号与套餐条目可选，
++ * 详情区把“未选中”当作加载中；账号供应商移除后（0046、0047）这一状态不再结束，页面一直转圈。
++ * 配置读完且没有供应商时直接给出预设与自定义入口，不依赖任何网络请求。
++ */
++export type ModelProviderDetailView =
++  /** 用户点了“添加供应商”。 */
++  | "template-picker"
++  /** 配置已读完且没有任何供应商：直接列出预设与自定义入口。 */
++  | "first-run-picker"
++  /** 本机配置尚未读完，或已有供应商但选中项尚未落定（下一次渲染即选中第一个）。 */
++  | "loading"
++  | "provider";
++
++export function resolveModelProviderDetailView(input: {
++  /** 本机供应商配置是否已读完（Settings View 就绪）。 */
++  readonly viewReady: boolean;
++  readonly providerCount: number;
++  readonly templatePickerOpen: boolean;
++  readonly hasSelectedProvider: boolean;
++}): ModelProviderDetailView {
++  if (input.templatePickerOpen) return "template-picker";
++  if (!input.viewReady) return "loading";
++  if (input.providerCount === 0) return "first-run-picker";
++  return input.hasSelectedProvider ? "provider" : "loading";
++}
+diff --git a/packages/ui/test/modelProviderDetailView.test.ts b/packages/ui/test/modelProviderDetailView.test.ts
+new file mode 100644
+index 00000000..77ad572e
+--- /dev/null
++++ b/packages/ui/test/modelProviderDetailView.test.ts
+@@ -0,0 +1,42 @@
++import { describe, expect, it } from "vitest";
++import { resolveModelProviderDetailView } from "@/settings/model-provider-section/detailView.js";
++
++/* 首次启动没有任何供应商时，设置页曾把“未选中供应商”当作加载中，转圈不止（4.3.0）。 */
++describe("Settings > Model providers > detail pane", () => {
++  const base = {
++    viewReady: true,
++    providerCount: 0,
++    templatePickerOpen: false,
++    hasSelectedProvider: false,
++  };
++
++  it("lists presets and the custom entry once local configuration is read and no provider exists", () => {
++    expect(resolveModelProviderDetailView(base)).toBe("first-run-picker");
++  });
++
++  it("shows loading only while local configuration is being read", () => {
++    expect(resolveModelProviderDetailView({ ...base, viewReady: false })).toBe("loading");
++  });
++
++  it("shows the selected provider when providers exist", () => {
++    expect(
++      resolveModelProviderDetailView({ ...base, providerCount: 2, hasSelectedProvider: true }),
++    ).toBe("provider");
++    // 选中项在下一次渲染才落定；这一帧短暂显示加载。
++    expect(resolveModelProviderDetailView({ ...base, providerCount: 2 })).toBe("loading");
++  });
++
++  it("shows the template picker when the user adds a provider", () => {
++    expect(
++      resolveModelProviderDetailView({
++        ...base,
++        providerCount: 1,
++        hasSelectedProvider: true,
++        templatePickerOpen: true,
++      }),
++    ).toBe("template-picker");
++    expect(resolveModelProviderDetailView({ ...base, templatePickerOpen: true })).toBe(
++      "template-picker",
++    );
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 4add56da..46ddbf12 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -184,6 +184,7 @@
+   "packages/shared/test/webRemoteControlEndpoints.test.ts",
+   "packages/ui/test/anetLink.test.ts",
+   "packages/ui/test/anetLinkRemoteControl.test.ts",
++  "packages/ui/test/modelProviderDetailView.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

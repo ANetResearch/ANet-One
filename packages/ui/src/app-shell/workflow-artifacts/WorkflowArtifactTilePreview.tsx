@@ -7,7 +7,7 @@ import {
 } from "@/app-shell/workflow-artifacts/artifactPresentation.js";
 import { ArtifactPresetBody } from "@/app-shell/workflow-artifacts/ArtifactPresetBody.js";
 import { artifactPresetFieldPaths } from "@/app-shell/workflow-artifacts/presets/spec.js";
-import { cn } from "@/components/lib/utils.js";
+import { LedgerBody, LedgerCell, LedgerHead, LedgerTable } from "@/lieflat/index.js";
 import {
   ArtifactSheetGlyph,
   type WorkflowCompletionArtifact,
@@ -221,27 +221,32 @@ export function WorkflowArtifactTilePreview({
           data-preview-mode="csv"
           data-testid="workflow-artifact-preview-body"
         >
-          <table className="w-full border-collapse font-mono text-ui-caption tabular-nums">
-            <tbody>
+          {/* 账本表（lieflat）：首行是表头，下方一条实线；其余行点线分隔。 */}
+          <LedgerTable className="font-mono text-ui-caption tabular-nums">
+            <LedgerBody>
               {rows.map((row, rowIndex) => (
                 <tr key={rowIndex}>
-                  {row.map((cell, cellIndex) => (
-                    <td
-                      className={cn(
-                        "whitespace-nowrap border-b py-1.5 pr-3 text-foreground",
-                        rowIndex === 0
-                          ? "border-border font-sans text-ui-sm font-medium uppercase tracking-wide text-foreground-subtlest"
-                          : "border-[var(--color-workflow-rule)]",
-                      )}
-                      key={cellIndex}
-                    >
-                      {cell}
-                    </td>
-                  ))}
+                  {row.map((cell, cellIndex) =>
+                    rowIndex === 0 ? (
+                      <LedgerHead
+                        className="whitespace-nowrap py-1.5 pr-3 font-sans text-ui-sm font-medium uppercase tracking-wide text-foreground-subtlest"
+                        key={cellIndex}
+                      >
+                        {cell}
+                      </LedgerHead>
+                    ) : (
+                      <LedgerCell
+                        className="whitespace-nowrap border-[var(--color-workflow-rule)] py-1.5 pr-3 text-foreground"
+                        key={cellIndex}
+                      >
+                        {cell}
+                      </LedgerCell>
+                    ),
+                  )}
                 </tr>
               ))}
-            </tbody>
-          </table>
+            </LedgerBody>
+          </LedgerTable>
         </div>
         <Fade />
       </>

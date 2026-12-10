@@ -152,7 +152,7 @@ describe("SPT08 full App session selection rendering", () => {
     const evidence: unknown[] = [];
     const alreadyRead = new Set<string>();
     try {
-      for (const theme of ["zai-light", "zai-dark"]) {
+      for (const theme of ["anet-light", "anet-dark"]) {
         await browser.execute((value) => (window as any).__testActions.setTheme(value), theme);
         await startDraftFromProject(DEFAULT_WORKSPACE);
         // 采样窗口用于让草稿初始化收口，不参与产品状态同步，也不判定性能耗时。

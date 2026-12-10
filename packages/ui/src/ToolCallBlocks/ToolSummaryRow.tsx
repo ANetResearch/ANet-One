@@ -236,7 +236,7 @@ export function ToolSummaryRow(props: ToolSummaryRowProps) {
             data-summary-chevron
             aria-hidden
             className={cn(
-              "size-4 text-foreground-subtlest opacity-0 transition-transform transition-opacity duration-200 ease-out will-change-transform group-hover/tool-summary:opacity-100 shrink-0",
+              "size-4 text-foreground-subtlest opacity-0 transition-transform transition-opacity duration-quick ease-smooth-out will-change-transform group-hover/tool-summary:opacity-100 shrink-0",
               isExpanded ? "rotate-90 opacity-100" : "rotate-0",
               forceOpen && "opacity-100",
             )}

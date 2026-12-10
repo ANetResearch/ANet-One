@@ -35,7 +35,9 @@ Steps
    keychain, imports the identity and the Developer ID G2 intermediate, and
    sets the key partition list. ``status --check-notary`` checks the
    notarisation credentials.
-2. ``ANET_ONE_ENV=production scripts/mac-build.sh --notarize`` builds the
+2. ``ANET_ONE_ENV=production ANET_ONE_AUTO_UPDATE=1
+   ANET_ONE_RELEASE_FEED_URL=https://github.com/ANetResearch/ANet-One/releases/latest/download/latest-mac.yml
+   scripts/mac-build.sh --notarize`` builds the
    desktop application,
    pre-signs the executables and libraries that electron-builder does not sign
    (derived from the electron-builder configuration by
@@ -59,6 +61,74 @@ GitHub release of the version tag.
 only on the Mac that built it and needs no Apple credentials. Every script
 accepts ``--dry-run``, which prints the commands without reading any password
 file.
+
+ANet components
+===============
+
+From 4.4.0 the desktop package carries the anet daemon, ANet Inbox and ANet
+Local, which ANet One installs for the owner on first launch (see
+``specs/anet-components.md``). The build downloads nothing: the release
+manager prepares the inputs on the build Mac and points
+``ANET_ONE_COMPONENTS_DIR`` at them. Without the variable the build carries no
+components and the application reports that they are not included.
+
+Input layout (one directory per target):
+
+.. code-block:: text
+
+   $ANET_ONE_COMPONENTS_DIR/
+     versions.json              {"anet": "0.3.9", "anet-inbox": "0.1.0"} (optional)
+     darwin-arm64/
+       anet
+       anet-inbox
+       ANet Local.app/
+
+Preparing the inputs:
+
+1. **anet**: the official release binary for darwin-arm64, from the npm package
+   ``@agentnetwork/anet-darwin-arm64`` of the release version (the tarball
+   ``anet-darwin-arm64-<version>.tgz`` from the registry mirror). Check the
+   tarball against the ``dist.integrity`` value (SHA-512) of the registry
+   metadata, as recorded in ``~/anet-node/pkg/meta.txt`` on the build Mac. The
+   package contains ``dl/anet-darwin-arm64.gz`` and ``dl/release.json``: check
+   the compressed file against ``assets.anet-darwin-arm64.gz_sha256``,
+   decompress it and check the result against
+   ``assets.anet-darwin-arm64.sha256``, then save it as ``darwin-arm64/anet``
+   with mode 755. ``release.json`` and its signature ``release.json.sig`` are
+   kept with the inputs; the signature is not checked by these scripts.
+2. **anet-inbox**: built from the ANet Inbox repository at the release tag:
+   ``CGO_ENABLED=0 GOOS=darwin GOARCH=arm64 go build -trimpath
+   -ldflags "-X main.version=<version>" -o anet-inbox ./cmd/anet-inbox``.
+   Without ``-ldflags`` the binary reports ``0.1.0-dev``.
+3. **ANet Local**: built on the build Mac from ``apps/anet-local`` of the ANet
+   Card repository with ``scripts/build_app.sh`` (ad hoc or Developer ID; the
+   application must be signed so that its entitlements can be kept). Copy
+   ``build/ANet Local.app`` with ``ditto``.
+4. Write ``versions.json`` when the binaries cannot report their version on the
+   build computer; when they can, both values must agree.
+
+The build then runs as described under *Steps*:
+
+* ``pnpm --filter @anet-one/desktop run build`` (part of ``mac-build.sh``)
+  stages the inputs with ``scripts/components-bundle.mjs stage`` into
+  ``packages/desktop/bundled-components/darwin-arm64/anet-components`` and
+  writes ``manifest.json`` (id, kind, version, platform, architecture, path,
+  SHA-256). ``node scripts/components-bundle.mjs stage --os darwin --arch arm64``
+  runs the step alone.
+* ``scripts/mac-presign.sh`` signs the two binaries with the Developer ID
+  identity, hardened runtime and a secure timestamp (identifier
+  ``cn.org.agentnetwork.<name>``), signs ANet Local inside-out (nested code
+  first, then the application, keeping its entitlements), checks the
+  signatures and refreshes the manifest so that it records the signed files.
+* electron-builder copies the directory to
+  ``Contents/Resources/anet-components`` without re-signing it, and its
+  ``afterPack`` step verifies the copy against the manifest.
+* ``scripts/mac-build.sh`` verifies the copy inside the built application with
+  ``scripts/components-bundle.mjs verify --codesign`` before notarisation; the
+  notarisation covers the carried programs with the application.
+
+``node scripts/components-bundle.mjs verify --dir <directory> --codesign``
+repeats the check on any staged or packaged directory.
 
 Entitlements
 ============

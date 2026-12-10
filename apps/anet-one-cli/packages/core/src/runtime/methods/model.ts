@@ -9,9 +9,9 @@ import type {
 } from "../deps.js";
 import {
   buildSuspiciousEmptyDiagnostics,
-  createContentFilteredModelResultError,
+  createEmptyModelResultStopError,
   finalizeSuspiciousEmptyModelResult,
-  isContentFilteredEmptyModelResult,
+  classifyEmptyModelResultStop,
   isContextExceededFinishReason,
   isSuspiciousEmptyModelResult,
   logModelRequestMediaSummary,
@@ -660,22 +660,32 @@ export async function runModelTextRequest(
     });
   }
 
-  if (
-    isContentFilteredEmptyModelResult(finishReason, rawFinishReason, text.length, toolCalls.length)
-  ) {
-    this.logger?.warn("Model stream was blocked by provider content filter", {
+  const emptyStop = classifyEmptyModelResultStop(
+    finishReason,
+    rawFinishReason,
+    text.length,
+    toolCalls.length,
+  );
+  if (emptyStop) {
+    this.logger?.warn("Model stream ended without output for a provider-stated reason", {
       ...traceContextToLogContext(options.traceContext),
-      event: "model.runtime.stream.content_filtered",
+      event:
+        emptyStop === "refusal"
+          ? "model.runtime.stream.refused"
+          : "model.runtime.stream.content_filtered",
       finishReason,
       module: "core.runtime",
       modelProviderId: executionModelSelection.providerId,
       modelId: executionModelSelection.modelId,
       rawFinishReason,
+      usageInputTokens: usage.inputTokens,
     });
-    throw createContentFilteredModelResultError({
+    throw createEmptyModelResultStopError({
+      stop: emptyStop,
       finishReason,
       model: executionModelSelection,
       rawFinishReason,
+      usage,
     });
   }
 

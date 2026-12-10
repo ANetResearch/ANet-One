@@ -9,7 +9,7 @@ import type { KeyboardEvent } from "react";
 import { useDraggable, useDroppable } from "@dnd-kit/core";
 
 import { CRON_DEFAULT_GROUP_ID } from "@anet-one/shared";
-import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
+import { MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import {
@@ -49,6 +49,7 @@ import {
   TaskGroupColorMark,
 } from "@/project-sidebar/grouped/shared.js";
 import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/shared.js";
+import { MorphIcon } from "@/components/ui/morph-icon.js";
 
 export function GroupItem({
   node,
@@ -632,17 +633,11 @@ export function GroupItem({
                   </button>
                 </SidebarNativeTooltip>
               )}
-              {visualCollapsed ? (
-                <ChevronRightIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              ) : (
-                <ChevronDownIcon
-                  aria-hidden="true"
-                  className="size-3.5 shrink-0 text-foreground-subtlest"
-                />
-              )}
+              <MorphIcon
+                icon={visualCollapsed ? "chevronRight" : "chevronDown"}
+                aria-hidden="true"
+                className="size-3.5 shrink-0 text-foreground-subtlest"
+              />
             </div>
             <span className={TASK_GROUP_COUNT_BADGE_CLASS}>
               {node.tasks.length + (hasDraftTask ? 1 : 0)}
@@ -698,7 +693,7 @@ export function GroupItem({
         aria-hidden={visualCollapsed}
         className={cn(
           "grid overflow-hidden",
-          "transition-[grid-template-rows,opacity] duration-200 ease-out",
+          "transition-[grid-template-rows,opacity] duration-fast ease-smooth-out",
           visualCollapsed ? "grid-rows-[0fr] opacity-0" : "grid-rows-[1fr] opacity-100",
         )}
       >
@@ -781,7 +776,7 @@ export function GroupItem({
         ref={expandedGroupFooterDroppable.setNodeRef}
         aria-hidden="true"
         className={cn(
-          "transition-[height,opacity] duration-150 ease-out motion-reduce:transition-none",
+          "transition-[height,opacity] duration-quick ease-smooth-out motion-reduce:transition-none",
           visualCollapsed ? "h-0 pointer-events-none opacity-0" : "h-2.5 opacity-100",
         )}
       />
