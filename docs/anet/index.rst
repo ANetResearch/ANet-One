@@ -30,6 +30,7 @@ The fork
    fork/patches
    fork/checks
    fork/brand
+   fork/services
    fork/sync
 
 :doc:`fork/overview`
@@ -48,6 +49,9 @@ The fork
 :doc:`fork/brand`
     How the ANet brand standard applies to the application, and the tools
     that produce the brand assets.
+
+:doc:`fork/services`
+    The online services, their addresses and what is sent with requests.
 
 :doc:`fork/sync`
     Taking over a new upstream release.

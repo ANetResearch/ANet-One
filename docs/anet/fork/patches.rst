@@ -28,6 +28,12 @@ The list currently removes:
 * ``.agents/skills/guide-coding-plan/``: a development skill about the vendor's
   subscription plans.
 
+A patch that deletes upstream files lists them in ``remove.txt`` instead of
+carrying their text: ``scripts/anet-make-patch.mjs`` appends them under a
+comment line with the patch's name, a directory whose files are all deleted as
+one line. A file that an earlier patch modifies cannot be removed this way; the
+earlier patch must drop its change to that file first.
+
 Rules
 =====
 
@@ -94,3 +100,11 @@ Current patches
      - Application icons, the favicon, the browser extension icons and the
        installer window background, generated from the masters by
        ``scripts/anet-brand-assets.mjs``.
+   * - ``0007-product-module.patch``
+     - The product module ``packages/shared/src/anetOneProduct.ts``: name,
+       links, maintainer and the addresses of the online services, empty by
+       default (:doc:`services`).
+   * - ``0008-no-model-request-rerouting.patch``
+     - Model requests go to the address the user configured: the table that
+       rerouted two vendor endpoints to the vendor's gateway is removed. Model
+       requests carry only the product name, version and homepage.

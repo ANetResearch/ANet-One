@@ -1,84 +1,32 @@
-import { describe, expect, it, vi } from "vitest";
-import type { Logger } from "@anet-one/contracts";
-import type { SharedANetOneCredentialStore } from "@anet-one/adapters/auth";
-import { resolveProcessProviderEndpointRoutingPort } from "../src/provider-endpoint-routing.js";
+import { describe, expect, it } from "vitest";
+import {
+  createDefaultProviderEndpointRoutingPort,
+  resolveProcessProviderEndpointRoutingPort,
+} from "../src/provider-endpoint-routing.js";
 
-describe("resolveProcessProviderEndpointRoutingPort", () => {
-  it("keeps injected credential owners separate while reusing one owner's port", () => {
-    const firstStore = { load: vi.fn(async () => null) } as unknown as SharedANetOneCredentialStore;
-    const secondStore = { load: vi.fn(async () => null) } as unknown as SharedANetOneCredentialStore;
-    const create = (credentialStore: SharedANetOneCredentialStore) =>
-      resolveProcessProviderEndpointRoutingPort({
-        env: { ANET_ONE_ENV: "production", ANET_ONE_BASE_URL: "https://credential-owner.example.test" },
-        logger,
-        network: {},
-        credentialStore,
-      });
-    expect(create(firstStore)).toBe(create(firstStore));
-    expect(create(firstStore)).not.toBe(create(secondStore));
-  });
-  it("shares one process snapshot owner for the same endpoint and network policy", () => {
-    const env = {
-      ANET_ONE_ENV: "test",
-      ANET_ONE_TEST_BASE_URL: "https://routing-config.example.test",
-    };
-    const network = {
-      httpProxy: "http://proxy.example.test:8080",
-      noProxy: "routing-config.example.test",
-    };
+const logger = {
+  child: () => logger,
+  debug: () => undefined,
+  error: () => undefined,
+  info: () => undefined,
+  warn: () => undefined,
+} as never;
 
-    const first = resolveProcessProviderEndpointRoutingPort({
-      appVersion: "1.2.3",
-      env,
-      logger,
-      network,
-    });
-    const second = resolveProcessProviderEndpointRoutingPort({
-      appVersion: "9.9.9",
-      env: { ...env },
-      logger,
-      network: { ...network },
-    });
-
-    expect(second).toBe(first);
+describe("provider endpoint routing", () => {
+  it("passes every request address through unchanged", async () => {
+    const port = resolveProcessProviderEndpointRoutingPort({ logger, network: {} as never });
+    for (const url of [
+      "https://open.bigmodel.cn/api/anthropic/v1/messages",
+      "https://api.z.ai/api/anthropic/v1/messages?beta=true",
+      "https://api.example.com/v1/chat/completions",
+    ]) {
+      await expect(port.resolve(url)).resolves.toEqual({ routed: false, url });
+    }
   });
 
-  it("isolates ports when the endpoint origin changes", () => {
-    const create = (origin: string) =>
-      resolveProcessProviderEndpointRoutingPort({
-        env: { ANET_ONE_ENV: "production", ANET_ONE_BASE_URL: origin },
-        logger,
-        network: {},
-      });
-    expect(create("https://first.example.test")).not.toBe(create("https://second.example.test"));
-  });
-
-  it("isolates snapshots when the network policy changes", () => {
-    const env = {
-      ANET_ONE_ENV: "test",
-      ANET_ONE_TEST_BASE_URL: "https://routing-config-network.example.test",
-    };
-    const direct = resolveProcessProviderEndpointRoutingPort({
-      appVersion: "1.2.3",
-      env,
-      logger,
-      network: {},
-    });
-    const proxied = resolveProcessProviderEndpointRoutingPort({
-      appVersion: "1.2.3",
-      env,
-      logger,
-      network: { httpProxy: "http://proxy.example.test:8080" },
-    });
-
-    expect(proxied).not.toBe(direct);
+  it("uses one port for the process", () => {
+    expect(createDefaultProviderEndpointRoutingPort({ workingDirectory: "/tmp" })).toBe(
+      resolveProcessProviderEndpointRoutingPort({ logger, network: {} as never }),
+    );
   });
 });
-
-const logger: Logger = {
-  child: () => logger,
-  debug: vi.fn(),
-  error: vi.fn(),
-  info: vi.fn(),
-  warn: vi.fn(),
-};

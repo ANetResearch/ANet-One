@@ -11,3 +11,10 @@ apps/anet-one-cli/docs/
 
 # A development skill that describes the upstream vendor's subscription plans.
 .agents/skills/guide-coding-plan/
+
+# 0008-no-model-request-rerouting: No rerouting of model requests; product-only request headers
+apps/anet-one-cli/packages/adapters/src/model/official-coding-plan-gateway.ts
+apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-options.ts
+apps/anet-one-cli/packages/adapters/tests/official-coding-plan-gateway.test.ts
+apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing-source-headers.ts
+apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing-source-headers.test.ts

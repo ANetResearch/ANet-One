@@ -23,8 +23,8 @@ describe("product runtime regression", () => {
         transport: async (_url, init) => {
           const body = JSON.parse(String(init?.body));
           requests.push(body);
-          expect(new Headers(init?.headers).get("x-title")).toBe("Z Code@electron");
-          expect(new Headers(init?.headers).get("x-anet-one-app-version")).toMatch(/^\d+\.\d+\.\d+/);
+          expect(new Headers(init?.headers).get("x-title")).toBe("ANet One");
+          expect(new Headers(init?.headers).get("user-agent")).toMatch(/^ANetOne\/\d+\.\d+\.\d+/);
           expect(body.stream).toBe(true);
           expect(body.messages.some((m: { role: string }) => m.role === "system")).toBe(true);
           return chatResponse();

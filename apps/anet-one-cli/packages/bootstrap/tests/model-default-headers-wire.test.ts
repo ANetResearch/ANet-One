@@ -186,19 +186,20 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
         expect(requests).toHaveLength(1);
         const headers = requests[0]!.headers;
         expect(headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
-        expect(headers.get("x-anet-one-app-version")).toBe(CLIENT_VERSION);
-        expect(headers.get("x-title")).toBe("Z Code@electron");
-        expect(headers.get("http-referer")).toBe("https://zcode.z.ai");
-        expect(headers.get("x-anet-one-agent")).toBe("glm");
-        expect(headers.get("x-release-channel")).toBe("production");
+        expect(headers.get("x-title")).toBe("ANet One");
+        expect(headers.get("http-referer")).toBe("https://github.com/ANetResearch/ANet-One");
+        // 不发送设备、系统、语言、时区与发布渠道。
         for (const key of [
+          "x-anet-one-app-version",
+          "x-anet-one-agent",
+          "x-release-channel",
           "x-client-language",
           "x-client-timezone",
           "x-platform",
           "x-os-category",
           "x-os-version",
         ])
-          expect(headers.get(key)).toBeTruthy();
+          expect(headers.has(key)).toBe(false);
         expect(headers.get("authorization")).toBe("Bearer fixture-key");
         expect(headers.has("x-device-mid")).toBe(false);
         expect(headers.has("x-openrouter-title")).toBe(false);
@@ -253,14 +254,14 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
       expected: undefined,
     },
     { env: {}, sourceTitle: "cli" as const, expected: undefined },
-  ])("保留版本来源及非法/缺失语义：$sourceTitle / $expected", async (options) => {
+  ])("版本只出现在 User-Agent，非法或缺失时为 unknown：$sourceTitle / $expected", async (options) => {
     const { model, requests } = createFixture(options);
     await model.generateText(requestInput);
     expect(requests[0]!.headers.get("user-agent")).toContain(
       `ANetOne/${options.expected ?? "unknown"}`,
     );
-    expect(requests[0]!.headers.get("x-anet-one-app-version")).toBe(options.expected ?? null);
-    expect(requests[0]!.headers.get("x-title")).toBe(`Z Code@${options.sourceTitle}`);
+    expect(requests[0]!.headers.has("x-anet-one-app-version")).toBe(false);
+    expect(requests[0]!.headers.get("x-title")).toBe("ANet One");
   });
 
   it("真实 Runtime 标题 sidecar 沿公共工厂携带版本、宿主类型和会话追踪", async () => {
@@ -301,7 +302,7 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", () 
       ),
     );
     expect(requests).toHaveLength(1);
-    expect(requests[0]!.headers.get("x-anet-one-app-version")).toBe(CLIENT_VERSION);
+    expect(requests[0]!.headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
     // 标题用途不改变宿主会话分类；两个 Header 分别表达归属和用途。
     expect(requests[0]!.headers.get("x-anet-one-session-type")).toBe("main");
     expect(requests[0]!.headers.get("x-anet-one-query-source")).toBe("session_title");

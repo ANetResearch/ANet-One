@@ -26,6 +26,10 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
   the installer window are drawn from the ANet speech-bubble mark and the
   Agent Network badge (``scripts/anet-brand-assets.mjs``); the interface
   defaults to English.
+* Online services: a product module holds the addresses of every online
+  service; all are empty by default, and an empty address turns the feature
+  off. Model requests are no longer rerouted to the vendor's gateway and no
+  longer carry device, system, language or time zone information.
 * ``patches/anet/remove.txt`` lists the upstream files that the fork does not
   carry: upstream's internal engineering documents (``docs/`` except
   ``docs/testing/``, and ``apps/anet-one-cli/docs/``), 2,701 files.

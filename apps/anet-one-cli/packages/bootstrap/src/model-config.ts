@@ -4,16 +4,8 @@ import type {
   EnvRecord,
 } from "@anet-one/adapters/model";
 import type { ProviderEndpointRoutingPort } from "@anet-one/contracts";
-import {
-  resolveRuntimeANetOneEnv,
-  resolveRuntimeANetOneEndpointOrigin,
-  ANET_ONE_APP_VERSION_ENV,
-  ANET_ONE_CLIENT_LANGUAGE_ENV,
-} from "@anet-one/shared";
-import {
-  createRuntimePlatformHeaders,
-  normalizePrintableHeaderValue,
-} from "./runtime-platform-headers.js";
+import { ANET_ONE_APP_VERSION_ENV, ANET_ONE_PRODUCT } from "@anet-one/shared";
+import { normalizePrintableHeaderValue } from "./runtime-platform-headers.js";
 
 export type ModelProviderSourceTitle = "cli" | "electron";
 
@@ -48,24 +40,19 @@ function normalizeAiSdkNetworkConfig(
   };
 }
 
+/**
+ * 模型请求的来源 Header：只有产品名与版本（User-Agent、X-Title）和产品主页（HTTP-Referer，
+ * 部分模型聚合服务据此识别应用）。不发送设备、系统、语言、时区或发布渠道等信息。
+ */
 export function buildCliANetOneSourceHeaders(
   env: EnvRecord,
-  options: Pick<RuntimeExecutionConfigOptions, "appVersion" | "sourceTitle"> = {},
+  options: Pick<RuntimeExecutionConfigOptions, "appVersion"> = {},
 ): Record<string, string> {
-  const sourceTitle = options.sourceTitle ?? detectDefaultProviderSourceTitle();
   const appVersion = resolveAppVersionForHeaders(env, options);
-  const locale = resolveClientLanguageForHeaders(env);
-  const timezone = normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().timeZone);
   return {
-    "HTTP-Referer": resolveRuntimeANetOneEndpointOrigin(env),
+    "HTTP-Referer": ANET_ONE_PRODUCT.homepageUrl,
     "User-Agent": `ANetOne/${appVersion ?? "unknown"}`,
-    ...(appVersion ? { "X-ANet-One-App-Version": appVersion } : {}),
-    "X-Title": `Z Code@${sourceTitle}`,
-    "X-Release-Channel": resolveRuntimeANetOneEnv(env),
-    "X-Client-Language": locale ?? "unknown",
-    "X-Client-Timezone": timezone ?? "unknown",
-    "X-ANet-One-Agent": "glm",
-    ...createRuntimePlatformHeaders(),
+    "X-Title": ANET_ONE_PRODUCT.name,
   };
 }
 
@@ -74,22 +61,4 @@ function resolveAppVersionForHeaders(
   options: Pick<RuntimeExecutionConfigOptions, "appVersion">,
 ): string | undefined {
   return normalizePrintableHeaderValue(env[ANET_ONE_APP_VERSION_ENV] ?? options.appVersion);
-}
-
-/**
- * X-Client-Language 优先取 Desktop spawn 时下发的界面语言（ANET_ONE_CLIENT_LANGUAGE）。
- * Bug 原因：过去只取 Agent 进程 Intl，App 从 Dock 启动没有 LANG 时 ICU 回退 en-US，
- * 界面选日/俄/韩语时模型请求仍发 en-US。非法或空值回落 Intl，不阻断请求。
- */
-export function resolveClientLanguageForHeaders(env: EnvRecord): string | undefined {
-  return (
-    normalizePrintableHeaderValue(env[ANET_ONE_CLIENT_LANGUAGE_ENV]) ??
-    normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().locale)
-  );
-}
-
-function detectDefaultProviderSourceTitle(): ModelProviderSourceTitle {
-  return process.argv.includes("app-server") || process.argv.includes("agent-server")
-    ? "electron"
-    : "cli";
 }

@@ -35,8 +35,7 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
     expect(config).toMatchObject({
       defaultHeaders: {
         "User-Agent": "ANetOne/3.9.0",
-        "X-ANet-One-App-Version": "3.9.0",
-        "X-Title": "Z Code@electron",
+        "X-Title": "ANet One",
       },
       endpointRoutingPort,
       network: {
@@ -55,31 +54,26 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
 });
 
 describe("buildCliANetOneSourceHeaders", () => {
-  it("生成运行时来源 Header，不根据模型或 Provider 推断", () => {
+  it("sends only the product name, version and homepage", () => {
     expect(
       buildCliANetOneSourceHeaders(
-        { ANET_ONE_APP_VERSION: "3.9.0", ANET_ONE_ENV: "production" },
-        { sourceTitle: "cli" },
+        {
+          ANET_ONE_APP_VERSION: "3.9.0",
+          ANET_ONE_CLIENT_LANGUAGE: "ja-JP",
+          ANET_ONE_ENV: "production",
+        },
+        {},
       ),
-    ).toMatchObject({
+    ).toEqual({
+      "HTTP-Referer": "https://github.com/ANetResearch/ANet-One",
       "User-Agent": "ANetOne/3.9.0",
-      "X-Title": "Z Code@cli",
-      "X-ANet-One-App-Version": "3.9.0",
+      "X-Title": "ANet One",
     });
   });
 
-  it("X-Client-Language 优先使用 Desktop 下发的界面语言", () => {
-    expect(
-      buildCliANetOneSourceHeaders({ ANET_ONE_CLIENT_LANGUAGE: " ja-JP " }, { sourceTitle: "electron" }),
-    ).toMatchObject({ "X-Client-Language": "ja-JP" });
-  });
-
-  it("界面语言为空或含非打印字符时回落进程 Intl", () => {
-    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale;
-    for (const value of ["", "  ", "ko\u0001KR"]) {
-      expect(
-        buildCliANetOneSourceHeaders({ ANET_ONE_CLIENT_LANGUAGE: value }, { sourceTitle: "cli" }),
-      ).toMatchObject({ "X-Client-Language": intlLocale });
-    }
+  it("falls back to an unknown version", () => {
+    expect(buildCliANetOneSourceHeaders({ ANET_ONE_APP_VERSION: " \u0001 " })).toMatchObject({
+      "User-Agent": "ANetOne/unknown",
+    });
   });
 });
