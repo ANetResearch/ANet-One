@@ -143,7 +143,7 @@ spec after -> 不抢占 session 关闭所有权
 
 - `clearAppData()` 在受 WDIO 管理的 worker 收尾阶段不得调用 `app.quit()`；
 - app data 的权威删除点收敛到进程退出后的 `afterSession`；
-- 显式验证重启语义的 helper（例如 Coding Plan、provider restart）继续保留
+- 显式验证重启语义的 helper（例如 provider restart）继续保留
   `quitElectronAppGracefully()`，不能误改成无重启；
 - 失败路径仍按 run id/HOME 扫描并清理 Electron、host 和 agent，不能只看主 PID；
 - 修复原因必须以中文注释留在 helper 中。
@@ -215,7 +215,7 @@ build 的约 94 MiB `out` 复制到自己的 run cache；复制与其他 shard �
 
 - `conversation-session-v4-load-older` 的固定 33 秒等待；
 - `v4-vertical-slice` 和 `v4-scroll` 中成功路径真实支付的慢 replay；
-- Coding Plan 多场景和 provider restart helper 中非必要的重复 `reloadSession()`；
+- provider restart helper 中非必要的重复 `reloadSession()`；
 - 其余约 11.65 秒固定 pause 改为事件、mock barrier 或几何稳定条件。
 
 不直接缩短成功路径不会支付的 `waitUntil` 上限，也不缩短明确验证

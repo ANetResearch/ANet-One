@@ -22,7 +22,7 @@
 
 ## 2026-09-12 当前整页验证
 
-以本节取代下方已退出的 AddProviderCard footer／智能开关旧位置描述。MP-UI-01 验证四智谱模板分组、返回原选择、DeepSeek 两默认成员、原子创建与直接进入详情；MP-UI-04 从 Provider 更多菜单删除，并确认导航和 Personal 同时移除；MP-UI-06 按当前帮助标题、身份行智能开关和恢复按钮布局验证真实编辑、取消、保存、档位排序及两个视觉标入口。
+以本节取代下方已退出的 AddProviderCard footer／智能开关旧位置描述。MP-UI-01 验证内置模板分组、返回原选择、DeepSeek 两默认成员、原子创建与直接进入详情；MP-UI-04 从 Provider 更多菜单删除，并确认导航和 Personal 同时移除；MP-UI-06 按当前帮助标题、身份行智能开关和恢复按钮布局验证真实编辑、取消、保存、档位排序及两个视觉标入口。
 
 Pro 最终 `provider-20260912-pro-settings-polish4`：WDIO 报9 passing／1 skipped，其中 UP-00 在 macOS 提前返回，**不代表 Windows 通过**；8项实际执行通过，SSH用例缺环境跳过。初次失败不是产品回退依据：测试漏接菜单／帮助标题／最终 DeepSeek 目录；另有 UP-01 未关闭菜单造成后续滚轮被模态指针屏障拦截。已修测试，保留完整滚动断言，未改产品。MP-UI-01 单独执行也通过。
 
@@ -54,17 +54,15 @@ Todo103 候选回归：MP-UI-06 的 Hover/键盘焦点颜色比较须等待被�
 | Inspect preference order                 | Sidebar avatar menu                         | `WorkspaceSidebarFooter`            | React props + desktop zoom platform state | Zoom is desktop-only                                                  | Existing theme/locale callbacks and desktop commands | Order is shared; zoom remains desktop-only         | Opening the menu must not mutate preferences                             |
 | Inspect add-provider guidance            | Settings > Model provider > Add provider    | `AddProviderCard`                   | Local add-provider draft                  | Add action disabled until required fields and a model exist           | Existing model-provider service create action        | Responsive desktop/web layout                      | Hint must not create a second validation rule                            |
 | Delete the final editable provider model | Settings > Model provider > Custom provider | `ProviderModelsSection`             | Model-provider registry                   | Empty list is allowed for an existing provider                        | Existing provider update action                      | Desktop/web share UI; no replay semantics involved | Empty models remove chat candidates while preserving the provider editor |
-| Resolve a zero-model Coding Plan         | Provider family connection resolver         | `resolveCodingPlanEntitlementState` | Model-provider registry                   | Connection requires credential + endpoint, not a non-empty model list | No UI mutation                                       | Shared pure resolver                               | Empty models must not disconnect entitlement                             |
 
 ### Ranked Relationships
 
 | Rank           | Relationship                                           | Reason                                                                            | Evidence                                        |
 | -------------- | ------------------------------------------------------ | --------------------------------------------------------------------------------- | ----------------------------------------------- |
 | must-inspect   | Provider settings -> model-provider service            | Deleting the final model persists through the existing provider update path       | `ModelProviderSection`, `ProviderModelsSection` |
-| must-inspect   | Coding Plan visibility -> provider connection resolver | The regression was caused by treating `models.length` as a connection requirement | `providerFamilyConnectionVisibility.ts`         |
 | should-inspect | Add-provider footer -> add-provider draft validation   | Guidance and disabled action must agree                                           | `AddProviderCard.tsx`                           |
 | conditional    | Profile menu -> desktop zoom commands                  | Zoom appears only in Electron desktop mode                                        | `WorkspaceSidebarFooter.tsx`                    |
-| invariant-only | Provider settings -> chat model picker                 | Zero models means no selectable chat model, without changing plan identity        | `docs/model-provider-family-merge.md`           |
+| invariant-only | Provider settings -> chat model picker                 | Zero models means no selectable chat model                                        | `docs/model-provider-family-merge.md`           |
 
 ### Codegraph Evidence
 
@@ -80,14 +78,13 @@ feature graph; this test task does not change its state or persistence contract.
 | -------------------------------- | -------- | ------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | UP-01 profile menu order         | accepted | Visible top-level order in desktop mode                                         | Theme and locale value changes: existing behavior, unchanged by this branch                                                                               |
 | MP-UI-01 add-provider footer     | accepted | Divider, info hint, DOM/visual left-right order, disabled action                | Provider request/send: already covered by P0-02                                                                                                           |
-| MP-UI-02 empty editable provider | accepted | Delete the final custom-provider model; empty hint and Add Model remain visible | Coding Plan models are server-synced/read-only, so zero-model connection stays resolver-unit coverage; Team/Start/Z.ai variants are pairwise unit-covered |
+| MP-UI-02 empty editable provider | accepted | Delete the final custom-provider model; empty hint and Add Model remain visible | Built-in provider variants are pairwise unit-covered                                                                                                      |
 | Locale variants                  | pruned   | One runtime locale plus exact zh/en locale unit assertions                      | Layout uses the same message id and responsive flex contract                                                                                              |
 | Theme variants                   | pruned   | Semantic classes asserted by unit test                                          | No theme-specific branch or raw color was added                                                                                                           |
 | Mobile/remote runtime            | pruned   | Responsive class contract remains unit-covered                                  | No process, protocol, replay, owner, or workspace identity change                                                                                         |
 
 ## Accepted Cases
 
-2026-09-08 Todo93 C93-01～12（已实现 / 已验证）：套餐同身份失效只提示一次，点击具体目标才切换；覆盖重复刷新、身份切换、启动基线、unknown/pending、旧按钮竞态及条件写入失败。旧 Todo88 R06 / SPMC-08 的“刷新即自动切换”预期已被替代，历史通过不代表新契约通过；已保留该链路覆盖并补真实点击、点击前不写/点击后读盘断言；Pro desktop-e2e-20260908-101239-586 4/4 通过。完整场景和隔离 E2E 交接见 [Todo93](../working-memory/provider-refactor/steps/todo-93-account-plan-loss-manual-switch.md)。
 
 2026-09-08 最终裁决：撤销 Todo92 的 G92 分组恢复用例和 `provider-model-group-reset.test.ts` 实验用例。正式计划改为 Todo92 F92-01～08：个人覆盖边框逐项表达、档位整体而 Mapping 独立、Hover/聚焦同背景、MFJS 无前置复选框、容器标题收敛；与 Todo90 M90-01～08 联合验证“智能配置”开启/关闭、全部必填、不按名称匹配、取消和保存。已按最终契约实现并通过联合验收，旧 Air 预览不计作证据；不显示“自定义 · 恢复推荐”，不加分组或全局恢复按钮。
 
@@ -98,7 +95,7 @@ feature graph; this test task does not change its state or persistence contract.
 | Case     | Setup                                 | Action                 | Assertions                                                                                             | Evidence                     | Status   |
 | -------- | ------------------------------------- | ---------------------- | ------------------------------------------------------------------------------------------------------ | ---------------------------- | -------- |
 | UP-01    | Desktop workspace ready               | Open avatar menu       | Language, theme, zoom appear in the committed top-level order                                          | Electron DOM + unit          | promoted |
-| MP-UI-01 | Default provider settings             | Open Add provider      | Four Zhipu templates grouped; template/custom creation opens persisted detail; outer page scroll works | Electron DOM/geometry + unit | promoted |
+| MP-UI-01 | Default provider settings             | Open Add provider      | Built-in templates grouped; template/custom creation opens persisted detail; outer page scroll works | Electron DOM/geometry + unit | promoted |
 | MP-UI-02 | Custom provider starts with one model | Delete its final model | Empty dashed hint and Add Model action remain visible                                                  | Seeded files + Electron DOM  | promoted |
 
 ## Coverage Goal
@@ -152,7 +149,7 @@ M90-01～08、F92-01～08 以 317 条相关单测和上述代表 Electron 联合
 - Red: the new shared-radius and business-override contract tests failed against the old styles.
 - Green: 22 targeted unit tests passed; `pnpm typecheck`, `pnpm --filter @anet-one/desktop typecheck:e2e`, and `pnpm lint` passed (41 existing lint warnings, no errors).
 - macOS Electron: `settings-ui-polish.test.ts`, 3/3 passed, including computed menu shell/option radii. Run: `desktop-e2e-20260904075731227-p32863-d53541f289639947`.
-- Windows caption and automation/off-peak menu overrides were removed so these surfaces inherit shared radii. ContextMenu, Select, checkbox/radio items and submenus have contract coverage; their individual runtime paths and mobile/Windows/Linux visual checks were not run in this change.
+- Windows caption and automation menu overrides were removed so these surfaces inherit shared radii. ContextMenu, Select, checkbox/radio items and submenus have contract coverage; their individual runtime paths and mobile/Windows/Linux visual checks were not run in this change.
 
 ## macOS 根框架背景（2026-09-04）
 

@@ -12,8 +12,8 @@ node scripts/audit-conversation-session-case-coverage.mjs --check --review-next-
 
 | 指标 | 当前值 |
 | --- | ---: |
-| Product case 总数 | 232 |
-| 已覆盖 | 127 |
+| Product case 总数 | 225 |
+| 已覆盖 | 120 |
 | 待产品决策 / 自动化 | 36 |
 | 协议题总数 | 36 |
 | 协议题 unanswered | 36 |

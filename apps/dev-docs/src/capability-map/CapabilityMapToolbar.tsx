@@ -36,7 +36,7 @@ export function CapabilityMapToolbar({
           <input
             className="h-8 w-full rounded-lg border border-input-border bg-input pl-8 pr-3 text-mobile-input-safe text-foreground outline-none placeholder:text-foreground-subtlest focus:border-input-border-focused focus:bg-input-focused md:text-ui-base"
             onChange={(event) => onQueryChange(event.target.value)}
-            placeholder="例如：App Usage、Start Plan、Agent Core、SSH"
+            placeholder="例如：App Usage、Agent Core、SSH"
             type="search"
             value={query}
           />

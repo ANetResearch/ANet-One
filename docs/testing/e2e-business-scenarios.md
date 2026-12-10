@@ -113,10 +113,9 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | 目录                                                                          | 业务范围                 | 文件数 |
 | ----------------------------------------------------------------------------- | ------------------------ | -----: |
 | [auth-config](../../packages/desktop/test/e2e/auth-config/)                   | 登录与凭据               |     12 |
-| [automations](../../packages/desktop/test/e2e/automations/)                   | 定时与闲时任务管理       |      7 |
+| [automations](../../packages/desktop/test/e2e/automations/)                   | 定时任务管理             |      7 |
 | [bots](../../packages/desktop/test/e2e/bots/)                                 | Bot 消息接入与投递       |     18 |
 | [browser](../../packages/desktop/test/e2e/browser/)                           | 内置浏览器               |     17 |
-| [coding-plan](../../packages/desktop/test/e2e/coding-plan/)                   | 套餐、升级与权益         |      8 |
 | [conversation-session](../../packages/desktop/test/e2e/conversation-session/) | 会话内业务链路           |    581 |
 | [feedback](../../packages/desktop/test/e2e/feedback/)                         | 帮助、反馈与日志         |      6 |
 | [git](../../packages/desktop/test/e2e/git/)                                   | Git 提交与工作树         |      2 |
@@ -140,7 +139,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [auth-config/credentials](../../packages/desktop/test/e2e/auth-config/credentials/)                                     |         1 |         4 |          0 |
 | [auth-config/login](../../packages/desktop/test/e2e/auth-config/login/)                                                 |         3 |         1 |          0 |
 | [auth-config/session](../../packages/desktop/test/e2e/auth-config/session/)                                             |         3 |         0 |          0 |
-| [automations/off-peak](../../packages/desktop/test/e2e/automations/off-peak/)                                           |         3 |         0 |          0 |
 | [automations/schedule](../../packages/desktop/test/e2e/automations/schedule/)                                           |         3 |         0 |          0 |
 | [automations/workflows](../../packages/desktop/test/e2e/automations/workflows/)                                         |         1 |         0 |          0 |
 | [bots/channels](../../packages/desktop/test/e2e/bots/channels/)                                                         |         6 |         1 |          0 |
@@ -151,9 +149,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [browser/permissions](../../packages/desktop/test/e2e/browser/permissions/)                                             |         2 |         0 |          0 |
 | [browser/settings](../../packages/desktop/test/e2e/browser/settings/)                                                   |         1 |         0 |          0 |
 | [browser/tabs](../../packages/desktop/test/e2e/browser/tabs/)                                                           |         4 |         2 |          0 |
-| [coding-plan/account](../../packages/desktop/test/e2e/coding-plan/account/)                                             |         3 |         0 |          0 |
-| [coding-plan/highspeed](../../packages/desktop/test/e2e/coding-plan/highspeed/)                                         |         0 |         2 |          0 |
-| [coding-plan/upgrade](../../packages/desktop/test/e2e/coding-plan/upgrade/)                                             |         3 |         0 |          0 |
 | [conversation-session/attachments](../../packages/desktop/test/e2e/conversation-session/attachments/)                   |        11 |         1 |          0 |
 | [conversation-session/automations](../../packages/desktop/test/e2e/conversation-session/automations/)                   |         9 |         2 |          0 |
 | [conversation-session/background](../../packages/desktop/test/e2e/conversation-session/background/)                     |         8 |         2 |          0 |
@@ -214,7 +209,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [settings/providers](../../packages/desktop/test/e2e/settings/providers/)                                               |        11 |         0 |          0 |
 | [settings/shortcuts](../../packages/desktop/test/e2e/settings/shortcuts/)                                               |         3 |         0 |          0 |
 | [ui-shell/composer](../../packages/desktop/test/e2e/ui-shell/composer/)                                                 |         2 |         1 |          0 |
-| [ui-shell/marketing](../../packages/desktop/test/e2e/ui-shell/marketing/)                                               |         6 |         0 |          0 |
 | [ui-shell/navigation](../../packages/desktop/test/e2e/ui-shell/navigation/)                                             |         5 |         4 |          0 |
 | [ui-shell/panels](../../packages/desktop/test/e2e/ui-shell/panels/)                                                     |         5 |         1 |          0 |
 | [ui-shell/performance](../../packages/desktop/test/e2e/ui-shell/performance/)                                           |         0 |         0 |          1 |

@@ -48,23 +48,21 @@ replay fixture 的 `response.chunks` 存在时：
 
 ## 使用
 
-采集真实 GLM highspeed 响应：
+采集真实供应商响应（`env` preset，OpenAI- 或 Anthropic-compatible 地址）：
 
 ```bash
 E2E_PROVIDER_HTTP_MODE=capture \
-E2E_PROVIDER_PRESET=glmhighspeed \
-GLM_HIGHSPEED_E2E_API_KEY=... \
+E2E_PROVIDER_BASE_URL=https://llm.example.com/v1 \
+E2E_PROVIDER_API_KEY=... \
+E2E_PROVIDER_MODEL=<model-id> \
 E2E_PROVIDER_PROMPT='输出一篇很长的 Markdown，末尾包含 PERF_TRACE_DONE' \
 E2E_PROVIDER_EXPECT_REPLY_TEXT=PERF_TRACE_DONE \
 pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smoke/upstream-provider.test.ts
 ```
 
-`glmhighspeed` preset 使用 Anthropic-compatible endpoint
-`https://open.bigmodel.cn/api/anthropic` 和模型 `glm-5.1-highspeed`。capture 模式在未显式指定
-provider preset 时默认仍使用 DeepSeek v4 flash；只有显式设置
-`E2E_PROVIDER_PRESET=glmhighspeed` / `LLM_E2E_PROVIDER_PRESET=glmhighspeed`
-时才会切到 GLM highspeed。GLM highspeed preset 默认不强制选择思考深度；如需覆盖，可显式设置
-`E2E_PROVIDER_THOUGHT_LEVEL`。
+capture 模式在未显式指定 provider preset 时使用 `env` preset；`packages/desktop/wdio.conf.ts`
+的 `E2E_PROVIDER_PRESETS` 另定义了若干固定 preset，可通过 `E2E_PROVIDER_PRESET` /
+`LLM_E2E_PROVIDER_PRESET` 选择。如需覆盖思考深度，可显式设置 `E2E_PROVIDER_THOUGHT_LEVEL`。
 
 capture artifact 默认写入：
 
@@ -75,7 +73,6 @@ packages/desktop/.e2e-home/.anet-one/e2e-network-capture/upstream-provider.json
 后续回放自定义 fixture 或 capture-derived fixture：
 
 ```bash
-E2E_PROVIDER_PRESET=glmhighspeed \
 E2E_PROVIDER_REPLAY_FIXTURE_PATH=/absolute/path/to/replay-fixture-or-capture.json \
 pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smoke/upstream-provider.test.ts
 ```

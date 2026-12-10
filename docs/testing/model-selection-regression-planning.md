@@ -15,7 +15,7 @@
 ## 1. 语义分层
 
 ```text
-Provider / account / entitlement / personal config
+Provider / personal config
                          │
                          ▼
               Resolver + Provider Registry
@@ -59,14 +59,10 @@ Provider / account / entitlement / personal config
 | 历史任务恢复       | Session/task switch             | Snapshot hydrator          | persisted Session config             | cold-resume + Registry           | resume path                           | Session timeline                   | Task index 不是 authority                 |
 | Automation 编辑    | `AutomationEditView`            | automation form draft      | inherit 或 automation record         | automation model options         | automation save                       | automation record/run snapshot     | 不改 Chat Session                         |
 | Automation 运行    | scheduler / manual dispatch     | run snapshot               | saved selection                      | run-time Registry/auth           | dispatch                              | automation execution               | 不重新读取 Chat Draft                     |
-| Off-Peak 编辑      | `OffPeakEditView`               | Off-Peak form              | task record                          | hidden exact model + entitlement | offpeak save                          | Off-Peak task record               | 不写 Recent/default                       |
-| Off-Peak 执行      | scheduler                       | task/run record            | persisted selection                  | ticket、JWT、Team scope          | task dispatch                         | Off-Peak runtime                   | 不创建普通 Chat runtime                   |
 | User Subagent      | `SubagentsSection`              | profile/Markdown           | parent inherit                       | child profile + Registry         | Markdown save / child create          | child runtime/timeline             | readonly child 无 picker                  |
 | Built-in Subagent  | Built-in model control          | built-in override          | built-in profile                     | Registry                         | built-in override save                | child runtime                      | 不污染 parent timeline                    |
-| Provider 设置      | provider settings section       | settings form              | source overlay                       | schema/complete/revision         | Provider facade                       | personal/account config + Registry | 不直接创建 runtime model                  |
-| 登录初始选择       | login/welcome                   | login form                 | family/provider first model          | key/OAuth/entitlement            | account connection                    | account settings                   | 不绕过 Provider Registry                  |
+| Provider 设置      | provider settings section       | settings form              | source overlay                       | schema/complete/revision         | Provider facade                       | personal config + Registry         | 不直接创建 runtime model                  |
 | Bot                | Bot `/model`                    | bot config                 | bot default                          | model selection view             | bot service                           | bot config/request                 | 不假设 Chat toolbar 状态                  |
-| 官方 MCP           | official MCP credentials        | account/family selection   | active plan provider                 | coding plan access               | credentials service                   | auth context                       | 不把 MCP provider facts 当 Registry owner |
 | Git commit message | git generator                   | request-local              | current/explicit model               | output budget 256                | generateText                          | commit result provenance           | 不改主会话 thought                        |
 | Title/Goal title   | sidecar                         | request-local              | configured title model/current model | JSON/no tools                    | sidecar request                       | title provenance                   | 强制关闭 reasoning                        |
 | Goal verifier      | runtime verifier                | start-time snapshot        | Session model                        | verifier policy                  | verifier request                      | goal execution                     | 不跟随中途模型切换                        |
@@ -82,13 +78,12 @@ Provider / account / entitlement / personal config
 
 | 状态/事实            | Authority                         | Mirrors/cache                   | 校验/commit                                  | 持久化                                           |
 | -------------------- | --------------------------------- | ------------------------------- | -------------------------------------------- | ------------------------------------------------ |
-| Provider/Model facts | target Host Provider Registry     | Settings/Selection facade       | `ProviderConfigResolver`、`validateComplete` | Built-in/Account/Personal config                 |
-| 用户选择             | surface-local draft 或产品 record | toolbar、form、recent           | target Worker Registry + ModelFactory        | Session/Automation/Subagent/Off-Peak record |
+| Provider/Model facts | target Host Provider Registry     | Settings/Selection facade       | `ProviderConfigResolver`、`validateComplete` | Built-in/Personal config                         |
+| 用户选择             | surface-local draft 或产品 record | toolbar、form、recent           | target Worker Registry + ModelFactory        | Session/Automation/Subagent record          |
 | Active Model         | CLI runtime                       | Snapshot、usage、provenance     | ModelFactory、Adapter capability checks      | session model timeline / message provenance      |
 | Session config       | CLI Session runtime               | Conversation Snapshot、Renderer | V4 command barrier/CAS                       | Session persistence                              |
 | Queue Submission     | CLI CommandInbox/FIFO             | renderer optimistic journal     | admission/queue guard                        | queue facts/discard ledger                       |
 | Recent selection     | workspace-keyed renderer storage  | draft initializer               | selectable check                             | workspaceKey：identity trim，否则使用 path       |
-| Plan/entitlement     | Account/plan services             | provider UI badges/usage        | account/provider access resolution           | account settings/usage data                      |
 | Request auth         | execution service/provider access | request-local only              | fail before network                          | 不落盘动态凭据                                   |
 | Delivery profile     | trusted Host attachment           | connection subscription         | host injection                               | 不由 renderer 自选                               |
 
@@ -158,8 +153,6 @@ YAML 中已经放入完整 seed cases。最先应落地的主线为：
 | MSR-REG-001      | Personal custom Provider 选择并首发       | UI、Registry、真实 request body、持久化 |
 | MSR-REG-002      | 两个 Provider 下同名模型                  | provider/model 完整身份                 |
 | MSR-REG-003      | Remote Registry loading 不 fallback 本地  | target Host authority                   |
-| MSR-REG-004      | Built-in/Account revision 不匹配          | atomic Registry publish                 |
-| MSR-AUTH-002     | entitlement loading 保留 saved selection  | plan gating                             |
 | MSR-REASON-001   | GLM-5.2 max/high/nothink                  | reasoning wire mapping                  |
 | MSR-REASON-002   | Qwen/Kimi/MiMo toggle                     | extra-body minimal projection           |
 | MSR-REASON-003   | Anthropic fixed/adaptive budget           | max output 与 thinking budget           |
@@ -175,20 +168,19 @@ YAML 中已经放入完整 seed cases。最先应落地的主线为：
 | MSR-REMOTE-001   | remote workspace identity 隔离            | workspaceKey + reconnect                |
 | MSR-SURFACE-001  | Automation 保存后运行                     | record/run snapshot                     |
 | MSR-SURFACE-002  | Subagent 继承/显式模型                    | child authority/provenance              |
-| MSR-OFF-001      | 隐藏 Off-Peak provider 内部执行           | hidden Registry + ticket                |
 | MSR-SIDE-001     | title 强制 no reasoning                   | sidecar projection                      |
 | MSR-SIDE-002     | Git commit 显式 thought 语义              | querySource-specific behavior           |
 
 ## 7. 隐含决策审计结果
 
-上一版只列了 3 个 hard blocker，确实过度压缩了范围。现在单独维护的 decision backlog 有 114 项，但它们不是 114 个都要产品逐条拍板：
+上一版只列了 3 个 hard blocker，确实过度压缩了范围。现在单独维护的 decision backlog 有 108 项，但它们不是 108 个都要产品逐条拍板：
 
 | 分类                   | 数量    | 含义                                   | 下一步                           |
 | ---------------------- | ------- | -------------------------------------- | -------------------------------- |
-| `undefined`            | 64      | 真实产品行为未定义，必须先裁决         | 每轮裁 3–7 项                    |
+| `undefined`            | 58      | 真实产品行为未定义，必须先裁决         | 每轮裁 3–7 项                    |
 | `contract-conflict`    | 12      | 新旧 spec、实现、既有 case 互相矛盾    | 先确定权威口径，再改文档/测试    |
 | `resolved-needs-proof` | 38      | 已有较强设计或实现倾向，不应重复问产品 | 用 unit/integration/E2E/日志证明 |
-| **合计**               | **114** |                                        |                                  |
+| **合计**               | **108** |                                        |                                  |
 
 ### 7.1 需要先收敛的 12 个契约冲突
 
@@ -226,16 +218,16 @@ web-remote-replayable ───┘  只改变 snapshot/gap/owner 的投递与恢
 `queuedSubmissionPreservesSelection`。
 因此 `MSR-QUEUE-001` 及其相关项可以按 frozen Submission 语义进入 formal E2E。
 
-### 7.2 64 个真正需要产品决策的 edge domain
+### 7.2 58 个真正需要产品决策的 edge domain
 
 完整问题、选项、建议、证据和阻塞 case 在 backlog 中逐项展开。覆盖面包括：
 
 1. 空选择、Recent、Host preferred、provider default、provider/model 同名和 draft 原子回滚。
 2. Picker 打开后 Registry 变化、disabled/deprecated、revision、旧 snapshot 和远端 target Host authority。
-3. entitlement loading、账号切换、OAuth refresh、个人 key/团队代理、组织 policy 和 operation 级能力。
+3. entitlement 变化、组织 policy 和 operation 级能力。
 4. missing/default/explicit-off thought、effort/budget 优先级、nothink wire、reasoning 与 tools/schema 冲突。
 5. Queue admission、FIFO、Guide boundary、取消/停止/超时、Edit/Retry、compact、Goal 和内部 Submission。
-6. Automation、Subagent、Off-Peak、Bot/TUI/CLI、MCP、Git commit、Title、Verifier、Memory。
+6. Automation、Subagent、Bot/TUI/CLI、MCP、Git commit、Title、Verifier、Memory。
 7. desktop continuous 与 mobile replayable、shared-host attachment、workspaceIdentity、remoteSessionId、owner/lease、gap recovery。
 8. 长列表排序/搜索/键盘/触摸/无障碍、双主题/i18n/窄屏，以及 migration、correlation ID、脱敏日志、错误分类和 pruning report。
 9. Node persistence：Configured Default 的 schema/损坏/legacy import/watcher/dispose，以及 Built-in Release 的 Bundled/Active/LKG、revision、retired provider、远端 refresh lease、backoff、atomic write。
@@ -254,13 +246,12 @@ web-remote-replayable ───┘  只改变 snapshot/gap/owner 的投递与恢
 
 这些不是“再问一个产品偏好”，而是要补测试或运行时证据：ModelSelection 的结构化 round-trip、Recent 的 accepted-Submission 时点、
 Provider config 对 Active Model 的不可变性、reasoning repair、Edit/Retry 复制完整 selection、跨端 queue provenance、
-Automation/Subagent/Off-Peak 隔离、remote snapshot authority、workspaceKey 迁移、脱敏日志和 pruning report。
+Automation/Subagent 隔离、remote snapshot authority、workspaceKey 迁移、脱敏日志和 pruning report。
 
 ## 8. Graph drift 和范围缺口
 
 - 当前没有 live codegraph index，因此本目录的 code evidence 标记为 source-reading/rg evidence；不能把 graph 未索引误判为功能不存在。
-- `OffPeakEditView` 是实际模型选择入口，但 feature graph 对它的独立 surface 描述不完整。
-- Login、Bot、官方 MCP、Git commit、标题、Goal verifier、Project memory 都是实际模型消费者，但当前 graph 只部分表达了它们和 model-selection 的语义边。
+- Bot、Git commit、标题、Goal verifier、Project memory 都是实际模型消费者，但当前 graph 只部分表达了它们和 model-selection 的语义边。
 - 旧 client-config、`magic_name`、fallback、tombstone 相关路径只能作为 migration/legacy boundary，不应继续作为当前 Provider Registry 的来源。
 - 这次新增 backlog 专门记录 code graph 之外通过 spec、resolver、input-intent、ModelFactory 和 case catalog 交叉发现的隐含边，不把它们悄悄塞进单一 `surface` 因子。
 - `packages/provider-node` 不是简单文件存储：它同时决定 Configured Default、Bundled/Active Release、远端同步 lease 和 Registry 的启动可用性；因此新增 `DEC-098`–`DEC-114`，不能只覆盖 renderer picker。

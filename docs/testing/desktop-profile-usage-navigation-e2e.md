@@ -7,7 +7,7 @@
 - 工作区 sidebar footer 头像菜单。
 - 设置页 sidebar footer 头像菜单。
 
-这组 case 只验证导航语义，不验证 Coding Plan 权益、额度或 Team Plan 数据。用量数据类断言继续留在 Team Plan / Coding Plan 专用 E2E 中。
+这组 case 只验证导航语义，不验证用量数据。
 
 ## Cases
 

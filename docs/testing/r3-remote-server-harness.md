@@ -270,9 +270,9 @@ Host / Agent 最大数量各为 1。RSS 首尾采样 1220 / 1211 MB；这只是�
 | 远端 server/Agent | 真装真跑，测试读远端 PID/startTicks/日志对账                                                                                                                            |
 | server 产物       | 本机构建的 `mock-cdn/releases/<版本>`，走"本地下载/上传"安装，不用真 CDN                                                                                                |
 | 模型请求          | 默认 replay：`createSSHReplayTunnel` 经 SSH 反向端口转发把本机 replay server 暴露成容器内 `127.0.0.1:<port>`；`tunnel` 用户单独承载，避免被"杀 dev 的 sshd"故障连带     |
-| 真实模型          | 仅 `live-zapi`、`live-bigmodel-team`、`docker-transport` 三个 case                                                                                                      |
+| 真实模型          | 仅 `docker-transport` case                                                                                                                                              |
 | 故障注入          | `docker exec` 杀容器内 sshd / 只读探针；本机 loopback TCP 代理挂起首连；本机 HTTP 代理验证下载路径；伪造 release 源                                                     |
-| 手机端            | 本机 chromium（`R3_MOBILE_CHROME`）390×844 viewport；默认托管同批源码的 v4 Web 构建，使用标准 test 外部 relay（`wss://zcode.z.ai/ws`）；显式页面 URL 覆盖仍有效 |
+| 手机端            | 本机 chromium（`R3_MOBILE_CHROME`）390×844 viewport；默认托管同批源码的 v4 Web 构建，使用 `ANET_ONE_REMOTE_RELAY_WS_URL` 指定的外部 relay；显式页面 URL 覆盖仍有效 |
 
 ## Case 与档位映射
 
@@ -302,7 +302,7 @@ Host / Agent 最大数量各为 1。RSS 首尾采样 1220 / 1211 MB；这只是�
 | 11 移动端                    | `a` + chromium + relay                     | mobile / mobile-permission                                                                                                                                        |
 | 12 soak                      | `a`                                        | soak-reconnect(10 轮) / soak-dual(10 分钟)                                                                                                                        |
 | 13 受限环境安装              | `d` / `e` / `f` / `g`                      | noexec-tmp / no-tar / no-forwarding / old-glibc（注入返回 `glibc 2.17` 的 getconf）；old-glibc-runtime 需真实 glibc 2.27 镜像，未入队，见 harness README 本机运行 |
-| 14 live                      | `a`，docker transport 用 `dt`              | live-zapi / live-bigmodel-team / docker-transport                                                                                                                 |
+| 14 live                      | `a`，docker transport 用 `dt`              | docker-transport                                                                                                                                                  |
 
 队列覆盖：队列手工维护，没有自动门禁核对它与远程 spec 是否一致；新增远程 case 时须同步入队。现有档位造不出 fixture 的用例登记在 `packages/desktop/scripts/r3-remote-spec-inventory.mjs` 的 `DEDICATED_FIXTURE_SPECS`，必须显式报告阻塞，不得从计划分母消失。RDUX-16 已在 case 内真实首装，再通过本 run 的 staged archive 构造同版本异 SHA 更新；不再要求人工预装。更新与安装故障解除本 run 的硬链接后再写，公共构建包保持只读。
 
@@ -373,7 +373,7 @@ VPN 是宿主共享基础设施，由 systemd 管理 `corplink.service`、`feili
                                             └─ 未就绪 → 依赖项 BLOCKED_ENV；其余 replay 可继续
 ```
 
-`live-zapi` 显式声明 `R3_REQUIRE_VPN=1`；`--list`、`--audit` 与纯 replay
+需要出网的 live 用例显式声明 `R3_REQUIRE_VPN=1`；`--list`、`--audit` 与纯 replay
 定向运行不启动 VPN。部署准备也执行 VPN 准入。检查要求服务 active、飞连 `utun` 有全局 IPv4、
 Docker 子网仍走本机 bridge，以及 GitLab HTTPS 返回有效非 5xx 响应；401/403 只证明网络可达，
 不冒充仓库认证成功。额外内网服务可由 `R3_VPN_PROBE_URLS` 配置无凭据、无查询参数的 HTTPS 地址。
@@ -423,41 +423,6 @@ ANET_ONE_E2E_MOCHA_GREP                                 只跑 spec 内指定用
 `settings-safeguards` 保留 RDUX-05 真实 SSH 操作；本地提示截图由 `settings-notice`
 在无 SSH 目标的环境独立运行。两条 SSH 任务不依赖 Mocha grep。
 
-## live-team 真实账号验证边界（2026-09-15 修复）
-
-`conversation-session-r3-live-bigmodel-team.test.ts` 导入生产 BigModel 登录材料，必须独立运行，
-并由 WDIO 在 launcher / worker / Electron 启动前统一选择生产 ANet One 控制面；
-同时显式设置 `ANET_ONE_ENV=production` 和 `BIGMODEL_API_BASE_URL=https://bigmodel.cn`，
-因为 Team 组织/项目校验的域名独立于 ANet One 控制面。SSH 的环境白名单透传 `ANET_ONE_ENV`，
-不会透传 BigModel 地址覆盖；只覆盖本机地址时，远端仍会请求 `bigmodel.cn`。
-真实账号用例还必须使用 `R3_BUILD_ENV=production` 构建：Desktop 的 `buildHostProcessEnv`
-会重新注入编译期环境，且内置 Provider 配置也随构建档位变化，单改运行时变量不能替代生产构建。
-可在独立部署目录运行 `R3_BUILD_ENV=production R3_LIVE_HOME=<导入后的HOME> node harness/remote/run-queue.mjs live-team share`，
-保留普通回放部署的 test 构建。两种环境分别进入构建指纹和汇总报告，不能跨环境复用构建凭证。
-全量可从 test 主目录设置 `R3_PRODUCTION_SERVER_BASE` 指向同源码的 production 部署，
-由一份队列统一执行全部 70 项。两类构建在调度前准备，共用并发上限，并分别持有目录锁。
-副本的 commit 或完整源码清单不同会阻塞其任务，不能把不同版本结果合并成完整覆盖。
-显式的 E2E store bridge 开关继续保留。
-真实账号的 SSH share 用例使用相同覆盖，普通 replay 与签名 capture 不额外覆盖 BigModel 域名。
-`beforeSession` 的 mock 清理必须保留这项选择。不能把生产 JWT 发到默认测试域，
-也不能依赖 URL 尾斜杠避开环境清理。普通 E2E 继续使用既有环境；现有签名 capture
-preset 保持原行为。live-team 与其他 spec 混跑时，配置阶段明确拒绝，防止生产环境扩散。
-
-```text
-原路径：生产 JWT + 默认测试域 -> HTTP 401 -> 清理 BigModel OAuth / 过期弹窗 -> 用例失败
-修复后：独立 live-team -> WDIO 统一选择并恢复生产控制面 -> SSH Provisioning -> 真实 Team 请求
-```
-
-远端凭据探针不要求全局 `node`，枚举 JSON 键名时必须保留键名内部的冒号；
-模型选择和远端请求断言使用当前规范 ID `GLM-5.3-Flash`。登录夹具只导入 BigModel OAuth/JWT 和
-Team 连接选择，不读取或复制旧的 Team API Key 缓存；旧缓存可能使用不同的安全存储格式，
-不能让它阻断有效 OAuth 登录。测试仍需证明 OAuth 已同步、远端自行换证、真实响应包含 `TEAM1`、replay 请求计数不变，以及远端请求的
-provider/model/endpoint 正确。业务 401 退出、登录弹窗、SSH 协议和桌面/手机流语义不变。
-请求超时也要在目标容器清理前保存远端模型网络阶段；只收集模型身份、地址和状态等白名单字段，
-不保存凭据、请求头和 prompt 到用例 facts。
-
-验证范围：聚焦的 endpoint 选择回归检查与服务器单个 live-team E2E；不重跑全量队列。
-
 ## 归因清单（2026-09-15，逐个复跑取证）
 
 一句话结论：**这一轮 FAIL 里没有产品缺陷**。全部落在三类，按出现频次排列。
@@ -494,8 +459,7 @@ provider/model/endpoint 正确。业务 401 退出、登录弹窗、SSH 协议�
 | share 分享入口 `conversation-share-trigger` 始终 missing                      | 入口条件含 `user &&`，而 `user` 是 OAuth 产物（credentials 的 `oauth:<provider>:user_info`），API Key 登录不产生。已排除 `remoteTarget.kind`（实测 `"ssh"`）、header 缺失、草稿态。**仍未跑通**：补 OAuth 凭据要先让应用进到可操作状态，而该 case 沿用的老 conversation helper（`prepareConversationE2E` → `ensureDeepSeekProviderForE2E`）内部走 WebDriver clickable，正是容器里会误判的路径（`chat-model-select-trigger still not clickable`）。要跑通得先把它迁到 `prepareV4ConversationE2E` 体系 |
 | settings-ui-polish FAIL                                                       | 远程用例 MP-UI-05-remote 本身通过，被同 spec 的本机用例 MP-UI-06 拖累；已用 `ANET_ONE_E2E_MOCHA_GREP` 只跑远程用例                                                                                                                                                                                                                                                                                                                                                                                      |
 | 一整轮 8 个 case 各在 1 秒内 FAIL(1)                                          | 复跑脚本传的 runId 前缀不满足 runner 校验，而队列把 runner 输出丢进 `/dev/null` —— 编排失败与业务失败无法区分。现在写 `run-logs/<runId>.launcher.log`                                                                                                                                                                                                                                                                                                                                                |
-| live-zapi / dockertrn                                                         | `zapi.z.ai` 从宿主与容器均不可达，等飞连（用户手动配）                                                                                                                                                                                                                                                                                                                                                                                                                                       |
-| live-team                                                                     | 同上，注入 live 凭据后应用停在 `root-startup-loading`（`bodyText:""`、`localStorageKeys:[]`），启动阶段的账号请求打不通                                                                                                                                                                                                                                                                                                                                                                              |
+| dockertrn                                                                     | 真实模型服务从宿主与容器均不可达，等待网络配置                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
 
 ### 结果（commit `7573244112` 全量）
 

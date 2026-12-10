@@ -231,7 +231,6 @@ feature-scoped token family:
 | `--color-tab`                     | Tab 默认背景                                               |
 | `--color-tab-active`              | 当前激活 tab                                               |
 | `--color-tab-border`              | Tab 分隔线                                                 |
-| `--color-feedback-privacy-hint`   | 反馈截图隐私提醒文字及叹号图标；独立一行，使用辅助说明字号 |
 | `--color-git-none`                | Git 无变更状态，沿用普通文件名颜色                         |
 | `--color-git-modified`            | Git modified，表示已跟踪文件有未提交修改                   |
 | `--color-git-added`               | Git added，表示新增文件已进入工作树 / 暂存区               |
@@ -432,7 +431,7 @@ Control size and primary/secondary action emphasis do not independently change r
 ### Dialogs
 
 - Dialog shells, including alert and confirmation dialogs, use `rounded-2xl`.
-- Only chat attachment preview, feedback screenshot preview, and CUA screenshot preview dialogs keep `rounded-xl` shells.
+- Only chat attachment preview and CUA screenshot preview dialogs keep `rounded-xl` shells.
 - The dialog shell does not count toward its content hierarchy. The first rounded content container starts again at `rounded-xl`, followed by `rounded-lg` → `rounded-md` → `rounded-sm`.
 - Basic controls inside dialogs follow the control table; a layout wrapper does not introduce an extra level.
 

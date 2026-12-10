@@ -20,7 +20,7 @@
 | soak(reconnect/dual)                | 2      | 2      | 0                          | 0       |
 | **合计**                            | **49** | **43** | **6**(其中 1 实为 BLOCKED) | **1**   |
 
-> FAIL 6:r3-install-faults / r3-live-bigmodel-team(=BLOCKED)/ r3-provisioning-gui / r3-settings-scopes / r3-terminal / ssh-remote-project-conversation-scope。历史终态保留；复核后其中 2 个产品缺陷定论、2 个测试缺陷(r3-install-faults、ssh-remote-project-conversation-scope，后续均复跑 PASS)、1 个产品嫌疑(terminal)、1 个环境材料失效(BLOCKED)。
+> FAIL 6:r3-install-faults / r3-live-team(=BLOCKED)/ r3-provisioning-gui / r3-settings-scopes / r3-terminal / ssh-remote-project-conversation-scope。历史终态保留；复核后其中 2 个产品缺陷定论、2 个测试缺陷(r3-install-faults、ssh-remote-project-conversation-scope，后续均复跑 PASS)、1 个产品嫌疑(terminal)、1 个环境材料失效(BLOCKED)。
 
 soak 批次结案:soak-reconnect 50 轮全绿;soak-dual 56 轮(5 分钟定案轮)全绿——桌面/手机双向回显增量对账 0 缺失、断网恢复 18 轮全过、无泄漏。**产品侧零缺陷,全程根因均为测试代码缺陷**(DOM 虚拟化对账模式修正,§55)。
 
@@ -47,7 +47,7 @@ soak 批次结案:soak-reconnect 50 轮全绿;soak-dual 56 轮(5 分钟定案轮
 
 | case                  | 原因              | 处置                                  |
 | --------------------- | ----------------- | ------------------------------------- |
-| r3-live-bigmodel-team | live 凭据材料失效 | 需在本机 app 重新登录 BigModel 后重跑 |
+| r3-live-team          | live 凭据材料失效 | 需在本机 app 重新登录后重跑           |
 
 ### 四、测试缺陷(已修复,全部收口 PASS)
 

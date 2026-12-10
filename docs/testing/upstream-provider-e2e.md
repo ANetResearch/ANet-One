@@ -13,7 +13,7 @@
 | `E2E_PROVIDER_API_KEY` | 上游 API key | capture 模式报错；回放固定使用 `e2e-fixture-key` |
 | `E2E_PROVIDER_MODEL` | 主模型名 | 回放夹具的录制模型 |
 | `E2E_PROVIDER_SECONDARY_MODEL` | 第二个模型名（模型切换、备用供应商等 case） | 回放夹具的录制模型 |
-| `E2E_PROVIDER_PRESET` | `env`（默认，上面四个变量）/ `glmhighspeed` / `bigmodel53` / `stagingmodel` | `env` |
+| `E2E_PROVIDER_PRESET` | `env`（默认，上面四个变量），或 `packages/desktop/wdio.conf.ts` 中 `E2E_PROVIDER_PRESETS` 定义的其他固定 preset | `env` |
 
 - 录制模型只在 `packages/desktop/test/e2e/helpers/upstream-recorded-models.ts` 定义一次。产品内置模型规则按模型 ID 匹配思考档位与请求形态，夹具按录制模型采集；更换默认模型需要重新录制夹具。
 - `E2E_PROVIDER_RUNTIME_BASE_URL` 是 WDIO 写给各测试进程的实际生效地址（回放时指向本地 replay server），不要手动设置。
@@ -52,7 +52,7 @@ pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smo
 
 capture 模式会在本机启动透明 MITM 抓包代理：
 
-- provider endpoint 仍是真实地址；性能样本默认推荐 `glmhighspeed` preset。
+- provider endpoint 仍是真实地址。
 - 代理只转发和抓包，不合成模型响应。
 - CA 只生成在 `packages/desktop/.e2e-home/.anet-one/e2e-network-capture/ca`，不会写入系统证书库。
 - WDIO 会把 `HTTP_PROXY` / `HTTPS_PROXY` / `ALL_PROXY` / `NODE_EXTRA_CA_CERTS` / `SSL_CERT_FILE` 注入到 e2e 进程树。
@@ -63,15 +63,14 @@ capture 模式会在本机启动透明 MITM 抓包代理：
 
 ## 采集长流式性能样本
 
-默认 replay 仍使用仓库内录制的 fixture，保证固定 provider 回归不访问真实网络。需要录制长 Markdown 流式性能样本时，可以显式指定
-`E2E_PROVIDER_PRESET=glmhighspeed`。该 preset 使用
-`https://open.bigmodel.cn/api/anthropic` 和模型 `glm-5.1-highspeed`。
-GLM highspeed preset 默认不选择思考深度，也不会断言 thinking 字段；录制 fixture 回放和 `env` preset 默认选择并断言 `high`。
+默认 replay 仍使用仓库内录制的 fixture，保证固定 provider 回归不访问真实网络。需要录制长 Markdown 流式性能样本时，用 `env` preset 指定一个 OpenAI- 或 Anthropic-compatible
+供应商。录制 fixture 回放和 `env` preset 默认选择并断言思考深度 `high`。
 
 ```bash
 E2E_PROVIDER_HTTP_MODE=capture \
-E2E_PROVIDER_PRESET=glmhighspeed \
-GLM_HIGHSPEED_E2E_API_KEY=... \
+E2E_PROVIDER_BASE_URL=https://llm.example.com/v1 \
+E2E_PROVIDER_API_KEY=... \
+E2E_PROVIDER_MODEL=<model-id> \
 E2E_PROVIDER_PROMPT='输出一篇很长的 Markdown，包含多级标题、列表和代码块，末尾写 PERF_TRACE_DONE' \
 E2E_PROVIDER_EXPECT_REPLY_TEXT=PERF_TRACE_DONE \
 pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smoke/upstream-provider.test.ts
@@ -80,7 +79,6 @@ pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smo
 后续回放自定义 fixture 或 capture artifact：
 
 ```bash
-E2E_PROVIDER_PRESET=glmhighspeed \
 E2E_PROVIDER_REPLAY_FIXTURE_PATH=/absolute/path/to/upstream-provider.json \
 pnpm --filter @anet-one/desktop test:e2e -- --spec ./test/e2e/infrastructure/smoke/upstream-provider.test.ts
 ```
@@ -98,7 +96,7 @@ WDIO 按顺序读取 `packages/desktop/.env.e2e.local`、根目录 `.env.e2e.loc
 cp .env.e2e.local.example .env.e2e.local
 ```
 
-然后在 `.env.e2e.local` 里填写地址、key 与模型。GLM highspeed 录制优先读取
-`GLM_HIGHSPEED_E2E_API_KEY`，也兼容 `BIGMODEL_API_KEY` / `ZHIPUAI_API_KEY`。
+然后在 `.env.e2e.local` 里填写地址、key 与模型。其他固定 preset 读取的 key 变量名见
+`packages/desktop/wdio.conf.ts` 中各 preset 的 `apiKeyEnvNames`。
 
 `*.local` 表示本机私有配置，适合长期个人 API key，已被 `.gitignore` 忽略；不要把真实 key 写进可提交的 `.env.e2e`。

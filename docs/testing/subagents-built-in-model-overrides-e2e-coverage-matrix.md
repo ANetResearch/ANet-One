@@ -12,8 +12,6 @@
 | ---- | -------------------------------------------------------------------------------------------------------------------------------------- |
 | `SB` | `packages/desktop/test/e2e/conversation-session/subagents/conversation-session-built-in-subagent-model-overrides.test.ts`              |
 | `SX` | `packages/desktop/test/e2e/conversation-session/manual-review/pending/conversation-session-subagent-runtime-catalog-reasoning.test.ts` |
-| `SL` | `packages/desktop/test/e2e/coding-plan/account/subagent-coding-plan-login-catalog-stale.test.ts`                                       |
-| `SM` | `packages/desktop/test/e2e/start-plan-manual-claim-experience.test.ts`                                                                 |
 | `SE` | `packages/desktop/test/e2e/settings/agent/settings-subagent-create-edit-persistence.test.ts`                                           |
 | `SS` | `retired:packages/services/test/subagentsService.test.ts`                                                                              |
 | `SU` | `retired:packages/ui/test/subagentsSection.test.ts`                                                                                    |
@@ -24,14 +22,12 @@
 
 ## 覆盖清单
 
-### 2026-11-26 编程套餐默认 GLM-5.3-Flash 与「跟随主模型」
+### 2026-11-26 内置 Subagent「跟随主模型」
 
 产品语义见 [内置 Subagent 模型覆盖](../subagents-built-in-model-overrides.md)「默认行为」。运行结果写在下方，SE-INH / SE-REV 在测试池 Mac 与 Windows 通过（run `rmwxe8bwwbm`，各 2/2）。测试池套件不收录 `manual-review/` 与 `settings/agent/`，该次运行把两个 spec 临时放在 `conversation-session/subagents/` 并补了无请求 fixture，运行后已撤回；提交位置仍在 `manual-review/pending/`，转正时由 promote 工具补 fixture。种子带修订标记后，SB 与 runtime-catalog 回归在两个平台通过（run `rmwxecgpzbp`，各 2/2）。
 
 | ID     | 状态    | 自动化                                                                                                                | 断言                                                                                                                  |
 | ------ | ------- | --------------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| DFM-01 | covered | `apps/anet-one-cli/packages/core/tests/subagent-default-flash-model.test.ts`                                             | 4 个 Coding Plan Provider × GLM-5.4/5.3 × 两个内置 agent：child 用同 Provider 的 Flash 与 catalog 默认档位            |
-| DFM-02 | covered | 同上、`subagent-effective-selection.test.ts`                                                                          | 三方 / Start Plan / 其他 GLM / Flash 自身继承主模型；显式覆盖优先；Flash 不可解析退回继承；Explore 工具面与继承时相同 |
 | DFM-03 | covered | 同上                                                                                                                  | 「跟随主模型」标记：child 用主模型及档位，不调用解析                                                                  |
 | DFM-04 | covered | `apps/anet-one-cli/packages/bootstrap/tests/subagent-state-defaults-revision.test.ts`                                    | 缺少修订标记清空内置覆盖并写标记，插件覆盖、禁用列表保留；已有标记不清；跟随主模型列表读取规则                        |
 | SE-INH | covered | `packages/desktop/test/e2e/settings/agent/manual-review/pending/settings-subagent-built-in-inherit-parent.test.ts`    | 设置页三种状态互斥落盘，关闭再打开仍显示                                                                              |
@@ -50,7 +46,6 @@
 
 - BSM-18/SE-03：保留不可用选择但编辑触发器显示“选择模型”；不恢复旧候选、不写原文件。Pro `desktop-e2e-20260909-143258-266` SE-03通过。
 - 候选新鲜度：公共 `useModelSelectionServiceView` 首读/通知/重挂载；不恢复旧 Family/store 强刷。
-- 同 endpoint 的 Start/Individual/API Key 成员隔离：`retired:packages/provider/test/resolver.test.ts`；（retired: 为退役历史证据，不计现行覆盖。）
   该测试替代已删除的旧 modelProviderServiceStorage 归并测试，不恢复其旧数据源。
 
 ### Todo103 G04-B 插件覆盖接续验收
@@ -93,8 +88,6 @@
 | BSM-16 | covered      | SE             | Settings 覆盖两个 builtin 编辑入口，以及 custom user/workspace 创建与编辑；每次保存均校验最终 scope 路径、完整 frontmatter/正文，重命名后旧文件不存在                                                                                                                                                                                                                                                                |
 | BSM-17 | covered      | SE             | 只选择 reasoning 模型但不操作 effort 控件时，控件展示 catalog 默认档位，但 builtin state 不新增 thought-level key、custom Markdown 不新增 `thoughtLevel`                                                                                                                                                                                                                                                             |
 | BSM-18 | covered      | SE             | Custom 保存模型 A 与 effort 后从模型供应商设置删除 A；重新打开编辑页模型触发器显示“选择模型”，下拉菜单不含 A；effort 隐藏、保存禁用，且原 Markdown 保持不变                                                                                                                                                                                                                                                          |
-| BSM-19 | partial      | SL             | SU 已退役；原先依赖其独立断言的部分待补验收。BigModel 登录成功后立即进入 Subagent 设置：Coding Plan effort 先由 App metadata 解除 UI 门禁；App/runtime 模型成员分叉同时触发目标 workspace 按需对账，保持 `includeWorkspaceState=false`，再由 `workspace/readState` 最终回填包含 `high` / `max` 的 runtime 目录。SU 与正式 SL 自动通过                                                                                |
-| BSM-20 | partial      | SL、SM         | SU 已退役；原先依赖其独立断言的部分待补验收。Start、Individual、Team 同属 OAuth mode 时，Subagents 按最新 `modelProviderFamilySelectedKeys` 选择连接。SM 真实领取 Start 后，Builtin 绑定 Start 模型再切回 Individual 时，模型触发器显示“选择模型”且菜单只展示新连接候选；SL 覆盖 Individual 切 Team 且已有模型与 reasoning 继续可用；SU 覆盖 Start → Individual → Team 的分组重建。整个链路不依赖远端 catalog 强刷。 |
 
 ## 剪枝
 
@@ -112,4 +105,3 @@
 - 不迁移或改写历史 transcript 中已有的 `Agent.model`；只保证它不再参与新一次 child runtime 的模型选择。
 - Claude 模型的 runtime catalog 验证采用完整矩阵，不以现有 DeepSeek `I20` 代表覆盖；catalog 首次 loading 使用受控 UI 测试，不为 E2E 添加生产测试开关。
 - Settings CRUD E2E 不发送 prompt，不验证冷启动 child、provider request 或 model-io；这些行为继续由 SB/SX 负责，避免 UI 保存回归扩大到 CLI/runtime。
-- SL 是登录后 App provider 快照与 desktop continuous workspace runtime catalog 的双阶段回归门禁：App metadata 保证控件立即可用，后台对账保证 runtime catalog 最终一致；runtime 已有明确能力声明时仍优先。remote workspace、手机 `/remote` replayable、task queue 与 provider request 均剪枝。

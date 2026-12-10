@@ -375,3 +375,14 @@ packages/services/src/session/offPeakTaskService.ts
 packages/services/src/session/offPeakWorkspaceIdentityMigration.ts
 packages/shared/src/off-peak-execution.ts
 packages/shared/src/off-peak-types.ts
+
+# 0039-docs-removed-features: Documentation without vendor features
+docs/testing/cloud-content-dialog-coverage.md
+docs/testing/coding-plan-team-e2e-cases.md
+docs/testing/coding-plan-webview-upgrade-e2e-cases.md
+docs/testing/conversation-telemetry-differential-regression-plan.md
+docs/testing/desktop-coding-plan-upgrade-availability-e2e.md
+docs/testing/help-client-config-e2e.md
+docs/testing/marketing-touch-e2e-audit.md
+docs/testing/marketing-touch-e2e-implementation.md
+docs/testing/start-plan-manual-claim-e2e-coverage.md

@@ -12,7 +12,7 @@
 ## 交集复核
 
 - 自动合并交集为 `model-execution.ts` 和中英文 locale 文件。
-- 请求安全校验：保留本分支两个官方套餐 URL 的手动 Key 安全校验准入，同时接入目标分支的安全校验观测、feature gate 日志与 attempt 观测链路。官方 URL 规则仍走原有安全校验，不被 access-mode 的未校验观测分支抢先截走。
+- 请求安全校验：保留本分支的手动 Key 安全校验准入，同时接入目标分支的安全校验观测、feature gate 日志与 attempt 观测链路。官方 URL 规则仍走原有安全校验，不被 access-mode 的未校验观测分支抢先截走。
 - API Key 入口：保留单一 `apiKeyManagementUrl`，未恢复团队专用字段和双按钮文案；旧字段仅保留于拒绝该字段的测试断言。
 - 设置布局：保留目标分支整页滚动和反馈定位改动，不恢复已删除的 ScrollEdgeShadowViewport；本分支卡片和 API Key 入口改动保持。
 - 双方所有 Todo 按文件完整保留，不根据编号自动覆盖或将待办当成已实现。
@@ -36,10 +36,10 @@
 | 合入分支原编号 | 当前编号 | 主题 |
 | --- | --- | --- |
 | Todo115 | Todo125 | 模型设置页问号说明与定稿文案 |
-| Todo116 | Todo126 | GLM-5.3-Flash PDF 与 Coding Plan API Turbo 默认配置 |
+| Todo116 | Todo126 | GLM-5.3-Flash PDF 与 Turbo 默认配置 |
 | Todo117 | Todo127 | Built-in 配置在线发布与更新链路修复 |
-| Todo118 | Todo128 | Provider 启动契约与闲时资格刷新修复 |
-| Todo119 | Todo129 | Provider 埋点适配与 Team 套餐识别修复 |
+| Todo118 | Todo128 | Provider 启动契约修复 |
+| Todo119 | Todo129 | Provider 埋点适配修复 |
 | Todo120 | Todo130 | 智能配置开关与手动配置字段边界修正 |
 | Todo121 | Todo131 | 模型设置页智能配置位置与“恢复”按钮 |
 | Todo122 | Todo132 | 模型选项底色反馈与供应商名称编辑修复 |

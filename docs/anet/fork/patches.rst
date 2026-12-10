@@ -215,3 +215,7 @@ Current patches
    * - ``0038-neutral-test-fixtures.patch``
      - Tests of generic features use neutral provider, model and repository
        names instead of the vendor's.
+   * - ``0039-docs-removed-features.patch``
+     - Upstream documents for removed vendor features are deleted; the other
+       documents, the agent skill references and the developer capability
+       map no longer name the vendor or describe removed features.

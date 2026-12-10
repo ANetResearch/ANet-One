@@ -118,12 +118,13 @@ E2E_SPEC=./test/e2e/infrastructure/smoke/upstream-provider.test.ts \
 pnpm run test:e2e:container
 ```
 
-需要采集真实 GLM highspeed 流式数据时，再显式切到 capture 模式并传入 key：
+需要采集真实供应商流式数据时，再显式切到 capture 模式并传入地址、key 与模型：
 
 ```bash
 E2E_PROVIDER_HTTP_MODE=capture \
-E2E_PROVIDER_PRESET=glmhighspeed \
-GLM_HIGHSPEED_E2E_API_KEY=... \
+E2E_PROVIDER_BASE_URL=https://llm.example.com/v1 \
+E2E_PROVIDER_API_KEY=... \
+E2E_PROVIDER_MODEL=<model-id> \
 E2E_SPEC=./test/e2e/infrastructure/smoke/upstream-provider.test.ts \
 pnpm run test:e2e:container
 ```

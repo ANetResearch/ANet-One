@@ -12,8 +12,6 @@ Provider 菜单选中态遵循当前组件的 `role=option` / `aria-selected`，
 
 本文定义 conversation session 从“覆盖面枚举”到“正式 E2E”的开发流水线。目标是让新增 case 能按固定步骤推进，避免在转正时临时修改共享 replay fixture、反复等待长 E2E 才发现数据不匹配。
 
-Changes 冷启动、Activity 后台/子 Agent 保留及 Git Review 入口用例必须在 App 启动前接入本地账号接口夹具，营销查询返回空投放；冷重启沿用该接口。真实营销投放会抢占焦点并拦截点击，不能靠强制点击或逐步骤关闭弹窗规避。营销专项仍显式开启自己的投放夹具。工程回归覆盖四份 spec 的选择、Windows 路径及营销开关重置；桌面回放验证原有业务断言。 验证：工程回归 25/25、macOS Electron 四份 spec 共六个 case 通过，产物 `packages/desktop/.e2e-artifacts/desktop-e2e-20261119101258505-p99339-d3dbd4eb91e31634`；Windows 真实回放等待 CI，不能用路径选择回归替代。
-
 文件摘要冷启动用例在首个修改轮前为默认工作目录初始化独立 Git 仓库，并在冷恢复后核对 Git 根目录。不能继承外层源码仓库：CI 的 `.e2e-home-*` 被忽略，干净 detached 检出会使提交入口正确禁用，本地源码脏文件却可能掩盖此前置条件缺失。提交入口须等待实际可点击，不用固定延时或强制点击。
 
 文件摘要冷启动断言按跨平台路径比较：DOM 的原始 `title` 可保留 Windows 反斜杠，匹配前统一为 `/`，仍须匹配完整目录和文件名，不能只匹配 basename。超时信息保留展开状态与实际 title，区分未加载明细和路径格式不一致。
@@ -140,7 +138,7 @@ Lexical 输入 helper 必须遵守真实 DOM 的可编辑状态。冷恢复时 p
 双端长稳用例也遵循此准备步骤；计时循环只能在同账号完成配对、手机打开原任务后开始。
 
 响应式截图用例恢复视口后，必须等实际视口尺寸与被测弹窗的 CSS 动画均收口，再进行原生点击。
-Start Plan 诊断已证明 `max-width` 仍在过渡时按钮会移动，点击返回成功却未命中；
+此前的诊断已证明 `max-width` 仍在过渡时按钮会移动，点击返回成功却未命中；
 测试等待浏览器动画状态，不增加固定暂停、不重复点击，也不关闭产品动画。
 
 ### 正式回放契约维护（2026-10-15）
@@ -179,12 +177,7 @@ Provider 允许合并相邻 system 消息；incoming reminder 在 wire 中校验
 
 项目新建 helper 仅等待主 pane 的唯一空草稿；辅助对话的输入框可以共存，不计入主 pane 的切换判定。
 
-营销触达属于全局应用界面，隔离 fixture 预置已完成职业引导的账号，防止启动弹窗抢占引导焦点；冷启动后等待应用设置入口就绪，不要求激活固定项目。窗口恢复到未选项目草稿时，固定 cwd 的等待会错误终止 beforeEach，令整份营销用例无法继续。
-
-- Coding Plan 数据面代理按当前 worker 的 spec 启动，位于上游回放网络配置之后、HOME 播种之前。混合批次包含 ToolSearch 时，只让 ToolSearch worker 使用自己的 capture proxy，不能关闭其他 worker 的账号模型回放。
-- 需要受控流的账号用例保留真实 HTTPS Endpoint 与鉴权路径，由测试代理按精确 host/path 转发到本例 replay server。代理保留原请求地址证据，响应逐块转发；不以固定快速回复或固定延时模拟 running。
-
-- 团队 Provider 共用 Provider ID，模型菜单项按完整团队连接身份分组；专项 helper 由夹具传入连接 key，不能仍用 `registry-provider:<id>` 定位团队行。空白 Composer 不保存未提交改选；跨任务或重启验证未提交选择时，保留非空文字草稿。
+- 空白 Composer 不保存未提交改选；跨任务或重启验证未提交选择时，保留非空文字草稿。
 - 合并模型菜单的 Provider 列表是二级菜单。列表断言先打开 `composer-provider-trigger`，选择态读取 radio 的 `aria-checked`；选中 Provider 后回到模型列表再断言模型。不能把尚未展开的 Provider 列表当成候选缺失，也不能依赖旧分组的 `data-model-provider-selected`。
 
 - Plugin mention 图标改由 CSS 装饰变量渲染后，读取 `--mention-image` 的实际 URL；不再查找已移除的子 `img`。商店试用会创建独立草稿，后续固定 cwd 用例须重新准备夹具项目。
@@ -197,9 +190,9 @@ I68 专项必须显式提供四档 reasoning Option Spec 及请求协议映射�
 
 Subagent 保存后先关闭表单，再异步刷新列表。再次编辑须等行恢复 `role="button"`，不能只等行存在就点击仍在刷新、未绑定编辑事件的行。
 
-正式设置用例以稳定身份匹配入口：I23/I24 从 BigModel Template 新建 Personal Provider，并按新实例 ID 核对 API Key 与模型水合，不查询已退役的 Family API Key 连接项。Subagent 作用域按 `data-plugin-scope-key` 选择 `user` 或目标 workspace key；显示名包含设备信息，不能用裸项目名判断身份。MCP 正式用例复用 V4 初始化，保留真实 Agent 协商和 wire 断言。
+正式设置用例以稳定身份匹配入口：I23/I24 从内置 Provider Template 新建 Personal Provider，并按新实例 ID 核对 API Key 与模型水合，不查询已退役的 Family API Key 连接项。Subagent 作用域按 `data-plugin-scope-key` 选择 `user` 或目标 workspace key；显示名包含设备信息，不能用裸项目名判断身份。MCP 正式用例复用 V4 初始化，保留真实 Agent 协商和 wire 断言。
 
-后台任务的 telemetry 采集按 case 重置 HTTP mock 与 ARMS 缓冲；不能复用跨 case 游标，否则未做 telemetry 断言的中间用例也会计入下一条的精确数量断言。
+后台任务的 telemetry 采集按 case 重置 HTTP mock 缓冲；不能复用跨 case 游标，否则未做 telemetry 断言的中间用例也会计入下一条的精确数量断言。
 
 后台任务行的可见性使用浏览器原生 `checkVisibility`。V4 的 `display: contents` 祖先没有自己的布局盒，但不会隐藏子节点；不能逐层要求祖先拥有非零矩形，否则会把可见的 running/stop 控件误判为消失。
 
@@ -224,26 +217,6 @@ case 的目录与模型要求 → 项目入口 / Provider fixture → 当前草�
 `high` / `max` 思考档位；Composer 工具栏专项在其他预设下也必须声明这两个档位。
 不能只播种 `disabled` 后让工具栏选择不存在的选项；普通回放仍使用空参数映射，
 不向请求额外注入真实模型的思考参数。
-
-Coding Plan mock 必须在 launcher 的 `onPrepare` 阶段启动，再通过 `runnerEnv` 向 worker
-传递地址。除具体 spec 名称外，选择器也识别两个已支持的批次入口：
-`test/e2e/**/*.test.ts` 和 `test/e2e/conversation-session/**/*.test.ts`；比较前统一路径
-分隔符和可选的 `./` 前缀。正式 CI 的目录通配符尚未展开，不能仅依赖其中出现工具名。
-worker 仍按具体 spec 使用或清理 mock 环境，无关 spec 不因本次修复启用 mock。
-
-账号模型的数据面 mock 必须按请求的 `stream` 字段返回对应协议：普通流式正文返回 SSE，
-未指定 stream 或明确为 false 的标题旁路返回该协议的 JSON message，text 中包含标题 JSON。
-默认账号响应与按轮次回放使用同一协议选择，不能只为专项 fixture 修正标题响应。
-验收同时检查实际抓包的 Content-Type 与响应体，不能仅凭主用例断言通过判定可转正。
-
-```text
-launcher 收到批次 glob → onPrepare 启动 mock → runnerEnv 传递地址
-                                                ↓
-worker 收到具体 spec → 按需使用 / 清理 mock 环境 → 执行用例
-```
-
-入口回归必须使用正式目录 glob，并通过 exclude 缩小用例范围；仅跑功能名称 glob
-不能证明 CI 的初始化路径。此合同只涉及 E2E 启动层，不修改生产实现。
 
 `automations-create-manage` 的项目操作使用当前 `automation-project-select` 和
 `role=option`。按 [虚拟项目规格 B18](../superpowers/specs/2026-09-09-virtual-project-design.md)，

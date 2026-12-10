@@ -22,7 +22,7 @@ Web、Provider、RPC、Client、Server 和 Source Server 中的业务 test/spec 
 - 例外：守隐私或安全边界的定向取样，可以作为按路径触发的 MR CI job 自动执行（不进 pre-push，也不进工程 Vitest 清单），
   如 `test:auto-update-source-security`、`test:project-token-retry-after`。
   `test:agent-crash-diagnostic`（`.gitlab/ci/23-agent-crash-diagnostic.yml`）运行
-  `packages/desktop/test/agent-crash-diagnostic.node.test.ts`：Agent 退出诊断与上报 ARMS 前的 stderr 凭据遮盖；
+  `packages/desktop/test/agent-crash-diagnostic.node.test.ts`：Agent 退出诊断的 stderr 凭据遮盖；
   0xE0000008 在 Linux 上无法由真实进程产生，只能对纯函数取样。
   架构与工程测试继续接收 push ref 信息并使用真实 Git 基线；附注标签先剥离到 commit。
   工程选择沿用 Vitest 官方依赖图，仅选择 engineering 项目；无关联或全量选择时明确报告未执行，
