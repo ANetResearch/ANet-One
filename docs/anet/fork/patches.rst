@@ -117,3 +117,6 @@ Current patches
      - The ANet mark in the logo components, the startup and title-bar logo,
        the empty conversation, the splash screens, the About window and the
        share page header.
+   * - ``0011-browser-extension-identity.patch``
+     - A new key pair, and therefore extension id, for the browser extension,
+       and bridge ports of its own (:doc:`brand`).

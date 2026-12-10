@@ -18,12 +18,15 @@ export const CHROME_EXTENSION_BRIDGE_PATH = `/anet-one-browser-bridge/v${CHROME_
 
 /**
  * 扩展按顺序探测的端口。多个 ANet One 实例（如正式版与开发版）各占一个端口，扩展同时连接全部
- * 可达实例；数组顺序与扩展 service-worker.js 中的常量必须一致。
+ * 可达实例；数组顺序与扩展 service-worker.js 中的常量必须一致。端口段与上游产品不同，两者可同时运行。
  */
-export const CHROME_EXTENSION_BRIDGE_PORTS = [47821, 47822, 47823, 47824] as const;
+export const CHROME_EXTENSION_BRIDGE_PORTS = [47851, 47852, 47853, 47854] as const;
 
-/** 稳定扩展 ID：由 manifest.json 的 `key` 公钥派生，未打包加载与开发构建共用。 */
-export const ANET_ONE_CHROME_EXTENSION_DEV_ID = "ofnaepbiekfnncjlhlplgnoiogkcjhpg";
+/**
+ * 稳定扩展 ID：由 manifest.json 的 `key` 公钥派生，未打包加载与开发构建共用。密钥对为 ANet One
+ * 所有，私钥不在仓库中；与上游产品的扩展 ID 不同，两者可同时安装。
+ */
+export const ANET_ONE_CHROME_EXTENSION_DEV_ID = "ifdgbndpogjnhlgnafldnikblijjccfj";
 
 /** 允许连接的扩展 ID 白名单。上架 Chrome Web Store 后在这里追加商店分配的 ID。 */
 export const ANET_ONE_CHROME_EXTENSION_ALLOWED_IDS: readonly string[] = [

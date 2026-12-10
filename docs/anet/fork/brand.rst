@@ -122,6 +122,24 @@ Shapes and motion: cards have a 10 pixel radius; transitions take 150 or 250
 milliseconds with the curve ``cubic-bezier(0.22, 1, 0.36, 1)``; Lucide icons
 are drawn with a 1.75 stroke.
 
+Identifiers
+===========
+
+ANet One must be installable next to the upstream product, and nothing that
+identifies upstream may identify ANet One.
+
+* Application id ``chat.anet.one`` (macOS bundle id, Windows AppUserModelID),
+  set by the rename (:doc:`rename`); release files are named
+  ``ANet-One-<version>-<platform>-<arch>``.
+* Browser extension (ANet One Browser Bridge): the ``key`` in
+  ``packages/desktop/resources/chrome-extension/manifest.json`` is the public
+  key of an ANet One key pair, which gives the extension the id
+  ``ifdgbndpogjnhlgnafldnikblijjccfj``; the desktop application accepts connections only
+  from that id. The private key is not in the repository; it is kept by the
+  maintainers and is needed only to sign a packaged extension. The bridge
+  listens on ports 47851 to 47854, a range upstream does not use, so both
+  products can run at the same time.
+
 Language
 ========
 

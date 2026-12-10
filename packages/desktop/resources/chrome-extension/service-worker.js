@@ -12,7 +12,7 @@ const PROTOCOL_VERSION = 1;
 const BRIDGE_PATH = "/anet-one-browser-bridge/v1";
 // Keep the same order as CHROME_EXTENSION_BRIDGE_PORTS in Desktop chromeExtensionProtocol.ts. Each ANet One
 // instance (release, dev) takes one port, and the extension connects to every reachable instance.
-const BRIDGE_PORTS = [47821, 47822, 47823, 47824];
+const BRIDGE_PORTS = [47851, 47852, 47853, 47854];
 const BRIDGE_APP_ID = "anetone";
 const PROBE_TIMEOUT_MS = 1_000;
 const PING_INTERVAL_MS = 20_000;
