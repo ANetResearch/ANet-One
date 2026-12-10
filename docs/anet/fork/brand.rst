@@ -130,7 +130,14 @@ identifies upstream may identify ANet One.
 
 * Application id ``chat.anet.one`` (macOS bundle id, Windows AppUserModelID),
   set by the rename (:doc:`rename`); release files are named
-  ``ANet-One-<version>-<platform>-<arch>``.
+  ``ANet-One-<version>-<platform>-<arch>``. Development builds use
+  ``chat.anet.one.development`` on macOS and Windows.
+* Package metadata (homepage, author, Linux package maintainer) and the
+  copyright line come from ``config/product.json``: ANet One, maintained by
+  Agent Network (``dev@anet.chat``), homepage
+  ``https://github.com/ANetResearch/ANet-One``. The About window states
+  "Copyright (c) <year> Agent Network"; the upstream licence and notices stay
+  in ``LICENSE`` and ``NOTICE.md``.
 * Browser extension (ANet One Browser Bridge): the ``key`` in
   ``packages/desktop/resources/chrome-extension/manifest.json`` is the public
   key of an ANet One key pair, which gives the extension the id

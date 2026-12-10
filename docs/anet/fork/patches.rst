@@ -124,3 +124,6 @@ Current patches
      - Tests that pin a value the rename changes (a quoted path with a space,
        a sort order, a migration checksum, an upper-case directory name) and
        now expect ANet One's value (:doc:`rename`).
+   * - ``0013-product-metadata.patch``
+     - Homepage, author, maintainer and copyright from ``config/product.json``;
+       the development build's Windows id (:doc:`brand`).

@@ -103,6 +103,8 @@ const DEFAULT_ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/";
 // Linux CI（pnpm hoisted）往往解析不到该二进制，`asar list` 未运行即 exit 1。
 // 显式依赖 @electron/asar 并用 Node 直接执行 CLI，避免跨平台找不齐 shim。
 const requireFromConfig = createRequire(import.meta.url);
+// 产品名称、主页与维护者只在 config/product.json 中维护（ANet One 产品模块的孪生文件）。
+const anetOneProduct = requireFromConfig("../../config/product.json");
 let nsisInstallSectionPatched = false;
 let nsisInstallSectionOriginalSource = null;
 let nsisInstallSectionPath = null;
@@ -649,15 +651,17 @@ async function writeInstallerProcessHelperDefine(context, archName) {
 /** @type {import("electron-builder").Configuration} */
 export default {
   appId: desktopProductIdentity.appId,
+  // macOS NSHumanReadableCopyright 与 Windows 文件属性 LegalCopyright。
+  copyright: `Copyright © ${new Date().getFullYear()} ${anetOneProduct.maintainerName}`,
   // Linux deb 打包（fpm）会校验 package metadata 中的 homepage、author.email、maintainer。
   // CI 环境下若这些字段缺失会在产物阶段直接失败。这里统一在构建配置补齐，避免依赖外部注入。
   extraMetadata: {
     version: buildMetadata.appVersion,
     anetOneProductFlavor: desktopProductIdentity.flavor,
-    homepage: "https://zcode.z.ai",
+    homepage: anetOneProduct.homepageUrl,
     author: {
-      name: "ANet One",
-      email: "dev@zcode.z.ai",
+      name: anetOneProduct.maintainerName,
+      email: anetOneProduct.maintainerEmail,
     },
   },
   // macOS 签名阶段会对 Electron Framework 下每个语言包逐个 codesign。
@@ -1070,7 +1074,7 @@ export default {
     // 与 /usr/share/icons/hicolor/*/apps/anet-one.png 保持一致。
     executableName: desktopProductIdentity.linuxExecutableName,
     category: "Development",
-    maintainer: "ANet One <dev@zcode.z.ai>",
+    maintainer: `${anetOneProduct.maintainerName} <${anetOneProduct.maintainerEmail}>`,
   },
   deb: {
     // 生产版与 Preview 必须是两个 dpkg package；只改可执行名仍会让安装器把另一版本当成升级替换。

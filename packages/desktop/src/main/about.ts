@@ -74,14 +74,14 @@ const ABOUT_MESSAGES: Record<
     versionLabel: "版本",
     okButtonLabel: "确定",
     optimizedForAppleSilicon: "已针对 Apple Silicon 优化。",
-    copyright: (year) => `版权所有 © ${year} ANet One。`,
+    copyright: (year) => `版权所有 © ${year} Agent Network。`,
   },
   "en-US": {
     aboutTitle: "About ANet One",
     versionLabel: "version",
     okButtonLabel: "OK",
     optimizedForAppleSilicon: "Optimized for Apple Silicon.",
-    copyright: (year) => `Copyright © ${year} ANet One.`,
+    copyright: (year) => `Copyright © ${year} Agent Network.`,
   },
 };
 

@@ -2,7 +2,12 @@
   "name": "@anet-one/desktop",
   "private": true,
   "description": "ANet One Desktop App",
-  "author": "ANet One",
+  "homepage": "https://github.com/ANetResearch/ANet-One",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ANetResearch/ANet-One.git"
+  },
+  "author": "Agent Network",
   "type": "module",
   "main": "out/main/index.js",
   "imports": {

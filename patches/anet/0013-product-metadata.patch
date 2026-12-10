@@ -1,0 +1,149 @@
+Subject: Product metadata: homepage, maintainer, copyright, development id
+
+- electron-builder.config.js takes the homepage, the author and the Linux
+  package maintainer from config/product.json (ANet One, Agent Network
+  <dev@anet.chat>, https://github.com/ANetResearch/ANet-One) instead of the
+  upstream vendor's, and sets the copyright shown by macOS and in the Windows
+  file properties.
+- The About window states "Copyright (c) <year> Agent Network"; upstream's
+  copyright and licence stay in LICENSE and NOTICE.md.
+- The development build's Windows AppUserModelID is chat.anet.one.development,
+  the bundle id of the macOS development build, instead of an upstream
+  vendor's domain.
+- The root and desktop package.json name the author, the homepage and the
+  repository.
+
+Files: packages/desktop/electron-builder.config.js, packages/desktop/package.json,
+ package.json, packages/desktop/scripts/desktop-product-identity.mjs,
+ packages/desktop/src/main/about.ts, packages/desktop/test/desktopProductIdentity.test.ts
+---
+diff --git a/package.json b/package.json
+index 3efab097..a6523d45 100644
+--- a/package.json
++++ b/package.json
+@@ -1,5 +1,11 @@
+ {
+   "name": "anetone",
++  "author": "Agent Network",
++  "homepage": "https://github.com/ANetResearch/ANet-One",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/ANetResearch/ANet-One.git"
++  },
+   "version": "4.2.0",
+   "private": true,
+   "type": "module",
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 18270d9b..ed8d0385 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -103,6 +103,8 @@ const DEFAULT_ELECTRON_MIRROR = "https://npmmirror.com/mirrors/electron/";
+ // Linux CI（pnpm hoisted）往往解析不到该二进制，`asar list` 未运行即 exit 1。
+ // 显式依赖 @electron/asar 并用 Node 直接执行 CLI，避免跨平台找不齐 shim。
+ const requireFromConfig = createRequire(import.meta.url);
++// 产品名称、主页与维护者只在 config/product.json 中维护（ANet One 产品模块的孪生文件）。
++const anetOneProduct = requireFromConfig("../../config/product.json");
+ let nsisInstallSectionPatched = false;
+ let nsisInstallSectionOriginalSource = null;
+ let nsisInstallSectionPath = null;
+@@ -649,15 +651,17 @@ async function writeInstallerProcessHelperDefine(context, archName) {
+ /** @type {import("electron-builder").Configuration} */
+ export default {
+   appId: desktopProductIdentity.appId,
++  // macOS NSHumanReadableCopyright 与 Windows 文件属性 LegalCopyright。
++  copyright: `Copyright © ${new Date().getFullYear()} ${anetOneProduct.maintainerName}`,
+   // Linux deb 打包（fpm）会校验 package metadata 中的 homepage、author.email、maintainer。
+   // CI 环境下若这些字段缺失会在产物阶段直接失败。这里统一在构建配置补齐，避免依赖外部注入。
+   extraMetadata: {
+     version: buildMetadata.appVersion,
+     anetOneProductFlavor: desktopProductIdentity.flavor,
+-    homepage: "https://zcode.z.ai",
++    homepage: anetOneProduct.homepageUrl,
+     author: {
+-      name: "ANet One",
+-      email: "dev@zcode.z.ai",
++      name: anetOneProduct.maintainerName,
++      email: anetOneProduct.maintainerEmail,
+     },
+   },
+   // macOS 签名阶段会对 Electron Framework 下每个语言包逐个 codesign。
+@@ -1070,7 +1074,7 @@ export default {
+     // 与 /usr/share/icons/hicolor/*/apps/anet-one.png 保持一致。
+     executableName: desktopProductIdentity.linuxExecutableName,
+     category: "Development",
+-    maintainer: "ANet One <dev@zcode.z.ai>",
++    maintainer: `${anetOneProduct.maintainerName} <${anetOneProduct.maintainerEmail}>`,
+   },
+   deb: {
+     // 生产版与 Preview 必须是两个 dpkg package；只改可执行名仍会让安装器把另一版本当成升级替换。
+diff --git a/packages/desktop/package.json b/packages/desktop/package.json
+index 86107da7..37b506cb 100644
+--- a/packages/desktop/package.json
++++ b/packages/desktop/package.json
+@@ -2,7 +2,12 @@
+   "name": "@anet-one/desktop",
+   "private": true,
+   "description": "ANet One Desktop App",
+-  "author": "ANet One",
++  "homepage": "https://github.com/ANetResearch/ANet-One",
++  "repository": {
++    "type": "git",
++    "url": "git+https://github.com/ANetResearch/ANet-One.git"
++  },
++  "author": "Agent Network",
+   "type": "module",
+   "main": "out/main/index.js",
+   "imports": {
+diff --git a/packages/desktop/scripts/desktop-product-identity.mjs b/packages/desktop/scripts/desktop-product-identity.mjs
+index f7746fb2..20e4695c 100644
+--- a/packages/desktop/scripts/desktop-product-identity.mjs
++++ b/packages/desktop/scripts/desktop-product-identity.mjs
+@@ -82,12 +82,12 @@ export function resolveDesktopArtifactSuffix(env = process.env) {
+  * 返回 Windows Shell 使用的 AppUserModelId。
+  *
+  * 打包态必须复用 electron-builder 的 appId，否则快捷方式里的 AUMID、开始菜单索引
+- * 和运行中的 Electron 进程会被 Windows 视为三个不同的应用。开发态继续保留旧身份，
+- * 避免本地调试快捷方式和正式/Preview 安装包互相污染。
++ * 和运行中的 Electron 进程会被 Windows 视为三个不同的应用。开发态使用独立身份（与 macOS
++ * 开发包的 bundle id 相同），避免本地调试快捷方式和正式/Preview 安装包互相污染。
+  */
+ export function resolveWindowsAppUserModelIdForFlavor(flavor, runtime = { isPackaged: true }) {
+   if (runtime.isPackaged === false) {
+-    return "cn.aminer.anetone";
++    return "chat.anet.one.development";
+   }
+   return desktopProductIdentities[flavor === "preview" ? "preview" : "production"].appId;
+ }
+diff --git a/packages/desktop/src/main/about.ts b/packages/desktop/src/main/about.ts
+index 6b5fff62..0d56d731 100644
+--- a/packages/desktop/src/main/about.ts
++++ b/packages/desktop/src/main/about.ts
+@@ -74,14 +74,14 @@ const ABOUT_MESSAGES: Record<
+     versionLabel: "版本",
+     okButtonLabel: "确定",
+     optimizedForAppleSilicon: "已针对 Apple Silicon 优化。",
+-    copyright: (year) => `版权所有 © ${year} ANet One。`,
++    copyright: (year) => `版权所有 © ${year} Agent Network。`,
+   },
+   "en-US": {
+     aboutTitle: "About ANet One",
+     versionLabel: "version",
+     okButtonLabel: "OK",
+     optimizedForAppleSilicon: "Optimized for Apple Silicon.",
+-    copyright: (year) => `Copyright © ${year} ANet One.`,
++    copyright: (year) => `Copyright © ${year} Agent Network.`,
+   },
+ };
+ 
+diff --git a/packages/desktop/test/desktopProductIdentity.test.ts b/packages/desktop/test/desktopProductIdentity.test.ts
+index f4662222..ec3943b6 100644
+--- a/packages/desktop/test/desktopProductIdentity.test.ts
++++ b/packages/desktop/test/desktopProductIdentity.test.ts
+@@ -115,6 +115,6 @@ describe("desktop product identity", () => {
+   });
+ 
+   it("开发态继续使用独立 AUMID，避免污染打包版 Shell 身份", () => {
+-    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("cn.aminer.anetone");
++    expect(resolveWindowsAppUserModelId({}, { isPackaged: false })).toBe("chat.anet.one.development");
+   });
+ });

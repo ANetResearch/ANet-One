@@ -1,5 +1,11 @@
 {
   "name": "anetone",
+  "author": "Agent Network",
+  "homepage": "https://github.com/ANetResearch/ANet-One",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ANetResearch/ANet-One.git"
+  },
   "version": "4.2.0",
   "private": true,
   "type": "module",
