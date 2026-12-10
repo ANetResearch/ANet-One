@@ -236,3 +236,6 @@ Current patches
      - The interface package declares shadcn as a build-time dependency, so
        that the desktop packager resolves the complete runtime dependency
        closure (:doc:`release`).
+   * - ``0045-readme.patch``
+     - README in English and Chinese with illustrations, and the developer
+       guide moved to ``docs/development.md`` and ``docs/development.zh-CN.md``.

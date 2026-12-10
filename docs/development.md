@@ -1,34 +1,10 @@
-# ANet One
+# Developing ANet One
 
-<div align="center">
-  <img src="public/logo/icons/1024x1024.png" alt="ANet One" width="128" height="128" />
-</div>
-<p align="center">
-  <a href="https://github.com/ANetResearch/ANet-One/releases">Releases</a> ·
-  <a href="docs/anet/index.rst">Documentation</a> ·
-  <a href="https://github.com/ANetResearch/ANet-One/issues">Issues</a>
-</p>
-<p align="center">
-  <a href="README.md">简体中文</a> | English
-</p>
-
-ANet One is an AI coding workspace maintained by Agent Network, with desktop, browser, and terminal interfaces. This repository contains the clients, backend services, shared UI, and Agent CLI and runtime source code.
-
-## Relationship to upstream
-
-ANet One is a modified distribution of ZCode. The current version is based on ZCode 4.2.0 and is released under the Apache License 2.0.
-
-- The upstream source is first renamed by `scripts/anet-rebrand.mjs` according to fixed rules; the numbered patches in `patches/anet/` are then applied in order. `scripts/anet-sync.mjs` rebuilds this source tree from any upstream release. The rules, the patch list and the synchronisation procedure are described in [docs/anet/fork/](docs/anet/fork/).
-- The unmodified upstream source is kept on the `upstream` branch, with one tag per upstream release (for example `upstream/v4.2.0`).
-- The addresses of online services (updates, sharing, remote control, plugin marketplace and others) are held in the product module; their defaults and configuration are described in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
-
-## Release history
-
-- **4.2.0** (unreleased): based on ZCode 4.2.0. See [docs/anet/news.rst](docs/anet/news.rst) for the changes.
+This guide covers building ANet One from source, running it in development, and packaging the desktop application and the command-line distribution. For an overview of the product see the [README](../README.md); for how the source tree is maintained see [docs/anet](anet/index.rst).
 
 ## Setup
 
-Install Git, Node.js **24.14.0**, and pnpm **10.33.2**. [mise.toml](mise.toml) is the source of truth for tool versions. Run all development and packaging commands below from the repository root.
+Install Git, Node.js **24.14.0**, and pnpm **10.33.2**. [mise.toml](../mise.toml) is the source of truth for tool versions. Run all development and packaging commands below from the repository root.
 
 ```bash
 pnpm bootstrap
@@ -36,7 +12,7 @@ pnpm bootstrap
 
 `pnpm bootstrap` installs workspace dependencies, prepares local desktop runtime assets, and runs `build:bootstrap`.
 
-The Agent CLI and runtime source code lives in [apps/anet-one-cli/](apps/anet-one-cli/) as a regular directory included when you clone this repository. No separate checkout or Git submodule initialization is required.
+The Agent CLI and runtime source code lives in [apps/anet-one-cli/](../apps/anet-one-cli/) as a regular directory included when you clone this repository. No separate checkout or Git submodule initialization is required.
 
 Additional setup and build commands:
 
@@ -61,7 +37,7 @@ pnpm dev:desktop
 pnpm dev:desktop:test
 ```
 
-`pnpm dev:desktop` defaults to `pnpm dev:desktop:prod` and uses production service configuration. The startup script prepares local runtime assets, builds the desktop Agent, then starts Electron and source watchers.
+`pnpm dev:desktop` defaults to `pnpm dev:desktop:prod`. The startup script prepares local runtime assets, builds the desktop Agent, then starts Electron and source watchers.
 
 Set `ANET_ONE_DATA_BASE_DIR` to use a separate development data directory. For example, on macOS / Linux:
 
@@ -80,7 +56,7 @@ pnpm dev:web
 ANET_ONE_SERVER_WORKSPACE=/path/to/project pnpm dev:web
 ```
 
-This starts both the Web development server (default: `http://localhost:5173`) and the backend (default: `http://localhost:3030`). Open the Web development server in your browser. `/ws` and general `/api` requests are proxied to the local backend; `/api/v1/oauth/token` is proxied separately to the configured product service.
+This starts both the Web development server (default: `http://localhost:5173`) and the backend (default: `http://localhost:3030`). Open the Web development server in your browser. `/ws` and `/api` requests are proxied to the local backend.
 
 After changing Agent source code, run `pnpm --filter @anet-one/cli... build` and restart the service. To validate the complete distribution, extract and run it as described under Packaging → ANet One CLI distribution below.
 
@@ -111,7 +87,7 @@ See Packaging below for build instructions. `pnpm build:anet-one` only creates t
 
 ### CLI Source Development
 
-See the [CLI usage guide (Chinese)](apps/anet-one-cli/docs/usage/README.md) for model configuration, non-interactive runs, tools and extensions, batch evaluation, and trajectory capture.
+See the [CLI usage guide (Chinese)](../apps/anet-one-cli/docs/usage/README.md) for model configuration, non-interactive runs, tools and extensions, batch evaluation, and trajectory capture.
 
 Use the source entry when developing the TUI or Agent:
 
@@ -130,23 +106,22 @@ This entry runs the Agent CLI directly and does not handle the distribution's `-
 
 See the [UI Plugin guide](UI_PLUGIN.en.md) for the Excalidraw workflow, supported APIs, plugin installation and updates, and host debugging.
 
-
 ## Configuration
 
-The root [.env.example](.env.example) provides sample service URLs and build configuration. Copy it to `.env` as needed and place local overrides in `.env.local`. Select the Desktop development environment with `dev:desktop:test` or `dev:desktop:prod`.
+The root [.env.example](../.env.example) lists the optional service addresses and build settings; every one is empty by default. Copy it to `.env` as needed and place local overrides in `.env.local`. Select the Desktop development environment with `dev:desktop:test` or `dev:desktop:prod`.
 
-| Setting                              | Purpose                                                                                 |
-| ------------------------------------ | --------------------------------------------------------------------------------------- |
-| `ANET_ONE_DATA_BASE_DIR`                | Base directory for application data, stored under its `.anet-one/` subdirectory            |
+| Setting                                 | Purpose                                                                                 |
+| --------------------------------------- | --------------------------------------------------------------------------------------- |
+| `ANET_ONE_DATA_BASE_DIR`                | Base directory for application data, stored under its `.anet-one/` subdirectory         |
 | `ANET_ONE_SERVER_WORKSPACE`             | Workspace path for the Web backend                                                      |
 | `ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE` | Path to a local provider configuration file; uses the built-in configuration when unset |
 | `ANET_ONE_DIST_BASE_URL`                | Download base URL used by the CLI distribution installer                                |
 
-Runtime variables can be set explicitly in the environment of the startup command. See [config/README.md](config/README.md) for the default configuration shipped with the client.
+Runtime variables can be set explicitly in the environment of the startup command. See [config/README.md](../config/README.md) for the default configuration shipped with the client.
 
 ## Packaging
 
-See [third-party/README.md](third-party/README.md) for notice generation, distribution checks, and where the notices are included in each distribution.
+See [third-party/README.md](../third-party/README.md) for notice generation, distribution checks, and where the notices are included in each distribution.
 
 ### Desktop
 
@@ -214,14 +189,10 @@ Open `http://127.0.0.1:3030` to validate the complete flow, with one backend ser
 | `packages/desktop`                                   | Electron Main, Host, Renderer, and desktop packaging                                    |
 | `packages/web`                                       | Web client                                                                              |
 | `packages/server`                                    | HTTP / WebSocket services and remote connections                                        |
-| `packages/anet-one-server-cli`                          | Standalone server startup and process management                                        |
+| `packages/anet-one-server-cli`                       | Standalone server startup and process management                                        |
 | `packages/ui`                                        | Shared React components, hooks, and Zustand state                                       |
 | `packages/services`                                  | Business services and persistence                                                       |
 | `packages/shared`, `packages/rpc`, `packages/client` | Shared protocols and types, RPC framework, and Agent client SDK                         |
 | `packages/provider`, `packages/provider-node`        | Common provider capabilities and Node implementations                                   |
-| `apps/anet-one-cli`                                     | Agent CLI, TUI, runtime, and tools                                                      |
+| `apps/anet-one-cli`                                  | Agent CLI, TUI, runtime, and tools                                                      |
 | `scripts`, `config`, `third-party`                   | Build and maintenance scripts, built-in configuration, and third-party notice materials |
-
-## Project Notice
-
-See [NOTICE.md](NOTICE.md) for the derivation statement, execution and data risks, licensing, and third-party copyright information.
