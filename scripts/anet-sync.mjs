@@ -22,8 +22,10 @@ const KIT = [
   ".readthedocs.yaml",
   "docs/anet",
   "patches/anet",
+  "scripts/anet-brand-assets.mjs",
   "scripts/anet-checks-baseline.json",
   "scripts/anet-checks.mjs",
+  "scripts/anet-make-patch.mjs",
   "scripts/anet-rebrand.mjs",
   "scripts/anet-sync.mjs",
 ];

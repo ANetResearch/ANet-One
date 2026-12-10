@@ -29,6 +29,7 @@ The fork
    fork/rename
    fork/patches
    fork/checks
+   fork/brand
    fork/sync
 
 :doc:`fork/overview`
@@ -43,6 +44,10 @@ The fork
 
 :doc:`fork/checks`
     The mechanical naming and brand checks, and their baseline in CI.
+
+:doc:`fork/brand`
+    How the ANet brand standard applies to the application, and the tools
+    that produce the brand assets.
 
 :doc:`fork/sync`
     Taking over a new upstream release.

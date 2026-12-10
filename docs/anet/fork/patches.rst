@@ -49,14 +49,20 @@ Writing a patch
 ===============
 
 Work on ``main`` in ordinary commits. Before the next upstream release is taken
-over, turn the commits that touch upstream files into patches:
+over, turn the commits that touch upstream files into patches. Write the header
+(subject, explanation, ``Files:`` line) to a text file, then:
 
 .. code-block:: sh
 
-   git diff <last sync commit> -- <files of one topic> > patches/anet/NNNN-topic.patch
+   git add -N <new files of the topic>
+   node scripts/anet-make-patch.mjs --header <header file> \
+       --out patches/anet/NNNN-topic.patch -- <files of the topic>
 
-and add the header. ``scripts/anet-sync.mjs`` stops at the first patch that no
-longer applies and names it.
+The script writes the header, a ``---`` line and ``git diff --binary HEAD``
+for the given paths. Binary hunks keep only the forward direction: the reverse
+data of a replaced image is the whole upstream file, which ``git apply`` does
+not need; it still checks the preimage by its blob id. ``scripts/anet-sync.mjs``
+stops at the first patch that no longer applies and names it.
 
 Current patches
 ===============
@@ -79,3 +85,12 @@ Current patches
      - Release file names without spaces: each product identity has an
        ``artifactBaseName`` (``ANet-One``, ``ANet-One-Preview``) used in place
        of the product name, which contains a space.
+   * - ``0004-default-locale.patch``
+     - English as the default interface language (``DEFAULT_LOCALE``).
+   * - ``0005-brand-masters.patch``
+     - The brand masters: the speech-bubble mark and the Agent Network badge
+       (:doc:`brand`).
+   * - ``0006-application-icons.patch``
+     - Application icons, the favicon, the browser extension icons and the
+       installer window background, generated from the masters by
+       ``scripts/anet-brand-assets.mjs``.

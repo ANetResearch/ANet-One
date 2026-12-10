@@ -27,9 +27,9 @@ type HelpServer = Awaited<ReturnType<typeof startHelpConfigFixture>>;
 type Request = HelpServer["requests"][number];
 
 const HELP_MENU_TRIGGER = 'button[data-testid="workspace-help-menu-trigger"]';
-// 与 Main 启动默认语言（DEFAULT_LOCALE = zh-CN）不同，预热请求带它就说明拿到的是持久化语言。
-const PERSISTED: Locale = "en-US";
-const SWITCHED: Locale = "zh-CN";
+// 与 Main 启动默认语言（DEFAULT_LOCALE = en-US）不同，预热请求带它就说明拿到的是持久化语言。
+const PERSISTED: Locale = "zh-CN";
+const SWITCHED: Locale = "en-US";
 // 中英以外的语言没有专属社群渠道，统一走英文渠道；逐个验证请求头带真实语言。
 const NON_ZH_EN_LOCALES = SUPPORTED_LOCALES.filter(
   (locale) => locale !== "zh-CN" && locale !== "en-US",

@@ -1,0 +1,44 @@
+Subject: English as the default interface language
+
+DEFAULT_LOCALE was zh-CN. It is the language used when nothing else is
+known: before the settings are read, when the system language is empty, and
+as the default of functions that take a locale. ANet One defaults to
+English; Chinese and the other languages remain selectable, and the
+"follow system" preference keeps its meaning.
+
+The client-language end-to-end test needs a persisted language different from
+the default; it now persists zh-CN and switches to en-US.
+
+Files: packages/shared/src/protocol.ts,
+ packages/desktop/test/e2e/settings/general/settings-client-language-header.test.ts
+---
+diff --git a/packages/desktop/test/e2e/settings/general/settings-client-language-header.test.ts b/packages/desktop/test/e2e/settings/general/settings-client-language-header.test.ts
+index 29d934f0..5f44c986 100644
+--- a/packages/desktop/test/e2e/settings/general/settings-client-language-header.test.ts
++++ b/packages/desktop/test/e2e/settings/general/settings-client-language-header.test.ts
+@@ -27,9 +27,9 @@ type HelpServer = Awaited<ReturnType<typeof startHelpConfigFixture>>;
+ type Request = HelpServer["requests"][number];
+ 
+ const HELP_MENU_TRIGGER = 'button[data-testid="workspace-help-menu-trigger"]';
+-// 与 Main 启动默认语言（DEFAULT_LOCALE = zh-CN）不同，预热请求带它就说明拿到的是持久化语言。
+-const PERSISTED: Locale = "en-US";
+-const SWITCHED: Locale = "zh-CN";
++// 与 Main 启动默认语言（DEFAULT_LOCALE = en-US）不同，预热请求带它就说明拿到的是持久化语言。
++const PERSISTED: Locale = "zh-CN";
++const SWITCHED: Locale = "en-US";
+ // 中英以外的语言没有专属社群渠道，统一走英文渠道；逐个验证请求头带真实语言。
+ const NON_ZH_EN_LOCALES = SUPPORTED_LOCALES.filter(
+   (locale) => locale !== "zh-CN" && locale !== "en-US",
+diff --git a/packages/shared/src/protocol.ts b/packages/shared/src/protocol.ts
+index b24a776b..95036ba4 100644
+--- a/packages/shared/src/protocol.ts
++++ b/packages/shared/src/protocol.ts
+@@ -128,7 +128,7 @@ export interface IntegratedTerminalShellOption {
+ }
+ 
+ /** 默认语言 */
+-export const DEFAULT_LOCALE: Locale = "zh-CN";
++export const DEFAULT_LOCALE: Locale = "en-US";
+ 
+ // ── Workspace / Tab ──
+ 
