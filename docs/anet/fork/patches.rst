@@ -232,3 +232,7 @@ Current patches
      - The desktop application, the web client and the shared services no
        longer sign in to the vendor; first run opens the model provider
        settings (:doc:`services`).
+   * - ``0044-shadcn-build-dependency.patch``
+     - The interface package declares shadcn as a build-time dependency, so
+       that the desktop packager resolves the complete runtime dependency
+       closure (:doc:`release`).

@@ -1,0 +1,74 @@
+Subject: shadcn declared as a build-time dependency of the interface package
+
+packages/ui imports shadcn only as a style sheet (@import
+"shadcn/tailwind.css" in src/styles.css), which Vite resolves while the
+renderer is built. The package nevertheless listed shadcn under
+dependencies, so the shadcn command-line tool and its own dependency tree
+(the MCP SDK, express, dotenvx, execa and others) became part of the
+desktop application's production dependency graph. The packaging rules
+already excluded node_modules/shadcn from the archive.
+
+electron-builder 26.17.0 collects production dependencies from
+"pnpm list --prod --json --depth Infinity" and records each name@version
+only at its first occurrence. When the first occurrence of
+@modelcontextprotocol/sdk@1.29.0 is the one under shadcn, pnpm prints its
+children as deduplicated references, the complete occurrence under the
+computer-use package is never visited, and 51 packages (express, qs,
+cross-spawn, @hono/node-server and others) end up without a path. With
+allowMissingDependencies set to false, the macOS packaging step fails.
+The order changed when the telemetry dependency was removed (0015).
+
+shadcn now sits under devDependencies of packages/ui; the lockfile moves
+the same importer entry and is otherwise unchanged, so
+"pnpm install --frozen-lockfile" accepts it. The collector then resolves
+the full closure (754 packages, none unresolved), and the application no
+longer carries the shadcn tool's dependencies.
+
+No runtime code and no stored data are affected.
+
+Files: 2 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/package.json b/packages/ui/package.json
+index 53b351de..8ef7e8ef 100644
+--- a/packages/ui/package.json
++++ b/packages/ui/package.json
+@@ -86,7 +86,6 @@
+     "react-resizable-panels": "^4.8.0",
+     "recharts": "^3.8.0",
+     "remark-cjk-friendly-gfm-strikethrough": "^2.0.1",
+-    "shadcn": "4.1.1",
+     "shiki": "^4.0.2",
+     "streamdown": "^2.5.0",
+     "swr": "^2.5.1",
+@@ -104,6 +103,7 @@
+     "@types/qrcode": "^1.5.5",
+     "@types/react": "^19.2.14",
+     "@types/react-dom": "^19.2.3",
++    "shadcn": "4.1.1",
+     "tailwindcss": "^4.2.2",
+     "typescript": "^6.0.2",
+     "unified": "^11.0.5"
+diff --git a/pnpm-lock.yaml b/pnpm-lock.yaml
+index e98bf61e..eaff5631 100644
+--- a/pnpm-lock.yaml
++++ b/pnpm-lock.yaml
+@@ -1974,9 +1974,6 @@ importers:
+       remark-cjk-friendly-gfm-strikethrough:
+         specifier: ^2.0.1
+         version: 2.0.1(@types/mdast@4.0.4)(micromark-util-types@2.0.2)(micromark@4.0.2)(unified@11.0.5)
+-      shadcn:
+-        specifier: 4.1.1
+-        version: 4.1.1(@types/node@25.6.0)(typescript@6.0.2)
+       shiki:
+         specifier: ^4.0.2
+         version: 4.0.2
+@@ -2023,6 +2020,9 @@ importers:
+       '@types/react-dom':
+         specifier: ^19.2.3
+         version: 19.2.3(@types/react@19.2.14)
++      shadcn:
++        specifier: 4.1.1
++        version: 4.1.1(@types/node@25.6.0)(typescript@6.0.2)
+       tailwindcss:
+         specifier: ^4.2.2
+         version: 4.2.2
