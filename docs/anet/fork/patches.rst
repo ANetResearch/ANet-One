@@ -19,11 +19,12 @@ deletes a listed path, the script stops.
 
 The list currently removes:
 
-* ``docs/``, except ``docs/testing/``: upstream's internal engineering
-  documents (about 2,500 files), which describe the vendor's services and plans
-  and are not part of the product. ``docs/testing/`` stays because the
-  end-to-end tooling reads and updates the coverage matrices and plans kept
-  there. The unchanged documents remain on the ``upstream`` branch.
+* ``docs/``, except ``docs/testing/`` and
+  ``docs/conversation-session-case-catalog.md``: upstream's internal
+  engineering documents (about 2,500 files), which describe the vendor's
+  services and plans and are not part of the product. The two exceptions stay
+  because the end-to-end tooling and its coverage audit read and update them.
+  The unchanged documents remain on the ``upstream`` branch.
 * ``apps/anet-one-cli/docs/``: the same for the command-line application.
 * ``.agents/skills/guide-coding-plan/``: a development skill about the vendor's
   subscription plans.

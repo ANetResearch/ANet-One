@@ -3,10 +3,11 @@
 # removed directory. Every line must match at least one file.
 # See docs/anet/fork/patches.rst.
 
-# Upstream's internal engineering documents. docs/testing/ stays: the end-to-end
-# tooling reads and writes its coverage matrices and plans.
+# Upstream's internal engineering documents. docs/testing/ and the case catalog
+# stay: the end-to-end tooling and its coverage audit read and write them.
 docs/
 !docs/testing/
+!docs/conversation-session-case-catalog.md
 apps/anet-one-cli/docs/
 
 # A development skill that describes the upstream vendor's subscription plans.
