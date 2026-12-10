@@ -315,3 +315,5 @@ Current patches
    * - ``0067-release-4.4.0.patch``
      - Version 4.4.0, README news entries, and third-party notices regenerated
        for the new version.
+   * - ``0068-chart-motion-tokens.patch``
+     - The chart module uses the motion token utilities.

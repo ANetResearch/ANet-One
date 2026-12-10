@@ -33,7 +33,7 @@ export function ChartReadout({
       aria-hidden="true"
       className={cn(
         "pointer-events-none absolute top-1 z-20 grid min-w-32 max-w-64 gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-ui-sm/relaxed text-foreground shadow-xl",
-        "animate-in fade-in duration-150 ease-out motion-reduce:animate-none",
+        "animate-in fade-in duration-quick ease-smooth-out motion-reduce:animate-none",
         className,
       )}
       data-testid="lieflat-readout"

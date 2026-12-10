@@ -82,7 +82,7 @@ export const LIEFLAT_MOTION = {
 
 /** 新出现的单位（点、档、刻度）淡入一次；稳定 key 保证老单位不重播。 */
 export const LIEFLAT_REVEAL_CLASS =
-  "animate-in fade-in duration-250 ease-out motion-reduce:animate-none";
+  "animate-in fade-in duration-fast ease-smooth-out motion-reduce:animate-none";
 
 /**
  * 确定性伪随机（lieflat `rnd`）：刻度长短与透明度的抖动必须每次渲染都一样，

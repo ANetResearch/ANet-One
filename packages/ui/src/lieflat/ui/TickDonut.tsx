@@ -136,7 +136,7 @@ export function TickDonut({ slices, ariaLabel, formatShare, children, className 
       >
         {ticks.map((tick) => (
           <line
-            className="transition-opacity duration-150 ease-out motion-reduce:transition-none"
+            className="transition-opacity duration-quick ease-smooth-out motion-reduce:transition-none"
             key={tick.unit}
             opacity={active === null || active.index === tick.sliceIndex ? 1 : 0.3}
             stroke={
