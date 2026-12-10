@@ -48,7 +48,7 @@ describe("node_repl MCP server", () => {
     runtimeScope: "main" | "subagent" = "main",
     turnId = "turn-1",
   ) => ({
-    "com.anetone/request-context": {
+    "chat.anet.one/request-context": {
       runtime_scope: runtimeScope,
       session_id: sessionId,
       turn_id: turnId,
@@ -858,8 +858,8 @@ describe("node_repl MCP server", () => {
     });
     // CUA broker 要求 workspace 信息，缺了会在调用 runtime 之前拒绝。
     const callMeta = {
-      "com.anetone/request-context": {
-        ...requestMeta("runtime-use-session")["com.anetone/request-context"],
+      "chat.anet.one/request-context": {
+        ...requestMeta("runtime-use-session")["chat.anet.one/request-context"],
         workspace_path: "/workspace",
       },
     };

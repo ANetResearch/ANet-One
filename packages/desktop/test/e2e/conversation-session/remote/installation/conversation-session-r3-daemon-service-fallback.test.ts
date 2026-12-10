@@ -74,7 +74,7 @@ async function readManager(container: string): Promise<{ pid: number; groups: st
 async function readUnitState(config: SSHConnectionConfig): Promise<Record<string, string>> {
   const result = await runSSHCommand(
     config,
-    `unit=$(basename "$(ls ${SERVER_ROOT}/service/com.zhipu.anetone.server.*.service | head -n1)"); ` +
+    `unit=$(basename "$(ls ${SERVER_ROOT}/service/chat.anet.one.server.*.service | head -n1)"); ` +
       'echo "Unit=$unit"; systemctl --user show "$unit" -p LoadState -p ActiveState; ' +
       'echo "Enabled=$(systemctl --user is-enabled "$unit" 2>&1)"',
   );
@@ -212,7 +212,7 @@ describe(`${CASE_MARKER}: systemd 注册装载失败时回退 detached fallback�
       // 装载阶段失败时没有启动任何 unit。
       expect(unit0).toMatchObject({ LoadState: "not-found", ActiveState: "inactive" });
       const fallbackLog = findLog(firstLogs, `${FALLBACK_LOG} (`);
-      expect(fallbackLog?.message).toContain("Failed to register service com.zhipu.anetone.server.");
+      expect(fallbackLog?.message).toContain("Failed to register service chat.anet.one.server.");
       expect(fallbackLog?.message).toContain(
         SUBCASE === "stale-group"
           ? "Failed to enable unit: Access denied"

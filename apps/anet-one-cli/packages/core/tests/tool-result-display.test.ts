@@ -334,7 +334,7 @@ describe("tool result display", () => {
           "anet-one.cua/request-access-status-v1": {
             schemaVersion: 1,
             platform: "darwin",
-            grantOwner: "dev.anetone.cua-helper.dev",
+            grantOwner: "chat.anet.one.cua-helper.dev",
             accessibility: "unknown",
             screenRecording: "denied",
           },

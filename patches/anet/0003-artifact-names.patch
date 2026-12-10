@@ -1,0 +1,89 @@
+Subject: Release file names without spaces
+
+electron-builder names release files after productName, which is now
+"ANet One" and would give "ANet One-4.2.0-mac-arm64.dmg". Each product
+identity gets an artifactBaseName without spaces (ANet-One,
+ANet-One-Preview), and the artifact names use it. The rename already gives
+the hyphenated form wherever upstream scripts and tests name release files.
+
+Files: packages/desktop/electron-builder.config.js,
+ packages/desktop/scripts/desktop-product-identity.mjs,
+ packages/desktop/scripts/desktop-product-identity.d.mts,
+ packages/desktop/test/desktopProductIdentity.test.ts
+---
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 4d5f6d4c..18270d9b 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -306,7 +306,8 @@ const PACKAGING_PRUNE_PATTERNS = [
+ 
+ function buildDesktopArtifactName(platformName, extension = "${ext}") {
+   // 测试环境产物必须和正式安装包文件名区分，避免上传、下载或人工验收时混用。
+-  return `\${productName}-\${version}-${platformName}-\${arch}${desktopArtifactEnvSuffix}.${extension}`;
++  // 文件名用不含空格的 artifactBaseName（ANet-One），不用 productName（ANet One）。
++  return `${desktopProductIdentity.artifactBaseName}-\${version}-${platformName}-\${arch}${desktopArtifactEnvSuffix}.${extension}`;
+ }
+ 
+ function runAsarCommand(args) {
+diff --git a/packages/desktop/scripts/desktop-product-identity.d.mts b/packages/desktop/scripts/desktop-product-identity.d.mts
+index 13ff93b3..f58ed939 100644
+--- a/packages/desktop/scripts/desktop-product-identity.d.mts
++++ b/packages/desktop/scripts/desktop-product-identity.d.mts
+@@ -12,6 +12,7 @@ export interface DesktopProductIdentity {
+   readonly flavor: DesktopProductFlavor;
+   readonly appId: string;
+   readonly productName: string;
++  readonly artifactBaseName: string;
+   readonly linuxExecutableName: string;
+   readonly linuxPackageName: string;
+   readonly cuaHelperInstallVariant: "preview" | null;
+diff --git a/packages/desktop/scripts/desktop-product-identity.mjs b/packages/desktop/scripts/desktop-product-identity.mjs
+index f87d50c0..f7746fb2 100644
+--- a/packages/desktop/scripts/desktop-product-identity.mjs
++++ b/packages/desktop/scripts/desktop-product-identity.mjs
+@@ -9,6 +9,8 @@ const PRODUCTION_IDENTITY = Object.freeze({
+   flavor: "production",
+   appId: "chat.anet.one",
+   productName: "ANet One",
++  // 安装包文件名的前缀。productName 含空格，文件名不用它（ANet-One-<version>-...）。
++  artifactBaseName: "ANet-One",
+   linuxExecutableName: "anet-one",
+   linuxPackageName: "anet-one",
+   cuaHelperInstallVariant: null,
+@@ -18,6 +20,7 @@ const PREVIEW_IDENTITY = Object.freeze({
+   flavor: "preview",
+   appId: "chat.anet.one.preview",
+   productName: "ANet One Preview",
++  artifactBaseName: "ANet-One-Preview",
+   linuxExecutableName: "anet-one-preview",
+   linuxPackageName: "anet-one-preview",
+   cuaHelperInstallVariant: "preview",
+@@ -69,7 +72,7 @@ export function resolveDesktopProductIdentity(env = process.env) {
+ 
+ /**
+  * 产物文件名后缀标记的是后端环境而不是身份：`_TEST` 只出现在测试后端的安装包上。
+- * 生产后端的 Preview 包靠 productName（`ANet One Preview-<version>-...`）与正式包区分。
++ * 生产后端的 Preview 包靠 artifactBaseName（`ANet-One-Preview-<version>-...`）与正式包区分。
+  */
+ export function resolveDesktopArtifactSuffix(env = process.env) {
+   return normalizeDesktopANetOneEnv(env) === "test" ? "_TEST" : "";
+diff --git a/packages/desktop/test/desktopProductIdentity.test.ts b/packages/desktop/test/desktopProductIdentity.test.ts
+index d4745108..f4662222 100644
+--- a/packages/desktop/test/desktopProductIdentity.test.ts
++++ b/packages/desktop/test/desktopProductIdentity.test.ts
+@@ -27,6 +27,7 @@ describe("desktop product identity", () => {
+       flavor: "preview",
+       appId: "chat.anet.one.preview",
+       productName: "ANet One Preview",
++      artifactBaseName: "ANet-One-Preview",
+       linuxExecutableName: "anet-one-preview",
+       linuxPackageName: "anet-one-preview",
+       cuaHelperInstallVariant: "preview",
+@@ -82,6 +83,7 @@ describe("desktop product identity", () => {
+       flavor: "production",
+       appId: "chat.anet.one",
+       productName: "ANet One",
++      artifactBaseName: "ANet-One",
+       linuxExecutableName: "anet-one",
+       linuxPackageName: "anet-one",
+       cuaHelperInstallVariant: null,

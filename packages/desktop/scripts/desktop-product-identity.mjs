@@ -7,8 +7,10 @@ export const ANET_ONE_PREVIEW_IDENTITY_ENV = "ANET_ONE_PREVIEW_IDENTITY";
 
 const PRODUCTION_IDENTITY = Object.freeze({
   flavor: "production",
-  appId: "dev.anetone.app",
+  appId: "chat.anet.one",
   productName: "ANet One",
+  // 安装包文件名的前缀。productName 含空格，文件名不用它（ANet-One-<version>-...）。
+  artifactBaseName: "ANet-One",
   linuxExecutableName: "anet-one",
   linuxPackageName: "anet-one",
   cuaHelperInstallVariant: null,
@@ -16,8 +18,9 @@ const PRODUCTION_IDENTITY = Object.freeze({
 
 const PREVIEW_IDENTITY = Object.freeze({
   flavor: "preview",
-  appId: "dev.anetone.app.preview",
+  appId: "chat.anet.one.preview",
   productName: "ANet One Preview",
+  artifactBaseName: "ANet-One-Preview",
   linuxExecutableName: "anet-one-preview",
   linuxPackageName: "anet-one-preview",
   cuaHelperInstallVariant: "preview",
@@ -69,7 +72,7 @@ export function resolveDesktopProductIdentity(env = process.env) {
 
 /**
  * 产物文件名后缀标记的是后端环境而不是身份：`_TEST` 只出现在测试后端的安装包上。
- * 生产后端的 Preview 包靠 productName（`ANet One Preview-<version>-...`）与正式包区分。
+ * 生产后端的 Preview 包靠 artifactBaseName（`ANet-One-Preview-<version>-...`）与正式包区分。
  */
 export function resolveDesktopArtifactSuffix(env = process.env) {
   return normalizeDesktopANetOneEnv(env) === "test" ? "_TEST" : "";

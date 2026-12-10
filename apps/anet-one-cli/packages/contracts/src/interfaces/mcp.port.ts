@@ -192,9 +192,9 @@ export const ANET_ONE_MCP_NODE_REPL_COMPUTER_USE_META_KEY = "anet-one/nodeReplCo
 /**
  * 官方 Server MCP 响应头里的 `x-request-id`，附在失败的 tool result 上（值为 string）。
  *
- * 用短前缀 `anet-one/` 而不是 `com.anetone/`：这不是跨语言协议——服务端在 header 里给，客户端
- * 读到后自己搬进 `_meta`，产出与消费都在客户端（`com.anetone/` 留给 Go 侧直接产出的键，
- * 如 `com.anetone/mcp-unavailable`）。
+ * 用短前缀 `anet-one/` 而不是 `chat.anet.one/`：这不是跨语言协议——服务端在 header 里给，客户端
+ * 读到后自己搬进 `_meta`，产出与消费都在客户端（`chat.anet.one/` 留给 Go 侧直接产出的键，
+ * 如 `chat.anet.one/mcp-unavailable`）。
  *
  * 只在 `isError` 时附加：这是给人看的排障线索（拿它去查服务端日志），成功路径上是纯噪声。
  */

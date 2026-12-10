@@ -25,8 +25,9 @@ describe("desktop product identity", () => {
   it("ANET_ONE_ENV=test 使用可与生产版并排安装的 Preview 身份", () => {
     expect(resolveDesktopProductIdentity({ ANET_ONE_ENV: "test" })).toEqual({
       flavor: "preview",
-      appId: "dev.anetone.app.preview",
+      appId: "chat.anet.one.preview",
       productName: "ANet One Preview",
+      artifactBaseName: "ANet-One-Preview",
       linuxExecutableName: "anet-one-preview",
       linuxPackageName: "anet-one-preview",
       cuaHelperInstallVariant: "preview",
@@ -80,8 +81,9 @@ describe("desktop product identity", () => {
     );
     expect(desktopProductIdentities.production).toEqual({
       flavor: "production",
-      appId: "dev.anetone.app",
+      appId: "chat.anet.one",
       productName: "ANet One",
+      artifactBaseName: "ANet-One",
       linuxExecutableName: "anet-one",
       linuxPackageName: "anet-one",
       cuaHelperInstallVariant: null,

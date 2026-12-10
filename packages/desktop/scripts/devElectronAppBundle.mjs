@@ -5,7 +5,7 @@ import { promisify } from "node:util";
 
 export const DEV_ELECTRON_PROTOCOL_SCHEME = "anet-one";
 export const DEV_ELECTRON_APP_NAME = "ANet One Dev";
-export const DEV_ELECTRON_APP_BUNDLE_ID = "dev.anetone.app.development";
+export const DEV_ELECTRON_APP_BUNDLE_ID = "chat.anet.one.development";
 // 副本布局版本，见 prepareDevElectronAppBundle 中的指纹说明。
 export const DEV_ELECTRON_BUNDLE_FORMAT = 3;
 const execFileAsync = promisify(execFile);

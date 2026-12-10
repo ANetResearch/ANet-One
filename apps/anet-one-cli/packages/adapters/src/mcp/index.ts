@@ -2799,7 +2799,7 @@ function mcpRequestMeta(request: McpCallToolRequest): Record<string, unknown> {
   };
   return {
     ...requestContext,
-    "com.anetone/request-context": requestContext,
+    "chat.anet.one/request-context": requestContext,
   };
 }
 

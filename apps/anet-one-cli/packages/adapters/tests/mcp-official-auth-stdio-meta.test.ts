@@ -188,7 +188,7 @@ describe("official stdio MCP auth via tools/call _meta", () => {
 
     const meta = lastWireMeta();
     expect(meta?.[OFFICIAL_MCP_AUTH_META_KEY]).toMatchObject({ ok: true });
-    expect(meta?.["com.anetone/request-context"]).toEqual({
+    expect(meta?.["chat.anet.one/request-context"]).toEqual({
       session_id: "session-1",
       trace_id: "trace-1",
     });

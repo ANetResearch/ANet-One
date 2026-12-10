@@ -125,7 +125,7 @@ describe(`${MARKER}: 共享 home 的另一台主机接管锁后不互相重启`,
         .at(-1) ?? "{}",
     ) as Record<string, unknown>;
     const before = await readRemoteDaemonFiles(container, DEV);
-    const localBefore = await readUnit(container, "com.zhipu.anetone.server.*.service");
+    const localBefore = await readUnit(container, "chat.anet.one.server.*.service");
     const localUnit = localBefore.Id ?? "";
     facts.before = { served, files: before, localUnit: localBefore };
     expect(served).toMatchObject({ state: "ready", serviceRegistered: true });

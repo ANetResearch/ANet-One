@@ -12,7 +12,7 @@ SilentInstall silent
 
 !define APP_FILENAME "ANet One"
 !define APP_EXECUTABLE_FILENAME "ANet One.exe"
-!define APP_ID "dev.anetone.preserve-files-smoke"
+!define APP_ID "chat.anet.one.preserve-files-smoke"
 !define UNINSTALL_REGISTRY_KEY "Software\\ANet One\\InstallerPreserveFilesSmoke"
 !define isUpdated `1 == 1`
 ; This fixture has no electron-builder uninstaller.nsh section; use a normal function for log smoke coverage.

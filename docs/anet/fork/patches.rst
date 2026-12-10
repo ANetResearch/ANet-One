@@ -75,3 +75,7 @@ Current patches
      - Changes that follow from the rename and that no rule can make: a test
        that lists sorted plugin names (``anet-one-guide`` now sorts second), and
        the pinned SHA-256 values of two files whose text names the product.
+   * - ``0003-artifact-names.patch``
+     - Release file names without spaces: each product identity has an
+       ``artifactBaseName`` (``ANet-One``, ``ANet-One-Preview``) used in place
+       of the product name, which contains a space.

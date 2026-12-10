@@ -81,7 +81,7 @@ describe("dev Electron app bundle", () => {
       `${outputRoot}/41.0.3-arm64/ANet One Dev.app/Contents/MacOS/Electron`,
     );
     const plist = await readFile(join(result.appPath, "Contents", "Info.plist"), "utf8");
-    expect(plist).toContain("dev.anetone.app.development");
+    expect(plist).toContain("chat.anet.one.development");
     expect(plist).toContain("<string>anet-one</string>");
   });
 

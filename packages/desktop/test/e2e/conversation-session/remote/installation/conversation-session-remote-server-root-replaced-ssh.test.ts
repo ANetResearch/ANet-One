@@ -51,7 +51,7 @@ async function devShell(container: string, script: string): Promise<string> {
 async function readUnit(container: string): Promise<Record<string, string>> {
   const output = await devShell(
     container,
-    "systemctl --user show 'com.zhipu.anetone.server.*.service' -p Id -p ActiveState -p MainPID -p NRestarts",
+    "systemctl --user show 'chat.anet.one.server.*.service' -p Id -p ActiveState -p MainPID -p NRestarts",
   );
   return Object.fromEntries(
     output

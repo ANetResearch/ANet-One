@@ -18,6 +18,10 @@ The ANet One tree is derived again, from ZCode 4.2.0, by script.
 * ``scripts/anet-sync.mjs`` builds the tree for an upstream release.
 * The first patch adds the derivation statement to ``NOTICE.md``; the second
   adjusts a test and two pinned hashes that the rename changes.
+* The application id is ``chat.anet.one`` (``chat.anet.one.preview`` for
+  the preview build); helper bundle ids, the server's service units and the MCP
+  ``_meta`` namespace use the same prefix. Release files are named
+  ``ANet-One-<version>-<platform>-<arch>``.
 * ``patches/anet/remove.txt`` lists the upstream files that the fork does not
   carry: upstream's internal engineering documents (``docs/`` except
   ``docs/testing/``, and ``apps/anet-one-cli/docs/``), 2,701 files.

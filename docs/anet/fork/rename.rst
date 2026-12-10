@@ -120,6 +120,26 @@ Further corrections apply to every file in which their text occurs:
   files that upstream modified keep that statement, and the rename is a
   further modification.
 
+Reverse-DNS identifiers move to the namespace ``chat.anet.one``:
+
+.. list-table::
+   :header-rows: 1
+   :widths: 45 55
+
+   * - After the rules
+     - Corrected
+   * - ``dev.anetone.app``, ``dev.anetone.app.preview``,
+       ``dev.anetone.app.development``
+     - ``chat.anet.one``, ``chat.anet.one.preview``,
+       ``chat.anet.one.development``: the application id (macOS bundle id,
+       Windows AppUserModelID).
+   * - ``dev.anetone.*``
+     - ``chat.anet.one.*``: the computer-use helper and other bundle ids.
+   * - ``com.zhipu.anetone.server``
+     - ``chat.anet.one.server``: the service units of the remote server.
+   * - ``com.anetone/``
+     - ``chat.anet.one/``: the namespace of MCP ``_meta`` keys.
+
 Case and hyphens
 ================
 

@@ -236,7 +236,7 @@ function browserRuntimeSetupLines(): string[] {
 
 function requestMeta(turnId: string) {
   return {
-    "com.anetone/request-context": {
+    "chat.anet.one/request-context": {
       runtime_scope: "main" as const,
       session_id: "headless-e2e-session",
       turn_id: turnId,

@@ -1053,7 +1053,7 @@ describe("createMcpAdapter", () => {
         arguments: { code: "1 + 1" },
         name: "js",
         _meta: {
-          "com.anetone/request-context": {
+          "chat.anet.one/request-context": {
             parent_span_id: "parent-1",
             runtime_scope: "subagent",
             session_id: "session-1",
@@ -1091,7 +1091,7 @@ describe("createMcpAdapter", () => {
 
     const meta = clientCallToolMock.mock.calls.at(-1)?.[0]._meta;
     expect(meta).toMatchObject({ root_session_id: "session-1", session_id: "subagent-1" });
-    expect(meta["com.anetone/request-context"]).toMatchObject({
+    expect(meta["chat.anet.one/request-context"]).toMatchObject({
       root_session_id: "session-1",
       session_id: "subagent-1",
     });

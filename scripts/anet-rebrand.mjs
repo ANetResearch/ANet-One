@@ -58,8 +58,6 @@ const VENDOR_HOST = new RegExp(
   "g",
 );
 
-// Corrections applied after the rules, by output path. Each must match exactly once,
-// so a change upstream that moves the text stops the run instead of passing silently.
 // Corrections after the rules, as exact text. Without `files` an entry applies to every
 // rewritten file, so a test that asserts the same value is corrected with the source.
 // Each entry must match at least once; an upstream change that moves the text stops the
@@ -89,6 +87,13 @@ const OVERRIDES = [
   { from: 'File /oname=ANet One.exe "', to: 'File "/oname=ANet One.exe" "' },
   // Third-party files modified upstream keep that statement; the rename is a further change.
   { from: "Modified by ANet One", to: "Modified by ZCode and ANet One" },
+  // Reverse-DNS identifiers take the namespace chat.anet.one: the application id (macOS
+  // bundle id, Windows AppUserModelID) and its variants, the computer-use helper, the
+  // server's service units and the MCP _meta key namespace.
+  { from: "dev.anetone.app", to: "chat.anet.one" },
+  { from: "dev.anetone.", to: "chat.anet.one." },
+  { from: "com.zhipu.anetone.server", to: "chat.anet.one.server" },
+  { from: "com.anetone/", to: "chat.anet.one/" },
 ];
 
 const report = { files: 0, rewritten: 0, renamedPaths: 0, verbatim: 0, binary: 0, rules: {}, keys: [], unhandled: [], overrides: [] };

@@ -36,7 +36,7 @@ export function createDaemonServiceDescriptor(options: {
       options.platform === "win32" ? "anet-one.cmd" : "anetone",
     ),
     args: ["serve", "--supervisor", "--service-entry", "--server-root", options.layout.serverRoot],
-    name: `com.zhipu.anetone.server.${stablePathId(options.layout.serverRoot)}`,
+    name: `chat.anet.one.server.${stablePathId(options.layout.serverRoot)}`,
   });
 }
 
@@ -52,7 +52,7 @@ export function createServiceDescriptor(options: {
   args?: string[];
   name?: string;
 }): ServiceDescriptor {
-  const name = options.name ?? "com.zhipu.anetone.server";
+  const name = options.name ?? "chat.anet.one.server";
   const args = options.args ?? ["serve", "--daemon"];
   if (options.platform === "darwin") {
     return {

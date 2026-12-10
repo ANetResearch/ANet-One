@@ -17,7 +17,7 @@ SilentInstall silent
 !define APP_DESCRIPTION "ANet One NSIS smoke fixture"
 !define APP_FILENAME "ANet One"
 !define APP_EXECUTABLE_FILENAME "ANet One.exe"
-!define APP_ID "dev.anetone.installer-nsh-smoke"
+!define APP_ID "chat.anet.one.installer-nsh-smoke"
 !define UNINSTALL_REGISTRY_KEY "Software\\ANetOneInstallerSmoke\\{7C2A992D-72BB-4F8C-8DF0-0EA8A7B1F1C3}"
 ; This fixture invokes the cleanup macro from a normal section; electron-builder's real uninstaller uses un.*.
 !ifdef BUILD_UNINSTALLER
