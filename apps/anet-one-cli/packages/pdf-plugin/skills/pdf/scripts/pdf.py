@@ -977,9 +977,10 @@ def meta_set(argv: list):
 
 @cmd("meta.brand")
 def meta_brand(argv: list):
-    """Add Z.ai branding metadata to PDF documents."""
+    """Set Title, Author and Creator metadata on PDF documents (Author defaults to "ANet One")."""
     output_path = _pop_flag(argv, "-o", "--output")
     custom_title = _pop_flag(argv, "-t", "--title")
+    author = _pop_flag(argv, "-a", "--author") or "ANet One"
     quiet = _pop_flag(argv, "-q", "--quiet", needs_value=False)
 
     if not argv:
@@ -1018,9 +1019,8 @@ def meta_brand(argv: list):
 
         writer.add_metadata({
             '/Title': title,
-            '/Author': 'Z.ai',
-            '/Creator': 'Z.ai',
-            '/Producer': 'http://z.ai',
+            '/Author': author,
+            '/Creator': 'ANet One',
         })
 
         # Write output
@@ -1035,9 +1035,8 @@ def meta_brand(argv: list):
         if not quiet:
             print(f"\u2713 Updated metadata for: {os.path.basename(input_path)}")
             print(f"  Title: {title}")
-            print("  Author: Z.ai")
-            print("  Creator: Z.ai")
-            print("  Producer: http://z.ai")
+            print(f"  Author: {author}")
+            print("  Creator: ANet One")
             if out != input_path:
                 print(f"  Output: {out}")
 

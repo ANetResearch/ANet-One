@@ -204,3 +204,7 @@ Current patches
      - Formal greetings and onboarding headline in all interface languages,
        the formal Chinese pronoun, and plain macOS permission prompts
        (:doc:`brand`).
+   * - ``0036-document-skills-authorship.patch``
+     - The document, PDF, presentation and spreadsheet skills no longer write
+       the vendor as author into users' files; their manifests state the
+       Apache-2.0 licence that their LICENSE files carry (:doc:`brand`).

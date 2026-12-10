@@ -2,7 +2,7 @@
 
 ## Color Philosophy
 
-GLM uses a **mood-driven dynamic color system** instead of fixed named palettes. Colors are constructed from three dimensions:
+This skill uses a **mood-driven dynamic color system** instead of fixed named palettes. Colors are constructed from three dimensions:
 
 ### Three Dimensions of Document Color
 

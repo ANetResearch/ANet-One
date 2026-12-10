@@ -7,7 +7,7 @@ For a raster image: a standalone deliverable (poster, cover, banner, logo concep
 Generation is the `generate_image` tool of the `image-generation` plugin (Seedream). This plugin does not ship it.
 
 - Not available: say image generation needs the `image-generation` plugin installed and enabled. A page asset falls back to the user's own image, a real one fetched with a tool, or drawn SVG, marked as a stand-in to replace; a standalone image stops there. Never pass off a hand-drawn SVG, HTML or CSS picture as the generated image.
-- Errors: tell the user what the tool says (no Coding Plan, account not linked to Z.ai, content review, network) and stop. A content-review failure may be retried once with a reworded prompt. A timeout or unknown outcome may already have used quota; do not resend it on your own.
+- Errors: tell the user what the tool says (account or quota, content review, network) and stop. A content-review failure may be retried once with a reworded prompt. A timeout or unknown outcome may already have used quota; do not resend it on your own.
 
 Parameters: `prompt` (required); `reference_image`, one only: a workspace path, an `https://` URL or a `data:image/...` URL, png, jpeg or webp up to 10 MiB; `output_path`. There is no size, ratio, seed, mask, format or transparency parameter: put orientation and background in the prompt and promise neither exact pixels, true alpha nor a format.
 

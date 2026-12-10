@@ -210,7 +210,7 @@ describe("design 官方插件内容与加载", () => {
     expect(image).toMatch(/Never pass off a hand-drawn SVG, HTML or CSS picture as the generated image/);
     expect(image).toMatch(/do not resend/);
     expect(image).toMatch(/never put it in a page/);
-    // 国内出图带「由 Z.ai 生成」可见水印和 AIGC 标识，真机上见过模型自己裁掉，必须明令保留。
+    // 部分出图服务带可见水印和 AIGC 标识，真机上见过模型自己裁掉，必须明令保留。
     expect(image).toMatch(/Keep the generated image's watermark and AI label: never crop, cover, blur or paint over it/);
     expect(existsSync(join(pluginRoot, "mcp"))).toBe(false);
   });

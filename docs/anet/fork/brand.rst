@@ -183,3 +183,8 @@ Copy is formal and restrained in every language: no exclamation marks, no
 emoji, no colloquial particles. The start page greets by time of day only
 ("Good morning", "下午好"), and Chinese strings address the user as 您. The
 macOS permission prompts state what the application uses and when.
+
+Files that the built-in skills create for the user (PDF, Word, Excel and
+presentation files, comments and tracked changes) name "ANet One" as creator
+and, when no owner is known, as author; the vendor name is not written into
+them. The PDF tool ``meta.brand`` accepts ``--author``.

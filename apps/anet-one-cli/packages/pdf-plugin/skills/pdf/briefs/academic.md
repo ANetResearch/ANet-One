@@ -1028,7 +1028,7 @@ Render the cover with `cover_render.py`, merge as page 1, then run `pdf_qa.py` o
 ```
 - `poster_validate.py` checks: font fallback, overflow:hidden, @media screen, background color consistency, etc.
 - `pdf_qa.py` checks: cover full-bleed, blank pages, CJK punctuation, overflow, margin symmetry, font embedding, metadata, formula overflow
-- `meta.brand` writes Title/Author/Creator metadata
+- `meta.brand` writes Title, Author (`--author`, default "ANet One") and Creator metadata
 - `pages.clean` removes accidental blank pages
 - `font.check` scans for missing glyphs (□ tofu)
 - `toc.check` verifies TOC entries, page numbers, and links
