@@ -286,6 +286,21 @@ export type {
   ANetComponentsAvailability,
   ANetComponentsStatus,
 } from "./anet-components/index.js";
+// ANet Local（specs/anet-local-core-link.md）：浏览器安全的合同、数据类型与手机只读包装。
+export {
+  ANET_LOCAL_READ_METHODS,
+  ANET_LOCAL_READ_ONLY,
+  ANET_LOCAL_TRY_CAPABILITIES,
+  IANetLocalService,
+  scopeANetLocalServiceForMobile,
+} from "./anet-local/index.js";
+export type * from "./anet-local/types.js";
+export type {
+  ANetLocalCorePage,
+  ANetLocalInferenceChange,
+  ANetLocalServiceChange,
+  ANetLocalTryRequest,
+} from "./anet-local/index.js";
 export type {
   ANetInboxAnswerRequest,
   ANetInboxAnswerResult,

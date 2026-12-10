@@ -360,6 +360,8 @@ function initializeBusinessRoot(port: MessagePort): void {
     anetInboxService: true,
     // 随包 ANet 组件（specs/anet-components.md）：只在桌面本机 Host 注册。
     anetComponentsService: true,
+    // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只在 base attachment 声明。
+    anetLocalService: true,
   });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);

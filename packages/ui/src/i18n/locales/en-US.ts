@@ -1,3 +1,4 @@
+import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
 import { requestSecurityMessagesEnUS } from "@/request-security-edition/messages.js";
 /** English translations */
 const enUS: Record<string, string> = {
@@ -8220,6 +8221,7 @@ const enUS: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
   ...requestSecurityMessagesEnUS,
+  ...anetServicesMessagesEnUS,
 };
 
 export default enUS;

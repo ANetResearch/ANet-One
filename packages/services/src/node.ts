@@ -303,6 +303,16 @@ export {
   type ANetComponentsHost,
   type ANetComponentsServiceOptions,
 } from "./anet-components/node.js";
+export {
+  ANET_LOCAL_DIR_ENV,
+  ANetLocalApiError,
+  ANetLocalTransportError,
+  createANetLocalClient,
+  createANetLocalService,
+  resolveANetLocalSocket,
+  type ANetLocalClient,
+  type ANetLocalServiceOptions,
+} from "./anet-local/node.js";
 export { createWindowHostExtensions, type WindowHostExtensions } from "./extensions/node.js";
 export { createMcpSyncService } from "./mcp-sync/mcpSyncService.js";
 export { createPluginSyncService } from "./plugin-sync/pluginSyncService.js";
@@ -398,6 +408,8 @@ import {
 import { createHostCommandEnvelope } from "./anet-one-agent/anetOneV4HostCommand.js";
 import { IANetComponentsService } from "./anet-components/index.js";
 import { createANetComponentsService } from "./anet-components/node.js";
+import { IANetLocalService } from "./anet-local/index.js";
+import { createANetLocalService } from "./anet-local/node.js";
 import { IClientScenesService } from "./client-scenes/clientScenes.js";
 import { ISkillsService } from "./skills/skills.js";
 import { ISkillSyncService } from "./skill-sync/skillSync.js";
@@ -2699,6 +2711,8 @@ export function createLocalServices(options: {
           : {},
       ),
     );
+    // 本机核心 ANet Local（specs/anet-local-core-link.md）：同样只属于这台电脑，规则相同。
+    services.register(IANetLocalService, createANetLocalService());
   }
   if (anetInboxPermissionBridge)
     anetInboxPermissionBridges.set(services, anetInboxPermissionBridge);

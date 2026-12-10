@@ -32,6 +32,7 @@ export function createMessagePortServiceConnection(
     managedWorktreeInventoryService?: boolean;
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
+    anetLocalService?: boolean;
   } = {},
 ): MessagePortServiceConnection {
   logMessagePortDebug("[messageport] creating protocol and client...");
@@ -73,6 +74,7 @@ export function connectViaMessagePort(
     managedWorktreeInventoryService?: boolean;
     anetInboxService?: boolean;
     anetComponentsService?: boolean;
+    anetLocalService?: boolean;
   } = {},
 ): IServiceAccessor {
   return createMessagePortServiceConnection(port, options).services;

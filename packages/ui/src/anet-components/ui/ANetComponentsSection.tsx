@@ -44,7 +44,7 @@ const SHAPE_TONE: Record<ANetComponentRowShape, StatusDotTone> = {
 };
 
 const ENTER_MOTION =
-  "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-150 ease-out";
+  "motion-safe:animate-in motion-safe:fade-in-0 motion-safe:slide-in-from-top-2 motion-safe:duration-quick motion-safe:ease-smooth-out";
 
 function useStepText() {
   const { intl } = useANetOneIntl();
@@ -89,7 +89,7 @@ function ResultMessage({ result }: { result: ANetComponentActionResult }) {
             onClick={() => setOpen((value) => !value)}
           >
             <ChevronDown
-              className={`size-3 transition-transform duration-150 ease-out ${open ? "rotate-180" : ""}`}
+              className={`size-3 transition-transform duration-quick ease-smooth-out ${open ? "rotate-180" : ""}`}
               aria-hidden="true"
             />
             {intl.formatMessage({

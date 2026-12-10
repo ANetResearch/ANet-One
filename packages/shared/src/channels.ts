@@ -163,6 +163,8 @@ export const ServiceChannels = {
   ANetInbox: "anet-inbox",
   /** 随 ANet One 携带的 ANet 组件：状态、安装、修复、卸载（specs/anet-components.md；仅桌面本机 Host，不进手机白名单） */
   ANetComponents: "anet-components",
+  /** 本机核心 ANet Local 的服务、本机推理与节点（specs/anet-local-core-link.md；手机只读） */
+  ANetLocal: "anet-local",
   ClientConfig: "client-config",
   /** ANet One 客户端场景配置服务 */
   ClientScenes: "client-scenes",

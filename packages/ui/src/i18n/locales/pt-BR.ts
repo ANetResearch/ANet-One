@@ -1,3 +1,4 @@
+import { anetServicesMessagesPtBR } from "@/anet-services/messages/pt-BR.js";
 /** Brazilian Portuguese translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const ptBR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8282,6 +8283,7 @@ const ptBR: Record<string, string> = {
     "A permissão para {tool} foi concedida uma vez em um dispositivo pareado pelo ANet Inbox.",
   "anetLink.permissionBridge.deniedOnDevice":
     "A permissão para {tool} foi negada em um dispositivo pareado pelo ANet Inbox.",
+  ...anetServicesMessagesPtBR,
 };
 
 export default ptBR;

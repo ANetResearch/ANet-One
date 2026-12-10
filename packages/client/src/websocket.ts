@@ -20,6 +20,8 @@ interface WebSocketConnectionOptions {
   onOpenSocket?: (socket: WebSocket) => void;
   /** 服务端是本机 Host（anet-one --web）时声明：创建本机 ANet Inbox 服务代理。 */
   anetInboxService?: boolean;
+  /** 同上：创建本机核心 ANet Local 服务代理（specs/anet-local-core-link.md）。 */
+  anetLocalService?: boolean;
 }
 
 function wrapBrowserWebSocket(ws: WebSocket): ISocket {
@@ -99,6 +101,7 @@ export function connectViaWebSocket(
       resolve(
         connectViaProtocol(new SocketProtocol(socket), {
           anetInboxService: options?.anetInboxService === true,
+          anetLocalService: options?.anetLocalService === true,
         }),
       );
     });
@@ -110,6 +113,7 @@ export function connectViaProtocol(
   options: {
     windowProjectDirectory?: boolean;
     anetInboxService?: boolean;
+    anetLocalService?: boolean;
     signal?: AbortSignal;
   } = {},
 ): IServiceAccessor {

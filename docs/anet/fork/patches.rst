@@ -307,3 +307,8 @@ Current patches
        emphasised value.
    * - ``0065-no-recharts.patch``
      - The ``recharts`` dependency and the packages only it used are removed.
+   * - ``0066-local-core-services.patch``
+     - Services and Models sections of the ANet page, backed by ANet Local on
+       the same computer: local inference, node setup, sharing scope, named
+       users, limits and usage; the Components section is mounted
+       (``specs/anet-local-core-link.md``).

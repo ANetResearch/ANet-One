@@ -11,7 +11,9 @@
   returns to the conversation. The entry is shown only when the window's local Host offers the
   ANet Inbox service: the desktop application, the web client served by `anet-one --web`, and
   mobile remote control of such a computer (see "Mobile remote control").
-- The page has four sections:
+- The page opens on its Overview tab, which has four sections (the further tabs Services,
+  Models and Components are described in `specs/anet-local-core-link.md` and
+  `specs/anet-components.md`; without them the page shows the overview alone):
   1. Connection: whether ANet Inbox answers, its name, version and node AID, and whether the
      anet node is running.
   2. Devices: the owner's devices known to the Inbox (cards, phones, computers, registrars),
@@ -63,7 +65,8 @@ The ANet page is available in mobile remote control. On a phone it opens from th
 navigation as a content page titled "ANet". The back command returns to the home page and
 restores the conversation as the content page.
 The sections stack in one column; device rows show the last-seen time under the name below the
-`sm` breakpoint.
+`sm` breakpoint. The phone also shows the Services and Models tabs, read-only, and never the
+Components tab (`specs/anet-local-core-link.md`, "Mobile remote control").
 
 One protection is kept: a call from a mobile remote-control session cannot allow a high-risk
 request (`risk >= 2` or kind `p0raw`, reported by the Inbox as `highRisk`). Reading, denying,

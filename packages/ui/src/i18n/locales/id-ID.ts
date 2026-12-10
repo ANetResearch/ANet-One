@@ -1,3 +1,4 @@
+import { anetServicesMessagesIdID } from "@/anet-services/messages/id-ID.js";
 /** Indonesian translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const idID: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8218,6 +8219,7 @@ const idID: Record<string, string> = {
     "Izin untuk {tool} diberikan sekali di perangkat yang dipasangkan melalui ANet Inbox.",
   "anetLink.permissionBridge.deniedOnDevice":
     "Izin untuk {tool} ditolak di perangkat yang dipasangkan melalui ANet Inbox.",
+  ...anetServicesMessagesIdID,
 };
 
 export default idID;

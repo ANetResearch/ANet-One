@@ -75,9 +75,18 @@ import { AutomationsMainBreadcrumbFrame } from "@/settings/AutomationsMainBreadc
 import { PluginStorePage } from "@/settings/PluginStorePage.js";
 import {
   ANetPage,
+  addANetPageOpenListener,
+  requestANetPageOpen,
   useANetInboxService,
   useANetPermissionAnswerNotices,
+  type ANetPageSection,
 } from "@/anet-link/index.js";
+import { useANetLocalSections } from "@/anet-services/index.js";
+import {
+  ANetComponentsNotice,
+  ANetComponentsSection,
+  useANetComponentsService,
+} from "@/anet-components/index.js";
 import { TaskFindDialog } from "@/quickpick/TaskFindDialog.js";
 import { WebRemoteControlMobileShell } from "@/WebRemoteControlMobileShell.js";
 import { resolveTopOverlayLeadingPaddingClass, WorkspaceHeader } from "@/WorkspaceHeader.js";
@@ -1257,9 +1266,40 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
   const anetInboxService = useANetInboxService();
   // 权限桥：设备经 Inbox 回答了本机的权限请求时，用一行提示说明由哪台设备决定。
   useANetPermissionAnswerNotices(anetInboxService);
+  // ANet 页概览之后的分区（specs/anet-local-core-link.md）：服务与模型，手机远控时只读。
+  const anetLocalSections = useANetLocalSections({ readOnly: isWebRemoteControlShell });
+  // 组件分区（specs/anet-components.md）排在模型之后，只在提供组件服务的本机桌面 Host 出现；
+  // 其他 Host 与手机远控没有这个分区，而不是显示空分区。
+  const anetComponentsService = useANetComponentsService();
+  const anetComponentsLabel = intl.formatMessage({ id: "anetComponents.title" });
+  const anetSections = useMemo<readonly ANetPageSection[]>(
+    () =>
+      anetComponentsService && !isWebRemoteControlShell
+        ? [
+            ...anetLocalSections,
+            {
+              id: "components",
+              label: anetComponentsLabel,
+              render: (active: boolean) => (
+                <ANetComponentsSection service={anetComponentsService} active={active} />
+              ),
+            },
+          ]
+        : anetLocalSections,
+    [anetComponentsLabel, anetComponentsService, anetLocalSections, isWebRemoteControlShell],
+  );
   const showANetMainView = useCallback(() => {
     onWorkspaceMainViewChange("anet");
   }, [onWorkspaceMainViewChange]);
+  // 深链与组件提示经 requestANetPageOpen 打开 ANet 页的指定分区；没有 Inbox 服务时没有 ANet 页。
+  useEffect(
+    () =>
+      addANetPageOpenListener(() => {
+        if (anetInboxService) showANetMainView();
+      }),
+    [anetInboxService, showANetMainView],
+  );
+  const openANetComponents = useCallback(() => requestANetPageOpen("components"), []);
   const handleOpenDraftPluginUi = useCallback(
     (request: DraftPluginUiOpenRequest) => {
       if (!isDesktop || workspaceReadOnlyReason || workspaceRemoteSessionId) return;
@@ -2405,6 +2445,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                       service={anetInboxService}
                       active={isWorkspaceVisible}
                       remoteControl={isWebRemoteControlShell}
+                      sections={anetSections}
                     />
                   </div>
                 </ScopedErrorBoundary>
@@ -2915,6 +2956,7 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
                                       service={anetInboxService}
                                       active={isWorkspaceVisible}
                                       remoteControl={isWebRemoteControlShell}
+                                      sections={anetSections}
                                     />
                                   </div>
                                 </ScopedErrorBoundary>
@@ -3118,6 +3160,14 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
       headerTestId={TID_APP_HEADER}
     >
       {isWebRemoteControlShell ? renderRemoteShell(wideContent) : wideContent}
+      {/* 组件首次启动提示（specs/anet-components.md「First launch」）：每个窗口挂载一次，不占布局；
+          手机远控没有组件服务。 */}
+      {anetComponentsService && anetInboxService && !isWebRemoteControlShell ? (
+        <ANetComponentsNotice
+          service={anetComponentsService}
+          onOpenComponents={openANetComponents}
+        />
+      ) : null}
     </DesktopWindowFrame>
   );
 });

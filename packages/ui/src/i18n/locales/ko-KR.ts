@@ -1,3 +1,4 @@
+import { anetServicesMessagesKoKR } from "@/anet-services/messages/ko-KR.js";
 /** Korean translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const koKR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -7639,6 +7640,7 @@ const koKR: Record<string, string> = {
     "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 한 번 허용되었습니다.",
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool}에 대한 권한이 ANet Inbox를 통해 페어링된 기기에서 거부되었습니다.",
+  ...anetServicesMessagesKoKR,
 };
 
 export default koKR;

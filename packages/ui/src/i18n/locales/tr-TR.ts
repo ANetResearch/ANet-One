@@ -1,3 +1,4 @@
+import { anetServicesMessagesTrTR } from "@/anet-services/messages/tr-TR.js";
 /** Turkish translations（缺失 key 由 IntlProvider 回退到 en-US） */
 const trTR: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -8227,6 +8228,7 @@ const trTR: Record<string, string> = {
     "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda bir kez verildi.",
   "anetLink.permissionBridge.deniedOnDevice":
     "{tool} için izin ANet Inbox aracılığıyla eşlenmiş bir cihazda reddedildi.",
+  ...anetServicesMessagesTrTR,
 };
 
 export default trTR;

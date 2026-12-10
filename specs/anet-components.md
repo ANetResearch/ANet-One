@@ -244,6 +244,17 @@ which data stays. After each action the section shows the result and, on request
 `ANetComponentsNotice` shows the first-launch notice and opens the section through
 `onOpenComponents`. Both take the service from `useANetComponentsService()`.
 
+Mounting (`packages/ui/src/app-shell/WorkspaceShellLayout.tsx`):
+
+- The section is the fourth tab of the ANet page, "Components", after Models, added through the
+  `sections` extension point of `anet-link` (`specs/anet-local-core-link.md`). It is added only
+  when the window's base attachment offers the components service (the desktop's local Host)
+  and never in mobile remote control; elsewhere the tab is absent, not empty.
+- The notice is mounted once per window, beside the workspace shell, when the window offers
+  both the components service and the ANet page (the ANet Inbox service). Its action calls
+  `requestANetPageOpen("components")`, which selects the Components tab and opens the ANet page.
+  The selected tab is kept for the window session.
+
 ## Acceptance
 
 1. Installer tests against a temporary home directory, fake `anet` and `anet-inbox` scripts that

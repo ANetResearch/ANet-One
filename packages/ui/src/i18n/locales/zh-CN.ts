@@ -1,3 +1,4 @@
+import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
 import { requestSecurityMessagesZhCN } from "@/request-security-edition/messages.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
@@ -7793,6 +7794,7 @@ const zhCN: Record<string, string> = {
   "anetLink.permissionBridge.deniedOnDevice":
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
   ...requestSecurityMessagesZhCN,
+  ...anetServicesMessagesZhCN,
 };
 
 export default zhCN;

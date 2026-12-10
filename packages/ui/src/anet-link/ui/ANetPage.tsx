@@ -1,8 +1,12 @@
 import { Card, CardHeader, CardTitle } from "@/components/ui/card.js";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { StatusDot } from "@/settings/StatusDot.js";
 import type { ANetPageProps } from "@/anet-link/contract.js";
+import { ANET_OVERVIEW_SECTION, currentANetPageSection } from "@/anet-link/domain/sections.js";
+import { useANetPageSection } from "@/anet-link/app/anetPageNavigation.js";
 import { useANetInbox } from "@/anet-link/app/useANetInbox.js";
+import { useDocumentVisible } from "@/anet-link/app/useDocumentVisible.js";
 import { useNowSeconds } from "@/anet-link/app/useNowSeconds.js";
 import { ANetApprovalsSection } from "@/anet-link/ui/ANetApprovalsSection.js";
 import { ANetConnectionSection } from "@/anet-link/ui/ANetConnectionSection.js";
@@ -15,18 +19,59 @@ const NOW_TICK_WITH_ASKS_MS = 1_000;
 const NOW_TICK_MS = 15_000;
 
 /**
- * 主导航「ANet」页（specs/anet-inbox-link.md）：连接状态、本人设备、待决请求、会话。
- * Inbox 不可用时只显示说明与可用的操作。手机远控同样显示本页，窄屏下各区块纵向排列。
+ * 主导航「ANet」页（specs/anet-inbox-link.md）：概览为连接状态、本人设备、待决请求、会话；
+ * sections 给出其后的分区（specs/anet-local-core-link.md）。Inbox 不可用时概览只显示说明与可用的操作。
+ * 只有可见的分区读取数据：切到其他分区时概览停止轮询。所选分区由本窗口的分区导航保存，离开本页再回来
+ * 时保持；深链与提示可打开指定分区。手机远控同样显示本页，窄屏下各区块纵向排列。
  */
-export function ANetPage({ service, active, remoteControl = false }: ANetPageProps) {
+export function ANetPage({ service, active, remoteControl = false, sections = [] }: ANetPageProps) {
   const { intl } = useANetOneIntl();
-  const controller = useANetInbox(service, active);
+  const documentVisible = useDocumentVisible();
+  const [chosen, choose] = useANetPageSection();
+  const current = currentANetPageSection(
+    chosen,
+    sections.map((section) => section.id),
+  );
+  const overviewActive = active && current === ANET_OVERVIEW_SECTION;
+  const controller = useANetInbox(service, overviewActive);
   const { state } = controller;
   const hasOpenAsks = (state.panel?.asks.length ?? 0) > 0;
   const nowSeconds = useNowSeconds(
     hasOpenAsks ? NOW_TICK_WITH_ASKS_MS : NOW_TICK_MS,
-    active && state.connection === "connected",
+    overviewActive && state.connection === "connected",
   );
+
+  const overview =
+    state.connection === "checking" ? (
+      <Card data-testid="anet-checking">
+        <CardHeader>
+          <CardTitle className="flex items-center gap-2">
+            <StatusDot tone="muted" spinning />
+            {intl.formatMessage({ id: "anetLink.connection.checking" })}
+          </CardTitle>
+        </CardHeader>
+      </Card>
+    ) : state.offline ? (
+      <ANetOfflineNotice offline={state.offline} onRecheck={controller.recheck} />
+    ) : (
+      <>
+        <ANetConnectionSection identity={state.identity} />
+        <ANetDevicesSection devices={state.devices} nowSeconds={nowSeconds} />
+        <ANetApprovalsSection
+          asks={state.panel?.asks ?? null}
+          nowSeconds={nowSeconds}
+          controller={controller}
+          canAllowHighRisk={!remoteControl}
+        />
+        <ANetConversationsSection
+          panel={state.panel}
+          devices={state.devices}
+          selfAid={state.identity?.aid ?? null}
+          nowSeconds={nowSeconds}
+          send={controller.send}
+        />
+      </>
+    );
 
   return (
     <div className="flex flex-col gap-6" data-testid="anet-page" data-connection={state.connection}>
@@ -38,35 +83,33 @@ export function ANetPage({ service, active, remoteControl = false }: ANetPagePro
           {intl.formatMessage({ id: "anetLink.description" })}
         </p>
       </div>
-      {state.connection === "checking" ? (
-        <Card data-testid="anet-checking">
-          <CardHeader>
-            <CardTitle className="flex items-center gap-2">
-              <StatusDot tone="muted" spinning />
-              {intl.formatMessage({ id: "anetLink.connection.checking" })}
-            </CardTitle>
-          </CardHeader>
-        </Card>
-      ) : state.offline ? (
-        <ANetOfflineNotice offline={state.offline} onRecheck={controller.recheck} />
+      {sections.length === 0 ? (
+        overview
       ) : (
-        <>
-          <ANetConnectionSection identity={state.identity} />
-          <ANetDevicesSection devices={state.devices} nowSeconds={nowSeconds} />
-          <ANetApprovalsSection
-            asks={state.panel?.asks ?? null}
-            nowSeconds={nowSeconds}
-            controller={controller}
-            canAllowHighRisk={!remoteControl}
-          />
-          <ANetConversationsSection
-            panel={state.panel}
-            devices={state.devices}
-            selfAid={state.identity?.aid ?? null}
-            nowSeconds={nowSeconds}
-            send={controller.send}
-          />
-        </>
+        <Tabs value={current} onValueChange={choose} className="gap-6">
+          <TabsList className="max-w-full overflow-x-auto" data-testid="anet-sections">
+            <TabsTrigger value={ANET_OVERVIEW_SECTION} data-testid="anet-section-overview">
+              {intl.formatMessage({ id: "anetLink.section.overview" })}
+            </TabsTrigger>
+            {sections.map((section) => (
+              <TabsTrigger
+                key={section.id}
+                value={section.id}
+                data-testid={`anet-section-${section.id}`}
+              >
+                {section.label}
+              </TabsTrigger>
+            ))}
+          </TabsList>
+          <TabsContent value={ANET_OVERVIEW_SECTION} className="flex flex-col gap-6">
+            {overview}
+          </TabsContent>
+          {sections.map((section) => (
+            <TabsContent key={section.id} value={section.id}>
+              {section.render(active && documentVisible && current === section.id)}
+            </TabsContent>
+          ))}
+        </Tabs>
       )}
     </div>
   );

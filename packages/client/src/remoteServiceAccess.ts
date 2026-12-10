@@ -33,6 +33,7 @@ import {
   IProviderProvisioningStatusService,
   IANetInboxService,
   IANetComponentsService,
+  IANetLocalService,
   IExtensionsService,
   IExtensionViewsService,
   IExtensionGrantsService,
@@ -114,6 +115,8 @@ export class RemoteServiceAccess implements IServiceAccessor {
   readonly anetInboxService?: IANetInboxService;
   /** 随包 ANet 组件（specs/anet-components.md）：只有桌面 base attachment 声明后才创建。 */
   readonly anetComponentsService?: IANetComponentsService;
+  /** 本机核心 ANet Local：与 anetInboxService 同样只由声明能力的连接创建（specs/anet-local-core-link.md）。 */
+  readonly anetLocalService?: IANetLocalService;
   /** 仅 desktop base attachment 注册：扩展（docs/plugins/extension-host.md）。 */
   readonly extensionsService?: IExtensionsService;
   readonly extensionViewsService?: IExtensionViewsService;
@@ -151,6 +154,7 @@ export class RemoteServiceAccess implements IServiceAccessor {
       windowProjectDirectory?: boolean;
       anetInboxService?: boolean;
       anetComponentsService?: boolean;
+      anetLocalService?: boolean;
     } = {},
   ) {
     // 远端工作区的 project 必须保留 Source 语义；只有显式能力才创建完整窗口目录组。
@@ -308,6 +312,11 @@ export class RemoteServiceAccess implements IServiceAccessor {
     this.anetComponentsService = options.anetComponentsService
       ? ProxyChannel.toService<IANetComponentsService>(
           channelClient.getChannel(IANetComponentsService.channelName),
+        )
+      : undefined;
+    this.anetLocalService = options.anetLocalService
+      ? ProxyChannel.toService<IANetLocalService>(
+          channelClient.getChannel(IANetLocalService.channelName),
         )
       : undefined;
     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(

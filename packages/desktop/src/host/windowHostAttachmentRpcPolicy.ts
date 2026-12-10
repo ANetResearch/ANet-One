@@ -11,6 +11,8 @@ import {
   IMcpSyncService,
   IGenUiService,
   IANetInboxService,
+  IANetLocalService,
+  scopeANetLocalServiceForMobile,
   createWindowProjectChangesService,
   scopeANetInboxServiceForRemoteControl,
   type ServiceExposurePolicy,
@@ -57,6 +59,10 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   // 可拒绝与回答低于高风险的请求，允许高风险请求由 Host 拒绝。本地 scope 经 overrides 替换，
   // 远端 scope 由 exposeWindowHostAttachmentServices 用本机 Host 的实例注册。
   ServiceChannels.ANetInbox,
+  // ANetLocal 对手机只读（specs/anet-local-core-link.md「Mobile remote control」）：
+  // resolveAttachmentOverrides 包装为只放行读取方法（scopeANetLocalServiceForMobile），
+  // 远端 scope 同样由 exposeWindowHostAttachmentServices 用本机 Host 的实例注册。
+  ServiceChannels.ANetLocal,
   ServiceChannels.UsageStats,
   ServiceChannels.ClientScenes,
   // 手机此前被白名单挡住，插件推荐、草稿模型迁移规则都读不到公开配置。
@@ -130,12 +136,19 @@ function resolveAttachmentOverrides(
   const anetInbox =
     (overrides?.get(IANetInboxService.channelName) as IANetInboxService | undefined) ??
     services.getOptional(IANetInboxService);
-  if (!mcpSync && !anetInbox) return overrides;
+  const anetLocal =
+    (overrides?.get(IANetLocalService.channelName) as IANetLocalService | undefined) ??
+    services.getOptional(IANetLocalService);
+  if (!mcpSync && !anetInbox && !anetLocal) return overrides;
   const scoped = new Map(overrides);
   if (mcpSync) scoped.set(IMcpSyncService.channelName, scopeMcpSyncServiceForMobile(mcpSync));
   // 手机 attachment 绝不拿到完整的 ANet Inbox 服务：没有受限实例就不发布该频道。
   if (anetInbox) {
     scoped.set(IANetInboxService.channelName, scopeANetInboxServiceForRemoteControl(anetInbox));
+  }
+  // ANet Local 同理：手机只拿到只读实例，写方法在 Host 内以 anet-local.read-only 拒绝。
+  if (anetLocal) {
+    scoped.set(IANetLocalService.channelName, scopeANetLocalServiceForMobile(anetLocal));
   }
   return scoped;
 }
@@ -194,6 +207,14 @@ export function exposeWindowHostAttachmentServices(params: {
         params.server.registerChannel(
           IANetInboxService.channelName,
           ProxyChannel.fromService(scopeANetInboxServiceForRemoteControl(anetInbox)),
+        );
+      }
+      // 本机核心 ANet Local 同理：远端 Host 不注册它，手机经本机 Host 的只读实例访问。
+      const anetLocal = params.windowServices?.getOptional(IANetLocalService);
+      if (anetLocal) {
+        params.server.registerChannel(
+          IANetLocalService.channelName,
+          ProxyChannel.fromService(scopeANetLocalServiceForMobile(anetLocal)),
         );
       }
     }

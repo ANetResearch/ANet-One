@@ -39,6 +39,7 @@ import type { IDeviceSyncStateService, IUserConfigSyncService } from "./data-syn
 import type { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
 import type { IANetInboxService } from "./anet-inbox/index.js";
 import type { IANetComponentsService } from "./anet-components/index.js";
+import type { IANetLocalService } from "./anet-local/index.js";
 import type {
   IExtensionGrantsService,
   IExtensionsService,
@@ -112,6 +113,8 @@ export interface IServiceAccessor {
   readonly anetInboxService?: IANetInboxService;
   /** 随包 ANet 组件（specs/anet-components.md）：只有桌面 base attachment 声明后提供。 */
   readonly anetComponentsService?: IANetComponentsService;
+  /** 本机核心 ANet Local（specs/anet-local-core-link.md）：与 anetInboxService 同样由连接声明后提供。 */
+  readonly anetLocalService?: IANetLocalService;
   /** 仅桌面本机 Host 注册：扩展（docs/plugins/extension-host.md）。Web / 手机 / 远端不提供。 */
   readonly extensionsService?: IExtensionsService;
   /** 仅桌面本机 Host 注册：扩展视图（与 extensionsService 同一开关）。Web / 手机 / 远端不提供。 */

@@ -1279,6 +1279,41 @@ modules:
       ui: .
     layerOrder: [contract, domain, ui]
     owner: ui
+  # anet-local：本机核心 ANet Local 的类型化客户端与 Host 服务（specs/anet-local-core-link.md）
+  - id: anet-local
+    roots:
+      - packages/services/src/anet-local
+    managed: true
+    requires:
+      - services
+      - shared
+    publicEntrypoints:
+      - packages/services/src/anet-local/index.ts
+      - packages/services/src/anet-local/contract.ts
+      - packages/services/src/anet-local/node.ts
+    layers:
+      adapters: .
+    owner: anet
+  # anet-services：ANet 页的「服务」与「模型」分区（specs/anet-local-core-link.md）
+  - id: anet-services
+    roots:
+      - packages/ui/src/anet-services
+    managed: true
+    requires:
+      - anet-link
+      - services
+      - shared
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/anet-services/index.ts
+      - packages/ui/src/anet-services/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      app: app
+      ui: .
+    layerOrder: [contract, domain, app, ui]
+    owner: anet
   # anet-link：主导航「ANet」页——连接、设备、待决请求与会话（specs/anet-inbox-link.md）
   - id: anet-link
     roots:
