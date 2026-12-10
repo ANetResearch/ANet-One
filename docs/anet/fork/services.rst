@@ -212,6 +212,12 @@ No device identifier, operating system, language, time zone or release
 channel is sent. The web fetch tool identifies itself as
 ``ANet-One-WebFetch/0.1`` with the repository address.
 
+When a provider ends a response without any output and states the reason as a
+content filter (``content_filter``, ``content-filter``, ``sensitive``) or a
+refusal (``refusal``), the turn ends with an error that names the model, the
+finish reason exactly as the provider returned it and the number of input
+tokens the provider reported. Such a turn is not retried automatically.
+
 .. _removed-services:
 
 Removed services

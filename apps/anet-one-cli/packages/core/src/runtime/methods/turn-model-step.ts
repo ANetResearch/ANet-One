@@ -28,10 +28,10 @@ import {
   withCompactGroupKey,
 } from "../provider-tool-rounds/contract.js";
 import {
-  createContentFilteredModelResultError,
+  createEmptyModelResultStopError,
   createModelContextExceededFinishError,
   createCompactRapidRefillError,
-  isContentFilteredEmptyModelResult,
+  classifyEmptyModelResultStop,
   objectKeys,
   projectExecutionErrorPayload,
   finalizeSuspiciousEmptyModelResult,
@@ -533,27 +533,29 @@ async function runModelBackedTurnStepImpl(
     }
     throw contextError;
   }
-  if (
-    !localTerminalResponse &&
-    isContentFilteredEmptyModelResult(
-      result.finishReason,
-      rawFinishReason,
-      responseLength,
-      toolCalls.length + providerExecutedToolCallCount,
-    )
-  ) {
-    this.logger?.warn("Model output was blocked by provider content filter", {
+  const emptyStop = localTerminalResponse
+    ? undefined
+    : classifyEmptyModelResultStop(
+        result.finishReason,
+        rawFinishReason,
+        responseLength,
+        toolCalls.length + providerExecutedToolCallCount,
+      );
+  if (emptyStop) {
+    this.logger?.warn("Model returned no output for a provider-stated reason", {
       ...traceContextToLogContext(modelTraceContext),
-      event: "model.response.content_filtered",
+      event: emptyStop === "refusal" ? "model.response.refused" : "model.response.content_filtered",
       finishReason: result.finishReason,
       module: "core.runtime",
       rawFinishReason,
       status: "completed",
     });
-    throw createContentFilteredModelResultError({
+    throw createEmptyModelResultStopError({
+      stop: emptyStop,
       finishReason: result.finishReason,
       model: executionModelSelection,
       rawFinishReason,
+      usage,
     });
   }
   if (
