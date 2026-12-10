@@ -68,7 +68,7 @@ describe("bash source script materializer", () => {
     };
 
     expect(applyBashSourceScript("echo ok", materialized)).toBe(
-      ". /c/Users/me/AppData/Local/ANet One/startup.sh\necho ok",
+      ". '/c/Users/me/AppData/Local/ANet One/startup.sh'\necho ok",
     );
   });
 
@@ -145,7 +145,7 @@ describe("bash source script materializer", () => {
       });
 
       expect(rewritten.command.command).toMatch(
-        /^\. \/c\/Users\/me\/AppData\/Local\/ANet One\/shell-snapshots\/snapshot-bash-1\.sh 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
+        /^\. '\/c\/Users\/me\/AppData\/Local\/ANet One\/shell-snapshots\/snapshot-bash-1\.sh' 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
       );
 
       const startupDir = join(rootDir, "bash-startup", "session");

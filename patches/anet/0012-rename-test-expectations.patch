@@ -1,0 +1,140 @@
+Subject: Test expectations that the rename changes
+
+The rename changes values that some tests pin; the behaviour under test is
+unchanged and correct. The tests now expect ANet One's values:
+
+- bash-startup-script: the Windows data directory "ANet One" contains a
+  space, so the Git Bash source command quotes the path.
+- embedded-search-prelude: the CLI backend fixture is the command anet-one
+  (the rename made the bare string "anetone").
+- logging: "anet-one-" sorts before "other-" ("zcode-" sorted after it).
+- session-store-permanent-deletion: the checksum of migration 0025 follows
+  its renamed SQL (identity table name, anet-one-artifact:// scheme); ANet One
+  databases start new, so no published database carries the upstream value.
+- plugins: the upper-case form of the workspace directory .anet-one is
+  .ANET-ONE (the rename made .ANET_ONE).
+- auth: the BigModel sign-in application id after the rename; the sign-in
+  itself is removed with the vendor accounts.
+
+Files: apps/anet-one-cli/packages/adapters/tests/{auth,bash-startup-script,
+ embedded-search-prelude,logging,session-store-permanent-deletion}.test.ts,
+ apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+---
+diff --git a/apps/anet-one-cli/packages/adapters/tests/auth.test.ts b/apps/anet-one-cli/packages/adapters/tests/auth.test.ts
+index e7d44314..33f26d47 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/auth.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/auth.test.ts
+@@ -835,7 +835,7 @@ describe("BigModel OAuth client", () => {
+     const tokenSet = await client.exchangeCode({ code: "auth-code" });
+ 
+     expect(authorizeUrl).toContain("https://bigmodel.cn/login?");
+-    expect(authorizeUrl).toContain("appId=anet-one");
++    expect(authorizeUrl).toContain("appId=anetone");
+     expect(authorizeUrl).toContain("state=state-1");
+     expect(tokenSet).toEqual({
+       accessToken: "bigmodel-access-token",
+diff --git a/apps/anet-one-cli/packages/adapters/tests/bash-startup-script.test.ts b/apps/anet-one-cli/packages/adapters/tests/bash-startup-script.test.ts
+index 55bceaee..13340cab 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/bash-startup-script.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/bash-startup-script.test.ts
+@@ -68,7 +68,7 @@ describe("bash source script materializer", () => {
+     };
+ 
+     expect(applyBashSourceScript("echo ok", materialized)).toBe(
+-      ". /c/Users/me/AppData/Local/ANet One/startup.sh\necho ok",
++      ". '/c/Users/me/AppData/Local/ANet One/startup.sh'\necho ok",
+     );
+   });
+ 
+@@ -145,7 +145,7 @@ describe("bash source script materializer", () => {
+       });
+ 
+       expect(rewritten.command.command).toMatch(
+-        /^\. \/c\/Users\/me\/AppData\/Local\/ANet One\/shell-snapshots\/snapshot-bash-1\.sh 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
++        /^\. '\/c\/Users\/me\/AppData\/Local\/ANet One\/shell-snapshots\/snapshot-bash-1\.sh' 2>\/dev\/null \|\| true\n\. '.+embedded-search-startup-.+\.sh'\ngrep needle file\.txt$/u,
+       );
+ 
+       const startupDir = join(rootDir, "bash-startup", "session");
+diff --git a/apps/anet-one-cli/packages/adapters/tests/embedded-search-prelude.test.ts b/apps/anet-one-cli/packages/adapters/tests/embedded-search-prelude.test.ts
+index 171e96a1..e314a78f 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/embedded-search-prelude.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/embedded-search-prelude.test.ts
+@@ -10,7 +10,7 @@ describe("embedded search bash prelude", () => {
+       kind: "embedded-search",
+       backend: {
+         kind: "internal-cli",
+-        command: "anetone",
++        command: "anet-one",
+         args: ["__internal-search"],
+       },
+     });
+@@ -33,7 +33,7 @@ describe("embedded search bash prelude", () => {
+       kind: "embedded-search",
+       backend: {
+         kind: "internal-cli",
+-        command: "anetone",
++        command: "anet-one",
+         args: ["__internal-search"],
+       },
+     });
+@@ -85,7 +85,7 @@ describe("embedded search bash prelude", () => {
+       kind: "embedded-search",
+       backend: {
+         kind: "argv0-dispatch",
+-        command: "anetone",
++        command: "anet-one",
+       },
+     });
+ 
+@@ -207,7 +207,7 @@ describe("embedded search bash prelude", () => {
+       kind: "embedded-search" as const,
+       backend: {
+         kind: "internal-cli" as const,
+-        command: "anetone",
++        command: "anet-one",
+         args: ["__internal-search"],
+       },
+     };
+diff --git a/apps/anet-one-cli/packages/adapters/tests/logging.test.ts b/apps/anet-one-cli/packages/adapters/tests/logging.test.ts
+index 53635644..7e790d56 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/logging.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/logging.test.ts
+@@ -350,10 +350,10 @@ describe("Node logging adapter", () => {
+       });
+ 
+       await expect(readdir(logDir).then((files) => files.sort())).resolves.toEqual([
+-        "other-2026-04-30.jsonl",
+         "anet-one-2026-04-30.txt",
+         "anet-one-2026-05-02.jsonl",
+         "anet-one-2026-05-08.jsonl",
++        "other-2026-04-30.jsonl",
+       ]);
+       expect(result).toMatchObject({
+         cutoffDate: "2026-05-02",
+diff --git a/apps/anet-one-cli/packages/adapters/tests/session-store-permanent-deletion.test.ts b/apps/anet-one-cli/packages/adapters/tests/session-store-permanent-deletion.test.ts
+index c248ae4e..9c2c67e2 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/session-store-permanent-deletion.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/session-store-permanent-deletion.test.ts
+@@ -19,7 +19,8 @@ describe("永久删除迁移兼容", () => {
+   const migrationId = "0025_session_permanent_deletion";
+   const released = SQLITE_MIGRATIONS.filter((migration) => migration.id <= migrationId);
+   // 固定已发布 SQL 的摘要，防止测试夹具随实现一起变化而漏掉旧库 checksum 不兼容。
+-  const publishedChecksum = "608f3ea3aad458679a4b377968413575749f2231c88133765a088564fc20691e";
++  // ANet One 的取值：改名改变了迁移 SQL（标识表名、anet-one-artifact:// 协议），数据库从新建开始。
++  const publishedChecksum = "5e40c6fb140fd8d17f869338374c6649e2772010973c8fab696c8569a3ccc3ee";
+ 
+   function contentHashes(db: DatabaseSync) {
+     return Object.fromEntries(
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+index eef464b7..0950b04c 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+@@ -2868,7 +2868,7 @@ describe("ANet One plugins", () => {
+   });
+ 
+   it("matches Workspace config paths case-insensitively on Windows", () => {
+-    expect(isWorkspacePluginConfigPath("C:\\repo\\.ANET_ONE\\CONFIG.JSON", "win32")).toBe(true);
++    expect(isWorkspacePluginConfigPath("C:\\repo\\.ANET-ONE\\CONFIG.JSON", "win32")).toBe(true);
+     expect(isWorkspacePluginConfigPath("C:\\repo\\anet-one.json", "win32")).toBe(false);
+   });
+ 

@@ -19,7 +19,8 @@ describe("永久删除迁移兼容", () => {
   const migrationId = "0025_session_permanent_deletion";
   const released = SQLITE_MIGRATIONS.filter((migration) => migration.id <= migrationId);
   // 固定已发布 SQL 的摘要，防止测试夹具随实现一起变化而漏掉旧库 checksum 不兼容。
-  const publishedChecksum = "608f3ea3aad458679a4b377968413575749f2231c88133765a088564fc20691e";
+  // ANet One 的取值：改名改变了迁移 SQL（标识表名、anet-one-artifact:// 协议），数据库从新建开始。
+  const publishedChecksum = "5e40c6fb140fd8d17f869338374c6649e2772010973c8fab696c8569a3ccc3ee";
 
   function contentHashes(db: DatabaseSync) {
     return Object.fromEntries(

@@ -10,7 +10,7 @@ describe("embedded search bash prelude", () => {
       kind: "embedded-search",
       backend: {
         kind: "internal-cli",
-        command: "anetone",
+        command: "anet-one",
         args: ["__internal-search"],
       },
     });
@@ -33,7 +33,7 @@ describe("embedded search bash prelude", () => {
       kind: "embedded-search",
       backend: {
         kind: "internal-cli",
-        command: "anetone",
+        command: "anet-one",
         args: ["__internal-search"],
       },
     });
@@ -85,7 +85,7 @@ describe("embedded search bash prelude", () => {
       kind: "embedded-search",
       backend: {
         kind: "argv0-dispatch",
-        command: "anetone",
+        command: "anet-one",
       },
     });
 
@@ -207,7 +207,7 @@ describe("embedded search bash prelude", () => {
       kind: "embedded-search" as const,
       backend: {
         kind: "internal-cli" as const,
-        command: "anetone",
+        command: "anet-one",
         args: ["__internal-search"],
       },
     };

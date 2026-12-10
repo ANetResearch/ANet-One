@@ -140,6 +140,17 @@ Reverse-DNS identifiers move to the namespace ``chat.anet.one``:
    * - ``com.anetone/``
      - ``chat.anet.one/``: the namespace of MCP ``_meta`` keys.
 
+Tests that pin a renamed value
+==============================
+
+Some tests pin a value that the rename changes for a reason the rules cannot
+see: the Windows data directory ``ANet One`` contains a space and is quoted
+in shell commands, ``anet-one-`` sorts differently from ``zcode-``, and the
+checksum of a database migration follows its SQL. The behaviour under test is
+unchanged; patch ``0012-rename-test-expectations.patch`` gives these tests
+ANet One's values. The checksum change is safe because ANet One keeps its
+databases in its own data directory and never opens an upstream database.
+
 Case and hyphens
 ================
 

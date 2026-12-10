@@ -120,3 +120,7 @@ Current patches
    * - ``0011-browser-extension-identity.patch``
      - A new key pair, and therefore extension id, for the browser extension,
        and bridge ports of its own (:doc:`brand`).
+   * - ``0012-rename-test-expectations.patch``
+     - Tests that pin a value the rename changes (a quoted path with a space,
+       a sort order, a migration checksum, an upper-case directory name) and
+       now expect ANet One's value (:doc:`rename`).

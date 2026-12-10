@@ -835,7 +835,7 @@ describe("BigModel OAuth client", () => {
     const tokenSet = await client.exchangeCode({ code: "auth-code" });
 
     expect(authorizeUrl).toContain("https://bigmodel.cn/login?");
-    expect(authorizeUrl).toContain("appId=anet-one");
+    expect(authorizeUrl).toContain("appId=anetone");
     expect(authorizeUrl).toContain("state=state-1");
     expect(tokenSet).toEqual({
       accessToken: "bigmodel-access-token",
