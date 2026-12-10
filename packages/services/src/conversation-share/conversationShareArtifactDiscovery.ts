@@ -9,20 +9,20 @@ import {
   type ConversationPreviewArtifactCandidate,
   type ConversationPreviewFileChange,
   type ConversationShareCapabilities,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type {
   ArtifactRow,
   ConversationArtifactType,
-  ConversationRow,
+  WireConversationRow,
   TurnHeaderRow,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import {
   PROTOCOL_V4_LIMITS,
-  ANET_ATTACHMENT_FAULT_CODES,
-  readANetAttachmentFaultCode,
-} from "@anet/shared/anet-protocol-v4";
+  ANET_ONE_ATTACHMENT_FAULT_CODES,
+  readANetOneAttachmentFaultCode,
+} from "@anet-one/shared/anet-one-protocol-v4";
 
-import type { IANetAgentService } from "../anet-agent/anetAgent.js";
+import type { IANetOneAgentService } from "../anet-one-agent/anetOneAgent.js";
 import type {
   ConversationShareFailureIssue,
   PublishTextConversationInput,
@@ -42,7 +42,7 @@ interface DiscoveredShareArtifact extends MaterializedShareArtifact {
 }
 
 export interface ConversationShareArtifactSnapshot {
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   bytesBySourceRef: Map<string, Uint8Array>;
   additionalArtifacts: ConversationSharePublicArtifact[];
   issues: ConversationShareFailureIssue[];
@@ -82,34 +82,46 @@ function fileNameOf(path: string): string {
   return path.replace(/\\/gu, "/").split("/").at(-1) ?? path;
 }
 
-function extensionOf(path: string): string | null {
+/**
+ * 选择阶段预检与发布阶段共用的产物类型判定，只此一份。
+ * 修复原因：两处各写一份规则，曾出现预检提示“跳过”、发布却把无扩展名附件当作 txt 上传。
+ */
+export function shareFileExtension(path: string): string | undefined {
   const fileName = fileNameOf(path);
   const dot = fileName.lastIndexOf(".");
-  return dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot + 1).toLowerCase() : null;
+  return dot > 0 && dot < fileName.length - 1 ? fileName.slice(dot + 1).toLowerCase() : undefined;
 }
 
-function matchAllowedArtifact(
+export function normalizeShareMimeType(mime: string): string {
+  return mime.split(";", 1)[0]?.trim().toLowerCase() || "application/octet-stream";
+}
+
+export function matchShareFileArtifact(
+  capabilities: ConversationShareCapabilities,
+  path: string,
+  mime: string,
+): { artifactType: ConversationArtifactType; extension: string; mimeType: string } | undefined {
+  const extension = shareFileExtension(path);
+  if (!extension) return undefined;
+  const mimeType = normalizeShareMimeType(mime);
+  const allowed = capabilities.allowed_artifacts.find(
+    (candidate) =>
+      candidate.extensions.some((value) => value.replace(/^\./u, "").toLowerCase() === extension) &&
+      candidate.mime_types.some((value) => value.toLowerCase() === mimeType),
+  );
+  return allowed ? { artifactType: allowed.type, extension, mimeType } : undefined;
+}
+
+export function matchAllowedArtifact(
   capabilities: ConversationShareCapabilities,
   candidate: Pick<ConversationPreviewArtifactCandidate, "mimeType" | "previewKind" | "sourceRef">,
-): { artifactType: ConversationArtifactType; mimeType: string } | null {
+): ReturnType<typeof matchShareFileArtifact> {
   // 视频/音频只是预览卡片候选；ConversationArtifactType 没有媒体枚举，即使服务端
   // 能力列表意外包含媒体类型，也不能把它们重新放进可上传 manifest。
   if (candidate.previewKind === "video" || candidate.previewKind === "audio") {
-    return null;
+    return undefined;
   }
-  const extension = extensionOf(candidate.sourceRef);
-  if (!extension) return null;
-  const allowed = capabilities.allowed_artifacts.find(
-    (allowedCandidate) =>
-      allowedCandidate.extensions.some(
-        (candidateExtension) => candidateExtension.replace(/^\./u, "").toLowerCase() === extension,
-      ) &&
-      allowedCandidate.mime_types.some(
-        (candidateMimeType) => candidateMimeType.toLowerCase() === candidate.mimeType,
-      ),
-  );
-  if (!allowed) return null;
-  return { artifactType: allowed.type, mimeType: candidate.mimeType };
+  return matchShareFileArtifact(capabilities, candidate.sourceRef, candidate.mimeType);
 }
 
 async function materializeRegisteredArtifacts(options: {
@@ -144,13 +156,13 @@ async function materializeRegisteredArtifacts(options: {
 }
 
 async function discoverPreviewArtifacts(options: {
-  anetAgentService: Pick<
-    IANetAgentService,
+  anetOneAgentService: Pick<
+    IANetOneAgentService,
     "conversationFileChangesV4" | "conversationAttachmentReadV4"
   >;
   artifactSource: ConversationShareArtifactSource;
   input: PublishTextConversationInput;
-  selectedRows: ConversationRow[];
+  selectedRows: WireConversationRow[];
   capabilities: ConversationShareCapabilities;
   revision: number;
   logEpoch: string;
@@ -212,9 +224,9 @@ async function discoverPreviewArtifacts(options: {
       if (!header.entityId || !header.productTurnId) {
         throwDiscoveryError("Conversation file changes are missing a stable turn identity");
       }
-      let result: Awaited<ReturnType<IANetAgentService["conversationFileChangesV4"]>>;
+      let result: Awaited<ReturnType<IANetOneAgentService["conversationFileChangesV4"]>>;
       try {
-        result = await options.anetAgentService.conversationFileChangesV4({
+        result = await options.anetOneAgentService.conversationFileChangesV4({
           workspacePath: options.input.workspacePath,
           ...(options.input.workspaceIdentity
             ? { workspaceIdentity: options.input.workspaceIdentity }
@@ -353,11 +365,36 @@ async function discoverPreviewArtifacts(options: {
           });
         }
       } catch (error) {
+        if (error instanceof ConversationShareServiceError && error.kind === "limit_exceeded") {
+          // 超限仍然阻断，但要指明是哪个文件：此前只抛出无文件信息的 limit_exceeded，
+          // 界面只能提示“超过分享限制”，用户不知道该取消哪一轮。
+          throw new ConversationShareServiceError("limit_exceeded", error.message, {
+            reasonCode: "artifact_size_limit",
+            issues: [
+              {
+                code: "artifact_size_limit",
+                scope: "artifact",
+                rowId: header.rowId,
+                turnOrdinal: turnOrdinalByProductTurnId.get(productTurnId),
+                productTurnId,
+                artifactDisplayName: candidate.displayName,
+                artifactType: candidate.artifactType,
+                extension: candidate.displayName.split(".").at(-1)?.toLowerCase(),
+                mimeType: candidate.mimeType,
+                ...(typeof error.diagnostics?.actualBytes === "number"
+                  ? { actual: error.diagnostics.actualBytes }
+                  : {}),
+                limit: options.capabilities.max_artifact_bytes,
+              },
+            ],
+            cause: error,
+          });
+        }
         if (
           !(error instanceof ConversationShareServiceError) ||
           error.reasonCode !== "artifact_read_failed"
         ) {
-          // limit_exceeded / unsafe_structure 仍然阻断：那是需要用户处理的真实约束。
+          // unsafe_structure 等仍然阻断：那是需要用户处理的真实约束。
           throw error;
         }
         options.warnings.push({
@@ -404,9 +441,9 @@ async function discoverPreviewArtifacts(options: {
 }
 
 async function readInputAttachment(options: {
-  anetAgentService: Pick<IANetAgentService, "conversationAttachmentReadV4">;
+  anetOneAgentService: Pick<IANetOneAgentService, "conversationAttachmentReadV4">;
   input: PublishTextConversationInput;
-  row: Extract<ConversationRow, { kind: "userInput" }>;
+  row: Extract<WireConversationRow, { kind: "userInput" }>;
   attachmentIndex: number;
   maxBytes: number;
 }): Promise<{ bytes: Uint8Array; mediaType: string }> {
@@ -422,7 +459,7 @@ async function readInputAttachment(options: {
   let totalBytes: number | undefined;
   let mediaType = attachment.mime;
   while (true) {
-    const result = await options.anetAgentService.conversationAttachmentReadV4({
+    const result = await options.anetOneAgentService.conversationAttachmentReadV4({
       workspacePath: options.input.workspacePath,
       ...(options.input.workspaceIdentity
         ? { workspaceIdentity: options.input.workspaceIdentity }
@@ -479,14 +516,14 @@ async function readInputAttachment(options: {
 }
 
 async function discoverInputAttachments(options: {
-  anetAgentService: Pick<IANetAgentService, "conversationAttachmentReadV4">;
+  anetOneAgentService: Pick<IANetOneAgentService, "conversationAttachmentReadV4">;
   input: PublishTextConversationInput;
-  selectedRows: ConversationRow[];
+  selectedRows: WireConversationRow[];
   capabilities: ConversationShareCapabilities;
   warnings: ConversationShareFailureIssue[];
   turnOrdinalByProductTurnId?: ReadonlyMap<string, number>;
 }): Promise<{
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   artifacts: ConversationSharePublicArtifact[];
   bytesBySourceRef: Map<string, Uint8Array>;
 }> {
@@ -502,27 +539,25 @@ async function discoverInputAttachments(options: {
     if (row.kind !== "userInput" || !row.attachments || row.attachments.length === 0) continue;
     const nextAttachments = [];
     for (const [attachmentIndex, attachment] of row.attachments.entries()) {
-      const extension = extensionOf(attachment.fileName) ?? "txt";
-      const mimeType = attachment.mime.split(";", 1)[0]?.trim().toLowerCase() || "text/plain";
-      const allowed = options.capabilities.allowed_artifacts.find(
-        (candidate) =>
-          candidate.extensions.some(
-            (value) => value.replace(/^\./u, "").toLowerCase() === extension,
-          ) && candidate.mime_types.some((value) => value.toLowerCase() === mimeType),
+      const allowed = matchShareFileArtifact(
+        options.capabilities,
+        attachment.fileName,
+        attachment.mime,
       );
       const turnOrdinal = row.productTurnId
         ? options.turnOrdinalByProductTurnId?.get(row.productTurnId)
         : undefined;
       if (!allowed) {
+        const extension = shareFileExtension(attachment.fileName);
         options.warnings.push({
           code: "artifact_type_not_allowed",
           scope: "artifact",
           rowId: row.rowId,
           ...(turnOrdinal === undefined ? {} : { turnOrdinal }),
           artifactDisplayName: attachment.fileName,
-          artifactType: extension === "txt" ? "text" : extension,
-          extension,
-          mimeType,
+          artifactType: extension === "txt" ? "text" : (extension ?? "unknown"),
+          ...(extension ? { extension } : {}),
+          mimeType: normalizeShareMimeType(attachment.mime),
           allowedArtifacts: options.capabilities.allowed_artifacts.map((candidate) => ({
             type: candidate.type,
             extensions: candidate.extensions,
@@ -533,7 +568,7 @@ async function discoverInputAttachments(options: {
       }
       try {
         const materialized = await readInputAttachment({
-          anetAgentService: options.anetAgentService,
+          anetOneAgentService: options.anetOneAgentService,
           input: options.input,
           row,
           attachmentIndex,
@@ -541,7 +576,7 @@ async function discoverInputAttachments(options: {
         });
         const sourceRef = `input:${row.rowId}:${attachmentIndex}`;
         const artifactId = `share-input-artifact-${++artifactIndex}`;
-        const ref = `anet-artifact://share/${artifactId}`;
+        const ref = `anet-one-artifact://share/${artifactId}`;
         const sha256 = createHash("sha256").update(materialized.bytes).digest("hex");
         artifacts.push({
           sourceRef,
@@ -552,10 +587,10 @@ async function discoverInputAttachments(options: {
             artifact_version: 1,
             state: "current",
             ref,
-            artifact_type: allowed.type,
+            artifact_type: allowed.artifactType,
             display_name: attachment.fileName,
-            extension,
-            mime_type: mimeType,
+            extension: allowed.extension,
+            mime_type: allowed.mimeType,
             size_bytes: materialized.bytes.byteLength,
             sha256,
           },
@@ -568,10 +603,10 @@ async function discoverInputAttachments(options: {
           bytes: materialized.bytes.byteLength,
         });
       } catch (error) {
-        const faultCode = readANetAttachmentFaultCode(error);
+        const faultCode = readANetOneAttachmentFaultCode(error);
         if (
-          faultCode === ANET_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
-          faultCode === ANET_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
+          faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.shareReadNotAuthorized ||
+          faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.shareReadConnectionUntrusted
         ) {
           throw new ConversationShareServiceError(
             "artifact_protocol_not_ready",
@@ -580,8 +615,8 @@ async function discoverInputAttachments(options: {
           );
         }
         if (
-          faultCode === ANET_ATTACHMENT_FAULT_CODES.previewTooLarge ||
-          faultCode === ANET_ATTACHMENT_FAULT_CODES.shareStatTooLarge
+          faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.previewTooLarge ||
+          faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.shareStatTooLarge
         ) {
           // 容量超限是确定阻断，不能降级成「附件不可用」warning 后静默发布——
           // 那样接收者拿不到附件，分享者也看不出错误类别（见预检同名分类）。
@@ -598,9 +633,9 @@ async function discoverInputAttachments(options: {
                   ...(turnOrdinal === undefined ? {} : { turnOrdinal }),
                   ...(row.productTurnId ? { productTurnId: row.productTurnId } : {}),
                   artifactDisplayName: attachment.fileName,
-                  artifactType: allowed.type,
-                  extension,
-                  mimeType,
+                  artifactType: allowed.artifactType,
+                  extension: allowed.extension,
+                  mimeType: allowed.mimeType,
                   limit: options.capabilities.max_artifact_bytes,
                 },
               ],
@@ -614,12 +649,12 @@ async function discoverInputAttachments(options: {
           ...(turnOrdinal === undefined ? {} : { turnOrdinal }),
           ...(row.productTurnId ? { productTurnId: row.productTurnId } : {}),
           artifactDisplayName: attachment.fileName,
-          artifactType: allowed.type,
-          extension,
-          mimeType,
+          artifactType: allowed.artifactType,
+          extension: allowed.extension,
+          mimeType: allowed.mimeType,
           availability:
-            faultCode === ANET_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
-            faultCode === ANET_ATTACHMENT_FAULT_CODES.statNotFile ||
+            faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.shareStatNotFound ||
+            faultCode === ANET_ONE_ATTACHMENT_FAULT_CODES.statNotFile ||
             (error instanceof ConversationShareServiceError &&
               error.diagnostics?.errno === "ENOENT")
               ? "not_found"
@@ -637,9 +672,9 @@ async function discoverInputAttachments(options: {
 }
 
 function insertDiscoveredArtifacts(
-  selectedRows: ConversationRow[],
+  selectedRows: WireConversationRow[],
   artifacts: DiscoveredShareArtifact[],
-): ConversationRow[] {
+): WireConversationRow[] {
   if (artifacts.length === 0) return selectedRows;
   const artifactsByProductTurnId = new Map<string, ArtifactRow[]>();
   for (const artifact of artifacts) {
@@ -661,13 +696,13 @@ function insertDiscoveredArtifacts(
 }
 
 export async function buildConversationShareArtifactSnapshot(options: {
-  anetAgentService: Pick<
-    IANetAgentService,
+  anetOneAgentService: Pick<
+    IANetOneAgentService,
     "conversationFileChangesV4" | "conversationAttachmentReadV4"
   >;
   artifactSource: ConversationShareArtifactSource;
   input: PublishTextConversationInput;
-  selectedRows: ConversationRow[];
+  selectedRows: WireConversationRow[];
   registeredArtifacts: ConversationSharePublicArtifact[];
   inlineBytesBySourceRef?: ReadonlyMap<string, Uint8Array>;
   capabilities: ConversationShareCapabilities;
@@ -680,7 +715,7 @@ export async function buildConversationShareArtifactSnapshot(options: {
   const issues: ConversationShareFailureIssue[] = [];
   const warnings: ConversationShareFailureIssue[] = [];
   const inputAttachments = await discoverInputAttachments({
-    anetAgentService: options.anetAgentService,
+    anetOneAgentService: options.anetOneAgentService,
     input: options.input,
     selectedRows: options.selectedRows,
     capabilities: options.capabilities,

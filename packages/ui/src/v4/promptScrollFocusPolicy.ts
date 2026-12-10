@@ -1,4 +1,4 @@
-import type { InputRouting } from "@anet/shared/anet-protocol-v4";
+import type { InputRouting } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ConversationComposerSendOptions } from "@/v4/ConversationComposer.js";
 
 export interface PromptScrollFocusPolicyInput {

@@ -4,7 +4,7 @@ import { refreshSeededOpenAIProvidersThroughSettings } from "#e2e/helpers/custom
 import { waitForWorkspaceApp } from "#e2e/helpers/desktop-app";
 
 vi.mock("#e2e/helpers/desktop-app", () => ({
-  DEFAULT_WORKSPACE: "/fixture/ANetProject",
+  DEFAULT_WORKSPACE: "/fixture/ANetOneProject",
   clickTestIdByDom: vi.fn(),
   waitForWorkspaceApp: vi.fn(),
 }));
@@ -30,7 +30,7 @@ function install() {
     ],
   };
   const window = {
-    __anetTabStoreE2E: { getState: () => ({ activeWorkspacePath: "/fixture/unclassified" }) },
+    __anetOneTabStoreE2E: { getState: () => ({ activeWorkspacePath: "/fixture/unclassified" }) },
   };
   vi.stubGlobal("$", () => ({ waitForDisplayed: vi.fn() }));
   vi.stubGlobal("browser", {

@@ -1,5 +1,5 @@
 import { useSyncExternalStore } from "react";
-import type { IServiceAccessor } from "@anet/services";
+import type { IServiceAccessor } from "@anet-one/services";
 
 interface SourceSettingsServicesEntry {
   attachmentId: string;

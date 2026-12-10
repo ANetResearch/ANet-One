@@ -1,4 +1,4 @@
-import type { ANetSlashCommand } from "@anet/shared";
+import type { ANetOneSlashCommand } from "@anet-one/shared";
 
 const WHITESPACE_RE = /\s/;
 
@@ -52,9 +52,9 @@ export function extractActiveSlashQuery(textBeforeCursor: string): string | null
 }
 
 export function filterSlashCommands(
-  commands: ANetSlashCommand[],
+  commands: ANetOneSlashCommand[],
   query: string | null,
-): ANetSlashCommand[] {
+): ANetOneSlashCommand[] {
   if (query === null) {
     return [];
   }
@@ -81,7 +81,7 @@ export function filterSlashCommands(
 
       return { command, score: bestScore };
     })
-    .filter((item): item is { command: ANetSlashCommand; score: number } => item !== null)
+    .filter((item): item is { command: ANetOneSlashCommand; score: number } => item !== null)
     .sort((left, right) => {
       if (left.score !== right.score) {
         return left.score - right.score;

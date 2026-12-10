@@ -2,7 +2,7 @@ import { useCallback, useMemo, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { useVirtualizer } from "@tanstack/react-virtual";
 import { Streamdown } from "streamdown";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ConversationTurnNavigator } from "@/v4/ConversationTurnNavigator.js";
 import { createConversationTurnRenderUnitsSelector } from "@/v4/conversationTurnRenderUnits.js";
@@ -15,20 +15,20 @@ import {
   resolveComposerScope,
   V4_DRAFT_SCOPE_ROOT,
 } from "@/v4/composer/composerDraftStore.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import { AssistantCodeCommentFeatureProvider } from "@/AssistantCodeCommentFeatureProvider.js";
 import { projectAssistantCodeComments } from "@/lib/assistantCodeComment.js";
 import { useConversationTimelineFind } from "@/v4/useConversationTimelineFind.js";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ConversationFindMatchState } from "@/v4/legacyChatViewTypes.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") === "light" ? "light" : "dark";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 const workspace = "/render-boundary";
 if (params.get("group") === "1")
-  useANetSessionStore
+  useANetOneSessionStore
     .getState()
     .startDraft(workspace, undefined, undefined, { taskGroupId: "group-a" });
 persistV4ComposerDraft(
@@ -43,7 +43,7 @@ function DraftOwner() {
   const [sessionId, setSessionId] = useState<string | null>(null);
   const owner = useDraftConfigControl({
     workspacePath: workspace,
-    provider: "anet",
+    provider: "anetone",
     sessionId,
     sessionConfig: null,
     agentStartupAllowed: false,
@@ -72,7 +72,7 @@ function DraftOwner() {
       lifecycle: () => owner.captureComposerContentLifecycleCommit(),
       clearGroup: () => {
         clearV4ComposerDraftTaskGroup(workspace, undefined, resolveComposerScope(null));
-        useANetSessionStore.getState().clearDraftTaskGroup(workspace);
+        useANetOneSessionStore.getState().clearDraftTaskGroup(workspace);
       },
     },
   });
@@ -359,7 +359,7 @@ function SearchNavigation() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale="en-US">
+  <ANetOneIntlProvider initialLocale="en-US">
     <TooltipProvider>
       {params.get("mode") === "draft" ? (
         <DraftOwner />
@@ -375,5 +375,5 @@ createRoot(document.getElementById("root")!).render(
         <Navigation />
       )}
     </TooltipProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

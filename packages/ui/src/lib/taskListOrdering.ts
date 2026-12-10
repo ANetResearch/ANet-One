@@ -1,4 +1,4 @@
-import type { ANetTaskMeta } from "@anet/shared";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
 import { isTaskListRowActive } from "@/v4/taskListRowActivity.js";
 
 export type TaskListTimeSortBy = "created" | "updated";
@@ -62,9 +62,9 @@ export function compareTaskListItemsWithRunningFirst<T extends TaskListSortableI
   return compareTaskListItemsByTime(left, right, sortBy);
 }
 
-export function compareANetTaskListItems(
-  left: ANetTaskMeta,
-  right: ANetTaskMeta,
+export function compareANetOneTaskListItems(
+  left: ANetOneTaskMeta,
+  right: ANetOneTaskMeta,
   sortBy: TaskListTimeSortBy,
 ): number {
   return compareTaskListItemsWithRunningFirst(left, right, sortBy, isTaskListRowActive);

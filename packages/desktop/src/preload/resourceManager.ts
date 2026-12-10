@@ -1,5 +1,5 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { PlatformChannels, formatANetRendererProcessName } from "@anet/shared";
+import { PlatformChannels, formatANetOneRendererProcessName } from "@anet-one/shared";
 import type {
   ResourceUsageSnapshot,
   NetworkCaptureBridge,
@@ -7,9 +7,9 @@ import type {
   StorageCleanResult,
   StorageManagementBridge,
   StorageUsageSnapshot,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
-process.title = formatANetRendererProcessName("Resource Manager");
+process.title = formatANetOneRendererProcessName("Resource Manager");
 
 const storage: StorageManagementBridge = {
   startScan: (): Promise<{ jobId: string }> =>

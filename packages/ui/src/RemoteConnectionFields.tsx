@@ -8,7 +8,7 @@ import type {
   RemoteWorkspaceSessionEntry,
   SSHConfigAliasOption,
   WSLDistro,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { LucideIcon } from "lucide-react";
 import {
   AlertCircleIcon,
@@ -17,11 +17,11 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
   LinkIcon,
-  LoaderIcon,
+  LoaderCircle,
   FileKey,
   XIcon,
 } from "lucide-react";
-import { isValidWslUser } from "@anet/shared";
+import { isValidWslUser } from "@anet-one/shared";
 import {
   TID_DOCKER_CONTAINER_INPUT,
   TID_DOCKER_CONTAINER_SELECT,
@@ -40,7 +40,7 @@ import {
   TID_SERVER_WORKSPACE_PATH_INPUT,
   TID_WSL_DISTRO_SELECT,
   TID_WSL_USER_INPUT,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import type { SSHAuthMethod } from "@/hooks/useRemoteConnectionForm.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { cn } from "@/components/lib/utils.js";
@@ -61,7 +61,7 @@ import {
   CommandList,
 } from "@/components/ui/command.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   parseSshPasteTarget,
   type RemoteFormField,
@@ -169,7 +169,7 @@ export function SshConfigAliasPicker({
   onClear?: () => void;
   children: ReactNode;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [open, setOpen] = useState(false);
   const listRef = useRef<HTMLDivElement | null>(null);
   const handleListWheel = useCallback((event: React.WheelEvent<HTMLDivElement>) => {
@@ -446,7 +446,7 @@ export function RemoteConnectionFields({
   setServerToken: (value: string) => void;
   setServerWorkspacePath: (value: string) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const fieldId = useId();
   const [dockerInputMode, setDockerInputMode] = useState<"select" | "manual">(
     manualDockerContainer || !dockerContainer ? "manual" : "select",
@@ -1067,7 +1067,7 @@ export function RemoteConnectionFields({
                       {dockerContainerTriggerLabel}
                     </span>
                     {runtimeOptionsLoading ? (
-                      <LoaderIcon className="size-3.5 shrink-0 animate-spin text-remote-foreground-muted" />
+                      <LoaderCircle className="size-3.5 shrink-0 animate-spin text-remote-foreground-muted" />
                     ) : (
                       <ChevronDownIcon className="size-3.5 shrink-0 text-remote-foreground-muted" />
                     )}
@@ -1087,7 +1087,7 @@ export function RemoteConnectionFields({
                     <CommandList className="max-h-56 scroll-py-1">
                       {runtimeOptionsLoading ? (
                         <div className="flex min-h-8 items-center gap-2 rounded-lg px-3 py-1.5 text-ui-base text-remote-foreground-muted">
-                          <LoaderIcon className="size-3.5 shrink-0 animate-spin" />
+                          <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
                           <span className="truncate">
                             {intl.formatMessage({ id: "docker.loading" })}
                           </span>

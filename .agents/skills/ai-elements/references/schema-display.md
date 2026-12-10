@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/schema-display.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -60,14 +60,14 @@ See `scripts/schema-display-nested.tsx` for this example.
 
 ### `<SchemaDisplay />`
 
-| Prop           | Type                | Default | Description               |
-| -------------- | ------------------- | ------- | ------------------------- |
-| `method`       | `unknown`           | -       | HTTP method.              |
-| `path`         | `string`            | -       | API endpoint path.        |
-| `description`  | `string`            | -       | Endpoint description.     |
-| `parameters`   | `SchemaParameter[]` | -       | URL/query parameters.     |
-| `requestBody`  | `SchemaProperty[]`  | -       | Request body properties.  |
-| `responseBody` | `SchemaProperty[]`  | -       | Response body properties. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `method` | `unknown` | - | HTTP method. |
+| `path` | `string` | - | API endpoint path. |
+| `description` | `string` | - | Endpoint description. |
+| `parameters` | `SchemaParameter[]` | - | URL/query parameters. |
+| `requestBody` | `SchemaProperty[]` | - | Request body properties. |
+| `responseBody` | `SchemaProperty[]` | - | Response body properties. |
 
 ### `SchemaParameter`
 

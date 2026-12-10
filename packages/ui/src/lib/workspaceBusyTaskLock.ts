@@ -1,14 +1,14 @@
-import type { ANetProvider, ANetTaskRuntimeStatus } from "@anet/shared";
+import type { ANetOneProvider, ANetOneTaskRuntimeStatus } from "@anet-one/shared";
 
-function isBusyTaskRuntimeStatus(status: ANetTaskRuntimeStatus): boolean {
+function isBusyTaskRuntimeStatus(status: ANetOneTaskRuntimeStatus): boolean {
   return status === "creating" || status === "restoring" || status === "streaming";
 }
 
 function buildTaskProviderByTaskId(
-  optimisticTaskMetaByTaskId: Record<string, { provider?: ANetProvider }>,
-  taskListCache?: Array<{ taskId: string; provider?: ANetProvider }> | null,
-): Record<string, ANetProvider | undefined> {
-  const providerByTaskId: Record<string, ANetProvider | undefined> = {};
+  optimisticTaskMetaByTaskId: Record<string, { provider?: ANetOneProvider }>,
+  taskListCache?: Array<{ taskId: string; provider?: ANetOneProvider }> | null,
+): Record<string, ANetOneProvider | undefined> {
+  const providerByTaskId: Record<string, ANetOneProvider | undefined> = {};
 
   for (const task of taskListCache ?? []) {
     if (!task.provider) {
@@ -28,10 +28,10 @@ function buildTaskProviderByTaskId(
 }
 
 export function hasBusyTaskInWorkspaceProvider(
-  selectedProvider: ANetProvider,
-  taskRuntimeByTaskId: Record<string, { status: ANetTaskRuntimeStatus; provider?: ANetProvider }>,
-  optimisticTaskMetaByTaskId: Record<string, { provider?: ANetProvider }>,
-  taskListCache?: Array<{ taskId: string; provider?: ANetProvider }> | null,
+  selectedProvider: ANetOneProvider,
+  taskRuntimeByTaskId: Record<string, { status: ANetOneTaskRuntimeStatus; provider?: ANetOneProvider }>,
+  optimisticTaskMetaByTaskId: Record<string, { provider?: ANetOneProvider }>,
+  taskListCache?: Array<{ taskId: string; provider?: ANetOneProvider }> | null,
   activeTaskId?: string | null,
 ): boolean {
   const providerByTaskId = buildTaskProviderByTaskId(optimisticTaskMetaByTaskId, taskListCache);

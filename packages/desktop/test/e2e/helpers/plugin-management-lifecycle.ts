@@ -3,19 +3,19 @@ import { existsSync } from "node:fs";
 import { cp, mkdir, readFile, rm, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
-  type ANetPluginsInstallResult,
-  type ANetPluginsListResult,
-  type ANetPluginsMarketplaceMutationResult,
-  type ANetPluginsOverviewResult,
-  type ANetPluginsReferenceCatalogResult,
-} from "@anet/shared";
+  type ANetOnePluginsInstallResult,
+  type ANetOnePluginsListResult,
+  type ANetOnePluginsMarketplaceMutationResult,
+  type ANetOnePluginsOverviewResult,
+  type ANetOnePluginsReferenceCatalogResult,
+} from "@anet-one/shared";
 import {
   TID_PLUGIN_STORE_BROWSE,
   TID_SETTINGS_PAGE,
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   DEFAULT_WORKSPACE,
   clickTestIdByDom,
@@ -78,8 +78,8 @@ export function requirePluginManualReview(): void {
   const runningPendingSpec = process.argv.some((arg) =>
     arg.replaceAll("\\", "/").includes("/plugins/manual-review/"),
   );
-  if (runningPendingSpec && process.env.ANET_E2E_MANUAL_REVIEW !== "1") {
-    throw new Error("Plugin lifecycle pending specs require ANET_E2E_MANUAL_REVIEW=1");
+  if (runningPendingSpec && process.env.ANET_ONE_E2E_MANUAL_REVIEW !== "1") {
+    throw new Error("Plugin lifecycle pending specs require ANET_ONE_E2E_MANUAL_REVIEW=1");
   }
 }
 
@@ -193,7 +193,7 @@ export async function createInvalidOfficialCollisionFixture(): Promise<string> {
   const { homeDir } = getE2EAppDataPaths();
   const root = join(homeDir, "fixtures", "plugin-official-name-collision");
   await writeJson(join(root, ".claude-plugin", "marketplace.json"), {
-    name: "anet-plugins-official",
+    name: "anet-one-plugins-official",
     plugins: [],
   });
   return root;
@@ -352,7 +352,7 @@ export async function selectPluginSettingsScope(scope: "user" | "workspace"): Pr
           await browser.execute(() => {
             const tabStore = (
               window as typeof window & {
-                __anetTabStoreE2E?: {
+                __anetOneTabStoreE2E?: {
                   getState?: () => {
                     activeWorkspacePath?: string | null;
                     activeWorkspaceIdentity?: string | null;
@@ -360,7 +360,7 @@ export async function selectPluginSettingsScope(scope: "user" | "workspace"): Pr
                   };
                 };
               }
-            ).__anetTabStoreE2E;
+            ).__anetOneTabStoreE2E;
             const state = tabStore?.getState?.();
             return {
               activeWorkspacePath: state?.activeWorkspacePath ?? null,
@@ -539,6 +539,7 @@ export async function setPluginEnabledThroughUi(
   pluginId: string,
   enabled: boolean,
   entry: "detail" | "manage" | "market" = "detail",
+  workspacePath = DEFAULT_WORKSPACE,
 ): Promise<void> {
   if (entry === "manage" || entry === "market") {
     const testId =
@@ -546,7 +547,7 @@ export async function setPluginEnabledThroughUi(
     const current = await readPluginControlChecked(testId, { pluginId });
     if (current !== enabled) await clickPluginControl(testId, { pluginId });
   } else {
-    const list = await getPluginList();
+    const list = await getPluginList(workspacePath);
     if (list.plugins.find((plugin) => plugin.id === pluginId)?.enabled !== enabled) {
       await clickPluginControl("plugin-store-item-menu", { pluginId });
       await clickPluginControl("plugin-store-menu-enabled", { pluginId });
@@ -555,6 +556,8 @@ export async function setPluginEnabledThroughUi(
   await waitUntilPluginList(
     (list) => list.plugins.some((plugin) => plugin.id === pluginId && plugin.enabled === enabled),
     `Plugin enabled state did not become ${enabled}: ${pluginId}`,
+    30000,
+    workspacePath,
   );
 }
 
@@ -564,11 +567,8 @@ export async function configureLifecyclePluginThroughUi(value: string): Promise<
   if (fromStore) {
     await clickPluginControl("plugin-store-detail-back");
     await openManageView();
-    // 管理列表行已改为复用 PluginStoreCard（整卡 role=button），行内第一个 <button> 是更新/菜单等子按钮，
-    // 点它进不了详情；必须点卡片本身。
-    await $(
-      `[data-testid="plugin-settings-plugin-row"][data-plugin-id="${PLUGIN_LIFECYCLE_ID}"] [data-testid="plugin-store-card"]`,
-    ).click();
+    // 整行卡片负责打开详情，行内第一个 button 是菜单，会误打开卸载操作。
+    await clickPluginControl("plugin-store-card", { pluginId: PLUGIN_LIFECYCLE_ID });
   }
   await clickPluginControl("plugin-store-advanced");
   await setPluginControlValue(
@@ -785,7 +785,7 @@ export async function getPluginControlText(
 
 export async function setPluginPresentation(input: {
   locale: "zh-CN" | "en-US";
-  theme: "anet-light" | "anet-dark";
+  theme: "zai-light" | "zai-dark";
   width: number;
   height: number;
 }): Promise<void> {
@@ -890,7 +890,7 @@ export async function restartPluginLifecycleApp(): Promise<void> {
 export async function getPluginOverview(
   workspacePath = DEFAULT_WORKSPACE,
   configScope?: "user" | "workspace",
-): Promise<ANetPluginsOverviewResult> {
+): Promise<ANetOnePluginsOverviewResult> {
   return callPluginTestAction("getPluginsOverview", {
     workspacePath,
     ...(configScope ? { configScope } : {}),
@@ -900,7 +900,7 @@ export async function getPluginOverview(
 export async function addMarketplaceSourceThroughAgent(
   source: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<ANetPluginsMarketplaceMutationResult> {
+): Promise<ANetOnePluginsMarketplaceMutationResult> {
   return callPluginTestAction("addPluginMarketplace", {
     source,
     workspacePath,
@@ -910,7 +910,7 @@ export async function addMarketplaceSourceThroughAgent(
 export async function updateMarketplaceThroughAgent(
   marketplace: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<ANetPluginsMarketplaceMutationResult> {
+): Promise<ANetOnePluginsMarketplaceMutationResult> {
   return callPluginTestAction("updatePluginMarketplace", {
     marketplace,
     workspacePath,
@@ -921,7 +921,7 @@ export async function installMarketplacePluginThroughAgent(
   pluginName: string,
   marketplace: string,
   workspacePath = DEFAULT_WORKSPACE,
-): Promise<ANetPluginsInstallResult> {
+): Promise<ANetOnePluginsInstallResult> {
   return callPluginTestAction("installPlugin", {
     marketplace,
     pluginName,
@@ -934,7 +934,7 @@ export async function getPluginList(
   workspacePath = DEFAULT_WORKSPACE,
   workspaceIdentity?: string,
   configScope?: "user" | "workspace",
-): Promise<ANetPluginsListResult> {
+): Promise<ANetOnePluginsListResult> {
   return callPluginTestAction("listPlugins", {
     workspacePath,
     ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -948,7 +948,7 @@ export async function getPluginReferenceCatalog(
     workspaceIdentity?: string;
     workspacePath?: string;
   } = {},
-): Promise<ANetPluginsReferenceCatalogResult> {
+): Promise<ANetOnePluginsReferenceCatalogResult> {
   return callPluginTestAction("getPluginReferenceCatalog", {
     workspacePath: options.workspacePath ?? DEFAULT_WORKSPACE,
     ...(options.workspaceIdentity ? { workspaceIdentity: options.workspaceIdentity } : {}),
@@ -957,7 +957,7 @@ export async function getPluginReferenceCatalog(
 }
 
 export async function waitUntilPluginOverview(
-  predicate: (overview: ANetPluginsOverviewResult) => boolean,
+  predicate: (overview: ANetOnePluginsOverviewResult) => boolean,
   timeoutMsg: string,
   timeout = 30000,
 ): Promise<void> {
@@ -968,15 +968,17 @@ export async function waitUntilPluginOverview(
 }
 
 export async function waitUntilPluginList(
-  predicate: (list: ANetPluginsListResult) => boolean,
+  predicate: (list: ANetOnePluginsListResult) => boolean,
   timeoutMsg: string,
   timeout = 30000,
+  workspacePath = DEFAULT_WORKSPACE,
 ): Promise<void> {
-  let latest: ANetPluginsListResult | undefined;
+  // 启停属于操作时的 workspace；未归类任务不能用默认项目的状态确认 UI 已生效。
+  let latest: ANetOnePluginsListResult | undefined;
   try {
     await browser.waitUntil(
       async () => {
-        latest = await getPluginList();
+        latest = await getPluginList(workspacePath);
         return predicate(latest);
       },
       { timeout, timeoutMsg },
@@ -990,6 +992,33 @@ export async function waitUntilPluginList(
     }));
     throw new Error(`${timeoutMsg}; latest=${JSON.stringify(plugins)}`, { cause: error });
   }
+}
+
+export async function waitForPluginDraftRuntimeInvalidation(
+  workspacePath = DEFAULT_WORKSPACE,
+  timeout = 30000,
+): Promise<void> {
+  await browser.waitUntil(
+    () =>
+      browser.execute((path) => {
+        const store = (
+          window as typeof window & {
+            __anetOneSessionStoreE2E?: {
+              getState: () => {
+                getWorkspaceState: (workspacePath: string) => {
+                  draftSessionId: string | null;
+                };
+              };
+            };
+          }
+        ).__anetOneSessionStoreE2E;
+        return store?.getState().getWorkspaceState(path).draftSessionId === null;
+      }, workspacePath),
+    {
+      timeout,
+      timeoutMsg: "Plugin runtime refresh did not invalidate the deferred draft session",
+    },
+  );
 }
 
 export async function readPluginConfigOptions(): Promise<Record<string, unknown>> {
@@ -1032,7 +1061,7 @@ async function readPluginControlChecked(
   );
 }
 
-async function setPluginControlValue(
+export async function setPluginControlValue(
   testIdValue: string,
   attributes: PluginControlAttributes,
   value: string,
@@ -1122,7 +1151,7 @@ async function writeLifecyclePlugin(
     name: PLUGIN_LIFECYCLE_NAME,
     version,
     description: `E2E plugin management lifecycle fixture ${version}`,
-    author: { name: "ANet E2E" },
+    author: { name: "ANet One E2E" },
     homepage: "https://example.com/e2e-plugin-lifecycle",
     commands: "commands",
     agents: "agents",
@@ -1132,7 +1161,7 @@ async function writeLifecyclePlugin(
       lifecycle: {
         type: "stdio",
         command: "node",
-        args: ["${ANET_PLUGIN_ROOT}/server.mjs", version],
+        args: ["${ANET_ONE_PLUGIN_ROOT}/server.mjs", version],
       },
     },
     ...(withUi
@@ -1239,7 +1268,7 @@ async function writeMarketplaceManifest(marketplaceRoot: string, version: string
         description: `Deterministic plugin lifecycle fixture ${version}`,
         description_i18n: { "zh-CN": `确定性插件生命周期测试 ${version}` },
         category: "productivity",
-        author: { name: "ANet E2E", url: "https://example.com" },
+        author: { name: "ANet One E2E", url: "https://example.com" },
         homepage: "https://example.com/e2e-plugin-lifecycle",
         privacyPolicy: "https://example.com/privacy",
         termsOfService: "https://example.com/terms",
@@ -1253,7 +1282,7 @@ async function writeMarketplaceManifest(marketplaceRoot: string, version: string
 
 function buildDependencyFreeMcpServer(version: string, withUi = false): string {
   const html =
-    '<!doctype html><html><body><h1 id="market-ui-ready">Connecting</h1><script>window.anet.ready().then(() => { document.getElementById("market-ui-ready").textContent = "PLUGIN_MARKET_UI_READY"; });</script></body></html>';
+    '<!doctype html><html><body><h1 id="market-ui-ready">Connecting</h1><script>window.anetone.ready().then(() => { document.getElementById("market-ui-ready").textContent = "PLUGIN_MARKET_UI_READY"; });</script></body></html>';
   return `#!/usr/bin/env node
 import readline from "node:readline";
 const version = process.argv[2] || ${JSON.stringify(version)};

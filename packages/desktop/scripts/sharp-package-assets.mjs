@@ -1,16 +1,17 @@
 // Sharp native module staging for the shared node_repl runtime.
 //
 // Why this exists: the bundled node_repl server
-// (apps/anet-cli/packages/browser-use-plugin/dist/mcp/server.js) externalizes `sharp` because it loads a native `.node`
+// (apps/anet-one-cli/packages/browser-use-plugin/dist/mcp/server.js) externalizes `sharp` because it loads a native `.node`
 // binary that esbuild cannot inline. In dev the workspace's hoisted
-// `node_modules/sharp` resolves fine. In the installed ANet.app the server
-// runs from `<Resources>/anet-agent/packages/browser-use-plugin/dist/mcp/server.js` and
+// `node_modules/sharp` resolves fine. In the installed ANet One.app the server
+// runs from `<Resources>/glm/packages/browser-use-plugin/dist/mcp/server.js` and
 // Node walks up looking for `node_modules/sharp`. Nothing in that walk reaches
-// the Electron app.asar tree, so without staging sharp into the anet-agent/ tree the
-// server fails at top-level ESM resolution and product CUA never comes up.
+// the Electron app.asar tree, so without staging sharp into the agent runtime
+// tree the server fails at top-level ESM resolution and product CUA never comes
+// up.
 //
 // What we do: copy `sharp` + the per-triplet prebuild packages into each official
-// plugin's `node_modules/` (including `anet-cua-plugin`, which is CUA's native
+// plugin's `node_modules/` (including `anet-one-cua-plugin`, which is CUA's native
 // dependency root and is independent from Browser Use).
 // macOS/Linux split the native `.node` and libvips into `@img/sharp-*` +
 // `@img/sharp-libvips-*`; Windows keeps both the `.node` and libvips DLLs in
@@ -19,18 +20,10 @@
 //
 // Mirrors node-pty-package-assets.mjs in spirit (per-triplet prebuild staging
 // into the packaged app) but writes into the bundled-agents tree instead of
-// before afterPack because extraResources already ships the whole anet-agent/
-// directory; afterPack then verifies the final app tree.
+// before afterPack because extraResources already ships the whole agent
+// runtime directory; afterPack then verifies the final app tree.
 
-import {
-  cpSync,
-  existsSync,
-  mkdirSync,
-  readFileSync,
-  readdirSync,
-  rmSync,
-  statSync,
-} from "node:fs";
+import { cpSync, existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { createRequire } from "node:module";
 import { dirname, resolve } from "node:path";
 
@@ -110,7 +103,7 @@ function resolvePackageRoot(packageName, fromDir) {
  * Copy a node_modules-style package directory while pruning the same
  * non-runtime files electron-builder would (maps / READMEs / tests). Source
  * tree comes from the dev workspace; target is inside the bundled agent tree
- * which is later copied verbatim into Resources/anet-agent/.
+ * which is later copied verbatim into Resources/glm/.
  */
 function copyRuntimePackage(sourceRoot, targetRoot) {
   if (!existsSync(sourceRoot)) {
@@ -160,7 +153,7 @@ function copyRuntimePackage(sourceRoot, targetRoot) {
 
 /**
  * Stage Sharp's JS dependencies and target-specific native packages into
- * `<agentResourceDir>/node_modules/...` so the shared node_repl server.js can
+ * `<glmDir>/node_modules/...` so the shared node_repl server.js can
  * resolve the bare specifier `import sharp from "sharp"` from either official
  * plugin root. CUA passes its own root explicitly and does not depend on
  * Browser Use's staged files.
@@ -168,13 +161,13 @@ function copyRuntimePackage(sourceRoot, targetRoot) {
  * Must be idempotent and safe to run for every desktop target platform.
  */
 /**
- * sharp 只服务于 Computer Use 截图（由 @anet/anet-cua 声明依赖）。
+ * sharp 只服务于 Computer Use 截图（由 @anet-one/anet-one-cua 声明依赖）。
  * 构建使用不声明 sharp 的 Computer Use 占位包时，不暂存也不校验 sharp，安装包不携带 sharp/libvips。
- * 这里只读当前安装的 @anet/anet-cua 清单，不依赖包导出（其 exports 不含 package.json）。
+ * 这里只读当前安装的 @anet-one/anet-one-cua 清单，不依赖包导出（其 exports 不含 package.json）。
  */
 export function isSharpRequiredByComputerUse({ desktopPackageRoot }) {
   for (let dir = resolve(desktopPackageRoot); ; dir = dirname(dir)) {
-    const manifestPath = resolve(dir, "node_modules", "@anet", "anet-cua", "package.json");
+    const manifestPath = resolve(dir, "node_modules", "@anet-one", "anet-one-cua", "package.json");
     if (existsSync(manifestPath)) {
       const manifest = JSON.parse(readFileSync(manifestPath, "utf8"));
       return ["dependencies", "optionalDependencies", "peerDependencies"].some(
@@ -185,16 +178,12 @@ export function isSharpRequiredByComputerUse({ desktopPackageRoot }) {
   }
 }
 
-export function stageSharpIntoBundledAgents({
-  desktopPackageRoot,
-  agentResourceDir,
-  targetPlatform,
-}) {
+export function stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform }) {
   if (!desktopPackageRoot) {
     throw new Error("[sharp-package-assets] desktopPackageRoot is required");
   }
-  if (!agentResourceDir) {
-    throw new Error("[sharp-package-assets] agentResourceDir is required");
+  if (!glmDir) {
+    throw new Error("[sharp-package-assets] glmDir is required");
   }
   if (!targetPlatform?.os || !targetPlatform?.arch) {
     throw new Error(
@@ -204,7 +193,7 @@ export function stageSharpIntoBundledAgents({
 
   const runtimePackageNames = resolveSharpRuntimePackageNames(targetPlatform);
 
-  const stagedNodeModulesDir = resolve(agentResourceDir, "node_modules");
+  const stagedNodeModulesDir = resolve(glmDir, "node_modules");
   mkdirSync(stagedNodeModulesDir, { recursive: true });
 
   const staged = [];
@@ -223,13 +212,13 @@ export function stageSharpIntoBundledAgents({
  * Resolve the absolute path of the staged sharp directory inside the packaged
  * app, for afterPack assertion. This is where Node's resolution walk lands
  * when the plugin's server.js does `import sharp from "sharp"` in the
- * installed ANet.app.
+ * installed ANet One.app.
  */
 export function resolvePackagedSharpDir({
   resourcesDir,
   pluginRelativePath = "packages/browser-use-plugin",
 }) {
-  return resolve(resourcesDir, "anet-agent", pluginRelativePath, "node_modules", "sharp");
+  return resolve(resourcesDir, "glm", pluginRelativePath, "node_modules", "sharp");
 }
 
 /**
@@ -244,7 +233,7 @@ export function resolvePackagedSharpNativeDir({
   const suffix = resolveSharpPlatformSuffix(targetPlatform);
   return resolve(
     resourcesDir,
-    "anet-agent",
+    "glm",
     pluginRelativePath,
     "node_modules",
     "@img",
@@ -315,7 +304,7 @@ export function verifyStagedSharp({
 
   const libvipsDir = resolve(
     resourcesDir,
-    "anet-agent",
+    "glm",
     pluginRelativePath,
     "node_modules",
     "@img",
@@ -341,7 +330,7 @@ export function verifyStagedSharp({
   return problems;
 }
 
-// Allow `node sharp-package-assets.mjs --agent-resource-dir=... --os=... --arch=...` for
+// Allow `node sharp-package-assets.mjs --glm-dir=... --os=... --arch=...` for
 // manual smoke testing outside the prepare:agent-bundle pipeline.
 const entryHref =
   typeof process !== "undefined" && process.argv[1]
@@ -362,18 +351,18 @@ if (entryHref === import.meta.url) {
   const desktopPackageRoot = import.meta.dirname
     ? resolve(import.meta.dirname, "..")
     : process.cwd();
-  const agentResourceDir =
-    args["agent-resource-dir"] ??
-    resolve(desktopPackageRoot, "bundled-agents", targetPlatform.key, "anet-agent");
-  stageSharpIntoBundledAgents({ desktopPackageRoot, agentResourceDir, targetPlatform });
-  // verifyStagedSharp expects resourcesDir to be the parent of `anet-agent/`, i.e.
-  // `<Resources>/` in the packaged app or `dirname(agentResourceDir)` for ad-hoc tests.
+  const glmDir =
+    args["glm-dir"] ?? resolve(desktopPackageRoot, "bundled-agents", targetPlatform.key, "glm");
+  stageSharpIntoBundledAgents({ desktopPackageRoot, glmDir, targetPlatform });
+  // verifyStagedSharp expects resourcesDir to be the parent of the agent runtime
+  // directory, i.e. `<Resources>/` in the packaged app or `dirname(glmDir)` for
+  // ad-hoc tests.
   const problems = verifyStagedSharp({
-    resourcesDir: resolve(agentResourceDir, ".."),
+    resourcesDir: resolve(glmDir, ".."),
     targetPlatform,
     // CLI smoke can target any staging root. The desktop product passes the
     // plugin-local relative path by default; this direct smoke stages sharp at
-    // <agentResourceDir>/node_modules, so verify that exact tree.
+    // <glmDir>/node_modules, so verify that exact tree.
     pluginRelativePath: "",
   });
   if (problems.length > 0) {
@@ -381,7 +370,7 @@ if (entryHref === import.meta.url) {
     for (const problem of problems) console.error(`  - ${problem}`);
     process.exit(1);
   }
-  console.log(`[sharp-package-assets] OK at ${agentResourceDir}/node_modules`);
+  console.log(`[sharp-package-assets] OK at ${glmDir}/node_modules`);
   // Touch statSync to keep the import list honest for unused-symbol linters.
   void statSync;
 }

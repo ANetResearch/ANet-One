@@ -1,6 +1,6 @@
 import { execFile } from "node:child_process";
 import { win32 } from "node:path";
-import type { ApplicationIconInfo } from "@anet/shared";
+import type { ApplicationIconInfo } from "@anet-one/shared";
 import { createEncodedPowerShellArgs } from "../../scripts/powershell-command.mjs";
 
 const SAFE_AUMID = /^[^\\/\s!]+![^\\/\s!]+$/u;
@@ -17,7 +17,7 @@ using System.Drawing.Imaging;
 using System.IO;
 using System.Runtime.InteropServices;
 
-public static class ANetAumidIcon {
+public static class ANetOneAumidIcon {
   [StructLayout(LayoutKind.Sequential)]
   private struct SIZE { public int cx; public int cy; }
 
@@ -64,8 +64,8 @@ public static class ANetAumidIcon {
   }
 }
 '@;
-$anetIconBytes=[ANetAumidIcon]::Read($anetArg0);
-[Console]::Out.Write([Convert]::ToBase64String($anetIconBytes));
+$anetOneIconBytes=[ANetOneAumidIcon]::Read($anetOneArg0);
+[Console]::Out.Write([Convert]::ToBase64String($anetOneIconBytes));
 `;
 
 interface WindowsAumidIconDependencies {

@@ -1,11 +1,15 @@
-import type { IPlatformService } from "@anet/shared";
+import { ANET_ONE_PRODUCT, type IPlatformService } from "@anet-one/shared";
 import type { IntlInstance } from "@/i18n/IntlProvider.js";
-import type { FeedbackSubmitDraft } from "@/feedback/feedbackStore.js";
 import { runExportLogsAction } from "@/lib/exportLogsAction.js";
-import { ANET_PRODUCT_DOCS_URL_LEGACY } from "@/lib/productDocs.js";
+import { ANET_ONE_PRODUCT_DOCS_URL } from "@/lib/productDocs.js";
+
+/** 问题上报：打开产品仓库的 issue 页（产品配置 issuesUrl）。 */
+export function openIssueReport(platform: Pick<IPlatformService, "openExternal">): void {
+  platform.openExternal(ANET_ONE_PRODUCT.issuesUrl);
+}
 
 export interface HelpMenuActionHandlers {
-  openIssueReport: () => Promise<void>;
+  openIssueReport: () => void;
   openProductDocs: () => void;
   exportLogs: () => void;
 }
@@ -13,24 +17,16 @@ export interface HelpMenuActionHandlers {
 export function createHelpMenuActionHandlers({
   platform,
   intl,
-  openSubmit,
 }: {
-  platform: Pick<IPlatformService, "captureWindowScreenshot" | "exportLogs" | "openExternal">;
+  platform: Pick<IPlatformService, "exportLogs" | "openExternal">;
   intl: IntlInstance;
-  openSubmit: (draft?: FeedbackSubmitDraft) => void;
 }): HelpMenuActionHandlers {
   return {
-    openIssueReport: async () => {
-      openSubmit({
-        type: "bug",
-        module: "其它",
-        severity: "P2-中",
-        includeLogs: true,
-        screenshots: [],
-      });
+    openIssueReport: () => {
+      openIssueReport(platform);
     },
     openProductDocs: () => {
-      platform.openExternal(ANET_PRODUCT_DOCS_URL_LEGACY);
+      platform.openExternal(ANET_ONE_PRODUCT_DOCS_URL);
     },
     exportLogs: () => {
       void runExportLogsAction(platform, intl);

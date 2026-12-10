@@ -3,8 +3,8 @@ import type {
   SourceServerResolveWorkspaceResult,
   SourceServerMigrationPathAction,
   SourceServerMigrationReport,
-} from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface ISourceServerWorkspaceService {
@@ -14,12 +14,8 @@ export interface ISourceServerWorkspaceService {
   getFailedPathCount(): Promise<number>;
   getAbandonedPathCount(): Promise<number>;
   listMigrationReports(): Promise<SourceServerMigrationReport>;
-  abandonFailedWorkspace(
-    request: SourceServerMigrationPathAction,
-  ): Promise<SourceServerMigrationReport>;
-  retryWorkspaceMigration(
-    request: SourceServerMigrationPathAction,
-  ): Promise<SourceServerMigrationReport>;
+  abandonFailedWorkspace(request: SourceServerMigrationPathAction): Promise<SourceServerMigrationReport>;
+  retryWorkspaceMigration(request: SourceServerMigrationPathAction): Promise<SourceServerMigrationReport>;
 }
 
 export const ISourceServerWorkspaceService = createServiceDescriptor<ISourceServerWorkspaceService>(

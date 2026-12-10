@@ -1,6 +1,6 @@
 import { ComposerSubmissionPendingContext } from "@/project-sidebar/ComposerSubmissionPendingContext.js";
 import { ChatRemoteFolderSelection } from "@/project-sidebar/ChatRemoteFolderSelection.js";
-import { RemoteIdentityHoverCard } from "@/project-sidebar/RemoteIdentityHoverCard.js";
+import { ProjectIdentityHoverCard } from "@/project-sidebar/ProjectIdentityHoverCard.js";
 import { remoteHostLabel } from "@/project-sidebar/RemoteHostSection.js";
 import type { ReactNode } from "react";
 import { useContext, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
@@ -23,17 +23,17 @@ import {
   SearchIcon,
   X,
 } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useRemoteConnectionEntryVisibility } from "@/hooks/useRemoteConnectionEntryVisibility.js";
 import { cn } from "@/components/lib/utils.js";
 import { logger } from "@/logger.js";
-import { buildServerRemoteWorkspaceIdentity } from "@anet/shared";
+import { buildServerRemoteWorkspaceIdentity } from "@anet-one/shared";
 import {
   TID_COMPOSER_PROJECT_DETACH,
   TID_COMPOSER_REMOTE_CONNECTION,
   TID_COMPOSER_WORK_OUTSIDE_PROJECT,
   TID_COMPOSER_WORKSPACE_TRIGGER,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { runUserAction, runUserActionAsync } from "@/lib/userActionTelemetry.js";
 
 import type { ProjectSidebarProps, RemoteProjectHost } from "@/project-sidebar/contract.js";
@@ -44,7 +44,7 @@ import { ProjectCreation } from "@/project-sidebar/ProjectCreation.js";
 import { ProjectFolderIcon } from "@/project-sidebar/ProjectFolderIcon.js";
 import { projectKey, projectSourceServerId } from "@/project-sidebar/view.js";
 import { useProjectSelectionDirectory } from "@/project-sidebar/ProjectDirectoryProvider.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 
 export function ProjectComposerMenu({
   workspacePath,
@@ -85,7 +85,7 @@ export function ProjectComposerMenu({
   /** 分支等控件位于项目选择器与编辑按钮之间。 */
   children?: ReactNode;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [workspaceSearchQuery, setWorkspaceSearchQuery] = useState("");
   const showRemoteConnectionEntry = useRemoteConnectionEntryVisibility();
   // Bugfix: Web 普通模式没有完整远程 workspace 会话链路，不能只依赖全局 feature visibility。
@@ -104,8 +104,10 @@ export function ProjectComposerMenu({
     refresh,
   } = useProjectSelectionDirectory();
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const projectId = useANetSessionStore((state) => state.workspaces[workspaceKey]?.draftProjectId);
-  const activeTaskId = useANetSessionStore((state) => state.workspaces[workspaceKey]?.activeTaskId);
+  const projectId = useANetOneSessionStore((state) => state.workspaces[workspaceKey]?.draftProjectId);
+  const activeTaskId = useANetOneSessionStore(
+    (state) => state.workspaces[workspaceKey]?.activeTaskId,
+  );
   const createProjectTask: ProjectSidebarProps["onCreateTask"] = (request) =>
     onCreateTask(
       typeof request === "object"
@@ -113,13 +115,13 @@ export function ProjectComposerMenu({
             ...request,
             // 远程目录确认曾遗漏草稿分组；两个项目入口必须从同一草稿 owner 读取组织意图。
             taskGroupId: !activeTaskId
-              ? useANetSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+              ? useANetOneSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
                   .draftTaskGroupId
               : null,
           }
         : request,
     );
-  const draftVersion = useANetSessionStore(
+  const draftVersion = useANetOneSessionStore(
     (state) => state.workspaces[workspaceKey]?.draftFocusVersion,
   );
   // 草稿重建和聊天切换都会使旧返回意图失效，即使后来又回到同一路径也不能复活旧操作。
@@ -182,7 +184,7 @@ export function ProjectComposerMenu({
     setPending(true);
     setSubmissionPending?.(true);
     const isCurrent = () => {
-      const draft = useANetSessionStore.getState().workspaces[workspaceKey];
+      const draft = useANetOneSessionStore.getState().workspaces[workspaceKey];
       // Store 先提交、React 后渲染；迟到结果不能利用这一间隙复活旧草稿意图。
       return (
         mounted.current &&
@@ -360,7 +362,8 @@ export function ProjectComposerMenu({
         data-testid="composer-project-menu"
         align="start"
         side="top"
-        className="flex w-72 max-w-[calc(100vw-2rem)] flex-col p-0"
+        // 菜单向上展开会覆盖标题栏；原生拖拽区会吞掉点击，需将整个菜单排除拖拽命中。
+        className="flex w-72 max-w-[calc(100vw-2rem)] flex-col p-0 [app-region:no-drag]"
       >
         <div
           data-slot="command-input-wrapper"
@@ -399,15 +402,14 @@ export function ProjectComposerMenu({
                 deviceNames?.get(projectSourceServerId(project) ?? "") ||
                 (remoteHost ? remoteHostLabel(remoteHost) : undefined);
               return (
-                <RemoteIdentityHoverCard
+                <ProjectIdentityHoverCard
                   key={projectKey(project)}
                   host={remoteHost}
                   title={project.name}
-                  projectName={project.name}
                   deviceName={deviceName}
                   paths={project.roots.map((root) => root.rootPath)}
                   anchorToMenu
-                  contentClassName="z-[60] max-w-(--radix-hover-card-content-available-width)"
+                  contentClassName="z-[60]"
                 >
                   <span className="block min-w-0">
                     <DropdownMenuCheckboxItem
@@ -469,7 +471,7 @@ export function ProjectComposerMenu({
                       ) : null}
                     </DropdownMenuCheckboxItem>
                   </span>
-                </RemoteIdentityHoverCard>
+                </ProjectIdentityHoverCard>
               );
             })}
             {visibleProjects.length === 0 && !error ? (

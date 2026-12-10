@@ -5,11 +5,14 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export type EnabledStatusFilter = "all" | "enabled" | "disabled";
 
-export function matchesEnabledStatusFilter(enabled: boolean, filter: EnabledStatusFilter): boolean {
+export function matchesEnabledStatusFilter(
+  enabled: boolean,
+  filter: EnabledStatusFilter,
+): boolean {
   if (filter === "all") {
     return true;
   }
@@ -26,7 +29,7 @@ export function EnabledStatusFilterSelect({
   onValueChange: (value: EnabledStatusFilter) => void;
   ariaLabel?: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <Select value={value} onValueChange={(next) => onValueChange(next as EnabledStatusFilter)}>
       <SelectTrigger

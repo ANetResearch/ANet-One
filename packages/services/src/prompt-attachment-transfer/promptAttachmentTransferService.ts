@@ -1,5 +1,5 @@
 import { stat } from "node:fs/promises";
-import { Emitter } from "@anet/rpc";
+import { Emitter } from "@anet-one/rpc";
 import type {
   IPromptAttachmentTransferService,
   PromptAttachmentTransferProgress,

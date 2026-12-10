@@ -1,30 +1,58 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ANetElicitationRequest, ANetPermissionOption, ANetProvider } from "@anet/shared";
-import type { ConversationSnapshot } from "@anet/shared/anet-protocol-v4";
+import {
+  type ANetOneElicitationRequest,
+  type ANetOnePermissionOption,
+  type ANetOneProvider,
+} from "@anet-one/shared";
+import { captureRecentOrder } from "@/lib/composerRecent.js";
+import type { ComposerScope } from "@/v4/composer/composerDraftStore.js";
+import {
+  committedPermissionGrantMode,
+  permissionGrantMode,
+  type ConversationSnapshot,
+} from "@anet-one/shared/anet-one-protocol-v4";
 import { ElicitationDialog } from "@/ElicitationDialog.js";
 import { PermissionDialog } from "@/PermissionDialog.js";
 import { workflowSessionModelOf } from "@/components/workflow-timeline/workflowRunSettings.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { usePendingInteractionTaskNotifications } from "@/hooks/useTaskNotifications.js";
 import { logger } from "@/logger.js";
-import { useANetStoreWithDefault } from "@/store/StoreProvider.js";
+import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 import { useWorkspaceHookReviewStore } from "@/store/workspaceHookReviewStore.js";
 import {
   getTaskUiState,
   getWorkspaceState,
-  useANetSessionStore,
-} from "@/store/anetSessionStore.js";
-import type { ElicitationFormDraft } from "@/store/anetSessionStoreTypes.js";
+  useANetOneSessionStore,
+} from "@/store/anetOneSessionStore.js";
+import type { ElicitationFormDraft } from "@/store/anetOneSessionStoreTypes.js";
 import { createCommandEnvelope } from "@/v4/commandFactory.js";
 import { pendingCommandRegistry } from "@/v4/pendingCommandRegistry.js";
-import { sendInteractionAutoResolutionSnooze } from "@/v4/interactionAutoResolutionCommand.js";
+import {
+  createInteractionAutoResolutionIntentTracker,
+  sendInteractionAutoResolutionSnooze,
+} from "@/v4/interactionAutoResolutionCommand.js";
+export {
+  createInteractionAutoResolutionIntentTracker,
+  type InteractionAutoResolutionIntentTracker,
+} from "@/v4/interactionAutoResolutionCommand.js";
 import {
   pendingPermissionToLegacyRequest,
   pendingUserInputToElicitationRequest,
   pendingUserInputToViewModel,
 } from "@/v4/pendingInteractionAdapter.js";
 import { V4UserInputDialog } from "@/v4/V4UserInputDialog.js";
+import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
+import {
+  buildPermissionPromptResultTelemetryEvent,
+  createPermissionPromptShownClock,
+  resolveConversationRewindTarget,
+} from "@anet-one/shared/conversation-telemetry";
+
+// 授权弹窗首次在本窗口出现的时间（wait_ms 起点）。按 interactionId 存在模块级：切换会话、
+// SessionPane 重挂载都不能重置计时；不用 CLI 的 createdAt，远程工作区两端时钟可能不一致。
+const permissionPromptShownClock = createPermissionPromptShownClock();
+import { PluginInstallCard } from "@/v4/PluginInstallCard.js";
 import { useV4Conversation } from "@/v4/V4ConversationContext.js";
 
 export interface V4InteractionDialogsProps {
@@ -33,9 +61,10 @@ export interface V4InteractionDialogsProps {
   workspaceIdentity?: string;
   remoteSessionId?: string;
   isWebRemoteControl?: boolean;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   snapshot: ConversationSnapshot | null;
   onCommandSettled?: (commandId: string) => void;
+  resolveRecentScope: (sessionId: string) => Promise<ComposerScope>;
   onPlanInteractionAccepted?: (interactionId: string) => void;
 }
 
@@ -47,9 +76,9 @@ export function getCurrentSessionInteractionSnapshot(
 }
 
 export function resolveV4ElicitationRequest(
-  projected: ANetElicitationRequest | null,
-  botProgress: ANetElicitationRequest | null,
-): ANetElicitationRequest | null {
+  projected: ANetOneElicitationRequest | null,
+  botProgress: ANetOneElicitationRequest | null,
+): ANetOneElicitationRequest | null {
   // Bugfix：V4 snapshot 只保留原始阻塞请求，Bot 代答后的逐题进度必须覆盖同一 request 的投影。
   if (projected && botProgress?.requestId === projected.requestId) {
     return botProgress;
@@ -57,34 +86,8 @@ export function resolveV4ElicitationRequest(
   return projected;
 }
 
-export function buildV4ElicitationProgressKey(request: ANetElicitationRequest): string {
+export function buildV4ElicitationProgressKey(request: ANetOneElicitationRequest): string {
   return `${request.requestId}:${request.currentQuestionIndex ?? 0}:${JSON.stringify(request.answerDrafts ?? {})}`;
-}
-
-export interface InteractionAutoResolutionIntentTracker {
-  markInteracted(interactionId: string): void;
-  consumeSnooze(interactionId: string, autoResolutionReady: boolean): boolean;
-  releaseSnooze(interactionId: string): void;
-}
-
-export function createInteractionAutoResolutionIntentTracker(): InteractionAutoResolutionIntentTracker {
-  const interactedIds = new Set<string>();
-  const sentIds = new Set<string>();
-  return {
-    markInteracted(interactionId) {
-      interactedIds.add(interactionId);
-    },
-    consumeSnooze(interactionId, autoResolutionReady) {
-      if (!autoResolutionReady || !interactedIds.has(interactionId) || sentIds.has(interactionId)) {
-        return false;
-      }
-      sentIds.add(interactionId);
-      return true;
-    },
-    releaseSnooze(interactionId) {
-      sentIds.delete(interactionId);
-    },
-  };
 }
 
 /**
@@ -101,6 +104,7 @@ export function V4InteractionDialogs({
   snapshot,
   onCommandSettled,
   onPlanInteractionAccepted,
+  resolveRecentScope,
 }: V4InteractionDialogsProps) {
   const { sendCommand } = useV4Conversation();
   const connectWorkspaceHookCommands = useWorkspaceHookReviewStore((state) => state.connect);
@@ -108,7 +112,7 @@ export function V4InteractionDialogs({
   const upsertWorkspaceHookReview = useWorkspaceHookReviewStore((state) => state.upsert);
   const clearWorkspaceHookReview = useWorkspaceHookReviewStore((state) => state.clear);
   const platform = useOptionalPlatform();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   // task 切换时 sessionId 会先更新，旧 task snapshot 可能再保留一帧。
   // 若直接使用旧 snapshot，会把当前 task 的 renderer-local 问答草稿误判为过期并清理。
   const currentSnapshot = getCurrentSessionInteractionSnapshot(sessionId, snapshot);
@@ -123,18 +127,20 @@ export function V4InteractionDialogs({
   const pending =
     currentSnapshot?.pendingInteractions.find(
       (interaction) =>
-        interaction.payload.kind === "permission" || interaction.payload.kind === "userInput",
+        interaction.payload.kind === "permission" ||
+        interaction.payload.kind === "userInput" ||
+        interaction.payload.kind === "pluginInstall",
     ) ?? null;
   const workspaceHookReview = currentSnapshot?.pendingInteractions.find(
     (interaction) => interaction.payload.kind === "workspaceHookReview",
   );
-  const notificationEnabled = useANetStoreWithDefault((state) => state.notificationEnabled, true);
-  const botElicitationProgress = useANetSessionStore(
+  const notificationEnabled = useANetOneStoreWithDefault((state) => state.notificationEnabled, true);
+  const botElicitationProgress = useANetOneSessionStore(
     (state) =>
       getTaskUiState(getWorkspaceState(state, workspacePath, workspaceIdentity), sessionId)
         .elicitationRequest,
   );
-  const localElicitationDraft = useANetSessionStore((state) => {
+  const localElicitationDraft = useANetOneSessionStore((state) => {
     if (!pending || pending.payload.kind !== "userInput") return undefined;
     return getTaskUiState(getWorkspaceState(state, workspacePath, workspaceIdentity), sessionId)
       .elicitationFormDraftsByRequestId[pending.interactionId];
@@ -193,6 +199,7 @@ export function V4InteractionDialogs({
     interactionId: string;
     pending: boolean;
     failed: boolean;
+    committedMode?: "guarded" | "yolo";
   } | null>(null);
   const permissionResponseFlight = useRef<string | null>(null);
 
@@ -212,8 +219,20 @@ export function V4InteractionDialogs({
         payload: { interactionId, answer },
       });
       // 权限/freeText/content 不落盘；registry 只持摘要，用于 ACK 丢失后的 query 对账。
-      pendingCommandRegistry.record(envelope);
       try {
+        const mode = permissionGrantMode(answer.optionId);
+        if (mode) {
+          const order = captureRecentOrder();
+          pendingCommandRegistry.record(
+            envelope,
+            { workspace: { workspacePath, workspaceIdentity } },
+            async () => ({
+              order,
+              mode,
+              scope: await resolveRecentScope(sessionId),
+            }),
+          );
+        } else pendingCommandRegistry.record(envelope);
         const ack = await sendCommand(envelope);
         pendingCommandRegistry.applyAck(envelope, ack);
         const accepted =
@@ -225,15 +244,29 @@ export function V4InteractionDialogs({
             reasonCode: ack.reasonCode,
           });
         }
-        return accepted;
+        return {
+          accepted,
+          ackStatus: ack.status,
+          committedMode:
+            mode && ack.status === "failed"
+              ? committedPermissionGrantMode(ack.reasonCode)
+              : undefined,
+        };
       } catch (error) {
         logger.error("[v4-interaction] resolveInteraction 失败", { interactionId, error });
-        return false;
+        return { accepted: false, ackStatus: "failed", committedMode: undefined };
       } finally {
         onCommandSettled?.(envelope.commandId);
       }
     },
-    [onCommandSettled, sendCommand, sessionId],
+    [
+      onCommandSettled,
+      sendCommand,
+      sessionId,
+      resolveRecentScope,
+      workspaceIdentity,
+      workspacePath,
+    ],
   );
 
   const snoozeAutoResolution = useCallback(
@@ -251,7 +284,7 @@ export function V4InteractionDialogs({
 
   const persistElicitationDraft = useCallback(
     (requestId: string, draft: ElicitationFormDraft) => {
-      useANetSessionStore
+      useANetOneSessionStore
         .getState()
         .setTaskElicitationFormDraft(workspacePath, sessionId, requestId, draft, workspaceIdentity);
     },
@@ -260,7 +293,7 @@ export function V4InteractionDialogs({
 
   const removeElicitationDraft = useCallback(
     (requestId: string) => {
-      useANetSessionStore
+      useANetOneSessionStore
         .getState()
         .removeTaskElicitationFormDraft(workspacePath, sessionId, requestId, workspaceIdentity);
     },
@@ -275,7 +308,7 @@ export function V4InteractionDialogs({
         .map((interaction) => interaction.interactionId),
     );
     const taskUiState = getTaskUiState(
-      getWorkspaceState(useANetSessionStore.getState(), workspacePath, workspaceIdentity),
+      getWorkspaceState(useANetOneSessionStore.getState(), workspacePath, workspaceIdentity),
       sessionId,
     );
     for (const requestId of Object.keys(taskUiState.elicitationFormDraftsByRequestId)) {
@@ -323,8 +356,23 @@ export function V4InteractionDialogs({
   if (pending.payload.kind === "workspaceHookReview") {
     return null;
   }
+  if (pending.payload.kind === "pluginInstall") {
+    return (
+      <PluginInstallCard
+        key={pending.interactionId}
+        request={pending.payload}
+        onRespond={(optionId) =>
+          resolveInteraction(pending.interactionId, { optionId }).then(({ accepted }) => accepted)
+        }
+      />
+    );
+  }
 
   if (pending.payload.kind === "permission") {
+    permissionPromptShownClock.markShown(pending.interactionId, Date.now());
+    const permissionPayload = pending.payload;
+    const response =
+      permissionResponse?.interactionId === pending.interactionId ? permissionResponse : null;
     const request = pendingPermissionToLegacyRequest(sessionId, {
       ...pending,
       payload: pending.payload,
@@ -335,35 +383,79 @@ export function V4InteractionDialogs({
         key={pending.interactionId}
         request={request}
         permissionMode={currentSnapshot?.config?.mode}
+        modeSwitch={pending.payload.modeSwitch}
         workspacePath={workspacePath}
         {...(workspaceIdentity === undefined ? {} : { workspaceIdentity })}
         {...(remoteSessionId === undefined ? {} : { remoteSessionId })}
         {...(workflowSessionModel === undefined ? {} : { workflowSessionModel })}
         isWebRemoteControl={isWebRemoteControl}
         provider={provider}
-        responding={
-          permissionResponse?.interactionId === pending.interactionId && permissionResponse.pending
-        }
+        responding={response?.pending}
+        committedMode={response?.committedMode}
         responseError={
-          permissionResponse?.interactionId === pending.interactionId && permissionResponse.failed
-            ? intl.formatMessage({ id: "chat.permission.responseFailed" })
+          response?.failed
+            ? response.committedMode
+              ? intl.formatMessage(
+                  { id: "chat.permission.retryCommittedMode" },
+                  { mode: intl.formatMessage({ id: `mode.label.agent.${response.committedMode}` }) },
+                )
+              : intl.formatMessage({ id: "chat.permission.responseFailed" })
             : undefined
         }
-        onRespond={(_requestId, option: ANetPermissionOption, feedback, content) => {
+        onRespond={(_requestId, option: ANetOnePermissionOption, feedback, content) => {
           if (permissionResponseFlight.current === pending.interactionId) return;
           const interactionId = pending.interactionId;
           permissionResponseFlight.current = interactionId;
-          setPermissionResponse({ interactionId, pending: true, failed: false });
+          setPermissionResponse({
+            interactionId,
+            pending: true,
+            failed: false,
+            committedMode: response?.committedMode,
+          });
           // content：工作流确认窗里改过的设置，只在放行应答上（docs/dynamic-workflow/launch.md
           // 「Adjusting the settings in the window」）。
           void resolveInteraction(interactionId, {
             optionId: option.optionId,
             ...(feedback ? { freeText: feedback } : {}),
             ...(content === undefined ? {} : { content }),
-          }).then((accepted) => {
+          }).then(({ accepted, ackStatus, committedMode }) => {
+            // 已收口过的 interaction 不再上报（双击 / 连点）；规则见 createPermissionPromptShownClock。
+            const claim = permissionPromptShownClock.claimReport(interactionId, ackStatus);
+            if (platform && claim.report) {
+              void reportAppTelemetryEvent(
+                platform,
+                buildPermissionPromptResultTelemetryEvent({
+                  sessionId,
+                  // anchorRowId 所在轮次的 sourceCommandId，与该轮 agent_step 的 message_id 一致。
+                  messageId:
+                    pending.anchorRowId === null || !currentSnapshot
+                      ? undefined
+                      : resolveConversationRewindTarget(
+                          currentSnapshot.rows.window,
+                          pending.anchorRowId,
+                        ).targetMessageId,
+                  toolName: permissionPayload.toolName,
+                  toolCallId: permissionPayload.toolCallId,
+                  option,
+                  feedback,
+                  fromSubagent: permissionPayload.origin?.kind === "subagent",
+                  askMode: currentSnapshot?.config?.mode,
+                  modeSwitch: permissionPayload.modeSwitch,
+                  shownAt: claim.shownAt,
+                  respondedAt: Date.now(),
+                  ackStatus,
+                }),
+                "V4InteractionDialogs",
+              );
+            }
             if (permissionResponseFlight.current !== interactionId) return;
             permissionResponseFlight.current = null;
-            setPermissionResponse({ interactionId, pending: false, failed: !accepted });
+            setPermissionResponse({
+              interactionId,
+              pending: false,
+              failed: !accepted,
+              committedMode: committedMode ?? response?.committedMode,
+            });
           });
         }}
       />
@@ -413,7 +505,7 @@ export function V4InteractionDialogs({
           void resolveInteraction(pending.interactionId, {
             action,
             ...(content ? { content } : {}),
-          }).then((accepted) => {
+          }).then(({ accepted }) => {
             if (!accepted) return;
             removeElicitationDraft(pending.interactionId);
             if (isExitPlanMode) {

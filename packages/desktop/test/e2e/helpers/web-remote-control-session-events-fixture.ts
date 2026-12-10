@@ -2,17 +2,18 @@ import { resolve } from "node:path";
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { readFile, writeFile } from "node:fs/promises";
-import { createFakeRelayV2 } from "@anet/shared/testing/fake-relay-v2";
+import { createFakeRelayV2 } from "@anet-one/shared/testing/fake-relay-v2";
 
+// 凭据键名与账号 id 沿用早期版本写入凭据库的格式；应用仍按这些键读取已保存的账号身份。
 export const WEB_REMOTE_CONTROL_FIXTURE_CREDENTIALS = {
-  "oauth:active_provider": "family-b",
-  "oauth:family-b:access_token": "mock-token",
-  "oauth:family-b:user_info": JSON.stringify({
-    id: "anet-e2e-user",
-    username: "ANet E2E",
-    displayName: "ANet E2E",
+  "oauth:active_provider": "zai",
+  "oauth:zai:access_token": "mock-token",
+  "oauth:zai:user_info": JSON.stringify({
+    id: "anet-one-e2e-user",
+    username: "ANet One E2E",
+    displayName: "ANet One E2E",
   }),
-  anetjwttoken: "mock-token",
+  anetonejwttoken: "mock-token",
 };
 
 /** 单窗口真实 OAuth owner → RPC → renderer → Main 回归，只替换外部 relay。 */
@@ -22,10 +23,23 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
   workspacePath: string;
   webUrl?: string;
   mobilePush?: boolean;
+  /** 上次启用远控时的 workspace；缺省为启动后会恢复的 workspacePath。 */
+  lastEnabledWorkspacePath?: string;
 }): Promise<() => Promise<void>> {
+  // 用例经 /__e2e/client-configs 追加的公开配置（如草稿模型迁移规则），只合并进 client/configs。
+  let extraClientConfigs: Record<string, unknown> = {};
   const relay = await createFakeRelayV2({
-    users: { "mock-token": "anet-e2e-user" },
+    users: {
+      "mock-token": "anet-one-e2e-user",
+    },
     onHttp: (call) => {
+      if (call.path === "/__e2e/client-configs" && call.method === "POST") {
+        const configs = (call.body as { configs?: unknown } | undefined)?.configs;
+        if (!configs || typeof configs !== "object" || Array.isArray(configs))
+          return { status: 400, body: { code: 400, msg: "configs must be an object" } };
+        extraClientConfigs = configs as Record<string, unknown>;
+        return { status: 200, body: { ok: true } };
+      }
       if (options.mobilePush && call.path === "/api/v1/remote/notification/status")
         return {
           status: 200,
@@ -34,6 +48,18 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
             data: { protocol_version: 1, event_transport: "http", status: "available" },
           },
         };
+      // 回执 event_id 必须回显请求里的事件，Main 才会把上报判为 accepted。
+      if (
+        options.mobilePush &&
+        call.method === "POST" &&
+        call.path === "/api/v1/remote/notification/events"
+      ) {
+        const event = (call.body as { event?: { event_id?: string } } | undefined)?.event;
+        return {
+          status: 200,
+          body: { code: 0, msg: "", data: { event_id: event?.event_id, status: "accepted" } },
+        };
+      }
       if (options.mobilePush && call.path === "/__e2e/push")
         return {
           status: 200,
@@ -41,6 +67,10 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
             messages: relay.messages,
             queries: relay.httpCalls.filter((x) => x.path === "/api/v1/remote/notification/status")
               .length,
+            // 仅记录通知上报；用于断言关闭开关期间不发请求、打开后只上报新事件。
+            notifications: relay.httpCalls
+              .filter((x) => x.method === "POST" && x.path === "/api/v1/remote/notification/events")
+              .map((x) => x.body),
           },
         };
       if (call.path.startsWith("/api/v1/remote/")) return;
@@ -56,19 +86,24 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
         status: 200,
         body: {
           code: 0,
-          data: { configs: {}, builtinModels: [], config_version: "session-events" },
+          data: {
+            configs: call.path === "/api/v1/client/configs" ? { ...extraClientConfigs } : {},
+            builtinModels: [],
+            config_version: "session-events",
+          },
         },
       };
     },
   });
   const envPatch = {
-    ...(options.webUrl ? { VITE_ANET_E2E_STORE_BRIDGE: "1" } : {}),
-    ANET_E2E_REMOTE_AUTH_GATE_URL: relay.httpUrl,
-    ANET_BASE_URL: relay.httpUrl,
-    ANET_ENDPOINT_ORIGIN: relay.httpUrl,
-    ANET_TEST_BASE_URL: relay.httpUrl,
-    ANET_WEB_REMOTE_CONTROL_RELAY_WS_URL: relay.wsUrl,
-    ANET_WEB_REMOTE_CONTROL_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
+    ...(options.webUrl ? { VITE_ANET_ONE_E2E_STORE_BRIDGE: "1" } : {}),
+    // 后台服务请求也必须走 loopback；合成凭据不能发往默认服务。
+    ANET_ONE_E2E_REMOTE_AUTH_GATE_URL: relay.httpUrl,
+    ANET_ONE_BASE_URL: relay.httpUrl,
+    ANET_ONE_ENDPOINT_ORIGIN: relay.httpUrl,
+    ANET_ONE_TEST_BASE_URL: relay.httpUrl,
+    ANET_ONE_REMOTE_RELAY_WS_URL: relay.wsUrl,
+    ANET_ONE_REMOTE_WEB_URL: options.webUrl ?? `${relay.httpUrl}/remote/v4`,
   };
   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
   Object.assign(process.env, envPatch);
@@ -107,7 +142,7 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
         }
         if (!origin) return;
         // 独立夹具可能避开已占用端口，手机配对必须使用 Vite 实际监听的端口。
-        process.env.ANET_WEB_REMOTE_CONTROL_URL = new URL(
+        process.env.ANET_ONE_REMOTE_WEB_URL = new URL(
           new URL(options.webUrl!).pathname,
           origin,
         ).href;
@@ -124,10 +159,10 @@ export async function prepareWebRemoteControlSessionEventsFixture(options: {
     options.settingsFile,
     JSON.stringify({
       ...settings,
-      anetEndpointOrigin: relay.httpUrl,
+      anetOneEndpointOrigin: relay.httpUrl,
       webRemoteControlLastEnabledContext: options.mobilePush
         ? undefined
-        : { workspacePath: options.workspacePath },
+        : { workspacePath: options.lastEnabledWorkspacePath ?? options.workspacePath },
     }),
   );
   return async () => {

@@ -11,7 +11,7 @@ import { pathToFileURL } from "node:url";
 const repoRoot = resolve(import.meta.dirname, "..");
 const startScript = join(repoRoot, "docker/web-app/start.mjs");
 
-const tempDir = await mkdtemp(join(tmpdir(), "anet-web-app-gateway-reset-"));
+const tempDir = await mkdtemp(join(tmpdir(), "anet-one-web-app-gateway-reset-"));
 const dataDir = join(tempDir, "data");
 const workspaceDir = join(tempDir, "workspace");
 const webDistDir = join(tempDir, "web");
@@ -26,10 +26,7 @@ try {
   await mkdir(dataDir, { recursive: true });
   await mkdir(workspaceDir, { recursive: true });
   await mkdir(webDistDir, { recursive: true });
-  await writeFile(
-    join(webDistDir, "index.html"),
-    "<!doctype html><html><body>ANet test</body></html>\n",
-  );
+  await writeFile(join(webDistDir, "index.html"), "<!doctype html><html><body>ANet One test</body></html>\n");
   await writeFile(agentEntry, "module.exports = {};\n");
   await writeFile(
     injectResetEntry,
@@ -45,7 +42,7 @@ try {
     backendEntry,
     `import { createServer } from "node:http";
 
-const startDelayMs = Number(process.env.ANET_TEST_BACKEND_START_DELAY_MS || 0);
+const startDelayMs = Number(process.env.ANET_ONE_TEST_BACKEND_START_DELAY_MS || 0);
 
 setTimeout(() => {
   const server = createServer((req, res) => {
@@ -77,14 +74,14 @@ setTimeout(() => {
       ...process.env,
       NODE_OPTIONS: appendNodeImport(process.env.NODE_OPTIONS, injectResetEntry),
       PORT: String(publicPort),
-      ANET_BACKEND_PORT: String(backendPort),
-      ANET_DATA_BASE_DIR: dataDir,
-      ANET_SERVER_ENTRY: backendEntry,
-      ANET_AGENT_ENTRY: agentEntry,
-      ANET_SERVER_WORKSPACE: workspaceDir,
-      ANET_STORAGE_DIR: join(dataDir, ".anet-one"),
-      ANET_TEST_BACKEND_START_DELAY_MS: "1000",
-      ANET_WEB_DIST_DIR: webDistDir,
+      ANET_ONE_BACKEND_PORT: String(backendPort),
+      ANET_ONE_DATA_BASE_DIR: dataDir,
+      ANET_ONE_SERVER_ENTRY: backendEntry,
+      ANET_ONE_AGENT_ENTRY: agentEntry,
+      ANET_ONE_SERVER_WORKSPACE: workspaceDir,
+      ANET_ONE_STORAGE_DIR: join(dataDir, ".anet-one"),
+      ANET_ONE_TEST_BACKEND_START_DELAY_MS: "1000",
+      ANET_ONE_WEB_DIST_DIR: webDistDir,
     },
     stdio: ["ignore", "pipe", "pipe"],
   });
@@ -203,9 +200,7 @@ async function waitForHealthzStatus(port, expectedStatus, timeoutMs) {
 async function assertHealthzStatus(port, expectedStatus) {
   const result = await requestHealthz(port);
   if (result.statusCode !== expectedStatus) {
-    throw new Error(
-      `healthz returned ${result.statusCode}, expected ${expectedStatus}: ${result.body}`,
-    );
+    throw new Error(`healthz returned ${result.statusCode}, expected ${expectedStatus}: ${result.body}`);
   }
   if (expectedStatus === 200 && !result.body.includes('"ok":true')) {
     throw new Error(`unexpected healthz body: ${result.body}`);

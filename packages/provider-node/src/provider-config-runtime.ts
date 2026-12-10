@@ -1,75 +1,76 @@
-import { disposeInSequence } from "@anet/shared";
 import {
   ProviderConfigService,
   type ProviderConfigLayerSnapshot,
   type ProviderConfigLayerUpdate,
-} from "@anet/provider";
-import { NodeANetBuiltinProviderConfigSource } from "./anet-builtin-provider-config-source.js";
+} from "@anet-one/provider";
+import { NodeANetOneBuiltinProviderConfigSource } from "./anet-one-builtin-provider-config-source.js";
 import {
-  EndpointScopedANetBuiltinSource,
-  type EndpointScopedANetBuiltinSourceOptions,
-} from "./endpoint-scoped-anet-builtin-source.js";
+  EndpointScopedANetOneBuiltinSource,
+  type EndpointScopedANetOneBuiltinSourceOptions,
+} from "./endpoint-scoped-anet-one-builtin-source.js";
 import {
-  ANetBuiltinRemoteSynchronizer,
-  type ANetBuiltinRemoteSynchronizerOptions,
-  type ANetBuiltinRefreshResult,
-} from "./anet-builtin-remote-synchronizer.js";
+  ANetOneBuiltinRemoteSynchronizer,
+  type ANetOneBuiltinRemoteSynchronizerOptions,
+  type ANetOneBuiltinRefreshResult,
+} from "./anet-one-builtin-remote-synchronizer.js";
 import {
   NodePersonalProviderConfigRepository,
   type PersonalProviderConfigRecoveryEvent,
 } from "./personal-provider-config-repository.js";
 
 export interface NodeProviderConfigRuntimeOptions {
-  readonly anetBuiltinFilePath: string;
-  readonly anetBuiltinActiveFilePath?: string;
-  readonly anetBuiltinRemote?: Omit<ANetBuiltinRemoteSynchronizerOptions, "source">;
-  readonly anetBuiltinEnvironment?: Omit<EndpointScopedANetBuiltinSourceOptions, "bundledFilePath">;
-  readonly onANetBuiltinRefreshError?: (error: unknown) => void;
+  readonly anetOneBuiltinFilePath: string;
+  readonly anetOneBuiltinActiveFilePath?: string;
+  readonly anetOneBuiltinRemote?: Omit<ANetOneBuiltinRemoteSynchronizerOptions, "source">;
+  readonly anetOneBuiltinEnvironment?: Omit<
+    EndpointScopedANetOneBuiltinSourceOptions,
+    "bundledFilePath"
+  >;
+  readonly onANetOneBuiltinRefreshError?: (error: unknown) => void;
   readonly onPersonalConfigRecovery?: (event: PersonalProviderConfigRecoveryEvent) => void;
   readonly onPersonalConfigPollingError?: (error: unknown) => void;
   readonly personalFilePath: string;
   readonly personalPollingIntervalMs?: number | false;
   readonly importLegacy?: (
-    anetBuiltin: ProviderConfigLayerSnapshot,
+    anetOneBuiltin: ProviderConfigLayerSnapshot,
   ) => Promise<ProviderConfigLayerUpdate | null>;
   readonly watch?: boolean;
 }
 
-/** 组装一个 Node.js 进程内共享的 ANet Built-in/Personal Config 运行边界。 */
+/** 组装一个 Node.js 进程内共享的 ANet One Built-in/Personal Config 运行边界。 */
 export class NodeProviderConfigRuntime {
   readonly configService: ProviderConfigService;
-  readonly #anetBuiltinSource:
-    | NodeANetBuiltinProviderConfigSource
-    | EndpointScopedANetBuiltinSource;
+  readonly #anetOneBuiltinSource:
+    | NodeANetOneBuiltinProviderConfigSource
+    | EndpointScopedANetOneBuiltinSource;
   readonly #personalRepository: NodePersonalProviderConfigRepository;
-  readonly #remoteSynchronizer?: ANetBuiltinRemoteSynchronizer;
+  readonly #remoteSynchronizer?: ANetOneBuiltinRemoteSynchronizer;
   readonly #onRemoteRefreshError?: (error: unknown) => void;
   #startPromise: Promise<void> | null = null;
   #disposed = false;
-  readonly #checkListeners = new Set<() => Promise<void>>();
   #checkTimer: ReturnType<typeof setInterval> | null = null;
   #checkInFlight: Promise<void> | null = null;
 
   constructor(options: NodeProviderConfigRuntimeOptions) {
-    this.#anetBuiltinSource = options.anetBuiltinEnvironment
-      ? new EndpointScopedANetBuiltinSource({
-          bundledFilePath: options.anetBuiltinFilePath,
-          ...options.anetBuiltinEnvironment,
+    this.#anetOneBuiltinSource = options.anetOneBuiltinEnvironment
+      ? new EndpointScopedANetOneBuiltinSource({
+          bundledFilePath: options.anetOneBuiltinFilePath,
+          ...options.anetOneBuiltinEnvironment,
         })
-      : new NodeANetBuiltinProviderConfigSource({
-          bundledFilePath: options.anetBuiltinFilePath,
-          activeFilePath: options.anetBuiltinActiveFilePath,
+      : new NodeANetOneBuiltinProviderConfigSource({
+          bundledFilePath: options.anetOneBuiltinFilePath,
+          activeFilePath: options.anetOneBuiltinActiveFilePath,
           watch: options.watch,
         });
     this.#remoteSynchronizer =
-      options.anetBuiltinRemote &&
-      this.#anetBuiltinSource instanceof NodeANetBuiltinProviderConfigSource
-        ? new ANetBuiltinRemoteSynchronizer({
-            source: this.#anetBuiltinSource,
-            ...options.anetBuiltinRemote,
+      options.anetOneBuiltinRemote &&
+      this.#anetOneBuiltinSource instanceof NodeANetOneBuiltinProviderConfigSource
+        ? new ANetOneBuiltinRemoteSynchronizer({
+            source: this.#anetOneBuiltinSource,
+            ...options.anetOneBuiltinRemote,
           })
         : undefined;
-    this.#onRemoteRefreshError = options.onANetBuiltinRefreshError;
+    this.#onRemoteRefreshError = options.onANetOneBuiltinRefreshError;
     this.#personalRepository = new NodePersonalProviderConfigRepository({
       filePath: options.personalFilePath,
       onRecovery: options.onPersonalConfigRecovery,
@@ -77,30 +78,24 @@ export class NodeProviderConfigRuntime {
       pollingIntervalMs: options.personalPollingIntervalMs,
       ...(options.importLegacy
         ? {
-            importLegacy: async () => options.importLegacy!(await this.#anetBuiltinSource.read()),
+            importLegacy: async () => options.importLegacy!(await this.#anetOneBuiltinSource.read()),
           }
         : {}),
     });
     this.configService = new ProviderConfigService({
-      anetBuiltinSource: this.#anetBuiltinSource,
+      anetOneBuiltinSource: this.#anetOneBuiltinSource,
       personalRepository: this.#personalRepository,
     });
   }
 
-  resolveANetBuiltinActiveFilePath(): Promise<string> {
-    return this.#anetBuiltinSource instanceof NodeANetBuiltinProviderConfigSource
-      ? Promise.resolve(this.#anetBuiltinSource.activeFilePath)
-      : this.#anetBuiltinSource.resolveActiveFilePath();
+  resolveANetOneBuiltinActiveFilePath(): Promise<string> {
+    return this.#anetOneBuiltinSource instanceof NodeANetOneBuiltinProviderConfigSource
+      ? Promise.resolve(this.#anetOneBuiltinSource.activeFilePath)
+      : this.#anetOneBuiltinSource.resolveActiveFilePath();
   }
 
-  get personalRepository(): import("@anet/provider").PersonalProviderConfigRepository {
+  get personalRepository(): import("@anet-one/provider").PersonalProviderConfigRepository {
     return this.#personalRepository;
-  }
-
-  /** Environment 同一周期检查中恢复未对齐依赖，不被下载 TTL 或失败挡住。 */
-  onDidCheckANetBuiltin(listener: () => Promise<void>): () => void {
-    this.#checkListeners.add(listener);
-    return () => this.#checkListeners.delete(listener);
   }
 
   start(): Promise<void> {
@@ -112,8 +107,7 @@ export class NodeProviderConfigRuntime {
       // Managed Worker 无下载配置也无恢复 owner，不建立周期任务。
       if (
         this.#remoteSynchronizer ||
-        this.#anetBuiltinSource instanceof EndpointScopedANetBuiltinSource ||
-        this.#checkListeners.size > 0
+        this.#anetOneBuiltinSource instanceof EndpointScopedANetOneBuiltinSource
       ) {
         this.#checkTimer = setInterval(() => {
           void this.#checkBackground();
@@ -128,10 +122,10 @@ export class NodeProviderConfigRuntime {
     return startPromise;
   }
 
-  refreshANetBuiltin(options?: { readonly force?: boolean }): Promise<ANetBuiltinRefreshResult> {
+  refreshANetOneBuiltin(options?: { readonly force?: boolean }): Promise<ANetOneBuiltinRefreshResult> {
     if (this.#disposed) return Promise.resolve("disposed");
-    if (this.#anetBuiltinSource instanceof EndpointScopedANetBuiltinSource) {
-      return this.#anetBuiltinSource.refresh(options);
+    if (this.#anetOneBuiltinSource instanceof EndpointScopedANetOneBuiltinSource) {
+      return this.#anetOneBuiltinSource.refresh(options);
     }
     return this.#remoteSynchronizer?.refresh(options) ?? Promise.resolve("skipped");
   }
@@ -139,15 +133,13 @@ export class NodeProviderConfigRuntime {
   #checkBackground(): Promise<void> {
     if (this.#disposed) return Promise.resolve();
     if (this.#checkInFlight) return this.#checkInFlight;
-    const check = Promise.allSettled([
-      this.refreshANetBuiltin(),
-      ...[...this.#checkListeners].map((listener) => Promise.resolve().then(listener)),
-    ])
-      .then((results) => {
-        if (this.#disposed) return;
-        for (const result of results)
-          if (result.status === "rejected") this.#onRemoteRefreshError?.(result.reason);
-      })
+    const check = this.refreshANetOneBuiltin()
+      .then(
+        () => undefined,
+        (error: unknown) => {
+          if (!this.#disposed) this.#onRemoteRefreshError?.(error);
+        },
+      )
       .finally(() => {
         if (this.#checkInFlight === check) this.#checkInFlight = null;
       });
@@ -158,20 +150,12 @@ export class NodeProviderConfigRuntime {
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
-    // 四个被注销对象之间没有依赖,但它们原先写成裸语句序列:任何一个 dispose() 抛错,
-    // 后面的就不再执行。`#anetBuiltinSource` 排在最后,而它持有一个 fs.watch 句柄 ——
-    // 漏掉它的后果是进程做完所有工作也不退出。改为逐个独立捕获,全部执行完再抛。
-    disposeInSequence([
-      () => {
-        if (this.#checkTimer) clearInterval(this.#checkTimer);
-        this.#checkTimer = null;
-        this.#checkListeners.clear();
-      },
-      () => this.#remoteSynchronizer?.dispose(),
-      () => this.configService.dispose(),
-      () => this.#personalRepository.dispose(),
-      () => this.#anetBuiltinSource.dispose(),
-    ]);
+    if (this.#checkTimer) clearInterval(this.#checkTimer);
+    this.#checkTimer = null;
+    this.#remoteSynchronizer?.dispose();
+    this.configService.dispose();
+    this.#personalRepository.dispose();
+    this.#anetOneBuiltinSource.dispose();
   }
 }
 

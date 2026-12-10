@@ -1,4 +1,4 @@
-import type { PipSessionEvent } from "@anet/anet-cua/pip-session";
+import type { PipSessionEvent } from "@anet-one/anet-one-cua/pip-session";
 
 type FocusEvent = Extract<PipSessionEvent, { kind: "focus-changed" }>;
 
@@ -10,7 +10,9 @@ export interface CuaPipFocusRouter {
   removeWindow(windowId: number): void;
 }
 
-export function resolveCuaPipWindowKey(window: { webContents: { id: number } }): number {
+export function resolveCuaPipWindowKey(window: {
+  webContents: { id: number };
+}): number {
   return window.webContents.id;
 }
 

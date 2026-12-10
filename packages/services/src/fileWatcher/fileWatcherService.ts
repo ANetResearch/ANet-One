@@ -1,8 +1,8 @@
 import { watch, type FSWatcher } from "node:fs";
 import { stat } from "node:fs/promises";
 import { resolve } from "node:path";
-import { Emitter, Event, type Event as RpcEvent } from "@anet/rpc";
-import type { FileWatchEvent } from "@anet/shared";
+import { Emitter, Event, type Event as RpcEvent } from "@anet-one/rpc";
+import type { FileWatchEvent } from "@anet-one/shared";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
 import type { IFileWatcherService } from "./fileWatcher.js";
 import { registerMemoryDiagnosticsProvider } from "#src/memoryDiagnostics.js";

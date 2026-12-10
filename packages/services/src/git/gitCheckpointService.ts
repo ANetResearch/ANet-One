@@ -7,7 +7,7 @@ import type {
   GitCheckpointRestoreQuery,
   GitCheckpointRestoreResult,
   GitRepositoryRequest,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { IGitCheckpointService } from "./gitCheckpoint.js";
 import { createGitCheckpointRepo, type GitCheckpointRepo } from "./repo/gitCheckpointRepo.js";
 import { GitCheckpointStore } from "./repo/gitCheckpointStore.js";

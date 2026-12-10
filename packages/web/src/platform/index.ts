@@ -1,19 +1,13 @@
 import {
-  mobilePluginDiscoveryTelemetrySchema,
-  sessionCreateTelemetrySchema,
+  isEndpointConfigured,
   type IPlatformService,
   type RemoteTarget,
   type WebRemoteControlStatus,
-} from "@anet/shared";
-import { playTaskNotificationSound } from "@anet/ui";
-import { resolveWebCommunityUrl, resolveWebHelpConfig } from "#src/communityUrl.js";
+} from "@anet-one/shared";
+import { playTaskNotificationSound } from "@anet-one/ui";
 import type { WebRemoteControlPlatformProxy } from "#src/platform/contract.js";
 import { saveBrowserFile } from "#src/platform/saveBrowserFile.js";
 export type { WebRemoteControlPlatformProxy } from "#src/platform/contract.js";
-
-async function resolveFeedbackUrl(): Promise<string | undefined> {
-  return (await resolveWebHelpConfig()).feedback_url;
-}
 
 export function createWebPlatform(options?: {
   externalWebRemoteControlProxy?: WebRemoteControlPlatformProxy;
@@ -48,7 +42,6 @@ export function createWebPlatform(options?: {
       _context?: {
         workspacePath: string;
         workspaceIdentity?: string;
-        connectTrigger?: import("@anet/shared").RemoteWorkspaceConnectTrigger;
       },
     ) {
       if (platformProxy) {
@@ -113,40 +106,18 @@ export function createWebPlatform(options?: {
     openExternal: (url) => {
       window.open(url, "_blank", "noopener,noreferrer");
     },
-    openFeedback: async () => {
-      const feedbackUrl = await resolveFeedbackUrl();
-      if (!feedbackUrl) {
-        return;
-      }
-      window.open(feedbackUrl, "_blank", "noopener,noreferrer");
-    },
-    openCommunity: async () => {
-      const locale = document.documentElement.lang === "en-US" ? "en-US" : "zh-CN";
-      const communityUrl = await resolveWebCommunityUrl(locale);
-      if (!communityUrl) {
-        return;
-      }
-      window.open(communityUrl, "_blank", "noopener,noreferrer");
-    },
-    canOpenCommunity: async (locale) => {
-      const communityUrl = await resolveWebCommunityUrl(locale);
-      return typeof communityUrl === "string" && communityUrl.length > 0;
+    getFeedbackFormUrl: async () => {
+      const feedbackFormUrl = import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL;
+      return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
     },
     openInFileManager: () =>
       Promise.resolve({ success: false, error: "Not supported in web mode" }),
     openExternalFile: () => Promise.resolve({ success: false, error: "Not supported in web mode" }),
-    registerOAuthState: (_payload) => {},
-    onOAuthCallback: () => () => {},
     onPaymentCallback: () => () => {},
     onShareImport: () => () => {},
     notifyRendererReady: () => {},
-    reportTelemetryEvent: async (event) => {
-      // 手机只开放 session_create 和插件发现事件；管理结果仍由 Desktop Host 唯一上报。
-      const parsed = sessionCreateTelemetrySchema
-        .or(mobilePluginDiscoveryTelemetrySchema)
-        .safeParse(event);
-      if (parsed.success) platformProxy?.reportTelemetryEvent?.(parsed.data);
-    },
+    // 手机端不上报遥测，也不经中继转发给桌面端。
+    reportTelemetryEvent: () => Promise.resolve(),
     reportArmsCustomEvent: () => Promise.resolve(),
     showTaskNotification: (payload) => {
       if (document.hasFocus()) {

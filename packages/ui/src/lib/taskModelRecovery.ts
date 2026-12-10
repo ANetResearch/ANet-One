@@ -1,6 +1,9 @@
-import type { ANetConfigOption, ANetTaskMeta } from "@anet/shared";
-import { getANetAgentModeSelectOptions } from "@anet/shared";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import type { ANetOneConfigOption, ANetOneTaskMeta } from "@anet-one/shared";
+import { ANET_ONE_AGENT_PROVIDER, getANetOneAgentModeSelectOptions } from "@anet-one/shared";
+import {
+  decodeCustomModelValue,
+  encodeCustomModelValue,
+} from "@/lib/anetOneCustomModelValue.js";
 
 function parseProviderQualifiedModel(
   model: string,
@@ -24,7 +27,9 @@ function isSyntheticModelPlaceholder(model: string): boolean {
   return model.trim().toLocaleLowerCase() === "<synthetic>";
 }
 
-export function resolveQualifiedTaskModelValue(taskModel: string | undefined): string | null {
+export function resolveAgentRecoveredTaskModelValue(
+  taskModel: string | undefined,
+): string | null {
   const normalizedTaskModel = taskModel?.trim();
   if (!normalizedTaskModel || isSyntheticModelPlaceholder(normalizedTaskModel)) {
     return null;
@@ -47,15 +52,18 @@ export function resolveQualifiedTaskModelValue(taskModel: string | undefined): s
 }
 
 export function resolveRecoveredTaskModelValue(
-  taskMeta: Pick<ANetTaskMeta, "provider" | "model">,
+  taskMeta: Pick<ANetOneTaskMeta, "provider" | "model">,
 ): string | null {
   const normalizedTaskModel = taskMeta.model?.trim();
   if (!normalizedTaskModel || isSyntheticModelPlaceholder(normalizedTaskModel)) {
     return null;
   }
 
-  // 当前只有一个内置 provider，历史 task 的 model 一律按 provider 限定写法还原。
-  return resolveQualifiedTaskModelValue(normalizedTaskModel);
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER) {
+    return resolveAgentRecoveredTaskModelValue(normalizedTaskModel);
+  }
+
+  return normalizedTaskModel;
 }
 
 function resolveModelOptionName(modelValue: string): string {
@@ -64,7 +72,10 @@ function resolveModelOptionName(modelValue: string): string {
   return customModel?.modelName?.trim() || providerQualifiedModel?.modelName || modelValue;
 }
 
-function ensureModelOptionValue(option: ANetConfigOption, modelValue: string): ANetConfigOption {
+function ensureModelOptionValue(
+  option: ANetOneConfigOption,
+  modelValue: string,
+): ANetOneConfigOption {
   const options = option.options ?? [];
   const hasOption = options.some((candidate) => candidate.value === modelValue);
   if (hasOption && option.currentValue === modelValue) {
@@ -86,7 +97,7 @@ function ensureModelOptionValue(option: ANetConfigOption, modelValue: string): A
   };
 }
 
-function createRecoveredModelOption(modelValue: string): ANetConfigOption {
+function createRecoveredModelOption(modelValue: string): ANetOneConfigOption {
   return {
     category: "model",
     currentValue: modelValue,
@@ -102,18 +113,18 @@ function createRecoveredModelOption(modelValue: string): ANetConfigOption {
   };
 }
 
-function createRecoveredModeOption(modeValue: string): ANetConfigOption {
+function createRecoveredModeOption(modeValue: string): ANetOneConfigOption {
   return {
     category: "mode",
     currentValue: modeValue,
     id: "mode",
     name: "Mode",
-    options: getANetAgentModeSelectOptions(),
+    options: getANetOneAgentModeSelectOptions(),
     type: "select",
   };
 }
 
-function createRecoveredThoughtLevelOption(thoughtLevel: string): ANetConfigOption {
+function createRecoveredThoughtLevelOption(thoughtLevel: string): ANetOneConfigOption {
   return {
     category: "thought_level",
     currentValue: thoughtLevel,
@@ -129,7 +140,10 @@ function createRecoveredThoughtLevelOption(thoughtLevel: string): ANetConfigOpti
   };
 }
 
-function ensureSelectOptionCurrentValue(option: ANetConfigOption, value: string): ANetConfigOption {
+function ensureSelectOptionCurrentValue(
+  option: ANetOneConfigOption,
+  value: string,
+): ANetOneConfigOption {
   const options = option.options ?? [];
   const hasOption = options.some((candidate) => candidate.value === value);
   if (hasOption && option.currentValue === value) {
@@ -155,9 +169,9 @@ export function mergeRecoveredTaskModelConfigOptions({
   taskMeta,
   configOptions,
 }: {
-  taskMeta: Pick<ANetTaskMeta, "provider" | "model">;
-  configOptions: readonly ANetConfigOption[];
-}): ANetConfigOption[] | null {
+  taskMeta: Pick<ANetOneTaskMeta, "provider" | "model">;
+  configOptions: readonly ANetOneConfigOption[];
+}): ANetOneConfigOption[] | null {
   const recoveredModelValue = resolveRecoveredTaskModelValue(taskMeta);
   if (!recoveredModelValue) {
     return null;
@@ -192,10 +206,10 @@ export function resolveTaskRestorePreloadConfigOptions({
   taskMeta,
   cachedTaskConfigOptions,
 }: {
-  taskMeta: Pick<ANetTaskMeta, "provider" | "model"> &
-    Partial<Pick<ANetTaskMeta, "mode" | "thoughtLevel">>;
-  cachedTaskConfigOptions?: readonly ANetConfigOption[];
-}): ANetConfigOption[] {
+  taskMeta: Pick<ANetOneTaskMeta, "provider" | "model"> &
+    Partial<Pick<ANetOneTaskMeta, "mode" | "thoughtLevel">>;
+  cachedTaskConfigOptions?: readonly ANetOneConfigOption[];
+}): ANetOneConfigOption[] {
   let cachedOptions = [...(cachedTaskConfigOptions ?? [])];
   const recoveredOptions = mergeRecoveredTaskModelConfigOptions({
     taskMeta,
@@ -207,7 +221,7 @@ export function resolveTaskRestorePreloadConfigOptions({
   }
 
   const mode = taskMeta.mode?.trim();
-  if (mode) {
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER && mode) {
     let hasModeOption = false;
     cachedOptions = cachedOptions.map((option) => {
       if (option.category !== "mode" || option.type !== "select") {
@@ -224,7 +238,7 @@ export function resolveTaskRestorePreloadConfigOptions({
   }
 
   const thoughtLevel = taskMeta.thoughtLevel?.trim();
-  if (thoughtLevel) {
+  if (taskMeta.provider === ANET_ONE_AGENT_PROVIDER && thoughtLevel) {
     let hasThoughtOption = false;
     cachedOptions = cachedOptions.map((option) => {
       if (option.category !== "thought_level" || option.type !== "select") {
@@ -247,12 +261,16 @@ export function resolveTaskRestorePreloadConfigOptions({
   return cachedOptions;
 }
 
-export function mergeProviderRecoveredTaskModelConfigOptions({
+export function mergeAgentRecoveredTaskModelConfigOptions({
   taskMeta,
   configOptions,
 }: {
-  taskMeta: Pick<ANetTaskMeta, "provider" | "model">;
-  configOptions: readonly ANetConfigOption[];
-}): ANetConfigOption[] | null {
+  taskMeta: Pick<ANetOneTaskMeta, "provider" | "model">;
+  configOptions: readonly ANetOneConfigOption[];
+}): ANetOneConfigOption[] | null {
+  if (taskMeta.provider !== ANET_ONE_AGENT_PROVIDER) {
+    return null;
+  }
+
   return mergeRecoveredTaskModelConfigOptions({ taskMeta, configOptions });
 }

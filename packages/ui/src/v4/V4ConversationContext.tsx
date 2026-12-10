@@ -30,8 +30,8 @@ import type {
   V4ConversationWorkflowRunsParams,
   V4ConversationWorkflowRunEventsResult,
   V4ConversationWorkflowRunsResult,
-} from "@anet/shared/anet-protocol-v4";
-import type { IServiceAccessor } from "@anet/services";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import type { IServiceAccessor } from "@anet-one/services";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {
@@ -159,14 +159,14 @@ function ReadyV4ConversationProvider({
   services: IServiceAccessor;
   remoteSessionId: string | null;
 }) {
-  const { anetAgentService } = services;
+  const { anetOneAgentService } = services;
   const platform = usePlatform();
   const bundle = useMemo(() => {
-    const transport = createAgentConversationTransport(anetAgentService, {
+    const transport = createAgentConversationTransport(anetOneAgentService, {
       workspacePath,
       workspaceIdentity,
       // 主 workspace resolver 已识别远端 endpoint，但这里曾丢弃
-      // remoteSessionId，导致远端绝对路径被交给本机 anet-media。仅本地 endpoint 注入转换器。
+      // remoteSessionId，导致远端绝对路径被交给本机 anet-one-media。仅本地 endpoint 注入转换器。
       ...(remoteSessionId === null && platform.createLocalMediaPreviewUrl
         ? { createLocalMediaPreviewUrl: platform.createLocalMediaPreviewUrl }
         : {}),
@@ -209,7 +209,7 @@ function ReadyV4ConversationProvider({
     remoteSessionId,
     workspacePath,
     workspaceIdentity,
-    anetAgentService,
+    anetOneAgentService,
   ]);
 
   useEffect(() => {
@@ -252,7 +252,7 @@ export function V4ConversationProvider({
       remoteSessionId={ready.remoteSessionId}
     >
       <RemoteConversationAvailability available={resolution.rpcReady} banner={disconnectedBanner}>
-        {children}
+      {children}
       </RemoteConversationAvailability>
     </ReadyV4ConversationProvider>
   );
@@ -333,7 +333,7 @@ export function V4PaneConversationProvider({
         available={targetResolution.rpcReady}
         banner={disconnectedBanner}
       >
-        {children}
+      {children}
       </RemoteConversationAvailability>
     </ReadyV4PaneConversationProvider>
   );
@@ -346,7 +346,7 @@ function ReadyV4PaneConversationProvider({
 }: Pick<V4PaneConversationProviderProps, "scope" | "children"> & {
   services: IServiceAccessor;
 }) {
-  const agentService = services.anetAgentService;
+  const agentService = services.anetOneAgentService;
   const platform = usePlatform();
 
   // 与 V4ConversationProvider 相同的 useMemo 同步建连模式（renderer 无 StrictMode，

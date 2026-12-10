@@ -1,5 +1,5 @@
 import { z } from "zod";
-import { buildRemoteHostWorkspaceIdentity } from "@anet/shared";
+import { buildRemoteHostWorkspaceIdentity } from "@anet-one/shared";
 import { readProjectCatalog } from "#src/project-catalog/index.js";
 import type {
   ProjectNavigationPort,

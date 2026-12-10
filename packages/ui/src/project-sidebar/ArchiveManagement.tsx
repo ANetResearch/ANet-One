@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { SettingsSearchInput } from "@/settings/SettingsSearchInput.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   buildArchiveGroups,
   buildArchiveProjectOptions,
@@ -29,7 +29,7 @@ export function ArchiveManagement() {
   );
 }
 function ArchiveManagementContent() {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const msg = (id: string) => intl.formatMessage({ id: `archives.${id}` });
   const state = useArchiveManagement();
   const sortId = useId();
@@ -61,7 +61,7 @@ function ArchiveManagementContent() {
           onClick={() => void state.run(rows, "delete")}
         >
           <Trash2 className="size-4" />
-          {msg("deleteAll")}
+          {msg(query.trim() || project !== "all" ? "deleteFiltered" : "deleteAll")}
         </Button>
       </div>
       <div
@@ -149,7 +149,19 @@ function ArchiveManagementContent() {
           role={state.result.failed ? "alert" : "status"}
           className="text-ui-sm text-foreground-subtle"
         >
-          {intl.formatMessage({ id: "archives.result" }, state.result)}
+          {intl.formatMessage(
+            { id: "archives.result" },
+            {
+              succeeded: state.result.succeeded,
+              failed: state.result.failed,
+              skipped: state.result.skipped,
+            },
+          )}
+          {state.result.details.map((detail, index) => (
+            <span key={index} className="block break-words">
+              {detail}
+            </span>
+          ))}
         </p>
       ) : null}
       {state.loading ? (

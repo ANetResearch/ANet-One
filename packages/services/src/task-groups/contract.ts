@@ -1,4 +1,4 @@
-import { ServiceChannels, type ANetTaskMeta } from "@anet/shared";
+import { ServiceChannels, type ANetOneTaskMeta } from "@anet-one/shared";
 import { createServiceDescriptor } from "#src/descriptors.js";
 
 export type TaskGroupColor = "gray" | "red" | "orange" | "yellow" | "green" | "blue" | "purple";
@@ -29,7 +29,7 @@ export interface MoveGroupNode {
   anchor?: { node: GroupNode; side: "before" | "after" };
 }
 export type GroupTaskFact = GroupTaskRef &
-  Pick<ANetTaskMeta, "cronAutomationId" | "offPeakTaskId"> & {
+  Pick<ANetOneTaskMeta, "cronAutomationId"> & {
     createdAt?: number;
     archived?: boolean;
     deleted?: boolean;

@@ -1,11 +1,11 @@
-import type { AcknowledgedWebRemoteControlRelayProtocolAdapter } from "@anet/client";
+import type { AcknowledgedWebRemoteControlRelayProtocolAdapter } from "@anet-one/client";
 import {
   isWebRemoteControlBridgeableWorkspaceTarget,
   remoteHostIdFromWorkspaceIdentity,
   resolveWebRemoteControlInitialWorkspaceSelection,
   resolveWebRemoteControlWorkspaceKey,
   type WebRemoteControlWindowBootstrapResult,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 const WEB_REMOTE_CONTROL_BRIDGE_RECOVERY_RETRY_DELAYS_MS = [1_000, 2_000, 5_000] as const;
 

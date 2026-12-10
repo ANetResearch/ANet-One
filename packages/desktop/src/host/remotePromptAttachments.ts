@@ -1,6 +1,6 @@
-import type { IRemoteBackend, RemoteUploadOptions } from "@anet/server/remote";
-import { quotePosixPathArg } from "@anet/server/remote/posixShell.js";
-import type { TraceId, ANetPromptAttachment } from "@anet/shared";
+import type { IRemoteBackend, RemoteUploadOptions } from "@anet-one/server/remote";
+import { quotePosixPathArg } from "@anet-one/server/remote/posixShell.js";
+import type { TraceId, ANetOnePromptAttachment } from "@anet-one/shared";
 import { randomUUID } from "node:crypto";
 
 export const REMOTE_PROMPT_ATTACHMENT_ROOT = "~/.anet-one/tmp/prompt-attachments";
@@ -10,12 +10,12 @@ export interface RemotePromptAttachmentMaterializeInput {
   taskId?: string;
   content: string;
   traceId: TraceId | string;
-  attachments?: ANetPromptAttachment[];
+  attachments?: ANetOnePromptAttachment[];
 }
 
 export interface RemotePromptAttachmentMaterializeResult {
   content: string;
-  attachments?: ANetPromptAttachment[];
+  attachments?: ANetOnePromptAttachment[];
   uploadedCount: number;
 }
 
@@ -32,7 +32,7 @@ export async function materializeRemotePromptAttachments(
   }
 
   const replacements = new Map<string, string>();
-  const nextAttachments: ANetPromptAttachment[] = [];
+  const nextAttachments: ANetOnePromptAttachment[] = [];
   let remoteRootPromise: Promise<string> | undefined;
   let uploadedCount = 0;
   let changed = false;
@@ -88,7 +88,7 @@ export async function materializeRemotePromptAttachments(
     nextAttachments.push({
       ...attachment,
       localPath: remotePath,
-    } as ANetPromptAttachment);
+    } as ANetOnePromptAttachment);
     replacements.set(localPath, remotePath);
     uploadedCount += 1;
     changed = true;
@@ -222,7 +222,7 @@ async function waitForRemoteCommand(
   });
 }
 
-function getAttachmentLocalPath(attachment: ANetPromptAttachment): string | undefined {
+function getAttachmentLocalPath(attachment: ANetOnePromptAttachment): string | undefined {
   const localPath = attachment.localPath?.trim();
   return localPath ? attachment.localPath : undefined;
 }

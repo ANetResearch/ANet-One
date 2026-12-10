@@ -1,13 +1,13 @@
 import { createHash } from "node:crypto";
-import { PROTOCOL_V4_LIMITS } from "@anet/shared/anet-protocol-v4";
-import type { BotTopicHistoryBatch, ANetPromptFileAttachment } from "@anet/shared";
+import { PROTOCOL_V4_LIMITS } from "@anet-one/shared/anet-one-protocol-v4";
+import type { BotTopicHistoryBatch, ANetOnePromptFileAttachment } from "@anet-one/shared";
 
 /** 历史正文只写一份附件；服务端归档用于权限和检查点，不再生成模型隐藏消息。 */
 export function createTopicHistoryAttachment(
   batch: BotTopicHistoryBatch,
   inputId: string,
   title: string,
-): ANetPromptFileAttachment | undefined {
+): ANetOnePromptFileAttachment | undefined {
   if (!batch.messages.length && !batch.hasGap) return undefined;
   const identity = createHash("sha256").update(inputId).digest("hex").slice(0, 16);
   const date = (time: number) => new Date(time).toISOString();
@@ -49,7 +49,8 @@ export function createTopicHistoryAttachment(
           "",
           "Resource index (scoped to this snapshot):",
           ...resources,
-          "Read an indexed resource using ReadSessionContext with strategy=topic and the attachment object above; the built-in service validates access. No lark-cli login is needed.",
+          // 会话工具设计 0.8：资源读取从 ReadSessionContext(topic, attachment) 拆成专用工具，索引对象即其输入。
+          "Read an indexed resource by calling ReadTopicResource with the object above as its input; the built-in service validates access. No lark-cli login is needed.",
         ]
       : []),
   ].join("\n\n");

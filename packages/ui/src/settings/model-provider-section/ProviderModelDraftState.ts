@@ -1,5 +1,5 @@
 import type { ProviderSettingsFormModel } from "@/lib/providerSettingsFormTypes.js";
-import { clearManualModelConfig } from "@anet/provider";
+import { clearManualModelConfig } from "@anet-one/provider";
 import {
   createProviderModelDraftValues,
   type ProviderModelDraftValues,

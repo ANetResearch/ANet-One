@@ -15,7 +15,7 @@
  */
 
 import { ipcMain } from "electron";
-import { PlatformChannels, rendererHeapSampleSchema } from "@anet/shared";
+import { PlatformChannels, rendererHeapSampleSchema } from "@anet-one/shared";
 import type { ProcessResourceSampleSource } from "./processResourceSampleSources.js";
 import { isMainApplicationWindowWebContents } from "./resourceManagerWindow.js";
 

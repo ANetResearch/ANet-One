@@ -1,9 +1,14 @@
-import { remoteHostIdFromWorkspaceIdentity } from "@anet/shared";
+import { remoteHostIdFromWorkspaceIdentity } from "@anet-one/shared";
 import { readFile } from "node:fs/promises";
 
-import type { ModelSelectionView } from "@anet/provider";
-import type { BotsConfigFile, BotsStateFile, ModelSelection, ANetStreamEvent } from "@anet/shared";
-import { createBotsService, type IModelSelectionService } from "@anet/services/node";
+import type { ModelSelectionView } from "@anet-one/provider";
+import type {
+  BotsConfigFile,
+  BotsStateFile,
+  ModelSelection,
+  ANetOneStreamEvent,
+} from "@anet-one/shared";
+import { createBotsService, type IModelSelectionService } from "@anet-one/services/node";
 import { resolveE2ERuntimePath } from "../../helpers/e2e-runtime-paths.js";
 
 const E2E_BOT_WORKSPACE = resolveE2ERuntimePath("bots", "e2e-bot-workspace");
@@ -48,9 +53,9 @@ export interface BotsServiceHarness {
   service: ReturnType<typeof createBotsService>;
   subscriptions: Array<{
     params: Record<string, unknown>;
-    listener: (event: ANetStreamEvent) => Promise<void> | void;
+    listener: (event: ANetOneStreamEvent) => Promise<void> | void;
   }>;
-  anetTaskService: Record<string, unknown>;
+  anetOneTaskService: Record<string, unknown>;
 }
 
 export function createBotModelSelectionView(): ModelSelectionView {
@@ -116,10 +121,10 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
   const respondElicitationCalls: unknown[] = [];
   const subscriptions: Array<{
     params: Record<string, unknown>;
-    listener: (event: ANetStreamEvent) => Promise<void> | void;
+    listener: (event: ANetOneStreamEvent) => Promise<void> | void;
   }> = [];
 
-  const anetTaskService = {
+  const anetOneTaskService = {
     listTasks: async () => [],
     listDeletedTaskIds: async () => [],
     createTask: async (params: unknown) => {
@@ -129,7 +134,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
         taskId: "task-e2e-bot",
         title: "E2E Bot Task",
         workspacePath: E2E_BOT_WORKSPACE,
-        provider: "anet",
+        provider: "glm",
       };
     },
     sendPrompt: async (params: unknown) => {
@@ -161,7 +166,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
       taskId: "task-e2e-bot",
       title: "E2E Bot Task",
       workspacePath: E2E_BOT_WORKSPACE,
-      provider: "anet",
+      provider: "glm",
     }),
     respondPermission: async () => true,
     respondElicitation: async (params: unknown) => {
@@ -171,7 +176,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
     stopGeneration: async () => undefined,
     onDynamicTaskEvent:
       (params: Record<string, unknown>) =>
-      (listener: (event: ANetStreamEvent) => Promise<void> | void) => {
+      (listener: (event: ANetOneStreamEvent) => Promise<void> | void) => {
         subscriptions.push({ params, listener });
         return { dispose() {} };
       },
@@ -185,13 +190,13 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
       save: async () => undefined,
       delete: async () => undefined,
     },
-    anetTaskService,
+    anetOneTaskService,
     settingService: {
       get: async () => ({
         locale: "zh-CN",
         recentProjects: [E2E_BOT_WORKSPACE],
         lastWorkspaceSession: [],
-        enabledBuiltinAgentCliProviders: ["anet"],
+        enabledBuiltinAgentCliProviders: ["glm"],
       }),
       update: async () => undefined,
       updateDataBaseDir: async () => undefined,
@@ -229,7 +234,7 @@ export function createBotsServiceHarness(options: BotsServiceHarnessOptions): Bo
     sendPromptCalls,
     service,
     subscriptions,
-    anetTaskService,
+    anetOneTaskService,
   };
 }
 

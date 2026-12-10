@@ -1,17 +1,17 @@
-import type { ANetProvider, SkillsPromptContext, SkillsListResult } from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+import type { ANetOneProvider, SkillsPromptContext, SkillsListResult } from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface ISkillsService {
   list(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: ANetProvider;
+    provider?: ANetOneProvider;
   }): Promise<SkillsListResult>;
   setEnabled(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: ANetProvider;
+    provider?: ANetOneProvider;
     scope?: "workspace" | "user" | "plugin";
     skillId: string;
     enabled: boolean;
@@ -19,7 +19,7 @@ export interface ISkillsService {
   buildPromptContext(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: ANetProvider;
+    provider?: ANetOneProvider;
     prompt: string;
   }): Promise<SkillsPromptContext>;
   /** 将指定 skill 复制到通用目录（.anet-one/skills），成功后返回新 skill 的路径。 */

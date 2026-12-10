@@ -1,5 +1,5 @@
 import { release as readPlatformRelease } from "node:os";
-import type { DesktopWindowChromeState } from "@anet/shared";
+import type { DesktopWindowChromeState } from "@anet-one/shared";
 
 const WINDOWS_11_FIRST_BUILD = 22000;
 
@@ -30,9 +30,11 @@ export function resolveDesktopWindowChromeState(
   isMaximized: boolean,
   platform: NodeJS.Platform = process.platform,
   platformRelease: string = readPlatformRelease(),
+  isTransforming = false,
 ): DesktopWindowChromeState {
   return {
     isMaximized,
+    isTransforming,
     macOSMajorVersion: resolveMacOSMajorVersion(platform, platformRelease),
     supportsNativeRoundedCorners: supportsNativeWindowsRoundedCorners(platform, platformRelease),
   };

@@ -19,17 +19,16 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet/shared";
+import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
-import type { AutomationsNavigationTab } from "@/lib/taskNavigationHistory.js";
 import { reportPromptTemplateClick } from "@/lib/promptTemplateTelemetry.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetDraftSkillInvalidation.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetOneDraftSkillInvalidation.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import {
   ConversationDraftSuggestedPrompts,
   type DraftSuggestedPromptItem,
@@ -38,7 +37,6 @@ import { buildDraftSuggestedPluginMention } from "@/v4/draftSuggestedPromptPrefi
 import { resolveDraftSuggestedPromptText } from "@/v4/draftSuggestedPromptItems.js";
 import {
   DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS,
-  DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS_OFFPEAK,
 } from "@/v4/draftSuggestedPromptItems.js";
 import {
   resolveDraftSuggestedPluginFlowStage,
@@ -59,7 +57,7 @@ const INSTALL_OPERATION_TIMEOUT_MS = 10_000;
 
 type Props = ConversationDraftSuggestedPromptsContainerProps & {
   proactive?: boolean;
-  onOpenAutomations?: (automationTab?: AutomationsNavigationTab) => void;
+  onOpenAutomations?: () => void;
 };
 
 let draftSuggestedPluginOperationSequence = 0;
@@ -89,7 +87,7 @@ export function ConversationDraftSuggestedPromptsContainer({
   isDesktop = false,
   isWebRemoteControl = false,
 }: Props) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const platform = usePlatform();
   const isOfficeMode = useIsOfficeMode();
   const { update } = useSettings();
@@ -147,11 +145,8 @@ export function ConversationDraftSuggestedPromptsContainer({
     () =>
       (proactive ? recommendedItems : allItems).filter(
         (item) =>
-          !item.actions?.some(
-            (action) =>
-              action === DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS ||
-              action === DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS_OFFPEAK,
-          ) || Boolean(onOpenAutomations),
+          !item.actions?.includes(DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS) ||
+          Boolean(onOpenAutomations),
       ),
     [allItems, onOpenAutomations, proactive, recommendedItems],
   );
@@ -224,7 +219,7 @@ export function ConversationDraftSuggestedPromptsContainer({
       // 推荐流程的状态与展示图标都由目标 Host 的同一次可信解析返回；当前不存在
       // workspace 级 Plugin，再读取 referenceCatalog 会重复校验并引入额外 RPC。
       const mention = buildDraftSuggestedPluginMention(plugin, icon);
-      return useANetSessionStore
+      return useANetOneSessionStore
         .getState()
         .requestComposerTextInsert(
           workspacePath,
@@ -246,7 +241,7 @@ export function ConversationDraftSuggestedPromptsContainer({
       ) {
         return null;
       }
-      return useANetSessionStore
+      return useANetOneSessionStore
         .getState()
         .requestComposerTextInsert(workspacePath, prompt, workspaceIdentity);
     },
@@ -274,13 +269,13 @@ export function ConversationDraftSuggestedPromptsContainer({
         const text = hasTarget
           ? prompt
           : `${buildDraftSuggestedPluginMention(plugin, icon).markdown} ${prompt}`;
-        return useANetSessionStore
+        return useANetOneSessionStore
           .getState()
           .requestComposerTextInsert(workspacePath, text, workspaceIdentity);
       }
       const mention = buildDraftSuggestedPluginMention(plugin, icon);
       const text = prompt.trim() ? `${mention.markdown} ${prompt.trim()}` : mention.markdown;
-      return useANetSessionStore
+      return useANetOneSessionStore
         .getState()
         .requestComposerTextInsert(workspacePath, text, workspaceIdentity, mention);
     },
@@ -377,7 +372,7 @@ export function ConversationDraftSuggestedPromptsContainer({
         requestVersion !== requestVersionRef.current ||
         (kind === "install" &&
           (!flow.result?.pluginName ||
-            flow.result.marketplace !== ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
+            flow.result.marketplace !== ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
             flow.result.sourceTrust !== "official"))
       ) {
         return;
@@ -547,13 +542,6 @@ export function ConversationDraftSuggestedPromptsContainer({
           templateName,
           templatePrompt: prompt,
         });
-      }
-      if (
-        onOpenAutomations &&
-        item.actions?.includes(DRAFT_SUGGESTED_PROMPT_NAVIGATE_AUTOMATIONS_OFFPEAK)
-      ) {
-        onOpenAutomations("idle");
-        return;
       }
       if (
         onOpenAutomations &&

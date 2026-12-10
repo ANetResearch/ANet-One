@@ -1,5 +1,8 @@
 import { installHandoffRpcProbe, callHandoffHost } from "#e2e/helpers/remote-project-handoff-probe";
 import { selectRemoteProjectDirectory } from "./project-sidebar.js";
+// SSH 配置入口是“本 spec 需要 remote release”的判定根；读取配置后检查 onPrepare 已 stage，
+// import 判定漏掉用例时在这里直接失败（docs/testing/conversation-session-automatic-e2e-ci.md）。
+import { assertRemoteReleaseStaged } from "./e2e-remote-release-requirement.js";
 /* eslint-disable max-lines -- SSH P0 helper 集中维护真实连接、远端身份、进程与 replay tunnel 生命周期，拆散会隐藏同一条安全边界。 */
 import { createConnection, createServer, type Server, type Socket } from "node:net";
 import { Client as SSHClient, type ClientChannel, type TcpConnectionDetails } from "ssh2";
@@ -7,7 +10,7 @@ import {
   ServiceChannels,
   type SourceServerManagementSnapshot,
   parseRemoteWorkspaceIdentity,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   TID_CONFIRM_DIALOG_CONFIRM,
   TID_REMOTE_KIND_SSH,
@@ -24,7 +27,7 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   clickTestIdByDom,
   clickTestIdByWebDriver,
@@ -100,6 +103,12 @@ export interface SSHReplayTunnelOptions {
   // provider baseURL（http://127.0.0.1:<replayPort>）就能直接命中 replay server，
   // case 不必再自建 provider——给那些沿用默认 replay provider 的 case（share）用。
   mirrorLocalPort?: boolean;
+  // 转发本机其他 loopback 服务（例如账号套餐 mock）；缺省转发本轮 replay provider。
+  // 容器内的 127.0.0.1 是容器自身，远端读取下发的 mock 地址时必须经此隧道才能命中宿主。
+  targetBaseURL?: string;
+  // 容器内监听端口仍按 targetBaseURL 决定（配合 mirrorLocalPort），实际连接改到这个地址。
+  // 用于在宿主侧插入代理（例如只给远端请求加延迟），远端看到的地址不变。
+  forwardBaseURL?: string;
 }
 
 export interface FirstConnectionStallingSSHProxy {
@@ -170,17 +179,17 @@ export async function createFirstConnectionStallingSSHProxy(
 }
 
 export function readSSHRuntimeConfig(caseMarker: string): SSHRuntimeConfig {
-  const host = requireSecretEnv("ANET_E2E_SSH_HOST", caseMarker);
-  const username = requireSecretEnv("ANET_E2E_SSH_USERNAME", caseMarker);
-  const password = requireSecretEnv("ANET_E2E_SSH_PASSWORD", caseMarker);
-  const portText = process.env.ANET_E2E_SSH_PORT?.trim() || "22";
+  const host = requireSecretEnv("ANET_ONE_E2E_SSH_HOST", caseMarker);
+  const username = requireSecretEnv("ANET_ONE_E2E_SSH_USERNAME", caseMarker);
+  const password = requireSecretEnv("ANET_ONE_E2E_SSH_PASSWORD", caseMarker);
+  const portText = process.env.ANET_ONE_E2E_SSH_PORT?.trim() || "22";
   const port = Number.parseInt(portText, 10);
   if (!Number.isSafeInteger(port) || port < 1 || port > 65_535) {
-    throw new Error(`${caseMarker}: ANET_E2E_SSH_PORT 必须是 1..65535 的整数`);
+    throw new Error(`${caseMarker}: ANET_ONE_E2E_SSH_PORT 必须是 1..65535 的整数`);
   }
 
   const workspacePaths = (
-    process.env.ANET_E2E_SSH_WORKSPACE_PATHS?.split(",") ?? ["/root", "/home"]
+    process.env.ANET_ONE_E2E_SSH_WORKSPACE_PATHS?.split(",") ?? ["/root", "/home"]
   )
     .map((value) => value.trim())
     .filter(Boolean);
@@ -189,9 +198,10 @@ export function readSSHRuntimeConfig(caseMarker: string): SSHRuntimeConfig {
     workspacePaths.some((value) => !value.startsWith("/")) ||
     workspacePaths[0] === workspacePaths[1]
   ) {
-    throw new Error(`${caseMarker}: ANET_E2E_SSH_WORKSPACE_PATHS 必须是两个不同的绝对路径`);
+    throw new Error(`${caseMarker}: ANET_ONE_E2E_SSH_WORKSPACE_PATHS 必须是两个不同的绝对路径`);
   }
 
+  assertRemoteReleaseStaged(caseMarker);
   return {
     host,
     password,
@@ -204,38 +214,39 @@ export function readSSHRuntimeConfig(caseMarker: string): SSHRuntimeConfig {
 export function readSingleSSHWorkspaceRuntimeConfig(
   caseMarker: string,
 ): SingleSSHWorkspaceRuntimeConfig {
-  const host = requireSecretEnv("ANET_E2E_SSH_HOST", caseMarker);
-  const username = requireSecretEnv("ANET_E2E_SSH_USERNAME", caseMarker);
-  const password = requireSecretEnv("ANET_E2E_SSH_PASSWORD", caseMarker);
+  const host = requireSecretEnv("ANET_ONE_E2E_SSH_HOST", caseMarker);
+  const username = requireSecretEnv("ANET_ONE_E2E_SSH_USERNAME", caseMarker);
+  const password = requireSecretEnv("ANET_ONE_E2E_SSH_PASSWORD", caseMarker);
   const port = parseSSHPort(
-    process.env.ANET_E2E_SSH_PORT?.trim() || "22",
-    `${caseMarker}: ANET_E2E_SSH_PORT`,
+    process.env.ANET_ONE_E2E_SSH_PORT?.trim() || "22",
+    `${caseMarker}: ANET_ONE_E2E_SSH_PORT`,
   );
   const workspacePath =
-    process.env.ANET_E2E_SSH_WORKSPACE_PATH?.trim() ||
-    process.env.ANET_E2E_SSH_SHARED_WORKSPACE_PATH?.trim() ||
+    process.env.ANET_ONE_E2E_SSH_WORKSPACE_PATH?.trim() ||
+    process.env.ANET_ONE_E2E_SSH_SHARED_WORKSPACE_PATH?.trim() ||
     "/root/workspace";
   if (!workspacePath.startsWith("/")) {
-    throw new Error(`${caseMarker}: ANET_E2E_SSH_WORKSPACE_PATH 必须是绝对路径`);
+    throw new Error(`${caseMarker}: ANET_ONE_E2E_SSH_WORKSPACE_PATH 必须是绝对路径`);
   }
 
+  assertRemoteReleaseStaged(caseMarker);
   return { host, password, port, username, workspacePath };
 }
 
 export function readDualSSHRuntimeConfig(caseMarker: string): DualSSHRuntimeConfig {
-  const commonHost = process.env.ANET_E2E_SSH_HOST?.trim();
-  const commonUsername = process.env.ANET_E2E_SSH_USERNAME?.trim();
-  const commonPassword = process.env.ANET_E2E_SSH_PASSWORD?.trim();
-  const workspacePath = process.env.ANET_E2E_SSH_SHARED_WORKSPACE_PATH?.trim() || "/workspace";
+  const commonHost = process.env.ANET_ONE_E2E_SSH_HOST?.trim();
+  const commonUsername = process.env.ANET_ONE_E2E_SSH_USERNAME?.trim();
+  const commonPassword = process.env.ANET_ONE_E2E_SSH_PASSWORD?.trim();
+  const workspacePath = process.env.ANET_ONE_E2E_SSH_SHARED_WORKSPACE_PATH?.trim() || "/workspace";
   if (!workspacePath.startsWith("/")) {
-    throw new Error(`${caseMarker}: ANET_E2E_SSH_SHARED_WORKSPACE_PATH 必须是绝对路径`);
+    throw new Error(`${caseMarker}: ANET_ONE_E2E_SSH_SHARED_WORKSPACE_PATH 必须是绝对路径`);
   }
 
   const readTarget = (suffix: "A" | "B"): SSHConnectionConfig => {
-    const host = process.env[`ANET_E2E_SSH_${suffix}_HOST`]?.trim() || commonHost;
-    const username = process.env[`ANET_E2E_SSH_${suffix}_USERNAME`]?.trim() || commonUsername;
-    const password = process.env[`ANET_E2E_SSH_${suffix}_PASSWORD`]?.trim() || commonPassword;
-    const portText = process.env[`ANET_E2E_SSH_${suffix}_PORT`]?.trim();
+    const host = process.env[`ANET_ONE_E2E_SSH_${suffix}_HOST`]?.trim() || commonHost;
+    const username = process.env[`ANET_ONE_E2E_SSH_${suffix}_USERNAME`]?.trim() || commonUsername;
+    const password = process.env[`ANET_ONE_E2E_SSH_${suffix}_PASSWORD`]?.trim() || commonPassword;
+    const portText = process.env[`ANET_ONE_E2E_SSH_${suffix}_PORT`]?.trim();
     if (!host || !username || !password || !portText) {
       throw new Error(`${caseMarker}: dual SSH target ${suffix} 缺少 host/username/password/port`);
     }
@@ -251,6 +262,7 @@ export function readDualSSHRuntimeConfig(caseMarker: string): DualSSHRuntimeConf
   ) {
     throw new Error(`${caseMarker}: dual SSH target 必须产生两个不同 remote identity`);
   }
+  assertRemoteReleaseStaged(caseMarker);
   return { targets, workspacePath };
 }
 
@@ -532,6 +544,18 @@ export async function waitForSSHDirectoryStep(
           }
           const error = document.querySelector<HTMLElement>(`[data-testid="${errorTestId}"]`);
           if (error?.getClientRects().length) {
+            // 升级进度复用错误面板；只看节点存在会在上传中途误报失败并触发清理。
+            // 以向导已有的连接状态为准等待，终态错误仍由原分支立即带出。
+            const connecting = document.querySelector<HTMLElement>(
+              '[data-testid="ssh-dialog"] [data-remote-connection-status="connecting"]',
+            );
+            if (connecting?.getClientRects().length) {
+              return {
+                errorText: "",
+                status: "connecting" as const,
+                buttonsSummary: summarizeButtons(),
+              };
+            }
             return {
               errorText: error.innerText.trim(),
               status: "error" as const,
@@ -801,7 +825,7 @@ export function readRemoteTabSnapshot(
       };
       const store = (
         window as Window & {
-          __anetTabStoreE2E?: {
+          __anetOneTabStoreE2E?: {
             getState?: () => {
               activeWorkspaceIdentity?: string | null;
               activeWorkspacePath?: string | null;
@@ -809,7 +833,7 @@ export function readRemoteTabSnapshot(
             };
           };
         }
-      ).__anetTabStoreE2E;
+      ).__anetOneTabStoreE2E;
       const state = store?.getState?.();
       const candidates =
         state?.tabs?.filter((candidate) =>
@@ -863,7 +887,7 @@ export async function waitForSSHConversation(
           };
           const store = (
             window as Window & {
-              __anetTabStoreE2E?: {
+              __anetOneTabStoreE2E?: {
                 getState?: () => {
                   activeWorkspaceIdentity?: string | null;
                   activeWorkspacePath?: string | null;
@@ -871,7 +895,7 @@ export async function waitForSSHConversation(
                 };
               };
             }
-          ).__anetTabStoreE2E;
+          ).__anetOneTabStoreE2E;
           const state = store?.getState?.();
           // dual target 场景下,先连接的设备在表单提交时也会自动打开自己的设备级
           // conversation(路径同为 ~/.anet-one/workspace/default)。只按路径匹配会把 A 的
@@ -879,9 +903,7 @@ export async function waitForSSHConversation(
           // sourceServerId)。必须同时校验 tab 的连接 target(host+port)。
           const tab = state?.tabs?.find((candidate) => {
             if (
-              !candidate.workspacePath
-                ?.replace(/\\/gu, "/")
-                .endsWith("/.anet-one/workspace/default")
+              !candidate.workspacePath?.replace(/\\/gu, "/").endsWith("/.anet-one/workspace/default")
             ) {
               return false;
             }
@@ -928,7 +950,7 @@ export async function readHostProcesses(): Promise<Array<{ name: string; pid: nu
       hosts = await browser.electron.execute((electron) =>
         electron.app
           .getAppMetrics()
-          .filter((metric) => metric.name?.startsWith("anet-host-"))
+          .filter((metric) => metric.name?.startsWith("anet-one-host-"))
           .map((metric) => ({ name: metric.name!, pid: metric.pid }))
           .sort((a, b) => a.pid - b.pid),
       );
@@ -989,7 +1011,7 @@ export async function createSSHReplayTunnel(
   caseMarker: string,
   options: SSHReplayTunnelOptions = {},
 ): Promise<ReplayTunnel> {
-  const replayBaseURL = await resolveSeededReplayBaseUrl();
+  const replayBaseURL = options.targetBaseURL ?? (await resolveSeededReplayBaseUrl());
   if (!replayBaseURL) {
     throw new Error(`${caseMarker}: 没有找到本轮 replay provider URL`);
   }
@@ -999,12 +1021,18 @@ export async function createSSHReplayTunnel(
     throw new Error(`${caseMarker}: replay provider URL 缺少有效端口`);
   }
 
+  const forwardURL = options.forwardBaseURL ? new URL(options.forwardBaseURL) : replayURL;
+  const forwardPort = Number.parseInt(forwardURL.port, 10);
+  if (!Number.isSafeInteger(forwardPort) || forwardPort < 1) {
+    throw new Error(`${caseMarker}: 隧道转发地址缺少有效端口`);
+  }
+
   const client = new SSHClient();
   client.on("tcp connection", (_details: TcpConnectionDetails, accept) => {
     const channel = accept();
     const socket = createConnection({
-      host: replayURL.hostname,
-      port: replayPort,
+      host: forwardURL.hostname,
+      port: forwardPort,
     });
     const closeBoth = () => {
       channel.destroy();

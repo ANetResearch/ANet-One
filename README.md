@@ -1,112 +1,177 @@
 <div align="center">
 
-<img src="packages/desktop/build/icons/256x256.png" alt="ANet One" width="112" height="112" />
+<img src="public/logo/icons/1024x1024.png" alt="ANet One" width="112" height="112" />
 
 # ANet One
 
-**An open-source AI workbench — desktop app, browser UI, and terminal agent.**
+**The agent workbench for your desktop, browser and terminal.**
 
-[![Release](https://img.shields.io/github/v/release/ANetResearch/ANet-One?include_prereleases&sort=semver)](https://github.com/ANetResearch/ANet-One/releases)
-[![License](https://img.shields.io/badge/license-Apache--2.0-blue)](LICENSE)
-[![Platforms](https://img.shields.io/badge/platforms-macOS%20arm64%20%7C%20Windows%20x64%20%7C%20Linux%20x64-lightgrey)](https://github.com/ANetResearch/ANet-One/releases)
+Plan, delegate and review real work with teams of AI agents, on your own machine, with the model provider you choose.
+
+[![Release](https://img.shields.io/github/v/release/ANetResearch/ANet-One?style=flat-square&color=E60000&label=release)](https://github.com/ANetResearch/ANet-One/releases/latest)
+[![License](https://img.shields.io/badge/license-Apache--2.0-111316?style=flat-square)](LICENSE)
+[![Platform](https://img.shields.io/badge/macOS-Apple%20silicon-111316?style=flat-square&logo=apple)](https://github.com/ANetResearch/ANet-One/releases/latest)
+[![Stars](https://img.shields.io/github/stars/ANetResearch/ANet-One?style=flat-square&color=111316)](https://github.com/ANetResearch/ANet-One/stargazers)
+
+[Download](#download) · [Quick start](#quick-start) · [Features](#features) · [Model providers](#model-providers) · [Development](docs/development.md) · [Issues](https://github.com/ANetResearch/ANet-One/issues)
 
 English | [简体中文](README.zh-CN.md)
 
-[**Download**](https://github.com/ANetResearch/ANet-One/releases) · [Office skills](delivery/workdesk/README.md)
-
 </div>
 
----
+<p align="center">
+  <img src="docs/assets/readme/hero.webp" alt="ANet One connects a desktop workbench, a terminal and a browser through one agent runtime" width="100%" />
+</p>
 
-## One workbench, three shapes
+## Latest news
 
-| Shape        | What it is                                                     |
-| ------------ | -------------------------------------------------------------- |
-| **Desktop**  | File tree, editor, embedded browser, terminal — in one window. |
-| **Browser**  | The same UI over HTTP, for working on a remote machine.        |
-| **Terminal** | A headless agent (`anet -p "…"`) for scripts, CI, and SSH.     |
+- **2026-12** ANet One 4.2.0: the first release of the new line. No account is required, models come from the provider you configure (with a gravitex preset), every online service is off unless you configure it, and the macOS build for Apple silicon is signed and notarised.
 
-All three share the same sessions and workspace. It edits files and runs commands,
-and it also keeps project ledgers, writes weekly reports, prepares handovers, and
-builds slide decks.
+## Why ANet One
 
-## Install
+Most AI coding tools are a chat box attached to an editor. ANet One is a workbench for work that takes more than one turn: it keeps projects, tasks, agents, tools and results in one place and lets several agents work on a goal while you stay in control of every step.
 
-From [Releases](https://github.com/ANetResearch/ANet-One/releases):
+- **Yours to run.** Everything runs on your machine or on servers you reach over SSH. There is no sign-in, no telemetry upload and no vendor service behind the product.
+- **Bring your own model.** Use the gravitex preset, any OpenAI-compatible or Anthropic-compatible endpoint, or a model service that your organisation operates.
+- **One runtime, three surfaces.** The desktop application, the web interface and the terminal interface share the same agent runtime, the same projects and the same history.
 
-| Platform              | File                                               |
-| --------------------- | -------------------------------------------------- |
-| macOS (Apple Silicon) | `.dmg`                                             |
-| Windows x64           | `.exe`                                             |
-| Linux x64             | `.AppImage`, `.deb`                                |
-| Terminal agent        | `anet-one-cli-<version>.tar.gz` (needs Node.js 24) |
+## Download
 
-```bash
-tar -xzf anet-one-cli-<version>.tar.gz
-node anet-one-cli.cjs -p "hello"
-```
+| Platform              | Package                                                                   | Notes                                                                |
+| --------------------- | ------------------------------------------------------------------------- | -------------------------------------------------------------------- |
+| macOS (Apple silicon) | [Latest `.dmg`](https://github.com/ANetResearch/ANet-One/releases/latest) | Signed with a Developer ID certificate and notarised by Apple        |
+| Linux, Windows        | [Build from source](docs/development.md)                                  | Desktop packages for these platforms are built with the same scripts |
 
-Keep `provider/` next to `anet-one-cli.cjs`; the agent reads its bundled config from there.
+Open the disk image and drag ANet One to Applications. Intel Macs are not supported.
 
-macOS builds are not notarized — on first launch, allow the app under
-**System Settings → Privacy & Security**. Intel Macs are not published; to build one:
-`pnpm --filter @anet/desktop exec electron-builder --mac --x64`.
+## Quick start
 
-## Connect a model
+1. **Install** the desktop application from the [latest release](https://github.com/ANetResearch/ANet-One/releases/latest).
+2. **Add a model provider.** On first launch ANet One opens _Settings > Model settings_. Choose **gravitex** under _Presets_ and paste your API key, or choose a custom provider and enter the base URL and key of any OpenAI-compatible or Anthropic-compatible service.
+3. **Open a project.** Pick a local folder, a Git worktree or a folder on a remote host over SSH.
+4. **Describe the task.** The agent plans, edits files, runs commands and tools, and asks before it does anything that needs your approval. Review the changes in the built-in diff and terminal views.
 
-Paste a token into **Settings → Model providers**. Any OpenAI- or
-Anthropic-compatible endpoint works. One channel is pre-filled so a token is all
-you need.
-
-## Office skills
-
-Plain Markdown under [`delivery/workdesk/`](delivery/workdesk/) — read them, change
-them, add your own.
-
-| Skill            | Input → output                                                   |
-| ---------------- | ---------------------------------------------------------------- |
-| `project-ledger` | Notes and chat logs → a task ledger with owners and blockers     |
-| `weekly-report`  | Scattered notes → a weekly report, fact separated from inference |
-| `handover`       | A project's history → a handover document                        |
-| `research-notes` | Links → an indexed library with a verification status per item   |
-| `one-pager`      | A long discussion → one page a decision-maker can act on         |
-| `deck`           | A conclusion plus evidence → an editable deck                    |
-| `concept-image`  | A described scene → a generated illustration                     |
-
-Each skill records where a number came from, and marks what it has not verified.
-
-## Network behavior
-
-No service this project operates is compiled in as a destination the app calls on
-its own. Remote control, session sharing, config fetch, and OAuth sign-in all
-resolve to an empty address until you set one, and make no request while empty. The
-one address that does ship is a model endpoint in the channel catalog. A test
-enforces this:
+The same runtime is available in a terminal:
 
 ```bash
-pnpm vitest run --project engineering packages/shared/test/noVendorEndpoints.test.ts
+anet-one                      # terminal interface in the current folder
+anet-one --web                # web interface on 127.0.0.1, opens a browser
+anet-one --web --host 0.0.0.0 # web interface on the local network, with an access token
+anet-one --help               # all options
 ```
+
+The command-line distribution is built from source with `pnpm build:anet-one`; see [Development](docs/development.md).
+
+## Features
+
+<table>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/readme/feature-agents.webp" alt="A lead agent delegating to four subagents" />
+      <h3>Agents that work together</h3>
+      <p>A lead agent splits a goal into subtasks and hands them to subagents, each with its own model, tools and context. Progress, approvals and results stay visible in one task view.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/readme/feature-workflows.webp" alt="A scheduled workflow with parallel steps" />
+      <h3>Workflows and automations</h3>
+      <p>Describe a repeatable process as a workflow that orchestrates several agents, run it on demand or on a schedule, and inspect every run step by step. Bots bring tasks in from Feishu, Telegram, WeChat or a webhook.</p>
+    </td>
+  </tr>
+  <tr>
+    <td width="50%" valign="top">
+      <img src="docs/assets/readme/feature-plugins.webp" alt="Plugins for documents, PDF, spreadsheets, slides, browser and design" />
+      <h3>Plugins, skills and MCP</h3>
+      <p>Built-in plugins produce Word documents, PDF reports, spreadsheets, presentations and designs, drive a browser, an Android emulator or an iOS simulator, and create new skills and plugins. Any MCP server can be added.</p>
+    </td>
+    <td width="50%" valign="top">
+      <img src="docs/assets/readme/feature-providers.webp" alt="Interchangeable model endpoints and a remote workspace over SSH" />
+      <h3>Your models, your machines</h3>
+      <p>Switch models per task or per subagent, mix providers, and keep keys in the system's secure storage. Work on local folders, Git worktrees, WSL or remote hosts over SSH.</p>
+    </td>
+  </tr>
+</table>
+
+Also included: ten interface languages (English by default), light and dark themes, a built-in terminal, diff review, Git integration, and a web client for the same workspace.
+
+## Model providers
+
+ANet One does not ship with a model service. Add one in _Settings > Model settings_:
+
+| Provider                    | API                                                              | What you enter       |
+| --------------------------- | ---------------------------------------------------------------- | -------------------- |
+| **gravitex** (preset)       | OpenAI-compatible Chat Completions, `https://api.gravitex.ai/v1` | API key              |
+| **Custom**                  | Any OpenAI-compatible or Anthropic-compatible endpoint           | Base URL and API key |
+| **ANet** (preset, optional) | The model service named by `ANET_ONE_MODEL_SERVICE_URL`          | API key              |
+
+The gravitex preset lists claude-sonnet-5-5, claude-opus-5-5, gpt-5.6-terra, gpt-5.6-sol, deepseek-v4.1-flash, qwen3.8-max and kimi-k3; other models are added to the provider in the usual way. The ANet preset appears only when a distribution configures its address.
+
+## Privacy and online services
+
+With nothing configured, ANet One contacts no service of its own: no account, no analytics, no crash upload. Features that need a server (update feed, conversation sharing, remote control, plugin marketplace catalogue, downloads for remote hosts and preinstalled tools) stay off until a distribution configures their address: the update feed at build time, the others in the environment. The variables are listed in [`.env.example`](.env.example) and explained in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
+
+## Architecture
+
+```mermaid
+flowchart LR
+  subgraph Surfaces
+    D[Desktop app<br/>Electron]
+    W[Web client<br/>browser]
+    T[Terminal UI]
+  end
+  subgraph Runtime[Agent runtime]
+    C[Core<br/>agents, tools, workflows]
+    P[Plugins, skills, MCP]
+  end
+  D --> H[Desktop host<br/>projects, sessions, storage]
+  W --> S[Server<br/>HTTP and WebSocket]
+  H --> C
+  S --> C
+  T --> C
+  C --> P
+  C --> M[(Model provider<br/>gravitex, custom, ANet)]
+  H -. SSH .-> R[Remote host<br/>same runtime]
+```
+
+| Directory                                              | Responsibility                                                           |
+| ------------------------------------------------------ | ------------------------------------------------------------------------ |
+| `packages/desktop`                                     | Electron main process, host, renderer and desktop packaging              |
+| `packages/ui`                                          | Shared React interface built on shadcn/ui                                |
+| `packages/web`, `packages/server`                      | Web client, HTTP and WebSocket server, remote connections                |
+| `packages/services`, `packages/shared`, `packages/rpc` | Services and persistence, shared protocols, RPC                          |
+| `packages/provider`, `packages/provider-node`          | Model provider catalogue and runtime                                     |
+| `apps/anet-one-cli`                                    | Agent runtime, tools, workflows, terminal interface and built-in plugins |
+| `docs/anet`                                            | How the source tree is maintained (Sphinx)                               |
 
 ## Build from source
 
-Node.js **24.14.0**, pnpm **10.33.2** (see [`mise.toml`](mise.toml)).
+Requirements: Git, Node.js 24.14.0 and pnpm 10.33.2 (see [`mise.toml`](mise.toml)).
 
 ```bash
-pnpm install
-pnpm run build:bootstrap
-pnpm run typecheck
-pnpm vitest run --project engineering               # desktop / web / shared
-pnpm --filter anet-cli run test                    # terminal agent
-pnpm dev:desktop        # run the desktop app
-pnpm dev:web            # run the browser UI
+git clone https://github.com/ANetResearch/ANet-One.git
+cd ANet-One
+pnpm bootstrap        # install dependencies and prepare local runtime assets
+pnpm dev:desktop      # run the desktop application from source
+pnpm dev:web          # run the web client and server
+pnpm bundle:desktop   # package the desktop application (macOS arm64 by default)
 ```
 
-Remote control, session sharing, and OAuth need a server of your own. Fill in
-[`.env.example`](.env.example) and rebuild; leave the keys empty and those features
-stay off.
+Signing and notarisation on macOS use `scripts/mac-*.sh`; see [docs/anet/fork/release.rst](docs/anet/fork/release.rst). The complete guide is in [docs/development.md](docs/development.md).
+
+## Documentation
+
+- [Development guide](docs/development.md): setup, running, packaging.
+- [Command-line usage](apps/anet-one-cli/docs/usage/README.md): models, non-interactive use, tools, evaluation.
+- [UI plugins](UI_PLUGIN.en.md): the page API and how to debug a plugin with the host.
+- [Maintaining the source tree](docs/anet/index.rst): the patch series, checks, brand rules, online services and releases.
+
+## Contributing
+
+Issues and pull requests are welcome. Please open an [issue](https://github.com/ANetResearch/ANet-One/issues) to discuss larger changes first. The source tree is maintained as a series of small, numbered patches; [docs/anet/fork/patches.rst](docs/anet/fork/patches.rst) explains how a change becomes a patch.
 
 ## License
 
-[Apache-2.0](LICENSE). A modified distribution of an upstream Apache-2.0 project;
-upstream notices are kept in [`LICENSE`](LICENSE) and
-[`THIRD-PARTY-NOTICES.md`](THIRD-PARTY-NOTICES.md).
+ANet One is released under the [Apache License 2.0](LICENSE). It is a modified distribution of an Apache-2.0 licensed upstream project; the derivation statement, data and execution risks, and third-party notices are in [NOTICE.md](NOTICE.md) and [THIRD-PARTY-NOTICES.md](THIRD-PARTY-NOTICES.md).
+
+<div align="center">
+  <sub>Maintained by <a href="https://agentnetwork.org.cn">Agent Network</a>.</sub>
+</div>

@@ -3,9 +3,9 @@ import {
   migrateLegacyModelProviderId,
   migrateLegacyOfficialModelId,
   modelSelectionSchema,
-  ANET_AGENT_PROVIDER,
+  ANET_ONE_AGENT_PROVIDER,
   type ModelSelection,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { normalizeBotCurrentOptions, normalizeBotDraftOptions } from "./config.js";
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -78,7 +78,7 @@ export function importLegacyBotState(value: unknown): unknown {
       {
         ...state,
         draftOptions: normalizeBotDraftOptions({
-          provider: ANET_AGENT_PROVIDER,
+          provider: ANET_ONE_AGENT_PROVIDER,
           modelSelection: migrateSelection(options),
           ...(typeof options.mode === "string" ? { mode: options.mode } : {}),
         }),

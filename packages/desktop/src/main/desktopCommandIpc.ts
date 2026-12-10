@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain } from "electron";
-import { DesktopCommandIds, PlatformChannels, type DesktopCommandId } from "@anet/shared";
+import { DesktopCommandIds, PlatformChannels, type DesktopCommandId } from "@anet-one/shared";
 
 export function registerDesktopCommandIpcHandler(options: {
   executeDesktopCommand: (

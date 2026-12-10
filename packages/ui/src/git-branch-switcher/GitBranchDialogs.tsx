@@ -15,9 +15,9 @@ import {
   type GitBranchSwitchAssistDialogStep,
   type GitBranchSwitchAssistState,
 } from "@/git-branch-switcher/switchAssist.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { FileDisplayInline } from "@/lib/fileDisplay.js";
-import { AlertCircleIcon, GitBranchIcon, LoaderIcon } from "lucide-react";
+import { AlertCircleIcon, GitBranchIcon, LoaderCircle } from "lucide-react";
 
 interface GitBranchCreateDialogProps {
   open: boolean;
@@ -38,7 +38,7 @@ export function GitBranchCreateDialog({
   onCancel,
   onSubmit,
 }: GitBranchCreateDialogProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
@@ -110,7 +110,7 @@ export function GitBranchCreateDialog({
               disabled={mutationPending || branchName.trim().length === 0}
               className="h-10 min-w-0 px-5"
             >
-              {mutationPending ? <LoaderIcon className="size-4 animate-spin" /> : null}
+              {mutationPending ? <LoaderCircle className="size-4 animate-spin" /> : null}
               {intl.formatMessage({
                 id: "git.branchSwitcher.createDialog.confirm",
               })}
@@ -147,7 +147,7 @@ export function GitBranchSwitchAssistDialog({
   onCommitMessageChange,
   onSubmit,
 }: GitBranchSwitchAssistDialogProps) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const numberFormatter = new Intl.NumberFormat(locale);
   const descriptionId =
     state?.issue.code === "untracked-changes-would-be-overwritten"
@@ -384,7 +384,7 @@ export function GitBranchSwitchAssistDialog({
                 disabled={mutationPending || (!hasIdentity && state.identity !== null)}
                 className="h-10 min-w-0 px-5"
               >
-                {mutationPending ? <LoaderIcon className="size-4 animate-spin" /> : null}
+                {mutationPending ? <LoaderCircle className="size-4 animate-spin" /> : null}
                 {intl.formatMessage({
                   id: "git.branchSwitcher.commitDialog.confirm",
                 })}

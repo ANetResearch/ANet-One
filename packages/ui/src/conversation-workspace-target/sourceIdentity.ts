@@ -1,4 +1,7 @@
-import { parseRemoteWorkspaceIdentity, type SourceServerWorkspaceHistoryEntry } from "@anet/shared";
+import {
+  parseRemoteWorkspaceIdentity,
+  type SourceServerWorkspaceHistoryEntry,
+} from "@anet-one/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 interface WorkspaceSourceResolutionOptions {

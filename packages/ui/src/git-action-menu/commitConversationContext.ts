@@ -1,4 +1,4 @@
-import type { GitCommitMessageConversationContext } from "@anet/shared";
+import type { GitCommitMessageConversationContext } from "@anet-one/shared";
 
 const MAX_COMMIT_CONVERSATION_MESSAGES = 12;
 const MAX_COMMIT_CONVERSATION_MESSAGE_CHARS = 600;
@@ -39,7 +39,10 @@ export function buildGitCommitMessageConversationContext(params: {
       continue;
     }
 
-    const content = clipConversationText(message.content, MAX_COMMIT_CONVERSATION_MESSAGE_CHARS);
+    const content = clipConversationText(
+      message.content,
+      MAX_COMMIT_CONVERSATION_MESSAGE_CHARS,
+    );
     const nextCost = content.length + message.role.length + 8;
     if (
       selectedMessages.length > 0 &&

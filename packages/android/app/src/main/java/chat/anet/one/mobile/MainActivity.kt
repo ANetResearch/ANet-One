@@ -17,7 +17,7 @@ import chat.anet.one.mobile.remote.RemoteControlRecentLink
 import chat.anet.one.mobile.remote.RemoteControlRecentLinksStore
 import chat.anet.one.mobile.remote.RemoteControlUrlPolicy
 import chat.anet.one.mobile.ui.RemoteControlApp
-import chat.anet.one.mobile.ui.theme.AnetmobileTheme
+import chat.anet.one.mobile.ui.theme.ANetOneMobileTheme
 
 class MainActivity : ComponentActivity() {
     private var remoteUrl by mutableStateOf<String?>(null)
@@ -36,7 +36,7 @@ class MainActivity : ComponentActivity() {
         launchRemoteUrl?.let { openRemoteUrl(it) }
 
         setContent {
-            AnetmobileTheme {
+            ANetOneMobileTheme {
                 RemoteControlApp(
                     remoteUrl = remoteUrl,
                     recentLinks = recentLinks,

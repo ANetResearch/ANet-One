@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { readFile, writeFile, rm } from "node:fs/promises";
 import { join } from "node:path";
 import { DatabaseSync } from "node:sqlite";
-import type { CommandEnvelope } from "@anet/shared/anet-protocol-v4";
+import type { CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 import { getE2EAppDataPaths } from "#e2e/helpers/desktop-app";
 import { createWorkerSelectionIntegration } from "#e2e/helpers/worker-selection-integration";
 
@@ -53,9 +53,7 @@ DatabaseSync.prototype.prepare = function(sql) {
       () => {},
     );
     const receipt = JSON.parse(await readFile(receiptPath, "utf8"));
-    const database = new DatabaseSync(join(homeDir, ".anet-one/cli/db/db.sqlite"), {
-      readOnly: true,
-    });
+    const database = new DatabaseSync(join(homeDir, ".anet-one/cli/db/db.sqlite"), { readOnly: true });
     try {
       const input = database.prepare("SELECT * FROM session_input WHERE id=?").get(receipt.inputId);
       assert.equal(input?.status, "admitted");

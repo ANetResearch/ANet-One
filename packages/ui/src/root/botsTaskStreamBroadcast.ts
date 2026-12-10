@@ -1,18 +1,18 @@
 import {
   BOT_TASK_STREAM_BROADCAST_CHANNEL,
-  type ANetStreamEvent,
+  type ANetOneStreamEvent,
   type BotTaskStreamBroadcastPayload,
-} from "@anet/shared";
-import type { BroadcastMessage } from "@anet/services";
+} from "@anet-one/shared";
+import type { BroadcastMessage } from "@anet-one/services";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import type { WindowTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
-function isANetStreamEvent(value: unknown): value is ANetStreamEvent {
+function isANetOneStreamEvent(value: unknown): value is ANetOneStreamEvent {
   if (typeof value !== "object" || value === null) {
     return false;
   }
-  const event = value as Partial<ANetStreamEvent>;
+  const event = value as Partial<ANetOneStreamEvent>;
   return typeof event.type === "string" && typeof event.taskId === "string";
 }
 
@@ -27,8 +27,9 @@ function isBotTaskStreamBroadcastPayload(
     typeof value.workspacePath === "string" &&
     typeof value.taskId === "string" &&
     typeof value.updatedAt === "number" &&
-    (value.workspaceIdentity === undefined || typeof value.workspaceIdentity === "string") &&
-    isANetStreamEvent(value.event) &&
+    (value.workspaceIdentity === undefined ||
+      typeof value.workspaceIdentity === "string") &&
+    isANetOneStreamEvent(value.event) &&
     value.event.taskId === value.taskId
   );
 }
@@ -50,7 +51,8 @@ export function resolveBotTaskStreamBroadcast(
   const hasOpenWorkspace = tabs.some(
     (tab) =>
       isWorkspaceTab(tab) &&
-      buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity) === targetWorkspaceKey,
+      buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity) ===
+        targetWorkspaceKey,
   );
   return hasOpenWorkspace ? message.payload : null;
 }

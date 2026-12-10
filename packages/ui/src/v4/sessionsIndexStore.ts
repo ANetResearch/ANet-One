@@ -9,9 +9,9 @@ import {
   type SessionSummary,
   type SessionsIndexTopicFrame,
   type TopicFrameDeliveryKind,
-} from "@anet/shared/anet-protocol-v4";
-import { isANetFileLockTimeoutError } from "@anet/shared";
-import { ANET_AGENT_RUNTIME_UNAVAILABLE_CODE } from "@anet/services";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import { isANetOneFileLockTimeoutError } from "@anet-one/shared";
+import { ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE } from "@anet-one/services";
 import { logger } from "@/logger.js";
 import type { SessionsIndexTransport } from "@/v4/agentSessionsIndexTransport.js";
 
@@ -41,7 +41,7 @@ const TRANSIENT_SUBSCRIBE_RETRY_DELAYS_MS = [250, 1_000, 3_000] as const;
 const ERROR_RECOVERY_RETRY_DELAYS_MS = [5_000, 15_000, 60_000] as const;
 
 function isTransientSubscribeError(error: unknown): boolean {
-  if (isANetFileLockTimeoutError(error)) {
+  if (isANetOneFileLockTimeoutError(error)) {
     return true;
   }
   const code =
@@ -63,7 +63,7 @@ function isRuntimeUnavailableError(error: unknown): boolean {
     typeof error === "object" &&
     error !== null &&
     "code" in error &&
-    (error as { code?: unknown }).code === ANET_AGENT_RUNTIME_UNAVAILABLE_CODE
+    (error as { code?: unknown }).code === ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE
   );
 }
 
@@ -600,7 +600,15 @@ export class SessionsIndexStore {
     this.state = EMPTY_SESSIONS_INDEX_STATE;
     this.cachedList = null;
     this.status = "error";
-    logger.warn(`[v4-sessions-index] recovery fail-closed: ${reasonCode}`);
+    // 同 conversationProjectionStore：原 logger.warn 在生产构建下 no-op。这里的终态还会把
+    // 整个任务列表清空成 EMPTY_SESSIONS_INDEX_STATE，影响面比单个会话更大，更需要在打包版留痕。
+    logger.lifecycle.warn("v4 sessions index recovery fail-closed", {
+      event: "v4.sessions_index.recovery.fail_closed",
+      module: "ui.v4.sessions_index_store",
+      reasonCode,
+      scheduleRetry: options.scheduleRetry !== false,
+      status: "error",
+    });
     if (transport && previousSubscriptionId) {
       void unsubscribeIgnoringFailure(transport, previousSubscriptionId);
     }

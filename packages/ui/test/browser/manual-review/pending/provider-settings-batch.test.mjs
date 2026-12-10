@@ -1,5 +1,5 @@
 import assert from "node:assert/strict";
-import { writeFile } from "node:fs/promises";
+import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { tmpdir } from "node:os";
 import { after, before, test } from "node:test";
@@ -59,7 +59,7 @@ after(async () => {
   await server?.close();
 });
 
-const artifacts = join(tmpdir(), "anet-provider-settings-batch");
+const artifacts = join(tmpdir(), "anet-one-provider-settings-batch");
 registerProviderPresentationCases(() => ({ browser, origin, artifacts }));
 registerProviderModelEditorCases(() => ({ browser, origin, artifacts }));
 registerProgressiveModelEditorCases(() => ({ browser, origin, artifacts }));
@@ -305,3 +305,144 @@ for (const [width, locale, theme] of [
     }
   });
 }
+for (const [width, locale, theme] of [
+  [390, "zh-CN", "light"],
+  [1200, "en-US", "dark"],
+])
+  test(`provider batch ${width}/${locale}/${theme}`, async () => {
+    await mkdir(artifacts, { recursive: true });
+    const page = await browser.newPage({ viewport: { width, height: 900 } });
+    const errors = [],
+      logs = [],
+      mutations = [];
+    page.on("pageerror", (e) => errors.push(String(e)));
+    page.on("console", (m) => logs.push(m.text()));
+    page.setDefaultTimeout(15000);
+    let failDelete = true;
+    await page.route("**/mutation", async (route) => {
+      const data = route.request().postDataJSON();
+      mutations.push(data);
+      const status = data.action === "delete" && failDelete ? 500 : 200;
+      if (data.action === "delete") failDelete = false;
+      await route.fulfill({ status, body: "{}", contentType: "application/json" });
+    });
+    try {
+      await page.goto(`${origin}fixture?${new URLSearchParams({ locale, theme })}`);
+      const template = page.getByTestId("model-provider-template-item-deepseek");
+      await template.waitFor();
+      assert.equal(
+        await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+        true,
+      );
+      await page.screenshot({ path: join(artifacts, `templates-${width}.png`) });
+      await template.click();
+      const toggle = page.getByTestId("model-provider-enabled-switch");
+      await toggle.waitFor();
+      assert.equal(await toggle.getAttribute("aria-checked"), "true");
+      assert.equal(await page.locator('[data-provider-status="ready"]').count(), 2);
+      await toggle.click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="model-provider-enabled-switch"]')
+            .getAttribute("aria-checked") === "false",
+      );
+      assert.equal(await page.locator('[data-provider-status="disabled"]').count(), 2);
+      const disabledTests = page.getByTitle(
+        locale === "zh-CN" ? "请先启用供应商" : "Enable the provider first",
+        { exact: true },
+      );
+      assert.ok((await disabledTests.count()) > 0);
+      assert.equal(await disabledTests.first().isDisabled(), true);
+      const save = mutations.find((m) => m.action === "save").payload;
+      assert.equal(save.enabledUpdate, false);
+      assert.equal(save.config.access.apiKey, "fixture-key");
+      assert.equal("enabled" in save.personalConfig, false);
+      await toggle.click();
+      await page.waitForFunction(
+        () =>
+          document
+            .querySelector('[data-testid="model-provider-enabled-switch"]')
+            .getAttribute("aria-checked") === "true",
+      );
+      const keyLink = page.getByRole("button", {
+        name: locale === "zh-CN" ? "获取 API Key" : "Get API key",
+        exact: true,
+      });
+      const allKeyLinks = page.getByRole("button", { name: /获取.*Key|Get.*[Kk]ey/ });
+      assert.equal(await allKeyLinks.count(), 1);
+      await keyLink.click();
+      assert.equal(
+        await page.getByTestId("opened").textContent(),
+        "https://platform.deepseek.com/api_keys",
+      );
+      const nav = page.getByRole("button", { name: "fixture", exact: true });
+      const before = await nav.boundingBox();
+      await page.mouse.move(before.x + before.width / 2, before.y + before.height / 2);
+      await page.mouse.down();
+      await page.mouse.move(before.x + before.width / 2 + 240, before.y + before.height / 2 + 8, {
+        steps: 8,
+      });
+      const during = await nav.boundingBox();
+      assert.ok(Math.abs(during.x - before.x) < 2, "horizontal drag must remain inside sidebar");
+      await page.mouse.up();
+      await page.getByTestId("model-provider-model-delete-button-2").click();
+      await page.getByRole("alert").waitFor();
+      assert.match(
+        await page.getByRole("alert").innerText(),
+        locale === "zh-CN" ? /删除失败/ : /delete/i,
+      );
+      await page
+        .getByRole("button", { name: locale === "zh-CN" ? "重试" : "Retry", exact: true })
+        .click();
+      await page.waitForFunction(
+        () => !document.querySelector('[data-testid="model-provider-model-delete-button-2"]'),
+      );
+      assert.match(
+        await page.locator('[data-provider-detail-feedback-state="success"]').last().innerText(),
+        locale === "zh-CN" ? /已删除/ : /deleted/i,
+      );
+      assert.equal(mutations.filter((m) => m.action === "delete").length, 2);
+      await page
+        .getByTitle(locale === "zh-CN" ? "测试模型" : "Test model", { exact: true })
+        .first()
+        .click();
+      const success = page
+        .locator('[data-provider-detail-feedback-state="success"]')
+        .filter({ hasText: locale === "zh-CN" ? "连接成功" : "connected" });
+      await success.waitFor();
+      assert.match(await success.innerText(), /Fixture Provider/);
+      const visual = await success.evaluate((node) => ({
+        color: getComputedStyle(node).color,
+        background: getComputedStyle(node).backgroundColor,
+        border: getComputedStyle(node).borderColor,
+      }));
+      assert.ok(visual.background !== "rgba(0, 0, 0, 0)");
+      assert.equal(
+        await success.evaluate(
+          (node) =>
+            node.classList.contains("text-success") &&
+            node.classList.contains("border-success/30") &&
+            node.classList.contains("bg-success/10"),
+        ),
+        true,
+      );
+      assert.equal(await success.locator("button").count(), 1);
+      await success.locator("button").click();
+      await success.waitFor({ state: "hidden" });
+      // 清空 Key 会触发异步草稿保存，放在独立操作完成后，避免与删除回归竞争保存门禁。
+      const keyInput = page.getByPlaceholder(locale === "zh-CN" ? "输入 API Key" : "Enter API key");
+      await keyInput.fill("");
+      assert.equal(await allKeyLinks.count(), 1);
+      await keyLink.click();
+      assert.equal(
+        await page.getByTestId("opened").textContent(),
+        "https://platform.deepseek.com/api_keys",
+      );
+      assert.deepEqual(errors, []);
+      await page.screenshot({ path: join(artifacts, `detail-${width}.png`) });
+    } finally {
+      await writeFile(join(artifacts, `${width}.log`), logs.concat(errors).join("\n"));
+      await page.close();
+    }
+  });

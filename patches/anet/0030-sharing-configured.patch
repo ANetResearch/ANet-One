@@ -1,0 +1,2574 @@
+Subject: Make conversation sharing a configured service, off by default
+
+Conversation sharing now reads the product services shareServiceOrigin
+and shareWebUrl (ANET_ONE_SHARE_SERVICE_ORIGIN, ANET_ONE_SHARE_WEB_URL),
+resolved from the runtime environment over the build-time product
+configuration. Both addresses are empty by default.
+
+Changed:
+- Build-time configuration writes the non-empty product service
+  addresses into one define (__ANET_ONE_PRODUCT_SERVICE_ENV_JSON__);
+  shared/env exposes resolveRuntimeANetOneProductServices, and
+  shared/conversation-share derives the API base and share page root.
+- Host: without both addresses the host registers
+  createUnsupportedConversationShareService, so publish, import
+  (PlatformChannels.ShareImport), preview and management reject with
+  feature_disabled and no request is made. With both addresses the HTTP
+  client targets <origin>/api/v1 and the share page root is used for
+  imported back-links.
+- Main computes the same availability and passes it to the renderer as
+  a window flag; IPlatformService.conversationShareAvailable gates the
+  header share menu and the Settings > Shares section.
+- The share HTTP client sends no credential; a 401 from a configured
+  service is shown as an authorization notice with a retry action.
+- The share landing page (packages/web/src/share, packages/web-share)
+  requests previews anonymously from the configured share origin, or
+  from its own origin when none is set; its home link points to the
+  product releases page.
+- The share unavailable message no longer suggests retrying later.
+
+Removed:
+- The vendor JWT token provider for sharing and the vendor default
+  share web URL.
+- The web share OAuth callback and login pages (ShareAuthPages), the
+  web share management page (packages/web/src/share-manage) and its
+  architecture policy entry, the landing page sign-in state and the
+  related manual-review scripts.
+- Settings share management sign-in prompt and its locale keys
+  (conversationShare.manage.login*) in all locales.
+
+Kept:
+- The share publishing, import and management features, the share
+  landing page renderer and the share mock route used by e2e specs.
+  The e2e team mock now configures both share addresses.
+
+Tests: new unit checks for the unconfigured state
+(conversationShareEndpoints, settingsPageConfigShares), a mock route
+check that requests carry no Authorization header, and updated
+build-time configuration and e2e mock environment tests.
+
+Files: 53 modified, 2 added; 13 removed files are listed in remove.txt
+---
+diff --git a/.env.example b/.env.example
+index 2d134c8a..5d181041 100644
+--- a/.env.example
++++ b/.env.example
+@@ -7,9 +7,11 @@ ZAI_BUSINESS_BASE_URL=https://api.z.ai
+ ZAI_OAUTH_CLIENT_ID=client_P8X5CMWmlaRO9gyO-KSqtg
+ ANET_ONE_CDN_BASE_URL=https://cdn-zcode.z.ai
+ 
+-# 导入会话的来源回链 base，不改变 API；保留 /cn/share，不含分享码。
+-# 修改 API origin 时同步修改此值，或删除此项以自动跟随 API origin；不要赋空值。
+-ANET_ONE_CONVERSATION_SHARE_WEB_URL=https://zcode.z.ai/cn/share
++# 会话分享服务（缺省为空：分享功能关闭，不显示入口，不发出请求）。两项都填写时启用。
++# 分享服务源：API 位于 <源>/api/v1/shares。分享页根地址：导入记录中的回链为 <根地址>/<分享码>，
++# 路径须为 /cn/share。请求不携带任何凭据。
++ANET_ONE_SHARE_SERVICE_ORIGIN=
++ANET_ONE_SHARE_WEB_URL=
+ # 远程资源完整覆盖地址，必须包含与运行版本匹配的版本号；删除此项可自动按版本推导。
+ ANET_ONE_REMOTE_ASSET_CDN_BASE_URL=https://cdn-zcode.z.ai/anet-one/electron/releases/3.14.0
+ 
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index d0b395e1..04affe64 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -1535,23 +1535,6 @@ modules:
+       contract: contract.ts
+       ui: .
+     owner: conversation
+-  # web-share-manage：由 architecture:adopt 登记
+-  - id: web-share-manage
+-    roots:
+-      - packages/web/src/share-manage
+-    managed: true
+-    requires:
+-      - shared
+-      - ui
+-      - web
+-      - web-auth
+-    publicEntrypoints:
+-      - packages/web/src/share-manage/index.ts
+-      - packages/web/src/share-manage/contract.ts
+-      - packages/web/src/share-manage/mockConversationShareManageClient.ts
+-    layers:
+-      ui: .
+-    owner: conversation
+   # managed-worktree-shared：由 architecture:adopt 登记
+   - id: managed-worktree-shared
+     roots:
+diff --git a/packages/desktop/src/main/desktopHostProcess.ts b/packages/desktop/src/main/desktopHostProcess.ts
+index f41dd4f2..d96b5af4 100644
+--- a/packages/desktop/src/main/desktopHostProcess.ts
++++ b/packages/desktop/src/main/desktopHostProcess.ts
+@@ -71,6 +71,8 @@ export interface WindowBootstrapOptions {
+   unavailableWorkspacePath?: string;
+   windowKind?: "main" | "update-status";
+   locale?: string;
++  /** 会话分享是否已配置（产品配置 shareServiceOrigin 与 shareWebUrl）；未配置时界面不提供分享入口。 */
++  conversationShareEnabled?: boolean;
+ }
+ 
+ export interface HostInitMessage {
+@@ -135,6 +137,10 @@ export function loadWindow(
+       unavailableWorkspacePath: bootstrap?.unavailableWorkspacePath,
+       windowKind: bootstrap?.windowKind,
+       locale: bootstrap?.locale,
++      conversationShare:
++        bootstrap?.conversationShareEnabled == null
++          ? undefined
++          : String(bootstrap.conversationShareEnabled),
+     }).filter((entry): entry is [string, string] => entry[1] != null),
+   );
+ 
+diff --git a/packages/desktop/src/main/desktopWindowLifecycle.ts b/packages/desktop/src/main/desktopWindowLifecycle.ts
+index c133dccd..86c8235b 100644
+--- a/packages/desktop/src/main/desktopWindowLifecycle.ts
++++ b/packages/desktop/src/main/desktopWindowLifecycle.ts
+@@ -88,6 +88,7 @@ export function createWindow(options: {
+       initialWorkspacePath: options.bootstrap?.initialWorkspacePath,
+       initialWorkspacePurpose: options.bootstrap?.initialWorkspacePurpose,
+       unavailableWorkspacePath: options.bootstrap?.unavailableWorkspacePath,
++      conversationShareEnabled: options.bootstrap?.conversationShareEnabled,
+     },
+     logger: options.logger,
+     deviceMid: options.deviceMid,
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index fd6bcfa0..e8f7fcbb 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -92,6 +92,8 @@ import {
+   ANET_ONE_PRODUCT_FLAVOR,
+   ANET_ONE_AUTO_UPDATE_ENABLED,
+   ANET_ONE_RELEASE_FEED_URL,
++  resolveConversationShareEndpoints,
++  resolveRuntimeANetOneProductServices,
+   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+   DEFAULT_LOCALE,
+   toZhOrEnLocale,
+@@ -693,6 +695,13 @@ mainMemoryDiagnosticsRegistry.register("app", () => ({
+   willDownloadListeners: session.defaultSession.listenerCount("will-download"),
+ }));
+ const hostProcessLocalEnv = loadHostProcessEnvFromLocalFiles();
++// 在线服务地址（产品配置）：进程环境变量 > 构建期写入值 > 空。Host 进程继承同一份环境
++// （本地 .env 叠加进程环境），因此 Main 与 Host 对功能是否开启的判断一致。
++const desktopProductServices = resolveRuntimeANetOneProductServices({
++  ...hostProcessLocalEnv,
++  ...process.env,
++});
++const conversationShareEnabled = resolveConversationShareEndpoints(desktopProductServices) !== null;
+ interface RuntimeProcessEnvPreparation {
+   patchPromise: Promise<Record<string, string>>;
+   fallbackPatch: Record<string, string>;
+@@ -2323,6 +2332,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
+       initialWorkspacePath: startupBootstrap.initialWorkspacePath,
+       initialWorkspacePurpose: startupBootstrap.initialWorkspacePurpose,
+       unavailableWorkspacePath: startupBootstrap.unavailableWorkspacePath,
++      conversationShareEnabled,
+     },
+     agentWarmupTargets: startupBootstrap.agentWarmupTargets,
+     // startupBootstrap 只标记 active workspace 是否不可用，但 local Host 会为所有
+diff --git a/packages/desktop/src/renderer/src/desktopPlatform.ts b/packages/desktop/src/renderer/src/desktopPlatform.ts
+index 407777d8..72f48182 100644
+--- a/packages/desktop/src/renderer/src/desktopPlatform.ts
++++ b/packages/desktop/src/renderer/src/desktopPlatform.ts
+@@ -12,6 +12,8 @@ import { createDesktopPluginSandboxPlatform } from "./plugin-sandbox/desktopPlug
+ 
+ export function createDesktopPlatform(options: {
+   isLocalDevelopmentRuntime: boolean;
++  /** Main 按产品配置判断的会话分享可用性。 */
++  conversationShareAvailable?: boolean;
+ }): IPlatformService {
+   return {
+     onAppControlNavigation: (handler) =>
+@@ -32,6 +34,7 @@ export function createDesktopPlatform(options: {
+     pluginSandbox: createDesktopPluginSandboxPlatform(),
+     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
+     isLocalDevelopmentRuntime: options.isLocalDevelopmentRuntime,
++    conversationShareAvailable: options.conversationShareAvailable === true,
+     selectDirectory: () => window.anetone.selectDirectory(),
+     updateDataBaseDir: (dataBaseDir) => window.anetone.updateDataBaseDir(dataBaseDir),
+     selectDirectories: () => window.anetone.selectDirectories(),
+diff --git a/packages/desktop/src/renderer/src/main.tsx b/packages/desktop/src/renderer/src/main.tsx
+index 361f5ed5..1a21e879 100644
+--- a/packages/desktop/src/renderer/src/main.tsx
++++ b/packages/desktop/src/renderer/src/main.tsx
+@@ -140,6 +140,8 @@ const initialWorkspaceAbsPath = readStringFlag("initialWorkspacePath");
+ const initialWorkspacePurpose = readStringFlag("initialWorkspacePurpose");
+ const unavailableWorkspacePath = readStringFlag("unavailableWorkspacePath");
+ const windowKind = readStringFlag("windowKind");
++// 在线服务是否已配置由 Main 按产品配置判断后写入窗口地址；缺省按未配置处理。
++const conversationShareAvailable = readBooleanFlag("conversationShare", false);
+ const initialLocaleFlag = readStringFlag("locale");
+ const initialLocale: Locale = isLocale(initialLocaleFlag) ? initialLocaleFlag : DEFAULT_LOCALE;
+ let baseServicesForRemoteSessions: IServiceAccessor | null = null;
+@@ -147,7 +149,10 @@ const pendingRemoteWorkspaceServicePorts: RemoteWorkspaceServicePortRegistration
+ // 登记对象 → attachment：释放通知只作用于当时那次登记；用 WeakMap 随 session 注销自动回收。
+ const remoteSessionAttachmentIds = new WeakMap<object, string>();
+ 
+-const desktopPlatform = createDesktopPlatform({ isLocalDevelopmentRuntime });
++const desktopPlatform = createDesktopPlatform({
++  isLocalDevelopmentRuntime,
++  conversationShareAvailable,
++});
+ const restartAfterCrash = () =>
+   desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
+ initializeDesktopLocalTtft(desktopPlatform);
+diff --git a/packages/desktop/test/codingPlanE2EMockEnv.test.ts b/packages/desktop/test/codingPlanE2EMockEnv.test.ts
+index bfd38cc0..20d97fdf 100644
+--- a/packages/desktop/test/codingPlanE2EMockEnv.test.ts
++++ b/packages/desktop/test/codingPlanE2EMockEnv.test.ts
+@@ -191,6 +191,17 @@ describe("Coding Plan E2E mock env", () => {
+     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(upgradeBaseUrl);
+     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(upgradeBaseUrl);
+     expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(upgradeBaseUrl);
++    // 分享 API 只由 team mock 承载；撤掉 team mock 时分享服务地址一并清除，分享回到未配置状态。
++    expect(environment.ANET_ONE_SHARE_SERVICE_ORIGIN).toBeUndefined();
++    expect(environment.ANET_ONE_SHARE_WEB_URL).toBeUndefined();
++  });
++
++  it("configures the share service on the team mock, which hosts the share API", () => {
++    const environment: Record<string, string | undefined> = {};
++    const teamBaseUrl = "http://127.0.0.1:43001";
++    applyCodingPlanTeamMockEnv(environment, teamBaseUrl);
++    expect(environment.ANET_ONE_SHARE_SERVICE_ORIGIN).toBe(teamBaseUrl);
++    expect(environment.ANET_ONE_SHARE_WEB_URL).toBe(`${teamBaseUrl}/cn/share`);
+   });
+ 
+   it("prepares the team mock for targeted login, provider transition, and off-peak cases", () => {
+diff --git a/packages/desktop/test/conversationShareMockRoute.test.ts b/packages/desktop/test/conversationShareMockRoute.test.ts
+index 4d49ed7f..b419abd7 100644
+--- a/packages/desktop/test/conversationShareMockRoute.test.ts
++++ b/packages/desktop/test/conversationShareMockRoute.test.ts
+@@ -70,6 +70,45 @@ it("分享 HTTP Mock 保留 multipart 文件字节和描述，校验真实上传
+   }
+ });
+ 
++it("分享 HTTP Mock 按无鉴权的自建服务处理不带凭据的请求", async () => {
++  const route = await createConversationShareMockRoute();
++  const server = createServer((request, response) => {
++    void route(request, response).catch((error) => {
++      response.writeHead(500);
++      response.end(String(error));
++    });
++  });
++  server.listen(0, "127.0.0.1");
++  await once(server, "listening");
++  const address = server.address();
++  if (!address || typeof address === "string") throw new Error("missing test server address");
++  const base = `http://127.0.0.1:${address.port}/api/v1/shares`;
++  try {
++    // 桌面端不发送任何凭据：能力发现、发布准备与管理列表都必须在没有 Authorization 头时可用。
++    const capabilities = await fetch(`${base}/capabilities`);
++    expect(capabilities.status).toBe(200);
++    const preparation = await fetch(`${base}/preparations`, {
++      method: "POST",
++      headers: { "Content-Type": "application/json" },
++      body: JSON.stringify({
++        client_request_id: "anonymous-owner",
++        title: "Anonymous owner",
++        schema_version: 1,
++        access_mode: "private",
++        payload_sha256: "b".repeat(64),
++        artifact_count: 0,
++      }),
++    });
++    expect(preparation.status).toBe(200);
++    const managed = await fetch(`${base}/mine?limit=20`);
++    expect(managed.status).toBe(200);
++  } finally {
++    await new Promise<void>((resolve, reject) =>
++      server.close((error) => (error ? reject(error) : resolve())),
++    );
++  }
++});
++
+ it("分享夹具装载失败在服务器监听前暴露，不留到首个 HTTP 请求", async () => {
+   const fixtureUrl = new URL(
+     "../../services/test/helpers/conversationShareMockApiClient.ts",
+diff --git a/packages/desktop/test/e2e/conversation-session/sharing/conversation-session-share-publish-import.test.ts b/packages/desktop/test/e2e/conversation-session/sharing/conversation-session-share-publish-import.test.ts
+index 8d5f4d4b..3882ce96 100644
+--- a/packages/desktop/test/e2e/conversation-session/sharing/conversation-session-share-publish-import.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/sharing/conversation-session-share-publish-import.test.ts
+@@ -238,8 +238,8 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
+       data: { share_ids: seededShareIds },
+     } = (await seed.json()) as { data: { share_ids: [string, string] } };
+ 
+-    // 已登录但列表请求认证失效：业务码 3213 走 HTTP 400，不触发 Host 全局登录失效流程，
+-    // 用来覆盖 signedIn 仍为 true 时页面必须有出口（重试）且重试后重新加载。
++    // 分享服务拒绝不带凭据的列表请求（业务码 3213）：页面显示授权被拒绝的说明，
++    // 必须有出口（重试），且重试后重新加载。
+     const failNext = await fetch(`${link.origin}/api/v1/shares/__e2e/fail-next-manage`, {
+       method: "POST",
+       headers: { "Content-Type": "application/json" },
+@@ -249,7 +249,7 @@ describe(`${CASE_MARKER}: Desktop local 分享发布与导入入口`, () => {
+ 
+     await $('[data-testid="task-settings-button"]').click();
+     await $('[data-testid="settings-section-nav-shares"]').click();
+-    await $('[data-testid="share-management"][data-state="login_required"]').waitForDisplayed({
++    await $('[data-testid="share-management"][data-state="unauthorized"]').waitForDisplayed({
+       timeout: 30_000,
+     });
+     await $('[data-testid="share-management-retry"]').click();
+diff --git a/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts b/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
+index b13ba928..2975c111 100644
+--- a/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
++++ b/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
+@@ -36,7 +36,7 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
+   "settings-ui-polish-ssh.test.ts",
+   "side-pane-tabs-responsive-interactions.test.ts",
+   "conversation-session-share-tool-presentation.test.ts",
+-  // 发布入口要求登录；遗漏此用例会播种匿名账号，连分享按钮都无法展示。
++  // 分享入口要求已配置分享服务；team mock 同时提供分享服务地址，遗漏此用例则分享按钮不会出现。
+   "conversation-session-share-publish-import.test.ts",
+   // 分享浮窗仅测 Desktop 交互，账号与套餐旁路请求必须留在本地。
+   "conversation-session-share-popover.test.ts",
+@@ -94,6 +94,13 @@ export function shouldPrepareCodingPlanTeamMock(specs: readonly string[]) {
+   });
+ }
+ 
++/**
++ * team mock 同时承载分享 API（conversation-share-mock-route）。分享服务地址缺省为空、功能关闭，
++ * 用例需要显式配置分享服务源与分享页地址，桌面端才注册真实分享服务并显示入口。
++ */
++const CONVERSATION_SHARE_SERVICE_ORIGIN_ENV = "ANET_ONE_SHARE_SERVICE_ORIGIN";
++const CONVERSATION_SHARE_WEB_URL_ENV = "ANET_ONE_SHARE_WEB_URL";
++
+ export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {
+   environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] = baseUrl;
+   environment.ANET_ONE_ENV = "test";
+@@ -102,6 +109,8 @@ export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, base
+   }
+   environment.ANET_ONE_BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
+   environment.BIGMODEL_USAGE_QUOTA_URL = `${baseUrl}/api/monitor/usage/quota/limit`;
++  environment[CONVERSATION_SHARE_SERVICE_ORIGIN_ENV] = baseUrl;
++  environment[CONVERSATION_SHARE_WEB_URL_ENV] = `${baseUrl}/cn/share`;
+ }
+ 
+ /**
+@@ -141,6 +150,8 @@ export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, base
+     ...CODING_PLAN_COMMON_ENV_KEYS,
+     "ANET_ONE_BIGMODEL_USAGE_QUOTA_URL",
+     "BIGMODEL_USAGE_QUOTA_URL",
++    CONVERSATION_SHARE_SERVICE_ORIGIN_ENV,
++    CONVERSATION_SHARE_WEB_URL_ENV,
+   ]);
+   if (environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] === baseUrl) {
+     delete environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV];
+@@ -182,7 +193,11 @@ function clearOwnedEnvironmentValues(
+   baseUrl: string,
+   keys: readonly string[],
+ ) {
+-  const ownedValues = new Set([baseUrl, `${baseUrl}/api/monitor/usage/quota/limit`]);
++  const ownedValues = new Set([
++    baseUrl,
++    `${baseUrl}/api/monitor/usage/quota/limit`,
++    `${baseUrl}/cn/share`,
++  ]);
+   for (const key of keys) {
+     if (ownedValues.has(environment[key] ?? "")) {
+       delete environment[key];
+diff --git a/packages/desktop/test/e2e/helpers/conversation-share-mock-route.ts b/packages/desktop/test/e2e/helpers/conversation-share-mock-route.ts
+index 46d36184..bd0c4917 100644
+--- a/packages/desktop/test/e2e/helpers/conversation-share-mock-route.ts
++++ b/packages/desktop/test/e2e/helpers/conversation-share-mock-route.ts
+@@ -1,7 +1,12 @@
+ import type { IncomingMessage, ServerResponse } from "node:http";
+ import type { ApiClient } from "@anet-one/shared";
+ 
+-/** 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。 */
++/**
++ * 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。
++ * 客户端不发送凭据，fake 按不做鉴权的自建分享服务处理：无 Authorization 头的请求属于同一个 owner。
++ */
++export const CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER = "e2e-anonymous-owner";
++
+ export async function createConversationShareMockRoute() {
+   // 根因：首个预检请求才加载契约 fake，Windows 冷加载会超过 UI 等待预算。
+   // 服务器监听前等待模块就绪；保留测试期 URL 装载，避免编入产品或越过 TS rootDir。
+@@ -16,6 +21,7 @@ export async function createConversationShareMockRoute() {
+     const origin = `http://${request.headers.host}`;
+     client ??= new ConversationShareMockApiClient({
+       shareBaseUrl: `${origin}/cn/share`,
++      anonymousOwnerToken: CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER,
+       contentBlockVersions: { workflow: 2, "tool-presentation": 1 },
+     });
+     const chunks: Buffer[] = [];
+diff --git a/packages/services/src/conversation-share/conversationShareArtifactSource.ts b/packages/services/src/conversation-share/conversationShareArtifactSource.ts
+index 477c45db..a166e9b2 100644
+--- a/packages/services/src/conversation-share/conversationShareArtifactSource.ts
++++ b/packages/services/src/conversation-share/conversationShareArtifactSource.ts
+@@ -64,7 +64,7 @@ function isRemoteInsideWorkspace(workspacePath: string, targetPath: string): boo
+ }
+ 
+ /**
+- * SSH/WSL/Docker 使用远端 fileService 完成 realpath/stat/range read；JWT 和 HTTP 上传仍留在 Desktop Host。
++ * SSH/WSL/Docker 使用远端 fileService 完成 realpath/stat/range read；HTTP 上传仍留在 Desktop Host。
+  */
+ export function createRemoteConversationShareArtifactSource(
+   fileService: Pick<IFileService, "readFileRange" | "resolvePath" | "stat">,
+diff --git a/packages/services/src/conversation-share/conversationShareHttpClient.ts b/packages/services/src/conversation-share/conversationShareHttpClient.ts
+index bac78f93..4f4d65b9 100644
+--- a/packages/services/src/conversation-share/conversationShareHttpClient.ts
++++ b/packages/services/src/conversation-share/conversationShareHttpClient.ts
+@@ -221,10 +221,14 @@ function normalizeRequestId(value: string | null | undefined): string | undefine
+   return trimmed && /^[A-Za-z0-9._:-]{1,128}$/u.test(trimmed) ? trimmed : undefined;
+ }
+ 
++/**
++ * 分享 HTTP 客户端。请求不携带任何凭据：分享服务的鉴权方案不在本分发范围内，
++ * 服务端返回 401 时按 authentication_required 归类，由调用方展示。
++ */
+ export interface ConversationShareHttpClientOptions {
+   apiClient: ApiClient;
++  /** 分享 API 根地址（产品配置 shareServiceOrigin + `/api/v1`）。 */
+   baseUrl: string;
+-  tokenProvider: () => Promise<string | null>;
+   timeoutMs?: number;
+   /** confirm 单次请求超时；缺省 2min。 */
+   confirmTimeoutMs?: number;
+@@ -241,14 +245,12 @@ function parseJson(text: string): unknown {
+ export class ConversationShareHttpClient {
+   private readonly apiClient: ApiClient;
+   private readonly baseUrl: string;
+-  private readonly tokenProvider: () => Promise<string | null>;
+   private readonly timeoutMs: number;
+   private readonly confirmTimeoutMs: number;
+ 
+   constructor(options: ConversationShareHttpClientOptions) {
+     this.apiClient = options.apiClient;
+     this.baseUrl = options.baseUrl;
+-    this.tokenProvider = options.tokenProvider;
+     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
+     this.confirmTimeoutMs = options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS;
+   }
+@@ -258,7 +260,6 @@ export class ConversationShareHttpClient {
+       "/shares/capabilities",
+       { method: "GET" },
+       conversationShareCapabilitiesWireSchema,
+-      "required",
+     );
+     const { capabilities, unsupportedArtifactTypes, unsupportedAccessModes } =
+       narrowConversationShareCapabilities(wire);
+@@ -282,7 +283,6 @@ export class ConversationShareHttpClient {
+       "/shares/preparations",
+       this.jsonRequest("POST", body),
+       conversationSharePreparationDataSchema,
+-      "required",
+     );
+   }
+ 
+@@ -306,7 +306,6 @@ export class ConversationShareHttpClient {
+       `/shares/preparations/${encodeURIComponent(preparationId)}/artifacts`,
+       { method: "POST", body: form },
+       conversationShareArtifactUploadDataSchema,
+-      "required",
+       computeUploadTimeoutMs(file.size, this.timeoutMs),
+     );
+   }
+@@ -320,7 +319,6 @@ export class ConversationShareHttpClient {
+       `/shares/preparations/${encodeURIComponent(preparationId)}/confirm`,
+       this.jsonRequest("POST", body),
+       conversationShareConfirmDataSchema,
+-      "required",
+       this.confirmTimeoutMs,
+     );
+   }
+@@ -330,7 +328,6 @@ export class ConversationShareHttpClient {
+       `/shares/${encodeURIComponent(shareCode)}/preview`,
+       { method: "GET" },
+       conversationSharePreviewDataSchema,
+-      "optional",
+     );
+     this.assertSupportedSchemaVersion(wire.schema_version, "preview");
+     const decoded = this.decodeRows(wire.rows, "preview");
+@@ -346,9 +343,6 @@ export class ConversationShareHttpClient {
+       `/shares/${encodeURIComponent(shareCode)}/continuation`,
+       this.jsonRequest("POST", body),
+       conversationShareContinuationDataSchema,
+-      // public_importable 分享的 continuation 由 share code + client request id 授权，
+-      // 不应因为 ANet One 本地没有登录态而在请求发出前被客户端拦截。
+-      "optional",
+     );
+     this.assertSupportedSchemaVersion(wire.schema_version, "continuation");
+     // 完整性对服务端原样发来的值校验，不对解析产物——否则发布端加一个 optional 字段就会
+@@ -408,7 +402,7 @@ export class ConversationShareHttpClient {
+     return decoded;
+   }
+ 
+-  /** 当前登录账号未过期的 active/revoked 分享；cursor 原样回传服务端的 next_cursor。 */
++  /** 服务端认定的当前用户未过期的 active/revoked 分享；cursor 原样回传服务端的 next_cursor。 */
+   listManagedShares(cursor?: string): Promise<ConversationShareManagedList> {
+     const query = new URLSearchParams({ limit: String(CONVERSATION_SHARE_MANAGE_PAGE_SIZE) });
+     if (cursor) query.set("cursor", cursor);
+@@ -416,7 +410,6 @@ export class ConversationShareHttpClient {
+       `/shares/mine?${query.toString()}`,
+       { method: "GET" },
+       conversationShareManagedListSchema,
+-      "required",
+     );
+   }
+ 
+@@ -425,7 +418,6 @@ export class ConversationShareHttpClient {
+       `/shares/mine/${encodeURIComponent(shareId)}/revoke`,
+       { method: "POST" },
+       conversationShareManagedItemSchema,
+-      "required",
+     );
+   }
+ 
+@@ -434,7 +426,6 @@ export class ConversationShareHttpClient {
+       `/shares/mine/${encodeURIComponent(shareId)}/restore`,
+       { method: "POST" },
+       conversationShareManagedItemSchema,
+-      "required",
+     );
+   }
+ 
+@@ -444,7 +435,6 @@ export class ConversationShareHttpClient {
+       `/shares/mine/${encodeURIComponent(shareId)}`,
+       { method: "DELETE" },
+       z.unknown(),
+-      "required",
+     );
+   }
+ 
+@@ -460,22 +450,11 @@ export class ConversationShareHttpClient {
+     path: string,
+     init: ApiRequestInit,
+     dataSchema: z.ZodType<T>,
+-    auth: "required" | "optional",
+     timeoutMsOverride?: number,
+   ): Promise<T> {
+-    const token = (await this.tokenProvider())?.trim() || null;
+-    if (auth === "required" && !token) {
+-      throw new ConversationShareClientError({
+-        kind: "authentication_required",
+-        message: "Conversation share authentication required",
+-        status: 401,
+-      });
+-    }
+-
+     // ApiClient 会兜底注入 request id；在这里先生成并保留同一个值，确保非标准 ApiClient
+     //（例如远端 Host facade 或测试替身）也能把请求 ID 和服务端响应关联起来。
+     const headers = withRequestIdHeader(init.headers);
+-    if (token) headers.set("Authorization", `Bearer ${token}`);
+     const url = joinUrl(this.baseUrl, path);
+     const clientRequestId = normalizeRequestId(headers.get(REQUEST_ID_HEADER_NAME));
+     let response: Response;
+diff --git a/packages/services/src/conversation-share/conversationShareService.ts b/packages/services/src/conversation-share/conversationShareService.ts
+index 3718bb3e..8913e14e 100644
+--- a/packages/services/src/conversation-share/conversationShareService.ts
++++ b/packages/services/src/conversation-share/conversationShareService.ts
+@@ -25,7 +25,6 @@ import {
+   type ConversationPreviewArtifactCandidate,
+   localizeConversationShareUrl,
+   resolveConversationShareTtlOptions,
+-  resolveRuntimeANetOneEndpointOrigin,
+   toZhOrEnLocale,
+ } from "@anet-one/shared";
+ import {
+@@ -332,8 +331,8 @@ export interface ConversationShareServiceOptions {
+   /** 单个 artifact 下载的超时（含读 body）；缺省 120s。 */
+   downloadTimeoutMs?: number;
+   conversationWorkspaceRoot?: string;
+-  /** 只由 Desktop Host 注入的 canonical share 页面根地址。 */
+-  shareWebUrl?: string;
++  /** 分享页根地址（产品配置 shareWebUrl）；导入记录中的分享链接为 `<shareWebUrl>/<code>`。 */
++  shareWebUrl: string;
+   logger?: ServiceLogger;
+ }
+ 
+@@ -1045,15 +1044,8 @@ export class ConversationShareService implements IConversationShareService {
+     this.downloadTimeoutMs = options.downloadTimeoutMs ?? DOWNLOAD_TIMEOUT_MS;
+     this.conversationWorkspaceRoot =
+       options.conversationWorkspaceRoot ?? getConversationWorkspaceDir();
+-    // 兜底写死生产站 https://zcode.z.ai/cn/share，于是测试环境（API base 走
+-    // 配置的 ANet One origin）导入后回链仍指向生产站，点分割线打开的是另一个环境的分享。
+-    // 改用与 API base 同一个环境解析器（buildRuntimeANetOneApiUrl 也走它），保证同环境。
+-    // 优先级不变：显式 option > ANET_ONE_CONVERSATION_SHARE_WEB_URL > 按环境推导。
+-    this.shareWebUrl = (
+-      options.shareWebUrl ??
+-      process.env.ANET_ONE_CONVERSATION_SHARE_WEB_URL ??
+-      `${resolveRuntimeANetOneEndpointOrigin(process.env)}/cn/share`
+-    ).replace(/\/+$/u, "");
++    // 分享页地址只来自产品配置，与 API 根地址同源配置，没有指向第三方站点的兜底值。
++    this.shareWebUrl = options.shareWebUrl.replace(/\/+$/u, "");
+     this.importIndexPath = join(this.conversationWorkspaceRoot, ".anet-one-share-imports.json");
+     this.logger = options.logger ?? createServiceLogger("conversation-share");
+     this.completedImportsLoaded = this.loadCompletedImportIndex();
+diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 9153673d..2f71ecaf 100644
+--- a/packages/services/src/node.ts
++++ b/packages/services/src/node.ts
+@@ -662,7 +662,8 @@ import {
+   anetOneAccountAccessSchema,
+   anetOneProviderAccountAccessSchema,
+   ANET_ONE_VERSION,
+-  buildRuntimeANetOneApiUrl,
++  resolveConversationShareEndpoints,
++  resolveRuntimeANetOneProductServices,
+ } from "@anet-one/shared";
+ 
+ // 这些 conversation-share 实现依赖 Node 文件系统；仅通过 @anet-one/services/node 暴露，
+@@ -2892,30 +2893,32 @@ export function createLocalServices(options: {
+     authorizeLocalMediaPreviewPath: options?.authorizeLocalMediaPreviewPath,
+     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
+   });
+-  const conversationShareClient = new ConversationShareHttpClient({
+-    // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
+-    // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
+-    apiClient,
+-    baseUrl: buildRuntimeANetOneApiUrl(process.env, "/api/v1"),
+-    tokenProvider: async (): Promise<string | null> => {
+-      const activeProvider = await oauthCredentialRepo.getActiveProvider();
+-      if (!activeProvider) {
+-        return null;
+-      }
+-      const tokenSet = await oauthCredentialRepo.loadTokenSet(activeProvider);
+-      return tokenSet?.anetOneJwtToken ?? tokenSet?.accessToken ?? null;
+-    },
+-  });
++  // 分享服务地址来自产品配置（ANET_ONE_SHARE_SERVICE_ORIGIN / ANET_ONE_SHARE_WEB_URL），缺省为空。
++  // 未配置时注册不支持的实现：入口隐藏、导入报告不可用，不发出任何请求。
++  // 已配置时请求不携带任何凭据；分享服务的鉴权方案不在本分发范围内，由服务端自行决定是否放行。
++  const conversationShareEndpoints = resolveConversationShareEndpoints(
++    resolveRuntimeANetOneProductServices(process.env),
++  );
+   const conversationShareService: IConversationShareServiceType = isDesktopAttachedRemote
+     ? createUnsupportedConversationShareService({
+         message: "Conversation publishing is not available for remote workspaces",
+       })
+-    : new ConversationShareService({
+-        anetOneAgentService,
+-        anetOneSessionService,
+-        client: conversationShareClient,
+-        artifactSource: createLocalConversationShareArtifactSource(),
+-      });
++    : !conversationShareEndpoints
++      ? createUnsupportedConversationShareService({
++          message: "Conversation sharing is not configured in this distribution",
++        })
++      : new ConversationShareService({
++          anetOneAgentService,
++          anetOneSessionService,
++          // 分享运行时始终走真实 API；测试/Mock 场景应在 service 单测或 Web fixture 中显式注入，
++          // 不能让开发环境默认生成仅存在于进程内存的 mock-share 链接。
++          client: new ConversationShareHttpClient({
++            apiClient,
++            baseUrl: conversationShareEndpoints.apiBaseUrl,
++          }),
++          artifactSource: createLocalConversationShareArtifactSource(),
++          shareWebUrl: conversationShareEndpoints.shareWebUrl,
++        });
+   // 注册链上的懒工厂（如 OffPeak）会各自创建 tasks-index sqlite repo；先收集到本数组，
+   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
+   const sqliteReposToClose: Array<{ close(): void }> = [];
+diff --git a/packages/services/test/helpers/conversationShareMockApiClient.ts b/packages/services/test/helpers/conversationShareMockApiClient.ts
+index 5419e363..9e7adc79 100644
+--- a/packages/services/test/helpers/conversationShareMockApiClient.ts
++++ b/packages/services/test/helpers/conversationShareMockApiClient.ts
+@@ -51,6 +51,11 @@ export interface ConversationShareMockApiClientOptions {
+   /** 创建者可选的有效期范围；null 模拟未声明范围的旧服务端。默认 1 小时至 30 天。 */
+   ttlRange?: { minMs: number; maxMs: number } | null;
+   authenticatedToken?: string;
++  /**
++   * 模拟不做鉴权的自建分享服务：没有 Authorization 头的请求按这个 owner 处理。
++   * 客户端不发送任何凭据，E2E 用它跑通发布、管理与导入。
++   */
++  anonymousOwnerToken?: string;
+   shareBaseUrl?: string;
+   scenario?: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
+   confirmSafetyCheckPendingAttempts?: number;
+@@ -153,6 +158,7 @@ export class ConversationShareMockApiClient implements ApiClient {
+   private readonly ttlMs: number;
+   private readonly ttlRange: { minMs: number; maxMs: number } | null;
+   private readonly shareBaseUrl: string;
++  private readonly anonymousOwnerToken: string | null;
+   private readonly scenario: Partial<Record<MockRoute, ConversationShareMockRouteError>>;
+   private readonly confirmSafetyCheckPendingAttempts: number;
+   /** 仅 E2E：下一次管理路由请求返回的一次性失败，消费后清空。 */
+@@ -190,9 +196,10 @@ export class ConversationShareMockApiClient implements ApiClient {
+     // Mock 生成的链接必须指向当前可运行的 share 页面；示例域名会让本地发布结果变成不可访问的假链接。
+     this.shareBaseUrl = (
+       options.shareBaseUrl ??
+-      process.env.ANET_ONE_CONVERSATION_SHARE_WEB_URL ??
++      process.env.ANET_ONE_SHARE_WEB_URL ??
+       "http://127.0.0.1:5173/cn/share"
+     ).replace(/\/+$/u, "");
++    this.anonymousOwnerToken = options.anonymousOwnerToken?.trim() || null;
+     this.scenario = options.scenario ?? {};
+   }
+ 
+@@ -278,8 +285,12 @@ export class ConversationShareMockApiClient implements ApiClient {
+     return injected ? failure(injected) : handler();
+   }
+ 
++  private readToken(init?: ApiRequestInit): string | null {
++    return parseBearer(init) ?? this.anonymousOwnerToken;
++  }
++
+   private requireToken(init?: ApiRequestInit): string | Response {
+-    const token = parseBearer(init);
++    const token = this.readToken(init);
+     return token ?? new Response(null, { status: 401 });
+   }
+ 
+@@ -536,7 +547,7 @@ export class ConversationShareMockApiClient implements ApiClient {
+   private async getPreview(shareCode: string, init?: ApiRequestInit): Promise<Response> {
+     const share = this.availableShare(shareCode);
+     if (share instanceof Response) return share;
+-    const token = parseBearer(init);
++    const token = this.readToken(init);
+     if (share.accessMode === "private" && token !== share.ownerToken) {
+       return failure({ status: 404, code: 3211, msg: "share not found" });
+     }
+diff --git a/packages/shared/src/conversation-share.ts b/packages/shared/src/conversation-share.ts
+index 14f5cda7..71effa25 100644
+--- a/packages/shared/src/conversation-share.ts
++++ b/packages/shared/src/conversation-share.ts
+@@ -4,6 +4,7 @@ import {
+   SHARE_CONTENT_LIMITS,
+ } from "./conversation-share-content.js";
+ 
++import type { ANetOneProductServices } from "./anetOneProduct.js";
+ import { toZhOrEnLocale } from "./locale.js";
+ import type { Locale } from "./protocol.js";
+ import {
+@@ -56,6 +57,40 @@ export function localizeConversationShareUrl(shareUrl: string, locale: Locale):
+   return url.toString();
+ }
+ 
++/** 已配置的分享服务地址：API 根地址与分享页根地址。 */
++export interface ConversationShareEndpoints {
++  /** 分享 API 根地址，形如 `https://share.example.com/api/v1`。 */
++  apiBaseUrl: string;
++  /** 分享页根地址；导入记录中的分享链接为 `<shareWebUrl>/<code>`。 */
++  shareWebUrl: string;
++}
++
++function readHttpEndpoint(value: string): string | null {
++  const trimmed = value.trim();
++  if (!trimmed) return null;
++  try {
++    const url = new URL(trimmed);
++    return url.protocol === "https:" || url.protocol === "http:"
++      ? trimmed.replace(/\/+$/u, "")
++      : null;
++  } catch {
++    return null;
++  }
++}
++
++/**
++ * 由产品配置得到分享服务地址。分享服务源（shareServiceOrigin）与分享页地址（shareWebUrl）
++ * 都是 http(s) 绝对地址时才返回；任一未配置时返回 null，分享功能关闭且不发出请求。
++ */
++export function resolveConversationShareEndpoints(
++  services: Pick<ANetOneProductServices, "shareServiceOrigin" | "shareWebUrl">,
++): ConversationShareEndpoints | null {
++  const origin = readHttpEndpoint(services.shareServiceOrigin);
++  const shareWebUrl = readHttpEndpoint(services.shareWebUrl);
++  if (!origin || !shareWebUrl) return null;
++  return { apiBaseUrl: `${origin}/api/v1`, shareWebUrl };
++}
++
+ export const conversationShareAccessModeSchema = z.enum([
+   "private",
+   "public_readonly",
+diff --git a/packages/shared/src/env.ts b/packages/shared/src/env.ts
+index e9c67235..eb8fa373 100644
+--- a/packages/shared/src/env.ts
++++ b/packages/shared/src/env.ts
+@@ -1,3 +1,4 @@
++import { resolveANetOneProductServices, type ANetOneProductServices } from "./anetOneProduct.js";
+ import type { ANetOneRuntimeEnv } from "./runtimeEnv.js";
+ 
+ export type ANetOneEnv = "test" | "production";
+@@ -10,6 +11,7 @@ declare const __ANET_ONE_ENV__: string;
+ declare const __ANET_ONE_PRODUCT_FLAVOR__: string;
+ declare const __ANET_ONE_AUTO_UPDATE_ENABLED__: boolean;
+ declare const __ANET_ONE_RELEASE_FEED_URL__: string;
++declare const __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__: string;
+ 
+ export function normalizeANetOneEnv(value: string | undefined): ANetOneEnv {
+   return value?.trim().toLowerCase() === "production" ? "production" : "test";
+@@ -61,6 +63,48 @@ export const ANET_ONE_AUTO_UPDATE_ENABLED: boolean =
+ export const ANET_ONE_RELEASE_FEED_URL: string =
+   typeof __ANET_ONE_RELEASE_FEED_URL__ !== "undefined" ? __ANET_ONE_RELEASE_FEED_URL__ : "";
+ 
++function parseBuildProductServiceEnv(json: string | undefined): Readonly<Record<string, string>> {
++  if (!json) return {};
++  try {
++    const parsed: unknown = JSON.parse(json);
++    if (!parsed || typeof parsed !== "object" || Array.isArray(parsed)) return {};
++    return Object.freeze(
++      Object.fromEntries(
++        Object.entries(parsed).filter(
++          (entry): entry is [string, string] => typeof entry[1] === "string",
++        ),
++      ),
++    );
++  } catch {
++    return {};
++  }
++}
++
++/**
++ * 构建期写入的在线服务地址，键为 ANET_ONE_PRODUCT_SERVICE_ENV 中的环境变量名；构建时未设置的服务不出现。
++ * 打包后的应用没有构建环境，这些值就是它的缺省地址。
++ */
++export const ANET_ONE_BUILD_PRODUCT_SERVICE_ENV: Readonly<Record<string, string>> =
++  parseBuildProductServiceEnv(
++    typeof __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__ !== "undefined"
++      ? __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__
++      : undefined,
++  );
++
++/**
++ * 运行时的在线服务地址：进程环境变量优先，其次是构建期写入的值，都没有时为空（对应功能关闭）。
++ * 环境变量显式设为空字符串时，即使构建期写入了地址，该服务也关闭。
++ */
++export function resolveRuntimeANetOneProductServices(
++  env: Record<string, string | undefined> = {},
++): ANetOneProductServices {
++  const merged: Record<string, string> = { ...ANET_ONE_BUILD_PRODUCT_SERVICE_ENV };
++  for (const [key, value] of Object.entries(env)) {
++    if (typeof value === "string") merged[key] = value;
++  }
++  return resolveANetOneProductServices(merged);
++}
++
+ /** 将本地运行态与编译期 ANET_ONE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
+ export function mapANetOneEnvToArmsRumEnv(runtimeEnv: ANetOneRuntimeEnv): ArmsRumEnv {
+   return runtimeEnv !== "development" && ANET_ONE_ENV === "production" ? "prod" : "local";
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 8eba0920..70be6d09 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -87,6 +87,8 @@ export {
+   RUNTIME_ANET_ONE_DEBUG,
+   ANET_ONE_AUTO_UPDATE_ENABLED,
+   ANET_ONE_RELEASE_FEED_URL,
++  ANET_ONE_BUILD_PRODUCT_SERVICE_ENV,
++  resolveRuntimeANetOneProductServices,
+   mapANetOneEnvToArmsRumEnv,
+   normalizeANetOneEnv,
+   normalizeANetOneProductFlavor,
+diff --git a/packages/shared/src/platform.ts b/packages/shared/src/platform.ts
+index e07da2fe..7e6963b7 100644
+--- a/packages/shared/src/platform.ts
++++ b/packages/shared/src/platform.ts
+@@ -1370,6 +1370,12 @@ export interface IPlatformService {
+   /** 是否为本地开发运行形态；桌面端用 !app.isPackaged 注入，Web 端可省略。 */
+   isLocalDevelopmentRuntime?: boolean;
+ 
++  /**
++   * 会话分享是否可用：本分发配置了分享服务（产品配置 shareServiceOrigin 与 shareWebUrl）。
++   * 未配置或省略时，界面不提供分享入口与设置页「分享」分区。
++   */
++  conversationShareAvailable?: boolean;
++
+   /** 设置文件由桌面菜单命令更新后的通知，renderer 用于刷新 settings snapshot。 */
+   onSettingsChanged?(callback: () => void): () => void;
+ 
+diff --git a/packages/shared/test/conversationShareEndpoints.test.ts b/packages/shared/test/conversationShareEndpoints.test.ts
+new file mode 100644
+index 00000000..a5c08676
+--- /dev/null
++++ b/packages/shared/test/conversationShareEndpoints.test.ts
+@@ -0,0 +1,52 @@
++import { describe, expect, it } from "vitest";
++import { ANET_ONE_PRODUCT_SERVICE_DEFAULTS } from "../src/anetOneProduct";
++import { resolveConversationShareEndpoints } from "../src/conversation-share";
++import { resolveRuntimeANetOneProductServices } from "../src/env";
++
++describe("conversation share endpoints", () => {
++  it("leaves sharing off when the distribution configures no share service", () => {
++    expect(resolveConversationShareEndpoints(ANET_ONE_PRODUCT_SERVICE_DEFAULTS)).toBeNull();
++    expect(resolveConversationShareEndpoints(resolveRuntimeANetOneProductServices({}))).toBeNull();
++  });
++
++  it("requires both the service origin and the share page address", () => {
++    expect(
++      resolveConversationShareEndpoints({
++        shareServiceOrigin: "https://share.example.com",
++        shareWebUrl: "",
++      }),
++    ).toBeNull();
++    expect(
++      resolveConversationShareEndpoints({
++        shareServiceOrigin: "",
++        shareWebUrl: "https://share.example.com/cn/share",
++      }),
++    ).toBeNull();
++  });
++
++  it("accepts only absolute http(s) addresses", () => {
++    expect(
++      resolveConversationShareEndpoints({
++        shareServiceOrigin: "wss://share.example.com",
++        shareWebUrl: "https://share.example.com/cn/share",
++      }),
++    ).toBeNull();
++    expect(
++      resolveConversationShareEndpoints({
++        shareServiceOrigin: "share.example.com",
++        shareWebUrl: "https://share.example.com/cn/share",
++      }),
++    ).toBeNull();
++  });
++
++  it("derives the API base and the share page root from the configured addresses", () => {
++    const services = resolveRuntimeANetOneProductServices({
++      ANET_ONE_SHARE_SERVICE_ORIGIN: " https://share.example.com/ ",
++      ANET_ONE_SHARE_WEB_URL: "https://share.example.com/cn/share/",
++    });
++    expect(resolveConversationShareEndpoints(services)).toEqual({
++      apiBaseUrl: "https://share.example.com/api/v1",
++      shareWebUrl: "https://share.example.com/cn/share",
++    });
++  });
++});
+diff --git a/packages/ui/src/SettingsPage.tsx b/packages/ui/src/SettingsPage.tsx
+index 9aa72ab8..e34fcfca 100644
+--- a/packages/ui/src/SettingsPage.tsx
++++ b/packages/ui/src/SettingsPage.tsx
+@@ -228,18 +228,20 @@ export function SettingsPage({
+   user?: UserInfo | null;
+ }) {
+   const { intl, localePreference, setLocalePreference } = useANetOneIntl();
++  const platform = usePlatform();
++  const conversationShareAvailable = platform.conversationShareAvailable === true;
+   const { settingsSectionGroups, settingsSections } = useMemo(
+     () =>
+       createSettingsPageConfig({
+         isDesktop: Boolean(isDesktop),
+         isMacDesktop: Boolean(isMacDesktop),
+         isWindowsDesktop: Boolean(isWindowsDesktop),
++        conversationShareAvailable,
+       }),
+-    [isDesktop, isMacDesktop, isWindowsDesktop],
++    [conversationShareAvailable, isDesktop, isMacDesktop, isWindowsDesktop],
+   );
+   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
+   const usesInlineWindowControls = Boolean(isWindowsDesktop || isLinuxDesktop);
+-  const platform = usePlatform();
+   const remoteWorkspaceController = useOptionalRemoteWorkspaceController();
+   const [activeSection, setActiveSection] = useState<SettingsSectionId>(() => {
+     const initialSection = consumeInitialSettingsSection("general");
+@@ -1814,11 +1816,7 @@ export function SettingsPage({
+                               <ArchiveManagement />
+                             </div>
+                           ) : activeSection === "shares" ? (
+-                            <SettingsShareManagement
+-                              signedIn={Boolean(user)}
+-                              onLogin={onLogin}
+-                              onOpenTask={onOpenTask}
+-                            />
++                            <SettingsShareManagement onOpenTask={onOpenTask} />
+                           ) : activeSection === "worktrees" && isDesktop ? (
+                             <WorktreesSettingsSection
+                               key={`worktrees:${settingsSectionNavigationVersion}`}
+diff --git a/packages/ui/src/WorkspaceHeader.tsx b/packages/ui/src/WorkspaceHeader.tsx
+index 2cdaa809..fb2c77a3 100644
+--- a/packages/ui/src/WorkspaceHeader.tsx
++++ b/packages/ui/src/WorkspaceHeader.tsx
+@@ -6,7 +6,6 @@ import type {
+   EditorInfo,
+   GitRepositorySummary,
+   RemoteTarget,
+-  UserInfo,
+ } from "@anet-one/shared";
+ import { useState } from "react";
+ import { TID_WORKSPACE_HEADER } from "@anet-one/shared/test-ids";
+@@ -57,7 +56,6 @@ export function WorkspaceHeader({
+   activeTaskChangeSummary,
+   hasUpdateReady,
+   activeTaskId,
+-  user,
+   activeTraceId,
+   activeSessionId,
+   activeTaskProvider,
+@@ -105,7 +103,6 @@ export function WorkspaceHeader({
+   activeTaskChangeSummary?: ANetOneTaskChangeSummary | null;
+   hasUpdateReady: boolean;
+   activeTaskId: string | null;
+-  user?: UserInfo | null;
+   activeTraceId: string | null;
+   activeSessionId: string | null;
+   activeTaskProvider: ANetOneProvider | null;
+@@ -230,7 +227,6 @@ export function WorkspaceHeader({
+         <WorkspaceHeaderActionSection
+           variant={variant}
+           activeTaskId={activeTaskId}
+-          user={user}
+           readOnlyReason={readOnlyReason}
+           workspaceAbsPath={workspaceAbsPath}
+           workspaceIdentity={workspaceIdentity}
+diff --git a/packages/ui/src/WorkspaceHeaderSections/WorkspaceHeaderActionSection.tsx b/packages/ui/src/WorkspaceHeaderSections/WorkspaceHeaderActionSection.tsx
+index 433b3b98..d89b7e80 100644
+--- a/packages/ui/src/WorkspaceHeaderSections/WorkspaceHeaderActionSection.tsx
++++ b/packages/ui/src/WorkspaceHeaderSections/WorkspaceHeaderActionSection.tsx
+@@ -6,13 +6,13 @@ import type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSection
+ import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
+ import { ConversationShareMenu } from "@/ConversationShareMenu.js";
+ import { DesktopWindowControls } from "@/DesktopWindowControls.js";
++import { usePlatform } from "@/hooks/usePlatform.js";
+ 
+ export type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
+ 
+ export function WorkspaceHeaderActionSection({
+   variant = "task",
+   activeTaskId,
+-  user,
+   readOnlyReason,
+   workspaceAbsPath,
+   workspaceIdentity,
+@@ -30,6 +30,7 @@ export function WorkspaceHeaderActionSection({
+   showWindowControls = false,
+   useWindowsCaptionSpacing = false,
+ }: WorkspaceHeaderActionSectionProps) {
++  const platform = usePlatform();
+   return (
+     <div
+       className={cn(
+@@ -48,9 +49,9 @@ export function WorkspaceHeaderActionSection({
+           onSelectedEditorChange={onSelectedEditorChange}
+         />
+       ) : null}
+-      {/* 分享发布接口依赖登录态；未登录时隐藏入口，避免用户打开后只能得到鉴权失败。 */}
++      {/* 分享入口只在本分发配置了分享服务时出现；未配置时不提供入口，也不发出请求。 */}
+       {activeTaskId &&
+-      user &&
++      platform.conversationShareAvailable === true &&
+       isDesktop !== false &&
+       !isWebRemoteControl &&
+       remoteTarget?.kind !== "server" ? (
+diff --git a/packages/ui/src/WorkspaceHeaderSections/shared.ts b/packages/ui/src/WorkspaceHeaderSections/shared.ts
+index 11ed304d..fd3d2e9d 100644
+--- a/packages/ui/src/WorkspaceHeaderSections/shared.ts
++++ b/packages/ui/src/WorkspaceHeaderSections/shared.ts
+@@ -6,7 +6,6 @@ import type {
+   EditorInfo,
+   GitRepositorySummary,
+   RemoteTarget,
+-  UserInfo,
+ } from "@anet-one/shared";
+ 
+ export interface WorkspaceHeaderState {
+@@ -64,7 +63,6 @@ export interface WorkspaceHeaderTitleSectionProps {
+ export interface WorkspaceHeaderActionSectionProps {
+   variant?: WorkspaceHeaderVariant;
+   activeTaskId?: string | null;
+-  user?: UserInfo | null;
+   readOnlyReason?: string;
+   workspaceAbsPath: string;
+   workspaceIdentity?: string;
+diff --git a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+index ce6a6f2b..c7edd279 100644
+--- a/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
++++ b/packages/ui/src/app-shell/WorkspaceShellLayout.tsx
+@@ -2264,7 +2264,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+                 activeTaskChangeSummary={activeTaskChangeSummary}
+                 hasUpdateReady={hasUpdateStatusButton}
+                 activeTaskId={activeTaskId}
+-                user={user}
+                 activeTraceId={activeTraceId}
+                 activeSessionId={activeSessionId}
+                 activeTaskProvider={activeTaskProvider}
+@@ -2677,7 +2676,6 @@ const WorkspaceShellLayoutContent = memo(function WorkspaceShellLayoutComponent(
+                             activeTaskChangeSummary={activeTaskChangeSummary}
+                             hasUpdateReady={hasUpdateStatusButton}
+                             activeTaskId={activeTaskId}
+-                            user={user}
+                             activeTraceId={activeTraceId}
+                             activeSessionId={activeSessionId}
+                             activeTaskProvider={activeTaskProvider}
+diff --git a/packages/ui/src/conversation-share-interaction/CONTRACT.md b/packages/ui/src/conversation-share-interaction/CONTRACT.md
+index d04dc1c1..f68c48e5 100644
+--- a/packages/ui/src/conversation-share-interaction/CONTRACT.md
++++ b/packages/ui/src/conversation-share-interaction/CONTRACT.md
+@@ -9,4 +9,5 @@
+ - 浮窗使用外部受控状态；发布时禁止关闭，选择期间 Esc 只取消范围草稿。手机远控不增加分享入口。
+ - 有效期选择只展示预检返回的 `ttlOptions`（与发布同一权威），草稿值归 conversationShareSelectionStore；`resolveConversationSharePublishTtlMs` 是展示与发布共用的唯一取值规则，不在模块内缓存服务端范围。
+ - 拆分入口避免 store 消费方为了加载动作工厂而加载 React 视图。共享 UI、国际化、日志与服务类型通过既有依赖访问。
++- 入口门禁：分享菜单与设置页「分享」分区只在平台声明 `conversationShareAvailable === true`（桌面端已配置分享服务源与分享页根地址）时出现；未配置时不显示入口，也不发出请求。请求不携带凭据，服务端返回 401 时显示「分享服务拒绝了此请求」与重试。
+ - 设置页分享管理（`SettingsShareManagement`，仅桌面端）：列表、游标、行状态由组件自身持有，服务端响应是唯一事实源，不做乐观更新；只提供复制、打开、跳转对话、停止/恢复、删除，不修改权限与有效期。跳转目标只读 Host 本地任务索引（`listTaskList` 的 `taskIds`），命中才显示，导航由 Root 注入的 `onOpenTask` 完成。
+diff --git a/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx b/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
+index 78b6ea9e..f7d63f28 100644
+--- a/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
++++ b/packages/ui/src/conversation-share-interaction/SettingsShareManagement.tsx
+@@ -44,14 +44,12 @@ export interface SettingsShareTaskTarget {
+ }
+ 
+ export interface SettingsShareManagementProps {
+-  /** 桌面登录态；未登录时只显示登录提示，不请求管理 API。 */
+-  signedIn: boolean;
+-  onLogin?: () => void;
+   onOpenTask?: (target: SettingsShareTaskTarget) => void;
+ }
+ 
+ type ConfirmAction = { kind: "revoke" | "delete"; item: ConversationShareManagedItem };
+-type LoadState = "loading" | "ready" | "login_required" | "error";
++/** unauthorized：分享服务拒绝了不带凭据的请求（本分发不提供分享服务的鉴权方案）。 */
++type LoadState = "loading" | "ready" | "unauthorized" | "error";
+ 
+ const HOUR_MS = 60 * 60 * 1000;
+ const DAY_MS = 24 * HOUR_MS;
+@@ -287,16 +285,12 @@ function ManagedShareRow({
+  * 设置页分享管理（桌面端，只读权限与有效期）。
+  * 列表、分页游标、行状态与确认对话框只由本组件持有；服务端响应是唯一事实源，不做乐观更新。
+  */
+-export function SettingsShareManagement({
+-  signedIn,
+-  onLogin,
+-  onOpenTask,
+-}: SettingsShareManagementProps) {
++export function SettingsShareManagement({ onOpenTask }: SettingsShareManagementProps) {
+   const { msg } = useMessage();
+   const services = useBaseWorkspaceServices();
+   const shareService = services.conversationShareService;
+   const controller = services.windowControllerService;
+-  const [state, setState] = useState<LoadState>(signedIn ? "loading" : "login_required");
++  const [state, setState] = useState<LoadState>("loading");
+   const [items, setItems] = useState<ConversationShareManagedItem[]>([]);
+   const [nextCursor, setNextCursor] = useState<string | undefined>();
+   const [loadingMore, setLoadingMore] = useState(false);
+@@ -306,7 +300,7 @@ export function SettingsShareManagement({
+   const [rowErrors, setRowErrors] = useState<Readonly<Record<string, string>>>({});
+   const [notice, setNotice] = useState<string | null>(null);
+   const [confirm, setConfirm] = useState<ConfirmAction | null>(null);
+-  // 登录态切换或重新加载后，旧请求的响应不得写回新列表。
++  // 重新加载后，旧请求的响应不得写回新列表。
+   const generationRef = useRef(0);
+ 
+   // 跳转目标只读 Host 本地索引：命中才显示「跳转对话」，未命中（其他设备、已删除、旧分享）不显示。
+@@ -364,15 +358,11 @@ export function SettingsShareManagement({
+     generationRef.current += 1;
+     setItems([]);
+     setNextCursor(undefined);
+-    setState("login_required");
++    setState("unauthorized");
+   }, []);
+ 
+   const loadFirstPage = useCallback(async () => {
+     const generation = ++generationRef.current;
+-    if (!signedIn) {
+-      setState("login_required");
+-      return;
+-    }
+     setState("loading");
+     setTargets({});
+     try {
+@@ -391,7 +381,7 @@ export function SettingsShareManagement({
+       }
+       setState("error");
+     }
+-  }, [handleAuthLost, resolveTargets, shareService, signedIn]);
++  }, [handleAuthLost, resolveTargets, shareService]);
+ 
+   useEffect(() => {
+     void loadFirstPage();
+@@ -487,33 +477,25 @@ export function SettingsShareManagement({
+     }
+   };
+ 
+-  if (state === "login_required") {
++  if (state === "unauthorized") {
+     return (
+       <section
+         data-testid="share-management"
+-        data-state="login_required"
++        data-state="unauthorized"
+         className="rounded-xl border border-card-border bg-card p-6"
+       >
+-        <h2 className="text-ui-base font-medium">{msg("loginTitle")}</h2>
+-        <p className="mt-2 text-ui-sm text-foreground-subtle">{msg("loginDescription")}</p>
+-        {onLogin ? (
+-          <Button className="mt-4" size="lg" onClick={onLogin}>
+-            {msg("login")}
+-          </Button>
+-        ) : signedIn ? (
+-          // Bugfix：已登录时 Root 不注入 onLogin。服务端 401 通常由 Host 全局登录失效流程清空 user，
+-          // 页面随之进入未登录分支；但全局流程不触发时（本地取不到 token、401 属于已被替换的旧凭据），
+-          // signedIn 保持 true、加载依赖不变，页面原先没有任何出口。这里提供重试，重新加载首屏。
+-          <Button
+-            className="mt-4"
+-            variant="outline"
+-            size="lg"
+-            data-testid="share-management-retry"
+-            onClick={() => void loadFirstPage()}
+-          >
+-            {msg("retry")}
+-          </Button>
+-        ) : null}
++        <h2 className="text-ui-base font-medium">{msg("unauthorizedTitle")}</h2>
++        <p className="mt-2 text-ui-sm text-foreground-subtle">{msg("unauthorizedDescription")}</p>
++        {/* 服务端的授权规则可能已调整，重试会重新加载首屏。 */}
++        <Button
++          className="mt-4"
++          variant="outline"
++          size="lg"
++          data-testid="share-management-retry"
++          onClick={() => void loadFirstPage()}
++        >
++          {msg("retry")}
++        </Button>
+       </section>
+     );
+   }
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index d23c643f..ef3e4adc 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -130,10 +130,9 @@ const enUS: Record<string, string> = {
+   "preview.image.copyFailed": "Could not copy image. Check clipboard access and try again.",
+   "archives.nav": "Archive management",
+   "conversationShare.manage.nav": "Shares",
+-  "conversationShare.manage.loginTitle": "Sign in to manage your shares",
+-  "conversationShare.manage.loginDescription":
+-    "Sign in with the account you used to create the shares.",
+-  "conversationShare.manage.login": "Sign in",
++  "conversationShare.manage.unauthorizedTitle": "The share service declined this request",
++  "conversationShare.manage.unauthorizedDescription":
++    "The configured share service requires authorization that this build does not provide.",
+   "conversationShare.manage.loading": "Loading…",
+   "conversationShare.manage.loadFailed": "Unable to load your shares.",
+   "conversationShare.manage.retry": "Retry",
+@@ -1159,7 +1158,7 @@ const enUS: Record<string, string> = {
+   "conversationShare.publishFailed": "Could not generate the share link. Try again.",
+   "conversationShare.error.authenticationRequired":
+     "Sign in to ANet One before sharing. If you're already signed in, sign in again and retry.",
+-  "conversationShare.error.featureDisabled": "Sharing is currently unavailable. Try again later.",
++  "conversationShare.error.featureDisabled": "Sharing is currently unavailable.",
+   "conversationShare.error.artifactNotAllowed":
+     "A previewed file type is not supported for sharing. Deselect that conversation and retry.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index 01b4d49e..e3a40cde 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -115,10 +115,6 @@ const esES: Record<string, string> = {
+     "No se pudo copiar la imagen. Comprueba el acceso al portapapeles e inténtalo de nuevo.",
+   "archives.nav": "Gestión de archivados",
+   "conversationShare.manage.nav": "Compartidos",
+-  "conversationShare.manage.loginTitle": "Inicia sesión para gestionar lo que has compartido",
+-  "conversationShare.manage.loginDescription":
+-    "Inicia sesión con la cuenta que usaste para crear los enlaces compartidos.",
+-  "conversationShare.manage.login": "Iniciar sesión",
+   "conversationShare.manage.loading": "Cargando…",
+   "conversationShare.manage.loadFailed": "No se pudieron cargar tus elementos compartidos.",
+   "conversationShare.manage.retry": "Reintentar",
+@@ -1193,7 +1189,7 @@ const esES: Record<string, string> = {
+   "conversationShare.error.authenticationRequired":
+     "Inicia sesión en ANet One antes de compartir. Si ya has iniciado sesión, vuelve a iniciarla e inténtalo de nuevo.",
+   "conversationShare.error.featureDisabled":
+-    "La función de compartir no está disponible en este momento. Inténtalo más tarde.",
++    "La función de compartir no está disponible en este momento.",
+   "conversationShare.error.artifactNotAllowed":
+     "Un tipo de archivo de vista previa no se puede compartir. Anula la selección de esa conversación e inténtalo de nuevo.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 218354b4..05b12d85 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -108,9 +108,6 @@ const hiIN: Record<string, string> = {
+   "preview.image.copyFailed": "इमेज कॉपी नहीं हो सकी। क्लिपबोर्ड की अनुमति जाँचें और फिर कोशिश करें।",
+   "archives.nav": "आर्काइव प्रबंधन",
+   "conversationShare.manage.nav": "शेयर किए गए लिंक",
+-  "conversationShare.manage.loginTitle": "अपने शेयर किए गए लिंक प्रबंधित करने के लिए लॉगिन करें",
+-  "conversationShare.manage.loginDescription": "उसी खाते से लॉगिन करें जिससे आपने शेयर लिंक बनाए थे।",
+-  "conversationShare.manage.login": "लॉगिन करें",
+   "conversationShare.manage.loading": "लोड हो रहा है...",
+   "conversationShare.manage.loadFailed": "आपके शेयर किए गए लिंक लोड नहीं हो सके।",
+   "conversationShare.manage.retry": "फिर कोशिश करें",
+@@ -1103,8 +1100,7 @@ const hiIN: Record<string, string> = {
+   "conversationShare.publishFailed": "शेयर लिंक नहीं बन सका। फिर कोशिश करें।",
+   "conversationShare.error.authenticationRequired":
+     "शेयर करने से पहले ANet One में लॉगिन करें। अगर पहले से लॉगिन हैं, तो दोबारा लॉगिन करके फिर कोशिश करें।",
+-  "conversationShare.error.featureDisabled":
+-    "फ़िलहाल शेयर करने की सुविधा उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
++  "conversationShare.error.featureDisabled": "फ़िलहाल शेयर करने की सुविधा उपलब्ध नहीं है।",
+   "conversationShare.error.artifactNotAllowed":
+     "प्रीव्यू में दिखाई गई एक फ़ाइल का प्रकार शेयर करने के लिए समर्थित नहीं है। उस बातचीत का चयन हटाकर फिर कोशिश करें।",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 7110732b..a80d06b8 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -113,10 +113,6 @@ const idID: Record<string, string> = {
+     "Tidak dapat menyalin gambar. Periksa akses clipboard lalu coba lagi.",
+   "archives.nav": "Manajemen arsip",
+   "conversationShare.manage.nav": "Berbagi",
+-  "conversationShare.manage.loginTitle": "Masuk untuk mengelola tautan berbagi Anda",
+-  "conversationShare.manage.loginDescription":
+-    "Masuk dengan akun yang Anda gunakan untuk membuat tautan berbagi.",
+-  "conversationShare.manage.login": "Masuk",
+   "conversationShare.manage.loading": "Memuat…",
+   "conversationShare.manage.loadFailed": "Tidak dapat memuat tautan berbagi Anda.",
+   "conversationShare.manage.retry": "Coba lagi",
+@@ -1148,8 +1144,7 @@ const idID: Record<string, string> = {
+   "conversationShare.publishFailed": "Tidak dapat membuat tautan berbagi. Coba lagi.",
+   "conversationShare.error.authenticationRequired":
+     "Masuk ke ANet One sebelum berbagi. Jika Anda sudah masuk, masuk kembali lalu coba lagi.",
+-  "conversationShare.error.featureDisabled":
+-    "Fitur berbagi sedang tidak tersedia. Coba lagi nanti.",
++  "conversationShare.error.featureDisabled": "Fitur berbagi sedang tidak tersedia.",
+   "conversationShare.error.artifactNotAllowed":
+     "Jenis file pratinjau tidak didukung untuk dibagikan. Batalkan pilihan percakapan tersebut lalu coba lagi.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 8cbfb535..5dac2be3 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -889,8 +889,7 @@ const jaJP: Record<string, string> = {
+   "conversationShare.publishFailed": "共有リンクを生成できませんでした。もう一度お試しください。",
+   "conversationShare.error.authenticationRequired":
+     "共有する前に ANet One にサインインしてください。既にサインインしている場合は、再度サインインしてから再試行してください。",
+-  "conversationShare.error.featureDisabled":
+-    "共有は現在利用できません。しばらくしてからもう一度お試しください。",
++  "conversationShare.error.featureDisabled": "共有は現在利用できません。",
+   "conversationShare.error.artifactNotAllowed":
+     "プレビュー中のファイル形式は共有に対応していません。その会話の選択を外して再試行してください。",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index c2c490dd..a8954309 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -853,8 +853,7 @@ const koKR: Record<string, string> = {
+   "conversationShare.publishFailed": "공유 링크를 생성할 수 없습니다. 다시 시도하세요.",
+   "conversationShare.error.authenticationRequired":
+     "공유하기 전에 ANet One에 로그인하세요. 이미 로그인되어 있다면 다시 로그인한 후 시도하세요.",
+-  "conversationShare.error.featureDisabled":
+-    "현재 공유를 사용할 수 없습니다. 나중에 다시 시도하세요.",
++  "conversationShare.error.featureDisabled": "현재 공유를 사용할 수 없습니다.",
+   "conversationShare.error.artifactNotAllowed":
+     "미리 본 파일 유형 중 공유가 지원되지 않는 것이 있습니다. 해당 대화를 선택 해제하고 다시 시도하세요.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index af7dfc99..21477716 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -114,10 +114,6 @@ const ptBR: Record<string, string> = {
+     "Não foi possível copiar a imagem. Verifique o acesso à área de transferência e tente novamente.",
+   "archives.nav": "Gerenciar arquivados",
+   "conversationShare.manage.nav": "Compartilhamentos",
+-  "conversationShare.manage.loginTitle": "Entre para gerenciar seus compartilhamentos",
+-  "conversationShare.manage.loginDescription":
+-    "Entre com a conta que você usou para criar os compartilhamentos.",
+-  "conversationShare.manage.login": "Entrar",
+   "conversationShare.manage.loading": "Carregando…",
+   "conversationShare.manage.loadFailed": "Não foi possível carregar seus compartilhamentos.",
+   "conversationShare.manage.retry": "Tentar novamente",
+@@ -1176,8 +1172,7 @@ const ptBR: Record<string, string> = {
+     "Não foi possível gerar o link de compartilhamento. Tente novamente.",
+   "conversationShare.error.authenticationRequired":
+     "Entre no ANet One antes de compartilhar. Se você já entrou, entre novamente e tente outra vez.",
+-  "conversationShare.error.featureDisabled":
+-    "O compartilhamento está indisponível no momento. Tente novamente mais tarde.",
++  "conversationShare.error.featureDisabled": "O compartilhamento está indisponível no momento.",
+   "conversationShare.error.artifactNotAllowed":
+     "Um tipo de arquivo pré-visualizado não é compatível com o compartilhamento. Desmarque essa conversa e tente novamente.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index c6c46659..24b5a581 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -876,7 +876,7 @@ const ruRU: Record<string, string> = {
+   "conversationShare.publishFailed": "Не удалось создать ссылку. Повторите попытку.",
+   "conversationShare.error.authenticationRequired":
+     "Войдите в ANet One, чтобы поделиться. Если вы уже вошли, войдите снова и повторите попытку.",
+-  "conversationShare.error.featureDisabled": "Публикация сейчас недоступна. Повторите позже.",
++  "conversationShare.error.featureDisabled": "Публикация сейчас недоступна.",
+   "conversationShare.error.artifactNotAllowed":
+     "Тип просматриваемого файла не поддерживается для публикации. Снимите выбор с этого диалога и повторите.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index 47038111..7ef910a5 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -112,10 +112,6 @@ const trTR: Record<string, string> = {
+     "Görüntü kopyalanamadı. Pano erişim iznini kontrol edip tekrar deneyin.",
+   "archives.nav": "Arşiv yönetimi",
+   "conversationShare.manage.nav": "Paylaşımlar",
+-  "conversationShare.manage.loginTitle": "Paylaşımlarınızı yönetmek için oturum açın",
+-  "conversationShare.manage.loginDescription":
+-    "Paylaşımları oluştururken kullandığınız hesapla oturum açın.",
+-  "conversationShare.manage.login": "Oturum aç",
+   "conversationShare.manage.loading": "Yükleniyor...",
+   "conversationShare.manage.loadFailed": "Paylaşımlarınız yüklenemedi.",
+   "conversationShare.manage.retry": "Tekrar dene",
+@@ -1160,8 +1156,7 @@ const trTR: Record<string, string> = {
+   "conversationShare.publishFailed": "Paylaşım bağlantısı oluşturulamadı. Tekrar deneyin.",
+   "conversationShare.error.authenticationRequired":
+     "Paylaşmadan önce ANet One'da oturum açın. Oturumunuz zaten açıksa yeniden oturum açıp tekrar deneyin.",
+-  "conversationShare.error.featureDisabled":
+-    "Paylaşım şu anda kullanılamıyor. Daha sonra tekrar deneyin.",
++  "conversationShare.error.featureDisabled": "Paylaşım şu anda kullanılamıyor.",
+   "conversationShare.error.artifactNotAllowed":
+     "Önizlenen dosyalardan birinin türü paylaşım için desteklenmiyor. İlgili sohbeti seçimden çıkarıp tekrar deneyin.",
+   "conversationShare.error.limitExceeded":
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 556794a5..8406f203 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -118,9 +118,9 @@ const zhCN: Record<string, string> = {
+   "preview.image.copyFailed": "复制图片失败，请检查剪贴板权限后重试。",
+   "archives.nav": "归档管理",
+   "conversationShare.manage.nav": "分享管理",
+-  "conversationShare.manage.loginTitle": "登录后管理分享",
+-  "conversationShare.manage.loginDescription": "请使用创建分享时的账号登录，查看和管理你的分享。",
+-  "conversationShare.manage.login": "登录",
++  "conversationShare.manage.unauthorizedTitle": "分享服务拒绝了此请求",
++  "conversationShare.manage.unauthorizedDescription":
++    "所配置的分享服务要求授权，本构建不提供该授权方式。",
+   "conversationShare.manage.loading": "正在加载…",
+   "conversationShare.manage.loadFailed": "分享列表加载失败。",
+   "conversationShare.manage.retry": "重试",
+@@ -1058,7 +1058,7 @@ const zhCN: Record<string, string> = {
+   "conversationShare.publishFailed": "生成分享链接失败，请重试",
+   "conversationShare.error.authenticationRequired":
+     "请先登录 ANet One 后再分享。若已登录，请重新登录后重试。",
+-  "conversationShare.error.featureDisabled": "分享功能当前不可用，请稍后再试。",
++  "conversationShare.error.featureDisabled": "分享功能当前不可用。",
+   "conversationShare.error.artifactNotAllowed":
+     "某个预览文件的类型暂不支持分享，请取消选择对应对话后重试。",
+   "conversationShare.error.limitExceeded": "所选对话或文件超过分享限制，请减少选择的对话数量。",
+diff --git a/packages/ui/src/settings/settingsPageConfig.ts b/packages/ui/src/settings/settingsPageConfig.ts
+index 0a32be96..0b3620a7 100644
+--- a/packages/ui/src/settings/settingsPageConfig.ts
++++ b/packages/ui/src/settings/settingsPageConfig.ts
+@@ -214,7 +214,7 @@ const BASE_SETTINGS_SECTIONS: SettingsSectionDefinition[] = [
+     titleId: "archives.nav",
+     groupId: "dataAndStats",
+   },
+-  // 分享管理排在归档管理之后，仅桌面端（docs/conversation-share-v1.md「设置页分享管理」）。
++  // 分享管理排在归档管理之后，仅桌面端，且只在配置了分享服务时出现（createSettingsPageConfig）。
+   {
+     id: "shares",
+     icon: Share2,
+@@ -239,16 +239,20 @@ export interface SettingsPageConfigOptions {
+   isDesktop?: boolean;
+   isMacDesktop?: boolean;
+   isWindowsDesktop?: boolean;
++  /** 本分发是否配置了分享服务；未配置时不显示「分享」分区。 */
++  conversationShareAvailable?: boolean;
+ }
+ 
+ export function createSettingsPageConfig({
+   isDesktop = false,
+   isMacDesktop = false,
+   isWindowsDesktop = false,
++  conversationShareAvailable = false,
+ }: SettingsPageConfigOptions = {}) {
+   const showComputerUse = isDesktop || isMacDesktop || isWindowsDesktop;
+   const settingsSections = BASE_SETTINGS_SECTIONS.filter((section) => {
+     if (section.id === "computerUse" && !showComputerUse) return false;
++    if (section.id === "shares" && !conversationShareAvailable) return false;
+     return isSettingsSectionEnabled(section.id);
+   });
+   const settingsSectionGroups = BASE_SETTINGS_SECTION_GROUPS.map((group) => ({
+diff --git a/packages/ui/test/settingsPageConfigShares.test.ts b/packages/ui/test/settingsPageConfigShares.test.ts
+new file mode 100644
+index 00000000..9f78731b
+--- /dev/null
++++ b/packages/ui/test/settingsPageConfigShares.test.ts
+@@ -0,0 +1,17 @@
++import { describe, expect, it } from "vitest";
++import { createSettingsPageConfig } from "@/settings/settingsPageConfig.js";
++
++describe("Settings > Shares", () => {
++  it("is hidden when the distribution configures no share service", () => {
++    const { settingsSections } = createSettingsPageConfig({ isDesktop: true });
++    expect(settingsSections.map((section) => section.id)).not.toContain("shares");
++  });
++
++  it("is listed when a share service is configured", () => {
++    const { settingsSections } = createSettingsPageConfig({
++      isDesktop: true,
++      conversationShareAvailable: true,
++    });
++    expect(settingsSections.map((section) => section.id)).toContain("shares");
++  });
++});
+diff --git a/packages/web-share/src/main.tsx b/packages/web-share/src/main.tsx
+index 310390d1..3db7ce4f 100644
+--- a/packages/web-share/src/main.tsx
++++ b/packages/web-share/src/main.tsx
+@@ -13,28 +13,15 @@ import {
+   resolveConversationShareRouteLocale,
+ } from "../../web/src/share/conversationSharePreviewClient.js";
+ import {
+-  conversationShareManagePath,
+   isConversationSharePath,
+   resolveConversationShareCodeFromPath,
+-  resolveConversationShareManageLocale,
+ } from "../../web/src/share/conversationShareRoute.js";
+-import {
+-  ConversationShareManageClient,
+-  ConversationShareManageLoader,
+-} from "../../web/src/share-manage/index.js";
+ import { resolveWebRemoteControlInitialTheme } from "../../web/src/web-remote-control/adapters/webRemoteControlThemeSeed.js";
+-import { createWebAuthService } from "../../web/src/auth/webAuthService.js";
+-import {
+-  WEB_ZAI_OAUTH_CONFIG,
+-  resolveWebAuthDevReturnTo,
+-} from "../../web/src/auth/webZaiOAuthConfig.js";
+-import { ShareCallbackPage } from "./ShareAuthPages.js";
+-import type { WebOAuthProviderId } from "../../web/src/auth/browserOAuthCredentialRepo.js";
+ 
+ const reactRoot = createRoot(document.getElementById("root")!);
+ // 问题：Share 是独立入口，不经过 App 的 Root，原来没有 LucideProvider，
+ // 共用组件里未显式传 strokeWidth 的图标（思考、工具摘要等）回退到 lucide 默认 2，比 App 的 1.5 更粗。
+-// 修复：在唯一渲染出口统一注入同一个默认线宽，分享页、管理页、回调页都生效。
++// 修复：在唯一渲染出口统一注入同一个默认线宽。
+ const root = {
+   render(node: ReactNode): void {
+     reactRoot.render(
+@@ -42,7 +29,6 @@ const root = {
+     );
+   },
+ };
+-const webAuthService = createWebAuthService();
+ 
+ function resolveThemePreference(): Theme {
+   const saved = localStorage.getItem("anet-one-theme");
+@@ -55,78 +41,13 @@ function resolveThemePreference(): Theme {
+ const INITIAL_THEME = resolveThemePreference();
+ applyTheme(INITIAL_THEME);
+ 
+-function isOAuthCallback(): boolean {
+-  return (
+-    window.location.pathname === "/cn/share/callback" ||
+-    window.location.pathname === "/share/callback"
+-  );
+-}
+-
+-function renderCallback(): void {
+-  // Bug 原因：区域登录改为同页跳转后，回调带的是服务端 flow state，不含 app_return_to；原先只解析
+-  // 本端编码的 state，失败后“重新登录”落到无分享码的 /share 错误页。回跳地址只记在 pending 里，
+-  // 改用与完整 Web 入口相同的解析，且必须在 handleCallback 取出 pending 之前读取。
+-  const retryTarget = webAuthService.resolveCallbackReturnTo(window.location.href) ?? "/share";
+-  root.render(
+-    <ShareCallbackPage
+-      authService={webAuthService}
+-      onSuccess={({ appReturnTo }) => window.location.replace(appReturnTo ?? "/share")}
+-      onRetry={() => window.location.replace(retryTarget)}
+-    />,
+-  );
+-}
+-
++// 分享 API 源由构建时的产品配置 ANET_ONE_SHARE_SERVICE_ORIGIN 决定；未配置时与分享页同源。
++// 页面不发送任何凭据，也不提供登录：分享服务的鉴权方案不在本分发范围内。
+ const endpointOrigin =
+-  import.meta.env.VITE_ANET_ONE_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
++  import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?.trim().replace(/\/+$/u, "") ||
++  window.location.origin;
+ const mockMode =
+   import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
+-const getMockToken = () =>
+-  mockMode && window.sessionStorage.getItem("anet-one:share:mock-auth") === "owner"
+-    ? "mock-owner-token"
+-    : null;
+-const getAccessToken = () => getMockToken() ?? webAuthService.getANetOneJwtToken();
+-
+-// Bug 原因：登录按钮靠返回的 promise 判断失败、靠 signal 在跳转前取消；原先不传 signal、不返回 promise，
+-// 取消后页面仍跳到授权站，初始化失败时一直停在等待态。
+-function startLogin(provider: WebOAuthProviderId, signal?: AbortSignal): Promise<void> | void {
+-  if (mockMode) {
+-    window.sessionStorage.setItem("anet-one:share:mock-auth", "owner");
+-    window.location.reload();
+-    return;
+-  }
+-  return webAuthService.startLogin({
+-    signal,
+-    provider,
+-    appReturnTo: window.location.href,
+-    redirectUri: WEB_ZAI_OAUTH_CONFIG.shareRedirectUri,
+-    devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG, "share"),
+-  });
+-}
+-
+-function logout(): void {
+-  if (mockMode) window.sessionStorage.removeItem("anet-one:share:mock-auth");
+-  void webAuthService.logout();
+-}
+-
+-async function renderManage(locale: "zh-CN" | "en-US"): Promise<void> {
+-  document.documentElement.lang = locale;
+-  document.title = locale === "zh-CN" ? "我的分享 · ANet One" : "My shares · ANet One";
+-  const client = mockMode
+-    ? new (
+-        await import("../../web/src/share-manage/mockConversationShareManageClient.js")
+-      ).MockConversationShareManageClient()
+-    : new ConversationShareManageClient({ baseUrl: `${endpointOrigin}/api/v1` });
+-  root.render(
+-    <ConversationShareManageLoader
+-      client={client}
+-      getAccessToken={getAccessToken}
+-      onLogin={startLogin}
+-      onLogout={logout}
+-      locale={locale}
+-      theme={INITIAL_THEME}
+-    />,
+-  );
+-}
+ 
+ async function renderShare(): Promise<void> {
+   const locale = resolveConversationShareRouteLocale(window.location.pathname);
+@@ -153,30 +74,13 @@ async function renderShare(): Promise<void> {
+     <ConversationShareLandingLoader
+       shareCode={shareCode}
+       client={client}
+-      getAccessToken={getAccessToken}
+-      onLogin={startLogin}
+-      onLogout={() => {
+-        logout();
+-        window.location.reload();
+-      }}
+       locale={locale}
+       theme={INITIAL_THEME}
+-      manageHref={conversationShareManagePath(locale)}
+     />,
+   );
+ }
+ 
+ async function main(): Promise<void> {
+-  if (isOAuthCallback()) {
+-    renderCallback();
+-    return;
+-  }
+-  // 管理页必须先于分享码解析匹配，否则 /share/manage 会被当成分享码 "manage" 去请求 preview。
+-  const manageLocale = resolveConversationShareManageLocale(window.location.pathname);
+-  if (manageLocale) {
+-    await renderManage(manageLocale);
+-    return;
+-  }
+   if (isConversationSharePath(window.location.pathname)) {
+     await renderShare();
+     return;
+diff --git a/packages/web-share/vite.config.ts b/packages/web-share/vite.config.ts
+index 054f4a0a..d5010cdd 100644
+--- a/packages/web-share/vite.config.ts
++++ b/packages/web-share/vite.config.ts
+@@ -4,12 +4,7 @@ import { fileURLToPath } from "node:url";
+ import { defineConfig, loadEnv } from "vite";
+ import react from "@vitejs/plugin-react";
+ import tailwindcss from "@tailwindcss/vite";
+-import {
+-  resolveBigModelApiOrigin,
+-  resolveRuntimeANetOneEndpointOrigin,
+-  resolveZaiOAuthClientId,
+-  resolveZaiOAuthOrigin,
+-} from "../shared/src/anetOneEndpoint.js";
++import { resolveANetOneProductServices } from "../shared/src/anetOneProduct.js";
+ 
+ const HERE = fileURLToPath(new URL(".", import.meta.url));
+ const REPO_ROOT = resolve(HERE, "../..");
+@@ -17,13 +12,10 @@ const { version } = JSON.parse(readFileSync(resolve(REPO_ROOT, "package.json"),
+ 
+ export default defineConfig(({ mode }) => {
+   const env = { ...loadEnv(mode, REPO_ROOT, ""), ...process.env };
+-  const anetOneEnv = env.ANET_ONE_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
+-  const endpointEnv = { ...env, ANET_ONE_ENV: anetOneEnv };
+-  const endpointOrigin = resolveRuntimeANetOneEndpointOrigin(endpointEnv);
+-  const oauthOrigin = resolveZaiOAuthOrigin(endpointEnv);
+-  const oauthClientId = resolveZaiOAuthClientId(endpointEnv);
+-  // BigModel 授权入口必须跟随 ANET_ONE_ENV，否则测试环境会把测试账号带到生产授权页。
+-  const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
++  const anetOneEnv =
++    env.ANET_ONE_ENV?.trim().toLowerCase() === "production" ? "production" : "test";
++  // 分享 API 源来自产品配置 ANET_ONE_SHARE_SERVICE_ORIGIN；为空时页面与分享 API 同源部署。
++  const shareServiceOrigin = resolveANetOneProductServices(env).shareServiceOrigin;
+ 
+   return {
+     root: resolve(HERE),
+@@ -70,39 +62,17 @@ export default defineConfig(({ mode }) => {
+           find: "@anet-one/shared/test-ids",
+           replacement: resolve(REPO_ROOT, "packages/shared/src/test-ids.ts"),
+         },
+-        // 分享管理页复用的基础控件；只依赖 radix-ui / cva / lucide，均在 share-ui 依赖闭包内。
+-        {
+-          find: "@anet-one/ui/button",
+-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/button.tsx"),
+-        },
+-        {
+-          find: "@anet-one/ui/dropdown-menu",
+-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/dropdown-menu.tsx"),
+-        },
+-        {
+-          find: "@anet-one/ui/alert-dialog",
+-          replacement: resolve(REPO_ROOT, "packages/ui/src/components/ui/alert-dialog.tsx"),
+-        },
+         {
+           find: "@anet-one/ui/conversation-share-readonly",
+           replacement: resolve(REPO_ROOT, "packages/share-ui/src/index.ts"),
+         },
+-        // 登录卡片要用 provider 图标；只依赖 shared/lucide/cn，不引入 services/rpc。
+-        {
+-          find: "@anet-one/ui/oauth-provider-icon",
+-          replacement: resolve(REPO_ROOT, "packages/ui/src/lib/oauthProviderIcon.tsx"),
+-        },
+       ],
+     },
+     define: {
+       __ANET_ONE_VERSION__: JSON.stringify(version),
+       __ANET_ONE_COMMIT__: JSON.stringify(env.ANET_ONE_COMMIT || "unknown"),
+       __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
+-      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(endpointOrigin),
+-      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(endpointOrigin),
+-      "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(oauthClientId),
+-      "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(oauthOrigin),
+-      "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
++      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(shareServiceOrigin),
+     },
+     build: {
+       outDir: resolve(REPO_ROOT, "packages/web-share/dist"),
+diff --git a/packages/web/src/env.d.ts b/packages/web/src/env.d.ts
+index 89871444..1a7903bc 100644
+--- a/packages/web/src/env.d.ts
++++ b/packages/web/src/env.d.ts
+@@ -16,6 +16,8 @@ interface ImportMetaEnv {
+   readonly VITE_WEB_REMOTE_CONTROL_ROUTE_PATH?: string;
+   readonly VITE_ANET_ONE_BASE_URL?: string;
+   readonly VITE_ANET_ONE_ENDPOINT_ORIGIN?: string;
++  /** 分享 API 源（产品配置 shareServiceOrigin）；为空时与页面同源。 */
++  readonly VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?: string;
+   readonly VITE_ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL?: string;
+   /** 产品配置的反馈表单地址（feedbackFormUrl），构建期注入；为空时不显示入口。 */
+   readonly VITE_ANET_ONE_FEEDBACK_FORM_URL?: string;
+diff --git a/packages/web/src/main.tsx b/packages/web/src/main.tsx
+index 58954f2a..9dab48c7 100644
+--- a/packages/web/src/main.tsx
++++ b/packages/web/src/main.tsx
+@@ -282,14 +282,8 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
+   );
+ }
+ 
+-function isWebOAuthCallback(params: URLSearchParams): boolean {
+-  return (
+-    isWebRemoteControlOAuthCallback(new URL(window.location.href)) ||
+-    (["/cn/share/callback", "/share/callback"].includes(window.location.pathname) &&
+-      params.has("state") &&
+-      // BigModel 的 authCode 要先进入回调页，才能由 provider 归一化为 code。
+-      (params.has("code") || params.has("authCode") || params.has("error")))
+-  );
++function isWebOAuthCallback(): boolean {
++  return isWebRemoteControlOAuthCallback(new URL(window.location.href));
+ }
+ 
+ function renderWebAuthCallbackPage(): void {
+@@ -328,8 +322,10 @@ async function renderConversationSharePage(): Promise<void> {
+     return;
+   }
+ 
++  // 分享 API 源来自产品配置 shareServiceOrigin；未配置时与分享页同源。
+   const endpointOrigin =
+-    import.meta.env.VITE_ANET_ONE_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
++    import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?.trim().replace(/\/+$/u, "") ||
++    window.location.origin;
+   const mockMode =
+     import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
+   // Share 加载失败不能只有通用 network 文案：需要区分 mock、endpoint 配置或跨域 fetch。
+@@ -345,38 +341,11 @@ async function renderConversationSharePage(): Promise<void> {
+         await import("./share/mockConversationSharePreviewClient.js")
+       ).MockConversationSharePreviewClient()
+     : new ConversationSharePreviewClient({ baseUrl: `${endpointOrigin}/api/v1` });
+-  const getMockToken = () =>
+-    mockMode && window.sessionStorage.getItem("anet-one:share:mock-auth") === "owner"
+-      ? "mock-owner-token"
+-      : null;
+-  const onLogout = () => {
+-    if (mockMode) {
+-      window.sessionStorage.removeItem("anet-one:share:mock-auth");
+-      window.location.reload();
+-      return;
+-    }
+-    void webAuthService.logout();
+-  };
++  // 分享页不发送任何凭据，也不提供登录：分享服务的鉴权方案不在本分发范围内。
+   root.render(
+     <ConversationShareLandingLoader
+       shareCode={shareCode}
+       client={client}
+-      getAccessToken={() => getMockToken() ?? webAuthService.getANetOneJwtToken()}
+-      onLogin={(provider, signal) => {
+-        if (mockMode) {
+-          window.sessionStorage.setItem("anet-one:share:mock-auth", "owner");
+-          window.location.reload();
+-          return;
+-        }
+-        return webAuthService.startLogin({
+-          signal,
+-          provider,
+-          appReturnTo: window.location.href,
+-          redirectUri: WEB_ZAI_OAUTH_CONFIG.shareRedirectUri,
+-          devReturnTo: resolveWebAuthDevReturnTo(WEB_ZAI_OAUTH_CONFIG, "share"),
+-        });
+-      }}
+-      onLogout={onLogout}
+       locale={routeLocale}
+       theme={resolveWebThemePreference("zai-light")}
+     />,
+@@ -1822,11 +1791,10 @@ async function bootstrapExternalRelayWebRemoteControl(
+ }
+ 
+ async function bootstrapWebApp() {
+-  const params = new URLSearchParams(window.location.search);
+   if (isWebRemoteControlRoute() || isWebRemoteControlOAuthCallback(new URL(window.location.href))) {
+     document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
+   }
+-  if (isWebOAuthCallback(params)) {
++  if (isWebOAuthCallback()) {
+     renderWebAuthCallbackPage();
+     return;
+   }
+diff --git a/packages/web/src/share/ConversationShareLandingPage.tsx b/packages/web/src/share/ConversationShareLandingPage.tsx
+index 4312375d..bfab82d7 100644
+--- a/packages/web/src/share/ConversationShareLandingPage.tsx
++++ b/packages/web/src/share/ConversationShareLandingPage.tsx
+@@ -1,4 +1,4 @@
+-/* eslint-disable max-lines -- share 公开页的状态文案、Row allow-list 和登录态需保持同一安全边界。 */
++/* eslint-disable max-lines -- share 公开页的状态文案与 Row allow-list 需保持同一安全边界。 */
+ import {
+   useCallback,
+   useEffect,
+@@ -10,12 +10,8 @@ import {
+ } from "react";
+ import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
+ import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
+-import type { ConversationSharePreview } from "@anet-one/shared";
++import { ANET_ONE_PRODUCT, type ConversationSharePreview } from "@anet-one/shared";
+ import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
+-import {
+-  WebRegionalLoginActions,
+-  type WebRegionalLoginActionsProps,
+-} from "#src/auth/WebRegionalLoginActions.js";
+ import { applyTheme, resolveTheme, type Theme } from "@anet-one/ui/useTheme";
+ import "./conversationShareLandingPage.css";
+ import {
+@@ -28,7 +24,6 @@ import { resolveShareHeaderView, type ShareHeaderView } from "./shareHeaderLayou
+ export type ConversationShareLandingLocale = "zh-CN" | "en-US";
+ export type ConversationShareLandingState =
+   | { kind: "loading" }
+-  | { kind: "login_required" }
+   | { kind: "ready"; preview: ConversationSharePreview }
+   | {
+       kind: "error";
+@@ -38,14 +33,9 @@ export type ConversationShareLandingState =
+       requestId?: string;
+     };
+ 
+-function logPreviewLoadFailure(
+-  stage: "anonymous" | "authenticated",
+-  error: unknown,
+-  kind: ConversationSharePreviewErrorKind,
+-): void {
++function logPreviewLoadFailure(error: unknown, kind: ConversationSharePreviewErrorKind): void {
+   const clientError = error as Partial<ConversationSharePreviewClientError> | null;
+   console.warn("[conversation-share-web]", "preview_load_failed", {
+-    stage,
+     kind,
+     errorName: error instanceof Error ? error.name : typeof error,
+     status: typeof clientError?.status === "number" ? clientError.status : undefined,
+@@ -57,18 +47,15 @@ interface Copy {
+   brand: string;
+   loading: string;
+   loadingDescription: string;
+-  loginTitle: string;
+-  loginDescription: string;
+-  login: string;
+-  /** 每个 provider 的登录按钮文案与区域徽标，对齐桌面端 login.oauth.* 口径。 */
++  /** 分享服务要求授权；本页面不发送凭据，也不提供登录。 */
++  authorizationRequiredTitle: string;
++  authorizationRequiredDescription: string;
+   expiredTitle: string;
+   expiredDescription: string;
+   revokedTitle: string;
+   revokedDescription: string;
+-  manageShares: string;
+   notFoundTitle: string;
+   notFoundDescription: string;
+-  notFoundAccountHint: string;
+   backToHome: string;
+   rateLimitedTitle: string;
+   rateLimitedDescription: string;
+@@ -99,25 +86,22 @@ interface Copy {
+   artifactCountOther: string;
+ }
+ 
+-// 站点首页本身就是下载入口，没有 /download 这个 path（单独的下载链接会 404）。
+-const ANET_ONE_DOWNLOAD_URL = "https://zcode.z.ai";
++// 产品的发布页即下载入口。
++const ANET_ONE_DOWNLOAD_URL = ANET_ONE_PRODUCT.releasesUrl;
+ 
+ const COPY: Record<ConversationShareLandingLocale, Copy> = {
+   "zh-CN": {
+     brand: "ANet One 会话分享",
+     loading: "正在加载分享内容",
+     loadingDescription: "请稍候，我们正在验证分享链接。",
+-    loginTitle: "登录后查看分享",
+-    loginDescription: "请登录后确认你是否有权限查看这个分享。",
+-    login: "登录",
++    authorizationRequiredTitle: "此分享需要授权",
++    authorizationRequiredDescription: "分享服务要求授权后才能查看此分享，本页面不提供该授权方式。",
+     expiredTitle: "分享已过期",
+     expiredDescription: "这个分享链接已经过期，请让分享者重新生成链接。",
+     revokedTitle: "分享已撤销",
+     revokedDescription: "分享者已撤销这个链接。如需查看，请让分享者重新分享。",
+-    manageShares: "管理我的分享",
+     notFoundTitle: "找不到分享内容",
+-    notFoundDescription: "链接可能无效、分享已被移除，或当前登录账号无法访问。",
+-    notFoundAccountHint: "请确认所选区域和账号与分享者授予访问权限的账号一致。",
++    notFoundDescription: "链接可能无效、分享已被移除，或该分享不对外公开。",
+     backToHome: "回到首页",
+     rateLimitedTitle: "访问过于频繁",
+     rateLimitedDescription: "请稍后重试。",
+@@ -150,19 +134,16 @@ const COPY: Record<ConversationShareLandingLocale, Copy> = {
+     brand: "ANet One Conversation Share",
+     loading: "Loading shared conversation",
+     loadingDescription: "Please wait while we verify this share link.",
+-    loginTitle: "Sign in to view this share",
+-    loginDescription: "Sign in to check whether you can view this shared conversation.",
+-    login: "Sign in",
++    authorizationRequiredTitle: "This share requires authorization",
++    authorizationRequiredDescription:
++      "The share service requires authorization to view this share, which this page does not provide.",
+     expiredTitle: "Share expired",
+     expiredDescription: "This share link has expired. Ask the author to create a new one.",
+     revokedTitle: "Share revoked",
+     revokedDescription: "The author revoked this link. Ask them to share it again.",
+-    manageShares: "Manage my shares",
+     notFoundTitle: "Share not found",
+     notFoundDescription:
+-      "The link may be invalid, the share may have been removed, or your current account may not have access.",
+-    notFoundAccountHint:
+-      "Check that your account and region match the account granted access by the author.",
++      "The link may be invalid, the share may have been removed, or the share may not be public.",
+     backToHome: "Back to home",
+     rateLimitedTitle: "Too many requests",
+     rateLimitedDescription: "Try again later.",
+@@ -301,15 +282,12 @@ export function ConversationShareLandingPage({
+   locale,
+   theme,
+   onThemeChange,
+-  manageHref,
+ }: {
+   shareCode: string;
+   preview: ConversationSharePreview;
+   locale?: ConversationShareLandingLocale;
+   theme?: Theme;
+   onThemeChange?: (theme: Theme) => void;
+-  /** 已登录时显示「管理我的分享」入口；放在元信息行，不改变顶部栏的连续几何轨道。 */
+-  manageHref?: string;
+ }) {
+   const resolvedLocale = localeOf(locale);
+   const copy = COPY[resolvedLocale];
+@@ -565,15 +543,6 @@ export function ConversationShareLandingPage({
+               // 「2026年9月3日 11:55 · 1 artifact」这种中英混排。
+               <span aria-label={artifactCountLabel}>· {artifactCountLabel}</span>
+             ) : null}
+-            {manageHref ? (
+-              <a
+-                data-share-manage-link="true"
+-                className="ml-auto text-brand underline-offset-2 hover:underline"
+-                href={manageHref}
+-              >
+-                {copy.manageShares}
+-              </a>
+-            ) : null}
+           </div>
+         </ShareContentInset>
+         {importLink && showContinueHelp ? (
+@@ -633,62 +602,55 @@ export function ConversationShareLandingPage({
+ export function ConversationShareLandingStatus({
+   state,
+   locale,
+-  onLogin,
+   onRetry,
+-  loginCopy,
+ }: {
+   state: Exclude<ConversationShareLandingState, { kind: "ready" }>;
+   locale?: ConversationShareLandingLocale;
+-  onLogin?: WebRegionalLoginActionsProps["onLogin"];
+   onRetry?: () => void;
+-  /** 管理页复用同一登录卡片，只替换标题与说明。 */
+-  loginCopy?: { title: string; description: string };
+ }) {
+   const copy = COPY[localeOf(locale)];
+   const content =
+     state.kind === "loading"
+       ? { title: copy.loading, description: copy.loadingDescription }
+-      : state.kind === "login_required"
+-        ? (loginCopy ?? { title: copy.loginTitle, description: copy.loginDescription })
+-        : state.error === "rate_limited"
+-          ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
+-          : state.error === "feature_disabled"
+-            ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
+-            : state.error === "service_unavailable" || state.error === "unknown"
+-              ? {
+-                  title: copy.serviceUnavailableTitle,
+-                  description: copy.serviceUnavailableDescription,
+-                }
+-              : state.error === "expired"
+-                ? { title: copy.expiredTitle, description: copy.expiredDescription }
+-                : state.error === "revoked"
+-                  ? { title: copy.revokedTitle, description: copy.revokedDescription }
+-                  : state.error === "not_found"
+-                    ? { title: copy.notFoundTitle, description: copy.notFoundDescription }
+-                    : state.error === "unsupported_schema_version"
+-                      ? { title: copy.outdatedTitle, description: copy.outdatedDescription }
+-                      : state.error === "invalid_contract"
+-                        ? { title: copy.invalidTitle, description: copy.invalidDescription }
+-                        : state.error === "authentication_required"
+-                          ? { title: copy.loginTitle, description: copy.loginDescription }
+-                          : { title: copy.networkTitle, description: copy.networkDescription };
+-  const showLogin =
+-    state.kind === "login_required" ||
+-    (state.kind === "error" && state.error === "authentication_required");
++      : state.error === "rate_limited"
++        ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
++        : state.error === "feature_disabled"
++          ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
++          : state.error === "service_unavailable" || state.error === "unknown"
++            ? {
++                title: copy.serviceUnavailableTitle,
++                description: copy.serviceUnavailableDescription,
++              }
++            : state.error === "expired"
++              ? { title: copy.expiredTitle, description: copy.expiredDescription }
++              : state.error === "revoked"
++                ? { title: copy.revokedTitle, description: copy.revokedDescription }
++                : state.error === "not_found"
++                  ? { title: copy.notFoundTitle, description: copy.notFoundDescription }
++                  : state.error === "unsupported_schema_version"
++                    ? { title: copy.outdatedTitle, description: copy.outdatedDescription }
++                    : state.error === "invalid_contract"
++                      ? { title: copy.invalidTitle, description: copy.invalidDescription }
++                      : state.error === "authentication_required"
++                        ? {
++                            title: copy.authorizationRequiredTitle,
++                            description: copy.authorizationRequiredDescription,
++                          }
++                        : { title: copy.networkTitle, description: copy.networkDescription };
+   const isNotFound = state.kind === "error" && state.error === "not_found";
+   /**
+    * 只在「重发同一个请求有可能得到不同结果」时给重试。
+    *
+-   * 需要登录时该做的是登录，重发未授权请求结果不变；已过期不会自己变回未过期；载荷版本
++   * 本页面不发送凭据，需要授权时重发结果不变；已过期不会自己变回未过期；载荷版本
+    * 高于本 build 得升级客户端。这几种给重试等于给一个必然无效的动作。
+    */
+   const canRetry =
+     Boolean(onRetry) &&
+     state.kind !== "loading" &&
+-    !showLogin &&
+     !(
+       state.kind === "error" &&
+-      (state.error === "expired" ||
++      (state.error === "authentication_required" ||
++        state.error === "expired" ||
+         state.error === "revoked" ||
+         state.error === "unsupported_schema_version" ||
+         state.error === "feature_disabled" ||
+@@ -718,17 +680,6 @@ export function ConversationShareLandingStatus({
+             )}
+           </details>
+         ) : null}
+-        {/* 服务端会隐匿无权限分享的存在性，账号提示仅作排查建议，不能断言用户登录错了。 */}
+-        {isNotFound ? (
+-          <p className="mt-4 text-ui-base leading-6 text-foreground-subtle">
+-            {copy.notFoundAccountHint}
+-          </p>
+-        ) : null}
+-        {showLogin && onLogin ? (
+-          <div className="mt-5">
+-            <WebRegionalLoginActions onLogin={onLogin} locale={locale} />
+-          </div>
+-        ) : null}
+         {canRetry || isNotFound ? (
+           <div className="mt-5 flex flex-wrap gap-2">
+             {canRetry ? (
+@@ -758,23 +709,15 @@ export function ConversationShareLandingStatus({
+ export function ConversationShareLandingLoader({
+   shareCode,
+   client,
+-  getAccessToken,
+-  onLogin,
+-  onLogout,
+   locale,
+   theme,
+-  manageHref,
+ }: {
+   shareCode: string;
+   client: {
+-    getPreview: (shareCode: string, accessToken?: string) => Promise<ConversationSharePreview>;
++    getPreview: (shareCode: string) => Promise<ConversationSharePreview>;
+   };
+-  getAccessToken?: () => string | null;
+-  onLogin?: WebRegionalLoginActionsProps["onLogin"];
+-  onLogout?: () => void;
+   locale?: ConversationShareLandingLocale;
+   theme?: Theme;
+-  manageHref?: string;
+ }) {
+   const [state, setState] = useState<ConversationShareLandingState>({ kind: "loading" });
+   const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "zai-light");
+@@ -792,12 +735,9 @@ export function ConversationShareLandingLoader({
+   }, [activeTheme]);
+   const load = useCallback(async () => {
+     setState({ kind: "loading" });
+-    // 有登录态就第一次直接带上：private 分享匿名请求必然被服务端按存在性隐匿判 404，
+-    // 先发一次注定失败的匿名请求只是白跑一个往返。没有登录态时仍然匿名试——公开分享
+-    // 不需要登录，不能因为没 token 就先弹登录。
+-    const initialToken = getAccessToken?.() ?? null;
++    // 页面不发送任何凭据：公开分享直接可见；需要授权或不对外公开的分享由服务端决定返回什么。
+     try {
+-      const preview = await client.getPreview(shareCode, initialToken ?? undefined);
++      const preview = await client.getPreview(shareCode);
+       setState({ kind: "ready", preview });
+     } catch (error) {
+       const kind =
+@@ -805,26 +745,16 @@ export function ConversationShareLandingLoader({
+           ? (error as ConversationSharePreviewClientError).kind
+           : "network";
+       const failure = error as Partial<ConversationSharePreviewClientError> | null;
+-      const diagnostics = {
++      logPreviewLoadFailure(error, kind);
++      setState({
++        kind: "error",
++        error: kind,
+         status: failure?.status,
+         code: failure?.code,
+         requestId: failure?.requestId,
+-      };
+-      logPreviewLoadFailure(initialToken ? "authenticated" : "anonymous", error, kind);
+-      if (kind === "authentication_required" || kind === "not_found") {
+-        // 带过 token 还失败就没有第二次机会了：要么本地登录态已失效（让宿主清理并重新登录），
+-        // 要么服务端确实不认这个访问者。
+-        if (initialToken) {
+-          setState({ kind: "error", error: kind, ...diagnostics });
+-          if (kind === "authentication_required") onLogout?.();
+-          return;
+-        }
+-        setState({ kind: "login_required" });
+-        return;
+-      }
+-      setState({ kind: "error", error: kind, ...diagnostics });
++      });
+     }
+-  }, [client, getAccessToken, onLogout, shareCode]);
++  }, [client, shareCode]);
+   useEffect(() => {
+     void load();
+   }, [load]);
+@@ -836,15 +766,9 @@ export function ConversationShareLandingLoader({
+         locale={locale}
+         theme={activeTheme}
+         onThemeChange={handleThemeChange}
+-        manageHref={getAccessToken?.() ? manageHref : undefined}
+       />
+     );
+   return (
+-    <ConversationShareLandingStatus
+-      state={state}
+-      locale={locale}
+-      onLogin={onLogin}
+-      onRetry={() => void load()}
+-    />
++    <ConversationShareLandingStatus state={state} locale={locale} onRetry={() => void load()} />
+   );
+ }
+diff --git a/packages/web/src/share/conversationSharePreviewClient.ts b/packages/web/src/share/conversationSharePreviewClient.ts
+index 284ef141..9bc12e40 100644
+--- a/packages/web/src/share/conversationSharePreviewClient.ts
++++ b/packages/web/src/share/conversationSharePreviewClient.ts
+@@ -107,7 +107,8 @@ export class ConversationSharePreviewClient {
+     this.diagnostics = options.diagnostics ?? DEFAULT_DIAGNOSTICS;
+   }
+ 
+-  async getPreview(shareCode: string, accessToken?: string): Promise<ConversationSharePreview> {
++  /** 不发送任何凭据：分享服务的鉴权方案不在本分发范围内。 */
++  async getPreview(shareCode: string): Promise<ConversationSharePreview> {
+     if (!isSafeConversationShareCode(shareCode)) {
+       throw new ConversationSharePreviewClientError({
+         kind: "invalid_contract",
+@@ -115,22 +116,17 @@ export class ConversationSharePreviewClient {
+       });
+     }
+ 
+-    const headers = accessToken?.trim()
+-      ? { Authorization: `Bearer ${accessToken.trim()}` }
+-      : undefined;
+-    const authenticated = headers !== undefined;
+     const requestTarget = `${this.baseUrl}/shares/<redacted>/preview`;
+     this.diagnostics.info("preview_request_started", {
+       requestTarget,
+       pageOrigin: globalThis.location?.origin ?? "unavailable",
+-      authenticated,
+       shareCodeLength: shareCode.length,
+     });
+     let response: Response;
+     try {
+       response = await this.fetchImpl(
+         `${this.baseUrl}/shares/${encodeURIComponent(shareCode)}/preview`,
+-        { method: "GET", ...(headers ? { headers } : {}) },
++        { method: "GET" },
+       );
+     } catch (error) {
+       const errorName = error instanceof Error ? error.name : typeof error;
+@@ -140,7 +136,6 @@ export class ConversationSharePreviewClient {
+         .replaceAll(encodeURIComponent(shareCode), "<redacted>");
+       this.diagnostics.warn("preview_request_failed", {
+         requestTarget,
+-        authenticated,
+         errorName,
+         errorMessage,
+       });
+@@ -153,7 +148,6 @@ export class ConversationSharePreviewClient {
+ 
+     this.diagnostics.info("preview_response_received", {
+       requestTarget,
+-      authenticated,
+       status: response.status,
+       ok: response.ok,
+       redirected: response.redirected,
+diff --git a/packages/web/src/share/conversationShareRoute.ts b/packages/web/src/share/conversationShareRoute.ts
+index aeecff14..ea9dba06 100644
+--- a/packages/web/src/share/conversationShareRoute.ts
++++ b/packages/web/src/share/conversationShareRoute.ts
+@@ -16,16 +16,3 @@ export function isConversationSharePath(pathname: string): boolean {
+     pathname.startsWith("/share/")
+   );
+ }
+-
+-const CONVERSATION_SHARE_MANAGE_PATH_RE = /^\/(cn\/)?share\/manage\/?$/u;
+-
+-/** 分享管理页 `/share/manage`（英文）与 `/cn/share/manage`（中文）；必须先于分享码解析匹配。 */
+-export function resolveConversationShareManageLocale(pathname: string): "zh-CN" | "en-US" | null {
+-  const match = CONVERSATION_SHARE_MANAGE_PATH_RE.exec(pathname);
+-  if (!match) return null;
+-  return match[1] ? "zh-CN" : "en-US";
+-}
+-
+-export function conversationShareManagePath(locale: "zh-CN" | "en-US"): string {
+-  return locale === "zh-CN" ? "/cn/share/manage" : "/share/manage";
+-}
+diff --git a/packages/web/src/share/mockConversationSharePreviewClient.ts b/packages/web/src/share/mockConversationSharePreviewClient.ts
+index 89a99487..3afbc5be 100644
+--- a/packages/web/src/share/mockConversationSharePreviewClient.ts
++++ b/packages/web/src/share/mockConversationSharePreviewClient.ts
+@@ -79,7 +79,7 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
+ }
+ 
+ export class MockConversationSharePreviewClient {
+-  async getPreview(shareCode: string, accessToken?: string): Promise<ConversationSharePreview> {
++  async getPreview(shareCode: string): Promise<ConversationSharePreview> {
+     if (shareCode === "mock-expired") {
+       throw new ConversationSharePreviewClientError({
+         kind: "expired",
+@@ -104,7 +104,8 @@ export class MockConversationSharePreviewClient {
+         code: 3211,
+       });
+     }
+-    if (shareCode === "mock-private" && accessToken !== "mock-owner-token") {
++    // 不对外公开的分享：页面不发送凭据，服务端按存在性隐匿返回 not_found。
++    if (shareCode === "mock-private") {
+       throw new ConversationSharePreviewClientError({
+         kind: "not_found",
+         message: "Share not found",
+@@ -125,7 +126,6 @@ export class MockConversationSharePreviewClient {
+       return { ...previewFor("public_importable"), unsupportedRowCount: 1 };
+     }
+     if (shareCode === "mock-readonly") return previewFor("public_readonly");
+-    if (shareCode === "mock-private") return previewFor("private");
+     return previewFor("public_importable");
+   }
+ }
+diff --git a/packages/web/test/e2e/sharing/content/manual-review/pending/share-not-found.mjs b/packages/web/test/e2e/sharing/content/manual-review/pending/share-not-found.mjs
+index 0a47fe01..6f33b11c 100644
+--- a/packages/web/test/e2e/sharing/content/manual-review/pending/share-not-found.mjs
++++ b/packages/web/test/e2e/sharing/content/manual-review/pending/share-not-found.mjs
+@@ -1,8 +1,10 @@
+ // SHARE-NF01：先启动 pnpm dev:web-share:mock，再运行本文件；仅使用开发态 fixture。
++// 分享页不发送凭据、不提供登录：找不到的分享直接显示「找不到分享内容」，首页链接指向产品发布页。
+ import assert from "node:assert/strict";
+ import { chromium } from "playwright-core";
+ 
+ const baseUrl = process.env.SHARE_E2E_BASE_URL || "http://localhost:5173";
++const productReleasesUrl = "https://github.com/ANetResearch/ANet-One/releases";
+ const browser = await chromium.launch({ channel: "chrome", headless: true });
+ try {
+   for (const locale of ["cn/share", "share"]) {
+@@ -16,52 +18,28 @@ try {
+           name: chinese ? "回到首页" : "Back to home",
+           exact: true,
+         });
+-        await page.goto(`${baseUrl}/${locale}/mock-not-found`);
+-        await page
+-          .getByRole("heading", {
+-            name: chinese ? "登录后查看分享" : "Sign in to view this share",
+-            exact: true,
+-          })
+-          .waitFor();
+-        assert.equal(await home.count(), 0);
+-        await page.locator('[data-share-login-provider="zai"]').click();
+-        await page
+-          .getByRole("heading", {
+-            name: chinese ? "找不到分享内容" : "Share not found",
+-            exact: true,
+-          })
+-          .waitFor();
+-        await page
+-          .getByText(
+-            chinese
+-              ? "Z.ai 与 BigModel 的账号数据不互通。"
+-              : "Z.ai and BigModel do not share account data.",
+-            { exact: false },
+-          )
+-          .waitFor();
+-        await home.waitFor();
+-        assert.equal(await home.getAttribute("href"), "https://zcode.z.ai");
+-        assert.equal(await home.getAttribute("target"), null);
+-        assert.equal(
+-          await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
+-          true,
+-        );
+-        const retry = page.getByRole("button", {
+-          name: chinese ? "重试" : "Try again",
+-          exact: true,
+-        });
+-        // 清除模拟登录态后重试必须回到登录页，证明按钮实际重新读取 token 并请求。
+-        await page.evaluate(() => sessionStorage.removeItem("anet-one:share:mock-auth"));
+-        await retry.click();
+-        await page.locator('[data-share-login-provider="bigmodel"]').waitFor();
+-        await page.locator('[data-share-login-provider="bigmodel"]').click();
+-        await home.waitFor();
+-        await page.route("https://zcode.z.ai/**", (route) =>
+-          route.fulfill({ contentType: "text/html", body: "<h1>Home</h1>" }),
+-        );
+-        await home.click();
+-        await page.waitForURL("https://zcode.z.ai/");
+-        assert.equal(context.pages().length, 1);
++        for (const code of ["mock-not-found", "mock-private"]) {
++          await page.goto(`${baseUrl}/${locale}/${code}`);
++          await page
++            .getByRole("heading", {
++              name: chinese ? "找不到分享内容" : "Share not found",
++              exact: true,
++            })
++            .waitFor();
++          assert.equal(await page.locator("[data-share-login-provider]").count(), 0);
++          await home.waitFor();
++          assert.equal(await home.getAttribute("href"), productReleasesUrl);
++          assert.equal(await home.getAttribute("target"), null);
++          // 找不到的分享重发同一请求结果不变，不提供重试。
++          assert.equal(
++            await page.getByRole("button", { name: chinese ? "重试" : "Try again" }).count(),
++            0,
++          );
++          assert.equal(
++            await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth),
++            true,
++          );
++        }
+         await page.goto(`${baseUrl}/${locale}/mock-expired`);
+         await page
+           .getByRole("heading", { name: chinese ? "分享已过期" : "Share expired", exact: true })
+diff --git a/packages/web/vite.config.ts b/packages/web/vite.config.ts
+index 89fe1a46..2b5b5859 100644
+--- a/packages/web/vite.config.ts
++++ b/packages/web/vite.config.ts
+@@ -44,6 +44,8 @@ export default defineConfig(({ mode }) => {
+   const bigmodelOAuthOrigin = resolveBigModelApiOrigin(endpointEnv);
+   // ZAI OAuth client_id 是公开标识，允许注入浏览器包；secret/token 不得走 VITE_。
+   const zaiOAuthClientId = resolveZaiOAuthClientId(endpointEnv);
++  // 在线服务地址（产品配置），缺省为空。分享 API 源为空时，分享页与分享 API 同源部署。
++  const productServices = resolveANetOneProductServices(env);
+ 
+   return {
+     plugins: [pdfJsCMapsPlugin(), react(), tailwindcss(), thirdPartyNoticesVitePlugin()],
+@@ -126,7 +128,10 @@ export default defineConfig(({ mode }) => {
+       "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
+       // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
+       "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
+-        resolveANetOneProductServices(env).feedbackFormUrl,
++        productServices.feedbackFormUrl,
++      ),
++      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
++        productServices.shareServiceOrigin,
+       ),
+     },
+     build: {
+diff --git a/scripts/build-time-config.mjs b/scripts/build-time-config.mjs
+index 81eb3333..74a80674 100644
+--- a/scripts/build-time-config.mjs
++++ b/scripts/build-time-config.mjs
+@@ -2,7 +2,7 @@ import { readFile } from "node:fs/promises";
+ import { resolve } from "node:path";
+ 
+ /**
+- * 桌面构建期可选能力的唯一解析入口：自动更新。
++ * 桌面构建期可选能力的唯一解析入口：自动更新、发布源与在线服务地址。
+  * 优先级：构建进程环境变量 > config/private/build-defaults.json（仅内部仓库存在）> 关闭。
+  * 规则见 docs/desktop/build-time-optional-capabilities.md。
+  */
+@@ -13,6 +13,16 @@ export const PRIVATE_BUILD_DEFAULTS_PATH = resolve(
+ 
+ const ENABLED_VALUES = new Set(["1", "true", "yes"]);
+ 
++/**
++ * 构建期可写入的在线服务地址（产品配置，见 packages/shared/src/anetOneProduct.ts 的
++ * ANET_ONE_PRODUCT_SERVICE_ENV）。为空的项不写入，打包后的应用对应功能关闭；
++ * 运行时同名环境变量仍可覆盖。
++ */
++export const BUILD_TIME_PRODUCT_SERVICE_ENV_KEYS = Object.freeze([
++  "ANET_ONE_SHARE_SERVICE_ORIGIN",
++  "ANET_ONE_SHARE_WEB_URL",
++]);
++
+ async function readPrivateDefaults(path) {
+   try {
+     const parsed = JSON.parse(await readFile(path, "utf8"));
+@@ -44,6 +54,12 @@ export async function resolveBuildTimeConfig(
+     ),
+     // 发布源（产品配置 releaseFeedUrl）；为空时打包后的应用不检查更新。
+     releaseFeedUrl: pickValue(env, defaults, "ANET_ONE_RELEASE_FEED_URL"),
++    productServiceEnv: Object.fromEntries(
++      BUILD_TIME_PRODUCT_SERVICE_ENV_KEYS.flatMap((key) => {
++        const value = pickValue(env, defaults, key);
++        return value ? [[key, value]] : [];
++      }),
++    ),
+   };
+ }
+ 
+@@ -51,5 +67,9 @@ export function createBuildTimeConfigDefines(config) {
+   return {
+     __ANET_ONE_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
+     __ANET_ONE_RELEASE_FEED_URL__: JSON.stringify(config.releaseFeedUrl),
++    // 以 JSON 字符串注入，避免依赖各打包器对对象字面量 define 的支持差异。
++    __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__: JSON.stringify(
++      JSON.stringify(config.productServiceEnv ?? {}),
++    ),
+   };
+ }
+diff --git a/scripts/dev-web-share-env.mjs b/scripts/dev-web-share-env.mjs
+index fb1d6e52..d7f60c7d 100644
+--- a/scripts/dev-web-share-env.mjs
++++ b/scripts/dev-web-share-env.mjs
+@@ -1,18 +1,23 @@
+ import { spawn } from "node:child_process";
+ 
+-const TEST_SHARE_ENDPOINT_ORIGIN = "https://zcode.z.ai";
+-
+ const mode = process.argv[2]?.trim().toLowerCase();
+ if (mode !== "test" && mode !== "mock") {
+   console.error("Usage: node scripts/dev-web-share-env.mjs <test|mock>");
+   process.exit(1);
+ }
+ 
++// test 模式连接一个已部署的分享服务；分享服务地址没有缺省值，必须显式提供。
++const shareServiceOrigin = process.env.ANET_ONE_SHARE_SERVICE_ORIGIN?.trim() ?? "";
++if (mode === "test" && !shareServiceOrigin) {
++  console.error("[dev:web-share] test mode requires ANET_ONE_SHARE_SERVICE_ORIGIN");
++  process.exit(1);
++}
++
+ const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+ const env = {
+   ...process.env,
+   ANET_ONE_ENV: "test",
+-  VITE_ANET_ONE_BASE_URL: TEST_SHARE_ENDPOINT_ORIGIN,
++  ANET_ONE_SHARE_SERVICE_ORIGIN: shareServiceOrigin,
+   VITE_DEV_ORIGIN: "http://localhost:5173",
+   VITE_CONVERSATION_SHARE_PREVIEW_MOCK: mode === "mock" ? "true" : "false",
+ };
+@@ -39,7 +44,7 @@ if (mode === "mock") {
+ }
+ 
+ console.info(
+-  `[dev:web-share] mode=${mode} endpoint=${TEST_SHARE_ENDPOINT_ORIGIN} ` +
++  `[dev:web-share] mode=${mode} endpoint=${shareServiceOrigin || "(mock)"} ` +
+     "share code is read from /cn/share/<code> (zh) or /share/<code> (en)",
+ );
+ 
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 7e4bdb76..6c593cc0 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -171,6 +171,8 @@
+   "packages/server/test/tsupConfig.test.ts",
+   "packages/services/test/configServiceConsumers.test.ts",
+   "packages/shared/test/anetOneProduct.test.ts",
++  "packages/shared/test/conversationShareEndpoints.test.ts",
++  "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/web/test/viteConfigLoad.test.ts",
+   "packages/anet-one-server-cli/test/packaging.test.ts",
+   "packages/anet-one-server-cli/test/stageRemoteAssetsCli.test.ts",
+diff --git a/scripts/test/build-time-config.test.mjs b/scripts/test/build-time-config.test.mjs
+index ad34ebdd..ecdf607d 100644
+--- a/scripts/test/build-time-config.test.mjs
++++ b/scripts/test/build-time-config.test.mjs
+@@ -15,9 +15,9 @@ async function writeDefaults(name, content) {
+   return path;
+ }
+ 
+-test("没有私有默认配置也没有环境变量时自动更新关闭，发布源为空", async () => {
++test("没有私有默认配置也没有环境变量时自动更新关闭，发布源与在线服务地址为空", async () => {
+   const config = await resolveBuildTimeConfig({}, { defaultsPath: join(dir, "missing.json") });
+-  assert.deepEqual(config, { autoUpdateEnabled: false, releaseFeedUrl: "" });
++  assert.deepEqual(config, { autoUpdateEnabled: false, releaseFeedUrl: "", productServiceEnv: {} });
+ });
+ 
+ test("私有默认配置启用自动更新", async () => {
+@@ -25,6 +25,7 @@ test("私有默认配置启用自动更新", async () => {
+   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
+     autoUpdateEnabled: true,
+     releaseFeedUrl: "",
++    productServiceEnv: {},
+   });
+ });
+ 
+@@ -37,6 +38,7 @@ test("环境变量优先于私有默认配置", async () => {
+   assert.deepEqual(config, {
+     autoUpdateEnabled: false,
+     releaseFeedUrl: "https://updates.example.com/{channel}/latest.yml",
++    productServiceEnv: {},
+   });
+ });
+ 
+@@ -45,15 +47,33 @@ test("私有默认配置格式错误时直接报错，不静默关闭", async ()
+   await assert.rejects(resolveBuildTimeConfig({}, { defaultsPath }), /必须是 JSON 对象/);
+ });
+ 
++test("在线服务地址只写入非空项，环境变量显式为空时覆盖私有默认配置", async () => {
++  const defaultsPath = await writeDefaults("services.json", {
++    ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
++    ANET_ONE_SHARE_WEB_URL: "https://share.example.com/cn/share",
++  });
++  const config = await resolveBuildTimeConfig(
++    { ANET_ONE_SHARE_WEB_URL: "", ANET_ONE_UNRELATED_URL: "https://other.example.com" },
++    { defaultsPath },
++  );
++  assert.deepEqual(config.productServiceEnv, {
++    ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
++  });
++});
++
+ test("define 以 JSON 字面量注入", () => {
+   assert.deepEqual(
+     createBuildTimeConfigDefines({
+       autoUpdateEnabled: true,
+       releaseFeedUrl: "https://updates.example.com/latest.yml",
++      productServiceEnv: { ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com" },
+     }),
+     {
+       __ANET_ONE_AUTO_UPDATE_ENABLED__: "true",
+       __ANET_ONE_RELEASE_FEED_URL__: '"https://updates.example.com/latest.yml"',
++      __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__: JSON.stringify(
++        '{"ANET_ONE_SHARE_SERVICE_ORIGIN":"https://share.example.com"}',
++      ),
+     },
+   );
+ });

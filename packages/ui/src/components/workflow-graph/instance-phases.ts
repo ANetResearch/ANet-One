@@ -1,4 +1,4 @@
-import type { WorkflowRunState } from "@anet/shared/anet-protocol-v4";
+import type { WorkflowRunState } from "@anet-one/shared/anet-one-protocol-v4";
 import { phaseNameMatches } from "./phase-name.js";
 import type { WorkflowCausalityGraphData } from "./types.js";
 

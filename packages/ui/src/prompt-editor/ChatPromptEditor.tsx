@@ -8,7 +8,7 @@ import type {
   ReactNode,
 } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { TID_CHAT_SEND_BUTTON } from "@anet/shared/test-ids";
+import { TID_CHAT_SEND_BUTTON } from "@anet-one/shared/test-ids";
 import { ArrowUpIcon, Hand, XIcon } from "lucide-react";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { Button } from "@/components/ui/button.js";
@@ -20,7 +20,7 @@ import {
   type LexicalChatInputHandle,
   type UserInputPresence,
 } from "@/LexicalChatInput.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { AppSlashCommand } from "@/slashCommandHelpers.js";
 import {
   hasWorkspaceFileDragPayload,
@@ -62,7 +62,6 @@ export function ChatPromptEditor({
   isDraggingOver = false,
   dragAttachmentHint,
   topContent,
-  inputLeadingContent,
   leadingActions,
   attachmentAction,
   betweenCancelAndSubmitAction,
@@ -75,7 +74,6 @@ export function ChatPromptEditor({
   triggerPanelContainer,
   promptHistory,
   className,
-  shellClassName,
   avoidIosInputFocusZoom = false,
   compactPlaceholder = false,
   layout = "stacked",
@@ -94,6 +92,7 @@ export function ChatPromptEditor({
   onDrop,
   excludedSlashCommandNames,
   appSlashCommands,
+  extraPlugins,
   enableMentionPanel,
 }: {
   workspacePath: string;
@@ -119,8 +118,6 @@ export function ChatPromptEditor({
   isDraggingOver?: boolean;
   dragAttachmentHint?: string;
   topContent?: ReactNode;
-  /** 与输入正文同一行的前置内容；Highspeed 使用紧凑 Fast 标签。 */
-  inputLeadingContent?: ReactNode;
   leadingActions?: ReactNode;
   attachmentAction?: {
     label: string;
@@ -139,7 +136,6 @@ export function ChatPromptEditor({
   triggerPanelContainer?: HTMLElement | null;
   promptHistory?: readonly string[];
   className?: string;
-  shellClassName?: string;
   avoidIosInputFocusZoom?: boolean;
   compactPlaceholder?: boolean;
   /**
@@ -167,8 +163,10 @@ export function ChatPromptEditor({
   appSlashCommands?: readonly AppSlashCommand[];
   /** mention 面板开关（透传 LexicalChatInput）。 */
   enableMentionPanel?: boolean;
+  /** 额外挂进编辑器的 Lexical 插件（透传 LexicalChatInput）。 */
+  extraPlugins?: ReactNode;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const isInline = layout === "inline";
   const toolbarRef = useComposerToolbarFit({ iconOnly: isInline });
   const internalInputApiRef = useRef<LexicalChatInputHandle | null>(null);
@@ -355,6 +353,7 @@ export function ChatPromptEditor({
     // 单行时输入区至少占一半宽度，上下留白与 h-7 控件对齐；两行布局下 contents 不改变原有排版。
     <div className={isInline ? "min-w-1/2 flex-1 py-1 [&_[contenteditable]]:min-h-5" : "contents"}>
       <LexicalChatInput
+        extraPlugins={extraPlugins}
         placeholder={placeholder}
         disabled={disabled}
         submitDisabled={submitDisabled}
@@ -421,7 +420,6 @@ export function ChatPromptEditor({
           isInline && "flex-row flex-wrap items-end gap-2 p-2",
           (isWorkspaceFileDropActive || isExternalFileDropActive) &&
             "border-brand bg-input-focused ring-1 ring-brand/30",
-          shellClassName,
         )}
       >
         {draggingOverlayHint ? (
@@ -439,14 +437,7 @@ export function ChatPromptEditor({
         ) : null}
         {/* 单行布局把「+」放到输入区左侧；只有菜单按钮换位置重新挂载，编辑器位置不变。 */}
         {isInline ? actionMenuNode : null}
-        {inputLeadingContent ? (
-          <div className={cn("flex min-w-0 items-start gap-2", isInline && "flex-1")}>
-            <div className="shrink-0">{inputLeadingContent}</div>
-            <div className="min-w-0 flex-1">{editorNode}</div>
-          </div>
-        ) : (
-          editorNode
-        )}
+        {editorNode}
         <div
           ref={toolbarRef}
           className={cn("group/toolbar flex items-end gap-3", isInline && "shrink-0 gap-1.5")}

@@ -1,4 +1,4 @@
-import type { SourceServerConnectionStateSnapshot } from "@anet/shared";
+import type { SourceServerConnectionStateSnapshot } from "@anet-one/shared";
 import type { WindowRemoteConnectionCloseEvent } from "./windowRemoteConnectionRegistry.js";
 
 export function isSourceServerAutomaticRecoveryTerminalState(

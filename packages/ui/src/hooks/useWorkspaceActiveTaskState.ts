@@ -1,19 +1,19 @@
 import { useEffect, useRef, useState } from "react";
-import type { ANetProvider, ANetTaskMeta } from "@anet/shared";
-import { useANetTaskService } from "@/hooks/useANetTaskService.js";
+import type { ANetOneProvider, ANetOneTaskMeta } from "@anet-one/shared";
+import { useANetOneTaskService } from "@/hooks/useANetOneTaskService.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useTaskNativeSessionLogFile } from "@/hooks/useTaskNativeSessionLogFile.js";
 import { useTaskSessionFilePath } from "@/hooks/useTaskSessionFilePath.js";
 import { logger } from "@/logger.js";
 import { resolveWorkspaceHeaderProvider } from "@/lib/workspaceHeaderProvider.js";
-import { selectWorkspaceANetState, useANetSessionStore } from "@/store/anetSessionStore.js";
+import { selectWorkspaceANetOneState, useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 
 interface UseWorkspaceActiveTaskStateParams {
   workspaceAbsPath: string;
   activeTaskId: string | null;
   workspaceRemoteSessionId?: string | null;
   workspaceIdentity?: string;
-  selectedProvider: ANetProvider;
+  selectedProvider: ANetOneProvider;
   intl: {
     formatMessage(descriptor: { id: string }): string;
   };
@@ -23,7 +23,7 @@ function areTaskMetaJsonFieldsEqual(left: unknown, right: unknown) {
   return JSON.stringify(left ?? null) === JSON.stringify(right ?? null);
 }
 
-function areResolvedTaskMetasEqual(left: ANetTaskMeta | null, right: ANetTaskMeta | null) {
+function areResolvedTaskMetasEqual(left: ANetOneTaskMeta | null, right: ANetOneTaskMeta | null) {
   if (left === right) {
     return true;
   }
@@ -57,34 +57,31 @@ function areResolvedTaskMetasEqual(left: ANetTaskMeta | null, right: ANetTaskMet
   );
 }
 
-export function useStableResolvedActiveTaskMeta(taskMeta: ANetTaskMeta | null) {
-  const stableTaskMetaRef = useRef<ANetTaskMeta | null>(null);
-  const stableTaskMeta = stableTaskMetaRef.current;
-  // stream chunk 只更新消息流时，active task meta 经列表/乐观层重新合成后可能字段相同但引用变了。
-  // Header/Shell 依赖 memo props；这里复用等价 meta 的旧引用，避免连续流式更新拖动标题栏重渲。
-  if (!areResolvedTaskMetasEqual(stableTaskMeta, taskMeta)) {
-    stableTaskMetaRef.current = taskMeta;
-  }
-  return stableTaskMetaRef.current;
-}
-
-export function useWorkspaceActiveTaskState({
-  workspaceAbsPath,
-  activeTaskId,
-  workspaceRemoteSessionId,
+/**
+ * 任务元数据只读 Host 的 tasks-index（唯一数据源）：先订阅再读取，任务列表或项目变化时重读。
+ * 会话头部与按 cwd 工作的界面（docs/git/worktree.md §3.7）共用这一份读取逻辑。
+ */
+export function useIndexedTaskMeta({
+  workspacePath: workspaceAbsPath,
   workspaceIdentity,
-  selectedProvider,
-  intl,
-}: UseWorkspaceActiveTaskStateParams) {
-  const service = useANetTaskService(workspaceAbsPath, workspaceRemoteSessionId, workspaceIdentity);
-  const { broadcastService } = useBaseWorkspaceServices();
-  const version = useANetSessionStore(
-    (state) => selectWorkspaceANetState(state, workspaceAbsPath, workspaceIdentity).taskListVersion,
+  remoteSessionId: workspaceRemoteSessionId,
+  taskId: activeTaskId,
+}: {
+  workspacePath: string;
+  workspaceIdentity?: string;
+  remoteSessionId?: string | null;
+  taskId: string | null;
+}): ANetOneTaskMeta | null {
+  const service = useANetOneTaskService(
+    workspaceAbsPath,
+    workspaceRemoteSessionId,
+    workspaceIdentity,
   );
-  const optimisticMeta = useANetSessionStore((state) => {
-    const workspace = selectWorkspaceANetState(state, workspaceAbsPath, workspaceIdentity);
-    return activeTaskId ? (workspace.optimisticTaskListByTaskId[activeTaskId] ?? null) : null;
-  });
+  const { broadcastService } = useBaseWorkspaceServices();
+  const version = useANetOneSessionStore(
+    (state) =>
+      selectWorkspaceANetOneState(state, workspaceAbsPath, workspaceIdentity).taskListVersion,
+  );
   const targetKey = JSON.stringify([
     workspaceIdentity?.trim() || workspaceAbsPath,
     activeTaskId,
@@ -93,7 +90,7 @@ export function useWorkspaceActiveTaskState({
   const [indexed, setIndexed] = useState<{
     service: typeof service;
     targetKey: string;
-    meta: ANetTaskMeta | null;
+    meta: ANetOneTaskMeta | null;
   } | null>(null);
   useEffect(() => {
     if (!activeTaskId) return;
@@ -137,6 +134,38 @@ export function useWorkspaceActiveTaskState({
   // 同 ID 可存在于不同远端；渲染时即拒绝旧目标，不能等 effect 才清标题。
   const indexedMeta =
     indexed?.service === service && indexed.targetKey === targetKey ? indexed.meta : null;
+  return indexedMeta;
+}
+
+export function useStableResolvedActiveTaskMeta(taskMeta: ANetOneTaskMeta | null) {
+  const stableTaskMetaRef = useRef<ANetOneTaskMeta | null>(null);
+  const stableTaskMeta = stableTaskMetaRef.current;
+  // stream chunk 只更新消息流时，active task meta 经列表/乐观层重新合成后可能字段相同但引用变了。
+  // Header/Shell 依赖 memo props；这里复用等价 meta 的旧引用，避免连续流式更新拖动标题栏重渲。
+  if (!areResolvedTaskMetasEqual(stableTaskMeta, taskMeta)) {
+    stableTaskMetaRef.current = taskMeta;
+  }
+  return stableTaskMetaRef.current;
+}
+
+export function useWorkspaceActiveTaskState({
+  workspaceAbsPath,
+  activeTaskId,
+  workspaceRemoteSessionId,
+  workspaceIdentity,
+  selectedProvider,
+  intl,
+}: UseWorkspaceActiveTaskStateParams) {
+  const optimisticMeta = useANetOneSessionStore((state) => {
+    const workspace = selectWorkspaceANetOneState(state, workspaceAbsPath, workspaceIdentity);
+    return activeTaskId ? (workspace.optimisticTaskListByTaskId[activeTaskId] ?? null) : null;
+  });
+  const indexedMeta = useIndexedTaskMeta({
+    workspacePath: workspaceAbsPath,
+    workspaceIdentity,
+    remoteSessionId: workspaceRemoteSessionId,
+    taskId: activeTaskId,
+  });
   const activeTaskMeta = indexedMeta ?? optimisticMeta;
   const resolvedActiveTaskMeta = useStableResolvedActiveTaskMeta(activeTaskMeta);
   // M5② store 收尾：taskMessagesByTaskId 已无写入方（旧 ChatView/bot 消息回放均退役），

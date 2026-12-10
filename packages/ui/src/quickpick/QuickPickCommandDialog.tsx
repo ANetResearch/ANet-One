@@ -10,9 +10,12 @@ import {
   CommandShortcut,
 } from "@/components/ui/command.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
-import { QUICK_PICK_SECTION_ORDER, type QuickPickCommand } from "@/quickpick/quickPickCommands.js";
+import {
+  QUICK_PICK_SECTION_ORDER,
+  type QuickPickCommand,
+} from "@/quickpick/quickPickCommands.js";
 import { QUICK_PICK_ICON_BY_KIND } from "@/quickpick/quickPickCommandIcons.js";
 import {
   quickPickCommandClassName,
@@ -32,7 +35,7 @@ export function QuickPickCommandDialog({
   commands: QuickPickCommand[];
   onOpenChange: (open: boolean) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const groupedCommands = useMemo(
     () =>
       QUICK_PICK_SECTION_ORDER.map((sectionId) => ({

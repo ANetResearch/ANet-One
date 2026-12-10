@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { IDisposable } from "@anet/rpc";
-import type { GitRepositorySummary } from "@anet/shared";
+import type { IDisposable } from "@anet-one/rpc";
+import type { GitRepositorySummary } from "@anet-one/shared";
 import {
   buildGitAutoRefreshWatchPaths,
   parseGitAutoRefreshWatchPaths,

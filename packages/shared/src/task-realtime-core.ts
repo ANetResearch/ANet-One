@@ -5,16 +5,16 @@
 // task-realtime.ts 保留旧协议兼容接口；本文件集中定义对应的运行时 schema。
 
 import { z } from "zod";
-import type { ANetTaskMigrationSource, ANetTaskMode } from "./anet-task-types-core.js";
-import { legacyANetProviderSchema } from "./anet-agent-policy.js";
-import { anetPermissionResponseSchema } from "./anet-protocol-legacy-types.js";
+import type { ANetOneTaskMigrationSource, ANetOneTaskMode } from "./anet-one-task-types-core.js";
+import { legacyANetOneProviderSchema } from "./anet-one-agent-policy.js";
+import { anetOnePermissionResponseSchema } from "./anet-one-protocol-legacy-types.js";
 // merge 冲突解决：两侧分别在相邻行新增独立 import（本分支 hook trust review
 // 决策 schema、staging telemetry error attribution schema），二者无语义交集，均保留。
-import { workspaceHookReviewDecisionSchema } from "./anet-protocol-v4/workspace-hook-review.js";
-import { errorAttributionSchema } from "./anet-protocol-v4/snapshot.js";
+import { workspaceHookReviewDecisionSchema } from "./anet-one-protocol-v4/workspace-hook-review.js";
+import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
 
 const nonEmptyString = z.string().trim().min(1);
-const anetTaskModeRealtimeValues = [
+const anetOneTaskModeRealtimeValues = [
   "default",
   "yolo",
   "guarded",
@@ -26,11 +26,11 @@ const anetTaskModeRealtimeValues = [
   "bypassPermissions",
   "autoEdit",
   "build",
-] as const satisfies readonly ANetTaskMode[];
-const anetTaskMigrationSourceRealtimeValues = [
+] as const satisfies readonly ANetOneTaskMode[];
+const anetOneTaskMigrationSourceRealtimeValues = [
   "claudeCode",
-] as const satisfies readonly ANetTaskMigrationSource[];
-const anetTaskChangeSummaryRealtimeSchema = z
+] as const satisfies readonly ANetOneTaskMigrationSource[];
+const anetOneTaskChangeSummaryRealtimeSchema = z
   .object({
     fileCount: z.number().int().nonnegative(),
     added: z.number().int().nonnegative(),
@@ -58,13 +58,13 @@ const taskMetaRealtimeSchema = z.object({
   createdAt: z.number().int().nonnegative(),
   updatedAt: z.number().int().nonnegative(),
   // realtime deliver 的运行时 schema 之前把 mode 放宽成 string，
-  // schema 推导类型因此无法回到 ANetTaskMeta，host typecheck 也就无法覆盖这条链路。
-  mode: z.enum(anetTaskModeRealtimeValues),
+  // schema 推导类型因此无法回到 ANetOneTaskMeta，host typecheck 也就无法覆盖这条链路。
+  mode: z.enum(anetOneTaskModeRealtimeValues),
   model: z.string().optional(),
   runtimeEpoch: z.number().int().nonnegative().optional(),
-  // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为 anet。
-  provider: legacyANetProviderSchema.optional(),
-  migrationSource: z.enum(anetTaskMigrationSourceRealtimeValues).optional(),
+  // relay payload 可能由旧版本桌面投影；历史 provider 值在此归一为内置 Agent 运行时。
+  provider: legacyANetOneProviderSchema.optional(),
+  migrationSource: z.enum(anetOneTaskMigrationSourceRealtimeValues).optional(),
   forkedFromTaskId: nonEmptyString.optional(),
   unreadAt: z.number().int().nonnegative().optional(),
   status: z.enum(["running", "completed", "error"]).optional(),
@@ -79,7 +79,7 @@ const taskMetaRealtimeSchema = z.object({
       attribution: errorAttributionSchema.optional(),
     })
     .optional(),
-  changeSummary: anetTaskChangeSummaryRealtimeSchema.optional(),
+  changeSummary: anetOneTaskChangeSummaryRealtimeSchema.optional(),
 });
 export function resolveWorkspaceKey(params: {
   workspacePath: string;
@@ -164,7 +164,7 @@ export const workspaceTaskListInvalidatedEventSchema = taskRealtimeInvalidationB
     taskMeta: taskMetaRealtimeSchema.optional(),
   })
   .strict();
-const anetPromptAttachmentSchema = z.discriminatedUnion("kind", [
+const anetOnePromptAttachmentSchema = z.discriminatedUnion("kind", [
   z
     .object({
       kind: z.literal("image"),
@@ -229,7 +229,7 @@ const taskStreamMirrorUserMessagePublishOpSchema = z
     kind: z.literal("user_message"),
     messageId: nonEmptyString,
     content: z.string(),
-    attachments: z.array(anetPromptAttachmentSchema).optional(),
+    attachments: z.array(anetOnePromptAttachmentSchema).optional(),
     timestamp: z.number().finite(),
   })
   .strict();
@@ -334,7 +334,7 @@ const taskRespondPermissionOwnerCommandRequestSchema = taskOwnerCommandBaseSchem
     type: z.literal("respond_permission"),
     permissionRequestId: nonEmptyString,
     optionId: nonEmptyString,
-    response: anetPermissionResponseSchema,
+    response: anetOnePermissionResponseSchema,
   })
   .strict();
 const taskRespondElicitationOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
@@ -366,7 +366,7 @@ const taskRespondWorkspaceHookReviewOwnerCommandRequestSchema = taskOwnerCommand
       });
     }
   });
-const anetTaskRuntimeCommandBaseSchema = z
+const anetOneTaskRuntimeCommandBaseSchema = z
   .object({
     commandId: nonEmptyString,
     taskId: nonEmptyString,
@@ -382,12 +382,12 @@ const anetTaskRuntimeCommandBaseSchema = z
     error: z.string().optional(),
   })
   .strict();
-const anetTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
-  anetTaskRuntimeCommandBaseSchema
+const anetOneTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
+  anetOneTaskRuntimeCommandBaseSchema
     .extend({
       type: z.literal("send_prompt"),
       content: z.string(),
-      attachments: z.array(anetPromptAttachmentSchema).optional(),
+      attachments: z.array(anetOnePromptAttachmentSchema).optional(),
       automationId: nonEmptyString.optional(),
     })
     .strict(),
@@ -395,7 +395,7 @@ const anetTaskRuntimeCommandSchema = z.discriminatedUnion("type", [
 const taskEnqueueCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
   .extend({
     type: z.literal("enqueue_task_command"),
-    taskCommand: anetTaskRuntimeCommandSchema,
+    taskCommand: anetOneTaskRuntimeCommandSchema,
   })
   .strict();
 const taskPromoteCommandOwnerCommandRequestSchema = taskOwnerCommandBaseSchema
@@ -476,7 +476,7 @@ export const taskOwnerCommandResultSchema = z.discriminatedUnion("success", [
     .object({
       commandRequestId: nonEmptyString,
       success: z.literal(true),
-      taskCommand: anetTaskRuntimeCommandSchema.optional(),
+      taskCommand: anetOneTaskRuntimeCommandSchema.optional(),
     })
     .strict(),
   z

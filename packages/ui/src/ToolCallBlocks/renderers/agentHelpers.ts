@@ -1,8 +1,9 @@
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
 import { isSubagentColor } from "@/lib/subagentColors.js";
+import { BACKGROUND_AGENT_LAUNCH_RECEIPT_PREFIX } from "@/lib/anetOneSessionProjection.js";
 
-type AgentIntl = ReturnType<typeof useANetIntl>["intl"];
+type AgentIntl = ReturnType<typeof useANetOneIntl>["intl"];
 type AgentToolCall = ToolCallBlockRenderContext["toolCallNode"]["toolCall"];
 const DEFAULT_AGENT_TYPE_LABEL = "general-purpose";
 
@@ -93,7 +94,7 @@ function readRecordFromUnknown(value: unknown): Record<string, unknown> | null {
 
 function readCodexSubagentNickname(toolCall: AgentToolCall): string | undefined {
   const rawNickname =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "nickname"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "nickname"]) ??
     readStringFromNestedRecord(toolCall.raw, ["nickname"]);
   if (rawNickname) {
     return rawNickname;
@@ -153,9 +154,9 @@ export function getAgentKindLabel(
   const inputRecord = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const rawRecord = isPlainRecord(toolCall.raw) ? toolCall.raw : null;
   const rawName =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "agentType"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "agent_type"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "subagent_type"]);
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "agentType"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "agent_type"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "subagent_type"]);
 
   // 流式 input 的半截 JSON 暂时读不到 subagent_type，若一读不到就按“模型省略字段”
   // 回退 general-purpose，首帧会误报、之后再跳成真实类型。只有 inputPreviewComplete 明确为 true
@@ -177,7 +178,7 @@ export function getAgentColor(toolCall: AgentToolCall) {
   const outputRecord = readRecordFromUnknown(toolCall.output);
   const inputRecord = isPlainRecord(toolCall.input) ? toolCall.input : null;
   const rawColor =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "color"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "color"]) ??
     readStringFromNestedRecord(toolCall.raw, ["color"]) ??
     readAgentColorFromRecord(inputRecord) ??
     readAgentColorFromRecord(outputRecord);
@@ -192,20 +193,33 @@ function readAgentColorFromRecord(value: Record<string, unknown> | null): string
 export function readBackgroundAgentInfo(toolCall: AgentToolCall) {
   const raw = isPlainRecord(toolCall.raw) ? toolCall.raw : null;
   const meta = raw && isPlainRecord(raw._meta) ? raw._meta : null;
-  const anet = meta && isPlainRecord(meta.anet) ? meta.anet : null;
-  const anetBackgroundAgent =
-    anet && isPlainRecord(anet.backgroundAgent) ? anet.backgroundAgent : null;
+  const anetone = meta && isPlainRecord(meta.anetone) ? meta.anetone : null;
+  const anetOneBackgroundAgent =
+    anetone && isPlainRecord(anetone.backgroundAgent) ? anetone.backgroundAgent : null;
   const taskNotification =
-    anet && isPlainRecord(anet.taskNotification) ? anet.taskNotification : null;
-  const backgroundAgent = anetBackgroundAgent;
+    anetone && isPlainRecord(anetone.taskNotification) ? anetone.taskNotification : null;
+  const backgroundAgent = anetOneBackgroundAgent;
   const input = isPlainRecord(toolCall.input) ? toolCall.input : null;
+  const outputRecord = readRecordFromUnknown(toolCall.output);
   const outputText = readTextFromUnknown(toolCall.output);
   const outputFile =
     (taskNotification && readStringField(taskNotification, ["outputFile", "output_file"])) ??
     (backgroundAgent && readStringField(backgroundAgent, ["outputFile", "output_file"])) ??
+    (outputRecord && readStringField(outputRecord, ["outputFile", "output_file"])) ??
     outputText?.match(/output_file:\s*([^\s]+)/i)?.[1];
+  // 修复原因：原来只认输入的 run_in_background 与回执里的 output_file 行。Agent 总在后台运行后输入里
+  // 没有这个字段，父代理没有 Read / Bash 时回执也不带 output_file 行，后台 Agent 卡片因此不显示后台区块；
+  // 现在也认结构化输出的 async_launched 与启动回执本身。输入字段只剩旧会话会带。
+  const launchedInBackground =
+    outputRecord?.status === "async_launched" ||
+    outputText?.startsWith(BACKGROUND_AGENT_LAUNCH_RECEIPT_PREFIX) === true;
 
-  if (input?.run_in_background !== true && input?.runInBackground !== true && !outputFile) {
+  if (
+    !launchedInBackground &&
+    input?.run_in_background !== true &&
+    input?.runInBackground !== true &&
+    !outputFile
+  ) {
     return null;
   }
 
@@ -214,8 +228,8 @@ export function readBackgroundAgentInfo(toolCall: AgentToolCall) {
 
 export function getAgentActivityContent(toolCall: AgentToolCall) {
   const taskNotificationResult =
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "taskNotification", "result"]) ??
-    readStringFromNestedRecord(toolCall.raw, ["_meta", "anet", "taskNotification", "summary"]);
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "taskNotification", "result"]) ??
+    readStringFromNestedRecord(toolCall.raw, ["_meta", "anetone", "taskNotification", "summary"]);
   if (taskNotificationResult) {
     // background Agent 的 output_file 是完整 sidechain transcript，
     // task-notification result 才是适合用户阅读的完成摘要。优先展示摘要，避免展开后被 JSONL 淹没。

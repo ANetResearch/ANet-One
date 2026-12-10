@@ -1,18 +1,21 @@
-import { Check, Download, Loader2, TriangleAlert } from "lucide-react";
+import { Check, Download, LoaderCircle, TriangleAlert } from "lucide-react";
 import type {
-  ANetImportSessionsResult,
-  ANetImportableSessionCandidate,
-  ANetImportedSessionSkippedItem,
-} from "@anet/shared";
+  ANetOneImportSessionsResult,
+  ANetOneImportableSessionCandidate,
+  ANetOneImportedSessionSkippedItem,
+} from "@anet-one/shared";
 import type { ClaudeSessionMigrationSupportState } from "@/hooks/useClaudeSessionMigration.js";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert.js";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 
-function getKnownReasonLabel(intl: ReturnType<typeof useANetIntl>["intl"], reason: string): string {
+function getKnownReasonLabel(
+  intl: ReturnType<typeof useANetOneIntl>["intl"],
+  reason: string,
+): string {
   if (reason === "session_not_found_or_workspace_mismatch") {
     return intl.formatMessage({
       id: "settings.migration.reason.session_not_found_or_workspace_mismatch",
@@ -27,9 +30,9 @@ function ImportIssuesList({
   items,
 }: {
   title: string;
-  items: ANetImportedSessionSkippedItem[];
+  items: ANetOneImportedSessionSkippedItem[];
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   if (items.length === 0) {
     return null;
@@ -80,11 +83,11 @@ export function MigrationCandidatesCard({
   onImportSelected,
 }: {
   supportState: ClaudeSessionMigrationSupportState;
-  candidates: ANetImportableSessionCandidate[];
+  candidates: ANetOneImportableSessionCandidate[];
   selectedSessionIds: string[];
   selectedCount: number;
   importError: string | null;
-  lastImportResult: ANetImportSessionsResult | null;
+  lastImportResult: ANetOneImportSessionsResult | null;
   isImporting: boolean;
   dateTimeFormatter: Intl.DateTimeFormat;
   onToggleSelection: (sessionId: string) => void;
@@ -92,7 +95,7 @@ export function MigrationCandidatesCard({
   onClearSelection: () => void;
   onImportSelected: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <Card className="border border-border bg-card py-0 shadow-none">
@@ -146,7 +149,7 @@ export function MigrationCandidatesCard({
               onClick={onImportSelected}
             >
               {isImporting ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <LoaderCircle className="size-3.5 animate-spin" />
               ) : (
                 <Download className="size-3.5" />
               )}

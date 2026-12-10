@@ -1,7 +1,7 @@
-import { classifyConversationShareError } from "@anet/shared";
+import { classifyConversationShareError } from "@anet-one/shared";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConversationShareConfirmationDock } from "@/v4/ConversationShareConfirmationDock.js";
 import { ConversationShareSelectionDock } from "@/v4/ConversationShareSelectionDock.js";
 import {
@@ -34,7 +34,7 @@ const status =
             : 422;
 const kind = scenario === "network" ? scenario : classifyConversationShareError(status, code);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 function Fixture() {
   const [attempts, setAttempts] = useState(0);
   if (params.get("surface") === "preflight")
@@ -97,7 +97,7 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+  <ANetOneIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
     <Fixture />
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

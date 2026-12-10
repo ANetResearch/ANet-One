@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import type { IClientScenesService } from "@anet/services";
+import type { IClientScenesService } from "@anet-one/services";
 import {
   isClientScenesBusinessError,
   useClientScenesResource,

@@ -1,6 +1,6 @@
 import { useLayoutEffect, useRef } from "react";
-import { createSessionTraceId } from "@anet/shared";
-import type { ConversationOpenTiming, ConversationSnapshot } from "@anet/shared/anet-protocol-v4";
+import { createSessionTraceId } from "@anet-one/shared";
+import type { ConversationOpenTiming, ConversationSnapshot } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   reportSessionOpenResult,
   reportSessionOpenStart,

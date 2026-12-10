@@ -1,11 +1,11 @@
 import { cn } from "../lib/utils.js";
-import { LoaderIcon } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { LoaderCircle } from "lucide-react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 function Spinner({ className, ...props }: React.ComponentProps<"svg">) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
-    <LoaderIcon
+    <LoaderCircle
       role="status"
       aria-label={intl.formatMessage({ id: "common.loading" })}
       className={cn("size-4 animate-spin", className)}

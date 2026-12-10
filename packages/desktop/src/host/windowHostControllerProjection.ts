@@ -1,7 +1,7 @@
 /* eslint-disable max-lines -- 投影状态、V4 帧与离线替换属于同一个一致性边界。 */
 import { isDeepStrictEqual } from "node:util";
-import type { ANetTaskMeta } from "@anet/shared";
-import type { ANetArchivedTaskDeletionResult } from "@anet/services";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
+import type { ANetOneArchivedTaskDeletionResult } from "@anet-one/services";
 import {
   CONTROLLER_TASKS_INDEX_TOPIC,
   CONTROLLER_WORKSPACES_TOPIC,
@@ -14,7 +14,7 @@ import {
   type WindowHostControllerWorkspaceFact,
   type WindowHostControllerWorkspaceFrame,
   type WindowHostTaskAddress,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 
 export type WindowHostControllerSourceScope =
   | {
@@ -32,7 +32,7 @@ export type WindowHostControllerSourceScope =
     };
 
 export interface WindowHostControllerTaskMembership {
-  meta: ANetTaskMeta;
+  meta: ANetOneTaskMeta;
   membership: {
     pinned: boolean;
     archived: boolean;
@@ -47,7 +47,7 @@ export interface WindowHostControllerSessionOverlay {
   title?: string;
   titleSource?: "default" | "generated" | "custom";
   updatedAt?: number;
-  pendingInteraction?: ANetTaskMeta["pendingInteraction"];
+  pendingInteraction?: ANetOneTaskMeta["pendingInteraction"];
   activity?: NonNullable<WindowHostControllerTaskRow["activity"]>;
 }
 
@@ -66,8 +66,8 @@ export type WindowHostControllerMutation =
 export type WindowHostControllerMutationResult =
   | void
   | boolean
-  | ANetArchivedTaskDeletionResult
-  | ANetTaskMeta;
+  | ANetOneArchivedTaskDeletionResult
+  | ANetOneTaskMeta;
 
 interface ControllerSource {
   scope: WindowHostControllerSourceScope;
@@ -118,7 +118,7 @@ function taskKey(address: WindowHostTaskAddress): string {
   return `${address.sourceServerId ?? address.remoteSessionId ?? "local"}\0${address.workspaceIdentity?.trim() || address.workspacePath}\0${address.taskId}`;
 }
 
-function defaultLiveStatus(meta: ANetTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
+function defaultLiveStatus(meta: ANetOneTaskMeta): WindowHostControllerTaskRow["liveStatus"] {
   // live overlay 缺失表示当前没有可证明的 runtime；SQLite 里的 running/interaction
   // 可能来自上次进程退出，不能重新解释成当前运行或等待事实。
   switch (meta.status) {
@@ -133,7 +133,7 @@ function defaultLiveStatus(meta: ANetTaskMeta): WindowHostControllerTaskRow["liv
 
 function statusFromActivity(
   activity: NonNullable<WindowHostControllerSessionOverlay["activity"]>,
-): ANetTaskMeta["status"] {
+): ANetOneTaskMeta["status"] {
   switch (activity.phase) {
     case "prewarming":
     case "running":

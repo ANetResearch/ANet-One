@@ -1,5 +1,4 @@
 import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migrations.js";
-import { cancelConflictingOffPeakBindings } from "#src/session/offPeakWorkspaceIdentityMigration.js";
 import { randomUUID } from "node:crypto";
 import { createRequire } from "node:module";
 import { mkdir } from "node:fs/promises";
@@ -16,7 +15,6 @@ const INVENTORIED_TABLES = [
   "task_group_view_node_orders",
   "automations",
   "automation_runs",
-  "off_peak_tasks",
 ] as const;
 
 type InventoriedTable = (typeof INVENTORIED_TABLES)[number];
@@ -63,7 +61,6 @@ function emptyCounts(): MigrationCounts {
     task_group_view_node_orders: 0,
     automations: 0,
     automation_runs: 0,
-    off_peak_tasks: 0,
   };
 }
 
@@ -297,8 +294,6 @@ export async function migrateControllerRemoteWorkspaceIdentity(
     migrateTaskNodeOrders(db, options.oldWorkspaceKey, options.newWorkspaceKey);
     updateIdentityColumn(db, "automations", options.oldWorkspaceKey, options.newWorkspaceKey);
     updateIdentityColumn(db, "automation_runs", options.oldWorkspaceKey, options.newWorkspaceKey);
-    cancelConflictingOffPeakBindings(db, options.oldWorkspaceKey, options.newWorkspaceKey, now());
-    updateIdentityColumn(db, "off_peak_tasks", options.oldWorkspaceKey, options.newWorkspaceKey);
     const after = countRows(db, options.newWorkspaceKey);
     db.prepare(`UPDATE controller_remote_identity_migrations
       SET status = 'completed', after_json = ?, updated_at = ?

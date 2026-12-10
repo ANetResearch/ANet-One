@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-turn-steer-probe",
-  "spec": "./test/e2e/conversation-session/conversation-session-turn-steer-probe.test.ts",
+  "spec": "./test/e2e/conversation-session/execution/conversation-session-turn-steer-probe.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-turn-steer-probe.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/shared/readonly-tool.txt",
+      "path": ".anet-one-e2e/shared/readonly-tool.txt",
       "source": "created-by-helper",
       "description": "真实 Read 工具执行文件，随后在受控回复窗口中验证 FIFO 队列。"
     }

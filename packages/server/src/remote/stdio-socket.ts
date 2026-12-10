@@ -1,4 +1,4 @@
-import { Emitter, VSBuffer, type ISocket } from "@anet/rpc";
+import { Emitter, VSBuffer, type ISocket } from "@anet-one/rpc";
 import type { StdioStream } from "./backend.js";
 
 /**

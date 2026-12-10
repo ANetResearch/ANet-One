@@ -6,8 +6,8 @@ import type {
   GitCheckpointRestoreQuery,
   GitCheckpointRestoreResult,
   GitRepositoryRequest,
-} from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IGitCheckpointService {

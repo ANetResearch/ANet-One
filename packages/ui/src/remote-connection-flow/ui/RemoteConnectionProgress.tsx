@@ -1,7 +1,7 @@
 import type { RemoteConnectionProgress } from "@/remote-connection-flow/contract.js";
 import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
-import { AlertTriangleIcon, LoaderIcon } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { AlertTriangleIcon, LoaderCircle } from "lucide-react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { resolveRemoteConnectionPhases } from "@/remote-connection/RemoteConnectionConnectingStep.js";
 import { formatRemoteLinkRailTarget } from "@/remote-connection/RemoteLinkRail.js";
 import { cn } from "@/components/lib/utils.js";
@@ -61,7 +61,7 @@ export function summarizeRemoteConnectionProgress(
 export function RemoteConnectionMinimizedProgress(props: RemoteConnectionProgress) {
   const { view, cancelled, target, name, error, reason, waiting, onResume, onCancel, ready } =
     props;
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { active, percent, progressing } = summarizeRemoteConnectionProgress(props);
   const device = name ?? (target ? formatRemoteLinkRailTarget(target) : "");
   const title = intl.formatMessage(
@@ -97,7 +97,7 @@ export function RemoteConnectionMinimizedProgress(props: RemoteConnectionProgres
           {error ? (
             <AlertTriangleIcon className="size-3.5 shrink-0" />
           ) : progressing ? (
-            <LoaderIcon className="size-3.5 shrink-0 animate-spin" />
+            <LoaderCircle className="size-3.5 shrink-0 animate-spin" />
           ) : null}
           <span className="min-w-0 flex-1 truncate">{title}</span>
           {!error && progressing ? <span>{percent}%</span> : null}

@@ -1,7 +1,10 @@
-import { ANetAboutLogo } from "@/components/ui/ANetAboutLogo.js";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneProvider } from "@anet-one/shared";
+import { ANetMark } from "@/components/ui/ANetMark.js";
 
-// 没有任何内置厂商 provider 时，CLI 图标统一使用 ANet 自身标记。
-// 代价：不同 provider 之间在此处无法靠图标区分，调用方需要另行给出文字标签。
-export function renderProviderCliIcon(_provider?: string, className?: string) {
-  return <ANetAboutLogo className={className} />;
+export function renderProviderCliIcon(
+  _provider: ANetOneProvider = ANET_ONE_AGENT_PROVIDER,
+  className?: string,
+) {
+  // 仅剩内置 Agent 运行时，统一使用 ANet 标志。
+  return <ANetMark className={className} />;
 }

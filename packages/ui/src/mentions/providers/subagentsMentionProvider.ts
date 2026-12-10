@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import type { ANetProvider, AgentSummary } from "@anet/shared";
+import type { ANetOneProvider, AgentSummary } from "@anet-one/shared";
 import { useSubagents } from "@/hooks/useSubagents.js";
 import { buildSubagentMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import { filterMentionItemsWithOptions } from "@/mentions/mentionSearch.js";
@@ -82,7 +82,7 @@ export function mapSubagentsToMentionItemsForTest(agents: SubagentMentionInput[]
 
 export function useSubagentsMentionProvider(
   workspacePath: string | null,
-  provider: ANetProvider,
+  provider: ANetOneProvider,
   query: string,
   enabled: boolean,
   emptyText: string,

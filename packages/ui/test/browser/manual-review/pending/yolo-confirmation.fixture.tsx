@@ -1,21 +1,20 @@
 import { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor, ModelSelectionView } from "@anet/services";
-import type { IPlatformService, ANetPermissionRequest } from "@anet/shared";
+import type { IServiceAccessor, ModelSelectionView } from "@anet-one/services";
+import type { IPlatformService, ANetOnePermissionRequest } from "@anet-one/shared";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { ConfirmDialogHost } from "@/ConfirmDialog.js";
 import { PermissionDialog } from "@/PermissionDialog.js";
 import { V4ComposerModeSwitch } from "@/v4/composer/V4ComposerModeControls.js";
 import { AutomationEditView } from "@/settings/AutomationEditView.js";
-import { OffPeakEditView } from "@/settings/OffPeakEditView.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") ?? "light";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 const modelView = {
   revision: 1,
   providers: [],
@@ -27,7 +26,7 @@ const services = {
   projectService: { readProjects: async () => [] },
   modelSelectionService: { getView: async () => modelView, onDidChange: () => ({ dispose() {} }) },
 } as unknown as IServiceAccessor;
-const request: ANetPermissionRequest = {
+const request: ANetOnePermissionRequest = {
   type: "permission_request",
   taskId: "session-a",
   traceId: "trace",
@@ -96,20 +95,6 @@ function Fixture() {
           }}
         />
       )}
-      {surface === "offpeak" && (
-        <OffPeakEditView
-          key={target}
-          editing={null}
-          modelSelectionView={modelView}
-          defaultWorkspacePath="/example"
-          saving={false}
-          onBack={() => setResponse("back")}
-          onSubmit={async (value) => {
-            setResponse(JSON.stringify(value));
-            return true;
-          }}
-        />
-      )}
       <output className="sr-only" data-testid="state">
         {JSON.stringify({ mode, planEnabled, commits, response })}
       </output>
@@ -120,13 +105,13 @@ function Fixture() {
 createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
     <PlatformProvider platform={{} as IPlatformService}>
-      <ANetIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+      <ANetOneIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
         <TabStoreProvider>
           <TooltipProvider>
             <Fixture />
           </TooltipProvider>
         </TabStoreProvider>
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </PlatformProvider>
   </ServiceProvider>,
 );

@@ -1,6 +1,5 @@
-import { Button } from "@anet/ui/button";
-import type { WebRemoteControlFailure } from "@anet/shared";
-import { WebRemoteControlSwitchAccountDialog } from "#src/web-remote-control/ui/webRemoteControlSwitchAccountDialog.js";
+import { Button } from "@anet-one/ui/button";
+import type { WebRemoteControlFailure } from "@anet-one/shared";
 
 import {
   resolveWebRemoteControlScreenCopy,
@@ -100,17 +99,9 @@ export function WebRemoteControlFailureScreen({
           </section>
         ) : null}
 
-        {failure.reason === "device-not-owned" ? (
-          <WebRemoteControlSwitchAccountDialog locale={locale} onConfirm={onReload}>
-            <Button type="button" className="mt-5 w-full">
-              {primaryActionLabel ?? copy.action}
-            </Button>
-          </WebRemoteControlSwitchAccountDialog>
-        ) : (
-          <Button type="button" className="mt-5 w-full" onClick={onReload}>
-            {primaryActionLabel ?? copy.action}
-          </Button>
-        )}
+        <Button type="button" className="mt-5 w-full" onClick={onReload}>
+          {primaryActionLabel ?? copy.action}
+        </Button>
         {secondaryAction ? (
           <Button
             type="button"

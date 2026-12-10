@@ -1,8 +1,12 @@
 import { useMemo } from "react";
 import { CheckIcon, MinusIcon } from "lucide-react";
-import type { SettingsSyncCategory, SettingsSyncDiscoveryResult } from "@anet/shared";
+import {
+  ANET_ONE_AGENT_PROVIDER,
+  type SettingsSyncCategory,
+  type SettingsSyncDiscoveryResult,
+} from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { renderProviderCliIcon } from "@/lib/providerCliIcon.js";
 
 function getSelectionKey(agent: string, category: string): string {
@@ -28,10 +32,10 @@ function agentsWithCategory(
   return agents.filter((a) => a.categories.some((c) => c.category === category));
 }
 
-function formatAgentName(agent: string, intl: ReturnType<typeof useANetIntl>["intl"]): string {
+function formatAgentName(agent: string, intl: ReturnType<typeof useANetOneIntl>["intl"]): string {
   switch (agent) {
-    case "anet":
-      return intl.formatMessage({ id: "settingsSync.agent.anet" });
+    case "anetone":
+      return intl.formatMessage({ id: "settingsSync.agent.anetone" });
     case "claudeCode":
       return intl.formatMessage({ id: "settingsSync.agent.claudeCode" });
     case "codexCli":
@@ -47,7 +51,7 @@ function formatAgentName(agent: string, intl: ReturnType<typeof useANetIntl>["in
 
 function formatCategoryName(
   category: string,
-  intl: ReturnType<typeof useANetIntl>["intl"],
+  intl: ReturnType<typeof useANetOneIntl>["intl"],
 ): string {
   switch (category) {
     case "providers":
@@ -61,7 +65,7 @@ function formatCategoryName(
 
 function formatCategoryDescription(
   category: string,
-  intl: ReturnType<typeof useANetIntl>["intl"],
+  intl: ReturnType<typeof useANetOneIntl>["intl"],
 ): string {
   switch (category) {
     case "providers":
@@ -88,7 +92,7 @@ export function SettingsSyncSelectionStep(props: {
   onToggleSelection: (key: string) => void;
   onSetCategorySelectionAllAgents: (category: SettingsSyncCategory, checked: boolean) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const selected = useMemo(() => new Set(props.selectedKeys), [props.selectedKeys]);
 
   const agents = props.discovery.agents;
@@ -175,7 +179,10 @@ export function SettingsSyncSelectionStep(props: {
                       </div>
                     </div>
                     <div className="flex min-w-0 flex-1 items-center gap-2">
-                      {renderProviderCliIcon(undefined, "size-4 shrink-0 text-foreground")}
+                      {renderProviderCliIcon(
+                        ANET_ONE_AGENT_PROVIDER,
+                        "size-4 shrink-0 text-foreground",
+                      )}
                       <div className="min-w-0 flex-1">
                         <div className="text-ui-base font-medium leading-none text-foreground">
                           {formatAgentName(agent.agent, intl)}

@@ -1,9 +1,8 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { parseANetBuiltinModelConfigRules } from "@anet/provider";
-import type { IServiceAccessor, ProviderSettingsView } from "@anet/services";
-import { ANET_AGENT_PROVIDER } from "@anet/shared";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { parseANetOneBuiltinModelConfigRules } from "@anet-one/provider";
+import type { IServiceAccessor, ProviderSettingsView } from "@anet-one/services";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ProviderTemplatePicker } from "@/settings/model-provider-section/ProviderTemplatePicker.js";
@@ -14,8 +13,6 @@ import {
   JsonSlotEditor,
 } from "@/settings/model-provider-section/ProviderModelMetadataFields.js";
 import { ProviderModelInputModalityOptions } from "@/settings/model-provider-section/ProviderModelModalityOptions.js";
-import { ModelConfigSelect } from "@/ModelConfigSelect.js";
-import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
 import { getToolCallErrorText } from "@/lib/toolError.js";
 import { ModelProviderSectionNavigation } from "@/settings/model-provider-section/Navigation.js";
@@ -23,15 +20,15 @@ import {
   getProviderFormApiKeyManagementUrl,
   type ProviderSettingsFormProvider,
 } from "@/lib/providerSettingsFormTypes.js";
-import release from "../../../../../../config/provider/anet-builtin.json";
+import release from "../../../../../../config/provider/anet-one-builtin.json";
 import { ProviderModelEditorFixture } from "./provider-model-editor.fixture.js";
 import "@/styles.css";
 import { Checkbox } from "@/components/ui/checkbox.js";
 
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
-const rules = parseANetBuiltinModelConfigRules(release.config.modelConfigRules);
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
+const rules = parseANetOneBuiltinModelConfigRules(release.config.modelConfigRules);
 const templates = release.config.providerConfigRules
   .templateRules as ProviderSettingsView["providerTemplates"];
 function createProvider(templateId: string): ProviderSettingsFormProvider {
@@ -71,7 +68,7 @@ function createProvider(templateId: string): ProviderSettingsFormProvider {
   };
 }
 function Fixture() {
-  const [provider, setProvider] = useState(() => createProvider("anet-token"));
+  const [provider, setProvider] = useState(() => createProvider("deepseek"));
   const [picker, setPicker] = useState(!params.has("access"));
   const [opened, setOpened] = useState("");
   const [order, setOrder] = useState(["fixture", "second"]);
@@ -97,25 +94,10 @@ function Fixture() {
             statusTooltip={getToolCallErrorText({
               status: "failed",
               error:
-                "Cannot start subagent: No reasoning level selected / 未选择思考档位 [reason=reasoning-level-missing; selection=account:team-coding-plan/model-1]",
+                "Cannot start subagent: No reasoning level selected / 未选择思考档位 [reason=reasoning-level-missing; selection=fixture/deepseek-v4-pro]",
             })}
           />
         </section>
-      ) : null}
-      {params.has("vision") ? (
-        <ModelConfigSelect
-          modelGroups={buildRegistryModelSelectGroups(ANET_AGENT_PROVIDER, {
-            revision: 1,
-            providers: [provider],
-          })}
-          normalizedValue=""
-          triggerLabel="Pick model"
-          showManageModelsAction={false}
-          lockReasonMessage=""
-          isItemLocked={() => false}
-          onValueChange={() => undefined}
-          showProviderLevel={false}
-        />
       ) : null}
       {params.has("tiles") ? (
         <section data-testid="model-tiles" className="mb-4 flex flex-wrap gap-4">
@@ -248,9 +230,13 @@ createRoot(document.getElementById("root")!).render(
     }
   >
     <TooltipProvider>
-      <ANetIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
-        {params.has("editor") ? <ProviderModelEditorFixture /> : <Fixture />}
-      </ANetIntlProvider>
+      <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+        {params.has("editor") ? (
+          <ProviderModelEditorFixture />
+        ) : (
+          <Fixture />
+        )}
+      </ANetOneIntlProvider>
     </TooltipProvider>
   </ServiceProvider>,
 );

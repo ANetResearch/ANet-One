@@ -19,7 +19,7 @@ afterEach(async () => {
 
 describe("conversation E2E promotion audit transaction", () => {
   it("rewrites pending spec imports for the formal spec location", async () => {
-    const root = await mkdtemp(join(tmpdir(), "anet-e2e-promotion-imports-"));
+    const root = await mkdtemp(join(tmpdir(), "anet-one-e2e-promotion-imports-"));
     temporaryRoots.push(root);
     const specPath = join(root, "case.test.ts");
     await writeFile(
@@ -29,6 +29,7 @@ describe("conversation E2E promotion audit transaction", () => {
         'import "../../../pages/conversation.js";',
         'import "../../../bots/helpers/bots-service-harness.js";',
         'import fixture from "../../../fixtures/conversation-session/sample.json";',
+        'import deep from "../../../../../fixtures/deep.json";',
         'import alreadyFormal from "../fixtures/unchanged.json";',
         "",
       ].join("\n"),
@@ -42,6 +43,7 @@ describe("conversation E2E promotion audit transaction", () => {
         'import "../pages/conversation.js";',
         'import "../bots/helpers/bots-service-harness.js";',
         'import fixture from "../fixtures/conversation-session/sample.json";',
+        'import deep from "../../../fixtures/deep.json";',
         'import alreadyFormal from "../fixtures/unchanged.json";',
         "",
       ].join("\n"),
@@ -49,7 +51,7 @@ describe("conversation E2E promotion audit transaction", () => {
   });
 
   it("returns the real coverage audit process result to the promotion gate", async () => {
-    const root = await mkdtemp(join(tmpdir(), "anet-e2e-promotion-audit-command-"));
+    const root = await mkdtemp(join(tmpdir(), "anet-one-e2e-promotion-audit-command-"));
     temporaryRoots.push(root);
     const auditPath = join(root, "audit.mjs");
     await writeFile(
@@ -134,7 +136,7 @@ describe("conversation E2E promotion audit transaction", () => {
 });
 
 async function createPromotionFixture() {
-  const root = await mkdtemp(join(tmpdir(), "anet-e2e-promotion-audit-"));
+  const root = await mkdtemp(join(tmpdir(), "anet-one-e2e-promotion-audit-"));
   temporaryRoots.push(root);
   const sourcePath = join(root, "pending", "case.test.ts");
   const targetPath = join(root, "formal", "case.test.ts");

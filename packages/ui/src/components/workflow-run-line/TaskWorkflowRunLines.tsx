@@ -7,8 +7,8 @@ import { Workflow } from "lucide-react";
 import type {
   SessionWorkflowActivity,
   SessionWorkflowRunSummary,
-} from "@anet/shared/anet-protocol-v4";
-import { isSessionWorkflowRunLive } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import { isSessionWorkflowRunLive } from "@anet-one/shared/anet-one-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import {

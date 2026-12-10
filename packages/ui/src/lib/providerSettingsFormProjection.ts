@@ -1,4 +1,4 @@
-import type { ProviderSettingsView } from "@anet/services";
+import type { ProviderSettingsView } from "@anet-one/services";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 import type { ProviderOrderView } from "@/lib/modelProviderOrdering.js";
 
@@ -18,7 +18,6 @@ function projectProviderSettingsProviders(
     templateId: provider.templateId,
     executable: provider.executable,
     enabled: provider.enabled,
-    accountState: provider.accountState,
     hasPersonalConfig: provider.personalConfig !== undefined,
     issues: provider.issues,
     personalConfig: structuredClone(provider.personalConfig ?? {}),

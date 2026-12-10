@@ -11,7 +11,10 @@ import {
 } from "node:fs";
 import { basename, dirname, isAbsolute, resolve } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
-import { createCoverageMap, type CoverageMapData } from "istanbul-lib-coverage";
+import {
+  createCoverageMap,
+  type CoverageMapData,
+} from "istanbul-lib-coverage";
 import { createInstrumenter } from "istanbul-lib-instrument";
 import { createContext } from "istanbul-lib-report";
 import { create as createIstanbulReport } from "istanbul-reports";
@@ -86,21 +89,23 @@ interface V8CoveragePayload {
       url?: string | null;
     }
   >;
-  "anet-e2e-normalized-source-map-root"?: string;
+  "anet-one-e2e-normalized-source-map-root"?: string;
 }
 
 const COVERAGE_ENABLED_VALUE = "1";
 const DOMAINS: E2ENodeCoverageDomain[] = ["main", "host", "cli"];
 const SOURCE_EXTENSIONS = [".cjs", ".cts", ".js", ".jsx", ".mjs", ".mts", ".ts", ".tsx"];
-const SOURCE_MAP_CACHE_INDEX_MARKER = ".anet-source-map-cache-index-v2.marker";
-const COMPACTED_FILE_INDEX_MARKER = ".anet-compacted-coverage-files-v1.marker";
+const SOURCE_MAP_CACHE_INDEX_MARKER = ".anet-one-source-map-cache-index-v2.marker";
+const COMPACTED_FILE_INDEX_MARKER = ".anet-one-compacted-coverage-files-v1.marker";
 
-export function createE2ENodeCoverageCollector(options: E2ENodeCoverageCollectorOptions) {
-  const enabled = process.env.ANET_E2E_COVERAGE === COVERAGE_ENABLED_VALUE;
+export function createE2ENodeCoverageCollector(
+  options: E2ENodeCoverageCollectorOptions,
+) {
+  const enabled = process.env.ANET_ONE_E2E_COVERAGE === COVERAGE_ENABLED_VALUE;
   const coverageDir = resolve(options.artifactDir, "coverage");
   const rawRoot = resolve(coverageDir, "raw");
   const sourceMapRoots: Record<E2ENodeCoverageDomain, string> = {
-    cli: resolve(options.repoRoot, "apps/anet-cli/packages/cli/dist"),
+    cli: resolve(options.repoRoot, "apps/anet-one-cli/packages/cli/dist"),
     host: resolve(options.desktopDir, "out/host"),
     main: resolve(options.desktopDir, "out/main"),
   };
@@ -163,7 +168,10 @@ export function createE2ENodeCoverageCollector(options: E2ENodeCoverageCollector
   return { beforeSession, compactRawCoverage, enabled, finalize, prepare };
 }
 
-export function compactV8CoverageDirectory(params: { rawDir: string; sourceMapRoot: string }) {
+export function compactV8CoverageDirectory(params: {
+  rawDir: string;
+  sourceMapRoot: string;
+}) {
   mkdirSync(params.rawDir, { recursive: true });
   const normalizedSourceMapRoot = normalizePath(resolve(params.sourceMapRoot));
   const sourceMapCacheMarker = resolve(params.rawDir, SOURCE_MAP_CACHE_INDEX_MARKER);
@@ -186,7 +194,7 @@ export function compactV8CoverageDirectory(params: { rawDir: string; sourceMapRo
     } catch {
       continue;
     }
-    if (payload["anet-e2e-normalized-source-map-root"] === normalizedSourceMapRoot) {
+    if (payload["anet-one-e2e-normalized-source-map-root"] === normalizedSourceMapRoot) {
       compactedFileNames.add(rawFileName);
       compactedFileIndexChanged = true;
       continue;
@@ -195,7 +203,7 @@ export function compactV8CoverageDirectory(params: { rawDir: string; sourceMapRo
     normalizeV8CoveragePayload(payload, params.sourceMapRoot, {
       excludeSourceMapUrls: retainedSourceMapUrls,
     });
-    payload["anet-e2e-normalized-source-map-root"] = normalizedSourceMapRoot;
+    payload["anet-one-e2e-normalized-source-map-root"] = normalizedSourceMapRoot;
     const retainedByThisFile = Object.keys(payload["source-map-cache"] ?? {});
     // Bug 根因：V8 会为每个短生命周期 Electron/Host/CLI 进程重复落整份 bundle
     // source map，全量（含 manual-review）在 finalize 前即可超过百 GB。进程退出后立即
@@ -258,7 +266,10 @@ function writeDomainReport(params: {
   const rawFileCount = listFiles(params.rawDir, (path) => path.endsWith(".json")).length;
   const rawProcessPids = collectRawProcessPids(params.rawDir);
   const readyProcessPids = collectReadyProcessPids(params.rawDir);
-  const expectedProcessPids = collectExpectedProcessPids(params.artifactDir, params.domain);
+  const expectedProcessPids = collectExpectedProcessPids(
+    params.artifactDir,
+    params.domain,
+  );
   const missingRawProcessCount = expectedProcessPids
     ? [...expectedProcessPids].filter(
         (pid) => readyProcessPids.has(pid) && !rawProcessPids.has(pid),
@@ -345,14 +356,17 @@ function collectReadyProcessPids(rawDir: string) {
   return pids;
 }
 
-function collectExpectedProcessPids(artifactDir: string, domain: E2ENodeCoverageDomain) {
+function collectExpectedProcessPids(
+  artifactDir: string,
+  domain: E2ENodeCoverageDomain,
+) {
   if (domain !== "cli") return undefined;
   const pids = new Set<number>();
   const runtimeLogsDir = resolve(artifactDir, "runtime-logs");
   for (const logPath of listFiles(runtimeLogsDir, (path) => path.endsWith(".log"))) {
     const content = readFileSync(logPath, "utf-8");
     for (const line of content.split("\n")) {
-      if (!line.includes("ANet agent process exited")) continue;
+      if (!line.includes("ANet One agent process exited")) continue;
       const match = /"pid":(\d+),"runtimeIdentity"/u.exec(line);
       if (match?.[1]) pids.add(Number(match[1]));
     }
@@ -360,7 +374,11 @@ function collectExpectedProcessPids(artifactDir: string, domain: E2ENodeCoverage
   return pids.size > 0 ? pids : undefined;
 }
 
-function runC8Conversion(params: { rawDir: string; reportDir: string; repoRoot: string }) {
+function runC8Conversion(params: {
+  rawDir: string;
+  reportDir: string;
+  repoRoot: string;
+}) {
   const convertedDir = resolve(params.reportDir, "converted");
   const configPath = resolve(params.reportDir, "c8-convert-config.json");
   writeFileSync(
@@ -411,13 +429,15 @@ function writeNodeIstanbulReports(params: {
   const coverageMap = createCoverageMap(converted);
   coverageMap.filter((path) => sourceSet.has(normalizePath(resolve(path))));
 
-  const loadedPaths = new Set(coverageMap.files().map((path) => normalizePath(resolve(path))));
+  const loadedPaths = new Set(
+    coverageMap.files().map((path) => normalizePath(resolve(path))),
+  );
   let baselineFailureCount = 0;
   for (const sourceFile of params.sourceFiles) {
     if (loadedPaths.has(normalizePath(resolve(sourceFile)))) continue;
     try {
       const instrumenter = createInstrumenter({
-        coverageVariable: "__anet_e2e_node_baseline__",
+        coverageVariable: "__anet_one_e2e_node_baseline__",
         parserPlugins: ["typescript", "jsx"],
         produceSourceMap: false,
       });
@@ -485,7 +505,11 @@ function resolveSourceMapSource(mapPath: string, sourceRoot: string | undefined,
   }
 }
 
-function isFirstPartyRuntimeSource(domain: E2ENodeCoverageDomain, path: string, repoRoot: string) {
+function isFirstPartyRuntimeSource(
+  domain: E2ENodeCoverageDomain,
+  path: string,
+  repoRoot: string,
+) {
   const normalized = normalizePath(resolve(path));
   const root = `${normalizePath(resolve(repoRoot))}/`;
   if (!normalized.startsWith(root) || normalized.includes("/node_modules/")) return false;

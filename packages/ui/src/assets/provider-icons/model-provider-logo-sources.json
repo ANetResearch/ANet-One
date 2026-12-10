@@ -16,18 +16,15 @@
       "brand": "OpenCode",
       "file": "model-provider-opencode-light.svg",
       "darkFile": "model-provider-opencode-dark.svg",
-      "providerIds": ["opencode-zen-responses", "opencode-zen-messages", "opencode-zen-chat"],
+      "providerIds": [
+        "opencode-zen-responses",
+        "opencode-zen-messages",
+        "opencode-zen-chat",
+        "opencode-zen-google"
+      ],
       "sourceUrl": "https://opencode.ai/brand",
       "sourceOwner": "OpenCode",
       "normalization": "Official 300x300 square SVG downloads, unchanged. Decoded logoLightSquareSvg / logoDarkSquareSvg from brand page asset index-CmefrukV.js. Retrieved 2026-09-07."
-    },
-    {
-      "brand": "Start Plan",
-      "file": "model-provider-start-plan.png",
-      "providerIds": [],
-      "sourceUrl": "user-provided:icon_512.png",
-      "sourceOwner": "User-provided asset",
-      "normalization": "Byte-for-byte copy of the user-provided 128x128 RGBA PNG on 2026-09-17. Shared by all Start Plans in light and dark themes."
     },
     {
       "brand": "Moonshot Kimi",
@@ -95,6 +92,14 @@
       "normalization": "Official GitHub organization avatar downsampled from 460x460 to 80x80 RGB."
     },
     {
+      "brand": "Google",
+      "file": "model-provider-google.png",
+      "providerIds": ["google"],
+      "sourceUrl": "https://avatars.githubusercontent.com/u/1342004?v=4",
+      "sourceOwner": "Google",
+      "normalization": "Official verified GitHub organization (google, id 1342004) avatar downsampled from 460x460 to 80x80 with alpha kept; no redraw. Retrieved 2026-12-01."
+    },
+    {
       "brand": "Tencent Cloud",
       "file": "model-provider-tencent-cloud.png",
       "providerIds": ["tencent-tokenhub-cn", "tencent-tokenhub-intl"],
@@ -129,6 +134,23 @@
       "sourcePage": "https://github.com/siliconflow",
       "sourceOwner": "siliconflow",
       "normalization": "Official 80x80 GitHub organization avatar. PNG unchanged. Retrieved 2026-10-15; shared by both themes."
+    },
+    {
+      "brand": "gravitex",
+      "file": "model-provider-gravitex-light.svg",
+      "darkFile": "model-provider-gravitex-dark.svg",
+      "providerIds": ["gravitex"],
+      "sourceUrl": "original:anet-one",
+      "sourceOwner": "ANet One",
+      "normalization": "Neutral monochrome glyph drawn for ANet One on 2026-12-10; not a brand mark of the provider. Light and dark variants differ only in colour."
+    },
+    {
+      "brand": "ANet",
+      "file": "../brand/anet-smiley-dark.svg",
+      "providerIds": ["anet"],
+      "sourceUrl": "repository:packages/ui/src/assets/brand/anet-smiley-dark.svg",
+      "sourceOwner": "Agent Network",
+      "normalization": "The ANet One application mark, reused unchanged for the ANet model service preset in both themes."
     }
   ]
 }

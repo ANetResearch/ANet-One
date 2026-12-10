@@ -1,4 +1,4 @@
-import type { ModelConnectivityResult } from "@anet/shared";
+import type { ModelConnectivityResult } from "@anet-one/shared";
 import type { ProviderSettingsConnectivityTester } from "./providerFacadeServices.js";
 
 interface FormalModelConnectivityInput {

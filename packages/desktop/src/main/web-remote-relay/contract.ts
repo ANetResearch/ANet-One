@@ -1,5 +1,5 @@
-import type { AppSettings, WebRemoteControlAppPayload } from "@anet/shared";
-import type { WebRemoteControlRelayV2Meta } from "@anet/shared/web-remote-relay";
+import type { AppSettings, WebRemoteControlAppPayload } from "@anet-one/shared";
+import type { WebRemoteControlRelayV2Meta } from "@anet-one/shared/web-remote-relay";
 
 export type WebRemoteControlRegisteredDevice = NonNullable<
   AppSettings["webRemoteControlRelayV2Device"]

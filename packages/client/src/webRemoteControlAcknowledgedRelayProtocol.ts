@@ -1,4 +1,4 @@
-import { Emitter, VSBuffer, type IMessagePassingProtocol } from "@anet/rpc";
+import { Emitter, VSBuffer, type IMessagePassingProtocol } from "@anet-one/rpc";
 import {
   WebRemoteControlRpcTransportAssembler,
   WebRemoteControlRpcTransportEncodingError,
@@ -9,7 +9,7 @@ import {
   type WebRemoteControlRpcTransportFramePayload,
   type WebRemoteControlRpcTransportIdentity,
   type WebRemoteControlRpcTransportPayload,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { AcknowledgedRelayBatchQueue } from "./webRemoteControlAcknowledgedRelayBatchQueue.js";
 import { AcknowledgedRelayDeadline } from "./webRemoteControlAcknowledgedRelayDeadline.js";
 import {
@@ -203,7 +203,7 @@ class AcknowledgedRelayProtocol implements AcknowledgedWebRemoteControlRelayProt
         if (this.pendingAckMessageSeq !== null) {
           const ackMessageSeq = this.pendingAckMessageSeq;
           const accepted = this.invokeSend({
-            anet_type: "rpc-frame-ack",
+            anet_one_type: "rpc-frame-ack",
             ...this.identity,
             ackMessageSeq,
           });
@@ -272,7 +272,7 @@ class AcknowledgedRelayProtocol implements AcknowledgedWebRemoteControlRelayProt
       this.enterDegraded({ reasonCode: "remote.rpcFrame.invalidPayload", terminal: true });
       return;
     }
-    if (payload.anet_type === "rpc-frame-ack") {
+    if (payload.anet_one_type === "rpc-frame-ack") {
       this.processAck(payload.ackMessageSeq);
       return;
     }

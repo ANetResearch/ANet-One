@@ -1,0 +1,113 @@
+Subject: Bot replies: plain-text status markers
+
+Bot replies (Feishu and other channels) used emoji as status markers: a
+check mark for completed and cancelled, an hourglass for running, a tool
+emoji before the tool summary, green and red circles before the added and
+removed line counts. The brand standard uses no emoji; the words carry the
+status, and the counts keep their + and - signs. The checkbox and radio
+glyphs of question cards are typography and stay.
+
+Files: packages/services/src/bots/{messages,replyFormatter}.ts,
+ packages/services/src/bots/providers/feishuProvider.ts,
+ packages/desktop/test/e2e/fixtures/bots/feishu-streaming-card-lifecycle.json
+---
+diff --git a/packages/desktop/test/e2e/fixtures/bots/feishu-streaming-card-lifecycle.json b/packages/desktop/test/e2e/fixtures/bots/feishu-streaming-card-lifecycle.json
+index e4316b32..ec9547bf 100644
+--- a/packages/desktop/test/e2e/fixtures/bots/feishu-streaming-card-lifecycle.json
++++ b/packages/desktop/test/e2e/fixtures/bots/feishu-streaming-card-lifecycle.json
+@@ -48,11 +48,11 @@
+   ],
+   "expectedTimeline": [
+     "message:E2E_STREAM_MESSAGE_1 我先检查项目。",
+-    "tools:🛠️ 工具摘要 (1):false",
++    "tools:工具摘要 (1):false",
+     "message:E2E_STREAM_MESSAGE_2 README 看完了，我再跑测试。",
+-    "tools:🛠️ 工具摘要 (1):false",
++    "tools:工具摘要 (1):false",
+     "message:E2E_STREAM_MESSAGE_3 测试完成。",
+-    "message:✅ 已完成"
++    "message:已完成"
+   ],
+   "forbiddenCardMarkers": [
+     "E2E_SECRET_RAW",
+diff --git a/packages/services/src/bots/messages.ts b/packages/services/src/bots/messages.ts
+index 0f623727..fa140990 100644
+--- a/packages/services/src/bots/messages.ts
++++ b/packages/services/src/bots/messages.ts
+@@ -87,7 +87,7 @@ const messages = {
+     planApprovalHeader: "实施计划",
+     planApprovalApprove: "批准",
+     planApprovalApproveDescription: "退出计划模式并开始实施。",
+-    elicitationCancelledCard: "✅ 问答已取消",
++    elicitationCancelledCard: "问答已取消",
+     elicitationSubmitOption: "完成",
+     elicitationSkipOption: "跳过",
+     elicitationMultiSelectHint: "可多选；再次选择会取消，选择“完成”提交。",
+@@ -102,8 +102,8 @@ const messages = {
+     statusRemoteDisconnected: "远端未连接",
+     statusCancelled: "已取消",
+     statusStopped: "已停止",
+-    streamingStatusRunning: "⏳ 运行中",
+-    streamingStatusCompleted: "✅ 已完成",
++    streamingStatusRunning: "运行中",
++    streamingStatusCompleted: "已完成",
+     streamingStatusFailed: "失败",
+     streamingWorking: "正在处理...",
+     streamingToolSummaries: "工具摘要",
+@@ -216,7 +216,7 @@ const messages = {
+     planApprovalHeader: "Implementation plan",
+     planApprovalApprove: "Approve",
+     planApprovalApproveDescription: "Exit plan mode and start implementation.",
+-    elicitationCancelledCard: "✅ Questions cancelled",
++    elicitationCancelledCard: "Questions cancelled",
+     elicitationSubmitOption: "Done",
+     elicitationSkipOption: "Skip",
+     elicitationMultiSelectHint:
+diff --git a/packages/services/src/bots/providers/feishuProvider.ts b/packages/services/src/bots/providers/feishuProvider.ts
+index 1280547b..cca198bf 100644
+--- a/packages/services/src/bots/providers/feishuProvider.ts
++++ b/packages/services/src/bots/providers/feishuProvider.ts
+@@ -1221,7 +1221,7 @@ function buildFeishuStreamingToolPanel(
+     header: {
+       title: {
+         tag: "plain_text",
+-        content: `🛠️ ${options.title} (${summaries.length})`,
++        content: `${options.title} (${summaries.length})`,
+       },
+       vertical_align: "center",
+       padding: "8px 8px 8px 8px",
+diff --git a/packages/services/src/bots/replyFormatter.ts b/packages/services/src/bots/replyFormatter.ts
+index 8fdac638..95420474 100644
+--- a/packages/services/src/bots/replyFormatter.ts
++++ b/packages/services/src/bots/replyFormatter.ts
+@@ -46,8 +46,6 @@ const MAX_TOOL_SUMMARY_ITEMS = 10;
+ const MAX_FIELD_LENGTH = 160;
+ const MAX_COMMAND_FIELD_LENGTH = 96;
+ const MAX_REPLY_MESSAGE_LENGTH = 3500;
+-const DIFF_ADDED_MARKER = "🟢";
+-const DIFF_REMOVED_MARKER = "🔴";
+ 
+ const formatterMessages = {
+   "zh-CN": {
+@@ -55,7 +53,7 @@ const formatterMessages = {
+     completed: "完成",
+     failed: "失败",
+     denied: "已拒绝",
+-    inProgress: "⏳ 运行中",
++    inProgress: "运行中",
+     pending: "等待中",
+     permissionRequired: "需要权限：",
+     editWriting: "写入中",
+@@ -176,10 +174,10 @@ function formatCompactSummaryDetail(
+ function formatBotDiffCount(changeStat: { added: number; removed: number }): string {
+   const parts: string[] = [];
+   if (changeStat.added > 0) {
+-    parts.push(`${DIFF_ADDED_MARKER} ${formatMarkdownInlineCode(`+${changeStat.added}`)}`);
++    parts.push(formatMarkdownInlineCode(`+${changeStat.added}`));
+   }
+   if (changeStat.removed > 0) {
+-    parts.push(`${DIFF_REMOVED_MARKER} ${formatMarkdownInlineCode(`-${changeStat.removed}`)}`);
++    parts.push(formatMarkdownInlineCode(`-${changeStat.removed}`));
+   }
+   return parts.join(" ");
+ }

@@ -6,7 +6,7 @@ import { McpServer } from "@modelcontextprotocol/sdk/server/mcp.js";
 import { StdioServerTransport } from "@modelcontextprotocol/sdk/server/stdio.js";
 import { z } from "zod";
 
-const SERVER_NAME = "anet-image-payload-test";
+const SERVER_NAME = "anet-one-image-payload-test";
 const SERVER_VERSION = "0.1.0";
 const DEFAULT_PRESET = "below_limit";
 const PRESETS = {
@@ -30,7 +30,7 @@ server.registerTool(
   {
     title: "Emit image with configurable base64 size",
     description:
-      "Return a valid PNG image block whose base64 payload is near the requested size. Use this to test ANet MCP image output budgeting.",
+      "Return a valid PNG image block whose base64 payload is near the requested size. Use this to test ANet One MCP image output budgeting.",
     inputSchema: {
       preset: z
         .enum(["tiny", "below_limit", "just_over_limit", "large", "huge"])
@@ -45,7 +45,11 @@ server.registerTool(
         .max(8 * 1024 * 1024)
         .optional()
         .describe("Target base64 payload bytes. Overrides preset when provided."),
-      label: z.string().max(80).optional().describe("Optional label included in the text summary."),
+      label: z
+        .string()
+        .max(80)
+        .optional()
+        .describe("Optional label included in the text summary."),
       dataUrl: z
         .boolean()
         .optional()
@@ -71,7 +75,7 @@ server.registerTool(
         {
           type: "text",
           text: [
-            "ANet MCP image payload test",
+            "ANet One MCP image payload test",
             `label=${label?.trim() || selectedPreset}`,
             `preset=${selectedPreset}`,
             `targetBase64Bytes=${targetBase64Bytes}`,
@@ -135,7 +139,7 @@ function createPngWithTextPayload(textPayload) {
 
   const scanline = Buffer.from([0x00, 0x2f, 0x80, 0xff, 0xff]);
   const idat = deflateSync(scanline, { level: 9 });
-  const text = Buffer.from(`anet-mcp-payload\0${textPayload}`, "latin1");
+  const text = Buffer.from(`anet-one-mcp-payload\0${textPayload}`, "latin1");
 
   return Buffer.concat([
     PNG_SIGNATURE,

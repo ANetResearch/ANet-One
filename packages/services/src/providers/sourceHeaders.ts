@@ -2,17 +2,17 @@ import { readFileSync } from "node:fs";
 import { version as readOsVersion } from "node:os";
 import { join } from "node:path";
 import {
-  buildANetSourceHeadersFromContext,
-  normalizeANetSourceHeaderValue,
-  ANET_ENV,
-  ANET_SOURCE_HEADERS,
-  ANET_VERSION,
-} from "@anet/shared";
+  buildANetOneSourceHeadersFromContext,
+  normalizeANetOneSourceHeaderValue,
+  ANET_ONE_ENV,
+  ANET_ONE_SOURCE_HEADERS,
+  ANET_ONE_VERSION,
+} from "@anet-one/shared";
 import { getAppConfigDir } from "../paths.js";
 
-export { ANET_SOURCE_HEADERS };
+export { ANET_ONE_SOURCE_HEADERS };
 
-interface ANetSourceHeaderOptions {
+interface ANetOneSourceHeaderOptions {
   appVersion?: string;
   arch?: string;
   clientLanguage?: string;
@@ -25,7 +25,7 @@ interface ANetSourceHeaderOptions {
 let cachedDeviceMid: { stateFile: string; value: string } | null = null;
 
 function normalizePrintableHeaderValue(value: string | undefined): string | undefined {
-  return normalizeANetSourceHeaderValue(value);
+  return normalizeANetOneSourceHeaderValue(value);
 }
 
 function resolveClientLanguage(): string {
@@ -62,13 +62,13 @@ function readExistingDeviceMid(): string | undefined {
   }
 }
 
-export function buildANetSourceHeaders(
-  options: ANetSourceHeaderOptions = {},
+export function buildANetOneSourceHeaders(
+  options: ANetOneSourceHeaderOptions = {},
 ): Record<string, string> {
   const platform = options.platform ?? process.platform;
   const arch = options.arch ?? process.arch;
-  const appVersion = normalizePrintableHeaderValue(options.appVersion ?? ANET_VERSION);
-  const releaseChannel = normalizePrintableHeaderValue(options.releaseChannel ?? ANET_ENV);
+  const appVersion = normalizePrintableHeaderValue(options.appVersion ?? ANET_ONE_VERSION);
+  const releaseChannel = normalizePrintableHeaderValue(options.releaseChannel ?? ANET_ONE_ENV);
   const clientLanguage =
     normalizePrintableHeaderValue(options.clientLanguage) ?? resolveClientLanguage();
   const clientTimezone =
@@ -76,7 +76,7 @@ export function buildANetSourceHeaders(
   const osVersion = normalizePrintableHeaderValue(options.osVersion ?? readOsVersion());
   const deviceMid = readExistingDeviceMid();
 
-  return buildANetSourceHeadersFromContext({
+  return buildANetOneSourceHeadersFromContext({
     appVersion,
     arch,
     clientLanguage,

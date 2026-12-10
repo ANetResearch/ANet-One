@@ -11,9 +11,9 @@ import {
   IOnboardingRecordService,
   ICredentialService,
   IBroadcastService,
-  IANetTaskService,
-  IANetAgentService,
-  IANetSessionService,
+  IANetOneTaskService,
+  IANetOneAgentService,
+  IANetOneSessionService,
   IConversationShareService,
   createUnsupportedConversationShareService,
   IBotsService,
@@ -23,7 +23,6 @@ import {
   IProviderSettingsService,
   ISourceServerWorkspaceService,
   IUsageStatsService,
-  ICodingPlanSubscriptionService,
   IClientConfigService,
   IClientScenesService,
   ISkillsService,
@@ -45,7 +44,7 @@ import {
   IPromptAttachmentTransferService,
   type ServiceDescriptor,
   type IServiceAccessor,
-} from "@anet/services";
+} from "@anet-one/services";
 import {
   REMOTE_WORKSPACE_RPC_CHANNELS,
   assertRemoteWorkspaceRpcContract,
@@ -54,12 +53,12 @@ import {
   createServiceLogger,
   createLegacySingleRootProjectService,
   createRemoteProjectService,
-} from "@anet/services/node";
+} from "@anet-one/services/node";
 import {
   buildServerRemoteWorkspaceIdentity,
   remoteHostIdFromWorkspaceIdentity,
-} from "@anet/shared";
-import type { RemoteTarget } from "@anet/shared";
+} from "@anet-one/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 import {
   createRemoteProviderProvisioningExecutorFromWorkspace,
   registerRemoteProviderProvisioningExecutor,
@@ -77,9 +76,9 @@ export const REMOTE_WORKSPACE_RPC_REGISTRATIONS = [
   ["onboardingRecordService", IOnboardingRecordService],
   ["credentialService", ICredentialService],
   ["broadcastService", IBroadcastService],
-  ["anetTaskService", IANetTaskService],
-  ["anetAgentService", IANetAgentService],
-  ["anetSessionService", IANetSessionService],
+  ["anetOneTaskService", IANetOneTaskService],
+  ["anetOneAgentService", IANetOneAgentService],
+  ["anetOneSessionService", IANetOneSessionService],
   ["conversationShareService", IConversationShareService],
   ["botsService", IBotsService],
   ["fileWatcherService", IFileWatcherService],
@@ -88,7 +87,6 @@ export const REMOTE_WORKSPACE_RPC_REGISTRATIONS = [
   ["modelSelectionService", IModelSelectionService],
   ["sourceServerWorkspaceService", ISourceServerWorkspaceService],
   ["usageStatsService", IUsageStatsService],
-  ["codingPlanSubscriptionService", ICodingPlanSubscriptionService],
   ["clientScenesService", IClientScenesService],
   ["skillsService", ISkillsService],
   ["skillSyncService", ISkillSyncService],
@@ -162,7 +160,7 @@ export function resolveServerProjectService(params: {
         );
     },
     readTasks: ({ workspacePath, kind }) => {
-      const tasks = params.connectionServices.anetTaskService;
+      const tasks = params.connectionServices.anetOneTaskService;
       const scope = { workspacePath };
       return kind === "pinned"
         ? tasks.listPinnedTasks(scope)
@@ -185,7 +183,7 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
   sourceServices?: ServiceCollection;
 }): ServiceCollection {
   assertRemoteWorkspaceRpcContract(params.connectionServices);
-  // Server remote 连接的是一个已经运行的完整 ANet server。
+  // Server remote 连接的是一个已经运行的完整 ANet One server。
   // Host 只做 RPC 转接，不替 server 决定 workspace/runtime/provider 归属；
   // Provider 配置只经 Host 私有的 Provisioning executor 从本机单向下发到远端。
   const remoteProviderProvisioningExecutor =
@@ -206,9 +204,9 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
     .register(IOnboardingRecordService, params.connectionServices.onboardingRecordService)
     .register(ICredentialService, params.connectionServices.credentialService)
     .register(IBroadcastService, params.connectionServices.broadcastService)
-    .register(IANetTaskService, params.connectionServices.anetTaskService)
-    .register(IANetAgentService, params.connectionServices.anetAgentService)
-    .register(IANetSessionService, params.connectionServices.anetSessionService)
+    .register(IANetOneTaskService, params.connectionServices.anetOneTaskService)
+    .register(IANetOneAgentService, params.connectionServices.anetOneAgentService)
+    .register(IANetOneSessionService, params.connectionServices.anetOneSessionService)
     // R3 的分享属于目标 Environment；不能恢复旧 SSH 的本机 JWT 混装。
     .register(
       IConversationShareService,
@@ -223,10 +221,6 @@ export function createServerRemoteWorkspaceServiceCollection(params: {
     .register(IModelSelectionService, params.connectionServices.modelSelectionService)
     .register(ISourceServerWorkspaceService, params.connectionServices.sourceServerWorkspaceService)
     .register(IUsageStatsService, params.connectionServices.usageStatsService)
-    .register(
-      ICodingPlanSubscriptionService,
-      params.connectionServices.codingPlanSubscriptionService,
-    )
     .register(IClientConfigService, params.clientConfigService)
     .register(IClientScenesService, params.connectionServices.clientScenesService)
     .register(ISkillsService, params.connectionServices.skillsService)

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-r3-mobile-permission",
-  "spec": "./test/e2e/conversation-session/conversation-session-r3-mobile-permission.test.ts",
+  "spec": "./test/e2e/conversation-session/remote/mobile/conversation-session-r3-mobile-permission.test.ts",
   "fixtures": [
     {
       "id": "r3-mobp-title",
@@ -55,7 +55,7 @@
           "id": "toolu_r3_mobp_permission",
           "name": "Write",
           "input": {
-            "file_path": "/home/dev/r3-workspace-a/.anet-e2e/r3-mobile-permission/permission-output.txt",
+            "file_path": "/home/dev/r3-workspace-a/.anet-one-e2e/r3-mobile-permission/permission-output.txt",
             "content": "R3_MOBILE_PERMISSION_RESULT\n"
           }
         }

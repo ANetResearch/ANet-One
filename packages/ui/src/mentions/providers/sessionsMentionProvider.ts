@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
-import type { ProjectTree } from "@anet/services";
-import type { ANetProvider, ANetTaskMeta } from "@anet/shared";
+import type { ProjectTree } from "@anet-one/services";
+import type { ANetOneProvider, ANetOneTaskMeta } from "@anet-one/shared";
 import { buildSessionMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import { filterMentionItemsWithOptions } from "@/mentions/mentionSearch.js";
 import type { MentionCategoryResult, MentionItem } from "@/mentions/mentionTypes.js";
@@ -14,8 +14,8 @@ interface SessionMentionItem extends MentionItem {
 }
 
 function compareSessionTasks(
-  left: ANetTaskMeta,
-  right: ANetTaskMeta,
+  left: ANetOneTaskMeta,
+  right: ANetOneTaskMeta,
   currentWorkspaceKey?: string,
 ) {
   if (currentWorkspaceKey) {
@@ -30,17 +30,17 @@ function compareSessionTasks(
   return left.title.localeCompare(right.title);
 }
 
-function getSessionLabel(task: ANetTaskMeta): string {
+function getSessionLabel(task: ANetOneTaskMeta): string {
   const title = task.title.replace(/^#(?:sess|session)_[a-zA-Z0-9._-]+\s*/, "").trim();
   return title || "Untitled session";
 }
 
-function getWorkspaceLabel(task: ANetTaskMeta): string {
+function getWorkspaceLabel(task: ANetOneTaskMeta): string {
   const raw = task.workspacePath.trim() || task.workspaceIdentity?.trim() || "";
   return raw.split(/[\\/]/).filter(Boolean).at(-1) ?? raw;
 }
 
-function mapTaskToMentionItem(task: ANetTaskMeta, provider: ANetProvider): SessionMentionItem {
+function mapTaskToMentionItem(task: ANetOneTaskMeta, provider: ANetOneProvider): SessionMentionItem {
   const sessionId = task.taskId;
   const itemProvider = task.provider ?? provider;
   return {
@@ -63,8 +63,8 @@ function mapTaskToMentionItem(task: ANetTaskMeta, provider: ANetProvider): Sessi
 }
 
 export function collectSessionMentionItems(
-  tasks: ANetTaskMeta[],
-  provider: ANetProvider,
+  tasks: ANetOneTaskMeta[],
+  provider: ANetOneProvider,
   options: {
     workspacePath?: string;
     workspaceIdentity?: string;
@@ -73,7 +73,7 @@ export function collectSessionMentionItems(
   const currentWorkspaceKey = options.workspacePath
     ? buildTaskWorkspaceKey(options.workspacePath, options.workspaceIdentity)
     : undefined;
-  const taskBySessionId = new Map<string, ANetTaskMeta>();
+  const taskBySessionId = new Map<string, ANetOneTaskMeta>();
   for (const task of tasks) {
     if (task.migrationSource) {
       continue;
@@ -91,7 +91,7 @@ export function collectSessionMentionItems(
 }
 
 export function useSessionsMentionProvider(
-  provider: ANetProvider,
+  provider: ANetOneProvider,
   workspacePath: string,
   workspaceIdentity: string | undefined,
   query: string,
@@ -117,7 +117,14 @@ export function useSessionsMentionProvider(
     let generation = 0;
     const refresh = async () => {
       const request = ++generation;
-      setSnapshot({ services, tree: { projects: [], tasks: [] }, error: null, loading: true });
+      // Bug 根因（ZCT-2122356778527907840）：state:projects 刷新时先清空成加载占位，
+      // 候选列表高度塌缩，用户滚到中段的位置丢失。同一服务下已有成功结果时保留旧树，
+      // 新树回来后整体替换。
+      setSnapshot((previous) =>
+        previous?.services === services && !previous.loading && previous.error === null
+          ? previous
+          : { services, tree: { projects: [], tasks: [] }, error: null, loading: true },
+      );
       try {
         if (!services.projectService) throw new Error("project.service-unavailable");
         // 候选行由 Host 组织态与 CLI 镜像决定；不能让缺席的 sessions-index 或 tab 隐藏历史任务。
@@ -152,7 +159,7 @@ export function useSessionsMentionProvider(
         workspaceScope !== "current-workspace" ||
         buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity) === currentKey,
     );
-    const buckets = new Map<string, { id: string; title: string; tasks: ANetTaskMeta[] }>();
+    const buckets = new Map<string, { id: string; title: string; tasks: ANetOneTaskMeta[] }>();
     for (const task of visibleTasks) {
       const id =
         workspaceScope === "current-workspace"

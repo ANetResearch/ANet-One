@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
-import type { ModelConfigObject } from "@anet/provider";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { ModelConfigObject } from "@anet-one/provider";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { ProviderModelDraftValues } from "@/settings/model-provider-section/ProviderModelMetadata.js";
 import { JsonSlotEditor } from "@/settings/model-provider-section/ProviderModelMetadataFields.js";
 import { ProviderModelReasoningLevelEditor } from "@/settings/model-provider-section/ProviderModelReasoningLevelEditor.js";
@@ -33,7 +33,7 @@ export function ProviderModelReasoningSettings({
   overrideFields?: ReadonlySet<string>;
   onDraftChange: (patch: Partial<ProviderModelDraftValues>) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <ModelSettingsGroup group="reasoning">

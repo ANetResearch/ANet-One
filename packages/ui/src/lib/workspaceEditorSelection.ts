@@ -1,4 +1,4 @@
-import type { EditorInfo, OpenInEditorRemoteTarget, RemoteTarget } from "@anet/shared";
+import type { EditorInfo, OpenInEditorRemoteTarget, RemoteTarget } from "@anet-one/shared";
 import { sortInstalledEditorsForOpenWith } from "@/lib/openWithEditors.js";
 
 const REMOTE_SSH_EDITOR_IDS = ["vscode", "vscode-insiders"];
@@ -62,7 +62,7 @@ export function resolveWorkspaceEditorSelection({
   const preferredEditor =
     selectedEditorId === null
       ? null
-      : (availableEditors.find((editor) => editor.id === selectedEditorId) ?? null);
+      : availableEditors.find((editor) => editor.id === selectedEditorId) ?? null;
   const fallbackEditor = availableEditors[0] ?? null;
 
   if (preferredEditor) {

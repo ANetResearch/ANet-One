@@ -1,4 +1,4 @@
-import type { McpServerConfig, NativeMcpServerRecord } from "@anet/shared";
+import type { McpServerConfig, NativeMcpServerRecord } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import {
   fetchNativeMcpServers,
@@ -16,15 +16,15 @@ interface CommonMcpMigrationResult extends MigrateLegacyResult {
   changed: boolean;
 }
 
-function isANetAgentUserServer(server: NativeMcpServerRecord): boolean {
+function isANetOneAgentUserServer(server: NativeMcpServerRecord): boolean {
   return (
-    server.source === "anetagentmcp" &&
+    server.source === "anetoneagentmcp" &&
     server.scope === "user" &&
-    (!server.location || server.location.source === "anet")
+    (!server.location || server.location.source === "anetone")
   );
 }
 
-export async function importLegacyCommonServersToANetAgent(
+export async function importLegacyCommonServersToANetOneAgent(
   platform: McpPlatformService | null,
   legacyServers: Record<string, McpServerConfig>,
   nativeServers: NativeMcpServerRecord[],
@@ -44,7 +44,7 @@ export async function importLegacyCommonServersToANetAgent(
   }
 
   const existingNames = new Set(
-    nativeServers.filter(isANetAgentUserServer).map((server) => server.name),
+    nativeServers.filter(isANetOneAgentUserServer).map((server) => server.name),
   );
   let importedCount = 0;
   let skippedCount = 0;
@@ -58,7 +58,7 @@ export async function importLegacyCommonServersToANetAgent(
     try {
       const persisted = await persistCliMcpToUserDirectory(platform, {
         action: "upsert",
-        source: "anetagentmcp",
+        source: "anetoneagentmcp",
         name,
         config,
       });
@@ -98,7 +98,7 @@ export async function importLegacyCommonServersToANetAgent(
   };
 }
 
-export async function migrateStoredCommonMcpToANetAgent(
+export async function migrateStoredCommonMcpToANetOneAgent(
   platform: McpPlatformService | null,
   nativeServers: NativeMcpServerRecord[],
   workspacePath?: string,
@@ -109,14 +109,14 @@ export async function migrateStoredCommonMcpToANetAgent(
   }
 
   // 旧通用 MCP 保存在 localStorage，不迁移就直接去掉 common 读取会让用户配置从设置页和运行时消失。
-  const migration = await importLegacyCommonServersToANetAgent(
+  const migration = await importLegacyCommonServersToANetOneAgent(
     platform,
     legacyServers,
     nativeServers,
-    "localStorage:anet-mcp-config",
+    "localStorage:anet-one-mcp-config",
   );
   if (migration.completed) {
-    // 只有确认写入 anet agent 目录后才清理旧数据，避免 Web 端没有 desktop bridge 时丢配置。
+    // 只有确认写入 anet-one agent 目录后才清理旧数据，避免 Web 端没有 desktop bridge 时丢配置。
     clearLegacyCommonMcpServers();
   }
   if (!migration.changed) {
@@ -124,7 +124,7 @@ export async function migrateStoredCommonMcpToANetAgent(
   }
 
   logger.info(
-    `[mcpStore] migrated ${migration.importedCount} legacy common MCP servers to anet agent config`,
+    `[mcpStore] migrated ${migration.importedCount} legacy common MCP servers to anet-one agent config`,
   );
   return fetchNativeMcpServers(platform, { workspacePath });
 }

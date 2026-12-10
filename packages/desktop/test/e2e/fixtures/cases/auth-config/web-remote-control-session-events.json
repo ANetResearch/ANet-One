@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "web-remote-control-session-events",
-  "spec": "./test/e2e/web-remote-control-session-events.test.ts",
+  "spec": "./test/e2e/remote-control/authentication/web-remote-control-session-events.test.ts",
   "providerRequestPolicy": "none",
   "noProviderRequests": true,
   "providerFixtures": [],
@@ -9,7 +9,7 @@
     {
       "kind": "app-config-seed",
       "path": "~/.anet-one/v2/credentials.json",
-      "purpose": "隔离 HOME 的合成 OAuth 登录与 loopback V2 配对；新设备保存和登出前分别制造 setting.json 写入故障，验证注册补偿终态、手动恢复及凭据事件关闭旧连接。"
+      "purpose": "隔离 HOME 的合成远控凭据与 loopback V2 配对；新设备保存前制造 setting.json 写入故障，验证注册补偿终态与手动恢复。"
     }
   ],
   "requests": []

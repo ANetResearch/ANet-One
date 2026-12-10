@@ -38,7 +38,7 @@ export async function resolveChromedriverBuild({
 }
 
 function cacheRecordPath({ cacheDir, electronVersion, platform }) {
-  return join(cacheDir, `anet-chromedriver-${electronVersion}-${platform}.json`);
+  return join(cacheDir, `anet-one-chromedriver-${electronVersion}-${platform}.json`);
 }
 
 export async function prepareChromedriver({

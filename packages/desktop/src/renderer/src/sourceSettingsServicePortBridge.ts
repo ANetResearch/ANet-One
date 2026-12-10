@@ -1,6 +1,6 @@
-import { createMessagePortServiceConnection } from "@anet/client";
-import { InternalChannels } from "@anet/shared";
-import { registerSourceSettingsServices } from "@anet/ui";
+import { createMessagePortServiceConnection } from "@anet-one/client";
+import { InternalChannels } from "@anet-one/shared";
+import { registerSourceSettingsServices } from "@anet-one/ui";
 
 export function handleSourceSettingsServicePortMessage(event: MessageEvent): boolean {
   if (
@@ -24,7 +24,11 @@ export function handleSourceSettingsServicePortMessage(event: MessageEvent): boo
     port?.close();
     return true;
   }
-  const connection = createMessagePortServiceConnection(port);
+  // Host 的 source-settings 集合总是注册 managed-worktree-inventory：设备没有能力时返回"设备不支持"
+  // （docs/git/worktree.md §6.1），所以这里可以直接创建代理。
+  const connection = createMessagePortServiceConnection(port, {
+    managedWorktreeInventoryService: true,
+  });
   const release = registerSourceSettingsServices({
     sourceServerId,
     attachmentId,

@@ -1,16 +1,16 @@
-import { IANetAgentService, type IBotsService, type ServiceCollection } from "@anet/services";
-import { createTopicResourceRelayChannel } from "@anet/services/node";
-import type { WindowHostAttachmentScope, ANetTopicResourceRelayRequest } from "@anet/shared";
+import { IANetOneAgentService, type IBotsService, type ServiceCollection } from "@anet-one/services";
+import { createTopicResourceRelayChannel } from "@anet-one/services/node";
+import type { WindowHostAttachmentScope, ANetOneTopicResourceRelayRequest } from "@anet-one/shared";
 
 /** 反向请求必须属于发起它的物理连接，并仍绑定当前 logical session，不能只比较文件路径。 */
 export function createWindowTopicResourceRelay(deps: {
-  getPeerAgentService(): IANetAgentService | undefined;
+  getPeerAgentService(): IANetOneAgentService | undefined;
   resolveServices(scope: WindowHostAttachmentScope): ServiceCollection;
   getBots(): IBotsService | undefined;
 }) {
   const resolve = (
     request: Pick<
-      ANetTopicResourceRelayRequest,
+      ANetOneTopicResourceRelayRequest,
       "remoteSessionId" | "workspaceIdentity" | "workspacePath"
     >,
   ) => {
@@ -24,7 +24,7 @@ export function createWindowTopicResourceRelay(deps: {
           workspaceIdentity: request.workspaceIdentity,
           workspacePath: request.workspacePath,
         })
-        .get(IANetAgentService) !== peer
+        .get(IANetOneAgentService) !== peer
     )
       throw new Error("Topic resource source connection mismatch");
     const bots = deps.getBots();

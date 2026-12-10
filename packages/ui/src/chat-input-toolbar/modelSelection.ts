@@ -1,5 +1,5 @@
 import type { ModelSelectGroup } from "@/ModelConfigSelect.js";
-import { decodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import { decodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 
 export function shouldShowManageModelsAction(
   onManageModels?: () => void,
@@ -37,12 +37,19 @@ export function resolveModelSelectTriggerDisplay(
   if (normalizedValue.trim().toLocaleLowerCase() === "<synthetic>") {
     return { value: undefined, placeholder: undefined };
   }
-  if (modelGroups.some((group) => group.items.some((item) => item.value === normalizedValue))) {
+  if (
+    modelGroups.some((group) =>
+      group.items.some((item) => item.value === normalizedValue),
+    )
+  ) {
     return { value: normalizedValue, placeholder: undefined };
   }
 
   const customSelection = decodeCustomModelValue(normalizedValue);
-  if (options?.allowUnavailableCustomModelPlaceholder && customSelection?.modelName?.trim()) {
+  if (
+    options?.allowUnavailableCustomModelPlaceholder &&
+    customSelection?.modelName?.trim()
+  ) {
     return { value: undefined, placeholder: customSelection.modelName.trim() };
   }
   if (options?.allowUnavailableModelPlaceholder && normalizedValue.trim()) {

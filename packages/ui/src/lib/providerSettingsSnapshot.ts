@@ -1,4 +1,4 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@anet/services";
+import type { IProviderSettingsService, ProviderSettingsView } from "@anet-one/services";
 
 type ProviderSettingsSnapshotListener = () => void;
 

@@ -1,4 +1,4 @@
-import { DEFAULT_LOCALE, type Locale } from "./protocol.js";
+import type { Locale } from "./protocol.js";
 
 export const desktopMenuMessageIds = {
   file: "titleBar.menu.file",
@@ -33,13 +33,9 @@ export const desktopMenuMessageIds = {
   helpCheckForUpdates: "titleBar.menu.help.checkForUpdates",
   helpToggleDevTools: "titleBar.menu.help.toggleDevTools",
   helpResourceManager: "titleBar.menu.help.resourceManager",
-  helpToggleANetStdioTap: "titleBar.menu.help.toggleANetStdioTap",
-  helpANetEndpoint: "titleBar.menu.help.anetEndpoint",
-  helpANetEndpointProduction: "titleBar.menu.help.anetEndpoint.production",
-  helpANetEndpointTest: "titleBar.menu.help.anetEndpoint.test",
-  helpANetEndpointCustom: "titleBar.menu.help.anetEndpoint.custom",
-  helpANetEndpointReset: "titleBar.menu.help.anetEndpoint.reset",
-  helpFeedback: "titleBar.menu.help.feedback",
+  helpToggleANetOneStdioTap: "titleBar.menu.help.toggleANetOneStdioTap",
+  helpReportIssue: "titleBar.menu.help.reportIssue",
+  helpFeedbackForm: "titleBar.menu.help.feedbackForm",
   helpExportLogs: "titleBar.menu.help.exportLogs",
   helpClearAllData: "titleBar.menu.help.clearAllData",
   helpCheckingForUpdates: "desktopMenu.help.checkingForUpdates",
@@ -49,7 +45,7 @@ export const desktopMenuMessageIds = {
   helpRestartToUpdate: "desktopMenu.help.restartToUpdate",
   dockShowCurrentWindow: "dock.menu.showCurrentWindow",
   trayTooltip: "tray.tooltip",
-  trayOpenANet: "tray.menu.openANet",
+  trayOpenANetOne: "tray.menu.openANetOne",
   trayQuit: "tray.menu.quit",
 } as const;
 
@@ -58,7 +54,12 @@ export type DesktopMenuMessageId =
 
 type DesktopMenuLocaleMessages = Record<DesktopMenuMessageId, string>;
 
-export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
+/**
+ * 原生菜单只内置中英两套；ja-JP/ru-RU/ko-KR 等其它语言可按需补到这里，缺失时回退英文。
+ * 以前缺失回退 DEFAULT_LOCALE（中文），日/俄/韩用户会看到中文菜单。
+ */
+export const desktopMenuMessages: Record<"zh-CN" | "en-US", DesktopMenuLocaleMessages> &
+  Partial<Record<Locale, DesktopMenuLocaleMessages>> = {
   "zh-CN": {
     "titleBar.menu.file": "文件",
     "titleBar.menu.edit": "编辑",
@@ -87,18 +88,14 @@ export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
     "titleBar.menu.app.hideOthers": "隐藏其他",
     "titleBar.menu.app.showAll": "全部显示",
     "titleBar.menu.app.quit": "退出 {appName}",
-    "titleBar.menu.help.about": "关于 ANet",
+    "titleBar.menu.help.about": "关于 ANet One",
     "titleBar.menu.help.whatsNew": "更新日志",
     "titleBar.menu.help.checkForUpdates": "检查更新",
     "titleBar.menu.help.toggleDevTools": "切换开发者工具",
     "titleBar.menu.help.resourceManager": "资源管理器",
-    "titleBar.menu.help.toggleANetStdioTap": "抓取 Agent stdio 通信",
-    "titleBar.menu.help.anetEndpoint": "ANet Endpoint",
-    "titleBar.menu.help.anetEndpoint.production": "Production（默认）",
-    "titleBar.menu.help.anetEndpoint.test": "Test",
-    "titleBar.menu.help.anetEndpoint.custom": "自定义...",
-    "titleBar.menu.help.anetEndpoint.reset": "恢复默认",
-    "titleBar.menu.help.feedback": "问题上报",
+    "titleBar.menu.help.toggleANetOneStdioTap": "抓取 Agent stdio 通信",
+    "titleBar.menu.help.reportIssue": "问题上报",
+    "titleBar.menu.help.feedbackForm": "反馈表单",
     "titleBar.menu.help.exportLogs": "导出日志",
     "titleBar.menu.help.clearAllData": "清除所有数据",
     "desktopMenu.help.checkingForUpdates": "正在检查更新...",
@@ -108,7 +105,7 @@ export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
     "desktopMenu.help.restartToUpdate": "重启以更新（{version}）",
     "dock.menu.showCurrentWindow": "显示当前窗口",
     "tray.tooltip": "ANet One",
-    "tray.menu.openANet": "打开 ANet",
+    "tray.menu.openANetOne": "打开 ANet One",
     "tray.menu.quit": "退出",
   },
   "en-US": {
@@ -139,18 +136,14 @@ export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
     "titleBar.menu.app.hideOthers": "Hide others",
     "titleBar.menu.app.showAll": "Show all",
     "titleBar.menu.app.quit": "Quit {appName}",
-    "titleBar.menu.help.about": "About ANet",
+    "titleBar.menu.help.about": "About ANet One",
     "titleBar.menu.help.whatsNew": "What's new",
     "titleBar.menu.help.checkForUpdates": "Check for updates",
     "titleBar.menu.help.toggleDevTools": "Toggle developer tools",
     "titleBar.menu.help.resourceManager": "Resource manager",
-    "titleBar.menu.help.toggleANetStdioTap": "Capture agent stdio traffic",
-    "titleBar.menu.help.anetEndpoint": "ANet Endpoint",
-    "titleBar.menu.help.anetEndpoint.production": "Production (default)",
-    "titleBar.menu.help.anetEndpoint.test": "Test",
-    "titleBar.menu.help.anetEndpoint.custom": "Custom...",
-    "titleBar.menu.help.anetEndpoint.reset": "Reset to default",
-    "titleBar.menu.help.feedback": "Feedback",
+    "titleBar.menu.help.toggleANetOneStdioTap": "Capture agent stdio traffic",
+    "titleBar.menu.help.reportIssue": "Report an issue",
+    "titleBar.menu.help.feedbackForm": "Feedback form",
     "titleBar.menu.help.exportLogs": "Export logs",
     "titleBar.menu.help.clearAllData": "Clear all data",
     "desktopMenu.help.checkingForUpdates": "Checking for updates...",
@@ -160,14 +153,13 @@ export const desktopMenuMessages: Record<Locale, DesktopMenuLocaleMessages> = {
     "desktopMenu.help.restartToUpdate": "Restart to update ({version})",
     "dock.menu.showCurrentWindow": "Show current window",
     "tray.tooltip": "ANet One",
-    "tray.menu.openANet": "Open ANet",
+    "tray.menu.openANetOne": "Open ANet One",
     "tray.menu.quit": "Quit",
   },
 };
 
 export function getDesktopMenuMessage(locale: Locale, id: DesktopMenuMessageId): string {
-  const messages = desktopMenuMessages[locale] ?? desktopMenuMessages[DEFAULT_LOCALE];
-  return messages[id];
+  return desktopMenuMessages[locale]?.[id] ?? desktopMenuMessages["en-US"][id];
 }
 
 export function formatDesktopMenuMessage(

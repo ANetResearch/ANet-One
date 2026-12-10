@@ -1,10 +1,6 @@
 import { posix } from "node:path";
 import type { CustomPublishOptions, PackageFileInfo } from "builder-util-runtime";
-import {
-  DEFAULT_ANET_ENDPOINT_ORIGIN,
-  normalizeANetEndpointOrigin,
-  type ElectronReleaseChannel,
-} from "@anet/shared";
+import type { ElectronReleaseChannel } from "@anet-one/shared";
 import {
   Provider,
   AppImageUpdater,
@@ -19,17 +15,18 @@ import {
 import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Provider.js";
 import { parse as parseYaml } from "yaml";
 
-export const ELECTRON_MANIFEST_API_PATH = "/api/v1/releases/electron/manifest";
-
 const MANIFEST_ACCEPT_HEADER = "application/x-yaml,text/yaml,text/plain,*/*";
 
+/**
+ * 发布源（manifest）地址由产品配置给出，不再指向上游厂商的服务，也不携带登录凭据或设备标识。
+ * 地址中的 `{platform}` 与 `{channel}` 会被替换为平台（如 `darwin-aarch64`）与通道
+ * （`stable` / `preview`），便于用静态文件托管；同时仍以查询参数 platform、channel 传递。
+ */
 export interface ManifestUpdateProviderOptions extends CustomPublishOptions {
-  endpointOrigin?: string;
+  /** 必填；electron-updater 的构造签名要求可选，缺失时构造即失败。 */
   manifestUrl?: string;
-  deviceMid?: string;
   releasePlatform?: string;
   releaseChannel?: ElectronReleaseChannel;
-  resolveEndpointOrigin?: () => string | Promise<string>;
   resolveReleaseChannel?: () => ElectronReleaseChannel | Promise<ElectronReleaseChannel>;
 }
 
@@ -75,19 +72,20 @@ export function getElectronReleasePlatform(
 }
 
 export function buildElectronManifestUrl(options: {
-  endpointOrigin: string;
-  manifestUrl?: string;
+  manifestUrl: string | undefined;
   platform: string;
-  deviceMid?: string;
   channel: ElectronReleaseChannel;
 }): URL {
-  const url = options.manifestUrl?.trim()
-    ? new URL(options.manifestUrl.trim())
-    : new URL(ELECTRON_MANIFEST_API_PATH, normalizeANetEndpointOrigin(options.endpointOrigin));
-  url.searchParams.set("platform", options.platform);
-  if (options.deviceMid?.trim()) {
-    url.searchParams.set("device_mid", options.deviceMid.trim());
+  const template = options.manifestUrl?.trim() ?? "";
+  if (!template) {
+    throw new Error("No release feed is configured");
   }
+  const url = new URL(
+    template
+      .replaceAll("{platform}", encodeURIComponent(options.platform))
+      .replaceAll("{channel}", options.channel),
+  );
+  url.searchParams.set("platform", options.platform);
   url.searchParams.set("channel", mapReleaseChannelToApiValue(options.channel));
   return url;
 }
@@ -182,7 +180,7 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
   private readonly options: ManifestUpdateProviderOptions;
   private readonly releasePlatform: string;
   private readonly linuxExtensions: readonly string[] | null;
-  private resolveBaseUrl = new URL(DEFAULT_ANET_ENDPOINT_ORIGIN);
+  private resolveBaseUrl: URL;
 
   constructor(
     options: ManifestUpdateProviderOptions,
@@ -193,9 +191,11 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
     this.options = options;
     this.linuxExtensions = getLinuxUpdateExtensions(updater);
     this.releasePlatform = options.releasePlatform?.trim() || getElectronReleasePlatform();
-    this.resolveBaseUrl = new URL(
-      normalizeANetEndpointOrigin(options.endpointOrigin ?? DEFAULT_ANET_ENDPOINT_ORIGIN),
-    );
+    this.resolveBaseUrl = new URL("./", buildElectronManifestUrl({
+      manifestUrl: options.manifestUrl,
+      platform: this.releasePlatform,
+      channel: normalizeReleaseChannel(options.releaseChannel),
+    }));
   }
 
   override get isUseMultipleRangeRequest(): boolean {
@@ -203,23 +203,20 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
   }
 
   override async getLatestVersion(): Promise<UpdateInfo> {
-    const endpointOrigin = await this.resolveEndpointOrigin();
     const releaseChannel = await this.resolveReleaseChannel();
     const manifestUrl = buildElectronManifestUrl({
-      endpointOrigin,
       manifestUrl: this.options.manifestUrl,
       platform: this.releasePlatform,
-      deviceMid: this.options.deviceMid,
       channel: releaseChannel,
     });
-    this.resolveBaseUrl = new URL("/", manifestUrl);
+    // manifest 中的相对文件路径相对 manifest 所在目录解析，静态托管时安装包与 manifest 同目录。
+    this.resolveBaseUrl = new URL("./", manifestUrl);
     const releaseChannelApiValue = mapReleaseChannelToApiValue(releaseChannel);
 
     const raw = await this.httpRequest(manifestUrl, {
       accept: MANIFEST_ACCEPT_HEADER,
       "X-Platform": this.releasePlatform,
       "X-Release-Channel": releaseChannelApiValue,
-      ...(this.options.deviceMid?.trim() ? { "X-Device-Mid": this.options.deviceMid.trim() } : {}),
     });
     if (!raw) {
       throw new Error(`Empty electron update manifest: ${manifestUrl.toString()}`);
@@ -235,20 +232,12 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
       // Bugfix: preview/stable 切换时旧 manifest 请求可能晚于新请求返回。
       // electron-updater 的 update-available 事件默认不带请求通道，main 进程无法识别过期结果；
       // 这里把本次请求通道随 UpdateInfo 带回去，避免旧通道覆盖更新弹窗内容。
-      anetReleaseChannel: releaseChannel,
+      anetOneReleaseChannel: releaseChannel,
     } as UpdateInfo;
   }
 
   override resolveFiles(updateInfo: UpdateInfo): ResolvedUpdateFileInfo[] {
     return resolveManifestFiles(updateInfo, this.resolveBaseUrl, this.linuxExtensions);
-  }
-
-  private async resolveEndpointOrigin(): Promise<string> {
-    const resolved =
-      (await this.options.resolveEndpointOrigin?.()) ??
-      this.options.endpointOrigin ??
-      DEFAULT_ANET_ENDPOINT_ORIGIN;
-    return normalizeANetEndpointOrigin(resolved);
   }
 
   private async resolveReleaseChannel(): Promise<ElectronReleaseChannel> {

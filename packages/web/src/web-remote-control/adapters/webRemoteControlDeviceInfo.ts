@@ -1,4 +1,4 @@
-import type { WebRemoteControlMobileDeviceInfo } from "@anet/shared";
+import type { WebRemoteControlMobileDeviceInfo } from "@anet-one/shared";
 
 interface NavigatorLike {
   userAgent?: string;

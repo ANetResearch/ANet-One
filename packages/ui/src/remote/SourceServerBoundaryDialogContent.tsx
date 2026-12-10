@@ -1,8 +1,8 @@
 import { LaptopIcon, ServerIcon } from "lucide-react";
-import { TID_CONFIRM_DIALOG_CONFIRM } from "@anet/shared/test-ids";
+import { TID_CONFIRM_DIALOG_CONFIRM } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export function SourceServerBoundaryDialogContent({
   title,
@@ -15,7 +15,7 @@ export function SourceServerBoundaryDialogContent({
   confirmLabel: string;
   onConfirm: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <div className="grid sm:grid-cols-5">

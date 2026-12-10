@@ -1,10 +1,10 @@
-import type { ANetModelTrajectoryMessage } from "@anet/services";
+import type { ANetOneModelTrajectoryMessage } from "@anet-one/services";
 import { Maximize2Icon, Minimize2Icon } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ContentPartView } from "@/ModelTrajectoryPaneDetails.js";
 import {
   trajectoryToolCallInputs,
@@ -13,7 +13,7 @@ import {
   trajectoryToolOutputs,
 } from "@/ModelTrajectoryToolPayload.js";
 
-type IntlShape = ReturnType<typeof useANetIntl>["intl"];
+type IntlShape = ReturnType<typeof useANetOneIntl>["intl"];
 
 export function TrajectoryExpandedContent({
   message,
@@ -22,7 +22,7 @@ export function TrajectoryExpandedContent({
   searchRevealed,
   intl,
 }: {
-  message: ANetModelTrajectoryMessage;
+  message: ANetOneModelTrajectoryMessage;
   role: "system" | "user" | "assistant" | "tool";
   open: boolean;
   searchRevealed: boolean;

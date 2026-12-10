@@ -1,7 +1,7 @@
-import type { ANetEnv } from "@anet/shared";
+import type { ANetOneEnv } from "@anet-one/shared";
 
 export function shouldShowRemoteConnectionEntry(params: {
-  env: ANetEnv;
+  env: ANetOneEnv;
   isIntranet: boolean;
 }): boolean {
   void params;

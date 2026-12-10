@@ -6,8 +6,8 @@ import type {
   PluginMarketplaceSummary,
   PluginScope,
   PluginsCapability,
-} from "@anet/shared";
-import type { IPluginsService } from "@anet/services";
+} from "@anet-one/shared";
+import type { IPluginsService } from "@anet-one/services";
 import { logger } from "@/logger.js";
 
 function buildPluginOperationId(

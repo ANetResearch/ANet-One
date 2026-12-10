@@ -6,7 +6,7 @@
 // - 30s keep-warm：refCount 归零不立即 dispose（防 pane 关/开、布局调整抖动）；
 // - agentService 换代：远程条目保持 layer/transport 身份并单向切换最新 proxy；
 //   本地 __base__ 用新 service 重建条目。
-import type { IANetAgentService } from "@anet/services";
+import type { IANetOneAgentService } from "@anet-one/services";
 import { createAgentConversationTransport } from "@/v4/agentConversationTransport.js";
 import { remoteAgentServiceGeneration } from "@/lib/remoteAgentServiceGeneration.js";
 import { ReplaceableConversationTransport } from "@/v4/replaceableConversationTransport.js";
@@ -16,7 +16,7 @@ import { logger } from "@/logger.js";
 
 /** 注册表需要的 agentService 窄面（= conversation transport 的依赖面，便于测试注入）。 */
 export type WorkspaceConnectionAgentService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   | "helloConversationV4"
   | "initializeConversationV4"
   | "subscribeConversationV4"
@@ -268,4 +268,12 @@ export function acquireWorkspaceConnection(
 /** 仅测试/诊断用：当前注册的连接条目数（不含已换代失效、待存量租约释放的旧条目）。 */
 export function workspaceConnectionRegistrySize(): number {
   return registry.size;
+}
+
+/** 永久删除不能等待 keep-warm；只清同一 endpoint + workspace 的对应会话。 */
+export function forgetWorkspaceConversation(
+  scope: WorkspaceConnectionScope,
+  sessionId: string,
+): void {
+  registry.get(buildWorkspaceConnectionKey(scope))?.layer.forget(sessionId);
 }

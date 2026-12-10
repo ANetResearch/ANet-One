@@ -1,6 +1,6 @@
-import type { Locale } from "@anet/shared";
-import { PlatformChannels } from "@anet/shared";
-import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@anet/shared/mcp-apps";
+import { resolveLocaleFromLanguageTag, toZhOrEnLocale, type Locale } from "@anet-one/shared";
+import { PlatformChannels } from "@anet-one/shared";
+import type { PluginSandboxHandle, PluginSandboxRegisterInput } from "@anet-one/shared/mcp-apps";
 import {
   BrowserWindow,
   clipboard,
@@ -11,6 +11,7 @@ import {
   session as electronSession,
   webContents as electronWebContents,
   ipcMain,
+  nativeTheme,
   systemPreferences,
   type WebContents,
 } from "electron";
@@ -48,7 +49,7 @@ export function getPluginSandboxHost(): PluginSandboxHost | null {
 
 /**
  * 在 app ready 后安装一次：创建注册表、注册 renderer 可调的两条 IPC（dispose / 手势消费，按 sender 归属校验）。
- * scheme 的 privileged 注册必须在 app ready 前、与 anet-media 同一次调用完成，不在这里。
+ * scheme 的 privileged 注册必须在 app ready 前、与 anet-one-media 同一次调用完成，不在这里。
  */
 export function installPluginSandboxHost(input: {
   preloadPath: string;
@@ -60,6 +61,8 @@ export function installPluginSandboxHost(input: {
   registry?: PluginSandboxRegistryPort;
   /** 注册表容量（缺省 64）；e2e L05 用 1 验证配额拒绝。 */
   registryMaxEntries?: number;
+  /** 当前界面语言；权限确认框跟随界面语言而不是系统语言（未注入时才回退系统语言）。 */
+  getApplicationLocale?: () => Locale;
 }): PluginSandboxHost {
   if (installedHost) return installedHost;
   const detachByKey = new Map<string, () => void>();
@@ -154,13 +157,14 @@ export function installPluginSandboxHost(input: {
     });
 
   // 页面浏览器权限闸门：确认框由 main 原生弹出，父窗口是登记该沙箱的宿主窗口，页面无法伪造。
+  // 确认框文案只有中英两套：中文界面用中文，其它界面语言用英文。
   const resolveLocale = (): Locale =>
-    app.getLocale().toLowerCase().startsWith("zh") ? "zh-CN" : "en-US";
+    toZhOrEnLocale(input.getApplicationLocale?.() ?? resolveLocaleFromLanguageTag(app.getLocale()));
   const permissions = createPluginSandboxPermissionGate({
     registry,
     async prompt({ record, permissions: pending }) {
       const text = formatPluginSandboxPermissionDialogText(
-        { serverName: record.serverName ?? "ANet Gen UI", permissions: pending },
+        { serverName: record.serverName ?? "ANet One Gen UI", permissions: pending },
         resolveLocale(),
       );
       const owner = electronWebContents.fromId(record.ownerWebContentsId);
@@ -235,6 +239,8 @@ export function installPluginSandboxHost(input: {
         registry,
         assets,
         permissions,
+        // 应用主题经 setTitleBarTheme 同步到 nativeTheme（跟随系统时为 system），这里读到的就是当前生效主题。
+        resolveInitialTheme: () => (nativeTheme.shouldUseDarkColors ? "dark" : "light"),
         logger: input.logger,
       });
       // 每个沙箱登记一次一条，供排 renderer / host / main 三段握手用。

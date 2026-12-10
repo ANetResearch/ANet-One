@@ -1,5 +1,5 @@
 import {
-  isPublicANetErrorCode,
+  isPublicANetOneErrorCode,
   REMOTE_BIND_CANCELED_ERROR_CODE,
   REMOTE_RECOVERY_BUDGET_EXHAUSTED_ERROR_CODE,
   REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
@@ -9,6 +9,7 @@ import {
   SOURCE_SERVER_IDENTITY_CHANGE_PENDING_ERROR_CODE,
   SOURCE_SERVER_UPDATE_RUNNING_TASKS_ERROR_CODE,
   SOURCE_SERVER_DOWNGRADE_UNCONFIRMED_ERROR_CODE,
+  SOURCE_SERVER_UPDATE_IN_PROGRESS_ERROR_CODE,
   SOURCE_SERVER_UPGRADE_REQUIRED_ERROR_CODE,
   SOURCE_SERVER_REMOVE_CALLBACK_MISSING_ERROR_CODE,
   SOURCE_SERVER_REMOVE_CALLBACK_FAILED_ERROR_CODE,
@@ -19,11 +20,12 @@ import {
   WORKSPACE_MIGRATION_PLAN_DIVERGED_ERROR_CODE,
   WORKSPACE_SESSION_GENERATION_CHANGED_ERROR_CODE,
   WORKSPACE_TASK_IDENTITY_CONFLICT_ERROR_CODE,
-  type PublicANetErrorCode,
-} from "@anet/shared";
+  type PublicANetOneErrorCode,
+} from "@anet-one/shared";
 
-import type { RemoteTarget } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 import type { RemoteConnectionAction } from "@/lib/remoteConnectionPresentationTypes.js";
+import { getErrorMessage } from "@/lib/errorMessage.js";
 
 export interface RemoteConnectionErrorPresentation {
   category: string;
@@ -35,7 +37,7 @@ export interface RemoteConnectionErrorPresentation {
   allowRemoteDownload: boolean;
 }
 
-const messageIdByCode: Record<PublicANetErrorCode, string> = {
+const messageIdByCode: Record<PublicANetOneErrorCode, string> = {
   "remote-authentication-failed": "remote.error.authentication",
   "remote-authentication-unsupported": "remote.error.authenticationUnsupported",
   "remote-host-unreachable": "remote.error.hostUnreachable",
@@ -43,6 +45,7 @@ const messageIdByCode: Record<PublicANetErrorCode, string> = {
   "remote-host-not-found": "remote.error.hostNotFound",
   "remote-host-key-changed": "remote.error.hostKeyChanged",
   "remote-download-failed": "remote.error.downloadFailed",
+  "source-server-release-dns-failed": "remote.error.sourceServerReleaseDnsFailed",
   "remote-upload-failed": "remote.error.uploadFailed",
   "remote-preflight-failed": "remote.error.preflightFailed",
   "remote-install-failed": "remote.error.installFailed",
@@ -58,6 +61,7 @@ const messageIdByCode: Record<PublicANetErrorCode, string> = {
   [SOURCE_SERVER_UPGRADE_REQUIRED_ERROR_CODE]: "remote.error.sourceServerUpgradeRequired",
   [SOURCE_SERVER_UPDATE_RUNNING_TASKS_ERROR_CODE]: "remote.error.sourceServerRunningTasks",
   [SOURCE_SERVER_DOWNGRADE_UNCONFIRMED_ERROR_CODE]: "remote.error.sourceServerDowngradeUnconfirmed",
+  [SOURCE_SERVER_UPDATE_IN_PROGRESS_ERROR_CODE]: "remote.error.sourceServerUpdateInProgress",
   [WORKSPACE_TASK_IDENTITY_CONFLICT_ERROR_CODE]: "remote.error.workspaceTaskIdentityConflict",
   [WORKSPACE_CONFIG_FILE_CONFLICT_ERROR_CODE]: "remote.error.workspaceConfigConflict",
   [WORKSPACE_MIGRATION_PLAN_DIVERGED_ERROR_CODE]: "remote.error.workspaceMigrationPlanDiverged",
@@ -88,15 +92,15 @@ export function classifyRemoteConnectionError(input: {
   recoveryLimit?: number;
 }): RemoteConnectionErrorPresentation {
   const code = input.errorCode ?? "";
-  let titleId = isPublicANetErrorCode(code) ? messageIdByCode[code] : "remote.error.unknown";
-  let category = isPublicANetErrorCode(code) ? code : "unrecognized";
+  let titleId = isPublicANetOneErrorCode(code) ? messageIdByCode[code] : "remote.error.unknown";
+  let category = isPublicANetOneErrorCode(code) ? code : "unrecognized";
   let primaryAction: RemoteConnectionAction = "retry";
   switch (code) {
     case "remote-authentication-failed":
       category = "authentication";
       primaryAction = "edit-auth";
       break;
-    case "ANET_REMOTE_WORKSPACE_DISCONNECTED":
+    case "ANET_ONE_REMOTE_WORKSPACE_DISCONNECTED":
       category = "disconnected";
       titleId = "remote.conversation.sendUnavailable";
       primaryAction = "connect";
@@ -198,6 +202,34 @@ export function formatRemoteConnectionError(params: {
   return params.retryable === true
     ? `${message} ${params.formatMessage({ id: "remote.error.retryableHint" })}`
     : message;
+}
+
+/**
+ * 远程项目操作（打开项目、选目录、新建任务）失败时给用户看的文字。
+ *
+ * 带公开错误码的按码翻译成当前语言；没有码的（远端文件系统、OS 报错原文等）保持原文。
+ * Bug 原因：这些出口原来直接显示 `error.message`，而 useRemoteWorkspaceHistory 里的报错
+ * 是写死的中文，英文等界面也显示中文。手机 bridge 回来的是普通对象，所以按 `code` 字段读，
+ * 不用 instanceof。
+ */
+export function formatRemoteWorkspaceActionError(
+  error: unknown,
+  formatMessage: (descriptor: { id: string }, values?: Record<string, number | string>) => string,
+): string {
+  const fallback = getErrorMessage(
+    error && typeof error === "object" && "message" in error ? error.message : error,
+  );
+  const code =
+    error && typeof error === "object" && "code" in error && typeof error.code === "string"
+      ? error.code
+      : undefined;
+  // remote-connection-unknown 是兜底码：翻成「连接失败」会丢掉 message 里唯一有用的原因
+  // （如 spawn wsl.exe ENOENT），这些出口又没有「详情」可看，所以保留原文。
+  if (!code || !isPublicANetOneErrorCode(code) || code === "remote-connection-unknown") {
+    return fallback;
+  }
+  // 不拼 retryableHint：这些码的文案本身已经说明怎么处理（如「请重新连接后再试」），再拼一句会重复。
+  return formatRemoteConnectionError({ fallback, reasonCode: code, formatMessage });
 }
 
 export function shouldShowStandaloneRemoteErrorToast(reasonCode: string | undefined): boolean {

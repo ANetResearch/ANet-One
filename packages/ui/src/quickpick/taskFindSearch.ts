@@ -1,10 +1,10 @@
-import type { ANetTaskMeta } from "@anet/shared";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
 import { formatTaskChangedFileLabel } from "@/lib/taskChangeSummary.js";
 
 type TaskFindScope = "conversation" | "changes";
 
 interface TaskFindEntry {
-  task: ANetTaskMeta;
+  task: ANetOneTaskMeta;
   searchText: string;
 }
 
@@ -19,7 +19,7 @@ function normalizeTaskFindText(value: string): string {
   return value.trim().toLocaleLowerCase();
 }
 
-function getTaskChangeSearchText(task: ANetTaskMeta): string {
+function getTaskChangeSearchText(task: ANetOneTaskMeta): string {
   const summary = task.changeSummary;
   if (!summary || summary.files.length === 0) {
     return "";
@@ -31,7 +31,7 @@ function getTaskChangeSearchText(task: ANetTaskMeta): string {
 }
 
 export function createTaskFindEntries(
-  tasks: readonly ANetTaskMeta[],
+  tasks: readonly ANetOneTaskMeta[],
   scope: TaskFindScope,
 ): TaskFindEntry[] {
   return tasks.map((task) => ({
@@ -62,7 +62,7 @@ export function getTaskFindState(
 
   return {
     matches,
-    activeTaskId: currentIndex === -1 ? null : (matches[currentIndex]?.task.taskId ?? null),
+    activeTaskId: currentIndex === -1 ? null : matches[currentIndex]?.task.taskId ?? null,
     currentIndex,
     total: matches.length,
   };

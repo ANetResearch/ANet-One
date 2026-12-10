@@ -1,14 +1,14 @@
 import type { ReactNode } from "react";
 import type {
-  ANetModelTrajectoryContentPart,
-  ANetModelTrajectoryRecord,
-  ANetModelTrajectoryUsage,
-} from "@anet/services";
+  ANetOneModelTrajectoryContentPart,
+  ANetOneModelTrajectoryRecord,
+  ANetOneModelTrajectoryUsage,
+} from "@anet-one/services";
 import { Badge } from "@/components/ui/badge.js";
 import { cn } from "@/components/lib/utils.js";
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
-type IntlShape = ReturnType<typeof useANetIntl>["intl"];
+type IntlShape = ReturnType<typeof useANetOneIntl>["intl"];
 
 export function ContentPartView({
   part,
@@ -16,7 +16,7 @@ export function ContentPartView({
   sectionLabel,
   showToolHeader = true,
 }: {
-  part: ANetModelTrajectoryContentPart;
+  part: ANetOneModelTrajectoryContentPart;
   intl: IntlShape;
   sectionLabel?: string;
   showToolHeader?: boolean;
@@ -164,7 +164,7 @@ export function UsageBadges({
   usage,
   intl,
 }: {
-  usage?: ANetModelTrajectoryUsage;
+  usage?: ANetOneModelTrajectoryUsage;
   intl: IntlShape;
 }) {
   if (!usage) {
@@ -225,7 +225,7 @@ export function EmptyState({
   );
 }
 
-export function summarizeRecords(records: ANetModelTrajectoryRecord[]): {
+export function summarizeRecords(records: ANetOneModelTrajectoryRecord[]): {
   totalTokens: number;
   models: string[];
 } {

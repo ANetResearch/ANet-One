@@ -1,6 +1,6 @@
 import { accessSync, constants, existsSync } from "node:fs";
 import { delimiter, dirname, join, resolve as resolvePath } from "node:path";
-import { getRuntimeToolRuntime, type RuntimeToolId } from "@anet/shared";
+import { getRuntimeToolRuntime, type RuntimeToolId } from "@anet-one/shared";
 
 function isExecutableFile(path: string): boolean {
   try {
@@ -25,10 +25,7 @@ function resolveExistingPath(candidates: Array<string | null | undefined>): stri
   return null;
 }
 
-function resolveCommandOnPath(
-  command: string,
-  env: NodeJS.ProcessEnv = process.env,
-): string | null {
+function resolveCommandOnPath(command: string, env: NodeJS.ProcessEnv = process.env): string | null {
   const pathEnv = env.PATH;
   if (!pathEnv) {
     return null;
@@ -38,7 +35,10 @@ function resolveCommandOnPath(
     process.platform === "win32"
       ? (env.PATHEXT?.split(";").filter(Boolean) ?? [".EXE", ".CMD", ".BAT", ".COM"])
       : [""];
-  const extensions = process.platform === "win32" && !command.includes(".") ? windowsPathExt : [""];
+  const extensions =
+    process.platform === "win32" && !command.includes(".")
+      ? windowsPathExt
+      : [""];
 
   for (const pathEntry of pathEnv.split(delimiter)) {
     if (!pathEntry) {
@@ -62,9 +62,7 @@ function resolvePlatformScopedBundledToolRoots(moduleDir?: string): Array<string
     resolvePath(process.cwd(), "bundled-tools", platformKey),
     resolvePath(process.cwd(), "packages", "desktop", "bundled-tools", platformKey),
     resolvePath(process.cwd(), "..", "desktop", "bundled-tools", platformKey),
-    moduleDir
-      ? resolvePath(moduleDir, "..", "..", "..", "desktop", "bundled-tools", platformKey)
-      : null,
+    moduleDir ? resolvePath(moduleDir, "..", "..", "..", "desktop", "bundled-tools", platformKey) : null,
     moduleDir ? resolvePath(moduleDir, "..", "..", "desktop", "bundled-tools", platformKey) : null,
   ];
 }
@@ -115,15 +113,11 @@ export function findRuntimeToolBinary(
     typeof (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath === "string"
       ? (process as NodeJS.Process & { resourcesPath?: string }).resourcesPath
       : null;
-  const runtimeRoot = env.ANET_SERVER_RUNTIME_ROOT?.trim();
+  const runtimeRoot = env.ANET_ONE_SERVER_RUNTIME_ROOT?.trim();
   const moduleDir: string | undefined = import.meta.dirname;
   const candidate = resolveExistingPath([
-    runtimeRoot
-      ? resolvePath(runtimeRoot, "tools", runtime.bundledResourceDir, ...entrySegments)
-      : null,
-    resourcesPath
-      ? resolvePath(resourcesPath, "tools", runtime.bundledResourceDir, ...entrySegments)
-      : null,
+    runtimeRoot ? resolvePath(runtimeRoot, "tools", runtime.bundledResourceDir, ...entrySegments) : null,
+    resourcesPath ? resolvePath(resourcesPath, "tools", runtime.bundledResourceDir, ...entrySegments) : null,
     ...resolvePlatformScopedBundledToolRoots(moduleDir).map((root) =>
       root ? resolvePath(root, runtime.bundledResourceDir, ...entrySegments) : null,
     ),

@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-permission-hook-race",
-  "spec": "./test/e2e/conversation-session/conversation-session-permission-hook-race.test.ts",
+  "spec": "./test/e2e/conversation-session/permissions/conversation-session-permission-hook-race.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-permission-hook-race.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/conversation-session-permission-hook-race/write-output.txt",
+      "path": ".anet-one-e2e/conversation-session-permission-hook-race/write-output.txt",
       "source": "created-by-provider-tool",
       "description": "spec 创建父目录，fixture 驱动 Write 工具在用户批准胜出后创建目标文件。"
     },

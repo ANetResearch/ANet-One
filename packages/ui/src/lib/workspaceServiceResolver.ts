@@ -1,4 +1,4 @@
-import type { IServiceAccessor } from "@anet/services";
+import type { IServiceAccessor } from "@anet-one/services";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 
 interface WorkspaceServiceTarget {

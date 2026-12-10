@@ -1,8 +1,8 @@
-import type { McpAppsStyleVariables } from "@anet/shared/mcp-apps";
+import type { McpAppsStyleVariables } from "@anet-one/shared/mcp-apps";
 import { buildPluginUiStyleVariables } from "../domain/pluginUiStyleVariables.js";
 
 /**
- * 从宿主根元素读主题 token 的计算值（`.dark` / anet 主题类切换后随之变化），
+ * 从宿主根元素读主题 token 的计算值（`.dark` / 品牌主题类切换后随之变化），
  * 非 DOM 环境（单测、SSR）全部落到兜底值。
  */
 export function readPluginUiStyleVariables(): McpAppsStyleVariables {

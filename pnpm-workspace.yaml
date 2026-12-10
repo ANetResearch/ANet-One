@@ -1,9 +1,9 @@
 packages:
   - apps/dev-docs
   - packages/*
-  - apps/anet-cli
-  - apps/anet-cli/packages/*
-  - apps/anet-cli/tools/*
+  - apps/anet-one-cli
+  - apps/anet-one-cli/packages/*
+  - apps/anet-one-cli/tools/*
 supportedArchitectures:
   os:
     - current

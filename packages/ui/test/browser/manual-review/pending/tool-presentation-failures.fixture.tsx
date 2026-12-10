@@ -1,18 +1,18 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { FileMediaPreview, IPlatformService } from "@anet/shared";
+import type { FileMediaPreview, IPlatformService } from "@anet-one/shared";
 import { ToolCallBody } from "@/ToolCallBlocks/ToolCallBody.js";
 import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentationCapabilities.js";
 import { OpenSplitButton } from "@/OpenSplitButton.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { TabStoreProvider, useTabStoreApi } from "@/store/TabStoreProvider.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
 const icon =
   "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mP8/x8AAwMCAO+a9K0AAAAASUVORK5CYII=";
-document.documentElement.className = `${params.get("theme")} theme-anet-${params.get("theme")}`;
+document.documentElement.className = `${params.get("theme")} theme-zai-${params.get("theme")}`;
 let releaseOld: ((value: FileMediaPreview) => void) | undefined;
 const readMediaPreview = async (path: string): Promise<FileMediaPreview> => {
   if (path === "failure") throw new Error("fixture image read failure");
@@ -108,11 +108,11 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+  <ANetOneIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
     <PlatformProvider platform={platform}>
       <TabStoreProvider>
         <Fixture />
       </TabStoreProvider>
     </PlatformProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

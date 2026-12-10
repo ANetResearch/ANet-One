@@ -8,14 +8,14 @@ import {
   type PluginOptionSyncValue,
   type IPlatformService,
   type RemoteTarget,
-  type ANetPluginsInstallResult,
-} from "@anet/shared";
+  type ANetOnePluginsInstallResult,
+} from "@anet-one/shared";
 import {
   withPluginTelemetry,
   type IDataSyncCategoryService,
   type IPluginManagementService,
   type IServiceAccessor,
-} from "@anet/services";
+} from "@anet-one/services";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { logger } from "@/logger.js";
 import {
@@ -137,7 +137,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function formatInstallError(result: ANetPluginsInstallResult, pluginId: string): string | null {
+function formatInstallError(result: ANetOnePluginsInstallResult, pluginId: string): string | null {
   const errors = result.diagnostics.filter((diagnostic) => diagnostic.severity !== "warning");
   if (errors.length === 0) return null;
   return errors

@@ -7,7 +7,7 @@ import {
   isProtectedStoragePath,
   type StorageCatalogContext,
 } from "./storageCatalog.js";
-import type { StorageCategoryId } from "@anet/shared";
+import type { StorageCategoryId } from "@anet-one/shared";
 
 export interface StorageCleanCandidate {
   relativePath: string;

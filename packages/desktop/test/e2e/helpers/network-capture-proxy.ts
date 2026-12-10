@@ -5,10 +5,10 @@ import { readdir, readFile, rm } from "node:fs/promises";
 import { join, resolve } from "node:path";
 import { rootCertificates } from "node:tls";
 import {
-  ANET_AGENT_CA_CERT_ENV_KEY,
-  ANET_HTTP_PROXY_ENV_KEY,
-  ANET_NO_PROXY_ENV_KEY,
-} from "@anet/shared";
+  ANET_ONE_AGENT_CA_CERT_ENV_KEY,
+  ANET_ONE_HTTP_PROXY_ENV_KEY,
+  ANET_ONE_NO_PROXY_ENV_KEY,
+} from "@anet-one/shared";
 import { Proxy } from "http-mitm-proxy";
 import type { IContext } from "http-mitm-proxy";
 import { writeE2EJsonFileAtomically } from "./e2e-atomic-json-file.js";
@@ -27,7 +27,6 @@ export const DEFAULT_E2E_NETWORK_CAPTURE_NO_PROXY = [
   "127.0.0.1",
   "::1",
   "js.stripe.com",
-  "cdn.anet-ai.com",
 ].join(",");
 export interface E2ENetworkCaptureRecord {
   completedAt?: string;
@@ -321,7 +320,7 @@ export async function startE2ENetworkCaptureProxy(
   };
 
   function recordForContext(ctx: IContext): MutableCaptureRecord | undefined {
-    const id = stringValue(ctx.tags?.anetCaptureId) ?? ctx.uuid;
+    const id = stringValue(ctx.tags?.anetOneCaptureId) ?? ctx.uuid;
     return records.get(id);
   }
 
@@ -587,8 +586,8 @@ function isSseResponse(record: Pick<E2ENetworkCaptureRecord, "responseHeaders">)
 function tagContext(ctx: IContext, id: string) {
   // 修复原因：http-mitm-proxy 的同一个请求会跨多个回调阶段流转，e2e 需要用
   // 稳定 id 把 request/response 数据合并到同一条 artifact 记录。
-  const tags = (ctx.tags ?? {}) as IContext["tags"] & { anetCaptureId?: string };
-  tags.anetCaptureId = id;
+  const tags = (ctx.tags ?? {}) as IContext["tags"] & { anetOneCaptureId?: string };
+  tags.anetOneCaptureId = id;
   ctx.tags = tags;
 }
 
@@ -722,10 +721,10 @@ function buildProxyEnv(
     REQUESTS_CA_BUNDLE: caBundlePath,
     SSL_CERT_FILE: caBundlePath,
     // Bugfix: agent provider fetch 会过滤标准 HTTP_PROXY/HTTPS_PROXY，只认
-    // ANet 显式网络出口配置；否则真实模型请求会直连上游，capture artifact 为空。
-    [ANET_AGENT_CA_CERT_ENV_KEY]: caCertPath,
-    [ANET_HTTP_PROXY_ENV_KEY]: proxyUrl,
-    [ANET_NO_PROXY_ENV_KEY]: noProxy,
+    // ANet One 显式网络出口配置；否则真实模型请求会直连上游，capture artifact 为空。
+    [ANET_ONE_AGENT_CA_CERT_ENV_KEY]: caCertPath,
+    [ANET_ONE_HTTP_PROXY_ENV_KEY]: proxyUrl,
+    [ANET_ONE_NO_PROXY_ENV_KEY]: noProxy,
   };
 }
 

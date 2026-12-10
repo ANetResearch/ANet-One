@@ -1,13 +1,11 @@
-import { OnboardingMeshBackground } from "@/onboarding/OnboardingMeshBackground.js";
 import { useEffect, useState } from "react";
 import { logger } from "@/logger.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { resolveWorkspaceShellPanelRadiusPx } from "@/app-shell/workspaceShellWindowChrome.js";
-import { ANetStartupLogoBadge } from "@/root/RootStartupLoading.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { ANetOneStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { useResolvedThemeHeroPalette } from "@/openWorkspacePageThemeHero.js";
-import "@/onboarding/onboardingLogoSweep.css";
 
 export function OccupationOnboardingVisual({
   isMacDesktop,
@@ -37,24 +35,24 @@ export function OccupationOnboardingVisual({
     isWindowsDesktop,
     macOSMajorVersion,
   });
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const palette = useResolvedThemeHeroPalette();
   return (
     <aside
       style={{ borderRadius }}
       className="relative hidden min-h-0 flex-col items-center overflow-y-auto bg-surface-hover px-[clamp(64px,4vw,72px)] py-[clamp(32px,4vw,72px)] dark:bg-background-alt lg:flex"
     >
-      <OnboardingMeshBackground />
+      <div
+        aria-hidden="true"
+        className={cn("pointer-events-none absolute inset-0 rounded-[inherit]", palette.panel)}
+      />
       <div
         aria-hidden="true"
         className="pointer-events-none absolute inset-0 z-10 rounded-[inherit] border border-border"
       />
       <div className="relative my-auto flex w-full max-w-[640px] shrink-0 flex-col items-start [container-type:inline-size]">
         <div aria-hidden="true" className="relative mb-10 rounded-3xl">
-          <ANetStartupLogoBadge animated={false} />
-          <div className="onboarding-logo-sweep">
-            <div />
-          </div>
+          <ANetOneStartupLogoBadge animated={false} />
         </div>
         <h2
           className={cn(
@@ -68,7 +66,6 @@ export function OccupationOnboardingVisual({
           className={cn(
             "mt-6 w-full whitespace-pre-line text-[16px] leading-[26px]",
             palette.description,
-            "dark:text-slate-200",
           )}
         >
           {intl.formatMessage({ id: "occupationOnboarding.heroDescription" })}

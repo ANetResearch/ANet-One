@@ -1,4 +1,5 @@
-import type { CuaPermissionKind, Locale } from "@anet/shared";
+import type { CuaPermissionKind, Locale } from "@anet-one/shared";
+import { toZhOrEnLocale } from "@anet-one/shared";
 
 export interface CuaPermissionPanelMessages {
   documentTitle: string;
@@ -10,11 +11,11 @@ export interface CuaPermissionPanelMessages {
 }
 
 const MESSAGES: Record<
-  Locale,
+  "zh-CN" | "en-US",
   Omit<CuaPermissionPanelMessages, "permissionLabel"> & Record<CuaPermissionKind, string>
 > = {
   "zh-CN": {
-    documentTitle: "ANet Computer Use 权限",
+    documentTitle: "ANet One Computer Use 权限",
     dragTitle: "拖动我到上面的权限列表",
     hintPrefix: "把左边的图标拖进上方的",
     hintSuffix: "列表",
@@ -23,7 +24,7 @@ const MESSAGES: Record<
     screen_recording: "屏幕录制",
   },
   "en-US": {
-    documentTitle: "ANet Computer Use Permissions",
+    documentTitle: "ANet One Computer Use Permissions",
     dragTitle: "Drag me to the permission list above",
     hintPrefix: "Drag the icon on the left into the ",
     hintSuffix: " list above",
@@ -37,7 +38,8 @@ export function resolveCuaPermissionPanelMessages(
   locale: Locale,
   permission: CuaPermissionKind,
 ): CuaPermissionPanelMessages {
-  const messages = MESSAGES[locale];
+  // 权限引导面板只有中英两套文案；日/俄/韩直接下标会取到 undefined 导致面板渲染崩溃，降级到英文。
+  const messages = MESSAGES[toZhOrEnLocale(locale)];
   return {
     documentTitle: messages.documentTitle,
     dragTitle: messages.dragTitle,

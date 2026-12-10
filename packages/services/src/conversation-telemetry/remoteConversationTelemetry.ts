@@ -1,11 +1,11 @@
 import {
-  ANET_AGENT_PROVIDER,
+  ANET_ONE_AGENT_PROVIDER,
   sanitizeTelemetryEventDetail,
   type TelemetryEventPayload,
-} from "@anet/shared";
-import { ConversationTelemetryEngine } from "@anet/shared/conversation-telemetry";
-import { buildPromptTelemetryExtraDetail } from "@anet/shared/conversation-telemetry/messageTelemetry";
-import type { ConversationTelemetryFact } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared";
+import { ConversationTelemetryEngine } from "@anet-one/shared/conversation-telemetry";
+import { buildPromptTelemetryExtraDetail } from "@anet-one/shared/conversation-telemetry/messageTelemetry";
+import type { ConversationTelemetryInput } from "@anet-one/shared/anet-one-protocol-v4";
 
 /** 只消费执行服务的 live facts，不依赖手机 attachment 或桌面 pane 的寿命。 */
 export class RemoteConversationTelemetry {
@@ -55,7 +55,7 @@ export class RemoteConversationTelemetry {
   }
 
   /** 返回 true 的事实由执行侧独占，不能再交给 renderer reporter。 */
-  acceptFact(fact: ConversationTelemetryFact): boolean {
+  acceptFact(fact: ConversationTelemetryInput): boolean {
     const key = `${fact.sessionId}\0${fact.sourceCommandId ?? ""}`;
     if (
       fact.kind === "turn.started" &&
@@ -65,7 +65,7 @@ export class RemoteConversationTelemetry {
     ) {
       this.commands.add(key);
       // 只在权威开始事实建 seed，重连/重复 ACK 不会重复创建或产生 send_btn。
-      if (fact.inputSource !== "background_task" && !fact.automationId && !fact.offPeakTaskId)
+      if (fact.inputSource !== "background_task" && !fact.automationId)
         this.engine.acceptPromptSeed(
           {
             sessionId: fact.sessionId,
@@ -74,7 +74,7 @@ export class RemoteConversationTelemetry {
             memoryEnabled: fact.memoryEnabled,
             extraDetail: {
               ...buildPromptTelemetryExtraDetail({
-                provider: ANET_AGENT_PROVIDER,
+                provider: ANET_ONE_AGENT_PROVIDER,
                 modelName: fact.modelName,
               }),
               ...(fact.modelProvider ? { model_provider: fact.modelProvider } : {}),

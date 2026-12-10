@@ -1,3 +1,4 @@
+import { useSetInterfaceModeWithTelemetry } from "@/lib/appTelemetry.js";
 import { useOnboardingTelemetry } from "@/onboarding/useOnboardingTelemetry.js";
 import { OnboardingHeader } from "@/onboarding/OnboardingHeader.js";
 import { OccupationOnboardingVisual } from "@/onboarding/OccupationOnboardingVisual.js";
@@ -11,14 +12,14 @@ import { useOnboardingRecordService } from "@/hooks/useOnboardingRecordService.j
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useEffectiveShortcutBindings } from "@/shortcuts/useShortcutBindings.js";
 import { matchesShortcutBinding } from "@/shortcuts/bindings.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
-import { useANetStore } from "@/store/StoreProvider.js";
+import { useANetOneStore } from "@/store/StoreProvider.js";
 import type { InterfaceMode } from "@/lib/interfaceMode.js";
 import { logger } from "@/logger.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
-import type { OnboardingRecordEntry } from "@anet/shared";
+import type { OnboardingRecordEntry } from "@anet-one/shared";
 
 /** 追加本地引导记录（userId 由 host 补全）；channel 缺失挂起时 5 秒超时按写失败处理。 */
 async function appendOnboardingRecord(
@@ -51,20 +52,21 @@ export function OccupationOnboarding({
   const platform = usePlatform();
   const onboardingRecord = useOnboardingRecordService();
   const shortcutBindings = useEffectiveShortcutBindings();
-  const requested = useANetStore((state) => state.newUserOnboardingOpen);
-  const setRequested = useANetStore((state) => state.setNewUserOnboardingOpen);
+  const requested = useANetOneStore((state) => state.newUserOnboardingOpen);
+  const setRequested = useANetOneStore((state) => state.setNewUserOnboardingOpen);
   // 登录态变化（useRootOAuthEffects 登录成功后 setUser）时按 userId 重新判定是否触发引导。
-  const userId = useANetStore((state) => state.user?.id) ?? null;
-  const { intl } = useANetIntl();
+  const userId = useANetOneStore((state) => state.user?.id) ?? null;
+  const { intl } = useANetOneIntl();
   const t = (key: string) => intl.formatMessage({ id: `occupationOnboarding.${key}` });
   const [occupation, setOccupation] = useState<OccupationValue | null>("developer");
-  const savedInterfaceMode = useANetStore((state) => state.interfaceMode);
-  const setInterfaceMode = useANetStore((state) => state.setInterfaceMode);
+  const savedInterfaceMode = useANetOneStore((state) => state.interfaceMode);
+  const setInterfaceMode = useANetOneStore((state) => state.setInterfaceMode);
+  const applyInterfaceMode = useSetInterfaceModeWithTelemetry(platform, "app.onboarding");
   // mode 为 null 表示模式页被"跳过"（跳过是显式答案，记录里保留 null 而非兜底值）。
   const [mode, setMode] = useState<InterfaceMode | null>(savedInterfaceMode);
   const [step, setStep] = useState<0 | 1 | 2>(0);
   const preferences = step === 2;
-  const requestOnboardingDialog = useANetStore((state) => state.requestOnboardingDialog);
+  const requestOnboardingDialog = useANetOneStore((state) => state.requestOnboardingDialog);
   const [migration, setMigration] = useState(false);
   const [memory, setMemory] = useState(savedInterfaceMode === "office");
   const [suggestions, setSuggestions] = useState(savedInterfaceMode === "office");
@@ -223,7 +225,8 @@ export function OccupationOnboarding({
     setSaving(true);
     setError(false);
     try {
-      if (mode) setInterfaceMode(mode);
+      // 卡片是草稿；实际应用才报切换，后续偏好保存失败重试也不重报同值。
+      if (mode) applyInterfaceMode(mode);
       logger.info("[occupation-onboarding] 保存偏好", { interfaceMode: mode });
       await update({
         // settings 侧保持既有语义：跳过落保守默认值（职业 other / 偏好关），

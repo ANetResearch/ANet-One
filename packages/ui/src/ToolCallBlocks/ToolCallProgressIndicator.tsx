@@ -1,5 +1,5 @@
-import type { ToolProgress } from "@anet/shared/anet-protocol-v4";
-import { toolProgressSchema } from "@anet/shared/anet-protocol-v4";
+import type { ToolProgress } from "@anet-one/shared/anet-one-protocol-v4";
+import { toolProgressSchema } from "@anet-one/shared/anet-one-protocol-v4";
 
 export const TID_TOOL_CALL_PROGRESS = "tool-call-progress";
 

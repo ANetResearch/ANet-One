@@ -1,16 +1,21 @@
 import { randomUUID } from "node:crypto";
-import { HostResponseTypes } from "@anet/shared";
+import {
+  BROWSER_DEFAULT_BROWSER_NAME_METADATA_KEY,
+  BROWSER_USE_DEFAULT_BROWSER_NAMES,
+  HostResponseTypes,
+} from "@anet-one/shared";
 import type {
   BrowserBackendDescriptor,
   BrowserClientMode,
   BrowserCommand,
   BrowserCommandResult,
   BrowserRecordingArtifact,
-} from "@anet/shared";
+  BrowserUseDefaultBrowser,
+} from "@anet-one/shared";
 
 /**
  * host↔main browser 执行桥。host 侧把一条命令经 parentPort 发给 main（WebContentsView+CDP 执行），
- * 按 requestId 关联回传结果。仿 createFullFeedbackLogArchiveViaMain 的 pending map 模式。
+ * 按 requestId 关联回传结果（pending map 模式）。
  *
  * 设计成可注入 postMessage + 无全局依赖，便于单测（假 parentPort）。
  */
@@ -117,6 +122,10 @@ export interface BrowserControlMainBridge {
 
 export function createBrowserControlMainBridge(deps: {
   getBackendIdentity: () => { id: string; generation: number } | undefined;
+  /** Main 推送的 Chrome 扩展 backend 快照；它们与 IAB 并列出现在 discovery 里。 */
+  getExtensionBackends?: () => BrowserBackendDescriptor[];
+  /** 本机设置「默认浏览器」；每次 discovery 现读，不缓存。 */
+  getDefaultBrowser?: () => Promise<BrowserUseDefaultBrowser | undefined>;
   postToMain: (message: BrowserExecuteRequestMessage) => void;
   timeoutMs?: number;
   materializeRecording?(input: {
@@ -138,7 +147,7 @@ export function createBrowserControlMainBridge(deps: {
   };
   const descriptor: Omit<BrowserBackendDescriptor, "id" | "generation"> = {
     type: "iab",
-    name: "ANet In-app Browser",
+    name: "ANet One In-app Browser",
     capabilities: {
       // capability collection 只列 optional capability；tabs/cua/screenshot/dialog 是 core API，
       // 不能伪装成 capability。viewport 是 Playwright-like Tab 核心 API；browser capability
@@ -162,7 +171,7 @@ export function createBrowserControlMainBridge(deps: {
       "BrowserRecordingAPI.cancel": true,
     },
     metadata: {
-      provider: "anet-desktop-iab",
+      provider: "anet-one-desktop-iab",
       controlScopes: "1",
     },
   };
@@ -170,7 +179,15 @@ export function createBrowserControlMainBridge(deps: {
   return {
     async list(): Promise<BrowserBackendDescriptor[]> {
       const identity = deps.getBackendIdentity();
-      return identity ? [{ ...descriptor, ...identity }] : [];
+      const extensions = deps.getExtensionBackends?.() ?? [];
+      const browsers = [...(identity ? [{ ...descriptor, ...identity }] : []), ...extensions];
+      const defaultBrowser = await deps.getDefaultBrowser?.();
+      if (!defaultBrowser || defaultBrowser === "iab") return browsers;
+      const browserName = BROWSER_USE_DEFAULT_BROWSER_NAMES[defaultBrowser];
+      return browsers.map((browser) => ({
+        ...browser,
+        metadata: { ...browser.metadata, [BROWSER_DEFAULT_BROWSER_NAME_METADATA_KEY]: browserName },
+      }));
     },
 
     async execute({
@@ -188,7 +205,11 @@ export function createBrowserControlMainBridge(deps: {
       sessionContext = "live",
       command,
     }): Promise<BrowserCommandResult> {
-      const identity = deps.getBackendIdentity();
+      // Chrome 扩展 backend 不依赖 IAB 窗口身份：按 browserId 命中扩展快照即转发，代次由 Main 校验。
+      const extension = requestedBrowserId
+        ? deps.getExtensionBackends?.().find((candidate) => candidate.id === requestedBrowserId)
+        : undefined;
+      const identity = extension ?? deps.getBackendIdentity();
       if (!identity)
         return {
           ok: false,
@@ -260,7 +281,7 @@ export function createBrowserControlMainBridge(deps: {
             ok: false,
             error: {
               code: "timeout",
-              message: `browser 命令 ${command.method} 超时（${requestTimeoutMs}ms）`,
+              message: `browser command ${command.method} timed out after ${requestTimeoutMs}ms`,
               sideEffect: mayHaveSideEffects(command) ? "uncertain" : "none",
             },
             elapsedMs: Date.now() - startedAt,

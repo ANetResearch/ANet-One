@@ -7,8 +7,8 @@ import {
   ProviderConfigMap,
   ProviderConfigResolver,
   ProviderRegistry,
-} from "@anet/provider";
-import { decodeProviderConfigFile } from "@anet/provider-node";
+} from "@anet-one/provider";
+import { decodeProviderConfigFile } from "@anet-one/provider-node";
 
 describe("custom OpenAI Provider E2E seed", () => {
   afterEach(() => {
@@ -17,13 +17,13 @@ describe("custom OpenAI Provider E2E seed", () => {
   });
 
   it("只写版本化 Personal Config，不再制造旧 Provider 事实来源", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "anet-provider-seed-"));
+    const homeDir = await mkdtemp(join(tmpdir(), "anet-one-provider-seed-"));
     const cliConfigFile = join(homeDir, ".anet-one", "cli", "config.json");
     await writeFileWithParents(
       cliConfigFile,
       JSON.stringify({ mcp: { example: { command: "example" } } }),
     );
-    vi.stubEnv("ANET_E2E_HOME_DIR", homeDir);
+    vi.stubEnv("ANET_ONE_E2E_HOME_DIR", homeDir);
     vi.stubEnv("E2E_PROVIDER_RUNTIME_BASE_URL", "http://127.0.0.1:43123");
 
     const { seedCustomOpenAIChatCompletionsProvider } =
@@ -40,9 +40,8 @@ describe("custom OpenAI Provider E2E seed", () => {
     ) as { config: { modelConfigRules: unknown } };
     const personal = decodeProviderConfigFile(personalConfig);
     const resolved = new ProviderConfigResolver().resolve({
-      anetBuiltinProviders: new ProviderConfigMap(),
-      accountProviders: new ProviderConfigMap(),
-      anetBuiltinModelRules: new ModelConfigRules(),
+      anetOneBuiltinProviders: new ProviderConfigMap(),
+      anetOneBuiltinModelRules: new ModelConfigRules(),
       personalProviders: personal.providers,
       personalModels: personal.models,
     });
@@ -55,7 +54,7 @@ describe("custom OpenAI Provider E2E seed", () => {
       }),
     ).toEqual({ ok: true });
     expect(personalConfig).toMatchObject({
-      schemaVersion: 1,
+      schemaVersion: 2,
       config: {
         providerConfigRules: {
           providerRules: [
@@ -91,9 +90,9 @@ describe("custom OpenAI Provider E2E seed", () => {
       }),
     );
 
-    await expect(
-      stat(join(homeDir, ".anet-one", "v2", "model-providers.json")),
-    ).rejects.toMatchObject({ code: "ENOENT" });
+    await expect(stat(join(homeDir, ".anet-one", "v2", "model-providers.json"))).rejects.toMatchObject(
+      { code: "ENOENT" },
+    );
     expect(JSON.parse(await readFile(cliConfigFile, "utf-8"))).toEqual({
       mcp: { example: { command: "example" } },
     });
@@ -117,9 +116,9 @@ describe("custom OpenAI Provider E2E seed", () => {
     ]);
   });
 
-  it("E2E 观察保留 Coding Plan API Key，而不把已保存凭据投影为空", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "anet-provider-key-read-"));
-    vi.stubEnv("ANET_E2E_HOME_DIR", homeDir);
+  it("E2E 观察读取旧版专用 Key 迁移后的 API Key，而不把已保存凭据投影为空", async () => {
+    const homeDir = await mkdtemp(join(tmpdir(), "anet-one-provider-key-read-"));
+    vi.stubEnv("ANET_ONE_E2E_HOME_DIR", homeDir);
     await writeFileWithParents(
       join(homeDir, ".anet-one", "v2", "provider_config.json"),
       JSON.stringify({
@@ -133,7 +132,7 @@ describe("custom OpenAI Provider E2E seed", () => {
                 providerName: "Example Plan",
                 config: {
                   group: "standard-personal",
-                  access: { type: "coding-plan-api-key", apiKey: "e2e-plan-key" },
+                  access: { type: "zhipu-coding-plan-api-key", apiKey: "e2e-plan-key" },
                   personalModelIds: [],
                 },
               },
@@ -151,7 +150,7 @@ describe("custom OpenAI Provider E2E seed", () => {
   });
 
   it("E2E 诊断不再读取旧 Provider Store", async () => {
-    const homeDir = await mkdtemp(join(tmpdir(), "anet-provider-read-"));
+    const homeDir = await mkdtemp(join(tmpdir(), "anet-one-provider-read-"));
     await writeFileWithParents(
       join(homeDir, ".anet-one", "v2", "model-providers.json"),
       JSON.stringify([
@@ -162,7 +161,7 @@ describe("custom OpenAI Provider E2E seed", () => {
         },
       ]),
     );
-    vi.stubEnv("ANET_E2E_HOME_DIR", homeDir);
+    vi.stubEnv("ANET_ONE_E2E_HOME_DIR", homeDir);
 
     const { readModelProviders } = await import("./e2e/helpers/desktop-app.js");
     expect(await readModelProviders()).toEqual([]);

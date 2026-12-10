@@ -3,13 +3,13 @@ import type {
   LoadCliMcpFromUserDirectoryResult,
   McpDataSyncPayload,
   SaveCliMcpToUserDirectoryRequest,
-  ANetAgentMcpServer,
-  ANetMcpListMode,
-  ANetMcpListResult,
+  ANetOneAgentMcpServer,
+  ANetOneMcpListMode,
+  ANetOneMcpListResult,
   WorkspaceMcpTrustDecision,
-  ANetWorkspaceMcpTrustResult,
-} from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+  ANetOneWorkspaceMcpTrustResult,
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import type { IDataSyncCategoryService } from "../data-sync/contract.js";
 import { createServiceDescriptor } from "../descriptors.js";
 
@@ -21,17 +21,17 @@ export interface IMcpSyncService extends IDataSyncCategoryService<McpDataSyncPay
     request?: LoadCliMcpFromUserDirectoryRequest,
   ): Promise<LoadCliMcpFromUserDirectoryResult>;
   /**
-   * workspace MCP server 运行态状态列表（原 UI 直调 anetAgentService 的
+   * workspace MCP server 运行态状态列表（原 UI 直调 anetOneAgentService 的
    * mcp/list）。真实 connect/listTools 检查必须发生在 agent 进程（PATH/cwd 是
    * workspace 环境），本服务只是 UI 的注入面——mcp/list 词的 host 消费收拢到实现一处。
    */
   listWorkspaceMcpServerStatuses(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    mcpServers?: ANetAgentMcpServer[];
-    mode?: ANetMcpListMode;
-  }): Promise<ANetMcpListResult>;
-  setWorkspaceMcpTrust?(params: WorkspaceMcpTrustDecision): Promise<ANetWorkspaceMcpTrustResult>;
+    mcpServers?: ANetOneAgentMcpServer[];
+    mode?: ANetOneMcpListMode;
+  }): Promise<ANetOneMcpListResult>;
+  setWorkspaceMcpTrust?(params: WorkspaceMcpTrustDecision): Promise<ANetOneWorkspaceMcpTrustResult>;
   saveMcpToUserDirectory(payload: SaveCliMcpToUserDirectoryRequest): Promise<void>;
 }
 

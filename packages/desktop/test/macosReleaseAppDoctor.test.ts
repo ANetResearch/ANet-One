@@ -3,7 +3,7 @@ import { existsSync, mkdtempSync, mkdirSync, readFileSync, rmSync, writeFileSync
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
-import { HELPER_APP_NAME, HELPER_DISPLAY_NAME } from "@anet/anet-cua/broker/helperConstants";
+import { HELPER_APP_NAME, HELPER_DISPLAY_NAME } from "@anet-one/anet-one-cua/broker/helperConstants";
 import { afterEach, describe, expect, it } from "vitest";
 
 const isWindows = process.platform === "win32";
@@ -39,11 +39,11 @@ for arg in "$@"; do
   printf '\\t%s' "$arg" >> "${logPath}"
 done
 printf '\\n' >> "${logPath}"
-if [[ "${toolName}" == "codesign" && "\${ANET_FAKE_CODESIGN_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
+if [[ "${toolName}" == "codesign" && "\${ANET_ONE_FAKE_CODESIGN_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
   echo "fake helper codesign rejection" >&2
   exit 7
 fi
-if [[ "${toolName}" == "xcrun" && "\${ANET_FAKE_STAPLER_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
+if [[ "${toolName}" == "xcrun" && "\${ANET_ONE_FAKE_STAPLER_FAIL_HELPER:-0}" == "1" && "$*" == *"${HELPER_APP_NAME}"* ]]; then
   echo "fake helper stapler rejection" >&2
   exit 8
 fi
@@ -51,7 +51,7 @@ fi
   );
 }
 
-function createReleaseApp(rootDir: string, productName = "ANet") {
+function createReleaseApp(rootDir: string, productName = "ANet One") {
   const appPath = join(rootDir, `${productName}.app`);
 
   writeExecutable(join(appPath, "Contents", "MacOS", productName), "#!/bin/bash\n");
@@ -59,9 +59,9 @@ function createReleaseApp(rootDir: string, productName = "ANet") {
   return { appPath };
 }
 
-function createAnetHomeHelper(anetHome: string, variant?: string) {
+function createAnetOneHomeHelper(anetOneHome: string, variant?: string) {
   const helperAppPath = join(
-    anetHome,
+    anetOneHome,
     "computer-use",
     ...(variant ? [variant] : []),
     HELPER_APP_NAME,
@@ -75,9 +75,9 @@ function runDoctor(appPath: string, binDir: string, extraEnv: NodeJS.ProcessEnv 
     cwd: REPO_ROOT,
     env: {
       ...process.env,
-      ANET_ENV: "production",
+      ANET_ONE_ENV: "production",
       // Test selection must not inherit a developer's active dev/preview helper variant.
-      ANET_CUA_HELPER_INSTALL_VARIANT: "",
+      ANET_ONE_CUA_HELPER_INSTALL_VARIANT: "",
       ...extraEnv,
       PATH: `${binDir}:${process.env.PATH ?? ""}`,
     },
@@ -94,12 +94,12 @@ afterEach(() => {
 
 describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   it("Preview 自动按 bundle 名推导主可执行，并验收 preview Helper 目录", () => {
-    const workspaceDir = makeTempDir("anet-macos-preview-doctor-");
+    const workspaceDir = makeTempDir("anet-one-macos-preview-doctor-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
-    const { appPath } = createReleaseApp(workspaceDir, "ANet Preview");
-    const anetHome = join(workspaceDir, ".anet-one");
-    const helperAppPath = createAnetHomeHelper(anetHome, "preview");
+    const { appPath } = createReleaseApp(workspaceDir, "ANet One Preview");
+    const anetOneHome = join(workspaceDir, ".anet-one");
+    const helperAppPath = createAnetOneHomeHelper(anetOneHome, "preview");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -107,29 +107,29 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     writeFakeTool(binDir, "xcrun", toolLog);
 
     const output = runDoctor(appPath, binDir, {
-      ANET_ENV: "test",
-      ANET_CUA_REQUIRE_HELPER: "1",
-      ANET_HOME: anetHome,
+      ANET_ONE_ENV: "test",
+      ANET_ONE_CUA_REQUIRE_HELPER: "1",
+      ANET_ONE_HOME: anetOneHome,
     });
 
-    expect(output).toContain(`validating ANet Preview.app: ${appPath}`);
+    expect(output).toContain(`validating ANet One Preview.app: ${appPath}`);
     const log = readFileSync(toolLog, "utf-8");
     expect(log).toContain(`codesign\t--verify\t--deep\t--strict\t${appPath}`);
     expect(log).toContain(`codesign\t--verify\t--deep\t--strict\t${helperAppPath}`);
   });
 
-  it("默认只验收安装后的 ANet.app，不强绑 Computer Use Helper 发布", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-");
+  it("默认只验收安装后的 ANet One.app，不强绑 Computer Use Helper 发布", () => {
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
+    const anetOneHome = join(workspaceDir, ".anet-one");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
     writeFakeTool(binDir, "spctl", toolLog);
 
-    const output = runDoctor(appPath, binDir, { ANET_HOME: anetHome });
+    const output = runDoctor(appPath, binDir, { ANET_ONE_HOME: anetOneHome });
 
     expect(output).toContain("[macos-release-doctor] done");
     const log = readFileSync(toolLog, "utf-8");
@@ -139,13 +139,13 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     expect(output).toContain("standalone Computer Use Helper.app not required");
   });
 
-  it("CUA release gate 验收外置 ANet Computer Use.app", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-helper-");
+  it("CUA release gate 验收外置 ANet One Computer Use.app", () => {
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
-    const helperAppPath = createAnetHomeHelper(anetHome);
+    const anetOneHome = join(workspaceDir, ".anet-one");
+    const helperAppPath = createAnetOneHomeHelper(anetOneHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -153,8 +153,8 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
     writeFakeTool(binDir, "xcrun", toolLog);
 
     const output = runDoctor(appPath, binDir, {
-      ANET_CUA_REQUIRE_HELPER: "1",
-      ANET_HOME: anetHome,
+      ANET_ONE_CUA_REQUIRE_HELPER: "1",
+      ANET_ONE_HOME: anetOneHome,
     });
 
     expect(output).toContain("[macos-release-doctor] done");
@@ -167,12 +167,12 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   });
 
   it("CUA release gate 在 Helper staple 无效时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-stapler-fail-");
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-stapler-fail-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
-    const helperAppPath = createAnetHomeHelper(anetHome);
+    const anetOneHome = join(workspaceDir, ".anet-one");
+    const helperAppPath = createAnetOneHomeHelper(anetOneHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -181,19 +181,19 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        ANET_CUA_REQUIRE_HELPER: "1",
-        ANET_CUA_HELPER_APP_PATH: helperAppPath,
-        ANET_FAKE_STAPLER_FAIL_HELPER: "1",
+        ANET_ONE_CUA_REQUIRE_HELPER: "1",
+        ANET_ONE_CUA_HELPER_APP_PATH: helperAppPath,
+        ANET_ONE_FAKE_STAPLER_FAIL_HELPER: "1",
       }),
     ).toThrow(/fake helper stapler rejection/);
   });
 
   it("CUA release gate 缺少外置 Helper.app 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-missing-helper-");
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-missing-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
+    const anetOneHome = join(workspaceDir, ".anet-one");
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -201,14 +201,14 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        ANET_CUA_REQUIRE_HELPER: "1",
-        ANET_HOME: anetHome,
+        ANET_ONE_CUA_REQUIRE_HELPER: "1",
+        ANET_ONE_HOME: anetOneHome,
       }),
     ).toThrow(/Computer Use Helper\.app missing/);
   });
 
-  it("CUA release gate 在没有 ANET_HOME/HOME 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-no-home-");
+  it("CUA release gate 在没有 ANET_ONE_HOME/HOME 时应 fail-closed", () => {
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-no-home-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
@@ -219,20 +219,20 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        ANET_CUA_REQUIRE_HELPER: "1",
-        ANET_HOME: "",
+        ANET_ONE_CUA_REQUIRE_HELPER: "1",
+        ANET_ONE_HOME: "",
         HOME: "",
       }),
     ).toThrow(/no product helper path/);
   });
 
   it("helper codesign 失败时不应继续判定 release app 验收成功", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-fail-helper-");
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-fail-helper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
-    const helperAppPath = createAnetHomeHelper(anetHome);
+    const anetOneHome = join(workspaceDir, ".anet-one");
+    const helperAppPath = createAnetOneHomeHelper(anetOneHome);
 
     mkdirSync(binDir, { recursive: true });
     writeFakeTool(binDir, "codesign", toolLog);
@@ -240,9 +240,9 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        ANET_CUA_REQUIRE_HELPER: "1",
-        ANET_HOME: anetHome,
-        ANET_FAKE_CODESIGN_FAIL_HELPER: "1",
+        ANET_ONE_CUA_REQUIRE_HELPER: "1",
+        ANET_ONE_HOME: anetOneHome,
+        ANET_ONE_FAKE_CODESIGN_FAIL_HELPER: "1",
       }),
     ).toThrow(/fake helper codesign rejection/);
 
@@ -252,12 +252,12 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
   });
 
   it("helper 主可执行仍是 shell wrapper 时应 fail-closed", () => {
-    const workspaceDir = makeTempDir("anet-macos-release-doctor-helper-wrapper-");
+    const workspaceDir = makeTempDir("anet-one-macos-release-doctor-helper-wrapper-");
     const binDir = join(workspaceDir, "bin");
     const toolLog = join(workspaceDir, "tool.log");
     const { appPath } = createReleaseApp(workspaceDir);
-    const anetHome = join(workspaceDir, ".anet-one");
-    const helperAppPath = createAnetHomeHelper(anetHome);
+    const anetOneHome = join(workspaceDir, ".anet-one");
+    const helperAppPath = createAnetOneHomeHelper(anetOneHome);
     writeExecutable(join(helperAppPath, "Contents", "MacOS", HELPER_DISPLAY_NAME), "#!/bin/bash\n");
 
     mkdirSync(binDir, { recursive: true });
@@ -266,8 +266,8 @@ describe.skipIf(isWindows)("doctor-macos-release-app.sh", () => {
 
     expect(() =>
       runDoctor(appPath, binDir, {
-        ANET_CUA_REQUIRE_HELPER: "1",
-        ANET_HOME: anetHome,
+        ANET_ONE_CUA_REQUIRE_HELPER: "1",
+        ANET_ONE_HOME: anetOneHome,
       }),
     ).toThrow(/not a Mach-O executable/);
     const log = existsSync(toolLog) ? readFileSync(toolLog, "utf-8") : "";

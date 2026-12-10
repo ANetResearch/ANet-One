@@ -1,5 +1,5 @@
-import type { BotConfig, BotProvider, BotReplyGranularity } from "@anet/shared";
-import { getSupportedBotReplyGranularities } from "@anet/shared";
+import type { BotConfig, BotProvider, BotReplyGranularity } from "@anet-one/shared";
+import { getSupportedBotReplyGranularities } from "@anet-one/shared";
 
 export type BotProviderEntryId = BotProvider | "dingding";
 
@@ -69,9 +69,9 @@ export function getBotReplyGranularityEntryForProvider(
 export function getBotProviderRegionTagLabelId(provider: BotProviderEntryId): string | null {
   switch (provider) {
     case "lark":
-      return "bots.provider.regionTag.lark";
+      return "bots.regionTag.global";
     case "feishu":
-      return "bots.provider.regionTag.feishu";
+      return "bots.regionTag.china";
     default:
       return null;
   }

@@ -15,10 +15,10 @@ import {
   SlidersHorizontalIcon,
   SquareIcon,
 } from "lucide-react";
-import type { WorkflowRunState, WorkflowRunUsage } from "@anet/shared/anet-protocol-v4";
+import type { WorkflowRunState, WorkflowRunUsage } from "@anet-one/shared/anet-one-protocol-v4";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { workflowRunResultView } from "@/app-shell/workflowRunPanel.js";
 import { workflowRunConcurrencyChip } from "@/app-shell/workflowRunThrottle.js";
 import { WorkflowRunStatus } from "@/components/workflow-timeline/WorkflowCardChrome.js";
@@ -122,7 +122,7 @@ export const WorkflowRunStatusHeader = memo(function WorkflowRunStatusHeader({
   title: string;
   usage: WorkflowRunUsage | undefined;
 }) {
-  const { intl } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const saveChip = saveSlots?.leading ?? null;
   const saveVerb = saveSlots?.trailing ?? null;
   const cancelLabel = intl.formatMessage({ id: "chat.toolCall.workflow.run.cancel" });
@@ -238,7 +238,7 @@ export const WorkflowRunStatusHeader = memo(function WorkflowRunStatusHeader({
                 ? null
                 : ` · ${intl.formatMessage(
                     { id: "chat.toolCall.workflow.run.concurrency.cooldown" },
-                    { time: new Date(concurrency.cooldownUntil).toLocaleTimeString() },
+                    { time: new Date(concurrency.cooldownUntil).toLocaleTimeString(locale) },
                   )}`}
             </span>
           )}
@@ -377,7 +377,7 @@ export const WorkflowRunResultSections = memo(function WorkflowRunResultSections
 }: {
   result: ReturnType<typeof workflowRunResultView>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <>

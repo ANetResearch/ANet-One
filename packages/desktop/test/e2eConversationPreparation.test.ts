@@ -6,7 +6,7 @@ import {
   TID_V4_COMPOSER_INPUT,
   TID_V4_SESSION_PANE,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   clickTestIdByDom,
   DEFAULT_WORKSPACE,
@@ -17,12 +17,12 @@ import { ensureUpstreamProviderForE2E, selectUpstreamModel } from "#e2e/helpers/
 import { prepareV4ConversationE2E, startNewV4Draft } from "#e2e/helpers/v4-conversation";
 
 vi.mock("./e2e/helpers/desktop-app.js", () => ({
-  DEFAULT_WORKSPACE: "/Users/dev/e2e/ANetProject",
+  DEFAULT_WORKSPACE: "/Users/dev/e2e/ANetOneProject",
   clickTestIdByDom: vi.fn(),
   waitForDefaultWorkspaceReady: vi.fn(),
 }));
 vi.mock("./e2e/helpers/project-sidebar.js", () => ({
-  projectNameForWorkspace: () => "ANetProject",
+  projectNameForWorkspace: () => "ANetOneProject",
   startDraftFromProject: vi.fn(),
   waitForProjectRow: vi.fn(),
 }));
@@ -37,12 +37,12 @@ vi.mock("./e2e/helpers/occupation-onboarding.js", () => ({
 
 function renderDraft({
   path = DEFAULT_WORKSPACE,
-  project = "ANetProject",
+  project = "ANetOneProject",
   session = "draft",
   text = "",
 } = {}) {
   document.body.innerHTML = `<div data-testid="${testId(TID_V4_SESSION_PANE, "workspace-main")}" data-session-id="${session}"><div data-testid="${TID_V4_COMPOSER_INPUT}" contenteditable="true">${text}</div></div><button data-testid="${TID_COMPOSER_WORKSPACE_TRIGGER}">${project}</button>`;
-  vi.stubGlobal("__anetTabStoreE2E", { getState: () => ({ activeWorkspacePath: path }) });
+  vi.stubGlobal("__anetOneTabStoreE2E", { getState: () => ({ activeWorkspacePath: path }) });
 }
 
 beforeEach(() => {
@@ -52,6 +52,11 @@ beforeEach(() => {
     waitUntil: async (predicate: () => Promise<boolean>, options: { timeoutMsg: string }) => {
       if (!(await predicate())) throw new Error(options.timeoutMsg);
     },
+  });
+  // 修复原因：准备流程末尾会等待 fixture workspace 的 slash 目录写入 session store；
+  // jsdom 下没有真实 store，缺这个桩时 waitUntil 会直接判定 presentation 未就绪。
+  vi.stubGlobal("__anetOneSessionStoreE2E", {
+    getState: () => ({ workspaces: { [DEFAULT_WORKSPACE]: { slashCommands: [{}] } } }),
   });
   vi.mocked(startDraftFromProject).mockImplementation(async () => {
     renderDraft();

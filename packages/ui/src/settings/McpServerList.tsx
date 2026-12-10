@@ -1,12 +1,12 @@
-import { type McpServerStatus, type ANetMcpServer } from "@anet/shared";
+import { type McpServerStatus, type ANetOneMcpServer } from "@anet-one/shared";
 import {
   TID_MCP_OPEN_AUTHORIZATION_BUTTON,
   TID_MCP_SERVER_ROW,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { settingsResourceRowInteraction } from "@/settings/settingsResourceRowInteraction.js";
 import { SettingsScopeBadge } from "@/settings/SettingsScopeBadge.js";
@@ -16,7 +16,7 @@ import {
 } from "@/settings/McpFailurePresentation.js";
 import { SettingsResourceList } from "@/settings/SettingsResourceGroup.js";
 import { runUserAction } from "@/lib/userActionTelemetry.js";
-import { CircleIcon, Cable, Loader2Icon, ExternalLink, Plus } from "lucide-react";
+import { CircleIcon, Cable, LoaderCircle, ExternalLink, Plus } from "lucide-react";
 
 export function McpStatusDot({
   status,
@@ -29,23 +29,24 @@ export function McpStatusDot({
   disabled?: boolean;
   reason: string;
 }) {
+  // 不以颜色表达状态：已连接为实心前景色，出错为空心圆，其余为次要色；悬停提示说明原因。
   const color = disabled
-    ? "text-foreground-subtlest"
+    ? "text-foreground-subtlest fill-current"
     : status === "connected"
-      ? "text-green-500"
+      ? "text-foreground fill-current"
       : status === "connecting"
-        ? "text-yellow-500"
+        ? "text-foreground-subtle"
         : status === "error"
-          ? "text-red-500"
+          ? "text-foreground fill-transparent"
           : attention || status === "untrusted"
-            ? "text-warning"
-            : "text-foreground-subtlest";
+            ? "text-warning fill-current"
+            : "text-foreground-subtlest fill-current";
 
   const icon =
     !disabled && status === "connecting" ? (
-      <Loader2Icon className={`size-3 shrink-0 animate-spin ${color}`} aria-hidden="true" />
+      <LoaderCircle className={`size-3 shrink-0 animate-spin ${color}`} aria-hidden="true" />
     ) : (
-      <CircleIcon className={`size-2.5 shrink-0 fill-current ${color}`} aria-hidden="true" />
+      <CircleIcon className={`size-2.5 shrink-0 ${color}`} aria-hidden="true" />
     );
 
   return (
@@ -68,18 +69,18 @@ function McpServerItem({
   onTrust,
   hideMetadata,
 }: {
-  server: ANetMcpServer;
-  onEdit: (server: ANetMcpServer) => void;
+  server: ANetOneMcpServer;
+  onEdit: (server: ANetOneMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
-  onOpenAuthorization?: (server: ANetMcpServer) => void;
-  onTrust?: (server: ANetMcpServer) => void;
+  onOpenAuthorization?: (server: ANetOneMcpServer) => void;
+  onTrust?: (server: ANetOneMcpServer) => void;
   hideMetadata: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const typeLabel = server.config.command
     ? "stdio"
     : (server.config.type ?? (server.config.url ? "http" : "?"));
-  const canEdit = !server.location || server.location.source === "anet";
+  const canEdit = !server.location || server.location.source === "anetone";
   const canOpenAuthorization = Boolean(server.authorization?.authorizationUrl);
   const openAuthorizationLabel = intl.formatMessage({
     id: "settings.mcp.oauth.openAuthorization",
@@ -183,7 +184,7 @@ function McpServerItem({
           <Button
             variant="link"
             size="sm"
-            className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
+            className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
             aria-label={openAuthorizationLabel}
             data-testid={testId(TID_MCP_OPEN_AUTHORIZATION_BUTTON, server.name)}
             title={openAuthorizationLabel}
@@ -217,17 +218,17 @@ export function McpServerList({
   emptyDescription,
   hideMetadata = false,
 }: {
-  servers: ANetMcpServer[];
+  servers: ANetOneMcpServer[];
   onCreate: () => void;
-  onEdit: (server: ANetMcpServer) => void;
+  onEdit: (server: ANetOneMcpServer) => void;
   onToggle: (id: string, enabled: boolean) => void;
-  onOpenAuthorization?: (server: ANetMcpServer) => void;
-  onTrust?: (server: ANetMcpServer) => void;
+  onOpenAuthorization?: (server: ANetOneMcpServer) => void;
+  onTrust?: (server: ANetOneMcpServer) => void;
   emptyTitle: string;
   emptyDescription: string;
   hideMetadata?: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   if (servers.length === 0) {
     return (

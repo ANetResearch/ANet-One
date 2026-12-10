@@ -6,7 +6,7 @@ import { after, test } from "node:test";
 
 import { createBuildTimeConfigDefines, resolveBuildTimeConfig } from "../build-time-config.mjs";
 
-const dir = await mkdtemp(join(tmpdir(), "anet-build-time-config-"));
+const dir = await mkdtemp(join(tmpdir(), "anet-one-build-time-config-"));
 after(() => rm(dir, { recursive: true, force: true }));
 
 async function writeDefaults(name, content) {
@@ -15,46 +15,30 @@ async function writeDefaults(name, content) {
   return path;
 }
 
-test("没有私有默认配置也没有环境变量时三项能力都关闭", async () => {
+test("没有私有默认配置也没有环境变量时自动更新关闭，发布源与在线服务地址为空", async () => {
   const config = await resolveBuildTimeConfig({}, { defaultsPath: join(dir, "missing.json") });
-  assert.deepEqual(config, {
-    armsRumEndpoint: "",
-    telemetryReportEndpoint: "",
-    autoUpdateEnabled: false,
-  });
+  assert.deepEqual(config, { autoUpdateEnabled: false, releaseFeedUrl: "", productServiceEnv: {} });
 });
 
-test("私有默认配置启用三项能力", async () => {
-  const defaultsPath = await writeDefaults("defaults.json", {
-    ANET_ARMS_RUM_ENDPOINT: " https://rum.example.com/x ",
-    ANET_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
-    ANET_AUTO_UPDATE: "1",
-  });
+test("私有默认配置启用自动更新", async () => {
+  const defaultsPath = await writeDefaults("defaults.json", { ANET_ONE_AUTO_UPDATE: "1" });
   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
-    armsRumEndpoint: "https://rum.example.com/x",
-    telemetryReportEndpoint: "https://report.example.com/event",
     autoUpdateEnabled: true,
+    releaseFeedUrl: "",
+    productServiceEnv: {},
   });
 });
 
-test("环境变量优先于私有默认配置，显式空字符串关闭单项能力", async () => {
-  const defaultsPath = await writeDefaults("override.json", {
-    ANET_ARMS_RUM_ENDPOINT: "https://rum.example.com/x",
-    ANET_TELEMETRY_REPORT_ENDPOINT: "https://report.example.com/event",
-    ANET_AUTO_UPDATE: "true",
-  });
+test("环境变量优先于私有默认配置", async () => {
+  const defaultsPath = await writeDefaults("override.json", { ANET_ONE_AUTO_UPDATE: "true" });
   const config = await resolveBuildTimeConfig(
-    {
-      ANET_ARMS_RUM_ENDPOINT: "",
-      ANET_TELEMETRY_REPORT_ENDPOINT: "https://other.example.com/event",
-      ANET_AUTO_UPDATE: "0",
-    },
+    { ANET_ONE_AUTO_UPDATE: "0", ANET_ONE_RELEASE_FEED_URL: " https://updates.example.com/{channel}/latest.yml " },
     { defaultsPath },
   );
   assert.deepEqual(config, {
-    armsRumEndpoint: "",
-    telemetryReportEndpoint: "https://other.example.com/event",
     autoUpdateEnabled: false,
+    releaseFeedUrl: "https://updates.example.com/{channel}/latest.yml",
+    productServiceEnv: {},
   });
 });
 
@@ -63,17 +47,40 @@ test("私有默认配置格式错误时直接报错，不静默关闭", async ()
   await assert.rejects(resolveBuildTimeConfig({}, { defaultsPath }), /必须是 JSON 对象/);
 });
 
+test("在线服务地址只写入非空项，环境变量显式为空时覆盖私有默认配置", async () => {
+  const defaultsPath = await writeDefaults("services.json", {
+    ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
+    ANET_ONE_SHARE_WEB_URL: "https://share.example.com/cn/share",
+    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
+  });
+  const config = await resolveBuildTimeConfig(
+    {
+      ANET_ONE_SHARE_WEB_URL: "",
+      ANET_ONE_REMOTE_RELAY_WS_URL: " wss://relay.example.com/ws ",
+      ANET_ONE_UNRELATED_URL: "https://other.example.com",
+    },
+    { defaultsPath },
+  );
+  assert.deepEqual(config.productServiceEnv, {
+    ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com",
+    ANET_ONE_REMOTE_RELAY_WS_URL: "wss://relay.example.com/ws",
+    ANET_ONE_REMOTE_WEB_URL: "https://remote.example.com/remote",
+  });
+});
+
 test("define 以 JSON 字面量注入", () => {
   assert.deepEqual(
     createBuildTimeConfigDefines({
-      armsRumEndpoint: "https://rum.example.com/x",
-      telemetryReportEndpoint: "",
       autoUpdateEnabled: true,
+      releaseFeedUrl: "https://updates.example.com/latest.yml",
+      productServiceEnv: { ANET_ONE_SHARE_SERVICE_ORIGIN: "https://share.example.com" },
     }),
     {
-      __ANET_ARMS_RUM_ENDPOINT__: '"https://rum.example.com/x"',
-      __ANET_TELEMETRY_REPORT_ENDPOINT__: '""',
-      __ANET_AUTO_UPDATE_ENABLED__: "true",
+      __ANET_ONE_AUTO_UPDATE_ENABLED__: "true",
+      __ANET_ONE_RELEASE_FEED_URL__: '"https://updates.example.com/latest.yml"',
+      __ANET_ONE_PRODUCT_SERVICE_ENV_JSON__: JSON.stringify(
+        '{"ANET_ONE_SHARE_SERVICE_ORIGIN":"https://share.example.com"}',
+      ),
     },
   );
 });

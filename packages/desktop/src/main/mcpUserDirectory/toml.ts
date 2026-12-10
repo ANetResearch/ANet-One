@@ -2,7 +2,7 @@
  * MCP 用户目录模块 - TOML 解析和序列化
  */
 
-import type { McpServerConfig } from "@anet/shared";
+import type { McpServerConfig } from "@anet-one/shared";
 
 /**
  * 解析 TOML 内联表格格式
@@ -82,10 +82,8 @@ function parseTomlInlineTable(input: string): Record<string, unknown> | null {
 function parseTomlValue(value: string): unknown {
   const normalized = value.trim();
 
-  if (
-    (normalized.startsWith('"') && normalized.endsWith('"')) ||
-    (normalized.startsWith("'") && normalized.endsWith("'"))
-  ) {
+  if ((normalized.startsWith('"') && normalized.endsWith('"')) ||
+      (normalized.startsWith("'") && normalized.endsWith("'"))) {
     return normalized.slice(1, -1);
   }
 

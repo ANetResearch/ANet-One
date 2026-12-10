@@ -1,12 +1,12 @@
-import { isHighspeedProviderId } from "@anet/shared";
-import { modelSelectionSchema, type ModelSelection } from "@anet/shared/model-selection";
-import { submissionModeSchema, type SubmissionMode } from "@anet/shared/anet-protocol-v4";
-import type { ModelSelectionView } from "@anet/services";
+import { isLegacyHighspeedProviderId } from "@anet-one/shared";
+import { modelSelectionSchema, type ModelSelection } from "@anet-one/shared/model-selection";
+import { submissionModeSchema, type SubmissionMode } from "@anet-one/shared/anet-one-protocol-v4";
+import type { ModelSelectionView } from "@anet-one/services";
 import { logger } from "@/logger.js";
 import { composerScopeKey, type ComposerScope } from "@/v4/composer/composerDraftStore.js";
 
 // 沿用旧 key，读取时兼容只保存 ModelSelection 的历史记录。
-const COMPOSER_RECENT_KEY_PREFIX = "anet-model-selection-recent-v1";
+const COMPOSER_RECENT_KEY_PREFIX = "anet-one-model-selection-recent-v1";
 
 interface StorageLike {
   getItem(key: string): string | null;
@@ -18,35 +18,46 @@ interface ComposerRecent {
   readonly mode?: SubmissionMode;
 }
 
-export interface ComposerRecentReceipt {
+interface RecentScopeReceipt {
   scope: ComposerScope;
-  selection: { modelSelection: ModelSelection; mode: SubmissionMode };
   order: number;
 }
+
+export interface FullAccessRecentReceipt extends RecentScopeReceipt {
+  mode: "yolo" | "guarded";
+}
+
+export interface ComposerRecentReceipt extends RecentScopeReceipt {
+  selection: { modelSelection: ModelSelection; mode: SubmissionMode };
+}
 let lastReceiptOrder = 0;
+export function captureRecentOrder(): number {
+  lastReceiptOrder = Math.max(Date.now() * 1000, lastReceiptOrder + 1);
+  return lastReceiptOrder;
+}
+
 export function prepareComposerRecentReceipt(
   scope: ComposerScope,
   selection: ComposerRecentReceipt["selection"],
 ): ComposerRecentReceipt {
-  lastReceiptOrder = Math.max(Date.now() * 1000, lastReceiptOrder + 1);
   return {
     scope: { ...scope },
     selection: JSON.parse(JSON.stringify(selection)),
-    order: lastReceiptOrder,
+    order: captureRecentOrder(),
   };
 }
 export function acceptComposerRecentReceipt(
-  receipt: ComposerRecentReceipt,
+  receipt: ComposerRecentReceipt | FullAccessRecentReceipt,
   storage: StorageLike | null = browserStorage(),
 ): boolean {
   if (!storage) return false;
-  const selection = modelSelectionSchema.safeParse(receipt.selection.modelSelection);
-  const mode = submissionModeSchema.safeParse(receipt.selection.mode);
-  if (!selection.success || !mode.success || isHighspeedProviderId(selection.data.providerId))
-    return true;
+  const submission = "selection" in receipt ? receipt.selection : undefined;
+  const selection = modelSelectionSchema.safeParse(submission?.modelSelection);
+  const mode = submissionModeSchema.safeParse("mode" in receipt ? receipt.mode : submission?.mode);
+  if (!mode.success || (submission && !selection.success)) return true;
   const key = resolveComposerRecentKey("", undefined, receipt.scope);
   try {
-    let previous: { order?: number } | null = null;
+    let previous: { order?: number; modeOrder?: number } | null = null;
     try {
       previous = JSON.parse(storage.getItem(key) ?? "null");
     } catch {
@@ -54,9 +65,18 @@ export function acceptComposerRecentReceipt(
     }
     // 回执/查询/快照可能重复到达；持久化顺序让刷新后的旧回执也不能回滚默认配置。
     if (typeof previous?.order === "number" && previous.order >= receipt.order) return true;
+    // 授权只推进权限顺序。较早提交的回执仍可补齐模型，但不能撤销较新的授权。
+    const updateMode = receipt.order > (previous?.modeOrder ?? previous?.order ?? -1);
+    if (!submission && !updateMode) return true;
     storage.setItem(
       key,
-      JSON.stringify({ modelSelection: selection.data, mode: mode.data, order: receipt.order }),
+      JSON.stringify({
+        ...previous,
+        ...(submission && selection.success
+          ? { modelSelection: selection.data, order: receipt.order }
+          : {}),
+        ...(updateMode ? { mode: mode.data, modeOrder: receipt.order } : {}),
+      }),
     );
     return true;
   } catch (error) {
@@ -73,7 +93,7 @@ function resolveComposerRecentKey(
   workspaceIdentity?: string,
   scope?: ComposerScope,
 ): string {
-  if (scope) return `anet-composer-recent:v2:${composerScopeKey(scope)}`;
+  if (scope) return `anet-one-composer-recent:v2:${composerScopeKey(scope)}`;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   return `${COMPOSER_RECENT_KEY_PREFIX}:${workspaceKey}`;
 }
@@ -95,11 +115,11 @@ export function readComposerRecent(
       "modelSelection" in record ? record.modelSelection : record,
     );
     const mode = submissionModeSchema.safeParse("mode" in record ? record.mode : undefined);
-    // 自愈（spec §5.1）：存量 Recent 可能被加速轮覆盖写入隐藏加速 Provider，模型视图里它
-    // 解析为 provider-not-found，会让新任务草稿的模型选择器卡在空态。按叶子丢弃模型、保留
-    // mode，新草稿回落默认选择；与 readSessionModelSelection 丢弃加速常驻 entry 同口径。
+    // 自愈：已移除的加速卡曾把隐藏加速 Provider 覆盖写入存量 Recent，模型视图里它解析为
+    // provider-not-found，会让新任务草稿的模型选择器卡在空态。按叶子丢弃模型、保留 mode，
+    // 新草稿回落默认选择。
     const healedSelection =
-      selection.success && !isHighspeedProviderId(selection.data.providerId)
+      selection.success && !isLegacyHighspeedProviderId(selection.data.providerId)
         ? selection.data
         : undefined;
     if (!healedSelection && !mode.success) return null;
@@ -124,16 +144,6 @@ export function captureComposerRecentSubmission(
   const key = resolveComposerRecentKey(workspacePath, workspaceIdentity, scope);
   const mode = submissionModeSchema.safeParse(submission.mode);
   const modelSelection = normalizeSparseModelSelection(submission.modelSelection);
-  if (modelSelection && isHighspeedProviderId(modelSelection.providerId)) {
-    // 兜底（spec §5.1）：加速 Provider 是单轮执行身份，不在任何模型目录里，写进 Recent 会让
-    // 新任务草稿种子解析为空。正常链路由 SessionPane 在加速轮传入 Composer 原始选择，这里
-    // 只拦截直接拿覆盖后 payload 调用的路径；跳过不推进序号，保留上一次合法记录。
-    logger.warn("[ComposerRecent] 提交指向加速卡 Provider，跳过偏好记录", {
-      workspacePath,
-      workspaceIdentity,
-    });
-    return () => {};
-  }
   if (!mode.success || !modelSelection) {
     // Recent 是发送后的附带偏好；输入异常时只放弃记录，不能阻断权威 command。
     logger.warn("[ComposerRecent] 最近提交配置格式无效，跳过偏好记录", {
@@ -210,6 +220,49 @@ export function isSelectionInView(view: ModelSelectionView, selection: ModelSele
   const reasoning = selection.options?.reasoningLevel;
   const reasoningSpec = model.config.optionSpecs.reasoningLevel;
   return reasoning !== undefined && reasoningSpec.values.includes(reasoning);
+}
+
+/** 选择身份只看 Provider、模型与档位；对象键顺序或附加字段不影响比较。 */
+export function isSameModelSelection(
+  left: ModelSelection | null | undefined,
+  right: ModelSelection | null | undefined,
+): boolean {
+  return (
+    left?.providerId === right?.providerId &&
+    left?.modelId === right?.modelId &&
+    left?.options?.reasoningLevel === right?.options?.reasoningLevel
+  );
+}
+
+/**
+ * 服务端草稿模型迁移改写 Recent 的唯一入口（docs/chat/draft-model-migration.md）。
+ * 存储值仍等于判定时的选择才写入，保留 mode、order、modeOrder；期间被真实发送回执
+ * 覆盖时放弃改写，真实发送优先。
+ */
+export function replaceComposerRecentModelSelection(
+  scope: ComposerScope,
+  expected: ModelSelection,
+  next: ModelSelection,
+  storage: StorageLike | null = browserStorage(),
+): boolean {
+  if (!storage) return false;
+  const key = resolveComposerRecentKey("", undefined, scope);
+  try {
+    const raw = storage.getItem(key);
+    const record: unknown = raw ? JSON.parse(raw) : null;
+    if (!record || typeof record !== "object" || Array.isArray(record)) return false;
+    const wrapped = "modelSelection" in record;
+    const current = modelSelectionSchema.safeParse(wrapped ? record.modelSelection : record);
+    if (!current.success || !isSameModelSelection(current.data, expected)) return false;
+    storage.setItem(
+      key,
+      JSON.stringify(wrapped ? { ...record, modelSelection: next } : { modelSelection: next }),
+    );
+    return true;
+  } catch (error) {
+    logger.lifecycle.warn("[ComposerRecent] 草稿模型迁移改写 Recent 失败", error);
+    return false;
+  }
 }
 
 function findModel(view: ModelSelectionView, selection: ModelSelection) {

@@ -5,7 +5,8 @@ import {
   TID_SETTINGS_SECTION_NAV,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
+import type { ProviderApiType } from "@anet-one/provider";
 import {
   DEFAULT_WORKSPACE,
   clickTestIdByDom,
@@ -30,7 +31,7 @@ export { seedCustomOpenAIChatCompletionsProvider, saveProviderModelMetadataDialo
 export { seedCustomAnthropicMessagesProvider };
 
 interface CreateCustomOpenAIProviderOptions {
-  apiFormat?: "openai-chat-completions" | "anthropic-messages";
+  apiFormat?: Exclude<ProviderApiType, "openai-responses">;
   baseURL?: string;
   modelId: string;
   providerName: string;
@@ -88,7 +89,7 @@ export async function refreshSeededOpenAIProvidersThroughSettings(
   providerNames: readonly string[],
   options: { workspacePath?: string | null } = {},
 ) {
-  // 根因：全局草稿可处于未分类目录，设置返回不会跳到固定 ANetProject；旧 helper 因此白等 30 秒。
+  // 根因：全局草稿可处于未分类目录，设置返回不会跳到固定 ANetOneProject；旧 helper 因此白等 30 秒。
   // 记录调用时的导航 owner，显式指定返回目标的调用仍保持原语义。
   const workspacePath =
     options.workspacePath ||
@@ -96,9 +97,9 @@ export async function refreshSeededOpenAIProvidersThroughSettings(
       () =>
         (
           window as Window & {
-            __anetTabStoreE2E?: { getState?: () => { activeWorkspacePath?: string | null } };
+            __anetOneTabStoreE2E?: { getState?: () => { activeWorkspacePath?: string | null } };
           }
-        ).__anetTabStoreE2E?.getState?.().activeWorkspacePath ?? null,
+        ).__anetOneTabStoreE2E?.getState?.().activeWorkspacePath ?? null,
     )) ||
     DEFAULT_WORKSPACE;
   await openModelProviderSettings();
@@ -213,8 +214,7 @@ async function waitForCreatedOpenAIProvider(
       return Boolean(
         provider &&
         provider.apiFormat === apiFormat &&
-        provider.defaultKind ===
-          (apiFormat === "anthropic-messages" ? "anthropic" : "openai-compatible") &&
+        provider.defaultKind === expectedProviderKind(apiFormat) &&
         provider.apiKey.trim() === getUpstreamApiKey() &&
         hasEndpoint(provider, baseURL) &&
         resolveE2EProviderRuntimeBaseUrl(provider) === baseURL &&
@@ -232,6 +232,18 @@ async function waitForCreatedOpenAIProvider(
     throw new Error(`新增 provider 等待后仍不存在: ${providerName}`);
   }
   return provider;
+}
+
+function expectedProviderKind(apiFormat: CreateCustomOpenAIProviderOptions["apiFormat"]) {
+  switch (apiFormat) {
+    case "anthropic-messages":
+      return "anthropic";
+    case "google-interactions":
+    case "google-generative-ai":
+      return "google";
+    default:
+      return "openai-compatible";
+  }
 }
 
 function hasEndpoint(provider: E2EModelProviderSnapshot, baseURL: string) {

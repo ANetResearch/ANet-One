@@ -1,7 +1,7 @@
 /*
  * Derived from vercel/ai-elements (packages/elements/src/queue.tsx).
  * Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
- * Modified by ANet: local integration, formatting and adaptations.
+ * Modified by ZCode and ANet One: local integration, formatting and adaptations.
  * See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
  */
 "use client";
@@ -14,7 +14,7 @@ import {
   CheckCircle2Icon,
   ChevronDownIcon,
   CircleIcon,
-  LoaderIcon,
+  LoaderCircle,
   PaperclipIcon,
 } from "lucide-react";
 import type { ComponentProps } from "react";
@@ -60,14 +60,14 @@ export type QueueItemIndicatorProps = ComponentProps<"span"> & {
 
 const queueItemIndicatorIconMap = {
   pending: CircleIcon,
-  in_progress: LoaderIcon,
+  in_progress: LoaderCircle,
   completed: CheckCircle2Icon,
 } satisfies Record<QueueItemStatus, typeof CircleIcon>;
 
 const queueItemIndicatorClassMap: Record<QueueItemStatus, string> = {
   pending: "text-muted-foreground/70",
-  in_progress: "text-blue-500",
-  completed: "text-green-500",
+  in_progress: "text-foreground",
+  completed: "text-foreground-subtle",
 };
 
 export const QueueItemIndicator = ({

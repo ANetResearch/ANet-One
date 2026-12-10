@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-running-actions",
-  "spec": "./test/e2e/conversation-session/conversation-session-running-actions.test.ts",
+  "spec": "./test/e2e/conversation-session/execution/conversation-session-running-actions.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-running-actions.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/shared/readonly-tool.txt",
+      "path": ".anet-one-e2e/shared/readonly-tool.txt",
       "source": "created-by-helper",
       "description": "prepareConversationE2E 写入的只读工具输入文件，用于构造 completed assistant + tool_result 历史。"
     }

@@ -1,11 +1,14 @@
 /* eslint-disable max-lines -- Bot bot reply formatter 集中维护第三方消息的文本颗粒度、工具摘要和权限摘要，避免 provider 间文案分叉。 */
 import type {
-  ANetPermissionRequest,
-  ANetStreamEvent,
-  ANetTaskChangeSummary,
+  ANetOnePermissionRequest,
+  ANetOneStreamEvent,
+  ANetOneTaskChangeSummary,
   Locale,
-} from "@anet/shared";
-import { getCompactToolCallSummary, getPermissionRequestPreview } from "@anet/shared";
+} from "@anet-one/shared";
+import {
+  getCompactToolCallSummary,
+  getPermissionRequestPreview,
+} from "@anet-one/shared";
 import { normalizeBotMessageLocale } from "./messages.js";
 
 export interface BotReplyToolCallState {
@@ -36,15 +39,13 @@ export type BotAssistantReplyBlock =
     }
   | {
       type: "change-summary";
-      changeSummary: ANetTaskChangeSummary;
+      changeSummary: ANetOneTaskChangeSummary;
     };
 
 const MAX_TOOL_SUMMARY_ITEMS = 10;
 const MAX_FIELD_LENGTH = 160;
 const MAX_COMMAND_FIELD_LENGTH = 96;
 const MAX_REPLY_MESSAGE_LENGTH = 3500;
-const DIFF_ADDED_MARKER = "🟢";
-const DIFF_REMOVED_MARKER = "🔴";
 
 const formatterMessages = {
   "zh-CN": {
@@ -52,7 +53,7 @@ const formatterMessages = {
     completed: "完成",
     failed: "失败",
     denied: "已拒绝",
-    inProgress: "⏳ 运行中",
+    inProgress: "运行中",
     pending: "等待中",
     permissionRequired: "需要权限：",
     editWriting: "写入中",
@@ -159,9 +160,7 @@ function formatCompactSummaryDetail(
 ): string | undefined {
   const parts: string[] = [];
   if (summary.secondaryText) {
-    parts.push(
-      formatMarkdownInlineCode(truncateMiddleText(normalizeInlineText(summary.secondaryText))),
-    );
+    parts.push(formatMarkdownInlineCode(truncateMiddleText(normalizeInlineText(summary.secondaryText))));
   }
   if (summary.changeStat) {
     const stat = formatBotDiffCount(summary.changeStat);
@@ -175,16 +174,16 @@ function formatCompactSummaryDetail(
 function formatBotDiffCount(changeStat: { added: number; removed: number }): string {
   const parts: string[] = [];
   if (changeStat.added > 0) {
-    parts.push(`${DIFF_ADDED_MARKER} ${formatMarkdownInlineCode(`+${changeStat.added}`)}`);
+    parts.push(formatMarkdownInlineCode(`+${changeStat.added}`));
   }
   if (changeStat.removed > 0) {
-    parts.push(`${DIFF_REMOVED_MARKER} ${formatMarkdownInlineCode(`-${changeStat.removed}`)}`);
+    parts.push(formatMarkdownInlineCode(`-${changeStat.removed}`));
   }
   return parts.join(" ");
 }
 
 function formatPermissionRequestHeader(
-  request: Pick<ANetPermissionRequest, "title" | "description" | "kind" | "raw">,
+  request: Pick<ANetOnePermissionRequest, "title" | "description" | "kind" | "raw">,
   options?: BotReplyFormatOptions,
 ): string {
   const preview = getPermissionRequestPreview(request);
@@ -192,7 +191,7 @@ function formatPermissionRequestHeader(
 }
 
 function formatPermissionRequestTitle(
-  request: Pick<ANetPermissionRequest, "title" | "description" | "kind" | "raw">,
+  request: Pick<ANetOnePermissionRequest, "title" | "description" | "kind" | "raw">,
   preview: ReturnType<typeof getPermissionRequestPreview>,
   options?: BotReplyFormatOptions,
 ): string {
@@ -205,16 +204,13 @@ function formatPermissionRequestTitle(
     titleWithoutEdit && titleWithoutEdit !== preview.title
       ? titleWithoutEdit
       : preview.filePaths.length === 1 || preview.fileChanges.length === 1
-        ? toWorkspaceRelativePath(
-            (preview.filePaths[0] ?? preview.fileChanges[0]?.path)!,
-            options?.workspacePath,
-          )
+        ? toWorkspaceRelativePath((preview.filePaths[0] ?? preview.fileChanges[0]?.path)!, options?.workspacePath)
         : "";
   return targetText ? `${label} ${targetText}` : label;
 }
 
 function formatEditPermissionKindLabel(
-  request: Pick<ANetPermissionRequest, "title" | "description" | "kind" | "raw">,
+  request: Pick<ANetOnePermissionRequest, "title" | "description" | "kind" | "raw">,
   preview: ReturnType<typeof getPermissionRequestPreview>,
   locale?: Locale,
 ): string {
@@ -223,25 +219,20 @@ function formatEditPermissionKindLabel(
     request.description,
     isRecord(request.raw) && typeof request.raw.kind === "string" ? request.raw.kind : undefined,
     isRecord(request.raw) && typeof request.raw.title === "string" ? request.raw.title : undefined,
-  ]
-    .filter((value): value is string => typeof value === "string")
-    .join(" ");
+  ].filter((value): value is string => typeof value === "string").join(" ");
   const normalizedText = rawText.trim().toLowerCase();
   const fileChangeType = preview.fileChange?.type;
 
   if (/\b(delete|deleted|remove|removed|erase|erased|unlink|rm)\b/u.test(normalizedText)) {
     return t(locale, "editDeleting");
   }
-  if (
-    fileChangeType === "add" ||
-    /\b(write|wrote|create|created|add|added|save|saved|new)\b/u.test(normalizedText)
-  ) {
+  if (fileChangeType === "add" || /\b(write|wrote|create|created|add|added|save|saved|new)\b/u.test(normalizedText)) {
     return t(locale, "editWriting");
   }
   if (/\b(update|updating|updated)\b/u.test(normalizedText)) {
     return t(locale, "editUpdating");
   }
-  // Bugfix: edit 权限标题直接透传 ANet Agent 的 "Edit <path>" 时，第三方消息无法像 UI kindLabel 一样区分写入/更新/删除。
+  // Bugfix: edit 权限标题直接透传 ANet One Agent 的 "Edit <path>" 时，第三方消息无法像 UI kindLabel 一样区分写入/更新/删除。
   // 这里至少把泛化的 Edit 换成 edit kind label，具体操作能从 raw/fileChange 推断时再细分。
   return t(locale, "editEditing");
 }
@@ -268,8 +259,7 @@ function formatToolStatus(
   locale?: Locale,
 ): string {
   if (status === "completed") return t(locale, "completed");
-  if (status === "failed")
-    return `${t(locale, "failed")}${error ? `: ${truncateText(normalizeInlineText(error))}` : ""}`;
+  if (status === "failed") return `${t(locale, "failed")}${error ? `: ${truncateText(normalizeInlineText(error))}` : ""}`;
   if (status === "denied") return t(locale, "denied");
   if (status === "in_progress") return t(locale, "inProgress");
   return t(locale, "pending");
@@ -318,7 +308,7 @@ export function formatBotToolCallReply(
 }
 
 export function formatBotPermissionRequestSummary(
-  request: Pick<ANetPermissionRequest, "title" | "description" | "kind" | "raw">,
+  request: Pick<ANetOnePermissionRequest, "title" | "description" | "kind" | "raw">,
   options?: BotReplyFormatOptions,
 ): string {
   const preview = getPermissionRequestPreview(request);
@@ -326,10 +316,9 @@ export function formatBotPermissionRequestSummary(
   if (preview.command) {
     return `${header}\n${formatMarkdownInlineCode(truncateMiddleText(preview.command))}`;
   }
-  const previewFilePaths =
-    preview.filePaths.length > 0
-      ? preview.filePaths
-      : preview.fileChanges.map((change) => change.path);
+  const previewFilePaths = preview.filePaths.length > 0
+    ? preview.filePaths
+    : preview.fileChanges.map((change) => change.path);
   if (previewFilePaths.length > 0) {
     const paths = previewFilePaths
       .slice(0, 3)
@@ -341,14 +330,17 @@ export function formatBotPermissionRequestSummary(
   return header;
 }
 
-export function isBotToolCallReplyTerminal(status?: BotReplyToolCallState["status"]): boolean {
-  return (
-    status === "completed" || status === "failed" || status === "denied" || status === "stopped"
-  );
+export function isBotToolCallReplyTerminal(
+  status?: BotReplyToolCallState["status"],
+): boolean {
+  return status === "completed" ||
+    status === "failed" ||
+    status === "denied" ||
+    status === "stopped";
 }
 
 function formatBotChangeSummary(
-  changeSummary?: ANetTaskChangeSummary | null,
+  changeSummary?: ANetOneTaskChangeSummary | null,
   options?: Pick<BotReplyFormatOptions, "locale">,
 ): string {
   if (!changeSummary || changeSummary.fileCount <= 0 || changeSummary.files.length === 0) {
@@ -363,16 +355,14 @@ function formatBotChangeSummary(
     lines.push(`- ${formatMarkdownInlineCode(file.path)} (${formatBotDiffCount(file)})`);
   }
   if (changeSummary.files.length > MAX_TOOL_SUMMARY_ITEMS) {
-    lines.push(
-      `- ${t(options?.locale, "moreFiles").replace("{count}", String(changeSummary.files.length - MAX_TOOL_SUMMARY_ITEMS))}`,
-    );
+    lines.push(`- ${t(options?.locale, "moreFiles").replace("{count}", String(changeSummary.files.length - MAX_TOOL_SUMMARY_ITEMS))}`);
   }
   return lines.join("\n");
 }
 
 export function updateBotReplyToolCalls(
   toolCalls: Map<string, BotReplyToolCallState>,
-  event: ANetStreamEvent,
+  event: ANetOneStreamEvent,
 ): void {
   if (event.type === "tool_call") {
     toolCalls.set(event.toolId, {

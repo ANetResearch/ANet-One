@@ -1,6 +1,6 @@
 export const DEVELOPER_TOOLS_STORAGE_KEYS = [
-  "anet:developer-tools:enabled",
-  "anet:token-debug:enabled",
+  "anet-one:developer-tools:enabled",
+  "anet-one:token-debug:enabled",
 ] as const;
 
 const DISABLED_VALUES = new Set(["0", "false", "off", "no"]);

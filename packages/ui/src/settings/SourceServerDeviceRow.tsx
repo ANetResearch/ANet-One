@@ -125,7 +125,7 @@ export function SourceServerDeviceRow({
               title={metaTitle}
               className={cn(
                 "hidden shrink-0 items-center gap-1 text-ui-sm @xl/source-server-devices:inline-flex",
-                // Bug 原因：text-warning 在 anet-light 卡片上只有 3.0:1，低于 RDUX-A11Y 的 4.5:1；
+                // Bug 原因：text-warning 在品牌浅色主题的卡片上只有 3.0:1，低于 RDUX-A11Y 的 4.5:1；
                 // 文字改用 warning 前景色（6.38:1），图标由调用方保留 text-warning。
                 metaTone === "warning"
                   ? "text-warning-surface-foreground"

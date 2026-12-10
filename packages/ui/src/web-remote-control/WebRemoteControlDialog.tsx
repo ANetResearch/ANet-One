@@ -10,7 +10,7 @@ import {
 } from "@/web-remote-control/domain/presentation.js";
 import { memo, useEffect, useMemo, useState } from "react";
 import QRCode from "qrcode";
-import { DesktopCommandIds, type BotProvider, type WebRemoteControlStatus } from "@anet/shared";
+import { DesktopCommandIds, type BotProvider, type WebRemoteControlStatus } from "@anet-one/shared";
 import {
   Bot as BotIcon,
   CopyIcon,
@@ -32,10 +32,8 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetStore } from "@/store/StoreProvider.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useOAuth } from "@/hooks/useOAuth.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { getBotProviderRegionTagLabelId } from "@/botsUi.js";
 
@@ -49,34 +47,6 @@ const REMOTE_CONTROL_BOT_ENTRIES: Array<{
   { provider: "lark" },
   { provider: "telegram" },
 ];
-
-function WebRemoteControlLoginButton({ onOpenChange }: { onOpenChange: (open: boolean) => void }) {
-  const { intl } = useANetIntl();
-  const hasUser = useANetStore((state) => Boolean(state.user));
-  const requestLoginEntry = useANetStore((state) => state.requestLoginEntry);
-  const { activeProvider, loadingProviders, refreshProviders } = useOAuth();
-
-  return (
-    <Button
-      type="button"
-      data-testid="web-remote-control-login"
-      className="enabled:cursor-pointer"
-      disabled={loadingProviders}
-      onClick={() => {
-        // 远控401不清全局用户；必须指定当前渠道建立新登录尝试，避免统一入口把缓存用户当作成功。
-        if (hasUser && !activeProvider) {
-          toast(intl.formatMessage({ id: "login.oauth.loginFailure" }));
-          void refreshProviders();
-          return;
-        }
-        onOpenChange(false);
-        requestLoginEntry(activeProvider ?? undefined, "app-login");
-      }}
-    >
-      {intl.formatMessage({ id: "webRemoteControl.authRequired.login" })}
-    </Button>
-  );
-}
 
 export const WebRemoteControlDialog = memo(function WebRemoteControlDialogComponent({
   open,
@@ -94,7 +64,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
   initialTaskId?: string;
 }) {
   const platform = usePlatform();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [status, setStatus] = useState<WebRemoteControlStatus>({
     status: "idle",
   });
@@ -421,6 +391,7 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
                 className="flex min-h-[360px] flex-col rounded-xl border border-border bg-card p-4"
               >
                 {status.status === "auth-required" ? (
+                  // 本分发不提供中继配对凭据（自托管配对方案不在范围内），这里只说明原因，不提供登录。
                   <div
                     data-testid="web-remote-control-auth-required"
                     className="flex flex-1 flex-col items-center justify-center gap-4 px-4 py-6 text-center"
@@ -428,13 +399,14 @@ export const WebRemoteControlDialog = memo(function WebRemoteControlDialogCompon
                     <MonitorSmartphone className="size-8 text-foreground-subtle" />
                     <div className="space-y-2">
                       <h3 className="text-ui-base font-medium text-foreground">
-                        {intl.formatMessage({ id: "webRemoteControl.authRequired.title" })}
+                        {intl.formatMessage({ id: "webRemoteControl.pairingUnavailable.title" })}
                       </h3>
                       <p className="text-ui-base/relaxed text-foreground-subtle">
-                        {intl.formatMessage({ id: "webRemoteControl.authRequired.description" })}
+                        {intl.formatMessage({
+                          id: "webRemoteControl.pairingUnavailable.description",
+                        })}
                       </p>
                     </div>
-                    <WebRemoteControlLoginButton onOpenChange={onOpenChange} />
                   </div>
                 ) : (
                   <>

@@ -1,11 +1,10 @@
 import { Cpu } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import { getModelProviderFamilySpec, resolveModelProviderFamilyIdByProviderId } from "@anet/shared";
 // 分享页通过 ToolPresentation 复用本渲染器；从 thoughtLevelOptions 引入会经 display → CodingPlan 拉进
-// @anet/provider 闭包，导致 web-share 构建失败，因此直接依赖纯词表模块。
+// @anet-one/provider 闭包，导致 web-share 构建失败，因此直接依赖纯词表模块。
 import { thoughtLevelLabelId } from "@/chat-input-toolbar/thoughtLevelLabels.js";
 import { useToolPresentationCapabilities } from "@/ToolCallBlocks/presentationCapabilities.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import { FallbackToolCallBlock } from "@/ToolCallBlocks/renderers/fallback.js";
 import { readToolResultDisplay } from "@/ToolCallBlocks/toolResultDisplay.js";
@@ -148,8 +147,8 @@ export function readListModelsResult(
 
 /**
  * 组名 = provider 的**名字**，与模型菜单同一条规则（subagent-model-label.ts 的同款纪律）：
- * 内置家族取家族名；否则取载荷里的 providerLabel；否则取会话模型清单里的名字；都没有就用
- * 「模型供应商」这个词本身。**永远不回 providerId**——团队套餐的它是一个 UUID，摆上屏幕
+ * 取载荷里的 providerLabel；否则取会话模型清单里的名字；都没有就用
+ * 「模型供应商」这个词本身。**永远不回 providerId**——自定义 provider 的它是一个 UUID，摆上屏幕
  * 等于让用户先跳过 36 个字符才看见模型名。
  */
 function listModelsGroupName(
@@ -158,16 +157,11 @@ function listModelsGroupName(
   providerName: ProviderNameLookup,
   formatMessage: FormatMessage,
 ): string {
-  const familyId = resolveModelProviderFamilyIdByProviderId(providerId);
-  const familyLabel = familyId !== null ? getModelProviderFamilySpec(familyId)?.label : undefined;
-  if (familyLabel !== undefined) {
-    return familyLabel;
-  }
   const label = providerLabel?.trim();
   if (label !== undefined && label.length > 0 && label !== providerId) {
     return label;
   }
-  // 会话清单查不到时会退回 providerId 本身（anetSessionSettingsToConfigOptions），当作没查到。
+  // 会话清单查不到时会退回 providerId 本身（anetOneSessionSettingsToConfigOptions），当作没查到。
   const resolved = providerName?.(providerId)?.trim();
   if (resolved !== undefined && resolved.length > 0 && resolved !== providerId) {
     return resolved;
@@ -251,7 +245,7 @@ function groupModelsByProvider(models: ListModelsEntryView[]): ListModelsGroup[]
  * providerId 一个字符都不上屏。
  */
 export function ListModelsToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCall } = context.toolCallNode;
   const providerName = useToolPresentationCapabilities().modelProviderName;
 

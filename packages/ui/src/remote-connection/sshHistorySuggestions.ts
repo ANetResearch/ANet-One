@@ -1,4 +1,4 @@
-import type { RemoteWorkspaceSessionEntry } from "@anet/shared";
+import type { RemoteWorkspaceSessionEntry } from "@anet-one/shared";
 
 interface SshConnectionHistorySuggestions {
   hosts: string[];

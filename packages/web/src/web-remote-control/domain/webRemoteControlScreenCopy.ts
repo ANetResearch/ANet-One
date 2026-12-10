@@ -1,4 +1,4 @@
-import type { WebRemoteControlFailure, WebRemoteControlFailureReason } from "@anet/shared";
+import type { WebRemoteControlFailure, WebRemoteControlFailureReason } from "@anet-one/shared";
 
 export type WebRemoteControlScreenLocale = "zh-CN" | "en-US";
 
@@ -15,14 +15,24 @@ export interface WebRemoteControlScreenCopy {
 
 const WEB_REMOTE_CONTROL_SCREEN_COPY = {
   "zh-CN": {
-    "device-not-owned": {
-      tone: "warning",
-      badge: "账号不匹配",
-      title: "该设备不属于当前账号",
-      description: "请使用与电脑端相同的账号登录。",
+    "auth-required": {
+      tone: "neutral",
+      badge: "无法配对",
+      title: "此页面无法与电脑配对",
+      description: "远程控制中继需要配对凭据，本构建不提供该凭据。",
       detailLabel: "失败原因",
       nextStepsTitle: "下一步",
-      nextSteps: ["确认电脑端当前登录的账号。", "切换为相同账号后重新连接。"],
+      nextSteps: ["确认远程控制服务已配置配对方式。", "如需协助，请联系远程控制服务的管理员。"],
+      action: "重新加载",
+    },
+    "device-not-owned": {
+      tone: "warning",
+      badge: "无权访问",
+      title: "无法访问该电脑",
+      description: "中继报告该电脑不属于当前连接的所有者。",
+      detailLabel: "失败原因",
+      nextStepsTitle: "下一步",
+      nextSteps: ["在电脑端重新开启远程控制。", "扫描电脑上显示的最新二维码。"],
       action: "重新连接",
     },
     "session-not-found": {
@@ -72,7 +82,7 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
       description: "电脑端已经断开连接，当前手机页面不能继续控制桌面工作区。",
       detailLabel: "Relay 返回",
       nextStepsTitle: "下一步",
-      nextSteps: ["确认电脑端 ANet 仍在运行并联网。", "在电脑端重新开启 Web 远程控制后再连接。"],
+      nextSteps: ["确认电脑端 ANet One 仍在运行并联网。", "在电脑端重新开启 Web 远程控制后再连接。"],
       action: "重新连接",
     },
     "invalid-mobile-connection": {
@@ -140,16 +150,30 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
     },
   },
   "en-US": {
-    "device-not-owned": {
-      tone: "warning",
-      badge: "Account mismatch",
-      title: "This device does not belong to this account",
-      description: "Sign in with the same account as the computer.",
+    "auth-required": {
+      tone: "neutral",
+      badge: "Pairing unavailable",
+      title: "This page cannot pair with a computer",
+      description:
+        "The remote control relay requires a pairing credential that this build does not provide.",
       detailLabel: "Failure detail",
       nextStepsTitle: "Next steps",
       nextSteps: [
-        "Check which account is signed in on the computer.",
-        "Switch to the same account and reconnect.",
+        "Confirm that the remote control service is configured for pairing.",
+        "For assistance, contact the administrator of the remote control service.",
+      ],
+      action: "Reload",
+    },
+    "device-not-owned": {
+      tone: "warning",
+      badge: "Access denied",
+      title: "This computer is not available",
+      description: "The relay reports that this computer belongs to a different owner.",
+      detailLabel: "Failure detail",
+      nextStepsTitle: "Next steps",
+      nextSteps: [
+        "Turn remote control off and on again on the computer.",
+        "Scan the latest QR code shown on the computer.",
       ],
       action: "Try Again",
     },
@@ -211,7 +235,7 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
       detailLabel: "Relay detail",
       nextStepsTitle: "What happened",
       nextSteps: [
-        "Make sure ANet is still running and online on desktop.",
+        "Make sure ANet One is still running and online on desktop.",
         "Start Web remote control again from desktop.",
       ],
       action: "Try Again",
@@ -296,7 +320,7 @@ const WEB_REMOTE_CONTROL_SCREEN_COPY = {
   },
 } satisfies Record<
   WebRemoteControlScreenLocale,
-  Record<Exclude<WebRemoteControlFailureReason, "auth-required">, WebRemoteControlScreenCopy>
+  Record<WebRemoteControlFailureReason, WebRemoteControlScreenCopy>
 >;
 
 export function resolveWebRemoteControlScreenLocale(
@@ -309,7 +333,5 @@ export function resolveWebRemoteControlScreenCopy(
   failure: WebRemoteControlFailure,
   locale: WebRemoteControlScreenLocale,
 ): WebRemoteControlScreenCopy {
-  // auth-required 由入口回登录页；此处仅作为非入口调用者的防御性兜底。
-  const reason = failure.reason === "auth-required" ? "relay-unavailable" : failure.reason;
-  return WEB_REMOTE_CONTROL_SCREEN_COPY[locale][reason];
+  return WEB_REMOTE_CONTROL_SCREEN_COPY[locale][failure.reason];
 }

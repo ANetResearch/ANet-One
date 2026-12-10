@@ -1,11 +1,10 @@
 import type { RemoteAssetInstallMode } from "./remoteAssetInstallMode.js";
 import type { RemoteResourcePackageSelection } from "./remoteResourcePackages.js";
-import type { ProviderFamilyDomain } from "./model-provider-family.js";
-import type { ProviderFamilyConnectionSelectionSettings } from "./provider-family-connection-selection.js";
-import type { ANetProvider } from "./anet-task-types-core.js";
+import type { ANetOneProvider } from "./anet-one-task-types-core.js";
 import type { WorkspacePurpose } from "./workspacePurpose.js";
 import type { DynamicWorkflowMode } from "./dynamic-workflow-feature.js";
 import type { EmbeddedBrowserViewportPreference } from "./browser-use/command-metadata.js";
+import type { BrowserUseDefaultBrowser } from "./browser-use/backend.js";
 import type { AppToolSearchMode } from "./app-runtime-preferences.js";
 
 // ── Domain types ──
@@ -73,14 +72,32 @@ export interface SystemInfo {
   platform: string;
 }
 
+/**
+ * 支持的界面语言（BCP-47）。顺序即设置页下拉的展示顺序。
+ * 语言集合、顺序与手机 App 的语言选择器保持一致（阿拉伯语手机端暂时隐藏，这里也不加）。
+ * 新增语言的步骤见 docs/i18n/ui-locales.md。
+ */
+export const SUPPORTED_LOCALES = [
+  "zh-CN",
+  "en-US",
+  "ja-JP",
+  "ko-KR",
+  "es-ES",
+  "pt-BR",
+  "ru-RU",
+  "id-ID",
+  "hi-IN",
+  "tr-TR",
+] as const;
+
 /** 支持的语言 */
-export type Locale = "zh-CN" | "en-US";
+export type Locale = (typeof SUPPORTED_LOCALES)[number];
 
 /** 界面语言偏好；system 表示跟随当前运行端系统语言。 */
 export type LocalePreference = "system" | Locale;
 
-/** ANet 运行中继续输入时的交互行为 */
-export type ANetInteractionBehavior = "queue" | "guide";
+/** ANet One 运行中继续输入时的交互行为 */
+export type ANetOneInteractionBehavior = "queue" | "guide";
 
 /** 桌面端 Electron 自动更新发布通道。 */
 export type ElectronReleaseChannel = "stable" | "preview";
@@ -109,7 +126,7 @@ export interface IntegratedTerminalShellOption {
 }
 
 /** 默认语言 */
-export const DEFAULT_LOCALE: Locale = "zh-CN";
+export const DEFAULT_LOCALE: Locale = "en-US";
 
 // ── Workspace / Tab ──
 
@@ -215,8 +232,8 @@ export type PersistedWorkspaceSessionEntry =
 
 // ── Process Monitor ──
 
-/** 资源管理器分类：基础服务 / 内置插件 / 社区插件 */
-export type ResourceUsageCategory = "base" | "builtin-plugin" | "community-plugin";
+/** 资源管理器分类：基础服务 / 任务进程 / 内置插件 / 社区插件 */
+export type ResourceUsageCategory = "base" | "task" | "builtin-plugin" | "community-plugin";
 
 /** 基础服务分组键；插件分组键为插件名或 MCP server name */
 export type ResourceUsageBaseGroupKey = "main" | "gpu" | "renderer" | "host" | "cli" | "utility";
@@ -224,7 +241,7 @@ export type ResourceUsageBaseGroupKey = "main" | "gpu" | "renderer" | "host" | "
 /** 资源管理器中的一个进程行（CPU 为整机归一化百分比，内存为字节） */
 export interface ResourceUsageProcess {
   pid: number;
-  /** 进程显示名，如 anet-main / anet-agent-anet-demo / node_repl */
+  /** 进程显示名，如 anet-one-main / anet-one-agent-anet-one-demo / node_repl */
   name: string;
   category: ResourceUsageCategory;
   groupKey: string;
@@ -255,8 +272,6 @@ export interface ResourceUsageSnapshot {
 }
 
 export interface AppSettings {
-  /** 当前 App/Host 不再显示提交前体验套餐推荐；不改变任何入口的模型选择。 */
-  startPlanRecommendationDismissed?: boolean;
   recentProjects: string[]; // 最近项目列表，最多保留 10 个
   locale: Locale; // 界面语言
   /**
@@ -279,11 +294,19 @@ export interface AppSettings {
   httpProxyNoProxy?: string;
   /** 自定义 PEM 根证书路径；下次启动 app/agent 时用于 renderer 校验与 agent NODE_EXTRA_CA_CERTS。 */
   httpProxyCaCertPath?: string;
+  /** 本机预装工具的自动准备偏好；由预装工具进程写入。 */
+  preinstalledToolsAutoInstall?: boolean;
+  /** Agent 禁用预装版本的工具；缺省全部开启，仅由本机预装进程写入。 */
+  preinstalledToolsAgentDisabled?: string[];
   /**
    * 内置浏览器忽略 HTTPS 证书校验错误（自签名、过期、域名不匹配等），用于访问内网测试站点。
-   * 只影响内置浏览器出口，不影响 ANet 自身对后端与模型 API 的请求。默认关闭，重启后生效。
+   * 只影响内置浏览器出口，不影响 ANet One 自身对后端与模型 API 的请求。默认关闭，重启后生效。
    */
   embeddedBrowserAllowInsecureCertificates?: boolean;
+  /** 文件树单击本地 .html 文件时在内置浏览器打开（默认 false：沿用源码预览）。右键「打开」始终是源码预览。 */
+  fileTreeHtmlClickOpensBrowser?: boolean;
+  /** 用户没在对话里指定浏览器时，Browser Use 默认用内置浏览器（iab）还是用户的 Chrome / Edge。只存本机。 */
+  browserUseDefaultBrowser?: BrowserUseDefaultBrowser;
   /** 人类用户主动打开 Browser tab 时的一次性显示偏好；Agent Browser Use 不读写。 */
   embeddedBrowserViewportPreference?: EmbeddedBrowserViewportPreference;
   /**
@@ -300,8 +323,10 @@ export interface AppSettings {
   taskAutoArchiveOlderThanDays?: number;
   /** 桌面端关闭窗口时隐藏到托盘驻留（Windows/Linux；spec：docs/desktop/linux-close-to-tray.md） */
   closeToTrayOnWindows?: boolean;
-  /** 存在执行中的闲时任务时阻止系统闲置休眠（手动开关，防不了合盖）。 */
+  /** 开启后阻止系统闲置休眠（手动开关，防不了合盖）。 */
   keepAwakeWhileRunning?: boolean;
+  /** 本机 offline push 上报开关，缺省视为开启（spec：docs/web-remote-control/mobile-event-push.md 6.4）。 */
+  mobilePushEnabled?: boolean;
   /** Windows 关闭到托盘默认值是否已执行过一次性迁移；只用于设置迁移，不参与业务判断。 */
   closeToTrayOnWindowsMigrationInitialized?: boolean;
   /**
@@ -327,16 +352,12 @@ export interface AppSettings {
   messageStreamShowReasoningMigrationInitialized?: boolean;
   /** 是否在消息流中展示 todo 工具渲染；不影响摘要面板的 todo */
   messageStreamShowTodos?: boolean;
-  /** 是否把连续的只读工具调用聚合成 Explore。 */
-  toolGroupingExploreEnabled?: boolean;
-  /** 是否把连续的非只读 Shell 工具调用聚合成 Terminal。 */
-  toolGroupingTerminalEnabled?: boolean;
-  /** 是否把连续的 Write/Edit/ApplyPatch 工具调用聚合成 Changes。 */
-  toolGroupingChangesEnabled?: boolean;
-  /** ANet 运行中继续输入时，是排队到下一轮，还是引导到下一次工具调用后运行 */
-  anetInteractionBehavior?: ANetInteractionBehavior;
+  /** ANet One 运行中继续输入时，是排队到下一轮，还是引导到下一次工具调用后运行 */
+  anetOneInteractionBehavior?: ANetOneInteractionBehavior;
   /** Agent 提问五分钟无人回答时是否允许自动继续；缺失按开启兼容旧配置。 */
   askUserQuestionAutoResolutionEnabled?: boolean;
+  /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */
+  pluginAutoRecommendationEnabled?: boolean;
   /** 是否完整保留 Model I/O；开启后不轮转、不限额重置、不压缩或裁剪，鉴权信息仍会脱敏。 */
   modelIoFullRetentionEnabled?: boolean;
   /**
@@ -345,21 +366,19 @@ export interface AppSettings {
    */
   dynamicWorkflowMode?: DynamicWorkflowMode;
   /** 已启用的内置 Agent CLI；UI 对外仍展示为“Install”，底层语义保持为启用内置能力。 */
-  enabledBuiltinAgentCliProviders?: ANetProvider[];
-  /** 设置页中每个 Provider Family 当前唯一的结构化连接选择。 */
-  providerFamilyConnectionSelections?: ProviderFamilyConnectionSelectionSettings;
-  /** 用户通过 WelcomeScreen 成功连接后确认的 provider family 运行域（family id 来自注册表，可为任意非空字符串）。 */
-  providerFamilyDomain?: ProviderFamilyDomain;
-  /** 最近一次设置或清空 providerFamilyDomain 的时间。 */
-  providerFamilyDomainUpdatedAt?: number;
-  /** 旧 oauth/provider 状态是否已经尝试迁移到 providerFamilyDomain。 */
-  providerFamilyDomainMigrated?: boolean;
+  enabledBuiltinAgentCliProviders?: ANetOneProvider[];
   /** 新建或冷恢复 Session 是否为 Bash 注入 bfs/ugrep 增强；默认启用。 */
   nativeSearchEnhancementsEnabled?: boolean;
   /** 新建或冷恢复时读取；已有 Runtime 保持原策略。 */
   toolSearchMode?: AppToolSearchMode;
+  /** token 预算提醒；新建或冷恢复时读取，已有 Runtime 保持原值。默认关闭。 */
+  totalTokensReminderEnabled?: boolean;
+  /** Agent 是否总在后台运行；新建或冷恢复时读取，已有 Runtime 保持原值。默认开启。 */
+  agentAlwaysBackgroundEnabled?: boolean;
   /** 新建或冷恢复 Session 是否启用 Memory；默认关闭。 */
   memoryEnabled?: boolean;
+  /** Agent 回复语言（自由文本，未设置时跟随对话语言）；只由 Main 写入，见 docs/i18n/agent-reply-language.md。 */
+  replyLanguage?: string;
   onboardingOccupation?:
     | "office"
     | "developer"
@@ -440,6 +459,6 @@ export interface AppSettings {
     workspaceIdentity?: string;
     initialTaskId?: string;
   };
-  /** 设置页里的临时 endpoint override；正式/测试默认 base url 由 ANET_BASE_URL env 管理。 */
-  anetEndpointOrigin?: string;
+  /** 设置页里的临时 endpoint override；正式/测试默认 base url 由 ANET_ONE_BASE_URL env 管理。 */
+  anetOneEndpointOrigin?: string;
 }

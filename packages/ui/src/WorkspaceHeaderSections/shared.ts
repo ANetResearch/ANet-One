@@ -1,22 +1,22 @@
+import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type {
-  ANetTaskMeta,
-  ANetProvider,
-  ANetTaskChangeSummary,
+  ANetOneTaskMeta,
+  ANetOneProvider,
+  ANetOneTaskChangeSummary,
   EditorInfo,
   GitRepositorySummary,
   RemoteTarget,
-  UserInfo,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface WorkspaceHeaderState {
-  selectedProvider: ANetProvider;
+  selectedProvider: ANetOneProvider;
 }
 
 export type WorkspaceHeaderVariant = "task" | "draft";
 
 export interface WorkspaceHeaderReloadSessionOptions {
   resumeTaskId?: string | null;
-  provider?: ANetProvider | null;
+  provider?: ANetOneProvider | null;
 }
 
 export interface WorkspaceHeaderTitleSectionProps {
@@ -29,16 +29,16 @@ export interface WorkspaceHeaderTitleSectionProps {
   localWorkspacePath?: string;
   projectName: string;
   activeTaskTitle: string;
-  activeTaskChangeSummary?: ANetTaskChangeSummary | null;
+  activeTaskChangeSummary?: ANetOneTaskChangeSummary | null;
   activeTaskId: string | null;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: ANetProvider | null;
-  resolvedActiveTaskMeta?: ANetTaskMeta | null;
+  activeTaskProvider: ANetOneProvider | null;
+  resolvedActiveTaskMeta?: ANetOneTaskMeta | null;
   gitSummary: GitRepositorySummary;
   gitDirtyFileCount: number;
   sessionLogPath: string | null;
-  nativeSessionLogProvider: ANetProvider | null;
+  nativeSessionLogProvider: ANetOneProvider | null;
   nativeSessionLogPath: string | null;
   nativeSessionLogExists: boolean;
   nativeSessionLogLoading: boolean;
@@ -49,6 +49,7 @@ export interface WorkspaceHeaderTitleSectionProps {
   reloadSessionDisabled?: boolean;
   reloadSessionPending?: boolean;
   onRefreshGit: () => void;
+  onOpenCodeViewer?: (source: CodeViewerSource) => void;
   workspaceHeaderState: WorkspaceHeaderState;
   isMacDesktop?: boolean;
   isMacFullscreen?: boolean;
@@ -62,7 +63,6 @@ export interface WorkspaceHeaderTitleSectionProps {
 export interface WorkspaceHeaderActionSectionProps {
   variant?: WorkspaceHeaderVariant;
   activeTaskId?: string | null;
-  user?: UserInfo | null;
   readOnlyReason?: string;
   workspaceAbsPath: string;
   workspaceIdentity?: string;

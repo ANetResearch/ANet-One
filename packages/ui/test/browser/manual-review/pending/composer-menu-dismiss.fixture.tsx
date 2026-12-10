@@ -2,17 +2,17 @@ import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { createPluginUiPagePlane } from "@/plugin-ui/adapters/pluginUiPagePlane.js";
 import {
   SidePaneFullViewConversationHost,
   useConversationPanePresentation,
 } from "@/side-pane-full-view/index.js";
-import type { PluginSandboxHandle } from "@anet/shared/mcp-apps";
+import type { PluginSandboxHandle } from "@anet-one/shared/mcp-apps";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
-document.documentElement.className = `theme-anet-${params.get("theme") ?? "light"}`;
+document.documentElement.className = `theme-zai-${params.get("theme") ?? "light"}`;
 const groups = [
   {
     key: "a",
@@ -47,8 +47,9 @@ function Composer() {
         onValueChange={setModel}
         composerOptions={{
           providerLabel: "Provider",
-          modelsLabel: "Models",
+          modelsLabel: params.get("locale") === "zh-CN" ? "模型" : "Models",
           effortLabel: "Effort",
+          effortPlaceholderLabel: "Select reasoning level",
           selectModelLabel: "Select model",
           levels: [
             { value: "low", label: "Low" },
@@ -116,9 +117,9 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale="en-US">
+  <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
     <TooltipProvider>
       <Fixture />
     </TooltipProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

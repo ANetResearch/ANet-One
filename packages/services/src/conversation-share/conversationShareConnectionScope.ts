@@ -1,15 +1,15 @@
-import { Event as RpcEvent } from "@anet/rpc";
+import { Event as RpcEvent } from "@anet-one/rpc";
 import type { IConversationShareService } from "#src/conversation-share/conversationShare.js";
-import type { IANetAgentService } from "#src/anet-agent/anetAgent.js";
+import type { IANetOneAgentService } from "#src/anet-one-agent/anetOneAgent.js";
 import {
-  readTrustedANetAgentV4Connection,
-  withTrustedANetAgentV4Connection,
-  type ANetAgentV4ConnectionContext,
-} from "#src/anet-agent/anetAgentConnectionScope.js";
+  readTrustedANetOneAgentV4Connection,
+  withTrustedANetOneAgentV4Connection,
+  type ANetOneAgentV4ConnectionContext,
+} from "#src/anet-one-agent/anetOneAgentConnectionScope.js";
 import { conversationShareConnectionScopeFactory } from "#src/conversation-share/conversationShareService.js";
 
 type ConversationShareAgentService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   | "conversationRowsRangeV4"
   | "conversationFileChangesV4"
   | "conversationAttachmentReadV4"
@@ -31,18 +31,33 @@ function isConnectionScopableConversationShareService(
   );
 }
 
+type ConversationShareManagedMethods = Pick<
+  IConversationShareService,
+  "listManagedShares" | "revokeManagedShare" | "restoreManagedShare" | "deleteManagedShare"
+>;
+
+// 管理 API 只读写当前 Host 账号自己的分享，不依赖会话 rows，所以桌面各分支都原样透传。
+function managedShareMethods(service: IConversationShareService): ConversationShareManagedMethods {
+  return {
+    listManagedShares: (input) => service.listManagedShares(input),
+    revokeManagedShare: (shareId) => service.revokeManagedShare(shareId),
+    restoreManagedShare: (shareId) => service.restoreManagedShare(shareId),
+    deleteManagedShare: (shareId) => service.deleteManagedShare(shareId),
+  };
+}
+
 export function scopeConversationShareServiceForAttachment(
   service: IConversationShareService,
   clientMode: "desktop-continuous" | "web-remote-replayable",
   agentService?: ConversationShareAgentService,
-  connection?: ANetAgentV4ConnectionContext,
+  connection?: ANetOneAgentV4ConnectionContext,
 ): IConversationShareService {
   if (clientMode === "desktop-continuous") {
     // R3 Share 运行在 Source：沿同一受信 transport 传递 Desktop attachment 身份，
     // 不读取控制端 JWT，也不为 Share 另建 hello/connection/subscription。
     if (connection?.role === "trusted-host-relay") {
       const forInput = (input: unknown) => {
-        const downstream = readTrustedANetAgentV4Connection(input);
+        const downstream = readTrustedANetOneAgentV4Connection(input);
         if (
           !downstream ||
           downstream.clientMode !== "desktop-continuous" ||
@@ -56,19 +71,19 @@ export function scopeConversationShareServiceForAttachment(
         const scopedAgent: ConversationShareAgentService = {
           conversationRowsRangeV4: (params) =>
             agentService.conversationRowsRangeV4(
-              withTrustedANetAgentV4Connection(params, downstream),
+              withTrustedANetOneAgentV4Connection(params, downstream),
             ),
           conversationFileChangesV4: (params) =>
             agentService.conversationFileChangesV4(
-              withTrustedANetAgentV4Connection(params, downstream),
+              withTrustedANetOneAgentV4Connection(params, downstream),
             ),
           conversationAttachmentReadV4: (params) =>
             agentService.conversationAttachmentReadV4(
-              withTrustedANetAgentV4Connection(params, downstream),
+              withTrustedANetOneAgentV4Connection(params, downstream),
             ),
           conversationAttachmentStatV4: (params) =>
             agentService.conversationAttachmentStatV4(
-              withTrustedANetAgentV4Connection(params, downstream),
+              withTrustedANetOneAgentV4Connection(params, downstream),
             ),
         };
         return service[conversationShareConnectionScopeFactory](scopedAgent);
@@ -83,6 +98,7 @@ export function scopeConversationShareServiceForAttachment(
         getImportedConversation: (input) => service.getImportedConversation(input),
         getPreview: (code) => service.getPreview(code),
         getContinuation: async (input) => forInput(input).getContinuation(input),
+        ...managedShareMethods(service),
       };
     }
     if (!isConnectionScopableConversationShareService(service)) {
@@ -90,17 +106,18 @@ export function scopeConversationShareServiceForAttachment(
       return {
         getCapabilities: () => service.getCapabilities(),
         preflight: (input) =>
-          service.preflight(withTrustedANetAgentV4Connection(input, connection)),
+          service.preflight(withTrustedANetOneAgentV4Connection(input, connection)),
         publish: (input, id) =>
-          service.publish(withTrustedANetAgentV4Connection(input, connection), id),
+          service.publish(withTrustedANetOneAgentV4Connection(input, connection), id),
         onDynamicPublishProgress: (id) => service.onDynamicPublishProgress(id),
         importShare: (input, id) =>
-          service.importShare(withTrustedANetAgentV4Connection(input, connection), id),
+          service.importShare(withTrustedANetOneAgentV4Connection(input, connection), id),
         onDynamicImportProgress: (id) => service.onDynamicImportProgress(id),
         getImportedConversation: (input) => service.getImportedConversation(input),
         getPreview: (code) => service.getPreview(code),
         getContinuation: (input) =>
-          service.getContinuation(withTrustedANetAgentV4Connection(input, connection)),
+          service.getContinuation(withTrustedANetOneAgentV4Connection(input, connection)),
+        ...managedShareMethods(service),
       };
     }
     if (agentService) return service[conversationShareConnectionScopeFactory](agentService);
@@ -119,6 +136,7 @@ export function scopeConversationShareServiceForAttachment(
       getImportedConversation: (input) => service.getImportedConversation(input),
       getPreview: (shareCode) => service.getPreview(shareCode),
       getContinuation: (input) => service.getContinuation(input),
+      ...managedShareMethods(service),
     };
   }
   const rejectMobileShare = async (): Promise<never> => {
@@ -137,5 +155,10 @@ export function scopeConversationShareServiceForAttachment(
     getImportedConversation: async () => null,
     getPreview: (shareCode: string) => service.getPreview(shareCode),
     getContinuation: rejectMobileShare,
+    // 分享管理只在桌面设置页提供；手机远控继续使用 Web /share/manage。
+    listManagedShares: rejectMobileShare,
+    revokeManagedShare: rejectMobileShare,
+    restoreManagedShare: rejectMobileShare,
+    deleteManagedShare: rejectMobileShare,
   };
 }

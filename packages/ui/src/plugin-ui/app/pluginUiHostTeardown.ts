@@ -1,6 +1,6 @@
 import type { Transport } from "@modelcontextprotocol/client";
-import type { PluginSandboxHandle, PluginSandboxPlatformPort } from "@anet/shared/mcp-apps";
-import { MCP_APPS_TEARDOWN_TIMEOUT_MS } from "@anet/shared/mcp-apps";
+import type { PluginSandboxHandle, PluginSandboxPlatformPort } from "@anet-one/shared/mcp-apps";
+import { MCP_APPS_TEARDOWN_TIMEOUT_MS } from "@anet-one/shared/mcp-apps";
 import type { PluginUiHostBridge } from "./pluginUiHostBridge.js";
 
 /**

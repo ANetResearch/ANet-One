@@ -4,8 +4,8 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { basename, dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 import {
-  ANET_COMMAND_AGENT_SOURCE,
-  ANET_COMMAND_AGENT_SOURCES,
+  ANET_ONE_COMMAND_AGENT_SOURCE,
+  ANET_ONE_COMMAND_AGENT_SOURCES,
   type CommandAgentSource,
   type CommandCreateParams,
   type CommandDeleteParams,
@@ -17,9 +17,9 @@ import {
   type SettingsDirectoryLocation,
   type SettingsDirectorySource,
   type UserCommand,
-  type ANetCommand,
-} from "@anet/shared";
-import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet/shared";
+  type ANetOneCommand,
+} from "@anet-one/shared";
+import { DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS } from "@anet-one/shared";
 import type { ICommandsService } from "./commands.js";
 import { CommandFileParser, type CommandFileFormat } from "./commandFileParser.js";
 import { readInstalledPluginRoots } from "#src/plugins/installedPluginRoots.js";
@@ -41,18 +41,18 @@ interface CommandAgentSourceDescriptor {
   supportsArgumentHint: boolean;
 }
 
-const DEFAULT_COMMAND_AGENT_SOURCE: CommandAgentSource = ANET_COMMAND_AGENT_SOURCE;
-const COMMAND_AGENT_SOURCE_ORDER: readonly CommandAgentSource[] = ANET_COMMAND_AGENT_SOURCES;
+const DEFAULT_COMMAND_AGENT_SOURCE: CommandAgentSource = ANET_ONE_COMMAND_AGENT_SOURCE;
+const COMMAND_AGENT_SOURCE_ORDER: readonly CommandAgentSource[] = ANET_ONE_COMMAND_AGENT_SOURCES;
 const ENABLE_OVERRIDE_KEY = "enable";
 const HOME_PREFIX = "~/";
-const ANET_OFFICIAL_PLUGIN_MARKETPLACE = "anet-plugins-official";
-const ANET_INLINE_PLUGIN_MARKETPLACE = "inline";
-const ANET_PLUGIN_MANIFEST_PATH = join(".anet-one-plugin", "plugin.json");
+const ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE = "anet-one-plugins-official";
+const ANET_ONE_INLINE_PLUGIN_MARKETPLACE = "inline";
+const ANET_ONE_PLUGIN_MANIFEST_PATH = join(".anet-one-plugin", "plugin.json");
 const CLAUDE_PLUGIN_MANIFEST_PATH = join(".claude-plugin", "plugin.json");
 const CODEX_PLUGIN_MANIFEST_PATH = join(".codex-plugin", "plugin.json");
-const ANET_COMMAND_DESCRIPTOR: CommandAgentSourceDescriptor = {
-  agentSource: "anetAgent",
-  directorySource: "anet",
+const ANET_ONE_COMMAND_DESCRIPTOR: CommandAgentSourceDescriptor = {
+  agentSource: "anetOneAgent",
+  directorySource: "anetone",
   userDirectorySegments: [".anet-one", "commands"],
   workspaceDirectorySegments: [".anet-one", "commands"],
   fileExtension: ".md",
@@ -62,13 +62,13 @@ const ANET_COMMAND_DESCRIPTOR: CommandAgentSourceDescriptor = {
 };
 
 const COMMAND_AGENT_SOURCE_DESCRIPTORS: Record<CommandAgentSource, CommandAgentSourceDescriptor> = {
-  anetAgent: ANET_COMMAND_DESCRIPTOR,
+  anetOneAgent: ANET_ONE_COMMAND_DESCRIPTOR,
 };
 
 const COMMAND_DIRECTORY_SOURCE_DESCRIPTORS: readonly CommandAgentSourceDescriptor[] = [
-  ANET_COMMAND_DESCRIPTOR,
+  ANET_ONE_COMMAND_DESCRIPTOR,
   {
-    ...ANET_COMMAND_DESCRIPTOR,
+    ...ANET_ONE_COMMAND_DESCRIPTOR,
     directorySource: "agents",
     userDirectorySegments: [".agents", "commands"],
     workspaceDirectorySegments: [".agents", "commands"],
@@ -221,7 +221,9 @@ function readBooleanRecord(value: unknown): Record<string, boolean> {
 
 function readStorageDirFromConfig(config: Record<string, unknown>): string {
   const storage = isRecord(config.storage) ? config.storage : {};
-  return typeof storage.dir === "string" && storage.dir.trim().length > 0 ? storage.dir : "~/.anet";
+  return typeof storage.dir === "string" && storage.dir.trim().length > 0
+    ? storage.dir
+    : "~/.anet-one";
 }
 
 function readPluginConfigFromConfig(config: Record<string, unknown>): PluginConfigSummary {
@@ -274,7 +276,7 @@ function resolveInside(rootPath: string, rawPath: string): string | null {
 }
 
 async function scanOfficialPluginCacheRoots(pluginStorageRoot: string): Promise<string[]> {
-  const cacheRoot = join(pluginStorageRoot, "cache", ANET_OFFICIAL_PLUGIN_MARKETPLACE);
+  const cacheRoot = join(pluginStorageRoot, "cache", ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE);
   let pluginEntries: string[] = [];
   try {
     pluginEntries = await readdir(cacheRoot);
@@ -334,7 +336,7 @@ async function readPluginManifest(rootPath: string): Promise<PluginManifestSumma
 
 async function findPluginManifestPath(rootPath: string): Promise<string | null> {
   for (const manifestPath of [
-    join(rootPath, ANET_PLUGIN_MANIFEST_PATH),
+    join(rootPath, ANET_ONE_PLUGIN_MANIFEST_PATH),
     join(rootPath, CLAUDE_PLUGIN_MANIFEST_PATH),
     join(rootPath, CODEX_PLUGIN_MANIFEST_PATH),
   ]) {
@@ -377,12 +379,12 @@ async function resolvePluginCommandRootDescriptors(): Promise<PluginCommandRootD
   const candidates: PluginRootCandidate[] = [
     ...config.dirs.map((dir) => ({
       defaultEnabled: true,
-      marketplace: ANET_INLINE_PLUGIN_MARKETPLACE,
+      marketplace: ANET_ONE_INLINE_PLUGIN_MARKETPLACE,
       rootPath: resolveConfigPath(dir),
     })),
     ...officialCacheRoots.map((rootPath) => ({
       defaultEnabled: false,
-      marketplace: ANET_OFFICIAL_PLUGIN_MARKETPLACE,
+      marketplace: ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE,
       rootPath,
     })),
     ...installedRoots,
@@ -400,7 +402,7 @@ async function resolvePluginCommandRootDescriptors(): Promise<PluginCommandRootD
     // 官方 cache 时不经过 CLI resolve 的过滤，需要在这里同样跳过，否则被卸载的内置插件
     // 仍会从 cache 贡献命令。
     if (
-      candidate.marketplace === ANET_OFFICIAL_PLUGIN_MARKETPLACE &&
+      candidate.marketplace === ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE &&
       config.suppressedBuiltins.includes(pluginId)
     ) {
       continue;
@@ -541,11 +543,11 @@ export function createCommandsService(_options?: CommandsServiceOptions): IComma
     const agentSources = getCommandAgentSources(params.agentSource);
     const enabledOverrides = await readCommandEnabledOverridesFromUserConfig();
 
-    // ANet Agent 需要先合并所有 workspace 目录，再合并所有 user 目录；
-    // 按每个目录交错读取 project/user 会让 user .anet 抢在 workspace .agents 前面。
+    // ANet One Agent 需要先合并所有 workspace 目录，再合并所有 user 目录；
+    // 按每个目录交错读取 project/user 会让 user .anet-one 抢在 workspace .agents 前面。
     for (const agentSource of agentSources) {
       const descriptors =
-        agentSource === ANET_COMMAND_AGENT_SOURCE
+        agentSource === ANET_ONE_COMMAND_AGENT_SOURCE
           ? COMMAND_DIRECTORY_SOURCE_DESCRIPTORS
           : [getCommandSourceDescriptor(agentSource)];
 
@@ -573,12 +575,12 @@ export function createCommandsService(_options?: CommandsServiceOptions): IComma
 
     const dedupedUserCommands = dedupeCommandsByName(userCommands);
     const pluginCommands =
-      !params.agentSource || params.agentSource === ANET_COMMAND_AGENT_SOURCE
+      !params.agentSource || params.agentSource === ANET_ONE_COMMAND_AGENT_SOURCE
         ? await discoverPluginCommands(enabledOverrides)
         : [];
 
     return {
-      commands: [...dedupedUserCommands, ...pluginCommands] as ANetCommand[],
+      commands: [...dedupedUserCommands, ...pluginCommands] as ANetOneCommand[],
       userCommands: dedupedUserCommands,
       pluginCommands,
       capability: { userScopeAvailable: true },
@@ -849,7 +851,7 @@ async function discoverPluginCommandsRecursive(
       continue;
     }
 
-    if (!entry.toLowerCase().endsWith(ANET_COMMAND_DESCRIPTOR.fileExtension)) {
+    if (!entry.toLowerCase().endsWith(ANET_ONE_COMMAND_DESCRIPTOR.fileExtension)) {
       continue;
     }
 
@@ -858,12 +860,12 @@ async function discoverPluginCommandsRecursive(
       const parsed = CommandFileParser.parseCommandFile(
         content,
         fullPath,
-        ANET_COMMAND_DESCRIPTOR.format,
+        ANET_ONE_COMMAND_DESCRIPTOR.format,
       );
       if (!parsed) {
         continue;
       }
-      const name = getCommandName(rootDir, fullPath, ANET_COMMAND_DESCRIPTOR);
+      const name = getCommandName(rootDir, fullPath, ANET_ONE_COMMAND_DESCRIPTOR);
       const commandKey = fullPath.replaceAll("\\", "/").toLowerCase();
       if (options.seenFilePaths.has(commandKey)) {
         continue;
@@ -1012,7 +1014,7 @@ async function discoverCommandsFromDirectorySources(params: {
       ...(params.projectPath ? { projectPath: params.projectPath } : {}),
     });
     // `.anet-one` 是强优先级来源；只要读到有效命令，同 scope 的 `.agents` 就不再参与。
-    if (descriptor.directorySource === "anet" && discoveredCount > 0) {
+    if (descriptor.directorySource === "anetone" && discoveredCount > 0) {
       break;
     }
   }

@@ -1,0 +1,73 @@
+==========================
+ANet One 4.2 documentation
+==========================
+
+ANet One is the ANet workbench for the desktop, the browser and the terminal.
+It is a modified distribution of an upstream product released under the Apache
+License 2.0: the source tree is produced from an unmodified upstream release by
+a deterministic rename script and a numbered patch series, so that each new
+upstream release can be taken over by running the same steps again.
+
+This documentation covers how the tree is derived and maintained. The product
+documentation follows as the patch series adds the ANet features.
+
+Getting help
+============
+
+* Report problems at https://github.com/ANetResearch/ANet-One/issues.
+* The licence and the derivation statement are in ``LICENSE`` and
+  ``NOTICE.md`` at the root of the repository.
+
+The fork
+========
+
+.. toctree::
+   :caption: The fork
+   :hidden:
+
+   fork/overview
+   fork/rename
+   fork/patches
+   fork/checks
+   fork/brand
+   fork/services
+   fork/release
+   fork/sync
+
+:doc:`fork/overview`
+    The three layers: the ``upstream`` branch, the rename script and the patch
+    series.
+
+:doc:`fork/rename`
+    The rename rules, the corrections table and the report.
+
+:doc:`fork/patches`
+    How patches are written, numbered and kept small.
+
+:doc:`fork/checks`
+    The mechanical naming and brand checks, and their baseline in CI.
+
+:doc:`fork/brand`
+    How the ANet brand standard applies to the application, and the tools
+    that produce the brand assets.
+
+:doc:`fork/services`
+    The online services, their addresses and what is sent with requests.
+
+:doc:`fork/release`
+    Signing, notarising and publishing the macOS build.
+
+:doc:`fork/sync`
+    Taking over a new upstream release.
+
+All the rest
+============
+
+.. toctree::
+   :caption: All the rest
+   :hidden:
+
+   news
+
+:doc:`news`
+    Release notes.

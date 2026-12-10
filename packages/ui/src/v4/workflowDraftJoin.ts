@@ -1,4 +1,4 @@
-import type { ConversationRow, ToolCallRow } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow, ToolCallRow } from "@anet-one/shared/anet-one-protocol-v4";
 import type { WorkflowDraftPosition } from "@/ToolCallBlocks/shared.js";
 import {
   isPlainRecord,

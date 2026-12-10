@@ -1,5 +1,5 @@
 import { useMemo } from "react";
-import { Loader2, RefreshCcw, TriangleAlert } from "lucide-react";
+import { LoaderCircle, RefreshCcw, TriangleAlert } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import {
   Card,
@@ -19,7 +19,7 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { useClaudeSessionMigration } from "@/hooks/useClaudeSessionMigration.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { MigrationCandidatesCard } from "@/settings/MigrationCandidatesCard.js";
 
 const RANGE_OPTIONS = ["7d", "30d", "90d", "all"] as const;
@@ -34,7 +34,7 @@ export function MigrationSection({
   workspaceIdentity?: string;
   isDesktop?: boolean;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const {
     supportState,
     workspaceFilterMode,
@@ -93,7 +93,7 @@ export function MigrationSection({
               }}
             >
               {isScanning ? (
-                <Loader2 className="size-3.5 animate-spin" />
+                <LoaderCircle className="size-3.5 animate-spin" />
               ) : (
                 <RefreshCcw className="size-3.5" />
               )}

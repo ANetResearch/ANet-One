@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/suggestion.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -72,7 +72,10 @@ const SuggestionDemo = () => {
               />
             ))}
           </Suggestions>
-          <PromptInput onSubmit={handleSubmit} className="mt-4 w-full max-w-2xl mx-auto relative">
+          <PromptInput
+            onSubmit={handleSubmit}
+            className="mt-4 w-full max-w-2xl mx-auto relative"
+          >
             <PromptInputTextarea
               value={input}
               placeholder="Say something..."
@@ -115,14 +118,14 @@ See `scripts/suggestion-input.tsx` for this example.
 
 ### `<Suggestions />`
 
-| Prop       | Type                                      | Default | Description                                                        |
-| ---------- | ----------------------------------------- | ------- | ------------------------------------------------------------------ |
-| `...props` | `React.ComponentProps<typeof ScrollArea>` | -       | Any other props are spread to the underlying ScrollArea component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.ComponentProps<typeof ScrollArea>` | - | Any other props are spread to the underlying ScrollArea component. |
 
 ### `<Suggestion />`
 
-| Prop         | Type                                         | Default  | Description                                                              |
-| ------------ | -------------------------------------------- | -------- | ------------------------------------------------------------------------ |
-| `suggestion` | `string`                                     | Required | The suggestion string to display and emit on click.                      |
-| `onClick`    | `(suggestion: string) => void`               | -        | Callback fired when the suggestion is clicked.                           |
-| `...props`   | `Omit<React.ComponentProps<typeof Button>, ` | -        | Any other props are spread to the underlying shadcn/ui Button component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `suggestion` | `string` | Required | The suggestion string to display and emit on click. |
+| `onClick` | `(suggestion: string) => void` | - | Callback fired when the suggestion is clicked. |
+| `...props` | `Omit<React.ComponentProps<typeof Button>, ` | - | Any other props are spread to the underlying shadcn/ui Button component. |

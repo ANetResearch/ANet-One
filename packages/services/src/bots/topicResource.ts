@@ -3,9 +3,9 @@ import type {
   BotInboundAttachment,
   BotsConfigFile,
   BotsStateFile,
-  ANetProtocolTrace,
-} from "@anet/shared";
-import { PROTOCOL_V4_LIMITS } from "@anet/shared/anet-protocol-v4";
+  ANetOneProtocolTrace,
+} from "@anet-one/shared";
+import { PROTOCOL_V4_LIMITS } from "@anet-one/shared/anet-one-protocol-v4";
 
 export interface TopicResourceRequest {
   taskId: string;
@@ -16,7 +16,7 @@ export interface TopicResourceRequest {
   workspaceIdentity?: string;
   resourceIndex?: number;
   signal?: AbortSignal;
-  trace?: ANetProtocolTrace;
+  trace?: ANetOneProtocolTrace;
   remoteSessionId?: string;
 }
 

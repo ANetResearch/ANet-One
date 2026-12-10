@@ -90,7 +90,7 @@ export function registerProviderPresentationCases(getEnvironment) {
       const page = await context.newPage();
       try {
         await page.goto(
-          `${origin}fixture?${new URLSearchParams({ locale, theme, access: "account", selectionError: "1" })}`,
+          `${origin}fixture?${new URLSearchParams({ locale, theme, access: "manual", selectionError: "1" })}`,
         );
         await page
           .getByTestId("subagent-error")
@@ -105,7 +105,7 @@ export function registerProviderPresentationCases(getEnvironment) {
         await detail.locator('button:not([role="tooltip"] button)').click();
         const copied = await page.evaluate(() => navigator.clipboard.readText());
         assert.match(copied, /reason=reasoning-level-missing/);
-        assert.match(copied, /selection=account:team-coding-plan\/model-1/);
+        assert.match(copied, /selection=fixture\/deepseek-v4-pro/);
         assert.match(copied, /No reasoning level selected/);
         await mkdir(artifacts, { recursive: true });
         await page.screenshot({ path: join(artifacts, `subagent-error-${width}.png`) });

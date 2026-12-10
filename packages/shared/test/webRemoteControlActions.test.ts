@@ -12,7 +12,7 @@ import {
 describe("手机置顶/归档/新建项目 payload", () => {
   it.each([
     {
-      anet_type: "task-pin-request",
+      anet_one_type: "task-pin-request",
       requestId: "r1",
       taskId: "t1",
       workspacePath: "/w",
@@ -20,61 +20,61 @@ describe("手机置顶/归档/新建项目 payload", () => {
       pinned: true,
     },
     {
-      anet_type: "task-pin-response",
+      anet_one_type: "task-pin-response",
       requestId: "r1",
       taskId: "t1",
       success: true,
       pinned: false,
     },
-    { anet_type: "task-pin-response", requestId: "r1", taskId: "t1", success: false, error: "x" },
-    { anet_type: "task-archive-request", requestId: "r2", taskId: "t1", workspacePath: "/w" },
+    { anet_one_type: "task-pin-response", requestId: "r1", taskId: "t1", success: false, error: "x" },
+    { anet_one_type: "task-archive-request", requestId: "r2", taskId: "t1", workspacePath: "/w" },
     {
-      anet_type: "task-archive-request",
+      anet_one_type: "task-archive-request",
       requestId: "r2",
       taskId: "t1",
       workspacePath: "/w",
       archived: false,
     },
     {
-      anet_type: "task-archive-response",
+      anet_one_type: "task-archive-response",
       requestId: "r2",
       taskId: "t1",
       success: true,
       archived: false,
     },
     {
-      anet_type: "task-archive-response",
+      anet_one_type: "task-archive-response",
       requestId: "r2",
       taskId: "t1",
       success: true,
       archived: true,
     },
-    { anet_type: "workspace-create-request", requestId: "r3", name: "demo" },
+    { anet_one_type: "workspace-create-request", requestId: "r3", name: "demo" },
     {
-      anet_type: "workspace-create-response",
+      anet_one_type: "workspace-create-response",
       requestId: "r3",
       success: true,
-      workspacePath: "/Users/u/ANetProject/demo",
-      workspaceKey: "/Users/u/ANetProject/demo",
+      workspacePath: "/Users/u/ANetOneProject/demo",
+      workspaceKey: "/Users/u/ANetOneProject/demo",
       projectId: "p1",
       hostId: "local",
     },
-    { anet_type: "workspace-create-response", requestId: "r3", success: false, error: "bad" },
-  ])("解析 $anet_type", (payload) => {
+    { anet_one_type: "workspace-create-response", requestId: "r3", success: false, error: "bad" },
+  ])("解析 $anet_one_type", (payload) => {
     expect(parseWebRemoteControlAppPayload(payload)).toEqual(payload);
   });
 
   it("拒绝缺字段或成功应答带错的 payload", () => {
     expect(
       parseWebRemoteControlAppPayload({
-        anet_type: "task-pin-request",
+        anet_one_type: "task-pin-request",
         requestId: "r",
         taskId: "t",
       }),
     ).toBeNull();
     expect(
       parseWebRemoteControlAppPayload({
-        anet_type: "task-archive-response",
+        anet_one_type: "task-archive-response",
         requestId: "r",
         taskId: "t",
         success: true,
@@ -114,17 +114,17 @@ describe("normalizeWebRemoteControlWorkspaceName", () => {
 describe("resolveUnrecognizedWebRemoteControlRequest", () => {
   it("只对带 requestId 的 -request 类型回错", () => {
     expect(
-      resolveUnrecognizedWebRemoteControlRequest({ anet_type: "future-request", requestId: "r" }),
-    ).toEqual({ requestId: "r", anetType: "future-request" });
+      resolveUnrecognizedWebRemoteControlRequest({ anet_one_type: "future-request", requestId: "r" }),
+    ).toEqual({ requestId: "r", anetOneType: "future-request" });
   });
 
   it.each([
     null,
     "text",
-    { anet_type: "future-response", requestId: "r" },
-    { anet_type: "future-request" },
-    { anet_type: "future-request", requestId: "  " },
-    { anet_type: 1, requestId: "r" },
+    { anet_one_type: "future-response", requestId: "r" },
+    { anet_one_type: "future-request" },
+    { anet_one_type: "future-request", requestId: "  " },
+    { anet_one_type: 1, requestId: "r" },
   ])("忽略 %j", (value) => {
     expect(resolveUnrecognizedWebRemoteControlRequest(value)).toBeNull();
   });

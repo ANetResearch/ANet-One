@@ -7,8 +7,8 @@
 
 import { Fragment } from "react";
 import { SlidersHorizontalIcon } from "lucide-react";
-import type { WorkflowSettingsAmendMeta } from "@anet/shared/anet-protocol-v4";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { WorkflowSettingsAmendMeta } from "@anet-one/shared/anet-one-protocol-v4";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { workflowSettingsChangeSegments } from "./workflowSettingsChange.js";
 
 export function WorkflowSettingsChangeRow({
@@ -22,7 +22,7 @@ export function WorkflowSettingsChangeRow({
   /** providerId → provider 名（与卡上的模型段同一个查找）；缺席退回裸 modelId。 */
   providerName?: (providerId: string) => string | undefined;
 }) {
-  const { intl } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const segments = workflowSettingsChangeSegments(amend, {
     formatMessage: intl.formatMessage.bind(intl),
     ...(providerName === undefined ? {} : { providerName }),
@@ -30,7 +30,8 @@ export function WorkflowSettingsChangeRow({
   const time =
     at === undefined
       ? undefined
-      : new Intl.DateTimeFormat(undefined, {
+      : // 时间按界面语言格式化，不跟系统语言
+        new Intl.DateTimeFormat(locale, {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,

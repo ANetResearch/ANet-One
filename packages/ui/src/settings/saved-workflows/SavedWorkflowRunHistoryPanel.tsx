@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Ban, ChevronRight, CircleCheck, Loader2, TriangleAlert } from "lucide-react";
-import { TID_WORKFLOW_RUN_ROW, type ANetSavedWorkflowRun } from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+import { Ban, ChevronRight, CircleCheck, LoaderCircle, TriangleAlert } from "lucide-react";
+import { TID_WORKFLOW_RUN_ROW, type ANetOneSavedWorkflowRun } from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { formatDateTime } from "@/settings/automationFormat.js";
 import { SavedWorkflowArtifactChips } from "@/settings/saved-workflows/SavedWorkflowArtifactChips.js";
 import {
@@ -32,19 +32,19 @@ export function SavedWorkflowRunHistory({
   onOpenArtifact,
   resolveRunProject,
 }: {
-  runs: readonly ANetSavedWorkflowRun[];
+  runs: readonly ANetOneSavedWorkflowRun[];
   now: number;
   canOpenRun: boolean;
-  onOpenRun: (run: ANetSavedWorkflowRun) => void;
+  onOpenRun: (run: ANetOneSavedWorkflowRun) => void;
   /**
    * 产物 chip → `workflow-artifact` tab。
    * 缺席即 chips 只读。门比「查看实例」松一格：产物不需要 `toolCallId`。
    */
-  onOpenArtifact?: (run: ANetSavedWorkflowRun, artifactId: string) => void;
+  onOpenArtifact?: (run: ANetOneSavedWorkflowRun, artifactId: string) => void;
   /** 传入即在每行渲染项目列（全局工作流跨项目历史）；「查看实例」还要该行 canOpen。 */
-  resolveRunProject?: (run: ANetSavedWorkflowRun) => SavedWorkflowRunProject | null;
+  resolveRunProject?: (run: ANetOneSavedWorkflowRun) => SavedWorkflowRunProject | null;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   if (runs.length === 0) {
     return (
       <p className="text-ui-base text-foreground-subtlest">
@@ -96,7 +96,11 @@ export function SavedWorkflowRunHistory({
               break;
             case "running":
               icon = (
-                <Loader2 className="size-4 animate-spin" strokeWidth={1.33} aria-hidden="true" />
+                <LoaderCircle
+                  className="size-4 animate-spin"
+                  strokeWidth={1.33}
+                  aria-hidden="true"
+                />
               );
               statusClass = "text-warning";
               break;

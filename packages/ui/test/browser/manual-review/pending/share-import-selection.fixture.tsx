@@ -1,24 +1,24 @@
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor, IModelSelectionService, ModelSelectionView } from "@anet/services";
-import { ANET_AGENT_PROVIDER, type IPlatformService } from "@anet/shared";
-import { resolveEffectiveModelSelection, type ProviderRegistryView } from "@anet/provider";
+import type { IServiceAccessor, IModelSelectionService, ModelSelectionView } from "@anet-one/services";
+import type { IPlatformService } from "@anet-one/shared";
+import { resolveEffectiveModelSelection, type ProviderRegistryView } from "@anet-one/provider";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
-import { ANetIntlProvider, useANetIntl } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider, useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { V4ComposerModeSwitch } from "@/v4/composer/V4ComposerModeControls.js";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { captureComposerRecentSubmission } from "@/lib/composerRecent.js";
 import { useDraftConfigControl } from "@/v4/composer/useDraftConfigControl.js";
 import { persistV4ComposerDraft, readV4ComposerDraft } from "@/v4/composer/composerDraftStore.js";
 import { resolveImportedComposerConfig } from "@/v4/composer/newTaskDraft.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
-import type { SessionConfigState } from "@anet/shared/anet-protocol-v4";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
+import type { SessionConfigState } from "@anet-one/shared/anet-one-protocol-v4";
 import { createComposerSubmissionConfig } from "@/v4/composer/composerSubmissionConfig.js";
 import type { V4ComposerConfigPicker } from "@/v4/composer/configPickerState.js";
 import "@/styles.css";
@@ -63,7 +63,7 @@ const modelSelectionService: IModelSelectionService = {
   onDidChange: () => ({ dispose() {} }),
 };
 const services = {
-  anetSessionService: {},
+  anetOneSessionService: {},
   settingService: { get: async () => ({}) },
 } as unknown as IServiceAccessor;
 const platform = {} as IPlatformService;
@@ -86,10 +86,10 @@ if (!sessionStorage.getItem("prepared")) {
     });
 }
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 
 function Fixture() {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [sessionId, setSessionId] = useState<string | null>(
     source.startsWith("session") ? "session" : "unrelated-history",
   );
@@ -101,7 +101,7 @@ function Fixture() {
     planTransition: { toolCallId: "historical-plan", planEnabled: true },
   });
   const navigate = (id: string | null, imported = false) => {
-    const store = useANetSessionStore.getState();
+    const store = useANetOneSessionStore.getState();
     if (id === null) store.startDraft(workspacePath);
     else
       store.setActiveTaskId(
@@ -181,7 +181,7 @@ function Fixture() {
           onSwitchMode={control.handleDraftSwitchMode}
         />
         <ModelConfigSelect
-          modelGroups={buildRegistryModelSelectGroups(ANET_AGENT_PROVIDER, view)}
+          modelGroups={buildRegistryModelSelectGroups("glm", view)}
           normalizedValue={
             current ? encodeCustomModelValue(current.providerId, current.modelId) : ""
           }
@@ -242,11 +242,11 @@ createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
     <PlatformProvider platform={platform}>
       <TabStoreProvider>
-        <ANetIntlProvider locale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+        <ANetOneIntlProvider locale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
           <TooltipProvider>
             <Fixture />
           </TooltipProvider>
-        </ANetIntlProvider>
+        </ANetOneIntlProvider>
       </TabStoreProvider>
     </PlatformProvider>
   </ServiceProvider>,

@@ -1,1 +1,1 @@
-export { prepareWorkspaceWithANetSessionService } from "@/hooks/workspacePrepareRpc.js";
+export { prepareWorkspaceWithANetOneSessionService } from "@/hooks/workspacePrepareRpc.js";

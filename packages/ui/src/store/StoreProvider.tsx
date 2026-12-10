@@ -12,27 +12,23 @@ import {
   type ReactNode,
 } from "react";
 import { useStore } from "zustand";
-import type { IBroadcastService } from "@anet/services";
-import { createANetStore, type ANetStore, type ANetState } from "./index.js";
+import type { IBroadcastService } from "@anet-one/services";
+import { createANetOneStore, type ANetOneStore, type ANetOneState } from "./index.js";
 
 // 导出 Context 供测试直接注入已构造的 store 实例（如跨窗口广播抑制用例）。
-export const StoreContext = createContext<ANetStore | null>(null);
+export const StoreContext = createContext<ANetOneStore | null>(null);
 
 export function StoreProvider({
   broadcastService,
-  initialIsRestoringOAuthSession = false,
   children,
 }: {
   broadcastService: IBroadcastService;
-  initialIsRestoringOAuthSession?: boolean;
   children: ReactNode;
 }) {
   // 只在首次渲染时创建 store，避免 HMR 重复订阅
-  const storeRef = useRef<ANetStore | null>(null);
+  const storeRef = useRef<ANetOneStore | null>(null);
   if (!storeRef.current) {
-    storeRef.current = createANetStore(broadcastService, {
-      initialIsRestoringOAuthSession,
-    });
+    storeRef.current = createANetOneStore(broadcastService);
   }
 
   return <StoreContext.Provider value={storeRef.current}>{children}</StoreContext.Provider>;
@@ -42,19 +38,19 @@ export function StoreProvider({
  * 消费 Zustand store 的 hook
  *
  * 用法：
- *   const theme = useANetStore(s => s.theme);
- *   const setTheme = useANetStore(s => s.setTheme);
+ *   const theme = useANetOneStore(s => s.theme);
+ *   const setTheme = useANetOneStore(s => s.setTheme);
  */
-export function useANetStore<T>(selector: (state: ANetState) => T): T {
+export function useANetOneStore<T>(selector: (state: ANetOneState) => T): T {
   const store = useContext(StoreContext);
   if (!store) {
-    throw new Error("useANetStore 必须在 StoreProvider 内使用");
+    throw new Error("useANetOneStore 必须在 StoreProvider 内使用");
   }
   return useStore(store, selector);
 }
 
 /**
- * 带默认值的容错版 useANetStore（store 耦合剥离配套）。
+ * 带默认值的容错版 useANetOneStore（store 耦合剥离配套）。
  *
  * 使用场景：宿主组件（PermissionDialog / 各 markdown 弹窗等）负责从 store 取
  * theme / codePreviewSettings，再通过 props 注入纯展示组件。这些宿主在单测里常被
@@ -63,7 +59,10 @@ export function useANetStore<T>(selector: (state: ANetState) => T): T {
  *
  * 注意：selector 返回值与 defaultValue 都必须引用稳定，否则会造成无限重渲染。
  */
-export function useANetStoreWithDefault<T>(selector: (state: ANetState) => T, defaultValue: T): T {
+export function useANetOneStoreWithDefault<T>(
+  selector: (state: ANetOneState) => T,
+  defaultValue: T,
+): T {
   const store = useContext(StoreContext);
   const subscribe = useCallback(
     (onStoreChange: () => void) => (store ? store.subscribe(onStoreChange) : () => {}),

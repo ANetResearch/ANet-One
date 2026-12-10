@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-compact-interrupted",
-  "spec": "./test/e2e/conversation-session/conversation-session-compact-interrupted.test.ts",
+  "spec": "./test/e2e/conversation-session/context/conversation-session-compact-interrupted.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-compact-interrupted.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/shared/readonly-tool.txt",
+      "path": ".anet-one-e2e/shared/readonly-tool.txt",
       "source": "created-by-helper",
       "description": "prepareConversationE2E 写入的只读工具输入文件，用于构造 completed assistant + tool_result 历史。"
     }

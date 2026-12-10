@@ -1,15 +1,15 @@
 import { memo, type ReactNode } from "react";
-import { Ban, CircleCheck, Loader2, TriangleAlert } from "lucide-react";
+import { Ban, CircleCheck, LoaderCircle, TriangleAlert } from "lucide-react";
 import {
   TID_WORKFLOW_CARD,
   TID_WORKFLOW_CARD_MENU,
   TID_WORKFLOW_CARD_RUN,
   TID_WORKFLOW_ACTION_DELETE,
   TID_WORKFLOW_ACTION_MOVE,
-  type ANetSavedWorkflowEntry,
-  type ANetSavedWorkflowRun,
-} from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+  type ANetOneSavedWorkflowEntry,
+  type ANetOneSavedWorkflowRun,
+} from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -19,7 +19,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   AutomationMoreHorizontalIcon,
   AutomationRunNowIcon,
@@ -35,10 +35,10 @@ export function SavedWorkflowLastRunBadge({
   run,
   now,
 }: {
-  run: ANetSavedWorkflowRun | undefined;
+  run: ANetOneSavedWorkflowRun | undefined;
   now: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const kind = savedWorkflowRunBadgeKind(run?.status);
   if (kind === "never" || !run) {
     return (
@@ -62,7 +62,7 @@ export function SavedWorkflowLastRunBadge({
       break;
     case "running":
       // running 用活动色 warning（与实例详情页状态头同源）。
-      icon = <Loader2 className="size-4 animate-spin" strokeWidth={1.33} aria-hidden="true" />;
+      icon = <LoaderCircle className="size-4 animate-spin" strokeWidth={1.33} aria-hidden="true" />;
       className = "rounded-lg bg-warning/10 text-warning";
       break;
     case "stopped":
@@ -86,17 +86,17 @@ export function SavedWorkflowLastRunBadge({
 }
 
 interface SavedWorkflowCardProps {
-  entry: ANetSavedWorkflowEntry;
-  lastRun: ANetSavedWorkflowRun | undefined;
+  entry: ANetOneSavedWorkflowEntry;
+  lastRun: ANetOneSavedWorkflowRun | undefined;
   now: number;
   busy?: boolean;
-  onOpen: (entry: ANetSavedWorkflowEntry) => void;
-  onRun: (entry: ANetSavedWorkflowEntry) => void;
-  onRevise: (entry: ANetSavedWorkflowEntry) => void;
-  onCopyPath: (entry: ANetSavedWorkflowEntry) => void;
+  onOpen: (entry: ANetOneSavedWorkflowEntry) => void;
+  onRun: (entry: ANetOneSavedWorkflowEntry) => void;
+  onRevise: (entry: ANetOneSavedWorkflowEntry) => void;
+  onCopyPath: (entry: ANetOneSavedWorkflowEntry) => void;
   /** 作用域动作：项目档「提升为全局」（AI 概括）/ 全局档「移到项目…」；仅在传入时出现。 */
-  onMove?: (entry: ANetSavedWorkflowEntry) => void;
-  onDelete: (entry: ANetSavedWorkflowEntry) => void;
+  onMove?: (entry: ANetOneSavedWorkflowEntry) => void;
+  onDelete: (entry: ANetOneSavedWorkflowEntry) => void;
 }
 
 /**
@@ -115,7 +115,7 @@ export const SavedWorkflowCard = memo(function SavedWorkflowCard({
   onMove,
   onDelete,
 }: SavedWorkflowCardProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const argNames = Object.keys(entry.args ?? {});
   const visibleArgs = argNames.slice(0, MAX_ARG_CHIPS);
   const hiddenArgCount = argNames.length - visibleArgs.length;

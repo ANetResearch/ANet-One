@@ -1,5 +1,5 @@
-import { InternalChannels, PluginSandboxChannels } from "@anet/shared";
-import { buildMcpAppsIframeAllow } from "@anet/shared/mcp-apps";
+import { InternalChannels, PluginSandboxChannels } from "@anet-one/shared";
+import { buildMcpAppsIframeAllow } from "@anet-one/shared/mcp-apps";
 import type { WebContents, WebPreferences } from "electron";
 import type { PluginSandboxRegistryPort } from "./contract.js";
 import { PLUGIN_SANDBOX_SCHEME, buildPluginSandboxPluginOrigin } from "./contract.js";

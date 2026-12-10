@@ -1,6 +1,6 @@
-// sessions-index 传输面（desktop/host 实现）：桥到 IANetAgentService 的 v4 sessions-index 转发面
+// sessions-index 传输面（desktop/host 实现）：桥到 IANetOneAgentService 的 v4 sessions-index 转发面
 // （与 agentConversationTransport 同构；web 直连 relay 时换实现即可）。
-import type { IANetAgentService } from "@anet/services";
+import type { IANetOneAgentService } from "@anet-one/services";
 import {
   sessionsIndexTopicFrameSchema,
   TopicWireFrameAssembler,
@@ -10,8 +10,8 @@ import {
   type TopicFrameDeliveryKind,
   type V4ConversationResyncResult,
   type V4SessionsIndexSubscribeResult,
-} from "@anet/shared/anet-protocol-v4";
-import { sessionsIndexTopic } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import { sessionsIndexTopic } from "@anet-one/shared/anet-one-protocol-v4";
 import { logger } from "@/logger.js";
 import { ensureAgentV4ConnectionHandshake } from "@/v4/agentV4ConnectionHandshake.js";
 import { createAckActivationBarrier } from "@/v4/ackActivationBarrier.js";
@@ -49,7 +49,7 @@ export interface AgentSessionsIndexTransportTarget {
 }
 
 type SessionsIndexV4AgentService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   | "subscribeSessionsIndexV4"
   | "resyncSessionsIndexV4"
   | "unsubscribeSessionsIndexV4"
@@ -58,7 +58,7 @@ type SessionsIndexV4AgentService = Pick<
 > &
   Partial<
     Pick<
-      IANetAgentService,
+      IANetOneAgentService,
       "helloConversationV4" | "initializeConversationV4" | "onAgentRuntimeLifecycle"
     >
   >;
@@ -77,12 +77,15 @@ export function createAgentSessionsIndexTransport(
       return Promise.reject(new Error("fault.connection.handshakeUnavailable"));
     }
     return ensureAgentV4ConnectionHandshake(
-      agentService as Pick<IANetAgentService, "helloConversationV4" | "initializeConversationV4">,
+      agentService as Pick<IANetOneAgentService, "helloConversationV4" | "initializeConversationV4">,
     );
   };
   const topic = sessionsIndexTopic(target.workspaceIdentity?.trim() || target.workspacePath);
   const listeners = new Set<
-    (frame: SessionsIndexTopicFrame, context?: { deliveryKind: TopicFrameDeliveryKind }) => void
+    (
+      frame: SessionsIndexTopicFrame,
+      context?: { deliveryKind: TopicFrameDeliveryKind },
+    ) => void
   >();
   const faultListeners = new Set<
     (fault: {
@@ -93,7 +96,9 @@ export function createAgentSessionsIndexTransport(
     }) => void
   >();
   const restartListeners = new Set<() => void>();
-  const runtimeLifecycleListeners = new Set<(state: "available" | "unavailable") => void>();
+  const runtimeLifecycleListeners = new Set<
+    (state: "available" | "unavailable") => void
+  >();
   const decoder = createTopicWireDecoder(
     new TopicWireFrameAssembler(sessionsIndexTopicFrameSchema),
     (frame: SessionsIndexTopicFrame, deliveryKind) => {
@@ -222,17 +227,16 @@ export function createAgentSessionsIndexTransport(
           onRuntimeLifecycle(listener: (state: "available" | "unavailable") => void) {
             const lifecycleListeners = runtimeLifecycleListeners;
             lifecycleListeners.add(listener);
-            lifecycleUpstream ??=
-              agentService.onAgentRuntimeLifecycle?.((event) => {
-                if (event.workspaceKey !== targetWorkspaceKey) return;
-                runtimeGeneration += 1;
-                barrier.clear();
-                decoder.clear();
-                activeSubscriptionId = null;
-                for (const lifecycleListener of lifecycleListeners) {
-                  lifecycleListener(event.state);
-                }
-              }) ?? null;
+            lifecycleUpstream ??= agentService.onAgentRuntimeLifecycle?.((event) => {
+              if (event.workspaceKey !== targetWorkspaceKey) return;
+              runtimeGeneration += 1;
+              barrier.clear();
+              decoder.clear();
+              activeSubscriptionId = null;
+              for (const lifecycleListener of lifecycleListeners) {
+                lifecycleListener(event.state);
+              }
+            }) ?? null;
             return () => {
               lifecycleListeners.delete(listener);
               if (lifecycleListeners.size === 0) {

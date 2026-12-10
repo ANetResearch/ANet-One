@@ -1,3 +1,4 @@
+import { createSystemCredentialCipher } from "@anet-one/shared/credential-security";
 /* eslint-disable max-lines -- 测试相关的代码，忽略 */
 import { execFileSync } from "node:child_process";
 import { access, mkdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -5,20 +6,26 @@ import { basename, dirname, join, resolve } from "node:path";
 import {
   isApiKeyAccess,
   type ModelConfig,
+  type ProviderApiType,
   type ProviderConfig,
   type ProviderConfigLayerSnapshot,
-} from "@anet/provider";
+} from "@anet-one/provider";
 import {
   NodePersonalProviderConfigRepository,
   PERSONAL_PROVIDER_CONFIG_FILE_NAME,
-} from "@anet/provider-node";
-import { FIXTURE_FAMILY_B_ID } from "./fixture-provider-ids.js";
+} from "@anet-one/provider-node";
 import {
   TID_COMPOSER_WORKSPACE_TRIGGER,
+  TID_SETTINGS_BACK_BUTTON,
+  TID_SETTINGS_PAGE,
+  TID_SETTINGS_REPLY_LANGUAGE_INPUT,
+  TID_SETTINGS_SECTION_NAV,
+  TID_TASK_SETTINGS_BUTTON,
   TID_V4_SESSION_PANE,
   TID_WORKSPACE_PATH,
-} from "@anet/shared/test-ids";
-import type { AppSettings } from "@anet/shared";
+  testId as composeTestId,
+} from "@anet-one/shared/test-ids";
+import type { AppSettings, Locale } from "@anet-one/shared";
 import { collectWindowsE2EProcessTreePids } from "./e2e-process-cleanup.js";
 import {
   collectE2EWebDriverPageHandleCandidates,
@@ -30,17 +37,17 @@ import { projectSectionSelector } from "./project-sidebar.js";
 
 const DEFAULT_E2E_HOME_DIR = resolve(process.cwd(), ".e2e-home");
 const E2E_HOME_DIR =
-  process.env.ANET_E2E_HOME_DIR?.trim() ||
-  process.env.ANET_DATA_BASE_DIR?.trim() ||
-  process.env.ANET_DESKTOP_HOME_DIR?.trim() ||
+  process.env.ANET_ONE_E2E_HOME_DIR?.trim() ||
+  process.env.ANET_ONE_DATA_BASE_DIR?.trim() ||
+  process.env.ANET_ONE_DESKTOP_HOME_DIR?.trim() ||
   // 修复原因：WDIO worker 环境不稳定时，helper 曾回落到真实 HOME，
   // 导致 provider 诊断和清理读写开发者本机配置，而不是当前 e2e sandbox。
   DEFAULT_E2E_HOME_DIR;
 // Bug 根因：storage profile 回滚删除了该共享根字段，但多个 E2E 仍需定位 CLI 数据。
-// 隔离由测试 HOME 保证，目录名保持生产历史语义 .anet。
+// 隔离由测试 HOME 保证，目录名保持生产历史语义 .anet-one。
 const E2E_STORAGE_ROOT = join(E2E_HOME_DIR, ".anet-one");
 const E2E_APP_DATA_DIR = join(E2E_STORAGE_ROOT, "v2");
-export const DEFAULT_WORKSPACE = join(E2E_HOME_DIR, "ANetProject");
+export const DEFAULT_WORKSPACE = join(E2E_HOME_DIR, "ANetOneProject");
 export const DEFAULT_CONVERSATION_WORKSPACE = join(E2E_STORAGE_ROOT, "workspace", "default");
 const SETTINGS_FILE = join(E2E_APP_DATA_DIR, "setting.json");
 const CREDENTIALS_FILE = join(E2E_APP_DATA_DIR, "credentials.json");
@@ -49,12 +56,6 @@ const CLI_CONFIG_FILE = join(E2E_STORAGE_ROOT, "cli", "config.json");
 const AGENTS_STATE_FILE = join(E2E_APP_DATA_DIR, "agents-state.json");
 const REMOVE_APP_DATA_RETRY_DELAYS_MS = [200, 500, 1000, 2000, 3000];
 const REMOVE_APP_DATA_MAX_ATTEMPTS = REMOVE_APP_DATA_RETRY_DELAYS_MS.length;
-const E2E_USER_PROFILE = {
-  displayName: "ANet E2E",
-  id: "anet-e2e-user",
-  username: "anet-e2e-user",
-};
-
 interface WindowInfo {
   id: number;
   title: string;
@@ -81,7 +82,7 @@ export interface ElectronRendererContentSizeSnapshot {
  * 它只描述测试需要观察的字段，不是 Provider 配置事实源，也不参与运行时装配。
  */
 export interface E2EModelProviderSnapshot {
-  apiFormat: "anthropic-messages" | "openai-chat-completions" | "openai-responses";
+  apiFormat: ProviderApiType;
   apiKey: string;
   apiKeyRequired?: boolean;
   createdAt: number;
@@ -101,7 +102,7 @@ export interface E2EModelProviderSnapshot {
   updatedAt: number;
 }
 
-export type E2EProviderKind = "anthropic" | "openai" | "openai-compatible";
+export type E2EProviderKind = "anthropic" | "openai" | "openai-compatible" | "google";
 export type E2EProviderModality = "text" | "image" | "video" | "audio" | "pdf";
 
 export interface E2EProviderModelSnapshot {
@@ -288,6 +289,37 @@ export async function clickTestIdByWebDriver(
   await element.click();
 }
 
+/**
+ * 从任务页打开设置 → 行为与工具 → 写入回复语言（失焦保存）→ 等落盘 → 返回。
+ * 空串表示清除：setting.json 里不再有 replyLanguage。
+ */
+export async function setReplyLanguageInSettings(value: string) {
+  await clickTestIdByDom(TID_TASK_SETTINGS_BUTTON, {
+    timeout: 15000,
+    timeoutMsg: "没有找到设置入口按钮",
+  });
+  await $(sel(TID_SETTINGS_PAGE)).waitForDisplayed({ timeout: 15000 });
+  await clickTestIdByDom(composeTestId(TID_SETTINGS_SECTION_NAV, "agentBehavior"), {
+    timeout: 15000,
+    timeoutMsg: "设置页没有出现行为与工具分区入口",
+  });
+  // 原生 setter 写值（不触发失焦），再真实 blur：走输入框的失焦保存路径。
+  await setInputValueByTestIdDom(TID_SETTINGS_REPLY_LANGUAGE_INPUT, value, {
+    timeout: 15000,
+    timeoutMsg: "回复语言输入框没有出现",
+  });
+  await browser.execute(() => (document.activeElement as HTMLElement | null)?.blur());
+  const expected = value.trim() || undefined;
+  await browser.waitUntil(async () => (await readSettings()).replyLanguage === expected, {
+    timeout: 15000,
+    timeoutMsg: `回复语言没有写入 setting.json: ${JSON.stringify(value)}`,
+  });
+  await clickTestIdByDom(TID_SETTINGS_BACK_BUTTON, {
+    timeout: 15000,
+    timeoutMsg: "设置页没有返回按钮",
+  });
+}
+
 export async function hoverTestIdByWebDriver(
   testId: string,
   { timeout = 10000, timeoutMsg = `页面没有可悬停的 test id: ${testId}` }: DomTestIdOptions = {},
@@ -309,7 +341,7 @@ export async function setInputValueByTestIdDom(
   // 修复原因：同一类容器坐标异常会让输入框无法通过 WebDriver 聚焦。
   // 这里使用原生 value setter 并派发 input/change/blur，继续走页面保存逻辑。
   // M5：v4 composer 恢复为 Lexical contenteditable——写入改走编辑器挂载的
-  // __anetLexicalInputE2E bridge（驱动真实 editor state，避免 DOM 直改绕过 Lexical）。
+  // __anetOneLexicalInputE2E bridge（驱动真实 editor state，避免 DOM 直改绕过 Lexical）。
   // bridge 由 E2ELexicalInputBridgePlugin 短轮询补挂，可能晚于节点出现，故带重试。
   await waitForTestIdByDom(testId, { timeout, timeoutMsg });
   type SetInputResult = {
@@ -338,13 +370,13 @@ export async function setInputValueByTestIdDom(
           }
           const bridge = (
             element as HTMLElement & {
-              __anetLexicalInputE2E?: {
+              __anetOneLexicalInputE2E?: {
                 focus: () => void;
                 getText: () => string;
                 setText: (text: string) => void;
               };
             }
-          ).__anetLexicalInputE2E;
+          ).__anetOneLexicalInputE2E;
           if (!bridge) {
             return {
               ok: false,
@@ -452,14 +484,14 @@ export async function setInputValueByTestIdDom(
                     document.querySelectorAll<HTMLElement>("[data-testid]"),
                   ).find((item) => item.dataset.testid === currentTestId) as
                     | (HTMLElement & {
-                        __anetLexicalInputE2E?: {
+                        __anetOneLexicalInputE2E?: {
                           focus: () => void;
                           getText: () => string;
                           setText: (text: string) => void;
                         };
                       })
                     | undefined;
-                  const bridge = element?.__anetLexicalInputE2E;
+                  const bridge = element?.__anetOneLexicalInputE2E;
                   if (!element?.isContentEditable || !bridge) {
                     done({ ok: false, reason: "lexical-not-editable" });
                     return;
@@ -535,8 +567,16 @@ export function getE2EAppDataPaths() {
   };
 }
 
+/** 行为断言读取解密值；磁盘格式与损坏值断言继续直接读取原始文件。 */
+export async function readE2ECredentialValue(key: string): Promise<string | undefined> {
+  const record = JSON.parse(await readFile(CREDENTIALS_FILE, "utf8")) as Record<string, string>;
+  const value = record[key];
+  if (value === undefined) return undefined;
+  return createSystemCredentialCipher({ filePath: CREDENTIALS_FILE }).decrypt(value);
+}
+
 export async function clearAppData() {
-  if (process.env.ANET_E2E_DEFER_APP_DATA_CLEANUP === "1") {
+  if (process.env.ANET_ONE_E2E_DEFER_APP_DATA_CLEANUP === "1") {
     // 修复原因：普通 spec 的 after hook 先 app.quit 会抢在 ChromeDriver
     // deleteSession 前销毁 browsing context，导致每个 worker 都支付断连超时。
     // WDIO afterSession 会在进程退出后删除 app data，此处只交还关闭所有权。
@@ -549,7 +589,7 @@ export async function clearAppData() {
 export async function quitElectronAppGracefully() {
   try {
     const result = (await browser.electron.execute((electron) => {
-      if (electron.app.getName() !== "ANet E2E") {
+      if (electron.app.getName() !== "ANet One E2E") {
         return { quit: false, pid: process.pid };
       }
       // 修复原因：clearAppData 常在 spec after 中运行；如果把 app.quit 延迟
@@ -596,7 +636,7 @@ async function removeAppDataWithRetry() {
       if (!isRetryableRemoveError(error) || attempt === REMOVE_APP_DATA_MAX_ATTEMPTS) {
         if (
           !isRetryableRemoveError(error) ||
-          process.env.ANET_E2E_STRICT_APP_DATA_CLEANUP === "1"
+          process.env.ANET_ONE_E2E_STRICT_APP_DATA_CLEANUP === "1"
         ) {
           throw error;
         } else {
@@ -666,7 +706,7 @@ function listWindowsLeftoverE2EProcessPids() {
     return collectWindowsE2EProcessTreePids(output, {
       currentPid: process.pid,
       homeDir: E2E_HOME_DIR,
-      runId: process.env.ANET_E2E_RUN_ID,
+      runId: process.env.ANET_ONE_E2E_RUN_ID,
     });
   } catch {
     return [];
@@ -801,6 +841,9 @@ function mapPersonalProviderKind(provider: ProviderConfig): E2EProviderKind {
       return "anthropic";
     case "openai-responses":
       return "openai";
+    case "google-interactions":
+    case "google-generative-ai":
+      return "google";
     case "openai-chat-completions":
     case null:
     case undefined:
@@ -832,11 +875,45 @@ export async function readModelProvider(
 }
 
 export async function seedSettings(partial: Partial<AppSettings>): Promise<Partial<AppSettings>> {
-  const current = await readSettings();
+  const current: Record<string, unknown> = await readSettings();
+  // setting.json 的真实界面语言优先存在 uiLocale/uiLocalePreference（旧字段只存中英以兼容降级）。
+  // 用例只种旧字段时要清掉上一个用例残留的新字段，否则 app 会按新字段优先读到旧语言。
+  if ("locale" in partial && !("uiLocale" in partial)) delete current.uiLocale;
+  if ("localePreference" in partial && !("uiLocalePreference" in partial)) {
+    delete current.uiLocalePreference;
+  }
   const next = { ...current, ...partial };
   await ensureAppDataDir();
   await writeFile(SETTINGS_FILE, JSON.stringify(next), "utf-8");
   return next;
+}
+
+type E2ELocale = Locale;
+type LocaleTestActions = { getLocale(): E2ELocale; setLocale(locale: E2ELocale): void };
+
+/**
+ * 运行中把界面语言固定为 locale，并等 renderer 生效。
+ * 首帧跟随宿主系统语言：容器、英文系统下是英文，断言中文文案的 spec 必须自己固定语言。
+ * 走真实的 setLocale（写进设置文件）；clearAppData 会清掉它，之后的 case 要重新调用。
+ */
+export async function pinE2ELocale(locale: E2ELocale): Promise<void> {
+  const readLocale = () =>
+    browser.execute(
+      () =>
+        (window as Window & { __testActions?: LocaleTestActions }).__testActions?.getLocale() ??
+        null,
+    );
+  await browser.waitUntil(async () => (await readLocale()) !== null, {
+    timeout: 30000,
+    timeoutMsg: "renderer 没有注册 __testActions，无法固定界面语言",
+  });
+  await browser.execute((next) => {
+    (window as Window & { __testActions?: LocaleTestActions }).__testActions?.setLocale(next);
+  }, locale);
+  await browser.waitUntil(async () => (await readLocale()) === locale, {
+    timeout: 15000,
+    timeoutMsg: `界面语言没有切到 ${locale}`,
+  });
 }
 
 export async function seedCliConfig(
@@ -884,17 +961,12 @@ export async function removeSeededCredentials(keys: string[]): Promise<void> {
 
 export async function seedCredentials(authToken = "mock-token") {
   await ensureAppDataDir();
-  // Bugfix: 登录恢复已经迁移到 OAuth 命名空间；只写旧 auth_token
-  // 会让 e2e 在欢迎页等待 workspace，录制 provider 流之前就失败。
   await writeFile(
     CREDENTIALS_FILE,
     JSON.stringify(
       {
         auth_token: authToken,
-        "oauth:active_provider": FIXTURE_FAMILY_B_ID,
-        [`oauth:${FIXTURE_FAMILY_B_ID}:access_token`]: authToken,
-        [`oauth:${FIXTURE_FAMILY_B_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-        anetjwttoken: authToken,
+        anetonejwttoken: authToken,
       },
       null,
       2,
@@ -937,9 +1009,9 @@ export function probeWorkspaceAppState(
   const workspaceItem =
     (
       window as Window & {
-        __anetTabStoreE2E?: { getState(): { activeWorkspacePath?: string | null } };
+        __anetOneTabStoreE2E?: { getState(): { activeWorkspacePath?: string | null } };
       }
-    ).__anetTabStoreE2E?.getState().activeWorkspacePath === params.expectedPath;
+    ).__anetOneTabStoreE2E?.getState().activeWorkspacePath === params.expectedPath;
   const conversationWorkspaceReady =
     params.expectedPath.replace(/\\/g, "/").endsWith("/.anet-one/workspace/default") &&
     Boolean(document.querySelector(`[data-testid="${params.composerWorkspaceTriggerTestId}"]`));
@@ -997,9 +1069,9 @@ async function isWorkspaceAppVisible(workspacePath: string) {
         if (
           (
             window as Window & {
-              __anetTabStoreE2E?: { getState(): { activeWorkspacePath: string | null } };
+              __anetOneTabStoreE2E?: { getState(): { activeWorkspacePath: string | null } };
             }
-          ).__anetTabStoreE2E?.getState().activeWorkspacePath === expectedPath &&
+          ).__anetOneTabStoreE2E?.getState().activeWorkspacePath === expectedPath &&
           document.querySelector(`[data-testid^="${sessionPanePrefix}-"]`)
         )
           return true;
@@ -1169,6 +1241,7 @@ export async function setCurrentElectronRendererContentSize(
         ok: true as const,
         appliedHeight,
         appliedWidth,
+        scaleFactor: electron.screen.getDisplayMatching(target.getBounds()).scaleFactor,
         zoomFactor: target.webContents.getZoomFactor(),
         snapshot: {
           height: originalHeight,
@@ -1187,9 +1260,12 @@ export async function setCurrentElectronRendererContentSize(
       `当前 WebDriver URL 没有精确匹配 Electron renderer 窗口: ${currentUrl}; candidates=${JSON.stringify(result.candidateUrls)}`,
     );
   }
+  // 根因：Windows 125% 等小数缩放下，窗口尺寸取整后内容区可差 2 像素（实测请求 760x641 得到 642）；
+  // 这不是窗口尺寸没有应用，整数缩放仍按 1 像素核对。
+  const sizeTolerance = Number.isInteger(result.scaleFactor) ? 1 : 2;
   if (
-    Math.abs(result.appliedWidth - width) > 1 ||
-    (height !== undefined && Math.abs(result.appliedHeight - height) > 1)
+    Math.abs(result.appliedWidth - width) > sizeTolerance ||
+    (height !== undefined && Math.abs(result.appliedHeight - height) > sizeTolerance)
   ) {
     await restoreElectronRendererContentSize(result.snapshot);
     throw new Error(
@@ -1454,10 +1530,10 @@ export async function clickAboutMenuItem() {
     const menu = electron.Menu.getApplicationMenu();
     const topMenuLabel = process.platform === "darwin" ? electron.app.name : "Help";
     const topMenu = menu?.items.find((item) => item.label === topMenuLabel);
-    const menuItem = topMenu?.submenu?.items.find((item) => item.label === "About ANet");
+    const menuItem = topMenu?.submenu?.items.find((item) => item.label === "About ANet One");
 
     if (!menuItem) {
-      throw new Error(`未找到 About ANet 菜单项: ${topMenuLabel}`);
+      throw new Error(`未找到 About ANet One 菜单项: ${topMenuLabel}`);
     }
 
     menuItem.click(undefined as never, undefined, undefined as never);

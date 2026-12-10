@@ -6,7 +6,7 @@ import {
   Bot,
   ChevronRight,
   ExternalLink,
-  Loader2,
+  LoaderCircle,
   MessagesSquare,
   RefreshCw,
   Server,
@@ -16,11 +16,17 @@ import {
   Maximize2,
   RotateCcw,
 } from "lucide-react";
-import type { ANetPluginComponentKind, ANetPluginsDescribeResult } from "@anet/shared";
+import type { ANetOnePluginComponentKind, ANetOnePluginsDescribeResult } from "@anet-one/shared";
+import {
+  EXTENSION_GRANTS,
+  normalizeGrants,
+  type ExtensionGrant,
+} from "@anet-one/shared/extension-host";
 import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogTitle, DialogTrigger } from "@/components/ui/dialog.js";
 import { resolvePluginUiSurfaceTitle } from "@/plugin-ui/index.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { ExtensionPermissionsSection } from "@/extension-slots/index.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import { ThemeHeroVisual } from "@/openWorkspacePageThemeHero.js";
@@ -32,11 +38,14 @@ import {
   PluginStoreItemMenu,
   PluginStorePaidPlanBadge,
   PluginStoreOpenUiButton,
+  PluginStoreTrustButton,
+  PluginStoreTrustPendingBadge,
   PluginStoreUpdateButton,
   type PluginStoreActions,
 } from "@/settings/PluginStoreCard.js";
 import {
   isItemBusy,
+  isStoreItemInstallBlocked,
   isTrustedImageUrl,
   isUiPluginItem,
   KNOWN_CATEGORY_LABEL_IDS,
@@ -54,9 +63,9 @@ import type { PluginComponentDisplayGroup } from "@/settings/PluginComponentGrou
 import type { PluginDescribeEntry } from "@/store/pluginManagementStore.js";
 
 // 组件分区顺序与截图一致：MCP 服务器 → 技能 → 命令 → 子智能体 → Hooks。
-const SECTION_ORDER: ANetPluginComponentKind[] = ["mcp", "skill", "command", "agent", "hook"];
+const SECTION_ORDER: ANetOnePluginComponentKind[] = ["mcp", "skill", "command", "agent", "hook"];
 
-const SECTION_TITLE_IDS: Record<ANetPluginComponentKind, string> = {
+const SECTION_TITLE_IDS: Record<ANetOnePluginComponentKind, string> = {
   mcp: "settings.plugins.store.section.mcp",
   skill: "settings.plugins.store.section.skills",
   command: "settings.plugins.store.section.commands",
@@ -65,7 +74,7 @@ const SECTION_TITLE_IDS: Record<ANetPluginComponentKind, string> = {
 };
 
 // 与各资源设置列表共用同一图标语义，避免详情页用近似图标造成识别不一致。
-const SECTION_ICONS: Record<ANetPluginComponentKind, typeof Server> = {
+const SECTION_ICONS: Record<ANetOnePluginComponentKind, typeof Server> = {
   mcp: Server,
   skill: WandSparkles,
   command: Terminal,
@@ -108,7 +117,7 @@ export function PluginStoreDetailView({
   /** 高级折叠区（rootPath/Hook 明细/配置项），仅已安装且有运行时信息时由父级注入。 */
   advanced?: ReactNode;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const displayName = resolveItemDisplayName(item, locale);
   const description = resolveItemDescription(item, locale);
   const heroImage = item.listing?.heroImage;
@@ -143,8 +152,10 @@ export function PluginStoreDetailView({
               {displayName}
             </h1>
             <PluginStorePaidPlanBadge item={item} />
+            <PluginStoreTrustPendingBadge item={item} />
           </div>
           <div className="flex flex-wrap items-center gap-2">
+            <PluginStoreTrustButton item={item} actions={actions} size="lg" />
             <PluginStoreUpdateButton item={item} actions={actions} size="lg" />
             {item.installed ? (
               <>
@@ -194,6 +205,16 @@ export function PluginStoreDetailView({
             {intl.formatMessage({ id: "settings.plugins.store.sourceMissing" })}
           </p>
         ) : null}
+        {isStoreItemInstallBlocked(item) ? (
+          <p
+            data-testid="plugin-store-extension-incompatible"
+            data-plugin-id={item.id}
+            className="flex items-center gap-1.5 text-ui-base text-warning"
+          >
+            <TriangleAlert className="size-3.5 shrink-0" aria-hidden="true" />
+            {intl.formatMessage({ id: "settings.plugins.store.extension.incompatibleHint" })}
+          </p>
+        ) : null}
       </div>
 
       {/* Hero 区：横幅图上垂直堆叠示例提示词胶囊；无图但有提示词 → 纯胶囊列表；两者皆无 → 不渲染。 */}
@@ -207,13 +228,13 @@ export function PluginStoreDetailView({
         />
       ) : null}
 
-      {/* 组件分区：已安装走权威枚举（ANetPluginInfo.components），候选走 plugins/describe 按需拉取。 */}
+      {/* 组件分区：已安装走权威枚举（ANetOnePluginInfo.components），候选走 plugins/describe 按需拉取。 */}
       {componentsLoading ? (
         <div
           className="flex items-center gap-2 py-2 text-ui-base text-foreground-subtle"
           data-testid="plugin-store-components-loading"
         >
-          <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+          <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
           <span>
             {intl.formatMessage({ id: "settings.plugins.marketplace.componentsLoading" })}
           </span>
@@ -241,6 +262,14 @@ export function PluginStoreDetailView({
 
       {/* 信息区：listing 优先，manifest（运行时/describe）回退；无值整行省略（ADR-0001）。 */}
       <InfoSection item={item} describeMetadata={describeMetadata} />
+
+      {/* 扩展的会话权限（§17.7）：清单声明或已授予时才渲染；只在桌面本机 Host 有授权门面。
+          未安装时同一位置是安装前的扩展说明（plugin-publishing.md §4.4），只看目录的扩展摘要。 */}
+      {item.installed ? (
+        <ExtensionPermissionsSection pluginId={item.id} />
+      ) : (
+        <PluginStoreExtensionNotice item={item} />
+      )}
 
       {isUiPluginItem(item) ? (
         <section data-testid="plugin-store-ui-capability" className="space-y-2">
@@ -284,7 +313,7 @@ function HeroSection({
   heroImage: string | undefined;
   onUsePrompt: (item: StorePluginItem, prompt: string) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [heroFailed, setHeroFailed] = useState(false);
   const [previewOpen, setPreviewOpen] = useState(false);
   const showHeroImage = isTrustedImageUrl(heroImage) && !heroFailed;
@@ -370,7 +399,7 @@ function HeroSection({
 }
 
 function ComponentSection({ group }: { group: PluginComponentDisplayGroup }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const Icon = SECTION_ICONS[group.kind];
   return (
     <section data-testid="plugin-store-component-section" data-component-kind={group.kind}>
@@ -411,9 +440,9 @@ function InfoSection({
   describeMetadata,
 }: {
   item: StorePluginItem;
-  describeMetadata: ANetPluginsDescribeResult["metadata"];
+  describeMetadata: ANetOnePluginsDescribeResult["metadata"];
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const platform = useOptionalPlatform();
   const listing = item.listing;
   const developer = listing?.author ?? item.info?.author ?? describeMetadata?.author;
@@ -524,7 +553,7 @@ function pickHttpsUrl(...candidates: Array<string | undefined>): string | undefi
 
 /** 高级折叠区外壳：详情页底部的「更多详情」，内容由父级注入（rootPath/Hook 明细/配置）。 */
 export function PluginStoreAdvancedSection({ children }: { children: ReactNode }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <details
       className="group/advanced border-t border-border pt-4"
@@ -539,5 +568,77 @@ export function PluginStoreAdvancedSection({ children }: { children: ReactNode }
       </summary>
       <div className="mt-3 space-y-3">{children}</div>
     </details>
+  );
+}
+
+const KNOWN_GRANTS: readonly string[] = EXTENSION_GRANTS;
+
+function isKnownGrant(grant: string): grant is ExtensionGrant {
+  return KNOWN_GRANTS.includes(grant);
+}
+
+/**
+ * 安装前的扩展说明（docs/plugins/plugin-publishing.md §4.4）：只看目录的扩展摘要，兼容与不兼容都显示。
+ * 档位先按会话档位链收窄，用授权门面的档位名；完全访问另起一行，用授权对话框的原文。
+ * App 不认识的档位显示原文，不藏起来。已安装的插件显示「权限」区块，不显示这一区。
+ */
+function PluginStoreExtensionNotice({ item }: { item: StorePluginItem }) {
+  const { intl } = useANetOneIntl();
+  const summary = item.listing?.extensionSummary;
+  if (item.installed || !summary) return null;
+  const known = summary.grants.filter(isKnownGrant);
+  const grants: string[] = [
+    ...normalizeGrants(known),
+    ...new Set(summary.grants.filter((grant) => !isKnownGrant(grant))),
+  ];
+  const fullAccess = known.includes("sessions.fullAccess");
+  return (
+    <section data-testid="plugin-store-extension-notice" data-plugin-id={item.id}>
+      <div className="border-b border-border pb-2">
+        <h2 className="text-ui-lg font-semibold text-foreground">
+          {intl.formatMessage({ id: "settings.plugins.store.extension.title" })}
+        </h2>
+      </div>
+      <p className="mt-3 text-ui-base text-foreground">
+        {intl.formatMessage({ id: "settings.plugins.store.extension.description" })}
+      </p>
+      <h3 className="mt-3 text-ui-base font-medium text-foreground">
+        {intl.formatMessage({ id: "settings.plugins.store.extension.grantsTitle" })}
+      </h3>
+      {grants.length === 0 ? (
+        <p
+          data-testid="plugin-store-extension-no-grants"
+          className="mt-1 text-ui-base text-foreground-subtle"
+        >
+          {intl.formatMessage({ id: "settings.plugins.store.extension.noGrants" })}
+        </p>
+      ) : (
+        <ul className="mt-1 space-y-1">
+          {grants.map((grant) => (
+            <li
+              key={grant}
+              data-testid="plugin-store-extension-grant"
+              data-grant={grant}
+              className="text-ui-base text-foreground-subtle"
+            >
+              {isKnownGrant(grant)
+                ? intl.formatMessage({ id: `extensions.grants.tier.${grant}` })
+                : grant}
+            </li>
+          ))}
+        </ul>
+      )}
+      {fullAccess ? (
+        <p
+          data-testid="plugin-store-extension-full-access"
+          className="mt-3 rounded-lg bg-warning-surface px-3 py-2 text-ui-base text-warning-surface-foreground"
+        >
+          {intl.formatMessage({ id: "extensions.grants.dialog.fullAccessBody" })}
+        </p>
+      ) : null}
+      <p className="mt-2 text-ui-sm text-foreground-subtle">
+        {intl.formatMessage({ id: "settings.plugins.store.extension.consentNote" })}
+      </p>
+    </section>
   );
 }

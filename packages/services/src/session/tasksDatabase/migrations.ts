@@ -1,16 +1,16 @@
 import { TASK_GROUP_ADMISSIONS_SQL } from "#src/task-groups/migration-v6.js";
 import { basename, dirname, join } from "node:path";
 import { createHash } from "node:crypto";
-import { databaseMigrationIdSchema, type DatabaseMigrationFacts } from "@anet/shared";
+import { databaseMigrationIdSchema, type DatabaseMigrationFacts } from "@anet-one/shared";
 import type { DatabaseSync } from "node:sqlite";
-import { sqliteMigrations, type SqliteMigration } from "@anet/shared/sqlite-migrations";
+import { sqliteMigrations, type SqliteMigration } from "@anet-one/shared/sqlite-migrations";
 import {
   AUTOMATION_SCHEMA,
   OFF_PEAK_SCHEMA,
   TASK_INDEX_SCHEMA,
 } from "#src/session/tasksDatabase/schema-v1.js";
 import { importLegacyAutomationSelections } from "#src/session/tasksDatabase/provider-selection-v2.js";
-import { LEGACY_OFFICIAL_MODEL_SELECTION_MIGRATION_SQL } from "#src/session/tasksDatabase/legacy-official-model-selection-v3.js";
+import { OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL } from "#src/session/tasksDatabase/official-model-id-case-v3.js";
 import { CONTROLLER_REMOTE_SCHEMA_SQL } from "#src/session/tasksDatabase/controller-remote-schema-v4.js";
 import {
   adoptSourceServerWorkspaceSchema,
@@ -90,11 +90,11 @@ const definitions = [
     checksumInput: ["legacy-automation-selection-v1", "no-provider-for-legacy-off-peak-v1"],
   },
   {
-    id: "0003_legacy_official_model_selection",
+    // 迁移 id 已写入数据库迁移账本，必须保持原值。
+    id: "0003_official_glm_selection",
     touchedTables: ["automations"],
-    // SQL 已置空(原因见 legacy-official-model-selection-v3.ts),这里不再执行任何语句。
-    apply: () => {},
-    checksumInput: [LEGACY_OFFICIAL_MODEL_SELECTION_MIGRATION_SQL],
+    apply: (db: DatabaseSync) => db.exec(OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL),
+    checksumInput: [OFFICIAL_MODEL_ID_CASE_MIGRATION_SQL],
   },
   {
     id: "0004_project_execution_scopes",
@@ -118,6 +118,25 @@ const definitions = [
     touchedTables: ["task_group_admissions"],
     checksumInput: [TASK_GROUP_ADMISSIONS_SQL],
     apply: (db: DatabaseSync) => db.exec(TASK_GROUP_ADMISSIONS_SQL),
+  },
+  {
+    id: "0007_task_permanent_deletion",
+    touchedTables: ["task_purge"],
+    checksumInput: ["task-permanent-deletion-v1"],
+    apply: (db: DatabaseSync) =>
+      db.exec(`
+      CREATE TABLE task_purge (
+        workspace_key TEXT NOT NULL, task_id TEXT NOT NULL,
+        state TEXT NOT NULL CHECK(state IN ('pending','deleted')),
+        PRIMARY KEY(workspace_key,task_id)
+      );
+      CREATE TRIGGER task_purge_restore_guard BEFORE UPDATE OF archived ON tasks
+      WHEN new.archived=0 AND EXISTS(SELECT 1 FROM task_purge WHERE workspace_key=new.workspace_key AND task_id=new.task_id)
+      BEGIN SELECT RAISE(ABORT, 'task.permanent-deletion-pending'); END;
+      CREATE TRIGGER task_purge_insert_guard BEFORE INSERT ON tasks
+      WHEN EXISTS(SELECT 1 FROM task_purge WHERE workspace_key=new.workspace_key AND task_id=new.task_id AND state='deleted')
+      BEGIN SELECT RAISE(ABORT, 'task.permanently-deleted'); END;
+    `),
   },
 ] as const;
 

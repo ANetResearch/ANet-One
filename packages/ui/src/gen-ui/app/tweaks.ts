@@ -6,7 +6,7 @@ import {
   type GenUiTweakAnnotation,
   type GenUiTweak,
   type GenUiTweakValues,
-} from "@anet/shared/gen-ui";
+} from "@anet-one/shared/gen-ui";
 
 type Registration = Extract<GenUiTweakMessage, { type: "register" | "update" }>;
 

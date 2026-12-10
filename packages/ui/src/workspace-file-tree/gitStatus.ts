@@ -1,4 +1,4 @@
-import type { IGitService } from "@anet/services";
+import type { IGitService } from "@anet-one/services";
 import {
   buildWorkspaceFileGitStatusByPath,
   isWorkspaceFileTreeGitStatusAvailable,

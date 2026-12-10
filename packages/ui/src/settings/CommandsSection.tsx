@@ -2,10 +2,10 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
-import type { CommandConfig, UserCommand, ANetCommand } from "@anet/shared";
-import type { IServiceAccessor } from "@anet/services";
-import { isPluginCommand, isUserCommand, ANET_COMMAND_AGENT_SOURCE } from "@anet/shared";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { CommandConfig, UserCommand, ANetOneCommand } from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import { isPluginCommand, isUserCommand, ANET_ONE_COMMAND_AGENT_SOURCE } from "@anet-one/shared";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useCommands } from "@/hooks/useCommands.js";
@@ -66,7 +66,7 @@ export function CommandsSection({
   unscopedServices,
   cacheAuthorityKey,
 }: CommandsSectionProps) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const confirmDialog = useConfirmDialog();
 
   const currentWorkspaceKey = workspaceIdentity?.trim() || workspacePath || "";
@@ -196,7 +196,7 @@ export function CommandsSection({
         } else {
           await formServices.commandsService.writeCommandFile({
             config,
-            agentSource: ANET_COMMAND_AGENT_SOURCE,
+            agentSource: ANET_ONE_COMMAND_AGENT_SOURCE,
             storageLevel,
             workspacePath: targetWorkspacePath,
           });
@@ -234,7 +234,7 @@ export function CommandsSection({
   );
 
   const handleDelete = useCallback(
-    async (command: ANetCommand) => {
+    async (command: ANetOneCommand) => {
       if (!isEditableUserCommand(command)) {
         return;
       }
@@ -267,7 +267,7 @@ export function CommandsSection({
   );
 
   const handleToggle = useCallback(
-    async (command: ANetCommand, enabled: boolean) => {
+    async (command: ANetOneCommand, enabled: boolean) => {
       if (!isUserCommand(command)) {
         return;
       }
@@ -287,7 +287,7 @@ export function CommandsSection({
   );
 
   const handleEdit = useCallback(
-    (command: ANetCommand) => {
+    (command: ANetOneCommand) => {
       if (!isEditableUserCommand(command)) {
         return;
       }
@@ -358,7 +358,7 @@ export function CommandsSection({
   const directInstalledCommandCount = scopedCommands.filter(isUserCommand).length;
   const hideInstalledGroup = Boolean(searchQuery.trim()) && groupedCommands.local.length === 0;
 
-  const renderCommandList = (items: ANetCommand[]) => (
+  const renderCommandList = (items: ANetOneCommand[]) => (
     <SettingsResourceList
       items={items}
       getKey={(command) => command.id}
@@ -423,7 +423,7 @@ export function CommandsSection({
 
           <CommandForm
             initial={editingCommand ?? undefined}
-            agentSource={editingCommand?.agentSource ?? ANET_COMMAND_AGENT_SOURCE}
+            agentSource={editingCommand?.agentSource ?? ANET_ONE_COMMAND_AGENT_SOURCE}
             scopeKey={formScopeKey}
             workspaceTabs={workspaceTabs}
             onScopeKeyChange={handleFormScopeKeyChange}

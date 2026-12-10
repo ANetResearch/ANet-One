@@ -119,7 +119,10 @@ for (const width of [390, 1200])
         const popover = page.getByTestId("conversation-share-selection-preflight-popover");
         await popover.waitFor();
         const text = await popover.innerText();
-        assert.match(text, locale === "zh-CN" ? /请先登录 ANet/ : /Sign in to ANet before sharing/);
+        assert.match(
+          text,
+          locale === "zh-CN" ? /请先登录 ANetOne/ : /Sign in to ANet One before sharing/,
+        );
         assert.match(text, locale === "zh-CN" ? /暂时无法检查分享/ : /Unable to check this share/);
         assert.doesNotMatch(
           text,

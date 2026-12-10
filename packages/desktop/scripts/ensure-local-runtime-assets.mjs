@@ -1,4 +1,5 @@
 #!/usr/bin/env node
+import { isRuntimeHostReady } from "../../../scripts/build-windows-runtime-host.mjs";
 
 import { existsSync, rmSync } from "node:fs";
 import { join, resolve } from "node:path";
@@ -14,7 +15,9 @@ import { getTargetPlatform } from "./target-platform.mjs";
 const desktopRoot = resolve(import.meta.dirname, "..");
 const target = getTargetPlatform();
 const bundledToolsRoot = join(desktopRoot, "bundled-tools", target.key);
-const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+// 用裸 `pnpm`：runCommand 在 Windows 上对它开 shell，由 cmd.exe 解析 .cmd shim 或独立 pnpm.exe；
+// 写死 `pnpm.cmd` 会让只装了 pnpm.exe 的机器在 pre-dev 补资源时找不到命令。
+const pnpmCommand = "pnpm";
 const nativeSearchReleasePlan = resolveNativeSearchReleasePlan({
   platform: target.os,
   arch: target.arch,
@@ -29,8 +32,8 @@ const nativeSearchBuildPlan = nativeSearchReleasePlan.enabled
 // Windows Chrome 导入入口未启用，默认 dev 启动不应把可选 helper 当成本地必需资源。
 // 显式 opt-in 时继续沿用原有按需构建，避免删除未来恢复所需代码。
 const shouldRequireWindowsBrowserImportHelper =
-  target.os === "win32" && process.env.ANET_ENABLE_WINDOWS_BROWSER_IMPORT === "1";
-// CUA 权限浮窗靠 anet-window-bounds 读系统设置窗口 bounds 才能吸附。该 Swift 产物被
+  target.os === "win32" && process.env.ANET_ONE_ENABLE_WINDOWS_BROWSER_IMPORT === "1";
+// CUA 权限浮窗靠 anet-one-window-bounds 读系统设置窗口 bounds 才能吸附。该 Swift 产物被
 // .gitignore 排除（仓库卫生门禁禁产物入库），生产链 prepare:runtime-assets 会在 darwin 上编它，
 // dev 链也必须 ensure —— 新 checkout、换 worktree 或清过 resources 后二进制缺失，watcher spawn
 // ENOENT 后 fail-open：浮窗照常显示、只是不再跟随系统设置窗口，且全程无报错，问题只能靠翻日志发现。
@@ -70,6 +73,18 @@ function isNativeSearchReady() {
 }
 
 const REQUIRED_LOCAL_RUNTIME_ASSETS = [
+  ...(target.os === "win32"
+    ? [
+        {
+          label: "Windows runtime host",
+          script: "prepare:windows-runtime-host",
+          isReady: () =>
+            isRuntimeHostReady(join(bundledToolsRoot, "runtime-host"), target.arch, {
+              withUpdateSignature: true,
+            }),
+        },
+      ]
+    : []),
   ...(nativeSearchReleasePlan.enabled
     ? [
         {
@@ -85,7 +100,24 @@ const REQUIRED_LOCAL_RUNTIME_ASSETS = [
           label: "Windows browser import helper",
           script: "prepare:browser-import-helper",
           isReady: () =>
-            existsSync(join(bundledToolsRoot, "browser-import", "anet-browser-import-helper.exe")),
+            existsSync(join(bundledToolsRoot, "browser-import", "anet-one-browser-import-helper.exe")),
+        },
+      ]
+    : []),
+  ...(target.os === "win32"
+    ? [
+        {
+          // 预装工具的 Windows 入口都由这个 shim 提供；缺失时入口无法写入。
+          label: "Windows preinstalled entry shim",
+          script: "prepare:preinstalled-entry-shim",
+          isReady: () =>
+            existsSync(
+              join(
+                bundledToolsRoot,
+                "preinstalled-entry-shim",
+                "anet-one-preinstalled-entry-shim.exe",
+              ),
+            ),
         },
       ]
     : []),
@@ -95,7 +127,9 @@ const REQUIRED_LOCAL_RUNTIME_ASSETS = [
           label: "macOS window bounds helper",
           script: "prepare:macos-window-bounds",
           isReady: () =>
-            existsSync(join(desktopRoot, "resources", "macos-window-bounds", "anet-window-bounds")),
+            existsSync(
+              join(desktopRoot, "resources", "macos-window-bounds", "anet-one-window-bounds"),
+            ),
         },
       ]
     : []),

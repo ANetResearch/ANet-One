@@ -1,5 +1,5 @@
 import { memo, useCallback, useState, useSyncExternalStore } from "react";
-import type { WorkspaceMcpAdmissionSnapshotState } from "@anet/shared/anet-protocol-v4";
+import type { WorkspaceMcpAdmissionSnapshotState } from "@anet-one/shared/anet-one-protocol-v4";
 import { getWorkspaceKey } from "@/lib/workspaceKey.js";
 import {
   TID_V4_WORKSPACE_MCP_PENDING_TRIGGER,
@@ -12,11 +12,11 @@ import {
   TID_V4_WORKSPACE_HOOK_PENDING_UNREAD,
   TID_V4_WORKSPACE_HOOK_PENDING_DISMISS,
   TID_V4_WORKSPACE_HOOK_PENDING_REVIEW,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Anchor, Cable } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   setPendingSettingsSectionIntent,
   setPendingSettingsPluginIntent,
@@ -57,6 +57,8 @@ export interface WorkspaceHookPendingIndicatorProps {
   sessionId: string;
   workspacePath: string;
   workspaceIdentity?: string;
+  /** 受管 worktree 任务的会话 cwd；普通任务为 undefined。 */
+  worktreeCwd?: string;
   admission: WorkspaceHookAdmissionInfo | null;
 }
 
@@ -65,9 +67,10 @@ export const WorkspaceHookPendingIndicator = memo(function WorkspaceHookPendingI
   sessionId,
   workspacePath,
   workspaceIdentity,
+  worktreeCwd,
   admission,
 }: WorkspaceHookPendingIndicatorProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const openSettingsTab = useOptionalTabStore((state) => state.openSettingsTab);
   const commandBindings = useWorkspaceHookReviewStore((state) => state.commandBindings);
   const [open, setOpen] = useState(false);
@@ -83,7 +86,16 @@ export const WorkspaceHookPendingIndicator = memo(function WorkspaceHookPendingI
   const handleReview = useCallback(() => {
     setOpen(false);
     // 两行式打开设置页：设置 intent 再 open tab（仿 V4ComposerToolbar 的 handleOpenModelProviderSettings）
-    setPendingSettingsSectionIntent("hooks");
+    // ZP-20261110-06：worktree 任务的 Hook 从会话 cwd 发现，只传 section 时设置页按项目目录
+    // 发现，看不到 worktree 中待审核的声明。带上项目范围与 cwd，设置页按 cwd 发现（D23）。
+    setPendingSettingsSectionIntent("hooks", {
+      ...(worktreeCwd
+        ? {
+            pluginScopeKey: getWorkspaceKey(workspacePath, workspaceIdentity),
+            hookWorkspacePath: worktreeCwd,
+          }
+        : {}),
+    });
     openSettingsTab?.();
 
     // 通过 command binding 发送 requestWorkspaceHookReview 命令。
@@ -113,7 +125,15 @@ export const WorkspaceHookPendingIndicator = memo(function WorkspaceHookPendingI
         });
       });
     }
-  }, [admission, commandBindings, openSettingsTab, sessionId, workspaceIdentity, workspacePath]);
+  }, [
+    admission,
+    commandBindings,
+    openSettingsTab,
+    sessionId,
+    workspaceIdentity,
+    workspacePath,
+    worktreeCwd,
+  ]);
 
   const handleDismiss = useCallback(() => {
     if (admission) {
@@ -154,7 +174,7 @@ export const WorkspaceHookPendingIndicator = memo(function WorkspaceHookPendingI
             <span
               data-testid={TID_V4_WORKSPACE_HOOK_PENDING_UNREAD}
               aria-hidden="true"
-              className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-brand"
+              className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-workspace-admission-unread"
             />
           ) : null}
         </Button>
@@ -203,7 +223,7 @@ export const WorkspaceMcpPendingIndicator = memo(function WorkspaceMcpPendingInd
   workspaceIdentity?: string;
   admission: WorkspaceMcpAdmissionSnapshotState;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const openSettingsTab = useOptionalTabStore((state) => state.openSettingsTab);
   const [open, setOpen] = useState(false);
   const workspaceKey = getWorkspaceKey(workspacePath, workspaceIdentity);
@@ -246,7 +266,7 @@ export const WorkspaceMcpPendingIndicator = memo(function WorkspaceMcpPendingInd
             <span
               data-testid={TID_V4_WORKSPACE_MCP_PENDING_UNREAD}
               aria-hidden="true"
-              className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-brand"
+              className="pointer-events-none absolute right-0.5 top-0.5 size-1.5 rounded-full bg-workspace-admission-unread"
             />
           ) : null}
         </Button>

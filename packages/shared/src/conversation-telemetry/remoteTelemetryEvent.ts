@@ -20,31 +20,3 @@ export type RemoteConversationTelemetryEvent = z.infer<
   typeof remoteConversationTelemetryEventSchema
 >;
 
-/** 同一 Source 的多个 Host relay 可广播同一结果，PC 最终出站必须合并。 */
-export function createRemoteConversationTelemetryDispatcher(
-  send: (event: RemoteConversationTelemetryEvent) => Promise<void>,
-  trackPendingReport: (report: Promise<void>) => Promise<void>,
-) {
-  const delivered = new Set<string>();
-  const maxDelivered = 10_000;
-  let tail = Promise.resolve();
-  return (event: RemoteConversationTelemetryEvent): Promise<void> => {
-    const key = JSON.stringify([
-      event.talkId,
-      event.messageId,
-      event.elementName,
-      event.elementName === "agent_step" ? event.eventExtraDetail.step_id : "",
-    ]);
-    if (delivered.has(key)) return tail;
-    delivered.add(key);
-    if (delivered.size > maxDelivered) delivered.delete(delivered.values().next().value!);
-    const delivery = tail
-      .then(() => send(event))
-      .catch(() => {
-        delivered.delete(key);
-      });
-    // 排队时同步登记完整投递；只在 send 内登记会让退出 drain 漏掉尚未发送的事件。
-    tail = trackPendingReport(delivery);
-    return tail;
-  };
-}

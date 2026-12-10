@@ -1,10 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { DatabaseSync } from "node:sqlite";
-import {
-  CRON_DEFAULT_GROUP_ID,
-  OFF_PEAK_DEFAULT_GROUP_ID,
-  resolveWorkspaceKey,
-} from "@anet/shared";
+import { CRON_DEFAULT_GROUP_ID, resolveWorkspaceKey } from "@anet-one/shared";
 import type {
   GroupNode,
   GroupTaskFact,
@@ -284,21 +280,20 @@ export class TaskGroupRepository {
               .run(key, order, now, now);
           }
         }
-        const systemKind = task.cronAutomationId ? "cron" : task.offPeakTaskId ? "off-peak" : null;
-        if (systemKind && admission.system_kind === null) {
+        if (task.cronAutomationId && admission.system_kind === null) {
           this.db
             .prepare(
               "UPDATE task_group_admissions SET system_kind=? WHERE workspace_key=? AND task_id=?",
             )
-            .run(systemKind, workspaceKey, task.taskId);
+            .run("cron", workspaceKey, task.taskId);
           // 首次类型确认才入组；不能把读列表变成重复覆盖用户整理的“自愈”。
           if (!admission.user_organized && !task.archived && !this.parent(task)) {
-            const id = systemKind === "cron" ? CRON_DEFAULT_GROUP_ID : OFF_PEAK_DEFAULT_GROUP_ID;
+            const id = CRON_DEFAULT_GROUP_ID;
             if (!this.hasGroup(id)) {
               const now = this.now();
               this.db
                 .prepare("INSERT INTO task_groups VALUES(?,?,?,?,?)")
-                .run(id, systemKind, systemKind === "cron" ? "blue" : "purple", now, now);
+                .run(id, "cron", "blue", now, now);
               this.writeOrder(
                 [
                   { type: "group", key: id },

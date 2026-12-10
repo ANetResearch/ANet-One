@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useRef } from "react";
-import type { ISourceServerManagementService } from "@anet/services";
-import type { RemoteTarget, SourceServerManagementSnapshot } from "@anet/shared";
+import type { ISourceServerManagementService } from "@anet-one/services";
+import type { RemoteTarget, SourceServerManagementSnapshot } from "@anet-one/shared";
 import { dismissToast, toast, type ToastOptions } from "@/components/ui/toast.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { findSourceServerUpgradeProfileId } from "@/lib/remoteConnectionWizard.js";
 import {
   getSourceServerForceUpdateDescription,
@@ -280,7 +280,7 @@ export function useSourceServerUpdateNotifications(options: {
     connectionTargetRef.current = target;
     controllerRef.current?.refresh();
   }, []);
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const confirmDialog = useConfirmDialog();
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
   useEffect(() => {

@@ -14,14 +14,14 @@ const { loadBuiltinProviderConfig } = await import(
 const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
   pathToFileURL(resolve(import.meta.dirname, "../../scripts/build-time-config.mjs")).href
 );
-// 构建期可选能力（ARMS、事件上报、自动更新），见 docs/desktop/build-time-optional-capabilities.md
+// 构建期可选能力（自动更新），见 docs/desktop/build-time-optional-capabilities.md
 const buildTimeConfigDefines = createBuildTimeConfigDefines(
   await resolveBuildTimeConfig(process.env),
 );
 
 const buildMetadata = getBuildMetadata();
 
-function resolveANetEnv(value: string | undefined): "test" | "production" {
+function resolveANetOneEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
@@ -43,21 +43,19 @@ function loadEnvFiles(): Record<string, string> {
     }
   }
   // 真实环境变量优先级最高
-  if (process.env.ANET_ENV) vars.ANET_ENV = process.env.ANET_ENV;
-  if (process.env.ANET_BASE_URL) vars.ANET_BASE_URL = process.env.ANET_BASE_URL;
-  if (process.env.VITE_ANET_BASE_URL) vars.VITE_ANET_BASE_URL = process.env.VITE_ANET_BASE_URL;
-  // 上游在这里还透传厂商 OAuth 的 origin/client_id 与业务 API 地址。厂商 provider 已移除,
-  // 这些键不再有消费方,因此不再透传 —— 留着只会让构建产物带上一组永远为空的定义。
+  if (process.env.ANET_ONE_ENV) vars.ANET_ONE_ENV = process.env.ANET_ONE_ENV;
+  if (process.env.ANET_ONE_BASE_URL) vars.ANET_ONE_BASE_URL = process.env.ANET_ONE_BASE_URL;
+  if (process.env.VITE_ANET_ONE_BASE_URL) vars.VITE_ANET_ONE_BASE_URL = process.env.VITE_ANET_ONE_BASE_URL;
   if (process.env.CDN_DOMAIN) vars.CDN_DOMAIN = process.env.CDN_DOMAIN;
   if (process.env.OSS_PATH_PREFIX) vars.OSS_PATH_PREFIX = process.env.OSS_PATH_PREFIX;
   return vars;
 }
 
 const env = loadEnvFiles();
-const { environment: anetEnv } = await loadBuiltinProviderConfig();
-// 安装包身份与后端环境分轴：ANET_PREVIEW_IDENTITY=1 让生产后端的构建仍以 ANet Preview 身份打包运行。
-const anetProductFlavor = resolveDesktopProductFlavor({ ...process.env, ANET_ENV: anetEnv });
-console.log(`[tsup] ANET_ENV=${anetEnv} ANET_PRODUCT_FLAVOR=${anetProductFlavor}`);
+const { environment: anetOneEnv } = await loadBuiltinProviderConfig();
+// 安装包身份与后端环境分轴：ANET_ONE_PREVIEW_IDENTITY=1 让生产后端的构建仍以 ANet One Preview 身份打包运行。
+const anetOneProductFlavor = resolveDesktopProductFlavor({ ...process.env, ANET_ONE_ENV: anetOneEnv });
+console.log(`[tsup] ANET_ONE_ENV=${anetOneEnv} ANET_ONE_PRODUCT_FLAVOR=${anetOneProductFlavor}`);
 
 function parseCsvEnv(value: string | undefined): string[] {
   return (value ?? "")
@@ -87,9 +85,10 @@ export function resolveBuildRemoteCdnReleaseRoots(runtimeEnv: Record<string, str
 export function resolveBuildPackagedAgentTelemetryEnv(
   runtimeEnv: Record<string, string | undefined>,
 ): Record<string, string> {
-  const endpoint = runtimeEnv.ANET_PACKAGED_AGENT_OTEL_ENDPOINT?.trim();
-  const headers = runtimeEnv.ANET_PACKAGED_AGENT_OTEL_HEADERS?.trim();
-  const serviceName = runtimeEnv.ANET_PACKAGED_AGENT_OTEL_SERVICE_NAME?.trim() || "anet-cli-agent";
+  const endpoint = runtimeEnv.ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT?.trim();
+  const headers = runtimeEnv.ANET_ONE_PACKAGED_AGENT_OTEL_HEADERS?.trim();
+  const serviceName =
+    runtimeEnv.ANET_ONE_PACKAGED_AGENT_OTEL_SERVICE_NAME?.trim() || "anet-one-cli-agent";
 
   if (!endpoint && !headers) {
     if (
@@ -102,37 +101,37 @@ export function resolveBuildPackagedAgentTelemetryEnv(
   }
   if (!endpoint || !headers) {
     throw new Error(
-      "ANET_PACKAGED_AGENT_OTEL_ENDPOINT and ANET_PACKAGED_AGENT_OTEL_HEADERS must be configured together",
+      "ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT and ANET_ONE_PACKAGED_AGENT_OTEL_HEADERS must be configured together",
     );
   }
   if (endpoint.length > 2_048) {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_ENDPOINT exceeds 2048 characters");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT exceeds 2048 characters");
   }
   if (headers.length > 8_192 || /[\r\n]/u.test(headers)) {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_HEADERS is invalid");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_HEADERS is invalid");
   }
   if (!/^[A-Za-z0-9._:-]{1,128}$/u.test(serviceName)) {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_SERVICE_NAME is invalid");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_SERVICE_NAME is invalid");
   }
 
   let parsedEndpoint: URL;
   try {
     parsedEndpoint = new URL(endpoint);
   } catch {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_ENDPOINT must be a valid HTTP(S) URL");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT must be a valid HTTP(S) URL");
   }
   if (
     !["http:", "https:"].includes(parsedEndpoint.protocol) ||
     parsedEndpoint.username ||
     parsedEndpoint.password
   ) {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_ENDPOINT must be a valid HTTP(S) URL");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT must be a valid HTTP(S) URL");
   }
   if (
-    resolveANetEnv(runtimeEnv.ANET_ENV) === "production" &&
+    resolveANetOneEnv(runtimeEnv.ANET_ONE_ENV) === "production" &&
     parsedEndpoint.protocol !== "https:"
   ) {
-    throw new Error("ANET_PACKAGED_AGENT_OTEL_ENDPOINT must use HTTPS in production");
+    throw new Error("ANET_ONE_PACKAGED_AGENT_OTEL_ENDPOINT must use HTTPS in production");
   }
 
   return {
@@ -141,7 +140,7 @@ export function resolveBuildPackagedAgentTelemetryEnv(
     OTEL_SERVICE_NAME: serviceName,
     // 只有打进正式 Desktop 安装包的 Agent 才能由构建链可信判定为 packaged；
     // source/development_bundle 不在运行时猜测，未显式注入时保持 unknown。
-    ANET_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
+    ANET_ONE_TELEMETRY_RUNTIME_DISTRIBUTION: "packaged",
   };
 }
 
@@ -149,7 +148,7 @@ export function resolveDesktopTsupBundleSecurityOptions(
   runtimeEnv: Record<string, string | undefined> = process.env,
 ) {
   const isProduction = runtimeEnv.NODE_ENV === "production";
-  const isE2ECoverageBuild = runtimeEnv.ANET_E2E_COVERAGE === "1";
+  const isE2ECoverageBuild = runtimeEnv.ANET_ONE_E2E_COVERAGE === "1";
   return {
     // 发布包的 main/host/preload 之前没有随 NODE_ENV=production 压缩，
     // 产物保留大量源码注释与格式化换行，增加逆向和内部实现暴露风险。
@@ -175,25 +174,31 @@ export function applyDesktopTsupEsbuildSecurityOptions(options: DesktopTsupEsbui
 
 const desktopTsupBundleSecurityOptions = resolveDesktopTsupBundleSecurityOptions();
 
+export function resolvePreinstalledToolsTestBuild(
+  env: Record<string, string | undefined>,
+): boolean {
+  return env.VITE_ANET_ONE_E2E_STORE_BRIDGE === "1";
+}
+
 function createSharedDefines() {
   return {
-    __ANET_VERSION__: JSON.stringify(buildMetadata.appVersion),
-    __ANET_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
-    __ANET_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
-    __ANET_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
-    __ANET_ENV__: JSON.stringify(anetEnv),
-    __ANET_PRODUCT_FLAVOR__: JSON.stringify(anetProductFlavor),
+    __ANET_ONE_PREINSTALL_TEST_BUILD__: JSON.stringify(resolvePreinstalledToolsTestBuild(process.env)),
+    __ANET_ONE_VERSION__: JSON.stringify(buildMetadata.appVersion),
+    __ANET_ONE_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
+    __ANET_ONE_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
+    __ANET_ONE_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
+    __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
+    __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify(anetOneProductFlavor),
     ...buildTimeConfigDefines,
     // Computer Use Helper build identity — helperInstaller 读它决定下载哪个 Helper bundle。
-    // 缺失时 installer 抛 "Packaged ANet is missing its embedded Computer Use Helper build identity"。
-    // CI 构建时通过 ANET_CUA_HELPER_BUILD_ID env 注入；dev 为空串走兜底（dev helper 不走下载）。
-    __ANET_CUA_HELPER_BUILD_ID__: JSON.stringify(
-      process.env.ANET_CUA_HELPER_BUILD_ID?.trim() ?? "",
+    // 缺失时 installer 抛 "Packaged ANet One is missing its embedded Computer Use Helper build identity"。
+    // CI 构建时通过 ANET_ONE_CUA_HELPER_BUILD_ID env 注入；dev 为空串走兜底（dev helper 不走下载）。
+    __ANET_ONE_CUA_HELPER_BUILD_ID__: JSON.stringify(
+      process.env.ANET_ONE_CUA_HELPER_BUILD_ID?.trim() ?? "",
     ),
     // Bugfix: remote runtime CDN 根之前硬编码在 main bundle 里，OSS/CDN 切换必须改代码。
-    // 这里改成构建期从 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 注入；CDN_DOMAIN 未配置时为空数组,
-    // 远程运行时组件不走 CDN。
-    __ANET_REMOTE_CDN_RELEASE_ROOTS__: JSON.stringify(resolveBuildRemoteCdnReleaseRoots(env)),
+    // 这里改成构建期从 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 注入；没有配置时保留旧默认。
+    __ANET_ONE_REMOTE_CDN_RELEASE_ROOTS__: JSON.stringify(resolveBuildRemoteCdnReleaseRoots(env)),
   };
 }
 
@@ -202,7 +207,7 @@ function createMainDefines() {
     ...createSharedDefines(),
     // 正式安装包无法继承 GitLab Runner 或开发终端环境。这里只把 CI 提供的低权限写入配置
     // 编译进 Desktop Main，再由既有 Main -> Host -> Agent 安全边界定向传递。
-    __ANET_PACKAGED_AGENT_TELEMETRY_ENV__: JSON.stringify(
+    __ANET_ONE_PACKAGED_AGENT_TELEMETRY_ENV__: JSON.stringify(
       resolveBuildPackagedAgentTelemetryEnv(process.env),
     ),
   };
@@ -211,6 +216,7 @@ function createMainDefines() {
 const desktopNodeRuntimeExternals = [
   "electron",
   "node-pty",
+  "@napi-rs/keyring",
   "ssh2",
   "undici",
   "@larksuiteoapi/node-sdk",
@@ -222,7 +228,9 @@ const desktopNodeRuntimeExternals = [
   "yauzl",
 ];
 
-function createDevReadyMarkerHook(target: "main" | "host" | "preload"): string {
+function createDevReadyMarkerHook(
+  target: "main" | "host" | "preload" | "scheduler" | "extension-host",
+): string {
   // CLI 级 --onSuccess 在多 config watch 模式下会被每个子构建分别触发。
   // 之前 preload 先成功时就提前写入 ready 标记，Electron 仍会在 main/host 未完成时启动。
   // 这里改成每个 config 自己在成功后写独立 marker，让 dev 启动脚本能精确等待全部构建完成。
@@ -234,8 +242,8 @@ export default defineConfig([
     name: "main",
     entry: {
       "main/index": "src/main/index.ts",
+      "preinstalled-tools/process": "src/preinstalled-tools/process.ts",
       "main/browserWebmRecorder": "src/main/browserView/electronBrowserWebmRecorder.ts",
-      "main/anetDataSizeWorker": "src/main/anetDataSizeWorker.ts",
       // 资源管理器「存储」tab 的扫描 Worker：main 持有 StorageService，遍历放独立线程，供 new Worker(new URL()) 解析。
       "main/storageScanWorker": "src/main/storageScanWorker.ts",
     },
@@ -250,19 +258,19 @@ export default defineConfig([
     // desktop 保持 undici 为外部依赖，remote 单文件 bundle 再单独内联。
     external: desktopNodeRuntimeExternals,
     noExternal: [
-      "@anet/server",
-      "@anet/shared",
-      "@anet/rpc",
-      "@anet/services",
-      "@anet/client",
+      "@anet-one/server",
+      "@anet-one/shared",
+      "@anet-one/rpc",
+      "@anet-one/services",
+      "@anet-one/client",
       // Provider Refactor 的 workspace 包导出 TypeScript 源码；Electron 生产运行时没有
       // TS loader，必须随 Desktop bundle 内联，不能留下指向 src/index.ts 的裸包引用。
-      "@anet/provider",
-      "@anet/provider-node",
+      "@anet-one/provider",
+      "@anet-one/provider-node",
       // services 已内联进 main，但其 producer import 曾被保留为裸包引用；
-      // electron-builder 又会排除 node_modules/@anet，导致安装包启动即 ERR_MODULE_NOT_FOUND。
+      // electron-builder 又会排除 node_modules/@anet-one，导致安装包启动即 ERR_MODULE_NOT_FOUND。
       // producer 的 JS broker 必须跟随 services 一起内联，原生 addon 仍只存在于独立 Helper。
-      "@anet/anet-cua",
+      "@anet-one/anet-one-cua",
     ],
     define: createMainDefines(),
     // 修复原因：main/host 同时 watch 且共享 out 根目录时，默认 chunk 命名会互相覆盖，
@@ -279,8 +287,6 @@ export default defineConfig([
     name: "preload",
     entry: {
       "preload/embeddedBrowserJavaScriptDialog": "src/preload/embeddedBrowserJavaScriptDialog.ts",
-      "preload/codingPlanWebview": "src/preload/codingPlanWebview.ts",
-      "preload/rewardsWebview": "src/preload/rewardsWebview.ts",
       "preload/browserVideoRecorder": "src/preload/browserVideoRecorder.ts",
       "preload/index": "src/preload/index.ts",
       "preload/resourceManager": "src/preload/resourceManager.ts",
@@ -294,7 +300,7 @@ export default defineConfig([
     removeNodeProtocol: false,
     target: "node22",
     external: ["electron"],
-    noExternal: ["@anet/shared"],
+    noExternal: ["@anet-one/shared"],
     outExtension: () => ({ js: ".cjs" }),
     define: createSharedDefines(),
     esbuildOptions(options) {
@@ -304,8 +310,8 @@ export default defineConfig([
     ...desktopTsupBundleSecurityOptions,
   },
   {
-    // 插件 iframe 内的 window.anet / window.openai 别名脚本（官方 ext-apps `App` 上的薄封装）：IIFE、浏览器平台，
-    // 由 anet-sandbox:// protocol handler 同源服务。
+    // 插件 iframe 内的 window.anetone / window.openai 别名脚本（官方 ext-apps `App` 上的薄封装）：IIFE、浏览器平台，
+    // 由 anet-one-sandbox:// protocol handler 同源服务。
     name: "plugin-sandbox-alias",
     loader: { ".css": "text" },
     entry: {
@@ -343,14 +349,14 @@ export default defineConfig([
     // 这里同样保留为外部依赖，避免 desktop 开发态和打包态 host 进程启动失败。
     external: desktopNodeRuntimeExternals,
     noExternal: [
-      "@anet/server",
-      "@anet/shared",
-      "@anet/rpc",
-      "@anet/services",
-      "@anet/client",
-      "@anet/provider",
-      "@anet/provider-node",
-      "@anet/anet-cua",
+      "@anet-one/server",
+      "@anet-one/shared",
+      "@anet-one/rpc",
+      "@anet-one/services",
+      "@anet-one/client",
+      "@anet-one/provider",
+      "@anet-one/provider-node",
+      "@anet-one/anet-one-cua",
     ],
     define: createSharedDefines(),
     // 与 main 保持一致的 chunk 隔离策略，避免 host/main 产物相互覆盖。
@@ -370,18 +376,18 @@ export default defineConfig([
     // node:sqlite 只有带前缀的内置入口；tsup 去掉 node: 会错误加载第三方 sqlite 包。
     removeNodeProtocol: false,
     target: "node22",
-    // 与 host 同构：常驻 cron scheduler 进程复用 @anet/services（tasks-index + cron），
+    // 与 host 同构：常驻 cron scheduler 进程复用 @anet-one/services（tasks-index + cron），
     // 同样保留 undici 等为外部依赖，避免 Electron ESM runtime 的 dynamic require 崩溃。
     external: desktopNodeRuntimeExternals,
     noExternal: [
-      "@anet/server",
-      "@anet/shared",
-      "@anet/rpc",
-      "@anet/services",
-      "@anet/client",
-      "@anet/provider",
-      "@anet/provider-node",
-      "@anet/anet-cua",
+      "@anet-one/server",
+      "@anet-one/shared",
+      "@anet-one/rpc",
+      "@anet-one/services",
+      "@anet-one/client",
+      "@anet-one/provider",
+      "@anet-one/provider-node",
+      "@anet-one/anet-one-cua",
     ],
     define: createSharedDefines(),
     esbuildOptions(options) {
@@ -389,6 +395,27 @@ export default defineConfig([
       options.chunkNames = "scheduler/chunk-[hash]";
     },
     onSuccess: createDevReadyMarkerHook("scheduler"),
+    ...desktopTsupBundleSecurityOptions,
+  },
+  {
+    // 全 App 唯一的扩展进程（docs/plugins/extension-host.md §12.1）。扩展代码在运行时按插件路径
+    // 动态 import，不进入本 bundle；这里只打包宿主本身（rpc、shared）与扩展视图用的 MCP SDK
+    // （§8：进程内 MCP Client 与写法一的低层 Server）。SDK 内联进产物，安装包不依赖 node_modules 布局。
+    name: "extension-host",
+    entry: { "extension-host/index": "src/extension-host/index.ts" },
+    outDir: "out",
+    format: "esm",
+    platform: "node",
+    removeNodeProtocol: false,
+    target: "node22",
+    external: desktopNodeRuntimeExternals,
+    noExternal: ["@anet-one/shared", "@anet-one/rpc", /^@modelcontextprotocol\//],
+    define: createSharedDefines(),
+    esbuildOptions(options) {
+      applyDesktopTsupEsbuildSecurityOptions(options);
+      options.chunkNames = "extension-host/chunk-[hash]";
+    },
+    onSuccess: createDevReadyMarkerHook("extension-host"),
     ...desktopTsupBundleSecurityOptions,
   },
 ]);

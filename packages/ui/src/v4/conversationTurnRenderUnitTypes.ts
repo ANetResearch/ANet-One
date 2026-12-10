@@ -1,5 +1,5 @@
 import type { PluginUiRowPinResolver } from "@/plugin-ui/index.js";
-import type { BotTopicPreparation } from "@anet/shared";
+import type { BotTopicPreparation } from "@anet-one/shared";
 import type {
   AssistantTextRow,
   ConversationRow,
@@ -9,15 +9,14 @@ import type {
   TurnHeaderRow,
   UserInputRow,
   WorkflowLaunchMeta,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import type { AssistantWorkRow, ConversationTurnFlowItem } from "@/v4/conversationTurnFlowItems.js";
 import type {
   ConversationTurnWorkSegment,
   ConversationTurnWorkStatus,
 } from "@/v4/conversationTurnWorkSegments.js";
-import type { HighspeedOutputFooterMark } from "@/highspeed/highspeedOutputFooter.js";
 
-export interface ConversationTurnRenderUnit extends HighspeedOutputFooterMark {
+export interface ConversationTurnRenderUnit {
   /** 未接受的 Bot 消息展示投影，不写入 CLI rows 或导航/分享索引。 */
   topicPreparations?: readonly BotTopicPreparation[];
   key: string;

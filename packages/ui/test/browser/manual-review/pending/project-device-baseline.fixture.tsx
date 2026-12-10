@@ -3,14 +3,14 @@ import { projectKey } from "@/project-sidebar/view.js";
 import { ProjectNode } from "@/project-sidebar/ProjectNode.js";
 import { ProjectComposerMenu } from "@/project-sidebar/ProjectComposerMenu.js";
 import type { ProjectNodeProps } from "@/project-sidebar/ProjectNodeContent.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") ?? "light";
 const locale = params.get("locale") === "zh-CN" ? "zh-CN" : "en-US";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 document.documentElement.style.setProperty("--ui-font-size", `${params.get("font") ?? 14}px`);
 const noop = () => {};
 const project: ProjectNodeProps["project"] = {
@@ -51,7 +51,7 @@ Object.assign(window, {
   },
 });
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale={locale}>
+  <ANetOneIntlProvider initialLocale={locale}>
     <TooltipProvider>
       <main className="min-h-screen bg-background p-4 text-foreground">
         <section className="w-64 max-w-full bg-sidebar" aria-label="Sidebar">
@@ -81,5 +81,5 @@ createRoot(document.getElementById("root")!).render(
         </div>
       </main>
     </TooltipProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

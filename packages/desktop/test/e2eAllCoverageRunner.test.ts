@@ -18,8 +18,8 @@ describe("all E2E coverage runner", () => {
     expect(plan.command).toBe(process.platform === "win32" ? "pnpm.cmd" : "pnpm");
     expect(plan.env).toMatchObject({
       KEEP_ME: "1",
-      ANET_E2E_COVERAGE: "1",
-      ANET_E2E_MANUAL_REVIEW: "1",
+      ANET_ONE_E2E_COVERAGE: "1",
+      ANET_ONE_E2E_MANUAL_REVIEW: "1",
     });
     expect(plan.args).toEqual([
       "test:e2e",
@@ -27,9 +27,9 @@ describe("all E2E coverage runner", () => {
       "--spec",
       "./test/e2e/**/*.test.ts",
       "--exclude",
-      "./test/e2e/conversation-session/conversation-session-ssh-remote*.test.ts",
+      "./test/e2e/conversation-session/**/conversation-session-ssh-remote*.test.ts",
       "--exclude",
-      "./test/e2e/conversation-session/manual-review/**/conversation-session-ssh-remote*.test.ts",
+      "./test/e2e/conversation-session/**/manual-review/**/conversation-session-ssh-remote*.test.ts",
       "--mochaOpts.timeout=120000",
     ]);
     expect(plan.notes).toEqual([]);
@@ -43,7 +43,7 @@ describe("all E2E coverage runner", () => {
       sshReady: false,
     });
 
-    expect(plan.args).toContain("./test/e2e/upstream-provider.test.ts");
+    expect(plan.args).toContain("./test/e2e/infrastructure/smoke/upstream-provider.test.ts");
     expect(plan.args).toContain("--exclude");
     expect(plan.notes).toEqual([
       "skipping real provider smoke: configure E2E_PROVIDER_BASE_URL and E2E_PROVIDER_API_KEY to include it",
@@ -73,7 +73,7 @@ describe("all E2E coverage runner", () => {
       "node scripts/run-all-e2e-coverage.mjs",
     );
     expect(rootPackage.scripts["test:e2e:all:coverage"]).toBe(
-      "pnpm --filter @anet/desktop test:e2e:all:coverage",
+      "pnpm --filter @anet-one/desktop test:e2e:all:coverage",
     );
   });
 

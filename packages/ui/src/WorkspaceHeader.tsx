@@ -1,14 +1,14 @@
+import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type {
-  ANetProvider,
-  ANetTaskMeta,
-  ANetTaskChangeSummary,
+  ANetOneProvider,
+  ANetOneTaskMeta,
+  ANetOneTaskChangeSummary,
   EditorInfo,
   GitRepositorySummary,
   RemoteTarget,
-  UserInfo,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { useState } from "react";
-import { TID_WORKSPACE_HEADER } from "@anet/shared/test-ids";
+import { TID_WORKSPACE_HEADER } from "@anet-one/shared/test-ids";
 import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
 import { cn } from "@/components/lib/utils.js";
 import {
@@ -56,7 +56,6 @@ export function WorkspaceHeader({
   activeTaskChangeSummary,
   hasUpdateReady,
   activeTaskId,
-  user,
   activeTraceId,
   activeSessionId,
   activeTaskProvider,
@@ -83,6 +82,7 @@ export function WorkspaceHeader({
   isTerminalOpen,
   isSidePaneOpen,
   onRefreshGit,
+  onOpenCodeViewer,
   onToggleTerminal,
   onToggleSidePane,
   toggleSidePaneShortcutLabel,
@@ -100,16 +100,15 @@ export function WorkspaceHeader({
   localWorkspacePath?: string;
   projectName: string;
   activeTaskTitle: string;
-  activeTaskChangeSummary?: ANetTaskChangeSummary | null;
+  activeTaskChangeSummary?: ANetOneTaskChangeSummary | null;
   hasUpdateReady: boolean;
   activeTaskId: string | null;
-  user?: UserInfo | null;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: ANetProvider | null;
-  resolvedActiveTaskMeta?: ANetTaskMeta | null;
+  activeTaskProvider: ANetOneProvider | null;
+  resolvedActiveTaskMeta?: ANetOneTaskMeta | null;
   sessionLogPath: string | null;
-  nativeSessionLogProvider: ANetProvider | null;
+  nativeSessionLogProvider: ANetOneProvider | null;
   nativeSessionLogPath: string | null;
   nativeSessionLogExists: boolean;
   nativeSessionLogLoading: boolean;
@@ -131,13 +130,14 @@ export function WorkspaceHeader({
   isTerminalOpen: boolean;
   isSidePaneOpen: boolean;
   onRefreshGit: () => void;
+  onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onToggleTerminal: () => void;
   onToggleBrowser: () => void;
   onToggleSidePane: () => void;
   toggleSidePaneShortcutLabel?: string;
   onReloadSession: (options?: {
     resumeTaskId?: string | null;
-    provider?: ANetProvider | null;
+    provider?: ANetOneProvider | null;
   }) => void | Promise<void>;
   reloadSessionDisabled?: boolean;
   reloadSessionPending?: boolean;
@@ -175,9 +175,8 @@ export function WorkspaceHeader({
       ) : null}
       <div
         className={cn(
-          // 大会话 resize trace 显示 titlebar padding 动画层会触发 scrollbar-color 非合成动画；
-          // 明确限定 transition-property 为 padding，避免 duration-300 退回默认 all。
-          "flex h-12 flex-1 min-w-0 items-center justify-between gap-2 overflow-hidden p-2 [app-region:drag] transition-[padding] duration-300",
+          // 运行时记录确认侧栏切换后的 padding 动画仍逐帧触发布局；预留空间与侧栏同时到位。
+          "flex h-12 flex-1 min-w-0 items-center justify-between gap-2 overflow-hidden p-2 [app-region:drag]",
           // 旧 caption 菜单移除后不能继续清零右边距，否则终端按钮会贴住面板边框。
           headerWindowControlsPaddingClass,
         )}
@@ -220,6 +219,7 @@ export function WorkspaceHeader({
             reloadSessionDisabled={reloadSessionDisabled}
             reloadSessionPending={reloadSessionPending}
             onRefreshGit={onRefreshGit}
+            onOpenCodeViewer={onOpenCodeViewer}
           />
         ) : (
           <div className="min-w-0 flex-1" aria-hidden="true" />
@@ -227,7 +227,6 @@ export function WorkspaceHeader({
         <WorkspaceHeaderActionSection
           variant={variant}
           activeTaskId={activeTaskId}
-          user={user}
           readOnlyReason={readOnlyReason}
           workspaceAbsPath={workspaceAbsPath}
           workspaceIdentity={workspaceIdentity}

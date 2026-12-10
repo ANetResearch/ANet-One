@@ -1,4 +1,4 @@
-import type { ConversationTelemetryFact } from "@anet/shared/anet-protocol-v4";
+import type { ConversationTelemetryFact } from "@anet-one/shared/anet-one-protocol-v4";
 export const remoteTurnExample = {
   version: 1,
   eventId: "start",

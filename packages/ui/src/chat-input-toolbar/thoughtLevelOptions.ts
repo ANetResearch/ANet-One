@@ -1,10 +1,10 @@
 import { thoughtLevelLabelId } from "@/chat-input-toolbar/thoughtLevelLabels.js";
 export { thoughtLevelLabelId } from "@/chat-input-toolbar/thoughtLevelLabels.js";
-import type { ANetConfigOption, ANetProvider } from "@anet/shared";
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { ANetOneConfigOption, ANetOneProvider } from "@anet-one/shared";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { getConfigOptionEntryLabel } from "@/chat-input-toolbar/display.js";
 
-export type ThoughtLevelEntry = NonNullable<ANetConfigOption["options"]>[number];
+export type ThoughtLevelEntry = NonNullable<ANetOneConfigOption["options"]>[number];
 
 const NO_THOUGHT_LEVEL_VALUES = new Set([
   "disabled",
@@ -26,7 +26,7 @@ export function isNoThoughtLevel(entry: Pick<ThoughtLevelEntry, "value">): boole
 }
 
 export function getNextThoughtLevelValue(
-  option: Pick<ANetConfigOption, "type" | "currentValue" | "options">,
+  option: Pick<ANetOneConfigOption, "type" | "currentValue" | "options">,
 ): string | null {
   if (option.type !== "select" || !option.options || option.options.length < 2) {
     return null;
@@ -42,9 +42,9 @@ export function getNextThoughtLevelValue(
 }
 
 export function getThoughtLevelLabel(
-  intl: ReturnType<typeof useANetIntl>["intl"],
-  provider: ANetProvider | undefined,
-  option: ANetConfigOption,
+  intl: ReturnType<typeof useANetOneIntl>["intl"],
+  provider: ANetOneProvider | undefined,
+  option: ANetOneConfigOption,
   entry: ThoughtLevelEntry,
 ): string {
   const labelId = thoughtLevelLabelId(entry.value);

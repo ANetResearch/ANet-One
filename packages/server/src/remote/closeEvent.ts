@@ -1,5 +1,5 @@
 import { constants } from "node:os";
-import { Emitter, type Event } from "@anet/rpc";
+import { Emitter, type Event } from "@anet-one/rpc";
 
 interface CloseEventController {
   event: Event<number>;

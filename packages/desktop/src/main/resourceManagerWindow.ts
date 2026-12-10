@@ -3,17 +3,17 @@ import type { UtilityProcess as ElectronUtilityProcess } from "electron";
 import os from "node:os";
 import { join } from "node:path";
 import {
-  formatANetAgentProcessName,
-  formatANetGpuProcessName,
-  formatANetHostProcessName,
-  formatANetMainProcessName,
-  formatANetRendererProcessName,
-  formatANetUtilityProcessName,
+  formatANetOneAgentProcessName,
+  formatANetOneGpuProcessName,
+  formatANetOneHostProcessName,
+  formatANetOneMainProcessName,
+  formatANetOneRendererProcessName,
+  formatANetOneUtilityProcessName,
   type HostResourceUsageProcess,
   type ResourceUsageProcess,
   type ResourceUsageSnapshot,
-  type ANetProvider,
-} from "@anet/shared";
+  type ANetOneProvider,
+} from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { configureNetworkCaptureHost, observeNetworkWindow } from "./resourceManagerNetwork.js";
 import { normalizeElectronCpuToMachinePercent } from "./electronCpuNormalization.js";
@@ -113,7 +113,7 @@ const hostProcesses = new Map<string, ElectronUtilityProcess>();
 
 interface RegisteredAgentProcess {
   pid: number;
-  provider: ANetProvider;
+  provider: ANetOneProvider;
   workspacePath: string;
   command: string;
   args: string[];
@@ -345,7 +345,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   push(
     baseProcess(
       process.pid,
-      formatANetMainProcessName(),
+      formatANetOneMainProcessName(),
       "main",
       mainMetrics.cpuPercent,
       mainMetrics.memoryBytes,
@@ -355,7 +355,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   for (const m of metrics) {
     if (m.type === "GPU") {
       const { cpuPercent, memoryBytes } = metricsOf(m.pid);
-      push(baseProcess(m.pid, formatANetGpuProcessName(), "gpu", cpuPercent, memoryBytes));
+      push(baseProcess(m.pid, formatANetOneGpuProcessName(), "gpu", cpuPercent, memoryBytes));
     }
   }
 
@@ -368,7 +368,7 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
     push(
       baseProcess(
         rendererPid,
-        formatANetRendererProcessName(win.getTitle() || `Window ${win.id}`),
+        formatANetOneRendererProcessName(win.getTitle() || `Window ${win.id}`),
         "renderer",
         cpuPercent,
         memoryBytes,
@@ -404,7 +404,9 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
   for (const [label, child] of hostProcesses) {
     if (child.pid == null) continue;
     const { cpuPercent, memoryBytes } = metricsOf(child.pid);
-    push(baseProcess(child.pid, formatANetHostProcessName(label), "host", cpuPercent, memoryBytes));
+    push(
+      baseProcess(child.pid, formatANetOneHostProcessName(label), "host", cpuPercent, memoryBytes),
+    );
   }
 
   for (const m of metrics) {
@@ -414,8 +416,8 @@ function collectElectronProcesses(): ResourceUsageProcess[] {
       baseProcess(
         m.pid,
         m.type === "Utility"
-          ? formatANetUtilityProcessName(m.name || String(m.pid))
-          : formatANetUtilityProcessName(m.type, "process"),
+          ? formatANetOneUtilityProcessName(m.name || String(m.pid))
+          : formatANetOneUtilityProcessName(m.type, "process"),
         "utility",
         cpuPercent,
         memoryBytes,
@@ -445,7 +447,7 @@ function collectUnsampledAgentProcesses(sampledPids: Set<number>): ResourceUsage
       if (sampledPids.has(agent.pid)) continue;
       rows.push({
         pid: agent.pid,
-        name: formatANetAgentProcessName(agent.provider, agent.workspacePath),
+        name: formatANetOneAgentProcessName(agent.provider, agent.workspacePath),
         category: "base",
         groupKey: "cli",
         groupLabel: "cli",

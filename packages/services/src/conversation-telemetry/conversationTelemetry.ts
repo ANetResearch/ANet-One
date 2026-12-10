@@ -1,6 +1,6 @@
-import type { Event } from "@anet/rpc";
-import type { ConversationTelemetryFact } from "@anet/shared/anet-protocol-v4";
-import type { IANetAgentService } from "#src/anet-agent/anetAgent.js";
+import type { Event } from "@anet-one/rpc";
+import type { ConversationTelemetryInput } from "@anet-one/shared/anet-one-protocol-v4";
+import type { IANetOneAgentService } from "#src/anet-one-agent/anetOneAgent.js";
 
 export interface ConversationTelemetryWorkspaceTarget {
   workspacePath: string;
@@ -12,16 +12,16 @@ export interface ConversationTelemetryWorkspaceTarget {
  * agent service，不另开 RPC channel，也不让 Web/mobile 绕过 desktop-continuous 门禁。
  */
 export interface IConversationTelemetryService {
-  onFact(target: ConversationTelemetryWorkspaceTarget): Event<ConversationTelemetryFact>;
+  onFact(target: ConversationTelemetryWorkspaceTarget): Event<ConversationTelemetryInput>;
 }
 
 export function createConversationTelemetryService(
-  anetAgentService: Pick<IANetAgentService, "onDynamicConversationTelemetryFact">,
+  anetOneAgentService: Pick<IANetOneAgentService, "onDynamicConversationTelemetryFact">,
 ): IConversationTelemetryService {
   return {
     onFact: (target) =>
       // 带 workspace 参数的 RPC Event 必须使用 onDynamic* 命名，
       // 否则 ProxyChannel 会把它当普通 Event，并把 target 误当 listener。
-      anetAgentService.onDynamicConversationTelemetryFact(target),
+      anetOneAgentService.onDynamicConversationTelemetryFact(target),
   };
 }

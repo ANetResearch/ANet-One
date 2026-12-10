@@ -1,4 +1,4 @@
-import type { ANetProvider, ANetError } from "@anet/shared";
+import type { ANetOneProvider, ANetOneError } from "@anet-one/shared";
 import { buildWorkspacePrepareUiError } from "@/lib/chatPrepareError.js";
 
 export const WORKSPACE_SESSION_RELOAD_DEBOUNCE_MS = 1200;
@@ -10,12 +10,10 @@ interface WorkspaceSessionReloadPlan {
 
 interface WorkspaceSessionReloadDraftErrorContext {
   workspacePath: string;
-  provider: ANetProvider;
+  provider: ANetOneProvider;
 }
 
-export function buildWorkspaceSessionReloadPlan(
-  activeTaskId: string | null,
-): WorkspaceSessionReloadPlan {
+export function buildWorkspaceSessionReloadPlan(activeTaskId: string | null): WorkspaceSessionReloadPlan {
   const resumeTaskId = activeTaskId?.trim();
 
   if (!resumeTaskId) {
@@ -34,7 +32,7 @@ export function buildWorkspaceSessionReloadPlan(
 export function buildWorkspaceSessionReloadDraftError(
   err: unknown,
   context: WorkspaceSessionReloadDraftErrorContext,
-): ANetError & { detail?: string } {
+): ANetOneError & { detail?: string } {
   return buildWorkspacePrepareUiError(err, {
     workspacePath: context.workspacePath,
     provider: context.provider,

@@ -1,8 +1,8 @@
 import { useEffect, useEffectEvent, useRef, useState } from "react";
-import { Loader2 } from "lucide-react";
-import type { ConnectionProfile, SourceServerRecord } from "@anet/shared";
-import { DEFAULT_REMOTE_ASSET_INSTALL_MODE } from "@anet/shared";
-import type { ISourceServerManagementService } from "@anet/services";
+import { LoaderCircle } from "lucide-react";
+import type { ConnectionProfile, SourceServerRecord } from "@anet-one/shared";
+import { DEFAULT_REMOTE_ASSET_INSTALL_MODE } from "@anet-one/shared";
+import type { ISourceServerManagementService } from "@anet-one/services";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -13,7 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog.js";
 import { Input } from "@/components/ui/input.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useRemoteConnectionForm } from "@/hooks/useRemoteConnectionForm.js";
 import { RemoteConnectionFields } from "@/RemoteConnectionFields.js";
 import { collectRemoteFormFieldErrors } from "@/lib/remoteConnectionWizard.js";
@@ -44,7 +44,7 @@ function EditConnectionProfileForm({
   onSaved,
   focusField,
 }: EditConnectionProfileDialogProps & { profile: ConnectionProfile }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const form = useRemoteConnectionForm({
     open,
     isWindowsDesktop: profile.transport === "wsl",
@@ -295,7 +295,7 @@ function EditConnectionProfileForm({
               {intl.formatMessage({ id: "common.cancel" })}
             </Button>
             <Button type="submit" disabled={saving} aria-busy={saving}>
-              {saving ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+              {saving ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
               {intl.formatMessage({ id: saving ? "common.saving" : "common.saveChanges" })}
             </Button>
           </DialogFooter>

@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/canvas.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -10,6 +10,8 @@ See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 A React Flow-based canvas component for building interactive node-based interfaces.
 
 The `Canvas` component provides a React Flow-based canvas for building interactive node-based interfaces. It comes pre-configured with sensible defaults for AI applications, including panning, zooming, and selection behaviors.
+
+
 
 ## Installation
 
@@ -33,7 +35,7 @@ npx ai-elements@latest add canvas
 
 ### `<Canvas />`
 
-| Prop       | Type             | Default | Description                                                                             |
-| ---------- | ---------------- | ------- | --------------------------------------------------------------------------------------- |
-| `children` | `ReactNode`      | -       | Child components like Background, Controls, or MiniMap.                                 |
-| `...props` | `ReactFlowProps` | -       | Any other React Flow props like nodes, edges, nodeTypes, edgeTypes, onNodesChange, etc. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `ReactNode` | - | Child components like Background, Controls, or MiniMap. |
+| `...props` | `ReactFlowProps` | - | Any other React Flow props like nodes, edges, nodeTypes, edgeTypes, onNodesChange, etc. |

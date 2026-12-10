@@ -1,19 +1,21 @@
-import type { ProviderSettingsView } from "@anet/services";
+import type { ProviderSettingsView } from "@anet-one/services";
 import { ArrowLeftIcon, ChevronRightIcon, PlusIcon } from "lucide-react";
-import { resolveProviderTemplateName } from "@anet/provider";
+import { resolveProviderTemplateName } from "@anet-one/provider";
+import { toZhOrEnLocale } from "@anet-one/shared";
 import type { ReactNode } from "react";
 import {
   TID_MODEL_PROVIDER_TEMPLATE_BACK_BUTTON,
   TID_MODEL_PROVIDER_TEMPLATE_ITEM,
   TID_MODEL_PROVIDER_TEMPLATE_PICKER,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { ProviderLogo } from "./ProviderLogo.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
+import { splitRecommendedProviderTemplates } from "./providerTemplateGroups.js";
 
 type ProviderTemplateCreate = (templateId: string) => Promise<void>;
 type CustomProviderCreate = (label: string) => Promise<void>;
@@ -31,11 +33,18 @@ export function ProviderTemplatePicker({
   onCreateCustom: CustomProviderCreate;
   creating: boolean;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
   const customLabel = intl.formatMessage({ id: "settings.modelProvider.newProviderName" });
-  // 当前只有一个模板分组；分组结构保留，后续按厂商拆分展示时在此追加。
-  const groups = [{ id: "other", templates }] as const;
+  const { recommended, rest } = splitRecommendedProviderTemplates(templates);
+  // 没有成员的分组不显示；“其他”组始终保留，其中的自定义入口
+  // （OpenAI 或 Anthropic 兼容的基址加 API Key）不依赖任何模板。
+  const groups = (
+    [
+      { id: "recommended", templates: recommended },
+      { id: "other", templates: rest },
+    ] as const
+  ).filter((group) => group.id === "other" || group.templates.length > 0);
   const createWithFeedback = async (create: () => Promise<void>) => {
     const feedbackKey = "provider-template-create";
     dismissFeedback(feedbackKey);
@@ -96,7 +105,12 @@ export function ProviderTemplatePicker({
                 />
               ) : null}
               {group.templates.map((template) => {
-                const label = resolveProviderTemplateName(template.templateId, template, locale);
+                const label = resolveProviderTemplateName(
+                  template.templateId,
+                  template,
+                  // Provider 模板名只有中英两套。
+                  toZhOrEnLocale(locale),
+                );
                 return (
                   <ProviderTemplateCard
                     key={template.templateId}

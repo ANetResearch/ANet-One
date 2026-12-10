@@ -9,6 +9,9 @@ export const TOOLSEARCH_CALL_ID = "toolu_e2e_toolsearch";
 export const TOOLSEARCH_TODO_CALL_ID = "toolu_e2e_toolsearch_todo";
 export const TOOLSEARCH_DONE = "E2E_TOOLSEARCH_DONE";
 export const TOOLSEARCH_NOTICE = "The following deferred tools are now available via ToolSearch.";
+// 搜索样例用的 deferred 内置工具。TodoWrite 已转为常驻，改用始终注册、执行无副作用、
+// 输入为空对象的 TodoRead；新会话读到的是空清单。
+export const TOOLSEARCH_DEFERRED_TOOL = "TodoRead";
 
 export interface ToolSearchBlock {
   type: string;
@@ -91,9 +94,7 @@ export function toolSearchResponseStage(body: ToolSearchRequest): string {
     if (results.some((block) => block.tool_use_id === "toolu_settings_todo")) return "done";
     if (!results.some((block) => block.tool_use_id === "toolu_settings_search"))
       return "settings-search";
-    return body.tools?.some((tool) => tool.name === "DeferredToolCall")
-      ? "settings-local-todo"
-      : "settings-todo";
+    return "settings-local-todo";
   }
   if (/E2E_TOOLSEARCH_(COLD|OFF|ON|AFTER|FORK|EDITED)/u.test(text)) return "done";
   if (text.includes("E2E_TOOLSEARCH_CONTINUE")) {

@@ -3,7 +3,7 @@
 // 这里是 renderer-local 壳子状态：只管 session 到 pane/group 的归属与本地持久化，
 // 不下沉到协议、agent、main process 或 web-remote replayable 状态。
 import { create } from "zustand";
-import type { ANetTaskClientMode } from "@anet/shared";
+import type { ANetOneTaskClientMode } from "@anet-one/shared";
 import {
   INITIAL_PANE_LAYOUT,
   MAX_WORKBENCH_PANES,
@@ -25,7 +25,7 @@ import {
   type PaneWorkspaceScope,
 } from "@/v4/paneLayoutTree.js";
 
-export const WORKBENCH_GROUP_STORAGE_KEY = "anet-v4-session-workbench-groups:v1";
+export const WORKBENCH_GROUP_STORAGE_KEY = "anet-one-v4-session-workbench-groups:v1";
 
 export interface WorkbenchSessionBinding {
   readonly workspaceScope: PaneWorkspaceScope;
@@ -52,7 +52,7 @@ export interface WorkbenchGroupSnapshot {
 }
 
 export interface WorkbenchGroupStore extends WorkbenchGroupSnapshot {
-  configureClientMode: (clientMode: ANetTaskClientMode) => void;
+  configureClientMode: (clientMode: ANetOneTaskClientMode) => void;
   openSessionFromSidebar: (binding: WorkbenchSessionBinding) => void;
   splitSessionIntoGroup: (
     anchorPaneId: string,
@@ -81,7 +81,7 @@ export const INITIAL_WORKBENCH_GROUP_STATE: WorkbenchGroupSnapshot = {
   sessionIndex: {},
 };
 
-let workbenchGroupClientMode: ANetTaskClientMode = "desktop-continuous";
+let workbenchGroupClientMode: ANetOneTaskClientMode = "desktop-continuous";
 let desktopGroupsHydrated = false;
 
 function workbenchGroupsEnabled(): boolean {
@@ -115,7 +115,9 @@ function workbenchBinding(binding: PaneBinding): WorkbenchSessionBinding | null 
         workspaceScope: binding.workspaceScope,
         sessionId: binding.sessionId,
         ...(binding.readOnly ? { readOnly: true } : {}),
-        ...(binding.restoredUnvalidated ? { restoredUnvalidated: true } : {}),
+        ...(binding.restoredUnvalidated
+          ? { restoredUnvalidated: true }
+          : {}),
       }
     : null;
 }
@@ -306,7 +308,8 @@ export function confirmRestoredWorkbenchGroupPane(
     if (!group.primaryBinding.restoredUnvalidated) {
       return group;
     }
-    const { restoredUnvalidated: _restored, ...primaryBinding } = group.primaryBinding;
+    const { restoredUnvalidated: _restored, ...primaryBinding } =
+      group.primaryBinding;
     return { ...group, primaryBinding };
   }
   const binding = group.panes[paneId];
@@ -639,7 +642,10 @@ export function persistWorkbenchGroups(snapshot: WorkbenchGroupSnapshot): void {
   try {
     const groups = Object.fromEntries(
       Object.entries(snapshot.groups).map(([groupId, group]) => {
-        const { restoredUnvalidated: _primaryRestored, ...primaryBinding } = group.primaryBinding;
+        const {
+          restoredUnvalidated: _primaryRestored,
+          ...primaryBinding
+        } = group.primaryBinding;
         const panes = Object.fromEntries(
           Object.entries(group.panes).map(([paneId, binding]) => {
             const { restoredUnvalidated: _restored, ...persisted } = binding;

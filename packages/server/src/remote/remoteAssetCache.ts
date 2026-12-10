@@ -22,8 +22,8 @@ import { dirname, join, resolve, sep } from "node:path";
 import { Readable, Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { setTimeout as sleep } from "node:timers/promises";
-import { fileExists } from "@anet/server/remote/deployShared.js";
-import { extractTarGzArchive } from "@anet/server/remote/localTarGz.js";
+import { fileExists } from "@anet-one/server/remote/deployShared.js";
+import { extractTarGzArchive } from "@anet-one/server/remote/localTarGz.js";
 import {
   assertRemoteCdnBaseVersionMatches,
   buildComponentArtifactUrlCandidates,
@@ -31,11 +31,11 @@ import {
   buildReleaseBaseCandidates,
   normalizeRemoteAssetRelativePath,
   resolveRemoteCdnBaseUrls,
-} from "@anet/server/remote/remoteAssetCdn.js";
+} from "@anet-one/server/remote/remoteAssetCdn.js";
 import {
   resolveRemoteAssetFetch,
   type RemoteAssetNetworkPort,
-} from "@anet/server/remote/remoteAssetNetwork.js";
+} from "@anet-one/server/remote/remoteAssetNetwork.js";
 
 const MANIFEST_FILE_NAME_PREFIX = "manifest-";
 const REMOTE_ASSET_READY_MARKER = ".ready";
@@ -54,7 +54,7 @@ const REMOTE_ASSET_PROGRESS_INTERVAL_MS = 1_000;
 const REMOTE_ASSET_PROGRESS_PERCENT_STEP = 5;
 const CONTENT_ADDRESSED_COMPONENT_RELEASE_DIRS: Record<string, string> = {
   "server-bundle": "server-content",
-  "anet-agent": "anet-agent-content",
+  glm: "glm-content",
 };
 const REMOTE_ASSET_DIRECTORY_COMMIT_RETRY_DELAYS_MS = [
   50, 100, 200, 400, 800, 1_600, 3_200,
@@ -100,9 +100,9 @@ const REMOTE_COMPONENT_MOUNT_RULES: Record<string, ComponentMountRule> = {
     platformScoped: true,
     resolveExpectedMount: (platformArch) => `node-pty/${platformArch}`,
   },
-  "anet-agent": {
+  glm: {
     platformScoped: true,
-    resolveExpectedMount: (platformArch) => `anet-agent/${platformArch}`,
+    resolveExpectedMount: (platformArch) => `glm/${platformArch}`,
   },
   bfs: {
     platformScoped: true,
@@ -153,7 +153,7 @@ export function createRemoteAssetManifestRequestSignal(
       `[remote-assets] manifest request timeout must be a positive safe integer: ${String(timeoutMs)}`,
     );
   }
-  // manifest 是 server-bundle/GLM SHA 跳过判断的前置输入；网络半开时若不主动取消，
+  // manifest 是 server-bundle 与 Agent 运行时组件按 SHA 跳过判断的前置输入；网络半开时若不主动取消，
   // 已完整部署的远端也会永久卡在初始化，且 single-flight 会把后续连接绑到同一 pending 请求。
   return AbortSignal.timeout(timeoutMs);
 }
@@ -858,7 +858,7 @@ async function ensureRemoteComponentDirFromCdnInternal(
     options.platformArch,
   );
   if (forceRefresh) {
-    // App 版本变化代表一次新的资源发布边界；即使 GLM SHA cache 命中，
+    // App 版本变化代表一次新的资源发布边界；即使 Agent 运行时组件的 SHA cache 命中，
     // 也必须重新下载、校验并原子替换，避免本地上传把旧 cache 再次部署到远端。
     loggers.logWarn(
       `[remote-assets] forced component refresh: component=${component.id} path=${componentDir}`,
@@ -873,7 +873,7 @@ async function ensureRemoteComponentDirFromCdnInternal(
   }
   if (!forceRefresh && initialMissingPaths) {
     // 旧版本只用 .ready 判断 component cache 可用。用户先部署过只含
-    // anet.cjs 的 anet-agent cache 后，再补传 packages 会一直复用残缺 cache。
+    // anet-one.cjs 的 Agent 运行时组件 cache 后，再补传 packages 会一直复用残缺 cache。
     // 这里按调用方声明的关键路径校验，缺失时清掉旧 cache 并从 CDN 重下完整组件。
     loggers.logWarn(
       `[remote-assets] local component cache incomplete: component=${component.id} missing=${initialMissingPaths.join(",")}; redownloading`,
@@ -1300,7 +1300,7 @@ export async function parseRemoteAssetManifestFromResponse(
     const mountRule = REMOTE_COMPONENT_MOUNT_RULES[id];
     if (!mountRule) {
       // 旧 release manifest 可能仍包含已退役的三方 agent 组件。
-      // 当前客户端只认识 ANet Agent 与基础运行时，未知组件应跳过，不能阻断当前组件下载。
+      // 当前客户端只认识 ANet One Agent 与基础运行时，未知组件应跳过，不能阻断当前组件下载。
       continue;
     }
 
@@ -1370,11 +1370,11 @@ function resolveContentAddressedReleaseSegments(
 ): string[] {
   const segments: string[] = [];
   for (const componentId of Object.keys(CONTENT_ADDRESSED_COMPONENT_RELEASE_DIRS)) {
-    // 兼容历史全量 release：未指定组件时只沿用原有 GLM 内容目录；server
+    // 兼容历史全量 release：未指定组件时只沿用原有 Agent 运行时内容目录；server
     // 安装始终显式请求 server-bundle，因此仍会进入独立 SHA release。
     if (
       requestedComponentIds === null
-        ? componentId !== "anet-agent"
+        ? componentId !== "glm"
         : !requestedComponentIds.has(componentId)
     ) {
       continue;
@@ -1840,7 +1840,7 @@ async function isValidReleaseDir(releaseDir: string, platformArch: string): Prom
     return false;
   }
 
-  if (!(await fileExists(releaseDir, "server", "anet-server.cjs"))) {
+  if (!(await fileExists(releaseDir, "server", "anet-one-server.cjs"))) {
     return false;
   }
 
@@ -1892,7 +1892,7 @@ export async function readCachedRemoteAssetMarker(cacheDir: string): Promise<str
 }
 
 export function resolveFallbackRemoteAssetCacheDir(): string {
-  return join(tmpdir(), "anet-remote-assets-cache");
+  return join(tmpdir(), "anet-one-remote-assets-cache");
 }
 
 function isObjectRecord(value: unknown): value is Record<string, unknown> {

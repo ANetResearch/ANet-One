@@ -1,19 +1,19 @@
 /* oxlint-disable eslint(max-lines) -- provider 卡片同时承载名称、连接、鉴权、模型和映射编辑；本阶段先维持单组件，后续再按表单域拆分。 */
-import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import {
   getProviderFormApiKey,
   getProviderFormLabel,
   type ProviderSettingsFormProvider,
   type ProviderSettingsFormModel,
 } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@anet/shared";
+import type { ModelConnectivityResult } from "@anet-one/shared";
 import {
   isApiKeyAccess,
   type ProviderApiType,
   type SavePersonalModelDraftInput,
-} from "@anet/provider";
+} from "@anet-one/provider";
 import { logger } from "@/logger.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
@@ -150,10 +150,7 @@ export function InlineEditableProviderCard({
   readOnlyEndpoints,
   presetApiKeyUrl,
   onOpenPresetApiKey,
-  statusSection,
   nameEditable,
-  headerVisible = true,
-  headerActionsVisible,
   settingsRevision,
 }: {
   provider: ProviderSettingsFormProvider;
@@ -177,13 +174,10 @@ export function InlineEditableProviderCard({
   readOnlyEndpoints?: boolean;
   presetApiKeyUrl?: string;
   onOpenPresetApiKey?: () => void;
-  statusSection?: ReactNode;
   nameEditable?: boolean;
-  headerVisible?: boolean;
-  headerActionsVisible?: boolean;
   settingsRevision?: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
   const [editingName, setEditingName] = useState(false);
   const [nameValue, setNameValue] = useState(getProviderFormLabel(provider));
@@ -746,82 +740,71 @@ export function InlineEditableProviderCard({
   }, [onDelete]);
 
   const headerProviderName = providerDisplayName;
-  const isAccountProvider = provider.config.access?.type === "provider-account";
   const isApiKeyProvider = isApiKeyAccess(provider.config.access);
-  const effectiveHeaderVisible = headerVisible && statusSection === undefined;
 
   return (
     <div className="space-y-3">
-      {effectiveHeaderVisible ? (
-        <ProviderCardHeader
-          providerName={headerProviderName}
-          logo={provider.config.logo}
-          editingName={editingName}
-          nameValue={nameValue}
-          nameEditable={nameEditable}
-          onNameChange={handleNameValueChange}
-          onNameBlur={handleNameBlur}
-          onNameKeyDown={handleNameKeyDown}
-          onNameCompositionStart={() => {
-            nameCompositionActiveRef.current = true;
-          }}
-          onNameCompositionEnd={() => {
-            nameCompositionActiveRef.current = false;
-          }}
-          onStartEditName={handleStartEditName}
-          onDelete={onDelete ? handleDeleteProvider : undefined}
-          actionsVisible={headerActionsVisible}
-          providerToggle={
-            isAccountProvider ? undefined : (
-              <ControlHintTooltip
-                standalone
-                title={intl.formatMessage({
+      <ProviderCardHeader
+        providerName={headerProviderName}
+        logo={provider.config.logo}
+        editingName={editingName}
+        nameValue={nameValue}
+        nameEditable={nameEditable}
+        onNameChange={handleNameValueChange}
+        onNameBlur={handleNameBlur}
+        onNameKeyDown={handleNameKeyDown}
+        onNameCompositionStart={() => {
+          nameCompositionActiveRef.current = true;
+        }}
+        onNameCompositionEnd={() => {
+          nameCompositionActiveRef.current = false;
+        }}
+        onStartEditName={handleStartEditName}
+        onDelete={onDelete ? handleDeleteProvider : undefined}
+        providerToggle={
+          <ControlHintTooltip
+            standalone
+            title={intl.formatMessage({
+              id: provider.enabled
+                ? "settings.modelProvider.disableProvider"
+                : "settings.modelProvider.enableProvider",
+            })}
+          >
+            {/* Tooltip 的 data-state 不能覆盖 Switch 的 checked 状态，否则轨道样式会消失。 */}
+            <span className="inline-flex">
+              <Switch
+                // 共享开关左右各扩展 12px，会覆盖相邻菜单；本标题栏仅保留 4px 横向热区。
+                className="after:-inset-x-1"
+                data-testid="model-provider-enabled-switch"
+                aria-label={intl.formatMessage({
                   id: provider.enabled
                     ? "settings.modelProvider.disableProvider"
                     : "settings.modelProvider.enableProvider",
                 })}
-              >
-                {/* Tooltip 的 data-state 不能覆盖 Switch 的 checked 状态，否则轨道样式会消失。 */}
-                <span className="inline-flex">
-                  <Switch
-                    // 共享开关左右各扩展 12px，会覆盖相邻菜单；本标题栏仅保留 4px 横向热区。
-                    className="after:-inset-x-1"
-                    data-testid="model-provider-enabled-switch"
-                    aria-label={intl.formatMessage({
-                      id: provider.enabled
-                        ? "settings.modelProvider.disableProvider"
-                        : "settings.modelProvider.enableProvider",
-                    })}
-                    checked={provider.enabled}
-                    disabled={savingEnabled}
-                    onCheckedChange={(enabled) => {
-                      void handleProviderEnabledChange(enabled);
-                    }}
-                  />
-                </span>
-              </ControlHintTooltip>
-            )
-          }
-        />
-      ) : null}
-
-      {statusSection}
+                checked={provider.enabled}
+                disabled={savingEnabled}
+                onCheckedChange={(enabled) => {
+                  void handleProviderEnabledChange(enabled);
+                }}
+              />
+            </span>
+          </ControlHintTooltip>
+        }
+      />
 
       <div className="space-y-3">
-        {isAccountProvider ? null : (
-          <ProviderConnectionSection
-            provider={provider}
-            readOnly={readOnlyEndpoints}
-            apiFormat={apiFormat}
-            baseUrlValue={baseUrlValue}
-            onApiFormatChange={handleApiFormatChange}
-            onBaseUrlChange={handleBaseUrlValueChange}
-            onBaseUrlBlur={saveConnection}
-            onBaseUrlKeyDown={handleTextCommitKeyDown}
-            onBaseUrlCompositionStart={handleTechnicalInputCompositionStart}
-            onBaseUrlCompositionEnd={handleTechnicalInputCompositionEnd}
-          />
-        )}
+        <ProviderConnectionSection
+          provider={provider}
+          readOnly={readOnlyEndpoints}
+          apiFormat={apiFormat}
+          baseUrlValue={baseUrlValue}
+          onApiFormatChange={handleApiFormatChange}
+          onBaseUrlChange={handleBaseUrlValueChange}
+          onBaseUrlBlur={saveConnection}
+          onBaseUrlKeyDown={handleTextCommitKeyDown}
+          onBaseUrlCompositionStart={handleTechnicalInputCompositionStart}
+          onBaseUrlCompositionEnd={handleTechnicalInputCompositionEnd}
+        />
 
         {isApiKeyProvider ? (
           <ProviderApiKeySection
@@ -844,7 +827,6 @@ export function InlineEditableProviderCard({
           providerId={provider.providerId}
           providerName={getProviderFormLabel(provider)}
           providerEnabled={provider.enabled}
-          providerAccess={provider.config.access}
           models={models}
           onTestModel={onTestModel ? handleTestModel : undefined}
           onModelCommit={handleModelCommit}

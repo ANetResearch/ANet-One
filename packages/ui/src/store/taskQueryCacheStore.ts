@@ -1,10 +1,10 @@
 /* eslint-disable max-lines -- task query cache 的 descriptor、membership 与 mutation 必须在同一 Zustand 事务里维护，拆散会增加缓存一致性风险。 */
 import { create } from "zustand";
-import type { ANetTaskListItem } from "@anet/services";
-import type { ANetTaskMeta } from "@anet/shared";
-import { matchesTaskListMembershipKind } from "@anet/shared/anet-protocol-v4";
-import { mergeTaskMetaCandidates } from "@/lib/anetTaskMetaMerge.js";
-import { compareANetTaskListItems } from "@/lib/taskListOrdering.js";
+import type { ANetOneTaskListItem } from "@anet-one/services";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
+import { matchesTaskListMembershipKind } from "@anet-one/shared/anet-one-protocol-v4";
+import { mergeTaskMetaCandidates } from "@/lib/anetOneTaskMetaMerge.js";
+import { compareANetOneTaskListItems } from "@/lib/taskListOrdering.js";
 import { getTaskListRowActivity, mergeTaskListMembershipFields } from "@/v4/taskListRowActivity.js";
 import {
   buildTaskEntityKey,
@@ -14,7 +14,6 @@ import {
   type TaskEntityKey,
   type TaskListCacheKey,
 } from "@/lib/taskQueryCache.js";
-import { notifyTaskLifecycle } from "@/lib/taskLifecycleEvents.js";
 import { uiMemoryDiagnosticsRegistry } from "@/lib/memoryDiagnostics.js";
 
 export interface TaskListMembershipState {
@@ -53,35 +52,35 @@ interface TaskQueryCacheState {
       expectedInvalidationVersion?: number;
     }>,
   ) => void;
-  upsertTaskMeta: (task: ANetTaskMeta) => void;
-  updateTaskMetaPreservingMembership: (task: ANetTaskMeta) => void;
+  upsertTaskMeta: (task: ANetOneTaskMeta) => void;
+  updateTaskMetaPreservingMembership: (task: ANetOneTaskMeta) => void;
   applyTaskMutation: (params: {
-    previousTask: ANetTaskMeta;
-    nextTask: ANetTaskMeta;
+    previousTask: ANetOneTaskMeta;
+    nextTask: ANetOneTaskMeta;
     previousState: TaskListMembershipState;
     nextState: TaskListMembershipState;
   }) => void;
   setTaskUnreadOverlay: (
-    task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   reconcileTaskUnread: (
-    task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   rollbackTaskUnread: (
-    task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
     unreadAt: number | undefined,
   ) => void;
   removeTask: (
-    task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+    task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   ) => boolean;
   markWorkspaceKeysStale: (workspaceKeys: string[]) => void;
   invalidateWorkspaceKeys: (workspaceKeys: string[]) => void;
   clearAll: () => void;
 }
 
-type CachedTaskListItem = ANetTaskListItem & { searchSnippets?: string[] };
+type CachedTaskListItem = ANetOneTaskListItem & { searchSnippets?: string[] };
 
 function buildCachedTaskListResult(params: {
   descriptor: TaskListCacheDescriptor;
@@ -121,7 +120,7 @@ function matchesTaskMembership(
   return matchesTaskListMembershipKind(membership, kind);
 }
 
-function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: ANetTaskMeta): boolean {
+function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: ANetOneTaskMeta): boolean {
   if (!descriptor.search) {
     return true;
   }
@@ -131,7 +130,7 @@ function matchesTaskSearch(descriptor: TaskListCacheDescriptor, task: ANetTaskMe
 
 function matchesTaskDescriptor(
   descriptor: TaskListCacheDescriptor,
-  task: ANetTaskMeta,
+  task: ANetOneTaskMeta,
   membership: TaskListMembershipState,
 ): boolean {
   const workspaceKey = buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity);
@@ -144,7 +143,7 @@ function matchesTaskDescriptor(
 
 function sortTaskKeysByDescriptor(params: {
   taskKeys: TaskEntityKey[];
-  taskMetaByEntityKey: Record<TaskEntityKey, ANetTaskListItem>;
+  taskMetaByEntityKey: Record<TaskEntityKey, ANetOneTaskListItem>;
   descriptor: TaskListCacheDescriptor;
 }): TaskEntityKey[] {
   const uniqueTaskKeys = [...new Set(params.taskKeys)];
@@ -160,7 +159,7 @@ function sortTaskKeysByDescriptor(params: {
     if (!rightTask) {
       return -1;
     }
-    return compareANetTaskListItems(leftTask, rightTask, params.descriptor.sortBy);
+    return compareANetOneTaskListItems(leftTask, rightTask, params.descriptor.sortBy);
   });
 }
 
@@ -956,64 +955,48 @@ export function markTaskQueryCacheScopesStale(
   useTaskQueryCacheStore.getState().markWorkspaceKeysStale(workspaceKeys);
 }
 
-export function upsertTaskQueryCacheTaskMeta(task: ANetTaskMeta): void {
+export function upsertTaskQueryCacheTaskMeta(task: ANetOneTaskMeta): void {
   useTaskQueryCacheStore.getState().upsertTaskMeta(task);
 }
 
-export function updateTaskQueryCacheTaskMetaPreservingMembership(task: ANetTaskMeta): void {
+export function updateTaskQueryCacheTaskMetaPreservingMembership(task: ANetOneTaskMeta): void {
   useTaskQueryCacheStore.getState().updateTaskMetaPreservingMembership(task);
 }
 
 export function applyTaskQueryCacheMutation(params: {
-  previousTask: ANetTaskMeta;
-  nextTask: ANetTaskMeta;
+  previousTask: ANetOneTaskMeta;
+  nextTask: ANetOneTaskMeta;
   previousState: TaskListMembershipState;
   nextState: TaskListMembershipState;
 }): void {
   useTaskQueryCacheStore.getState().applyTaskMutation(params);
-  if (!params.previousState.archived && params.nextState.archived) {
-    notifyTaskLifecycle({
-      type: "archived",
-      taskId: params.nextTask.taskId,
-      workspaceKey: buildTaskWorkspaceKey(
-        params.nextTask.workspacePath,
-        params.nextTask.workspaceIdentity,
-      ),
-    });
-  }
 }
 
 export function setTaskQueryCacheUnreadOverlay(
-  task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().setTaskUnreadOverlay(task, unreadAt);
 }
 
 export function reconcileTaskQueryCacheUnread(
-  task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().reconcileTaskUnread(task, unreadAt);
 }
 
 export function rollbackTaskQueryCacheUnread(
-  task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
   unreadAt: number | undefined,
 ): void {
   useTaskQueryCacheStore.getState().rollbackTaskUnread(task, unreadAt);
 }
 
 export function removeTaskFromTaskQueryCaches(
-  task: Pick<ANetTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
+  task: Pick<ANetOneTaskMeta, "taskId" | "workspacePath" | "workspaceIdentity">,
 ): boolean {
-  const removed = useTaskQueryCacheStore.getState().removeTask(task);
-  notifyTaskLifecycle({
-    type: "deleted",
-    taskId: task.taskId,
-    workspaceKey: buildTaskWorkspaceKey(task.workspacePath, task.workspaceIdentity),
-  });
-  return removed;
+  return useTaskQueryCacheStore.getState().removeTask(task);
 }
 
 // 内存诊断计数器：版本化 queryKey 只增不删，先落日志。

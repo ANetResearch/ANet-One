@@ -3,6 +3,9 @@ import {
   conversationShareArtifactDescriptorSchema,
   conversationShareArtifactUploadDataSchema,
   conversationShareCapabilitiesWireSchema,
+  conversationShareManagedItemSchema,
+  conversationShareManagedListSchema,
+  CONVERSATION_SHARE_MANAGE_PAGE_SIZE,
   narrowConversationShareCapabilities,
   conversationShareConfirmDataSchema,
   conversationShareConfirmRequestSchema,
@@ -26,11 +29,13 @@ import {
   type ConversationShareConfirmRequest,
   type ConversationShareContinuation,
   type ConversationShareContinuationRequest,
+  type ConversationShareManagedItem,
+  type ConversationShareManagedList,
   type ConversationSharePreparation,
   type ConversationSharePreparationRequest,
   type ConversationSharePreview,
   type ConversationShareRecord,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { z } from "zod";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 import { REQUEST_ID_HEADER_NAME, withRequestIdHeader } from "../providers/api/requestIdHeaders.js";
@@ -169,6 +174,30 @@ function parseRetryAfterMs(value: string | null, now = Date.now()): number | und
   return delayMs > 0 ? delayMs : undefined;
 }
 
+/** 优先合法的 Retry-After-Ms，否则解析 Retry-After（秒数或 HTTP-date）。 */
+function readRetryAfterMs(headers: Headers): number | undefined {
+  const millisecondHeader = headers.get("retry-after-ms")?.trim();
+  const milliseconds =
+    millisecondHeader && /^\d+$/u.test(millisecondHeader) ? Number(millisecondHeader) : NaN;
+  return Number.isSafeInteger(milliseconds) && milliseconds > 0
+    ? milliseconds
+    : parseRetryAfterMs(headers.get("retry-after"));
+}
+
+/** 限流提示里展示的最长等待；更长的值不展示具体秒数，沿用“请稍后再试”。 */
+const MAX_DISPLAYED_RATE_LIMIT_RETRY_AFTER_MS = 10 * 60_000;
+
+/**
+ * 修复原因：此前只为 3215 解析 Retry-After，429 / 3002 的错误永远没有 retryAfterMs，
+ * UI 的“请 N 秒后重试”分支不可达。限流等待只用于提示，超过上限的值丢弃，不截断成错误秒数。
+ */
+function readRateLimitRetryAfterMs(headers: Headers): number | undefined {
+  const retryAfterMs = readRetryAfterMs(headers);
+  return retryAfterMs !== undefined && retryAfterMs <= MAX_DISPLAYED_RATE_LIMIT_RETRY_AFTER_MS
+    ? retryAfterMs
+    : undefined;
+}
+
 const DEFAULT_TIMEOUT_MS = 30_000;
 // confirm 期间服务端同步跑安全检查，单次请求会被挂住远超 30s（实测 50s+ 被 abort）。只放宽这一个
 // 端点：全局抬到 2min 会让断网时的能力发现也僵 2min。与 confirmUntilReady 的轮询超时无关——
@@ -192,10 +221,14 @@ function normalizeRequestId(value: string | null | undefined): string | undefine
   return trimmed && /^[A-Za-z0-9._:-]{1,128}$/u.test(trimmed) ? trimmed : undefined;
 }
 
+/**
+ * 分享 HTTP 客户端。请求不携带任何凭据：分享服务的鉴权方案不在本分发范围内，
+ * 服务端返回 401 时按 authentication_required 归类，由调用方展示。
+ */
 export interface ConversationShareHttpClientOptions {
   apiClient: ApiClient;
+  /** 分享 API 根地址（产品配置 shareServiceOrigin + `/api/v1`）。 */
   baseUrl: string;
-  tokenProvider: () => Promise<string | null>;
   timeoutMs?: number;
   /** confirm 单次请求超时；缺省 2min。 */
   confirmTimeoutMs?: number;
@@ -212,14 +245,12 @@ function parseJson(text: string): unknown {
 export class ConversationShareHttpClient {
   private readonly apiClient: ApiClient;
   private readonly baseUrl: string;
-  private readonly tokenProvider: () => Promise<string | null>;
   private readonly timeoutMs: number;
   private readonly confirmTimeoutMs: number;
 
   constructor(options: ConversationShareHttpClientOptions) {
     this.apiClient = options.apiClient;
     this.baseUrl = options.baseUrl;
-    this.tokenProvider = options.tokenProvider;
     this.timeoutMs = options.timeoutMs ?? DEFAULT_TIMEOUT_MS;
     this.confirmTimeoutMs = options.confirmTimeoutMs ?? CONFIRM_TIMEOUT_MS;
   }
@@ -229,7 +260,6 @@ export class ConversationShareHttpClient {
       "/shares/capabilities",
       { method: "GET" },
       conversationShareCapabilitiesWireSchema,
-      "required",
     );
     const { capabilities, unsupportedArtifactTypes, unsupportedAccessModes } =
       narrowConversationShareCapabilities(wire);
@@ -253,7 +283,6 @@ export class ConversationShareHttpClient {
       "/shares/preparations",
       this.jsonRequest("POST", body),
       conversationSharePreparationDataSchema,
-      "required",
     );
   }
 
@@ -277,7 +306,6 @@ export class ConversationShareHttpClient {
       `/shares/preparations/${encodeURIComponent(preparationId)}/artifacts`,
       { method: "POST", body: form },
       conversationShareArtifactUploadDataSchema,
-      "required",
       computeUploadTimeoutMs(file.size, this.timeoutMs),
     );
   }
@@ -291,7 +319,6 @@ export class ConversationShareHttpClient {
       `/shares/preparations/${encodeURIComponent(preparationId)}/confirm`,
       this.jsonRequest("POST", body),
       conversationShareConfirmDataSchema,
-      "required",
       this.confirmTimeoutMs,
     );
   }
@@ -301,7 +328,6 @@ export class ConversationShareHttpClient {
       `/shares/${encodeURIComponent(shareCode)}/preview`,
       { method: "GET" },
       conversationSharePreviewDataSchema,
-      "optional",
     );
     this.assertSupportedSchemaVersion(wire.schema_version, "preview");
     const decoded = this.decodeRows(wire.rows, "preview");
@@ -317,9 +343,6 @@ export class ConversationShareHttpClient {
       `/shares/${encodeURIComponent(shareCode)}/continuation`,
       this.jsonRequest("POST", body),
       conversationShareContinuationDataSchema,
-      // public_importable 分享的 continuation 由 share code + client request id 授权，
-      // 不应因为 ANet 本地没有登录态而在请求发出前被客户端拦截。
-      "optional",
     );
     this.assertSupportedSchemaVersion(wire.schema_version, "continuation");
     // 完整性对服务端原样发来的值校验，不对解析产物——否则发布端加一个 optional 字段就会
@@ -347,7 +370,7 @@ export class ConversationShareHttpClient {
   }
 
   /**
-   * 版本高于本端认知时不猜语义，也不混进 invalid_contract：用户该看到「请升级 ANet」，
+   * 版本高于本端认知时不猜语义，也不混进 invalid_contract：用户该看到「请升级 ANet One」，
    * 不是「分享格式无效」。低于或等于本端版本一律继续——新增 kind/enum 由逐行降级消化。
    */
   private assertSupportedSchemaVersion(version: number, endpoint: string): void {
@@ -358,7 +381,7 @@ export class ConversationShareHttpClient {
     });
     throw new ConversationShareClientError({
       kind: "unsupported_schema_version",
-      message: "Conversation share payload requires a newer ANet version",
+      message: "Conversation share payload requires a newer ANet One version",
     });
   }
 
@@ -379,6 +402,42 @@ export class ConversationShareHttpClient {
     return decoded;
   }
 
+  /** 服务端认定的当前用户未过期的 active/revoked 分享；cursor 原样回传服务端的 next_cursor。 */
+  listManagedShares(cursor?: string): Promise<ConversationShareManagedList> {
+    const query = new URLSearchParams({ limit: String(CONVERSATION_SHARE_MANAGE_PAGE_SIZE) });
+    if (cursor) query.set("cursor", cursor);
+    return this.requestData(
+      `/shares/mine?${query.toString()}`,
+      { method: "GET" },
+      conversationShareManagedListSchema,
+    );
+  }
+
+  revokeManagedShare(shareId: string): Promise<ConversationShareManagedItem> {
+    return this.requestData(
+      `/shares/mine/${encodeURIComponent(shareId)}/revoke`,
+      { method: "POST" },
+      conversationShareManagedItemSchema,
+    );
+  }
+
+  restoreManagedShare(shareId: string): Promise<ConversationShareManagedItem> {
+    return this.requestData(
+      `/shares/mine/${encodeURIComponent(shareId)}/restore`,
+      { method: "POST" },
+      conversationShareManagedItemSchema,
+    );
+  }
+
+  async deleteManagedShare(shareId: string): Promise<void> {
+    // DELETE 成功时 data 为 null；只校验信封本身。
+    await this.requestData(
+      `/shares/mine/${encodeURIComponent(shareId)}`,
+      { method: "DELETE" },
+      z.unknown(),
+    );
+  }
+
   private jsonRequest(method: "POST", body: unknown): ApiRequestInit {
     return {
       method,
@@ -391,22 +450,11 @@ export class ConversationShareHttpClient {
     path: string,
     init: ApiRequestInit,
     dataSchema: z.ZodType<T>,
-    auth: "required" | "optional",
     timeoutMsOverride?: number,
   ): Promise<T> {
-    const token = (await this.tokenProvider())?.trim() || null;
-    if (auth === "required" && !token) {
-      throw new ConversationShareClientError({
-        kind: "authentication_required",
-        message: "Conversation share authentication required",
-        status: 401,
-      });
-    }
-
     // ApiClient 会兜底注入 request id；在这里先生成并保留同一个值，确保非标准 ApiClient
     //（例如远端 Host facade 或测试替身）也能把请求 ID 和服务端响应关联起来。
     const headers = withRequestIdHeader(init.headers);
-    if (token) headers.set("Authorization", `Bearer ${token}`);
     const url = joinUrl(this.baseUrl, path);
     const clientRequestId = normalizeRequestId(headers.get(REQUEST_ID_HEADER_NAME));
     let response: Response;
@@ -477,15 +525,12 @@ export class ConversationShareHttpClient {
         // "HTTP 4xx"）。保留原始数字码，未知码按 HTTP 分类以区分服务故障。
         const { code, data: rejection, logid } = parsedError.data;
         const kind = classifyConversationShareError(response.status, code);
-        const millisecondHeader = response.headers.get("retry-after-ms")?.trim();
-        const milliseconds =
-          millisecondHeader && /^\d+$/u.test(millisecondHeader) ? Number(millisecondHeader) : NaN;
         const retryAfterMs =
           code === 3215
-            ? Number.isSafeInteger(milliseconds) && milliseconds > 0
-              ? milliseconds
-              : parseRetryAfterMs(response.headers.get("retry-after"))
-            : undefined;
+            ? readRetryAfterMs(response.headers)
+            : kind === "rate_limited"
+              ? readRateLimitRetryAfterMs(response.headers)
+              : undefined;
         const requestId = responseRequestId ?? logid;
         log.warn(undefined, "conversation share API request rejected", {
           path,
@@ -513,12 +558,17 @@ export class ConversationShareHttpClient {
         status: response.status,
         requestId: responseRequestId,
       });
+      const kind = classifyConversationShareError(response.status);
+      // 网关返回的非 JSON 429 同样可能带 Retry-After，不能只在业务信封分支解析。
+      const retryAfterMs =
+        kind === "rate_limited" ? readRateLimitRetryAfterMs(response.headers) : undefined;
       throw new ConversationShareClientError({
         clientRequestId,
-        kind: classifyConversationShareError(response.status),
+        kind,
         message: `Conversation share API failed with HTTP ${response.status}`,
         status: response.status,
         ...(responseRequestId === undefined ? {} : { requestId: responseRequestId }),
+        ...(retryAfterMs === undefined ? {} : { retryAfterMs }),
       });
     }
 

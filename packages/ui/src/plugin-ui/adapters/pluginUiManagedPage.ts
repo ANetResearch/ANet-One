@@ -1,3 +1,5 @@
+import { retainPluginUiSession } from "@/plugin-ui/adapters/pluginUiPaneSession.js";
+import { clearPluginUiModelContexts } from "@/plugin-ui/adapters/pluginUiModelContextEvents.js";
 import { pluginUiStateKey } from "@/plugin-ui/adapters/pluginUiStateKey.js";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { getPluginUiSessionActions } from "./pluginUiSessionActions.js";
@@ -20,8 +22,8 @@ import type {
   McpUiAppCapabilities,
   McpUiHostContext,
 } from "@modelcontextprotocol/ext-apps/app-bridge";
-import type { PluginSandboxHandle } from "@anet/shared/mcp-apps";
-import { buildPluginSandboxScopeId } from "@anet/shared/mcp-apps";
+import type { PluginSandboxHandle } from "@anet-one/shared/mcp-apps";
+import { buildPluginSandboxScopeId } from "@anet-one/shared/mcp-apps";
 import { clearPluginUiSurfaceFeed } from "../app/pluginUiSurfaceFeedStore.js";
 import {
   PLUGIN_UI_CARD_DEFAULT_HEIGHT_PX,
@@ -35,8 +37,8 @@ import {
 } from "@/plugin-ui/domain/buildPluginUiHostContext.js";
 
 import { acquireWorkspaceConnection } from "@/v4/workspaceConnectionRegistry.js";
-import type { IServiceAccessor } from "@anet/services";
-import type { IPlatformService } from "@anet/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import type { IPlatformService } from "@anet-one/shared";
 import { buildPluginUiSessionKey } from "../contract.js";
 import type { Page, UsePluginUiHostInput, UsePluginUiHostResult } from "./pluginUiHostTypes.js";
 import { createPluginUiPagePlane } from "./pluginUiPagePlane.js";
@@ -78,6 +80,7 @@ export function createPage(
   let controller: PluginUiHostController | null = null;
   let releaseFeed: (() => void) | undefined;
   let releaseLease: (() => void) | undefined;
+  let releaseDraft: (() => void) | undefined;
   let executionKey = "";
   let disposed = false;
   let starting = false;
@@ -207,15 +210,19 @@ export function createPage(
     }
     starting = false;
     try {
+      retainDraft();
       // 页面独立持有已有 workspace 连接租约；卡片或 pane 退出不会让后台页面失联。
       const connection = acquireWorkspaceConnection(
         latest.current.scope,
-        services.anetAgentService,
+        services.anetOneAgentService,
         platform.createLocalMediaPreviewUrl,
       );
       releaseLease = () => connection.release();
       const lease = connection.layer.acquire(latest.current.scope.sessionId);
       const runtimeStopped = () => {
+        releaseDraft?.();
+        releaseDraft = undefined;
+        // 页面失效不等于 session 失效，已附加的各插件上下文仍属于待发送输入。
         void page.suspend(true);
         patch({ phase: "error", error: "MCP App runtime is no longer available" });
       };
@@ -346,6 +353,9 @@ export function createPage(
         if (detail?.error) setError(detail.error);
       },
       onInstanceClosed: () => {
+        releaseDraft?.();
+        releaseDraft = undefined;
+        // 页面失效不等于 session 失效，已附加的各插件上下文仍属于待发送输入。
         void page.suspend(true);
         clearPluginUiWidgetState(key);
         patch({ phase: "error", error: "MCP App connection is no longer available" });
@@ -368,7 +378,7 @@ export function createPage(
     controller.start();
   }
   const task = buildPluginUiSessionKey(input.scope);
-  const workspaceEvents = services.anetTaskService.onDynamicWorkspaceEvent({
+  const workspaceEvents = services.anetOneTaskService.onDynamicWorkspaceEvent({
     workspacePath: input.scope.workspacePath,
     workspaceIdentity: input.scope.workspaceIdentity,
   })((event) => {
@@ -376,8 +386,10 @@ export function createPage(
       event.type === "workspace_task_list_changed" &&
       event.reason === "task_deleted" &&
       event.taskId === input.scope.sessionId
-    )
+    ) {
+      clearPluginUiModelContexts(input.scope);
       pluginUiPages.removeTask(task);
+    }
   });
   const page: Page = {
     kind: "mcp",
@@ -394,6 +406,13 @@ export function createPage(
     },
     busy: () => controller?.isBusy() ?? false,
     running: () => controller !== null || starting,
+    callPanelTool(toolName: string, args?: Record<string, unknown>) {
+      if (!controller) return Promise.reject(new Error("MCP App page is not running"));
+      return controller.callPanelTool(toolName, args);
+    },
+    notifyPanelToolResult(result: import("@anet-one/shared/mcp-apps").McpAppsToolResultPayload) {
+      controller?.notifyToolResult(result);
+    },
     bind(node, sidebar) {
       const off = plane.bind({
         node,
@@ -519,15 +538,27 @@ export function createPage(
       return true;
     },
     destroy() {
+      if (disposed) return;
       document.removeEventListener("visibilitychange", onWindowVisibility);
       workspaceEvents.dispose();
       clearPluginUiSurfaceFeed(key);
       disposed = true;
-      void page.suspend(true).finally(() => plane.dispose());
+      void page.suspend(true).finally(() => {
+        plane.dispose();
+        releaseDraft?.();
+        releaseDraft = undefined;
+      });
       clearPluginUiWidgetState(key);
       listeners.clear();
     },
   };
+  function retainDraft() {
+    releaseDraft ??= retainPluginUiSession(input.scope, () => {
+      clearPluginUiModelContexts(input.scope);
+      pluginUiPages.removeTask(task);
+    });
+  }
+  retainDraft();
   plane.setAllowedDisplayModes([]);
   document.addEventListener("visibilitychange", onWindowVisibility);
   return page;

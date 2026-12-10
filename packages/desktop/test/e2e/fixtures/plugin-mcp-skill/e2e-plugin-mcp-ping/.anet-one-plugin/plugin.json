@@ -16,13 +16,13 @@
       "default": "E2E_USER_PLUGIN_SECRET"
     }
   },
-  "author": { "name": "ANet E2E" },
+  "author": { "name": "ANet One E2E" },
   "license": "MIT",
   "mcpServers": {
     "ping": {
       "type": "stdio",
       "command": "node",
-      "args": ["${ANET_PLUGIN_ROOT}/server.mjs"],
+      "args": ["${ANET_ONE_PLUGIN_ROOT}/server.mjs"],
       "env": {
         "E2E_PLUGIN_RUNTIME_SECRET": "${user_config.secret}"
       }

@@ -15,45 +15,26 @@
  * 提交时由宿主（SessionPane）把冻结选择随 Submission 一起发送。
  * 三件套不能全部门控在 config!==null 上——草稿态会整体不渲染。
  */
-import { PROVIDER_FAMILY_SPECS } from "@/lib/modelProviderFamilies.js";
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { AlarmClockIcon } from "lucide-react";
-import { cn } from "@/components/lib/utils.js";
 import {
-  type ModelProviderFamilySpec,
-  normalizeProviderFamilyDomain,
-  resolveModelProviderFamilySpecByProviderId,
-  ANET_AGENT_PROVIDER,
-  type ProviderFamilyConnectionSelection,
-  type ProviderFamilyConnectionSelectionSettings,
-  type ProviderFamilyDomain,
-  type UsageEntitlementSnapshot,
-  type ANetAccountAccess,
-  type ANetProviderAccountAccess,
-  type ANetConfigOption,
-  type ANetProvider,
-} from "@anet/shared";
-import { TID_V4_MODEL_CONFIG, TID_V4_COMPOSER_INPUT } from "@anet/shared/test-ids";
+  ANET_ONE_AGENT_PROVIDER,
+  type ANetOneConfigOption,
+  type ANetOneProvider,
+} from "@anet-one/shared";
+import { TID_V4_MODEL_CONFIG, TID_V4_COMPOSER_INPUT } from "@anet-one/shared/test-ids";
 import type {
   SessionConfigState,
   SessionPhase,
   SessionUsageState,
-} from "@anet/shared/anet-protocol-v4";
-import { ModelConfigSelect, type ModelSelectGroup } from "@/ModelConfigSelect.js";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import {
+  ModelConfigSelect,
+  type ModelConfigSelectGuide,
+  type ModelSelectGroup,
+} from "@/ModelConfigSelect.js";
 import type { ComposerModelOptions } from "@/chat-input-toolbar/ComposerModelMenu.js";
 import { Button } from "@/components/ui/button.js";
-import { HighspeedModelIndicator } from "@/highspeed/HighspeedModelIndicator.js";
-import { formatHighspeedRemainingTime } from "@/highspeed/highspeedTime.js";
 import { ChatContextUsage } from "@/chat-input-toolbar/display.js";
-import {
-  hasChatCodingPlanUsageRemaining,
-  type ChatCodingPlanUsageRemainingConfig,
-} from "@/chat-input-toolbar/CodingPlanContextUsage.js";
-import {
-  hasChatStartPlanBalance,
-  type ChatStartPlanBalanceConfig,
-} from "@/chat-input-toolbar/StartPlanContextBalance.js";
-import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
 import {
   getNextThoughtLevelValue,
   getThoughtLevelLabel,
@@ -65,53 +46,25 @@ import {
   shouldShowManageModelsAction,
 } from "@/chat-input-toolbar/modelSelection.js";
 import { resolveV4ModelTriggerDisplay } from "@/v4/composer/modelTriggerDisplay.js";
-import {
-  setPendingSettingsSectionIntent,
-  setPendingSettingsUsageCodingPlanIntent,
-} from "@/lib/settingsNavigation.js";
+import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
-import type { ModelSelectionView } from "@anet/services";
+import { isSettingsTab } from "@/store/tabStore.js";
+import type { ModelSelectionView } from "@anet-one/services";
 import type {
   ModelSelectionState,
   ModelSelectionRefreshResult,
 } from "@/hooks/useModelSelectionView.js";
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
-import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useComposerConnectionSwitch } from "@/hooks/useComposerConnectionSwitch.js";
 import {
-  buildComposerPlanGroups,
-  composerConnectionKey,
   chooseConnectionModel,
-} from "@/lib/composerPlanGroups.js";
-import { useANetStoreWithDefault } from "@/store/StoreProvider.js";
-import { useSettings } from "@/hooks/useSettingService.js";
-import {
-  useUsageEntitlement,
-  type UsageEntitlementRefreshOptions,
-} from "@/hooks/useUsageEntitlement.js";
-import { useToolbarConfigOptions } from "@/hooks/useANetConfig.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
-import {
-  createCodingPlanFunnelContext,
-  resolveCodingPlanEntryPlanState,
-} from "@/lib/codingPlanFunnelTelemetry.js";
+  useComposerConnectionSwitch,
+} from "@/hooks/useComposerConnectionSwitch.js";
+import { useToolbarConfigOptions } from "@/hooks/useANetOneConfig.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
-import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogProvider.js";
-import { useCodingPlanEntitlements } from "@/settings/model-provider-section/useCodingPlanEntitlements.js";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import {
-  buildCodingPlanUsageSources,
-  type CodingPlanUsageSource,
-} from "@/lib/codingPlanUsageSources.js";
-import {
-  type SidebarUsageCodingPlanProviderId,
-  type SidebarUsageCodingPlanSourceId,
-  writeSidebarUsageCodingPlanProviderPreference,
-} from "@/lib/sidebarUsageCodingPlanProviderPreference.js";
-import { resolveEntitledAccountProviderAccess } from "@/lib/accountProviderAccess.js";
-import { useEnterpriseCodingPlanProducts } from "@/settings/model-provider-section/useEnterpriseCodingPlanProducts.js";
 import {
   resolveDraftDisplayedConfig,
   resolveDraftModelThoughtOption,
@@ -128,243 +81,9 @@ const MODEL_SELECTION_LOADING_STATE: ModelSelectionState = { status: "loading" }
 /** 稳定空回调（热键 hook 单实例只处理本组件拥有的选项，其余动作占位）。 */
 function noop(): void {}
 
-function HighspeedCountdown({ expiresAt }: { expiresAt: number }) {
-  const { intl, locale } = useANetIntl();
-  const [now, setNow] = useState(() => Date.now());
-
-  useEffect(() => {
-    const timer = window.setInterval(() => setNow(Date.now()), 1_000);
-    return () => window.clearInterval(timer);
-  }, []);
-
-  const remainingTime = formatHighspeedRemainingTime(expiresAt, now);
-  const absoluteExpiryLabel = intl.formatMessage(
-    { id: "chat.highspeed.expiresAt" },
-    {
-      time: new Date(expiresAt).toLocaleTimeString(locale, {
-        hour: "2-digit",
-        minute: "2-digit",
-      }),
-    },
-  );
-  const remainingTimeLabel = intl.formatMessage(
-    { id: "chat.highspeed.remainingTime" },
-    { time: remainingTime },
-  );
-
-  // Bug 根因：倒计时原先晚于 Think 折叠，在中等窄窗口继续占用固定 82px；
-  // 窄窗口只收起数值，保留可 hover 的时钟入口。
-  return (
-    <span
-      aria-label={absoluteExpiryLabel}
-      title={remainingTimeLabel}
-      data-highspeed-countdown="true"
-      className="highspeed-inline-countdown inline-flex h-7 w-[82px] shrink-0 items-center justify-center gap-1 rounded-md p-1 text-ui-caption @max-xl/composer:w-7 @max-xl/composer:gap-0 @max-xl/composer:p-0"
-    >
-      <AlarmClockIcon className="size-4 shrink-0" aria-hidden="true" />
-      <span
-        data-highspeed-countdown-value="true"
-        className="relative h-[18px] w-[54px] shrink-0 leading-4 tabular-nums @max-xl/composer:hidden"
-      >
-        <span className="absolute left-0 top-0.5">{remainingTime}</span>
-      </span>
-    </span>
-  );
-}
-
 export interface ModelSelectionSource {
   provider: string;
   model: string;
-}
-
-type FamilyIndividualProviderId = ModelProviderFamilySpec["individualCodingPlanProviderId"];
-type FamilyTeamProviderId = ModelProviderFamilySpec["teamCodingPlanProviderId"];
-type FamilyStartProviderId = ModelProviderFamilySpec["startPlanProviderId"];
-
-type V4ContextPlanConnection =
-  | { kind: "none" }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "personalCoding";
-      providerId: FamilyIndividualProviderId;
-    }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "teamCoding";
-      providerId: FamilyTeamProviderId;
-      selection: Extract<ProviderFamilyConnectionSelection, { kind: "team-coding-plan" }>;
-    }
-  | {
-      family: ProviderFamilyDomain;
-      kind: "start";
-      providerId: FamilyStartProviderId;
-    };
-
-function resolveFamilyForPlanProviderId(providerId: string | null | undefined): {
-  family: ProviderFamilyDomain;
-  kind: "personalCoding" | "teamCoding" | "start";
-} | null {
-  const normalized = providerId?.trim();
-  if (!normalized) return null;
-  for (const spec of PROVIDER_FAMILY_SPECS) {
-    if (normalized === spec.individualCodingPlanProviderId) {
-      return { family: spec.id, kind: "personalCoding" };
-    }
-    if (normalized === spec.teamCodingPlanProviderId) {
-      return { family: spec.id, kind: "teamCoding" };
-    }
-    if (normalized === spec.startPlanProviderId) {
-      return { family: spec.id, kind: "start" };
-    }
-  }
-  return null;
-}
-
-function resolveV4ContextPlanConnection(params: {
-  connectionSelections?: ProviderFamilyConnectionSelectionSettings | null;
-  providerId?: string | null;
-}): V4ContextPlanConnection {
-  const providerFamily = resolveFamilyForPlanProviderId(params.providerId);
-  if (!providerFamily) {
-    return { kind: "none" };
-  }
-
-  // Start 额度属于输入框的有效模型；全局付费连接不能作为它的查询门禁。
-  if (providerFamily.kind === "start") {
-    // resolveFamilyForPlanProviderId 已确认 providerId 等于该 family 的 Start Plan providerId。
-    return {
-      family: providerFamily.family,
-      kind: "start",
-      providerId: params.providerId!.trim() as FamilyStartProviderId,
-    };
-  }
-
-  const selection = params.connectionSelections?.[providerFamily.family];
-  if (!selection) return { kind: "none" };
-
-  const providerId = params.providerId?.trim();
-  if (providerFamily.kind === "teamCoding" && selection.kind === "team-coding-plan") {
-    return {
-      family: providerFamily.family,
-      kind: "teamCoding",
-      providerId: providerId as FamilyTeamProviderId,
-      selection,
-    };
-  }
-  if (providerFamily.kind !== "personalCoding" || selection.kind !== "individual-coding-plan") {
-    return { kind: "none" };
-  }
-
-  return {
-    family: providerFamily.family,
-    kind: "personalCoding",
-    providerId: providerId as FamilyIndividualProviderId,
-  };
-}
-
-function resolveContextTeamUsageSourceFromEntitlementSnapshot({
-  accountAccess,
-  snapshot,
-}: {
-  accountAccess?: ANetProviderAccountAccess | ANetAccountAccess | null;
-  snapshot?: UsageEntitlementSnapshot | null;
-}): CodingPlanUsageSource | null {
-  if (snapshot?.context?.scope !== "team") {
-    return null;
-  }
-  const organizationId = snapshot.context.organizationId?.trim() ?? "";
-  const projectId = snapshot.context.projectId?.trim() ?? "";
-  if (!organizationId || !projectId) {
-    return null;
-  }
-  const subscription = snapshot.subscription?.details[0] ?? null;
-  const productId =
-    snapshot.context.productId?.trim() || subscription?.productId?.trim() || "current";
-  // 从 snapshot.provider.id 反查 family，生成对应前缀；反查不到 family 时没有可用来源。
-  const familySpec = resolveModelProviderFamilySpecByProviderId(snapshot.provider?.id ?? "");
-  if (!familySpec || !accountAccess) {
-    return null;
-  }
-  const family: ProviderFamilyDomain = familySpec.id;
-  if ("mode" in accountAccess && accountAccess.mode !== "team-coding-plan") {
-    return null;
-  }
-  if (
-    "planKind" in accountAccess &&
-    (accountAccess.planKind !== "team-coding-plan" ||
-      accountAccess.productId !== productId ||
-      accountAccess.organizationId !== organizationId ||
-      accountAccess.projectId !== projectId)
-  ) {
-    return null;
-  }
-  const codingPlanProviderId = familySpec.teamCodingPlanProviderId;
-  const sourceId = ["team", family, productId, organizationId, projectId]
-    .map(encodeURIComponent)
-    .join(":") as SidebarUsageCodingPlanSourceId;
-  const displayName =
-    snapshot.context.displayName?.trim() || subscription?.productName?.trim() || "Team";
-
-  return {
-    id: sourceId,
-    providerId: codingPlanProviderId,
-    accountAccess: {
-      type: "provider-account",
-      family,
-      planKind: "team-coding-plan",
-      productId,
-      organizationId,
-      projectId,
-    },
-    label: `${familySpec.label} - ${displayName}`,
-  };
-}
-
-function resolveContextCodingPlanUsageSource(params: {
-  accountAccess?: ANetProviderAccountAccess | ANetAccountAccess | null;
-  cachedTeamSources?: readonly CodingPlanUsageSource[];
-  entitlementSnapshot?: UsageEntitlementSnapshot | null;
-  providerId?: FamilyTeamProviderId;
-  teamSelection?: Extract<ProviderFamilyConnectionSelection, { kind: "team-coding-plan" }>;
-  subscribedTeamProducts: Parameters<
-    typeof buildCodingPlanUsageSources
-  >[0]["subscribedTeamProducts"];
-}): CodingPlanUsageSource | null {
-  if (!params.teamSelection) return null;
-  if (!params.accountAccess) return null;
-  const accessFamily = resolveModelProviderFamilySpecByProviderId(params.providerId ?? "")?.id;
-  if (!accessFamily) return null;
-  // buildCodingPlanUsageSources 只读取带 mode 的 provider 账号形态；planKind 形态不携带该字段，无法参与匹配。
-  const providerAccountAccess = "mode" in params.accountAccess ? params.accountAccess : null;
-  if (!providerAccountAccess) return null;
-
-  return (
-    buildCodingPlanUsageSources({
-      accountAccesses: {
-        [accessFamily]: providerAccountAccess,
-      },
-      subscribedTeamProducts: params.subscribedTeamProducts,
-    }).find(
-      (source) =>
-        "planKind" in source.accountAccess &&
-        source.accountAccess.planKind === "team-coding-plan" &&
-        source.accountAccess.productId === params.teamSelection?.productId &&
-        source.accountAccess.organizationId === params.teamSelection?.organizationId &&
-        source.accountAccess.projectId === params.teamSelection?.projectId,
-    ) ??
-    params.cachedTeamSources?.find(
-      (source) =>
-        "planKind" in source.accountAccess &&
-        source.accountAccess.planKind === "team-coding-plan" &&
-        source.accountAccess.productId === params.teamSelection?.productId &&
-        source.accountAccess.organizationId === params.teamSelection?.organizationId &&
-        source.accountAccess.projectId === params.teamSelection?.projectId,
-    ) ??
-    resolveContextTeamUsageSourceFromEntitlementSnapshot({
-      accountAccess: params.accountAccess,
-      snapshot: params.entitlementSnapshot,
-    })
-  );
 }
 
 export interface V4ComposerToolbarProps {
@@ -376,7 +95,7 @@ export interface V4ComposerToolbarProps {
   modelSelectionRefresh?: () => Promise<ModelSelectionRefreshResult>;
   sessionId: string | null;
   phase: SessionPhase | null;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   /** 当前工具条是否运行在 Web 远控壳中。 */
   isWebRemoteControl?: boolean;
   /** 当前视口是否为手机输入布局。 */
@@ -387,18 +106,8 @@ export interface V4ComposerToolbarProps {
   draftConfig?: Partial<SessionConfigState>;
   usage: SessionUsageState | null;
   disabled: boolean;
-  /** Highspeed 卡生效时固定本轮模型，禁止通过选择器或快捷键切换。 */
-  modelLocked?: boolean;
-  /** 扩散尾段开始后（恢复入场则立即）展示 Highspeed 模型与倒计时。 */
-  highspeedPresented?: boolean;
-  /** 本次入场是否为 draw 新命中的激活动效；恢复入场的模型标识不做翻页。 */
-  highspeedEntranceAnimated?: boolean;
-  /** 模型翻页完成并静置后播放一次扫光。 */
-  highspeedSweepActive?: boolean;
-  /** Highspeed 卡片过期时间；有值时在模型与 Think 之间显示倒计时。 */
-  highspeedExpiresAt?: number;
-  /** draw 响应绑定的模型；只覆盖锁定期的触发器文案。 */
-  highspeedModel?: string;
+  modelSelectionPending?: boolean;
+  onConnectionPendingChange?: (pending: boolean) => void;
   /** 单个 composer 内的配置 picker 排他 owner；只属于 renderer-local presentation。 */
   activeConfigPicker: V4ComposerConfigPicker | null;
   onConfigPickerOpenChange: (picker: V4ComposerConfigPicker, open: boolean) => void;
@@ -411,7 +120,7 @@ export interface V4ComposerToolbarProps {
     model: string,
     sourceModel: ModelSelectionSource | null,
     reasoningLevel?: string,
-  ) => void;
+  ) => void | Promise<void>;
   /** 选中思考深度；modelContext 固定本次用户操作的目标模型。 */
   onSelectThought: (thought: string, modelContext: { provider: string; model: string }) => void;
   onSwitchMode: (mode: string) => void;
@@ -421,6 +130,8 @@ export interface V4ComposerToolbarProps {
     sourceModel: ModelSelectionSource | null,
   ) => Promise<void> | void;
   onSendCompressionCommand?: (command: string) => void;
+  /** 模型按钮上的一次性引导气泡；设置页覆盖工作区时不显示。 */
+  modelGuide?: ModelConfigSelectGuide | null;
 }
 
 /** 模型 / 思考深度 / context usage 簇（渲染在发送键左侧，与旧 UI 同位）。 */
@@ -439,22 +150,18 @@ function V4ComposerModelControlsImpl({
   draftConfig,
   usage,
   disabled,
-  modelLocked = false,
-  highspeedPresented = false,
-  highspeedEntranceAnimated = false,
-  highspeedSweepActive = false,
-  highspeedExpiresAt,
-  highspeedModel,
+  modelSelectionPending = false,
+  onConnectionPendingChange,
   activeConfigPicker,
   onConfigPickerOpenChange,
   onSelectModel,
   onSelectThought,
   onSendCompressionCommand,
   onRecoverCustomModelSelection,
+  modelGuide = null,
 }: V4ComposerToolbarProps) {
-  const { intl, locale } = useANetIntl();
-  const { openCodingPlanUpgrade } = useCodingPlanUpgradeDialog();
-  const displayProvider = provider ?? ANET_AGENT_PROVIDER;
+  const { intl, locale } = useANetOneIntl();
+  const displayProvider = provider ?? ANET_ONE_AGENT_PROVIDER;
   // 配置面读取：workspace 缺省目录（taskId=null），不读旧会话态。
   const { error: configOptionsError } = useToolbarConfigOptions(
     workspacePath,
@@ -462,25 +169,13 @@ function V4ComposerModelControlsImpl({
     workspaceIdentity,
   );
   const providerSettingsRead = useProviderSettingsView();
-  const providerSettingsView =
-    providerSettingsRead.state.status === "ready" ? providerSettingsRead.state.view : null;
   const providerSourcesLoading = providerSettingsRead.state.status !== "ready";
-  // 配置面存活服务读（过渡归宿 = 配置面 v4 化）：连接方式选中键喂 Team Plan 门控豁免。
-  const baseServices = useBaseWorkspaceServices();
-  const { settings: sharedSettings } = useSettings({ services: baseServices });
-  const {
-    entitlements,
-    enabledStartPlanProviderIds,
-    refresh: refreshCodingPlanEntitlements,
-  } = useCodingPlanEntitlements({
-    providerSettingsView,
-    connectionSelections: sharedSettings?.providerFamilyConnectionSelections,
-    // Context 只在用户 hover/open 时刷新，不在 composer 挂载时请求额度。
-    suppressProviderFingerprintAutoRefresh: true,
-  });
   const openSettingsTab = useTabStore((state) => state.openSettingsTab);
+  // 气泡 Portal 位于 body，工作区的 opacity/inert 隐藏不了它；必须跟随设置标签的可见性。
+  const isWorkspaceVisible = useTabStore(
+    (state) => !state.tabs.some((tab) => tab.id === state.activeTabId && isSettingsTab(tab)),
+  );
   const modelTriggerRef = useRef<HTMLSpanElement | null>(null);
-  const thoughtTriggerRef = useRef<HTMLSpanElement | null>(null);
   // Ctrl+M 热键：递增 openRequestKey 请求 ModelConfigSelect 打开菜单（旧 handleOpenModelMenuShortcut 语义）。
   const [modelMenuOpenRequestKey, setModelMenuOpenRequestKey] = useState(0);
   const [recoveryPending, setRecoveryPending] = useState(false);
@@ -493,12 +188,6 @@ function V4ComposerModelControlsImpl({
     },
     [onConfigPickerOpenChange],
   );
-  const handleThoughtPickerOpenChange = useCallback(
-    (open: boolean) => {
-      onConfigPickerOpenChange("thought", open);
-    },
-    [onConfigPickerOpenChange],
-  );
 
   const modelOption = modelSelectionView?.providers.some((provider) => provider.models.length > 0)
     ? ({
@@ -508,7 +197,7 @@ function V4ComposerModelControlsImpl({
         type: "select",
         currentValue: "",
         options: [],
-      } satisfies ANetConfigOption)
+      } satisfies ANetOneConfigOption)
     : undefined;
 
   // 空模型/档位曾被 Session 旧值补回，界面显示与实际不可提交状态矛盾。
@@ -516,307 +205,6 @@ function V4ComposerModelControlsImpl({
   const effectiveConfig = useMemo<SessionConfigState | null>(() => {
     return resolveDraftDisplayedConfig(draftConfig ?? {});
   }, [draftConfig]);
-
-  const handleOpenStartPlanUpgrade = useCallback(
-    (providerId: string) => {
-      openCodingPlanUpgrade({
-        providerId,
-        funnelContext: createCodingPlanFunnelContext({
-          providerId,
-          upgradeSource: "session_token_usage",
-          eventRegion: "app.session",
-          eventText: intl.formatMessage({ id: "chat.quota.action.upgrade" }),
-          entryPlanState: resolveCodingPlanEntryPlanState({
-            providerId,
-            displayStatus: "purchased",
-            planLevel: "start",
-          }),
-        }),
-      });
-    },
-    [intl, openCodingPlanUpgrade],
-  );
-  const handleOpenUsageDetails = useCallback(
-    (sourceId?: SidebarUsageCodingPlanSourceId) => {
-      if (sourceId) {
-        writeSidebarUsageCodingPlanProviderPreference(sourceId);
-      }
-      // 剩余额度「更多」直达 Coding Plan 使用统计（按上面写入的来源偏好选中当前套餐），
-      // 不落到应用用量；通用 Usage 入口仍走 setPendingSettingsUsageIntent。
-      setPendingSettingsUsageCodingPlanIntent();
-      openSettingsTab();
-    },
-    [openSettingsTab],
-  );
-
-  const contextPlanConnection = useMemo(
-    () =>
-      resolveV4ContextPlanConnection({
-        connectionSelections: sharedSettings?.providerFamilyConnectionSelections,
-        providerId: effectiveConfig?.provider,
-      }),
-    [effectiveConfig?.provider, sharedSettings?.providerFamilyConnectionSelections],
-  );
-  const contextAccountProviderAccess = useMemo(
-    () =>
-      contextPlanConnection.kind === "personalCoding" || contextPlanConnection.kind === "teamCoding"
-        ? resolveEntitledAccountProviderAccess(
-            providerSettingsView,
-            contextPlanConnection.providerId,
-          )
-        : null,
-    [contextPlanConnection, providerSettingsView],
-  );
-  const contextStartPlanBalanceConfig = useMemo<ChatStartPlanBalanceConfig | undefined>(() => {
-    if (contextPlanConnection.kind !== "start") {
-      return undefined;
-    }
-    const entitlement = entitlements[contextPlanConnection.providerId];
-    // Start Plan 只有具备独立 Account Access 时才挂载 hover 查询入口。
-    const startPlanEntitlementEnabled = enabledStartPlanProviderIds.includes(
-      contextPlanConnection.providerId,
-    );
-    return {
-      loading: entitlement?.loading ?? providerSourcesLoading,
-      // hover access 刷新入口不能只在 Coding Plan 配置上（onAccess）：
-      // start plan 用户 hover context 面板从不主动刷新今日余额，只能等设置页/侧栏
-      // 刷新后被动同步。接入与 Coding Plan 相同的静默 access 刷新；60s access 窗口
-      // 与 in-flight 合并由刷新策略层自动生效，不会因反复 hover 放大 billing/balance 请求。
-      ...(startPlanEntitlementEnabled
-        ? {
-            onAccess: () => refreshCodingPlanEntitlements({ silent: true, reason: "access" }),
-          }
-        : {}),
-      onUpgradeClick: () => handleOpenStartPlanUpgrade(contextPlanConnection.providerId),
-      snapshot:
-        entitlement?.snapshot?.provider?.id === contextPlanConnection.providerId
-          ? entitlement.snapshot
-          : null,
-    };
-  }, [
-    contextPlanConnection,
-    enabledStartPlanProviderIds,
-    entitlements,
-    handleOpenStartPlanUpgrade,
-    providerSourcesLoading,
-    refreshCodingPlanEntitlements,
-  ]);
-  const contextStartPlanBalance = hasChatStartPlanBalance(contextStartPlanBalanceConfig)
-    ? contextStartPlanBalanceConfig
-    : undefined;
-
-  // 按当前连接 family 拉取团队产品，避免不同 family 的团队误用对方的产品目录。
-  // 没有可解析的 family 时 connectionFamily 为 undefined，团队产品不请求。
-  const connectionFamily: ProviderFamilyDomain | undefined =
-    resolveModelProviderFamilySpecByProviderId(effectiveConfig?.provider ?? "")?.id ??
-    normalizeProviderFamilyDomain(sharedSettings?.providerFamilyDomain) ??
-    undefined;
-  const user = useANetStoreWithDefault((state) => state.user, undefined);
-  const connectionAuthenticated =
-    user !== null &&
-    Boolean(
-      providerSettingsView?.providers.some(
-        (p) =>
-          p.effectiveConfig.access?.type === "provider-account" &&
-          p.effectiveConfig.access.accountType === connectionFamily &&
-          p.enabled &&
-          p.accountState?.unavailableReason !== "not-authenticated" &&
-          (p.effectiveConfig.access.mode === "team-coding-plan" ||
-            p.accountState?.availability === "available"),
-      ),
-    );
-  const enterpriseProducts = useEnterpriseCodingPlanProducts({
-    enabled:
-      !providerSourcesLoading &&
-      connectionFamily !== undefined &&
-      (contextPlanConnection.kind === "teamCoding" || activeConfigPicker === "model") &&
-      connectionAuthenticated,
-    authenticated: connectionAuthenticated,
-    family: connectionFamily,
-  });
-  const subscribedTeamProducts = useMemo(
-    () =>
-      (connectionAuthenticated
-        ? enterpriseProducts.snapshot?.productList.filter((product) => product.subscribed === true)
-        : undefined) ?? [],
-    [connectionAuthenticated, enterpriseProducts.snapshot?.productList],
-  );
-  const authSessionSeq = useANetStoreWithDefault((state) => state.authSessionSeq, 0);
-  const teamUsageScope = useMemo(
-    () => ({}),
-    [baseServices, connectionFamily, user?.id, authSessionSeq],
-  );
-  const contextTeamUsageSourceCacheRef = useRef<{
-    scope: object;
-    sources: CodingPlanUsageSource[];
-  }>({ scope: teamUsageScope, sources: [] });
-  // 原因：独立来源缓存可复活已清空的目录；鉴权边界要在本次渲染就隔离，不能等待 Provider 刷新。
-  if (contextTeamUsageSourceCacheRef.current.scope !== teamUsageScope || !connectionAuthenticated)
-    contextTeamUsageSourceCacheRef.current = { scope: teamUsageScope, sources: [] };
-  const contextCodingPlanUsageProviderId =
-    contextPlanConnection.kind === "personalCoding" || contextPlanConnection.kind === "teamCoding"
-      ? contextPlanConnection.providerId
-      : undefined;
-  const contextCodingPlanUsageTeamSource = useMemo(
-    () =>
-      connectionAuthenticated && contextPlanConnection.kind === "teamCoding"
-        ? resolveContextCodingPlanUsageSource({
-            accountAccess: contextAccountProviderAccess?.access,
-            cachedTeamSources: contextTeamUsageSourceCacheRef.current.sources,
-            // 按 connection.providerId 取对应 snapshot。
-            entitlementSnapshot: entitlements[contextPlanConnection.providerId]?.snapshot ?? null,
-            providerId: contextPlanConnection.providerId,
-            teamSelection: contextPlanConnection.selection,
-            subscribedTeamProducts,
-          })
-        : null,
-    [
-      connectionAuthenticated,
-      teamUsageScope,
-      contextAccountProviderAccess?.access,
-      contextPlanConnection,
-      entitlements,
-      subscribedTeamProducts,
-    ],
-  );
-  useEffect(() => {
-    if (!contextCodingPlanUsageTeamSource) {
-      return;
-    }
-    const cache = contextTeamUsageSourceCacheRef.current.sources;
-    const nextCache = cache.filter((source) => source.id !== contextCodingPlanUsageTeamSource.id);
-    nextCache.unshift(contextCodingPlanUsageTeamSource);
-    // Team -> Personal(no_plan) -> Team 期间企业商品或个人 snapshot 可能短暂缺失。
-    // 保留最近解析过的团队 source，避免输入框 context 余额跟随水合顺序闪断。
-    contextTeamUsageSourceCacheRef.current = {
-      scope: teamUsageScope,
-      sources: nextCache.slice(0, 8),
-    };
-  }, [contextCodingPlanUsageTeamSource, teamUsageScope]);
-  const contextCodingPlanUsageSelectedSourceId: SidebarUsageCodingPlanSourceId | undefined =
-    contextPlanConnection.kind === "teamCoding"
-      ? contextCodingPlanUsageTeamSource?.id
-      : contextCodingPlanUsageProviderId;
-  const teamEntitlement = useUsageEntitlement({
-    enabled: !providerSourcesLoading && Boolean(contextCodingPlanUsageTeamSource),
-    includeSubscription: true,
-    // 必须跟随 team source 的 providerId：服务端 pickQuotaProvider 按 providerId 精确匹配，
-    // 传错 family 的 providerId 会选不到 provider，输入框上下文用量区域不显示额度。
-    // providerId 由 resolveContextTeamUsageSourceFromEntitlementSnapshot /
-    // resolveV4ContextPlanConnection 按 family 产出；没有 team source 时 hook 处于禁用状态。
-    preferredProviderId: contextCodingPlanUsageTeamSource?.providerId ?? "",
-    accountAccess: contextCodingPlanUsageTeamSource?.accountAccess,
-    allowDisabledPreferredProvider: true,
-    requirePreferredProvider: true,
-    allowEnvApiKey: false,
-    cacheKey: contextCodingPlanUsageTeamSource?.id,
-    refreshOnMount: false,
-  });
-  const refreshTaskEntitlements = useCallback(
-    async (options?: UsageEntitlementRefreshOptions) => {
-      // Team Plan 的 context 面板使用 sourceId 隔离自己的 freshness key；任务边界刷新时
-      // 与全局 entitlement 一起发布，底层 request key 会合并相同团队请求。
-      await Promise.all([refreshCodingPlanEntitlements(options), teamEntitlement.refresh(options)]);
-    },
-    [refreshCodingPlanEntitlements, teamEntitlement.refresh],
-  );
-  const contextCodingPlanUsageProviders = useMemo(() => {
-    if (contextPlanConnection.kind !== "personalCoding" || !contextCodingPlanUsageProviderId) {
-      return [];
-    }
-    const access = contextAccountProviderAccess;
-    if (!access) return [];
-    return [
-      {
-        providerId: contextCodingPlanUsageProviderId as SidebarUsageCodingPlanProviderId,
-        accountAccess: access.access,
-        label:
-          access.label ||
-          `${resolveModelProviderFamilySpecByProviderId(contextCodingPlanUsageProviderId)?.label ?? contextCodingPlanUsageProviderId} - Coding Plan`,
-      },
-    ];
-  }, [contextAccountProviderAccess, contextCodingPlanUsageProviderId, contextPlanConnection.kind]);
-  const codingPlanUsageEntitlements = useMemo<
-    ChatCodingPlanUsageRemainingConfig["entitlements"]
-  >(() => {
-    if (contextCodingPlanUsageTeamSource) {
-      return [
-        {
-          sourceId: contextCodingPlanUsageTeamSource.id,
-          providerId: contextCodingPlanUsageTeamSource.providerId,
-          accountAccess: contextCodingPlanUsageTeamSource.accountAccess,
-          label: contextCodingPlanUsageTeamSource.label,
-          snapshot: teamEntitlement.snapshot,
-          loading: teamEntitlement.loading,
-          error: teamEntitlement.error,
-        },
-      ];
-    }
-
-    if (
-      contextPlanConnection.kind !== "personalCoding" ||
-      !contextCodingPlanUsageProviderId ||
-      contextCodingPlanUsageProviders.length === 0
-    ) {
-      return [];
-    }
-    const providerId = contextCodingPlanUsageProviderId;
-    const entitlement = entitlements[providerId];
-    return [
-      {
-        sourceId: providerId,
-        providerId,
-        accountAccess: contextCodingPlanUsageProviders[0]!.accountAccess,
-        snapshot: entitlement?.snapshot ?? null,
-        loading: entitlement?.loading ?? providerSourcesLoading,
-        error: entitlement?.error ?? null,
-      },
-    ];
-  }, [
-    contextCodingPlanUsageProviderId,
-    contextCodingPlanUsageProviders.length,
-    contextCodingPlanUsageTeamSource,
-    contextPlanConnection.kind,
-    entitlements,
-    providerSourcesLoading,
-    teamEntitlement.error,
-    teamEntitlement.loading,
-    teamEntitlement.snapshot,
-  ]);
-  const handleUsageClick = useCallback(
-    () => handleOpenUsageDetails(contextCodingPlanUsageSelectedSourceId),
-    [contextCodingPlanUsageSelectedSourceId, handleOpenUsageDetails],
-  );
-  const codingPlanUsageRemainingConfig = useMemo<
-    ChatCodingPlanUsageRemainingConfig | undefined
-  >(() => {
-    if (contextPlanConnection.kind !== "personalCoding" && !contextCodingPlanUsageTeamSource) {
-      return undefined;
-    }
-    return {
-      availableProviders: contextCodingPlanUsageProviders,
-      entitlements: codingPlanUsageEntitlements,
-      modelProvidersLoading: providerSourcesLoading,
-      onEntitlementRefresh: () => refreshTaskEntitlements({ force: true, silent: true }),
-      onAccess: () => refreshTaskEntitlements({ silent: true, reason: "access" }),
-      onUsageClick: handleUsageClick,
-      selectedProviderId: contextCodingPlanUsageSelectedSourceId,
-    };
-  }, [
-    contextCodingPlanUsageProviders,
-    contextCodingPlanUsageSelectedSourceId,
-    contextCodingPlanUsageTeamSource,
-    contextPlanConnection.kind,
-    codingPlanUsageEntitlements,
-    handleUsageClick,
-    providerSourcesLoading,
-    refreshTaskEntitlements,
-  ]);
-  const codingPlanUsageRemaining =
-    codingPlanUsageRemainingConfig &&
-    hasChatCodingPlanUsageRemaining(codingPlanUsageRemainingConfig)
-      ? codingPlanUsageRemainingConfig
-      : undefined;
 
   // 高频交互排障只走 debug，避免生产日志量随每次选择增长。
   useEffect(() => {
@@ -831,27 +219,8 @@ function V4ComposerModelControlsImpl({
 
   const modelGroupLabels = useMemo(
     () => ({
-      apiKeyLabel: intl.formatMessage({ id: "settings.modelProvider.apiKey" }),
       apiKeyBadgeLabel: intl.formatMessage({
         id: "settings.modelProvider.connectionMode.apiKeyBadge",
-      }),
-      codingPlanLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.codingPlan",
-      }),
-      codingPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.codingPlanBadge",
-      }),
-      startPlanLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.startPlan",
-      }),
-      startPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.startPlanBadge",
-      }),
-      teamPlanBadgeLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.teamPlanBadge",
-      }),
-      teamPlanFallbackLabel: intl.formatMessage({
-        id: "settings.modelProvider.connectionMode.teamPlan",
       }),
     }),
     [intl],
@@ -923,7 +292,6 @@ function V4ComposerModelControlsImpl({
   ]);
   const handleModelValueChange = useCallback(
     (value: string, reasoningLevel?: string) => {
-      if (modelLocked) return;
       const decoded = decodeCustomModelValue(value);
       // 草稿的点击时可见模型可能只存在于 catalog，或已经被最新 draft
       // intent 覆盖，不能让 SessionPane 再从迟到的 prewarm projection 反推。
@@ -968,17 +336,20 @@ function V4ComposerModelControlsImpl({
       }
       if (decoded) {
         if (reasoningLevel !== undefined)
-          onSelectModel(decoded.providerId, decoded.modelName ?? "", sourceModel, reasoningLevel);
-        else onSelectModel(decoded.providerId, decoded.modelName ?? "", sourceModel);
-        return;
+          return onSelectModel(
+            decoded.providerId,
+            decoded.modelName ?? "",
+            sourceModel,
+            reasoningLevel,
+          );
+        else return onSelectModel(decoded.providerId, decoded.modelName ?? "", sourceModel);
       }
       const slashIndex = value.indexOf("/");
       if (slashIndex > 0) {
-        onSelectModel(value.slice(0, slashIndex), value.slice(slashIndex + 1), sourceModel);
-        return;
+        return onSelectModel(value.slice(0, slashIndex), value.slice(slashIndex + 1), sourceModel);
       }
       // 裸 model id：provider 沿用当前（宿主从最新投影补齐）。
-      onSelectModel("", value, sourceModel);
+      return onSelectModel("", value, sourceModel);
     },
     [
       configOptionsError,
@@ -988,33 +359,15 @@ function V4ComposerModelControlsImpl({
       effectiveConfig?.provider,
       onRecoverCustomModelSelection,
       onSelectModel,
-      modelLocked,
       modelSelectionView,
       workspaceIdentity,
       workspacePath,
     ],
   );
 
-  const planGroups = useMemo(
-    () =>
-      buildComposerPlanGroups(
-        modelSelectGroups,
-        subscribedTeamProducts,
-        providerSettingsView,
-        displayProvider,
-        modelGroupLabels,
-        sharedSettings?.providerFamilyConnectionSelections,
-      ),
-    [
-      modelSelectGroups,
-      subscribedTeamProducts,
-      providerSettingsView,
-      displayProvider,
-      modelGroupLabels,
-      sharedSettings?.providerFamilyConnectionSelections,
-    ],
-  );
   const connectionSwitch = useComposerConnectionSwitch({
+    scopeId: sessionId ?? undefined,
+    onPendingChange: onConnectionPendingChange,
     workspacePath,
     workspaceIdentity,
     agentProvider: displayProvider,
@@ -1029,25 +382,11 @@ function V4ComposerModelControlsImpl({
         ? modelSelectionState.refreshError?.revision
         : undefined,
   });
-  const selectedProviderId = decodeCustomModelValue(normalizedModelValue)?.providerId;
-  const selectedPlanGroup = planGroups.find((group) => {
-    const connection = group.connection;
-    if (!connection || connection.providerId !== selectedProviderId) return false;
-    const selection = sharedSettings?.providerFamilyConnectionSelections?.[connection.family];
-    return (
-      connection.selection?.kind !== "team-coding-plan" ||
-      (selection && composerConnectionKey(connection.family, selection) === connection.key)
-    );
-  });
-  const selectedPlanKey = connectionSwitch.pending
+  const selectedGroupKey = connectionSwitch.pending
     ? connectionSwitch.previousKey
-    : (selectedPlanGroup?.key ??
-      // 团队共用模型 value；当前过期行隐藏后，不能误选另一团队并阻止用户点击它。
-      planGroups.find(
-        (group) =>
-          group.connection?.selection?.kind !== "team-coding-plan" &&
-          group.items.some((item) => item.value === normalizedModelValue),
-      )?.key);
+    : modelSelectGroups.find((group) =>
+        group.items.some((item) => item.value === normalizedModelValue),
+      )?.key;
 
   const draftModelThoughtOption = useMemo(
     () =>
@@ -1062,7 +401,7 @@ function V4ComposerModelControlsImpl({
   );
 
   // 候选档位只来自目标 Host 的 ModelSelectionView，已选档位只来自 Composer。
-  const thoughtOption = useMemo<ANetConfigOption | null>(() => {
+  const thoughtOption = useMemo<ANetOneConfigOption | null>(() => {
     if (!effectiveConfig) return null;
     if (!draftModelThoughtOption) return null;
     return {
@@ -1129,41 +468,26 @@ function V4ComposerModelControlsImpl({
   const composerOptions = useMemo<ComposerModelOptions>(
     () => ({
       providerMenu: {
-        groups: planGroups,
-        selectedKey: selectedPlanKey,
-        pending: connectionSwitch.pending,
-        // 团队目录查询不是用户的连接切换操作，不能把登录错误挂到 API 菜单。
+        groups: modelSelectGroups,
+        selectedKey: selectedGroupKey,
+        pending: connectionSwitch.pending || modelSelectionPending,
         error: connectionSwitch.error,
         onSelect: (group) => {
-          // 原因：展示失败时设置可能已成功；已选连接仍须允许重试，不能被同 key 短路。
-          if (group.key === selectedPlanKey && !connectionSwitch.error) return;
-          if (group.connection) {
-            void selectConnection(group.connection, selectedPlanKey);
-          } else {
-            const model = chooseConnectionModel(
-              group.items,
-              decodeCustomModelValue(normalizedModelValue)?.modelName,
-            );
-            const providerId = decodeCustomModelValue(model?.value ?? "")?.providerId;
-            // 原因：普通 API 原先绕过连接切换 owner，缺少 loading 且会暴露旧目录。
-            if (providerId && connectionFamily)
-              void selectConnection(
-                {
-                  key: group.key,
-                  label: group.label,
-                  providerId,
-                  family: connectionFamily,
-                  items: group.items,
-                },
-                selectedPlanKey,
-              );
-          }
+          // 原因：展示失败时选择可能已提交；已选供应商仍须允许重试，不能被同 key 短路。
+          if (group.key === selectedGroupKey && !connectionSwitch.error) return;
+          const model = chooseConnectionModel(
+            group.items,
+            decodeCustomModelValue(normalizedModelValue)?.modelName,
+          );
+          const providerId = decodeCustomModelValue(model?.value ?? "")?.providerId;
+          if (providerId) void selectConnection({ key: group.key, providerId }, selectedGroupKey);
         },
       },
       providerLabel: intl.formatMessage({ id: "chat.toolbar.combined.provider" }),
       modelsLabel: intl.formatMessage({ id: "chat.toolbar.combined.models" }),
       effortLabel: intl.formatMessage({ id: "chat.toolbar.combined.effort" }),
       effortShortcutLabel: thoughtShortcutLabel,
+      effortPlaceholderLabel: intl.formatMessage({ id: "chat.toolbar.thoughtLevel.placeholder" }),
       selectModelLabel: intl.formatMessage({ id: "chat.toolbar.combined.selectModel" }),
       levels:
         thoughtOption?.options?.map((entry) => ({
@@ -1174,13 +498,13 @@ function V4ComposerModelControlsImpl({
       onValueChange: handleThoughtValueChange,
     }),
     [
-      planGroups,
-      selectedPlanKey,
+      modelSelectGroups,
+      selectedGroupKey,
       connectionSwitch.pending,
+      modelSelectionPending,
       connectionSwitch.error,
       selectConnection,
       normalizedModelValue,
-      connectionFamily,
       intl,
       thoughtShortcutLabel,
       thoughtOption,
@@ -1205,9 +529,14 @@ function V4ComposerModelControlsImpl({
       : undefined;
   useToolbarShortcutBindings({
     hasAnyOption: Boolean(modelOption) || Boolean(thoughtOption),
-    toolbarDisabled: disabled || recoveryPending || connectionSwitch.pending,
+    toolbarDisabled:
+      disabled || recoveryPending || connectionSwitch.pending || modelSelectionPending,
     modelMenuDisabled:
-      disabled || recoveryPending || modelLocked || connectionSwitch.pending || !modelMenuVisible,
+      disabled ||
+      recoveryPending ||
+      connectionSwitch.pending ||
+      modelSelectionPending ||
+      !modelMenuVisible,
     modelOption,
     thoughtOption: thoughtOption ?? undefined,
     onOpenModelMenu: handleOpenModelMenuShortcut,
@@ -1244,28 +573,15 @@ function V4ComposerModelControlsImpl({
         data-usage-max={usage?.contextWindow?.maxTokens ?? ""}
         className="hidden"
       />
-      {/* Highspeed 卡激活即锁定模型；不能等动效交接完成才隐藏，否则 usage 圈圈会短暂闪现。 */}
-      {!modelLocked ? (
-        <ChatContextUsage
-          codingPlanUsageRemaining={codingPlanUsageRemaining}
-          taskUsage={taskUsage}
-          startPlanBalance={contextStartPlanBalance}
-          selectedProvider={displayProvider}
-          intl={intl}
-          locale={locale}
-          onSendCompressionCommand={onSendCompressionCommand}
-          compressionDisabled={disabled || recoveryPending}
-        />
-      ) : null}
-      {/* 加速轮的模型由本次卡决定，选型菜单此时不可用，所以指示器优先于选型加载态。 */}
-      {highspeedPresented && highspeedModel ? (
-        <HighspeedModelIndicator
-          model={highspeedModel}
-          originalModel={modelTriggerDisplay.fullLabel}
-          sweepActive={highspeedSweepActive}
-          animateEntrance={highspeedEntranceAnimated}
-        />
-      ) : modelSelectionState.status === "error" && modelSelectionReload ? (
+      <ChatContextUsage
+        taskUsage={taskUsage}
+        selectedProvider={displayProvider}
+        intl={intl}
+        locale={locale}
+        onSendCompressionCommand={onSendCompressionCommand}
+        compressionDisabled={disabled || recoveryPending}
+      />
+      {modelSelectionState.status === "error" && modelSelectionReload ? (
         <Button
           type="button"
           variant="ghost"
@@ -1286,7 +602,7 @@ function V4ComposerModelControlsImpl({
         </span>
       ) : modelMenuVisible &&
         !providerSourcesLoading &&
-        planGroups.length === 0 &&
+        modelSelectGroups.length === 0 &&
         !connectionSwitch.pending ? (
         // 空配置是正常状态；直接复用 Provider 设置入口，不展开无名称、无模型的菜单。
         <Button
@@ -1317,23 +633,23 @@ function V4ComposerModelControlsImpl({
           manageModelsLabel={manageModelsLabel}
           onManageModels={handleOpenModelProviderSettings}
           lockReasonMessage={intl.formatMessage({
-            id: modelLocked
-              ? "chat.highspeed.modelLocked"
-              : "chat.toolbar.modelSwitch.lockedByRunningTask",
+            id: "chat.toolbar.modelSwitch.lockedByRunningTask",
           })}
           isItemLocked={isModelOptionLocked}
           onValueChange={handleModelValueChange}
+          pending={modelSelectionPending || connectionSwitch.pending}
           disabled={
             disabled ||
+            modelSelectionPending ||
             recoveryPending ||
-            modelLocked ||
             (modelSelectionState.status !== "ready" &&
               !(modelSelectionState.status === "loading" && modelSelectionState.catalog))
           }
           tooltipTitle={modelTriggerDisplay.fullLabel}
+          guide={isWorkspaceVisible ? modelGuide : null}
           shortcutLabel={modelShortcutLabel}
           triggerRef={modelTriggerRef}
-          open={!modelLocked && activeConfigPicker === "model"}
+          open={activeConfigPicker === "model"}
           onOpenChange={handleModelPickerOpenChange}
           openRequestKey={modelMenuOpenRequestKey}
           labelVisibilityClassName="hidden @sm/composer:inline-flex"
@@ -1345,30 +661,9 @@ function V4ComposerModelControlsImpl({
           providerSubmenuClassName={providerSubmenuClassName}
         />
       ) : null}
-      {highspeedPresented && highspeedExpiresAt !== undefined ? (
-        <HighspeedCountdown expiresAt={highspeedExpiresAt} />
-      ) : null}
-      {thoughtOption && (modelLocked || highspeedPresented) ? (
-        <ThoughtLevelCycleControl
-          composerCollapsePriority={3}
-          labelVisibilityClassName="inline-flex"
-          indicatorClassName="block"
-          triggerClassName={cn(highspeedPresented && "text-ui-caption")}
-          option={thoughtOption}
-          onValueChange={handleThoughtValueChange}
-          disabled={disabled || recoveryPending}
-          intl={intl}
-          provider={displayProvider}
-          shortcutLabel={thoughtShortcutLabel}
-          triggerRef={thoughtTriggerRef}
-          open={activeConfigPicker === "thought"}
-          onOpenChange={handleThoughtPickerOpenChange}
-          restoreFocusSelector={V4_COMPOSER_INPUT_SELECTOR}
-        />
-      ) : null}
     </>
   );
 }
 
 export const V4ComposerModelControls = memo(V4ComposerModelControlsImpl);
-import { isApiKeyAccess } from "@anet/provider";
+import { isApiKeyAccess } from "@anet-one/provider";

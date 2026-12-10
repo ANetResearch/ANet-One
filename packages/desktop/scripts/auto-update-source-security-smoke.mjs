@@ -19,6 +19,9 @@ const cases = [
   { name: "packaged-direct", packaged: true, input: "direct", expected: "trusted" },
   { name: "packaged-backend-override", packaged: true, input: "backend", expected: "trusted" },
   { name: "packaged-deep-link", packaged: true, input: "deep-link", expected: "trusted" },
+  ...(useNsisUpdater
+    ? [{ name: "packaged-fallback-invalid", packaged: true, input: "direct", expected: "trusted" }]
+    : []),
   { name: "dev-argv", packaged: false, input: "argv", expected: "override" },
   { name: "dev-env", packaged: false, input: "env", expected: "override" },
   { name: "dev-delimiter", packaged: false, input: "deep-link", expected: "trusted" },
@@ -32,18 +35,19 @@ await build({
 import { app, ipcMain } from 'electron';
 import { createServer } from 'node:http';
 import { once } from 'node:events';
+import { createHash } from 'node:crypto';
 import { resolve } from 'node:path';
 import { writeFile } from 'node:fs/promises';
 import pkg from 'electron-updater';
-import { initAutoUpdater, resolveUpdateFeedSourceFromStartupConfig } from './src/main/autoUpdater.ts';
+import { initAutoUpdater, getAutoUpdaterState, resolveUpdateFeedSourceFromStartupConfig } from './src/main/autoUpdater.ts';
 import { setSecuritySmokeOrigin } from 'security-smoke-origin';
 import { extractDeepLinkUrlFromArgs } from './src/main/desktopDeepLinkUrl.ts';
-const scenario = JSON.parse(process.env.ANET_SECURITY_SCENARIO);
-const root = process.env.ANET_SECURITY_ROOT;
+const scenario = JSON.parse(process.env.ANET_ONE_SECURITY_SCENARIO);
+const root = process.env.ANET_ONE_SECURITY_ROOT;
 app.setPath('userData', root);
 Object.defineProperty(app, 'isPackaged', { value: scenario.packaged });
-process.env.ANET_AUTO_UPDATE_DEV = '1';
-process.env.ANET_AUTO_UPDATE_DEV_VERSION = '3.17.0';
+process.env.ANET_ONE_AUTO_UPDATE_DEV = '1';
+process.env.ANET_ONE_AUTO_UPDATE_DEV_VERSION = '3.17.0';
 const { autoUpdater } = pkg;
 // 普通 Linux Electron 没有 APPIMAGE，打包态模拟不会经过产品的开发态激活逻辑。
 // 只激活隔离夹具的更新器，保留 scenario.packaged 作为更新源安全边界的被测输入。
@@ -52,6 +56,10 @@ const requests = [];
 async function listen(label) {
   const server = createServer((req, res) => {
     requests.push({ label, url: req.url, headers: req.headers });
+    if (req.url === '/package.bin') {
+      res.end('update-auth-download-fixture');
+      return;
+    }
     res.writeHead(200, { 'Content-Type': 'text/yaml' });
     res.end('version: 0.0.1\\nfiles: []\\n');
   });
@@ -66,9 +74,9 @@ async function listen(label) {
   setSecuritySmokeOrigin(trusted.url);
   const argv = ['app'];
   const env = {};
-  if (scenario.input === 'argv') argv.push('--anet-update-feed-url=' + override.url);
-  if (scenario.input === 'env') env.ANET_UPDATE_FEED_URL = override.url;
-  if (scenario.input === 'deep-link') argv.push('--', 'anet://x', '--anet-update-feed-url=' + override.url);
+  if (scenario.input === 'argv') argv.push('--anet-one-update-feed-url=' + override.url);
+  if (scenario.input === 'env') env.ANET_ONE_UPDATE_FEED_URL = override.url;
+  if (scenario.input === 'deep-link') argv.push('--', 'anet-one://x', '--anet-one-update-feed-url=' + override.url);
   const updateFeedSource = scenario.input === 'direct' ? { url: override.url } : resolveUpdateFeedSourceFromStartupConfig({ argv, env });
   const configPath = resolve(root, 'app-update.yml');
   await writeFile(configPath, 'provider: generic\\nurl: ' + trusted.url + '\\nupdaterCacheDirName: security-smoke\\n');
@@ -81,48 +89,98 @@ async function listen(label) {
   const originalHandle = ipcMain.handle.bind(ipcMain);
   ipcMain.handle = (channel, handler) => { handlers.set(channel, handler); originalHandle(channel, handler); };
   const installOrder = [];
-  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, deviceMid: '00000000-0000-4000-8000-000000000000', resolveEndpointOrigin: () => scenario.input === "backend" ? override.url : trusted.url });
+  // 分开模拟打包版 Windows 与原生查询。这个夹具也会在 macOS 运行。
+  const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+  if (scenario.packaged && autoUpdater instanceof pkg.NsisUpdater) {
+    Object.defineProperty(process, 'platform', {value: 'win32'});
+  }
+  // 打包态只用构建期发布源（releaseFeedUrl）；开发态可用启动参数或环境变量覆盖。
+  // "backend" 场景：后端地址与发布源无关，更换后端不改变更新来源。
+  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, releaseFeedUrl: trusted.url });
   await completed;
+  // 等待启动检查的 Promise 收口，再在同一更新器上重复检查，每次都必须回到同一发布源。
+  await autoUpdater.checkForUpdates();
+  for (let round = 0; round < 7; round++) {
+    await autoUpdater.checkForUpdates();
+    if (round === 0) {
+      const provider = await autoUpdater.clientPromise;
+      await autoUpdater.httpExecutor.download(new URL('/package.bin', trusted.url), resolve(root, 'package.bin'), {
+        cancellationToken: new pkg.CancellationToken(),
+        headers: autoUpdater.computeRequestHeaders(provider),
+        sha512: createHash('sha512').update('update-auth-download-fixture').digest('base64'),
+      });
+    }
+  }
   const signatureChecks = [];
   const cachedInstallChecks = [];
-  if (autoUpdater instanceof pkg.NsisUpdater) {
+  if (scenario.packaged && autoUpdater instanceof pkg.NsisUpdater) {
     const childProcess = require('node:child_process');
     const original = childProcess.execFile;
-    let signature = {status: 0, subject: 'CN=New Publisher, O=New Company, C=GB'};
-    childProcess.execFile = (...args) => {
+    const fixture = {
+      'packaged-argv': { code: 0x80092013, order: 'verify,powershell,prepare,install', failure: null },
+      'packaged-env': { launchFails: true, order: 'verify,powershell,prepare,install', failure: null },
+      'packaged-direct': { invalid: true, order: 'verify', failure: 'invalid' },
+      'packaged-backend-override': { code: 0x800B010E, powershellFails: true, order: 'verify,powershell', failure: 'unavailable' },
+      'packaged-deep-link': { code: 0x800B0004, order: 'verify', failure: 'unavailable' },
+      'packaged-fallback-invalid': { code: 0x80092013, powershellStatus: 3, order: 'verify,powershell', failure: 'invalid' },
+    }[scenario.name];
+    let nativeRecovered = false;
+    childProcess.execFile = (file, args, _options, callback) => {
+      if (file === 'powershell.exe') {
+        installOrder.push('powershell');
+        const script = Buffer.from(args.at(-1), 'base64').toString('utf16le');
+        const output = script.match(/\\$anetOneSignatureOutput='((?:[^'‘’‚‛]|(['‘’‚‛])\\2)*)';/)?.[1]?.replace(/(['‘’‚‛])\\1/g, '$1');
+        if (!output || !script.includes("$anetOneArg0='C:/cached/update.exe';")) throw new Error('fallback must verify the same file');
+        if (fixture.powershellFails) {
+          queueMicrotask(() => callback(new Error('PowerShell could not verify'), '', ''));
+          return {};
+        }
+        void writeFile(output, JSON.stringify({status: fixture.powershellStatus ?? 0, subject: 'CN=Renewed Publisher'}), 'utf8').then(
+          () => callback(null, '', ''), error => callback(error, '', ''),
+        );
+        return {};
+      }
+      if (!file.endsWith('anet-one-update-signature.exe') || args[0] !== 'C:/cached/update.exe') {
+        callback(new Error('unexpected verifier invocation'), '', '');
+        return {};
+      }
       installOrder.push('verify');
-      args.at(-1)(null, JSON.stringify(signature), '');
+      const result = nativeRecovered ? {result:'valid', subject:'CN=Renewed Publisher'} :
+        {result: fixture.invalid ? 'invalid' : 'unavailable', code: fixture.code ?? 1};
+      const error = fixture.launchFails && !nativeRecovered ? Object.assign(new Error('Native helper missing'), {code: 'ENOENT'}) : null;
+      queueMicrotask(() => callback(error, error ? '' : JSON.stringify(result), ''));
       return {};
     };
     try {
-      // 包内仅有旧 DN，仍必须调用真实装配的自定义校验，不能因缺配置而免检。
-      await writeFile(configPath, 'publisherName: ["CN=Old Publisher, O=Old Company, C=US"]\\n');
-      signatureChecks.push(await autoUpdater.verifySignature('C:\\\\update.exe') === null);
-      signature = {status: 2, subject: null};
-      signatureChecks.push(await autoUpdater.verifySignature('C:\\\\update.exe') !== null);
-      if (scenario.packaged) {
-        // 已缓存包不会重走 NSIS 下载 hook，直接从真实 IPC 安装入口验证。
-        const platform = Object.getOwnPropertyDescriptor(process, 'platform');
-        Object.defineProperty(process, 'platform', {value: 'win32'});
-        Object.defineProperty(autoUpdater, 'installerPath', {get: () => 'C:/cached/update.exe'});
-        autoUpdater.checkForUpdates = async () => null;
-        autoUpdater.quitAndInstall = () => installOrder.push('install');
-        const install = handlers.get('anet:quit-and-install-update');
-        try {
-          installOrder.length = 0;
-          autoUpdater.emit('update-downloaded', {version: '99.0.0'});
-          await install().then(() => cachedInstallChecks.push(false), () => cachedInstallChecks.push(true));
-          cachedInstallChecks.push(installOrder.join(',') === 'verify');
-          signature = {status: 0, subject: 'CN=Renewed Publisher'};
-          installOrder.length = 0;
-          autoUpdater.emit('update-downloaded', {version: '99.0.0'});
-          await Promise.all([install(), install()]);
-          cachedInstallChecks.push(installOrder.join(',') === 'verify,prepare,install');
-        } finally {Object.defineProperty(process, 'platform', platform);}
+      // 下载回调不验签。不能只移除覆写，退回到上游缺省实现。
+      signatureChecks.push(await autoUpdater.verifyUpdateCodeSignature(['CN=Old Publisher'], 'C:/download/update.exe') === null);
+      signatureChecks.push(installOrder.length === 0);
+      Object.defineProperty(autoUpdater, 'installerPath', {get: () => 'C:/cached/update.exe'});
+      autoUpdater.checkForUpdates = async () => null;
+      autoUpdater.downloadUpdate = async () => { installOrder.push('download'); throw new Error('waiting for verification must not download again'); };
+      autoUpdater.quitAndInstall = () => installOrder.push('install');
+      const install = handlers.get('anet-one:quit-and-install-update');
+      autoUpdater.emit('update-downloaded', {version: '99.0.0'});
+      const outcome = await install().then(() => null, () => getAutoUpdaterState().installVerification?.kind);
+      cachedInstallChecks.push(outcome === fixture.failure);
+      cachedInstallChecks.push(installOrder.join(',') === fixture.order);
+      nativeRecovered = true;
+      if (fixture.failure === 'invalid') {
+        await install().catch(() => {});
+        cachedInstallChecks.push(installOrder.join(',') === fixture.order);
+      } else if (fixture.failure === 'unavailable') {
+        // 同一个已下载目标重试，不重新发布 update-downloaded，主路径恢复时也不启动 PowerShell。
+        await Promise.allSettled([install(), install()]);
+        cachedInstallChecks.push(installOrder.join(',') === fixture.order + ',verify,prepare,install');
+      } else {
+        cachedInstallChecks.push((await Promise.allSettled([install()]))[0].status === 'rejected' && installOrder.join(',') === fixture.order);
       }
-    } finally { childProcess.execFile = original; }
+    } finally {
+      childProcess.execFile = original;
+      Object.defineProperty(process, 'platform', realPlatform);
+    }
   }
-  const callbacks = ['anet://oauth/callback?state=example&code=test', 'anet://payment/callback?provider=example&channel=web&status=success', 'anet://workspace/open?path=%2Ftmp%2Fexample', 'anet://share/import?code=example'];
+  const callbacks = ['anet-one://payment/callback?provider=example&channel=web&status=success', 'anet-one://workspace/open?path=%2Ftmp%2Fexample', 'anet-one://share/import?code=example'];
   const result = { cachedInstallChecks, signatureChecks, scenario: scenario.name, updaterType: autoUpdater.constructor.name, requests, autoDownload: autoUpdater.autoDownload, autoInstallOnAppQuit: autoUpdater.autoInstallOnAppQuit, callbacks: callbacks.map(url => extractDeepLinkUrlFromArgs(['app', '--', url]) === url) };
   await writeFile(resolve(root, 'result.json'), JSON.stringify(result, null, 2));
   console.log('UPDATE_SECURITY_RESULT=' + JSON.stringify(result));
@@ -135,7 +193,6 @@ async function listen(label) {
   platform: "node",
   format: "cjs",
   external: ["electron", "electron-updater", "semver"],
-  alias: { "@anet/shared": resolve(repoRoot, "packages/shared/src/index.ts") },
   plugins: [
     {
       name: "security-smoke-official-origin",
@@ -148,7 +205,7 @@ async function listen(label) {
           contents:
             "export let origin; export function setSecuritySmokeOrigin(value) { origin = value; }",
         }));
-        api.onResolve({ filter: /^@anet\/shared$/ }, () => ({
+        api.onResolve({ filter: /^@anet-one\/shared$/ }, () => ({
           path: "shared",
           namespace: "security-shared",
         }));
@@ -156,7 +213,7 @@ async function listen(label) {
           contents:
             "export * from " +
             JSON.stringify(resolve(repoRoot, "packages/shared/src/index.ts")) +
-            '; export { origin as DEFAULT_ANET_ENDPOINT_ORIGIN } from "security-smoke-origin";',
+            '; export { origin as DEFAULT_ANET_ONE_ENDPOINT_ORIGIN } from "security-smoke-origin";',
           resolveDir: desktopDir,
         }));
       },
@@ -185,7 +242,7 @@ async function listen(label) {
       name: "isolated-logger",
       setup(api) {
         api.onResolve({ filter: /^\.\/logger\.js$/ }, (args) =>
-          args.importer.endsWith("/autoUpdater.ts")
+          args.importer.replaceAll("\\", "/").endsWith("/autoUpdater.ts")
             ? { path: "logger", namespace: "smoke" }
             : undefined,
         );
@@ -204,8 +261,8 @@ for (const scenario of cases) {
   await mkdir(root);
   const env = {
     ...process.env,
-    ANET_SECURITY_SCENARIO: JSON.stringify(scenario),
-    ANET_SECURITY_ROOT: root,
+    ANET_ONE_SECURITY_SCENARIO: JSON.stringify(scenario),
+    ANET_ONE_SECURITY_ROOT: root,
     NODE_PATH: resolve(repoRoot, "node_modules"),
   };
   delete env.ELECTRON_RUN_AS_NODE;
@@ -231,15 +288,29 @@ for (const scenario of cases) {
     results.push(result);
     await writeFile(resolve(artifactDir, "results.json"), JSON.stringify(results, null, 2));
     assert.deepEqual(
-      result.requests.map((item) => item.label),
-      [scenario.expected],
+      result.requests.filter((item) => item.url !== "/package.bin").map((item) => item.label),
+      Array(8).fill(scenario.expected),
       scenario.name,
+    );
+    // 发布源请求不携带登录凭据与设备标识。
+    for (const item of result.requests) {
+      assert.equal(item.headers.authorization, undefined, `${scenario.name}: no credential`);
+      assert.equal(item.headers["x-device-mid"], undefined, `${scenario.name}: no device id`);
+      assert.ok(!item.url.includes("device_mid"), `${scenario.name}: no device id in the query`);
+    }
+    const downloadRequests = result.requests.filter((item) => item.url === "/package.bin");
+    assert.equal(downloadRequests.length, 1);
+    assert.equal(
+      downloadRequests[0].headers.authorization,
+      undefined,
+      "download must not receive login token",
     );
     if (useAppImageUpdater) assert.equal(result.updaterType, "AppImageUpdater");
     if (useNsisUpdater) {
       assert.equal(result.updaterType, "NsisUpdater");
-      assert.deepEqual(result.signatureChecks, [true, true]);
-      if (scenario.packaged) assert.deepEqual(result.cachedInstallChecks, [true, true, true]);
+      assert.deepEqual(result.signatureChecks, scenario.packaged ? [true, true] : []);
+      if (scenario.packaged)
+        assert.deepEqual(result.cachedInstallChecks, [true, true, true], scenario.name);
     }
     assert.equal(result.autoDownload, false);
     assert.equal(result.autoInstallOnAppQuit, false);

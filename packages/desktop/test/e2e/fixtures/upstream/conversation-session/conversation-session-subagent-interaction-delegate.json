@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-subagent-interaction-delegate",
-  "spec": "./test/e2e/conversation-session/conversation-session-subagent-interaction-delegate.test.ts",
+  "spec": "./test/e2e/conversation-session/subagents/conversation-session-subagent-interaction-delegate.test.ts",
   "fixtures": [
     {
       "id": "subagent-hitl-yolo-parent-agent",
@@ -172,7 +172,7 @@
           "name": "Agent",
           "input": {
             "description": "Run subagent Bash permission delegate case",
-            "prompt": "E2E_SUBAGENT_HITL_PERMISSION_CHILD: Run Bash command mkdir -p .anet-e2e/conversation-session-subagent-interaction-delegate && printf 'E2E_SUBAGENT_HITL_PERMISSION_BASH_OUTPUT\\n' > .anet-e2e/conversation-session-subagent-interaction-delegate/output.txt && cat .anet-e2e/conversation-session-subagent-interaction-delegate/output.txt, then after it succeeds reply exactly E2E_SUBAGENT_HITL_PERMISSION_CHILD_DONE and no other text.",
+            "prompt": "E2E_SUBAGENT_HITL_PERMISSION_CHILD: Run Bash command mkdir -p .anet-one-e2e/conversation-session-subagent-interaction-delegate && printf 'E2E_SUBAGENT_HITL_PERMISSION_BASH_OUTPUT\\n' > .anet-one-e2e/conversation-session-subagent-interaction-delegate/output.txt && cat .anet-one-e2e/conversation-session-subagent-interaction-delegate/output.txt, then after it succeeds reply exactly E2E_SUBAGENT_HITL_PERMISSION_CHILD_DONE and no other text.",
             "subagent_type": "general-purpose"
           }
         }
@@ -208,7 +208,7 @@
           "id": "toolu_e2e_subagent_hitl_permission_bash",
           "name": "Bash",
           "input": {
-            "command": "mkdir -p .anet-e2e/conversation-session-subagent-interaction-delegate && printf 'E2E_SUBAGENT_HITL_PERMISSION_BASH_OUTPUT\\n' > .anet-e2e/conversation-session-subagent-interaction-delegate/output.txt && cat .anet-e2e/conversation-session-subagent-interaction-delegate/output.txt",
+            "command": "mkdir -p .anet-one-e2e/conversation-session-subagent-interaction-delegate && printf 'E2E_SUBAGENT_HITL_PERMISSION_BASH_OUTPUT\\n' > .anet-one-e2e/conversation-session-subagent-interaction-delegate/output.txt && cat .anet-one-e2e/conversation-session-subagent-interaction-delegate/output.txt",
             "description": "Emit E2E_SUBAGENT_HITL_PERMISSION_BASH_OUTPUT"
           }
         }

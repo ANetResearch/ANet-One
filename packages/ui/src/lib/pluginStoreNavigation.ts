@@ -1,4 +1,4 @@
-const OPEN_PLUGIN_STORE_EVENT = "anet:open-plugin-store";
+const OPEN_PLUGIN_STORE_EVENT = "anet-one:open-plugin-store";
 
 export interface PluginStoreOpenTarget {
   pluginId?: string;

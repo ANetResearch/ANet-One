@@ -35,7 +35,7 @@ function findPackageDir(packageName, startDirs) {
   throw new Error(`Unable to find package directory for ${packageName}`);
 }
 
-const desktopDir = findPackageDir("@anet/desktop", [
+const desktopDir = findPackageDir("@anet-one/desktop", [
   moduleDir,
   resolve(moduleDir, ".."),
   process.cwd(),
@@ -75,7 +75,7 @@ function resolveCommitId() {
       .toString()
       .trim();
   } catch {
-    return process.env.ANET_COMMIT ?? "unknown";
+    return process.env.ANET_ONE_COMMIT ?? "unknown";
   }
 }
 
@@ -86,7 +86,7 @@ export function collectBuildMetadata() {
   return {
     appVersion: normalizeVersion(rootPackageJson.version),
     minCompatibleVersion: normalizeVersion(
-      rootPackageJson.anetCompatibility?.minCompatibleVersion ?? rootPackageJson.version,
+      rootPackageJson.anetOneCompatibility?.minCompatibleVersion ?? rootPackageJson.version,
     ),
     buildCommitId: resolveCommitId(),
     buildTime: new Date().toISOString(),
@@ -107,8 +107,7 @@ export function readBuildMetadata() {
     return {
       ...metadata,
       minCompatibleVersion:
-        typeof metadata.minCompatibleVersion === "string" &&
-        metadata.minCompatibleVersion.length > 0
+        typeof metadata.minCompatibleVersion === "string" && metadata.minCompatibleVersion.length > 0
           ? normalizeVersion(metadata.minCompatibleVersion)
           : normalizeVersion(metadata.appVersion),
     };

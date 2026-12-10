@@ -1,5 +1,5 @@
-import type { BotTopicPreparation as Preparation } from "@anet/shared";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import type { BotTopicPreparation as Preparation } from "@anet-one/shared";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ConversationTurnRenderUnit } from "@/v4/conversationTurnRenderUnits.js";
 
 export function pendingTopicPreparations(

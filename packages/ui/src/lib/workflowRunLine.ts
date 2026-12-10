@@ -5,8 +5,8 @@ import type {
   SessionWorkflowActivity,
   SessionWorkflowPhaseSummary,
   SessionWorkflowRunSummary,
-} from "@anet/shared/anet-protocol-v4";
-import { isSessionWorkflowRunLive } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
+import { isSessionWorkflowRunLive } from "@anet-one/shared/anet-one-protocol-v4";
 import { bandOf, foldPhaseBands, trackOf } from "../components/workflow-timeline/timeline-bands.js";
 
 /** 一个会话最多画的运行行数；其余折成「+n」。 */
@@ -40,7 +40,9 @@ export interface WorkflowRunRail {
 }
 
 /** 控制流是否到过这一站：running / done / failed 都算。 */
-function isWorkflowRunStationReached(status: SessionWorkflowPhaseSummary["status"]): boolean {
+function isWorkflowRunStationReached(
+  status: SessionWorkflowPhaseSummary["status"],
+): boolean {
   return status !== "pending";
 }
 

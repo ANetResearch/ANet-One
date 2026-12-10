@@ -1,39 +1,11 @@
-import type { IHighspeedCardService, IServiceAccessor } from "@anet/services";
-import type { RemoteTarget } from "@anet/shared";
-
-/**
- * 高速卡与闲时任务只在本地生效（2026-10-21 产品决定），远程 workspace 一律不得路由到远端。
- *
- * Bug 原因：3.16 起已识别 Source 的远程 workspace 整套使用远端服务，远端合同没有
- * highspeed-card / off-peak-task 频道。发送前 await prepareTurn 要等满 Host ChannelServer
- * 的 1000ms 未知频道超时才继续；闲时通知轮询每 30s 同样超时一次。
- * 修复：高速卡注入不 draw 的实现，发送立即走普通模型；闲时任务只属于本地项目，固定取本地服务。
- */
-const remoteUnsupportedHighspeedCardService: IHighspeedCardService = {
-  prepareTurn: async () => ({ kind: "fallback", reason: "unavailable", nextDrawAt: null }),
-  getSnapshot: async () => ({ card: null, nextDrawAt: null, drawing: false }),
-  invalidateCard: async () => false,
-  healthy: async () => {
-    throw new Error("highspeed.remote-unsupported");
-  },
-};
-
-function withLocalOnlyAccountServices(
-  baseServices: IServiceAccessor,
-  services: IServiceAccessor,
-): IServiceAccessor {
-  return {
-    ...services,
-    highspeedCardService: remoteUnsupportedHighspeedCardService,
-    offPeakTaskService: baseServices.offPeakTaskService,
-  };
-}
+import type { IServiceAccessor } from "@anet-one/services";
+import type { RemoteTarget } from "@anet-one/shared";
 
 export function buildRemoteWorkspaceSessionServices(
   baseServices: IServiceAccessor,
   remoteServices: IServiceAccessor,
 ): IServiceAccessor {
-  return withLocalOnlyAccountServices(baseServices, {
+  return {
     ...baseServices,
     fileService: remoteServices.fileService,
     // 根因：遗漏此覆盖会用本机输出根目录校验远端 HTML，合法文件也被判越界。
@@ -47,12 +19,12 @@ export function buildRemoteWorkspaceSessionServices(
     // 远端附件必须由当前 workspace host 上传并改写路径；沿用本地服务会把
     // 桌面机的绝对路径原样传给 SSH/WSL/Docker 中的 CLI，导致附件无法读取。
     promptAttachmentTransferService: remoteServices.promptAttachmentTransferService,
-    // MCP / 插件状态检查走 anetAgentService 的控制面 app-server。
+    // MCP / 插件状态检查走 anetOneAgentService 的控制面 app-server。
     // SSH 远端如果沿用本机 base service，会把远端 MCP 配置拿到本机 app-server 里检查，
     // 其 PATH / cwd 都不是远端环境，导致同步后仍显示 `spawn npx ENOENT`。
-    anetAgentService: remoteServices.anetAgentService,
-    anetTaskService: remoteServices.anetTaskService,
-    anetSessionService: remoteServices.anetSessionService,
+    anetOneAgentService: remoteServices.anetOneAgentService,
+    anetOneTaskService: remoteServices.anetOneTaskService,
+    anetOneSessionService: remoteServices.anetOneSessionService,
     // 分享使用本地登录/API，但 Rows 与文件必须绑定当前远端 connection scope。
     conversationShareService: remoteServices.conversationShareService,
     fileWatcherService: remoteServices.fileWatcherService,
@@ -82,16 +54,7 @@ export function buildRemoteWorkspaceSessionServices(
     // 无法读取远端待审 Hook。
     // hooks 读写（loadHooks/saveHooks）与 grantWorkspaceHookTrust 授权都必须打到远端 host。
     hooksService: remoteServices.hooksService,
-  });
-}
-
-export function buildServerRemoteWorkspaceSessionServices(
-  baseServices: IServiceAccessor,
-  remoteServices: IServiceAccessor,
-): IServiceAccessor {
-  // Server remote 连接的是完整运行中的 ANet server；workspace/runtime/model-provider
-  // 等状态以 server 为准，本地 renderer 只保留窗口与 UI shell 状态。
-  return withLocalOnlyAccountServices(baseServices, remoteServices);
+  };
 }
 
 export function buildRemoteWorkspaceSessionServicesForRegistration(params: {
@@ -103,7 +66,9 @@ export function buildRemoteWorkspaceSessionServicesForRegistration(params: {
   // Bug 根因：Source Server 可以通过 SSH/WSL/Docker transport 到达，target.kind 仍描述
   // 线路而不是服务权威。Host 注入 sourceServerId 后必须使用完整远端服务集合；只有尚未
   // 识别为 Source 的 legacy attachment 才保留 desktop-attached mixed services。
+  // Server remote 连接的是完整运行中的 ANet One server；workspace/runtime/model-provider
+  // 等状态以 server 为准，本地 renderer 只保留窗口与 UI shell 状态。
   return params.targetKind === "server" || params.sourceServerId?.trim()
-    ? buildServerRemoteWorkspaceSessionServices(params.baseServices, params.remoteServices)
+    ? params.remoteServices
     : buildRemoteWorkspaceSessionServices(params.baseServices, params.remoteServices);
 }

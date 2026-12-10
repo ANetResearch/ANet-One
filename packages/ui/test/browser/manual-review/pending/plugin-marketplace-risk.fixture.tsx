@@ -1,14 +1,14 @@
 import { StrictMode, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IPlatformService } from "@anet/shared";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import type { IPlatformService } from "@anet-one/shared";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { AddMarketplaceSourceDialog } from "@/settings/AddMarketplaceSourceDialog.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const platform = {
   canSelectFilePath: params.get("platform") === "desktop",
   selectDirectory: async () => "/fixture/marketplace",
@@ -55,10 +55,10 @@ function Fixture() {
 
 createRoot(document.getElementById("root")!).render(
   <StrictMode>
-    <ANetIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+    <ANetOneIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
       <PlatformProvider platform={platform}>
         <Fixture />
       </PlatformProvider>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   </StrictMode>,
 );

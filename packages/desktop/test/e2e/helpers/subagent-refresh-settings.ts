@@ -2,7 +2,7 @@ import { subagentSettingsReadyCursor, subagentUpdateCursor } from "./subagent-sn
 import { join } from "node:path";
 import { stat } from "node:fs/promises";
 import { Key } from "webdriverio";
-import { encodeCustomModelValue } from "@anet/shared";
+import { encodeCustomModelValue } from "@anet-one/shared";
 import {
   TID_CHAT_MODEL_SELECT_GROUP,
   TID_CHAT_MODEL_SELECT_ITEM,
@@ -16,7 +16,7 @@ import {
   TID_SUBAGENT_BUILT_IN_MODEL_TRIGGER,
   TID_TASK_SETTINGS_BUTTON,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   clickTestIdByDom,
   waitForTestIdByDom,

@@ -5,7 +5,7 @@ import type {
   GitCheckpointDiff,
   GitCheckpointMeta,
   GitCheckpointRestoreResult,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { getGitCheckpointIndexRootDir } from "../../paths.js";
 import { toWorkspaceRelativeGitPath } from "../config.js";
 import {
@@ -87,6 +87,7 @@ export function createGitCheckpointRepo(options?: {
     // 这样 monorepo 子目录打开时，后续 restore / 摘要 / 冲突检测都会天然收敛在当前工作区边界内。
     const resolution = await ensureRepository(params.workspacePath);
     const pathspec = getWorkspacePathspec(resolution.workspaceInRepoPath);
+    // 统计范围收束在 workspace pathspec 内；外部 diff 与 textconv 由 GitCommandProvider 统一禁用。
     const [nameStatusResult, numstatResult] = await Promise.all([
       commandProvider.run({
         cwd: resolution.repoRoot,
@@ -324,7 +325,7 @@ export function createGitCheckpointRepo(options?: {
             "commit-tree",
             treeResult.stdout.trim(),
             "-m",
-            `anet checkpoint ${params.checkpointId}`,
+            `anet-one checkpoint ${params.checkpointId}`,
           ],
           env,
         });
@@ -359,7 +360,7 @@ export function createGitCheckpointRepo(options?: {
     /**
      * 比较两个 checkpoint 在当前 workspace scope 下的文件差异。
      *
-     * 这个方法本身不感知 ANet Agent/task/turn，只回答一个纯文件问题：
+     * 这个方法本身不感知 ANet One Agent/task/turn，只回答一个纯文件问题：
      * “从 fromCheckpoint 到 toCheckpoint，这个工作区范围内有哪些文件发生了什么变化？”
      *
      * 返回值会被 restore、后续摘要能力、甚至潜在的调试工具复用，所以这里保持纯读、无副作用。

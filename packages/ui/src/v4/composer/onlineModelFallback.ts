@@ -1,4 +1,4 @@
-import type { SessionConfigState, SessionModelTransition } from "@anet/shared/anet-protocol-v4";
+import type { SessionConfigState, SessionModelTransition } from "@anet-one/shared/anet-one-protocol-v4";
 
 export interface ModelConfigProjectionObservation {
   sessionId: string;

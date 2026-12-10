@@ -1,8 +1,8 @@
-import { ServiceChannels } from "@anet/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 import type {
-  ANetConfigOption,
-  ANetProvider,
+  ANetOneConfigOption,
+  ANetOneProvider,
   BotConfig,
   BotContextState,
   BotInboundMessage,
@@ -12,9 +12,9 @@ import type {
   BotServiceStatus,
   BotWorkspaceRef,
   BotsConfigFile,
-  ANetAutomationBotDeliveryTarget,
-} from "@anet/shared";
-import type { ANetAgentAppRuntimePreferences } from "../anet-agent/anetAgent.js";
+  ANetOneAutomationBotDeliveryTarget,
+} from "@anet-one/shared";
+import type { ANetOneAgentAppRuntimePreferences } from "../anet-one-agent/anetOneAgent.js";
 
 export interface BotCreateBindCodeParams {
   botId?: string;
@@ -26,6 +26,12 @@ export interface BotSaveBotParams {
   bot: BotConfig;
   credentialValue?: string;
   webhookSecretValue?: string;
+}
+
+export interface BotStorageIssue {
+  kind: "config" | "state";
+  filename: string;
+  fingerprint: string;
 }
 
 export interface BotTestResult {
@@ -47,13 +53,13 @@ export interface BotListWorkspaceRefsParams {
 export interface BotUserConfigOptionsParams {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider: ANetProvider;
+  provider: ANetOneProvider;
 }
 
 export interface BotAutomationRunWatchParams {
   /** 与该次 sendPrompt.traceId 一致，避免排队期间污染其他轮次。 */
   runId?: string;
-  target: ANetAutomationBotDeliveryTarget;
+  target: ANetOneAutomationBotDeliveryTarget;
   taskId: string;
   workspacePath: string;
   workspaceIdentity?: string;
@@ -128,22 +134,26 @@ export type BotFeishuRegistrationPollResult =
 
 export interface IBotsService {
   replyToChannel?(
-    params: import("@anet/shared").ChannelReplyHostRequest,
-  ): Promise<import("@anet/shared").ChannelReplyResult>;
+    params: import("@anet-one/shared").ChannelReplyHostRequest,
+  ): Promise<import("@anet-one/shared").ChannelReplyResult>;
   validateTopicResource?(
     params: import("#src/bots/topicResource.js").TopicResourceRequest,
   ): Promise<void>;
   readTopicResource?(
     params: import("#src/bots/topicResource.js").TopicResourceRequest,
-  ): Promise<import("@anet/shared").ANetPromptAttachment>;
+  ): Promise<import("@anet-one/shared").ANetOnePromptAttachment>;
   /**
    * 将 App 全局交互偏好同步给 Bot 已持有的远端 runtime；不得为此建立新的远端连接。
    */
-  syncAppRuntimePreferences(preferences: ANetAgentAppRuntimePreferences): Promise<void>;
+  syncAppRuntimePreferences(preferences: ANetOneAgentAppRuntimePreferences): Promise<void>;
   getStatus(): Promise<BotServiceStatus>;
   getConfig(): Promise<BotsConfigFile>;
+  /** 返回可显式恢复的损坏文件快照；普通 IO 失败仍抛错，不作为清空依据。 */
+  getStorageIssues(): Promise<BotStorageIssue[]>;
+  /** 仅对用户已确认且指纹未变化的文件执行备份和重建；不删除凭据。 */
+  recoverStorage(issues: BotStorageIssue[]): Promise<void>;
   listWorkspaceRefs(params?: BotListWorkspaceRefsParams): Promise<BotWorkspaceRef[]>;
-  getUserConfigOptions(params: BotUserConfigOptionsParams): Promise<ANetConfigOption[]>;
+  getUserConfigOptions(params: BotUserConfigOptionsParams): Promise<ANetOneConfigOption[]>;
   beginFeishuRegistration(
     params?: BotFeishuRegistrationBeginParams,
   ): Promise<BotFeishuRegistrationBeginResult>;
@@ -193,13 +203,13 @@ export interface IBotsService {
     deliveryId: string;
     threadId?: string;
     received: boolean;
-  }): Promise<import("@anet/shared").BotGroupDelivery>;
+  }): Promise<import("@anet-one/shared").BotGroupDelivery>;
   resendGroupResult?(params: {
     botId: string;
     chatId: string;
     deliveryId: string;
     threadId?: string;
-  }): Promise<import("@anet/shared").BotGroupDelivery>;
+  }): Promise<import("@anet-one/shared").BotGroupDelivery>;
   retryPrivateDelivery?(params: { botId: string; deliveryId: string }): Promise<void>;
   resetBotState(contextKey: string): Promise<void>;
   /** 在 automation prompt 派发前订阅终态，并把结果回推到创建它的 Bot 会话。 */
@@ -218,7 +228,7 @@ export const IBotsService = createServiceDescriptor<IBotsService>(ServiceChannel
 export interface BotRemoteWorkspaceResolution {
   workspacePath: string;
   workspaceIdentity: string;
-  target: import("@anet/shared").RemoteTarget;
+  target: import("@anet-one/shared").RemoteTarget;
   /** 只有当前窗口存在在线 logical session 才有值，用于 attachment 换代隔离。 */
   runtimeKey?: string;
 }

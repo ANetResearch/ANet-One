@@ -1,0 +1,1637 @@
+Subject: Remove composer voice input
+
+Voice input streamed microphone audio to the vendor ASR service over a
+host WebSocket.
+
+Removed:
+- services VoiceInput service and UI voice-input module, with the
+  registration, channel name, accessor field and client proxy
+- composer voice button, voice shortcut handling and pane routing,
+  the Lexical voice text writer and the toggleVoiceInput shortcut
+- desktop microphone-access module, its IPC channels, preload methods,
+  renderer bridge and shared types
+- the voice-only WebSocket factory in the host API transport
+- voice E2E spec, ASR mock fixture, test ids, architecture policy
+  entries and 33 unused i18n keys in 10 locales
+
+The macOS microphone usage description now refers to the embedded
+browser and plugins, which still request the microphone.
+
+Files: 32 modified; 28 removed files are listed in remove.txt
+---
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 7e8b38a2..c3a6b730 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -1234,22 +1234,6 @@ modules:
+     layers:
+       app: .
+     owner: remote
+-  # voice-input-service：Composer 语音输入的本机 Host ASR 连接（docs/chat/composer-voice-input.md）
+-  - id: voice-input-service
+-    roots:
+-      - packages/services/src/voice-input
+-    managed: true
+-    requires:
+-      - services
+-      - shared
+-      - rpc
+-    publicEntrypoints:
+-      - packages/services/src/voice-input/index.ts
+-      - packages/services/src/voice-input/contract.ts
+-      - packages/services/src/voice-input/node.ts
+-    layers:
+-      adapters: .
+-    owner: desktop
+   # provider-provisioning-status：数据同步页模型提供商读取 / 重试 Main 协调器的 Provisioning lane（R3 §8.3.6）
+   - id: provider-provisioning-status
+     roots:
+@@ -1285,26 +1269,6 @@ modules:
+       ui: .
+     layerOrder: [contract, domain, app, ui]
+     owner: remote
+-  # voice-input：Composer 语音输入按钮、状态机与麦克风采集（docs/chat/composer-voice-input.md）
+-  - id: voice-input
+-    roots:
+-      - packages/ui/src/voice-input
+-    managed: true
+-    requires:
+-      - services
+-      - shared
+-      - ui
+-      - shortcuts
+-    publicEntrypoints:
+-      - packages/ui/src/voice-input/index.ts
+-      - packages/ui/src/voice-input/contract.ts
+-    layers:
+-      contract: contract.ts
+-      domain: domain
+-      adapters: adapters
+-      ui: .
+-    layerOrder: [contract, domain, adapters, ui]
+-    owner: desktop
+   # settings-scope：设置页 Scope 菜单按设备分组（docs/remote/data-sync.md「Scope 菜单按设备分组」）
+   - id: settings-scope
+     roots:
+@@ -1600,19 +1564,6 @@ modules:
+       contract: contract.ts
+       ui: .
+     owner: conversation
+-  # desktop-microphone-access：由 architecture:adopt 登记
+-  - id: desktop-microphone-access
+-    roots:
+-      - packages/desktop/src/main/microphone-access
+-    managed: true
+-    requires:
+-      - shared
+-    publicEntrypoints:
+-      - packages/desktop/src/main/microphone-access/index.ts
+-      - packages/desktop/src/main/microphone-access/contract.ts
+-    layers:
+-      adapters: .
+-    owner: desktop
+   # web-share-manage：由 architecture:adopt 登记
+   - id: web-share-manage
+     roots:
+diff --git a/packages/client/src/remoteServiceAccess.ts b/packages/client/src/remoteServiceAccess.ts
+index 28fa5243..b55472a7 100644
+--- a/packages/client/src/remoteServiceAccess.ts
++++ b/packages/client/src/remoteServiceAccess.ts
+@@ -34,7 +34,6 @@ import {
+   IExtensionsService,
+   IExtensionViewsService,
+   IExtensionGrantsService,
+-  IVoiceInputService,
+   IUsageStatsService,
+   ICodingPlanSubscriptionService,
+   IClientConfigService,
+@@ -114,7 +113,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
+   readonly extensionsService?: IExtensionsService;
+   readonly extensionViewsService?: IExtensionViewsService;
+   readonly extensionGrantsService?: IExtensionGrantsService;
+-  readonly voiceInputService?: IVoiceInputService;
+   readonly usageStatsService: IUsageStatsService;
+   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
+   readonly clientConfigService: IClientConfigService;
+@@ -296,13 +294,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
+           channelClient.getChannel(IProviderProvisioningStatusService.channelName),
+         )
+       : undefined;
+-    // 语音输入只连接本机 Host（docs/chat/composer-voice-input.md）：与数据同步同一开关，
+-    // 只在桌面 base 连接打开，Web / 手机远控 / 远程 workspace 连接不创建代理。
+-    this.voiceInputService = options.deviceSyncStateService
+-      ? ProxyChannel.toService<IVoiceInputService>(
+-          channelClient.getChannel(IVoiceInputService.channelName),
+-        )
+-      : undefined;
+     this.usageStatsService = ProxyChannel.toService<IUsageStatsService>(
+       channelClient.getChannel(IUsageStatsService.channelName),
+     );
+diff --git a/packages/desktop/electron-builder.config.js b/packages/desktop/electron-builder.config.js
+index 949b722c..1a431789 100644
+--- a/packages/desktop/electron-builder.config.js
++++ b/packages/desktop/electron-builder.config.js
+@@ -1013,8 +1013,8 @@ export default {
+       // 缺失该 key 时 macOS 会静默拒绝 CoreBluetooth 枚举，内置浏览器 Web Bluetooth
+       // 的设备选择器列表恒为空（实测 Chrome 有蓝牙隐私权限则正常）。
+       NSBluetoothAlwaysUsageDescription: `${desktopProductIdentity.productName} needs Bluetooth access to list nearby devices when a website you open in the embedded browser requests one.`,
+-      // 语音输入（docs/chat/composer-voice-input.md）：缺失该 key 时 askForMediaAccess 直接失败。
+-      NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} needs microphone access to turn your speech into text when you use voice input.`,
++      // 内置浏览器网页与插件沙箱申请麦克风时依赖该 key；缺失时 macOS 不授予麦克风权限。
++      NSMicrophoneUsageDescription: `${desktopProductIdentity.productName} needs microphone access when a website in the embedded browser or an installed plugin requests it.`,
+     },
+     // 预签名脚本走的是原生 codesign，要求完整的 "Developer ID Application: ..." 身份串；
+     // 但 electron-builder 的 mac.identity 在 26.x 下会拒绝带此前缀的名字。
+diff --git a/packages/desktop/src/host/rpcLogLevel.ts b/packages/desktop/src/host/rpcLogLevel.ts
+index 9b51f1d3..dfd800ed 100644
+--- a/packages/desktop/src/host/rpcLogLevel.ts
++++ b/packages/desktop/src/host/rpcLogLevel.ts
+@@ -9,8 +9,6 @@ type RpcLogLevel = "debug" | "info" | "warn";
+ export function resolveRpcLogLevel(message: string, ...args: unknown[]): RpcLogLevel {
+   // 后台详情每秒读取一次，成功日志会持续落盘；只降低该查询的成功级别，保留失败诊断。
+   if (message.startsWith("[rpc:call] anet-one-agent.backgroundBashOutputV4 OK (")) return "debug";
+-  // 语音输入每 100ms 发送一个音频块，成功日志与音频流同数量级；失败及 start/finish/cancel 仍保留。
+-  if (message.startsWith("[rpc:call] voice-input.sendAudio OK (")) return "debug";
+ 
+   // workspace 首次绑定时，provider registry 会在 runtime identity 查询之后同步；
+   // 这个明确带错误码的失败是启动握手状态，不是服务降级，避免每个 workspace 都留下一条 warn。
+diff --git a/packages/desktop/src/main/desktopMainIpcPlatform.ts b/packages/desktop/src/main/desktopMainIpcPlatform.ts
+index 82a82e67..bf70ae82 100644
+--- a/packages/desktop/src/main/desktopMainIpcPlatform.ts
++++ b/packages/desktop/src/main/desktopMainIpcPlatform.ts
+@@ -68,7 +68,6 @@ import { createTempTextAttachment } from "./tempTextAttachment.js";
+ import { materializeWorkflowArtifactFile } from "./workflowArtifactFile.js";
+ import { registerDesktopSaveFileIpcHandler } from "./desktopSaveFile.js";
+ import { registerDesktopPrintToPdfIpcHandler } from "./desktopPrintToPdf.js";
+-import { registerDesktopMicrophoneIpcHandlers } from "./microphone-access/index.js";
+ import { registerDesktopCaptureBrowserGuestPageIpcHandler } from "./desktopCaptureBrowserGuestPage.js";
+ import { registerDesktopCommandIpcHandler } from "./desktopCommandIpc.js";
+ import { registerCuaPipActiveSessionIpc } from "./desktopCuaPipIpc.js";
+@@ -180,7 +179,6 @@ export function registerPlatformIpcHandlers(options: {
+ 
+   registerDesktopSaveFileIpcHandler(options.logger);
+   registerDesktopPrintToPdfIpcHandler(options.logger);
+-  registerDesktopMicrophoneIpcHandlers(options.logger);
+   registerDesktopCaptureBrowserGuestPageIpcHandler(options.logger);
+ 
+   ipcMain.handle(
+diff --git a/packages/desktop/src/preload/index.ts b/packages/desktop/src/preload/index.ts
+index ce1c979a..ef9ba3c6 100644
+--- a/packages/desktop/src/preload/index.ts
++++ b/packages/desktop/src/preload/index.ts
+@@ -87,9 +87,6 @@ import type {
+   SaveFileRequest,
+   SaveFileResult,
+   PrintPageToPdfResult,
+-  MicrophoneAccessResetResult,
+-  MicrophoneAccessResult,
+-  MicrophoneSettingsTarget,
+   CaptureBrowserGuestPageRequest,
+   CaptureBrowserGuestPageResult,
+   SSHConfigAliasOption,
+@@ -370,15 +367,6 @@ contextBridge.exposeInMainWorld("anetone", {
+   /** 将当前页面的 print 媒体版面导出为 PDF（Chromium 打印引擎，矢量文本） */
+   printPageToPdf: (): Promise<PrintPageToPdfResult> =>
+     ipcRenderer.invoke(PlatformChannels.PrintToPdf),
+-  /** 语音输入：检查并按需请求系统麦克风权限 */
+-  ensureMicrophoneAccess: (): Promise<MicrophoneAccessResult> =>
+-    ipcRenderer.invoke(PlatformChannels.MicrophoneAccess),
+-  /** 语音输入：macOS 重置本 App 的麦克风授权记录并重新请求 */
+-  resetMicrophoneAccess: (): Promise<MicrophoneAccessResetResult> =>
+-    ipcRenderer.invoke(PlatformChannels.ResetMicrophoneAccess),
+-  /** 语音输入：打开系统麦克风权限 / 声音输入设置页 */
+-  openMicrophoneSettings: (target: MicrophoneSettingsTarget): Promise<boolean> =>
+-    ipcRenderer.invoke(PlatformChannels.OpenMicrophoneSettings, target),
+   /** 在 main 截取内置浏览器 guest 当前视口为 PNG（renderer 侧 <webview>.capturePage 会崩溃） */
+   captureBrowserGuestPage: (
+     payload: CaptureBrowserGuestPageRequest,
+diff --git a/packages/desktop/src/renderer/src/desktopBrowserPlatformBridge.ts b/packages/desktop/src/renderer/src/desktopBrowserPlatformBridge.ts
+index 78924a67..eda4352e 100644
+--- a/packages/desktop/src/renderer/src/desktopBrowserPlatformBridge.ts
++++ b/packages/desktop/src/renderer/src/desktopBrowserPlatformBridge.ts
+@@ -30,7 +30,6 @@ type DesktopBrowserPlatformBridge = Pick<
+   | "getPathForFile"
+   | "saveFile"
+   | "printPageToPdf"
+-  | "microphone"
+   | "captureBrowserGuestPage"
+ >;
+ 
+@@ -42,17 +41,6 @@ export const desktopBrowserPlatformBridge = {
+     window.anetone.saveFile?.(payload) ?? Promise.resolve({ success: false, error: "not_supported" }),
+   // 条件定义而非兜底返回失败：UI 靠方法是否存在做能力检测，旧 preload 下必须保持 undefined
+   printPageToPdf: window.anetone.printPageToPdf ? () => window.anetone.printPageToPdf!() : undefined,
+-  // 与 printPageToPdf 一样按 preload 是否提供决定能力是否存在，UI 据此决定是否显示语音输入。
+-  microphone:
+-    window.anetone.ensureMicrophoneAccess &&
+-    window.anetone.resetMicrophoneAccess &&
+-    window.anetone.openMicrophoneSettings
+-      ? {
+-          ensureAccess: () => window.anetone.ensureMicrophoneAccess!(),
+-          resetAccess: () => window.anetone.resetMicrophoneAccess!(),
+-          openSettings: (target) => window.anetone.openMicrophoneSettings!(target),
+-        }
+-      : undefined,
+   onBrowserViewDownloadStarted: (handler) =>
+     window.anetone.onBrowserViewDownloadStarted?.(handler) ?? (() => {}),
+   captureBrowserGuestPage: window.anetone.captureBrowserGuestPage
+diff --git a/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts b/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
+index 0a5dacf5..b3f8250d 100644
+--- a/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
++++ b/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
+@@ -18,8 +18,6 @@ export function createE2EStartupCredentialSeed(
+     return (
+       fileName === "conversation-session-share-popover.test.ts" ||
+       fileName === "jwt-401-auto-logout.test.ts" ||
+-      // 语音输入只对已登录用户显示，ticket 请求带 anetonejwttoken。
+-      fileName === "composer-voice-input.test.ts" ||
+       isRequestSecuritySpec(fileName) ||
+       fileName === "coding-plan-upgrade-webview-refresh-provider.test.ts" ||
+       fileName === "start-plan-manual-claim-experience.test.ts" ||
+diff --git a/packages/desktop/wdio.conf.ts b/packages/desktop/wdio.conf.ts
+index 1733715d..a7bba4b4 100644
+--- a/packages/desktop/wdio.conf.ts
++++ b/packages/desktop/wdio.conf.ts
+@@ -145,7 +145,6 @@ import { getE2EProviderEndpointEnv } from "#e2e/helpers/e2e-provider-endpoint";
+ import { prepareOAuthCompletionRaceFixture } from "./test/e2e/helpers/oauth-completion-race-fixture.js";
+ import { prepareWebRemoteControlAuthGateFixture } from "./test/e2e/helpers/web-remote-control-auth-gate-fixture.js";
+ import { prepareAccessToken401Fixture } from "./test/e2e/helpers/access-token-401-fixture.js";
+-import { prepareVoiceInputFixture } from "./test/e2e/helpers/asr-mock-server.js";
+ import { prepareFeedbackApiFixture } from "./test/e2e/helpers/feedback-api-mock-server.js";
+ import { prepareOfficialMcpAuthRoutingFixture } from "#e2e/helpers/mcp-official-auth-routing-fixture";
+ import { prepareMcpFailureGuidanceFixture } from "#e2e/helpers/mcp-failure-guidance-fixture";
+@@ -743,7 +742,6 @@ let stopOAuthCompletionRaceFixture: (() => Promise<void>) | null = null;
+ let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
+ let stopWebRemoteControlAuthGateFixture: (() => Promise<void>) | null = null;
+ let stopAccessToken401Fixture: (() => Promise<void>) | null = null;
+-let stopVoiceInputFixture: (() => Promise<void>) | null = null;
+ let stopFeedbackApiFixture: (() => Promise<void>) | null = null;
+ let stopOfficialMcpAuthRoutingFixture: (() => Promise<void>) | null = null;
+ let stopMcpFailureGuidanceFixture: (() => Promise<void>) | null = null;
+@@ -5357,8 +5355,8 @@ export const config: WebdriverIO.Config = {
+         appArgs: [
+           ...(E2E_PACKAGED_APP_BINARY_PATH ? [] : [`--app=${E2E_APP_ENTRY_POINT}`]),
+           "--no-sandbox",
+-          // 语音输入 E2E（docs/chat/composer-voice-input.md）：用 Chromium 假麦克风设备，
+-          // 不访问真实设备，也不弹出系统授权；其他用例不调用 getUserMedia，不受影响。
++          // 用 Chromium 假媒体设备：内置浏览器权限用例调用 getUserMedia 时不访问真实设备，
++          // 也不弹出系统授权。
+           "--use-fake-device-for-media-stream",
+           "--use-fake-ui-for-media-stream",
+           // 修复原因：环境变量不会出现在进程命令行；同时传 runId 与 HOME identity，
+@@ -5807,7 +5805,6 @@ export const config: WebdriverIO.Config = {
+           credentialsFile: E2E_APP_CREDENTIALS_FILE,
+           settingsFile: E2E_APP_SETTINGS_FILE,
+         });
+-        stopVoiceInputFixture = await prepareVoiceInputFixture(specs);
+         stopFeedbackApiFixture = await prepareFeedbackApiFixture(specs);
+         stopWebRemoteControlAuthGateFixture = await prepareWebRemoteControlAuthGateFixture({
+           specs,
+@@ -5978,8 +5975,6 @@ export const config: WebdriverIO.Config = {
+           stopWebRemoteControlAuthGateFixture = null;
+           await stopAccessToken401Fixture?.();
+           stopAccessToken401Fixture = null;
+-          await stopVoiceInputFixture?.();
+-          stopVoiceInputFixture = null;
+           await stopFeedbackApiFixture?.();
+           stopFeedbackApiFixture = null;
+           await stopOfficialMcpAuthRoutingFixture?.();
+@@ -6073,8 +6068,6 @@ export const config: WebdriverIO.Config = {
+           stopWebRemoteControlAuthGateFixture = null;
+           await stopAccessToken401Fixture?.();
+           stopAccessToken401Fixture = null;
+-          await stopVoiceInputFixture?.();
+-          stopVoiceInputFixture = null;
+           await stopFeedbackApiFixture?.();
+           stopFeedbackApiFixture = null;
+           await stopOfficialMcpAuthRoutingFixture?.();
+diff --git a/packages/services/src/accessor.ts b/packages/services/src/accessor.ts
+index 2ef633d8..7dd39b2f 100644
+--- a/packages/services/src/accessor.ts
++++ b/packages/services/src/accessor.ts
+@@ -45,7 +45,6 @@ import type {
+   IExtensionsService,
+   IExtensionViewsService,
+ } from "./extensions/index.js";
+-import type { IVoiceInputService } from "./voice-input/index.js";
+ import type { IMcpSyncService } from "./mcp-sync/mcpSync.js";
+ import type { IPluginSyncService } from "./plugin-sync/pluginSync.js";
+ import type { IPluginsService } from "./plugins/plugins.js";
+@@ -115,7 +114,6 @@ export interface IServiceAccessor {
+   /** 仅桌面本机 Host 注册：扩展授权（与 extensionsService 同一开关，§17.7）。Web / 手机 / 远端不提供。 */
+   readonly extensionGrantsService?: IExtensionGrantsService;
+   /** 语音输入；只在桌面 base 连接存在 */
+-  readonly voiceInputService?: IVoiceInputService;
+   readonly usageStatsService: IUsageStatsService;
+   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
+   readonly clientConfigService: IClientConfigService;
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index 8401ad30..433f63b6 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -283,8 +283,6 @@ export {
+   IExtensionViewsService,
+   type ExtensionsContributionsMessage,
+ } from "./extensions/index.js";
+-export { IVoiceInputService } from "./voice-input/index.js";
+-export type { VoiceInputErrorCode, VoiceInputEvent } from "./voice-input/index.js";
+ export { IMcpSyncService } from "./mcp-sync/mcpSync.js";
+ export { IPluginSyncService } from "./plugin-sync/pluginSync.js";
+ export {
+diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 8e2724a8..9a89de4e 100644
+--- a/packages/services/src/node.ts
++++ b/packages/services/src/node.ts
+@@ -95,8 +95,6 @@ export {
+   materializeANetOneBuiltinProviderConfig,
+   ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
+ } from "@anet-one/provider-node";
+-import { IVoiceInputService } from "#src/voice-input/contract.js";
+-import { createVoiceInputService } from "#src/voice-input/voiceInputService.js";
+ import type { IChannel } from "@anet-one/rpc";
+ import {
+   readTopicResourceFromRelay,
+@@ -2989,15 +2987,6 @@ export function createLocalServices(options: {
+   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
+   const sqliteReposToClose: Array<{ close(): void }> = [];
+   const services = new ServiceCollection()
+-    .register(
+-      IVoiceInputService,
+-      createVoiceInputService({
+-        apiClient,
+-        getToken: () => credentialService.load("anetonejwttoken"),
+-        resolveOrigin: resolveCurrentANetOneEndpointOrigin,
+-        createSocket: (url) => hostApiNetworkTransport.createWebSocket(url),
+-      }),
+-    )
+     .register(IFileService, fileService)
+     .register(IMediaPreviewService, mediaPreviewService)
+     .register(IGitService, gitService)
+diff --git a/packages/services/src/providers/api/nodeApiNetwork.ts b/packages/services/src/providers/api/nodeApiNetwork.ts
+index c41efcfc..00f1340a 100644
+--- a/packages/services/src/providers/api/nodeApiNetwork.ts
++++ b/packages/services/src/providers/api/nodeApiNetwork.ts
+@@ -1,6 +1,6 @@
+ import { readFile } from "node:fs/promises";
+ import { rootCertificates } from "node:tls";
+-import { Agent, ProxyAgent, WebSocket, fetch as undiciFetch, type Dispatcher } from "undici";
++import { Agent, ProxyAgent, fetch as undiciFetch, type Dispatcher } from "undici";
+ 
+ export interface HostApiNetworkOptions {
+   httpProxy?: string;
+@@ -8,19 +8,8 @@ export interface HostApiNetworkOptions {
+   caCertPath?: string;
+ }
+ 
+-export interface HostWebSocketConnection {
+-  socket: WebSocket;
+-  /** 本次连接是否经 HTTP 代理（来自与 fetch 相同的选路结果） */
+-  viaProxy: boolean;
+-}
+-
+ export interface HostApiNetworkTransport {
+   fetch: typeof fetch;
+-  /**
+-   * 按与 fetch 相同的代理、No Proxy 与自定义 CA 建立 WebSocket（ws:// 按 http、wss:// 按 https 选路）。
+-   * 连接复用 fetch 的 dispatcher，transport 释放时随 dispatcher 一起关闭；配置无效时 fail-closed。
+-   */
+-  createWebSocket(url: string): Promise<HostWebSocketConnection>;
+   dispose(): void;
+   disposeAndWait(): Promise<void>;
+ }
+@@ -126,11 +115,8 @@ export function createHostApiNetworkTransport(
+ 
+   /**
+    * 返回请求应使用的 dispatcher；dispatcher 为 undefined 表示直连且无自定义 CA，沿用默认网络栈。
+-   * viaProxy 是本次选路结果，调用方据此区分代理导致的失败，不再自行解析代理设置。
+    */
+-  const resolveDispatcher = async (
+-    requestUrl: string,
+-  ): Promise<{ dispatcher?: Dispatcher; viaProxy: boolean }> => {
++  const resolveDispatcher = async (requestUrl: string): Promise<{ dispatcher?: Dispatcher }> => {
+     if (disposed) {
+       throw new Error("Host API network transport has been disposed");
+     }
+@@ -152,7 +138,7 @@ export function createHostApiNetworkTransport(
+       throw new Error(route.reason);
+     }
+     if (route.kind === "direct" && !options.caCertPath) {
+-      return { viaProxy: false };
++      return {};
+     }
+ 
+     const dispatcherKey = `${route.kind}:${route.kind === "proxy" ? route.proxyUrl : "direct"}:${options.caCertPath ?? ""}`;
+@@ -199,7 +185,7 @@ export function createHostApiNetworkTransport(
+     if (disposed || generation !== requestGeneration) {
+       throw new Error("Host API network transport has been disposed");
+     }
+-    return { dispatcher, viaProxy: route.kind === "proxy" };
++    return { dispatcher };
+   };
+ 
+   const fetch: typeof globalThis.fetch = async (input, init) => {
+@@ -249,21 +235,8 @@ export function createHostApiNetworkTransport(
+     return disposePromise;
+   };
+ 
+-  // 修复原因：语音输入的 WebSocket 曾用 Node 全局 WebSocket 直连，绕过用户配置的代理和 CA，
+-  // 在只能经代理出网的环境里 ticket 能申请成功、音频连接却失败。改为与 fetch 共用选路和 dispatcher。
+-  const createWebSocket = async (url: string): Promise<HostWebSocketConnection> => {
+-    const routeUrl = new URL(url);
+-    if (routeUrl.protocol === "ws:") routeUrl.protocol = "http:";
+-    else if (routeUrl.protocol === "wss:") routeUrl.protocol = "https:";
+-    else throw new Error(`Unsupported WebSocket URL protocol: ${routeUrl.protocol}`);
+-    const { dispatcher, viaProxy } = await resolveDispatcher(routeUrl.href);
+-    const socket = dispatcher ? new WebSocket(url, { dispatcher }) : new WebSocket(url);
+-    return { socket, viaProxy };
+-  };
+-
+   return {
+     fetch,
+-    createWebSocket,
+     dispose() {
+       void startDispose("destroy");
+     },
+diff --git a/packages/shared/src/channels.ts b/packages/shared/src/channels.ts
+index 9517ca87..27d06e06 100644
+--- a/packages/shared/src/channels.ts
++++ b/packages/shared/src/channels.ts
+@@ -67,9 +67,6 @@ import type {
+   SaveFileRequest,
+   SaveFileResult,
+   PrintPageToPdfResult,
+-  MicrophoneAccessResetResult,
+-  MicrophoneAccessResult,
+-  MicrophoneSettingsTarget,
+   CaptureBrowserGuestPageRequest,
+   CaptureBrowserGuestPageResult,
+   OpenInEditorOptions,
+@@ -168,8 +165,6 @@ export const ServiceChannels = {
+   ClientConfig: "client-config",
+   /** ANet One 客户端场景配置服务 */
+   ClientScenes: "client-scenes",
+-  /** 桌面 Host 的语音输入：连接 anet-one-server ASR（docs/chat/composer-voice-input.md，仅本机 base 连接） */
+-  VoiceInput: "voice-input",
+   /** Skills 管理服务 */
+   Skills: "skills",
+   /** SSH 远程 skills 同步服务 */
+@@ -251,12 +246,6 @@ export const PlatformChannels = {
+   SaveFile: "anet-one:save-file",
+   /** Renderer → Main：用 Chromium 打印引擎把当前页面 print 媒体版面导出为 PDF */
+   PrintToPdf: "anet-one:print-to-pdf",
+-  /** Renderer → Main：检查并按需请求系统麦克风权限 */
+-  MicrophoneAccess: "anet-one:microphone-access",
+-  /** Renderer → Main：macOS 重置本 App 的麦克风授权记录并重新请求 */
+-  ResetMicrophoneAccess: "anet-one:reset-microphone-access",
+-  /** Renderer → Main：打开系统麦克风权限 / 声音输入设置页 */
+-  OpenMicrophoneSettings: "anet-one:open-microphone-settings",
+   /** Renderer → Main：在 main 截取内置浏览器 guest 当前视口为 PNG（renderer 侧 capturePage 会崩溃） */
+   CaptureBrowserGuestPage: "anet-one:capture-browser-guest-page",
+   /** Main → Renderer：转发远程连接过程日志 */
+@@ -895,18 +884,6 @@ export interface PlatformChannelMap {
+     request: void;
+     response: PrintPageToPdfResult;
+   };
+-  [PlatformChannels.MicrophoneAccess]: {
+-    request: void;
+-    response: MicrophoneAccessResult;
+-  };
+-  [PlatformChannels.ResetMicrophoneAccess]: {
+-    request: void;
+-    response: MicrophoneAccessResetResult;
+-  };
+-  [PlatformChannels.OpenMicrophoneSettings]: {
+-    request: MicrophoneSettingsTarget;
+-    response: boolean;
+-  };
+   [PlatformChannels.CaptureBrowserGuestPage]: {
+     request: CaptureBrowserGuestPageRequest;
+     response: CaptureBrowserGuestPageResult;
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index d8303c43..35354f35 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -239,9 +239,6 @@ export type {
+   SaveFileRequest,
+   SaveFileResult,
+   PrintPageToPdfResult,
+-  MicrophoneAccessResetResult,
+-  MicrophoneAccessResult,
+-  MicrophoneSettingsTarget,
+   CaptureBrowserGuestPageClip,
+   CaptureBrowserGuestPageRequest,
+   CaptureBrowserGuestPageResult,
+diff --git a/packages/shared/src/platform.ts b/packages/shared/src/platform.ts
+index c77bff56..c158a929 100644
+--- a/packages/shared/src/platform.ts
++++ b/packages/shared/src/platform.ts
+@@ -377,26 +377,6 @@ export interface PrintPageToPdfResult {
+   error?: string;
+ }
+ 
+-/**
+- * 系统麦克风权限检查结果（docs/chat/composer-voice-input.md「麦克风权限」）。
+- * - granted：可以调用 getUserMedia
+- * - denied：系统拒绝，需要用户到系统设置开启
+- * - unsupported：系统没有权限接口（Linux），由 getUserMedia 的错误决定
+- */
+-export type MicrophoneAccessResult = "granted" | "denied" | "unsupported";
+-
+-/**
+- * macOS「重新授权」结果（docs/chat/composer-voice-input.md「权限引导浮层」）。
+- * - granted：已获得权限
+- * - denied：重置后系统弹框中用户仍选择拒绝
+- * - restart-required：重置后当前进程仍读到 denied，重启 ANet One 后才会弹框
+- * - failed：不能重置（非 macOS、MDM 限制、tccutil 失败），改由系统设置页开启
+- */
+-export type MicrophoneAccessResetResult = "granted" | "denied" | "restart-required" | "failed";
+-
+-/** privacy：系统麦克风隐私页；sound：系统声音输入设备页 */
+-export type MicrophoneSettingsTarget = "privacy" | "sound";
+-
+ /** guest 视口内的裁剪区域，全部是 guest CSS px；视口宽高用于换算实际帧的像素比例。 */
+ export interface CaptureBrowserGuestPageClip {
+   x: number;
+@@ -879,17 +859,6 @@ export interface IPlatformService {
+    */
+   printPageToPdf?(): Promise<PrintPageToPdfResult>;
+ 
+-  /**
+-   * 麦克风系统权限（仅 Desktop 实现）。macOS 未询问过时弹出系统授权；
+-   * openSettings 只打开固定的系统设置地址，返回 false 表示当前系统没有可跳转的页面。
+-   */
+-  microphone?: {
+-    ensureAccess(): Promise<MicrophoneAccessResult>;
+-    /** macOS：重置 ANet One 自己的麦克风授权记录并重新请求；其他系统返回 failed */
+-    resetAccess(): Promise<MicrophoneAccessResetResult>;
+-    openSettings(target: MicrophoneSettingsTarget): Promise<boolean>;
+-  };
+-
+   /**
+    * 在 main 进程截取内置浏览器 guest 当前可见视口为 PNG。renderer 侧 `<webview>.capturePage()`
+    * 会让 renderer 原生崩溃（V8 FATAL），与 Agent 截图一样只能由 main 取帧；仅 Desktop 实现。
+diff --git a/packages/shared/src/shortcutCommands.ts b/packages/shared/src/shortcutCommands.ts
+index 9aec0223..f9abd1db 100644
+--- a/packages/shared/src/shortcutCommands.ts
++++ b/packages/shared/src/shortcutCommands.ts
+@@ -36,8 +36,7 @@ export type ShortcutCommandId =
+   | "zoomOut"
+   | "resetZoom"
+   | "composerSend"
+-  | "composerInsertNewline"
+-  | "toggleVoiceInput";
++  | "composerInsertNewline";
+ 
+ /**
+  * 命令作用域：global = 全局分发（useAppKeyboard / 菜单 accelerator）；
+@@ -101,9 +100,6 @@ export const SHORTCUT_COMMANDS: readonly ShortcutCommandEntry[] = [
+   },
+   { id: "toggleInterfaceMode", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+u"] },
+   { id: "openOnboarding", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+o"] },
+-  // 语音输入（仅桌面）：由 voice-input 模块的 window capture 监听消费，useAppKeyboard 不注册处理器。
+-  // 快捷键自定义发版后新增，默认键遵守「让位显式覆盖」（docs/desktop/shortcut-settings-spec.md §5、§12.7）。
+-  { id: "toggleVoiceInput", channel: "window", defaultBindings: ["CmdOrCtrl+Shift+d"] },
+ ];
+ 
+ /** 按命令 ID 取默认绑定；未知命令返回空数组（生效表 resolve 对未知命令整体忽略）。 */
+diff --git a/packages/shared/src/test-ids.ts b/packages/shared/src/test-ids.ts
+index 32ae43ba..62996ca3 100644
+--- a/packages/shared/src/test-ids.ts
++++ b/packages/shared/src/test-ids.ts
+@@ -663,20 +663,6 @@ export const TID_V4_COMPOSER_INPUT = "v4-composer-input";
+ export const TID_V4_COMPOSER_CUA_ENTRY = "v4-composer-cua-entry";
+ /** v4 composer 发送按钮 */
+ export const TID_V4_COMPOSER_SEND = "v4-composer-send";
+-/** v4 composer 语音输入按钮（data-voice-state 标记 idle / requesting / recording / finishing） */
+-export const TID_V4_COMPOSER_VOICE_INPUT = "v4-composer-voice-input";
+-/** v4 composer 语音输入音量点阵（data-voice-active-dots 为当前有音量的点数） */
+-export const TID_V4_COMPOSER_VOICE_WAVEFORM = "v4-composer-voice-waveform";
+-/** v4 composer 麦克风权限引导浮层（data-voice-permission-phase 为 denied / restart-required） */
+-export const TID_V4_COMPOSER_VOICE_PERMISSION_GUIDE = "v4-composer-voice-permission-guide";
+-/** 麦克风权限引导浮层：重新授权（仅 macOS） */
+-export const TID_V4_COMPOSER_VOICE_PERMISSION_REAUTHORIZE =
+-  "v4-composer-voice-permission-reauthorize";
+-/** 麦克风权限引导浮层：打开系统设置 */
+-export const TID_V4_COMPOSER_VOICE_PERMISSION_OPEN_SETTINGS =
+-  "v4-composer-voice-permission-open-settings";
+-/** 麦克风权限引导浮层：重启 ANet One */
+-export const TID_V4_COMPOSER_VOICE_PERMISSION_RELAUNCH = "v4-composer-voice-permission-relaunch";
+ /** v4 暂停队列发送确认：清空队列并发送 */
+ export const TID_V4_COMPOSER_CLEAR_QUEUE_SEND = "v4-composer-clear-queue-send";
+ /** v4 暂停队列发送确认：保留队列并发送 */
+diff --git a/packages/ui/src/LexicalChatInput.tsx b/packages/ui/src/LexicalChatInput.tsx
+index baae309d..9e44ce1a 100644
+--- a/packages/ui/src/LexicalChatInput.tsx
++++ b/packages/ui/src/LexicalChatInput.tsx
+@@ -29,13 +29,11 @@ import { HistoryPlugin } from "@lexical/react/LexicalHistoryPlugin";
+ import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
+ import {
+   $createParagraphNode,
+-  $createRangeSelection,
+   $createTextNode,
+   $getSelection,
+   $getNodeByKey,
+   $setSelection,
+   $getRoot,
+-  $isElementNode,
+   $isParagraphNode,
+   $isRangeSelection,
+   $isTextNode,
+@@ -47,13 +45,9 @@ import {
+   CLEAR_HISTORY_COMMAND,
+   COMPOSITION_END_COMMAND,
+   COMPOSITION_START_COMMAND,
+-  HISTORY_MERGE_TAG,
+   KEY_ENTER_COMMAND,
+   type EditorState,
+   type LexicalEditor,
+-  type NodeKey,
+-  type PointType,
+-  type TextNode,
+ } from "lexical";
+ import { SlashCommandPlugin } from "./SlashCommandPlugin.js";
+ import type { AppSlashCommand } from "./slashCommandHelpers.js";
+@@ -91,16 +85,6 @@ export interface LexicalChatInputHandle {
+   getMarkdown: () => string;
+   getText: () => string;
+   appendText: (text: string) => void;
+-  /**
+-   * 语音输入：用识别快照替换「语音文字」，首次在光标处插入（docs/chat/composer-voice-input.md）。
+-   * 用户在语音文字末尾追加的文字保留在其后。preserveSelection 时不移动用户光标。
+-   * 返回 false 表示语音文字本身已被用户改过，本次不写入。
+-   */
+-  setVoiceText: (text: string, options?: { preserveSelection?: boolean }) => boolean;
+-  /** 语音输入开始：记录此刻的光标，用户在首个识别结果前接管时，最终文本插到这里 */
+-  beginVoiceText: () => void;
+-  /** 语音输入结束：remove 时删除语音文字（Escape），否则保留为普通文本 */
+-  endVoiceText: (options: { remove: boolean }) => void;
+   appendFileMention: (
+     label: string,
+     value: string,
+@@ -470,205 +454,6 @@ function appendEditorPlainText(editor: LexicalEditor, text: string) {
+   );
+ }
+ 
+-type VoicePoint = { key: NodeKey; offset: number; type: "text" | "element" };
+-
+-/** 录音开始点：坐标加上记录时开始点之前的内容，用来判断开始点是否仍然指向同一处 */
+-type VoiceStartPoint = VoicePoint & { before: string };
+-
+-function $readVoicePoint(point: PointType): VoicePoint {
+-  return { key: point.key, offset: point.offset, type: point.type };
+-}
+-
+-/** 开始点之前的内容：文本节点取 offset 前的文字；元素节点取 offset 前子节点的 key 序列 */
+-function $readContentBefore(point: VoicePoint): string | null {
+-  const node = $getNodeByKey(point.key);
+-  if (point.type === "text") {
+-    return $isTextNode(node) ? node.getTextContent().slice(0, point.offset) : null;
+-  }
+-  return $isElementNode(node)
+-    ? node
+-        .getChildren()
+-        .slice(0, point.offset)
+-        .map((child) => child.getKey())
+-        .join(",")
+-    : null;
+-}
+-
+-function $readVoiceStartPoint(point: PointType): VoiceStartPoint | null {
+-  const value = $readVoicePoint(point);
+-  const before = $readContentBefore(value);
+-  return before === null ? null : { ...value, before };
+-}
+-
+-/**
+- * 修复原因：只检查 offset 是否越界时，用户在开始点之前插入或删除文字后旧 offset 仍被当作有效，
+- * 语音文字会插进原有文字中间（E2E：「ab前缀」变成「ab你好世界前缀」）。
+- * 现在要求开始点之前的内容与记录时一致，开始点之后的改动（例如用户紧接着打字）不影响。
+- */
+-function $isVoiceStartPointValid(point: VoiceStartPoint): boolean {
+-  return $isVoicePointValid(point) && $readContentBefore(point) === point.before;
+-}
+-
+-function $isVoicePointValid(point: VoicePoint): boolean {
+-  const node = $getNodeByKey(point.key);
+-  if (point.type === "text") return $isTextNode(node) && point.offset <= node.getTextContentSize();
+-  return $isElementNode(node) && point.offset <= node.getChildrenSize();
+-}
+-
+-/**
+- * 修复原因：用户在首个识别结果前就开始打字时，最终文本曾插在当前光标处并把光标移到其后，
+- * 打断用户正在输入的位置。这里插到录音开始时的位置（说话早于打字，顺序也正确），不移动光标。
+- * 录音开始点已失效（之前的内容被改过或节点已不存在）时追加到末尾。
+- */
+-function $insertVoiceTextKeepingCaret(node: TextNode, startPoint: VoiceStartPoint | null) {
+-  const selection = $getSelection();
+-  const caret = $isRangeSelection(selection)
+-    ? { anchor: $readVoicePoint(selection.anchor), focus: $readVoicePoint(selection.focus) }
+-    : null;
+-  const point = startPoint && $isVoiceStartPointValid(startPoint) ? startPoint : null;
+-  if (point) {
+-    const target = $createRangeSelection();
+-    target.anchor.set(point.key, point.offset, point.type);
+-    target.focus.set(point.key, point.offset, point.type);
+-    // insertNodes 内部优先使用当前选区，必须先设为当前选区，否则会插到用户光标处。
+-    $setSelection(target);
+-    target.insertNodes([node]);
+-  } else {
+-    $getRoot().selectEnd().insertNodes([node]);
+-  }
+-  if (!caret) {
+-    $setSelection(null);
+-    return;
+-  }
+-  // 插入会在开始点拆开文本节点：落在拆分点之后的光标要移到拆出的后半节点。
+-  const after = node.getNextSibling();
+-  const remap = (value: VoicePoint): VoicePoint =>
+-    point &&
+-    point.type === "text" &&
+-    value.type === "text" &&
+-    value.key === point.key &&
+-    value.offset > point.offset &&
+-    $isTextNode(after)
+-      ? { key: after.getKey(), offset: value.offset - point.offset, type: "text" }
+-      : value;
+-  const anchor = remap(caret.anchor);
+-  const focus = remap(caret.focus);
+-  const restored = $createRangeSelection();
+-  restored.anchor.set(anchor.key, anchor.offset, anchor.type);
+-  restored.focus.set(focus.key, focus.offset, focus.type);
+-  $setSelection(restored);
+-}
+-
+-/**
+- * 语音文字写入器。唯一数据源是这里记录的节点 key 和上次写入的文本。
+- *
+- * - 语音文字是不可合并的独立 TextNode：用户在它前面或别处输入的文字不会被并进来。
+- * - 光标在语音文字末尾时继续打字，Lexical 会把字符追加进同一个节点。所以写入时只认
+- *   「节点内容以上次写入的文本开头」：开头部分替换为新识别结果，用户追加的后缀原样保留。
+- *   开头部分被用户改过（例如在语音文字中间编辑）就拒绝写入，保留用户版本。
+- * - 普通写入把光标放到节点末尾；用户已接管输入（preserveSelection）时不移动光标，
+- *   只把落在节点内的光标按新旧长度差平移，避免最终结果写入时打断用户正在输入的位置。
+- * - 第一次写入单独成为一条撤销记录，之后的临时结果用 HISTORY_MERGE_TAG 并入这条记录；
+- *   用户接管后的最终结果单独成为一条记录，不与用户的输入合并。
+- */
+-function createVoiceTextWriter(editor: LexicalEditor) {
+-  let voice: { key: NodeKey; text: string } | null = null;
+-  let startPoint: VoiceStartPoint | null = null;
+-  /**
+-   * 把语音文字（节点开头的 voice.text）替换为 text，用户追加在其后的后缀原样保留。
+-   * 节点不存在或开头已被用户改过时返回 false，不改动编辑器。
+-   * preserveSelection 时把落在节点内的光标按长度差平移；否则光标放到节点末尾。
+-   */
+-  const $replaceVoicePrefix = (text: string, preserveSelection: boolean): boolean => {
+-    if (!voice) return false;
+-    const node = $getNodeByKey(voice.key);
+-    const current = $isTextNode(node) ? node.getTextContent() : null;
+-    if (!$isTextNode(node) || current === null || !current.startsWith(voice.text)) return false;
+-    const previousLength = voice.text.length;
+-    const next = text + current.slice(previousLength);
+-    if (!next) {
+-      node.remove();
+-      voice = null;
+-      return true;
+-    }
+-    const selection = $getSelection();
+-    const mapOffset = (offset: number) =>
+-      offset >= previousLength
+-        ? offset - previousLength + text.length
+-        : Math.min(offset, text.length);
+-    const anchor =
+-      $isRangeSelection(selection) && selection.anchor.key === node.getKey()
+-        ? mapOffset(selection.anchor.offset)
+-        : null;
+-    const focus =
+-      $isRangeSelection(selection) && selection.focus.key === node.getKey()
+-        ? mapOffset(selection.focus.offset)
+-        : null;
+-    node.setTextContent(next);
+-    if (!preserveSelection) node.select();
+-    else if ($isRangeSelection(selection)) {
+-      if (anchor !== null) selection.anchor.set(node.getKey(), anchor, "text");
+-      if (focus !== null) selection.focus.set(node.getKey(), focus, "text");
+-    }
+-    voice = { key: node.getKey(), text };
+-    return true;
+-  };
+-  return {
+-    beginVoiceText() {
+-      startPoint = editor.getEditorState().read(() => {
+-        const selection = $getSelection();
+-        return $isRangeSelection(selection) ? $readVoiceStartPoint(selection.anchor) : null;
+-      });
+-    },
+-    setVoiceText(text: string, options?: { preserveSelection?: boolean }): boolean {
+-      const preserveSelection = options?.preserveSelection === true;
+-      const tag =
+-        voice && !preserveSelection
+-          ? [PROGRAMMATIC_UPDATE_TAG, HISTORY_MERGE_TAG]
+-          : [PROGRAMMATIC_UPDATE_TAG];
+-      let accepted = true;
+-      editor.update(
+-        () => {
+-          if (!voice) {
+-            if (!text) return;
+-            const created = $createTextNode(text).toggleUnmergeable();
+-            if (preserveSelection) {
+-              $insertVoiceTextKeepingCaret(created, startPoint);
+-            } else {
+-              let selection = $getSelection();
+-              if (!$isRangeSelection(selection)) selection = $getRoot().selectEnd();
+-              selection.insertNodes([created]);
+-              created.select();
+-            }
+-            voice = { key: created.getKey(), text };
+-            return;
+-          }
+-          accepted = $replaceVoicePrefix(text, preserveSelection);
+-        },
+-        { tag, discrete: true },
+-      );
+-      return accepted;
+-    },
+-    endVoiceText({ remove }: { remove: boolean }) {
+-      if (!voice) return;
+-      const key = voice.key;
+-      editor.update(
+-        () => {
+-          // 修复原因：删除曾要求节点全文等于语音文字，用户在语音文字后追加输入（同一节点）再按
+-          // Escape 时整段都没删（E2E：「前缀模拟临时abc」原样保留）。现在与写入一样按前缀判断：
+-          // 只删语音文字、保留用户后缀和光标；前缀被用户改写时保留用户版本。
+-          if (remove) $replaceVoicePrefix("", true);
+-          // 无论是否删除，留下的节点都恢复为可合并的普通文本节点。
+-          const node = $getNodeByKey(key);
+-          if ($isTextNode(node) && node.isUnmergeable()) node.toggleUnmergeable();
+-          voice = null;
+-        },
+-        { tag: [PROGRAMMATIC_UPDATE_TAG, HISTORY_MERGE_TAG], discrete: true },
+-      );
+-    },
+-  };
+-}
+-
+ function getPromptMentionIdAfterDomSelection(rootElement: HTMLElement): string | null {
+   const selection = window.getSelection();
+   if (!selection?.isCollapsed || !selection.anchorNode) {
+@@ -1615,7 +1400,6 @@ function EditorApiPlugin({
+       return;
+     }
+ 
+-    const voiceText = createVoiceTextWriter(editor);
+     editorApiRef.current = {
+       clear: () => resetEditor(editor),
+       clearHistory: () => {
+@@ -1633,9 +1417,6 @@ function EditorApiPlugin({
+         data?: MentionItemData,
+         trailingText = " ",
+       ) => appendEditorFileMention(editor, label, value, markdown, data, trailingText),
+-      beginVoiceText: voiceText.beginVoiceText,
+-      setVoiceText: voiceText.setVoiceText,
+-      endVoiceText: voiceText.endVoiceText,
+       insertMention: (mention, selectionState) =>
+         insertEditorMention(editor, mention, selectionState),
+       prependMentionIfMissing: (mention) => prependEditorMentionIfMissing(editor, mention),
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 60bbbac6..4d9edac9 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -4021,7 +4021,6 @@ const enUS: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Toggle Light/Dark Theme",
+   "settings.shortcuts.command.toggleSidePane": "Toggle Side Pane",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Enter or Exit Full View",
+-  "settings.shortcuts.command.toggleVoiceInput": "Start or Stop Voice Input",
+   "settings.shortcuts.command.toggleTerminal": "Toggle Terminal",
+   "settings.shortcuts.command.previousConversation": "Previous Task",
+   "settings.shortcuts.command.nextConversation": "Next Task",
+@@ -9354,51 +9353,6 @@ const enUS: Record<string, string> = {
+   "remoteSync.providers.error.sessionUnavailable": "The remote connection is no longer available",
+   "remoteSync.providers.error.hostExecutionFailed": "The sync could not run on this device",
+   "remoteSync.providers.error.unknown": "Unknown error",
+-  "voiceInput.button.start": "Voice input",
+-  "voiceInput.button.connecting": "Connecting to speech recognition…",
+-  "voiceInput.button.stop": "Stop recording",
+-  "voiceInput.button.recognizing": "Recognizing…",
+-  "voiceInput.action.openPrivacySettings": "Open System Settings",
+-  "voiceInput.action.openSoundSettings": "Open Sound Settings",
+-  "voiceInput.permission.title": "Microphone access needed",
+-  "voiceInput.permission.description.mac":
+-    'Click "Request again", then choose "Allow" in the system dialog. You can also turn on ANet One in System Settings › Privacy & Security › Microphone.',
+-  "voiceInput.permission.reauthorize": "Request again",
+-  "voiceInput.permission.restartTitle": "Restart ANet One",
+-  "voiceInput.permission.restartDescription":
+-    'The microphone permission was reset. Restart ANet One, click the microphone, then choose "Allow" in the system dialog.',
+-  "voiceInput.permission.relaunch": "Restart ANet One",
+-  "voiceInput.permission.granted":
+-    "Microphone access is on. Click the microphone to start voice input.",
+-  "voiceInput.permission.description.windows":
+-    'In Settings › Privacy & security › Microphone, turn on both "Microphone access" and "Let desktop apps access your microphone".',
+-  "voiceInput.error.permissionDenied.linux":
+-    "Cannot access the microphone. Check the system microphone permission and the PulseAudio / PipeWire input device.",
+-  "voiceInput.error.silent":
+-    "No sound came from the microphone. Usually the system microphone permission is off or the wrong input device is selected.",
+-  "voiceInput.error.silent.linux":
+-    "No sound came from the microphone. Check the PulseAudio / PipeWire input device and volume.",
+-  "voiceInput.error.noDevice": "No microphone found. Connect a microphone and try again.",
+-  "voiceInput.error.noDevice.linux":
+-    "No microphone found. Connect a microphone and check the PulseAudio / PipeWire input device.",
+-  "voiceInput.error.deviceBusy": "The microphone cannot be used. Another app may be using it.",
+-  "voiceInput.error.deviceBusy.linux":
+-    "The microphone cannot be used. Another app may be using it. Check the PulseAudio / PipeWire input device.",
+-  "voiceInput.error.device_ended": "The microphone was disconnected. Voice input was cancelled.",
+-  "voiceInput.error.too_quiet":
+-    "No sound detected. Check that the microphone is not muted or too far away.",
+-  "voiceInput.error.audio_too_short": "The recording is too short. Try again.",
+-  "voiceInput.error.no_speech":
+-    "No speech was recognized. Move closer to the microphone and try again.",
+-  "voiceInput.error.network": "Cannot connect to speech recognition. Check your network.",
+-  "voiceInput.error.proxy":
+-    'Cannot connect to speech recognition through the HTTP proxy. Make sure the proxy supports WebSocket, or add the service address to "No proxy", then restart the app.',
+-  "voiceInput.error.rate_limited": "Speech recognition is busy. Try again later.",
+-  "voiceInput.error.unavailable": "Speech recognition is unavailable. Try again later.",
+-  "voiceInput.error.upstream_timeout": "Speech recognition timed out. Try again.",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "The recording reached the maximum length. The recognized text was kept.",
+-  "voiceInput.error.failed": "Speech recognition failed. Try again.",
+   ...requestSecurityMessagesEnUS,
+ };
+ 
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index e8f573fd..c0cb35dd 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -4072,7 +4072,6 @@ const esES: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Alternar tema claro/oscuro",
+   "settings.shortcuts.command.toggleSidePane": "Mostrar/ocultar panel lateral",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Entrar o salir de la vista completa",
+-  "settings.shortcuts.command.toggleVoiceInput": "Iniciar o detener la entrada de voz",
+   "settings.shortcuts.command.toggleTerminal": "Mostrar/ocultar terminal",
+   "settings.shortcuts.command.previousConversation": "Tarea anterior",
+   "settings.shortcuts.command.nextConversation": "Tarea siguiente",
+@@ -9493,57 +9492,6 @@ const esES: Record<string, string> = {
+   "remoteSync.providers.error.hostExecutionFailed":
+     "No se pudo ejecutar la sincronización en este dispositivo",
+   "remoteSync.providers.error.unknown": "Error desconocido",
+-  "voiceInput.button.start": "Entrada de voz",
+-  "voiceInput.button.connecting": "Conectando con el reconocimiento de voz…",
+-  "voiceInput.button.stop": "Detener grabación",
+-  "voiceInput.button.recognizing": "Reconociendo…",
+-  "voiceInput.action.openPrivacySettings": "Abrir Ajustes del Sistema",
+-  "voiceInput.action.openSoundSettings": "Abrir configuración de sonido",
+-  "voiceInput.permission.title": "Se necesita acceso al micrófono",
+-  "voiceInput.permission.description.mac":
+-    "Haz clic en «Solicitar de nuevo» y elige «Permitir» en el cuadro de diálogo del sistema. También puedes activar ANet One en Ajustes del Sistema › Privacidad y seguridad › Micrófono.",
+-  "voiceInput.permission.reauthorize": "Solicitar de nuevo",
+-  "voiceInput.permission.restartTitle": "Reiniciar ANet One",
+-  "voiceInput.permission.restartDescription":
+-    "Se restableció el permiso del micrófono. Reinicia ANet One, haz clic en el micrófono y elige «Permitir» en el cuadro de diálogo del sistema.",
+-  "voiceInput.permission.relaunch": "Reiniciar ANet One",
+-  "voiceInput.permission.granted":
+-    "El acceso al micrófono está activado. Haz clic en el micrófono para iniciar la entrada de voz.",
+-  "voiceInput.permission.description.windows":
+-    "En Configuración › Privacidad y seguridad › Micrófono, activa «Acceso al micrófono» y «Permitir que las aplicaciones de escritorio accedan al micrófono».",
+-  "voiceInput.error.permissionDenied.linux":
+-    "No se puede acceder al micrófono. Comprueba el permiso del micrófono del sistema y el dispositivo de entrada de PulseAudio / PipeWire.",
+-  "voiceInput.error.silent":
+-    "No se recibió sonido del micrófono. Normalmente se debe a que el permiso del micrófono del sistema está desactivado o a que se seleccionó un dispositivo de entrada incorrecto.",
+-  "voiceInput.error.silent.linux":
+-    "No se recibió sonido del micrófono. Comprueba el dispositivo de entrada y el volumen de PulseAudio / PipeWire.",
+-  "voiceInput.error.noDevice":
+-    "No se encontró ningún micrófono. Conecta un micrófono e inténtalo de nuevo.",
+-  "voiceInput.error.noDevice.linux":
+-    "No se encontró ningún micrófono. Conecta un micrófono y comprueba el dispositivo de entrada de PulseAudio / PipeWire.",
+-  "voiceInput.error.deviceBusy":
+-    "No se puede usar el micrófono. Es posible que otra aplicación lo esté usando.",
+-  "voiceInput.error.deviceBusy.linux":
+-    "No se puede usar el micrófono. Es posible que otra aplicación lo esté usando. Comprueba el dispositivo de entrada de PulseAudio / PipeWire.",
+-  "voiceInput.error.device_ended": "El micrófono se desconectó. Se canceló la entrada de voz.",
+-  "voiceInput.error.too_quiet":
+-    "No se detectó sonido. Comprueba que el micrófono no esté silenciado ni demasiado lejos.",
+-  "voiceInput.error.audio_too_short": "La grabación es demasiado corta. Inténtalo de nuevo.",
+-  "voiceInput.error.no_speech":
+-    "No se reconoció ninguna voz. Acércate al micrófono e inténtalo de nuevo.",
+-  "voiceInput.error.network":
+-    "No se puede conectar con el reconocimiento de voz. Comprueba tu conexión de red.",
+-  "voiceInput.error.proxy":
+-    "No se puede conectar con el reconocimiento de voz a través del proxy HTTP. Asegúrate de que el proxy admita WebSocket o añade la dirección del servicio a «Sin proxy» y reinicia la aplicación.",
+-  "voiceInput.error.rate_limited":
+-    "El reconocimiento de voz está ocupado. Inténtalo de nuevo más tarde.",
+-  "voiceInput.error.unavailable":
+-    "El reconocimiento de voz no está disponible. Inténtalo de nuevo más tarde.",
+-  "voiceInput.error.upstream_timeout":
+-    "Se agotó el tiempo del reconocimiento de voz. Inténtalo de nuevo.",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "La grabación alcanzó la duración máxima. Se conservó el texto reconocido.",
+-  "voiceInput.error.failed": "Error en el reconocimiento de voz. Inténtalo de nuevo.",
+ };
+ 
+ export default esES;
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index c7c7652f..f25aefc2 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -3878,7 +3878,6 @@ const hiIN: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "लाइट और डार्क थीम के बीच स्विच करें",
+   "settings.shortcuts.command.toggleSidePane": "साइड पैनल दिखाएँ या छिपाएँ",
+   "settings.shortcuts.command.toggleSidePaneFullView": "पूर्ण दृश्य खोलें या उससे बाहर निकलें",
+-  "settings.shortcuts.command.toggleVoiceInput": "वॉइस इनपुट शुरू या बंद करें",
+   "settings.shortcuts.command.toggleTerminal": "टर्मिनल दिखाएँ या छिपाएँ",
+   "settings.shortcuts.command.previousConversation": "पिछला टास्क",
+   "settings.shortcuts.command.nextConversation": "अगला टास्क",
+@@ -9030,51 +9029,6 @@ const hiIN: Record<string, string> = {
+   "remoteSync.providers.error.sessionUnavailable": "रिमोट कनेक्शन अब उपलब्ध नहीं है",
+   "remoteSync.providers.error.hostExecutionFailed": "इस डिवाइस पर सिंक नहीं चल सका",
+   "remoteSync.providers.error.unknown": "अज्ञात त्रुटि",
+-  "voiceInput.button.start": "वॉइस इनपुट",
+-  "voiceInput.button.connecting": "स्पीच रिकग्निशन सेवा से कनेक्ट हो रहा है...",
+-  "voiceInput.button.stop": "रिकॉर्डिंग रोकें",
+-  "voiceInput.button.recognizing": "बोले गए शब्द पहचाने जा रहे हैं...",
+-  "voiceInput.action.openPrivacySettings": "सिस्टम सेटिंग्स खोलें",
+-  "voiceInput.action.openSoundSettings": "साउंड सेटिंग्स खोलें",
+-  "voiceInput.permission.title": "माइक्रोफ़ोन इस्तेमाल करने की अनुमति चाहिए",
+-  "voiceInput.permission.description.mac":
+-    '"फिर से अनुरोध करें" पर क्लिक करें, फिर सिस्टम डायलॉग में "अनुमति दें" चुनें। आप सिस्टम सेटिंग्स › गोपनीयता और सुरक्षा › माइक्रोफ़ोन में ANet One का स्विच भी चालू कर सकते हैं।',
+-  "voiceInput.permission.reauthorize": "फिर से अनुरोध करें",
+-  "voiceInput.permission.restartTitle": "ANet One रीस्टार्ट करें",
+-  "voiceInput.permission.restartDescription":
+-    'माइक्रोफ़ोन की अनुमति रीसेट हो गई है। ANet One रीस्टार्ट करें, माइक्रोफ़ोन पर क्लिक करें, फिर सिस्टम डायलॉग में "अनुमति दें" चुनें।',
+-  "voiceInput.permission.relaunch": "ANet One रीस्टार्ट करें",
+-  "voiceInput.permission.granted":
+-    "माइक्रोफ़ोन इस्तेमाल करने की अनुमति मिल गई है। वॉइस इनपुट शुरू करने के लिए माइक्रोफ़ोन पर क्लिक करें।",
+-  "voiceInput.permission.description.windows":
+-    'सेटिंग्स › गोपनीयता और सुरक्षा › माइक्रोफ़ोन में "माइक्रोफ़ोन का ऐक्सेस" और "डेस्कटॉप ऐप्स को अपना माइक्रोफ़ोन इस्तेमाल करने दें", दोनों विकल्प चालू करें।',
+-  "voiceInput.error.permissionDenied.linux":
+-    "माइक्रोफ़ोन का ऐक्सेस नहीं मिल रहा है। सिस्टम में माइक्रोफ़ोन की अनुमति और PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
+-  "voiceInput.error.silent":
+-    "माइक्रोफ़ोन से कोई आवाज़ नहीं आई। आम तौर पर ऐसा तब होता है जब सिस्टम में माइक्रोफ़ोन की अनुमति बंद हो या गलत इनपुट डिवाइस चुना गया हो।",
+-  "voiceInput.error.silent.linux":
+-    "माइक्रोफ़ोन से कोई आवाज़ नहीं आई। PulseAudio / PipeWire का इनपुट डिवाइस और वॉल्यूम जाँचें।",
+-  "voiceInput.error.noDevice": "कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन कनेक्ट करके फिर कोशिश करें।",
+-  "voiceInput.error.noDevice.linux":
+-    "कोई माइक्रोफ़ोन नहीं मिला। माइक्रोफ़ोन कनेक्ट करें और PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
+-  "voiceInput.error.deviceBusy":
+-    "माइक्रोफ़ोन इस्तेमाल नहीं किया जा सकता। हो सकता है कोई दूसरा ऐप इसे इस्तेमाल कर रहा हो।",
+-  "voiceInput.error.deviceBusy.linux":
+-    "माइक्रोफ़ोन इस्तेमाल नहीं किया जा सकता। हो सकता है कोई दूसरा ऐप इसे इस्तेमाल कर रहा हो। PulseAudio / PipeWire का इनपुट डिवाइस जाँचें।",
+-  "voiceInput.error.device_ended": "माइक्रोफ़ोन डिस्कनेक्ट हो गया। वॉइस इनपुट रद्द कर दिया गया।",
+-  "voiceInput.error.too_quiet":
+-    "कोई आवाज़ नहीं मिली। जाँचें कि माइक्रोफ़ोन म्यूट तो नहीं है या आपसे बहुत दूर तो नहीं है।",
+-  "voiceInput.error.audio_too_short": "रिकॉर्डिंग बहुत छोटी है। फिर कोशिश करें।",
+-  "voiceInput.error.no_speech": "कोई शब्द पहचाना नहीं जा सका। माइक्रोफ़ोन के पास आकर फिर कोशिश करें।",
+-  "voiceInput.error.network": "स्पीच रिकग्निशन सेवा से कनेक्ट नहीं हो पा रहा है। अपना नेटवर्क जाँचें।",
+-  "voiceInput.error.proxy":
+-    'HTTP प्रॉक्सी के ज़रिए स्पीच रिकग्निशन सेवा से कनेक्ट नहीं हो पा रहा है। जाँचें कि प्रॉक्सी WebSocket का समर्थन करती है, या सेवा का पता "प्रॉक्सी का इस्तेमाल न करें" में जोड़कर ऐप रीस्टार्ट करें।',
+-  "voiceInput.error.rate_limited": "स्पीच रिकग्निशन सेवा व्यस्त है। थोड़ी देर बाद फिर कोशिश करें।",
+-  "voiceInput.error.unavailable": "स्पीच रिकग्निशन सेवा उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+-  "voiceInput.error.upstream_timeout": "स्पीच रिकग्निशन का समय समाप्त हो गया। फिर कोशिश करें।",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "रिकॉर्डिंग अपनी अधिकतम अवधि तक पहुँच गई। अब तक पहचाना गया टेक्स्ट सुरक्षित है।",
+-  "voiceInput.error.failed": "स्पीच रिकग्निशन विफल रहा। फिर कोशिश करें।",
+ };
+ 
+ export default hiIN;
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 254d0864..03f45924 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -3999,7 +3999,6 @@ const idID: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Beralih antara tema terang dan gelap",
+   "settings.shortcuts.command.toggleSidePane": "Tampilkan atau sembunyikan panel samping",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Masuk atau keluar dari tampilan penuh",
+-  "settings.shortcuts.command.toggleVoiceInput": "Mulai atau hentikan input suara",
+   "settings.shortcuts.command.toggleTerminal": "Tampilkan atau sembunyikan terminal",
+   "settings.shortcuts.command.previousConversation": "Tugas sebelumnya",
+   "settings.shortcuts.command.nextConversation": "Tugas berikutnya",
+@@ -9368,52 +9367,6 @@ const idID: Record<string, string> = {
+   "remoteSync.providers.error.hostExecutionFailed":
+     "Sinkronisasi gagal dijalankan di perangkat ini",
+   "remoteSync.providers.error.unknown": "Kesalahan tidak diketahui",
+-  "voiceInput.button.start": "Input suara",
+-  "voiceInput.button.connecting": "Menghubungkan ke layanan pengenalan ucapan…",
+-  "voiceInput.button.stop": "Hentikan perekaman",
+-  "voiceInput.button.recognizing": "Mengenali ucapan…",
+-  "voiceInput.action.openPrivacySettings": "Buka Pengaturan Sistem",
+-  "voiceInput.action.openSoundSettings": "Buka Pengaturan Suara",
+-  "voiceInput.permission.title": "Akses mikrofon diperlukan",
+-  "voiceInput.permission.description.mac":
+-    'Klik "Minta lagi", lalu pilih "Izinkan" di dialog sistem. Anda juga dapat mengaktifkan akses untuk ANet One di Pengaturan Sistem › Privasi & Keamanan › Mikrofon.',
+-  "voiceInput.permission.reauthorize": "Minta lagi",
+-  "voiceInput.permission.restartTitle": "Mulai ulang ANet One",
+-  "voiceInput.permission.restartDescription":
+-    'Izin mikrofon telah diatur ulang. Mulai ulang ANet One, klik mikrofon, lalu pilih "Izinkan" di dialog sistem.',
+-  "voiceInput.permission.relaunch": "Mulai ulang ANet One",
+-  "voiceInput.permission.granted":
+-    "Akses mikrofon sudah aktif. Klik mikrofon untuk memulai input suara.",
+-  "voiceInput.permission.description.windows":
+-    'Di Pengaturan › Privasi & keamanan › Mikrofon, aktifkan "Akses mikrofon" dan "Izinkan aplikasi desktop mengakses mikrofon Anda".',
+-  "voiceInput.error.permissionDenied.linux":
+-    "Tidak dapat mengakses mikrofon. Periksa izin mikrofon di sistem dan perangkat input PulseAudio / PipeWire.",
+-  "voiceInput.error.silent":
+-    "Tidak ada suara dari mikrofon. Biasanya, akses mikrofon di sistem belum diaktifkan atau perangkat input yang dipilih keliru.",
+-  "voiceInput.error.silent.linux":
+-    "Tidak ada suara dari mikrofon. Periksa perangkat input PulseAudio / PipeWire dan volumenya.",
+-  "voiceInput.error.noDevice": "Mikrofon tidak ditemukan. Hubungkan mikrofon dan coba lagi.",
+-  "voiceInput.error.noDevice.linux":
+-    "Mikrofon tidak ditemukan. Hubungkan mikrofon dan periksa perangkat input PulseAudio / PipeWire.",
+-  "voiceInput.error.deviceBusy":
+-    "Mikrofon tidak dapat digunakan. Aplikasi lain mungkin sedang menggunakannya.",
+-  "voiceInput.error.deviceBusy.linux":
+-    "Mikrofon tidak dapat digunakan. Aplikasi lain mungkin sedang menggunakannya. Periksa perangkat input PulseAudio / PipeWire.",
+-  "voiceInput.error.device_ended": "Koneksi mikrofon terputus. Input suara dibatalkan.",
+-  "voiceInput.error.too_quiet":
+-    "Tidak ada suara yang terdeteksi. Pastikan mikrofon tidak dibisukan atau terlalu jauh.",
+-  "voiceInput.error.audio_too_short": "Rekaman terlalu singkat. Coba lagi.",
+-  "voiceInput.error.no_speech": "Tidak ada ucapan yang dikenali. Dekati mikrofon dan coba lagi.",
+-  "voiceInput.error.network":
+-    "Tidak dapat terhubung ke layanan pengenalan ucapan. Periksa koneksi jaringan Anda.",
+-  "voiceInput.error.proxy":
+-    'Tidak dapat terhubung ke layanan pengenalan ucapan melalui proksi HTTP. Pastikan proksi mendukung WebSocket atau tambahkan alamat layanan ke "Tanpa proksi", lalu mulai ulang aplikasi.',
+-  "voiceInput.error.rate_limited": "Layanan pengenalan ucapan sedang sibuk. Coba lagi nanti.",
+-  "voiceInput.error.unavailable": "Layanan pengenalan ucapan tidak tersedia. Coba lagi nanti.",
+-  "voiceInput.error.upstream_timeout": "Pengenalan ucapan kehabisan waktu. Coba lagi.",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "Rekaman telah mencapai durasi maksimum. Teks yang sudah dikenali tetap disimpan.",
+-  "voiceInput.error.failed": "Pengenalan ucapan gagal. Coba lagi.",
+ };
+ 
+ export default idID;
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index d61ec6de..e18d6d0c 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -3588,7 +3588,6 @@ const jaJP: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "ライト/ダークテーマの切り替え",
+   "settings.shortcuts.command.toggleSidePane": "サイドペインの表示切り替え",
+   "settings.shortcuts.command.toggleSidePaneFullView": "フルビューの切り替え",
+-  "settings.shortcuts.command.toggleVoiceInput": "音声入力の開始/終了",
+   "settings.shortcuts.command.toggleTerminal": "ターミナルの表示切り替え",
+   "settings.shortcuts.command.previousConversation": "前のタスク",
+   "settings.shortcuts.command.nextConversation": "次のタスク",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index f7e0af41..6dde5841 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -3491,7 +3491,6 @@ const koKR: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "라이트/다크 테마 전환",
+   "settings.shortcuts.command.toggleSidePane": "사이드 패널 전환",
+   "settings.shortcuts.command.toggleSidePaneFullView": "전체 보기 전환/종료",
+-  "settings.shortcuts.command.toggleVoiceInput": "음성 입력 시작/종료",
+   "settings.shortcuts.command.toggleTerminal": "터미널 전환",
+   "settings.shortcuts.command.previousConversation": "이전 작업",
+   "settings.shortcuts.command.nextConversation": "다음 작업",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 4dddfa8e..255ff38e 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -4033,7 +4033,6 @@ const ptBR: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Alternar tema claro/escuro",
+   "settings.shortcuts.command.toggleSidePane": "Alternar painel lateral",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Entrar ou sair da visualização completa",
+-  "settings.shortcuts.command.toggleVoiceInput": "Iniciar ou parar entrada de voz",
+   "settings.shortcuts.command.toggleTerminal": "Alternar terminal",
+   "settings.shortcuts.command.previousConversation": "Tarefa anterior",
+   "settings.shortcuts.command.nextConversation": "Próxima tarefa",
+@@ -9428,57 +9427,6 @@ const ptBR: Record<string, string> = {
+   "remoteSync.providers.error.hostExecutionFailed":
+     "Não foi possível executar a sincronização neste dispositivo",
+   "remoteSync.providers.error.unknown": "Erro desconhecido",
+-  "voiceInput.button.start": "Entrada de voz",
+-  "voiceInput.button.connecting": "Conectando ao reconhecimento de fala…",
+-  "voiceInput.button.stop": "Parar gravação",
+-  "voiceInput.button.recognizing": "Reconhecendo…",
+-  "voiceInput.action.openPrivacySettings": "Abrir Ajustes do Sistema",
+-  "voiceInput.action.openSoundSettings": "Abrir configurações de som",
+-  "voiceInput.permission.title": "Acesso ao microfone necessário",
+-  "voiceInput.permission.description.mac":
+-    'Clique em "Solicitar novamente" e escolha "Permitir" na caixa de diálogo do sistema. Você também pode ativar o ANet One em Ajustes do Sistema › Privacidade e Segurança › Microfone.',
+-  "voiceInput.permission.reauthorize": "Solicitar novamente",
+-  "voiceInput.permission.restartTitle": "Reiniciar o ANet One",
+-  "voiceInput.permission.restartDescription":
+-    'A permissão do microfone foi redefinida. Reinicie o ANet One, clique no microfone e escolha "Permitir" na caixa de diálogo do sistema.',
+-  "voiceInput.permission.relaunch": "Reiniciar o ANet One",
+-  "voiceInput.permission.granted":
+-    "O acesso ao microfone está ativado. Clique no microfone para iniciar a entrada de voz.",
+-  "voiceInput.permission.description.windows":
+-    'Em Configurações › Privacidade e segurança › Microfone, ative "Acesso ao microfone" e "Permitir que aplicativos da área de trabalho acessem o microfone".',
+-  "voiceInput.error.permissionDenied.linux":
+-    "Não é possível acessar o microfone. Verifique a permissão de microfone do sistema e o dispositivo de entrada do PulseAudio / PipeWire.",
+-  "voiceInput.error.silent":
+-    "Nenhum som foi captado pelo microfone. Geralmente, a permissão de microfone do sistema está desativada ou o dispositivo de entrada errado está selecionado.",
+-  "voiceInput.error.silent.linux":
+-    "Nenhum som foi captado pelo microfone. Verifique o dispositivo de entrada e o volume do PulseAudio / PipeWire.",
+-  "voiceInput.error.noDevice":
+-    "Nenhum microfone encontrado. Conecte um microfone e tente novamente.",
+-  "voiceInput.error.noDevice.linux":
+-    "Nenhum microfone encontrado. Conecte um microfone e verifique o dispositivo de entrada do PulseAudio / PipeWire.",
+-  "voiceInput.error.deviceBusy":
+-    "Não é possível usar o microfone. Outro aplicativo pode estar usando-o.",
+-  "voiceInput.error.deviceBusy.linux":
+-    "Não é possível usar o microfone. Outro aplicativo pode estar usando-o. Verifique o dispositivo de entrada do PulseAudio / PipeWire.",
+-  "voiceInput.error.device_ended": "O microfone foi desconectado. A entrada de voz foi cancelada.",
+-  "voiceInput.error.too_quiet":
+-    "Nenhum som detectado. Verifique se o microfone não está silenciado nem muito longe.",
+-  "voiceInput.error.audio_too_short": "A gravação é muito curta. Tente novamente.",
+-  "voiceInput.error.no_speech":
+-    "Nenhuma fala foi reconhecida. Aproxime-se do microfone e tente novamente.",
+-  "voiceInput.error.network":
+-    "Não é possível conectar ao reconhecimento de fala. Verifique sua rede.",
+-  "voiceInput.error.proxy":
+-    'Não é possível conectar ao reconhecimento de fala pelo proxy HTTP. Verifique se o proxy oferece suporte a WebSocket ou adicione o endereço do serviço a "Sem proxy" e reinicie o aplicativo.',
+-  "voiceInput.error.rate_limited":
+-    "O reconhecimento de fala está ocupado. Tente novamente mais tarde.",
+-  "voiceInput.error.unavailable":
+-    "O reconhecimento de fala está indisponível. Tente novamente mais tarde.",
+-  "voiceInput.error.upstream_timeout":
+-    "O tempo limite do reconhecimento de fala se esgotou. Tente novamente.",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "A gravação atingiu a duração máxima. O texto reconhecido foi mantido.",
+-  "voiceInput.error.failed": "Falha no reconhecimento de fala. Tente novamente.",
+ };
+ 
+ export default ptBR;
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index 1102d330..fcaa0780 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -3562,7 +3562,6 @@ const ruRU: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Переключить светлую/тёмную тему",
+   "settings.shortcuts.command.toggleSidePane": "Показать/скрыть боковую панель справа",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Войти в полноэкранный вид или выйти",
+-  "settings.shortcuts.command.toggleVoiceInput": "Начать или завершить голосовой ввод",
+   "settings.shortcuts.command.toggleTerminal": "Показать/скрыть терминал",
+   "settings.shortcuts.command.previousConversation": "Предыдущая задача",
+   "settings.shortcuts.command.nextConversation": "Следующая задача",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index ce0fc296..16e4f165 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -4011,7 +4011,6 @@ const trTR: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "Açık ve koyu tema arasında geçiş yap",
+   "settings.shortcuts.command.toggleSidePane": "Yan paneli göster/gizle",
+   "settings.shortcuts.command.toggleSidePaneFullView": "Tam görünüme geç veya tam görünümden çık",
+-  "settings.shortcuts.command.toggleVoiceInput": "Sesli girişi başlat/durdur",
+   "settings.shortcuts.command.toggleTerminal": "Terminali göster/gizle",
+   "settings.shortcuts.command.previousConversation": "Önceki görev",
+   "settings.shortcuts.command.nextConversation": "Sonraki görev",
+@@ -9385,54 +9384,6 @@ const trTR: Record<string, string> = {
+   "remoteSync.providers.error.sessionUnavailable": "Uzak bağlantı artık kullanılamıyor",
+   "remoteSync.providers.error.hostExecutionFailed": "Eşitleme bu cihazda çalıştırılamadı",
+   "remoteSync.providers.error.unknown": "Bilinmeyen hata",
+-  "voiceInput.button.start": "Sesle giriş",
+-  "voiceInput.button.connecting": "Konuşma tanıma hizmetine bağlanılıyor...",
+-  "voiceInput.button.stop": "Kaydı durdur",
+-  "voiceInput.button.recognizing": "Konuşma tanınıyor...",
+-  "voiceInput.action.openPrivacySettings": "Sistem Ayarları’nı aç",
+-  "voiceInput.action.openSoundSettings": "Ses ayarlarını aç",
+-  "voiceInput.permission.title": "Mikrofon erişimi gerekiyor",
+-  "voiceInput.permission.description.mac":
+-    "“Yeniden iste” düğmesine tıklayın, ardından sistem iletişim kutusunda “İzin Ver”i seçin. Sistem Ayarları › Gizlilik ve Güvenlik › Mikrofon bölümünde ANet One için erişimi de açabilirsiniz.",
+-  "voiceInput.permission.reauthorize": "Yeniden iste",
+-  "voiceInput.permission.restartTitle": "ANet One’u yeniden başlat",
+-  "voiceInput.permission.restartDescription":
+-    "Mikrofon izni sıfırlandı. ANet One’u yeniden başlatın, mikrofona tıklayın ve sistem iletişim kutusunda “İzin Ver”i seçin.",
+-  "voiceInput.permission.relaunch": "ANet One’u yeniden başlat",
+-  "voiceInput.permission.granted":
+-    "Mikrofon erişimi açık. Sesle girişi başlatmak için mikrofona tıklayın.",
+-  "voiceInput.permission.description.windows":
+-    "Ayarlar › Gizlilik ve güvenlik › Mikrofon bölümünde hem “Mikrofon erişimi” hem de “Masaüstü uygulamalarının mikrofonunuza erişmesine izin verin” seçeneğini açın.",
+-  "voiceInput.error.permissionDenied.linux":
+-    "Mikrofona erişilemiyor. Sistemdeki mikrofon iznini ve PulseAudio / PipeWire giriş cihazını kontrol edin.",
+-  "voiceInput.error.silent":
+-    "Mikrofondan ses alınamadı. Bunun nedeni genellikle sistemde mikrofon erişiminin kapalı olması veya yanlış giriş cihazının seçilmesidir.",
+-  "voiceInput.error.silent.linux":
+-    "Mikrofondan ses alınamadı. PulseAudio / PipeWire giriş cihazını ve ses düzeyini kontrol edin.",
+-  "voiceInput.error.noDevice": "Mikrofon bulunamadı. Bir mikrofon bağlayıp tekrar deneyin.",
+-  "voiceInput.error.noDevice.linux":
+-    "Mikrofon bulunamadı. Bir mikrofon bağlayın ve PulseAudio / PipeWire giriş cihazını kontrol edin.",
+-  "voiceInput.error.deviceBusy":
+-    "Mikrofon kullanılamıyor. Başka bir uygulama mikrofonu kullanıyor olabilir.",
+-  "voiceInput.error.deviceBusy.linux":
+-    "Mikrofon kullanılamıyor. Başka bir uygulama mikrofonu kullanıyor olabilir. PulseAudio / PipeWire giriş cihazını kontrol edin.",
+-  "voiceInput.error.device_ended": "Mikrofonun bağlantısı kesildi. Sesle giriş iptal edildi.",
+-  "voiceInput.error.too_quiet":
+-    "Ses algılanmadı. Mikrofonun sessize alınmadığından ve çok uzakta olmadığından emin olun.",
+-  "voiceInput.error.audio_too_short": "Kayıt çok kısa. Tekrar deneyin.",
+-  "voiceInput.error.no_speech": "Konuşma tanınamadı. Mikrofona yaklaşıp tekrar deneyin.",
+-  "voiceInput.error.network":
+-    "Konuşma tanıma hizmetine bağlanılamıyor. Ağ bağlantınızı kontrol edin.",
+-  "voiceInput.error.proxy":
+-    "HTTP proxy üzerinden konuşma tanıma hizmetine bağlanılamıyor. Proxy’nin WebSocket desteği olduğundan emin olun veya hizmet adresini “Proxy kullanılmayacak adresler” listesine ekleyin. Ardından uygulamayı yeniden başlatın.",
+-  "voiceInput.error.rate_limited": "Konuşma tanıma hizmeti meşgul. Daha sonra tekrar deneyin.",
+-  "voiceInput.error.unavailable":
+-    "Konuşma tanıma hizmeti kullanılamıyor. Daha sonra tekrar deneyin.",
+-  "voiceInput.error.upstream_timeout":
+-    "Konuşma tanıma işlemi zaman aşımına uğradı. Tekrar deneyin.",
+-  "voiceInput.error.audio_limit_exceeded":
+-    "Kayıt süresi üst sınırına ulaşıldı. Tanınan metin korundu.",
+-  "voiceInput.error.failed": "Konuşma tanıma başarısız oldu. Tekrar deneyin.",
+ };
+ 
+ export default trTR;
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 6d00fedd..e18134fc 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -3741,7 +3741,6 @@ const zhCN: Record<string, string> = {
+   "settings.shortcuts.command.switchTheme": "切换深色/浅色主题",
+   "settings.shortcuts.command.toggleSidePane": "切换右侧面板",
+   "settings.shortcuts.command.toggleSidePaneFullView": "进入或退出全视图",
+-  "settings.shortcuts.command.toggleVoiceInput": "开始或结束语音输入",
+   "settings.shortcuts.command.toggleTerminal": "切换终端",
+   "settings.shortcuts.command.previousConversation": "上一个任务",
+   "settings.shortcuts.command.nextConversation": "下一个任务",
+@@ -8819,46 +8818,6 @@ const zhCN: Record<string, string> = {
+   "remoteSync.providers.error.sessionUnavailable": "远端连接已失效",
+   "remoteSync.providers.error.hostExecutionFailed": "本机执行同步失败",
+   "remoteSync.providers.error.unknown": "未知错误",
+-  "voiceInput.button.start": "语音输入",
+-  "voiceInput.button.connecting": "正在连接语音识别…",
+-  "voiceInput.button.stop": "停止录音",
+-  "voiceInput.button.recognizing": "正在识别…",
+-  "voiceInput.action.openPrivacySettings": "打开系统设置",
+-  "voiceInput.action.openSoundSettings": "打开声音设置",
+-  "voiceInput.permission.title": "需要麦克风权限",
+-  "voiceInput.permission.description.mac":
+-    "点击「重新授权」，然后在系统弹框中选择「允许」。也可以在「系统设置 › 隐私与安全性 › 麦克风」中打开 ANet One。",
+-  "voiceInput.permission.reauthorize": "重新授权",
+-  "voiceInput.permission.restartTitle": "需要重启 ANet One",
+-  "voiceInput.permission.restartDescription":
+-    "已重置麦克风授权。重启 ANet One 后点击麦克风，在系统弹框中选择「允许」。",
+-  "voiceInput.permission.relaunch": "重启 ANet One",
+-  "voiceInput.permission.granted": "已开启麦克风权限，点击麦克风开始语音输入。",
+-  "voiceInput.permission.description.windows":
+-    "请在「设置 › 隐私和安全性 › 麦克风」中同时打开「麦克风访问权限」和「允许桌面应用访问麦克风」。",
+-  "voiceInput.error.permissionDenied.linux":
+-    "无法访问麦克风。请检查系统的麦克风权限和 PulseAudio / PipeWire 输入设备。",
+-  "voiceInput.error.silent": "没有收到麦克风声音。通常是系统麦克风权限未开启或选错了输入设备。",
+-  "voiceInput.error.silent.linux":
+-    "没有收到麦克风声音。请检查 PulseAudio / PipeWire 的输入设备和音量。",
+-  "voiceInput.error.noDevice": "未检测到麦克风，请连接麦克风后重试。",
+-  "voiceInput.error.noDevice.linux":
+-    "未检测到麦克风。请连接麦克风，并检查 PulseAudio / PipeWire 输入设备。",
+-  "voiceInput.error.deviceBusy": "麦克风无法使用，可能被其他应用占用。",
+-  "voiceInput.error.deviceBusy.linux":
+-    "麦克风无法使用，可能被其他应用占用。请检查 PulseAudio / PipeWire 输入设备。",
+-  "voiceInput.error.device_ended": "麦克风已断开，本次识别已取消。",
+-  "voiceInput.error.too_quiet": "没有检测到声音，请检查麦克风是否静音或离得太远。",
+-  "voiceInput.error.audio_too_short": "说话时间太短，请重试。",
+-  "voiceInput.error.no_speech": "没有识别到内容，请靠近麦克风再说一次。",
+-  "voiceInput.error.network": "无法连接语音识别服务，请检查网络。",
+-  "voiceInput.error.proxy":
+-    "无法通过 HTTP 代理连接语音识别服务。请确认代理支持 WebSocket，或把服务地址加入「不使用代理的地址」后重启应用。",
+-  "voiceInput.error.rate_limited": "语音识别繁忙，请稍后再试。",
+-  "voiceInput.error.unavailable": "语音识别服务暂不可用，请稍后再试。",
+-  "voiceInput.error.upstream_timeout": "语音识别超时，请重试。",
+-  "voiceInput.error.audio_limit_exceeded": "已达到单次录音时长上限，已保留识别到的文字。",
+-  "voiceInput.error.failed": "语音识别失败，请重试。",
+   ...requestSecurityMessagesZhCN,
+ };
+ 
+diff --git a/packages/ui/src/settings/ShortcutSettingsSection.tsx b/packages/ui/src/settings/ShortcutSettingsSection.tsx
+index 682fc8cc..c934270c 100644
+--- a/packages/ui/src/settings/ShortcutSettingsSection.tsx
++++ b/packages/ui/src/settings/ShortcutSettingsSection.tsx
+@@ -64,8 +64,6 @@ export function ShortcutSettingsSection({ isDesktop = false }: { isDesktop?: boo
+       if (entry.id === "openOnboarding" || entry.id === "toggleInterfaceMode") return false;
+       // 完整视图只在桌面端提供，Web 没有处理器，不展示无效的改键入口。
+       if (entry.id === "toggleSidePaneFullView" && !isDesktop) return false;
+-      // 语音输入只在桌面端提供，Web 和手机远控没有处理器。
+-      if (entry.id === "toggleVoiceInput" && !isDesktop) return false;
+       const matchesText =
+         !keyword ||
+         entry.id.toLowerCase().includes(keyword) ||
+diff --git a/packages/ui/src/v4/ConversationComposer.tsx b/packages/ui/src/v4/ConversationComposer.tsx
+index c0e73600..8d004d3b 100644
+--- a/packages/ui/src/v4/ConversationComposer.tsx
++++ b/packages/ui/src/v4/ConversationComposer.tsx
+@@ -103,11 +103,6 @@ import {
+   DialogTitle,
+ } from "@/components/ui/dialog.js";
+ import { Spinner } from "@/components/ui/spinner.js";
+-import {
+-  useComposerVoiceInput,
+-  useVoiceInputShortcut,
+-  VoiceInputButton,
+-} from "@/voice-input/index.js";
+ import { ImagePreviewDialog } from "@/components/ai-elements/image-preview-dialog.js";
+ import {
+   ChatMediaAttachmentPreviewDialog,
+@@ -461,11 +456,6 @@ export interface ConversationComposerProps {
+    * 竖切多 pane 时由宿主传入 SessionPane.focused，仅焦点 pane 聚焦、后台 pane 不抢焦点。
+    */
+   autoFocusEnabled?: boolean;
+-  /**
+-   * 窗口级快捷键（语音输入）是否归本 Composer 处理，由 SessionPane 按事件目标所在的对话区域判定。
+-   * 缺省时本 Composer 不响应这类快捷键。
+-   */
+-  ownsKeyboardShortcut?: (event: KeyboardEvent) => boolean;
+   /** 当前 composer 是否运行在手机 Web 远控壳中。 */
+   isWebRemoteControl?: boolean;
+   workspacePath: string;
+@@ -613,7 +603,6 @@ function ConversationComposerImpl({
+   highspeedActivationCardId = null,
+   onHighspeedActivationApplied,
+   autoFocusEnabled = true,
+-  ownsKeyboardShortcut,
+   isWebRemoteControl = false,
+   workspacePath,
+   workspaceIdentity,
+@@ -772,38 +761,12 @@ function ConversationComposerImpl({
+   const snapshotRef = useRef(snapshot);
+   snapshotRef.current = snapshot;
+   // 指向最新渲染的 submit：等待语音识别后由它重新读取最新的附件、引用和可发送状态。
+-  const latestSubmitRef = useRef<ComposerSubmit | null>(null);
+   // 这条线断过一次：composer 原本读一个平行的 sharedContextImport prop，而 SessionPane 从没
+   // 传过它（全仓 `sharedContextImport=` 零命中），于是首条消息永远不带 sharedContextRefs。
+   // 现在从必然拿到的 snapshot 推导，理由与边界见 resolveAttachableShareContext。
+   const activeShareContext = resolveAttachableShareContext(snapshot?.sharedContextImport);
+   const pendingShareContext = activeShareContext?.status === "pending" ? activeShareContext : null;
+   const inputApiRef = useRef<LexicalChatInputHandle | null>(null);
+-  // 语音输入只在桌面本机可用（docs/chat/composer-voice-input.md）；手机远控不显示。
+-  // 输入框不可用（禁用，或被审批/问答卡片隐藏）时语音输入一起不可用：按钮禁用、快捷键不注册、
+-  // 进行中的录音取消。按钮、快捷键与 hook 共用这一个值。
+-  const voiceInputBlocked = disabled || blockingRequestId !== null;
+-  const voiceInput = useComposerVoiceInput({
+-    inputApiRef,
+-    sessionId,
+-    enabled: !isWebRemoteControl,
+-    blocked: voiceInputBlocked,
+-  });
+-  const settleVoiceInput = voiceInput.settle;
+-  const voiceInputShortcut = useVoiceInputShortcut({
+-    enabled: voiceInput.available && remoteAvailable && !voiceInputBlocked,
+-    ownsEvent: ownsKeyboardShortcut,
+-    inputApiRef,
+-    state: voiceInput.state,
+-    toggle: voiceInput.toggle,
+-  });
+-  const composerMountedRef = useRef(true);
+-  useEffect(() => {
+-    composerMountedRef.current = true;
+-    return () => {
+-      composerMountedRef.current = false;
+-    };
+-  }, []);
+   const commandResolutionCleanupsRef = useRef(new Set<() => void>());
+   const reportedErrorKeysRef = useRef(new Set<string>());
+   const isMobileTextInputViewport = useIsMobileTextInputViewport();
+@@ -1525,38 +1488,6 @@ function ConversationComposerImpl({
+       // 连接 pending 同步进入 ref，覆盖菜单点击后 React 尚未提交的一帧及快捷键提交。
+       // 只阻止新输入，不取消正在执行或已排队消息，也不清空草稿。
+       if (connectionPendingRef.current) return;
+-      // 发送时与点击停止一致：先等语音识别的最终结果写入编辑器，再读取草稿发送。
+-      // 等待期间重复发送会在下面的 pendingRef 检查处被拦下（后续读取到 pending 前没有 await）。
+-      // 没有进行中的语音输入时不等待，普通发送的同步路径不变。
+-      const voiceSettled = settleVoiceInput("submit");
+-      if (voiceSettled) {
+-        // 修复原因：Composer 跨会话复用，等待期间切换会话后，旧提交闭包仍持有 A 的发送函数，
+-        // 而 draftScopeRef 已指向 B、编辑器正被恢复成 B 的草稿（运行时日志：scope=B、sessionId=A）。
+-        // 继续执行可能串发或清错草稿，所以等待前冻结目标，目标变化或已卸载就中止本次发送。
+-        const target = draftTargetRef.current;
+-        await voiceSettled;
+-        const current = draftTargetRef.current;
+-        if (
+-          !composerMountedRef.current ||
+-          current.scopeId !== target.scopeId ||
+-          current.scopeToken !== target.scopeToken ||
+-          current.workspacePath !== target.workspacePath ||
+-          current.workspaceIdentity !== target.workspaceIdentity
+-        ) {
+-          logger.lifecycle.info("[voice-input] submit aborted", { reason: "target-changed" });
+-          return;
+-        }
+-        // 修复原因：本闭包里的附件、网页元素等引用以及 remoteAvailable / runtimeBlocked 都是点击那次
+-        // 渲染的值；等待期间用户新增的附件会随消息发出（prepareForSend 读最新存储），却因旧 id 列表
+-        // 没被交接和清理（运行时日志：closureIds=0、preparedRefs=1）。交给最新渲染的 submit 重新读取；
+-        // 此时 attempt 已结束，settle 返回 undefined，不会再次等待。
+-        return latestSubmitRef.current?.(
+-          heldQueueDisposition,
+-          expectedHeldQueueItemIds,
+-          existingTelemetrySeed,
+-          requestedDelivery,
+-        );
+-      }
+       const submittedAt = performance.timeOrigin + performance.now();
+       // IME 候选期间 textRef 尚未接收最终 onChange；提交必须与 claim/恢复共用 Lexical 快照。
+       const submittedDraft = snapshotDraftOfEditor();
+@@ -1974,7 +1905,6 @@ function ConversationComposerImpl({
+       }
+     },
+     [
+-      settleVoiceInput,
+       recoveryCommand,
+       recoveryAllowed,
+       uiStore,
+@@ -2014,7 +1944,6 @@ function ConversationComposerImpl({
+       onSubmissionSettled,
+     ],
+   );
+-  latestSubmitRef.current = submit;
+ 
+   const lastEditSubmitRequestRef = useRef(editSubmitRequest);
+   useEffect(() => {
+@@ -2042,9 +1971,7 @@ function ConversationComposerImpl({
+ 
+   const handleUserInputStart = useCallback(() => {
+     conversationTelemetry?.recordComposerInputStart();
+-    // 用户一修改输入框就结束录音（与点击停止一致），不再写临时结果，最终结果写入时不移动光标。
+-    void settleVoiceInput("user-input");
+-  }, [conversationTelemetry, settleVoiceInput]);
++  }, [conversationTelemetry]);
+ 
+   // Lexical onChange（首字符也稳定回传，见 LexicalChatInput.TextContentPlugin）。
+   const handleEditorChange = useCallback(
+@@ -2825,16 +2752,6 @@ function ConversationComposerImpl({
+             />
+           </span>
+         ) : null}
+-        {voiceInput.available && remoteAvailable ? (
+-          <VoiceInputButton
+-            state={voiceInput.state}
+-            onToggle={voiceInput.toggle}
+-            subscribeLevel={voiceInput.subscribeLevel}
+-            permissionGuide={voiceInput.permissionGuide}
+-            shortcut={voiceInputShortcut}
+-            disabled={voiceInputBlocked}
+-          />
+-        ) : null}
+         {showStopControl ? (
+           <ControlHintTooltip title={stopTooltipTitle} shortcut="Esc">
+             <Button
+@@ -2877,13 +2794,6 @@ function ConversationComposerImpl({
+       canSend,
+       activeConfigPicker,
+       composerPhase,
+-      voiceInput.available,
+-      voiceInput.state,
+-      voiceInput.toggle,
+-      voiceInput.subscribeLevel,
+-      voiceInput.permissionGuide,
+-      voiceInputShortcut,
+-      voiceInputBlocked,
+       composerUsage,
+       disabled,
+       modelSelectionPending,
+diff --git a/packages/ui/src/v4/SessionPane.tsx b/packages/ui/src/v4/SessionPane.tsx
+index bfc4e187..f000046a 100644
+--- a/packages/ui/src/v4/SessionPane.tsx
++++ b/packages/ui/src/v4/SessionPane.tsx
+@@ -5613,12 +5613,6 @@ export function SessionPane({
+   // 主、辅对话可同时 focused（各自布局的可见态），不能据此争抢窗口 Esc。
+   // 面板打开时按 DOM 归属隔离；关闭时由 Shell 授权主区接收对话外 Esc，避免焦点离开输入框后无法停止。
+   // 保留窗口冒泡阶段，让 mention/slash 的 preventDefault 和 dialog 优先处理。
+-  // 语音输入快捷键沿用同一归属判定：区域内按事件目标归属，区域外只归焦点主区（isKeyboardEventForPane）。
+-  const ownsComposerKeyboardShortcut = useCallback(
+-    (event: KeyboardEvent) =>
+-      isKeyboardEventForPane(event, paneRef.current, focused && allowEscapeStopOutsidePane),
+-    [allowEscapeStopOutsidePane, focused],
+-  );
+   useEffect(() => {
+     if (!focused || readOnly) return;
+     if (!sessionId || !snapshot?.control.canStop) return;
+@@ -6653,7 +6647,6 @@ export function SessionPane({
+       externalTextInsertRequest={focused && sessionId === null ? composerTextInsertRequest : null}
+       onExternalTextInsertApplied={handleExternalTextInsertApplied}
+       autoFocusEnabled={focused}
+-      ownsKeyboardShortcut={ownsComposerKeyboardShortcut}
+       disabled={
+         connecting ||
+         draftRuntimeRebuilding ||
+@@ -6949,8 +6942,6 @@ export function SessionPane({
+     >
+       <div
+         ref={paneRef}
+-        // 窗口级快捷键按此标记路由到所在对话区域（isKeyboardEventForPane）
+-        data-session-pane-root=""
+         data-testid={testId(TID_V4_SESSION_PANE, paneId)}
+         data-session-id={sessionId ?? "draft"}
+         data-session-lifecycle={state.lifecycle?.state}
+@@ -7214,28 +7205,3 @@ export function SessionPane({
+     </ToolPresentationCapabilitiesProvider>
+   );
+ }
+-
+-/** SessionPane 根节点选择器，对应根节点上的 data-session-pane-root。 */
+-const SESSION_PANE_ROOT_SELECTOR = "[data-session-pane-root]";
+-// TaskFindDialog 的行内查找条是 aria-modal="false" 的非模态 dialog，不拦截。
+-const MODAL_DIALOG_SELECTOR = '[role="dialog"]:not([aria-modal="false"]), [role="alertdialog"]';
+-
+-/**
+- * 窗口级快捷键的对话区域路由（docs/chat/composer-voice-input.md「快捷键」）。
+- * 一个窗口可能同时挂着多个 SessionPane（分屏、侧栏辅助对话、未显示的 workspace），各自在 window 上监听，
+- * 按事件目标所在的对话区域决定归属，保证只有一个 pane 响应：
+- * - 目标在某个 SessionPane 根节点内：只归该 pane；
+- * - 目标不在任何 SessionPane 内：在模态对话框里不处理，否则只归可接收区域外按键的 pane。
+- */
+-function isKeyboardEventForPane(
+-  event: KeyboardEvent,
+-  pane: HTMLElement | null,
+-  acceptOutsidePane: boolean,
+-): boolean {
+-  if (!pane) return false;
+-  const target = event.target instanceof Element ? event.target : null;
+-  const targetPane = target?.closest(SESSION_PANE_ROOT_SELECTOR) ?? null;
+-  if (targetPane) return targetPane === pane;
+-  if (target?.closest(MODAL_DIALOG_SELECTOR)) return false;
+-  return acceptOutsidePane;
+-}

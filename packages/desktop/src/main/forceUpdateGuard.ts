@@ -1,16 +1,16 @@
 import {
-  DEFAULT_ANET_ENDPOINT_ORIGIN,
-  ANET_VERSION,
-  buildANetEndpointUrls,
+  ANET_ONE_PRODUCT,
+  ANET_ONE_VERSION,
+  buildConfigServiceUrl,
   getForceUpdateMinimalVersionFromConfig,
   resolveForceUpdateRequirement,
   type ForceUpdateRequirement,
   type Locale,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { requestForceAutoUpdate, type ForceAutoUpdateState } from "./autoUpdater.js";
 import { showForceUpdatePrompt } from "./forceUpdatePrompt.js";
 
-const ANET_CLIENT_CONFIG_API_PATH = "/api/v1/client/configs";
+const ANET_ONE_CLIENT_CONFIG_API_PATH = "/api/v1/client/configs";
 const FORCE_UPDATE_CONFIG_REQUEST_TIMEOUT_MS = 10_000;
 const FORCE_UPDATE_CONFIG_MAX_RESPONSE_BYTES = 1024 * 1024;
 
@@ -36,7 +36,8 @@ export interface ForceUpdateGuardResult {
 export interface ForceUpdateGuardOptions {
   locale: Locale;
   logger: ForceUpdateGuardLogger;
-  endpointOrigin?: string;
+  /** 产品配置服务基址；为空时不读取远端配置，也不拦截启动。 */
+  configServiceUrl?: string;
   fetchRemoteConfig?: () => Promise<unknown>;
   requestAutoUpdate?: (
     onStateChange?: (state: ForceAutoUpdateState) => void,
@@ -44,13 +45,13 @@ export interface ForceUpdateGuardOptions {
   onBlocked?: (requirement: ForceUpdateRequirement) => void;
 }
 
-export function resolveForceUpdateClientConfigUrl(
-  endpointOrigin = DEFAULT_ANET_ENDPOINT_ORIGIN,
-): string {
-  const url = new URL(
-    `${buildANetEndpointUrls(endpointOrigin).origin}${ANET_CLIENT_CONFIG_API_PATH}`,
-  );
-  url.searchParams.set("app_version", ANET_VERSION);
+/** 配置服务下的 client/configs 地址；配置服务未配置时返回 null。 */
+export function resolveForceUpdateClientConfigUrl(configServiceUrl: string | undefined): string | null {
+  const url = buildConfigServiceUrl(ANET_ONE_CLIENT_CONFIG_API_PATH, configServiceUrl);
+  if (!url) {
+    return null;
+  }
+  url.searchParams.set("app_version", ANET_ONE_VERSION);
   url.searchParams.set("platform", `${process.platform}-${process.arch}`);
   return url.toString();
 }
@@ -68,19 +69,12 @@ function getForceUpdateMinimalVersionFromClientConfig(config: unknown): string |
   };
   if (typeof envelope.code === "number" && envelope.code !== 0) {
     // /client/configs 与服务层一样只有 code=0 才可信，避免错误 envelope 携带旧 data 时误触发启动强更。
-    throw new Error(`ANet client config failed: ${envelope.code}`);
+    throw new Error(`ANet One client config failed: ${envelope.code}`);
   }
   return getForceUpdateMinimalVersionFromConfig(envelope.data?.configs);
 }
 
-async function fetchRemoteForceUpdateConfig(
-  endpointOrigin?: string,
-  fetchRemoteConfig?: () => Promise<unknown>,
-): Promise<unknown> {
-  if (fetchRemoteConfig) {
-    return fetchRemoteConfig();
-  }
-
+async function fetchRemoteForceUpdateConfig(configUrl: string): Promise<unknown> {
   const { net } = await import("electron");
   return new Promise<unknown>((resolve, reject) => {
     let request: ReturnType<typeof net.request>;
@@ -113,7 +107,10 @@ async function fetchRemoteForceUpdateConfig(
     }, FORCE_UPDATE_CONFIG_REQUEST_TIMEOUT_MS);
     timer.unref?.();
 
-    request = net.request(resolveForceUpdateClientConfigUrl(endpointOrigin));
+    request = net.request(configUrl);
+    // 启动前的强更判断必须拿到配置服务的最新结果，不复用 Chromium 的 HTTP 缓存。
+    request.setHeader("Cache-Control", "no-cache");
+    request.on("redirect", () => fail(new Error("force update config redirect rejected")));
     request.on("response", (response) => {
       const statusCode = response.statusCode ?? 0;
       if (statusCode < 200 || statusCode >= 300) {
@@ -151,12 +148,12 @@ async function fetchRemoteForceUpdateConfig(
 
 export async function resolveDesktopForceUpdateRequirement(options: {
   logger: ForceUpdateGuardLogger;
-  endpointOrigin?: string;
+  configServiceUrl?: string;
   fetchRemoteConfig?: () => Promise<unknown>;
 }): Promise<ForceUpdateRequirement | null> {
   const resolveFromConfig = (config: unknown) =>
     resolveForceUpdateRequirement({
-      currentVersion: ANET_VERSION,
+      currentVersion: ANET_ONE_VERSION,
       forceUpdate: {
         minimalVersion:
           getForceUpdateMinimalVersionFromClientConfig(config) ??
@@ -165,11 +162,17 @@ export async function resolveDesktopForceUpdateRequirement(options: {
       },
     });
 
+  const configUrl = resolveForceUpdateClientConfigUrl(options.configServiceUrl);
+  const fetchRemoteConfig =
+    options.fetchRemoteConfig ??
+    (configUrl ? () => fetchRemoteForceUpdateConfig(configUrl) : undefined);
+  if (!fetchRemoteConfig) {
+    options.logger.info("[force-update] 未配置配置服务，跳过强制升级校验");
+    return null;
+  }
+
   try {
-    const remoteConfig = await fetchRemoteForceUpdateConfig(
-      options.endpointOrigin,
-      options.fetchRemoteConfig,
-    );
+    const remoteConfig = await fetchRemoteConfig();
     const remoteRequirement = resolveFromConfig(remoteConfig);
     if (remoteRequirement) {
       return remoteRequirement;
@@ -183,12 +186,9 @@ export async function resolveDesktopForceUpdateRequirement(options: {
   return null;
 }
 
-export function resolveForceUpdateDownloadUrl(
-  locale: Locale,
-  endpointOrigin = DEFAULT_ANET_ENDPOINT_ORIGIN,
-): string {
-  const origin = buildANetEndpointUrls(endpointOrigin).origin;
-  return locale === "zh-CN" ? `${origin}/cn` : `${origin}/en`;
+/** 手动升级打开产品的发布页。 */
+export function resolveForceUpdateDownloadUrl(): string {
+  return ANET_ONE_PRODUCT.releasesUrl;
 }
 
 export function formatForceUpdateDialogText(
@@ -197,7 +197,7 @@ export function formatForceUpdateDialogText(
 ): ForceUpdateDialogText {
   if (locale === "zh-CN") {
     return {
-      title: "需要升级 ANet",
+      title: "需要升级 ANet One",
       message: "当前版本无法继续使用",
       detail: `当前版本：v${requirement.currentVersion}\n最低可用版本：v${requirement.minimalVersion}`,
       autoUpdateButton: "自动升级",
@@ -207,7 +207,7 @@ export function formatForceUpdateDialogText(
   }
 
   return {
-    title: "Update ANet",
+    title: "Update ANet One",
     message: "The current version can no longer be used",
     detail: `Current version: v${requirement.currentVersion}\nMinimum supported version: v${requirement.minimalVersion}`,
     autoUpdateButton: "Auto update",
@@ -219,10 +219,7 @@ export function formatForceUpdateDialogText(
 export async function maybeBlockStartupForForceUpdate(
   options: ForceUpdateGuardOptions,
 ): Promise<ForceUpdateGuardResult> {
-  const requirement = await resolveDesktopForceUpdateRequirement({
-    ...options,
-    endpointOrigin: options.endpointOrigin,
-  });
+  const requirement = await resolveDesktopForceUpdateRequirement(options);
   if (!requirement) {
     return { blocked: false };
   }
@@ -245,7 +242,7 @@ export async function maybeBlockStartupForForceUpdate(
   }
 
   if (action === "manual") {
-    const url = resolveForceUpdateDownloadUrl(options.locale, options.endpointOrigin);
+    const url = resolveForceUpdateDownloadUrl();
     options.logger.info(`[force-update] 用户选择手动升级：${url}`);
     await shell.openExternal(url);
   }

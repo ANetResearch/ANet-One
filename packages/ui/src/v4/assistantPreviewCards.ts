@@ -1,4 +1,4 @@
-import type { AssistantTextRow } from "@anet/shared/anet-protocol-v4";
+import type { AssistantTextRow } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   buildAssistantPreviewCards,
   type AssistantPreviewCard,

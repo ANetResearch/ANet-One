@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { isANetAgentProvider, ANET_AGENT_PROVIDER, type ANetProvider } from "@anet/shared";
-import type { IModelSelectionService, ModelSelectionView } from "@anet/services";
+import { isANetOneAgentProvider, ANET_ONE_AGENT_PROVIDER, type ANetOneProvider } from "@anet-one/shared";
+import type { IModelSelectionService, ModelSelectionView } from "@anet-one/services";
 import {
   buildModelConfigMissingUiError,
   type ModelConfigMissingUiError,
@@ -42,14 +42,14 @@ export function resolveModelSelectionReadinessStatus(
 export function useDraftModelReadinessGate(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   sessionId: string | null;
   modelSelectionService: Pick<IModelSelectionService, "getView" | "onDidChange">;
 }): DraftModelReadinessGate {
   const { workspacePath, workspaceIdentity, provider, sessionId, modelSelectionService } = params;
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const displayProvider = provider ?? ANET_AGENT_PROVIDER;
-  const enabled = sessionId === null && isANetAgentProvider(displayProvider);
+  const displayProvider = provider ?? ANET_ONE_AGENT_PROVIDER;
+  const enabled = sessionId === null && isANetOneAgentProvider(displayProvider);
   const gateKey = `${workspaceKey}\u0000${displayProvider}`;
   const scope = useMemo(() => ({ gateKey }), [enabled, gateKey, modelSelectionService]);
   const [state, setState] = useState<DraftModelReadinessState>(() => ({

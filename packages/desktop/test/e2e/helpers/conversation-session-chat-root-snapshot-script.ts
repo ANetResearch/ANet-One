@@ -13,7 +13,10 @@ export interface V4ChatRootBrowserSnapshot {
 type BrowserWorkspaceState = {
   draftRuntime?: { status?: string | null };
   modelSwitchPending?: boolean;
-  taskRuntimeByTaskId?: Record<string, { activeInputId?: string | null; status?: string | null }>;
+  taskRuntimeByTaskId?: Record<
+    string,
+    { activeInputId?: string | null; status?: string | null }
+  >;
 };
 
 export function readV4ChatRootSnapshotInBrowser(
@@ -22,32 +25,36 @@ export function readV4ChatRootSnapshotInBrowser(
   v4StopTestId: string,
 ): V4ChatRootBrowserSnapshot {
   const pane = document.querySelector<HTMLElement>(`[data-testid="${v4PaneTestId}"]`);
-  const canStop = Boolean(pane?.querySelector(`[data-testid="${v4StopTestId}"]`));
+  const canStop = Boolean(
+    pane?.querySelector(`[data-testid="${v4StopTestId}"]`),
+  );
   const paneSessionId = pane?.getAttribute("data-session-id") ?? null;
   const taskId = paneSessionId && paneSessionId !== "draft" ? paneSessionId : null;
   const e2eWindow = window as Window & {
-    __anetSessionStoreE2E?: {
+    __anetOneSessionStoreE2E?: {
       getState?: () => { workspaces?: Record<string, BrowserWorkspaceState> };
     };
-    __anetTabStoreE2E?: {
+    __anetOneTabStoreE2E?: {
       getState?: () => {
         activeWorkspaceIdentity?: string | null;
         activeWorkspacePath?: string | null;
       };
     };
   };
-  const tabState = e2eWindow.__anetTabStoreE2E?.getState?.();
+  const tabState = e2eWindow.__anetOneTabStoreE2E?.getState?.();
   const workspaceKey =
     tabState?.activeWorkspaceIdentity?.trim() || tabState?.activeWorkspacePath || null;
-  const sessionState = e2eWindow.__anetSessionStoreE2E?.getState?.();
+  const sessionState = e2eWindow.__anetOneSessionStoreE2E?.getState?.();
   const workspace = workspaceKey ? sessionState?.workspaces?.[workspaceKey] : undefined;
   const taskRuntime = taskId ? workspace?.taskRuntimeByTaskId?.[taskId] : undefined;
-  const runtimeStatus = taskId ? taskRuntime?.status : workspace?.draftRuntime?.status;
+  const runtimeStatus = taskId
+    ? taskRuntime?.status
+    : workspace?.draftRuntime?.status;
   const bridgeError = !pane
     ? "v4-pane-missing"
-    : !e2eWindow.__anetTabStoreE2E?.getState
+    : !e2eWindow.__anetOneTabStoreE2E?.getState
       ? "tab-store-bridge-missing"
-      : !e2eWindow.__anetSessionStoreE2E?.getState
+      : !e2eWindow.__anetOneSessionStoreE2E?.getState
         ? "session-store-bridge-missing"
         : !workspaceKey
           ? "active-workspace-key-missing"

@@ -1,22 +1,22 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const name =
   params.get("name") === "short"
-    ? "Zeta"
+    ? "Model"
     : params.get("name") === "extreme"
-      ? `Zeta-${"LongModelName".repeat(20)}`
-      : "Zeta-5.3-Highspeed";
+      ? `Model-${"LongModelName".repeat(20)}`
+      : "Model-5.3-Highspeed";
 function Fixture() {
   const [selected, setSelected] = useState("text");
   return (
-    <ANetIntlProvider initialLocale="en-US">
+    <ANetOneIntlProvider initialLocale="en-US">
       <div className="p-8">
         <ModelConfigSelect
           modelGroups={[
@@ -45,7 +45,7 @@ function Fixture() {
         />
         <output data-testid="selected">{selected}</output>
       </div>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

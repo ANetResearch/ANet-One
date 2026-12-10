@@ -13,30 +13,18 @@ export function createE2EStartupCredentialSeed(
   // 根因：远程回放 runner 默认假 OAuth 触发真实控制面的登录过期弹窗，SSH 前置入口被遮挡。
   // 回放从匿名 Personal Provider 开始；live case 仍在自己的步骤中导入真实凭据。
   if (options.remoteProfile) return {};
-  const requiresANetJwt = options.specs?.some((spec) => {
+  const requiresANetOneJwt = options.specs?.some((spec) => {
     const fileName = spec.replaceAll("\\", "/").split("/").at(-1);
     return (
-      // 营销投放 spec 按主题拆成 marketing-touch-delivery*.test.ts，领取用例都需要本地 JWT。
-      fileName?.startsWith("marketing-touch-delivery") ||
       fileName === "conversation-session-share-popover.test.ts" ||
-      fileName === "marketing-touch-entitlement.test.ts" ||
-      // Rewards 专项走本地控制面，需要同时验证 OAuth 与 JWT 注入。
-      fileName === "marketing-touch-rewards.test.ts" ||
-      fileName === "jwt-401-auto-logout.test.ts" ||
-      isRequestSecuritySpec(fileName) ||
-      fileName === "start-plan-manual-claim-experience.test.ts" ||
-      fileName === "provider-family-responsive.test.ts" ||
-      fileName === "conversation-session-offpeak-subagent-model-inheritance.test.ts" ||
-      // Team 回归只替代 HTTP，仍走真实凭据解析；缺少 JWT 会在创建前被拒绝。
-      fileName === "conversation-session-off-peak-team-plan.test.ts" ||
-      fileName === "conversation-session-off-peak-invalid-ticket.test.ts"
+      isRequestSecuritySpec(fileName)
     );
   });
   // Bug 原因：默认假 OAuth 即使没有 JWT，仍会访问真实账号控制面并触发过期弹窗。
   // 默认空凭据；只有显式账号 mock 或 JWT 专项采用合成身份，不再逐条排除普通用例。
-  if (!options.accountMock && !requiresANetJwt) return {};
+  if (!options.accountMock && !requiresANetOneJwt) return {};
   const restoredOAuthCredentials = { ...options.restoredOAuthCredentials };
-  if (!requiresANetJwt) delete restoredOAuthCredentials.anetjwttoken;
+  if (!requiresANetOneJwt) delete restoredOAuthCredentials.anetonejwttoken;
   return {
     auth_token: options.legacyAuthToken,
     ...restoredOAuthCredentials,

@@ -20,6 +20,6 @@ export interface ProjectDataRepositoryContract {
    * 列表不再显示，行仍在，重试时还能按这些行找回它们的 cwd。只改本 Host 的行。
    */
   markTasksDeleted(tasks: readonly ProjectTaskRef[]): void;
-  /** 已软删除且不再被任务、自动化、闲时任务引用时删除项目行（roots 级联）；返回是否删除。 */
+  /** 已软删除且不再被任务、自动化引用时删除项目行（roots 级联）；返回是否删除。 */
   purgeProjectIfUnreferenced(id: string): boolean;
 }

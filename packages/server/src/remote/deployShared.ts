@@ -1,8 +1,8 @@
 import { join } from "node:path";
 import { access } from "node:fs/promises";
-import type { StdioStream } from "@anet/server/remote/backend.js";
-import { quotePosixPathArg } from "@anet/server/remote/posixShell.js";
-import type { RemoteAssetNetworkPort } from "@anet/server/remote/remoteAssetNetwork.js";
+import type { StdioStream } from "@anet-one/server/remote/backend.js";
+import { quotePosixPathArg } from "@anet-one/server/remote/posixShell.js";
+import type { RemoteAssetNetworkPort } from "@anet-one/server/remote/remoteAssetNetwork.js";
 
 export const REMOTE_BASE = "~/.anet-one/server";
 

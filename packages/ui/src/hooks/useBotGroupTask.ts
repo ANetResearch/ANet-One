@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from "react";
-import { isFeishuBotProvider, type BotContextState, type FeishuBotProvider } from "@anet/shared";
+import { isFeishuBotProvider, type BotContextState, type FeishuBotProvider } from "@anet-one/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 

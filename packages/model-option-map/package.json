@@ -1,5 +1,5 @@
 {
-  "name": "@anet/model-option-map",
+  "name": "@anet-one/model-option-map",
   "private": true,
   "type": "module",
   "exports": {

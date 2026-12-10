@@ -70,7 +70,7 @@ export function buildNativeSearchToolsWindows({
     arch: config.arch,
     outputDir,
   });
-  const workDir = mkdtempSync(join(tmpdir(), "anet-native-search-build-"));
+  const workDir = mkdtempSync(join(tmpdir(), "anet-one-native-search-build-"));
   const cmakeBuildDir = join(workDir, "cmake-build");
   const cmakeOutputDir = join(workDir, "cmake-output");
   const env = {
@@ -79,7 +79,7 @@ export function buildNativeSearchToolsWindows({
     LC_ALL: "C",
   };
 
-  console.log("==> ANet native search build");
+  console.log("==> ANet One native search build");
   console.log(`    target:  ${plan.platformKey}`);
   console.log(`    output:  ${plan.outputDir}`);
   console.log(`    workdir: ${workDir}`);
@@ -109,14 +109,14 @@ export function buildNativeSearchToolsWindows({
         config.generator,
         "-A",
         config.generatorArchitecture,
-        `-DANET_BUILD_PATH=${toCmakePath(workDir)}`,
-        `-DANET_UGREP_OUTPUT_DIR=${toCmakePath(cmakeOutputDir)}`,
-        `-DANET_UGREP_SOURCE_DIR=${toCmakePath(sources.ugrep)}`,
-        `-DANET_PCRE2_SOURCE_DIR=${toCmakePath(sources.pcre2)}`,
-        `-DANET_ZLIB_SOURCE_DIR=${toCmakePath(sources.zlib)}`,
-        `-DANET_BZIP2_SOURCE_DIR=${toCmakePath(sources.bzip2)}`,
-        `-DANET_ZSTD_SOURCE_DIR=${toCmakePath(sources.zstd)}`,
-        `-DANET_BROTLI_SOURCE_DIR=${toCmakePath(sources.brotli)}`,
+        `-DANET_ONE_BUILD_PATH=${toCmakePath(workDir)}`,
+        `-DANET_ONE_UGREP_OUTPUT_DIR=${toCmakePath(cmakeOutputDir)}`,
+        `-DANET_ONE_UGREP_SOURCE_DIR=${toCmakePath(sources.ugrep)}`,
+        `-DANET_ONE_PCRE2_SOURCE_DIR=${toCmakePath(sources.pcre2)}`,
+        `-DANET_ONE_ZLIB_SOURCE_DIR=${toCmakePath(sources.zlib)}`,
+        `-DANET_ONE_BZIP2_SOURCE_DIR=${toCmakePath(sources.bzip2)}`,
+        `-DANET_ONE_ZSTD_SOURCE_DIR=${toCmakePath(sources.zstd)}`,
+        `-DANET_ONE_BROTLI_SOURCE_DIR=${toCmakePath(sources.brotli)}`,
       ],
       { env, quiet },
     );

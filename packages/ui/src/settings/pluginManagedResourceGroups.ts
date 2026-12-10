@@ -3,14 +3,14 @@ import type {
   McpServerStatus,
   SkillSummary,
   UserCommand,
-  ANetCommand,
-  ANetMcpServer,
-  ANetMcpServerStatusSnapshot,
-  ANetPluginInfo,
-  ANetPluginComponentKind,
-  ANetPluginsDescribeResult,
-} from "@anet/shared";
-import { isPluginCommand, isUserCommand, ANET_COMMAND_AGENT_SOURCE } from "@anet/shared";
+  ANetOneCommand,
+  ANetOneMcpServer,
+  ANetOneMcpServerStatusSnapshot,
+  ANetOnePluginInfo,
+  ANetOnePluginComponentKind,
+  ANetOnePluginsDescribeResult,
+} from "@anet-one/shared";
+import { isPluginCommand, isUserCommand, ANET_ONE_COMMAND_AGENT_SOURCE } from "@anet-one/shared";
 import type { PluginComponentDisplayGroup } from "@/settings/PluginComponentGroups.js";
 
 export interface ResourceGroups<TLocal, TPlugin> {
@@ -19,7 +19,7 @@ export interface ResourceGroups<TLocal, TPlugin> {
 }
 
 /** 详情分组的展示顺序，与 describeResultToDisplayGroups / buildInstalledPluginDisplayGroups 一致。 */
-const COMPONENT_KIND_ORDER: ANetPluginComponentKind[] = [
+const COMPONENT_KIND_ORDER: ANetOnePluginComponentKind[] = [
   "agent",
   "command",
   "skill",
@@ -32,9 +32,9 @@ const COMPONENT_KIND_ORDER: ANetPluginComponentKind[] = [
  * 省略空分组。数量取 items.length（describe 已是权威枚举）。
  */
 export function describeResultToDisplayGroups(
-  result: ANetPluginsDescribeResult,
+  result: ANetOnePluginsDescribeResult,
 ): PluginComponentDisplayGroup[] {
-  const byKind = new Map<ANetPluginComponentKind, PluginComponentDisplayGroup>();
+  const byKind = new Map<ANetOnePluginComponentKind, PluginComponentDisplayGroup>();
   for (const group of result.components) {
     if (group.items.length === 0) continue;
     byKind.set(group.kind, {
@@ -61,9 +61,9 @@ export function describeResultToDisplayGroups(
  * 这里直接用它，彻底去掉脆弱的 join。
  */
 export function buildInstalledPluginDisplayGroups(
-  plugin: ANetPluginInfo,
+  plugin: ANetOnePluginInfo,
 ): PluginComponentDisplayGroup[] {
-  const byKind = new Map<ANetPluginComponentKind, PluginComponentDisplayGroup>();
+  const byKind = new Map<ANetOnePluginComponentKind, PluginComponentDisplayGroup>();
   for (const group of plugin.components ?? []) {
     if (group.items.length === 0) continue;
     byKind.set(group.kind, {
@@ -82,18 +82,16 @@ export function buildInstalledPluginDisplayGroups(
 
 export interface PluginMcpServerItem {
   active: boolean;
-  authorization?: ANetMcpServerStatusSnapshot["authorization"];
+  authorization?: ANetOneMcpServerStatusSnapshot["authorization"];
   error?: string;
-  failureKind?: ANetMcpServerStatusSnapshot["failureKind"];
+  failureKind?: ANetOneMcpServerStatusSnapshot["failureKind"];
   id: string;
-  hostProvided?: boolean;
   name: string;
   pluginEnabled: boolean;
   pluginId: string;
   pluginMarketplace: string;
   pluginName: string;
   runtimeServerName: string;
-  serverRequestId?: string;
   status?: McpServerStatus;
   toolCount?: number;
 }
@@ -174,7 +172,7 @@ export function groupSkillsByPlugin(
 }
 
 export function groupCommandsByPlugin(
-  commands: ANetCommand[],
+  commands: ANetOneCommand[],
   query: string,
 ): ResourceGroups<UserCommand, PluginCommand> {
   const local: UserCommand[] = [];
@@ -182,7 +180,7 @@ export function groupCommandsByPlugin(
   for (const command of commands) {
     if (
       isUserCommand(command) &&
-      command.agentSource === ANET_COMMAND_AGENT_SOURCE &&
+      command.agentSource === ANET_ONE_COMMAND_AGENT_SOURCE &&
       normalizedQueryMatches(query, [command.name, command.description, command.prompt])
     ) {
       local.push(command);
@@ -203,9 +201,9 @@ export function groupCommandsByPlugin(
   return { local, plugin };
 }
 
-export function filterLocalMcpServers(servers: ANetMcpServer[], query: string): ANetMcpServer[] {
+export function filterLocalMcpServers(servers: ANetOneMcpServer[], query: string): ANetOneMcpServer[] {
   return servers.filter((server) => {
-    if (server.source !== "anetagentmcp") {
+    if (server.source !== "anetoneagentmcp") {
       return false;
     }
     return normalizedQueryMatches(query, [server.name, server.config.url, server.config.command]);
@@ -213,12 +211,11 @@ export function filterLocalMcpServers(servers: ANetMcpServer[], query: string): 
 }
 
 export function buildPluginMcpServerItems(
-  plugins: ANetPluginInfo[],
+  plugins: ANetOnePluginInfo[],
   query: string,
-  statusSnapshots: Record<string, ANetMcpServerStatusSnapshot> = {},
+  statusSnapshots: Record<string, ANetOneMcpServerStatusSnapshot> = {},
 ): PluginMcpServerItem[] {
   return plugins.flatMap((plugin) => {
-    const hostNames = new Set(plugin.hostMcpServerNames ?? []);
     const activeNames = new Set(plugin.mcpServerNames);
     const activeDisplayNames = new Set(
       plugin.mcpServerNames.flatMap((serverName) => [
@@ -234,7 +231,6 @@ export function buildPluginMcpServerItems(
     // 插件 MCP 注入 runtime 时会加 plugin:<插件名>: 前缀，展示层需要用声明名判定 active，避免误报“未加载”。
     const serverNames = Array.from(
       new Set([
-        ...hostNames,
         ...declaredNames,
         ...plugin.mcpServerNames.map((serverName) =>
           toPluginMcpServerDisplayName(plugin, serverName),
@@ -244,19 +240,14 @@ export function buildPluginMcpServerItems(
     return serverNames
       .filter((serverName) => normalizedQueryMatches(query, [serverName, plugin.name, plugin.id]))
       .map((serverName) => {
-        const hostProvided = hostNames.has(serverName);
-        const runtimeServerName = hostProvided
-          ? serverName
-          : resolvePluginMcpRuntimeServerName(plugin, serverName);
-        const mappedStatus =
-          hostProvided || plugin.enabled
-            ? mapPluginRuntimeStatus(statusSnapshots[runtimeServerName])
-            : {};
+        const runtimeServerName = resolvePluginMcpRuntimeServerName(plugin, serverName);
+        const mappedStatus = plugin.enabled
+          ? mapPluginRuntimeStatus(statusSnapshots[runtimeServerName])
+          : {};
         return {
           ...mappedStatus,
-          active: hostProvided || activeNames.has(serverName) || activeDisplayNames.has(serverName),
+          active: activeNames.has(serverName) || activeDisplayNames.has(serverName),
           id: `${plugin.id}:${serverName}`,
-          ...(hostProvided ? { hostProvided: true } : {}),
           name: serverName,
           pluginEnabled: plugin.enabled,
           pluginId: plugin.id,
@@ -268,14 +259,14 @@ export function buildPluginMcpServerItems(
   });
 }
 
-function toPluginMcpServerDisplayName(plugin: ANetPluginInfo, serverName: string): string {
+function toPluginMcpServerDisplayName(plugin: ANetOnePluginInfo, serverName: string): string {
   const namespacePrefix = `plugin:${plugin.name}:`;
   return serverName.startsWith(namespacePrefix)
     ? serverName.slice(namespacePrefix.length)
     : serverName;
 }
 
-function resolvePluginMcpRuntimeServerName(plugin: ANetPluginInfo, displayName: string): string {
+function resolvePluginMcpRuntimeServerName(plugin: ANetOnePluginInfo, displayName: string): string {
   const activeName = plugin.mcpServerNames.find(
     (serverName) =>
       serverName === displayName ||
@@ -285,10 +276,10 @@ function resolvePluginMcpRuntimeServerName(plugin: ANetPluginInfo, displayName: 
 }
 
 function mapPluginRuntimeStatus(
-  snapshot: ANetMcpServerStatusSnapshot | undefined,
+  snapshot: ANetOneMcpServerStatusSnapshot | undefined,
 ): Pick<
   PluginMcpServerItem,
-  "authorization" | "error" | "failureKind" | "serverRequestId" | "status" | "toolCount"
+  "authorization" | "error" | "failureKind" | "status" | "toolCount"
 > {
   if (!snapshot) {
     return {};
@@ -307,7 +298,6 @@ function mapPluginRuntimeStatus(
         authorization: snapshot.authorization,
         error: snapshot.error,
         failureKind: snapshot.failureKind,
-        serverRequestId: snapshot.serverRequestId,
         status: snapshot.status,
         toolCount: snapshot.toolCount,
       };
@@ -315,7 +305,6 @@ function mapPluginRuntimeStatus(
       return {
         error: snapshot.error ?? "MCP server failed",
         failureKind: snapshot.failureKind ?? "connection_failed",
-        serverRequestId: snapshot.serverRequestId,
         status: "error",
         toolCount: snapshot.toolCount,
       };
@@ -323,7 +312,6 @@ function mapPluginRuntimeStatus(
       return {
         error: snapshot.error,
         failureKind: snapshot.failureKind,
-        serverRequestId: snapshot.serverRequestId,
         status: "unknown",
         toolCount: snapshot.toolCount,
       };
@@ -331,7 +319,6 @@ function mapPluginRuntimeStatus(
       return {
         error: snapshot.error ?? "Project MCP server requires explicit connection before use.",
         failureKind: snapshot.failureKind ?? "status_unavailable",
-        serverRequestId: snapshot.serverRequestId,
         status: "unknown",
         toolCount: snapshot.toolCount,
       };

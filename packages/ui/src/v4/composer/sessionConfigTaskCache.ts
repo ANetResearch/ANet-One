@@ -1,9 +1,9 @@
-import type { ANetConfigOption } from "@anet/shared";
-import type { SessionConfigState } from "@anet/shared/anet-protocol-v4";
-import { parseModelPickerValue } from "@/lib/anetSessionProjection.js";
+import type { ANetOneConfigOption } from "@anet-one/shared";
+import type { SessionConfigState } from "@anet-one/shared/anet-one-protocol-v4";
+import { parseModelPickerValue } from "@/lib/anetOneSessionProjection.js";
 
 function resolveModelDisplayValue(
-  options: readonly ANetConfigOption[],
+  options: readonly ANetOneConfigOption[],
   config: Pick<SessionConfigState, "provider" | "model">,
 ): string {
   const provider = config.provider.trim();
@@ -31,9 +31,9 @@ function resolveModelDisplayValue(
  * 目录项和候选列表保持原引用语义，仅替换 model/mode/thought 的 currentValue。
  */
 export function projectSessionConfigToTaskConfigOptions(
-  options: readonly ANetConfigOption[],
+  options: readonly ANetOneConfigOption[],
   config: Pick<SessionConfigState, "provider" | "model" | "mode" | "thought">,
-): ANetConfigOption[] {
+): ANetOneConfigOption[] {
   const modelValue = resolveModelDisplayValue(options, config);
   return options.map((option) => {
     if (option.type !== "select") {

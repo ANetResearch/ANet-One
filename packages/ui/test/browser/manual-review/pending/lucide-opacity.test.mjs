@@ -12,7 +12,7 @@ import { Plus, Cloud, Settings, Square } from "lucide-react";
 import sharp from "sharp";
 
 const root = fileURLToPath(new URL("../../../../../../", import.meta.url));
-const artifacts = join(tmpdir(), "anet-lucide-opacity");
+const artifacts = join(tmpdir(), "anet-one-lucide-opacity");
 let browser;
 let css;
 const icon = (className = "", component = Plus) =>
@@ -66,7 +66,7 @@ for (const width of [390, 1200]) {
           </section>`,
           )
           .join("");
-        await page.setContent(`<html class="theme-anet-${theme}"><head><style>${css}</style>
+        await page.setContent(`<html class="theme-zai-${theme}"><head><style>${css}</style>
           <style>body{overflow:auto;background:var(--color-background)!important;color:var(--color-foreground)}section{display:flex;margin:8px}section>div{width:110px}button{display:inline-block}svg{flex-shrink:0}</style></head><body>
           ${rows}
           <button id="hover" class="text-foreground-subtle hover:text-foreground">${icon()}</button>

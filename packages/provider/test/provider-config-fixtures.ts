@@ -2,14 +2,12 @@ import {
   ApiKeyAccessConfig,
   ProviderApiConfig,
   ProviderConfig,
-  ProviderAccountAccessConfig,
   type ModelId,
   type ProviderApiType,
   type ProviderGroup,
   type ProviderLogoRef,
   type ProviderVisibility,
 } from "../src/index.js";
-import { providerFamilyGroup } from "../src/config/provider-data-schema.js";
 
 interface CommonProviderFixtureInput {
   readonly group?: ProviderGroup | null;
@@ -28,16 +26,6 @@ interface ApiKeyProviderFixtureInput extends CommonProviderFixtureInput {
   readonly apiKeyManagementUrl?: string | null;
 }
 
-interface AccountProviderFixtureInput extends CommonProviderFixtureInput {
-  /** 家族 id。注册表为空,取值只是夹具,默认 FIXTURE_FAMILY_ID。 */
-  readonly accountType?: string;
-  readonly mode?: "start-plan" | "individual-coding-plan" | "team-coding-plan" | "off-peak";
-  readonly entitled?: boolean | null;
-}
-
-/** 夹具用的家族 id。家族注册表为空,测试只验通用机制,取值本身不代表任何家族。 */
-export const FIXTURE_FAMILY_ID = "family-a";
-
 /** 测试夹具把常用字段压平；生产 Schema 仍使用 access/api 两个明确边界。 */
 export function createApiKeyProviderConfig(input: ApiKeyProviderFixtureInput = {}): ProviderConfig {
   return new ProviderConfig({
@@ -50,26 +38,6 @@ export function createApiKeyProviderConfig(input: ApiKeyProviderFixtureInput = {
     api: createProviderApi(input),
     builtinModelIds: input.models,
     personalModelIds: input.personalModels,
-    visibility: input.visibility,
-  });
-}
-
-export function createAccountProviderConfig(
-  input: AccountProviderFixtureInput = {},
-): ProviderConfig {
-  return new ProviderConfig({
-    group:
-      input.group === null
-        ? undefined
-        : (input.group ?? providerFamilyGroup(input.accountType ?? FIXTURE_FAMILY_ID)),
-    logo: input.logo,
-    access: new ProviderAccountAccessConfig({
-      accountType: input.accountType ?? FIXTURE_FAMILY_ID,
-      mode: input.mode ?? "individual-coding-plan",
-      entitled: input.entitled,
-    }),
-    api: createProviderApi(input),
-    builtinModelIds: input.models,
     visibility: input.visibility,
   });
 }

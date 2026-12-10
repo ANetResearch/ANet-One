@@ -1,10 +1,10 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ANetSkillReferenceCatalogEntry } from "@anet/shared";
+import type { ANetOneSkillReferenceCatalogEntry } from "@anet-one/shared";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { logger } from "@/logger.js";
 
 export interface ConversationSkillCatalogState {
-  skills: ANetSkillReferenceCatalogEntry[];
+  skills: ANetOneSkillReferenceCatalogEntry[];
   authority: "session" | "workspace" | null;
   loading: boolean;
   error: string | null;
@@ -60,7 +60,7 @@ export function useSkills(options: UseSkillsOptions): ConversationSkillCatalogSt
 
   useEffect(() => {
     if (!options.enabled || !options.sessionId || !rpcReady) return;
-    const subscription = services.anetAgentService.onAgentRuntimeRestarted((event) => {
+    const subscription = services.anetOneAgentService.onAgentRuntimeRestarted((event) => {
       if (event.workspaceKey !== workspaceKey) return;
       // runtime 重建后 workspace/session key 不变，旧 catalog 会继续命中。
       // 显式推进代次，使冷恢复后的新 runtime 必须重新提供一次 Session authority。
@@ -90,7 +90,7 @@ export function useSkills(options: UseSkillsOptions): ConversationSkillCatalogSt
       ...(remoteSessionId ? { remoteSessionId } : {}),
       ...(options.sessionId ? { sessionId: options.sessionId } : {}),
     };
-    services.anetAgentService
+    services.anetOneAgentService
       .getSkillReferenceCatalog(params)
       .then((result) => {
         if (cancelled || seq !== requestSeqRef.current) return;
@@ -131,12 +131,7 @@ export function useSkills(options: UseSkillsOptions): ConversationSkillCatalogSt
     services,
   ]);
 
-  if (
-    !options.enabled ||
-    !options.workspacePath ||
-    !rpcReady ||
-    scopedState.scope !== requestScope
-  ) {
+  if (!options.enabled || !options.workspacePath || !rpcReady || scopedState.scope !== requestScope) {
     return EMPTY_STATE;
   }
   return scopedState.value;

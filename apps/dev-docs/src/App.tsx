@@ -21,6 +21,7 @@ import {
   FileJson,
   Filter,
   GitCompareArrows,
+  GitBranch,
   Hash,
   HardDrive,
   LinkIcon,
@@ -53,6 +54,9 @@ import {
 
 const conceptById = new Map(concepts.map((concept) => [concept.id, concept]));
 const CapabilityMapView = lazy(() => import("@/capability-map/CapabilityMapView.js"));
+const FeatureBoundaryGraphView = lazy(
+  () => import("@/feature-boundary-graph/FeatureBoundaryGraphView.js"),
+);
 
 const kindLabel: Record<ConceptKind, string> = {
   compat: "兼容字段",
@@ -70,14 +74,16 @@ const kindClassName: Record<ConceptKind, string> = {
   state: "bg-skill-node text-skill-node-foreground border-skill-node-hover",
 };
 
-type DocsView = "capabilities" | "protocol" | "stdio";
+type DocsView = "capabilities" | "boundary" | "protocol" | "stdio";
 type DirectionFilter = StdioTrafficDirection | "all";
 type TrafficSourceMode = "real" | "mock";
 type RealTrafficStatus = "loading" | "ready" | "empty" | "missing" | "error";
 
 function getInitialDocsView(): DocsView {
   const view = new URLSearchParams(window.location.search).get("view");
-  return view === "capabilities" || view === "protocol" || view === "stdio" ? view : "stdio";
+  return view === "capabilities" || view === "boundary" || view === "protocol" || view === "stdio"
+    ? view
+    : "stdio";
 }
 
 interface StdioTrafficApiRecordEnvelope {
@@ -364,7 +370,7 @@ function createLiveStdioTrafficFrame(sequence: number, timestamp: string): Stdio
       sessionId: "sess_6b6a",
       summary: "provider heartbeat",
       bytes: 96,
-      raw: `[anet-agent] provider heartbeat seq=${eventSeq} status=streaming`,
+      raw: `[anet-one-agent] provider heartbeat seq=${eventSeq} status=streaming`,
     };
   }
 
@@ -466,9 +472,11 @@ export function App() {
   const viewDescription =
     activeView === "capabilities"
       ? "产品能力群、维护边界与跨域语义关系"
-      : activeView === "protocol"
-        ? "trace / input / session 数据结构迁移与协议字段说明"
-        : "Agent stdio 实时抓包与协议帧检查";
+      : activeView === "boundary"
+        ? "feature-boundary-planner YAML 的节点、关系与边界"
+        : activeView === "protocol"
+          ? "trace / input / session 数据结构迁移与协议字段说明"
+          : "Agent stdio 实时抓包与协议帧检查";
 
   return (
     <div className={isDark ? "dark min-h-dvh" : "min-h-dvh"}>
@@ -480,7 +488,7 @@ export function App() {
                 <Network className="size-4 text-brand" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-ui-lg font-medium">ANet Developer Docs</h1>
+                <h1 className="text-ui-lg font-medium">ANet One Developer Docs</h1>
                 <p className="text-ui-sm text-foreground-subtle">{viewDescription}</p>
               </div>
             </div>
@@ -506,6 +514,13 @@ export function App() {
                   label="能力地图"
                   mobileLabel="能力"
                   onClick={() => selectView("capabilities")}
+                />
+                <ViewButton
+                  active={activeView === "boundary"}
+                  icon={<GitBranch className="size-4" />}
+                  label="Feature Boundary"
+                  mobileLabel="边界"
+                  onClick={() => selectView("boundary")}
                 />
               </nav>
               {activeView === "protocol" ? (
@@ -534,6 +549,16 @@ export function App() {
 
         {activeView === "stdio" ? (
           <StdioTrafficView />
+        ) : activeView === "boundary" ? (
+          <Suspense
+            fallback={
+              <main className="grid min-h-[680px] place-items-center p-4 text-ui-base text-foreground-subtle">
+                正在加载 Feature Boundary 图谱…
+              </main>
+            }
+          >
+            <FeatureBoundaryGraphView />
+          </Suspense>
         ) : activeView === "capabilities" ? (
           <Suspense
             fallback={
@@ -594,7 +619,7 @@ export function App() {
                 <SummaryCard
                   icon={<Hash className="size-4" />}
                   title="sessionId"
-                  body="会话主键，server 生成。UI/task 进入 ANet Protocol 前必须拿到它。"
+                  body="会话主键，server 生成。UI/task 进入 ANet One Protocol 前必须拿到它。"
                   conceptId="sessionId"
                   onSelect={setActiveConceptId}
                 />
@@ -1006,7 +1031,7 @@ function ProtocolPanel({
     <section className="rounded-lg border border-card-border bg-card p-3">
       <div className="mb-3 flex items-center gap-2 text-ui-sm font-medium text-brand">
         <Network className="size-4" />
-        @anet/protocol
+        @anet-one/protocol
       </div>
       <div className="space-y-2">
         {protocolSurfaces.map((surface) => (

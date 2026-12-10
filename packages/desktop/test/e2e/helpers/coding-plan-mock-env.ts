@@ -1,28 +1,20 @@
-export const CODING_PLAN_TEAM_MOCK_BASE_URL_ENV = "ANET_CODING_PLAN_TEAM_MOCK_BASE_URL";
-export const CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV = "ANET_CODING_PLAN_UPGRADE_MOCK_BASE_URL";
+export const CODING_PLAN_TEAM_MOCK_BASE_URL_ENV = "ANET_ONE_CODING_PLAN_TEAM_MOCK_BASE_URL";
 
 type MutableEnvironment = Record<string, string | undefined>;
 
-export function isOffPeakTeamPlanSpec(specs: readonly string[]) {
-  return specs.some((spec) => spec.endsWith("conversation-session-off-peak-team-plan.test.ts"));
-}
-
-// 上游这里还包含厂商 API 的 base url 键。厂商端点面已从 shared 整体删除,应用不再读取
-// 那些键,设置它们没有任何效果,因此只保留本产品自己的地址键。
 const CODING_PLAN_COMMON_ENV_KEYS = [
-  "ANET_BASE_URL",
-  "ANET_ENDPOINT_ORIGIN",
-  "ANET_TEST_BASE_URL",
-  "ANET_E2E_CODING_PLAN_MOCK_URL",
+  "ANET_ONE_BASE_URL",
+  "ANET_ONE_ENDPOINT_ORIGIN",
+  "ANET_ONE_TEST_BASE_URL",
+  // mock 同时提供 /api/v1/client/configs；该接口只从产品配置服务读取。
+  "ANET_ONE_CONFIG_SERVICE_URL",
+  "ANET_ONE_E2E_CODING_PLAN_MOCK_URL",
 ] as const;
 
-// 正式 CI 在 launcher 阶段传入未展开的目录 glob；遗漏它会让 worker 缺少预启动的 mock。
-const CODING_PLAN_TEAM_SUITE_GLOBS = [
-  "test/e2e/**/*.test.ts",
-  "test/e2e/conversation-session/*.test.ts",
-];
 const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-toolsearch",
+  // Native MCP 回归使用模拟计划登录态，账号控制面必须同样留在本地。
+  "conversation-session-mcp-async-startup-wait.test.ts",
   "conversation-session-tool-discovery-card.test.ts",
   // 远程导航验收不依赖线上公告；隔离账号控制面，避免营销弹窗遮挡连接交互。
   "conversation-session-rpn-project-navigation.test.ts",
@@ -32,102 +24,67 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-r3-mobile.test.ts",
   // 模拟登录态访问线上账号接口会触发 401 弹窗，遮挡 Logo 的真实 hover 和截图。
   "settings-ui-polish.test.ts",
+  "settings-ui-polish-ssh.test.ts",
   "side-pane-tabs-responsive-interactions.test.ts",
   "conversation-session-share-tool-presentation.test.ts",
-  // 发布入口要求登录；遗漏此用例会播种匿名账号，连分享按钮都无法展示。
+  // 分享入口要求已配置分享服务；team mock 同时提供分享服务地址，遗漏此用例则分享按钮不会出现。
   "conversation-session-share-publish-import.test.ts",
   // 分享浮窗仅测 Desktop 交互，账号与套餐旁路请求必须留在本地。
   "conversation-session-share-popover.test.ts",
-  "conversation-session-start-plan-independent.test.ts",
-  // 创建埋点回归复用本地账号控制面，避免初始化/发送访问真实套餐与登录服务。
-  "conversation-session-create-telemetry.test.ts",
   "conversation-session-automation-run-title-stable.test.ts",
-  "provider-family-responsive.test.ts",
   "provider-builtin-refresh-failure.test.ts",
-  // Bugfix：登录后刷新子代理 catalog 的 case 与套餐用量 case 共用 team mock。
-  // 抽取 spec 判定时必须保留该入口，否则单跑时 worker 会在业务断言前缺少 mock。
-  "subagent-coding-plan-login-catalog-stale.test.ts",
   "conversation-session-model-provider-restart-recovery.test.ts",
-  "conversation-session-model-provider-settings-transition.test.ts",
-  "conversation-session-model-provider-effective-selection.test.ts",
-  "conversation-session-worker-effective-selection.test.ts",
   "conversation-session-model-provider-turbo-recovery.test.ts",
-  "conversation-session-model-provider-turbo-switch.test.ts",
-  // Highspeed 抽卡 case 要按 Coding Plan 权益判定资格，缺 team mock 时抽卡入口不曝光。
-  "conversation-session-highspeed-card.test.ts",
-  "conversation-session-highspeed-card-draw-timeout.test.ts",
-  "conversation-session-highspeed-card-draw-miss.test.ts",
-  // 创建期退回 case 也依赖同一份 Team 权益；漏配会让假账号请求真实控制面，
-  // 登录过期弹窗先于 Highspeed 断言遮住工作区。
-  "conversation-session-highspeed-card-fallback-unlocks-model.test.ts",
-  "conversation-session-highspeed-card-admission-retains-draft.test.ts",
-  "conversation-session-highspeed-queue-edit.test.ts",
-  "conversation-session-model-provider-plan-surface.test.ts",
   // Bug 原因：连续切模回放也播种了模拟登录态；未隔离控制面时，线上 401
   // 会触发登录过期弹窗，遮住第二轮的模型菜单，导致与切模无关的失败。
   "conversation-session-active-model-context.test.ts",
-  "conversation-session-off-peak-team-plan.test.ts",
-  // Bug 原因：只有取票网关 mock，没有账号控制面，当前 Registry 会正确判定无闲时
-  // 模型，导致 OffPeakCreate 不曝光。复用正常账号解析前置，不在产品里塞静态名单。
-  "conversation-session-offpeak-create.test.ts",
-  "conversation-session-offpeak-create-existing-session.test.ts",
-  "conversation-session-offpeak-subagent-model-inheritance.test.ts",
-  "conversation-session-off-peak-invalid-ticket.test.ts",
-  "off-peak-create-manage.test.ts",
-  // 主页布局和额度门禁同样依赖 Registry 的账号模型事实，取号网关不提供这些数据。
-  "off-peak-automations-home-layout.test.ts",
-  "off-peak-limit-pre-gate.test.ts",
 ] as const;
 
 export function shouldPrepareCodingPlanTeamMock(specs: readonly string[]) {
   return specs.some((spec) => {
     const normalized = spec.replaceAll("\\", "/").replace(/^\.\//u, "");
     return (
-      CODING_PLAN_TEAM_SUITE_GLOBS.includes(normalized) ||
+      // 场景 glob 在 launcher 尚未展开，需提前启动共用 mock；worker 仍按具体用例决定是否使用。
+      (/^test\/e2e\/(?:\*\*\/|conversation-session\/|settings\/providers\/|automations\/|ui-shell\/)/u.test(
+        normalized,
+      ) &&
+        /[*?[{]/u.test(normalized)) ||
       CODING_PLAN_TEAM_SPEC_MARKERS.some((marker) => normalized.includes(marker))
     );
   });
 }
 
+/**
+ * team mock 同时承载分享 API（conversation-share-mock-route）。分享服务地址缺省为空、功能关闭，
+ * 用例需要显式配置分享服务源与分享页地址，桌面端才注册真实分享服务并显示入口。
+ */
+const CONVERSATION_SHARE_SERVICE_ORIGIN_ENV = "ANET_ONE_SHARE_SERVICE_ORIGIN";
+const CONVERSATION_SHARE_WEB_URL_ENV = "ANET_ONE_SHARE_WEB_URL";
+
 export function applyCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {
   environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] = baseUrl;
-  environment.ANET_ENV = "test";
+  environment.ANET_ONE_ENV = "test";
   for (const key of CODING_PLAN_COMMON_ENV_KEYS) {
     environment[key] = baseUrl;
   }
+  environment[CONVERSATION_SHARE_SERVICE_ORIGIN_ENV] = baseUrl;
+  environment[CONVERSATION_SHARE_WEB_URL_ENV] = `${baseUrl}/cn/share`;
 }
 
 export function clearCodingPlanTeamMockEnv(environment: MutableEnvironment, baseUrl: string) {
-  clearOwnedEnvironmentValues(environment, baseUrl, [...CODING_PLAN_COMMON_ENV_KEYS]);
+  clearOwnedEnvironmentValues(environment, baseUrl, [
+    ...CODING_PLAN_COMMON_ENV_KEYS,
+    CONVERSATION_SHARE_SERVICE_ORIGIN_ENV,
+    CONVERSATION_SHARE_WEB_URL_ENV,
+  ]);
   if (environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV] === baseUrl) {
     delete environment[CODING_PLAN_TEAM_MOCK_BASE_URL_ENV];
   }
 }
 
-export function applyCodingPlanUpgradeMockEnv(environment: MutableEnvironment, baseUrl: string) {
-  environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] = baseUrl;
-  for (const key of CODING_PLAN_COMMON_ENV_KEYS) {
-    environment[key] = baseUrl;
-  }
-  environment.VITE_CODING_PLAN_WEBVIEW_ORIGIN = baseUrl;
-}
-
 export function shouldReuseDesktopE2EBuild(environment: MutableEnvironment): boolean {
-  // 子 shard 的动态端口晚于父构建；构建决策和源码证据必须共用这个判据。
-  return (
-    environment.ANET_E2E_SKIP_BUILD === "1" &&
-    !environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim()
-  );
-}
-
-export function clearCodingPlanUpgradeMockEnv(environment: MutableEnvironment, baseUrl: string) {
-  clearOwnedEnvironmentValues(environment, baseUrl, [
-    ...CODING_PLAN_COMMON_ENV_KEYS,
-    "VITE_CODING_PLAN_WEBVIEW_ORIGIN",
-  ]);
-  if (environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] === baseUrl) {
-    delete environment[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV];
-  }
+  // 构建决策和源码证据必须共用这个判据。
+  return environment.ANET_ONE_E2E_SKIP_BUILD === "1";
 }
 
 function clearOwnedEnvironmentValues(
@@ -135,7 +92,7 @@ function clearOwnedEnvironmentValues(
   baseUrl: string,
   keys: readonly string[],
 ) {
-  const ownedValues = new Set([baseUrl, `${baseUrl}/api/monitor/usage/quota/limit`]);
+  const ownedValues = new Set([baseUrl, `${baseUrl}/cn/share`]);
   for (const key of keys) {
     if (ownedValues.has(environment[key] ?? "")) {
       delete environment[key];

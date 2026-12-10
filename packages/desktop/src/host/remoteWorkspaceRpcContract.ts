@@ -1,4 +1,4 @@
-import type { IServiceAccessor } from "@anet/services";
+import type { IServiceAccessor } from "@anet-one/services";
 
 export const REMOTE_WORKSPACE_RPC_CONTRACT_VERSION = 1 as const;
 
@@ -13,9 +13,9 @@ export const REMOTE_WORKSPACE_RPC_CHANNELS = [
   "onboardingRecordService",
   "credentialService",
   "broadcastService",
-  "anetTaskService",
-  "anetAgentService",
-  "anetSessionService",
+  "anetOneTaskService",
+  "anetOneAgentService",
+  "anetOneSessionService",
   "conversationShareService",
   "botsService",
   "fileWatcherService",
@@ -25,7 +25,6 @@ export const REMOTE_WORKSPACE_RPC_CHANNELS = [
   "mediaPreviewService",
   "sourceServerWorkspaceService",
   "usageStatsService",
-  "codingPlanSubscriptionService",
   "clientScenesService",
   "skillsService",
   "skillSyncService",

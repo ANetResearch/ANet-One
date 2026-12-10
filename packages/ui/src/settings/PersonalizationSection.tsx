@@ -1,16 +1,16 @@
 import { useCallback, useEffect, useMemo } from "react";
 import { create } from "zustand";
-import type { ISettingService } from "@anet/services";
-import { USER_INSTRUCTIONS_MAX_BYTES } from "@anet/shared";
+import type { ISettingService } from "@anet-one/services";
+import { USER_INSTRUCTIONS_MAX_BYTES } from "@anet-one/shared";
 import {
   TID_SETTINGS_PERSONALIZATION_CANCEL,
   TID_SETTINGS_PERSONALIZATION_EDITOR,
   TID_SETTINGS_PERSONALIZATION_SAVE,
   TID_SETTINGS_PERSONALIZATION_SIZE_HINT,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { SettingsFormActions } from "@/settings/SettingsFormActions.js";
 import { SettingsFormTextarea } from "@/settings/SettingsFormTextarea.js";
 import { logger } from "@/logger.js";
@@ -151,7 +151,7 @@ export function PersonalizationSection({
 }
 
 function LocalOnlyPersonalizationHint() {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <p className="text-ui-base leading-6 text-foreground-subtle">
       {intl.formatMessage({ id: "settings.personalization.localOnly" })}
@@ -164,7 +164,7 @@ function DesktopPersonalizationEditor({
 }: {
   settingService: PersonalizationSettingService;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const readState = usePersonalizationDraftStore((state) => state.readState);
   const baseline = usePersonalizationDraftStore((state) => state.baseline);
   const draft = usePersonalizationDraftStore((state) => state.draft);

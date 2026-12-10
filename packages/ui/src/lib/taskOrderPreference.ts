@@ -1,11 +1,11 @@
-import type { ANetTaskMeta } from "@anet/shared";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
 
 interface StorageLike {
   getItem(key: string): string | null;
   setItem(key: string, value: string): void;
 }
 
-const TASK_ORDER_STORAGE_KEY_PREFIX = "anet-task-order:";
+const TASK_ORDER_STORAGE_KEY_PREFIX = "anet-one-task-order:";
 
 function getBrowserStorage(): StorageLike | null {
   if (typeof window === "undefined") {
@@ -62,24 +62,15 @@ export function persistTaskOrder(
   taskIds: readonly string[],
   storage: StorageLike | null = getBrowserStorage(),
 ) {
-  storage?.setItem(
-    getTaskOrderStorageKey(workspacePath),
-    JSON.stringify(normalizeTaskOrder(taskIds)),
-  );
+  storage?.setItem(getTaskOrderStorageKey(workspacePath), JSON.stringify(normalizeTaskOrder(taskIds)));
 }
 
-export function pruneTaskOrder(
-  taskOrder: readonly string[],
-  tasks: readonly ANetTaskMeta[],
-): string[] {
+export function pruneTaskOrder(taskOrder: readonly string[], tasks: readonly ANetOneTaskMeta[]): string[] {
   const taskIds = new Set(tasks.map((task) => task.taskId));
   return normalizeTaskOrder(taskOrder).filter((taskId) => taskIds.has(taskId));
 }
 
-export function sortTasksByOrder(
-  tasks: readonly ANetTaskMeta[],
-  taskOrder: readonly string[],
-): ANetTaskMeta[] {
+export function sortTasksByOrder(tasks: readonly ANetOneTaskMeta[], taskOrder: readonly string[]): ANetOneTaskMeta[] {
   const normalizedTaskOrder = normalizeTaskOrder(taskOrder);
   const orderedIndexByTaskId = new Map(
     normalizedTaskOrder.map((taskId, index) => [taskId, index] as const),

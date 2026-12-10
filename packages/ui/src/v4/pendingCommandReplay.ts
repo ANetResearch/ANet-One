@@ -1,4 +1,4 @@
-import type { CommandEnvelope } from "@anet/shared/anet-protocol-v4";
+import type { CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 
 export type PendingCommandReplay =
   | {

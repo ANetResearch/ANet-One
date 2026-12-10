@@ -1,15 +1,15 @@
 import { useEffect, useState } from "react";
-import { DesktopCommandIds } from "@anet/shared";
+import { DesktopCommandIds } from "@anet-one/shared";
 import { MinusIcon, XIcon } from "lucide-react";
 import { WindowMaximizeIcon, WindowRestoreIcon } from "@/components/icons/windowIcons.js";
 import { Button } from "@/components/ui/button.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export function DesktopWindowControls() {
   const platform = usePlatform();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [maximized, setMaximized] = useState(false);
   useEffect(() => {
     let disposed = false;

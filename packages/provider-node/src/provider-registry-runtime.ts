@@ -1,56 +1,27 @@
-import { disposeInSequence } from "@anet/shared";
-import {
-  ProviderRegistryService,
-  MutableAccountProviderConfigSource,
-  createFailClosedAccountProviderConfigSnapshot,
-  type AccountProviderConfigSnapshot,
-  type ProviderSource,
-} from "@anet/provider";
+import { ProviderRegistryService } from "@anet-one/provider";
 import {
   NodeProviderConfigRuntime,
   type NodeProviderConfigRuntimeOptions,
 } from "./provider-config-runtime.js";
 
-export interface NodeProviderRegistryRuntimeOptions extends NodeProviderConfigRuntimeOptions {
-  readonly accountSource?: ProviderSource<AccountProviderConfigSnapshot>;
-  readonly createAccountSource?: (
-    configService: NodeProviderConfigRuntime["configService"],
-  ) => ProviderSource<AccountProviderConfigSnapshot>;
-}
+export type NodeProviderRegistryRuntimeOptions = NodeProviderConfigRuntimeOptions;
 
 /** 一个 Node.js 进程内共享的 Config + Registry 生命周期。 */
 export class NodeProviderRegistryRuntime {
   readonly configService: NodeProviderConfigRuntime["configService"];
   readonly registryService: ProviderRegistryService;
   readonly #configRuntime: NodeProviderConfigRuntime;
-  readonly #accountSource: ProviderSource<AccountProviderConfigSnapshot>;
   #disposed = false;
 
   constructor(options: NodeProviderRegistryRuntimeOptions) {
     this.#configRuntime = new NodeProviderConfigRuntime(options);
     this.configService = this.#configRuntime.configService;
-    this.#accountSource =
-      options.createAccountSource?.(this.configService) ??
-      options.accountSource ??
-      new MutableAccountProviderConfigSource();
-    this.registryService = new ProviderRegistryService({
-      configSource: this.configService,
-      accountSource: this.#accountSource,
-    });
+    this.registryService = new ProviderRegistryService({ configSource: this.configService });
   }
 
   async start(): Promise<void> {
     this.#assertNotDisposed();
     await this.#configRuntime.start();
-    if (this.#accountSource instanceof MutableAccountProviderConfigSource) {
-      const account = await this.#accountSource.read();
-      if (account.basedOnANetBuiltinRevision === "uninitialized") {
-        this.#accountSource.replace(
-          createFailClosedAccountProviderConfigSnapshot(await this.configService.read()),
-          "initial-fail-closed",
-        );
-      }
-    }
     return this.registryService.start();
   }
 
@@ -58,16 +29,11 @@ export class NodeProviderRegistryRuntime {
     return this.#configRuntime.personalRepository;
   }
 
-  onDidCheckANetBuiltin(listener: () => Promise<void>): () => void {
-    return this.#configRuntime.onDidCheckANetBuiltin(listener);
-  }
-
   dispose(): void {
     if (this.#disposed) return;
     this.#disposed = true;
-    // registryService 先注销失败不能让 configRuntime 留着:后者持有文件监视器,
-    // 漏掉它进程就不退出。逐个独立捕获,全部执行完再抛第一个错误。
-    disposeInSequence([() => this.registryService.dispose(), () => this.#configRuntime.dispose()]);
+    this.registryService.dispose();
+    this.#configRuntime.dispose();
   }
 
   #assertNotDisposed(): void {

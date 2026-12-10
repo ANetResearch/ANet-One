@@ -1,10 +1,10 @@
 import { existsSync, readFileSync } from "node:fs";
 import type {
-  ANetAgentMcpServer,
-  ANetSessionImportHistory,
-  ANetSessionImportMessage,
-  ANetSessionStateSnapshot,
-} from "@anet/shared";
+  ANetOneAgentMcpServer,
+  ANetOneSessionImportHistory,
+  ANetOneSessionImportMessage,
+  ANetOneSessionStateSnapshot,
+} from "@anet-one/shared";
 import {
   getLegacyDeletedTaskSessionSnapshotPath,
   getLegacyTaskSessionSnapshotPath,
@@ -24,29 +24,29 @@ export interface ImportedClaudeHistoryRepairResult {
   title?: string;
   createdAt?: number;
   updatedAt?: number;
-  messages: ANetSessionImportMessage[];
+  messages: ANetOneSessionImportMessage[];
   source: "legacySnapshot" | "nativeJsonl";
 }
 
 export interface ImportedClaudeSessionRepairTarget extends ImportedClaudeHistoryRepairTarget {
-  mcpServers?: ANetAgentMcpServer[];
+  mcpServers?: ANetOneAgentMcpServer[];
 }
 
 export interface ImportedClaudeSessionRepairCreateParams {
   workspacePath: string;
   workspaceIdentity?: string;
   sessionId: string;
-  mode: ANetSessionStateSnapshot["session"]["mode"];
-  model: ANetSessionStateSnapshot["settings"]["model"]["current"];
+  mode: ANetOneSessionStateSnapshot["session"]["mode"];
+  model: ANetOneSessionStateSnapshot["settings"]["model"]["current"];
   thoughtLevel?: string;
   persistence: "immediate";
-  mcpServers?: ANetAgentMcpServer[];
-  importedHistory: ANetSessionImportHistory;
+  mcpServers?: ANetOneAgentMcpServer[];
+  importedHistory: ANetOneSessionImportHistory;
 }
 
 function toImportMessages(
   messages: readonly { role: string; content: string; timestamp?: number }[],
-): ANetSessionImportMessage[] {
+): ANetOneSessionImportMessage[] {
   return messages
     .filter((message) => message.role === "user" || message.role === "assistant")
     .map((message) => ({
@@ -56,12 +56,12 @@ function toImportMessages(
     }));
 }
 
-function countAssistantMessages(messages: readonly ANetSessionImportMessage[]): number {
+function countAssistantMessages(messages: readonly ANetOneSessionImportMessage[]): number {
   return messages.filter((message) => message.role === "assistant").length;
 }
 
 export function shouldRepairImportedClaudeSnapshot(
-  snapshot: Pick<ANetSessionStateSnapshot, "messages" | "runtime" | "session">,
+  snapshot: Pick<ANetOneSessionStateSnapshot, "messages" | "runtime" | "session">,
 ): boolean {
   if (snapshot.session.status === "running" || snapshot.runtime.activeTurnId) {
     return false;
@@ -72,7 +72,7 @@ export function shouldRepairImportedClaudeSnapshot(
   if (!snapshot.session.sessionId.startsWith("claude-import-") && !hasLegacyFixedMessageIds) {
     // user-only / assistant-first 只是异常形态，不等于 Claude 导入。
     // 只有稳定导入 taskId 或旧版全局 msg_import_* 污染能证明它属于迁移修复边界，
-    // 避免普通 ANet session 被同名 legacy 备份误回填成 Claude 历史。
+    // 避免普通 ANet One session 被同名 legacy 备份误回填成 Claude 历史。
     return false;
   }
   const hasAssistant = snapshot.messages.some((message) => message.info.role === "assistant");
@@ -92,7 +92,11 @@ function readLegacyImportedClaudeHistory(
   target: ImportedClaudeHistoryRepairTarget,
 ): ImportedClaudeHistoryRepairResult | null {
   const snapshotPath = [
-    getLegacyTaskSessionSnapshotPath(target.workspacePath, target.taskId, target.workspaceIdentity),
+    getLegacyTaskSessionSnapshotPath(
+      target.workspacePath,
+      target.taskId,
+      target.workspaceIdentity,
+    ),
     getLegacyDeletedTaskSessionSnapshotPath(
       target.workspacePath,
       target.taskId,
@@ -165,8 +169,7 @@ export async function resolveImportedClaudeHistoryForRepair(
   const nativeHistory = await readNativeImportedClaudeHistory(target);
   if (
     nativeHistory &&
-    countAssistantMessages(nativeHistory.messages) >=
-      countAssistantMessages(legacyHistory?.messages ?? [])
+    countAssistantMessages(nativeHistory.messages) >= countAssistantMessages(legacyHistory?.messages ?? [])
   ) {
     // 旧版本可能已经把 user-only 的 legacy 备份写坏了。
     // 这时 legacy 不能再作为权威来源，需要按 taskId 反查原 Claude jsonl 重建 assistant。
@@ -177,7 +180,7 @@ export async function resolveImportedClaudeHistoryForRepair(
 }
 
 export async function repairImportedClaudeSessionSnapshot<T>(params: {
-  snapshot: ANetSessionStateSnapshot;
+  snapshot: ANetOneSessionStateSnapshot;
   target: ImportedClaudeSessionRepairTarget;
   createSession(input: ImportedClaudeSessionRepairCreateParams): Promise<T>;
   onRepair?(history: ImportedClaudeHistoryRepairResult): void;
@@ -191,8 +194,8 @@ export async function repairImportedClaudeSessionSnapshot<T>(params: {
   }
 
   params.onRepair?.(history);
-  // 早期导入可能已经创建了真实 ANet session，但没有把 Claude 历史写入
-  // anet-cli sessionStore，或用了全局 msg_import_* 导致串会话。这里统一用同名 sessionId
+  // 早期导入可能已经创建了真实 ANet One session，但没有把 Claude 历史写入
+  // anet-one-cli sessionStore，或用了全局 msg_import_* 导致串会话。这里统一用同名 sessionId
   // 幂等回填 importedHistory，让 session/read、task snapshot 和远控恢复路径走同一套修复。
   return params.createSession({
     workspacePath: params.target.workspacePath,

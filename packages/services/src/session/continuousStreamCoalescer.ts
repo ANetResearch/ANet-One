@@ -1,4 +1,4 @@
-import type { ANetStreamEvent } from "@anet/shared";
+import type { ANetOneStreamEvent } from "@anet-one/shared";
 
 const CONTINUOUS_CHUNK_FLUSH_DELAY_MS = 16;
 const CONTINUOUS_CHUNK_MAX_CHARS = 4096;
@@ -6,12 +6,12 @@ const CONTINUOUS_CHUNK_MAX_EVENTS = 128;
 const CONTINUOUS_CHUNK_KEY_SEPARATOR = "\u0000";
 
 type ContinuousCoalescibleChunk =
-  | Extract<ANetStreamEvent, { type: "agent_message_chunk" }>
-  | Extract<ANetStreamEvent, { type: "agent_thought_chunk" }>;
+  | Extract<ANetOneStreamEvent, { type: "agent_message_chunk" }>
+  | Extract<ANetOneStreamEvent, { type: "agent_thought_chunk" }>;
 
 type ContinuousCoalescibleState =
-  | Extract<ANetStreamEvent, { type: "usage_update" }>
-  | Extract<ANetStreamEvent, { type: "session_info_update" }>;
+  | Extract<ANetOneStreamEvent, { type: "usage_update" }>
+  | Extract<ANetOneStreamEvent, { type: "session_info_update" }>;
 
 interface PendingContinuousChunkItem {
   kind: "chunk";
@@ -29,19 +29,19 @@ interface PendingContinuousStateItem {
 type PendingContinuousItem = PendingContinuousChunkItem | PendingContinuousStateItem;
 
 interface ContinuousStreamCoalescer {
-  accept(event: ANetStreamEvent): void;
+  accept(event: ANetOneStreamEvent): void;
   flush(): void;
   dispose(): void;
 }
 
-function isContinuousCoalescibleChunk(event: ANetStreamEvent): event is ContinuousCoalescibleChunk {
+function isContinuousCoalescibleChunk(event: ANetOneStreamEvent): event is ContinuousCoalescibleChunk {
   return (
     event.type === "agent_thought_chunk" ||
-    (event.type === "agent_message_chunk" && !event.anetTimeline)
+    (event.type === "agent_message_chunk" && !event.anetOneTimeline)
   );
 }
 
-function isContinuousCoalescibleState(event: ANetStreamEvent): event is ContinuousCoalescibleState {
+function isContinuousCoalescibleState(event: ANetOneStreamEvent): event is ContinuousCoalescibleState {
   if (event.type === "usage_update") {
     return true;
   }
@@ -66,12 +66,16 @@ function getContinuousChunkMergeKey(event: ContinuousCoalescibleChunk): string {
     event.taskId,
     event.traceId,
     normalizeChunkParentToolUseId(event),
-    event.type === "agent_message_chunk" ? (event.messageId ?? "") : "",
+    event.type === "agent_message_chunk" ? event.messageId ?? "" : "",
   ].join(CONTINUOUS_CHUNK_KEY_SEPARATOR);
 }
 
 function getContinuousStateMergeKey(event: ContinuousCoalescibleState): string {
-  return [event.type, event.taskId, event.traceId].join(CONTINUOUS_CHUNK_KEY_SEPARATOR);
+  return [
+    event.type,
+    event.taskId,
+    event.traceId,
+  ].join(CONTINUOUS_CHUNK_KEY_SEPARATOR);
 }
 
 function mergeContinuousChunks(
@@ -85,7 +89,7 @@ function mergeContinuousChunks(
 }
 
 export function createContinuousStreamCoalescer(params: {
-  emit: (event: ANetStreamEvent) => void;
+  emit: (event: ANetOneStreamEvent) => void;
   flushDelayMs?: number;
   maxChars?: number;
   maxEvents?: number;
@@ -164,7 +168,7 @@ export function createContinuousStreamCoalescer(params: {
   }
 
   return {
-    accept(event: ANetStreamEvent): void {
+    accept(event: ANetOneStreamEvent): void {
       if (disposed) {
         return;
       }

@@ -1,4 +1,4 @@
-import { PlatformChannels, type WebRemoteControlStatus } from "@anet/shared";
+import { PlatformChannels, type WebRemoteControlStatus } from "@anet-one/shared";
 
 interface WebRemoteControlStatusEventTarget {
   isDestroyed(): boolean;
@@ -12,7 +12,11 @@ export function sendWebRemoteControlStatusChangedToWindow(
   targetWindow: WebRemoteControlStatusEventTarget | null | undefined,
   status: WebRemoteControlStatus,
 ): void {
-  if (!targetWindow || targetWindow.isDestroyed() || targetWindow.webContents.isDestroyed()) {
+  if (
+    !targetWindow ||
+    targetWindow.isDestroyed() ||
+    targetWindow.webContents.isDestroyed()
+  ) {
     return;
   }
 

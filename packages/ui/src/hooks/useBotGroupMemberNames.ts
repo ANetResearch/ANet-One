@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import type { BotContextState } from "@anet/shared";
+import type { BotContextState } from "@anet-one/shared";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 

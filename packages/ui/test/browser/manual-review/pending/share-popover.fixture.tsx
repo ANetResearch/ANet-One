@@ -1,6 +1,6 @@
 import { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ANetIntlProvider, useANetIntl } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider, useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ConversationShareMenu } from "@/ConversationShareMenu.js";
 import { ConversationSharePopover } from "@/conversation-share-interaction/ConversationSharePopover.js";
@@ -13,22 +13,22 @@ import {
   useConversationShareSelectionStore,
   DEFAULT_CONVERSATION_SHARE_DOCK_STATE,
 } from "@/store/conversationShareSelectionStore.js";
-import { aggregateConversationShareBlockingIssues } from "@/v4/conversationSharePreflightCache.js";
+import { aggregateConversationShareBlockingIssues } from "@/conversation-share-interaction/conversationSharePreflightCache.js";
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const items = Array.from({ length: Number(params.get("items") ?? 9) }, (_, i) => ({
   key: String(i),
   rowId: i + 1,
   unitIndex: i,
   userPreview: i === 0 ? "hello" : `你好，第 ${i + 1} 轮`,
   assistantPreview:
-    "Hello! I'm ANet, your coding assistant. I can help you explore the repository, understand the implementation, and improve the sharing experience.",
+    "Hello! I'm ANet One, your coding assistant. I can help you explore the repository, understand the implementation, and improve the sharing experience.",
   isRunning: params.has("running") || i === 8,
 }));
 function Fixture() {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [sessionId, setSessionId] = useState("a");
   const [inspected, setInspected] = useState(0);
   const [checking, setChecking] = useState(false);
@@ -283,9 +283,9 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
+  <ANetOneIntlProvider initialLocale={params.get("locale") === "en-US" ? "en-US" : "zh-CN"}>
     <TooltipProvider>
       <Fixture />
     </TooltipProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

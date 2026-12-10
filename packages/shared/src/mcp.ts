@@ -1,23 +1,23 @@
 /**
- * MCP (Model Context Protocol) types for ANet
+ * MCP (Model Context Protocol) types for ANet One
  * Based on the original Tauri implementation
  */
 
 import type { SettingsDirectoryLocation } from "./settings-source.js";
-import type { McpServerFailureKind, WorkspaceMcpTrustReview } from "./anet-protocol/index.js";
+import type { McpServerFailureKind, WorkspaceMcpTrustReview } from "./anet-one-protocol/index.js";
 
 // CUA official plugin 身份常量（port 自 feat；UI 设置面板 + bootstrap 复用以避免字面量漂移）。
-export const ANET_CUA_OFFICIAL_PLUGIN_ID = "computer-use@anet-plugins-official";
-// CUA server 身份串（port 自 feat mcp.ts）：server key = 模型可见工具前缀段（刻意不带 anet-）；
+export const ANET_ONE_CUA_OFFICIAL_PLUGIN_ID = "computer-use@anet-one-plugins-official";
+// CUA server 身份串（port 自 feat mcp.ts）：server key = 模型可见工具前缀段（刻意不带 anet-one-）；
 // namespace name = official plugin 运行时命名空间 plugin:<pluginId>:<serverKey>。
-export const ANET_CUA_OFFICIAL_MCP_NAMESPACE_NAME = "plugin:computer-use:computer-use";
+export const ANET_ONE_CUA_OFFICIAL_MCP_NAMESPACE_NAME = "plugin:computer-use:computer-use";
 // 插件身份 env key：resolver（adapters/src/plugins/mcp.ts）权威写入 loaded.id，manifest/user env 不可覆盖。
-// bootstrap + cli/plugin-host-command.ts 复用此常量识别 official anet-cua plugin server，避免字面量漂移。
-export const ANET_PLUGIN_ID_ENV_KEY = "ANET_PLUGIN_ID";
+// bootstrap + cli/plugin-host-command.ts 复用此常量识别 official anet-one-cua plugin server，避免字面量漂移。
+export const ANET_ONE_PLUGIN_ID_ENV_KEY = "ANET_ONE_PLUGIN_ID";
 
 export type McpSource =
   | "mcp"
-  | "anetagentmcp"
+  | "anetoneagentmcp"
   | "claudeclimcp"
   | "geminiclimcp"
   | "codexclimcp"
@@ -35,7 +35,7 @@ export interface McpServerConfig {
   env?: Record<string, string>; // stdio server environment variables
   environment?: Record<string, string>; // 兼容导入配置；执行时统一为 env
   headers?: Record<string, string>; // HTTP/SSE server request headers
-  http_headers?: Record<string, string>; // 兼容旧配置字段，上游遗留的 MCP 配置会把鉴权头写在这里
+  http_headers?: Record<string, string>; // 兼容旧配置字段，早期版本的内置 MCP 配置会把鉴权头写在这里
   oauth?: McpOAuthConfig; // HTTP/SSE OAuth 机器凭据配置
   // Linear specific fields
   apiKey?: string;
@@ -120,14 +120,14 @@ export interface McpConfig {
   mcp: {
     mcpServers: Record<string, McpServerConfig>;
   };
-  anetagentmcp: CliMcpConfig;
+  anetoneagentmcp: CliMcpConfig;
   claudeclimcp: CliMcpConfig;
   geminiclimcp: CliMcpConfig;
   codexclimcp: CliMcpConfig;
   opencodemcp: CliMcpConfig;
 }
 
-export interface ANetMcpServer {
+export interface ANetOneMcpServer {
   id: string;
   name: string;
   config: McpServerConfig;
@@ -137,7 +137,6 @@ export interface ANetMcpServer {
   lastConnected?: Date;
   error?: string;
   failureKind?: McpServerFailureKind;
-  serverRequestId?: string;
   toolCount?: number;
   workspaceTrust?: WorkspaceMcpTrustReview;
   authorization?: {
@@ -181,7 +180,7 @@ export interface McpTestResult {
   response_time?: number;
 }
 
-export type ANetAgentMcpServer = { scope?: "user" | "workspace" } & (
+export type ANetOneAgentMcpServer = { scope?: "user" | "workspace" } & (
   | {
       name: string;
       command: string;
@@ -231,12 +230,12 @@ export function getMcpServerRequestHeaders(
   return config.headers ?? config.http_headers;
 }
 
-// anet-cua MCP server 识别的单一事实源。desktop 产品 broker resolver（@anet/services 的
-// mcpBrokerInjection）与 CLI bootstrap（apps/anet-cli 的 mcp-config）两条注入入口必须用
+// anet-one-cua MCP server 识别的单一事实源。desktop 产品 broker resolver（@anet-one/services 的
+// mcpBrokerInjection）与 CLI bootstrap（apps/anet-one-cli 的 mcp-config）两条注入入口必须用
 // 完全一致的判定；否则同一 MCP 配置在不同入口行为不同，可能漏注入 product broker，让
 // Python/uvx 自己持有 macOS TCC 权限（违反 fail-closed 边界）。改这里即同时改两条链路。
-function anetCuaArgLeaf(value: string): string {
-  // 先去掉结尾的路径分隔符再取叶子：`.../anet-cua/` 直接 split 会得到空串叶子 → 漏判 → fail-open。
+function anetOneCuaArgLeaf(value: string): string {
+  // 先去掉结尾的路径分隔符再取叶子：`.../anet-one-cua/` 直接 split 会得到空串叶子 → 漏判 → fail-open。
   return (
     value
       .replace(/[\\/]+$/, "")
@@ -245,38 +244,38 @@ function anetCuaArgLeaf(value: string): string {
   );
 }
 
-// 单个候选串是否为 anet-cua 的包规格。PyPI 视 `_`/`-` 等价，故先把下划线归一成短横（anet_cua →
-// anet-cua）；覆盖 uv/npm 的 `@version`、pip 的 `==version`、extras `[...]`、git 的 `.git`/`.git@`，
-// 以及 `python -m anet_cua.server` 这种点号子模块（`anet-cua.<submodule>`）。fail-closed 边界宁可
-// 过判也不漏判；仍不会误判 `anet-cua-proxy`（短横续接，不以 `.`/`@`/`[`/`==` 边界续接）。
-function matchesANetCuaSpec(candidate: string): boolean {
+// 单个候选串是否为 anet-one-cua 的包规格。PyPI 视 `_`/`-` 等价，故先把下划线归一成短横（anet_one_cua →
+// anet-one-cua）；覆盖 uv/npm 的 `@version`、pip 的 `==version`、extras `[...]`、git 的 `.git`/`.git@`，
+// 以及 `python -m anet_one_cua.server` 这种点号子模块（`anet-one-cua.<submodule>`）。fail-closed 边界宁可
+// 过判也不漏判；仍不会误判 `anet-one-cua-proxy`（短横续接，不以 `.`/`@`/`[`/`==` 边界续接）。
+function matchesANetOneCuaSpec(candidate: string): boolean {
   const c = candidate.replace(/_/g, "-");
   return (
-    c === "anet-cua" ||
-    c.startsWith("anet-cua[") ||
-    c.startsWith("anet-cua@") ||
-    c.startsWith("anet-cua==") ||
-    // `.` 分支同时覆盖 `anet-cua.git` / `anet-cua.git@v1` 与 `anet-cua.server` 等 python 子模块。
-    c.startsWith("anet-cua.")
+    c === "anet-one-cua" ||
+    c.startsWith("anet-one-cua[") ||
+    c.startsWith("anet-one-cua@") ||
+    c.startsWith("anet-one-cua==") ||
+    // `.` 分支同时覆盖 `anet-one-cua.git` / `anet-one-cua.git@v1` 与 `anet-one-cua.server` 等 python 子模块。
+    c.startsWith("anet-one-cua.")
   );
 }
 
 /**
- * MCP server 的 command 是否指向 anet-cua。用与 args 相同的包规格判定（并比对路径叶子），
- * 覆盖 `command: "anet-cua"`、`/opt/bin/anet-cua`，以及把包规格直接当 command 的写法
- * （`anet-cua@1.2.3` 等）。对 fail-closed 边界宁可过判也不漏判。
+ * MCP server 的 command 是否指向 anet-one-cua。用与 args 相同的包规格判定（并比对路径叶子），
+ * 覆盖 `command: "anet-one-cua"`、`/opt/bin/anet-one-cua`，以及把包规格直接当 command 的写法
+ * （`anet-one-cua@1.2.3` 等）。对 fail-closed 边界宁可过判也不漏判。
  */
-export function isANetCuaMcpCommand(command: string): boolean {
-  return matchesANetCuaSpec(command) || matchesANetCuaSpec(anetCuaArgLeaf(command));
+export function isANetOneCuaMcpCommand(command: string): boolean {
+  return matchesANetOneCuaSpec(command) || matchesANetOneCuaSpec(anetOneCuaArgLeaf(command));
 }
 
 /**
- * 单个 arg 是否为 anet-cua 的包规格。覆盖 `anet-cua`、`anet-cua[macos]`、`anet-cua@1.2.3`、
- * `anet-cua==1.2.3`、`anet_cua`，以及 git / 本地路径形态（`.../anet-cua`、`anet-cua.git`、
- * `git+https://.../anet-cua.git@v1`）。同时比对原始值与路径叶子，覆盖 `--from <path>`、`--from <git-url>`。
+ * 单个 arg 是否为 anet-one-cua 的包规格。覆盖 `anet-one-cua`、`anet-one-cua[macos]`、`anet-one-cua@1.2.3`、
+ * `anet-one-cua==1.2.3`、`anet_one_cua`，以及 git / 本地路径形态（`.../anet-one-cua`、`anet-one-cua.git`、
+ * `git+https://.../anet-one-cua.git@v1`）。同时比对原始值与路径叶子，覆盖 `--from <path>`、`--from <git-url>`。
  */
-export function isANetCuaMcpPackageArg(value: string): boolean {
-  return matchesANetCuaSpec(value) || matchesANetCuaSpec(anetCuaArgLeaf(value));
+export function isANetOneCuaMcpPackageArg(value: string): boolean {
+  return matchesANetOneCuaSpec(value) || matchesANetOneCuaSpec(anetOneCuaArgLeaf(value));
 }
 
 /** 审核摘要与 Host DTO 共用 Windows 命令归一化，避免批准 cmd /c 后执行 npx 被误拒绝。 */
@@ -297,11 +296,11 @@ export function normalizeMcpStdioCommand(command: string, args: string[] = []) {
   return { command, args };
 }
 
-export function convertToANetAgentMcpServer(
+export function convertToANetOneAgentMcpServer(
   name: string,
   config: McpServerConfig,
   scope?: "user" | "workspace",
-): ANetAgentMcpServer | null {
+): ANetOneAgentMcpServer | null {
   let inferredType = config.type;
   if (!inferredType) {
     if (config.command) inferredType = "stdio";

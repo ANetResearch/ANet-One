@@ -8,28 +8,31 @@ import {
   Root,
   GlobalDatabaseStartupLoading,
   UpdateStatusWindowRoot,
-  ANetIntlProvider,
+  ANetOneIntlProvider,
+  getRemoteWorkspaceSession,
   registerBaseWorkspaceServices,
   registerRemoteWorkspaceSession,
+  unregisterRemoteWorkspaceSession,
   createRemoteWorkspaceDisconnectedError,
-  installDocumentHiddenMotionPause,
   playTaskNotificationSound,
   setStreamClientId,
   setReactErrorArmsReporter,
-} from "@anet/ui";
-import "@anet/ui/styles.css";
-import { connectViaMessagePort, createMessagePortServiceConnection } from "@anet/client";
+} from "@anet-one/ui";
+import "@anet-one/ui/styles.css";
+import { connectViaMessagePort, createMessagePortServiceConnection } from "@anet-one/client";
 import {
   InternalChannels,
+  DesktopCommandIds,
   databaseStartupStateSchema,
   type DatabaseStartupControl,
   parseLaunchMarks,
   LAUNCH_MARKS_QUERY_KEY,
   type LaunchMarks,
   DEFAULT_LOCALE,
-} from "@anet/shared";
-import type { Locale } from "@anet/shared";
-import type { IServiceAccessor } from "@anet/services";
+  isLocale,
+} from "@anet-one/shared";
+import type { Locale } from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
 import { createDesktopPlatform } from "./desktopPlatform.js";
 import { startPerformanceTimelineCleanup } from "./performanceTimelineCleanup.js";
 import { initializeDesktopUserActionTrace } from "./userActionTraceBootstrap.js";
@@ -38,11 +41,12 @@ import { handleSourceSettingsServicePortMessage } from "./sourceSettingsServiceP
 import {
   notifyRemoteWorkspaceServicePortReady,
   parseRemoteWorkspaceServicePortMessage,
+  parseRemoteWorkspaceServicePortReleasedMessage,
   type RemoteWorkspaceServicePortRegistration,
 } from "./remoteWorkspaceServicePortBridge.js";
 
 type DesktopRendererImportMetaEnv = {
-  VITE_ANET_E2E_STORE_BRIDGE?: string;
+  VITE_ANET_ONE_E2E_STORE_BRIDGE?: string;
 };
 
 startPerformanceTimelineCleanup();
@@ -54,50 +58,50 @@ const launchMarks: LaunchMarks | null = parseLaunchMarks(
 );
 (
   window as Window & {
-    __ANET_RENDERER_START__?: number;
-    __ANET_LAUNCH_MARKS__?: LaunchMarks | null;
+    __ANET_ONE_RENDERER_START__?: number;
+    __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null;
   }
-).__ANET_RENDERER_START__ = rendererStartedAt;
-(window as Window & { __ANET_LAUNCH_MARKS__?: LaunchMarks | null }).__ANET_LAUNCH_MARKS__ =
+).__ANET_ONE_RENDERER_START__ = rendererStartedAt;
+(window as Window & { __ANET_ONE_LAUNCH_MARKS__?: LaunchMarks | null }).__ANET_ONE_LAUNCH_MARKS__ =
   launchMarks;
 registerE2EStoreBridgesIfEnabled();
 
 function registerE2EStoreBridgesIfEnabled() {
   const env = ((import.meta as ImportMeta & { env?: DesktopRendererImportMetaEnv }).env ??
     {}) as DesktopRendererImportMetaEnv;
-  if (env.VITE_ANET_E2E_STORE_BRIDGE !== "1") {
+  if (env.VITE_ANET_ONE_E2E_STORE_BRIDGE !== "1") {
     return;
   }
 
-  void import("@anet/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
+  void import("@anet-one/ui/e2e-store-bridge").then(({ registerE2EStoreBridges }) => {
     registerE2EStoreBridges();
   });
 }
 
-// 初始化主题：默认深色，后续由 useTheme hook 接管
+// 初始化主题：默认深色主题，后续由 useTheme hook 接管
 {
-  const saved = localStorage.getItem("anet-theme") || "anet-dark";
+  const saved = localStorage.getItem("anet-one-theme") || "zai-dark";
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"
-      : saved === "dark" || saved === "anet-dark"
+      : saved === "dark" || saved === "zai-dark"
         ? "dark"
         : "light";
   const appliedTheme =
     saved === "system"
       ? resolved === "dark"
-        ? "anet-dark"
-        : "anet-light"
+        ? "zai-dark"
+        : "zai-light"
       : saved === "dark"
-        ? "anet-dark"
+        ? "zai-dark"
         : saved === "light"
-          ? "anet-light"
+          ? "zai-light"
           : saved;
   if (resolved === "dark") document.documentElement.classList.add("dark");
-  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
-  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
+  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
+  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
 }
 
 const isMacDesktop = navigator.userAgent.includes("Mac");
@@ -115,9 +119,9 @@ document.documentElement.classList.toggle("platform-linux-desktop", isLinuxDeskt
 const isLocalDevelopmentRuntime =
   (
     globalThis as typeof globalThis & {
-      __ANET_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
+      __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__?: boolean;
     }
-  ).__ANET_LOCAL_DEVELOPMENT_RUNTIME__ === true;
+  ).__ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__ === true;
 
 function readBooleanFlag(name: string, defaultValue: boolean): boolean {
   const value = new URLSearchParams(window.location.search).get(name);
@@ -136,15 +140,22 @@ const initialWorkspaceAbsPath = readStringFlag("initialWorkspacePath");
 const initialWorkspacePurpose = readStringFlag("initialWorkspacePurpose");
 const unavailableWorkspacePath = readStringFlag("unavailableWorkspacePath");
 const windowKind = readStringFlag("windowKind");
+// 在线服务是否已配置由 Main 按产品配置判断后写入窗口地址；缺省按未配置处理。
+const conversationShareAvailable = readBooleanFlag("conversationShare", false);
+const webRemoteControlFeatureEnabled = readBooleanFlag("webRemoteControl", false);
 const initialLocaleFlag = readStringFlag("locale");
-const initialLocale: Locale =
-  initialLocaleFlag === "zh-CN" || initialLocaleFlag === "en-US"
-    ? initialLocaleFlag
-    : DEFAULT_LOCALE;
+const initialLocale: Locale = isLocale(initialLocaleFlag) ? initialLocaleFlag : DEFAULT_LOCALE;
 let baseServicesForRemoteSessions: IServiceAccessor | null = null;
 const pendingRemoteWorkspaceServicePorts: RemoteWorkspaceServicePortRegistration[] = [];
+// 登记对象 → attachment：释放通知只作用于当时那次登记；用 WeakMap 随 session 注销自动回收。
+const remoteSessionAttachmentIds = new WeakMap<object, string>();
 
-const desktopPlatform = createDesktopPlatform({ isLocalDevelopmentRuntime });
+const desktopPlatform = createDesktopPlatform({
+  isLocalDevelopmentRuntime,
+  conversationShareAvailable,
+});
+const restartAfterCrash = () =>
+  desktopPlatform.executeDesktopCommand(DesktopCommandIds.RestartAfterCrash);
 initializeDesktopLocalTtft(desktopPlatform);
 initializeDesktopUserActionTrace({
   platform: desktopPlatform,
@@ -160,8 +171,6 @@ initializeDesktopUserActionTrace({
  */
 // 之前用匿名函数注册 addEventListener("message")，reload/HMR 时会重复注册，
 // 导致多次 createRoot 在同一 DOM 节点上挂载。用 flag 防止重复初始化。
-// 窗口 hidden 时禁用 CSS 动画，避免 DocumentTimeline 持有已卸载的 DOM 子树。
-installDocumentHiddenMotionPause();
 let appInitialized = false;
 const databaseStartupAdmission = new DatabaseStartupAdmission();
 const appRoot =
@@ -170,8 +179,13 @@ const sendStartupControl = (control: DatabaseStartupControl) =>
   window.postMessage({ type: InternalChannels.DatabaseStartupControl, control }, "*");
 function renderDatabaseStartup(): void {
   appRoot?.render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
-      <ANetIntlProvider
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
+      <ANetOneIntlProvider
         initialLocale={initialLocaleFlag ? initialLocale : undefined}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
       >
@@ -186,9 +200,10 @@ function renderDatabaseStartup(): void {
               });
           }}
           onCopy={(details) => navigator.clipboard.writeText(details)}
+          onExportLogs={() => desktopPlatform.exportLogs()}
           onExit={() => sendStartupControl({ action: "exit" })}
         />
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </AppErrorBoundary>,
   );
 }
@@ -230,7 +245,7 @@ function registerRemoteWorkspaceServicePort(params: RemoteWorkspaceServicePortRe
     targetKind: params.target.kind,
     sourceServerId: params.sourceServerId,
   });
-  registerRemoteWorkspaceSession({
+  const session = {
     sessionId: params.sessionId,
     ...(params.sourceServerId ? { sourceServerId: params.sourceServerId } : {}),
     ...(params.workspacePath ? { workspacePath: params.workspacePath } : {}),
@@ -238,12 +253,22 @@ function registerRemoteWorkspaceServicePort(params: RemoteWorkspaceServicePortRe
     ...(params.workspacePurpose ? { workspacePurpose: params.workspacePurpose } : {}),
     target: params.target,
     services,
-    dispose: (reason) =>
+    dispose: (reason?: Error) =>
       remoteConnection.dispose(reason ?? createRemoteWorkspaceDisconnectedError()),
-  });
+  };
+  remoteSessionAttachmentIds.set(session, params.attachmentId);
+  registerRemoteWorkspaceSession(session);
   // canonical workspace bind 会换代 remote-scoped port。
   // 只有 store 已注册新 services 后才能确认 ready，bind IPC 返回后的调用方才可重新读取并使用新代 services。
   notifyRemoteWorkspaceServicePortReady(params);
+}
+
+function releaseRemoteWorkspaceServicePort(params: { attachmentId: string; sessionId: string }) {
+  const session = getRemoteWorkspaceSession(params.sessionId);
+  // 只释放通知所指的那次登记；同一 session 已被后续 attachment 覆盖时不受影响。
+  if (session && remoteSessionAttachmentIds.get(session) === params.attachmentId) {
+    unregisterRemoteWorkspaceSession(params.sessionId);
+  }
 }
 
 function flushPendingRemoteWorkspaceServicePorts(): void {
@@ -260,11 +285,11 @@ function flushPendingRemoteWorkspaceServicePorts(): void {
 function StartupReadyNotifier() {
   useEffect(() => {
     // T5:React 首次 commit。供启动分阶段耗时计算 react_commit 段。
-    (window as Window & { __ANET_REACT_COMMIT_AT__?: number }).__ANET_REACT_COMMIT_AT__ =
+    (window as Window & { __ANET_ONE_REACT_COMMIT_AT__?: number }).__ANET_ONE_REACT_COMMIT_AT__ =
       Date.now();
     // HTML 启动壳的弹出动画结束时，React 首屏可能还没 commit，直接移除壳会露出空白。
     // 这里在 React commit 后通知 index.html，再由启动壳统一判断动画和 React ready 两个条件后退场。
-    window.dispatchEvent(new Event("anet-react-startup-ready"));
+    window.dispatchEvent(new Event("anet-one-react-startup-ready"));
   }, []);
 
   return null;
@@ -302,6 +327,12 @@ function handleServicePortMessage(event: MessageEvent): void {
     return;
   }
 
+  const releasedRemoteWorkspacePort = parseRemoteWorkspaceServicePortReleasedMessage(event);
+  if (releasedRemoteWorkspacePort) {
+    releaseRemoteWorkspaceServicePort(releasedRemoteWorkspacePort);
+    return;
+  }
+
   if (
     event.source !== window ||
     event.data?.type !== InternalChannels.ServicePort ||
@@ -319,6 +350,10 @@ function initializeBusinessRoot(port: MessagePort): void {
   const services = connectViaMessagePort(port, {
     sourceServerManagementService: true,
     deviceSyncStateService: true,
+    managedWorktreeService: true,
+    managedWorktreeInventoryService: true,
+    // 扩展门面只在桌面本机 Host 注册（docs/plugins/extension-host.md）。
+    extensionsService: true,
   });
   baseServicesForRemoteSessions = services;
   registerBaseWorkspaceServices(services);
@@ -334,8 +369,13 @@ function initializeBusinessRoot(port: MessagePort): void {
   setReactErrorArmsReporter(desktopPlatform);
 
   appRoot?.render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
-      <ANetIntlProvider
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
+      <ANetOneIntlProvider
         settingService={settingService}
         broadcastService={services.broadcastService}
         resolveSystemLocale={desktopPlatform.getSystemLocale}
@@ -355,8 +395,9 @@ function initializeBusinessRoot(port: MessagePort): void {
             initialWorkspacePurpose === "conversation" ? "conversation" : "project"
           }
           unavailableWorkspacePath={unavailableWorkspacePath}
+          webRemoteControlFeatureEnabled={webRemoteControlFeatureEnabled}
         />
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </AppErrorBoundary>,
   );
 }
@@ -369,7 +410,12 @@ if (windowKind !== "update-status") {
 
 if (windowKind === "update-status") {
   createRoot(document.getElementById("root")!).render(
-    <AppErrorBoundary isDesktop isMacDesktop={isMacDesktop} isWindowsDesktop={isWindowsDesktop}>
+    <AppErrorBoundary
+      isDesktop
+      isMacDesktop={isMacDesktop}
+      isWindowsDesktop={isWindowsDesktop}
+      onRestart={restartAfterCrash}
+    >
       <StartupReadyNotifier />
       <UpdateStatusWindowRoot
         platform={desktopPlatform}

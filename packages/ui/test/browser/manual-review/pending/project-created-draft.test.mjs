@@ -7,7 +7,7 @@ import { chromium } from "playwright-core";
 // PCD01/02：真实 Dev App 创建项目并核对草稿头部，不替换组件、服务或导航，不发送 prompt。
 test("PCD: newly created projects select only the active draft", { timeout: 120_000 }, async () => {
   const browser = await chromium.connectOverCDP(
-    process.env.ANET_E2E_CDP_URL ?? "http://localhost:9229",
+    process.env.ANET_ONE_E2E_CDP_URL ?? "http://localhost:9229",
   );
   const page = browser
     .contexts()[0]
@@ -16,7 +16,7 @@ test("PCD: newly created projects select only the active draft", { timeout: 120_
   assert.ok(page, "需要运行中的 Dev App");
   page.setDefaultTimeout(10_000);
   const artifacts =
-    process.env.ANET_E2E_ARTIFACT_DIR ??
+    process.env.ANET_ONE_E2E_ARTIFACT_DIR ??
     fileURLToPath(
       new URL("../../../../../desktop/.e2e-artifacts/project-created-draft/", import.meta.url),
     );
@@ -47,9 +47,20 @@ test("PCD: newly created projects select only the active draft", { timeout: 120_
     await page.getByTestId("virtual-project-new-task").focus();
     await page.keyboard.press("Enter");
     await page.locator('[data-session-id="draft"]').first().waitFor();
+    // 原项目本来就可能是 draft；等未归类草稿归属生效，避免把正文输入即将离开的旧草稿。
+    await page.waitForFunction(() => {
+      const tabs = window.__anetOneTabStoreE2E?.getState();
+      const path = tabs?.activeWorkspacePath;
+      const draft =
+        path &&
+        window.__anetOneSessionStoreE2E
+          ?.getState()
+          .getWorkspaceState(path, tabs.activeWorkspaceIdentity ?? undefined);
+      return Boolean(draft && draft.activeTaskId === null && draft.draftProjectId === null);
+    });
     for (const theme of ["light", "dark"]) {
       await page.locator("html").evaluate((element, value) => {
-        element.className = `${value} theme-anet-${value}`;
+        element.className = `${value} theme-zai-${value}`;
       }, theme);
       for (const entry of ["sidebar", "composer"]) {
         const name = `E2E_PCD_${theme}_${entry}_${Date.now()}`;
@@ -64,6 +75,9 @@ test("PCD: newly created projects select only the active draft", { timeout: 120_
             mimeType: "text/plain",
             buffer: Buffer.from("preserved attachment"),
           });
+        // 在项目交接前核对输入，区分旧草稿导航与项目创建导致的正文丢失。
+        assert.equal(await input.textContent(), draftText, "创建项目前正文必须完整");
+        evidence.push({ theme, entry, phase: "before-create", text: await input.textContent() });
         await create(entry, name);
         await page.getByTestId("composer-workspace-trigger").filter({ hasText: name }).waitFor();
         assert.ok(await page.locator('[data-session-id="draft"]').first().isVisible());
@@ -91,6 +105,16 @@ test("PCD: newly created projects select only the active draft", { timeout: 120_
     await create("sidebar", `E2E_PCD_existing_${Date.now()}`);
     assert.ok(await pane.isVisible(), "创建项目不能离开已有会话");
     evidence.push({ existingSessionRetained: true });
+  } catch (error) {
+    await page.screenshot({ path: `${artifacts}/PCD-failure.png` }).catch(() => {});
+    evidence.push({
+      error: String(error),
+      text: await page
+        .getByTestId("v4-composer-input")
+        .textContent()
+        .catch(() => null),
+    });
+    throw error;
   } finally {
     await writeFile(
       `${artifacts}/evidence.json`,

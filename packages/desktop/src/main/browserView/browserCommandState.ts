@@ -1,4 +1,4 @@
-import type { BrowserPageState } from "@anet/shared";
+import type { BrowserPageState } from "@anet-one/shared";
 import type { ControlledViewWebContents } from "./browserCommandTypes.js";
 
 /**
@@ -70,5 +70,22 @@ function safe<T>(fn: () => T, fallback: T): T {
     return fn();
   } catch {
     return fallback;
+  }
+}
+
+/** Browser response meta 会进入模型轨迹和调试日志；只保留 origin/path，绝不携带 credential/query/hash。 */
+export function sanitizeBrowserMetaUrl(value: string): string | undefined {
+  if (!value) return undefined;
+  try {
+    const url = new URL(value);
+    url.username = "";
+    url.password = "";
+    url.search = "";
+    url.hash = "";
+    const sanitized = url.toString();
+    return url.pathname === "/" ? sanitized.slice(0, -1) : sanitized;
+  } catch {
+    // about:blank 等合法 opaque URL 也可由 URL 解析；无法解析的页面内部串不应进入 meta。
+    return undefined;
   }
 }

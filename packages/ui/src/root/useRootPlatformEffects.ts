@@ -1,9 +1,9 @@
 /* oxlint-disable eslint(max-lines) -- 平台事件和分享导入共用同一生命周期。 */
 import { getConversationShareErrorDetails } from "@/lib/conversationShareError.js";
 import { useEffect, useRef, useState } from "react";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import type { CreateTaskOptions } from "@/app-shell/types.js";
-import type { IPlatformService, ANetTaskClientMode } from "@anet/shared";
+import type { IPlatformService, ANetOneTaskClientMode } from "@anet-one/shared";
 import { readV4ComposerDraft, V4_DRAFT_SCOPE_ROOT } from "@/v4/composer/composerDraftStore.js";
 import { readComposerWorkspaceScope } from "@/v4/composer/composerDraftStore.js";
 import { useComposerClientNamespace } from "@/hooks/useServices.js";
@@ -47,6 +47,7 @@ export function useRootPlatformEffects({
   allowOpenWorkspace = true,
   isDesktop,
   locale,
+  localeResolved = true,
   tabs,
   activeWorkspacePath,
   activeWorkspaceIdentity,
@@ -55,20 +56,20 @@ export function useRootPlatformEffects({
   webRemoteControlFeatureEnabled = false,
   hasCompletedFullTabRestore = true,
   intl,
-  isRestoringOAuthSession,
+  isProviderStartupPending,
 }: {
   initialWorkspaceAbsPath?: string;
   initialWorkspaceIdentity?: string;
-  initialWorkspacePurpose?: import("@anet/shared").WorkspacePurpose;
+  initialWorkspacePurpose?: import("@anet-one/shared").WorkspacePurpose;
   initialTaskId?: string;
   initialTaskDraft?: CreateTaskOptions;
-  clientMode?: ANetTaskClientMode;
+  clientMode?: ANetOneTaskClientMode;
   canBootstrapInitialWorkspace?: boolean;
   addTab: (
     workspacePath: string,
     options?: {
       workspaceIdentity?: string;
-      workspacePurpose?: import("@anet/shared").WorkspacePurpose;
+      workspacePurpose?: import("@anet-one/shared").WorkspacePurpose;
     },
   ) => void;
   setIsBootstrappingInitialWorkspace: (value: boolean) => void;
@@ -85,7 +86,9 @@ export function useRootPlatformEffects({
   setWorkspaceActionError: (message: string | null) => void;
   allowOpenWorkspace?: boolean;
   isDesktop?: boolean;
-  locale: ReturnType<typeof import("@/i18n/IntlProvider.js").useANetIntl>["locale"];
+  locale: ReturnType<typeof import("@/i18n/IntlProvider.js").useANetOneIntl>["locale"];
+  /** IntlProvider 是否已从持久化设置确定语言；未确定前 locale 只是占位初值。 */
+  localeResolved?: boolean;
   tabs: WindowTabState[];
   activeWorkspacePath?: string | null;
   activeWorkspaceIdentity?: string | null;
@@ -93,8 +96,8 @@ export function useRootPlatformEffects({
   remoteWorkspaceErrorByWorkspaceKey?: Record<string, string>;
   webRemoteControlFeatureEnabled?: boolean;
   hasCompletedFullTabRestore?: boolean;
-  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useANetIntl>["intl"];
-  isRestoringOAuthSession: boolean;
+  intl: ReturnType<typeof import("@/i18n/IntlProvider.js").useANetOneIntl>["intl"];
+  isProviderStartupPending: boolean;
 }) {
   const didBootstrapInitialWorkspaceRef = useRef(false);
   const baseServices = useOptionalBaseWorkspaceServices();
@@ -107,8 +110,7 @@ export function useRootPlatformEffects({
   const importToastIdRef = useRef<number | null>(null);
 
   useEffect(() => {
-    // 启动时必须先判断 OAuth 本地会话，再恢复历史/初始 workspace。
-    // 如果这里抢先 addTab，未登录用户会先看到主界面，之后才被登录页覆盖。
+    // 启动时必须先完成 provider 启动检查，再恢复历史/初始 workspace。
     if (!canBootstrapInitialWorkspace || didBootstrapInitialWorkspaceRef.current) {
       return;
     }
@@ -165,7 +167,7 @@ export function useRootPlatformEffects({
           : undefined,
       );
       if (initialTaskId) {
-        useANetSessionStore
+        useANetOneSessionStore
           .getState()
           .setActiveTaskId(initialWorkspaceAbsPath, initialTaskId, initialWorkspaceIdentity);
       } else if (draftIntent || !isRendererReloadNavigation()) {
@@ -265,7 +267,7 @@ export function useRootPlatformEffects({
     const disposeNotificationClick = platform.onTaskNotificationClick((taskId: string) => {
       logger.info("[Root] onTaskNotificationClick:", taskId);
       // 遍历所有 workspace 找到 taskId 所属的 workspace，然后激活对应 tab 并切换任务
-      const workspaces = useANetSessionStore.getState().workspaces;
+      const workspaces = useANetOneSessionStore.getState().workspaces;
       for (const [workspacePath, workspaceState] of Object.entries(workspaces)) {
         const taskMeta = workspaceState.taskListCache?.find((task) => task.taskId === taskId);
         const hasTask = workspaceState.activeTaskId === taskId || Boolean(taskMeta);
@@ -278,7 +280,7 @@ export function useRootPlatformEffects({
             targetWorkspacePath,
             targetWorkspaceIdentity ? { workspaceIdentity: targetWorkspaceIdentity } : undefined,
           );
-          useANetSessionStore
+          useANetOneSessionStore
             .getState()
             .setActiveTaskId(targetWorkspacePath, taskId, targetWorkspaceIdentity);
           return;
@@ -354,7 +356,7 @@ export function useRootPlatformEffects({
     if (!pending || !baseServices || activeShareImportRef.current || importOperationRef.current) {
       return;
     }
-    if (isRestoringOAuthSession) {
+    if (isProviderStartupPending) {
       return;
     }
 
@@ -444,7 +446,7 @@ export function useRootPlatformEffects({
             workspacePurpose: "conversation",
           });
         }
-        const sessionStore = useANetSessionStore.getState();
+        const sessionStore = useANetOneSessionStore.getState();
         sessionStore.setActiveTaskId(
           result.workspacePath,
           result.sessionId,
@@ -556,7 +558,7 @@ export function useRootPlatformEffects({
     addTab,
     baseServices,
     intl,
-    isRestoringOAuthSession,
+    isProviderStartupPending,
     locale,
     shareImportRevision,
     composerClientNamespace,
@@ -628,6 +630,14 @@ export function useRootPlatformEffects({
     if (!isDesktop) {
       return;
     }
+    // 冷启动竞态修复：IntlProvider 读完 setting.json 之前，locale 只是占位初值（无本地偏好时按
+    // navigator 系统语言，中文系统即 zh-CN）。以前这里一挂载就把占位值推给 Main，Main 再广播给
+    // Host，导致 UI 选 ja/ru/ko 的用户冷启动后几秒内遥测、client/configs、
+    // getCustomerInfo 等请求带 X-Client-Language=zh-CN。Main 启动时已从 setting.json 同步拿到
+    // 真实语言，所以这里必须等语言确定后再同步，不能用占位值覆盖。
+    if (!localeResolved) {
+      return;
+    }
 
     let disposed = false;
 
@@ -644,7 +654,7 @@ export function useRootPlatformEffects({
     return () => {
       disposed = true;
     };
-  }, [isDesktop, locale, platform]);
+  }, [isDesktop, locale, localeResolved, platform]);
 
   const activeTabId = useTabStore((state: TabStoreState) => state.activeTabId);
   const activeTabCandidate = useTabStore((state: TabStoreState) =>
@@ -659,7 +669,7 @@ export function useRootPlatformEffects({
     const workspaceIdentity = activeTab?.workspaceIdentity;
     const syncActiveSession = (): void => {
       const nextSessionId = workspacePath
-        ? (useANetSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
+        ? (useANetOneSessionStore.getState().getWorkspaceState(workspacePath, workspaceIdentity)
             .activeTaskId ?? null)
         : null;
       if (nextSessionId === lastSyncedSessionIdRef.current) return;
@@ -667,6 +677,6 @@ export function useRootPlatformEffects({
       platform.syncActiveTaskSession(nextSessionId);
     };
     syncActiveSession();
-    return useANetSessionStore.subscribe(syncActiveSession);
+    return useANetOneSessionStore.subscribe(syncActiveSession);
   }, [activeTab, activeTabId, isDesktop, platform]);
 }

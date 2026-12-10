@@ -7,7 +7,7 @@ import {
   type DatabaseStartupState,
   type DatabaseMigrationFacts,
   type StartupDiskSummary,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 type Report = (
   phase: DatabaseStartupState["phase"],

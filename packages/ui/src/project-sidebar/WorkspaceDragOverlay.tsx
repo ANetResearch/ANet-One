@@ -1,5 +1,5 @@
 import { Cloud, Folder } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useSourceServerDisplayNames } from "@/hooks/useSourceServerDisplayNames.js";
 import { formatRemoteDeviceName } from "@/lib/remoteConnectionPresentation.js";
 import { getWorkspaceSourceServerId } from "@/conversation-workspace-target/sourceIdentity.js";
@@ -14,7 +14,7 @@ export function WorkspaceDragOverlay({
   width: number | null;
   sourceDisplayName?: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const names = useSourceServerDisplayNames();
   const sourceId = getWorkspaceSourceServerId(tab);
   const deviceName =

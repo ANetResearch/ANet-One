@@ -2,6 +2,7 @@ import { existsSync } from "node:fs";
 import { resolve } from "node:path";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { createServer, loadConfigFromFile } from "vite";
+import { resolveANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
 import { desktopRendererDependencyAliases } from "../vite.config";
 
 describe("desktop renderer Vite dependency aliases", () => {
@@ -32,46 +33,37 @@ describe("desktop renderer Vite dependency aliases", () => {
   // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
   const isWindows = process.platform === "win32";
 
-  (isWindows ? it.skip : it)("renderer env 里的服务端地址来自配置,未配置时为空", async () => {
-    // 本分发不内置服务端地址。这里验证两件事:未配置时注入空串(而不是某个默认域名),
-    // 以及配置了就按配置注入 —— 只验前者的话,把注入逻辑整个删掉测试也会通过。
-    vi.stubEnv("ANET_ENV", "test");
-    vi.stubEnv("ANET_BASE_URL", "");
-    const desktopRoot = resolve(import.meta.dirname, "..");
-    const configFile = resolve(desktopRoot, "vite.config.ts");
-    const result = await loadConfigFromFile(
-      {
-        command: "build",
-        mode: "production",
-        isPreview: false,
-        isSsrBuild: false,
-      },
-      configFile,
-      desktopRoot,
-      "silent",
-    );
+  (isWindows ? it.skip : it)(
+    "injects the selected ANet One endpoint origin into renderer env",
+    async () => {
+      vi.stubEnv("ANET_ONE_ENV", "test");
+      vi.stubEnv("ANET_ONE_BASE_URL", "");
+      const desktopRoot = resolve(import.meta.dirname, "..");
+      const configFile = resolve(desktopRoot, "vite.config.ts");
+      const result = await loadConfigFromFile(
+        {
+          command: "build",
+          mode: "production",
+          isPreview: false,
+          isSsrBuild: false,
+        },
+        configFile,
+        desktopRoot,
+        "silent",
+      );
 
-    expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ANET_BASE_URL": JSON.stringify(""),
-      "import.meta.env.VITE_ANET_ENDPOINT_ORIGIN": JSON.stringify(""),
-      __ANET_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
-    });
-
-    vi.stubEnv("ANET_BASE_URL", "https://relay.example");
-    const configured = await loadConfigFromFile(
-      { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
-      configFile,
-      desktopRoot,
-      "silent",
-    );
-    expect(configured?.config.define).toMatchObject({
-      "import.meta.env.VITE_ANET_BASE_URL": JSON.stringify("https://relay.example"),
-      "import.meta.env.VITE_ANET_ENDPOINT_ORIGIN": JSON.stringify("https://relay.example"),
-    });
-  });
+      // 未配置地址覆盖时，renderer 注入测试档位的默认控制面地址。
+      const testEndpointOrigin = resolveANetOneEndpointOrigin({ env: "test" });
+      expect(result?.config.define).toMatchObject({
+        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(testEndpointOrigin),
+        "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(testEndpointOrigin),
+        __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(false),
+      });
+    },
+  );
 
   it("marks non-production renderer builds as local development runtime", async () => {
-    vi.stubEnv("ANET_ENV", "production");
+    vi.stubEnv("ANET_ONE_ENV", "production");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -87,10 +79,10 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __ANET_ENV__: JSON.stringify("production"),
-      __ANET_PRODUCT_FLAVOR__: JSON.stringify("production"),
-      __ANET_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(true),
-      "import.meta.env.VITE_ANET_E2E_STORE_BRIDGE": JSON.stringify(""),
+      __ANET_ONE_ENV__: JSON.stringify("production"),
+      __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify("production"),
+      __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(true),
+      "import.meta.env.VITE_ANET_ONE_E2E_STORE_BRIDGE": JSON.stringify(""),
     });
   });
 
@@ -109,12 +101,14 @@ describe("desktop renderer Vite dependency aliases", () => {
       "silent",
     );
 
-    expect(result?.config.plugins?.some((plugin) => plugin.name === "anet:pdfjs-cmaps")).toBe(true);
+    expect(result?.config.plugins?.some((plugin) => plugin.name === "anet-one:pdfjs-cmaps")).toBe(
+      true,
+    );
   });
 
   it("injects the E2E store bridge only from the runner flag", async () => {
-    vi.stubEnv("ANET_ENV", "test");
-    vi.stubEnv("VITE_ANET_E2E_STORE_BRIDGE", "1");
+    vi.stubEnv("ANET_ONE_ENV", "test");
+    vi.stubEnv("VITE_ANET_ONE_E2E_STORE_BRIDGE", "1");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -130,15 +124,15 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __ANET_ENV__: JSON.stringify("test"),
-      __ANET_PRODUCT_FLAVOR__: JSON.stringify("preview"),
-      "import.meta.env.VITE_ANET_E2E_STORE_BRIDGE": JSON.stringify("1"),
+      __ANET_ONE_ENV__: JSON.stringify("test"),
+      __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify("preview"),
+      "import.meta.env.VITE_ANET_ONE_E2E_STORE_BRIDGE": JSON.stringify("1"),
     });
   });
 
-  it("ANET_PREVIEW_IDENTITY=1 让生产后端的 renderer 编译成 Preview 身份", async () => {
-    vi.stubEnv("ANET_ENV", "production");
-    vi.stubEnv("ANET_PREVIEW_IDENTITY", "1");
+  it("ANET_ONE_PREVIEW_IDENTITY=1 让生产后端的 renderer 编译成 Preview 身份", async () => {
+    vi.stubEnv("ANET_ONE_ENV", "production");
+    vi.stubEnv("ANET_ONE_PREVIEW_IDENTITY", "1");
     const desktopRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(desktopRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -154,8 +148,8 @@ describe("desktop renderer Vite dependency aliases", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      __ANET_ENV__: JSON.stringify("production"),
-      __ANET_PRODUCT_FLAVOR__: JSON.stringify("preview"),
+      __ANET_ONE_ENV__: JSON.stringify("production"),
+      __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify("preview"),
     });
   });
 });
@@ -171,12 +165,12 @@ describe("desktop React Scan development tools", () => {
       desktopRoot,
       "silent",
     );
-    return result?.config.plugins?.flat().find((plugin) => plugin?.name === "anet:react-scan");
+    return result?.config.plugins?.flat().find((plugin) => plugin?.name === "anet-one:react-scan");
   }
 
   it("serves Scan before React only in the main development entry", async () => {
-    vi.stubEnv("ANET_ENV", "production");
-    vi.stubEnv("ANET_REACT_SCAN", undefined);
+    vi.stubEnv("ANET_ONE_ENV", "production");
+    vi.stubEnv("ANET_ONE_REACT_SCAN", undefined);
     const plugin = await loadReactScanPlugin("serve", "development");
     expect(plugin).toBeDefined();
     const server = await createServer({
@@ -204,7 +198,7 @@ describe("desktop React Scan development tools", () => {
   });
 
   it("allows opting out of development instrumentation", async () => {
-    vi.stubEnv("ANET_REACT_SCAN", "0");
+    vi.stubEnv("ANET_ONE_REACT_SCAN", "0");
     expect(await loadReactScanPlugin("serve", "development")).toBeUndefined();
   });
 
@@ -215,9 +209,9 @@ describe("desktop React Scan development tools", () => {
     ["build", "development", "0"],
     ["build", "development", "1"],
   ] as const)(
-    "excludes Scan from %s in %s mode with ANET_REACT_SCAN=%s",
+    "excludes Scan from %s in %s mode with ANET_ONE_REACT_SCAN=%s",
     async (command, mode, scan) => {
-      vi.stubEnv("ANET_REACT_SCAN", scan);
+      vi.stubEnv("ANET_ONE_REACT_SCAN", scan);
       expect(await loadReactScanPlugin(command, mode)).toBeUndefined();
     },
   );

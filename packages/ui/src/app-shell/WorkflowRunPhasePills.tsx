@@ -1,4 +1,4 @@
-import type { WorkflowRunPendingQuestion, WorkflowRunState } from "@anet/shared/anet-protocol-v4";
+import type { WorkflowRunPendingQuestion, WorkflowRunState } from "@anet-one/shared/anet-one-protocol-v4";
 import { laneDisplayName } from "@/components/workflow-graph/lane-name.js";
 import { phaseDisplayName } from "@/components/workflow-graph/phase-name.js";
 import type { WorkflowCausalityGraphData } from "@/components/workflow-graph/types.js";

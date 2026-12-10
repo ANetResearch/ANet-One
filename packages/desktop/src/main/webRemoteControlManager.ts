@@ -1,13 +1,12 @@
-import type { RendererTelemetryEventPayload } from "@anet/shared";
 /* eslint-disable max-lines -- Web 远程控制 manager 承担外部 relay app payload 路由与 workspace bridge 编排。 */
 import type { MessagePortMain, UtilityProcess as ElectronUtilityProcess } from "electron";
 import { randomUUID } from "node:crypto";
-import { MessagePortProtocol, type MessagePortLike, type MessagePortPayload } from "@anet/rpc";
+import { MessagePortProtocol, type MessagePortLike, type MessagePortPayload } from "@anet-one/rpc";
 import {
   createAcknowledgedWebRemoteControlRelayProtocol,
   type AcknowledgedWebRemoteControlRelayProtocolAdapter,
   type WebRemoteControlPayloadSendResult,
-} from "@anet/client";
+} from "@anet-one/client";
 import {
   buildWebRemoteControlExternalQrUrl,
   buildWebRemoteControlBridgeResultTelemetry,
@@ -15,7 +14,7 @@ import {
   classifyRemoteUsageError,
   parseRemoteWorkspaceIdentity,
   WEB_REMOTE_CONTROL_OUTBOUND_PAYLOAD_BUFFER_TIMEOUT_MS,
-  type ANetEndpointUrls,
+  type ANetOneEndpointUrls,
   type HostPreparedProjectWorkspace,
   type HostProjectWorkspaceNavigationInput,
   resolveUnrecognizedWebRemoteControlRequest,
@@ -45,13 +44,14 @@ import {
   type RemoteUsageRemoteKind,
   type TelemetryEventPayload,
   measureWebRemoteControlRpcRelayEnvelopeBytes,
-} from "@anet/shared";
-import { WebRemoteControlV2ConnectionError } from "@anet/shared/web-remote-relay";
+} from "@anet-one/shared";
+import { WebRemoteControlV2ConnectionError } from "@anet-one/shared/web-remote-relay";
 import {
   WebRemoteControlDeviceTransport,
   MobilePushConnection,
   type WebRemoteControlDeviceTransportOptions,
   type WebRemoteControlDeviceTransportState,
+  buildWebRemoteControlClientLanguageHeader,
   createWebRemoteControlV2Http,
   type WebRemoteControlLogin,
   createMobileLogPullCoordinator,
@@ -161,14 +161,19 @@ interface WindowControlRuntime {
     preparingProject: boolean;
     promise: Promise<WebRemoteControlExternalWorkspaceBridge>;
   };
-  pendingBridgeInvalidation?: Extract<WebRemoteControlAppPayload, { anet_type: "bridge-degraded" }>;
+  pendingBridgeInvalidation?: Extract<
+    WebRemoteControlAppPayload,
+    { anet_one_type: "bridge-degraded" }
+  >;
   pendingOutboundPayloads: WebRemoteControlAppPayload[];
   pendingOutboundPayloadTimer?: ReturnType<typeof setTimeout>;
   mobileDisconnectGraceTimer?: ReturnType<typeof setTimeout>;
 }
 
 interface WebRemoteControlManagerDependencies {
-  getEndpointUrls?: () => Promise<ANetEndpointUrls> | ANetEndpointUrls;
+  /** 当前界面语言（Main 的 currentApplicationLocale），用于 ANet One endpoint 请求的 X-Client-Language。 */
+  getClientLanguage?: () => string | undefined;
+  getEndpointUrls?: () => Promise<ANetOneEndpointUrls> | ANetOneEndpointUrls;
   relayWsUrl: string;
   mobileRemoteControlUrl: string;
   deviceMid: string;
@@ -205,7 +210,6 @@ interface WebRemoteControlManagerDependencies {
   ) => Promise<HostPreparedProjectWorkspace>;
   cancelProjectPreparation?: (windowId: number, requestId: string) => void;
   reportRemoteUsageEvent?: (windowId: number, event: TelemetryEventPayload) => void;
-  reportRendererTelemetryEvent?: (event: RendererTelemetryEventPayload) => void;
   onStatusChanged?: (windowId: number, status: WebRemoteControlStatus) => void;
   attachWorkspaceHost: (
     windowId: number,
@@ -409,7 +413,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     force: boolean,
     registrationSignal: AbortSignal,
   ) {
-    const http = createWebRemoteControlV2Http(origin);
+    const http = createWebRemoteControlV2Http(origin, fetch, dependencies.getClientLanguage);
     // 同一 manager 串行读取/更新身份，避免多窗口首次启动各自覆盖持久化 SID。
     const operation = registrationQueue.then(async () => {
       const current = await currentLogin();
@@ -463,12 +467,16 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     signal.throwIfAborted();
     if (!login?.jwt || !login.userId || !dependencies.featureGate.isEnabled()) return null;
     const origin = new URL(endpoint?.origin ?? dependencies.mobileRemoteControlUrl).origin;
-    const http = createWebRemoteControlV2Http(origin);
+    const http = createWebRemoteControlV2Http(origin, fetch, dependencies.getClientLanguage);
     let supported = false,
       status: "available" | "unavailable" | "unknown" = "unknown";
     try {
       const response = await fetch(new URL("/api/v1/remote/notification/status", origin), {
-        headers: { Authorization: `Bearer ${login.jwt}` },
+        // 这里直接 fetch，绕过了 NodeApiClient 的来源头；以前完全不带 X-Client-Language。
+        headers: {
+          Authorization: `Bearer ${login.jwt}`,
+          ...buildWebRemoteControlClientLanguageHeader(dependencies.getClientLanguage),
+        },
         signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
         redirect: "error",
       });
@@ -616,7 +624,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     const bridge = runtime.currentBridge;
     if (bridge) {
       runtime.pendingBridgeInvalidation = {
-        anet_type: "bridge-degraded",
+        anet_one_type: "bridge-degraded",
         bridgeSessionId: bridge.bridgeSessionId,
         bridgeGeneration: bridge.bridgeGeneration,
         recoveryId: bridge.recoveryId,
@@ -665,7 +673,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       reasonCode,
     });
     runtime.pendingBridgeInvalidation = {
-      anet_type: "bridge-degraded",
+      anet_one_type: "bridge-degraded",
       bridgeSessionId: bridge.bridgeSessionId,
       ...(bridge.bridgeGeneration === undefined
         ? {}
@@ -731,7 +739,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   function requestMobileTaskView(runtime: WindowControlRuntime): void {
     if (runtime.transportState !== "paired" || !runtime.mobileTaskViewEpoch) return;
     sendAppPayload(runtime, {
-      anet_type: "mobile-task-view-request",
+      anet_one_type: "mobile-task-view-request",
       epoch: runtime.mobileTaskViewEpoch,
     });
   }
@@ -830,7 +838,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       if (result.kind === "oversize") {
         // Bugfix：永久 oversize 不能伪装成临时不可发送后反复进入 50 项 buffer。
         dependencies.logger.warn("[web-remote-control] dropped oversize app payload", {
-          anetType: payload.anet_type,
+          anetOneType: payload.anet_one_type,
           bytes: result.bytes,
           maxBytes: result.maxBytes,
         });
@@ -855,7 +863,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     }
     if (result.kind === "oversize") {
       dependencies.logger.warn("[web-remote-control] rejected oversize app payload", {
-        anetType: payload.anet_type,
+        anetOneType: payload.anet_one_type,
         bytes: result.bytes,
         maxBytes: result.maxBytes,
       });
@@ -877,7 +885,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     }
 
     sendAppPayload(runtime, {
-      anet_type: "app-error",
+      anet_one_type: "app-error",
       reason: failure.reason,
       error: failure.message ?? failure.reason,
     });
@@ -909,7 +917,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     }
 
     sendAppPayload(runtime, {
-      anet_type: "app-error",
+      anet_one_type: "app-error",
       reason: "desktop-disconnected",
       error: "Desktop disconnected this Web remote control session.",
     });
@@ -959,6 +967,21 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       label: getPathLabel(runtime.workspacePath),
       kind: runtime.remoteSessionId || runtime.workspaceIdentity ? "remote" : "local",
     };
+  }
+
+  // Bugfix：远控可能以未连接的远端目标启动（重启恢复时远端还没重连）。runtime 的 remoteSessionId
+  // 以前只在 start 时写一次，远端之后连上也不更新：桌面弹窗按“不同目标”重启 device relay，
+  // initialViewState 也因目标不可 bridge 丢掉 initialTaskId。窗口快照是 workspace 连接身份的唯一来源，
+  // 目标在快照里时 runtime 跟随快照；目标不在快照里时没有新事实，保留原值。
+  function syncRuntimeRemoteSession(runtime: WindowControlRuntime): boolean {
+    if (!runtime.workspaceIdentity) return false;
+    const workspaceKey = resolveWebRemoteControlWorkspaceKey(runtime);
+    const workspace = availableWorkspacesByWindowId
+      .get(runtime.windowId)
+      ?.find((candidate) => resolveWebRemoteControlWorkspaceKey(candidate) === workspaceKey);
+    if (!workspace || workspace.remoteSessionId === runtime.remoteSessionId) return false;
+    runtime.remoteSessionId = workspace.remoteSessionId;
+    return true;
   }
 
   function getRuntimeStatusTarget(runtime: WindowControlRuntime): WebRemoteControlWorkspaceTarget {
@@ -1074,7 +1097,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
 
     pushedWorkspaceListSignaturesByWindowId.set(runtime.windowId, signature);
     sendAppPayload(runtime, {
-      anet_type: "workspace-list-updated",
+      anet_one_type: "workspace-list-updated",
       result,
     });
   }
@@ -1088,7 +1111,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     try {
       const result = await dependencies.platformHandlers[request.method](request.args as never);
       response = {
-        anet_type: "platform-response",
+        anet_one_type: "platform-response",
         requestId: request.requestId,
         method: request.method,
         success: true,
@@ -1100,7 +1123,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         `[web-remote-control] platform request failed window=${runtime.windowId} session=${runtime.deviceSid} method=${request.method} error=${message}`,
       );
       response = {
-        anet_type: "platform-response",
+        anet_one_type: "platform-response",
         requestId: request.requestId,
         method: request.method,
         success: false,
@@ -1374,7 +1397,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     try {
       const bridge = await createWorkspaceBridge(runtime, request);
       sendAppPayload(runtime, {
-        anet_type: "workspace-bridge-ready",
+        anet_one_type: "workspace-bridge-ready",
         requestId: request.requestId,
         bridgeSessionId: request.bridgeSessionId,
         ...(request.bridgeGeneration !== undefined
@@ -1398,7 +1421,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         `[web-remote-control] workspace bridge failed window=${runtime.windowId} session=${runtime.deviceSid} workspaceKey=${request.workspaceKey} error=${message}`,
       );
       sendAppPayload(runtime, {
-        anet_type: "workspace-bridge-error",
+        anet_one_type: "workspace-bridge-error",
         requestId: request.requestId,
         bridgeSessionId: request.bridgeSessionId,
         ...(request.bridgeGeneration !== undefined
@@ -1413,19 +1436,19 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
 
   async function respondToWorkspaceReconnectRequest(
     runtime: WindowControlRuntime,
-    request: Extract<WebRemoteControlAppPayload, { anet_type: "workspace-reconnect-request" }>,
+    request: Extract<WebRemoteControlAppPayload, { anet_one_type: "workspace-reconnect-request" }>,
   ): Promise<void> {
     try {
       await dependencies.reconnectWorkspace(runtime.windowId, request.workspaceKey);
       sendAppPayload(runtime, {
-        anet_type: "workspace-reconnect-response",
+        anet_one_type: "workspace-reconnect-response",
         requestId: request.requestId,
         workspaceKey: request.workspaceKey,
         success: true,
       });
     } catch (error) {
       sendAppPayload(runtime, {
-        anet_type: "workspace-reconnect-response",
+        anet_one_type: "workspace-reconnect-response",
         requestId: request.requestId,
         workspaceKey: request.workspaceKey,
         success: false,
@@ -1445,7 +1468,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     );
     if (runtimes.get(runtime.windowId) !== runtime) return;
     sendAppPayload(runtime, response);
-    if (response.anet_type === "workspace-create-response" && response.success) {
+    if (response.anet_one_type === "workspace-create-response" && response.success) {
       pushWorkspaceListUpdated(runtime, true);
     }
   }
@@ -1455,10 +1478,10 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     const request = resolveUnrecognizedWebRemoteControlRequest(value);
     if (!request) return;
     sendAppPayload(runtime, {
-      anet_type: "app-error",
+      anet_one_type: "app-error",
       requestId: request.requestId,
       reason: "unsupported-action",
-      error: `Desktop does not recognize app payload type: ${request.anetType}`,
+      error: `Desktop does not recognize app payload type: ${request.anetOneType}`,
     });
   }
 
@@ -1528,7 +1551,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
 
   function logMobileDiagnostic(
     runtime: WindowControlRuntime,
-    payload: Extract<WebRemoteControlAppPayload, { anet_type: "mobile-diagnostic" }>,
+    payload: Extract<WebRemoteControlAppPayload, { anet_one_type: "mobile-diagnostic" }>,
   ): void {
     dependencies.logger.info("[web-remote-control] mobile diagnostic", {
       window: runtime.windowId,
@@ -1551,11 +1574,11 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   }
 
   function routePayload(runtime: WindowControlRuntime, payload: WebRemoteControlAppPayload): void {
-    switch (payload.anet_type) {
+    switch (payload.anet_one_type) {
       case "bootstrap-request":
         ensureTerminalOwner(runtime, payload.terminalClientSessionId);
         sendAppPayload(runtime, {
-          anet_type: "bootstrap-response",
+          anet_one_type: "bootstrap-response",
           requestId: payload.requestId,
           success: true,
           result: buildBootstrapResult(runtime),
@@ -1563,7 +1586,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         break;
       case "workspace-list-request":
         sendAppPayload(runtime, {
-          anet_type: "workspace-list-response",
+          anet_one_type: "workspace-list-response",
           requestId: payload.requestId,
           success: true,
           result: buildWorkspaceListResult(runtime),
@@ -1587,10 +1610,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       case "rpc-frame":
       case "rpc-frame-ack":
         routeRpcTransportPayload(runtime, payload);
-        break;
-      case "telemetry-report":
-        // 手机已在创建边界构造事件；Main 只转发，不维护会话事实或干预 replayable 链路。
-        dependencies.reportRendererTelemetryEvent?.(payload.event);
         break;
       case "mobile-diagnostic":
         logMobileDiagnostic(runtime, payload);
@@ -1840,7 +1859,11 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         authRequiredWindows.delete(windowId);
         await dependencies.deviceStorage.clearLegacy();
         assertActive();
-        const http = createWebRemoteControlV2Http(endpointOrigin);
+        const http = createWebRemoteControlV2Http(
+          endpointOrigin,
+          fetch,
+          dependencies.getClientLanguage,
+        );
         const currentLogin = async () => {
           const current = await dependencies.getLogin();
           const endpoint = await dependencies.getEndpointUrls?.();
@@ -1985,6 +2008,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
             pendingOutboundPayloads: [],
           };
           runtimes.set(windowId, runtime);
+          // 启动前的 await 期间远端可能已连上，那次窗口同步还找不到 runtime，这里补读最新快照。
+          syncRuntimeRemoteSession(runtime);
           emitRuntimeStatus(runtime);
           transport.start();
         });
@@ -2124,29 +2149,38 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       }
 
       const persistedWorkspaceKey = resolveWebRemoteControlWorkspaceKey(persistedContext);
+      const isPersistedTarget = (candidate: WebRemoteControlWorkspaceTarget) =>
+        resolveWebRemoteControlWorkspaceKey(candidate) === persistedWorkspaceKey;
       // 磁盘读取期间可能发生 tab 关闭或远端重连，只能消费最新完整快照。
-      const currentContext = availableWorkspacesByWindowId
-        .get(windowId)
-        ?.find(
-          (candidate) => resolveWebRemoteControlWorkspaceKey(candidate) === persistedWorkspaceKey,
-        );
-      if (
-        !currentContext ||
-        (currentContext.kind === "remote" && !currentContext.remoteSessionId)
-      ) {
+      const windowWorkspaces = availableWorkspacesByWindowId.get(windowId) ?? [];
+      const persistedTarget = windowWorkspaces.find(isPersistedTarget);
+      // Bugfix：启动只恢复上次激活的工作区，上次启用目标常不在窗口里，远端目标也可能还没重连。
+      // 旧逻辑把“目标在窗口里且已连接”当作恢复门槛，不满足就静默跳过，设备一直离线。
+      // 上次启用目标只用于手机初始定位：在本窗口就用它，否则用本窗口首个可 bridge 的工作区。
+      // 目标在其他窗口时交给那个窗口，保持原窗口归属；窗口没有工作区时等待下一次同步。
+      const ownedByOtherWindow = [...availableWorkspacesByWindowId].some(
+        ([id, workspaces]) => id !== windowId && workspaces.some(isPersistedTarget),
+      );
+      const currentContext =
+        persistedTarget ??
+        (ownedByOtherWindow
+          ? undefined
+          : (windowWorkspaces.find(isBridgeableRemoteTarget) ?? windowWorkspaces[0]));
+      if (!currentContext) {
         return false;
       }
 
       startupRestoreClaimed = true;
       dependencies.logger.info(
-        `[web-remote-control] restoring previous enabled state window=${windowId} workspace=${currentContext.workspacePath} remoteSession=${currentContext.remoteSessionId ?? "none"}`,
+        `[web-remote-control] restoring previous enabled state window=${windowId} target=${persistedTarget ? "saved" : "window"} workspace=${currentContext.workspacePath} remoteSession=${currentContext.remoteSessionId ?? "none"}`,
       );
       try {
         await this.start(windowId, {
           workspacePath: currentContext.workspacePath,
           workspaceIdentity: currentContext.workspaceIdentity,
           remoteSessionId: currentContext.remoteSessionId,
-          initialTaskId: persistedContext.initialTaskId,
+          // 任务只属于上次启用目标；换成窗口里的其他工作区时不能带过去。
+          initialTaskId: persistedTarget ? persistedContext.initialTaskId : undefined,
         });
         return true;
       } catch (error) {
@@ -2217,6 +2251,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       if (!runtime) {
         return;
       }
+      if (syncRuntimeRemoteSession(runtime)) emitRuntimeStatus(runtime);
       pushWorkspaceListUpdated(runtime);
     },
 
@@ -2257,7 +2292,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         // 静默丢弃。这里只发非终态 degraded，由 Web 已有恢复流程以新 identity 主动重建。
         bridge.degraded = true;
         runtime.pendingBridgeInvalidation = {
-          anet_type: "bridge-degraded",
+          anet_one_type: "bridge-degraded",
           bridgeSessionId: bridge.bridgeSessionId,
           ...(bridge.bridgeGeneration === undefined
             ? {}
@@ -2299,7 +2334,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         if (bridgeUsesRemoteSession) {
           disposeRuntimeBridgeResources(runtime);
           sendAppPayload(runtime, {
-            anet_type: "workspace-bridge-error",
+            anet_one_type: "workspace-bridge-error",
             bridgeSessionId: bridge.bridgeSessionId,
             ...(bridge.bridgeGeneration !== undefined
               ? { bridgeGeneration: bridge.bridgeGeneration }

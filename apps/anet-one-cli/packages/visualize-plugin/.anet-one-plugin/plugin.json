@@ -1,0 +1,11 @@
+{
+  "name": "visualize",
+  "version": "0.1.2",
+  "description": "Create interactive explanations, charts and design previews in ANet One conversations.",
+  "author": {
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
+  },
+  "license": "Apache-2.0",
+  "skills": "skills"
+}

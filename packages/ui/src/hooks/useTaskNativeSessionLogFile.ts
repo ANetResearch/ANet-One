@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import type { ANetProvider } from "@anet/shared";
+import type { ANetOneProvider } from "@anet-one/shared";
 import { logger } from "@/logger.js";
-import { useANetTaskService } from "@/hooks/useANetTaskService.js";
+import { useANetOneTaskService } from "@/hooks/useANetOneTaskService.js";
 
 /**
  * useWorkspaceActiveTaskState 的导出返回类型间接引用此接口，声明生成要求它可导出。
  * @lintignore
  */
 export interface TaskNativeSessionLogFileState {
-  provider: ANetProvider | null;
+  provider: ANetOneProvider | null;
   path: string | null;
   exists: boolean;
   loading: boolean;
@@ -39,25 +39,25 @@ const INITIAL_STATE: TaskNativeSessionLogFileState = {
 };
 
 export function supportsTaskNativeSessionLogFile(
-  _provider: ANetProvider | null | undefined,
+  _provider: ANetOneProvider | null | undefined,
 ): boolean {
-  // 仅剩一个内置 provider，始终支持读取原生会话日志。
+  // 仅剩内置 Agent 运行时，始终支持读取原生会话日志。
   return true;
 }
 
 /**
  * 读取当前 task 对应的原生会话日志路径。
  *
- * 路径规则统一通过 anetTaskService 解析，避免 UI 层猜 provider 自己的目录结构。
+ * 路径规则统一通过 anetOneTaskService 解析，避免 UI 层猜 provider 自己的目录结构。
  */
 export function useTaskNativeSessionLogFile(
   workspacePath: string,
   taskId: string | null,
-  providerHint?: ANetProvider | null,
+  providerHint?: ANetOneProvider | null,
   workspaceIdentity?: string,
   options: { enabled?: boolean } = {},
 ) {
-  const anetTaskService = useANetTaskService(workspacePath, undefined, workspaceIdentity);
+  const anetOneTaskService = useANetOneTaskService(workspacePath, undefined, workspaceIdentity);
   const [state, setState] = useState<TaskNativeSessionLogFileState>(INITIAL_STATE);
   const requestVersionRef = useRef(0);
   const enabled = options.enabled ?? true;
@@ -99,7 +99,7 @@ export function useTaskNativeSessionLogFile(
       error: null,
     });
 
-    void anetTaskService
+    void anetOneTaskService
       .getTaskNativeSessionLogFile({
         taskId,
         workspacePath,
@@ -143,7 +143,7 @@ export function useTaskNativeSessionLogFile(
     return () => {
       disposed = true;
     };
-  }, [enabled, anetTaskService, providerHint, taskId, workspaceIdentity, workspacePath]);
+  }, [enabled, anetOneTaskService, providerHint, taskId, workspaceIdentity, workspacePath]);
 
   return state;
 }

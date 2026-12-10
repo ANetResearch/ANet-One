@@ -13,7 +13,7 @@ data class RemoteControlRecentLink(
 )
 
 object RemoteControlRecentLinksStore {
-    private const val PREFS_NAME = "anet_remote_control_recent_links"
+    private const val PREFS_NAME = "anet_one_remote_control_recent_links"
     private const val KEY_LINKS = "links_v1"
     private const val MAX_LINKS = 5
 
@@ -65,7 +65,7 @@ object RemoteControlRecentLinksStore {
 fun RemoteControlRecentLink.displayTitle(): String {
     val uri = Uri.parse(url)
     val name = uri.getQueryParameter("name")?.takeIf { it.isNotBlank() }
-    return name ?: uri.host.orEmpty().ifBlank { "ANet Remote" }
+    return name ?: uri.host.orEmpty().ifBlank { "ANetOne Remote" }
 }
 
 fun RemoteControlRecentLink.displaySubtitle(context: Context): String {

@@ -5,8 +5,8 @@ import type {
   FileStat,
   WorkspaceFileEntry,
   FileTextSlice,
-} from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface WorkspaceFileSearchParams {
@@ -53,7 +53,7 @@ export interface IFileService {
    * JSON 转义大字符串（实测 6-9s 主线程长任务）。单块不超过 ~4MB：大消息在
    * renderer 接收端的分帧重组是秒级长任务（实测 4.6-6.3s），分块 + 块间让出后
    * 主线程每次只处理一小块（~50ms），输入永不冻结。
-   * Host 侧有 60s TTL + .anetignore 指纹签名的整包缓存，分块只是切片。
+   * Host 侧有 60s TTL + .anetoneignore 指纹签名的整包缓存，分块只是切片。
    */
   listWorkspaceFilesRange(params: {
     rootPath: string;
@@ -61,7 +61,7 @@ export interface IFileService {
     length: number;
   }): Promise<string>;
   /**
-   * workspace 搜索忽略规则（.anetignore）的读写，供设置页编辑使用。
+   * workspace 搜索忽略规则（.anetoneignore）的读写，供设置页编辑使用。
    * source: "file" 已存在文件内容；"template" 尚未创建时的初始内容预览（保存时才落盘）。
    */
   readWorkspaceFileSearchIgnore(params: {
@@ -77,6 +77,17 @@ export interface IFileService {
     transform: "sync-gitignore" | "reset-defaults";
   }): Promise<{ content: string }>;
   writeWorkspaceFileSearchIgnore(params: { rootPath: string; content: string }): Promise<void>;
+  /**
+   * 内置浏览器设计工具写回源码用（docs/browser-use/2026-11-03-browser-design-mode-spec.md 第五节）：
+   * 只读写 .html / .htm，整份读出（上限 4 MB）。写入带校验：文件内容仍等于 expectedContent 才写，
+   * 否则返回 changed，不覆盖 Agent 或别人刚写的内容。
+   */
+  readDesignSourceFile(params: { path: string }): Promise<{ content: string }>;
+  writeDesignSourceFile(params: {
+    path: string;
+    expectedContent: string;
+    content: string;
+  }): Promise<{ written: boolean }>;
 }
 
 export const IFileService = createServiceDescriptor<IFileService>(ServiceChannels.File);

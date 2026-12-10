@@ -1,6 +1,6 @@
 /* eslint-disable max-lines -- Upstream E2E 初始化包含设置页、provider store、模型选择三段探针，集中维护方便失败诊断 */
 import { selectCombinedComposerThoughtLevel } from "./composer-model-picker.js";
-import { ANET_AGENT_PROVIDER, encodeCustomModelValue } from "@anet/shared";
+import { ANET_ONE_AGENT_PROVIDER, encodeCustomModelValue } from "@anet-one/shared";
 import {
   TID_CHAT_MODEL_SELECT_GROUP,
   TID_CHAT_MODEL_SELECT_ITEM,
@@ -18,7 +18,7 @@ import {
   TID_TASK_SETTINGS_BUTTON,
   TID_V4_MODEL_CONFIG,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   DEFAULT_WORKSPACE,
   clickTestIdByDom,
@@ -52,7 +52,7 @@ export const UPSTREAM_THOUGHT_LEVEL = readUpstreamThoughtLevel();
 export const UPSTREAM_SECONDARY_THOUGHT_LEVEL =
   process.env.E2E_PROVIDER_SECONDARY_THOUGHT_LEVEL?.trim() || "max";
 const E2E_PROVIDER_REPLAY_API_KEY = "e2e-fixture-key";
-const MODEL_SELECTION_RECENT_KEY_PREFIX = "anet-model-selection-recent-v1";
+const MODEL_SELECTION_RECENT_KEY_PREFIX = "anet-one-model-selection-recent-v1";
 const UPSTREAM_THOUGHT_LEVEL_MAX_ATTEMPTS = 8;
 const UPSTREAM_THOUGHT_LEVEL_LABELS_BY_VALUE: Record<string, string[]> = {
   high: ["High", "高"],
@@ -66,7 +66,7 @@ function readUpstreamThoughtLevel() {
   if (process.env.E2E_PROVIDER_THOUGHT_LEVEL !== undefined) {
     return process.env.E2E_PROVIDER_THOUGHT_LEVEL.trim();
   }
-  return process.env.E2E_PROVIDER_PRESET?.trim() === "highspeedcard" ? "" : "high";
+  return "high";
 }
 
 export function getUpstreamApiKey() {
@@ -76,9 +76,8 @@ export function getUpstreamApiKey() {
 
   const apiKey = process.env.E2E_PROVIDER_API_KEY?.trim();
   if (!apiKey || apiKey === "xxx") {
-    // 修复原因：只有 capture 模式会访问真实 上游；采集 fixture 时不能用
-    // placeholder，否则后续 replay 会固化一份失败响应。真实录制可切到 highspeed card
-    // preset，但测试 helper 仍复用这组历史 env 名以保持旧 case 兼容。
+    // 修复原因：只有 capture 模式会访问真实上游；采集 fixture 时不能用
+    // placeholder，否则后续 replay 会固化一份失败响应。
     throw new Error("E2E_PROVIDER_HTTP_MODE=capture requires E2E_PROVIDER_API_KEY");
   }
   return apiKey;
@@ -243,14 +242,14 @@ async function seedUpstreamToolbarPreferences() {
           ...(thoughtLevel.trim() ? { options: { reasoningLevel: thoughtLevel.trim() } } : {}),
         }),
       );
-      window.localStorage.setItem("anet-last-agent-provider", appProvider);
+      window.localStorage.setItem("anet-one-last-agent-provider", appProvider);
     },
     DEFAULT_WORKSPACE,
     MODEL_SELECTION_RECENT_KEY_PREFIX,
     UPSTREAM_PROVIDER_ID,
     UPSTREAM_MODEL,
     UPSTREAM_THOUGHT_LEVEL,
-    ANET_AGENT_PROVIDER,
+    ANET_ONE_AGENT_PROVIDER,
   );
 }
 
@@ -747,14 +746,17 @@ async function isUpstreamModelSelected(
   return browser.execute(
     (triggerTestId, expectedModel, modelValues) => {
       const trigger = document.querySelector<HTMLElement>(`[data-testid="${triggerTestId}"]`);
-      const currentValue = trigger?.dataset.modelCurrentValue?.trim() ?? "";
+      const rawCurrentValue = trigger?.dataset.modelCurrentValue;
+      const currentValue = rawCurrentValue?.trim() ?? "";
       if (currentValue && modelValues.includes(currentValue)) {
         return true;
       }
       // 修复原因：自定义模型已被选中时，Radix 二级菜单可能只展示 provider 分组，
       // 不再稳定挂载当前模型项。E2E 以工具栏当前选择作为最终语义，避免误判。
-      // 若组件尚未暴露 data-model-current-value，才退回可见文本；新组件优先用严格 value。
-      return !currentValue && (trigger?.innerText ?? "").includes(expectedModel);
+      // 只有组件根本没暴露 data-model-current-value 时才退回可见文本；属性存在但为空串是
+      // 明确的「未选中 / 当前选择已失效」占位态（ModelConfigSelect 始终渲染该属性），此时
+      // 触发器文本仍会显示失效的模型 id，按文本匹配会把「没选中」误判成「已选中」并跳过点击。
+      return rawCurrentValue === undefined && (trigger?.innerText ?? "").includes(expectedModel);
     },
     TID_CHAT_MODEL_SELECT_TRIGGER,
     modelId,
@@ -886,7 +888,7 @@ async function isUpstreamThoughtLevelSelected(thoughtLevel: string) {
       const normalize = (value: string) => value.replace(/\s+/g, " ").trim().toLowerCase();
       const readCurrentThoughtLevel = () => {
         const e2eWindow = window as Window & {
-          __anetSessionStoreE2E?: {
+          __anetOneSessionStoreE2E?: {
             getState: () => {
               getWorkspaceState?: (
                 workspacePath: string,
@@ -912,7 +914,7 @@ async function isUpstreamThoughtLevelSelected(thoughtLevel: string) {
             };
           };
         };
-        const workspaceState = e2eWindow.__anetSessionStoreE2E
+        const workspaceState = e2eWindow.__anetOneSessionStoreE2E
           ?.getState()
           .getWorkspaceState?.(defaultWorkspace);
         const readFromOptions = (
@@ -976,7 +978,7 @@ export function getSelectedUpstreamThoughtLevelLabel() {
     (triggerTestId, modelConfigTestId, defaultWorkspace) => {
       const readCurrentValue = () => {
         const e2eWindow = window as Window & {
-          __anetSessionStoreE2E?: {
+          __anetOneSessionStoreE2E?: {
             getState: () => {
               getWorkspaceState?: (
                 workspacePath: string,
@@ -1002,7 +1004,7 @@ export function getSelectedUpstreamThoughtLevelLabel() {
             };
           };
         };
-        const workspaceState = e2eWindow.__anetSessionStoreE2E
+        const workspaceState = e2eWindow.__anetOneSessionStoreE2E
           ?.getState()
           .getWorkspaceState?.(defaultWorkspace);
         const readFromOptions = (
@@ -1214,7 +1216,7 @@ async function collectModelDropdownDiagnostics(
         locked: element.getAttribute("data-model-option-locked"),
       }));
       const e2eWindow = window as Window & {
-        __anetSessionStoreE2E?: {
+        __anetOneSessionStoreE2E?: {
           getState: () => {
             getWorkspaceState?: (
               workspacePath: string,
@@ -1252,7 +1254,7 @@ async function collectModelDropdownDiagnostics(
           };
         };
       };
-      const storeState = e2eWindow.__anetSessionStoreE2E?.getState();
+      const storeState = e2eWindow.__anetOneSessionStoreE2E?.getState();
       const workspaceState = storeState?.getWorkspaceState?.(defaultWorkspace);
       const selectSummary = (
         options:

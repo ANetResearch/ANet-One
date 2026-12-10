@@ -1,17 +1,17 @@
 import { useState } from "react";
-import { Loader2Icon } from "lucide-react";
-import type { ANetTaskSnapshotToolFieldRef } from "@anet/shared";
+import { LoaderCircle } from "lucide-react";
+import type { ANetOneTaskSnapshotToolFieldRef } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export function ToolSnapshotFieldNotice({
   refs,
   onLoadFullToolCallFields,
 }: {
-  refs: readonly ANetTaskSnapshotToolFieldRef[];
+  refs: readonly ANetOneTaskSnapshotToolFieldRef[];
   onLoadFullToolCallFields?: () => Promise<boolean | void> | boolean | void;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const [loading, setLoading] = useState(false);
   const [failed, setFailed] = useState(false);
   if (refs.length === 0 || !onLoadFullToolCallFields) {
@@ -62,7 +62,7 @@ export function ToolSnapshotFieldNotice({
             });
         }}
       >
-        {loading ? <Loader2Icon className="mr-1 size-3 animate-spin" /> : null}
+        {loading ? <LoaderCircle className="mr-1 size-3 animate-spin" /> : null}
         {buttonLabel}
       </Button>
     </div>

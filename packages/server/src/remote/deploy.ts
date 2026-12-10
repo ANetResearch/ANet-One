@@ -1,21 +1,21 @@
 /* eslint-disable max-lines -- 远端部署入口集中编排 server/node/agent/tool 资源，拆分需单独整理边界。 */
 import { join } from "node:path";
 import {
-  ANET_VERSION,
+  ANET_ONE_VERSION,
   formatLogPrefix,
   normalizeRemoteResourcePackageSelection,
   type RemoteAssetInstallMode,
   type RemoteResourcePackageId,
   type RemoteResourcePackageSelection,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { IRemoteBackend, RemoteEnvironment } from "./backend.js";
-import { deployANetAgentRuntime } from "./anetAgentDeploy.js";
+import { deployANetOneAgentRuntime } from "./anetOneAgentDeploy.js";
 import {
   deployNodePtyPrebuilds,
   deployNodeRuntime,
   createRemoteComponentVersionResolver,
   logDeployRequired,
-} from "@anet/server/remote/remoteAssetDeployDecision.js";
+} from "@anet-one/server/remote/remoteAssetDeployDecision.js";
 import {
   REMOTE_BASE,
   fileExists,
@@ -23,34 +23,34 @@ import {
   formatOptionalValues,
   type DeployLoggers,
   type RemoteAssetDeployOptions,
-} from "@anet/server/remote/deployShared.js";
-import { quotePosixPathArg } from "@anet/server/remote/posixShell.js";
-import { checkServerBundleRequiredMarkers } from "@anet/server/remote/serverBundleDeployCheck.js";
-import { deployRuntimeTools } from "@anet/server/remote/runtimeToolDeploy.js";
-import { REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS } from "@anet/server/remote/anetAgentOfficialPluginAssets.js";
+} from "@anet-one/server/remote/deployShared.js";
+import { quotePosixPathArg } from "@anet-one/server/remote/posixShell.js";
+import { checkServerBundleRequiredMarkers } from "@anet-one/server/remote/serverBundleDeployCheck.js";
+import { deployRuntimeTools } from "@anet-one/server/remote/runtimeToolDeploy.js";
+import { REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS } from "@anet-one/server/remote/anetOneAgentOfficialPluginAssets.js";
 import {
   ensureRemoteReleaseDirFromCdn,
   selectRemoteAssetManifestComponents,
   type RemoteAssetManifestRef,
-} from "@anet/server/remote/remoteAssetCache.js";
+} from "@anet-one/server/remote/remoteAssetCache.js";
 import {
   fetchRemoteDownloadManifest,
   LocalUploadAssetInstaller,
   RemoteDownloadAssetInstaller,
   type RemoteAssetInstaller,
   type RemoteManifestRef,
-} from "@anet/server/remote/remoteAssetInstaller.js";
+} from "@anet-one/server/remote/remoteAssetInstaller.js";
 import {
   checkRemoteAssetComponentIdentity,
   createFreshRemoteAssetManifestRefResolver,
   hasRemoteAssetComponentRefreshPending,
   markRemoteAssetComponentRefreshPending,
   writeRemoteAssetComponentMeta,
-} from "@anet/server/remote/remoteAssetLiveIdentity.js";
-import { detectRemoteAssetTools } from "@anet/server/remote/remoteAssetPreflight.js";
-import { assertSupportedRemoteEnvironment } from "@anet/server/remote/remotePlatformSupport.js";
-import { acquireRemoteDeployLock } from "@anet/server/remote/remoteDeployLock.js";
-import type { RemoteAssetNetworkPort } from "@anet/server/remote/remoteAssetNetwork.js";
+} from "@anet-one/server/remote/remoteAssetLiveIdentity.js";
+import { detectRemoteAssetTools } from "@anet-one/server/remote/remoteAssetPreflight.js";
+import { assertSupportedRemoteEnvironment } from "@anet-one/server/remote/remotePlatformSupport.js";
+import { acquireRemoteDeployLock } from "@anet-one/server/remote/remoteDeployLock.js";
+import type { RemoteAssetNetworkPort } from "@anet-one/server/remote/remoteAssetNetwork.js";
 
 const log = (...args: unknown[]) => console.log(formatLogPrefix("deploy", process.pid), ...args);
 const logWarn = (...args: unknown[]) =>
@@ -87,7 +87,7 @@ export interface DeployOptions {
 }
 
 /**
- * Deploy the anet server to the remote machine.
+ * Deploy the anet-one server to the remote machine.
  * Uploads Node.js binary, server bundle, and node-pty prebuild.
  *
  * Returns true if a deploy was performed, false if skipped (version matches).
@@ -127,7 +127,7 @@ export async function deployServer(
   const getRemoteManifestRef = (): Promise<RemoteManifestRef> => {
     remoteManifestPromise ??= fetchRemoteDownloadManifest(
       {
-        version: ANET_VERSION,
+        version: ANET_ONE_VERSION,
         platformArch,
         remoteCdnBaseUrl: options?.remoteCdnBaseUrl,
         remoteCdnBaseUrls: options?.remoteCdnBaseUrls,
@@ -142,7 +142,7 @@ export async function deployServer(
   const getLocalManifestRef = (): Promise<RemoteAssetManifestRef | null> => {
     // deploy lock 可能等待较久；在获锁前就启动 fresh manifest
     // 会让等待者用旧 SHA 覆盖新 owner 的部署。改为锁内首次需要时才固定，
-    // 后续 agent 身份判断与 release materialize 仍复用同一份快照。
+    // 后续 Agent 运行时组件的身份判断与 release materialize 仍复用同一份快照。
     localManifestRefPromise ??= resolveFreshAssetManifestRef();
     return localManifestRefPromise;
   };
@@ -221,7 +221,7 @@ export async function deployServer(
     {
       ...assetDeployOptions,
       platformArch,
-      version: ANET_VERSION,
+      version: ANET_ONE_VERSION,
       assetInstallMode: options?.assetInstallMode,
     },
     { log, logWarn },
@@ -253,7 +253,7 @@ export async function deployServer(
     expectedServerBundleSha256: string | null,
   ): Promise<boolean> => {
     const hasPendingAppVersionRefresh = await hasRemoteAssetComponentRefreshPending(backend, {
-      componentId: "anet-agent",
+      componentId: "glm",
       platformArch,
     });
     const shouldForceRefreshContentAddressedAssets =
@@ -262,20 +262,20 @@ export async function deployServer(
       (serverDeployDecision.shouldDeploy && serverDeployDecision.appVersionChanged === true);
 
     if (shouldForceRefreshContentAddressedAssets) {
-      // server 会先于 agent 更新；若后续步骤失败，下次连接时 server 版本
-      // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 agent 成功覆盖 marker。
+      // server 会先于 Agent 运行时组件更新；若后续步骤失败，下次连接时 server 版本
+      // 已经匹配。必须持久化升级强刷状态，让重试继续绕过同 SHA cache，直到 Agent 运行时组件成功覆盖 marker。
       await markRemoteAssetComponentRefreshPending(backend, {
-        componentId: "anet-agent",
+        componentId: "glm",
         platformArch,
-        appVersion: ANET_VERSION,
+        appVersion: ANET_ONE_VERSION,
       });
     }
 
     // Check if deploy is needed
     if (!serverDeployDecision.shouldDeploy) {
       log("skipped — remote version matches");
-      // 主 server 版本相同只证明 node/anet-server.cjs 可启动，不代表随包工具仍存在。
-      // agent 内容跟随 app/server 版本刷新；但 wrapper/bundle 被清理或开发态 bundle 变化时仍要按实体检查修复。
+      // 主 server 版本相同只证明 node/anet-one-server.cjs 可启动，不代表随包工具仍存在。
+      // Agent 运行时组件内容跟随 app/server 版本刷新；但 wrapper/bundle 被清理或开发态 bundle 变化时仍要按实体检查修复。
       if (shouldDeployResourcePackage("node-pty")) {
         await deployNodePtyPrebuilds(
           backend,
@@ -289,7 +289,7 @@ export async function deployServer(
           { log, logWarn },
         );
       }
-      await deployANetAgentRuntime(
+      await deployANetOneAgentRuntime(
         backend,
         env,
         {
@@ -335,10 +335,10 @@ export async function deployServer(
     });
     await installer.installFile({
       componentId: SERVER_BUNDLE_COMPONENT_ID,
-      sourceRelativePath: "server/anet-server.cjs",
-      remotePath: `${REMOTE_BASE}/anet-server.cjs`,
+      sourceRelativePath: "server/anet-one-server.cjs",
+      remotePath: `${REMOTE_BASE}/anet-one-server.cjs`,
       // App 版本变化是新的发布边界，不能只凭历史 cache 的 `.ready`
-      // 判断 server-bundle 可复用；与 GLM 一致，必须重新下载并校验当前 manifest 制品。
+      // 判断 server-bundle 可复用；与 Agent 运行时组件一致，必须重新下载并校验当前 manifest 制品。
       forceRefresh: shouldForceRefreshContentAddressedAssets,
     });
     if (expectedServerBundleSha256) {
@@ -370,15 +370,15 @@ export async function deployServer(
 
     log("all uploads complete");
 
-    // 部署 ANet Agent runtime 到远程，历史资源包选择已在入口统一忽略。
-    await deployANetAgentRuntime(
+    // 部署 ANet One Agent runtime 到远程，历史资源包选择已在入口统一忽略。
+    await deployANetOneAgentRuntime(
       backend,
       env,
       {
         ...assetDeployOptions,
         platformArch,
         installer,
-        // 旧版 App 会覆盖 agents 目录，却不会同步新版引入的 agent SHA marker。
+        // 旧版 App 会覆盖 Agent 运行时目录，却不会同步新版引入的 SHA marker。
         // App 版本变化后该 marker 可能与实际 bundle 不一致，必须绕过 marker 与远端 cache，
         // 按当前 App 的 manifest 重新下载并部署；同 App 版本内仍按 SHA 精确判断。
         force: shouldForceRefreshContentAddressedAssets,
@@ -497,7 +497,7 @@ async function checkServerDeployDecision(
       };
     }
 
-    const serverPath = `${REMOTE_BASE}/anet-server.cjs`;
+    const serverPath = `${REMOTE_BASE}/anet-one-server.cjs`;
     const serverExists = await backend.exists(serverPath);
     log("remote server exists:", serverExists);
     if (!serverExists) {
@@ -513,11 +513,11 @@ async function checkServerDeployDecision(
       `${quotePosixPathArg(nodePath)} ${quotePosixPathArg(serverPath)} --version`,
     );
     const version = (await collectStdout(stream)).trim();
-    log("remote version:", JSON.stringify(version), "local:", ANET_VERSION);
-    if (version !== ANET_VERSION) {
+    log("remote version:", JSON.stringify(version), "local:", ANET_ONE_VERSION);
+    if (version !== ANET_ONE_VERSION) {
       return {
         shouldDeploy: true,
-        reason: `remote server version mismatch remote=${version} expected=${ANET_VERSION}`,
+        reason: `remote server version mismatch remote=${version} expected=${ANET_ONE_VERSION}`,
         appVersionChanged: true,
       };
     }
@@ -620,7 +620,7 @@ function resolveMockCdnReleaseDir(mockCdnDir?: string): string | null {
     return null;
   }
 
-  return join(mockCdnDir, "releases", ANET_VERSION);
+  return join(mockCdnDir, "releases", ANET_ONE_VERSION);
 }
 
 async function resolveReleaseDir(
@@ -669,7 +669,7 @@ async function resolveReleaseDir(
       remoteCdnBaseUrl: options?.remoteCdnBaseUrl,
       remoteCdnBaseUrls: options?.remoteCdnBaseUrls,
       remoteCacheDir: options?.remoteCacheDir,
-      version: ANET_VERSION,
+      version: ANET_ONE_VERSION,
       platformArch,
       componentIds,
       manifestRef,
@@ -717,7 +717,7 @@ function resolveRequiredMockReleasePaths(
   for (const componentId of ids) {
     switch (componentId) {
       case SERVER_BUNDLE_COMPONENT_ID:
-        requiredPaths.add("server/anet-server.cjs");
+        requiredPaths.add("server/anet-one-server.cjs");
         break;
       case "node-runtime":
         requiredPaths.add(`node/${platformArch}/node`);
@@ -728,10 +728,10 @@ function resolveRequiredMockReleasePaths(
           requiredPaths.add(`node-pty/${platformArch}/spawn-helper`);
         }
         break;
-      case "anet-agent":
-        requiredPaths.add(`anet-agent/${platformArch}/anet.cjs`);
+      case "glm":
+        requiredPaths.add(`glm/${platformArch}/anet-one.cjs`);
         for (const relativePath of REMOTE_AGENT_OFFICIAL_PLUGIN_REQUIRED_RELATIVE_PATHS) {
-          requiredPaths.add(`anet-agent/${platformArch}/packages/${relativePath}`);
+          requiredPaths.add(`glm/${platformArch}/packages/${relativePath}`);
         }
         break;
       case "bfs":

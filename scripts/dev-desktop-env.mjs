@@ -15,7 +15,10 @@ if (requestedEnv !== "test" && requestedEnv !== "production") {
 }
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const pnpmCommand = process.platform === "win32" ? "pnpm.cmd" : "pnpm";
+// 修复原因：Windows 上写死 `pnpm.cmd` 时，只装了独立 pnpm.exe（没有 .cmd shim，如部分 nvm 发行版）
+// 的机器会报“pnpm.cmd 不是内部或外部命令”，dev:desktop 直接退出码 1。run() 在 Windows 上
+// 已经 shell:true，cmd.exe 会按 PATHEXT 解析裸 `pnpm`，.exe 和 .cmd 两种安装都能找到。
+const pnpmCommand = "pnpm";
 // Computer Use Helper 只由真实 producer 提供；开源占位包下不构建 Helper、不注入 Helper 环境。
 // 见 docs/desktop/computer-use-producer-detection.md。
 const hasComputerUseProducer = isRealComputerUseProducerInstalled({
@@ -24,7 +27,7 @@ const hasComputerUseProducer = isRealComputerUseProducerInstalled({
 const computerUseDevEnv = hasComputerUseProducer ? await resolveComputerUseDevEnv() : {};
 
 async function resolveComputerUseDevEnv() {
-  const { DEV_HELPER_APP_NAME } = await import("@anet/anet-cua/broker/helperConstants");
+  const { DEV_HELPER_APP_NAME } = await import("@anet-one/anet-one-cua/broker/helperConstants");
   const sourceBuiltCuaHelperVersion = JSON.parse(
     readFileSync(join(repoRoot, "package.json"), "utf8"),
   ).version;
@@ -40,15 +43,15 @@ async function resolveComputerUseDevEnv() {
   );
   return {
     // Standard dev launch must test the Helper built from this checkout.
-    // Falling back to ~/.anet can silently reuse a same-version stale
+    // Falling back to ~/.anet-one can silently reuse a same-version stale
     // Helper and make native changes appear verified when they never ran.
-    ANET_CUA_BUNDLED_HELPER_APP_PATH: sourceBuiltCuaHelperApp,
-    ANET_CUA_HELPER_VERSION: sourceBuiltCuaHelperVersion,
+    ANET_ONE_CUA_BUNDLED_HELPER_APP_PATH: sourceBuiltCuaHelperApp,
+    ANET_ONE_CUA_HELPER_VERSION: sourceBuiltCuaHelperVersion,
     // Keep Dev Desktop separate from signed Stable/Preview and standalone MCP installs.
-    ANET_CUA_HELPER_INSTALL_VARIANT: "dev-desktop",
+    ANET_ONE_CUA_HELPER_INSTALL_VARIANT: "dev-desktop",
     // 修复原因：仅传 bundled path 不会进入 unsigned-local 的同版本内容刷新分支，
-    // 导致标准 dev 启动继续复用 ~/.anet 中 native ABI 已过期的 Helper。
-    ...(process.platform === "darwin" ? { ANET_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1" } : {}),
+    // 导致标准 dev 启动继续复用 ~/.anet-one 中 native ABI 已过期的 Helper。
+    ...(process.platform === "darwin" ? { ANET_ONE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL: "1" } : {}),
     // Windows 侧对应物：缺省把 CUA runtime 绑到本 checkout 已安装的 producer，
     // 否则 host 会去读 dev 下不存在的 resources/tools/cua-helper。见 dev-desktop-cua-env.mjs。
     ...resolveDevDesktopWindowsCuaEnv({
@@ -61,7 +64,7 @@ async function resolveComputerUseDevEnv() {
 
 function run(command, args) {
   return new Promise((resolveRun, rejectRun) => {
-    // Windows 下 shell:true 只按空格拼接参数；仓库路径含空格（如 E:\ANet One\...）时
+    // Windows 下 shell:true 只按空格拼接参数；仓库路径含空格（如 E:\My Projects\...）时
     // node <script> 的脚本路径会被 cmd 截断成 E:\Z 并报 Cannot find module，因此先补引号。
     const spawnArgs = process.platform === "win32" ? quoteArgsForWindowsShell(args) : args;
     const child = spawn(command, spawnArgs, {
@@ -69,14 +72,14 @@ function run(command, args) {
       env: withPinnedNodePath(
         {
           ...process.env,
-          ANET_ENV: requestedEnv,
-          ANET_DESKTOP_AGENT_BYTECODE: agentBytecode ? "1" : "0",
+          ANET_ONE_ENV: requestedEnv,
+          ANET_ONE_DESKTOP_AGENT_BYTECODE: agentBytecode ? "1" : "0",
           ...computerUseDevEnv,
         },
         process.execPath,
       ),
       stdio: "inherit",
-      // Windows .cmd/.bat executables (pnpm.cmd, npm.cmd, etc.) require shell: true
+      // Windows 上由 cmd.exe 按 PATHEXT 解析 pnpm（.cmd shim 或独立 .exe）；Node 不经 shell 起不了 .cmd
       shell: process.platform === "win32",
     });
 
@@ -108,7 +111,7 @@ try {
   // `dev` lifecycle directly, so pnpm will not run `pre-dev` automatically.
   // Preserve its runtime-asset preparation and stale `out` cleanup explicitly
   // before rebuilding bundles or starting Electron.
-  await run(pnpmCommand, ["--filter", "@anet/desktop", "pre-dev"]);
+  await run(pnpmCommand, ["--filter", "@anet-one/desktop", "pre-dev"]);
   // On Windows, use "node" (resolved via PATHEXT) to avoid "C:\Program Files\..." space issues
   await run(process.platform === "win32" ? "node" : process.execPath, [
     resolve(repoRoot, "scripts/build-desktop-agent-cli.mjs"),
@@ -118,7 +121,7 @@ try {
       resolve(repoRoot, "scripts/build-desktop-agent-bytecode.mjs"),
     ]);
   }
-  await run(pnpmCommand, ["--filter", "@anet/desktop", "dev:runtime"]);
+  await run(pnpmCommand, ["--filter", "@anet-one/desktop", "dev:runtime"]);
 } catch (error) {
   console.error(error instanceof Error ? error.message : error);
   process.exit(1);

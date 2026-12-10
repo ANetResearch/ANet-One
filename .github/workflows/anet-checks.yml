@@ -1,0 +1,30 @@
+name: ANet checks
+
+on:
+  push:
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24.14.0"
+      - name: Naming and brand checks
+        run: node scripts/anet-checks.mjs --summary --baseline scripts/anet-checks-baseline.json
+
+  docs:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r docs/anet/requirements.txt
+      - name: Build the documentation
+        run: python -m sphinx -W -b html docs/anet docs/anet/_build/html

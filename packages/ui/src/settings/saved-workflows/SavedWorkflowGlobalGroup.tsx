@@ -3,11 +3,11 @@ import {
   TID_WORKFLOWS_CREATE_VIA_CHAT,
   TID_WORKFLOWS_LIST,
   TID_WORKFLOW_GLOBAL_GROUP,
-} from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+} from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { AutomationWorkspaceOption } from "@/settings/automationWorkspaceOptions.js";
 import { SavedWorkflowCard } from "@/settings/saved-workflows/SavedWorkflowCard.js";
 import { SavedWorkflowDetailView } from "@/settings/saved-workflows/SavedWorkflowDetailView.js";
@@ -49,7 +49,7 @@ interface SavedWorkflowGlobalGroupProps {
 
 /**
  * 全局工作流组：顶部固定的「全局」组，空也显示。载体不用
- * `useWorkspaceServicesResolution`——直接用 `useServices().anetAgentService`，RPC 带 `{ scope: "global" }`，
+ * `useWorkspaceServicesResolution`——直接用 `useServices().anetOneAgentService`，RPC 带 `{ scope: "global" }`，
  * services 层自选本机运行时。运行走带「运行于」的实参窗；卡片 / 详情可「移到项目…」搬回本地项目。
  * 状态与动作全在 `useSavedWorkflowGlobalGroup`，本文件只负责渲染。
  */
@@ -62,7 +62,7 @@ export function SavedWorkflowGlobalGroup(props: SavedWorkflowGlobalGroupProps) {
     localProjects,
     activeProjectKey,
   } = props;
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const group = useSavedWorkflowGlobalGroup(props);
   const {
     agentService,

@@ -1,4 +1,4 @@
-import { resolveWorkspaceKey } from "@anet/shared";
+import { resolveWorkspaceKey } from "@anet-one/shared";
 
 export interface HostWorkspaceTaskContext {
   workspacePath: string;

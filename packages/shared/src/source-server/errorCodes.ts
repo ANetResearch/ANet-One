@@ -6,6 +6,9 @@ export const SOURCE_SERVER_UPDATE_RUNNING_TASKS_ERROR_CODE =
   "source-server-update-running-tasks" as const;
 export const SOURCE_SERVER_DOWNGRADE_UNCONFIRMED_ERROR_CODE =
   "source-server-downgrade-unconfirmed" as const;
+/** 同一设备的更新进行中，本次连接在写状态和日志之前被拒绝；更新完成后可重试（R3 §6.3）。 */
+export const SOURCE_SERVER_UPDATE_IN_PROGRESS_ERROR_CODE =
+  "source-server-update-in-progress" as const;
 export const WORKSPACE_TASK_IDENTITY_CONFLICT_ERROR_CODE =
   "workspace-task-identity-conflict" as const;
 export const WORKSPACE_CONFIG_FILE_CONFLICT_ERROR_CODE = "workspace-config-file-conflict" as const;
@@ -42,7 +45,7 @@ export const SOURCE_SERVER_STOP_FAILED_ERROR_CODE = "source-server-stop-failed" 
 export const SOURCE_SERVER_CONTROL_UNRESPONSIVE_ERROR_CODE =
   "source-server-control-unresponsive" as const;
 
-export const PUBLIC_ANET_ERROR_CODES = [
+export const PUBLIC_ANET_ONE_ERROR_CODES = [
   "remote-authentication-failed",
   // 服务器在密码之后还要求交互验证（例如动态口令）；当前只支持密码、私钥与 SSH agent。
   "remote-authentication-unsupported",
@@ -51,6 +54,7 @@ export const PUBLIC_ANET_ERROR_CODES = [
   "remote-host-not-found",
   "remote-host-key-changed",
   "remote-download-failed",
+  "source-server-release-dns-failed",
   "remote-upload-failed",
   "remote-preflight-failed",
   "remote-install-failed",
@@ -64,6 +68,7 @@ export const PUBLIC_ANET_ERROR_CODES = [
   SOURCE_SERVER_UPGRADE_REQUIRED_ERROR_CODE,
   SOURCE_SERVER_UPDATE_RUNNING_TASKS_ERROR_CODE,
   SOURCE_SERVER_DOWNGRADE_UNCONFIRMED_ERROR_CODE,
+  SOURCE_SERVER_UPDATE_IN_PROGRESS_ERROR_CODE,
   WORKSPACE_TASK_IDENTITY_CONFLICT_ERROR_CODE,
   WORKSPACE_CONFIG_FILE_CONFLICT_ERROR_CODE,
   WORKSPACE_MIGRATION_PLAN_DIVERGED_ERROR_CODE,
@@ -81,12 +86,12 @@ export const PUBLIC_ANET_ERROR_CODES = [
   SOURCE_SERVER_CONTROL_UNRESPONSIVE_ERROR_CODE,
 ] as const;
 
-export type PublicANetErrorCode = (typeof PUBLIC_ANET_ERROR_CODES)[number];
+export type PublicANetOneErrorCode = (typeof PUBLIC_ANET_ONE_ERROR_CODES)[number];
 
-export const publicANetErrorCodeSchema = z.enum(PUBLIC_ANET_ERROR_CODES);
+export const publicANetOneErrorCodeSchema = z.enum(PUBLIC_ANET_ONE_ERROR_CODES);
 
-const publicANetErrorCodeSet = new Set<string>(PUBLIC_ANET_ERROR_CODES);
+const publicANetOneErrorCodeSet = new Set<string>(PUBLIC_ANET_ONE_ERROR_CODES);
 
-export function isPublicANetErrorCode(value: unknown): value is PublicANetErrorCode {
-  return typeof value === "string" && publicANetErrorCodeSet.has(value);
+export function isPublicANetOneErrorCode(value: unknown): value is PublicANetOneErrorCode {
+  return typeof value === "string" && publicANetOneErrorCodeSet.has(value);
 }

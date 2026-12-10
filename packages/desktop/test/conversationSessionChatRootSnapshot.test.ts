@@ -38,10 +38,10 @@ function installV4SnapshotBrowser(options: {
     querySelectorAll: () => ({ length: 0 }),
   });
   vi.stubGlobal("window", {
-    __anetSessionStoreE2E: {
+    __anetOneSessionStoreE2E: {
       getState: () => ({ workspaces: options.workspaces }),
     },
-    __anetTabStoreE2E: {
+    __anetOneTabStoreE2E: {
       getState: () => ({
         activeWorkspaceIdentity: options.activeWorkspaceIdentity ?? null,
         activeWorkspacePath: options.activeWorkspacePath,
@@ -53,7 +53,7 @@ function installV4SnapshotBrowser(options: {
 function installTaskStoreBrowser(workspace: Record<string, unknown>) {
   vi.stubGlobal("window", {
     localStorage: {},
-    __anetSessionStoreE2E: {
+    __anetOneSessionStoreE2E: {
       getState: () => ({ workspaces: { workspace } }),
     },
   });
@@ -154,13 +154,13 @@ describe("V4 ChatRootSnapshot task Goal and stop semantics", () => {
       },
     });
 
-    expect(
-      readTaskStoreSnapshotInBrowser("task-active", "workspace").snapshot.taskMeta,
-    ).toMatchObject({
-      targetId: "goal-active",
-      targetObjective: "修复 active goal",
-      targetStatus: "active",
-    });
+    expect(readTaskStoreSnapshotInBrowser("task-active", "workspace").snapshot.taskMeta).toMatchObject(
+      {
+        targetId: "goal-active",
+        targetObjective: "修复 active goal",
+        targetStatus: "active",
+      },
+    );
   });
 
   it("reads a completed Goal from task-list cache fallback", () => {

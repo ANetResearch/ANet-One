@@ -1,11 +1,15 @@
-import type { PostUpdateReleaseNotesPayload } from "@anet/shared";
+import type { PostUpdateReleaseNotesPayload } from "@anet-one/shared";
 import { MessageResponse } from "@/components/ai-elements/message.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
-import { ANetAboutLogo } from "@/components/ui/ANetAboutLogo.js";
-import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
-import { useANetStoreWithDefault } from "@/store/StoreProvider.js";
+import { ANetMark } from "@/components/ui/ANetMark.js";
+import {
+  Dialog,
+  DialogContent,
+  DialogTitle,
+} from "@/components/ui/dialog.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 
 interface PostUpdateReleaseNotesDialogProps {
@@ -19,10 +23,10 @@ export function PostUpdateReleaseNotesDialog({
   onAcknowledge,
   onOpenExternalUrl,
 }: PostUpdateReleaseNotesDialogProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   // M5②.5 store 耦合剥离：MessageResponse 不再自取 store，主题/代码预览设置由调用方传入。
-  const theme = useANetStoreWithDefault((state) => state.theme, "system");
-  const codePreviewSettings = useANetStoreWithDefault(
+  const theme = useANetOneStoreWithDefault((state) => state.theme, "system");
+  const codePreviewSettings = useANetOneStoreWithDefault(
     (state) => state.codePreviewSettings,
     DEFAULT_CODE_PREVIEW_SETTINGS,
   );
@@ -45,7 +49,7 @@ export function PostUpdateReleaseNotesDialog({
       >
         <div className="flex flex-col px-8 py-6">
           <div className="flex min-w-0 shrink-0 items-center gap-2.5">
-            <ANetAboutLogo className="size-5 shrink-0 text-foreground" />
+            <ANetMark className="size-5 shrink-0" />
             <div className="min-w-0 flex-1">
               <DialogTitle className="text-lg leading-snug tracking-tight text-foreground">
                 {dialogHeading}

@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-permission-full-access",
-  "spec": "./test/e2e/conversation-session/conversation-session-permission-full-access.test.ts",
+  "spec": "./test/e2e/conversation-session/permissions/conversation-session-permission-full-access.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-permission-full-access.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/conversation-session-permission-full-access/output.txt",
+      "path": ".anet-one-e2e/conversation-session-permission-full-access/output.txt",
       "source": "created-by-provider-tool",
       "description": "完全访问批准后真实 Write 的输出。"
     }

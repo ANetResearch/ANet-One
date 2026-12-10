@@ -1,16 +1,16 @@
 import { contextBridge, ipcRenderer } from "electron";
-import { InternalChannels, PlatformChannels } from "@anet/shared";
-import type { PluginSandboxCaptureRequest } from "@anet/shared/mcp-apps";
+import { InternalChannels, PlatformChannels } from "@anet-one/shared";
+import type { PluginSandboxCaptureRequest } from "@anet-one/shared/mcp-apps";
 import { enableSandboxRetainedMoves } from "./retainedMoves.js";
 
 export function installPluginSandboxHostBridge(): void {
   const supportsRetainedMove =
     contextBridge.executeInMainWorld({ func: enableSandboxRetainedMoves }) === true;
   /**
-   * 插件 UI 沙箱：独立命名空间，不进 window.anet。只暴露明确的沙箱操作；
+   * 插件 UI 沙箱：独立命名空间，不进 window.anetone。只暴露明确的沙箱操作；
    * 端口不能过 contextBridge，走下面的 window.postMessage transfer。
    */
-  contextBridge.exposeInMainWorld("anetPluginSandbox", {
+  contextBridge.exposeInMainWorld("anetOnePluginSandbox", {
     supportsRetainedMove,
     setExecutionActive: (sandboxId: string, initId: number, active: boolean) =>
       ipcRenderer.invoke(

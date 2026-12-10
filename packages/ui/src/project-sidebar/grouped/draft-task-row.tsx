@@ -2,7 +2,7 @@ import { SidebarNativeTooltip } from "@/ControlHintTooltip.js";
 import type { KeyboardEvent, MouseEvent } from "react";
 import { X } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { TaskRowActionButton } from "@/workspace-grouped-tasks/task-row-action-button.js";
 
 export function GroupedDraftTaskRow({
@@ -16,7 +16,7 @@ export function GroupedDraftTaskRow({
   onSelect: () => void;
   onClose?: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const title = intl.formatMessage({ id: "taskList.newThread" });
   const handleKeyDown = (event: KeyboardEvent<HTMLDivElement>) => {
     if (event.target !== event.currentTarget) {
@@ -72,7 +72,7 @@ export function GroupedDraftTaskRow({
                 onClose && "group-hover/task-row:hidden",
               )}
             >
-              <span className="size-1.5 rounded-full bg-green-500 dark:bg-green-400" />
+              <span className="size-1.5 rounded-full bg-foreground-subtle" />
             </span>
             {onClose ? (
               <span className="absolute inset-0 hidden items-center justify-center group-hover/task-row:flex">

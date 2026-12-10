@@ -1,4 +1,4 @@
-import type { McpAppsResourcePermission } from "@anet/shared/mcp-apps";
+import type { McpAppsResourcePermission } from "@anet-one/shared/mcp-apps";
 import type { PluginSandboxRecord, PluginSandboxRegistryPort } from "./contract.js";
 import {
   decidePluginSandboxPermission,
@@ -52,13 +52,13 @@ export function createPluginSandboxPermissionGate(deps: {
     try {
       if (!url || !guestUrl) return null;
       const guest = new URL(guestUrl);
-      if (guest.protocol !== "anet-sandbox:" || !guest.hostname.startsWith("shell-")) return null;
+      if (guest.protocol !== "anet-one-sandbox:" || !guest.hostname.startsWith("shell-")) return null;
       const record = deps.registry.get(guest.pathname.split("/")[2] ?? "");
       if (
         !record ||
         guestUrl !== record.shellUrl ||
         `${new URL(url).protocol}//${new URL(url).host}` !==
-          `anet-sandbox://plugin-${record.instance.appIdentity}`
+          `anet-one-sandbox://plugin-${record.instance.appIdentity}`
       )
         return null;
       return record;
@@ -109,7 +109,7 @@ export function createPluginSandboxPermissionGate(deps: {
               allowed = allowed && valid();
               deps.logger?.info?.("[plugin-sandbox] permission prompt settled", {
                 sandboxId: record.sandboxId,
-                serverName: record.serverName ?? "ANet Gen UI",
+                serverName: record.serverName ?? "ANet One Gen UI",
                 permissions: pending,
                 allowed,
               });

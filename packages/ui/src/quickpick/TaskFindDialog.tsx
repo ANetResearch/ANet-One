@@ -17,7 +17,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import {
   getConversationFindState,
@@ -65,7 +65,7 @@ export function TaskFindDialog({
   onOpenFileChanges,
 }: TaskFindDialogProps) {
   const isOfficeMode = useIsOfficeMode();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const titleId = useId();
   const descriptionId = useId();
   const [query, setQuery] = useState("");

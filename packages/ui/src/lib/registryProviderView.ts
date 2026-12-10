@@ -1,4 +1,4 @@
-import type { ModelSelectionView } from "@anet/services";
+import type { ModelSelectionView } from "@anet-one/services";
 
 export function resolveProviderLabel(
   providerId: string | undefined,

@@ -1,37 +1,20 @@
-const DEEP_LINK_SCHEME = "anet";
-const DEEP_LINK_RE = /\banet:(?:\/\/|\/)?[^\s"'<>]+/i;
-const OAUTH_CALLBACK_HOSTS = new Set(["oauth"]);
+import { posix, win32 } from "node:path";
+import { hasAttachmentFileAssociationExtension } from "../../scripts/attachment-file-associations.mjs";
+
+const DEEP_LINK_SCHEME = "anet-one";
+const DEEP_LINK_RE = /\banet-one:(?:\/\/|\/)?[^\s"'<>]+/i;
 const PAYMENT_CALLBACK_HOST = "payment";
 const WORKSPACE_OPEN_HOST = "workspace";
 const SHARE_IMPORT_HOST = "share";
 const DEEP_LINK_ADDITIONAL_DATA_KEY = "deepLinkUrl";
 const OPEN_WORKSPACE_ADDITIONAL_DATA_KEY = "openWorkspacePath";
 const OPEN_WORKSPACE_ARG = "--open-workspace";
+const OPEN_ATTACHMENT_PATHS_ADDITIONAL_DATA_KEY = "openAttachmentPaths";
 
-function normalizeOAuthCallbackPath(pathname: string): string {
+function normalizeDeepLinkPath(pathname: string): string {
   const withoutTrailingSlash = pathname.replace(/\/+$/, "");
   const normalized = withoutTrailingSlash === "" ? "/" : withoutTrailingSlash;
   return `/${normalized.replace(/^\/+/, "")}`;
-}
-
-export function isOAuthCallbackUrl(parsedUrl: URL): boolean {
-  if (parsedUrl.protocol !== `${DEEP_LINK_SCHEME}:`) {
-    return false;
-  }
-
-  const normalizedPath = normalizeOAuthCallbackPath(parsedUrl.pathname);
-  if (OAUTH_CALLBACK_HOSTS.has(parsedUrl.hostname)) {
-    return normalizedPath === "/callback";
-  }
-
-  if (parsedUrl.hostname) {
-    return false;
-  }
-
-  const [, host, ...pathParts] = normalizedPath.split("/");
-  return Boolean(
-    host && OAUTH_CALLBACK_HOSTS.has(host) && `/${pathParts.join("/")}` === "/callback",
-  );
 }
 
 export function isPaymentCallbackUrl(parsedUrl: URL): boolean {
@@ -39,7 +22,7 @@ export function isPaymentCallbackUrl(parsedUrl: URL): boolean {
     return false;
   }
 
-  const normalizedPath = normalizeOAuthCallbackPath(parsedUrl.pathname);
+  const normalizedPath = normalizeDeepLinkPath(parsedUrl.pathname);
   if (parsedUrl.hostname === PAYMENT_CALLBACK_HOST) {
     return normalizedPath === "/callback";
   }
@@ -57,7 +40,7 @@ export function isWorkspaceOpenUrl(parsedUrl: URL): boolean {
     return false;
   }
 
-  const normalizedPath = normalizeOAuthCallbackPath(parsedUrl.pathname);
+  const normalizedPath = normalizeDeepLinkPath(parsedUrl.pathname);
   if (parsedUrl.hostname === WORKSPACE_OPEN_HOST) {
     return normalizedPath === "/open";
   }
@@ -83,7 +66,7 @@ export function isShareImportUrl(parsedUrl: URL): boolean {
   return (
     parsedUrl.protocol === `${DEEP_LINK_SCHEME}:` &&
     parsedUrl.hostname === SHARE_IMPORT_HOST &&
-    normalizeOAuthCallbackPath(parsedUrl.pathname) === "/import"
+    normalizeDeepLinkPath(parsedUrl.pathname) === "/import"
   );
 }
 
@@ -160,10 +143,6 @@ function isCompleteDeepLinkUrl(value: string): boolean {
     return false;
   }
 
-  if (isOAuthCallbackUrl(parsedUrl)) {
-    return parsedUrl.searchParams.has("state");
-  }
-
   if (isPaymentCallbackUrl(parsedUrl)) {
     return (
       parsedUrl.searchParams.has("provider") &&
@@ -192,7 +171,7 @@ export function extractDeepLinkUrlFromArgs(args: readonly string[]): string | nu
       if (match) {
         // Debian/xdg 的协议回调可能被浏览器或桌面门户多次编码，
         // 也可能把 query 片段拆成相邻 argv。这里先生成有限候选再多轮解码，
-        // 避免浏览器确认“打开 ANet”后主进程拿不到完整回调 URL。
+        // 避免浏览器确认“打开 ANet One”后主进程拿不到完整回调 URL。
         if (isCompleteDeepLinkUrl(match)) {
           return match;
         }
@@ -248,13 +227,63 @@ export function extractOpenWorkspacePathFromArgs(args: readonly string[]): strin
   return null;
 }
 
-export function createDeepLinkSingleInstanceData(args: readonly string[]): Record<string, string> {
+/**
+ * 系统「用 ANet One 打开」（Windows / Linux 的文件关联）把文件路径作为普通参数传进来。
+ * 只认登记过的附件扩展名的绝对路径；跳过 argv[0]（可执行文件）、开关参数和 deep link，
+ * 开发态 `electron .` 的入口参数和 --open-workspace 的目录都不会被当成附件。
+ */
+export function extractOpenAttachmentPathsFromArgs(args: readonly string[]): string[] {
+  const paths: string[] = [];
+  for (let index = 1; index < args.length; index++) {
+    const arg = args[index];
+    if (!arg || arg.startsWith("-") || DEEP_LINK_RE.test(arg)) {
+      continue;
+    }
+    const path = trimArgValue(arg);
+    if (
+      (posix.isAbsolute(path) || win32.isAbsolute(path)) &&
+      hasAttachmentFileAssociationExtension(path) &&
+      !paths.includes(path)
+    ) {
+      paths.push(path);
+    }
+  }
+  return paths;
+}
+
+export function createDeepLinkSingleInstanceData(
+  args: readonly string[],
+): Record<string, string | string[]> {
   const url = extractDeepLinkUrlFromArgs(args);
   const openWorkspacePath = extractOpenWorkspacePathFromArgs(args);
+  const openAttachmentPaths = extractOpenAttachmentPathsFromArgs(args);
   return {
     ...(url ? { [DEEP_LINK_ADDITIONAL_DATA_KEY]: url } : {}),
     ...(openWorkspacePath ? { [OPEN_WORKSPACE_ADDITIONAL_DATA_KEY]: openWorkspacePath } : {}),
+    ...(openAttachmentPaths.length > 0
+      ? { [OPEN_ATTACHMENT_PATHS_ADDITIONAL_DATA_KEY]: openAttachmentPaths }
+      : {}),
   };
+}
+
+/** Linux 第二实例的 argv 可能被桌面环境改写，优先读第二实例预解析好的附件路径。 */
+export function extractOpenAttachmentPathsFromSingleInstanceData(
+  additionalData: unknown,
+): string[] | null {
+  if (!additionalData || typeof additionalData !== "object") {
+    return null;
+  }
+  const value = (additionalData as Record<string, unknown>)[
+    OPEN_ATTACHMENT_PATHS_ADDITIONAL_DATA_KEY
+  ];
+  if (!Array.isArray(value)) {
+    return null;
+  }
+  // argv[0] 占位：复用同一套校验，不信任 additionalData 里的任意字符串。
+  return extractOpenAttachmentPathsFromArgs([
+    "",
+    ...value.filter((item): item is string => typeof item === "string"),
+  ]);
 }
 
 export function extractDeepLinkUrlFromSingleInstanceData(additionalData: unknown): string | null {

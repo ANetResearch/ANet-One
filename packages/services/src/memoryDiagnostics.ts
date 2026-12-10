@@ -1,9 +1,9 @@
-import type { IDisposable } from "@anet/rpc";
+import type { IDisposable } from "@anet-one/rpc";
 import {
   createMemoryDiagnosticsRegistry,
   type MemoryDiagnosticsProvider,
   type MemoryDiagnosticsRegistry,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 /**
  * services 进程级内存诊断计数器注册表。

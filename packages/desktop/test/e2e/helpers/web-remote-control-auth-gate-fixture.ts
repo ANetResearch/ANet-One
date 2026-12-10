@@ -3,7 +3,7 @@ import { readFile, writeFile } from "node:fs/promises";
 import { createServer } from "node:http";
 import { prepareWebRemoteControlSessionEventsFixture } from "./web-remote-control-session-events-fixture.js";
 
-/** 观测未登录门禁与远控401后的登录启动；不模拟认证成功。 */
+/** 观测已配置中继时的「无法配对」门禁：记录中继 HTTP/WS 与 OAuth 启动次数，不模拟认证成功。 */
 export async function prepareWebRemoteControlAuthGateFixture(options: {
   specs: string[];
   credentialsFile: string;
@@ -15,23 +15,54 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     options.specs.some(
       (spec) =>
         spec.endsWith("conversation-session-virtual-project-mobile.test.ts") ||
+        spec.endsWith("conversation-session-project-new-order-mobile.test.ts") ||
+        spec.endsWith("conversation-session-archive-management.test.ts") ||
+        spec.endsWith("app-control-explicit-navigation.test.ts") ||
+        spec.endsWith("app-control-cross-project-search.test.ts") ||
+        spec.endsWith("app-control-session-lifecycle.test.ts") ||
         spec.endsWith("conversation-session-composer-settlement.test.ts") ||
         spec.endsWith("conversation-session-switch-stability.test.ts") ||
         spec.endsWith("conversation-session-new-task-missing-root-mobile.test.ts") ||
+        spec.endsWith("conversation-session-draft-model-migration-mobile.test.ts") ||
         spec.endsWith("command-center-history-search.test.ts") ||
         spec.endsWith("conversation-session-web-remote-terminal.test.ts") ||
+        spec.endsWith("conversation-session-web-remote-terminal-ssh.test.ts") ||
+        spec.endsWith("conversation-session-archive-management.test.ts") ||
         spec.endsWith("conversation-session-runtime-restart.test.ts") ||
+        spec.endsWith("conversation-session-fork-cold-start-membership.test.ts") ||
+        spec.endsWith("conversation-session-background.test.ts") ||
         spec.endsWith("conversation-session-shared-cli.test.ts") ||
+        spec.endsWith("conversation-session-queue-edit-freeze-mobile.test.ts") ||
         // 远程批量 runner 的 HOME 没有登录态；复用本地账号/relay，避免卡在配对链接门禁。
         spec.endsWith("conversation-session-r3-mobile.test.ts") ||
         spec.endsWith("conversation-session-r3-mobile-permission.test.ts") ||
+        spec.endsWith("conversation-session-r3-mobile-startup-restore.test.ts") ||
+        spec.endsWith("conversation-session-project-management.test.ts") ||
         spec.endsWith("conversation-session-r3-soak-dual.test.ts") ||
         spec.endsWith("conversation-session-web-remote-project-directory.test.ts") ||
+        spec.endsWith("conversation-session-remote-draft-prewarm.test.ts") ||
         spec.endsWith("conversation-session-web-remote-recovery.test.ts") ||
         spec.endsWith("conversation-session-web-remote-unread.test.ts") ||
+        spec.endsWith("conversation-session-web-remote-unread-ssh.test.ts") ||
         spec.endsWith("conversation-session-workspace-mcp-trust.test.ts") ||
         spec.endsWith("conversation-session-id-compatibility.test.ts") ||
-        spec.endsWith("conversation-session-gen-ui-context.test.ts"),
+        spec.endsWith("conversation-session-status-panel-inline-layout.test.ts") ||
+        spec.endsWith("conversation-session-background-history-layout.test.ts") ||
+        spec.endsWith("conversation-session-v4-queue.test.ts") ||
+        spec.endsWith("conversation-session-v4-composer-toolbar.test.ts") ||
+        spec.endsWith("conversation-session-gen-ui-context.test.ts") ||
+        spec.endsWith("conversation-session-v4-session-action-locks.test.ts") ||
+        spec.endsWith("conversation-session-assistant-block-order.test.ts") ||
+        spec.endsWith("conversation-session-hooks-mobile.test.ts") ||
+        // HK19：手机远控设置页的 Workspace Hook 信任行；配对两端需要同一测试登录态。
+        spec.endsWith("conversation-session-hook-trust.test.ts") ||
+        spec.endsWith("conversation-session-pdf-preview-mobile.test.ts") ||
+        spec.endsWith(
+          "conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts",
+        ) ||
+        spec.endsWith("conversation-session-mcp-async-startup-wait.test.ts") ||
+        // PLM-EXT-P3C：扩展发的消息在手机上也显示「来自插件」。
+        spec.endsWith("plugin-extension-sessions-write.test.ts"),
     )
   )
     return prepareWebRemoteControlSessionEventsFixture({
@@ -42,11 +73,31 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
         (options.specs.some(
           (spec) =>
             spec.endsWith("conversation-session-web-remote-terminal.test.ts") ||
+            spec.endsWith("conversation-session-web-remote-terminal-ssh.test.ts") ||
+            spec.endsWith("conversation-session-archive-management.test.ts") ||
             spec.endsWith("conversation-session-composer-settlement.test.ts") ||
             spec.endsWith("conversation-session-switch-stability.test.ts") ||
             spec.endsWith("conversation-session-runtime-restart.test.ts") ||
+            spec.endsWith("conversation-session-fork-cold-start-membership.test.ts") ||
+            spec.endsWith("conversation-session-background.test.ts") ||
             spec.endsWith("conversation-session-shared-cli.test.ts") ||
-            spec.endsWith("conversation-session-new-task-missing-root-mobile.test.ts"),
+            spec.endsWith("conversation-session-queue-edit-freeze-mobile.test.ts") ||
+            spec.endsWith("conversation-session-status-panel-inline-layout.test.ts") ||
+            spec.endsWith("conversation-session-background-history-layout.test.ts") ||
+            spec.endsWith("conversation-session-v4-queue.test.ts") ||
+            spec.endsWith("conversation-session-v4-composer-toolbar.test.ts") ||
+            spec.endsWith("conversation-session-r3-mobile-startup-restore.test.ts") ||
+            spec.endsWith("conversation-session-project-management.test.ts") ||
+            spec.endsWith("conversation-session-new-task-missing-root-mobile.test.ts") ||
+            spec.endsWith("conversation-session-draft-model-migration-mobile.test.ts") ||
+            spec.endsWith("conversation-session-v4-session-action-locks.test.ts") ||
+            spec.endsWith("conversation-session-hooks-mobile.test.ts") ||
+            spec.endsWith("conversation-session-hook-trust.test.ts") ||
+            spec.endsWith("conversation-session-pdf-preview-mobile.test.ts") ||
+            spec.endsWith(
+              "conversation-session-assistant-code-comment-tolerant-syntax-mobile.test.ts",
+            ) ||
+            spec.endsWith("plugin-extension-sessions-write.test.ts"),
         )
           ? "http://127.0.0.1:0/remote/v4"
           : "http://127.0.0.1:5173/remote/v4"),
@@ -55,6 +106,12 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     return prepareWebRemoteControlSessionEventsFixture({ ...options, mobilePush: true });
   if (options.specs.some((spec) => spec.endsWith("web-remote-control-session-events.test.ts")))
     return prepareWebRemoteControlSessionEventsFixture(options);
+  if (options.specs.some((spec) => spec.endsWith("web-remote-control-startup-restore.test.ts")))
+    return prepareWebRemoteControlSessionEventsFixture({
+      ...options,
+      // 上次在另一个项目开启远控；重启只恢复激活的 workspacePath，该项目不在窗口里。
+      lastEnabledWorkspacePath: `${options.workspacePath}-previous`,
+    });
   if (!options.specs.some((spec) => spec.endsWith("web-remote-control-auth-gate.test.ts")))
     return null;
   const evidence = { remoteHttp: 0, wsUpgrades: 0, oauthProviders: [] as string[] };
@@ -63,6 +120,11 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     response.setHeader("content-type", "application/json");
     if (path === "/__e2e/status") {
       response.end(JSON.stringify(evidence));
+      return;
+    }
+    // 场景接口要求数组；配置对象会让草稿组件调用 find 时崩溃，遮住真正的配对门禁。
+    if (path === "/api/v1/client/scenes") {
+      response.end(JSON.stringify({ code: 0, data: [] }));
       return;
     }
     if (path.startsWith("/api/v1/remote/")) {
@@ -110,12 +172,13 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
   if (!address || typeof address === "string") throw new Error("缺少远控门禁 fixture 端口");
   const baseUrl = `http://127.0.0.1:${address.port}`;
   const envPatch = {
-    ANET_E2E_REMOTE_AUTH_GATE_URL: baseUrl,
-    ANET_BASE_URL: baseUrl,
-    ANET_ENDPOINT_ORIGIN: baseUrl,
-    ANET_TEST_BASE_URL: baseUrl,
-    ANET_WEB_REMOTE_CONTROL_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
-    ANET_WEB_REMOTE_CONTROL_URL: `${baseUrl}/remote/v4`,
+    // 缓存账号会触发独立业务 API；必须同样隔离，避免合成凭据收到线上401并提前登出。
+    ANET_ONE_E2E_REMOTE_AUTH_GATE_URL: baseUrl,
+    ANET_ONE_BASE_URL: baseUrl,
+    ANET_ONE_ENDPOINT_ORIGIN: baseUrl,
+    ANET_ONE_TEST_BASE_URL: baseUrl,
+    ANET_ONE_REMOTE_RELAY_WS_URL: `${baseUrl.replace("http:", "ws:")}/api/v1/remote/ws2`,
+    ANET_ONE_REMOTE_WEB_URL: `${baseUrl}/remote/v4`,
   };
   const previous = Object.fromEntries(Object.keys(envPatch).map((key) => [key, process.env[key]]));
   Object.assign(process.env, envPatch);
@@ -125,7 +188,7 @@ export async function prepareWebRemoteControlAuthGateFixture(options: {
     options.settingsFile,
     JSON.stringify({
       ...settings,
-      anetEndpointOrigin: baseUrl,
+      anetOneEndpointOrigin: baseUrl,
       webRemoteControlLastEnabledContext: { workspacePath: options.workspacePath },
     }),
   );

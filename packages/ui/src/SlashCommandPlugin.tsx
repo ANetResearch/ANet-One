@@ -3,15 +3,25 @@
  * SlashCommandPlugin — Lexical trigger 面板插件
  *
  * 处理 `/` 面板里的 slash commands 和 subagents：
- * 1. `/` 直接展示 ANet Agent 广播的真实 slash commands，并补充可用 subagents
+ * 1. `/` 直接展示 ANet One Agent 广播的真实 slash commands，并补充可用 subagents
  * 2. 面板通过 portal 渲染到输入区上方的独立挂载层，展开时直接覆盖消息区
  * 3. 支持 Esc 关闭、上下键切换、Enter / Tab 选中，以及跟随输入做模糊搜索
  */
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ANetProvider } from "@anet/shared";
+import {
+  useCallback,
+  useEffect,
+  useMemo,
+  useRef,
+  useState,
+  type Dispatch,
+  type RefObject,
+  type SetStateAction,
+} from "react";
+import type { ANetOneProvider } from "@anet-one/shared";
 import { useLexicalComposerContext } from "@lexical/react/LexicalComposerContext";
 import { createPortal } from "react-dom";
 import {
+  type LexicalEditor,
   $createTextNode,
   BLUR_COMMAND,
   COMMAND_PRIORITY_CRITICAL,
@@ -26,7 +36,7 @@ import { useSubagents } from "@/hooks/useSubagents.js";
 import { useSkills } from "@/hooks/useSkills.js";
 import { buildSlashApplyMentionPayload } from "@/lib/slashApplyMentionPayload.js";
 import { filterSkillsForProvider } from "@/lib/skillSourceFilter.js";
-import { useANetIntl } from "./i18n/IntlProvider.js";
+import { useANetOneIntl } from "./i18n/IntlProvider.js";
 import { useSlashCommands } from "./hooks/useSlashCommands.js";
 import { $createPromptMentionNode } from "./mentions/nodes/PromptMentionNode.js";
 import {
@@ -58,6 +68,87 @@ import {
 } from "./mentions/activePromptInputToken.js";
 import { shouldSlashPanelProcessUpdate } from "./lib/slashPanelUpdateFilter.js";
 
+// Bug 原因：常驻 Lexical listener 与 applySuggestion 共享组件作用域，连带保留旧 appCommands。
+// 触发器监听只接收编辑器与本地 trigger 状态，不持有会话命令回调。
+function useSlashTriggerListener(
+  editor: LexicalEditor,
+  disabled: boolean,
+  activeTokenRef: RefObject<ActivePromptInputTokenSnapshot | null>,
+  dismissedSignatureRef: RefObject<string | null>,
+  setActiveTrigger: Dispatch<SetStateAction<ActivePromptInputTrigger | null>>,
+) {
+  useEffect(() => {
+    return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, editorState, tags }) => {
+      editorState.read(() => {
+        // 历史导航回填含 / 的历史条目时，不应重新打开 slash 面板，
+        // 否则面板以 COMMAND_PRIORITY_CRITICAL 注册方向键处理器，吞掉后续历史翻阅按键。
+        if (!shouldSlashPanelProcessUpdate(tags)) {
+          activeTokenRef.current = null;
+          setActiveTrigger(null);
+          return;
+        }
+
+        if (disabled) {
+          activeTokenRef.current = null;
+          setActiveTrigger(null);
+          return;
+        }
+
+        const selectionState = getCurrentTextNodeSelection();
+        const cursorText = selectionState ?? getTextAroundCursor();
+        if (!cursorText) {
+          activeTokenRef.current = null;
+          dismissedSignatureRef.current = null;
+          setActiveTrigger(null);
+          return;
+        }
+
+        const nextActiveToken = selectionState
+          ? reconcileActivePromptInputTokenSnapshot(
+              activeTokenRef.current,
+              selectionState,
+              dirtyElements.size === 0 && dirtyLeaves.size === 0,
+            )
+          : null;
+        const nextActiveTrigger = selectionState
+          ? nextActiveToken
+          : extractActivePromptInputTrigger(cursorText.textBeforeCursor);
+        if (!nextActiveTrigger || nextActiveTrigger.trigger !== "/") {
+          activeTokenRef.current = null;
+          dismissedSignatureRef.current = null;
+          setActiveTrigger(null);
+          return;
+        }
+        activeTokenRef.current = nextActiveToken;
+
+        const nextSignature = getPromptInputTriggerSignature(nextActiveTrigger);
+        if (
+          dismissedSignatureRef.current !== null &&
+          dismissedSignatureRef.current !== nextSignature
+        ) {
+          dismissedSignatureRef.current = null;
+        }
+
+        if (dismissedSignatureRef.current === nextSignature) {
+          setActiveTrigger(null);
+          return;
+        }
+
+        setActiveTrigger((current) => {
+          if (
+            current?.trigger === nextActiveTrigger.trigger &&
+            current.query === nextActiveTrigger.query
+          ) {
+            return current;
+          }
+
+          return nextActiveTrigger;
+        });
+      });
+    });
+  }, [activeTokenRef, disabled, dismissedSignatureRef, editor, setActiveTrigger]);
+}
+
 export function SlashCommandPlugin({
   workspacePath,
   workspaceIdentity,
@@ -67,12 +158,12 @@ export function SlashCommandPlugin({
   disabled = false,
   excludedCommandNames,
   appCommands,
-}: SlashCommandPluginProps & { provider: ANetProvider }) {
+}: SlashCommandPluginProps & { provider: ANetOneProvider }) {
   const [editor] = useLexicalComposerContext();
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const [activeTrigger, setActiveTrigger] = useState<ActivePromptInputTrigger | null>(null);
   // 远程 workspace 的 slashCommands 写在 workspaceIdentity 桶。
-  // 这里只按 workspacePath 读取会落到 path 桶，表现为 ANet Agent 已收到 available_commands_update 但 / 面板为空。
+  // 这里只按 workspacePath 读取会落到 path 桶，表现为 ANet One Agent 已收到 available_commands_update 但 / 面板为空。
   const commands = useSlashCommands(workspacePath, workspaceIdentity);
   const {
     agents,
@@ -175,76 +266,13 @@ export function SlashCommandPlugin({
     activeTokenRef.current = null;
   }, [disabled]);
 
-  useEffect(() => {
-    return editor.registerUpdateListener(({ dirtyElements, dirtyLeaves, editorState, tags }) => {
-      editorState.read(() => {
-        // 历史导航回填含 / 的历史条目时，不应重新打开 slash 面板，
-        // 否则面板以 COMMAND_PRIORITY_CRITICAL 注册方向键处理器，吞掉后续历史翻阅按键。
-        if (!shouldSlashPanelProcessUpdate(tags)) {
-          activeTokenRef.current = null;
-          setActiveTrigger(null);
-          return;
-        }
-
-        if (disabled) {
-          activeTokenRef.current = null;
-          setActiveTrigger(null);
-          return;
-        }
-
-        const selectionState = getCurrentTextNodeSelection();
-        const cursorText = selectionState ?? getTextAroundCursor();
-        if (!cursorText) {
-          activeTokenRef.current = null;
-          dismissedSignatureRef.current = null;
-          setActiveTrigger(null);
-          return;
-        }
-
-        const nextActiveToken = selectionState
-          ? reconcileActivePromptInputTokenSnapshot(
-              activeTokenRef.current,
-              selectionState,
-              dirtyElements.size === 0 && dirtyLeaves.size === 0,
-            )
-          : null;
-        const nextActiveTrigger = selectionState
-          ? nextActiveToken
-          : extractActivePromptInputTrigger(cursorText.textBeforeCursor);
-        if (!nextActiveTrigger || nextActiveTrigger.trigger !== "/") {
-          activeTokenRef.current = null;
-          dismissedSignatureRef.current = null;
-          setActiveTrigger(null);
-          return;
-        }
-        activeTokenRef.current = nextActiveToken;
-
-        const nextSignature = getPromptInputTriggerSignature(nextActiveTrigger);
-        if (
-          dismissedSignatureRef.current !== null &&
-          dismissedSignatureRef.current !== nextSignature
-        ) {
-          dismissedSignatureRef.current = null;
-        }
-
-        if (dismissedSignatureRef.current === nextSignature) {
-          setActiveTrigger(null);
-          return;
-        }
-
-        setActiveTrigger((current) => {
-          if (
-            current?.trigger === nextActiveTrigger.trigger &&
-            current.query === nextActiveTrigger.query
-          ) {
-            return current;
-          }
-
-          return nextActiveTrigger;
-        });
-      });
-    });
-  }, [disabled, editor]);
+  useSlashTriggerListener(
+    editor,
+    disabled,
+    activeTokenRef,
+    dismissedSignatureRef,
+    setActiveTrigger,
+  );
 
   const applySuggestion = useCallback(
     (suggestion: PromptInputSuggestionItem) => {
@@ -458,6 +486,7 @@ export function SlashCommandPlugin({
       sections={panelSections}
       emptyText=""
       selectedIndex={selectedIndex}
+      selectionScope={activeSignature}
       hasActiveQuery={hasActiveQuery}
       onSelect={selectSuggestion}
     />,

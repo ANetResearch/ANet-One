@@ -3,35 +3,35 @@
  * MCP Settings Section
  *
  * Manages MCP server configuration in the settings page.
- * Supports the unified ANet Agent MCP source backed by settings directories.
+ * Supports the unified ANet One Agent MCP source backed by settings directories.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import { convertToANetAgentMcpServer } from "@anet/shared";
+import { convertToANetOneAgentMcpServer } from "@anet-one/shared";
 import {
   TID_MCP_OPEN_AUTHORIZATION_BUTTON,
   TID_PLUGIN_MCP_SERVER_ROW,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import type {
   RemoteTarget,
   WorkspaceMcpTrustDecision,
-  ANetWorkspaceMcpTrustResult,
-  ANetAvailablePluginSummary,
-  ANetAgentMcpServer,
-  ANetMcpListMode,
-  ANetMcpServer,
-  ANetMcpServerStatusSnapshot,
-  ANetPluginInfo,
-} from "@anet/shared";
+  ANetOneWorkspaceMcpTrustResult,
+  ANetOneAvailablePluginSummary,
+  ANetOneAgentMcpServer,
+  ANetOneMcpListMode,
+  ANetOneMcpServer,
+  ANetOneMcpServerStatusSnapshot,
+  ANetOnePluginInfo,
+} from "@anet-one/shared";
 import {
-  isANetAgentMcpStatusModeUnsupportedError,
+  isANetOneAgentMcpStatusModeUnsupportedError,
   type IServiceAccessor,
   type IMcpSyncService,
-} from "@anet/services";
+} from "@anet-one/services";
 import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { logger } from "@/logger.js";
 import { McpServerForm } from "@/settings/McpServerForm.js";
@@ -81,7 +81,7 @@ import { ExternalLink, Import, Plus, UploadCloud } from "lucide-react";
 import { SettingsSegmentedTabs } from "@/settings/SettingsSegmentedTabs.js";
 import { selectPluginsForScope } from "@/settings/pluginCapabilityProjection.js";
 
-const DEFAULT_MCP_SOURCE: ServerScope = "anetagentmcp";
+const DEFAULT_MCP_SOURCE: ServerScope = "anetoneagentmcp";
 const MCP_OAUTH_AUTHORIZATION_STATUS_REFRESH_MS = 1_000;
 const MCP_OAUTH_AUTHORIZATION_STATUS_REFRESH_DURATION_MS = 5 * 60_000;
 const MCP_OAUTH_AUTHORIZATION_FOLLOWUP_REFRESH_ATTEMPTS = 10;
@@ -89,7 +89,7 @@ const MCP_OAUTH_AUTHORIZATION_FOLLOWUP_REFRESH_ATTEMPTS = 10;
 export async function applyWorkspaceMcpTrustDecision(
   request: WorkspaceMcpTrustDecision,
   isCurrentTarget: () => boolean,
-  decide: (request: WorkspaceMcpTrustDecision) => Promise<ANetWorkspaceMcpTrustResult>,
+  decide: (request: WorkspaceMcpTrustDecision) => Promise<ANetOneWorkspaceMcpTrustResult>,
 ): Promise<boolean> {
   if (!isCurrentTarget()) return false;
   const result = await decide(request);
@@ -127,24 +127,24 @@ export async function refreshMcpServerStatusList({
   workspacePath,
   mcpSyncService,
 }: {
-  beginServerStatusListRefresh: (mode?: ANetMcpListMode) => number;
+  beginServerStatusListRefresh: (mode?: ANetOneMcpListMode) => number;
   markServerStatusListRefreshFailed?: (
     error: string,
     requestEpoch: number,
-    mode?: ANetMcpListMode,
+    mode?: ANetOneMcpListMode,
   ) => void;
   mergeServerStatusSnapshots: (
-    statuses: Record<string, ANetMcpServerStatusSnapshot>,
+    statuses: Record<string, ANetOneMcpServerStatusSnapshot>,
     requestEpoch: number,
-    mode?: ANetMcpListMode,
+    mode?: ANetOneMcpListMode,
   ) => void;
   getCurrentWorkspaceKey: () => string;
-  mode?: ANetMcpListMode;
-  mcpServers?: ANetAgentMcpServer[];
+  mode?: ANetOneMcpListMode;
+  mcpServers?: ANetOneAgentMcpServer[];
   requestedWorkspaceKey: string;
   workspaceIdentity?: string;
   workspacePath: string;
-  // mcp/list 收敛到 IMcpSyncService——UI 不直接触达 anetAgentService。
+  // mcp/list 收敛到 IMcpSyncService——UI 不直接触达 anetOneAgentService。
   mcpSyncService: Pick<IMcpSyncService, "listWorkspaceMcpServerStatuses">;
 }): Promise<McpServerStatusListRefreshOutcome> {
   if (!requestedWorkspaceKey || getCurrentWorkspaceKey() !== requestedWorkspaceKey) {
@@ -168,7 +168,7 @@ export async function refreshMcpServerStatusList({
     if (getCurrentWorkspaceKey() !== requestedWorkspaceKey) {
       return "stale-workspace";
     }
-    if (refreshMode === "status" && isANetAgentMcpStatusModeUnsupportedError(error)) {
+    if (refreshMode === "status" && isANetOneAgentMcpStatusModeUnsupportedError(error)) {
       return "status-mode-unsupported";
     }
     markServerStatusListRefreshFailed?.(
@@ -181,7 +181,7 @@ export async function refreshMcpServerStatusList({
 }
 
 export interface McpOAuthAuthorizationPendingRefresh {
-  mcpServers: ANetAgentMcpServer[];
+  mcpServers: ANetOneAgentMcpServer[];
   pendingKey: string;
   workspaceKey: string;
 }
@@ -202,7 +202,7 @@ export function transitionMcpAutoStatusListRefreshKey(
 }
 
 export interface McpOAuthAuthorizationFollowupRefresh {
-  mcpServers: ANetAgentMcpServer[];
+  mcpServers: ANetOneAgentMcpServer[];
   refreshKey: string;
   workspaceKey: string;
 }
@@ -217,7 +217,7 @@ export function transitionMcpOAuthAuthorizationPendingRefresh({
 }: {
   activeWorkspaceKey: string;
   existingFollowup?: McpOAuthAuthorizationFollowupRefresh | null;
-  mcpServers: ANetAgentMcpServer[];
+  mcpServers: ANetOneAgentMcpServer[];
   now?: () => number;
   pendingKey: string;
   previous: McpOAuthAuthorizationPendingRefresh | null;
@@ -334,19 +334,19 @@ export function createMcpStatusListRefreshQueue(): McpStatusListRefreshQueue {
 }
 
 export function buildMcpOAuthAuthorizationStatusRefreshServers(
-  servers: ANetMcpServer[],
-  statusSnapshots: Record<string, ANetMcpServerStatusSnapshot> = {},
-): ANetAgentMcpServer[] {
+  servers: ANetOneMcpServer[],
+  statusSnapshots: Record<string, ANetOneMcpServerStatusSnapshot> = {},
+): ANetOneAgentMcpServer[] {
   const pendingSnapshotNames = new Set(
     Object.entries(statusSnapshots)
       .filter(([, snapshot]) => Boolean(snapshot.authorization?.authorizationUrl))
       .map(([serverName]) => serverName),
   );
-  const result: ANetAgentMcpServer[] = [];
+  const result: ANetOneAgentMcpServer[] = [];
   const seenNames = new Set<string>();
 
   for (const server of servers) {
-    if (server.source !== "anetagentmcp" || !server.enabled) {
+    if (server.source !== "anetoneagentmcp" || !server.enabled) {
       continue;
     }
     const hasPendingAuthorization =
@@ -354,24 +354,24 @@ export function buildMcpOAuthAuthorizationStatusRefreshServers(
     if (!hasPendingAuthorization || seenNames.has(server.name)) {
       continue;
     }
-    const anetAgentServer = convertToANetAgentMcpServer(
+    const anetOneAgentServer = convertToANetOneAgentMcpServer(
       server.name,
       server.config,
       server.scope === "workspace" ? "workspace" : "user",
     );
-    if (!anetAgentServer) {
+    if (!anetOneAgentServer) {
       continue;
     }
     seenNames.add(server.name);
-    result.push(anetAgentServer);
+    result.push(anetOneAgentServer);
   }
 
   return result;
 }
 
-export function buildMcpOAuthAuthorizationStatusRefreshOptions(mcpServers: ANetAgentMcpServer[]): {
+export function buildMcpOAuthAuthorizationStatusRefreshOptions(mcpServers: ANetOneAgentMcpServer[]): {
   mode: "status";
-  mcpServers: ANetAgentMcpServer[];
+  mcpServers: ANetOneAgentMcpServer[];
 } {
   return {
     // OAuth pending/follow-up/focus 刷新只读运行态，不能让 pending 子集进入 connect replace 路径。
@@ -380,9 +380,9 @@ export function buildMcpOAuthAuthorizationStatusRefreshOptions(mcpServers: ANetA
   };
 }
 
-export function buildMcpServerStatusListKey(servers: ANetMcpServer[]): string {
+export function buildMcpServerStatusListKey(servers: ANetOneMcpServer[]): string {
   return servers
-    .filter((server) => server.source === "anetagentmcp")
+    .filter((server) => server.source === "anetoneagentmcp")
     .map((server) => {
       const enabledKey = server.enabled ? "enabled" : "disabled";
       return `${server.id}:${enabledKey}:${JSON.stringify(server.config)}`;
@@ -390,26 +390,17 @@ export function buildMcpServerStatusListKey(servers: ANetMcpServer[]): string {
     .join("|");
 }
 
-export function buildPluginMcpServerStatusListKey(plugins: ANetPluginInfo[]): string {
+export function buildPluginMcpServerStatusListKey(plugins: ANetOnePluginInfo[]): string {
   return plugins
     .map((plugin) => {
       const declaredNames = plugin.declaredMcpServerNames ?? [];
       const runtimeNames = plugin.mcpServerNames;
-      const hostNames = plugin.hostMcpServerNames ?? [];
-      if (
-        (!plugin.enabled && hostNames.length === 0) ||
-        (declaredNames.length === 0 && runtimeNames.length === 0 && hostNames.length === 0)
-      ) {
+      if (!plugin.enabled || (declaredNames.length === 0 && runtimeNames.length === 0)) {
         return "";
       }
-      const pluginKey = `${plugin.id}:${plugin.enabled ? "enabled" : "disabled"}:${[
-        ...declaredNames,
-      ]
+      return `${plugin.id}:${plugin.enabled ? "enabled" : "disabled"}:${[...declaredNames]
         .sort()
         .join(",")}:${[...runtimeNames].sort().join(",")}`;
-      return hostNames.length > 0
-        ? `${pluginKey}:host=${[...hostNames].sort().join(",")}`
-        : pluginKey;
     })
     .filter(Boolean)
     .join("|");
@@ -420,13 +411,13 @@ export function shouldShowPluginMcpServersInMcpSettings(isRemoteSyncContext: boo
 }
 
 export function buildPendingMcpOAuthAuthorizationRefreshKey(
-  servers: ANetMcpServer[],
-  statusSnapshots: Record<string, ANetMcpServerStatusSnapshot> = {},
+  servers: ANetOneMcpServer[],
+  statusSnapshots: Record<string, ANetOneMcpServerStatusSnapshot> = {},
 ): string {
   const localPendingKeys = servers
     .filter(
       (server) =>
-        server.source === "anetagentmcp" &&
+        server.source === "anetoneagentmcp" &&
         server.enabled &&
         Boolean(server.authorization?.authorizationUrl),
     )
@@ -443,10 +434,10 @@ function PluginMcpServerList({
   onOpenAuthorization,
 }: {
   items: PluginMcpServerItem[];
-  pluginListingById: ReadonlyMap<string, ANetAvailablePluginSummary["listing"]>;
+  pluginListingById: ReadonlyMap<string, ANetOneAvailablePluginSummary["listing"]>;
   onOpenAuthorization?: (item: PluginMcpServerItem) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const openAuthorizationLabel = intl.formatMessage({
     id: "settings.mcp.oauth.openAuthorization",
   });
@@ -478,12 +469,7 @@ function PluginMcpServerList({
           id: "settings.mcp.plugin.disconnectedDescription",
         });
       }
-      return item.hostProvided
-        ? intl.formatMessage(
-            { id: "settings.mcp.host.activeDescription" },
-            { pluginName: item.pluginName },
-          )
-        : intl.formatMessage({ id: "settings.mcp.plugin.activeDescription" });
+      return intl.formatMessage({ id: "settings.mcp.plugin.activeDescription" });
     }
     if (!item.pluginEnabled) {
       return intl.formatMessage({
@@ -540,7 +526,7 @@ function PluginMcpServerList({
                 <Button
                   variant="link"
                   size="sm"
-                  className="text-sky-500 hover:text-sky-600 dark:text-sky-400 dark:hover:text-sky-300"
+                  className="text-foreground underline underline-offset-2 hover:text-foreground-subtle"
                   aria-label={openAuthorizationLabel}
                   data-testid={testId(TID_MCP_OPEN_AUTHORIZATION_BUTTON, item.runtimeServerName)}
                   title={openAuthorizationLabel}
@@ -598,7 +584,7 @@ export function McpSettingsSection({
   unscopedServices,
   cacheAuthorityKey,
 }: McpSettingsSectionProps) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const confirmDialog = useConfirmDialog();
   const services = useWorkspaceServices(
     workspacePath,
@@ -649,7 +635,7 @@ export function McpSettingsSection({
 
   const [showForm, setShowForm] = useState(false);
   const [formScopeKey, setFormScopeKey] = useState(parentScopeKey);
-  const [editingServer, setEditingServer] = useState<ANetMcpServer | null>(null);
+  const [editingServer, setEditingServer] = useState<ANetOneMcpServer | null>(null);
   const [importDialogOpen, setImportDialogOpen] = useState(false);
   const query = searchQuery;
   const [editorMode, setEditorMode] = useState<McpEditorMode>("form");
@@ -746,8 +732,8 @@ export function McpSettingsSection({
   const lastAutoStatusListRefreshKeyRef = useRef("");
   const requestMcpServerStatusList = useCallback(
     async (options?: {
-      mcpServers?: ANetAgentMcpServer[];
-      mode?: ANetMcpListMode;
+      mcpServers?: ANetOneAgentMcpServer[];
+      mode?: ANetOneMcpListMode;
       trigger?: McpStatusListRefreshTrigger;
     }) => {
       const trigger = options?.trigger ?? "auto";
@@ -786,7 +772,7 @@ export function McpSettingsSection({
       // skipReason 已经覆盖了这个分支，这里只为类型收窄。
       if (!requestedWorkspacePath) return;
       const requestedMcpServers =
-        options?.mcpServers ?? useMcpStore.getState().getEnabledMcpServersForANet("anet");
+        options?.mcpServers ?? useMcpStore.getState().getEnabledMcpServersForANetOne("anetone");
       await statusListRefreshQueueRef.current?.request(async () => {
         if (!isRequestCurrent()) {
           return;
@@ -1309,7 +1295,7 @@ export function McpSettingsSection({
     [activeWorkspaceKey, services.mcpSyncService],
   );
 
-  async function handleWorkspaceMcpTrust(server: ANetMcpServer) {
+  async function handleWorkspaceMcpTrust(server: ANetOneMcpServer) {
     const review = server.workspaceTrust;
     if (trustAbortRef.current) return;
     const controller = new AbortController();
@@ -1367,7 +1353,7 @@ export function McpSettingsSection({
     }
   }
 
-  async function handleSave(form: FormState, prev?: ANetMcpServer) {
+  async function handleSave(form: FormState, prev?: ANetOneMcpServer) {
     if (!activeWorkspacePath) {
       return;
     }
@@ -1399,7 +1385,7 @@ export function McpSettingsSection({
     onFormScopeKeyChange?.(null);
   }
 
-  async function handleDelete(server: ANetMcpServer) {
+  async function handleDelete(server: ANetOneMcpServer) {
     const confirmed = await confirmDialog({
       confirmVariant: "destructive",
       title: intl.formatMessage({ id: "settings.mcp.deleteConfirmTitle" }, { name: server.name }),
@@ -1423,7 +1409,7 @@ export function McpSettingsSection({
     onFormScopeKeyChange?.(null);
   }
 
-  function handleEdit(server: ANetMcpServer) {
+  function handleEdit(server: ANetOneMcpServer) {
     const ownerWorkspace = workspaceTabs.find((tab) => tab.workspacePath === server.projectPath);
     const ownedScopeKey =
       server.scope === "workspace"
@@ -1446,7 +1432,7 @@ export function McpSettingsSection({
     setShowForm(true);
   }
 
-  function handleOpenAuthorization(server: ANetMcpServer) {
+  function handleOpenAuthorization(server: ANetOneMcpServer) {
     const authorizationUrl = server.authorization?.authorizationUrl;
     if (!authorizationUrl) {
       return;

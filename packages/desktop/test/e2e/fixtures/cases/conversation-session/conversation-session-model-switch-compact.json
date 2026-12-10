@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-model-switch-compact",
-  "spec": "./test/e2e/conversation-session/conversation-session-model-switch-compact.test.ts",
+  "spec": "./test/e2e/conversation-session/models/conversation-session-model-switch-compact.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-model-switch-compact.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/shared/readonly-tool.txt",
+      "path": ".anet-one-e2e/shared/readonly-tool.txt",
       "source": "created-by-helper",
       "description": "真实 Read 工具前置文件。"
     }

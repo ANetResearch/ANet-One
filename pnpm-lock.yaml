@@ -12,23 +12,26 @@ overrides:
 
 patchedDependencies:
   '@ai-sdk/anthropic@3.0.81':
-    hash: 2d9f06c242775687836dfbe6571272a972674c09c90ec7544bd78950ea8f4860
+    hash: d3a7c381eba7f5157f765a0528003af17cf84544911dfb7412c7800168e01c18
     path: patches/@ai-sdk__anthropic@3.0.81.patch
   '@ai-sdk/openai-compatible@2.0.60':
-    hash: b2600b38e9bb3348e8b3d4576f8a976aa19e394e1649f8452861a3a677c3ca3d
+    hash: 9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b
     path: patches/@ai-sdk__openai-compatible@2.0.60.patch
   '@aiden0z/pptx-renderer@1.2.4':
     hash: e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a
     path: patches/@aiden0z__pptx-renderer@1.2.4.patch
-  '@arms/rum-electron@0.0.3':
-    hash: 859e69ae85bf5f702da703a2ac207b56cc344513a6a4cb7950ebc56f9ba8707a
-    path: patches/@arms__rum-electron@0.0.3.patch
   '@extend-ai/react-xlsx@0.16.0':
     hash: b2fc5fcfa1aab1271d20fd539d2a367f06aac08a191425885cf8f1125b7c6bc8
     path: patches/@extend-ai__react-xlsx@0.16.0.patch
   '@radix-ui/react-collapsible@1.1.12':
     hash: 4b7b3781f603e111bb33aef9c4b1694ac9bacd3dff47692606de9876d4631164
     path: patches/@radix-ui__react-collapsible@1.1.12.patch
+  '@radix-ui/react-menu@2.1.16':
+    hash: 4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c
+    path: patches/@radix-ui__react-menu@2.1.16.patch
+  chokidar@4.0.3:
+    hash: f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807
+    path: patches/chokidar@4.0.3.patch
   vitest@4.1.7:
     hash: 11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0
     path: patches/vitest@4.1.7.patch
@@ -50,9 +53,6 @@ importers:
         specifier: ^4.0.0
         version: 4.0.0(tailwindcss@4.2.2)
     devDependencies:
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:packages/anet-cua
       '@jridgewell/trace-mapping':
         specifier: 0.3.31
         version: 0.3.31
@@ -65,6 +65,12 @@ importers:
       '@types/node':
         specifier: ^25.5.0
         version: 25.6.0
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:packages/shared
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:packages/anet-one-cua
       concurrently:
         specifier: ^9.1.2
         version: 9.2.1
@@ -101,6 +107,9 @@ importers:
       release-it:
         specifier: ^19.2.4
         version: 19.2.4(@types/node@25.6.0)(magicast@0.5.5)
+      tar-stream:
+        specifier: 3.1.8
+        version: 3.1.8
       ts-morph:
         specifier: ^28.0.0
         version: 28.0.0
@@ -113,14 +122,66 @@ importers:
       typescript:
         specifier: ^6.0.2
         version: 6.0.2
+      unbzip2-stream:
+        specifier: 1.4.3
+        version: 1.4.3
       vitest:
         specifier: ^4.1.1
         version: 4.1.4(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/coverage-v8@4.1.4)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@25.6.0)(typescript@6.0.2))(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
       yaml:
         specifier: 2.9.0
         version: 2.9.0
+      yauzl:
+        specifier: 3.3.0
+        version: 3.3.0
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
 
-  apps/anet-cli:
+  apps/dev-docs:
+    dependencies:
+      '@xyflow/react':
+        specifier: ^12.11.2
+        version: 12.11.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      elkjs:
+        specifier: ^0.12.0
+        version: 0.12.0
+      lucide-react:
+        specifier: ^1.17.0
+        version: 1.17.0(react@19.2.7)
+      react:
+        specifier: 19.2.7
+        version: 19.2.7
+      react-dom:
+        specifier: 19.2.7
+        version: 19.2.7(react@19.2.7)
+      yaml:
+        specifier: ^2.9.0
+        version: 2.9.0
+    devDependencies:
+      '@tailwindcss/vite':
+        specifier: ^4.2.2
+        version: 4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+      '@types/react':
+        specifier: ^19.2.14
+        version: 19.2.14
+      '@types/react-dom':
+        specifier: ^19.2.3
+        version: 19.2.3(@types/react@19.2.14)
+      '@vitejs/plugin-react':
+        specifier: ^6.0.1
+        version: 6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+      tailwindcss:
+        specifier: ^4.2.2
+        version: 4.2.2
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+      vite:
+        specifier: ^8.0.2
+        version: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
+
+  apps/anet-one-cli:
     dependencies:
       dotenv:
         specifier: ^17.4.2
@@ -166,44 +227,50 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/adapters:
+  apps/anet-one-cli/packages/adapters:
     dependencies:
       '@ai-sdk/anthropic':
         specifier: 3.0.81
-        version: 3.0.81(patch_hash=2d9f06c242775687836dfbe6571272a972674c09c90ec7544bd78950ea8f4860)(zod@4.6.5)
+        version: 3.0.81(patch_hash=d3a7c381eba7f5157f765a0528003af17cf84544911dfb7412c7800168e01c18)(zod@4.6.5)
+      '@ai-sdk/google':
+        specifier: 3.0.152
+        version: 3.0.152(zod@4.6.5)
       '@ai-sdk/openai':
         specifier: ^3.0.58
         version: 3.0.65(zod@4.6.5)
       '@ai-sdk/openai-compatible':
         specifier: ^2.0.58
-        version: 2.0.60(patch_hash=b2600b38e9bb3348e8b3d4576f8a976aa19e394e1649f8452861a3a677c3ca3d)(zod@4.6.5)
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../../../../packages/anet-cua
-      '@anet/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@anet/dynamic-workflow':
-        specifier: workspace:*
-        version: link:../dynamic-workflow
-      '@anet/model-option-map':
-        specifier: workspace:*
-        version: link:../../../../packages/model-option-map
-      '@anet/provider':
-        specifier: workspace:*
-        version: link:../../../../packages/provider
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
+        version: 2.0.60(patch_hash=9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b)(zod@4.6.5)
       '@modelcontextprotocol/client':
         specifier: 2.0.0
         version: 2.0.0
+      '@anet-one/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@anet-one/dynamic-workflow':
+        specifier: workspace:*
+        version: link:../dynamic-workflow
+      '@anet-one/model-option-map':
+        specifier: workspace:*
+        version: link:../../../../packages/model-option-map
+      '@anet-one/provider':
+        specifier: workspace:*
+        version: link:../../../../packages/provider
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../../../../packages/shared
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../../../../packages/anet-one-cua
       ai:
         specifier: 6.0.193
         version: 6.0.193(zod@4.6.5)
       cheerio:
         specifier: ^1.0.0
         version: 1.2.0
+      chokidar:
+        specifier: 4.0.3
+        version: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       iconv-lite:
         specifier: 0.7.2
         version: 0.7.2
@@ -241,11 +308,14 @@ importers:
       '@types/yauzl':
         specifier: ^2.10.3
         version: 2.10.3
+      node-forge:
+        specifier: ^1.4.0
+        version: 1.4.0
       vitest:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/android-emulator-plugin:
+  apps/anet-one-cli/packages/android-emulator-plugin:
     dependencies:
       '@modelcontextprotocol/server':
         specifier: 2.0.0
@@ -267,99 +337,39 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/anet-cua-plugin:
+  apps/anet-one-cli/packages/bootstrap:
     dependencies:
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../../../../packages/anet-cua
-    devDependencies:
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.12.2
-      typescript:
-        specifier: ^5.9.0
-        version: 5.9.3
-
-  apps/anet-cli/packages/anet-guide-plugin: {}
-
-  apps/anet-cli/packages/anet-site-plugin:
-    devDependencies:
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
-      '@modelcontextprotocol/client':
-        specifier: 2.0.0
-        version: 2.0.0
-      '@modelcontextprotocol/core':
-        specifier: 2.0.0
-        version: 2.0.0
-      '@modelcontextprotocol/ext-apps':
-        specifier: 2.0.0
-        version: 2.0.0(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/core@2.0.0)(@modelcontextprotocol/server@2.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(zod@4.6.5)
-      '@modelcontextprotocol/sdk':
-        specifier: 1.29.0
-        version: 1.29.0(zod@4.6.5)
-      '@types/node':
-        specifier: ^24.0.0
-        version: 24.12.2
-      '@types/react':
-        specifier: ^19.2.14
-        version: 19.2.14
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.14)
-      esbuild:
-        specifier: ^0.25.0
-        version: 0.25.12
-      lucide-react:
-        specifier: ^1.17.0
-        version: 1.17.0(react@19.2.7)
-      react:
-        specifier: 19.2.7
-        version: 19.2.7
-      react-dom:
-        specifier: 19.2.7
-        version: 19.2.7(react@19.2.7)
-      typescript:
-        specifier: ^6.0.2
-        version: 6.0.2
-      vitest:
-        specifier: ^4.1.5
-        version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
-      zod:
-        specifier: 4.6.5
-        version: 4.6.5
-
-  apps/anet-cli/packages/bootstrap:
-    dependencies:
-      '@anet/adapters':
+      '@anet-one/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@anet/contracts':
+      '@anet-one/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@anet/core':
+      '@anet-one/core':
         specifier: workspace:*
         version: link:../core
-      '@anet/dynamic-workflow':
+      '@anet-one/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
-      '@anet/dynamic-workflow-runtime':
+      '@anet-one/dynamic-workflow-runtime':
         specifier: workspace:*
         version: link:../dynamic-workflow-runtime
-      '@anet/i18n':
+      '@anet-one/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@anet/provider':
+      '@anet-one/provider':
         specifier: workspace:*
         version: link:../../../../packages/provider
-      '@anet/provider-node':
+      '@anet-one/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
-      '@anet/shared':
+      '@anet-one/session-control':
+        specifier: workspace:*
+        version: link:../../../../packages/session-control
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@anet/telemetry':
+      '@anet-one/telemetry':
         specifier: workspace:*
         version: link:../telemetry
       diff:
@@ -369,52 +379,52 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
-      '@anet/formal-proof':
-        specifier: workspace:*
-        version: link:../../../../packages/formal-proof
       '@types/node':
         specifier: ^24.0.0
         version: 24.12.2
       '@types/yazl':
         specifier: ^3.3.1
         version: 3.3.1
+      '@anet-one/formal-proof':
+        specifier: workspace:*
+        version: link:../../../../packages/formal-proof
       yazl:
         specifier: ^3.3.1
         version: 3.3.1
 
-  apps/anet-cli/packages/browser-use-plugin:
+  apps/anet-one-cli/packages/browser-use-plugin:
     dependencies:
-      '@anet/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@anet/core':
-        specifier: workspace:*
-        version: link:../core
-      '@anet/node-repl-host':
-        specifier: workspace:*
-        version: link:../node-repl-host
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
       '@modelcontextprotocol/server':
         specifier: 2.0.0
         version: 2.0.0
+      '@anet-one/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@anet-one/core':
+        specifier: workspace:*
+        version: link:../core
+      '@anet-one/node-repl-host':
+        specifier: workspace:*
+        version: link:../node-repl-host
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../../../../packages/shared
       zod:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
-      '@anet/adapters':
-        specifier: workspace:*
-        version: link:../adapters
-      '@anet/bootstrap':
-        specifier: workspace:*
-        version: link:../bootstrap
       '@modelcontextprotocol/client':
         specifier: 2.0.0
         version: 2.0.0
       '@types/node':
         specifier: ^24.0.0
         version: 24.12.2
+      '@anet-one/adapters':
+        specifier: workspace:*
+        version: link:../adapters
+      '@anet-one/bootstrap':
+        specifier: workspace:*
+        version: link:../bootstrap
       esbuild:
         specifier: ^0.25.0
         version: 0.25.12
@@ -428,36 +438,39 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/cli:
+  apps/anet-one-cli/packages/cli:
     dependencies:
-      '@anet/adapters':
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
+      '@anet-one/adapters':
         specifier: workspace:*
         version: link:../adapters
-      '@anet/bootstrap':
+      '@anet-one/bootstrap':
         specifier: workspace:*
         version: link:../bootstrap
-      '@anet/contracts':
+      '@anet-one/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@anet/core':
+      '@anet-one/core':
         specifier: workspace:*
         version: link:../core
-      '@anet/dynamic-workflow-runtime':
+      '@anet-one/dynamic-workflow-runtime':
         specifier: workspace:*
         version: link:../dynamic-workflow-runtime
-      '@anet/i18n':
+      '@anet-one/i18n':
         specifier: workspace:*
         version: link:../i18n
-      '@anet/provider-node':
+      '@anet-one/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@anet/shared-types':
+      '@anet-one/shared-types':
         specifier: workspace:*
         version: link:../shared-types
-      '@anet/tui':
+      '@anet-one/tui':
         specifier: workspace:*
         version: link:../tui
       dotenv:
@@ -467,17 +480,14 @@ importers:
         specifier: 1.59.1
         version: 1.59.1
 
-  apps/anet-cli/packages/contracts:
+  apps/anet-one-cli/packages/contracts:
     dependencies:
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
       zod:
-        specifier: ^3.24.0
-        version: 3.25.76
-      zod-to-json-schema:
-        specifier: 3.25.2
-        version: 3.25.2(zod@3.25.76)
+        specifier: 4.6.5
+        version: 4.6.5
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -486,23 +496,26 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/core:
+  apps/anet-one-cli/packages/core:
     dependencies:
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../../../../packages/anet-cua
-      '@anet/contracts':
+      '@anet-one/contracts':
         specifier: workspace:*
         version: link:../contracts
-      '@anet/dynamic-workflow':
+      '@anet-one/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
-      '@anet/shared':
+      '@anet-one/session-control':
+        specifier: workspace:*
+        version: link:../../../../packages/session-control
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../../../../packages/shared
-      '@anet/shared-types':
+      '@anet-one/shared-types':
         specifier: workspace:*
         version: link:../shared-types
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../../../../packages/anet-one-cua
       cheerio:
         specifier: ^1.0.0
         version: 1.2.0
@@ -524,6 +537,9 @@ importers:
       yaml:
         specifier: ^2.9.0
         version: 2.9.0
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -532,14 +548,14 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/debug:
+  apps/anet-one-cli/packages/debug:
     dependencies:
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
       '@hono/node-server':
         specifier: ^1.14.4
         version: 1.19.14(hono@4.12.12)
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../../../../packages/shared
       hono:
         specifier: ^4.10.7
         version: 4.12.12
@@ -584,13 +600,22 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@7.3.3(@types/node@24.12.2)(jiti@2.7.0)(lightningcss@1.33.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/documents-plugin:
+  apps/anet-one-cli/packages/design-plugin:
     devDependencies:
-      '@anet/office-runtime':
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.12.2
+      vitest:
+        specifier: ^4.1.5
+        version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+
+  apps/anet-one-cli/packages/documents-plugin:
+    devDependencies:
+      '@anet-one/office-runtime':
         specifier: workspace:*
         version: link:../office-runtime
 
-  apps/anet-cli/packages/dynamic-workflow:
+  apps/anet-one-cli/packages/dynamic-workflow:
     dependencies:
       typescript:
         specifier: ^5.9.0
@@ -603,9 +628,9 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/dynamic-workflow-runtime:
+  apps/anet-one-cli/packages/dynamic-workflow-runtime:
     dependencies:
-      '@anet/dynamic-workflow':
+      '@anet-one/dynamic-workflow':
         specifier: workspace:*
         version: link:../dynamic-workflow
     devDependencies:
@@ -616,9 +641,9 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/i18n:
+  apps/anet-one-cli/packages/i18n:
     dependencies:
-      '@anet/contracts':
+      '@anet-one/contracts':
         specifier: workspace:*
         version: link:../contracts
     devDependencies:
@@ -626,9 +651,7 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@25.6.0)(typescript@6.0.2))(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/image-search-plugin: {}
-
-  apps/anet-cli/packages/ios-simulator-plugin:
+  apps/anet-one-cli/packages/ios-simulator-plugin:
     dependencies:
       '@modelcontextprotocol/server':
         specifier: 2.0.0
@@ -650,23 +673,23 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/node-repl-host:
+  apps/anet-one-cli/packages/node-repl-host:
     dependencies:
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../../../../packages/anet-cua
-      '@anet/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@anet/core':
-        specifier: workspace:*
-        version: link:../core
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
       '@modelcontextprotocol/server':
         specifier: 2.0.0
         version: 2.0.0
+      '@anet-one/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@anet-one/core':
+        specifier: workspace:*
+        version: link:../core
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../../../../packages/shared
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../../../../packages/anet-one-cua
       zod:
         specifier: ^4.4.3
         version: 4.6.5
@@ -687,7 +710,7 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/office-runtime:
+  apps/anet-one-cli/packages/office-runtime:
     devDependencies:
       '@aiden0z/pptx-renderer':
         specifier: 1.2.4
@@ -753,49 +776,46 @@ importers:
         specifier: 4.6.5
         version: 4.6.5
 
-  apps/anet-cli/packages/pdf-plugin:
+  apps/anet-one-cli/packages/pdf-plugin:
     devDependencies:
-      '@anet/office-runtime':
+      '@anet-one/office-runtime':
         specifier: workspace:*
         version: link:../office-runtime
 
-  apps/anet-cli/packages/plugin-creator-plugin: {}
+  apps/anet-one-cli/packages/plugin-creator-plugin: {}
 
-  apps/anet-cli/packages/presentations-plugin:
+  apps/anet-one-cli/packages/presentations-plugin:
     devDependencies:
-      '@anet/office-runtime':
+      '@anet-one/office-runtime':
         specifier: workspace:*
         version: link:../office-runtime
 
-  apps/anet-cli/packages/restore-legacy-sessions-plugin: {}
+  apps/anet-one-cli/packages/restore-legacy-sessions-plugin: {}
 
-  apps/anet-cli/packages/shared-types:
+  apps/anet-one-cli/packages/shared-types:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
         version: 24.12.2
 
-  apps/anet-cli/packages/skill-creator-plugin: {}
+  apps/anet-one-cli/packages/skill-creator-plugin: {}
 
-  apps/anet-cli/packages/spreadsheets-plugin:
+  apps/anet-one-cli/packages/spreadsheets-plugin:
     devDependencies:
-      '@anet/office-runtime':
+      '@anet-one/office-runtime':
         specifier: workspace:*
         version: link:../office-runtime
 
-  apps/anet-cli/packages/superpowers-plugin: {}
+  apps/anet-one-cli/packages/superpowers-plugin: {}
 
-  apps/anet-cli/packages/swift-bridge:
+  apps/anet-one-cli/packages/swift-bridge:
     dependencies:
-      '@anet/shared-types':
+      '@anet-one/shared-types':
         specifier: workspace:*
         version: link:../shared-types
 
-  apps/anet-cli/packages/telemetry:
+  apps/anet-one-cli/packages/telemetry:
     dependencies:
-      '@anet/contracts':
-        specifier: workspace:*
-        version: link:../contracts
       '@opentelemetry/api':
         specifier: ^1.9.0
         version: 1.9.1
@@ -820,6 +840,9 @@ importers:
       '@opentelemetry/sdk-trace-base':
         specifier: 2.6.1
         version: 2.6.1(@opentelemetry/api@1.9.1)
+      '@anet-one/contracts':
+        specifier: workspace:*
+        version: link:../contracts
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -828,23 +851,23 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@6.0.2))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/packages/tui:
+  apps/anet-one-cli/packages/tui:
     dependencies:
-      '@anet/contracts':
-        specifier: workspace:*
-        version: link:../contracts
-      '@anet/i18n':
-        specifier: workspace:*
-        version: link:../i18n
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../../../../packages/shared
       '@mbears/opentui-core':
         specifier: 0.2.15
         version: 0.2.15(typescript@6.0.2)(web-tree-sitter@0.25.10)
       '@mbears/opentui-react':
         specifier: 0.2.15
         version: 0.2.15(react-devtools-core@7.0.1)(react@19.2.7)(typescript@6.0.2)(web-tree-sitter@0.25.10)(ws@8.18.0)
+      '@anet-one/contracts':
+        specifier: workspace:*
+        version: link:../contracts
+      '@anet-one/i18n':
+        specifier: workspace:*
+        version: link:../i18n
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../../../../packages/shared
       react:
         specifier: 19.2.7
         version: 19.2.7
@@ -868,9 +891,24 @@ importers:
         specifier: ^4.20.0
         version: 4.21.0
 
-  apps/anet-cli/packages/visualize-plugin: {}
+  apps/anet-one-cli/packages/visualize-plugin: {}
 
-  apps/anet-cli/tools/prompt-trajectory:
+  apps/anet-one-cli/packages/anet-one-cua-plugin:
+    dependencies:
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../../../../packages/anet-one-cua
+    devDependencies:
+      '@types/node':
+        specifier: ^24.0.0
+        version: 24.12.2
+      typescript:
+        specifier: ^5.9.0
+        version: 5.9.3
+
+  apps/anet-one-cli/packages/anet-one-guide-plugin: {}
+
+  apps/anet-one-cli/tools/prompt-trajectory:
     devDependencies:
       '@types/node':
         specifier: ^24.0.0
@@ -882,27 +920,27 @@ importers:
         specifier: ^5.9.0
         version: 5.9.3
 
-  apps/anet-cli/tools/provider-regression:
+  apps/anet-one-cli/tools/provider-regression:
     dependencies:
-      '@anet/adapters':
+      '@anet-one/adapters':
         specifier: workspace:*
         version: link:../../packages/adapters
-      '@anet/bootstrap':
+      '@anet-one/bootstrap':
         specifier: workspace:*
         version: link:../../packages/bootstrap
-      '@anet/contracts':
+      '@anet-one/contracts':
         specifier: workspace:*
         version: link:../../packages/contracts
-      '@anet/core':
+      '@anet-one/core':
         specifier: workspace:*
         version: link:../../packages/core
-      '@anet/model-option-map':
+      '@anet-one/model-option-map':
         specifier: workspace:*
         version: link:../../../../packages/model-option-map
-      '@anet/provider':
+      '@anet-one/provider':
         specifier: workspace:*
         version: link:../../../../packages/provider
-      '@anet/provider-node':
+      '@anet-one/provider-node':
         specifier: workspace:*
         version: link:../../../../packages/provider-node
       zod:
@@ -922,114 +960,29 @@ importers:
         specifier: ^4.1.5
         version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@24.12.2)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@24.12.2)(typescript@5.9.3))(vite@8.0.8(@types/node@24.12.2)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
 
-  apps/anet-cli/tools/typescript: {}
-
-  apps/dev-docs:
-    dependencies:
-      '@xyflow/react':
-        specifier: ^12.11.2
-        version: 12.11.2(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      elkjs:
-        specifier: ^0.12.0
-        version: 0.12.0
-      lucide-react:
-        specifier: ^1.17.0
-        version: 1.17.0(react@19.2.7)
-      react:
-        specifier: 19.2.7
-        version: 19.2.7
-      react-dom:
-        specifier: 19.2.7
-        version: 19.2.7(react@19.2.7)
-    devDependencies:
-      '@tailwindcss/vite':
-        specifier: ^4.2.2
-        version: 4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
-      '@types/react':
-        specifier: ^19.2.14
-        version: 19.2.14
-      '@types/react-dom':
-        specifier: ^19.2.3
-        version: 19.2.3(@types/react@19.2.14)
-      '@vitejs/plugin-react':
-        specifier: ^6.0.1
-        version: 6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
-      tailwindcss:
-        specifier: ^4.2.2
-        version: 4.2.2
-      typescript:
-        specifier: ^6.0.2
-        version: 6.0.2
-      vite:
-        specifier: ^8.0.2
-        version: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
-
-  packages/anet-cua:
-    dependencies:
-      '@modelcontextprotocol/sdk':
-        specifier: ^1.27.1
-        version: 1.29.0(zod@4.6.5)
-
-  packages/anet-server-cli:
-    dependencies:
-      '@anet/rpc':
-        specifier: workspace:*
-        version: link:../rpc
-      '@anet/services':
-        specifier: workspace:*
-        version: link:../services
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@hono/node-server':
-        specifier: ^1.19.11
-        version: 1.19.14(hono@4.12.12)
-      '@hono/node-ws':
-        specifier: ^1.3.0
-        version: 1.3.0(@hono/node-server@1.19.14(hono@4.12.12))(hono@4.12.12)
-      hono:
-        specifier: ^4.12.9
-        version: 4.12.12
-      ws:
-        specifier: ^8.20.0
-        version: 8.20.0
-      yauzl:
-        specifier: ^3.3.0
-        version: 3.3.0
-      zod:
-        specifier: 4.6.5
-        version: 4.6.5
-    devDependencies:
-      '@types/node':
-        specifier: ^25.5.0
-        version: 25.6.0
-      '@types/ws':
-        specifier: ^8.18.1
-        version: 8.18.1
-      '@types/yauzl':
-        specifier: ^2.10.3
-        version: 2.10.3
-      tsup:
-        specifier: ^8.4.0
-        version: 8.5.1(jiti@2.7.0)(postcss@8.5.9)(tsx@4.21.0)(typescript@6.0.2)(yaml@2.9.0)
-      tsx:
-        specifier: ^4.19.4
-        version: 4.21.0
-      typescript:
-        specifier: ^6.0.2
-        version: 6.0.2
+  apps/anet-one-cli/tools/typescript: {}
 
   packages/client:
     dependencies:
-      '@anet/rpc':
+      '@anet-one/rpc':
         specifier: workspace:*
         version: link:../rpc
-      '@anet/services':
+      '@anet-one/services':
         specifier: workspace:*
         version: link:../services
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../shared
+    devDependencies:
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+
+  packages/design-runtime:
+    dependencies:
+      parse5:
+        specifier: 7.3.0
+        version: 7.3.0
     devDependencies:
       typescript:
         specifier: ^6.0.2
@@ -1037,39 +990,6 @@ importers:
 
   packages/desktop:
     dependencies:
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../anet-cua
-      '@anet/client':
-        specifier: workspace:*
-        version: link:../client
-      '@anet/e2e-report':
-        specifier: workspace:*
-        version: link:../e2e-report
-      '@anet/provider':
-        specifier: workspace:*
-        version: link:../provider
-      '@anet/provider-node':
-        specifier: workspace:*
-        version: link:../provider-node
-      '@anet/rpc':
-        specifier: workspace:*
-        version: link:../rpc
-      '@anet/server':
-        specifier: workspace:*
-        version: link:../server
-      '@anet/services':
-        specifier: workspace:*
-        version: link:../services
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
-      '@anet/ui':
-        specifier: workspace:*
-        version: link:../ui
-      '@arms/rum-electron':
-        specifier: ^0.0.3
-        version: 0.0.3(patch_hash=859e69ae85bf5f702da703a2ac207b56cc344513a6a4cb7950ebc56f9ba8707a)(@babel/runtime@7.29.7)(electron@44.7.0)
       '@babel/runtime':
         specifier: ^7.24.5
         version: 7.29.7
@@ -1094,6 +1014,12 @@ importers:
       '@modelcontextprotocol/ext-apps':
         specifier: 2.0.0
         version: 2.0.0(@modelcontextprotocol/client@2.0.0)(@modelcontextprotocol/core@2.0.0)(@modelcontextprotocol/server@2.0.0)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(zod@4.6.5)
+      '@modelcontextprotocol/server':
+        specifier: 2.0.0
+        version: 2.0.0
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
       '@opentelemetry/api':
         specifier: 1.9.1
         version: 1.9.1
@@ -1112,6 +1038,36 @@ importers:
       '@opentelemetry/sdk-trace-base':
         specifier: 2.6.1
         version: 2.6.1(@opentelemetry/api@1.9.1)
+      '@anet-one/client':
+        specifier: workspace:*
+        version: link:../client
+      '@anet-one/e2e-report':
+        specifier: workspace:*
+        version: link:../e2e-report
+      '@anet-one/provider':
+        specifier: workspace:*
+        version: link:../provider
+      '@anet-one/provider-node':
+        specifier: workspace:*
+        version: link:../provider-node
+      '@anet-one/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@anet-one/server':
+        specifier: workspace:*
+        version: link:../server
+      '@anet-one/services':
+        specifier: workspace:*
+        version: link:../services
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@anet-one/ui':
+        specifier: workspace:*
+        version: link:../ui
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../anet-one-cua
       electron-updater:
         specifier: 6.8.10
         version: 6.8.10
@@ -1124,6 +1080,9 @@ importers:
       node-pty:
         specifier: ^1.0.0
         version: 1.1.0
+      pkijs:
+        specifier: 3.4.3
+        version: 3.4.3
       playwright-core:
         specifier: 1.59.1
         version: 1.59.1
@@ -1139,6 +1098,9 @@ importers:
       ssh2:
         specifier: ^1.16.0
         version: 1.17.0
+      tar:
+        specifier: 7.5.13
+        version: 7.5.13
       undici:
         specifier: ^6.23.0
         version: 6.24.1
@@ -1166,7 +1128,7 @@ importers:
         version: 2.13.0
       '@tailwindcss/vite':
         specifier: ^4.2.2
-        version: 4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+        version: 4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
       '@types/mocha':
         specifier: ^10.0.10
         version: 10.0.10
@@ -1190,7 +1152,7 @@ importers:
         version: 3.3.1
       '@vitejs/plugin-react':
         specifier: ^6.0.1
-        version: 6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+        version: 6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
       '@wdio/cli':
         specifier: ^9.27.0
         version: 9.27.0(@types/node@25.6.0)(expect-webdriverio@5.6.5)(puppeteer-core@22.15.0)
@@ -1221,6 +1183,9 @@ importers:
       electron-to-chromium:
         specifier: 1.5.452
         version: 1.5.452
+      esbuild:
+        specifier: ^0.25.0
+        version: 0.25.12
       http-mitm-proxy:
         specifier: ^1.1.0
         version: 1.1.0
@@ -1238,7 +1203,7 @@ importers:
         version: 3.2.0
       react-scan:
         specifier: 0.5.7
-        version: 0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.27.7)(eslint@10.13.0(jiti@2.7.0))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+        version: 0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.25.12)(eslint@10.13.0(jiti@2.7.0))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
       tailwindcss:
         specifier: ^4.2.2
         version: 4.2.2
@@ -1250,7 +1215,7 @@ importers:
         version: 6.0.2
       vite:
         specifier: ^8.0.2
-        version: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
+        version: 8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
       wdio-electron-service:
         specifier: ^9.2.1
         version: 9.2.1(patch_hash=52481dae5e76772fcb8c2a9ff42feb3d0e1478e28815a4b975c81b9287e3385f)(electron@44.7.0)(expect-webdriverio@5.6.5)(webdriverio@9.27.0(puppeteer-core@22.15.0))
@@ -1317,12 +1282,25 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
 
+  packages/plugin-api:
+    dependencies:
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      tsup:
+        specifier: ^8.5.0
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.9)(tsx@4.21.0)(typescript@6.0.2)(yaml@2.9.0)
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+
   packages/provider:
     dependencies:
-      '@anet/model-option-map':
+      '@anet-one/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
@@ -1335,22 +1313,22 @@ importers:
 
   packages/provider-node:
     dependencies:
-      '@anet/provider':
+      '@anet-one/provider':
         specifier: workspace:*
         version: link:../provider
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../shared
       zod:
         specifier: 4.6.5
         version: 4.6.5
     devDependencies:
-      '@anet/model-option-map':
-        specifier: workspace:*
-        version: link:../model-option-map
       '@types/node':
         specifier: ^25.5.0
         version: 25.6.0
+      '@anet-one/model-option-map':
+        specifier: workspace:*
+        version: link:../model-option-map
       typescript:
         specifier: ^6.0.2
         version: 6.0.2
@@ -1366,18 +1344,6 @@ importers:
 
   packages/server:
     dependencies:
-      '@anet/client':
-        specifier: workspace:*
-        version: link:../client
-      '@anet/rpc':
-        specifier: workspace:*
-        version: link:../rpc
-      '@anet/services':
-        specifier: workspace:*
-        version: link:../services
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@hono/node-server':
         specifier: ^1.19.11
         version: 1.19.14(hono@4.12.12)
@@ -1396,6 +1362,21 @@ importers:
       '@lydell/node-pty-linux-x64':
         specifier: 1.2.0-beta.10
         version: 1.2.0-beta.10
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
+      '@anet-one/client':
+        specifier: workspace:*
+        version: link:../client
+      '@anet-one/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@anet-one/services':
+        specifier: workspace:*
+        version: link:../services
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
       axios:
         specifier: ^1.13.6
         version: 1.13.6
@@ -1466,27 +1447,30 @@ importers:
       '@agentclientprotocol/sdk':
         specifier: ^0.21.1
         version: 0.21.1(zod@4.6.5)
-      '@anet/anet-cua':
-        specifier: workspace:*
-        version: link:../anet-cua
-      '@anet/provider':
-        specifier: workspace:*
-        version: link:../provider
-      '@anet/provider-node':
-        specifier: workspace:*
-        version: link:../provider-node
-      '@anet/rpc':
-        specifier: workspace:*
-        version: link:../rpc
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@larksuiteoapi/node-sdk':
         specifier: 1.64.0
         version: 1.64.0
+      '@anet-one/provider':
+        specifier: workspace:*
+        version: link:../provider
+      '@anet-one/provider-node':
+        specifier: workspace:*
+        version: link:../provider-node
+      '@anet-one/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@anet-one/session-control':
+        specifier: workspace:*
+        version: link:../session-control
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
+      '@anet-one/anet-one-cua':
+        specifier: workspace:*
+        version: link:../anet-one-cua
       chokidar:
         specifier: 4.0.3
-        version: 4.0.3
+        version: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       croner:
         specifier: ^10.0.1
         version: 10.0.1
@@ -1534,14 +1518,24 @@ importers:
         specifier: ^6.0.2
         version: 6.0.2
 
+  packages/session-control:
+    dependencies:
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+      vitest:
+        specifier: ^4.1.1
+        version: 4.1.7(patch_hash=11fdb66aa985e1d77e68752deeb7c1130ae33c9a4e2968f23aae8adaf8bc9ba0)(@opentelemetry/api@1.9.1)(@types/node@25.6.0)(@vitest/coverage-v8@4.1.7)(jsdom@29.1.1(@noble/hashes@2.2.0))(msw@2.13.3(@types/node@25.6.0)(typescript@6.0.2))(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+
   packages/share-ui:
     dependencies:
       '@aiden0z/pptx-renderer':
         specifier: 1.2.4
         version: 1.2.4(patch_hash=e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a)(pdfjs-dist@5.4.296)
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -1611,6 +1605,9 @@ importers:
       '@xyflow/react':
         specifier: ^12.10.1
         version: 12.10.2(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
       ai:
         specifier: ^6.0.138
         version: 6.0.159(zod@4.6.5)
@@ -1729,9 +1726,15 @@ importers:
 
   packages/shared:
     dependencies:
-      '@anet/model-option-map':
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
+      '@anet-one/model-option-map':
         specifier: workspace:*
         version: link:../model-option-map
+      '@anet-one/session-control':
+        specifier: workspace:*
+        version: link:../session-control
       zod:
         specifier: 4.6.5
         version: 4.6.5
@@ -1788,18 +1791,6 @@ importers:
       '@aiden0z/pptx-renderer':
         specifier: 1.2.4
         version: 1.2.4(patch_hash=e1a90a724324c45a2cc90cf84d1ae1f35755b8fc9438a208d610960bd0d5f65a)(pdfjs-dist@5.4.296)
-      '@anet/provider':
-        specifier: workspace:*
-        version: link:../provider
-      '@anet/rpc':
-        specifier: workspace:*
-        version: link:../rpc
-      '@anet/services':
-        specifier: workspace:*
-        version: link:../services
-      '@anet/shared':
-        specifier: workspace:*
-        version: link:../shared
       '@dnd-kit/core':
         specifier: ^6.3.1
         version: 6.3.1(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -1848,6 +1839,9 @@ importers:
       '@radix-ui/react-radio-group':
         specifier: ^1.3.8
         version: 1.3.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@radix-ui/react-roving-focus':
+        specifier: 1.1.11
+        version: 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-use-controllable-state':
         specifier: ^1.2.2
         version: 1.2.2(@types/react@19.2.14)(react@19.2.7)
@@ -1884,6 +1878,21 @@ importers:
       '@xyflow/react':
         specifier: ^12.10.1
         version: 12.10.2(@types/react@19.2.14)(immer@11.1.8)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@anet-one/design-runtime':
+        specifier: workspace:*
+        version: link:../design-runtime
+      '@anet-one/provider':
+        specifier: workspace:*
+        version: link:../provider
+      '@anet-one/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@anet-one/services':
+        specifier: workspace:*
+        version: link:../services
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
       ai:
         specifier: ^6.0.138
         version: 6.0.159(zod@4.6.5)
@@ -2026,15 +2035,18 @@ importers:
 
   packages/web:
     dependencies:
-      '@anet/client':
+      '@anet-one/client':
         specifier: workspace:*
         version: link:../client
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../shared
-      '@anet/ui':
+      '@anet-one/ui':
         specifier: workspace:*
         version: link:../ui
+      core-js:
+        specifier: ^3.51.0
+        version: 3.51.0
       react:
         specifier: 19.2.7
         version: 19.2.7
@@ -2069,10 +2081,10 @@ importers:
 
   packages/web-share:
     dependencies:
-      '@anet/share-ui':
+      '@anet-one/share-ui':
         specifier: workspace:*
         version: link:../share-ui
-      '@anet/shared':
+      '@anet-one/shared':
         specifier: workspace:*
         version: link:../shared
       lucide-react:
@@ -2107,6 +2119,67 @@ importers:
         specifier: ^8.0.2
         version: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
 
+  packages/anet-one-cua:
+    dependencies:
+      '@modelcontextprotocol/sdk':
+        specifier: ^1.27.1
+        version: 1.29.0(zod@4.6.5)
+
+  packages/anet-one-server-cli:
+    dependencies:
+      '@hono/node-server':
+        specifier: ^1.19.11
+        version: 1.19.14(hono@4.12.12)
+      '@hono/node-ws':
+        specifier: ^1.3.0
+        version: 1.3.0(@hono/node-server@1.19.14(hono@4.12.12))(hono@4.12.12)
+      '@napi-rs/keyring':
+        specifier: 2.1.2
+        version: 2.1.2
+      '@anet-one/rpc':
+        specifier: workspace:*
+        version: link:../rpc
+      '@anet-one/services':
+        specifier: workspace:*
+        version: link:../services
+      '@anet-one/shared':
+        specifier: workspace:*
+        version: link:../shared
+      hono:
+        specifier: ^4.12.9
+        version: 4.12.12
+      ws:
+        specifier: ^8.20.0
+        version: 8.20.0
+      yauzl:
+        specifier: ^3.3.0
+        version: 3.3.0
+      zod:
+        specifier: 4.6.5
+        version: 4.6.5
+    devDependencies:
+      '@types/node':
+        specifier: ^25.5.0
+        version: 25.6.0
+      '@types/ws':
+        specifier: ^8.18.1
+        version: 8.18.1
+      '@types/yauzl':
+        specifier: ^2.10.3
+        version: 2.10.3
+      tar:
+        specifier: 7.5.13
+        version: 7.5.13
+      tsup:
+        specifier: ^8.4.0
+        version: 8.5.1(jiti@2.7.0)(postcss@8.5.9)(tsx@4.21.0)(typescript@6.0.2)(yaml@2.9.0)
+      tsx:
+        specifier: ^4.19.4
+        version: 4.21.0
+      typescript:
+        specifier: ^6.0.2
+        version: 6.0.2
+
 packages:
 
   '@agentclientprotocol/sdk@0.21.1':
@@ -2128,6 +2201,12 @@ packages:
 
   '@ai-sdk/gateway@3.0.96':
     resolution: {integrity: sha512-BDiVEMUVHGpngReeigzLyJobG0TvzYbNGzdHI8JYBZHrjOX4aL6qwIls7z3p7V4TuXVWUCbG8TSWEe7ksX4Vhw==}
+    engines: {node: '>=18'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
+  '@ai-sdk/google@3.0.152':
+    resolution: {integrity: sha512-T61nXuTWG1rk8OLRMqP0UGR1pbVCn1o/B3OWNHP5whY4rPdni8Sx/TeqqOaI/BggI78mMvASkGfApngEe/ZeIA==}
     engines: {node: '>=18'}
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
@@ -2162,12 +2241,22 @@ packages:
     peerDependencies:
       zod: ^3.25.76 || ^4.1.8
 
+  '@ai-sdk/provider-utils@4.0.69':
+    resolution: {integrity: sha512-j4coUNodGSDug1pGqmBOdRJKSoJ+QwbVs+gsfufLUx6YPuO87b3Q5ryUfsk1G5xL7IvGLFH+SNih26Oh8Ucv2Q==}
+    engines: {node: '>=18.17'}
+    peerDependencies:
+      zod: ^3.25.76 || ^4.1.8
+
   '@ai-sdk/provider@3.0.10':
     resolution: {integrity: sha512-Q3BZ27qfpYqnCYGvE3vt+Qi6LGOF9R5Nmzn+9JoM1lCRsD9mYaIhfJLkSunN48nfGXJ6n+XNV0J/XVpqGQl7Dw==}
     engines: {node: '>=18'}
 
   '@ai-sdk/provider@3.0.14':
     resolution: {integrity: sha512-5X1k57JBJ4H7H1QjX7CnJYAB1I19r/trVZTMcSms7/kLNZ8RaU4Nt2agcwZzv82Hfx6Q7/TOLU7agAKeFfc8cA==}
+    engines: {node: '>=18'}
+
+  '@ai-sdk/provider@3.0.19':
+    resolution: {integrity: sha512-5lWq7zSfRaU5ylDESn3sDQjgGl2AI1vjZKO/6JY3aFW70ct4zcP1kN+ZUYOuTXr28fVsYbyu2YFhddLdIgQFZQ==}
     engines: {node: '>=18'}
 
   '@ai-sdk/provider@3.0.8':
@@ -2184,27 +2273,6 @@ packages:
 
   '@antfu/install-pkg@1.1.0':
     resolution: {integrity: sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ==}
-
-  '@arms/rum-browser@0.1.8':
-    resolution: {integrity: sha512-XqGzZB3ziQf8nNVYCf4lDkwonclPCOQYHjk8XBr8U28u/JrTtMSF1hNYZN4JlKqyLypelGb9Nx7T8BtS5bIEhQ==}
-    peerDependencies:
-      '@babel/runtime': ^7.24.5
-
-  '@arms/rum-core@0.1.4':
-    resolution: {integrity: sha512-if7tvpBnKhKddUKk+/u9iXKUVC+/nugiK6FGHTBuqS6LBLL0Fl8xAm4FTN3hGq07DAmP77RmWaG5mb1vmJ73SQ==}
-    peerDependencies:
-      '@babel/runtime': ^7.24.5
-
-  '@arms/rum-electron@0.0.3':
-    resolution: {integrity: sha512-ieiMhVQNpkSEv3tgwfQZqhvy8p9cyhl3B7AS4j+8kikDcriNOA5xE0d8JwpItzfOm7kfeYqGbZYwZMF45EDl4Q==}
-    peerDependencies:
-      '@trpc/server': '*'
-      electron: '>=28.0.0'
-    peerDependenciesMeta:
-      '@trpc/server':
-        optional: true
-      electron:
-        optional: true
 
   '@asamuzakjp/css-color@5.1.11':
     resolution: {integrity: sha512-KVw6qIiCTUQhByfTd78h2yD1/00waTmm9uy/R7Ck/ctUyAPj+AEDLkQIdJW0T8+qGgj3j5bpNKK7Q3G+LedJWg==}
@@ -3656,11 +3724,86 @@ packages:
     resolution: {integrity: sha512-xglYA6q3XO5P3BNJYxVZ1IV7DLVjp1Py6nwag88YntrS+3vKHyYcMqXVS4ZztJmwz2uGvz1FWhI/4LgbR5uQDA==}
     engines: {node: '>= 10'}
 
-  '@napi-rs/wasm-runtime@1.1.3':
-    resolution: {integrity: sha512-xK9sGVbJWYb08+mTJt3/YV24WxvxpXcXtP6B172paPZ+Ts69Re9dAr7lKwJoeIx8OoeuimEiRZ7umkiUVClmmQ==}
-    peerDependencies:
-      '@emnapi/core': ^1.7.1
-      '@emnapi/runtime': ^1.7.1
+  '@napi-rs/keyring-darwin-arm64@2.1.2':
+    resolution: {integrity: sha512-vsInUWUzWS6/WzR/TFNwmdtmwKWjnnR8TOpvZ/pjjxDAkJB/waz37PWzp2b8AFcw1aCcq2aQ7k2vvbLQy8pTrw==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [darwin]
+
+  '@napi-rs/keyring-darwin-x64@2.1.2':
+    resolution: {integrity: sha512-wQihYroaQ3r++R6u5c9Gj0TCw1l1F53LCb5aLOXfVvT4DsnDnpe7p7VGYo4/33bLe0iqVevtAj+ET3yKCtOlJQ==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [darwin]
+
+  '@napi-rs/keyring-freebsd-x64@2.1.2':
+    resolution: {integrity: sha512-Ve5ha7MbJsq+4TYyXYiTy4IeZOnYxkBB05uH2+nIrEKBkHmyfHttF814EfWAfoJa63KqBhYRXdYJo0o1WVL2sg==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [freebsd]
+
+  '@napi-rs/keyring-linux-arm-gnueabihf@2.1.2':
+    resolution: {integrity: sha512-zxijTnVnTApEyJMjgnLdVQL1g1DAudku/5brrWNDRWj4J0q0nFhUZEtzUA+nY2FvgDjl4s+2YCZYXSTH4TFMUg==}
+    engines: {node: '>= 10'}
+    cpu: [arm]
+    os: [linux]
+
+  '@napi-rs/keyring-linux-arm64-gnu@2.1.2':
+    resolution: {integrity: sha512-PM+SAcl/yGzgGbeeCsKrnlG4T5DBIDjmDqtKm5an1bJz0o0gwSzR3BMiXf04JenkcqascZpdcIReoEvLj0cvCw==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/keyring-linux-arm64-musl@2.1.2':
+    resolution: {integrity: sha512-+ERS9oyInPCALN957cViBDbYJc724/Q+rZ8ZAz4rOHj4B4v0VR4OAWThdYZgZqD54sZVV0MdyX24qva97hYoAQ==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [linux]
+    libc: [musl]
+
+  '@napi-rs/keyring-linux-riscv64-gnu@2.1.2':
+    resolution: {integrity: sha512-pGADtqeT3U1SaFZGjkVsmZVjeNOQx0fr77S+NWszXjZboyaUOLlGKgqG6ssAWzcwxv8uPhKc9Ij17ujNZhSqLw==}
+    engines: {node: '>= 10'}
+    cpu: [riscv64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/keyring-linux-x64-gnu@2.1.2':
+    resolution: {integrity: sha512-Fj5TmTnl2oriuCT5DDEYlhgxYes20uGfgOg10LK9PyPVsI8/PQ1m8I4rq/4A5hkrMtY7wvFb70YmX/yPHDYWvQ==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [glibc]
+
+  '@napi-rs/keyring-linux-x64-musl@2.1.2':
+    resolution: {integrity: sha512-C+KhAeU6x2A43FV3dOmMvUraJb8zsC9VZfsunjZ1cgtuAb208TALaUuAY0jThOphXqhyhBJOs2xTCQhOrRkJIw==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [linux]
+    libc: [musl]
+
+  '@napi-rs/keyring-win32-arm64-msvc@2.1.2':
+    resolution: {integrity: sha512-kBq80ZZfjXoa5wHG9kgAVhYYjaPOLgHh5ngt7r1ftwFXPXDPXKH7oM2r2j2Q64cs0pVtmodVtn5Q9e6xCwzQUQ==}
+    engines: {node: '>= 10'}
+    cpu: [arm64]
+    os: [win32]
+
+  '@napi-rs/keyring-win32-ia32-msvc@2.1.2':
+    resolution: {integrity: sha512-bhgKvVbWlZ6iR/tmvb2ht6/o0OzarUX9W7hjg+G+eVdGjR1prwtQ9lYo5ZESdn/+zyF1MIFvHkOCGja9YqDcww==}
+    engines: {node: '>= 10'}
+    cpu: [ia32]
+    os: [win32]
+
+  '@napi-rs/keyring-win32-x64-msvc@2.1.2':
+    resolution: {integrity: sha512-yQtFdfuwqM0ezKlYO6r2n44in2LGzd4MC679Ddhvojip3t1hn+q/4I+gJU+cIJQVd5FAZSKNrK4tGfew3UTpAQ==}
+    engines: {node: '>= 10'}
+    cpu: [x64]
+    os: [win32]
+
+  '@napi-rs/keyring@2.1.2':
+    resolution: {integrity: sha512-9i1SR6tYeQ3o1beLeVMxhN6Fq513m9TZlTs+46+4JgvSNkaFoW9S4WrpV5MjzE+0CzVoC+dZ4RfZDIgW6+afnQ==}
+    engines: {node: '>= 10'}
 
   '@napi-rs/wasm-runtime@1.2.5':
     resolution: {integrity: sha512-HshSvXzmBxNzqejd3k/KemgQ3hdREUYFRRrgxOZ+gPljDIsO2SDZrVZMd4Z/HsxudQbE62OVyVFE8z9BCurfjA==}
@@ -6047,12 +6190,6 @@ packages:
     cpu: [x64]
     os: [win32]
 
-  '@rrweb/types@2.0.0':
-    resolution: {integrity: sha512-p76i3Bdm/cjb/6NGqmFj0LkGXqC2dXs70AwirgVAsE1ndIa00TJo48La5yobHLsBOk5bfRHy6Yd+9O9VFKhAwQ==}
-
-  '@rrweb/utils@2.0.0':
-    resolution: {integrity: sha512-0Q9djyxlwG1fs1TxT7VnKtt33tHku6PENlUAKSXZg8QSSI6aUXdCNZkkBt3JAgbBYVrGhQsYrz+DkCdAXqxs1w==}
-
   '@sec-ant/readable-stream@0.4.1':
     resolution: {integrity: sha512-831qok9r2t8AlxLko40y2ebgSDhenenCatLVeW/uBtnHPyhHOvG0C7TvfgecV+wHzIm5KUICgzmVpWS+IMEAeg==}
 
@@ -6427,9 +6564,6 @@ packages:
     cpu: [arm64]
     os: [win32]
 
-  '@tybys/wasm-util@0.10.1':
-    resolution: {integrity: sha512-9tTaPJLSiejZKx+Bmog4uSubteqTvFrVrURwkmHixBo0G4seD0zUxp98E1DzUBJxLQ3NPwXrGKDiVjwx/DpPsg==}
-
   '@tybys/wasm-util@0.10.4':
     resolution: {integrity: sha512-W3c4gRigFS0T/Ma4qIYF3GDAc5AQdHb1yL5znJT1Zv1YaD9Kitx656wBjvr19qbiosmZT8lWDM5BEMynUqX65A==}
 
@@ -6450,9 +6584,6 @@ packages:
 
   '@types/chai@5.2.3':
     resolution: {integrity: sha512-Mw558oeA9fFbv65/y4mHtXDs9bPnFMZAL/jxdPFUpOHHIXX91mcgEHbS5Lahr+pwZFR8A7GQleRWeI6cGFC2UA==}
-
-  '@types/css-font-loading-module@0.0.7':
-    resolution: {integrity: sha512-nl09VhutdjINdWyXxHWN/w9zlNCfr60JUqJbd24YXUuCwgeL0TpFSdElCwb6cxfB6ybE19Gjj4g0jsgkXxKv1Q==}
 
   '@types/d3-array@3.2.2':
     resolution: {integrity: sha512-hOLWVbm7uRza0BYXpIIW5pxfrKe0W+D5lrFiAEYR+pb6w3N2SwSMaJbXdUfSEv+dT4MfHBLtn5js0LAWaO6otw==}
@@ -6913,9 +7044,6 @@ packages:
     engines: {node: '>=10.0.0'}
     deprecated: this version has critical issues, please update to the latest version
 
-  '@xstate/fsm@1.6.5':
-    resolution: {integrity: sha512-b5o1I6aLNeYlU/3CPlj/Z91ybk1gUsKT+5NAJI+2W4UjvS5KLG28K9v5UvNoFVjHV8PajVZ00RH3vnjyQO7ZAw==}
-
   '@xterm/addon-clipboard@0.2.0':
     resolution: {integrity: sha512-Dl31BCtBhLaUEECUbEiVcCLvLBbaeGYdT7NofB8OJkGTD3MWgBsaLjXvfGAD4tQNHhm6mbKyYkR7XD8kiZsdNg==}
 
@@ -7248,10 +7376,6 @@ packages:
 
   bare-url@2.4.0:
     resolution: {integrity: sha512-NSTU5WN+fy/L0DDenfE8SXQna4voXuW0FHM7wH8i3/q9khUSchfPbPezO4zSFMnDGIf9YE+mt/RWhZgNRKRIXA==}
-
-  base64-arraybuffer@1.0.2:
-    resolution: {integrity: sha512-I3yl4r9QB5ZRY3XuJVEPfc2XhZO6YweFPI+UovAzn+8/hb3oJ6lnysaFcjVpkCPfVWFUDvoZ8kmVDP7WyRtYtQ==}
-    engines: {node: '>= 0.6.0'}
 
   base64-js@1.5.1:
     resolution: {integrity: sha512-AKpaYlHn8t4SVbOHCy+b5+KKgvR4vrsD8vbvrbiQJps7fKDTkjkDry6ji0rUJjC0kzbNePLwzxq8iypo41qeWA==}
@@ -7778,6 +7902,9 @@ packages:
   cookie@1.1.1:
     resolution: {integrity: sha512-ei8Aos7ja0weRpFzJnEA9UHJ/7XQmqglbRwnf2ATjcB9Wq874VKH9kfjjirM6UhU2/E5fFYadylyhFldcqSidQ==}
     engines: {node: '>=18'}
+
+  core-js@3.51.0:
+    resolution: {integrity: sha512-7bDKx/5jm5MxzsXxc93g6Z2+4ZsuT/MddrfRmTDJNAkWsYWHU8EVNEsBiIEWnMAMCHMmRfUEjkuo3jeNBOIHRw==}
 
   core-util-is@1.0.3:
     resolution: {integrity: sha512-ZQBvi1DcpJ4GDqanjucZ2Hj3wEO5pZDS89BWbkcrvdxksJorwUDDZamX9ldFkp9aw2lmBDLgkObEA4DWNJ9FYQ==}
@@ -8569,6 +8696,10 @@ packages:
 
   eventsource-parser@3.1.0:
     resolution: {integrity: sha512-kJezFj9YFAMLeORyi7aCLxLbD5/qWMQnoMVlVPyHIll7lgRJCc3JVln9Vgl9nwQi0YkMnhdGTMNn7CkRRAptMg==}
+    engines: {node: '>=18.0.0'}
+
+  eventsource-parser@3.1.1:
+    resolution: {integrity: sha512-EKN1vKAMcZ8MlYMpaNuxN6R9yakzH6uajHcHVTqWJzvu5pWw9DyhbP35HH8MVBQ+dZjAfDxk+A8NiR9KWaXiyQ==}
     engines: {node: '>=18.0.0'}
 
   eventsource@3.0.7:
@@ -10797,8 +10928,8 @@ packages:
     engines: {node: ^20.19.0 || >=22.12.0}
     hasBin: true
 
-  oxlint-plugin-react-doctor@0.9.22:
-    resolution: {integrity: sha512-kf9MwCpK3YlAWYUyX5Zx7XYrdIbA/4lQD2QREIqC8DvmNb2I+wP8zyjL4NeGl2FO2EC1sLuYvW8ir4Ooq1Xd2A==}
+  oxlint-plugin-react-doctor@0.9.23:
+    resolution: {integrity: sha512-AWC9/Jiki6s7e8b8xqTs0T/Hph8ISEDmoMUDwPkEzTrE0996ZWjwg7Ifaz5vPJQnefnOI9SDQQ/EvwvaZt4Tvg==}
     engines: {node: ^20.19.0 || >=22.13.0}
 
   oxlint@1.60.0:
@@ -11353,8 +11484,8 @@ packages:
   react-devtools-core@7.0.1:
     resolution: {integrity: sha512-C3yNvRHaizlpiASzy7b9vbnBGLrhvdhl1CbdU6EnZgxPNbai60szdLtl+VL76UNOt5bOoVTOz5rNWZxgGt+Gsw==}
 
-  react-doctor@0.9.22:
-    resolution: {integrity: sha512-SyZOIl61VMCZ3sN7v7Vr2zCsPlyy7nNnBshtIrl0B/X+uY+rL9MGfyNhTmp/FLXfuDKEv61Y6xMguya7vn1Ulg==}
+  react-doctor@0.9.23:
+    resolution: {integrity: sha512-mKFbd0fYaiR8CS5PHyydJ//Bcs+TmdYhLVoiArdIvGNsUsG576GstUP69c7KFNMJheheZz7z2ww0byrmkizQLA==}
     engines: {node: ^20.19.0 || >=22.13.0}
     hasBin: true
 
@@ -11739,15 +11870,6 @@ packages:
   router@2.2.0:
     resolution: {integrity: sha512-nLTrUKm2UyiL7rlhapu/Zl45FwNgkZGaCpZbIHajDYgwlJCOzLSk+cIPAnsEqV955GjILJnKbdQC1nVPz+gAYQ==}
     engines: {node: '>= 18'}
-
-  rrdom@2.0.0:
-    resolution: {integrity: sha512-Yv+T/IBngNEjhbRv6yJzKdbhgMOiRCV+UA3R0HOpx4yySc8vl4I11Xr5BxCYrnt00l7CGjHbFB9VULEvcg1u6w==}
-
-  rrweb-snapshot@2.0.0:
-    resolution: {integrity: sha512-mDYvvHVXYUD6wZj2AGz5UuupnYnhrWUmF+Hm+haZtVPx8bK3hpAMpu7YjPAoHVluv6KZJNJvVb/6HeBKwXTAvA==}
-
-  rrweb@2.0.0:
-    resolution: {integrity: sha512-ID7NE8OdfAbxZKlTPc/EdL/8sLhTOVB1aZKoQ/M0peKGYB7dIDj0hsdJo+OVXfpiYMTtGzXnKfnMVUj4LnsrhQ==}
 
   run-applescript@7.1.0:
     resolution: {integrity: sha512-DPe5pVFaAsinSaV6QjQ6gdiedWDcRCbUuiQfQa2wmWV7+xC9bGulGI8+TdRmoFkAPaBXk8CrAbnlY2ISniJ47Q==}
@@ -13050,9 +13172,6 @@ packages:
       '@types/emscripten':
         optional: true
 
-  web-vitals@3.5.2:
-    resolution: {integrity: sha512-c0rhqNcHXRkY/ogGDJQxZ9Im9D19hDihbzSQJrsioex+KnFgmMzBiy57Z1EjkhX/+OjyBpclDCzz2ITtjokFmg==}
-
   web-worker@1.5.0:
     resolution: {integrity: sha512-RiMReJrTAiA+mBjGONMnjVDP2u3p9R1vkcGz6gDIrOMT3oGuYwX2WRMYI9ipkphSuE5XKEhydbhNEJh4NY9mlw==}
 
@@ -13417,7 +13536,7 @@ snapshots:
     dependencies:
       zod: 4.6.5
 
-  '@ai-sdk/anthropic@3.0.81(patch_hash=2d9f06c242775687836dfbe6571272a972674c09c90ec7544bd78950ea8f4860)(zod@4.6.5)':
+  '@ai-sdk/anthropic@3.0.81(patch_hash=d3a7c381eba7f5157f765a0528003af17cf84544911dfb7412c7800168e01c18)(zod@4.6.5)':
     dependencies:
       '@ai-sdk/provider': 3.0.10
       '@ai-sdk/provider-utils': 4.0.27(zod@4.6.5)
@@ -13437,7 +13556,13 @@ snapshots:
       '@vercel/oidc': 3.1.0
       zod: 4.6.5
 
-  '@ai-sdk/openai-compatible@2.0.60(patch_hash=b2600b38e9bb3348e8b3d4576f8a976aa19e394e1649f8452861a3a677c3ca3d)(zod@4.6.5)':
+  '@ai-sdk/google@3.0.152(zod@4.6.5)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.19
+      '@ai-sdk/provider-utils': 4.0.69(zod@4.6.5)
+      zod: 4.6.5
+
+  '@ai-sdk/openai-compatible@2.0.60(patch_hash=9632fe9d821b3dc20939ae509cc35b968d90d018bbd1d812390718898182a38b)(zod@4.6.5)':
     dependencies:
       '@ai-sdk/provider': 3.0.14
       '@ai-sdk/provider-utils': 4.0.39(zod@4.6.5)
@@ -13470,11 +13595,23 @@ snapshots:
       eventsource-parser: 3.1.0
       zod: 4.6.5
 
+  '@ai-sdk/provider-utils@4.0.69(zod@4.6.5)':
+    dependencies:
+      '@ai-sdk/provider': 3.0.19
+      '@standard-schema/spec': 1.1.0
+      eventsource-parser: 3.1.1
+      undici: 6.28.0
+      zod: 4.6.5
+
   '@ai-sdk/provider@3.0.10':
     dependencies:
       json-schema: 0.4.0
 
   '@ai-sdk/provider@3.0.14':
+    dependencies:
+      json-schema: 0.4.0
+
+  '@ai-sdk/provider@3.0.19':
     dependencies:
       json-schema: 0.4.0
 
@@ -13493,26 +13630,6 @@ snapshots:
     dependencies:
       package-manager-detector: 1.6.0
       tinyexec: 1.2.4
-
-  '@arms/rum-browser@0.1.8(@babel/runtime@7.29.7)':
-    dependencies:
-      '@arms/rum-core': 0.1.4(@babel/runtime@7.29.7)
-      '@babel/runtime': 7.29.7
-      rrweb: 2.0.0
-      web-vitals: 3.5.2
-
-  '@arms/rum-core@0.1.4(@babel/runtime@7.29.7)':
-    dependencies:
-      '@babel/runtime': 7.29.7
-
-  '@arms/rum-electron@0.0.3(patch_hash=859e69ae85bf5f702da703a2ac207b56cc344513a6a4cb7950ebc56f9ba8707a)(@babel/runtime@7.29.7)(electron@44.7.0)':
-    dependencies:
-      '@arms/rum-browser': 0.1.8(@babel/runtime@7.29.7)
-      '@arms/rum-core': 0.1.4(@babel/runtime@7.29.7)
-    optionalDependencies:
-      electron: 44.7.0
-    transitivePeerDependencies:
-      - '@babel/runtime'
 
   '@asamuzakjp/css-color@5.1.11':
     dependencies:
@@ -13538,7 +13655,7 @@ snapshots:
 
   '@babel/code-frame@7.29.0':
     dependencies:
-      '@babel/helper-validator-identifier': 7.28.5
+      '@babel/helper-validator-identifier': 7.29.7
       js-tokens: 4.0.0
       picocolors: 1.1.1
 
@@ -13566,8 +13683,8 @@ snapshots:
 
   '@babel/generator@7.29.1':
     dependencies:
-      '@babel/parser': 7.29.2
-      '@babel/types': 7.29.0
+      '@babel/parser': 7.29.9
+      '@babel/types': 7.29.8
       '@jridgewell/gen-mapping': 0.3.13
       '@jridgewell/trace-mapping': 0.3.31
       jsesc: 3.1.0
@@ -13617,7 +13734,7 @@ snapshots:
     dependencies:
       '@babel/core': 7.29.0
       '@babel/helper-module-imports': 7.28.6
-      '@babel/helper-validator-identifier': 7.28.5
+      '@babel/helper-validator-identifier': 7.29.7
       '@babel/traverse': 7.29.0
     transitivePeerDependencies:
       - supports-color
@@ -13659,7 +13776,7 @@ snapshots:
   '@babel/helpers@7.29.2':
     dependencies:
       '@babel/template': 7.28.6
-      '@babel/types': 7.29.0
+      '@babel/types': 7.29.8
 
   '@babel/parser@7.29.2':
     dependencies:
@@ -13724,17 +13841,17 @@ snapshots:
   '@babel/template@7.28.6':
     dependencies:
       '@babel/code-frame': 7.29.0
-      '@babel/parser': 7.29.2
-      '@babel/types': 7.29.0
+      '@babel/parser': 7.29.9
+      '@babel/types': 7.29.8
 
   '@babel/traverse@7.29.0':
     dependencies:
       '@babel/code-frame': 7.29.0
       '@babel/generator': 7.29.1
       '@babel/helper-globals': 7.28.0
-      '@babel/parser': 7.29.2
+      '@babel/parser': 7.29.9
       '@babel/template': 7.28.6
-      '@babel/types': 7.29.0
+      '@babel/types': 7.29.8
       debug: 4.4.3(supports-color@8.1.1)
     transitivePeerDependencies:
       - supports-color
@@ -15244,24 +15361,68 @@ snapshots:
       '@napi-rs/canvas-win32-x64-msvc': 0.1.100
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
-    dependencies:
-      '@emnapi/core': 1.11.2
-      '@emnapi/runtime': 1.11.2
-      '@tybys/wasm-util': 0.10.1
+  '@napi-rs/keyring-darwin-arm64@2.1.2':
     optional: true
 
-  '@napi-rs/wasm-runtime@1.1.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
-    dependencies:
-      '@emnapi/core': 1.9.2
-      '@emnapi/runtime': 1.9.2
-      '@tybys/wasm-util': 0.10.1
+  '@napi-rs/keyring-darwin-x64@2.1.2':
     optional: true
+
+  '@napi-rs/keyring-freebsd-x64@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-arm-gnueabihf@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-arm64-gnu@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-arm64-musl@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-riscv64-gnu@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-x64-gnu@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-linux-x64-musl@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-win32-arm64-msvc@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-win32-ia32-msvc@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring-win32-x64-msvc@2.1.2':
+    optional: true
+
+  '@napi-rs/keyring@2.1.2':
+    optionalDependencies:
+      '@napi-rs/keyring-darwin-arm64': 2.1.2
+      '@napi-rs/keyring-darwin-x64': 2.1.2
+      '@napi-rs/keyring-freebsd-x64': 2.1.2
+      '@napi-rs/keyring-linux-arm-gnueabihf': 2.1.2
+      '@napi-rs/keyring-linux-arm64-gnu': 2.1.2
+      '@napi-rs/keyring-linux-arm64-musl': 2.1.2
+      '@napi-rs/keyring-linux-riscv64-gnu': 2.1.2
+      '@napi-rs/keyring-linux-x64-gnu': 2.1.2
+      '@napi-rs/keyring-linux-x64-musl': 2.1.2
+      '@napi-rs/keyring-win32-arm64-msvc': 2.1.2
+      '@napi-rs/keyring-win32-ia32-msvc': 2.1.2
+      '@napi-rs/keyring-win32-x64-msvc': 2.1.2
 
   '@napi-rs/wasm-runtime@1.2.5(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
     dependencies:
       '@emnapi/core': 1.11.2
       '@emnapi/runtime': 1.11.2
+      '@tybys/wasm-util': 0.10.4
+    optional: true
+
+  '@napi-rs/wasm-runtime@1.2.5(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)':
+    dependencies:
+      '@emnapi/core': 1.9.2
+      '@emnapi/runtime': 1.9.2
       '@tybys/wasm-util': 0.10.4
     optional: true
 
@@ -15608,7 +15769,7 @@ snapshots:
 
   '@oxc-parser/binding-wasm32-wasi@0.121.0(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.1.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
+      '@napi-rs/wasm-runtime': 1.2.5(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -15736,7 +15897,7 @@ snapshots:
 
   '@oxc-resolver/binding-wasm32-wasi@11.19.1(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)':
     dependencies:
-      '@napi-rs/wasm-runtime': 1.1.3(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
+      '@napi-rs/wasm-runtime': 1.2.5(@emnapi/core@1.11.2)(@emnapi/runtime@1.11.2)
     transitivePeerDependencies:
       - '@emnapi/core'
       - '@emnapi/runtime'
@@ -16285,7 +16446,7 @@ snapshots:
     dependencies:
       '@radix-ui/primitive': 1.1.3
       '@radix-ui/react-context': 1.1.2(@types/react@19.2.14)(react@19.2.7)
-      '@radix-ui/react-menu': 2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@radix-ui/react-menu': 2.1.16(patch_hash=4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-primitive': 2.1.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-use-callback-ref': 1.1.1(@types/react@19.2.14)(react@19.2.7)
       '@radix-ui/react-use-controllable-state': 1.2.2(@types/react@19.2.14)(react@19.2.7)
@@ -16348,7 +16509,7 @@ snapshots:
       '@radix-ui/react-compose-refs': 1.1.2(@types/react@19.2.14)(react@19.2.7)
       '@radix-ui/react-context': 1.1.2(@types/react@19.2.14)(react@19.2.7)
       '@radix-ui/react-id': 1.1.1(@types/react@19.2.14)(react@19.2.7)
-      '@radix-ui/react-menu': 2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@radix-ui/react-menu': 2.1.16(patch_hash=4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-primitive': 2.1.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-use-controllable-state': 1.2.2(@types/react@19.2.14)(react@19.2.7)
       react: 19.2.7
@@ -16421,7 +16582,7 @@ snapshots:
       '@types/react': 19.2.14
       '@types/react-dom': 19.2.3(@types/react@19.2.14)
 
-  '@radix-ui/react-menu@2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
+  '@radix-ui/react-menu@2.1.16(patch_hash=4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)':
     dependencies:
       '@radix-ui/primitive': 1.1.3
       '@radix-ui/react-collection': 1.1.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -16455,7 +16616,7 @@ snapshots:
       '@radix-ui/react-context': 1.1.2(@types/react@19.2.14)(react@19.2.7)
       '@radix-ui/react-direction': 1.1.1(@types/react@19.2.14)(react@19.2.7)
       '@radix-ui/react-id': 1.1.1(@types/react@19.2.14)(react@19.2.7)
-      '@radix-ui/react-menu': 2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@radix-ui/react-menu': 2.1.16(patch_hash=4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-primitive': 2.1.3(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-roving-focus': 1.1.11(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-use-controllable-state': 1.2.2(@types/react@19.2.14)(react@19.2.7)
@@ -17003,7 +17164,7 @@ snapshots:
     dependencies:
       '@emnapi/core': 1.9.2
       '@emnapi/runtime': 1.9.2
-      '@napi-rs/wasm-runtime': 1.1.3(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
+      '@napi-rs/wasm-runtime': 1.2.5(@emnapi/core@1.9.2)(@emnapi/runtime@1.9.2)
     optional: true
 
   '@rolldown/binding-win32-arm64-msvc@1.0.0-rc.15':
@@ -17100,10 +17261,6 @@ snapshots:
 
   '@rollup/rollup-win32-x64-msvc@4.60.1':
     optional: true
-
-  '@rrweb/types@2.0.0': {}
-
-  '@rrweb/utils@2.0.0': {}
 
   '@sec-ant/readable-stream@0.4.1': {}
 
@@ -17398,6 +17555,13 @@ snapshots:
       postcss-selector-parser: 6.0.10
       tailwindcss: 4.2.2
 
+  '@tailwindcss/vite@4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))':
+    dependencies:
+      '@tailwindcss/node': 4.2.2
+      '@tailwindcss/oxide': 4.2.2
+      tailwindcss: 4.2.2
+      vite: 8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
+
   '@tailwindcss/vite@4.2.2(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))':
     dependencies:
       '@tailwindcss/node': 4.2.2
@@ -17477,11 +17641,6 @@ snapshots:
   '@turbo/windows-arm64@2.9.14':
     optional: true
 
-  '@tybys/wasm-util@0.10.1':
-    dependencies:
-      tslib: 2.8.1
-    optional: true
-
   '@tybys/wasm-util@0.10.4':
     dependencies:
       tslib: 2.8.1
@@ -17519,8 +17678,6 @@ snapshots:
     dependencies:
       '@types/deep-eql': 4.0.2
       assertion-error: 2.0.1
-
-  '@types/css-font-loading-module@0.0.7': {}
 
   '@types/d3-array@3.2.2': {}
 
@@ -17821,6 +17978,11 @@ snapshots:
     transitivePeerDependencies:
       - supports-color
 
+  '@vitejs/plugin-react@6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))':
+    dependencies:
+      '@rolldown/pluginutils': 1.0.0-rc.7
+      vite: 8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
+
   '@vitejs/plugin-react@6.0.1(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))':
     dependencies:
       '@rolldown/pluginutils': 1.0.0-rc.7
@@ -18019,7 +18181,7 @@ snapshots:
       '@wdio/utils': 9.27.0
       async-exit-hook: 2.0.1
       chalk: 5.6.2
-      chokidar: 4.0.3
+      chokidar: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       create-wdio: 9.27.0(@types/node@25.6.0)
       dotenv: 17.4.2
       import-meta-resolve: 4.2.0
@@ -18212,8 +18374,6 @@ snapshots:
       yaml: 2.9.0
 
   '@xmldom/xmldom@0.8.12': {}
-
-  '@xstate/fsm@1.6.5': {}
 
   '@xterm/addon-clipboard@0.2.0':
     dependencies:
@@ -18627,8 +18787,6 @@ snapshots:
     dependencies:
       bare-path: 3.0.0
 
-  base64-arraybuffer@1.0.2: {}
-
   base64-js@1.5.1: {}
 
   baseline-browser-mapping@2.10.18: {}
@@ -18799,7 +18957,7 @@ snapshots:
       dotenv: 17.4.2
       exsolve: 1.0.8
       giget: 2.0.0
-      jiti: 2.6.1
+      jiti: 2.7.0
       ohash: 2.0.11
       pathe: 2.0.3
       perfect-debounce: 2.1.0
@@ -18965,7 +19123,7 @@ snapshots:
     optionalDependencies:
       fsevents: 2.3.3
 
-  chokidar@4.0.3:
+  chokidar@4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807):
     dependencies:
       readdirp: 4.1.2
 
@@ -19206,6 +19364,8 @@ snapshots:
   cookie@0.7.2: {}
 
   cookie@1.1.1: {}
+
+  core-js@3.51.0: {}
 
   core-util-is@1.0.3: {}
 
@@ -20171,6 +20331,8 @@ snapshots:
   events@3.3.0: {}
 
   eventsource-parser@3.1.0: {}
+
+  eventsource-parser@3.1.1: {}
 
   eventsource@3.0.7:
     dependencies:
@@ -23043,7 +23205,7 @@ snapshots:
       '@oxfmt/binding-win32-ia32-msvc': 0.47.0
       '@oxfmt/binding-win32-x64-msvc': 0.47.0
 
-  oxlint-plugin-react-doctor@0.9.22:
+  oxlint-plugin-react-doctor@0.9.23:
     dependencies:
       '@shaderfrog/glsl-parser': 7.0.1
       '@typescript-eslint/types': 8.72.0
@@ -23621,7 +23783,7 @@ snapshots:
       '@radix-ui/react-form': 0.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-hover-card': 1.1.15(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-label': 2.1.7(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
-      '@radix-ui/react-menu': 2.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
+      '@radix-ui/react-menu': 2.1.16(patch_hash=4b05eae73074149ac453ee047d9f48707df7d5c9ddedeab8d514f9b9fa097a6c)(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-menubar': 1.1.16(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-navigation-menu': 1.2.14(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
       '@radix-ui/react-one-time-password-field': 0.1.8(@types/react-dom@19.2.3(@types/react@19.2.14))(@types/react@19.2.14)(react-dom@19.2.7(react@19.2.7))(react@19.2.7)
@@ -23691,7 +23853,7 @@ snapshots:
       - bufferutil
       - utf-8-validate
 
-  react-doctor@0.9.22(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(eslint@10.13.0(jiti@2.7.0))(react@19.2.7):
+  react-doctor@0.9.23(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(eslint@10.13.0(jiti@2.7.0))(react@19.2.7):
     dependencies:
       '@astrojs/compiler': 4.0.0
       '@sentry/node': 10.76.2(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))
@@ -23706,7 +23868,7 @@ snapshots:
       oxc-parser: 0.148.0
       oxc-resolver: 11.24.2
       oxlint: 1.81.0
-      oxlint-plugin-react-doctor: 0.9.22
+      oxlint-plugin-react-doctor: 0.9.23
       playwright-core: 1.64.1
       prompts: 2.4.2
       typescript: 5.9.3
@@ -23806,7 +23968,7 @@ snapshots:
       react: 19.2.7
       react-dom: 19.2.7(react@19.2.7)
 
-  react-scan@0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.27.7)(eslint@10.13.0(jiti@2.7.0))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)):
+  react-scan@0.5.7(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(esbuild@0.25.12)(eslint@10.13.0(jiti@2.7.0))(react-dom@19.2.7(react@19.2.7))(react@19.2.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)):
     dependencies:
       '@babel/core': 7.29.0
       '@babel/types': 7.29.0
@@ -23818,12 +23980,12 @@ snapshots:
       preact: 10.29.8
       prompts: 2.4.2
       react: 19.2.7
-      react-doctor: 0.9.22(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(eslint@10.13.0(jiti@2.7.0))(react@19.2.7)
+      react-doctor: 0.9.23(@opentelemetry/core@2.12.0(@opentelemetry/api@1.9.1))(eslint@10.13.0(jiti@2.7.0))(react@19.2.7)
       react-dom: 19.2.7(react@19.2.7)
       react-grab: 0.2.0(react@19.2.7)
     optionalDependencies:
-      esbuild: 0.27.7
-      unplugin: 3.4.0(esbuild@0.27.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
+      esbuild: 0.25.12
+      unplugin: 3.4.0(esbuild@0.25.12)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0))
     transitivePeerDependencies:
       - '@farmfe/core'
       - '@opentelemetry/core'
@@ -24276,25 +24438,6 @@ snapshots:
       path-to-regexp: 8.4.2
     transitivePeerDependencies:
       - supports-color
-
-  rrdom@2.0.0:
-    dependencies:
-      rrweb-snapshot: 2.0.0
-
-  rrweb-snapshot@2.0.0:
-    dependencies:
-      postcss: 8.5.9
-
-  rrweb@2.0.0:
-    dependencies:
-      '@rrweb/types': 2.0.0
-      '@rrweb/utils': 2.0.0
-      '@types/css-font-loading-module': 0.0.7
-      '@xstate/fsm': 1.6.5
-      base64-arraybuffer: 1.0.2
-      mitt: 3.0.1
-      rrdom: 2.0.0
-      rrweb-snapshot: 2.0.0
 
   run-applescript@7.1.0: {}
 
@@ -25095,7 +25238,7 @@ snapshots:
     dependencies:
       bundle-require: 5.1.0(esbuild@0.27.7)
       cac: 6.7.14
-      chokidar: 4.0.3
+      chokidar: 4.0.3(patch_hash=f3c42aafb24ac5ab412c2aae5ddba7db2048877ebcb859e37708ec6d728e0807)
       consola: 3.4.2
       debug: 4.4.3(supports-color@8.1.1)
       esbuild: 0.27.7
@@ -25319,15 +25462,15 @@ snapshots:
 
   unpipe@1.0.0: {}
 
-  unplugin@3.4.0(esbuild@0.27.7)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)):
+  unplugin@3.4.0(esbuild@0.25.12)(rollup@4.60.1)(vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)):
     dependencies:
       '@jridgewell/remapping': 2.3.5
       picomatch: 4.0.7
       webpack-virtual-modules: 0.6.2
     optionalDependencies:
-      esbuild: 0.27.7
+      esbuild: 0.25.12
       rollup: 4.60.1
-      vite: 8.0.8(@types/node@25.6.0)(esbuild@0.27.7)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
+      vite: 8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0)
     optional: true
 
   unsafe-pointer@0.2.0:
@@ -25531,6 +25674,21 @@ snapshots:
     optionalDependencies:
       '@types/node': 24.12.2
       esbuild: 0.27.7
+      fsevents: 2.3.3
+      jiti: 2.7.0
+      tsx: 4.21.0
+      yaml: 2.9.0
+
+  vite@8.0.8(@types/node@25.6.0)(esbuild@0.25.12)(jiti@2.7.0)(tsx@4.21.0)(yaml@2.9.0):
+    dependencies:
+      lightningcss: 1.32.0
+      picomatch: 4.0.4
+      postcss: 8.5.9
+      rolldown: 1.0.0-rc.15
+      tinyglobby: 0.2.16
+    optionalDependencies:
+      '@types/node': 25.6.0
+      esbuild: 0.25.12
       fsevents: 2.3.3
       jiti: 2.7.0
       tsx: 4.21.0
@@ -25836,8 +25994,6 @@ snapshots:
   web-streams-polyfill@3.3.3: {}
 
   web-tree-sitter@0.25.10: {}
-
-  web-vitals@3.5.2: {}
 
   web-worker@1.5.0: {}
 

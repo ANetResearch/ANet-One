@@ -1,7 +1,7 @@
-import type { IRemoteBackend } from "@anet/server/remote/backend.js";
-import { buildRemoteArtifactDownloadCommand } from "@anet/server/remote/remoteAssetInstaller.js";
-import { detectRemoteAssetTools } from "@anet/server/remote/remoteAssetPreflight.js";
-import type { ServerReleaseAsset } from "@anet/server/source-server/transportAdapter.js";
+import type { IRemoteBackend } from "@anet-one/server/remote/backend.js";
+import { buildRemoteArtifactDownloadCommand } from "@anet-one/server/remote/remoteAssetInstaller.js";
+import { detectRemoteAssetTools } from "@anet-one/server/remote/remoteAssetPreflight.js";
+import type { ServerReleaseAsset } from "@anet-one/server/source-server/transportAdapter.js";
 
 export async function buildSourceServerReleaseDownloadCommand(options: {
   backend: IRemoteBackend;

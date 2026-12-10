@@ -1,5 +1,5 @@
-import type { ModelSelectionView } from "@anet/provider";
-import type { SessionConfigState } from "@anet/shared/anet-protocol-v4";
+import type { ModelSelectionView } from "@anet-one/provider";
+import type { SessionConfigState } from "@anet-one/shared/anet-one-protocol-v4";
 import { createComposerSubmissionConfig } from "@/v4/composer/composerSubmissionConfig.js";
 
 /** 副屏继承父 runtime 的生效模型；不能把主 Composer 未提交的草稿带进新 child。 */

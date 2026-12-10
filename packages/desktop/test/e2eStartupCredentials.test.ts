@@ -5,7 +5,7 @@ const restoredOAuthCredentials = {
   "oauth:active_provider": "example",
   "oauth:example:access_token": "fake-access-token",
   "oauth:example:user_info": "{}",
-  anetjwttoken: "fake-anet-jwt",
+  anetonejwttoken: "fake-anet-one-jwt",
 };
 
 describe("desktop e2e startup credentials", () => {
@@ -15,8 +15,8 @@ describe("desktop e2e startup credentials", () => {
     ["./test/e2e/**/*.test.ts"],
     ["/repo/packages/desktop/test/e2e/new-unregistered-feature.test.ts"],
     ["C:\\repo\\packages\\desktop\\test\\e2e\\new-unregistered-feature.test.ts"],
-    ["/repo/packages/desktop/test/e2e/browser-human-viewport-preference.test.ts"],
-    ["/repo/packages/desktop/test/e2e/browser-permission-prompt.test.ts"],
+    ["/repo/packages/desktop/test/e2e/browser/design/browser-human-viewport-preference.test.ts"],
+    ["/repo/packages/desktop/test/e2e/browser/permissions/browser-permission-prompt.test.ts"],
   ])("未声明账号 fixture 时默认无账号：%j", (specs) => {
     expect(
       createE2EStartupCredentialSeed({
@@ -31,7 +31,7 @@ describe("desktop e2e startup credentials", () => {
     const fixture = Object.freeze({ ...restoredOAuthCredentials });
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["account-mock.test.ts"],
+        specs: ["conversation-session-example.test.ts"],
         accountMock: true,
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials: fixture,
@@ -42,13 +42,13 @@ describe("desktop e2e startup credentials", () => {
       "oauth:example:access_token": "fake-access-token",
       "oauth:example:user_info": "{}",
     });
-    expect(fixture.anetjwttoken).toBe("fake-anet-jwt");
+    expect(fixture.anetonejwttoken).toBe("fake-anet-one-jwt");
   });
 
   it("远程回放优先保持匿名，不采用本地账号 mock", () => {
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["provider-family-responsive.test.ts"],
+        specs: ["jwt-401-auto-logout.test.ts"],
         remoteProfile: true,
         accountMock: true,
         legacyAuthToken: "fake-auth-token",
@@ -73,7 +73,7 @@ describe("desktop e2e startup credentials", () => {
   it("侧栏关闭与恢复不播种会遮挡交互的假账号身份", () => {
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["/repo/packages/desktop/test/e2e/side-pane-scope.test.ts"],
+        specs: ["/repo/packages/desktop/test/e2e/ui-shell/panels/side-pane-scope.test.ts"],
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials,
       }),
@@ -89,48 +89,25 @@ describe("desktop e2e startup credentials", () => {
       }),
     ).toEqual({});
   });
-  it.each([
-    "conversation-session-r3-live-family-team.test.ts",
-    "conversation-session-share-ssh-artifact.test.ts",
-  ])("真实账号导入 spec %s 不混入默认假 OAuth 身份", (spec) => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: [
-          `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${spec}`,
-        ],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }),
-    ).toEqual({});
-  });
-  it.each([
-    "conversation-session-offpeak-subagent-model-inheritance.test.ts",
-    "conversation-session-off-peak-invalid-ticket.test.ts",
-    "conversation-session-off-peak-team-plan.test.ts",
-    "marketing-touch-rewards.test.ts",
-  ])("%s 保留本地 Start 余额/请求鉴权所需 JWT", (spec) => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: [spec],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }).anetjwttoken,
-    ).toBe("fake-anet-jwt");
-  });
-  it("供应商响应式 spec 保留本地 balance mock 所需的 JWT", () => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: ["/repo/packages/desktop/test/e2e/provider-family-responsive.test.ts"],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }).anetjwttoken,
-    ).toBe("fake-anet-jwt");
-  });
+  it.each(["conversation-session-share-ssh-artifact.test.ts"])(
+    "真实账号导入 spec %s 不混入默认假 OAuth 身份",
+    (spec) => {
+      expect(
+        createE2EStartupCredentialSeed({
+          specs: [
+            `/repo/packages/desktop/test/e2e/conversation-session/manual-review/pending/${spec}`,
+          ],
+          legacyAuthToken: "fake-auth-token",
+          restoredOAuthCredentials,
+        }),
+      ).toEqual({});
+    },
+  );
   it("纯 Provider 冷恢复 spec 不播种会访问账号控制面的假登录态", () => {
     expect(
       createE2EStartupCredentialSeed({
         specs: [
-          "/repo/packages/desktop/test/e2e/conversation-session/conversation-session-unbound-resume.test.ts",
+          "/repo/packages/desktop/test/e2e/conversation-session/runtime/conversation-session-unbound-resume.test.ts",
         ],
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials,
@@ -192,7 +169,7 @@ describe("desktop e2e startup credentials", () => {
     expect(
       createE2EStartupCredentialSeed({
         specs: [
-          "/repo/packages/desktop/test/e2e/conversation-session/conversation-session-v4-sendnow.test.ts",
+          "/repo/packages/desktop/test/e2e/conversation-session/queue/conversation-session-v4-sendnow.test.ts",
         ],
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials,
@@ -200,39 +177,15 @@ describe("desktop e2e startup credentials", () => {
     ).toEqual({});
   });
 
-  it("JWT 401 自动退出专项 spec 保留完整 restored OAuth fixture", () => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: ["/repo/packages/desktop/test/e2e/jwt-401-auto-logout.test.ts"],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }),
-    ).toEqual({
-      auth_token: "fake-auth-token",
-      ...restoredOAuthCredentials,
-    });
-  });
-
-  it("Start Plan 手动领取 spec 保留调用 claim API 所需的 anet JWT", () => {
-    expect(
-      createE2EStartupCredentialSeed({
-        specs: ["/repo/packages/desktop/test/e2e/ui-shell/marketing-touch-entitlement.test.ts"],
-        legacyAuthToken: "fake-auth-token",
-        restoredOAuthCredentials,
-      }),
-    ).toEqual({
-      auth_token: "fake-auth-token",
-      ...restoredOAuthCredentials,
-    });
-  });
-
   it("分享浮窗交互具备本地 mock 账号态", () => {
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["./test/e2e/conversation-session/conversation-session-share-popover.test.ts"],
+        specs: [
+          "./test/e2e/conversation-session/sharing/conversation-session-share-popover.test.ts",
+        ],
         legacyAuthToken: "legacy",
-        restoredOAuthCredentials: { anetjwttoken: "local-only" },
-      }).anetjwttoken,
+        restoredOAuthCredentials: { anetonejwttoken: "local-only" },
+      }).anetonejwttoken,
     ).toBe("local-only");
   });
 });

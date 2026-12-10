@@ -1,5 +1,5 @@
 import { existsSync } from "node:fs";
-import { readFile } from "node:fs/promises";
+import { readFile, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { isAbsolute, join, resolve } from "node:path";
 import type {
@@ -7,32 +7,48 @@ import type {
   HookEvent,
   SettingsDirectoryLocation,
   SettingsDirectorySource,
-} from "@anet/shared";
+} from "@anet-one/shared";
+import {
+  resolveWorkspaceHookTrustIdentity,
+  type WorkspaceHookTrustIdentityFs,
+} from "@anet-one/shared/managed-worktree";
 import {
   buildWorkspaceHookBundleSnapshot,
   createWorkspaceHookSourceInput,
   readWorkspaceHookProjectSources,
+  readWorkspaceHookScriptStates,
   resolveWorkspaceHookRuntimeRoot,
   workspaceHooksConfigSchema,
   type WorkspaceHookBundleSnapshotData,
   type WorkspaceHookSourceInput,
   type WorkspaceHooksConfig,
-} from "@anet/shared/workspace-hook-discovery";
-import { parseWorkspaceHookTrustStoreContent } from "@anet/shared/workspace-hook-trust-store-file";
+} from "@anet-one/shared/workspace-hook-discovery";
+import { parseWorkspaceHookTrustStoreContent } from "@anet-one/shared/workspace-hook-trust-store-file";
 import { createServiceLogger, type ServiceLogger } from "#src/logger/serviceLogger.js";
+import { getDataBaseDir } from "#src/paths.js";
 import type { IHooksService } from "./hooks.js";
 import { updateJsonObjectFile } from "#src/fs/atomicFileUtils.js";
 import {
   fromLegacyHooksConfig,
   fromProjectSnapshot,
-  fromUserANetSource,
+  fromUserANetOneSource,
   resolveNextRootEnabled,
-  toANetHooksEvents,
+  toANetOneHooksEvents,
   type LegacyHooksConfig,
 } from "./workspaceHookSettingsModel.js";
 
+/** Trust identity resolver 的只读文件端口（Host 侧 node:fs/promises 适配）。 */
+const trustIdentityFs: WorkspaceHookTrustIdentityFs = {
+  readFile: (path) => readFile(path, "utf8"),
+  realpath: (path) => realpath(path),
+  stat: async (path) => {
+    const info = await stat(path).catch(() => null);
+    return info ? { isFile: info.isFile(), isDirectory: info.isDirectory() } : null;
+  },
+};
+
 const SETTINGS_FILE = "settings.json";
-const ANET_CONFIG_FILE = "config.json";
+const ANET_ONE_CONFIG_FILE = "config.json";
 const HOOK_EVENTS: readonly HookEvent[] = [
   "SessionStart",
   "UserPromptSubmit",
@@ -43,7 +59,7 @@ const HOOK_EVENTS: readonly HookEvent[] = [
   "Stop",
 ];
 
-interface ANetConfigFile {
+interface ANetOneConfigFile {
   hooks?: WorkspaceHooksConfig;
   [key: string]: unknown;
 }
@@ -55,7 +71,7 @@ function resolveUserHomeDir(): string {
 
 function getRootDir(source: SettingsDirectorySource, workspacePath?: string): string {
   const baseDir = workspacePath ?? resolveUserHomeDir();
-  if (source === "anet") {
+  if (source === "anetone") {
     return workspacePath ? join(baseDir, ".anet-one") : join(baseDir, ".anet-one", "cli");
   }
   return join(baseDir, source === "agents" ? ".agents" : ".claude");
@@ -64,7 +80,7 @@ function getRootDir(source: SettingsDirectorySource, workspacePath?: string): st
 function getConfigPath(source: SettingsDirectorySource, workspacePath?: string): string {
   return join(
     getRootDir(source, workspacePath),
-    source === "anet" ? ANET_CONFIG_FILE : SETTINGS_FILE,
+    source === "anetone" ? ANET_ONE_CONFIG_FILE : SETTINGS_FILE,
   );
 }
 
@@ -102,8 +118,8 @@ async function readJsonFile<T>(filePath: string): Promise<T | null> {
   }
 }
 
-async function readUserANetSource(): Promise<WorkspaceHookSourceInput | undefined> {
-  const path = getConfigPath("anet");
+async function readUserANetOneSource(): Promise<WorkspaceHookSourceInput | undefined> {
+  const path = getConfigPath("anetone");
   const config = await readJsonFile<Record<string, unknown>>(path);
   const parsed = workspaceHooksConfigSchema.safeParse(config?.hooks);
   if (!parsed.success) return undefined;
@@ -155,7 +171,7 @@ async function readPersistentWorkspaceHookTrustDigests(
   workspaceIdentity: string,
   logger: ServiceLogger,
 ): Promise<{ digests: Set<string>; corrupt: boolean }> {
-  const userConfig = (await readJsonFile<Record<string, unknown>>(getConfigPath("anet"))) ?? {};
+  const userConfig = (await readJsonFile<Record<string, unknown>>(getConfigPath("anetone"))) ?? {};
   const storage = isRecord(userConfig.storage) ? userConfig.storage : {};
   const configured = typeof storage.dir === "string" ? storage.dir.trim() : "";
   const home = resolveUserHomeDir();
@@ -225,24 +241,31 @@ async function loadHooksImpl(
 }> {
   const workspacePath = resolve(params.workspacePath);
   if (params.scope === "user") {
-    const userSource = await readUserANetSource();
+    const userSource = await readUserANetOneSource();
     const runtimeRoot = resolveWorkspaceHookRuntimeRoot([userSource?.hooks]);
     const hooks = [
-      ...fromUserANetSource({
+      ...fromUserANetOneSource({
         source: userSource,
         runtimeRoot,
         workspacePath,
-        location: buildLocation("anet"),
+        location: buildLocation("anetone"),
       }),
       ...(await loadLegacyHooksFromLocation("agents")),
       ...(await loadLegacyHooksFromLocation("claude")),
     ];
     return { hooks, hooksEnabled: hooks.some((hook) => hook.enabled) };
   }
+  // 对外字段（snapshot、Settings 行）保持 workspaceKey：review binding 与路由按它匹配（D23）。
   const workspaceIdentity = params.workspaceIdentity?.trim() || workspacePath;
+  // Trust identity 只用于读取持久 Trust record，必须与 CLI 侧同一 resolver 计算：
+  // 受管 worktree 归一到源仓库，其余 workspace 等于 workspaceKey。
+  const trustIdentity = await resolveWorkspaceHookTrustIdentity(
+    { workspacePath, workspaceIdentity: params.workspaceIdentity, dataBaseDir: getDataBaseDir() },
+    trustIdentityFs,
+  );
   const [{ sources: projectSources }, userSource] = await Promise.all([
     readWorkspaceHookProjectSources({ workingDirectory: workspacePath }),
-    readUserANetSource(),
+    readUserANetOneSource(),
   ]);
   const runtimeRoot = resolveWorkspaceHookRuntimeRoot([
     userSource?.hooks,
@@ -253,8 +276,10 @@ async function loadHooksImpl(
     workspacePath,
     sources: projectSources,
     runtimeRoot,
+    // 与 Runtime 同一入口脚本绑定（D24），Settings 展示的 digest 才能与 Agent 的 Trust 判定一致。
+    scriptStates: await readWorkspaceHookScriptStates({ workspacePath, sources: projectSources }),
   });
-  const persistentTrust = await readPersistentWorkspaceHookTrustDigests(workspaceIdentity, logger);
+  const persistentTrust = await readPersistentWorkspaceHookTrustDigests(trustIdentity, logger);
   const persistentTrustedDigests = persistentTrust.digests;
   const hooks = [
     ...fromProjectSnapshot({
@@ -266,11 +291,11 @@ async function loadHooksImpl(
     }),
     ...(await loadLegacyHooksFromLocation("agents", workspacePath)),
     ...(await loadLegacyHooksFromLocation("claude", workspacePath)),
-    ...fromUserANetSource({
+    ...fromUserANetOneSource({
       source: userSource,
       runtimeRoot,
       workspacePath,
-      location: buildLocation("anet"),
+      location: buildLocation("anetone"),
     }),
     ...(await loadLegacyHooksFromLocation("agents")),
     ...(await loadLegacyHooksFromLocation("claude")),
@@ -288,19 +313,19 @@ async function loadHooksImpl(
  * config.json 里的 MCP、插件等其他配置会被冲掉。
  * 修法：改用 updateJsonObjectFile——文件损坏时报错不写，写前重读，只改 hooks 字段，原子替换。
  */
-async function writeANetHooksConfig(
+async function writeANetOneHooksConfig(
   workspacePath: string | undefined,
   hooks: Hook[],
 ): Promise<void> {
-  await updateJsonObjectFile(getConfigPath("anet", workspacePath), (current) => {
-    const existingConfig = current as ANetConfigFile;
+  await updateJsonObjectFile(getConfigPath("anetone", workspacePath), (current) => {
+    const existingConfig = current as ANetOneConfigFile;
     const enabled = resolveNextRootEnabled(existingConfig.hooks?.enabled, hooks);
     return {
       ...existingConfig,
       hooks: {
         ...existingConfig.hooks,
         ...(enabled !== undefined ? { enabled } : {}),
-        events: toANetHooksEvents(hooks),
+        events: toANetOneHooksEvents(hooks),
       },
     };
   });
@@ -316,19 +341,19 @@ async function saveHooksImpl(params: {
   const userHooks = params.hooks.filter(
     (hook) =>
       hook.editable !== false &&
-      (!hook.location || (hook.location.source === "anet" && hook.location.scope === "user")),
+      (!hook.location || (hook.location.source === "anetone" && hook.location.scope === "user")),
   );
   const projectHooks = params.hooks.filter(
     (hook) =>
       hook.editable !== false &&
-      hook.location?.source === "anet" &&
+      hook.location?.source === "anetone" &&
       hook.location.scope === "project" &&
       (!hook.configuredState ||
         resolve(hook.configuredState.sourcePath) === currentProjectConfigPath),
   );
-  await writeANetHooksConfig(undefined, userHooks);
+  await writeANetOneHooksConfig(undefined, userHooks);
   if (params.scope !== "user") {
-    await writeANetHooksConfig(params.workspacePath, projectHooks);
+    await writeANetOneHooksConfig(params.workspacePath, projectHooks);
   }
 }
 

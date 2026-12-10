@@ -1,15 +1,15 @@
-import type { ANetContextCompactionTimelineMeta } from "@anet/shared";
+import type { ANetOneContextCompactionTimelineMeta } from "@anet-one/shared";
 
 const RUNNING_CONTEXT_COMPACTION_STATUSES = new Set(["started", "retrying"]);
 
 export function isRunningContextCompactionTimeline(
-  timeline: ANetContextCompactionTimelineMeta,
+  timeline: ANetOneContextCompactionTimelineMeta,
 ): boolean {
   return RUNNING_CONTEXT_COMPACTION_STATUSES.has(timeline.status);
 }
 
 export function shouldContextCompactionTimelineCompleteTask(
-  timeline: ANetContextCompactionTimelineMeta,
+  timeline: ANetOneContextCompactionTimelineMeta,
 ): boolean {
   if (isRunningContextCompactionTimeline(timeline)) {
     return false;

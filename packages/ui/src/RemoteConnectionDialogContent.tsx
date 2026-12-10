@@ -9,9 +9,9 @@ import type {
   SourceServerWorkspaceHistoryEntry,
   SSHConfigAliasOption,
   WSLDistro,
-} from "@anet/shared";
-import type { IServiceAccessor } from "@anet/services";
-import { TID_SSH_CONFIG_IMPORT } from "@anet/shared/test-ids";
+} from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import { TID_SSH_CONFIG_IMPORT } from "@anet-one/shared/test-ids";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -19,7 +19,7 @@ import {
   ChevronDownIcon,
   FileCodeIcon,
   FolderIcon,
-  LoaderIcon,
+  LoaderCircle,
 } from "lucide-react";
 import { DirectoryBrowser } from "@/DirectoryBrowser.js";
 import {
@@ -33,7 +33,7 @@ import { REMOTE_KIND_PRESENTATION } from "@/remote-connection/RemoteConnectionTa
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useOptionalBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useConfirmDialogStore } from "@/store/confirmDialogStore.js";
@@ -54,7 +54,7 @@ export function useRemoteBoundaryAcknowledgement() {
   const settingService = useOptionalBaseWorkspaceServices()?.settingService;
   const syncAppSettings = useOptionalPlatform()?.syncAppSettings;
   const confirm = useConfirmDialog();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return useCallback(
     async (isCurrent: () => boolean, onBlocked?: () => void): Promise<boolean> => {
       if (!settingService) return isCurrent();
@@ -245,7 +245,7 @@ export function RemoteConnectionSettingsStep({
   onClearSelectedSshConfigAlias: () => void;
   onConnect: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const formRef = useRef<HTMLFormElement | null>(null);
   // 设置入口提供类型切换与「从 SSH config 导入」；项目/聊天入口由上一屏选好类型（RDUX-27）。
   const addingDevice = Boolean(availableKinds && onKindChange);
@@ -427,7 +427,7 @@ export function RemoteConnectionSettingsStep({
         <Button type="submit" className="h-9 px-4" disabled={loading}>
           {loading ? (
             <>
-              <LoaderIcon className="size-4 animate-spin" />
+              <LoaderCircle className="size-4 animate-spin" />
               {intl.formatMessage({ id: "remote.connecting" })}
             </>
           ) : (
@@ -479,7 +479,7 @@ export function RemoteConnectionDirectoryStep({
   quickOpenPaths?: Array<string | { path: string; label?: string }>;
   quickOpenEntries?: Array<{ path: string; label?: string }>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [navigationRevision, setNavigationRevision] = useState(0);
   const [directoryReady, setDirectoryReady] = useState(false);
   const [localPath, setLocalPath] = useState("");
@@ -521,7 +521,7 @@ export function RemoteConnectionDirectoryStep({
     return (
       <div className="flex min-h-0 flex-1 flex-col gap-6 h-full">
         <div className="flex min-h-[22rem] flex-1 items-center justify-center rounded-2xl border border-border bg-card text-ui-base text-remote-foreground-muted">
-          <LoaderIcon className="mr-2 size-4 animate-spin" />
+          <LoaderCircle className="mr-2 size-4 animate-spin" />
           {intl.formatMessage({ id: "common.loading" })}
         </div>
         <div className="flex justify-end gap-3">
@@ -716,7 +716,7 @@ export function RemoteConnectionDirectoryStep({
         >
           {selecting ? (
             <>
-              <LoaderIcon className="size-4 animate-spin" />
+              <LoaderCircle className="size-4 animate-spin" />
               {intl.formatMessage({ id: "common.loading" })}
             </>
           ) : (

@@ -2,9 +2,9 @@ import { join, posix, resolve } from "node:path";
 import { readdir, stat } from "node:fs/promises";
 import { tmpdir } from "node:os";
 
-export const E2E_RUNTIME_RELATIVE_ROOT = ".anet-e2e";
+export const E2E_RUNTIME_RELATIVE_ROOT = ".anet-one-e2e";
 export const E2E_RUNTIME_ROOT_REPLAY_TOKEN = "{{e2eRuntimeRoot}}";
-const E2E_AGENT_WORKSPACE_NAME = "ANetProject";
+const E2E_AGENT_WORKSPACE_NAME = "ANetOneProject";
 
 interface ResolveE2EHomeDirOptions {
   cwd?: string;
@@ -16,21 +16,42 @@ export function resolveE2EHomeDir({
   env = process.env,
 }: ResolveE2EHomeDirOptions = {}): string {
   const configuredHome =
-    env.ANET_E2E_HOME_DIR?.trim() ||
-    env.ANET_DATA_BASE_DIR?.trim() ||
-    env.ANET_DESKTOP_HOME_DIR?.trim();
+    env.ANET_ONE_E2E_HOME_DIR?.trim() ||
+    env.ANET_ONE_DATA_BASE_DIR?.trim() ||
+    env.ANET_ONE_DESKTOP_HOME_DIR?.trim();
   return resolve(cwd, configuredHome || ".e2e-home");
+}
+
+/**
+ * 判断 HOME 是否为 runner 分配的隔离 E2E HOME，供直接改写磁盘夹具的 case 做安全守卫。
+ * Bug 根因：旧守卫只看 basename 是否以 `.e2e-home-` 开头；直接运行 wdio 的默认 `.e2e-home`
+ * 被误拒。改为任一路径段满足 `isE2EHomeDirName` 即可：覆盖 `.e2e-home`、`.e2e-home-<runId>[-shard-N]`，
+ * 以及根目录名带 `.e2e-home` 的显式 ANET_ONE_E2E_HOME_DIR 分片子目录。
+ * 根目录名不带 `.e2e-home` 的显式 HOME 无法与真实目录区分，保守拒绝；需要改写夹具的 case 应使用带该前缀的根。
+ */
+export function isIsolatedE2EHomeDir(home: string | undefined): home is string {
+  if (!home?.trim()) return false;
+  return resolve(home).split(/[\\/]/u).some(isE2EHomeDirName);
+}
+
+/**
+ * runner 的隔离 HOME 目录名只有 `.e2e-home` 与 `.e2e-home-<runId>[-shard-N]` 两种布局。
+ * 修复原因：裸前缀 `.e2e-home` 会放行 `.e2e-homebackup`、`.e2e-home2` 等误配目录，
+ * 破坏性夹具步骤会继续执行而不是提前失败；因此只接受精确名或 `-` 分隔的后缀。
+ */
+export function isE2EHomeDirName(name: string): boolean {
+  return /^\.e2e-home(?:-|$)/u.test(name);
 }
 
 export function resolveE2EStorageRoot(e2eHomeDir = resolveE2EHomeDir()): string {
   // Bug 根因：回滚 storage profile 时删除了仍被 E2E 用例依赖的路径 helper。
-  // E2E 继续隔离 HOME，但 CLI 根固定使用历史目录 .anet，不再区分 dev/stable profile。
+  // E2E 继续隔离 HOME，但 CLI 根固定使用历史目录 .anet-one，不再区分 dev/stable profile。
   return join(e2eHomeDir, ".anet-one");
 }
 
 export function resolveE2ERuntimeRoot(e2eHomeDir = resolveE2EHomeDir()): string {
   // Bug 根因：conversation E2E 的 Agent 实际 cwd 是隔离 HOME 下的
-  // ANetProject，而不是 conversation backing workspace。Node 若写到后者，
+  // ANetOneProject，而不是 conversation backing workspace。Node 若写到后者，
   // Bash 的相对路径就会永远等不到同一个文件，Windows 上还会叠加 shell 路径差异。
   return join(e2eHomeDir, E2E_AGENT_WORKSPACE_NAME, E2E_RUNTIME_RELATIVE_ROOT);
 }
@@ -68,7 +89,7 @@ export async function findE2EBashOutputPath(
   }: { tempRoot?: string; storageRoot?: string } = {},
 ): Promise<string | null> {
   const directories = (await readdir(tempRoot, { withFileTypes: true }))
-    .filter((entry) => entry.isDirectory() && entry.name.startsWith("anet-bash-"))
+    .filter((entry) => entry.isDirectory() && entry.name.startsWith("anet-one-bash-"))
     .map((entry) => join(tempRoot, entry.name));
   const candidates = [...directories, join(storageRoot, "cli", "exec")].map((root) =>
     join(root, sessionId, `${toolCallId}-stdout.log`),

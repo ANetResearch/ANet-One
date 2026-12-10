@@ -1,12 +1,12 @@
 import { createHash } from "node:crypto";
 
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import type { WireConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 
 import { ConversationShareServiceError } from "#src/conversation-share/conversationShare.js";
 
 export interface SharedContextFormatterInputV1 {
   share: { shareId: string; title: string };
-  rows: ConversationRow[];
+  rows: WireConversationRow[];
   installedArtifacts: Array<{
     artifactId: string;
     workspaceRelativePath: string;
@@ -44,8 +44,8 @@ export function formatSharedContextV1(
       case "userInput":
         {
           const attachmentLines = (row.attachments ?? []).flatMap((attachment) => {
-            const artifactId = attachment.ref.startsWith("anet-artifact://share/")
-              ? attachment.ref.slice("anet-artifact://share/".length)
+            const artifactId = attachment.ref.startsWith("anet-one-artifact://share/")
+              ? attachment.ref.slice("anet-one-artifact://share/".length)
               : "";
             const installed = paths.get(artifactId);
             return installed

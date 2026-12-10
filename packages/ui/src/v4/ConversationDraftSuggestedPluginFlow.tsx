@@ -1,13 +1,13 @@
 import {
-  ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-  type ANetPluginsResolveSuggestedReferenceResult,
-} from "@anet/shared";
+  ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+  type ANetOnePluginsResolveSuggestedReferenceResult,
+} from "@anet-one/shared";
 
 export interface DraftSuggestedPluginFlow {
   anchorItemId: string;
   operationId: string;
   plugin: { stableId: string; label: string };
-  result?: ANetPluginsResolveSuggestedReferenceResult;
+  result?: ANetOnePluginsResolveSuggestedReferenceResult;
   stage: "checking" | "missing" | "disabled" | "unavailable";
 }
 
@@ -40,12 +40,12 @@ export async function trackDraftSuggestedPluginOperation<T>(
 }
 
 export function resolveDraftSuggestedPluginFlowStage(
-  result: ANetPluginsResolveSuggestedReferenceResult,
+  result: ANetOnePluginsResolveSuggestedReferenceResult,
 ): DraftSuggestedPluginFlow["stage"] {
   const { status } = result;
   if (
     (status === "ready" || status === "disabled" || status === "missing") &&
-    (result.marketplace !== ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
+    (result.marketplace !== ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID ||
       result.sourceTrust !== "official" ||
       !result.pluginName)
   ) {

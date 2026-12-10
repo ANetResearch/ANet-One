@@ -35,7 +35,7 @@ export interface SkillsCapability {
 
 export type SkillDiagnosticSeverity = "warning" | "error";
 
-/** 与 anet-cli `SkillDiagnosticCode` 同步。变动时一并改 apps/anet-cli/packages/contracts/src/skills/index.ts。 */
+/** 与 anet-one-cli `SkillDiagnosticCode` 同步。变动时一并改 apps/anet-one-cli/packages/contracts/src/skills/index.ts。 */
 export type SkillDiagnosticCode =
   | "skill_root_not_found"
   | "skill_scan_failed"

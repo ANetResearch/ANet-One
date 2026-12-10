@@ -1,5 +1,5 @@
-import type { AppSettings, RemoteWorkspaceSessionEntry } from "@anet/shared";
-import { parseRemoteWorkspaceIdentity } from "@anet/shared";
+import type { AppSettings, RemoteWorkspaceSessionEntry } from "@anet-one/shared";
+import { parseRemoteWorkspaceIdentity } from "@anet-one/shared";
 import {
   buildWorkspaceSessionKey,
   readPersistedWorkspaceSessionEntries,

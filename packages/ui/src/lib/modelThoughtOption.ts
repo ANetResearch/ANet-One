@@ -1,5 +1,5 @@
-import type { ANetConfigOption } from "@anet/shared";
-import type { ModelSelectionView } from "@anet/services";
+import type { ANetOneConfigOption } from "@anet-one/shared";
+import type { ModelSelectionView } from "@anet-one/services";
 
 /** 从 Registry 的 ModelConfig Option Specs 读取思考档位。 */
 export function resolveModelThoughtOption(params: {
@@ -8,7 +8,7 @@ export function resolveModelThoughtOption(params: {
   modelId: string;
   currentValue?: string;
   formatLevelName?: (level: string) => string;
-}): ANetConfigOption | null {
+}): ANetOneConfigOption | null {
   const provider = params.modelSelectionView.providers.find(
     (candidate) => candidate.providerId === params.providerId,
   );

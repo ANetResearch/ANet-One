@@ -1,17 +1,23 @@
-import { completeNewModelSelection } from "@anet/provider";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import {
-  useBaseWorkspaceServices,
-  useWorkspaceServicesResolution,
-} from "@/hooks/useWorkspaceServices.js";
-import { useSettings } from "@/hooks/useSettingService.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
-import { persistProviderFamilyConnection } from "@/lib/providerFamilyConnectionTransition.js";
-import { chooseConnectionModel, type ComposerConnection } from "@/lib/composerPlanGroups.js";
+import { completeNewModelSelection } from "@anet-one/provider";
+import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
+import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
-import { decodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import { decodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { logger } from "@/logger.js";
-import { resolveModelProviderFamilySpecByProviderId, type ANetProvider } from "@anet/shared";
+import type { ModelSelectGroupItem } from "@/ModelConfigSelect.js";
+import type { ANetOneProvider } from "@anet-one/shared";
+
+/** Composer 供应商菜单的切换目标：一个供应商分组。 */
+export interface ComposerProviderSwitchTarget {
+  key: string;
+  providerId: string;
+}
+
+/** 切换供应商时沿用同名模型，没有同名模型时取该供应商的第一个模型。 */
+export function chooseConnectionModel(items: readonly ModelSelectGroupItem[], model?: string) {
+  return items.find((item) => item.name === model) ?? items[0];
+}
 
 export function useComposerConnectionSwitch({
   workspacePath,
@@ -19,6 +25,8 @@ export function useComposerConnectionSwitch({
   agentProvider,
   normalizedValue,
   onSelectModel,
+  onPendingChange,
+  scopeId,
   waitForPresentation = false,
   presentationStatus = "ready",
   presentationRevision,
@@ -27,25 +35,25 @@ export function useComposerConnectionSwitch({
 }: {
   workspacePath: string;
   workspaceIdentity?: string;
-  agentProvider: ANetProvider;
+  agentProvider: ANetOneProvider;
   normalizedValue: string;
-  onSelectModel: (value: string, reasoningLevel?: string) => void;
+  onSelectModel: (value: string, reasoningLevel?: string) => void | Promise<void>;
+  onPendingChange?: (pending: boolean) => void;
+  scopeId?: string;
   waitForPresentation?: boolean;
   presentationStatus?: "ready" | "loading" | "error" | "unavailable";
   presentationRevision?: number;
   presentationErrorRevision?: number;
   refreshPresentation?: () => Promise<unknown>;
 }) {
-  const base = useBaseWorkspaceServices();
   const { services: target, rpcReady } = useWorkspaceServicesResolution(
     workspacePath,
     undefined,
     workspaceIdentity,
   );
-  const { update } = useSettings({ services: base });
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const token = useMemo(() => ({}), [target, base, workspaceKey]);
+  const token = useMemo(() => ({}), [target, workspaceKey, scopeId]);
   const owner = useRef({ token, mounted: true });
   owner.current = { token, mounted: true };
   const inFlight = useRef(false);
@@ -59,13 +67,19 @@ export function useComposerConnectionSwitch({
     pending: false,
     error: null,
   });
+  // 根因：连接刷新先于选模完成，旧实现只锁菜单，发送仍可冻结旧 provider。
+  // 同步通知提交门禁；完成仍以此 owner 的展示回执为准，不另设计时器。
+  useLayoutEffect(() => {
+    onPendingChange?.(state.pending);
+  }, [state.pending, onPendingChange]);
+  useLayoutEffect(() => () => onPendingChange?.(false), [onPendingChange]);
   useEffect(() => {
     setState({ pending: false, error: null });
     inFlight.current = false;
     return () => {
       owner.current.mounted = false;
     };
-  }, [target, base, workspaceKey]);
+  }, [target, workspaceKey, scopeId]);
   useEffect(() => {
     if (!state.expectedValue) return;
     if (
@@ -113,47 +127,17 @@ export function useComposerConnectionSwitch({
     intl,
   ]);
   const select = useCallback(
-    async (connection: ComposerConnection, previousKey?: string) => {
-      if (inFlight.current || !rpcReady || connection.disabled) return;
+    async (connection: ComposerProviderSwitchTarget, previousKey?: string) => {
+      if (inFlight.current || !rpcReady) return;
       const currentOwner = owner.current;
       const stillCurrent = () =>
         owner.current.mounted && owner.current.token === currentOwner.token;
       inFlight.current = true;
+      onPendingChange?.(true);
       setState({ pending: true, error: null, previousKey });
       let awaitingPresentation = false;
       try {
-        const readModels = async (restoring = false) => {
-          if (!restoring && !stillCurrent()) throw new Error("Composer connection owner changed");
-          // 配置写入由根 Host 管理；执行候选始终从目标 Host 读取，不向远端伪造本地目录。
-          const baseView = await base.providerSettingsService.refresh("composer-connection");
-          if (target !== base && stillCurrent()) {
-            const targetView = await target.providerSettingsService.refresh("composer-connection");
-            // 远端配置交付由既有 provisioning owner 管理；旧团队也可能有同名模型，
-            // 必须核对账号连接身份，不能把目录非空误判成新团队已同步。
-            const expected = baseView.providers.find((p) => p.providerId === connection.providerId)
-              ?.accountState?.connectionKey;
-            const actual = targetView.providers.find((p) => p.providerId === connection.providerId)
-              ?.accountState?.connectionKey;
-            if (!restoring && (!expected || actual !== expected))
-              throw new Error("Target connection has not synchronized");
-          }
-          const view = await (stillCurrent() ? target : base).modelSelectionService.getView();
-          const candidate = buildRegistryModelSelectGroups(agentProvider, view).find(
-            (g) => g.key === `registry-provider:${connection.providerId}`,
-          );
-          if (!restoring && !candidate?.items.length)
-            throw new Error("Selected connection has no available models");
-          return view;
-        };
-        const view = connection.selection
-          ? await persistProviderFamilyConnection({
-              family: connection.family,
-              selection: connection.selection,
-              read: () => base.settingService.get(),
-              update,
-              synchronize: readModels,
-            })
-          : await target.modelSelectionService.getView();
+        const view = await target.modelSelectionService.getView();
         if (!stillCurrent()) return;
         const group = buildRegistryModelSelectGroups(agentProvider, view).find(
           (g) => g.key === `registry-provider:${connection.providerId}`,
@@ -168,27 +152,11 @@ export function useComposerConnectionSwitch({
           connectionKey: connection.key,
           workspaceKey,
         });
-        const source = decodeCustomModelValue(normalizedValue);
-        const family = resolveModelProviderFamilySpecByProviderId(source?.providerId ?? "");
-        // 原因：个人/团队的同名模型已经由账号 Selection resolver 自动映射并校验 options。
-        // 再走普通选模会重建无 reasoning 的意图，同时触发第二轮目录重读和菜单闪烁。
-        const sameAccountModel =
-          connection.selection &&
-          family?.id === connection.family &&
-          (source?.providerId === family.individualCodingPlanProviderId ||
-            source?.providerId === family.teamCodingPlanProviderId) &&
-          source?.modelName === model.name;
-        if (!sameAccountModel) {
-          // 原因：API → 团队时 Renderer 仍持有切换前目录，不能让旧闭包补齐目标档位。
-          // 直接使用同步完成的目标 Host 目录，将模型与档位一次交给草稿 owner。
-          const selection = completeNewModelSelection(view, {
-            providerId: connection.providerId,
-            modelId: model.name,
-          });
-          const reasoningLevel = selection?.options?.reasoningLevel;
-          if (reasoningLevel) onSelectModel(model.value, reasoningLevel);
-          else onSelectModel(model.value);
-        }
+        const selection = completeNewModelSelection(view, {
+          providerId: connection.providerId,
+          modelId: model.name,
+        });
+        await onSelectModel(model.value, selection?.options?.reasoningLevel);
         if (waitForPresentation) {
           // 原因：重选同连接可能没有目录事件；每次显式读取当前展示 owner，不消费旧失败回执。
           await refreshPresentation?.();
@@ -227,13 +195,12 @@ export function useComposerConnectionSwitch({
     },
     [
       agentProvider,
-      base,
       intl,
       normalizedValue,
       onSelectModel,
+      onPendingChange,
       rpcReady,
       target,
-      update,
       workspaceKey,
       waitForPresentation,
       refreshPresentation,

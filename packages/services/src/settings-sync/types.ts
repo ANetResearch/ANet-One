@@ -1,4 +1,7 @@
-import type { SettingsSyncAgent, SettingsSyncCategory } from "@anet/shared";
+import type {
+  SettingsSyncAgent,
+  SettingsSyncCategory,
+} from "@anet-one/shared";
 
 export interface SettingsSyncSourceItem {
   id: string;

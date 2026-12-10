@@ -1,5 +1,5 @@
 export interface HelloMessage {
-  type: "anet-hello";
+  type: "anet-one-hello";
   version: string;
   platform: string;
   arch: string;
@@ -7,7 +7,7 @@ export interface HelloMessage {
 }
 
 export interface HelloAckMessage {
-  type: "anet-hello-ack";
+  type: "anet-one-hello-ack";
   version: string;
   clientId: string;
 }

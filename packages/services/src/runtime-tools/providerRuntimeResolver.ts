@@ -1,15 +1,11 @@
 import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { dirname, resolve as resolvePath } from "node:path";
-import {
-  ANET_AGENT_PROVIDER,
-  ANET_AGENT_RUNTIME,
-  sanitizeANetRuntimeEnvInPlace,
-} from "@anet/shared";
+import { ANET_ONE_AGENT_RUNTIME, sanitizeANetOneRuntimeEnvInPlace } from "@anet-one/shared";
 import { getDataBaseDir, getProviderWorkspaceConfigDir } from "../paths.js";
 import { buildRuntimeProcessEnvPatch } from "./runtimeCommandEnv.js";
 
-const ANET_AGENT_WORKDIR_ENV = "ANET_AGENT_WORKDIR";
+const ANET_ONE_AGENT_WORKDIR_ENV = "ANET_ONE_AGENT_WORKDIR";
 
 /** 返回 provider + workspace 在应用内的专属配置目录路径 */
 export function resolveProviderConfigDir(
@@ -47,8 +43,8 @@ export function buildCleanEnv(
     env[key] = value;
   }
   // 修复原因：provider/agent runtime 子进程不能默认继承 shell 里的 NODE_ENV、代理或证书变量。
-  // 这些运行时输入必须来自 ANET_* 显式配置或 app 设置页，避免用户环境污染模型请求和工具子进程。
-  sanitizeANetRuntimeEnvInPlace(env);
+  // 这些运行时输入必须来自 ANET_ONE_* 显式配置或 app 设置页，避免用户环境污染模型请求和工具子进程。
+  sanitizeANetOneRuntimeEnvInPlace(env);
   // Bugfix: Windows 环境变量名大小写不敏感，但 JS 普通对象区分大小写。
   // process.env 枚举时 PATH 通常以 "Path"（title case）出现，
   // 复制到普通对象后，下游 buildRuntimeProcessEnvPatch 按 "PATH"（全大写）查找会得到 undefined，
@@ -64,9 +60,9 @@ export function buildCleanEnv(
       delete env[nonCanonicalPathKey];
     }
   }
-  if (provider === ANET_AGENT_PROVIDER) {
+  if (provider === "glm") {
     const agentHome = getDataBaseDir();
-    // Bugfix: anet-cli agent 会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
+    // Bugfix: Agent 运行时会把 config/session 产物写到 dataBaseDir 下的 ~/.anet-one/cli。
     // 这里统一把子进程 HOME 切到 dataBaseDir，保证“写入目录”和“运行时读取目录”始终一致。
     env.HOME = agentHome;
     if (process.platform === "win32") {
@@ -97,8 +93,8 @@ function resolvePlatformScopedBundledAgentRoots(moduleDir?: string): Array<strin
   return [
     resolvePath(process.cwd(), "bundled-agents", platformKey),
     resolvePath(process.cwd(), "packages", "desktop", "bundled-agents", platformKey),
-    // dev:web 会用 pnpm --filter @anet/server dev 启动，cwd 落在 packages/server。
-    // ANet Agent 资源可能位于桌面包或仓库根的 bundled-agents/<platform>。
+    // dev:web 会用 pnpm --filter @anet-one/server dev 启动，cwd 落在 packages/server。
+    // ANet One Agent 资源可能位于桌面包或仓库根的 bundled-agents/<platform>。
     // 这里统一补齐仓库内所有平台化目录候选，desktop/web/server 共享一套解析链路。
     resolvePath(process.cwd(), "..", "desktop", "bundled-agents", platformKey),
     moduleDir ? resolvePath(moduleDir, "..", "..", "desktop", "bundled-agents", platformKey) : null,
@@ -116,8 +112,8 @@ function resolveLegacyBundledResourceRoots(moduleDir?: string): Array<string | n
   ];
 }
 
-export function findANetAgentRuntimeBinary(): string | null {
-  const runtime = ANET_AGENT_RUNTIME;
+export function findANetOneAgentRuntimeBinary(): string | null {
+  const runtime = ANET_ONE_AGENT_RUNTIME;
   const entrySegments = runtime.resolveEntrySegments(process.platform);
   const resourceSegments = [runtime.bundledResourceDir, ...entrySegments];
   const envPath = process.env[runtime.binaryEnvVar];
@@ -125,7 +121,7 @@ export function findANetAgentRuntimeBinary(): string | null {
     return envPath;
   }
 
-  // import.meta.dirname 在打包后的 CJS bundle（anet-server.cjs）中是 undefined，
+  // import.meta.dirname 在打包后的 CJS bundle（anet-one-server.cjs）中是 undefined，
   // 直接传给 resolvePath 会报 "paths[0]" argument must be of type string。
   // 这里做空值保护，只有 import.meta.dirname 存在时才构建对应的候选路径。
   const moduleDir: string | undefined = import.meta.dirname;
@@ -144,17 +140,17 @@ export function findANetAgentRuntimeBinary(): string | null {
 }
 
 /**
- * 查找 agent 的 JS bundle（resources/anet-agent/anet.cjs）。
+ * 查找 agent 的 JS bundle（Agent 运行时资源目录下的 anet-one.cjs）。
  * 桌面打包态用 app 内置的 Electron Node runtime 直接执行这个 bundle，不再随包内置独立 Node 二进制。
- * 候选目录与 findANetAgentRuntimeBinary 完全平行，只是入口换成平台无关的 nodeBundleEntryFile。
- * 不查 ANET_AGENT_BINARY_PATH——那个 env 指向原生二进制，语义不同。
+ * 候选目录与 findANetOneAgentRuntimeBinary 完全平行，只是入口换成平台无关的 nodeBundleEntryFile。
+ * 不查 runtime.binaryEnvVar 指定的环境变量——它指向原生二进制，语义不同。
  */
-export function findANetAgentRuntimeNodeBundle(): string | null {
-  const runtime = ANET_AGENT_RUNTIME;
+export function findANetOneAgentRuntimeNodeBundle(): string | null {
+  const runtime = ANET_ONE_AGENT_RUNTIME;
   const entrySegments = runtime.resolveNodeBundleSegments();
   const resourceSegments = [runtime.bundledResourceDir, ...entrySegments];
 
-  // 与 findANetAgentRuntimeBinary 一致，打包后的 CJS bundle 里 import.meta.dirname 为 undefined，
+  // 与 findANetOneAgentRuntimeBinary 一致，打包后的 CJS bundle 里 import.meta.dirname 为 undefined，
   // 这里做空值保护后再构建仓库内候选路径。
   const moduleDir: string | undefined = import.meta.dirname;
   const platformScopedRoots = resolvePlatformScopedBundledAgentRoots(moduleDir);
@@ -173,21 +169,21 @@ export function findANetAgentRuntimeNodeBundle(): string | null {
 
 /** 根据 provider 查找对应 binary 路径 */
 export function findBinary(provider: string): string | null {
-  if (provider !== ANET_AGENT_PROVIDER) {
+  if (provider !== "glm") {
     return null;
   }
-  // agent 开发态：ANET_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"
+  // Agent 运行时开发态：ANET_ONE_AGENT_WORKDIR 或相邻目录发现，返回源码入口路径作为 "binary"
   const devEntry = findAgentDevEntry();
   if (devEntry) {
     return devEntry.agentPath;
   }
-  return findANetAgentRuntimeBinary();
+  return findANetOneAgentRuntimeBinary();
 }
 
 /**
- * agent 开发态源码入口发现。
- * 优先读取 ANET_AGENT_WORKDIR。
- * 未设置时在 cwd 相邻目录查找 anet-cli / anet-agent。
+ * Agent 运行时开发态源码入口发现。
+ * 优先读取 ANET_ONE_AGENT_WORKDIR。
+ * 未设置时在仓库根或 cwd 的相邻目录查找 anet-one-cli。
  */
 interface AgentDevEntry {
   workdir: string;
@@ -214,7 +210,7 @@ function resolveAgentDevEntry(workdir: string): AgentDevEntry | null {
 }
 
 function findAgentDevEntry(): AgentDevEntry | null {
-  const workdir = process.env[ANET_AGENT_WORKDIR_ENV];
+  const workdir = process.env[ANET_ONE_AGENT_WORKDIR_ENV];
   if (workdir) {
     const entry = resolveAgentDevEntry(workdir);
     if (entry) {
@@ -222,14 +218,14 @@ function findAgentDevEntry(): AgentDevEntry | null {
     }
   }
   // Bugfix: desktop dev 进程的 cwd 是 packages/desktop，旧逻辑只查 cwd 的父级，
-  // 会误找 packages/anet-cli，而不是仓库旁边的 ../anet-cli。这里先向上定位仓库根，
-  // 再按“仓库相邻目录”发现本地 agent 源码，同时保留 cwd 相邻目录作为非 monorepo 兜底。
+  // 会误找 packages/anet-one-cli，而不是仓库旁边的 ../anet-one-cli。这里先向上定位仓库根，
+  // 再按“仓库相邻目录”发现本地 Agent 运行时源码，同时保留 cwd 相邻目录作为非 monorepo 兜底。
   const repoRoot = findWorkspaceRoot(process.cwd());
   const anchorDirs = [repoRoot, process.cwd()].filter((anchor): anchor is string =>
     Boolean(anchor),
   );
-  // 历史研发目录会意外抢占发行入口；自定义目录统一由 ANET_AGENT_WORKDIR 显式指定。
-  const candidates = ["anet-cli", "anet-agent"];
+  // 历史研发目录会意外抢占发行入口；自定义目录统一由 ANET_ONE_AGENT_WORKDIR 显式指定。
+  const candidates = ["anet-one-cli"];
   const seen = new Set<string>();
   for (const anchorDir of anchorDirs) {
     for (const name of candidates) {

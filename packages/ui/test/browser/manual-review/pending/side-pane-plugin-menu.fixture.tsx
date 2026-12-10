@@ -1,13 +1,13 @@
 import { PlatformProvider } from "@/hooks/usePlatform.js";
-import { parseClientConfigSnapshot, type IPlatformService } from "@anet/shared";
+import { parseClientConfigSnapshot, type IPlatformService } from "@anet-one/shared";
 import { useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor } from "@anet/services";
+import type { IServiceAccessor } from "@anet-one/services";
 import { AnimatedSidePanePanel } from "@/app-shell/AnimatedSidePanePanel.js";
 import { ResizablePanel, ResizablePanelGroup } from "@/components/ui/resizable.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { PluginUiWorkspaceProvider, openPluginUiSidePane } from "@/plugin-ui/index.js";
 import type { OpenPluginUiSideTabRequest } from "@/plugin-ui/contract.js";
 import {
@@ -19,7 +19,7 @@ import type { PanelImperativeHandle } from "react-resizable-panels";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
-document.documentElement.classList.add(`theme-anet-${params.get("theme") ?? "light"}`);
+document.documentElement.classList.add(`theme-zai-${params.get("theme") ?? "light"}`);
 const workspacePath = "/workspace/example";
 const workspaceIdentity = "fixture-workspace";
 const remoteSessionId = undefined;
@@ -95,9 +95,29 @@ function Fixture() {
   const panel = (
     <AnimatedSidePanePanel
       services={services}
-      isVisible
+      isVisible={!params.has("hidden")}
       isDesktop={!params.has("mobile")}
       mobileOverlay={params.has("mobile")}
+      mobileStacked={params.has("stacked")}
+      fullView={
+        params.has("fullView")
+          ? { surface: "side-pane", conversationTitle: "Conversation", onSelectSurface: noop }
+          : null
+      }
+      screenshotSurfaceRequest={
+        params.has("screenshot")
+          ? {
+              requestId: "fixture-screenshot",
+              webContentsId: 1,
+              viewport: { width: 1280, height: 720 },
+              workspaceKey: workspaceIdentity,
+              sessionId: "session-fixture",
+              tabId: "browser-fixture",
+              browserId: "browser-fixture",
+              browserGeneration: 1,
+            }
+          : null
+      }
       sidePaneState={sidePaneState}
       recentClosedSidePaneTabs={[]}
       isBrowserOpen={false}
@@ -163,7 +183,7 @@ function Fixture() {
       <output data-testid="opened" hidden>
         {JSON.stringify(opened)}
       </output>
-      <div className="h-5/6 min-w-0">
+      <div data-testid="panel-fixture" className="h-5/6 min-w-0">
         {params.has("mobile") ? (
           renderPanel()
         ) : (
@@ -190,10 +210,10 @@ function Fixture() {
 
 createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
-    <ANetIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+    <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
       <TooltipProvider>
         <Fixture />
       </TooltipProvider>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   </ServiceProvider>,
 );

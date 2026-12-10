@@ -1,6 +1,6 @@
 import { memo } from "react";
 import { shallow } from "zustand/shallow";
-import { Plug } from "lucide-react";
+import { FolderGit2, Plug } from "lucide-react";
 import type {
   IProjectService,
   IRemoteProjectService,
@@ -14,11 +14,11 @@ import type { ProjectNodeProps } from "@/project-sidebar/ProjectNodeContent.js";
 import { projectSourceServerId } from "@/project-sidebar/view.js";
 import { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
-import { useANetStoreWithDefault } from "@/store/StoreProvider.js";
+import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 
 export function runProjectAction(body: () => Promise<void>) {
   void body().catch((cause) => {
@@ -70,17 +70,27 @@ export const ProjectSidebarNode = memo(
     remoteActions,
     ...display
   }: Props) {
-    const { intl } = useANetIntl();
+    const { intl } = useANetOneIntl();
     const confirm = useConfirmDialog();
     const tabStore = useTabStoreApi();
     const msg = (id: string) => intl.formatMessage({ id: `project.${id}` });
     const sourceServerId = projectSourceServerId(project);
     // 本机偏好只控制桌面行内标签，手机与完整身份详情仍保留设备名。
-    const hideDeviceName = useANetStoreWithDefault(
+    const hideDeviceName = useANetOneStoreWithDefault(
       (state) => Boolean(isDesktop) && state.hideProjectDeviceNames,
       false,
     );
     const { refresh, availability } = display;
+    // 新建任务与"创建 worktree 中"行共用：远程项目先连接设备，再在项目 workspace 中打开草稿。
+    const openProjectDraft = (onComplete?: () => void) =>
+      runProjectAction(async () => {
+        onCreateTask({
+          projectId: project.id,
+          taskGroupId: null,
+          ...(isWebRemoteControl || remoteHost ? { hostId: project.hostId } : {}),
+          ...(onComplete ? { onComplete } : {}),
+        });
+      });
     return (
       <ProjectNode
         {...display}
@@ -105,6 +115,31 @@ export const ProjectSidebarNode = memo(
         }
         additionalActions={[
           ...remoteActions(project),
+          // 设置 › Worktrees 按设备管理，并预选项目所在设备与该项目（docs/git/worktree.md §3.10）。
+          // 只在桌面显示；远程项目需要能定位到设备（Source Server 项目）。
+          ...(isDesktop && !isWebRemoteControl && (project.hostId === "local" || sourceServerId)
+            ? [
+                {
+                  id: "worktrees",
+                  label: msg("worktrees"),
+                  icon: FolderGit2,
+                  run: () => {
+                    setPendingSettingsSectionIntent("worktrees", {
+                      worktreesTarget: {
+                        projectId: project.id,
+                        projectName: project.name,
+                        workspacePath:
+                          project.roots.find((root) => root.isPrimary)?.rootPath ??
+                          project.roots[0]?.rootPath ??
+                          "",
+                        ...(project.hostId !== "local" && sourceServerId ? { sourceServerId } : {}),
+                      },
+                    });
+                    tabStore.getState().openSettingsTab();
+                  },
+                },
+              ]
+            : []),
           ...(remoteHost && remoteHost.connectionStatus !== "online"
             ? [
                 {
@@ -139,15 +174,8 @@ export const ProjectSidebarNode = memo(
             await refresh();
           })
         }
-        onCreate={() =>
-          runProjectAction(async () => {
-            onCreateTask({
-              projectId: project.id,
-              taskGroupId: null,
-              ...(isWebRemoteControl || remoteHost ? { hostId: project.hostId } : {}),
-            });
-          })
-        }
+        onCreate={() => openProjectDraft()}
+        onOpenProjectDraft={openProjectDraft}
         onEdit={() => onEdit({ project })}
         onViewFiles={(rootPath) => runProjectAction(() => onViewFiles(project, rootPath))}
         onDelete={() =>

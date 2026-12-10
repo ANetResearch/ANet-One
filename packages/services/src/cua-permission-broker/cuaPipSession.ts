@@ -1,5 +1,5 @@
-import type { PipSessionEvent } from "@anet/anet-cua/pip-session";
-import { ServiceChannels } from "@anet/shared";
+import type { PipSessionEvent } from "@anet-one/anet-one-cua/pip-session";
+import { ServiceChannels } from "@anet-one/shared";
 
 import { createServiceDescriptor } from "../descriptors.js";
 

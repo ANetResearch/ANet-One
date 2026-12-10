@@ -1,4 +1,4 @@
-import type { ComposerMentionPrefill } from "@/store/anetSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/anetOneSessionStoreTypes.js";
 
 /** Workspace catalog preview; selection emits a canonical mention without installing plugins. */
 export interface WorkspacePluginPreviewProps {

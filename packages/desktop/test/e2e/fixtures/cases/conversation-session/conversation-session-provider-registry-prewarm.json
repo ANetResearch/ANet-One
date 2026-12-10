@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-provider-registry-prewarm",
-  "spec": "./test/e2e/conversation-session/conversation-session-provider-registry-prewarm.test.ts",
+  "spec": "./test/e2e/conversation-session/models/conversation-session-provider-registry-prewarm.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-provider-registry-prewarm.json"
@@ -20,7 +20,7 @@
       "kind": "main",
       "source": "synthetic",
       "timingPolicy": "fast-text",
-      "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom model-c，响应仅用于稳定收口。"
+      "syntheticReason": "核心断言是冷启动首个预热会话与真实请求保持 custom provider 模型，响应仅用于稳定收口。"
     }
   ]
 }

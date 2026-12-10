@@ -1,12 +1,12 @@
-import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@anet/shared/anet-protocol-v4";
-import type { ANetPermissionOption } from "@anet/shared";
+import { PERMISSION_FULL_ACCESS_OPTION_ID } from "@anet-one/shared/anet-one-protocol-v4";
+import type { ANetOnePermissionOption } from "@anet-one/shared";
 
 export {
   getPermissionRequestPreview,
   type PermissionRequestFileChange,
   type PermissionRequestPreview,
   type PermissionRequestScope,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 type PermissionOptionDisplayKind =
   | "allowOnce"
@@ -53,7 +53,7 @@ export function getPermissionOptionDisplayKind(kind: string): PermissionOptionDi
 }
 
 export function shouldPreferPermissionOptionName(
-  option: Pick<ANetPermissionOption, "kind" | "name">,
+  option: Pick<ANetOnePermissionOption, "kind" | "name">,
 ): boolean {
   const normalizedName = normalizeInlineText(option.name).toLowerCase();
   if (normalizedName.length === 0) {
@@ -84,8 +84,8 @@ function getPermissionOptionSortPriority(kind: string): number {
 }
 
 export function sortPermissionOptions(
-  options: readonly ANetPermissionOption[],
-): ANetPermissionOption[] {
+  options: readonly ANetOnePermissionOption[],
+): ANetOnePermissionOption[] {
   return options
     .map((option, index) => ({ option, index }))
     .sort((left, right) => {

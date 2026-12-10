@@ -1,20 +1,27 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ANET_VERSION } from "@anet/shared";
-import type { IRemoteBackend } from "@anet/server/remote/backend.js";
-import type { RemoteEnvironment } from "@anet/server/remote/backend.js";
-import { REMOTE_BASE, type DeployLoggers, waitForClose } from "@anet/server/remote/deployShared.js";
-import { buildWriteLiteralFileCommand, quotePosixPathArg } from "@anet/server/remote/posixShell.js";
+import { ANET_ONE_VERSION } from "@anet-one/shared";
+import type { IRemoteBackend } from "@anet-one/server/remote/backend.js";
+import type { RemoteEnvironment } from "@anet-one/server/remote/backend.js";
+import {
+  REMOTE_BASE,
+  type DeployLoggers,
+  waitForClose,
+} from "@anet-one/server/remote/deployShared.js";
+import {
+  buildWriteLiteralFileCommand,
+  quotePosixPathArg,
+} from "@anet-one/server/remote/posixShell.js";
 import {
   fetchRemoteAssetManifestRefFromCdn,
   type RemoteAssetManifest,
   type RemoteAssetManifestRef,
-} from "@anet/server/remote/remoteAssetCache.js";
+} from "@anet-one/server/remote/remoteAssetCache.js";
 import {
   buildReleaseBaseCandidates,
   resolveRemoteCdnBaseUrls,
-} from "@anet/server/remote/remoteAssetCdn.js";
-import type { RemoteAssetNetworkPort } from "@anet/server/remote/remoteAssetNetwork.js";
+} from "@anet-one/server/remote/remoteAssetCdn.js";
+import type { RemoteAssetNetworkPort } from "@anet-one/server/remote/remoteAssetNetwork.js";
 
 const REMOTE_ASSET_COMPONENT_META_DIR = `${REMOTE_BASE}/.asset-components`;
 
@@ -198,14 +205,14 @@ async function resolveFreshComponentManifest(
   if (options.mockCdnDir) {
     try {
       const content = await readFile(
-        join(options.mockCdnDir, "releases", ANET_VERSION, `manifest-${platformArch}.json`),
+        join(options.mockCdnDir, "releases", ANET_ONE_VERSION, `manifest-${platformArch}.json`),
         "utf8",
       );
       return {
         manifest: JSON.parse(content) as RemoteAssetManifest,
         releaseBaseCandidatesForComponents: buildReleaseBaseCandidates(
           resolveRemoteCdnBaseUrls(options),
-          ANET_VERSION,
+          ANET_ONE_VERSION,
         ),
       };
     } catch (error) {
@@ -222,11 +229,11 @@ async function resolveFreshComponentManifest(
         remoteCdnBaseUrl: options.remoteCdnBaseUrl,
         remoteCdnBaseUrls: options.remoteCdnBaseUrls,
         remoteCacheDir: options.remoteCacheDir,
-        version: ANET_VERSION,
+        version: ANET_ONE_VERSION,
         platformArch,
         manifestRequestTimeoutMs: options.manifestRequestTimeoutMs,
         remoteAssetNetwork: options.remoteAssetNetwork,
-        // server-bundle/anet-agent 允许在 app/version 不变时重发制品，每次部署必须重新取
+        // server-bundle 与 Agent 运行时组件允许在 app/version 不变时重发制品，每次部署必须重新取
         // manifest，不能复用进程内旧 SHA；promise 保证本次部署只刷新一次。
         refreshManifest: true,
       },

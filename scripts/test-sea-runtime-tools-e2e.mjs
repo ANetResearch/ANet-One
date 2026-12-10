@@ -23,11 +23,11 @@ import {
 import {
   hostTarget,
   outputBinaryName,
-} from "../apps/anet-cli/packages/cli/scripts/sea-targets.mjs";
+} from "../apps/anet-one-cli/packages/cli/scripts/sea-targets.mjs";
 import { resolveSpawnRuntimeOptions } from "./spawn-command.mjs";
 
 const repoRoot = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const cliWorkspace = join(repoRoot, "apps", "anet-cli");
+const cliWorkspace = join(repoRoot, "apps", "anet-one-cli");
 const cliPackageRoot = join(cliWorkspace, "packages", "cli");
 
 function execute(command, args, { cwd = repoRoot, env = process.env, stdio = "inherit" } = {}) {
@@ -70,10 +70,10 @@ function runtimeToolFixtures(releasePlan) {
       binaryName,
       envVar:
         toolId === "bfs"
-          ? "ANET_BFS_BINARY"
+          ? "ANET_ONE_BFS_BINARY"
           : toolId === "ugrep"
-            ? "ANET_UGREP_BINARY"
-            : "ANET_RG_BINARY",
+            ? "ANET_ONE_UGREP_BINARY"
+            : "ANET_ONE_RG_BINARY",
       id: toolId,
       sha256: sha256(sourcePath),
       sourcePath,
@@ -101,14 +101,14 @@ function main() {
     "--dir",
     cliWorkspace,
     "--filter",
-    "@anet/cli",
+    "@anet-one/cli",
     "sea",
     "--",
     "--target",
     target,
   ]);
 
-  const e2eRoot = mkdtempSync(join(tmpdir(), "anet-sea-runtime-tools-e2e-"));
+  const e2eRoot = mkdtempSync(join(tmpdir(), "anet-one-sea-runtime-tools-e2e-"));
   try {
     const isolatedBinary = join(e2eRoot, basename(outputBinaryName(target)));
     copyFileSync(join(cliPackageRoot, "dist", outputBinaryName(target)), isolatedBinary);
@@ -117,11 +117,11 @@ function main() {
     const storageRoot = join(e2eRoot, "storage");
     const seaEnv = {
       ...process.env,
-      ANET_STORAGE_DIR: storageRoot,
+      ANET_ONE_STORAGE_DIR: storageRoot,
     };
-    delete seaEnv.ANET_BFS_BINARY;
-    delete seaEnv.ANET_RG_BINARY;
-    delete seaEnv.ANET_UGREP_BINARY;
+    delete seaEnv.ANET_ONE_BFS_BINARY;
+    delete seaEnv.ANET_ONE_RG_BINARY;
+    delete seaEnv.ANET_ONE_UGREP_BINARY;
 
     execute(isolatedBinary, ["--version"], {
       cwd: e2eRoot,

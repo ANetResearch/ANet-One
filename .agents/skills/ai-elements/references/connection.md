@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/connection.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -10,6 +10,8 @@ See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 A custom connection line component for React Flow-based canvases with animated bezier curve styling.
 
 The `Connection` component provides a styled connection line for React Flow canvases. It renders an animated bezier curve with a circle indicator at the target end, using consistent theming through CSS variables.
+
+
 
 ## Installation
 
@@ -31,9 +33,9 @@ npx ai-elements@latest add connection
 
 ### `<Connection />`
 
-| Prop    | Type     | Default | Description                                     |
-| ------- | -------- | ------- | ----------------------------------------------- |
-| `fromX` | `number` | -       | The x-coordinate of the connection start point. |
-| `fromY` | `number` | -       | The y-coordinate of the connection start point. |
-| `toX`   | `number` | -       | The x-coordinate of the connection end point.   |
-| `toY`   | `number` | -       | The y-coordinate of the connection end point.   |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `fromX` | `number` | - | The x-coordinate of the connection start point. |
+| `fromY` | `number` | - | The y-coordinate of the connection start point. |
+| `toX` | `number` | - | The x-coordinate of the connection end point. |
+| `toY` | `number` | - | The y-coordinate of the connection end point. |

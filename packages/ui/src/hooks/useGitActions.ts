@@ -1,12 +1,12 @@
 import { useCallback, useState } from "react";
-import type { GitChangeSourceId } from "@anet/shared";
+import type { GitChangeSourceId } from "@anet-one/shared";
 import { toast } from "@/components/ui/toast.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 
 export function useGitActions(options: { workspacePath: string }) {
   const { workspacePath } = options;
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [refreshVersion, setRefreshVersion] = useState(0);
 
   const announcePlaceholder = useCallback(

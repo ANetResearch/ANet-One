@@ -1,1 +1,1 @@
-export * from "@anet/shared/conversation-telemetry/providerTelemetryIdentity";
+export * from "@anet-one/shared/conversation-telemetry/providerTelemetryIdentity";

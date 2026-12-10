@@ -1,13 +1,13 @@
 import { FlaskConical } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import type { ToolCallEvalWorkflowSnippetDisplay } from "@anet/shared/anet-protocol-v4";
+import type { ToolCallEvalWorkflowSnippetDisplay } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   CodeBlock,
   CodeBlockHeader,
   CodeBlockCopyButton,
 } from "@/components/ai-elements/code-block.js";
 import { useNowTicker } from "@/components/workflow-graph/use-now-ticker.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import { readToolResultDisplay } from "@/ToolCallBlocks/toolResultDisplay.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
@@ -22,7 +22,7 @@ const ICON = <FlaskConical className="size-4 shrink-0 text-foreground-subtle" />
 
 /** 三态摘要不放结果预览，展开内容按执行状态排序。 */
 export function EvalWorkflowSnippetToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCall } = context.toolCallNode;
   const display = readToolResultDisplay(toolCall.raw);
   const snippet = display?.kind === "eval_workflow_snippet" ? display : undefined;
@@ -105,7 +105,6 @@ export function EvalWorkflowSnippetToolCallBlock(context: ToolCallBlockRenderCon
         }
         sourceLabel={context.sourceLabel}
         primaryText={durationNode}
-        summaryContentSeparator="·"
         statusLabel={failed ? intl.formatMessage({ id: "chat.toolCall.status.failed" }) : undefined}
         statusTooltip={failed ? error : undefined}
         showFailureStatus={failed}
@@ -139,7 +138,7 @@ function SnippetBody({
   response?: string;
   theme: ToolCallBlockRenderContext["theme"];
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   if (!failed) {
     const content = running
       ? code === undefined
@@ -239,7 +238,7 @@ function SnippetTextPanel({
   running: boolean;
   truncated: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <div className="mb-2 min-w-0" data-testid="workflow-snippet-body">
       <div data-testid={running ? "snippet-running-code" : "snippet-result"}>

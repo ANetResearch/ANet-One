@@ -1,8 +1,8 @@
 import { useCallback, type KeyboardEvent } from "react";
-import { TID_AUTOMATIONS_PAGE_TAB } from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+import { TID_AUTOMATIONS_PAGE_TAB } from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 /** 自动化页的两个顶级标签。 */
 export type AutomationsPageTab = "automation" | "workflow";
@@ -23,7 +23,7 @@ export function AutomationsPageTitle({
   value: AutomationsPageTab;
   onValueChange: (tab: AutomationsPageTab) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   if (!workflowTabEnabled) {
     // 字号与切换态同源：30/34 页面标题层级，切换在不在场不该改变标题的视觉层级。
     return (
@@ -37,7 +37,7 @@ export function AutomationsPageTitle({
 
 /**
  * 页标题本身就是切换：「自动化 / 工作流」两个 30px 标题词并排，未选中的用次级色。
- * 不在标题下再长一排标签——定时任务 / 闲时任务的胶囊行留在「自动化」内部，两级各用一种视觉。
+ * 不在标题下再长一排标签，两级各用一种视觉。
  * 字号沿用 AutomationsSection 原 h1 的标题层级。
  */
 export function AutomationsPageTitleSwitch({
@@ -47,7 +47,7 @@ export function AutomationsPageTitleSwitch({
   value: AutomationsPageTab;
   onValueChange: (tab: AutomationsPageTab) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const handleKeyDown = useCallback(
     (event: KeyboardEvent<HTMLDivElement>) => {
       if (event.key !== "ArrowLeft" && event.key !== "ArrowRight") return;

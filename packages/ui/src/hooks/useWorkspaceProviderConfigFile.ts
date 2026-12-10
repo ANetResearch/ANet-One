@@ -1,11 +1,11 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
-import type { ANetProvider } from "@anet/shared";
+import type { ANetOneProvider } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import { shouldEnableWorkspaceRpc } from "@/lib/workspaceRpcAvailability.js";
-import { useANetTaskService } from "@/hooks/useANetTaskService.js";
+import { useANetOneTaskService } from "@/hooks/useANetOneTaskService.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
 import { useResolvedRemoteWorkspaceSessionId } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
-import type { IANetTaskService } from "@anet/services";
+import type { IANetOneTaskService } from "@anet-one/services";
 
 interface WorkspaceProviderConfigFileState {
   path: string | null;
@@ -38,38 +38,38 @@ const INITIAL_STATE: WorkspaceProviderConfigFileState = {
 
 type WorkspaceProviderConfigServiceScope = "workspace" | "base";
 
-export function resolveWorkspaceProviderConfigANetService(params: {
+export function resolveWorkspaceProviderConfigANetOneService(params: {
   configuredServiceScope: WorkspaceProviderConfigServiceScope;
-  workspaceANetService: IANetTaskService;
-  baseANetService: IANetTaskService | null;
+  workspaceANetOneService: IANetOneTaskService;
+  baseANetOneService: IANetOneTaskService | null;
   remoteSessionId: string | null;
-}): IANetTaskService | null {
+}): IANetOneTaskService | null {
   if (params.configuredServiceScope === "workspace") {
-    return params.workspaceANetService;
+    return params.workspaceANetOneService;
   }
 
-  if (params.baseANetService) {
-    return params.baseANetService;
+  if (params.baseANetOneService) {
+    return params.baseANetOneService;
   }
 
-  // Bugfix: 远程 workspace 下如果误回退到 workspaceANetService，
+  // Bugfix: 远程 workspace 下如果误回退到 workspaceANetOneService，
   // “前往配置”会读到远端绝对路径（如 /root/...），本机无法正确打开。
-  // 这里在远程会话里严格要求 baseANetService，就绪前先等待，不再冒险走错误 fallback。
+  // 这里在远程会话里严格要求 baseANetOneService，就绪前先等待，不再冒险走错误 fallback。
   if (params.remoteSessionId) {
     return null;
   }
 
-  return params.workspaceANetService;
+  return params.workspaceANetOneService;
 }
 
 /**
  * 读取当前 workspace + provider 的主配置文件路径。
  *
- * 统一通过 anetTaskService 获取路径规则，避免 UI 层拼接 provider 配置路径。
+ * 统一通过 anetOneTaskService 获取路径规则，避免 UI 层拼接 provider 配置路径。
  */
 export function useWorkspaceProviderConfigFile(
   workspacePath: string,
-  provider: ANetProvider,
+  provider: ANetOneProvider,
   preferredRemoteSessionId?: string | null,
   workspaceIdentity?: string,
   options?: {
@@ -77,7 +77,7 @@ export function useWorkspaceProviderConfigFile(
     enabled?: boolean;
   },
 ) {
-  const workspaceANetService = useANetTaskService(
+  const workspaceANetOneService = useANetOneTaskService(
     workspacePath,
     preferredRemoteSessionId,
     workspaceIdentity,
@@ -89,26 +89,27 @@ export function useWorkspaceProviderConfigFile(
     preferredRemoteSessionId,
     workspaceIdentity,
   );
-  const baseANetService = useRemoteWorkspaceSessionStore(
-    (state) => state.baseServices?.anetTaskService ?? null,
+  const baseANetOneService = useRemoteWorkspaceSessionStore(
+    (state) => state.baseServices?.anetOneTaskService ?? null,
   );
   const workspaceRpcEnabled = shouldEnableWorkspaceRpc({
     workspaceIdentity,
     remoteSessionId,
   });
-  const anetTaskService = resolveWorkspaceProviderConfigANetService({
+  const anetOneTaskService = resolveWorkspaceProviderConfigANetOneService({
     configuredServiceScope,
-    workspaceANetService,
-    baseANetService,
+    workspaceANetOneService,
+    baseANetOneService,
     remoteSessionId,
   });
-  const anetServiceScope =
+  const anetOneServiceScope =
     configuredServiceScope === "base"
       ? "base"
-      : remoteSessionId && workspaceANetService !== baseANetService
+      : remoteSessionId && workspaceANetOneService !== baseANetOneService
         ? "remote"
         : "base";
-  const [state, setState] = useState<WorkspaceProviderConfigFileState>(INITIAL_STATE);
+  const [state, setState] =
+    useState<WorkspaceProviderConfigFileState>(INITIAL_STATE);
   const [refreshVersion, setRefreshVersion] = useState(0);
   const requestVersionRef = useRef(0);
 
@@ -122,7 +123,7 @@ export function useWorkspaceProviderConfigFile(
     if (!workspacePath || !enabled || !workspaceRpcEnabled) {
       requestVersionRef.current += 1;
       // Bugfix: 恢复断连远端 workspace 时，provider 配置路径读取不能抢在 remote session
-      // 绑定前访问断连代理，否则会把 ANET_REMOTE_WORKSPACE_DISCONNECTED 记录成配置读取失败。
+      // 绑定前访问断连代理，否则会把 ANET_ONE_REMOTE_WORKSPACE_DISCONNECTED 记录成配置读取失败。
       setState({
         path: null,
         exists: false,
@@ -134,7 +135,7 @@ export function useWorkspaceProviderConfigFile(
       };
     }
 
-    if (!anetTaskService) {
+    if (!anetOneTaskService) {
       requestVersionRef.current += 1;
       setState({
         path: null,
@@ -160,10 +161,10 @@ export function useWorkspaceProviderConfigFile(
     });
 
     logger.info(
-      `[useWorkspaceProviderConfigFile] 开始读取 provider 配置路径 workspace=${workspacePath} provider=${provider} scope=${anetServiceScope} session=${remoteSessionId ?? "none"}`,
+      `[useWorkspaceProviderConfigFile] 开始读取 provider 配置路径 workspace=${workspacePath} provider=${provider} scope=${anetOneServiceScope} session=${remoteSessionId ?? "none"}`,
     );
 
-    void anetTaskService
+    void anetOneTaskService
       .getWorkspaceProviderConfigFile({
         workspacePath,
         ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -175,7 +176,7 @@ export function useWorkspaceProviderConfigFile(
         }
 
         logger.info(
-          `[useWorkspaceProviderConfigFile] 读取 provider 配置路径成功 workspace=${workspacePath} provider=${provider} scope=${anetServiceScope} session=${remoteSessionId ?? "none"} exists=${result.exists} path=${result.path}`,
+          `[useWorkspaceProviderConfigFile] 读取 provider 配置路径成功 workspace=${workspacePath} provider=${provider} scope=${anetOneServiceScope} session=${remoteSessionId ?? "none"} exists=${result.exists} path=${result.path}`,
         );
 
         setState({
@@ -194,7 +195,7 @@ export function useWorkspaceProviderConfigFile(
         logger.warn("[useWorkspaceProviderConfigFile] 读取 provider 配置路径失败", {
           workspacePath,
           provider,
-          scope: anetServiceScope,
+          scope: anetOneServiceScope,
           remoteSessionId,
           error: message,
         });
@@ -210,8 +211,8 @@ export function useWorkspaceProviderConfigFile(
       disposed = true;
     };
   }, [
-    anetTaskService,
-    anetServiceScope,
+    anetOneTaskService,
+    anetOneServiceScope,
     enabled,
     provider,
     refreshVersion,

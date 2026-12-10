@@ -1,13 +1,13 @@
-import type { ProjectTask as ANetTaskMeta } from "@/project-sidebar/contract.js";
+import type { ProjectTask as ANetOneTaskMeta } from "@/project-sidebar/contract.js";
 import type {
-  ANetGroupedTaskView,
-  ANetGroupedTaskViewNode,
+  ANetOneGroupedTaskView,
+  ANetOneGroupedTaskViewNode,
   GroupedDraftTaskPlacement,
 } from "@/project-sidebar/grouped/types.js";
 
 import { taskKey } from "@/project-sidebar/grouped/ids.js";
 
-function cloneView(view: ANetGroupedTaskView): ANetGroupedTaskView {
+function cloneView(view: ANetOneGroupedTaskView): ANetOneGroupedTaskView {
   return {
     nodes: view.nodes.map((node) =>
       node.type === "task" ? { ...node } : { ...node, tasks: [...node.tasks] },
@@ -15,22 +15,22 @@ function cloneView(view: ANetGroupedTaskView): ANetGroupedTaskView {
   };
 }
 
-function cloneNodes(view: ANetGroupedTaskView): ANetGroupedTaskViewNode[] {
+function cloneNodes(view: ANetOneGroupedTaskView): ANetOneGroupedTaskViewNode[] {
   return [...view.nodes];
 }
 
 function cloneGroupNode(
-  node: Extract<ANetGroupedTaskViewNode, { type: "group" }>,
-): Extract<ANetGroupedTaskViewNode, { type: "group" }> {
+  node: Extract<ANetOneGroupedTaskViewNode, { type: "group" }>,
+): Extract<ANetOneGroupedTaskViewNode, { type: "group" }> {
   return { ...node, tasks: [...node.tasks] };
 }
 
 function removeTaskFromView(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   targetTaskKey: string,
 ): {
-  nextView: ANetGroupedTaskView;
-  task: ANetTaskMeta | null;
+  nextView: ANetOneGroupedTaskView;
+  task: ANetOneTaskMeta | null;
 } {
   const nodes = cloneNodes(view);
   for (let index = 0; index < nodes.length; index += 1) {
@@ -56,11 +56,11 @@ function removeTaskFromView(
 }
 
 function insertTaskIntoGroup(
-  view: ANetGroupedTaskView,
-  task: ANetTaskMeta,
+  view: ANetOneGroupedTaskView,
+  task: ANetOneTaskMeta,
   groupId: string,
   beforeTaskKey: string | null,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const nodes = cloneNodes(view);
   const groupIndex = nodes.findIndex((node) => node.type === "group" && node.group.id === groupId);
   const groupNode = nodes[groupIndex];
@@ -78,9 +78,9 @@ function insertTaskIntoGroup(
 }
 
 function removeTaskFromGroupedView(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   targetTaskKey: string,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const nextView = cloneView(view);
   for (const node of nextView.nodes) {
     if (node.type !== "group") {
@@ -103,15 +103,15 @@ function removeTaskFromGroupedView(
 }
 
 function filterGroupedViewByTaskKeys(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   hiddenTaskKeys: ReadonlySet<string>,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   if (hiddenTaskKeys.size === 0) {
     return view;
   }
 
   let changed = false;
-  const nodes: ANetGroupedTaskView["nodes"] = [];
+  const nodes: ANetOneGroupedTaskView["nodes"] = [];
   for (const node of view.nodes) {
     if (node.type === "task") {
       if (!hiddenTaskKeys.has(taskKey(node.task))) {
@@ -135,9 +135,9 @@ function filterGroupedViewByTaskKeys(
 }
 
 function findTaskInGroupedView(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   targetTaskKey: string,
-): ANetTaskMeta | null {
+): ANetOneTaskMeta | null {
   for (const node of view.nodes) {
     if (node.type === "task" && taskKey(node.task) === targetTaskKey) {
       return node.task;
@@ -153,9 +153,9 @@ function findTaskInGroupedView(
 }
 
 function replaceTaskInGroupedView(
-  view: ANetGroupedTaskView,
-  nextTask: ANetTaskMeta,
-): ANetGroupedTaskView {
+  view: ANetOneGroupedTaskView,
+  nextTask: ANetOneTaskMeta,
+): ANetOneGroupedTaskView {
   const targetTaskKey = taskKey(nextTask);
   return {
     nodes: view.nodes.map((node) => {
@@ -170,7 +170,7 @@ function replaceTaskInGroupedView(
   };
 }
 
-function getGroupedTaskGroupIds(view: ANetGroupedTaskView): string[] {
+function getGroupedTaskGroupIds(view: ANetOneGroupedTaskView): string[] {
   return view.nodes.flatMap((node) => (node.type === "group" ? [node.group.id] : []));
 }
 
@@ -189,7 +189,7 @@ function pruneCollapsedGroupedTaskGroupIds(
   return new Set([...collapsedGroupIds].filter((groupId) => knownGroupIds.has(groupId)));
 }
 
-function getTaskGroupIdInView(view: ANetGroupedTaskView, targetTaskKey: string): string | null {
+function getTaskGroupIdInView(view: ANetOneGroupedTaskView, targetTaskKey: string): string | null {
   for (const node of view.nodes) {
     if (node.type !== "group") {
       continue;
@@ -205,29 +205,29 @@ type GroupedTaskLocation =
   | {
       parent: "root";
       nodeIndex: number;
-      task: ANetTaskMeta;
+      task: ANetOneTaskMeta;
     }
   | {
       parent: "group";
       groupId: string;
       nodeIndex: number;
       taskIndex: number;
-      task: ANetTaskMeta;
+      task: ANetOneTaskMeta;
     };
 
 type GroupedTaskInsertPosition = "before" | "after";
 
-function findTopLevelTaskIndex(view: ANetGroupedTaskView, targetTaskKey: string): number {
+function findTopLevelTaskIndex(view: ANetOneGroupedTaskView, targetTaskKey: string): number {
   return view.nodes.findIndex(
     (node) => node.type === "task" && taskKey(node.task) === targetTaskKey,
   );
 }
 
-function findGroupIndex(view: ANetGroupedTaskView, groupId: string): number {
+function findGroupIndex(view: ANetOneGroupedTaskView, groupId: string): number {
   return view.nodes.findIndex((node) => node.type === "group" && node.group.id === groupId);
 }
 
-function findGroupIdByTaskKey(view: ANetGroupedTaskView, targetTaskKey: string): string | null {
+function findGroupIdByTaskKey(view: ANetOneGroupedTaskView, targetTaskKey: string): string | null {
   for (const node of view.nodes) {
     if (node.type !== "group") {
       continue;
@@ -240,7 +240,7 @@ function findGroupIdByTaskKey(view: ANetGroupedTaskView, targetTaskKey: string):
 }
 
 function findTaskLocation(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   targetTaskKey: string,
 ): GroupedTaskLocation | null {
   for (let nodeIndex = 0; nodeIndex < view.nodes.length; nodeIndex += 1) {
@@ -272,7 +272,7 @@ function findTaskLocation(
 }
 
 function resolveGroupedDraftTaskPlacementForTask(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   targetTaskKey: string | null | undefined,
 ): GroupedDraftTaskPlacement {
   if (!targetTaskKey) {
@@ -285,11 +285,11 @@ function resolveGroupedDraftTaskPlacementForTask(
 }
 
 function insertTaskNearTask(
-  view: ANetGroupedTaskView,
-  task: ANetTaskMeta,
+  view: ANetOneGroupedTaskView,
+  task: ANetOneTaskMeta,
   overTaskKey: string,
   position: GroupedTaskInsertPosition,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const nodes = cloneNodes(view);
   const overLocation = findTaskLocation({ nodes }, overTaskKey);
   if (!overLocation) {
@@ -314,13 +314,13 @@ function insertTaskNearTask(
 }
 
 function moveTaskOverTask(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   params: {
     activeTaskKey: string;
     overTaskKey: string;
     position: GroupedTaskInsertPosition;
   },
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   if (params.activeTaskKey === params.overTaskKey) {
     return view;
   }
@@ -341,11 +341,11 @@ function moveTaskOverTask(
 }
 
 function insertTaskAroundGroup(
-  view: ANetGroupedTaskView,
-  task: ANetTaskMeta,
+  view: ANetOneGroupedTaskView,
+  task: ANetOneTaskMeta,
   groupId: string,
   position: GroupedTaskInsertPosition,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const nodes = cloneNodes(view);
   const groupIndex = nodes.findIndex((node) => node.type === "group" && node.group.id === groupId);
   if (groupIndex < 0) {
@@ -356,13 +356,13 @@ function insertTaskAroundGroup(
 }
 
 function moveTaskToRootAroundGroup(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   params: {
     activeTaskKey: string;
     groupId: string;
     position: GroupedTaskInsertPosition;
   },
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const groupNode = view.nodes.find(
     (node) => node.type === "group" && node.group.id === params.groupId,
   );
@@ -379,12 +379,12 @@ function moveTaskToRootAroundGroup(
 }
 
 function moveTaskToGroupStart(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   params: {
     activeTaskKey: string;
     groupId: string;
   },
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const { nextView, task } = removeTaskFromView(view, params.activeTaskKey);
   if (!task) {
     return view;
@@ -400,12 +400,12 @@ function moveTaskToGroupStart(
 }
 
 function moveTaskToGroupEnd(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   params: {
     activeTaskKey: string;
     groupId: string;
   },
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const { nextView, task } = removeTaskFromView(view, params.activeTaskKey);
   if (!task) {
     return view;
@@ -423,7 +423,7 @@ function moveTaskToGroupEnd(
 }
 
 function moveGroupAroundTopLevelNode(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   params: {
     activeGroupId: string;
     over:
@@ -437,7 +437,7 @@ function moveGroupAroundTopLevelNode(
         };
     position: GroupedTaskInsertPosition;
   },
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   if (params.over.type === "group" && params.activeGroupId === params.over.groupId) {
     return view;
   }
@@ -474,9 +474,9 @@ function moveGroupAroundTopLevelNode(
 }
 
 function getNodeIdAfterGroup(
-  view: ANetGroupedTaskView,
+  view: ANetOneGroupedTaskView,
   groupId: string,
-): ANetGroupedTaskViewNode | null {
+): ANetOneGroupedTaskViewNode | null {
   const groupIndex = view.nodes.findIndex(
     (node) => node.type === "group" && node.group.id === groupId,
   );
@@ -484,10 +484,10 @@ function getNodeIdAfterGroup(
 }
 
 function insertTaskBeforeTopLevelNode(
-  view: ANetGroupedTaskView,
-  task: ANetTaskMeta,
-  beforeNode: ANetGroupedTaskViewNode | null,
-): ANetGroupedTaskView {
+  view: ANetOneGroupedTaskView,
+  task: ANetOneTaskMeta,
+  beforeNode: ANetOneGroupedTaskViewNode | null,
+): ANetOneGroupedTaskView {
   const nodes = cloneNodes(view);
   const insertIndex =
     beforeNode === null
@@ -505,10 +505,10 @@ function insertTaskBeforeTopLevelNode(
 }
 
 function moveTaskByMenu(
-  view: ANetGroupedTaskView,
-  targetTask: ANetTaskMeta,
+  view: ANetOneGroupedTaskView,
+  targetTask: ANetOneTaskMeta,
   targetGroupId: string | null,
-): ANetGroupedTaskView {
+): ANetOneGroupedTaskView {
   const targetTaskKey = taskKey(targetTask);
   const currentGroupId = getTaskGroupIdInView(view, targetTaskKey);
   if (currentGroupId === targetGroupId) {
@@ -529,9 +529,9 @@ function moveTaskByMenu(
 }
 
 function moveTaskToTopByMenu(
-  view: ANetGroupedTaskView,
-  targetTask: ANetTaskMeta,
-): ANetGroupedTaskView {
+  view: ANetOneGroupedTaskView,
+  targetTask: ANetOneTaskMeta,
+): ANetOneGroupedTaskView {
   const targetTaskKey = taskKey(targetTask);
   const location = findTaskLocation(view, targetTaskKey);
   if (

@@ -30,7 +30,7 @@ function resolveInlineDiffHighlightTheme(
     return codePreviewSettings.lightTheme;
   }
 
-  return theme === "dark" || theme === "anet-dark"
+  return theme === "dark" || theme === "zai-dark"
     ? codePreviewSettings.darkTheme
     : codePreviewSettings.lightTheme;
 }

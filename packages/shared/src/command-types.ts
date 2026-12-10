@@ -2,7 +2,7 @@
 import type { SettingsDirectoryLocation } from "./settings-source.js";
 
 export type CommandSource = "user" | "plugin";
-export type CommandAgentSource = "anetAgent";
+export type CommandAgentSource = "anetOneAgent";
 
 export interface CommandInfo {
   name: string;
@@ -34,13 +34,13 @@ export interface PluginCommand extends Omit<CommandInfo, "filePath"> {
   filePath: string;
 }
 
-export type ANetCommand = UserCommand | PluginCommand;
+export type ANetOneCommand = UserCommand | PluginCommand;
 
-export function isUserCommand(command: ANetCommand): command is UserCommand {
+export function isUserCommand(command: ANetOneCommand): command is UserCommand {
   return command.source === "user";
 }
 
-export function isPluginCommand(command: ANetCommand): command is PluginCommand {
+export function isPluginCommand(command: ANetOneCommand): command is PluginCommand {
   return command.source === "plugin";
 }
 
@@ -60,7 +60,7 @@ export interface CommandsCapability {
 }
 
 export interface CommandsListResult {
-  commands: ANetCommand[];
+  commands: ANetOneCommand[];
   userCommands: UserCommand[];
   pluginCommands: PluginCommand[];
   capability: CommandsCapability;

@@ -3,8 +3,8 @@ import {
   buildServerRemoteWorkspaceIdentity,
   parseRemoteWorkspaceIdentity,
   type RemoteTarget,
-} from "@anet/shared";
-import type { BotRemoteWorkspaceResolver } from "@anet/services";
+} from "@anet-one/shared";
+import type { BotRemoteWorkspaceResolver } from "@anet-one/services";
 import type { SourceServerDirectory } from "./sourceServerDirectory.js";
 import type { WindowRemoteLogicalSessionSnapshot } from "./windowRemoteConnectionRegistry.js";
 

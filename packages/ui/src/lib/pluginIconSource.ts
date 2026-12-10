@@ -1,18 +1,20 @@
+import designIconUrl from "@/assets/plugin-icons/design.png";
 import documentsIconUrl from "@/assets/plugin-icons/documents.png";
-import imageSearchIconUrl from "@/assets/plugin-icons/image-search.png";
 import pdfIconUrl from "@/assets/plugin-icons/pdf.png";
 import pluginCreatorIconUrl from "@/assets/plugin-icons/plugin-creator.png";
 import presentationsIconUrl from "@/assets/plugin-icons/presentations.png";
 import spreadsheetsIconUrl from "@/assets/plugin-icons/spreadsheets.png";
+import visualizeIconUrl from "@/assets/plugin-icons/visualize.png";
 import { isTrustedImageUrl } from "@/lib/trustedImageUrl.js";
 
 const OFFICIAL_PLUGIN_ICON_BY_ID: Readonly<Record<string, string>> = {
-  "documents@anet-plugins-official": documentsIconUrl,
-  "image-search@anet-plugins-official": imageSearchIconUrl,
-  "pdf@anet-plugins-official": pdfIconUrl,
-  "plugin-creator@anet-plugins-official": pluginCreatorIconUrl,
-  "presentations@anet-plugins-official": presentationsIconUrl,
-  "spreadsheets@anet-plugins-official": spreadsheetsIconUrl,
+  "design@anet-one-plugins-official": designIconUrl,
+  "documents@anet-one-plugins-official": documentsIconUrl,
+  "pdf@anet-one-plugins-official": pdfIconUrl,
+  "plugin-creator@anet-one-plugins-official": pluginCreatorIconUrl,
+  "presentations@anet-one-plugins-official": presentationsIconUrl,
+  "spreadsheets@anet-one-plugins-official": spreadsheetsIconUrl,
+  "visualize@anet-one-plugins-official": visualizeIconUrl,
 };
 
 const TRUSTED_BUNDLED_PLUGIN_ICONS = new Set(Object.values(OFFICIAL_PLUGIN_ICON_BY_ID));

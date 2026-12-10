@@ -1,4 +1,4 @@
-import type { CommandStorageLevel } from "@anet/shared";
+import type { CommandStorageLevel } from "@anet-one/shared";
 import { getPluginWorkspaceKey } from "@/settings/PluginScopeMenu.js";
 import type { ConfigWorkspaceTarget } from "@/workspace-config-catalog/index.js";
 

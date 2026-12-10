@@ -9,7 +9,7 @@ import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 import type { SessionOpenKind } from "@/lib/sessionOpenArmsTelemetry.js";
 import { conversationTopic, type ConversationTransport } from "@/v4/transport.js";
 import { logger } from "@/logger.js";
-import type { CommandsQueryParams, CommandsQueryResult } from "@anet/shared/anet-protocol-v4";
+import type { CommandsQueryParams, CommandsQueryResult } from "@anet-one/shared/anet-one-protocol-v4";
 
 /** pane 持有的租约；release 幂等。 */
 export interface SessionLease {
@@ -165,6 +165,15 @@ export class SessionDataLayer {
       status: "keep_warm",
       topic,
     });
+  }
+
+  /** 永久删除完成后立即丢弃投影，迟到帧不能重新落入此 entry。 */
+  forget(sessionId: string): void {
+    const topic = conversationTopic(sessionId);
+    const entry = this.entries.get(topic);
+    if (entry?.keepWarmTimer) clearTimeout(entry.keepWarmTimer);
+    this.entries.delete(topic);
+    if (entry) void entry.store.close({ forget: true });
   }
 
   /** 连接销毁时清场（window/workspace 卸载）。 */

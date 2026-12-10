@@ -4,10 +4,10 @@
   "licenseSelections": {
     "ripgrep": "MIT OR Unlicense (both texts retained)",
     "zstd": "BSD-3-Clause alternative",
-    "gcc-runtime": "GPL-3.0 with GCC Runtime Library Exception 3.1; this does not relicense ANet One as GPL"
+    "gcc-runtime": "GPL-3.0 with GCC Runtime Library Exception 3.1; this does not relicense ZCode as GPL"
   },
   "inputs": {
-    "scripts/native-search-tools-config.mjs": "31bdf916ea6b46ec76be256850424bbb51a037ae2f4173518232c2469fd5478a",
+    "scripts/native-search-tools-config.mjs": "8882ebbac322affc9b7f0065a6cddf49abbee195775877ec9a4e7084eb33b635",
     "scripts/remote-native-search-tools-config.mjs": "2ddb7054e219ea487596cbdcb83d5c7eac9f239cfe169cfac22e3759d95d7c35"
   },
   "archives": [

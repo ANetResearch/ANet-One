@@ -1,40 +1,43 @@
+// 远控 / 分享网页运行在用户自己的浏览器里，版本不受我们控制。
+// ZCT-2118215639243444224：Chrome 109 没有 Array.prototype.toSorted，Hook 详情组件渲染时抛
+// TypeError，区域错误边界显示“这块界面出了点问题”。Vite 只降级语法、不补运行时 API，
+// 这里只补产物实际用到、且高于构建语法基线的 API；core-js 会先检测原生实现，不覆盖新版浏览器。
+// 必须放在最前面：ES module 按 import 顺序求值，其他模块执行前 API 需已就绪。
+// 范围与新增规则见 docs/web-remote-control/web-browser-support.md。
+import "core-js/stable/array/to-sorted";
+import "core-js/stable/array/to-reversed";
+import "core-js/stable/object/group-by";
 import { createWebPlatform } from "#src/platform/index.js";
-import { mobilePluginDiscoveryTelemetrySchema } from "@anet/shared";
 import {
-  sessionCreateTelemetrySchema,
   WEB_REMOTE_CONTROL_WORKSPACE_RECONNECT_TIMEOUT_MS,
   createWebRemoteControlConnectionRecoveryTimeoutFailure,
   resolveWebRemoteControlRelayWsUrl,
   matchesWebRemoteControlRoutePath,
   resolveWebRemoteControlWorkspaceKey,
-} from "@anet/shared";
+} from "@anet-one/shared";
 /* eslint-disable max-lines -- Web 远程控制启动、错误页和 web 平台桥接暂时集中在入口编排。 */
 import type { ComponentProps } from "react";
 import { createRoot } from "react-dom/client";
 import {
   AppErrorBoundary,
   ensurePendingTaskDraft,
+  readPendingTaskDraft,
+  readComposerWorkspaceScope,
   Root,
-  ANetIntlProvider,
+  ANetOneIntlProvider,
   generateMobileDeviceFingerprint,
-  installDocumentHiddenMotionPause,
   setStreamClientId,
   setWebRemoteControlTerminalTransportState,
   type Theme,
   type WebRemoteControlTerminalTransportState as UiWebRemoteControlTerminalTransportState,
-} from "@anet/ui";
+} from "@anet-one/ui";
 import "./styles.css";
 import {
   connectViaProtocol,
   connectViaWebSocket,
   createAcknowledgedWebRemoteControlRelayProtocol,
-} from "@anet/client";
+} from "@anet-one/client";
 
-import { WebCallbackPage } from "./auth/WebCallbackPage.js";
-import { WebLoginPage } from "./auth/WebLoginPage.js";
-import { createWebAuthService } from "./auth/webAuthService.js";
-import { WEB_OAUTH_CONFIG, resolveWebAuthDevReturnTo } from "./auth/webOAuthConfig.js";
-import { parseOAuthState, resolveSafeAppReturnTo } from "./auth/oauthStateCodec.js";
 import {
   ConversationShareLandingLoader,
   ConversationShareLandingStatus,
@@ -64,11 +67,10 @@ import type {
   WebRemoteControlAppPayload,
   WebRemoteControlExternalWorkspaceBridge,
   ServerRemoteInfo,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 import {
   WebRemoteControlEntry,
-  isWebRemoteControlOAuthCallback,
   type WebRemoteControlEntryConnection,
   createWebRemoteControlV2TokenClient,
   readKnownDevices,
@@ -144,7 +146,7 @@ async function markCurrentWebRemoteControlBridgeTaskRead({
   }
 
   const result = await markWebRemoteControlTaskRead({
-    service: services.anetTaskService,
+    service: services.anetOneTaskService,
     target: {
       taskId: task.taskId,
       workspacePath: task.workspacePath,
@@ -172,7 +174,7 @@ async function markOpenedWebRemoteControlBridgeTaskRead({
   const result = await markWebRemoteControlBridgeTaskRead({
     bridge,
     expectedUnreadAt,
-    service: services.anetTaskService,
+    service: services.anetOneTaskService,
   });
   if (!result.ok) {
     logWebRemoteControlTaskReadFailure(result.error, {
@@ -183,44 +185,41 @@ async function markOpenedWebRemoteControlBridgeTaskRead({
 }
 
 function resolveWebThemePreference(defaultTheme: Theme = WEB_REMOTE_CONTROL_DEFAULT_THEME): Theme {
-  const saved = localStorage.getItem("anet-theme");
+  const saved = localStorage.getItem("anet-one-theme");
   return resolveWebRemoteControlInitialTheme({ storedTheme: saved, defaultTheme });
 }
 
-// 初始化主题：默认深色，后续由 useTheme hook 接管
+// 初始化主题：默认深色主题，后续由 useTheme hook 接管
 // system 模式下需要查询系统偏好；非 system 模式直接用存储值
 {
   // 分享页没有本地主题配置时使用浅色，已有配置仍然沿用；其他 Web 页面继续默认深色。
   const saved = resolveWebThemePreference(
-    isConversationSharePath(window.location.pathname) ? "anet-light" : undefined,
+    isConversationSharePath(window.location.pathname) ? "zai-light" : undefined,
   );
   const resolved =
     saved === "system"
       ? window.matchMedia("(prefers-color-scheme: dark)").matches
         ? "dark"
         : "light"
-      : saved === "dark" || saved === "anet-dark"
+      : saved === "dark" || saved === "zai-dark"
         ? "dark"
         : "light";
   const appliedTheme =
     saved === "system"
       ? resolved === "dark"
-        ? "anet-dark"
-        : "anet-light"
+        ? "zai-dark"
+        : "zai-light"
       : saved === "dark"
-        ? "anet-dark"
+        ? "zai-dark"
         : saved === "light"
-          ? "anet-light"
+          ? "zai-light"
           : saved;
   document.documentElement.classList.toggle("dark", resolved === "dark");
-  document.documentElement.classList.toggle("theme-anet-light", appliedTheme === "anet-light");
-  document.documentElement.classList.toggle("theme-anet-dark", appliedTheme === "anet-dark");
+  document.documentElement.classList.toggle("theme-zai-light", appliedTheme === "zai-light");
+  document.documentElement.classList.toggle("theme-zai-dark", appliedTheme === "zai-dark");
 }
 
-// 浏览器标签页 / 手机切后台时禁用 CSS 动画，避免 DocumentTimeline 持有已卸载的 DOM 子树。
-installDocumentHiddenMotionPause();
 const root = createRoot(document.getElementById("root")!);
-const webAuthService = createWebAuthService();
 let isPageUnloading = false;
 
 // 初始化 Web 端流式 clientId，确保所有 hook 在首次渲染前就使用稳定 ID
@@ -250,15 +249,9 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
     <WebRemoteControlFailureScreen
       failure={failure}
       locale={resolveWebRemoteControlScreenLocale(navigator.language)}
-      primaryActionLabel={
-        failure.reason === "device-not-owned"
-          ? isZhLocale()
-            ? "切换账号"
-            : "Switch account"
-          : undefined
-      }
       secondaryAction={
-        isWebRemoteControlRoute()
+        // 无法配对时换设备不会改变结果，不提供该操作。
+        isWebRemoteControlRoute() && failure.reason !== "auth-required"
           ? {
               label: isZhLocale() ? "选择其他设备" : "Choose another device",
               onClick: () => {
@@ -268,37 +261,7 @@ function renderWebRemoteControlFailure(failure: WebRemoteControlFailure): void {
           : undefined
       }
       onReload={() => {
-        if (failure.reason === "device-not-owned") void remoteEntry.switchAccount();
-        else window.location.reload();
-      }}
-    />,
-  );
-}
-
-function isWebOAuthCallback(params: URLSearchParams): boolean {
-  return (
-    isWebRemoteControlOAuthCallback(new URL(window.location.href)) ||
-    (["/cn/share/callback", "/share/callback"].includes(window.location.pathname) &&
-      params.has("state") &&
-      // authCode 形式的回调要先进入回调页，才能由 provider 归一化为 code。
-      (params.has("code") || params.has("authCode") || params.has("error")))
-  );
-}
-
-function renderWebAuthCallbackPage(): void {
-  document.title = "ANet - Web Remote Control Sign In";
-  const callbackState = parseOAuthState(
-    new URLSearchParams(window.location.search).get("state") ?? "",
-  );
-  const safeRetryTarget = resolveSafeAppReturnTo(callbackState?.app_return_to);
-  root.render(
-    <WebCallbackPage
-      authService={webAuthService}
-      onSuccess={({ appReturnTo }) => {
-        window.location.replace(appReturnTo ?? "/remote/v4");
-      }}
-      onRetry={() => {
-        window.location.replace(safeRetryTarget ?? "/remote/v4");
+        window.location.reload();
       }}
     />,
   );
@@ -311,7 +274,7 @@ async function renderConversationSharePage(): Promise<void> {
   document.documentElement.lang = routeLocale;
   // 分享页必须设置 title：否则浏览器标签只显示 index.html 的通用标题。
   // 会话标题要等 preview 加载完，先给一个语言正确的兜底。
-  document.title = routeLocale === "zh-CN" ? "ANet 会话分享" : "ANet Conversation Share";
+  document.title = routeLocale === "zh-CN" ? "ANet One 会话分享" : "ANet One Conversation Share";
   const shareCode = resolveConversationShareCodeFromPath(window.location.pathname);
   if (!shareCode) {
     root.render(
@@ -323,8 +286,10 @@ async function renderConversationSharePage(): Promise<void> {
     return;
   }
 
+  // 分享 API 源来自产品配置 shareServiceOrigin；未配置时与分享页同源。
   const endpointOrigin =
-    import.meta.env.VITE_ANET_BASE_URL?.trim().replace(/\/+$/u, "") || window.location.origin;
+    import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN?.trim().replace(/\/+$/u, "") ||
+    window.location.origin;
   const mockMode =
     import.meta.env.DEV && import.meta.env.VITE_CONVERSATION_SHARE_PREVIEW_MOCK === "true";
   // Share 加载失败不能只有通用 network 文案：需要区分 mock、endpoint 配置或跨域 fetch。
@@ -340,46 +305,15 @@ async function renderConversationSharePage(): Promise<void> {
         await import("./share/mockConversationSharePreviewClient.js")
       ).MockConversationSharePreviewClient()
     : new ConversationSharePreviewClient({ baseUrl: `${endpointOrigin}/api/v1` });
-  const getMockToken = () =>
-    mockMode && window.sessionStorage.getItem("anet:share:mock-auth") === "owner"
-      ? "mock-owner-token"
-      : null;
-  const onLogout = () => {
-    if (mockMode) {
-      window.sessionStorage.removeItem("anet:share:mock-auth");
-      window.location.reload();
-      return;
-    }
-    void webAuthService.logout();
-  };
+  // 分享页不发送任何凭据，也不提供登录：分享服务的鉴权方案不在本分发范围内。
   root.render(
     <ConversationShareLandingLoader
       shareCode={shareCode}
       client={client}
-      getAccessToken={() => getMockToken() ?? webAuthService.getANetJwtToken()}
-      onLogin={(provider) => {
-        if (mockMode) {
-          window.sessionStorage.setItem("anet:share:mock-auth", "owner");
-          window.location.reload();
-          return;
-        }
-        webAuthService.startLogin({
-          provider,
-          appReturnTo: window.location.href,
-          redirectUri: WEB_OAUTH_CONFIG.shareRedirectUri,
-          devReturnTo: resolveWebAuthDevReturnTo(WEB_OAUTH_CONFIG, "share"),
-        });
-      }}
-      onLogout={onLogout}
       locale={routeLocale}
-      theme={resolveWebThemePreference("anet-light")}
+      theme={resolveWebThemePreference("zai-light")}
     />,
   );
-}
-
-function renderWebLoginPage(): void {
-  document.title = "ANet - Web Remote Control Sign In";
-  root.render(<WebLoginPage onLogin={(provider) => remoteEntry.startLogin(provider)} />);
 }
 
 // 访问 window.localStorage 本身在部分浏览器会抛错，统一包在方法里交给调用方兜底。
@@ -389,7 +323,8 @@ const webRemoteControlStorage: Pick<Storage, "getItem" | "setItem"> = {
 };
 
 const remoteEntry = new WebRemoteControlEntry({
-  auth: webAuthService,
+  // 自托管中继的配对方案不在本分发范围内：不提供凭据，入口显示「无法配对」，不请求中继。
+  credentials: { getCredential: () => null },
   getHref: () => window.location.href,
   replaceHref: (href) => window.history.replaceState(window.history.state, "", href),
   storage: webRemoteControlStorage,
@@ -402,25 +337,19 @@ const remoteEntry = new WebRemoteControlEntry({
     document.addEventListener("visibilitychange", onVisibilityChange);
     return () => document.removeEventListener("visibilitychange", onVisibilityChange);
   },
-  loginOptions: { devReturnTo: resolveWebAuthDevReturnTo(WEB_OAUTH_CONFIG) },
   token: createWebRemoteControlV2TokenClient(window.location.origin),
   connect: (connection) => {
     void bootstrapExternalRelayWebRemoteControl(connection);
   },
   onView: (view) => {
-    if (view.kind === "callback") renderWebAuthCallbackPage();
-    else if (view.kind === "login") renderWebLoginPage();
-    else if (view.kind === "devices") {
-      document.title = "ANet - Web Remote Control";
+    if (view.kind === "devices") {
+      document.title = "ANet One - Web Remote Control";
       root.render(
         <WebRemoteControlDeviceListPage
           view={view}
           onSelect={(sid) => remoteEntry.selectDevice(sid)}
           onRefresh={() => {
             void remoteEntry.refreshDevices();
-          }}
-          onSwitchAccount={() => {
-            void remoteEntry.switchAccount();
           }}
           locale={resolveWebRemoteControlScreenLocale(navigator.language)}
         />,
@@ -487,7 +416,7 @@ function createWebRemoteControlRequestId(prefix: string): string {
 }
 
 function seedStableWebRemoteControlClientId(deviceSid: string): void {
-  const storageKey = `anet-web-remote-client-id:${deviceSid}`;
+  const storageKey = `anet-one-web-remote-client-id:${deviceSid}`;
   try {
     const existing = globalThis.localStorage?.getItem(storageKey)?.trim();
     if (existing) {
@@ -571,34 +500,36 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
   // Bugfix: 手机端只有断开的远程 workspace 时，不能为了进入任务首页强行创建 bridge。
   // 这里提供只读/空结果服务，吸收 Root 首屏 OAuth、模型供应商、Git、技能等后台初始化，
   // 避免断连这种预期状态被误报成未处理异常；真正聊天能力仍需重连成功后切到 bridge services。
-  const homeOnlyANetTaskService = createEmptyHomeOnlyService<RootServices["anetTaskService"]>({
-    initialize: async () => ({ available: false }),
-    releaseWorkspacePreparation: async () => {},
-    checkCodexConnectivity: async () => ({ ok: true }),
-    listTasks: async () => [],
-    listPinnedTaskIds: async () => [],
-    listPinnedTasks: async () => [],
-    listTaskList: async () => ({ items: [], total: 0, hasMore: false }),
-    getTaskTokenUsage: async (params: { taskId: string }) => ({
-      sessionId: params.taskId,
-      totalTokens: 0,
-      inputTokens: 0,
-      outputTokens: 0,
-      reasoningTokens: 0,
-      cacheCreationTokens: 0,
-      cacheReadTokens: 0,
-      modelRequestCount: 0,
-      modelErrorCount: 0,
-      inputBaselineBySource: {},
-    }),
-    listArchivedTasks: async () => [],
-    getTaskSnapshot: async () => null,
-    getTaskSnapshotWithEtag: async () => ({ snapshot: null }),
-    getTaskSnapshotBody: async () => null,
-    getTaskSnapshotRef: async () => null,
-    getTaskSnapshotToolCallsSlice: async () => null,
-    getTaskMeta: async () => null,
-  });
+  const homeOnlyANetOneTaskService = createEmptyHomeOnlyService<RootServices["anetOneTaskService"]>(
+    {
+      initialize: async () => ({ available: false }),
+      releaseWorkspacePreparation: async () => {},
+      checkCodexConnectivity: async () => ({ ok: true }),
+      listTasks: async () => [],
+      listPinnedTaskIds: async () => [],
+      listPinnedTasks: async () => [],
+      listTaskList: async () => ({ items: [], total: 0, hasMore: false }),
+      getTaskTokenUsage: async (params: { taskId: string }) => ({
+        sessionId: params.taskId,
+        totalTokens: 0,
+        inputTokens: 0,
+        outputTokens: 0,
+        reasoningTokens: 0,
+        cacheCreationTokens: 0,
+        cacheReadTokens: 0,
+        modelRequestCount: 0,
+        modelErrorCount: 0,
+        inputBaselineBySource: {},
+      }),
+      listArchivedTasks: async () => [],
+      getTaskSnapshot: async () => null,
+      getTaskSnapshotWithEtag: async () => ({ snapshot: null }),
+      getTaskSnapshotBody: async () => null,
+      getTaskSnapshotRef: async () => null,
+      getTaskSnapshotToolCallsSlice: async () => null,
+      getTaskMeta: async () => null,
+    },
+  );
   return {
     fileService: {
       readdir: unsupported("fileService.readdir"),
@@ -620,6 +551,8 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
         "fileService.applyWorkspaceFileSearchIgnoreTransform",
       ),
       writeWorkspaceFileSearchIgnore: unsupported("fileService.writeWorkspaceFileSearchIgnore"),
+      readDesignSourceFile: unsupported("fileService.readDesignSourceFile"),
+      writeDesignSourceFile: unsupported("fileService.writeDesignSourceFile"),
     },
     mediaPreviewService:
       createUnsupportedHomeOnlyService<NonNullable<RootServices["mediaPreviewService"]>>(
@@ -662,23 +595,23 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
     broadcastService: createEmptyHomeOnlyService<RootServices["broadcastService"]>({
       send: async () => {},
     }),
-    anetTaskService: homeOnlyANetTaskService,
-    anetAgentService: createEmptyHomeOnlyService<RootServices["anetAgentService"]>({
+    anetOneTaskService: homeOnlyANetOneTaskService,
+    anetOneAgentService: createEmptyHomeOnlyService<RootServices["anetOneAgentService"]>({
       initialize: async (params: { workspacePath: string; workspaceIdentity?: string }) => ({
         available: false,
         workspaceKey: params.workspaceIdentity?.trim() || params.workspacePath,
-        reason: "ANet agent service is not available before workspace bridge is connected.",
+        reason: "ANet One agent service is not available before workspace bridge is connected.",
       }),
       disposeAll: () => {},
     }),
-    anetSessionService: createEmptyHomeOnlyService<RootServices["anetSessionService"]>({
+    anetOneSessionService: createEmptyHomeOnlyService<RootServices["anetOneSessionService"]>({
       initializeWorkspace: async (params: {
         workspacePath: string;
         workspaceIdentity?: string;
       }) => ({
         available: false,
         workspaceKey: params.workspaceIdentity?.trim() || params.workspacePath,
-        reason: "ANet session service is not available before workspace bridge is connected.",
+        reason: "ANet One session service is not available before workspace bridge is connected.",
       }),
     }),
     // 分享发布首期只属于 desktop local host；Web 首页和 /remote 不建立独立发布权威。
@@ -721,27 +654,21 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
     >("sourceServerWorkspaceService"),
     usageStatsService:
       createUnsupportedHomeOnlyService<RootServices["usageStatsService"]>("usageStatsService"),
-    codingPlanSubscriptionService: createUnsupportedHomeOnlyService<
-      RootServices["codingPlanSubscriptionService"]
-    >("codingPlanSubscriptionService"),
     clientConfigService: createEmptyHomeOnlyService<RootServices["clientConfigService"]>({
       getSnapshot: async () => ({
         pluginStoreOrder: null,
         zsrcUrl: null,
         uiPluginRecommendations: [],
+        draftModelMigration: null,
       }),
+      getDynamicWorkflowClientConfig: unsupported(
+        "clientConfigService.getDynamicWorkflowClientConfig",
+      ),
     }),
     // 手机 Web 未连接 shared-host attachment 时禁止直连 scenes HTTP；返回空配置保持首页可用。
     clientScenesService: createEmptyHomeOnlyService<RootServices["clientScenesService"]>({
       list: async () => ({ code: 0, msg: "", data: [] }),
     }),
-    // 闲时任务仅桌面本地（D13）；web home-only 环境按不支持处理。
-    offPeakTaskService:
-      createUnsupportedHomeOnlyService<RootServices["offPeakTaskService"]>("offPeakTaskService"),
-    highspeedCardService:
-      createUnsupportedHomeOnlyService<RootServices["highspeedCardService"]>(
-        "highspeedCardService",
-      ),
     skillsService: createEmptyHomeOnlyService<RootServices["skillsService"]>({
       list: async () => ({
         skills: [],
@@ -795,17 +722,17 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
       listStyles: async () => ({ styles: [] }),
       getUserStylesDirectory: async () => ({ path: "" }),
     }),
-    // Bugfix: feedbackService 成为统一服务接口后，Web 远控首页 fallback 也必须补齐。
-    // 断开 bridge 时这里明确报不可用，避免类型通过但运行时误以为空反馈数据。
-    feedbackService:
-      createUnsupportedHomeOnlyService<RootServices["feedbackService"]>("feedbackService"),
     settingsSyncService:
       createUnsupportedHomeOnlyService<RootServices["settingsSyncService"]>("settingsSyncService"),
   };
 }
 
 function resolveExternalRelayWsUrl(): string {
-  return resolveWebRemoteControlRelayWsUrl({ endpointOrigin: window.location.origin });
+  // 中继地址来自构建时的产品配置 remoteRelayWsUrl；未配置时中继与手机网页同源部署。
+  return resolveWebRemoteControlRelayWsUrl({
+    endpointOrigin: window.location.origin,
+    overrideUrl: import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL,
+  });
 }
 
 function isZhLocale(): boolean {
@@ -816,7 +743,7 @@ function renderWebRemoteControlLoading(
   state: WebRemoteControlTerminalTransportState,
   device: WebRemoteControlConnectingDevice,
 ): void {
-  document.title = "ANet - Web Remote Control";
+  document.title = "ANet One - Web Remote Control";
   root.render(
     <WebRemoteControlLoadingScreen
       state={state}
@@ -891,7 +818,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     | WebRemoteControlWorkspaceBridgeServiceRegistration
     | undefined;
   let sendMobileDiagnosticPayload:
-    | ((payload: WebRemoteControlAppPayload & { anet_type: "mobile-diagnostic" }) => void)
+    | ((payload: WebRemoteControlAppPayload & { anet_one_type: "mobile-diagnostic" }) => void)
     | undefined;
   const workspaceListUpdateListeners = new Set<WebRemoteControlWorkspaceListUpdateListener>();
 
@@ -922,7 +849,7 @@ async function bootstrapExternalRelayWebRemoteControl(
       return;
     }
     sendMobileDiagnosticPayload?.({
-      anet_type: "mobile-diagnostic",
+      anet_one_type: "mobile-diagnostic",
       event: diagnostic.type,
       timestamp: diagnostic.timestamp,
       state: diagnostic.state,
@@ -940,7 +867,7 @@ async function bootstrapExternalRelayWebRemoteControl(
 
   const sendMobileFailureDiagnostic = (failure: WebRemoteControlFailure) => {
     sendMobileDiagnosticPayload?.({
-      anet_type: "mobile-diagnostic",
+      anet_one_type: "mobile-diagnostic",
       event: "failure",
       timestamp: Date.now(),
       state: terminalTransportState,
@@ -1145,11 +1072,11 @@ async function bootstrapExternalRelayWebRemoteControl(
       if (terminated) {
         return;
       }
-      if (payload.anet_type === "mobile-task-view-request") {
+      if (payload.anet_one_type === "mobile-task-view-request") {
         taskViewPublisher.request(payload.epoch);
         return;
       }
-      if (payload.anet_type === "rpc-frame" || payload.anet_type === "rpc-frame-ack") {
+      if (payload.anet_one_type === "rpc-frame" || payload.anet_one_type === "rpc-frame-ack") {
         if (!pendingRelayProtocol?.acceptPayload(payload))
           activeRelayProtocol?.acceptPayload(payload);
         return;
@@ -1157,11 +1084,11 @@ async function bootstrapExternalRelayWebRemoteControl(
       if (requester.acceptPayload(payload)) {
         return;
       }
-      if (payload.anet_type === "workspace-list-updated") {
+      if (payload.anet_one_type === "workspace-list-updated") {
         applyWorkspaceListUpdated(payload.result);
         return;
       }
-      if (payload.anet_type === "bridge-degraded") {
+      if (payload.anet_one_type === "bridge-degraded") {
         acceptWebRemoteControlBridgeInvalidation(
           pendingRelayProtocol,
           payload.bridgeSessionId,
@@ -1175,7 +1102,7 @@ async function bootstrapExternalRelayWebRemoteControl(
         );
         return;
       }
-      if (payload.anet_type === "workspace-bridge-error") {
+      if (payload.anet_one_type === "workspace-bridge-error") {
         if (
           pendingRelayProtocol &&
           payload.bridgeSessionId === pendingRelayProtocol.getBridgeSessionId()
@@ -1194,7 +1121,7 @@ async function bootstrapExternalRelayWebRemoteControl(
         }
         return;
       }
-      if (payload.anet_type === "app-error") {
+      if (payload.anet_one_type === "app-error") {
         renderBootstrapFailure(toWebRemoteControlFailure(payload.reason, payload.error));
       }
     },
@@ -1276,11 +1203,11 @@ async function bootstrapExternalRelayWebRemoteControl(
   const requestBootstrap = async (): Promise<WebRemoteControlWindowBootstrapResult> => {
     const requestId = createWebRemoteControlRequestId("bootstrap");
     const response = await requestAppPayload(
-      { anet_type: "bootstrap-request", requestId, terminalClientSessionId },
+      { anet_one_type: "bootstrap-request", requestId, terminalClientSessionId },
       (
         payload,
-      ): payload is Extract<WebRemoteControlAppPayload, { anet_type: "bootstrap-response" }> =>
-        payload.anet_type === "bootstrap-response" && payload.requestId === requestId,
+      ): payload is Extract<WebRemoteControlAppPayload, { anet_one_type: "bootstrap-response" }> =>
+        payload.anet_one_type === "bootstrap-response" && payload.requestId === requestId,
     );
     return response.result;
   };
@@ -1317,7 +1244,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     const response = await requestWithRelayRecovery(() => {
       const requestId = createWebRemoteControlRequestId("platform");
       const request = {
-        anet_type: "platform-request",
+        anet_one_type: "platform-request",
         requestId,
         method,
         args,
@@ -1328,9 +1255,9 @@ async function bootstrapExternalRelayWebRemoteControl(
           payload,
         ): payload is Extract<
           WebRemoteControlPlatformResponsePayload,
-          { anet_type: "platform-response" }
+          { anet_one_type: "platform-response" }
         > =>
-          payload.anet_type === "platform-response" &&
+          payload.anet_one_type === "platform-response" &&
           payload.requestId === requestId &&
           payload.method === method,
       );
@@ -1345,13 +1272,13 @@ async function bootstrapExternalRelayWebRemoteControl(
     const requestWorkspaceList = async () => {
       const requestId = createWebRemoteControlRequestId("workspace-list");
       return requestAppPayload(
-        { anet_type: "workspace-list-request", requestId },
+        { anet_one_type: "workspace-list-request", requestId },
         (
           payload,
         ): payload is Extract<
           WebRemoteControlAppPayload,
-          { anet_type: "workspace-list-response" }
-        > => payload.anet_type === "workspace-list-response" && payload.requestId === requestId,
+          { anet_one_type: "workspace-list-response" }
+        > => payload.anet_one_type === "workspace-list-response" && payload.requestId === requestId,
       );
     };
     const response = await requestWithRelayRecovery(() => requestWorkspaceList(), {
@@ -1366,7 +1293,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     currentWorkspaceKey = workspaceKey;
     currentTaskId = taskId;
     transport.sendPayload({
-      anet_type: "mobile-view-state-update",
+      anet_one_type: "mobile-view-state-update",
       viewState: {
         activeWorkspaceKey: workspaceKey,
         ...(taskId ? { activeTaskId: taskId } : {}),
@@ -1383,7 +1310,7 @@ async function bootstrapExternalRelayWebRemoteControl(
       const requestId = createWebRemoteControlRequestId("workspace-reconnect");
       return requestAppPayload(
         {
-          anet_type: "workspace-reconnect-request",
+          anet_one_type: "workspace-reconnect-request",
           requestId,
           workspaceKey,
         },
@@ -1391,9 +1318,9 @@ async function bootstrapExternalRelayWebRemoteControl(
           payload,
         ): payload is Extract<
           WebRemoteControlAppPayload,
-          { anet_type: "workspace-reconnect-response" }
+          { anet_one_type: "workspace-reconnect-response" }
         > =>
-          payload.anet_type === "workspace-reconnect-response" &&
+          payload.anet_one_type === "workspace-reconnect-response" &&
           payload.requestId === requestId &&
           payload.workspaceKey === workspaceKey,
         {
@@ -1418,7 +1345,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     options?: WebRemoteControlWorkspaceSwitchOptions & {
       project?: Extract<
         WebRemoteControlAppPayload,
-        { anet_type: "workspace-bridge-open" }
+        { anet_one_type: "workspace-bridge-open" }
       >["project"];
     },
   ): Promise<{
@@ -1436,7 +1363,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     const response = await requestWithRelayRecovery(() =>
       requestAppPayload(
         {
-          anet_type: "workspace-bridge-open",
+          anet_one_type: "workspace-bridge-open",
           terminalClientSessionId,
           requestId: createWebRemoteControlRequestId("workspace-bridge"),
           bridgeSessionId,
@@ -1452,9 +1379,9 @@ async function bootstrapExternalRelayWebRemoteControl(
           payload,
         ): payload is Extract<
           WebRemoteControlAppPayload,
-          { anet_type: "workspace-bridge-ready" }
+          { anet_one_type: "workspace-bridge-ready" }
         > =>
-          payload.anet_type === "workspace-bridge-ready" &&
+          payload.anet_one_type === "workspace-bridge-ready" &&
           payload.bridgeSessionId === bridgeSessionId,
       ),
     );
@@ -1536,10 +1463,10 @@ async function bootstrapExternalRelayWebRemoteControl(
   ) => {
     if (terminated || versionGuard.isBlocked()) return;
     ready = true;
-    document.title = "ANet - Web Remote Control";
+    document.title = "ANet One - Web Remote Control";
     root.render(
       <AppErrorBoundary key={bridge.bridgeSessionId}>
-        <ANetIntlProvider
+        <ANetOneIntlProvider
           settingService={services.settingService}
           broadcastService={services.broadcastService}
           preferSettingServiceLocale
@@ -1547,16 +1474,7 @@ async function bootstrapExternalRelayWebRemoteControl(
           <Root
             services={services}
             platform={createWebPlatform({
-              externalWebRemoteControlProxy: {
-                requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema
-                    .or(mobilePluginDiscoveryTelemetrySchema)
-                    .safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ anet_type: "telemetry-report", event: parsed.data });
-                },
-              },
+              externalWebRemoteControlProxy: { requestPlatformMethod },
             })}
             // Bug 原因：手机复用 Desktop Host 中已持久化的 Assistant row，但 Root 默认关闭
             // code-comment 投影，导致 replay hydration 暴露原始 directive。该开关只修正展示能力，
@@ -1620,13 +1538,14 @@ async function bootstrapExternalRelayWebRemoteControl(
             supportsEmbeddedBrowser={false}
             allowRemoteWorkspace={false}
           />
-        </ANetIntlProvider>
+        </ANetOneIntlProvider>
       </AppErrorBoundary>,
     );
   };
 
   const openProjectDraft = async (
     request: NonNullable<ComponentProps<typeof Root>["initialTaskDraft"]>,
+    navigation: "open" | "restore" = "open",
   ) => {
     const projectId = request.projectId ?? null;
     const pendingDraft =
@@ -1646,11 +1565,16 @@ async function bootstrapExternalRelayWebRemoteControl(
           : {}),
       },
     });
-    renderExternalRelayRoot(result.services, result.bridge, "chat", {
-      ...request,
-      projectId,
-      ...(pendingDraft ? { draftId: pendingDraft.draftId } : {}),
-    });
+    renderExternalRelayRoot(
+      result.services,
+      result.bridge,
+      navigation === "open" ? "chat" : undefined,
+      {
+        ...request,
+        projectId,
+        ...(pendingDraft ? { draftId: pendingDraft.draftId } : {}),
+      },
+    );
   };
 
   const renderExternalRelayHomeOnlyRoot = async (
@@ -1661,7 +1585,7 @@ async function bootstrapExternalRelayWebRemoteControl(
     currentWorkspaceKey = workspaceKey;
     currentTaskId = taskId;
     await updateMobileViewState(workspaceKey, taskId);
-    document.title = "ANet - Web Remote Control";
+    document.title = "ANet One - Web Remote Control";
     if (terminated || versionGuard.isBlocked()) return;
     // Bug 原因：staging 合并 a861a83cbc 丢了这里的 ready 标记，home-only 挂载后每次配对状态抖动
     // 都会被 onStateChange 当成首屏重渲染加载页，配对恢复后再整页重挂，引导与本地状态全部丢失。
@@ -1669,21 +1593,12 @@ async function bootstrapExternalRelayWebRemoteControl(
     ready = true;
     root.render(
       <AppErrorBoundary key={`home-only-${workspaceKey}`}>
-        <ANetIntlProvider>
+        <ANetOneIntlProvider>
           <Root
             composerClientNamespace={`mobile:${relayParams.deviceMid ?? relayParams.deviceSid}`}
             services={createHomeOnlyWebRemoteControlServices()}
             platform={createWebPlatform({
-              externalWebRemoteControlProxy: {
-                requestPlatformMethod,
-                reportTelemetryEvent: (event) => {
-                  const parsed = sessionCreateTelemetrySchema
-                    .or(mobilePluginDiscoveryTelemetrySchema)
-                    .safeParse(event);
-                  if (parsed.success)
-                    transport.sendPayload({ anet_type: "telemetry-report", event: parsed.data });
-                },
-              },
+              externalWebRemoteControlProxy: { requestPlatformMethod },
             })}
             initialWorkspaceAbsPath={workspaceKey}
             initialTaskId={taskId}
@@ -1731,7 +1646,7 @@ async function bootstrapExternalRelayWebRemoteControl(
             supportsEmbeddedBrowser={false}
             allowRemoteWorkspace={false}
           />
-        </ANetIntlProvider>
+        </ANetOneIntlProvider>
       </AppErrorBoundary>,
     );
   };
@@ -1742,6 +1657,29 @@ async function bootstrapExternalRelayWebRemoteControl(
   }) => {
     const bootstrapResult = await checkDesktopVersion();
     if (!bootstrapResult || terminated || versionGuard.isBlocked()) return;
+    const savedView = options?.preferredWorkspaceKey
+      ? { activeWorkspaceKey: options.preferredWorkspaceKey, activeTaskId: options.preferredTaskId }
+      : bootstrapResult.mobileViewState;
+    const savedScope =
+      savedView?.activeWorkspaceKey && !savedView.activeTaskId
+        ? readComposerWorkspaceScope(
+            savedView.activeWorkspaceKey,
+            undefined,
+            `mobile:${relayParams.deviceMid ?? relayParams.deviceSid}`,
+          )
+        : undefined;
+    const pendingDraft = savedScope?.projectId === null ? readPendingTaskDraft(savedScope) : null;
+    if (
+      savedView &&
+      !savedView.activeTaskId &&
+      pendingDraft?.workspacePath &&
+      savedView.activeWorkspaceKey === pendingDraft.workspacePath
+    ) {
+      // 刷新会释放旧 bridge，手机独有的草稿目录随之退出 workspace 候选。
+      // 同时核对当前设备的作用域与 draftId，由 Host 重新校验目录；同目录的项目草稿不能误认领。
+      await openProjectDraft({ projectId: null, hostId: "local" }, "restore");
+      return;
+    }
     const selectedWorkspace = resolveWebRemoteControlRecoveryTarget(bootstrapResult, options);
     if (!selectedWorkspace) {
       throw toWebRemoteControlFailure(
@@ -1790,13 +1728,8 @@ async function bootstrapExternalRelayWebRemoteControl(
 }
 
 async function bootstrapWebApp() {
-  const params = new URLSearchParams(window.location.search);
-  if (isWebRemoteControlRoute() || isWebRemoteControlOAuthCallback(new URL(window.location.href))) {
+  if (isWebRemoteControlRoute()) {
     document.documentElement.lang = resolveWebRemoteControlScreenLocale(navigator.language);
-  }
-  if (isWebOAuthCallback(params)) {
-    renderWebAuthCallbackPage();
-    return;
   }
 
   if (isConversationSharePath(window.location.pathname)) {
@@ -1829,11 +1762,11 @@ async function bootstrapWebApp() {
       onClose: () => {},
     });
     const platform = createWebPlatform();
-    document.title = "ANet - Web + Server";
+    document.title = "ANet One - Web + Server";
 
     root.render(
       <AppErrorBoundary>
-        <ANetIntlProvider
+        <ANetOneIntlProvider
           settingService={services.settingService}
           broadcastService={services.broadcastService}
         >
@@ -1849,7 +1782,7 @@ async function bootstrapWebApp() {
             supportsEmbeddedBrowser={false}
             allowRemoteWorkspace={false}
           />
-        </ANetIntlProvider>
+        </ANetOneIntlProvider>
       </AppErrorBoundary>,
     );
   } catch (error) {

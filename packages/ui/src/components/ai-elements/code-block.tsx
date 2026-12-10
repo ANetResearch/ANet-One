@@ -1,7 +1,7 @@
 /*
  * Derived from vercel/ai-elements (packages/elements/src/code-block.tsx).
  * Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
- * Modified by ANet: local integration, formatting and adaptations.
+ * Modified by ZCode and ANet One: local integration, formatting and adaptations.
  * See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
  */
 "use client";
@@ -31,7 +31,7 @@ import {
 } from "@/lib/mermaidRenderBudget.js";
 import { MermaidBlock } from "@/components/ai-elements/mermaid-block.js";
 import { DiagramPreviewDialog } from "@/components/ai-elements/diagram-preview-dialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import type { Theme } from "@/useTheme.js";
 
@@ -64,6 +64,7 @@ type CodeBlockProps = HTMLAttributes<HTMLDivElement> & {
 
 interface CodeBlockContextType {
   code: string;
+  renderingMermaid: boolean;
   mermaidPreviewAvailable: boolean;
   openMermaidPreview: () => void;
   toggleWrapLongLines: () => void;
@@ -138,6 +139,7 @@ function useDocumentVisibilityRevision(enabled: boolean): number {
 // Context
 const CodeBlockContext = createContext<CodeBlockContextType>({
   code: "",
+  renderingMermaid: false,
   mermaidPreviewAvailable: false,
   openMermaidPreview: () => {},
   toggleWrapLongLines: () => {},
@@ -179,6 +181,7 @@ export const CodeBlockHeader = ({
   showWrapButton = true,
   ...props
 }: CodeBlockHeaderProps) => {
+  const { renderingMermaid } = useContext(CodeBlockContext);
   const languageLabel = language?.trim() || "text";
   const descriptor = resolveFileDisplayDescriptor(
     resolveCodeBlockDisplayFile(languageLabel, displayFile),
@@ -194,11 +197,17 @@ export const CodeBlockHeader = ({
     >
       {children ?? (
         <>
-          <CodeBlockTitle className="min-w-0">
-            <FileDisplayIcon src={descriptor.fileIconSrc} size={16} className="shrink-0" />
-            <CodeBlockFilename className="truncate lowercase">{languageLabel}</CodeBlockFilename>
-          </CodeBlockTitle>
-          <CodeBlockActions>
+          {renderingMermaid ? null : (
+            <CodeBlockTitle className="min-w-0">
+              <FileDisplayIcon src={descriptor.fileIconSrc} size={16} className="shrink-0" />
+              {/* 语言标签是代码块的界面文字，不是回答内容。代码正文渲染在 Shadow DOM 里，跨块框选
+                  进不去；标签若可选，会被当成选中的原文带进引用和注释，并在正文画上下划线。 */}
+              <CodeBlockFilename className="truncate lowercase select-none">
+                {languageLabel}
+              </CodeBlockFilename>
+            </CodeBlockTitle>
+          )}
+          <CodeBlockActions className="ml-auto">
             {isMermaidLanguage(languageLabel) ? (
               <CodeBlockMermaidPreviewButton />
             ) : showWrapButton ? (
@@ -260,7 +269,7 @@ export const CodeBlock = ({
   contentClassName,
   ...props
 }: CodeBlockProps) => {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [isWrapped, setIsWrapped] = useState(wrapLongLines);
   const [mermaidPreviewSvg, setMermaidPreviewSvg] = useState<string | null>(null);
   const [mermaidPreviewOpen, setMermaidPreviewOpen] = useState(false);
@@ -311,17 +320,33 @@ export const CodeBlock = ({
   const contextValue = useMemo(
     () => ({
       code,
+      renderingMermaid: shouldRenderMermaid,
       mermaidPreviewAvailable: Boolean(mermaidPreviewSvg),
       openMermaidPreview,
       toggleWrapLongLines,
       wrapLongLines: isWrapped,
     }),
-    [code, isWrapped, mermaidPreviewSvg, openMermaidPreview, toggleWrapLongLines],
+    [
+      code,
+      isWrapped,
+      mermaidPreviewSvg,
+      openMermaidPreview,
+      shouldRenderMermaid,
+      toggleWrapLongLines,
+    ],
   );
 
   return (
     <CodeBlockContext.Provider value={contextValue}>
-      <CodeBlockContainer className={className} language={language} {...props}>
+      <CodeBlockContainer
+        className={cn(
+          className,
+          // Mermaid 直接融入消息背景，不能继承普通代码块的底板。
+          shouldRenderMermaid && "rounded-none border-0 bg-transparent",
+        )}
+        language={language}
+        {...props}
+      >
         {children}
         <div className={cn("p-2 pt-0 pb-3", contentClassName)}>
           {shouldRenderMermaid ? (
@@ -382,7 +407,7 @@ export const CodeBlockWrapButton = ({
   ...props
 }: CodeBlockWrapButtonProps) => {
   const { toggleWrapLongLines, wrapLongLines } = useContext(CodeBlockContext);
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const label = title ?? intl.formatMessage({ id: "codeBlock.wrapLines" });
 
   return (
@@ -418,7 +443,7 @@ export const CodeBlockMermaidPreviewButton = ({
   title,
   ...props
 }: CodeBlockMermaidPreviewButtonProps) => {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { mermaidPreviewAvailable, openMermaidPreview } = useContext(CodeBlockContext);
   const label = title ?? intl.formatMessage({ id: "codeBlock.mermaid.openPreview" });
 
@@ -464,7 +489,7 @@ export const CodeBlockCopyButton = ({
   const [isCopied, setIsCopied] = useState(false);
   const timeoutRef = useRef<number>(0);
   const { code } = useContext(CodeBlockContext);
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const label = title ?? intl.formatMessage({ id: "codeBlock.copyCode" });
 
   const copyToClipboard = useCallback(async () => {

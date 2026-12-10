@@ -4,9 +4,9 @@ import type {
   McpToolUiCsp,
   PluginSandboxHandle,
   PluginUiScopeRef,
-} from "@anet/shared/mcp-apps";
-import { buildPluginSandboxScopeId } from "@anet/shared/mcp-apps";
-import type { AttachmentRef, ConversationInputSource } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/mcp-apps";
+import { buildPluginSandboxScopeId } from "@anet-one/shared/mcp-apps";
+import type { AttachmentRef, ConversationInputSource } from "@anet-one/shared/anet-one-protocol-v4";
 import type { ReactNode } from "react";
 import type { PluginUiImageBlock } from "./domain/pluginUiImageBlocks.js";
 
@@ -54,6 +54,15 @@ export type OpenPluginUiSideTabRequest = PluginUiOpenTarget & {
   workspacePath: string;
   workspaceIdentity?: string;
   remoteSessionId?: string | null;
+};
+
+/** 主导航先选定 surface，根草稿就绪后补入真实 session。 */
+export type DraftPluginUiOpenRequest = Omit<
+  OpenPluginUiSideTabRequest,
+  "parentSessionId" | "toolCallId" | "surfaceId" | "serverName"
+> & {
+  surfaceId: string;
+  serverName: string;
 };
 
 /**

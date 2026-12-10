@@ -1,18 +1,25 @@
 /* oxlint-disable eslint(max-lines) -- AppSettings schema 聚合历史迁移、默认值和 patch 校验，拆分会削弱设置迁移的单一入口。 */
 import { z } from "zod";
-import { appToolSearchModeSchema } from "./app-runtime-preferences.js";
-import type { AppSettings } from "./protocol.js";
+import {
+  appToolSearchModeSchema,
+  DEFAULT_APP_TOOL_SEARCH_MODE,
+} from "./app-runtime-preferences.js";
+import { SUPPORTED_LOCALES, type AppSettings } from "./protocol.js";
+import { resolvePersistedUiLocale, resolvePersistedUiLocalePreference } from "./locale.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import { wslUserSchema } from "./wslUserValidation.js";
-import { ANET_ENABLED_AGENT_PROVIDERS } from "./anet-agent-policy.js";
+import { ANET_ONE_ENABLED_AGENT_PROVIDERS } from "./anet-one-agent-policy.js";
 import { DYNAMIC_WORKFLOW_MODES } from "./dynamic-workflow-feature.js";
-import { normalizeANetEndpointOrigin } from "./anetEndpoint.js";
+import { normalizeANetOneEndpointOrigin } from "./anetOneEndpoint.js";
 import {
   DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   embeddedBrowserViewportPreferenceSchema,
 } from "./browser-use/command-metadata.js";
-import { providerFamilyConnectionSelectionSettingsSchema } from "./provider-family-connection-selection.js";
+import {
+  DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  browserUseDefaultBrowserSchema,
+} from "./browser-use/backend.js";
 import {
   connectionProfileSchema,
   sourceServerRecordSchema,
@@ -40,9 +47,12 @@ export const appSettingsOccupationEnum = appSettingsOccupationSchema;
 
 const nonEmptyStringSchema = z.string().trim().min(1);
 
-export const localeSchema = z.enum(["zh-CN", "en-US"]);
-export const localePreferenceSchema = z.enum(["system", "zh-CN", "en-US"]);
-const anetInteractionBehaviorSchema = z.enum(["queue", "guide"]);
+export const localeSchema = z.enum(SUPPORTED_LOCALES);
+export const localePreferenceSchema = z.enum(["system", ...SUPPORTED_LOCALES]);
+/** Agent 回复语言：用户自由输入的语言名，见 docs/i18n/agent-reply-language.md。 */
+export const REPLY_LANGUAGE_MAX_LENGTH = 256;
+export const replyLanguageSchema = z.string().trim().min(1).max(REPLY_LANGUAGE_MAX_LENGTH);
+const anetOneInteractionBehaviorSchema = z.enum(["queue", "guide"]);
 // launch.md「The user's choice」：读文件时未知取值（降级后读到新版本写的值）按「跟随」处理，
 // 不能让一个偏好字段把整份设置读坏。
 const dynamicWorkflowModeSettingSchema = z.enum(DYNAMIC_WORKFLOW_MODES).optional().catch(undefined);
@@ -65,14 +75,10 @@ export const integratedTerminalShellSelectionSchema = z.discriminatedUnion("mode
     path: nonEmptyStringSchema,
   }),
 ]);
-// 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 ANet Agent。
-// "glm" 是本 provider 改名前写入磁盘的取值，"anet" 是当前取值 —— 两者都必须被接受：
-// 少了 "glm" 会让旧用户的设置解析失败，少了 "anet" 会让本版本自己写出的设置读不回来。
 const enabledBuiltinAgentCliProvidersSchema = z
-  .array(z.enum(["claude", "opencode", "gemini", "codex", "glm", "anet"]))
-  .transform(() => [...ANET_ENABLED_AGENT_PROVIDERS]);
-// family id 由注册表决定；旧 settings 中的历史取值仍可解析，但注册表为空时不会匹配任何 family。
-const providerFamilyDomainSchema = z.string().min(1);
+  // 兼容旧 settings：历史列表可能残留三方 CLI provider，解析后统一归一为 ANet One Agent。
+  .array(z.enum(["claude", "opencode", "gemini", "codex", "glm"]))
+  .transform(() => [...ANET_ONE_ENABLED_AGENT_PROVIDERS]);
 
 export const postUpdateReleaseNotesPayloadSchema = z.object({
   version: nonEmptyStringSchema,
@@ -168,7 +174,7 @@ const webRemoteControlLastEnabledContextSchema = z.object({
   workspaceIdentity: nonEmptyStringSchema.optional(),
   initialTaskId: nonEmptyStringSchema.optional(),
 });
-const anetEndpointOriginSchema = z.preprocess((value) => {
+const anetOneEndpointOriginSchema = z.preprocess((value) => {
   if (typeof value !== "string") {
     return undefined;
   }
@@ -177,25 +183,25 @@ const anetEndpointOriginSchema = z.preprocess((value) => {
     return undefined;
   }
   try {
-    return normalizeANetEndpointOrigin(trimmed);
+    return normalizeANetOneEndpointOrigin(trimmed);
   } catch {
     return undefined;
   }
 }, z.string().optional());
 
-function sanitizeANetEndpointOrigin(value: unknown): unknown {
+function sanitizeANetOneEndpointOrigin(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return value;
   }
   const raw = value as Record<string, unknown>;
-  if (!("anetEndpointOrigin" in raw)) {
+  if (!("anetOneEndpointOrigin" in raw)) {
     return value;
   }
-  const parsed = anetEndpointOriginSchema.safeParse(raw.anetEndpointOrigin);
+  const parsed = anetOneEndpointOriginSchema.safeParse(raw.anetOneEndpointOrigin);
   if (parsed.success && typeof parsed.data === "string") {
-    return { ...raw, anetEndpointOrigin: parsed.data };
+    return { ...raw, anetOneEndpointOrigin: parsed.data };
   }
-  const { anetEndpointOrigin: _anetEndpointOrigin, ...next } = raw;
+  const { anetOneEndpointOrigin: _anetOneEndpointOrigin, ...next } = raw;
   // 非生产 endpoint override 是开发辅助字段，坏值只丢弃该字段，不能拖垮整个 settings 读取。
   return next;
 }
@@ -294,6 +300,27 @@ function migrateMessageStreamShowReasoningDefault(value: unknown): unknown {
   };
 }
 
+/**
+ * setting.json 的 uiLocale / uiLocalePreference（真实界面语言）合并回内存字段 locale / localePreference。
+ * 落盘时旧字段只存中英以兼容旧版本 schema，见 locale.ts「setting.json 界面语言存储格式」。
+ * 新字段不进 appSettingsObjectSchema：内存 AppSettings 只有一份真实语言，由 z.object 默认 strip 掉。
+ */
+function applyPersistedUiLocaleFields(value: unknown): unknown {
+  if (!value || typeof value !== "object" || Array.isArray(value)) {
+    return value;
+  }
+  const raw = value as Record<string, unknown>;
+  if (!("uiLocale" in raw) && !("uiLocalePreference" in raw)) {
+    return value;
+  }
+  const merged: Record<string, unknown> = { ...raw };
+  const locale = resolvePersistedUiLocale(raw);
+  const localePreference = resolvePersistedUiLocalePreference(raw);
+  if (locale !== undefined) merged.locale = locale;
+  if (localePreference !== undefined) merged.localePreference = localePreference;
+  return merged;
+}
+
 function migrateLegacyLocalePreference(value: unknown): unknown {
   if (!value || typeof value !== "object" || Array.isArray(value)) {
     return value;
@@ -337,12 +364,12 @@ function migrateLegacyBuiltinAgentCliProviders(value: unknown): unknown {
     enabledBuiltinAgentCliProviders?: unknown;
   };
 
-  // Bugfix: 单 ANet Agent 迁移后，旧 setting.json 可能还保存已移除的第三方 CLI provider
-  // 的启用状态。若这些值继续进入 UI / bot 的 provider 选项，会和 server 侧唯一 anet 状态打架。
-  // 这里在 schema 入口统一归一到 ANet Agent，让核心 provider 状态只有一个事实源。
+  // Bugfix: 单 ANet One Agent 迁移后，旧 setting.json 可能还保存已移除的第三方 CLI provider
+  // 的启用状态。若这些值继续进入 UI / bot 的 provider 选项，会和 server 侧唯一的 Agent 运行时状态冲突。
+  // 这里在 schema 入口统一归一到 ANet One Agent，让核心 provider 状态只有一个事实源。
   return {
     ...raw,
-    enabledBuiltinAgentCliProviders: [...ANET_ENABLED_AGENT_PROVIDERS],
+    enabledBuiltinAgentCliProviders: [...ANET_ONE_ENABLED_AGENT_PROVIDERS],
   };
 }
 
@@ -517,7 +544,14 @@ const appSettingsObjectSchema = z.object({
   httpProxy: nonEmptyStringSchema.optional(),
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
+  preinstalledToolsAutoInstall: z.boolean().optional(),
+  preinstalledToolsAgentDisabled: z.array(z.string().min(1)).optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().default(false),
+  fileTreeHtmlClickOpensBrowser: z.boolean().default(false),
+  // 无法识别的取值（如回滚后读到更新版本新增的浏览器）按默认处理，不让整份设置校验失败回到默认值。
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.catch(
+    DEFAULT_BROWSER_USE_DEFAULT_BROWSER,
+  ),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.default(
     DEFAULT_EMBEDDED_BROWSER_VIEWPORT_PREFERENCE,
   ),
@@ -532,32 +566,32 @@ const appSettingsObjectSchema = z.object({
   // default(false)：新装与存量用户首次启动都视为未归位，由 main 进程按平台决定是否迁移。
   closeToTrayLinuxMigrationInitialized: z.boolean().default(false),
   keepAwakeWhileRunning: z.boolean().default(false),
+  // 本机 offline push 上报开关（spec：docs/web-remote-control/mobile-event-push.md 6.4）。
+  // 必须声明在完整 schema，否则合并后显式 false 会被剥离。
+  mobilePushEnabled: z.boolean().default(true),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
   desktopWindowSize: desktopWindowSizeSchema.optional(),
   desktopChromiumHardwareAccelerationEnabled: z.boolean().default(true),
   messageStreamShowReasoning: z.boolean().default(true),
   messageStreamShowReasoningMigrationInitialized: z.boolean().default(true),
   messageStreamShowTodos: z.boolean().default(false),
-  toolGroupingExploreEnabled: z.boolean().default(true),
-  toolGroupingTerminalEnabled: z.boolean().default(true),
-  toolGroupingChangesEnabled: z.boolean().default(false),
-  anetInteractionBehavior: anetInteractionBehaviorSchema.default("queue"),
+  anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.default("queue"),
   askUserQuestionAutoResolutionEnabled: z.boolean().default(true),
+  pluginAutoRecommendationEnabled: z.boolean().default(false),
   modelIoFullRetentionEnabled: z.boolean().default(false),
   dynamicWorkflowMode: dynamicWorkflowModeSettingSchema,
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.default([
-    ...ANET_ENABLED_AGENT_PROVIDERS,
+    ...ANET_ONE_ENABLED_AGENT_PROVIDERS,
   ]),
-  startPlanRecommendationDismissed: z.boolean().default(false),
-  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.default({}),
-  providerFamilyDomain: providerFamilyDomainSchema.optional(),
-  providerFamilyDomainUpdatedAt: z.number().int().nonnegative().optional(),
-  providerFamilyDomainMigrated: z.boolean().default(false),
   nativeSearchEnhancementsEnabled: z.boolean().default(true),
-  toolSearchMode: appToolSearchModeSchema.default("off"),
+  toolSearchMode: appToolSearchModeSchema.default(DEFAULT_APP_TOOL_SEARCH_MODE),
+  totalTokensReminderEnabled: z.boolean().default(false),
+  agentAlwaysBackgroundEnabled: z.boolean().default(true),
   onboardingOccupation: appSettingsOccupationSchema.nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().default(false),
+  // 手改出的非法值（空串、超长）按未设置处理，不能让这一项把整份设置读坏。
+  replyLanguage: replyLanguageSchema.optional().catch(undefined),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).default([]),
   lastActiveWorkspace: appWorkspaceSessionEntrySchema.nullable().optional(),
   remoteConversationWorkspaceBySourceServerId: z
@@ -583,7 +617,7 @@ const appSettingsObjectSchema = z.object({
   webRemoteControlRelayV2Device: webRemoteControlRelayV2DeviceSchema.optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  anetEndpointOrigin: anetEndpointOriginSchema.optional(),
+  anetOneEndpointOrigin: anetOneEndpointOriginSchema.optional(),
 });
 
 export const appSettingsSchema = z.preprocess(
@@ -593,10 +627,12 @@ export const appSettingsSchema = z.preprocess(
         migrateMessageStreamShowReasoningDefault(
           migrateCloseToTrayOnWindowsDefault(
             migrateLegacyLocalePreference(
-              sanitizeANetEndpointOrigin(
-                migrateLegacyWorkspaceSession(
-                  migrateLegacyBuiltinAgentCliProviders(
-                    migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
+              applyPersistedUiLocaleFields(
+                sanitizeANetOneEndpointOrigin(
+                  migrateLegacyWorkspaceSession(
+                    migrateLegacyBuiltinAgentCliProviders(
+                      migrateRemoteBoundaryIntroAcknowledgement(migrateTaskAutoArchiveReset(value)),
+                    ),
                   ),
                 ),
               ),
@@ -619,13 +655,18 @@ export const appSettingsPatchSchema = z.object({
   httpProxy: nonEmptyStringSchema.optional(),
   httpProxyNoProxy: nonEmptyStringSchema.optional(),
   httpProxyCaCertPath: nonEmptyStringSchema.optional(),
+  preinstalledToolsAutoInstall: z.boolean().optional(),
+  preinstalledToolsAgentDisabled: z.array(z.string().min(1)).optional(),
   embeddedBrowserAllowInsecureCertificates: z.boolean().optional(),
+  fileTreeHtmlClickOpensBrowser: z.boolean().optional(),
+  browserUseDefaultBrowser: browserUseDefaultBrowserSchema.optional(),
   embeddedBrowserViewportPreference: embeddedBrowserViewportPreferenceSchema.optional(),
   computerUseComposerEntryHidden: z.boolean().optional(),
   taskAutoArchiveEnabled: z.boolean().optional(),
   taskAutoArchiveOlderThanDays: z.number().int().positive().max(365).optional(),
   closeToTrayOnWindows: z.boolean().optional(),
   keepAwakeWhileRunning: z.boolean().optional(),
+  mobilePushEnabled: z.boolean().optional(),
   closeToTrayOnWindowsMigrationInitialized: z.boolean().optional(),
   closeToTrayLinuxMigrationInitialized: z.boolean().optional(),
   desktopZoomLevel: desktopZoomLevelSchema.optional(),
@@ -634,22 +675,17 @@ export const appSettingsPatchSchema = z.object({
   messageStreamShowReasoning: z.boolean().optional(),
   messageStreamShowReasoningMigrationInitialized: z.boolean().optional(),
   messageStreamShowTodos: z.boolean().optional(),
-  toolGroupingExploreEnabled: z.boolean().optional(),
-  toolGroupingTerminalEnabled: z.boolean().optional(),
-  toolGroupingChangesEnabled: z.boolean().optional(),
-  anetInteractionBehavior: anetInteractionBehaviorSchema.optional(),
+  anetOneInteractionBehavior: anetOneInteractionBehaviorSchema.optional(),
   askUserQuestionAutoResolutionEnabled: z.boolean().optional(),
+  pluginAutoRecommendationEnabled: z.boolean().optional(),
   modelIoFullRetentionEnabled: z.boolean().optional(),
   // 空串是「删除选择、回到跟随」的哨兵：RPC 会吞掉 undefined，normalizeSettingsPatch 把它归一成删除。
   dynamicWorkflowMode: z.union([z.enum(DYNAMIC_WORKFLOW_MODES), z.literal("")]).optional(),
   enabledBuiltinAgentCliProviders: enabledBuiltinAgentCliProvidersSchema.optional(),
-  startPlanRecommendationDismissed: z.boolean().optional(),
-  providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema.optional(),
-  providerFamilyDomain: z.union([providerFamilyDomainSchema, z.literal("")]).optional(),
-  providerFamilyDomainUpdatedAt: z.number().int().nonnegative().optional(),
-  providerFamilyDomainMigrated: z.boolean().optional(),
   nativeSearchEnhancementsEnabled: z.boolean().optional(),
   toolSearchMode: appToolSearchModeSchema.optional(),
+  totalTokensReminderEnabled: z.boolean().optional(),
+  agentAlwaysBackgroundEnabled: z.boolean().optional(),
   onboardingOccupation: z
     .enum([
       "office",
@@ -670,6 +706,7 @@ export const appSettingsPatchSchema = z.object({
     .nullish(),
   proactiveSuggestionsEnabled: z.boolean().optional(),
   memoryEnabled: z.boolean().optional(),
+  replyLanguage: replyLanguageSchema.optional(),
   lastWorkspaceSession: z.array(appWorkspaceSessionEntrySchema).optional(),
   lastActiveWorkspace: appWorkspaceSessionEntrySchema.nullable().optional(),
   remoteConversationWorkspaceBySourceServerId: z
@@ -695,5 +732,5 @@ export const appSettingsPatchSchema = z.object({
   webRemoteControlRelayV2Device: webRemoteControlRelayV2DeviceSchema.optional(),
   webRemoteControlExternalRelayDevice: webRemoteControlExternalRelayDeviceSchema.optional(),
   webRemoteControlLastEnabledContext: webRemoteControlLastEnabledContextSchema.optional(),
-  anetEndpointOrigin: anetEndpointOriginSchema.optional(),
+  anetOneEndpointOrigin: anetOneEndpointOriginSchema.optional(),
 });

@@ -1,15 +1,15 @@
 import type {
   IPlatformService,
-  UserInfo,
   WebRemoteControlMobileNavigationIntent,
   WebRemoteControlMobileTaskView,
   WebRemoteControlTaskTarget,
   WebRemoteControlWorkspaceListResult,
   WebRemoteControlWorkspaceSwitchOptions,
-} from "@anet/shared";
-import type { IServiceAccessor } from "@anet/services";
+} from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
 import type { ReactNode } from "react";
 import type { CreateTaskOptions, CreateTaskRequest } from "@/app-shell/types.js";
+import type { SettingsShareTaskTarget } from "@/conversation-share-interaction/SettingsShareManagement.js";
 
 export type WebRemoteControlTerminalTransportState =
   | "idle"
@@ -57,7 +57,7 @@ export interface RootProps {
   /** 如果从 main 进程传入则跳过项目选择页 */
   initialWorkspaceAbsPath?: string;
   /** app-owned workspace 展示分类；缺省为真实项目。 */
-  initialWorkspacePurpose?: import("@anet/shared").WorkspacePurpose;
+  initialWorkspacePurpose?: import("@anet-one/shared").WorkspacePurpose;
   /** 桌面启动时精确 active 的本地 workspace 不可用；仅用于本次 renderer 生命周期。 */
   unavailableWorkspacePath?: string;
   /** 初始 workspace 的身份隔离键，远程工作区需要透传 */
@@ -96,7 +96,7 @@ export interface RootProps {
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
   /** 手机 Web 远控初始 workspace 注入前继续展示的入口 loading，桌面端不使用 */
   initialWorkspaceLoadingFallback?: ReactNode;
-  /** Web 远程控制入口能力开关；默认只在 development 启用 */
+  /** Web 远程控制入口能力开关；缺省关闭，桌面端在产品配置了中继与手机网页地址时开启。 */
   webRemoteControlFeatureEnabled?: boolean;
   /** Assistant code-comment 卡片灰度；默认关闭，关闭时保留原始 directive。 */
   assistantCodeCommentCardsEnabled?: boolean;
@@ -111,11 +111,10 @@ export interface WorkspaceSettingsLayerProps {
   windowsWindowControlsRightPaddingPx?: number;
   captionWorkspacePath?: string | null;
   onBack?: () => void;
+  /** 设置页分享管理「跳转对话」；与 Root 层 SettingsPage 使用同一导航入口。 */
+  onOpenTask?: (target: SettingsShareTaskTarget) => void;
   onCreateTask?: (request?: CreateTaskRequest) => void;
   onOpenWorkspace?: () => void;
   onOpenRemoteWorkspace?: () => void;
   allowOpenWorkspace?: RootProps["allowOpenWorkspace"];
-  onLogin?: () => void;
-  onLogout?: () => void;
-  user?: UserInfo | null;
 }

@@ -7,13 +7,13 @@ import {
 import type {
   InputId,
   PlanIdentitySnapshot,
-  ANetContextCompactionTimelineMeta,
-  ANetPersistedFileChange,
-  ANetProvider,
-  ANetStreamEvent,
-  ANetTimelineStatus,
-  ANetUsage,
-} from "@anet/shared";
+  ANetOneContextCompactionTimelineMeta,
+  ANetOnePersistedFileChange,
+  ANetOneProvider,
+  ANetOneStreamEvent,
+  ANetOneTimelineStatus,
+  ANetOneUsage,
+} from "@anet-one/shared";
 import {
   CUSTOM_SUPPLIER_KEY_PREFIX,
   GHOST_SUPPLIER_KEY_PREFIX,
@@ -21,8 +21,9 @@ import {
   createUuid,
   computeLineChangeStat,
   sanitizeTelemetrySkillName,
+  normalizeToolErrorCode,
   decodeCustomModelValue,
-} from "@anet/shared";
+} from "@anet-one/shared";
 export interface ComposerInputTimingSnapshot {
   inputStartTime: number;
   inputFirstCharTime: number;
@@ -41,7 +42,15 @@ interface PromptTelemetryState {
   waitingMs: number;
   permissionWaitsByRequestId: Map<string, PermissionWaitState>;
   firstTokenAt: number | null;
-  usage: ANetUsage | null;
+  isFirstMessage?: boolean;
+  sendMode?: "direct" | "queued";
+  /** 失败轮归因（turn.failure）；只在失败终态写入 message_completion。 */
+  failureAttribution?: PromptFailureAttribution;
+  ttftOutputKind?: "reasoning" | "text" | "tool";
+  ttftRequestId?: string;
+  ttftCandidateRequestId?: string;
+  ttftUsage?: { requestId: string; inputTokens?: number; cachedInputTokens?: number };
+  usage: ANetOneUsage | null;
   usageEventKeys: Set<string>;
   finalizedAgentStepCount: number;
   toolCallTotal: number;
@@ -58,13 +67,35 @@ interface FinalizePromptTelemetryInput {
   taskId: string;
   status: string;
   finishedAt: number;
-  fileChanges?: readonly ANetPersistedFileChange[];
-  usage?: ANetUsage;
+  fileChanges?: readonly ANetOnePersistedFileChange[];
+  usage?: ANetOneUsage;
   errorType?: string;
   errorMsg?: string;
   messageSource?: PromptMessageSource;
   agentComposition?: AgentComposition;
+  /** 本轮被用户打断前，App 记下的最后一次打断意图；只在 user_interrupt 终态写入。 */
+  interruptSource?: InterruptSource;
 }
+
+/**
+ * `message_completion.interrupt_source`（2026-12-04）：用户打断这一轮的方式，由 App 在发出
+ * stop / 抢占命令前记到正在运行的轮上（ConversationTelemetryEngine.noteInterruptIntent）。
+ * - `stop_button` / `stop_escape`：输入框的停止按钮、Esc
+ * - `send_now`：运行中用「立即发送」（队列模式下 Ctrl/⌘+Enter）直接发出新消息
+ * - `queue_send_now`：队列项上的「立即」
+ * - `edit_resend`：运行中编辑之前的消息重发
+ * - `unknown`：没有 App 侧意图（IM 机器人话题、扫码远控、CLI 自己取消等）
+ * 非 user_interrupt 终态为空串；旧客户端没有这个键。
+ */
+export type InterruptSource =
+  | "stop_button"
+  | "stop_escape"
+  | "send_now"
+  | "queue_send_now"
+  | "edit_resend"
+  | "unknown";
+
+const USER_INTERRUPT_PROMPT_STATUS = "user_interrupt";
 
 /** 独立 background wake 轮的来源：Agent 工具的后台子代理，或 dynamic-workflow run 的通知。 */
 export type PromptMessageSource = "background_subagent" | "background_workflow";
@@ -128,7 +159,7 @@ interface AgentStepSkillMetadata {
   name?: string;
   qualifiedName?: string;
   pluginId?: string;
-  source?: "agents" | "anet" | "bundled" | "plugin" | "remote";
+  source?: "agents" | "anetone" | "bundled" | "plugin" | "remote";
 }
 
 interface AgentStepModelIdentity {
@@ -142,7 +173,7 @@ interface AgentStepUsageAttribution {
   requestIds: string[];
   requestCount: number;
   scope: "model_request" | "subagent_requests";
-  usage: ANetUsage;
+  usage: ANetOneUsage;
 }
 
 interface AgentStepToolAttribution {
@@ -181,12 +212,12 @@ const agentStepTelemetryByTask = new Map<string, AgentStepTelemetryState>();
 
 function resolvePromptTelemetryModelProvider(params: {
   modelName?: string | null;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   selectedSupplierKey?: string | null;
 }): string {
   const { modelName, provider, selectedSupplierKey } = params;
   // Bugfix: send_btn 的 model_name 已按 UI model value 修正，但 selectedSupplierKey
-  // 偶尔仍停留在上一个 supplier，导致出现 `uuid/model` 搭配过期 provider。
+  // 偶尔仍停留在上一个 supplier，导致出现 `uuid/model` 搭配内置 Agent 运行时 provider。
   // 当 model value 自身带 provider 维度时，provider 必须与同一份 UI selection 对齐。
   const providerFromModelName = readProviderIdFromModelValue(modelName);
   if (providerFromModelName) {
@@ -202,7 +233,7 @@ function resolvePromptTelemetryModelProvider(params: {
     return customProviderId || provider || "";
   }
 
-  // ghost supplier 代表尚未解析到稳定 custom provider 的临时隔离态，provider 维度统一回退到当前 ANet Agent provider。
+  // ghost supplier 代表尚未解析到稳定 custom provider 的临时隔离态，provider 维度统一回退到当前 ANet One Agent provider。
   if (selectedSupplierKey.startsWith(GHOST_SUPPLIER_KEY_PREFIX)) {
     return provider ?? "";
   }
@@ -328,12 +359,18 @@ function cronCreateAutomationId(content: unknown): string | undefined {
   return typeof automationId === "string" && automationId.trim() ? automationId.trim() : undefined;
 }
 
-function markPromptFirstToken(prompt: PromptTelemetryState, now: number): void {
+function markPromptFirstToken(
+  prompt: PromptTelemetryState,
+  now: number,
+  kind: "reasoning" | "text" | "tool",
+): void {
   if (prompt.firstTokenAt !== null) {
     return;
   }
 
   prompt.firstTokenAt = now;
+  prompt.ttftOutputKind = kind;
+  prompt.ttftRequestId = prompt.ttftCandidateRequestId;
 }
 
 function finalizeAgentStep(input: {
@@ -343,6 +380,8 @@ function finalizeAgentStep(input: {
   status: string;
   errorType?: string;
   errorMsg?: string;
+  /** 工具终态的原始 errorCode；只在失败的 tool step 上归一后写入 error_code。 */
+  errorCode?: string;
   generationTailFinalizeMs?: number;
   automationId?: string;
 }): FinalizedAgentStepTelemetry {
@@ -403,6 +442,9 @@ function finalizeAgentStep(input: {
       total_tokens: String(usage?.totalTokens ?? 0),
       error_type: normalizedStatus === "success" ? "" : (input.errorType ?? "UNKNOWN"),
       error_msg: normalizedStatus === "success" ? "" : (input.errorMsg ?? ""),
+      // error_type 对工具失败一直是 TOOL_EXEC_ERROR，原因只能从这里拆；原文不出本机。
+      error_code:
+        isToolCall && normalizedStatus === "fail" ? normalizeToolErrorCode(input.errorCode) : "",
       ...(input.automationId ? { automation_id: input.automationId } : {}),
       ...(isToolCall && (input.step.pluginMetadata?.pluginId || input.step.skillMetadata?.pluginId)
         ? {
@@ -599,7 +641,7 @@ function closeToolSteps(
 export function buildPromptTelemetryExtraDetail(params: {
   askMode?: string | null;
   modelName?: string | null;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   selectedSupplierKey?: string | null;
   providerBaseURL?: string | null;
   planIdentitySnapshot?: PlanIdentitySnapshot | null;
@@ -619,20 +661,20 @@ export function buildPromptTelemetryExtraDetail(params: {
     // provider_name 当前承载 provider hostname；不改 model_provider，避免影响既有 uuid/provider id 数仓口径。
     // 这里只从 URL 解析 hostname，不上报完整 endpoint，避免泄漏路径或 query。
     ...(providerHostname ? { provider_name: providerHostname } : {}),
-    // agent 字段取 ANet Agent provider；本仓库没有独立 session.agentId。
+    // agent 字段取 ANet One Agent provider；本仓库没有独立 session.agentId。
     agent: params.provider ?? "",
     plan_status: params.planIdentitySnapshot?.planStatus ?? "unknown",
     plan_product_id: params.planIdentitySnapshot?.planProductId ?? "",
   };
 }
 
-const COMPACTION_TERMINAL_STATUSES: readonly ANetTimelineStatus[] = [
+const COMPACTION_TERMINAL_STATUSES: readonly ANetOneTimelineStatus[] = [
   "completed",
   "failed",
   "interrupted",
 ];
 
-function isCompactionTerminalStatus(status: ANetTimelineStatus): boolean {
+function isCompactionTerminalStatus(status: ANetOneTimelineStatus): boolean {
   return COMPACTION_TERMINAL_STATUSES.includes(status);
 }
 
@@ -643,8 +685,8 @@ function isCompactionTerminalStatus(status: ANetTimelineStatus): boolean {
  * provider/model 维度复用 buildPromptTelemetryExtraDetail，version 由后端 reportEvent 注入。
  */
 export function buildCompactionTelemetryExtraDetail(params: {
-  timeline: ANetContextCompactionTimelineMeta;
-  provider?: ANetProvider;
+  timeline: ANetOneContextCompactionTimelineMeta;
+  provider?: ANetOneProvider;
   /** V4 fact 已从真实模型请求归一化出的 provider；优先于旧 UI supplier 推导。 */
   modelProvider?: string | null;
   modelName?: string | null;
@@ -691,7 +733,7 @@ export function buildCompactionTelemetryExtraDetail(params: {
 }
 
 function buildPromptUsageTelemetryExtraDetail(
-  usage: ANetUsage | undefined,
+  usage: ANetOneUsage | undefined,
   tokenSource?: string,
 ): Record<string, string> {
   if (!usage) {
@@ -704,14 +746,14 @@ function buildPromptUsageTelemetryExtraDetail(
     reasoning_tokens: String(usage.reasoningTokens ?? 0),
     cached_input_tokens: String(usage.cachedInputTokens ?? 0),
     cache_write_input_tokens: String(usage.cachedWriteInputTokens ?? 0),
-    // ANet Agent 链路未透出 tool use prompt token，成功态显式补 0 保持 extraDetail 字段集合完整。
+    // ANet One Agent 链路未透出 tool use prompt token，成功态显式补 0 保持 extraDetail 字段集合完整。
     tool_use_prompt_tokens: "0",
     total_tokens: String(usage.totalTokens),
     ...(tokenSource ? { token_source: tokenSource } : {}),
   };
 }
 
-function mergePromptUsage(left: ANetUsage | null, right: ANetUsage): ANetUsage {
+function mergePromptUsage(left: ANetOneUsage | null, right: ANetOneUsage): ANetOneUsage {
   if (!left) {
     return {
       inputTokens: right.inputTokens,
@@ -767,7 +809,7 @@ export function consumeComposerInputTiming(
   };
 }
 
-function collectFileChangeMetrics(fileChanges: readonly ANetPersistedFileChange[] | undefined) {
+function collectFileChangeMetrics(fileChanges: readonly ANetOnePersistedFileChange[] | undefined) {
   if (!fileChanges || fileChanges.length === 0) {
     return {
       changedFileCount: 0,
@@ -972,7 +1014,7 @@ export function rekeyQueuedPromptTelemetry(
 
 export function recordPromptModelRequestStarted(
   taskId: string,
-  event: Extract<ANetStreamEvent, { type: "task_network_debug_status" }>,
+  event: Extract<ANetOneStreamEvent, { type: "task_network_debug_status" }>,
   activeInputId?: string,
 ): void {
   if (event.statusType !== "model_request_started") {
@@ -1000,6 +1042,10 @@ export function recordPromptModelRequestStarted(
     return;
   }
 
+  if (active.firstTokenAt === null && (!event.querySource || event.querySource === "main_turn")) {
+    active.ttftCandidateRequestId = event.requestId?.trim();
+    active.ttftUsage = undefined;
+  }
   const state = getAgentStepTelemetryState(taskId);
   state.currentModelRequest = {
     ...(event.requestId?.trim() ? { requestId: event.requestId.trim() } : {}),
@@ -1053,7 +1099,7 @@ export function recordSubagentToolAttribution(input: {
   providerName: string;
   agentId: string;
   agentRole?: AgentStepRole;
-  usage?: ANetUsage;
+  usage?: ANetOneUsage;
 }): void {
   const state = agentStepTelemetryByTask.get(input.taskId);
   const step = state?.toolStepsById.get(input.toolCallId);
@@ -1154,7 +1200,7 @@ function materializePendingModelUsageBeforeTool(input: {
 
 export function recordAgentStepTelemetryEvent(input: {
   taskId: string;
-  event: ANetStreamEvent;
+  event: ANetOneStreamEvent;
   activeInputId?: string;
   clientMode?: AgentStepTelemetryClientMode;
   toolAttribution?: AgentStepToolAttribution;
@@ -1181,7 +1227,7 @@ export function recordAgentStepTelemetryEvent(input: {
 
   switch (input.event.type) {
     case "agent_thought_chunk":
-      markPromptFirstToken(prompt, now);
+      markPromptFirstToken(prompt, now, "reasoning");
       if (!state.reasoningStep) {
         closeGenerationStep(
           prompt,
@@ -1198,7 +1244,7 @@ export function recordAgentStepTelemetryEvent(input: {
       return finalized;
 
     case "agent_message_chunk":
-      if (input.event.anetTimeline) {
+      if (input.event.anetOneTimeline) {
         return finalized;
       }
       if (input.event.parentToolUseId) {
@@ -1206,7 +1252,7 @@ export function recordAgentStepTelemetryEvent(input: {
         // 不能把它当主 assistant 正文创建 generation step 或刷新正文尾包时间。
         return finalized;
       }
-      markPromptFirstToken(prompt, now);
+      markPromptFirstToken(prompt, now, "text");
       closeReasoningStep(prompt, state, now, finalized);
       if (!state.generationStep) {
         state.generationStep = createAgentStep(state, "generation", now);
@@ -1215,7 +1261,7 @@ export function recordAgentStepTelemetryEvent(input: {
       return finalized;
 
     case "tool_call": {
-      markPromptFirstToken(prompt, now);
+      markPromptFirstToken(prompt, now, "tool");
       closeReasoningStep(prompt, state, now, finalized);
       closeGenerationStep(
         prompt,
@@ -1247,7 +1293,7 @@ export function recordAgentStepTelemetryEvent(input: {
     }
 
     case "tool_call_update": {
-      markPromptFirstToken(prompt, now);
+      markPromptFirstToken(prompt, now, "tool");
       if (input.event.status === "pending" || input.event.status === "in_progress") {
         if (!state.toolStepsById.has(input.event.toolId)) {
           closeReasoningStep(prompt, state, now, finalized);
@@ -1322,6 +1368,7 @@ export function recordAgentStepTelemetryEvent(input: {
           status: input.event.status,
           errorType: input.event.status === "failed" ? "TOOL_EXEC_ERROR" : undefined,
           errorMsg: input.event.error,
+          errorCode: input.event.errorCode,
           // Bug 原因：兼容流过去只把工具名和状态交给 agent_step，CronCreate
           // 返回的新任务 ID 留在 content 中，导致运营无法关联创建步骤与任务。
           automationId:
@@ -1399,10 +1446,66 @@ export function getActivePromptMessageId(taskId: string): string | undefined {
   return activePromptTelemetryByTask.get(taskId)?.messageId;
 }
 
+export function recordPromptAdmissionTelemetry(
+  taskId: string,
+  facts: {
+    isFirstMessage?: boolean;
+    sendMode?: "direct" | "queued";
+  },
+): void {
+  const active = activePromptTelemetryByTask.get(taskId);
+  if (!active) return;
+  active.isFirstMessage = facts.isFirstMessage;
+  active.sendMode = facts.sendMode;
+}
+
+/** 引擎 terminalStatus() 的失败值；失败归因只在这个终态写入 completion。 */
+const FAILED_PROMPT_STATUS = "fail";
+
+export interface PromptFailureAttribution {
+  errorReason?: string;
+  errorStatusCode?: number;
+  providerErrorCode?: string;
+}
+
+/** 失败轮归因先于终态到达；同一轮重复到达时以最后一次为准。 */
+export function recordPromptFailureAttribution(
+  taskId: string,
+  facts: PromptFailureAttribution,
+): void {
+  const active = activePromptTelemetryByTask.get(taskId);
+  if (!active) return;
+  active.failureAttribution = {
+    ...(facts.errorReason ? { errorReason: facts.errorReason } : {}),
+    ...(facts.errorStatusCode !== undefined ? { errorStatusCode: facts.errorStatusCode } : {}),
+    ...(facts.providerErrorCode ? { providerErrorCode: facts.providerErrorCode } : {}),
+  };
+}
+
+/** 独立请求指标只服务首响归属，绝不再次累加 message/agent_step Token。 */
+export function recordPromptRequestMetrics(input: {
+  taskId: string;
+  requestId: string;
+  inputTokens?: number;
+  cacheReadTokens?: number;
+}): void {
+  const active = activePromptTelemetryByTask.get(input.taskId);
+  if (!active) return;
+  // 指标可能先于 tool_call；首响后只允许冻结的请求回填。
+  const target =
+    active.firstTokenAt === null ? active.ttftCandidateRequestId : active.ttftRequestId;
+  if (input.requestId !== target) return;
+  active.ttftUsage = {
+    requestId: input.requestId,
+    inputTokens: input.inputTokens,
+    cachedInputTokens: input.cacheReadTokens,
+  };
+}
+
 export function recordPromptTokenUsageDelta(input: {
   taskId: string;
   eventKey: string;
-  usage: ANetUsage;
+  usage: ANetOneUsage;
   requestId?: string;
   modelName?: string;
   modelProvider?: string;
@@ -1518,6 +1621,8 @@ export function finalizePromptTelemetry(
     ? ""
     : input.errorType?.trim() || (active.toolCallFailed > 0 ? "TOOL_CALL_FAILED" : "UNKNOWN");
   const errorMsg = isSuccess ? "" : input.errorMsg?.trim() || active.firstToolCallError;
+  const failureAttribution =
+    input.status === FAILED_PROMPT_STATUS ? active.failureAttribution : undefined;
 
   return {
     taskId: input.taskId,
@@ -1531,6 +1636,20 @@ export function finalizePromptTelemetry(
       waiting_ms: String(active.waitingMs),
       generated_code_lines: String(generatedCodeLines),
       file_change_cnt: String(changedFileCount),
+      is_first_message:
+        active.isFirstMessage === undefined ? "unknown" : active.isFirstMessage ? "1" : "0",
+      send_mode: active.sendMode ?? "unknown",
+      ttft_output_kind:
+        active.firstTokenAt === null ? "none" : (active.ttftOutputKind ?? "unknown"),
+      ttft_request_id: active.ttftRequestId ?? "",
+      ttft_input_tokens:
+        active.ttftRequestId && active.ttftUsage?.requestId === active.ttftRequestId
+          ? String(active.ttftUsage.inputTokens ?? "")
+          : "",
+      ttft_cached_input_tokens:
+        active.ttftRequestId && active.ttftUsage?.requestId === active.ttftRequestId
+          ? String(active.ttftUsage.cachedInputTokens ?? "")
+          : "",
       time_to_first_token:
         active.firstTokenAt === null
           ? "-1"
@@ -1545,6 +1664,17 @@ export function finalizePromptTelemetry(
       tool_call_failed: String(active.toolCallFailed),
       error_type: errorType,
       error_msg: errorMsg,
+      // 失败原因拆分（2026-11-30）：error_type 对模型失败常是笼统的 model_request_failed / MODEL_ERROR，
+      // 细分原因只在客户端算出过。只在失败终态写入：成功、用户中断或没有归因时为空串（即使之前
+      // 收到过本轮的 turn.failure）；旧客户端没有这三个键。
+      error_reason: failureAttribution?.errorReason ?? "",
+      error_status_code:
+        failureAttribution?.errorStatusCode === undefined
+          ? ""
+          : String(failureAttribution.errorStatusCode),
+      error_provider_code: failureAttribution?.providerErrorCode ?? "",
+      interrupt_source:
+        input.status === USER_INTERRUPT_PROMPT_STATUS ? (input.interruptSource ?? "unknown") : "",
     },
   };
 }

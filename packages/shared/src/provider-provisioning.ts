@@ -1,6 +1,5 @@
 import { z } from "zod";
 import { modelSelectionSchema } from "./model-selection.js";
-import { providerFamilyConnectionSelectionSettingsSchema } from "./provider-family-connection-selection.js";
 
 const nonEmptyString = z.string().trim().min(1);
 
@@ -8,7 +7,6 @@ export const providerProvisioningTriggerSchema = z.enum([
   "environment-online",
   "personal-config",
   "configured-default",
-  "account-settings",
   "credential",
   // 数据同步页「模型提供商」分类在最近一次失败后由用户触发的重试；只有 Main 协调器发出。
   "user-retry",
@@ -31,7 +29,7 @@ export function isProviderProvisioningAccountCredentialKey(key: string): boolean
   return normalized === key && /^account-provider:.+:api-key$/.test(normalized);
 }
 
-/** Personal Config 的 Envelope；具体字段由 @anet/provider 在目标 Environment 再校验。 */
+/** Personal Config 的 Envelope；具体字段由 @anet-one/provider 在目标 Environment 再校验。 */
 export const providerProvisioningPersonalConfigSchema = z
   .object({
     providerConfigRules: z.object({ providerRules: z.array(z.unknown()) }).strict(),
@@ -50,10 +48,16 @@ export type ProviderProvisioningPersonalConfig = z.infer<
   typeof providerProvisioningPersonalConfigSchema
 >;
 
+/**
+ * 账号设置已随账号 Provider 下线。信封保留旧字段形状，使新旧版本两端都能解析；
+ * 新 Source 固定发送空值，新 Target 不再应用。
+ */
 export const providerProvisioningAccountSettingsSchema = z
   .object({
-    providerFamilyDomain: z.string().min(1).nullable(),
-    providerFamilyConnectionSelections: providerFamilyConnectionSelectionSettingsSchema,
+    providerFamilyDomain: z.enum(["zai", "bigmodel"]).nullable(),
+    providerFamilyConnectionSelections: z
+      .object({ zai: z.unknown().optional(), bigmodel: z.unknown().optional() })
+      .strict(),
   })
   .strict();
 
@@ -75,8 +79,8 @@ export type ProviderProvisioningCredentialEntry = z.infer<
 
 export const providerProvisioningEnvelopeSchema = z
   .object({
-    // v2 的缺失账号 Key 不再代表删除；旧 Target 必须在任何写入前拒绝该信封。
-    schemaVersion: z.union([z.literal(1), z.literal(2)]),
+    // v3 整组携带国内/关联会话；旧 Target 必须在任何写入前拒绝未知版本。
+    schemaVersion: z.union([z.literal(1), z.literal(2), z.literal(3)]),
     syncId: nonEmptyString,
     personalConfig: providerProvisioningPersonalConfigSchema,
     accountSettings: providerProvisioningAccountSettingsSchema,
@@ -87,7 +91,7 @@ export const providerProvisioningEnvelopeSchema = z
     (value) =>
       value.schemaVersion === 1 ||
       value.credentials.every((entry) => entry.scope === "oauth-session"),
-    { message: "Provisioning v2 only accepts OAuth credentials", path: ["credentials"] },
+    { message: "Provisioning v2/v3 only accepts OAuth credentials", path: ["credentials"] },
   );
 
 export type ProviderProvisioningEnvelope = z.infer<typeof providerProvisioningEnvelopeSchema>;

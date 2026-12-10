@@ -1,7 +1,7 @@
-const ARTIFACT_IMAGE_RENDER_PREFIX = "/__anet_artifact_image__/";
+const ARTIFACT_IMAGE_RENDER_PREFIX = "/__anet_one_artifact_image__/";
 const FENCE_PATTERN = /^( {0,3})(`{3,}|~{3,})(.*)$/u;
 const ARTIFACT_IMAGE_PATTERN =
-  /!\[[^\]\n]*\]\(\s*(?:<)?(anet-artifact:\/\/[^\s)>]+)(?:>)?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gu;
+  /!\[[^\]\n]*\]\(\s*(?:<)?(anet-one-artifact:\/\/[^\s)>]+)(?:>)?(?:\s+(?:"[^"]*"|'[^']*'|\([^)]*\)))?\s*\)/gu;
 
 function mapOutsideMarkdownFences(markdown: string, transform: (line: string) => string): string {
   let activeMarker: "`" | "~" | null = null;
@@ -51,7 +51,7 @@ export function decodeMarkdownArtifactImageSource(source: string): string | null
   if (!source.startsWith(ARTIFACT_IMAGE_RENDER_PREFIX)) return null;
   try {
     const ref = decodeURIComponent(source.slice(ARTIFACT_IMAGE_RENDER_PREFIX.length));
-    return ref.startsWith("anet-artifact://") ? ref : null;
+    return ref.startsWith("anet-one-artifact://") ? ref : null;
   } catch {
     return null;
   }

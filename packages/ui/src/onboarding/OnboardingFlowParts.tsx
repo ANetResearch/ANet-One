@@ -1,4 +1,4 @@
-import { CheckIcon, FolderIcon, Loader2Icon } from "lucide-react";
+import { CheckIcon, FolderIcon, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Progress } from "@/components/ui/progress.js";
 import {
@@ -8,7 +8,7 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type {
   ClaudeMigrationRange,
   useClaudeSessionMigration,
@@ -75,7 +75,7 @@ export function OnboardingSessionsStep(props: {
   onSelectAll: () => void;
   onClearSelection: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const selectedCount = props.selectedWorkspacePaths.length;
   const totalCount = props.workspaceCandidates.length;
   const allSelected = totalCount > 0 && selectedCount === totalCount;
@@ -134,7 +134,7 @@ export function OnboardingSessionsStep(props: {
             void props.migration.scan();
           }}
         >
-          {props.migration.isScanning ? <Loader2Icon className="size-4 animate-spin" /> : null}
+          {props.migration.isScanning ? <LoaderCircle className="size-4 animate-spin" /> : null}
           {intl.formatMessage({ id: "settings.migration.scan" })}
         </Button>
       </div>
@@ -225,7 +225,7 @@ export function OnboardingSessionsStep(props: {
 export function OnboardingAgentSettingsStep(props: {
   settingsSync: ReturnType<typeof useSettingsSync>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   const { discovery, loading, error } = props.settingsSync.state;
 
@@ -243,7 +243,7 @@ export function OnboardingAgentSettingsStep(props: {
           />
         ) : loading ? (
           <div className="flex items-center justify-center gap-2 py-8 text-ui-base text-foreground-subtle">
-            <Loader2Icon className="size-4 animate-spin" />
+            <LoaderCircle className="size-4 animate-spin" />
             <span>{intl.formatMessage({ id: "common.loading" })}</span>
           </div>
         ) : error ? (
@@ -278,7 +278,7 @@ export function OnboardingMigrationStep(props: {
   overallProgress: number;
   finishExecution: FinishExecutionState;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <div className="flex h-full min-h-0 flex-col justify-center">
@@ -296,7 +296,7 @@ export function OnboardingMigrationStep(props: {
         </div>
 
         <div className="flex gap-3">
-          <Loader2Icon className="size-5 animate-spin" />
+          <LoaderCircle className="size-5 animate-spin" />
           <div>
             <div className="text-ui-base font-medium text-foreground">
               {intl.formatMessage(
@@ -324,7 +324,7 @@ export function OnboardingFinishStep(props: {
   /** 没有打开项目、需要项目才能导入而记为失败的设置项数。 */
   settingsWorkspaceRequiredCount: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <div className="flex h-full min-h-0 flex-col gap-8 pt-8">

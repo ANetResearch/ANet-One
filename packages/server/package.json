@@ -1,5 +1,5 @@
 {
-  "name": "@anet/server",
+  "name": "@anet-one/server",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,23 +11,24 @@
     "./source-server/*.js": "./src/source-server/*.ts"
   },
   "scripts": {
-    "dev": "tsup --watch --onSuccess 'node dist/entry-http.js'",
+    "dev": "node ../../scripts/build-windows-runtime-host.mjs --if-windows --ensure && tsup --watch --onSuccess 'node dist/entry-http.js'",
     "build": "tsup && pnpm run build:remote",
     "build:remote": "tsx build-remote.ts",
     "lint": "oxlint",
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@anet/client": "workspace:*",
-    "@anet/rpc": "workspace:*",
-    "@anet/services": "workspace:*",
-    "@anet/shared": "workspace:*",
     "@hono/node-server": "^1.19.11",
     "@hono/node-ws": "^1.3.0",
     "@lydell/node-pty-darwin-arm64": "1.2.0-beta.10",
     "@lydell/node-pty-darwin-x64": "1.2.0-beta.10",
     "@lydell/node-pty-linux-arm64": "1.2.0-beta.10",
     "@lydell/node-pty-linux-x64": "1.2.0-beta.10",
+    "@napi-rs/keyring": "2.1.2",
+    "@anet-one/client": "workspace:*",
+    "@anet-one/rpc": "workspace:*",
+    "@anet-one/services": "workspace:*",
+    "@anet-one/shared": "workspace:*",
     "axios": "^1.13.6",
     "combined-stream": "^1.0.8",
     "follow-redirects": "^1.16.0",

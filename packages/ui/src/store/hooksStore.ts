@@ -1,6 +1,6 @@
 import { create } from "zustand";
-import type { Hook, HookConfig } from "@anet/shared";
-import type { IHooksService } from "@anet/services";
+import type { Hook, HookConfig } from "@anet-one/shared";
+import type { IHooksService } from "@anet-one/services";
 import { getWorkspaceKey } from "@/lib/workspaceKey.js";
 
 interface HooksStoreState {
@@ -44,12 +44,16 @@ type StoreGet = () => HooksStoreState;
 
 const inflightLoads = new Map<string, Promise<void>>();
 
-function getHooksCacheKey(
+export function getHooksCacheKey(
   workspacePath: string,
   workspaceIdentity?: string | null,
   authorityKey?: string | null,
 ): string {
-  const targetKey = getWorkspaceKey(workspacePath, workspaceIdentity);
+  const workspaceKey = getWorkspaceKey(workspacePath, workspaceIdentity);
+  // 受管 worktree 审核时 identity 是项目 key、发现路径是 worktree（D23）。只用 key 会让
+  // 项目与 worktree 两份投影共用缓存和 in-flight 去重，切换后读到另一份；路径不同就并入 key。
+  const targetKey =
+    workspaceKey === workspacePath ? workspaceKey : `${workspaceKey}\0${workspacePath}`;
   return authorityKey?.trim() ? `${authorityKey.trim()}\0${targetKey}` : targetKey;
 }
 
@@ -65,26 +69,26 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function buildANetHookLocation(
+function buildANetOneHookLocation(
   workspacePath: string,
   storageLevel: "user" | "project" = "user",
 ): Hook["location"] {
   return storageLevel === "project"
     ? {
-        source: "anet",
+        source: "anetone",
         scope: "project",
         directoryPath: "",
         projectPath: workspacePath,
       }
     : {
-        source: "anet",
+        source: "anetone",
         scope: "user",
         directoryPath: "",
       };
 }
 
 function isEditableHook(hook: Hook): boolean {
-  return hook.editable ?? (!hook.location || hook.location.source === "anet");
+  return hook.editable ?? (!hook.location || hook.location.source === "anetone");
 }
 
 function hookFromConfig(config: HookConfig, workspacePath: string): Hook {
@@ -101,7 +105,7 @@ function hookFromConfig(config: HookConfig, workspacePath: string): Hook {
     timeout: config.timeout ?? 60,
     enabled: config.enabled ?? true,
     custom: config.custom,
-    location: buildANetHookLocation(workspacePath, config.storageLevel),
+    location: buildANetOneHookLocation(workspacePath, config.storageLevel),
   };
 }
 
@@ -313,12 +317,12 @@ export const useHooksStore = create<HooksStoreState>((set, get) => ({
     const { hooks, workspacePath } = get();
     if (!workspacePath) throw new Error("No workspace path set");
     const source = hooks.find((hook) => hook.id === id);
-    if (!source || source.location?.source === "anet") throw new Error("Hook is not importable");
+    if (!source || source.location?.source === "anetone") throw new Error("Hook is not importable");
     const imported: Hook = {
       ...source,
       id: `hook-${crypto.randomUUID()}`,
       enabled: true,
-      location: buildANetHookLocation(workspacePath, source.location?.scope ?? "user"),
+      location: buildANetOneHookLocation(workspacePath, source.location?.scope ?? "user"),
     };
     await applyHookMutation(get, set, hooksService, [...hooks, imported], id);
   },

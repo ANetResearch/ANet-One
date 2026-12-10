@@ -6,9 +6,9 @@ import {
   ProviderApiConfig,
   ProviderConfig,
   type ProviderApiType,
-} from "@anet/provider";
-import { NodePersonalProviderConfigRepository } from "@anet/provider-node";
-import type { ModelSelection } from "@anet/shared/model-selection";
+} from "@anet-one/provider";
+import { NodePersonalProviderConfigRepository } from "@anet-one/provider-node";
+import type { ModelSelection } from "@anet-one/shared/model-selection";
 
 const DEFAULT_CONTEXT_WINDOW = 200_000;
 const DEFAULT_MAX_OUTPUT_TOKENS = 32_000;
@@ -59,6 +59,8 @@ export interface PersonalProviderConfigSeed {
   readonly label: string;
   readonly models: readonly PersonalModelConfigSeed[];
   readonly visibility?: "visible" | "hidden";
+  /** 模拟用户从 Built-in 模板创建的 Provider；模型成员与默认访问方式由模板提供。 */
+  readonly templateId?: string;
 }
 
 /**
@@ -70,17 +72,9 @@ export async function seedPersonalProviderConfig(
   file: string,
   provider: PersonalProviderConfigSeed,
 ) {
-  // 固定 account:* Provider 的 Access 由 ANet Built-in Config 所有；测试只需把
-  // endpoint/model 事实切到 replay，不得在 Personal Config 再写 ApiKey Access，
-  // 否则正式 schema 会拒绝“个人层覆盖计划 Access”的非法组合。
-  const access = provider.id.startsWith("account:")
-    ? undefined
-    : new ApiKeyAccessConfig({
-        apiKey: provider.apiKey,
-      });
   const providerConfig = new ProviderConfig({
     group: "standard-personal",
-    access,
+    access: new ApiKeyAccessConfig({ apiKey: provider.apiKey }),
     api: new ProviderApiConfig({
       type: provider.apiFormat,
       baseUrl: provider.baseURL,
@@ -98,6 +92,7 @@ export async function seedPersonalProviderConfig(
       ...current,
       providers: current.providers.setRule({
         providerId: provider.id,
+        ...(provider.templateId ? { templateId: provider.templateId } : {}),
         providerName: provider.label,
         config: providerConfig,
       }),
@@ -161,5 +156,9 @@ function maxOutputTokensMap(apiFormat: ProviderApiType): string {
       return '{"max_completion_tokens":maxOutputTokens}';
     case "openai-responses":
       return '{"max_output_tokens":maxOutputTokens}';
+    case "google-interactions":
+      return '{"generation_config":{"max_output_tokens":maxOutputTokens}}';
+    case "google-generative-ai":
+      return '{"generationConfig":{"maxOutputTokens":maxOutputTokens}}';
   }
 }

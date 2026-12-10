@@ -7,60 +7,70 @@ import tailwindcss from "@tailwindcss/vite";
 import { pdfJsCMapsPlugin } from "../ui/vite/pdfJsCMapsPlugin.js";
 import { thirdPartyNoticesVitePlugin } from "../../scripts/third-party-notices.mjs";
 import { resolveRemoteFrontendVersion } from "./vite/remoteFrontendVersion.mjs";
-// Bugfix: Vite 配置在 Node 加载期执行，不能导入 @anet/shared 根入口。
+// Bugfix: Vite 配置在 Node 加载期执行，不能导入 @anet-one/shared 根入口。
 // 根入口包含 NodeNext 风格的源码 re-export，Node 会按真实文件查找 .js 并在 bootstrap 阶段失败。
-import { resolveRuntimeANetEndpointOrigin } from "@anet/shared/anetEndpoint";
+import { resolveRuntimeANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
+import { resolveANetOneProductServices } from "@anet-one/shared/anetOneProduct";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = resolve(HERE, "../..");
-const { version, anetCompatibility } = JSON.parse(
+const { version, anetOneCompatibility } = JSON.parse(
   readFileSync(resolve(REPO_ROOT, "package.json"), "utf-8"),
-) as { version: string; anetCompatibility?: { minCompatibleVersion?: string } };
-const minCompatibleVersion = anetCompatibility?.minCompatibleVersion ?? version;
+) as { version: string; anetOneCompatibility?: { minCompatibleVersion?: string } };
+const minCompatibleVersion = anetOneCompatibility?.minCompatibleVersion ?? version;
 
-function resolveANetEnv(value: string | undefined): "test" | "production" {
+function resolveANetOneEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
 export default defineConfig(({ mode }) => {
-  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ANET_ENV。
+  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ANET_ONE_ENV。
   // 启动脚本通过 process.env 显式选择 test/production；它必须优先于 .env 文件，
   // 否则 share:test 可能被 mode 的旧配置误解析到错误 endpoint。
   const env = { ...loadEnv(mode, REPO_ROOT, ""), ...process.env };
-  const anetEnv = resolveANetEnv(env.ANET_ENV);
+  const anetOneEnv = resolveANetOneEnv(env.ANET_ONE_ENV);
   const endpointEnv = {
     ...env,
-    ANET_ENV: anetEnv,
+    ANET_ONE_ENV: anetOneEnv,
   };
-  const anetEndpointOrigin = resolveRuntimeANetEndpointOrigin(endpointEnv);
+  const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(endpointEnv);
+  // 在线服务地址（产品配置），缺省为空。分享 API 源或中继地址为空时，与页面同源部署。
+  const productServices = resolveANetOneProductServices(env);
 
   return {
     plugins: [pdfJsCMapsPlugin(), react(), tailwindcss(), thirdPartyNoticesVitePlugin()],
     resolve: {
-      alias: {
+      alias: [
         // 修复 UI 组件库中的 @ 别名解析失败。
         // 问题原因：packages/ui 的源码直接被 web 应用交给 Vite 打包，但 web 自己没声明 @ -> packages/ui/src，
         // 所以像 "@/components/lib/utils" 这类导入会在运行时构建阶段报找不到模块。
         // 这里把别名补到消费方 Vite 配置里，保持现有组件源码不动，影响面最小。
-        "@": resolve(__dirname, "../ui/src"),
+        { find: "@", replacement: resolve(__dirname, "../ui/src") },
         // Recharts 依赖 d3-shape@3.x，后者需要 d3-path 的 Path 导出。
         // hoisted node_modules 可能把 d3-shape 旁边的旧 d3-path@1.x 暴露给 Vite 预构建，
         // 导致桌面/Web dev 都在依赖优化阶段失败；显式指向根部 3.x 入口以固定解析边界。
-        "d3-path": resolve(__dirname, "../../node_modules/d3-path/src/index.js"),
-      },
+        {
+          find: "d3-path",
+          replacement: resolve(__dirname, "../../node_modules/d3-path/src/index.js"),
+        },
+        // Bugfix：pdf.js 默认构建在主线程和 Worker 里直接调用 URL.parse（Chrome 126）与
+        // Promise.withResolvers（Chrome 119）。Chrome/Edge 111–125 打开字符串 URL 的 PDF 时，
+        // getUrlProp() 抛 TypeError，会话区域崩溃；Worker 是独立全局，main.tsx 的 polyfill 进不去。
+        // 只在 Web 换成同版本 legacy 构建，它的主线程与 Worker 文件各自带 core-js polyfill。
+        // 必须用正则精确匹配：字符串键按前缀匹配，会把 worker 子路径也改写错。
+        { find: /^pdfjs-dist$/, replacement: "pdfjs-dist/legacy/build/pdf.mjs" },
+        {
+          find: /^pdfjs-dist\/build\/pdf\.worker\.min\.mjs(?=$|\?)/,
+          replacement: "pdfjs-dist/legacy/build/pdf.worker.min.mjs",
+        },
+      ],
     },
     server: {
       port: 5173,
       proxy: {
-        // Web 登录本地调试时，OAuth token 交换必须先命中线上同源接口。
-        // 该专用代理放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
-        "/api/v1/oauth/token": {
-          target: anetEndpointOrigin,
-          changeOrigin: true,
-          secure: true,
-        },
+        // 中继接口放在 `/api` 通配代理之前，避免被转发到本地 server 导致 404。
         "/api/v1/remote": {
-          target: anetEndpointOrigin,
+          target: anetOneEndpointOrigin,
           changeOrigin: true,
           secure: true,
           ws: true,
@@ -74,6 +84,9 @@ export default defineConfig(({ mode }) => {
       // 修复：在依赖预构建阶段显式加入 react 相关入口，避免 rolldown 解析 `react/jsx-runtime`
       // / `react/jsx-dev-runtime` 时返回无后缀路径导致的加载失败（UNLOADABLE_DEPENDENCY）。
       include: ["react", "react-dom", "react/jsx-runtime", "react/jsx-dev-runtime"],
+      // pdfjs-dist 是纯 ESM，不需要预构建。上面的 alias 让 dev 依赖扫描把带 ?url 的 worker
+      // 当成依赖预构建并崩溃，pdf-viewer 动态导入随之 504；排除后直接按源文件提供。
+      exclude: ["pdfjs-dist"],
     },
     worker: {
       rollupOptions: {
@@ -84,15 +97,25 @@ export default defineConfig(({ mode }) => {
       },
     },
     define: {
-      __ANET_VERSION__: JSON.stringify(
+      __ANET_ONE_VERSION__: JSON.stringify(
         resolveRemoteFrontendVersion(version, process.env.WEB_REMOTE_FRONTEND_VERSION),
       ),
-      __ANET_MIN_COMPATIBLE_VERSION__: JSON.stringify(minCompatibleVersion),
-      __ANET_COMMIT__: JSON.stringify(env.ANET_COMMIT || "unknown"),
-      __ANET_ENV__: JSON.stringify(anetEnv),
-      "import.meta.env.VITE_ANET_BASE_URL": JSON.stringify(anetEndpointOrigin),
-      // 兼容旧 Web runtime 读取名；新代码统一读 VITE_ANET_BASE_URL。
-      "import.meta.env.VITE_ANET_ENDPOINT_ORIGIN": JSON.stringify(anetEndpointOrigin),
+      __ANET_ONE_MIN_COMPATIBLE_VERSION__: JSON.stringify(minCompatibleVersion),
+      __ANET_ONE_COMMIT__: JSON.stringify(env.ANET_ONE_COMMIT || "unknown"),
+      __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(anetOneEndpointOrigin),
+      // 兼容旧 Web runtime 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
+      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
+      // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
+      "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
+        productServices.feedbackFormUrl,
+      ),
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
+        productServices.shareServiceOrigin,
+      ),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
+        productServices.remoteRelayWsUrl,
+      ),
     },
     build: {
       // 生产不在浏览器产物暴露 sourceMappingURL，避免客户端侧还原业务源码。

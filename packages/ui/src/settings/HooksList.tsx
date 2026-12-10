@@ -1,10 +1,10 @@
 import type { ReactNode } from "react";
-import { Anchor, Download, ShieldCheck } from "lucide-react";
-import type { Hook, PluginHookDetail, PluginScope } from "@anet/shared";
+import { Anchor, CircleAlert, Download, ShieldCheck } from "lucide-react";
+import type { Hook, PluginHookDetail, PluginScope } from "@anet-one/shared";
 import { Badge } from "@/components/ui/badge.js";
 import { Button } from "@/components/ui/button.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { PluginInstallEmptyState } from "@/settings/PluginInstallEmptyState.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
@@ -46,9 +46,7 @@ export function groupHookSections(
     const key = hook.pluginId || hook.pluginName.trim().toLocaleLowerCase();
     pluginGroups.set(key, [...(pluginGroups.get(key) ?? []), hook]);
   }
-  for (const [, hooks] of [...pluginGroups.entries()].sort(([left], [right]) =>
-    left.localeCompare(right),
-  )) {
+  for (const [, hooks] of [...pluginGroups.entries()].sort(([left], [right]) => left.localeCompare(right))) {
     sections.push({
       kind: "plugin",
       pluginId: hooks[0]?.pluginId ?? "",
@@ -103,7 +101,7 @@ export function HooksList({
   installedEmptyTitle?: string;
   showInstalledSection?: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const groupedSections = groupHookSections(editableHooks, compatibilityHooks, pluginHooks);
   const sections: HookSection[] =
     showInstalledSection && editableHooks.length === 0
@@ -162,11 +160,7 @@ export function HooksList({
                           onTrust={onTrust}
                         />
                       ) : (
-                        <CompatibilityHookRow
-                          hook={hook}
-                          busy={operatingHookId === hook.id}
-                          onImport={onImport}
-                        />
+                        <CompatibilityHookRow hook={hook} busy={operatingHookId === hook.id} onImport={onImport} />
                       )}
                     </div>
                   ))}
@@ -214,9 +208,7 @@ function HookItemFrame({
       )}
       <div className="min-w-0">{children}</div>
       {actions ? (
-        <div className="col-start-2 flex shrink-0 items-center justify-end gap-2 sm:col-start-auto">
-          {actions}
-        </div>
+        <div className="col-start-2 flex shrink-0 items-center justify-end gap-2 sm:col-start-auto">{actions}</div>
       ) : null}
     </div>
   );
@@ -258,30 +250,32 @@ function ConfiguredHookRow({
   onEdit: (hook: Hook) => void;
   onTrust?: (hook: Hook) => Promise<void>;
   onToggle: (hook: Hook, enabled: boolean) => Promise<void>;
-  /** 上游/祖先 anet.json 的只读工作区 Hook：不可编辑、不可 toggle，但仍可逐条 Trust。 */
+  /** 上游/祖先 anet-one.json 的只读工作区 Hook：不可编辑、不可 toggle，但仍可逐条 Trust。 */
   readOnly?: boolean;
   requiresTrust: boolean;
   trustActionAvailable: boolean;
   trusting: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <HookItemFrame
       testId="configured-hook-row"
       onEdit={busy || readOnly ? undefined : () => onEdit(hook)}
       actions={
         <>
-          {requiresTrust && onTrust ? (
+          {/* workspace-hook-trust（D24）：入口脚本不存在或无法读取时没有可审核的内容，
+              不提供信任按钮，只说明原因；Switch 仍按未信任锁定关闭。 */}
+          {hook.workspaceHook?.scriptUnavailable ? (
+            <Badge variant="secondary" className="text-foreground-subtle">
+              {intl.formatMessage({ id: "settings.hooks.review.scriptUnavailable" })}
+            </Badge>
+          ) : requiresTrust && onTrust ? (
             <Button
               type="button"
               variant="outline"
               size="sm"
               disabled={busy || trusting || !trustActionAvailable}
-              title={
-                trustActionAvailable
-                  ? undefined
-                  : intl.formatMessage({ id: "settings.hooks.review.unavailable" })
-              }
+              title={trustActionAvailable ? undefined : intl.formatMessage({ id: "settings.hooks.review.unavailable" })}
               onClick={(event) => {
                 event.stopPropagation();
                 void onTrust(hook);
@@ -293,7 +287,7 @@ function ConfiguredHookRow({
           ) : null}
           {/* workspace-hook-trust：未通过信任审核的工作区 Hook 禁止直接启用，
               Switch 强制关闭并禁用，引导用户先完成 Trust 审核流程。
-              只读行（上游 anet.json）的 Switch 始终禁用：信任后展示真实配置状态，
+              只读行（上游 anet-one.json）的 Switch 始终禁用：信任后展示真实配置状态，
               但启用/禁用必须去源文件改，Settings 不提供写入口。 */}
           <Switch
             checked={requiresTrust ? false : hook.enabled}
@@ -305,6 +299,19 @@ function ConfiguredHookRow({
       }
     >
       <HookContent event={hook.event} command={[hook.command, ...(hook.args ?? [])].join(" ")} />
+      {/* ZP-20261110-06 复测：识别不到入口脚本时信任只覆盖声明文本，脚本被替换不会要求重新信任；
+          信任前后都提示，让用户授权时看得到这个差异（spec §12.9 未绑定提示）。 */}
+      {hook.workspaceHook?.scriptUnbound ? (
+        <p
+          data-testid="workspace-hook-unbound-notice"
+          className="mt-1 flex items-start gap-1.5 text-ui-sm text-foreground-subtle"
+        >
+          <CircleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden="true" />
+          <span className="min-w-0 break-words">
+            {intl.formatMessage({ id: "settings.hooks.review.scriptUnbound" })}
+          </span>
+        </p>
+      ) : null}
     </HookItemFrame>
   );
 }
@@ -318,7 +325,7 @@ function CompatibilityHookRow({
   hook: Hook;
   onImport: (hook: Hook) => Promise<void>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <HookItemFrame
       actions={
@@ -334,7 +341,7 @@ function CompatibilityHookRow({
 }
 
 function PluginHookItem({ hook }: { hook: PluginHookRow }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <HookItemFrame testId="plugin-hook-row" pluginIconItem={hook.pluginIconItem}>
       <HookContent

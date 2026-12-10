@@ -1,7 +1,7 @@
 import { Duplex } from "node:stream";
 import { StringDecoder } from "node:string_decoder";
-import { isPublicANetErrorCode, type PublicANetErrorCode } from "@anet/shared";
-import type { StdioStream } from "@anet/server/remote/backend.js";
+import { isPublicANetOneErrorCode, type PublicANetOneErrorCode } from "@anet-one/shared";
+import type { StdioStream } from "@anet-one/server/remote/backend.js";
 
 export interface RemoteExecResult {
   exitCode: number;
@@ -50,10 +50,10 @@ export function readStructuredCommandError(value: string): string | null {
 }
 
 /** 读取 Server CLI --json 失败结果里的公开错误码；没有或不是公开码时返回 null。 */
-export function readStructuredCommandCode(value: string): PublicANetErrorCode | null {
+export function readStructuredCommandCode(value: string): PublicANetOneErrorCode | null {
   try {
     const code = readLastJsonLine(value).code;
-    return isPublicANetErrorCode(code) ? code : null;
+    return isPublicANetOneErrorCode(code) ? code : null;
   } catch {
     return null;
   }
@@ -71,7 +71,7 @@ export function readUniqueVersion(value: string): string | undefined {
     if (version) versions.add(version);
   }
   const labelled = new RegExp(
-    `\\b(?:anet|source[ -]server)\\b[^\\n]*?\\bversion\\s*[:=]?\\s*v?${semver}\\b`,
+    `\\b(?:anet-one|source[ -]server)\\b[^\\n]*?\\bversion\\s*[:=]?\\s*v?${semver}\\b`,
     "giu",
   );
   for (const match of value.matchAll(labelled)) {
@@ -90,10 +90,7 @@ function waitForClose(stream: StdioStream): Promise<number> {
   });
 }
 
-async function readText(
-  stream: NodeJS.ReadableStream,
-  onLine?: (line: string) => void,
-): Promise<string> {
+async function readText(stream: NodeJS.ReadableStream, onLine?: (line: string) => void): Promise<string> {
   const chunks: Buffer[] = [];
   const decoder = new StringDecoder("utf8");
   let pending = "";
@@ -113,10 +110,7 @@ async function readText(
   return Buffer.concat(chunks).toString("utf8");
 }
 
-export async function collectCommand(
-  stream: StdioStream,
-  onStdoutLine?: (line: string) => void,
-): Promise<RemoteExecResult> {
+export async function collectCommand(stream: StdioStream, onStdoutLine?: (line: string) => void): Promise<RemoteExecResult> {
   const [stdout, stderr, exitCode] = await Promise.all([
     readText(stream.stdout, onStdoutLine),
     readText(stream.stderr),

@@ -1,5 +1,5 @@
 {
-  "name": "@anet/provider-node",
+  "name": "@anet-one/provider-node",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,13 +11,13 @@
     "lint": "oxlint"
   },
   "dependencies": {
-    "@anet/provider": "workspace:*",
-    "@anet/shared": "workspace:*",
+    "@anet-one/provider": "workspace:*",
+    "@anet-one/shared": "workspace:*",
     "zod": "4.6.5"
   },
   "devDependencies": {
-    "@anet/model-option-map": "workspace:*",
     "@types/node": "^25.5.0",
+    "@anet-one/model-option-map": "workspace:*",
     "typescript": "^6.0.2"
   }
 }

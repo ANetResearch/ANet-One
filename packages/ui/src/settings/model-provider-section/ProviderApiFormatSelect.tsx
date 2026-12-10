@@ -1,4 +1,4 @@
-import type { ProviderApiType } from "@anet/provider";
+import type { ProviderApiType } from "@anet-one/provider";
 import {
   Select,
   SelectContent,
@@ -6,29 +6,35 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   TID_MODEL_PROVIDER_API_FORMAT_ITEM,
   TID_MODEL_PROVIDER_API_FORMAT_TRIGGER,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 
 export const PROVIDER_CONNECTION_API_FORMATS: readonly ProviderApiType[] = [
   "anthropic-messages",
   "openai-chat-completions",
   "openai-responses",
+  "google-interactions",
+  "google-generative-ai",
 ];
 
 const PROVIDER_CONNECTION_API_FORMAT_PATHS: Record<ProviderApiType, string> = {
   "anthropic-messages": "/v1/messages",
   "openai-chat-completions": "/chat/completions",
   "openai-responses": "/responses",
+  "google-interactions": "/interactions",
+  "google-generative-ai": "/models/{model}:streamGenerateContent",
 };
 
 const PROVIDER_CONNECTION_API_FORMAT_TITLE_IDS: Record<ProviderApiType, string> = {
   "anthropic-messages": "settings.modelProvider.apiFormat.title.anthropicMessages",
   "openai-chat-completions": "settings.modelProvider.apiFormat.title.chatCompletions",
   "openai-responses": "settings.modelProvider.apiFormat.title.responses",
+  "google-interactions": "settings.modelProvider.apiFormat.title.googleInteractions",
+  "google-generative-ai": "settings.modelProvider.apiFormat.title.googleGenerateContent",
 };
 
 export function resolveProviderConnectionApiFormatOptions(): ProviderApiType[] {
@@ -56,7 +62,7 @@ export function ProviderApiFormatSelect({
   value: ProviderApiType;
   onChange: (value: ProviderApiType) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <Select value={value} onValueChange={(nextValue) => onChange(nextValue as ProviderApiType)}>

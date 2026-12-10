@@ -3,8 +3,8 @@ import type {
   GitDiffResult,
   GitFileChange,
   Locale,
-  ANetWorkspaceGenerateTextParams,
-} from "@anet/shared";
+  ANetOneWorkspaceGenerateTextParams,
+} from "@anet-one/shared";
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
 
 const MAX_PROMPT_FILES = 20;
@@ -24,17 +24,17 @@ export interface GitCommitMessageCurrentModelProvider {
   readCurrentModel(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-  }): Promise<ANetWorkspaceGenerateTextParams["selection"] | null>;
+  }): Promise<ANetOneWorkspaceGenerateTextParams["selection"] | null>;
 }
 
 export interface GitCommitMessageTextGenerator {
   generateText(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    selection: ANetWorkspaceGenerateTextParams["selection"];
+    selection: ANetOneWorkspaceGenerateTextParams["selection"];
     prompt: string;
     querySource: string;
-  }): Promise<{ text: string; selection: ANetWorkspaceGenerateTextParams["selection"] }>;
+  }): Promise<{ text: string; selection: ANetOneWorkspaceGenerateTextParams["selection"] }>;
 }
 
 export interface GitCommitMessageGeneratorOptions {
@@ -120,7 +120,7 @@ export class GitCommitMessageGenerator {
   private async resolveCurrentModel(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-  }): Promise<ANetWorkspaceGenerateTextParams["selection"]> {
+  }): Promise<ANetOneWorkspaceGenerateTextParams["selection"]> {
     const currentModel = await this.options.currentModelProvider.readCurrentModel({
       workspacePath: params.workspacePath,
       workspaceIdentity: params.workspaceIdentity,
@@ -147,7 +147,7 @@ export class GitCommitMessageGenerator {
   private async complete(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    selection: ANetWorkspaceGenerateTextParams["selection"];
+    selection: ANetOneWorkspaceGenerateTextParams["selection"];
     prompt: string;
   }): Promise<string> {
     try {

@@ -4,9 +4,9 @@ import {
   TID_WORKFLOW_DETAIL_RUN,
   TID_WORKFLOW_ACTION_DELETE,
   TID_WORKFLOW_ACTION_MOVE,
-  type ANetSavedWorkflowEntry,
-} from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+  type ANetOneSavedWorkflowEntry,
+} from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import {
   DropdownMenu,
@@ -15,7 +15,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   AutomationMoreHorizontalIcon,
   AutomationRunNowIcon,
@@ -27,7 +27,7 @@ interface SavedWorkflowDetailHeaderProps {
   /** 标题旁的归属小标：项目名，全局档为「全局」。 */
   projectLabel: string;
   description: string;
-  entry: ANetSavedWorkflowEntry | undefined;
+  entry: ANetOneSavedWorkflowEntry | undefined;
   busy: boolean;
   onRun: () => void;
   onRevise: () => void;
@@ -52,7 +52,7 @@ export function SavedWorkflowDetailHeader({
   onMove,
   onDelete,
 }: SavedWorkflowDetailHeaderProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <div className="flex items-start justify-between gap-4">
       <div className="flex min-w-0 flex-col gap-1.5">

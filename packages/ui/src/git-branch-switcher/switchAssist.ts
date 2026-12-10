@@ -1,5 +1,5 @@
-import type { IGitService } from "@anet/services";
-import type { GitBranchMutationIssue, GitBranchMutationResult, GitIdentity } from "@anet/shared";
+import type { IGitService } from "@anet-one/services";
+import type { GitBranchMutationIssue, GitBranchMutationResult, GitIdentity } from "@anet-one/shared";
 import {
   buildGitBranchCommitPreviewFiles,
   getPrimaryGitBranchIssue,

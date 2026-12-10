@@ -1,5 +1,3 @@
-import { PROVIDER_FAMILY_SPECS } from "@/lib/modelProviderFamilies.js";
-
 /**
  * transcript 和 custom provider 的安全 code/message 证据集中在这里判定：
  * 低基数 allowlist，每条规则原子返回同一份证据决定的 source/reason。
@@ -8,14 +6,6 @@ export interface TelemetryEvidenceAttribution {
   errorSource: "provider" | "runtime" | "network";
   failureReason: string;
 }
-
-// 业务码词表只对已注册 provider family 的 Start / 个人 Coding Plan 有意义。
-const PROVIDER_BUSINESS_CODE_PROVIDER_IDS: ReadonlySet<string> = new Set(
-  PROVIDER_FAMILY_SPECS.flatMap((spec) => [
-    spec.individualCodingPlanProviderId,
-    spec.startPlanProviderId,
-  ]),
-);
 
 const PROVIDER_CODE_FAILURE_REASONS: Readonly<Record<string, string>> = {
   "1005": "quota_exhausted",
@@ -171,20 +161,6 @@ export function resolveKnownProviderCodeFailureReason(
   return PROVIDER_CODE_FAILURE_REASONS[code?.trim() ?? ""];
 }
 
-export function resolveTrustedProviderCodeFailureReason(params: {
-  providerId: string | undefined;
-  providerErrorCode: string | undefined;
-  errorCode: string | undefined;
-}): string | undefined {
-  const providerId = params.providerId?.trim();
-  if (!providerId || !PROVIDER_BUSINESS_CODE_PROVIDER_IDS.has(providerId)) {
-    return undefined;
-  }
-  return resolveKnownProviderCodeFailureReason(
-    params.providerErrorCode?.trim() || params.errorCode?.trim(),
-  );
-}
-
 export function isGenericProviderInvalidRequestCode(code: string): boolean {
   return GENERIC_PROVIDER_INVALID_REQUEST_CODES.has(code.trim().toUpperCase());
 }
@@ -210,9 +186,6 @@ export function isQuotaMessage(message: string): boolean {
 export function resolveControlledUnknownMessageAttribution(
   message: string,
 ): TelemetryEvidenceAttribution | undefined {
-  if (/off-peak-ticket-expired/iu.test(message)) {
-    return { errorSource: "runtime", failureReason: "offpeak_ticket_expired" };
-  }
   if (
     /cannot connect to api:.*(?:self-signed certificate|ssl routines:.*key_usage_bit_incorrect)/iu.test(
       message,

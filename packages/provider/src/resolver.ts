@@ -1,18 +1,15 @@
 /* oxlint-disable eslint(max-lines) -- Resolver 同时产出 Settings 分层结果与唯一 Registry 完整类型证明。 */
 import type { z } from "zod";
-import type { completeModelConfigDataSchema } from "@anet/shared/model-config";
-import {
-  type completeApiKeyAccessDataSchema,
-  type completeProviderAccountAccessDataSchema,
-  type completeProviderConfigDataSchema,
-  isProviderFamilyGroup,
+import type { completeModelConfigDataSchema } from "@anet-one/shared/model-config";
+import type {
+  completeApiKeyAccessDataSchema,
+  completeProviderConfigDataSchema,
 } from "./config/provider-data-schema.js";
 import type { ConfigValidationIssue } from "./config-overlay.js";
 import {
   type ApiKeyAccessConfig,
   ModelConfig,
   ModelConfigRules,
-  type ProviderAccountAccessConfig,
   type ModelId,
   ProviderConfig,
   type ProviderConfigRule,
@@ -21,14 +18,9 @@ import {
   type ProviderId,
 } from "./config/index.js";
 import { resolveOwnedOrder } from "./owned-order.js";
-import type { AccountProviderStates } from "./account-provider-state.js";
 
-export type RegistryProviderAccountAccessConfig = ProviderAccountAccessConfig &
-  z.infer<typeof completeProviderAccountAccessDataSchema>;
-
-export type RegistryProviderAccessConfig =
-  | (ApiKeyAccessConfig & z.infer<typeof completeApiKeyAccessDataSchema>)
-  | RegistryProviderAccountAccessConfig;
+export type RegistryProviderAccessConfig = ApiKeyAccessConfig &
+  z.infer<typeof completeApiKeyAccessDataSchema>;
 
 export type RegistryProviderConfig = ProviderConfig &
   z.infer<typeof completeProviderConfigDataSchema> & {
@@ -43,21 +35,13 @@ export function serializeRegistryProviderConfig(
   return {
     group: config.group,
     ...(config.logo === undefined ? {} : { logo: config.logo }),
-    access:
-      config.access.type !== "provider-account"
-        ? {
-            type: config.access.type,
-            apiKey: config.access.apiKey,
-            ...(config.access.apiKeyManagementUrl === undefined
-              ? {}
-              : { apiKeyManagementUrl: config.access.apiKeyManagementUrl }),
-          }
-        : {
-            type: config.access.type,
-            accountType: config.access.accountType,
-            mode: config.access.mode,
-            entitled: config.access.entitled,
-          },
+    access: {
+      type: config.access.type,
+      apiKey: config.access.apiKey,
+      ...(config.access.apiKeyManagementUrl === undefined
+        ? {}
+        : { apiKeyManagementUrl: config.access.apiKeyManagementUrl }),
+    },
     api: {
       type: config.api.type,
       baseUrl: config.api.baseUrl,
@@ -127,13 +111,11 @@ export function createRegistryModelConfig(
 }
 
 export interface ProviderConfigResolverInput {
-  readonly anetBuiltinProviders: ProviderConfigMap;
-  readonly anetBuiltinProviderTemplates?: ProviderTemplateMap;
+  readonly anetOneBuiltinProviders: ProviderConfigMap;
+  readonly anetOneBuiltinProviderTemplates?: ProviderTemplateMap;
   readonly personalProviders: ProviderConfigMap;
-  readonly anetBuiltinModelRules: ModelConfigRules;
+  readonly anetOneBuiltinModelRules: ModelConfigRules;
   readonly personalModels: ModelConfigRules;
-  readonly accountProviders: ProviderConfigMap;
-  readonly accountStates?: AccountProviderStates;
   readonly personalProviderOrder?: readonly ProviderId[];
 }
 
@@ -182,20 +164,15 @@ export interface ProviderConfigResolution {
 
 export class ProviderConfigResolver {
   resolve(input: ProviderConfigResolverInput): ProviderConfigResolution {
-    const accountProviders = new ProviderConfigMap(
-      input.accountProviders
-        .entries()
-        .filter(([providerId]) => input.anetBuiltinProviders.has(providerId))
-        .map(([providerId, config]) => [providerId, config.withoutGroup()] as const),
+    const providerTemplates = input.anetOneBuiltinProviderTemplates;
+    const effectiveBuiltinProviders = input.anetOneBuiltinProviders.mapConfigs(
+      (concrete, _id, rule) => {
+        const template = rule.templateId
+          ? providerTemplates?.get(rule.templateId)?.config
+          : undefined;
+        return template ? template.overlay(concrete) : concrete;
+      },
     );
-    const concreteBuiltinProviders = input.anetBuiltinProviders.overlay(accountProviders);
-    const providerTemplates = input.anetBuiltinProviderTemplates;
-    const effectiveBuiltinProviders = concreteBuiltinProviders.mapConfigs((concrete, _id, rule) => {
-      const template = rule.templateId
-        ? providerTemplates?.get(rule.templateId)?.config
-        : undefined;
-      return template ? template.overlay(concrete) : concrete;
-    });
     const personalProviders = input.personalProviders.mapConfigs((config, providerId) =>
       effectiveBuiltinProviders.has(providerId) ? config.withoutGroup() : config,
     );
@@ -229,18 +206,17 @@ export class ProviderConfigResolver {
         return logo ? config.overlay(new ProviderConfig({ logo })) : config;
       });
     const effectiveModelRules = ModelConfigRules.composeEffective(
-      input.anetBuiltinModelRules,
+      input.anetOneBuiltinModelRules,
       input.personalModels,
     );
     const issues: ConfigValidationIssue[] = [];
     const resolvedProviders: ResolvedProvider[] = [];
     const registryProviders: Provider[] = [];
 
-    for (const providerId of resolveProviderOrder(input, effectiveProviders)) {
+    for (const providerId of resolveProviderOrder(input)) {
       const rule = effectiveProviders.getRule(providerId)!;
       const { config, providerName } = rule;
-      // 账号不再支持总禁用；旧覆盖值不能让无开关的账号永久失效，其他资格仍正常校验。
-      const enabled = config.access?.type === "provider-account" || (rule.enabled ?? true);
+      const enabled = rule.enabled ?? true;
       const providerPath = ["providers", providerId];
       const registryProviderResult = createRegistryProviderConfig(config, providerPath);
       const providerIssues: ConfigValidationIssue[] = registryProviderResult.ok
@@ -268,13 +244,7 @@ export class ProviderConfigResolver {
         personalIdsInOrder,
         config.modelOrder ?? [],
       );
-      const accessEntitled =
-        config.access?.type !== "provider-account" || config.access.entitled === true;
-      // 账号权益与当前连接是两件事。非当前账号仍保留设置展示，不向普通 Registry 发布模型。
-      // Off-Peak 不定义 current，沿用其独立调度、隐藏和鉴权规则。
-      const accountCurrent = input.accountStates?.[providerId]?.current !== false;
-      const providerExecutable =
-        enabled && accessEntitled && accountCurrent && providerIssues.length === 0;
+      const providerExecutable = enabled && providerIssues.length === 0;
       const models = orderedModelIds.map((modelId): ResolvedProviderModel => {
         const modelConfig = effectiveModelRules.resolve({
           providerId,
@@ -283,7 +253,7 @@ export class ProviderConfigResolver {
           apiType: config.api?.type,
           baseUrl: config.api?.baseUrl,
         });
-        const effectiveBuiltinConfig = input.anetBuiltinModelRules.resolve({
+        const effectiveBuiltinConfig = input.anetOneBuiltinModelRules.resolve({
           providerId,
           templateId,
           modelId,
@@ -374,25 +344,11 @@ function uniqueInOrder(modelIds: readonly ModelId[]): readonly ModelId[] {
   });
 }
 
-function resolveProviderOrder(
-  input: ProviderConfigResolverInput,
-  effectiveProviders: ProviderConfigMap,
-): readonly ProviderId[] {
-  const sourceIds = effectiveProviders.keys();
-  const familyIds = sourceIds.filter((providerId) => {
-    const group = effectiveProviders.get(providerId)?.group;
-    return group !== undefined && group !== null && isProviderFamilyGroup(group);
-  });
-  const familySet = new Set(familyIds);
-  const builtinIds = input.anetBuiltinProviders
-    .keys()
-    .filter((providerId) => !familySet.has(providerId));
+function resolveProviderOrder(input: ProviderConfigResolverInput): readonly ProviderId[] {
+  const builtinIds = input.anetOneBuiltinProviders.keys();
   const builtinSet = new Set(builtinIds);
   const personalIds = input.personalProviders
     .keys()
-    .filter((providerId) => !builtinSet.has(providerId) && !familySet.has(providerId));
-  return [
-    ...familyIds,
-    ...resolveOwnedOrder(builtinIds, personalIds, input.personalProviderOrder ?? []),
-  ];
+    .filter((providerId) => !builtinSet.has(providerId));
+  return resolveOwnedOrder(builtinIds, personalIds, input.personalProviderOrder ?? []);
 }

@@ -1,36 +1,32 @@
-/* eslint-disable max-lines -- OAuth 凭据仓储集中维护 账号型 provider 的登录镜像 key 边界，拆分会让鉴权事实源更难追踪。 */
 import { Buffer } from "node:buffer";
+import { randomUUID } from "node:crypto";
 import type {
   OAuthLoginAttribution,
   OAuthProviderId,
   OAuthTokenSet,
   OAuthUserProfile,
-} from "@anet/shared";
-import {
-  isCredentialDecryptError,
-  MODEL_PROVIDER_FAMILY_SPECS,
-  onModelProviderFamilyRegistryChange,
-  resolveProviderFamilyDomainFromOAuthProvider,
-} from "@anet/shared";
+} from "@anet-one/shared";
+import { isCredentialDecryptError, OAUTH_SESSION_REVISION_KEY } from "@anet-one/shared";
 import type { ICredentialService } from "../../credential/credential.js";
+import type { LocalCredentialService } from "#src/credential/credentialService.js";
 import { createServiceLogger } from "../../logger/serviceLogger.js";
 
 const ACTIVE_PROVIDER_KEY = "oauth:active_provider";
 const LOGIN_ATTRIBUTION_KEY = "oauth:login_attribution";
-const ANET_JWT_TOKEN_KEY = "anetjwttoken";
-// 就地改写,不换实例:注册 family 之后这张表必须跟着变,否则该 family 的 OAuth 凭据
-// 一律被当成"未知 provider"丢掉。
-const KNOWN_OAUTH_PROVIDER_IDS: OAuthProviderId[] = [];
-
-onModelProviderFamilyRegistryChange(() => {
-  KNOWN_OAUTH_PROVIDER_IDS.length = 0;
-  KNOWN_OAUTH_PROVIDER_IDS.push(...MODEL_PROVIDER_FAMILY_SPECS.map((spec) => spec.oauthProviderId));
-});
-
-/** 注册了 family 的账号型 provider 共享一份 anet JWT 镜像;其余 provider 不读写该 key。 */
-function isAccountOAuthProvider(provider: OAuthProviderId): boolean {
-  return resolveProviderFamilyDomainFromOAuthProvider(provider) !== null;
-}
+const ANET_ONE_JWT_TOKEN_KEY = "anetonejwttoken";
+const SESSION_REVISION_KEY = OAUTH_SESSION_REVISION_KEY;
+/**
+ * 早期版本登录时写入凭据所用的 provider id。ANet One 不提供厂商账号登录，
+ * 这些取值只用于读取与清理已存储的会话凭据，属于已存储数据，必须保持原值。
+ */
+const KNOWN_OAUTH_PROVIDER_IDS = ["bigmodel", "zai", "zai_cn"] as const;
+/** 早期版本按上游原始结构保存 user_info 的 provider id；其余 provider 保存归一化结构。 */
+const RAW_USER_INFO_PROVIDER_IDS: ReadonlySet<string> = new Set(["zai", "zai_cn"]);
+/**
+ * 早期版本登录时写入的关联账号凭据。键名属于已存储数据，必须保持原值；
+ * 该凭据仅限 Host 内部使用，Renderer 不得读写，清理会话时一并删除。
+ */
+export const LINKED_ACCOUNT_CREDENTIAL_KEY = "oauth:linked_bigmodel" as const;
 const log = createServiceLogger("oauthCredentialRepo");
 
 interface OAuthCredentialRepoOptions {
@@ -48,6 +44,15 @@ function refreshTokenKey(provider: OAuthProviderId): string {
 
 function userInfoKey(provider: OAuthProviderId): string {
   return `oauth:${provider}:user_info`;
+}
+
+/** 判断取值是否为早期版本登录写入的 provider id。 */
+export function isKnownOAuthProviderId(provider: string): boolean {
+  return (KNOWN_OAUTH_PROVIDER_IDS as readonly string[]).includes(provider);
+}
+
+function storesRawUserInfo(provider: OAuthProviderId | null | undefined): boolean {
+  return typeof provider === "string" && RAW_USER_INFO_PROVIDER_IDS.has(provider);
 }
 
 function collectKnownOAuthProviderIds(
@@ -127,7 +132,7 @@ function normalizeStoredAvatarUrl(avatar: string | undefined): string | undefine
   return trimmed;
 }
 
-function toOAuthUserProfileFromRawUser(raw: Record<string, unknown>): OAuthUserProfile | null {
+function toOAuthUserProfileFromRawUserInfo(raw: Record<string, unknown>): OAuthUserProfile | null {
   const id = typeof raw.user_id === "string" ? raw.user_id : "unknown";
   const name = typeof raw.name === "string" ? raw.name.trim() : "";
   const email = typeof raw.email === "string" ? raw.email : "";
@@ -149,6 +154,14 @@ function toOAuthUserProfileFromRawUser(raw: Record<string, unknown>): OAuthUserP
   };
 }
 
+/** Host 内部身份快照，不含套餐选择；仅主业务 JWT 可用于 ANet One 请求。 */
+export interface OAuthIdentityMaterial {
+  loginProvider: OAuthProviderId;
+  anetOneUserId: string;
+  sessionRevision: string | null;
+  anetOneJwtToken: string;
+}
+
 /** OAuth 凭据仓储：统一 provider 命名空间 */
 export class OAuthCredentialRepo {
   private readonly knownProviderIds: OAuthProviderId[];
@@ -164,6 +177,138 @@ export class OAuthCredentialRepo {
   private readonly onCorruptOAuthSessionCleared?: (
     providerIds: readonly OAuthProviderId[],
   ) => Promise<void>;
+
+  private get localStore(): Pick<
+    LocalCredentialService,
+    "loadMany" | "updateMany" | "deleteUnreadable"
+  > {
+    const store = this.credentialService as Partial<LocalCredentialService>;
+    if (
+      typeof store.loadMany !== "function" ||
+      typeof store.updateMany !== "function" ||
+      typeof store.deleteUnreadable !== "function"
+    )
+      throw new Error("OAuth 会话提交需要 Host 私有批量凭据存储");
+    return store as Pick<LocalCredentialService, "loadMany" | "updateMany" | "deleteUnreadable">;
+  }
+
+  private sessionKeys(): string[] {
+    return [
+      ACTIVE_PROVIDER_KEY,
+      ANET_ONE_JWT_TOKEN_KEY,
+      SESSION_REVISION_KEY,
+      LINKED_ACCOUNT_CREDENTIAL_KEY,
+      ...this.knownProviderIds.flatMap((provider) => [
+        accessTokenKey(provider),
+        refreshTokenKey(provider),
+        userInfoKey(provider),
+      ]),
+    ];
+  }
+
+  async loadSessionSnapshot(): Promise<Record<string, string | null>> {
+    for (let attempt = 0; attempt < 3; attempt += 1) {
+      let identity: Record<string, string | null>;
+      try {
+        identity = await this.localStore.loadMany([ACTIVE_PROVIDER_KEY, SESSION_REVISION_KEY]);
+      } catch (error) {
+        if (!isCredentialDecryptError(error)) throw error;
+        await this.clearCorruptOAuthSession([ACTIVE_PROVIDER_KEY, SESSION_REVISION_KEY]);
+        continue;
+      }
+      const provider = identity[ACTIVE_PROVIDER_KEY];
+      const keys = [
+        ACTIVE_PROVIDER_KEY,
+        ANET_ONE_JWT_TOKEN_KEY,
+        SESSION_REVISION_KEY,
+        ...(provider
+          ? [accessTokenKey(provider), refreshTokenKey(provider), userInfoKey(provider)]
+          : []),
+      ];
+      try {
+        const snapshot = await this.localStore.loadMany(keys);
+        if (
+          snapshot[ACTIVE_PROVIDER_KEY] === provider &&
+          snapshot[SESSION_REVISION_KEY] === identity[SESSION_REVISION_KEY]
+        )
+          return snapshot;
+      } catch (error) {
+        if (!isCredentialDecryptError(error)) throw error;
+        // 清理也比较原身份与 revision；旧渠道的坏密文不能删除已切换的新登录。
+        await this.clearCorruptOAuthSession(keys, identity);
+      }
+    }
+    throw new Error("OAuth session changed while reading credentials");
+  }
+
+  tokenSetFromSnapshot(
+    snapshot: Readonly<Record<string, string | null>>,
+    provider: OAuthProviderId,
+  ): OAuthTokenSet | null {
+    const accessToken = snapshot[accessTokenKey(provider)];
+    if (!accessToken) return null;
+    const refreshToken = snapshot[refreshTokenKey(provider)];
+    const anetOneJwtToken = snapshot[ANET_ONE_JWT_TOKEN_KEY];
+    return {
+      accessToken,
+      ...(refreshToken ? { refreshToken } : {}),
+      ...(anetOneJwtToken ? { anetOneJwtToken } : {}),
+    };
+  }
+
+  profileFromSnapshot(
+    snapshot: Readonly<Record<string, string | null>>,
+    provider: OAuthProviderId,
+  ): OAuthUserProfile | null {
+    return this.parseStoredUserProfile(snapshot[userInfoKey(provider)] ?? null, provider);
+  }
+
+  async loadIdentityMaterial(): Promise<OAuthIdentityMaterial | null> {
+    const snapshot = await this.loadSessionSnapshot();
+    const provider = snapshot[ACTIVE_PROVIDER_KEY];
+    const profile = provider ? this.profileFromSnapshot(snapshot, provider) : null;
+    const jwt = snapshot[ANET_ONE_JWT_TOKEN_KEY]?.trim();
+    if (!provider || !profile || !jwt) return null;
+    return {
+      loginProvider: provider,
+      anetOneUserId: profile.id,
+      sessionRevision: snapshot[SESSION_REVISION_KEY] ?? null,
+      anetOneJwtToken: jwt,
+    };
+  }
+
+  async commitSession(
+    expected: Readonly<Record<string, string | null>>,
+    provider: OAuthProviderId,
+    tokenSet: OAuthTokenSet,
+    profile: OAuthUserProfile,
+    assertCurrent?: () => void,
+  ): Promise<boolean> {
+    const changes: Record<string, string | null> = Object.fromEntries(
+      this.sessionKeys().map((key) => [key, null]),
+    );
+    Object.assign(changes, {
+      [ACTIVE_PROVIDER_KEY]: provider,
+      [SESSION_REVISION_KEY]: randomUUID(),
+      [ANET_ONE_JWT_TOKEN_KEY]: tokenSet.anetOneJwtToken ?? null,
+      [accessTokenKey(provider)]: tokenSet.accessToken,
+      [refreshTokenKey(provider)]: tokenSet.refreshToken ?? null,
+      [userInfoKey(provider)]: JSON.stringify(
+        storesRawUserInfo(provider) && profile.rawProfile ? profile.rawProfile : profile,
+      ),
+    });
+    return this.localStore.updateMany(changes, { expected, assertCurrent });
+  }
+
+  async clearSession(expected: Readonly<Record<string, string | null>>): Promise<boolean> {
+    return this.localStore.updateMany(
+      {
+        ...Object.fromEntries(this.sessionKeys().map((key) => [key, null])),
+        [SESSION_REVISION_KEY]: randomUUID(),
+      },
+      { expected },
+    );
+  }
 
   async getActiveProvider(): Promise<OAuthProviderId | null> {
     return this.loadActiveProvider();
@@ -181,63 +326,56 @@ export class OAuthCredentialRepo {
         throw error;
       }
 
-      await this.clearCorruptOAuthSession();
-      return null;
+      await this.clearCorruptOAuthSession([ACTIVE_PROVIDER_KEY]);
+      return this.credentialService.load(ACTIVE_PROVIDER_KEY);
     }
   }
 
   async saveActiveProvider(provider: OAuthProviderId | null): Promise<void> {
+    const snapshot = await this.loadSessionSnapshot();
     if (!provider) {
-      await this.credentialService.delete(ACTIVE_PROVIDER_KEY);
+      if (!(await this.clearSession(snapshot)))
+        throw new Error("OAuth session changed before clearing provider");
       return;
     }
-
-    // App 登录恢复为 oauth:* 镜像，active provider 是互斥 provider 域的唯一事实源。
-    await this.credentialService.save(ACTIVE_PROVIDER_KEY, provider);
+    if (
+      !(await this.localStore.updateMany(
+        {
+          [ACTIVE_PROVIDER_KEY]: provider,
+          [SESSION_REVISION_KEY]: randomUUID(),
+        },
+        { expected: snapshot },
+      ))
+    )
+      throw new Error("OAuth session changed before updating provider");
   }
 
   async loadActiveTokenSet(): Promise<OAuthTokenSet | null> {
-    const provider = await this.loadActiveProvider();
-    if (!provider) {
-      return null;
-    }
-
-    const tokenSet = await this.loadTokenSet(provider);
-    if (tokenSet) {
-      return tokenSet;
-    }
-
-    return null;
+    const snapshot = await this.loadSessionSnapshot();
+    const provider = snapshot[ACTIVE_PROVIDER_KEY];
+    return provider ? this.tokenSetFromSnapshot(snapshot, provider) : null;
   }
 
   async saveActiveTokenSet(tokenSet: OAuthTokenSet): Promise<void> {
-    const provider = await this.loadActiveProvider();
-    if (!provider) {
-      throw new Error("保存当前登录 token 前缺少 active provider");
-    }
-    await this.saveTokenSet(provider, tokenSet);
+    const snapshot = await this.loadSessionSnapshot();
+    const provider = snapshot[ACTIVE_PROVIDER_KEY];
+    if (!provider) throw new Error("保存当前登录 token 前缺少 active provider");
+    if (!(await this.saveTokenSet(provider, tokenSet, snapshot)))
+      throw new Error("OAuth session changed before token update");
   }
 
   async loadActiveUserProfile(): Promise<OAuthUserProfile | null> {
-    const provider = await this.loadActiveProvider();
-    if (!provider) {
-      return null;
-    }
-
-    const profile = await this.loadUserProfile(provider);
-    if (profile) {
-      return profile;
-    }
-
-    return null;
+    const snapshot = await this.loadSessionSnapshot();
+    const provider = snapshot[ACTIVE_PROVIDER_KEY];
+    return provider ? this.profileFromSnapshot(snapshot, provider) : null;
   }
 
   async saveActiveUserProfile(profile: OAuthUserProfile): Promise<void> {
-    const provider = await this.loadActiveProvider();
-    if (!provider) {
-      throw new Error("保存当前登录 user 前缺少 active provider");
-    }
-    await this.saveUserProfile(provider, profile);
+    const snapshot = await this.loadSessionSnapshot();
+    const provider = snapshot[ACTIVE_PROVIDER_KEY];
+    if (!provider) throw new Error("保存当前登录 user 前缺少 active provider");
+    if (!(await this.saveUserProfile(provider, profile, snapshot)))
+      throw new Error("OAuth session changed before profile update");
   }
 
   async saveLoginAttribution(attribution: OAuthLoginAttribution): Promise<void> {
@@ -298,102 +436,49 @@ export class OAuthCredentialRepo {
     }
   }
 
-  async clearActiveSession(): Promise<void> {
-    const activeProvider = await this.loadActiveProvider();
-    if (activeProvider) {
-      await this.clearProvider(activeProvider);
-    }
-    await this.credentialService.delete(ACTIVE_PROVIDER_KEY);
+  async clearActiveSession(expected?: Readonly<Record<string, string | null>>): Promise<boolean> {
+    return this.clearSession(expected ?? (await this.loadSessionSnapshot()));
   }
 
   async loadTokenSet(provider: OAuthProviderId): Promise<OAuthTokenSet | null> {
-    try {
-      const accessToken = await this.credentialService.load(accessTokenKey(provider));
-      if (!accessToken) {
-        return null;
-      }
-
-      const refreshToken = await this.credentialService.load(refreshTokenKey(provider));
-
-      const anetJwtToken = isAccountOAuthProvider(provider)
-        ? await this.credentialService.load(ANET_JWT_TOKEN_KEY)
-        : null;
-
-      return {
-        accessToken,
-        ...(refreshToken ? { refreshToken } : {}),
-        ...(anetJwtToken ? { anetJwtToken } : {}),
-      };
-    } catch (error) {
-      if (!isCredentialDecryptError(error)) {
-        throw error;
-      }
-
-      await this.clearCorruptOAuthSession();
-      return null;
-    }
+    return this.tokenSetFromSnapshot(await this.loadSessionSnapshot(), provider);
   }
 
   async loadCachedSessionTokens(
     provider: OAuthProviderId,
   ): Promise<{ key: string; value: string }[] | null> {
-    try {
-      return await Promise.all(
-        [ANET_JWT_TOKEN_KEY, accessTokenKey(provider)].map(async (key) => ({
-          key,
-          value: (await this.credentialService.load(key))?.trim() ?? "",
-        })),
-      );
-    } catch (error) {
-      if (!isCredentialDecryptError(error)) throw error;
-      // 启动轻量检查曾绕过仓储的解密异常分类，导致业务 token 损坏时恢复直接失败。
-      // 复用既有 OAuth 清理边界，不读取 refresh token，也不触发远端资料迁移。
-      await this.clearCorruptOAuthSession();
-      return null;
-    }
+    const snapshot = await this.loadSessionSnapshot();
+    if (snapshot[ACTIVE_PROVIDER_KEY] !== provider) return null;
+    return [ANET_ONE_JWT_TOKEN_KEY, accessTokenKey(provider)].map((key) => ({
+      key,
+      value: snapshot[key]?.trim() ?? "",
+    }));
   }
 
-  async saveTokenSet(provider: OAuthProviderId, tokenSet: OAuthTokenSet): Promise<void> {
-    await this.credentialService.save(accessTokenKey(provider), tokenSet.accessToken);
-
-    if (tokenSet.refreshToken) {
-      await this.credentialService.save(refreshTokenKey(provider), tokenSet.refreshToken);
-    } else {
-      await this.credentialService.delete(refreshTokenKey(provider));
-    }
-
-    if (isAccountOAuthProvider(provider)) {
-      if (tokenSet.anetJwtToken) {
-        // Start Plan 消费 anet JWT。
-        // JWT 必须在 OAuth callback 阶段随 tokenSet 落盘，后续 balance/runtime 只读取它，
-        // 不能再拿账号 access token 拼另一个 /oauth/token body 临时兑换。
-        await this.credentialService.save(ANET_JWT_TOKEN_KEY, tokenSet.anetJwtToken);
-      } else {
-        await this.credentialService.delete(ANET_JWT_TOKEN_KEY);
-      }
-    }
+  async saveTokenSet(
+    provider: OAuthProviderId,
+    tokenSet: OAuthTokenSet,
+    expected?: Readonly<Record<string, string | null>>,
+  ): Promise<boolean> {
+    return this.localStore.updateMany(
+      {
+        [accessTokenKey(provider)]: tokenSet.accessToken,
+        [refreshTokenKey(provider)]: tokenSet.refreshToken ?? null,
+        [ANET_ONE_JWT_TOKEN_KEY]: tokenSet.anetOneJwtToken ?? null,
+        [SESSION_REVISION_KEY]: randomUUID(),
+      },
+      { expected: expected ?? (await this.loadSessionSnapshot()) },
+    );
   }
 
   async loadUserProfile(provider: OAuthProviderId): Promise<OAuthUserProfile | null> {
-    return this.loadUserProfileFromKey(userInfoKey(provider), provider);
+    return this.profileFromSnapshot(await this.loadSessionSnapshot(), provider);
   }
 
-  private async loadUserProfileFromKey(
-    key: string,
+  private parseStoredUserProfile(
+    raw: string | null,
     provider?: OAuthProviderId,
-  ): Promise<OAuthUserProfile | null> {
-    let raw: string | null;
-    try {
-      raw = await this.credentialService.load(key);
-    } catch (error) {
-      if (!isCredentialDecryptError(error)) {
-        throw error;
-      }
-
-      await this.clearCorruptOAuthSession();
-      return null;
-    }
-
+  ): OAuthUserProfile | null {
     if (!raw) {
       return null;
     }
@@ -419,17 +504,12 @@ export class OAuthCredentialRepo {
         };
       }
 
-      if (
-        provider &&
-        isAccountOAuthProvider(provider) &&
-        typeof parsed === "object" &&
-        parsed !== null
-      ) {
-        // 历史版本按后端 data.user 原样持久化账号型 provider 的 user_info,
-        // 读侧继续从 user_id/name/avatar 重新映射展示字段;写侧只写归一化后的 profile。
-        const legacyProfile = toOAuthUserProfileFromRawUser(parsed as Record<string, unknown>);
-        if (legacyProfile) {
-          return legacyProfile;
+      if (storesRawUserInfo(provider) && typeof parsed === "object" && parsed !== null) {
+        // 早期版本对这类 provider 按上游返回的 data.user 原样持久化 user_info，
+        // 读取时需要从 user_id/name/avatar 重新映射展示字段。
+        const rawProfile = toOAuthUserProfileFromRawUserInfo(parsed as Record<string, unknown>);
+        if (rawProfile) {
+          return rawProfile;
         }
       }
     } catch {
@@ -439,39 +519,71 @@ export class OAuthCredentialRepo {
     return null;
   }
 
-  async saveUserProfile(provider: OAuthProviderId, profile: OAuthUserProfile): Promise<void> {
-    await this.credentialService.save(userInfoKey(provider), JSON.stringify(profile));
+  async saveUserProfile(
+    provider: OAuthProviderId,
+    profile: OAuthUserProfile,
+    expected?: Readonly<Record<string, string | null>>,
+  ): Promise<boolean> {
+    // 按原始结构保存 user_info 的 provider 继续写入原始结构，与已存储数据及读取逻辑保持一致，
+    // 避免只保存归一化展示字段而丢失 email/name/avatar 原始结构。
+    const persistProfile =
+      storesRawUserInfo(provider) && profile.rawProfile ? profile.rawProfile : profile;
+
+    return this.localStore.updateMany(
+      {
+        [userInfoKey(provider)]: JSON.stringify(persistProfile),
+        [SESSION_REVISION_KEY]: randomUUID(),
+      },
+      { expected: expected ?? (await this.loadSessionSnapshot()) },
+    );
   }
 
   async clearUserProfile(provider: OAuthProviderId): Promise<void> {
-    await this.credentialService.delete(userInfoKey(provider));
+    const snapshot = await this.loadSessionSnapshot();
+    if (
+      !(await this.localStore.updateMany(
+        {
+          [userInfoKey(provider)]: null,
+          [SESSION_REVISION_KEY]: randomUUID(),
+        },
+        { expected: snapshot },
+      ))
+    )
+      throw new Error("OAuth session changed before clearing profile");
   }
 
   async clearProvider(provider: OAuthProviderId): Promise<void> {
-    await this.credentialService.delete(accessTokenKey(provider));
-    await this.credentialService.delete(refreshTokenKey(provider));
-    await this.credentialService.delete(userInfoKey(provider));
-    if (shouldClearAnetJwtOnLogout(provider)) {
-      await this.credentialService.delete(ANET_JWT_TOKEN_KEY);
+    const snapshot = await this.loadSessionSnapshot();
+    if (snapshot[ACTIVE_PROVIDER_KEY] === provider) {
+      await this.clearSession(snapshot);
+      return;
     }
+    await this.localStore.updateMany(
+      {
+        [accessTokenKey(provider)]: null,
+        [refreshTokenKey(provider)]: null,
+        [userInfoKey(provider)]: null,
+        [SESSION_REVISION_KEY]: randomUUID(),
+      },
+      { expected: snapshot },
+    );
   }
 
-  async clearAll(providers: OAuthProviderId[]): Promise<void> {
-    for (const provider of providers) {
-      await this.clearProvider(provider);
-    }
-
-    await this.saveActiveProvider(null);
+  async clearAll(_providers: OAuthProviderId[]): Promise<void> {
+    if (!(await this.clearSession(await this.loadSessionSnapshot())))
+      throw new Error("OAuth session changed before logout");
   }
 
-  private async clearCorruptOAuthSession(): Promise<void> {
-    // AES-GCM 解密失败说明当前运行时已经无法信任本地 OAuth 登录态。
-    // 等价于强制登出已注册 OAuth provider：先清 provider 命名空间与共享 anet JWT，
-    // 再通知 service 层清理 Start/Coding Plan 这类派生模型凭据，同时避免误删 SSH 等其他独立凭据。
-    for (const provider of this.knownProviderIds) {
-      await this.clearProvider(provider);
-    }
-    await this.credentialService.delete(ACTIVE_PROVIDER_KEY);
+  private async clearCorruptOAuthSession(
+    keys: readonly string[],
+    expected?: Readonly<Record<string, string | null>>,
+  ): Promise<void> {
+    const deleted = await this.localStore.deleteUnreadable(keys, {
+      expected,
+      removeKeys: this.sessionKeys(),
+      replacements: { [SESSION_REVISION_KEY]: randomUUID() },
+    });
+    if (!deleted) return;
     try {
       await this.onCorruptOAuthSessionCleared?.(this.knownProviderIds);
     } catch (error) {
@@ -480,8 +592,4 @@ export class OAuthCredentialRepo {
       log.warn(undefined, "clear derived provider keys after corrupt OAuth session failed", error);
     }
   }
-}
-
-function shouldClearAnetJwtOnLogout(provider: OAuthProviderId): boolean {
-  return isAccountOAuthProvider(provider);
 }

@@ -5,13 +5,13 @@ import { pathToFileURL } from "node:url";
 import { defineConfig, loadEnv, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
-import { resolveANetEndpointOrigin } from "@anet/shared/anetEndpoint";
+import { resolveANetOneEndpointOrigin } from "@anet-one/shared/anetOneEndpoint";
 import { pdfJsCMapsPlugin } from "../ui/vite/pdfJsCMapsPlugin.js";
 import { getBuildMetadata } from "./scripts/build-metadata.mjs";
 import { resolveDesktopProductFlavor } from "./scripts/desktop-product-identity.mjs";
 
 // 动态加载仓库根的构建工具，避免配置打包后其 import.meta.dirname 被重定位到 desktop。
-// 构建期可选能力（ARMS、事件上报、自动更新），见 docs/desktop/build-time-optional-capabilities.md
+// 构建期可选能力（自动更新），见 docs/desktop/build-time-optional-capabilities.md
 const { resolveBuildTimeConfig, createBuildTimeConfigDefines } = await import(
   pathToFileURL(resolve(__dirname, "../../scripts/build-time-config.mjs")).href
 );
@@ -56,7 +56,7 @@ export const desktopRendererDependencyAliases = {
   "lucide-react": resolveInstalledPackageRoot("lucide-react"),
 } as const;
 
-function resolveANetEnv(value: string | undefined): "test" | "production" {
+function resolveANetOneEnv(value: string | undefined): "test" | "production" {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
 }
 
@@ -82,7 +82,7 @@ function createE2EUIRendererCoveragePlugin(repoRoot: string): Plugin {
   );
 
   return {
-    name: "anet:e2e-ui-source-coverage",
+    name: "anet-one:e2e-ui-source-coverage",
     enforce: "pre",
     transform(sourceCode, id, options) {
       if (options?.ssr || id.startsWith("\0")) {
@@ -153,7 +153,7 @@ function stripViteRequestQuery(id: string) {
 function createReactScanDevPlugin(): Plugin {
   const scriptPath = normalizePathForVite(desktopRequire.resolve("react-scan/dist/auto.global.js"));
   return {
-    name: "anet:react-scan",
+    name: "anet-one:react-scan",
     apply: "serve",
     transformIndexHtml: {
       order: "post",
@@ -167,31 +167,30 @@ function createReactScanDevPlugin(): Plugin {
 }
 
 export default defineConfig(({ command, mode }) => {
-  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ANET_ENV。
+  // `.env*` 只提供链接常量；当前产品环境由启动脚本或 CI 注入 ANET_ONE_ENV。
   const env = loadEnv(mode, "../..", "");
   const repoRoot = resolve(__dirname, "../..");
-  const anetEnv = resolveANetEnv(env.ANET_ENV);
+  const anetOneEnv = resolveANetOneEnv(env.ANET_ONE_ENV);
   // 安装包身份与后端环境分轴；renderer 用它决定是否展示更新入口。
-  const anetProductFlavor = resolveDesktopProductFlavor({
+  const anetOneProductFlavor = resolveDesktopProductFlavor({
     ...process.env,
     ...env,
-    ANET_ENV: anetEnv,
+    ANET_ONE_ENV: anetOneEnv,
   });
-  const e2eCoverageEnabled = env.ANET_E2E_COVERAGE === "1" || process.env.ANET_E2E_COVERAGE === "1";
+  const e2eCoverageEnabled =
+    env.ANET_ONE_E2E_COVERAGE === "1" || process.env.ANET_ONE_E2E_COVERAGE === "1";
   const e2eStoreBridgeEnabled =
-    env.VITE_ANET_E2E_STORE_BRIDGE === "1" || process.env.VITE_ANET_E2E_STORE_BRIDGE === "1";
-  const anetEndpointOrigin = resolveANetEndpointOrigin({
-    env: anetEnv,
+    env.VITE_ANET_ONE_E2E_STORE_BRIDGE === "1" || process.env.VITE_ANET_ONE_E2E_STORE_BRIDGE === "1";
+  const anetOneEndpointOrigin = resolveANetOneEndpointOrigin({
+    env: anetOneEnv,
     envBaseOrigin:
-      env.ANET_BASE_URL ??
-      env.ANET_ENDPOINT_ORIGIN ??
-      (anetEnv === "production" ? env.ANET_PRODUCTION_BASE_URL : env.ANET_TEST_BASE_URL),
+      env.ANET_ONE_BASE_URL ??
+      env.ANET_ONE_ENDPOINT_ORIGIN ??
+      (anetOneEnv === "production" ? env.ANET_ONE_PRODUCTION_BASE_URL : env.ANET_ONE_TEST_BASE_URL),
   });
-  const codingPlanWebviewOrigin =
-    env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? process.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN ?? "";
   const plugins = [
-    // 仅开发服务器装配，所有 build 都不注入；后端 ANET_ENV 不决定是否开启开发工具。
-    ...(command === "serve" && mode !== "production" && env.ANET_REACT_SCAN !== "0"
+    // 仅开发服务器装配，所有 build 都不注入；后端 ANET_ONE_ENV 不决定是否开启开发工具。
+    ...(command === "serve" && mode !== "production" && env.ANET_ONE_REACT_SCAN !== "0"
       ? [createReactScanDevPlugin()]
       : []),
     ...(e2eCoverageEnabled ? [createE2EUIRendererCoveragePlugin(repoRoot)] : []),
@@ -220,23 +219,19 @@ export default defineConfig(({ command, mode }) => {
     },
     server: { port: 5174, strictPort: true },
     define: {
-      __ANET_VERSION__: JSON.stringify(buildMetadata.appVersion),
-      __ANET_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
-      __ANET_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
-      __ANET_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
-      __ANET_ENV__: JSON.stringify(anetEnv),
-      __ANET_PRODUCT_FLAVOR__: JSON.stringify(anetProductFlavor),
+      __ANET_ONE_VERSION__: JSON.stringify(buildMetadata.appVersion),
+      __ANET_ONE_MIN_COMPATIBLE_VERSION__: JSON.stringify(buildMetadata.minCompatibleVersion),
+      __ANET_ONE_COMMIT__: JSON.stringify(buildMetadata.buildCommitId),
+      __ANET_ONE_BUILD_TIME__: JSON.stringify(buildMetadata.buildTime),
+      __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
+      __ANET_ONE_PRODUCT_FLAVOR__: JSON.stringify(anetOneProductFlavor),
       ...buildTimeConfigDefines,
-      __ANET_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(mode !== "production"),
-      "import.meta.env.VITE_ANET_BASE_URL": JSON.stringify(anetEndpointOrigin),
-      // 兼容旧 renderer 读取名；新代码统一读 VITE_ANET_BASE_URL。
-      "import.meta.env.VITE_ANET_ENDPOINT_ORIGIN": JSON.stringify(anetEndpointOrigin),
-      "import.meta.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN": JSON.stringify(codingPlanWebviewOrigin),
-      "import.meta.env.VITE_REWARDS_WEBVIEW_ORIGIN": JSON.stringify(
-        env.VITE_REWARDS_WEBVIEW_ORIGIN ?? process.env.VITE_REWARDS_WEBVIEW_ORIGIN ?? "",
-      ),
-      // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 ANET_ENV=test 产品环境误当成测试运行态。
-      "import.meta.env.VITE_ANET_E2E_STORE_BRIDGE": JSON.stringify(
+      __ANET_ONE_LOCAL_DEVELOPMENT_RUNTIME__: JSON.stringify(mode !== "production"),
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(anetOneEndpointOrigin),
+      // 兼容旧 renderer 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
+      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
+      // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 ANET_ONE_ENV=test 产品环境误当成测试运行态。
+      "import.meta.env.VITE_ANET_ONE_E2E_STORE_BRIDGE": JSON.stringify(
         e2eStoreBridgeEnabled ? "1" : "",
       ),
     },
@@ -262,7 +257,7 @@ export default defineConfig(({ command, mode }) => {
           index: resolve(__dirname, "src/renderer/index.html"),
           "resource-manager": resolve(__dirname, "src/renderer/resource-manager.html"),
           "cua-permission-panel": resolve(__dirname, "src/renderer/cua-permission-panel.html"),
-          // 插件 UI 沙箱的受信 shell，经 anet-sandbox:// 提供
+          // 插件 UI 沙箱的受信 shell，经 anet-one-sandbox:// 提供
           "plugin-sandbox": resolve(__dirname, "src/renderer/plugin-sandbox.html"),
         },
       },

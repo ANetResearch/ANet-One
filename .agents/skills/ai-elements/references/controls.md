@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/controls.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -10,6 +10,8 @@ See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 A styled controls component for React Flow-based canvases with zoom and fit view functionality.
 
 The `Controls` component provides interactive zoom and fit view controls for React Flow canvases. It includes a modern, themed design with backdrop blur and card styling.
+
+
 
 ## Installation
 
@@ -31,7 +33,7 @@ npx ai-elements@latest add controls
 
 ### `<Controls />`
 
-| Prop        | Type                              | Default | Description                                                                                                     |
-| ----------- | --------------------------------- | ------- | --------------------------------------------------------------------------------------------------------------- |
-| `className` | `string`                          | -       | Additional CSS classes to apply to the controls.                                                                |
-| `...props`  | `ComponentProps<typeof Controls>` | -       | Any other props from @xyflow/react Controls component (showZoom, showFitView, showInteractive, position, etc.). |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `className` | `string` | - | Additional CSS classes to apply to the controls. |
+| `...props` | `ComponentProps<typeof Controls>` | - | Any other props from @xyflow/react Controls component (showZoom, showFitView, showInteractive, position, etc.). |

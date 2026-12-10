@@ -9,7 +9,9 @@ import { dirname, join, resolve } from "node:path";
 import process from "node:process";
 import { fileURLToPath } from "node:url";
 import { spawnCancellableStep, startStepExecution } from "./e2e-step-process.mjs";
-import { hasRequiredSshE2EEnvironment, isSshFormalSpec } from "./e2e-formal-spec-selection.mjs";
+import { normalizeE2EDesktopBuildEnv } from "./ensure-e2e-desktop-build.mjs";
+import { PREINSTALLED_ENTRY_SHIM_PROCESS_TIMEOUT_MS } from "./build-windows-preinstalled-entry-shim.mjs";
+import { isFormalSpecAdmittedByEnvironment } from "./e2e-formal-spec-selection.mjs";
 
 const RUNNER_SHARD_ARG_PREFIX = "--shards=";
 const DEFAULT_SPEC_DURATION_PROFILE_PATH = "test/e2e/spec-duration-weights.json";
@@ -37,7 +39,7 @@ function splitRunnerArgs(args) {
 }
 
 function isTargetedRun(args, env) {
-  const requestedSpec = env.ANET_E2E_SPEC?.trim();
+  const requestedSpec = env.ANET_ONE_E2E_SPEC?.trim();
   return (
     Boolean(requestedSpec) ||
     args.some(
@@ -51,8 +53,8 @@ function isTargetedRun(args, env) {
 
 function isManualReviewRun(args, env) {
   return (
-    env.ANET_E2E_MANUAL_REVIEW?.trim() === "1" ||
-    args.concat(env.ANET_E2E_SPEC ?? "").some((arg) => arg.includes("/manual-review/"))
+    env.ANET_ONE_E2E_MANUAL_REVIEW?.trim() === "1" ||
+    args.concat(env.ANET_ONE_E2E_SPEC ?? "").some((arg) => arg.includes("/manual-review/"))
   );
 }
 
@@ -76,9 +78,9 @@ export function resolveWindowsE2EShardTotal({
     return explicitShardTotal;
   }
 
-  const envShardTotal = env.ANET_E2E_SHARD_TOTAL?.trim();
+  const envShardTotal = env.ANET_ONE_E2E_SHARD_TOTAL?.trim();
   if (envShardTotal) {
-    return readPositiveInteger(envShardTotal, "ANET_E2E_SHARD_TOTAL");
+    return readPositiveInteger(envShardTotal, "ANET_ONE_E2E_SHARD_TOTAL");
   }
 
   // 修复原因：按机器资源自动启用多 shard 会让无参数命令产生隐式并发，既不便于
@@ -92,7 +94,6 @@ export function resolveWindowsE2EShardTotal({
 export function listDefaultFormalE2ESpecs(desktopDir, env = process.env) {
   const e2eDir = join(desktopDir, "test/e2e");
   const specs = [];
-  const includeSshSpecs = hasRequiredSshE2EEnvironment(env);
   const visit = (directory, relativeDirectory = "") => {
     for (const entry of readdirSync(directory, { withFileTypes: true }).sort((a, b) =>
       a.name.localeCompare(b.name),
@@ -106,8 +107,8 @@ export function listDefaultFormalE2ESpecs(desktopDir, env = process.env) {
       if (
         entry.isFile() &&
         entry.name.endsWith(".test.ts") &&
-        relativePath !== "upstream-provider.test.ts" &&
-        (includeSshSpecs || !isSshFormalSpec(`./test/e2e/${relativePath}`))
+        entry.name !== "upstream-provider.test.ts" &&
+        isFormalSpecAdmittedByEnvironment(`./test/e2e/${relativePath}`, env)
       ) {
         specs.push(`./test/e2e/${relativePath}`);
       }
@@ -160,14 +161,16 @@ export function createWindowsE2ERunId({ timestamp, processId, entropy }) {
 
 function createBuildEnv(env) {
   const { NODE_OPTIONS: _nodeOptions, ...buildEnv } = env;
-  return {
+  // 修复原因：从 ANet One 客户端 shell 运行时，构建会继承 ANET_ONE_ENV=production / ANET_ONE_BASE_URL，
+  // 把它们固化进 agent 与桌面包，导致 E2E 打生产域、fixture endpoint 失效。
+  return normalizeE2EDesktopBuildEnv({
     ...buildEnv,
     PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
-    VITE_ANET_E2E_STORE_BRIDGE: "1",
+    VITE_ANET_ONE_E2E_STORE_BRIDGE: "1",
     // Windows full E2E 反复执行时复用 Turbo 内容缓存；冷缓存仍按依赖图构建，
     // targeted/non-Windows 路径不会经过父 runner 的 sharded build env。
-    ANET_DESKTOP_AGENT_BUILD_MODE: env.ANET_DESKTOP_AGENT_BUILD_MODE ?? "turbo",
-  };
+    ANET_ONE_DESKTOP_AGENT_BUILD_MODE: env.ANET_ONE_DESKTOP_AGENT_BUILD_MODE ?? "turbo",
+  });
 }
 
 export function createWindowsE2EShardPlan({
@@ -186,16 +189,16 @@ export function createWindowsE2EShardPlan({
   // 修复原因：只有 ISO 毫秒的自动 ID 会让同毫秒启动的 runner 共享 HOME/artifact/network。
   // 显式 ID 保持原语义；自动 ID 同时加入 PID 和随机熵，测试可注入固定值稳定验证。
   const runId =
-    env.ANET_E2E_RUN_ID?.trim() ||
+    env.ANET_ONE_E2E_RUN_ID?.trim() ||
     createWindowsE2ERunId({
       entropy: runIdEntropy ?? randomBytes(8).toString("hex"),
       processId,
       timestamp: runIdTimestamp,
     });
   const artifactRoot = resolve(
-    env.ANET_E2E_ARTIFACT_DIR?.trim() || join(desktopDir, ".e2e-artifacts", runId),
+    env.ANET_ONE_E2E_ARTIFACT_DIR?.trim() || join(desktopDir, ".e2e-artifacts", runId),
   );
-  const explicitHomeRoot = env.ANET_E2E_HOME_DIR?.trim();
+  const explicitHomeRoot = env.ANET_ONE_E2E_HOME_DIR?.trim();
   // 修复原因：单 shard runner 也可能并发启动；默认 HOME 若固定为 `.e2e-home`，
   // 不同 runId 会互相清理进程和状态。显式 HOME 保持调用方语义，默认 HOME 才追加 runId。
   const homeRoot = resolve(explicitHomeRoot || join(desktopDir, `.e2e-home-${runId}`));
@@ -207,26 +210,46 @@ export function createWindowsE2EShardPlan({
     !wdioArgs.some((arg) => arg === "--exclude" || arg.startsWith("--exclude="));
   const buildEnv = createBuildEnv(env);
 
-  const buildSteps = sharded
-    ? [
-        {
-          id: "build-desktop",
-          kind: "build",
-          command: process.execPath,
-          args: [join(desktopDir, "scripts/ensure-e2e-desktop-build.mjs")],
-          cwd: repoRoot,
-          env: buildEnv,
-        },
-        {
-          id: "build-agent",
-          kind: "build",
-          command: process.execPath,
-          args: [join(repoRoot, "scripts/build-desktop-agent-cli.mjs")],
-          cwd: repoRoot,
-          env: buildEnv,
-        },
-      ]
-    : [];
+  const buildSteps = [
+    ...(platform === "win32"
+      ? [
+          {
+            id: "prepare-windows-entry-shim",
+            kind: "build",
+            command: process.execPath,
+            args: [
+              join(desktopDir, "scripts/build-windows-preinstalled-entry-shim.mjs"),
+              "--ensure",
+            ],
+            cwd: repoRoot,
+            env: buildEnv,
+            timeoutMs: PREINSTALLED_ENTRY_SHIM_PROCESS_TIMEOUT_MS,
+            killProcessTree: true,
+            killSignal: "SIGKILL",
+          },
+        ]
+      : []),
+    ...(sharded
+      ? [
+          {
+            id: "build-desktop",
+            kind: "build",
+            command: process.execPath,
+            args: [join(desktopDir, "scripts/ensure-e2e-desktop-build.mjs")],
+            cwd: repoRoot,
+            env: buildEnv,
+          },
+          {
+            id: "build-agent",
+            kind: "build",
+            command: process.execPath,
+            args: [join(repoRoot, "scripts/build-desktop-agent-cli.mjs")],
+            cwd: repoRoot,
+            env: buildEnv,
+          },
+        ]
+      : []),
+  ];
 
   const children = Array.from({ length: shardTotal }, (_, offset) => {
     const shardIndex = offset + 1;
@@ -246,20 +269,22 @@ export function createWindowsE2EShardPlan({
         : join(desktopDir, `.e2e-home-${runId}`);
     const childEnv = {
       ...env,
-      ANET_E2E_HOME_DIR: childHomeDir,
-      ANET_E2E_RUN_ID: childRunId,
-      ANET_E2E_ARTIFACT_DIR: artifactDir,
-      ANET_E2E_NETWORK_CAPTURE_DIR: sharded
+      ANET_ONE_E2E_HOME_DIR: childHomeDir,
+      ANET_ONE_E2E_RUN_ID: childRunId,
+      ANET_ONE_E2E_ARTIFACT_DIR: artifactDir,
+      ANET_ONE_E2E_NETWORK_CAPTURE_DIR: sharded
         ? join(artifactDir, "network-capture")
-        : resolve(env.ANET_E2E_NETWORK_CAPTURE_DIR?.trim() || join(artifactDir, "network-capture")),
+        : resolve(
+            env.ANET_ONE_E2E_NETWORK_CAPTURE_DIR?.trim() || join(artifactDir, "network-capture"),
+          ),
       ...(sharded
         ? {
-            ANET_E2E_SKIP_BUILD: "1",
-            ANET_E2E_SKIP_AGENT_BUILD: "1",
+            ANET_ONE_E2E_SKIP_BUILD: "1",
+            ANET_ONE_E2E_SKIP_AGENT_BUILD: "1",
           }
         : {}),
       ...(useWeightedSpecBuckets
-        ? { ANET_E2E_SPEC: weightedSpecBuckets[offset].specs.join(",") }
+        ? { ANET_ONE_E2E_SPEC: weightedSpecBuckets[offset].specs.join(",") }
         : {}),
     };
 

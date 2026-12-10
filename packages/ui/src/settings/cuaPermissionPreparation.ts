@@ -1,5 +1,5 @@
-import type { CuaPermissionKind } from "@anet/shared";
-import type { CuaPermissionStatus } from "@anet/services";
+import type { CuaPermissionKind } from "@anet-one/shared";
+import type { CuaPermissionStatus } from "@anet-one/services";
 
 function isActionablePermissionState(state: CuaPermissionStatus["accessibility"]): boolean {
   return state === "denied" || state === "stale";

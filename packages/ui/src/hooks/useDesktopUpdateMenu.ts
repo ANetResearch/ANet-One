@@ -1,4 +1,4 @@
-import { DesktopCommandIds, type UpdateStatePayload } from "@anet/shared";
+import { DesktopCommandIds, type UpdateStatePayload } from "@anet-one/shared";
 import { useEffect, useState } from "react";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import {

@@ -17,7 +17,7 @@ export function resolveUserHomeDir(options?: SubagentStorageOptions): string {
 }
 
 export async function resolveUserSubagentRoot(options?: SubagentStorageOptions): Promise<string> {
-  return join(await resolveANetStorageRoot(options), "agents");
+  return join(await resolveANetOneStorageRoot(options), "agents");
 }
 
 export function resolveWorkspaceSubagentRoot(workspacePath: string): string {
@@ -25,16 +25,16 @@ export function resolveWorkspaceSubagentRoot(workspacePath: string): string {
 }
 
 export async function resolveSubagentStateFile(options?: SubagentStorageOptions): Promise<string> {
-  return join(await resolveANetStorageRoot(options), "v2", "agents-state.json");
+  return join(await resolveANetOneStorageRoot(options), "v2", "agents-state.json");
 }
 
-export async function resolveANetStorageRoot(options?: SubagentStorageOptions): Promise<string> {
+export async function resolveANetOneStorageRoot(options?: SubagentStorageOptions): Promise<string> {
   const config = await readUserCliConfig(options);
   const storage = isObjectRecord(config.storage) ? config.storage : {};
   const storageDir =
     typeof storage.dir === "string" && storage.dir.trim().length > 0
       ? storage.dir.trim()
-      : "~/.anet";
+      : "~/.anet-one";
   return resolveConfigPath(storageDir, options);
 }
 

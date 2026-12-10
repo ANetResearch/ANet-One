@@ -704,7 +704,7 @@ private fun createRemoteControlWebView(
             allowFileAccess = false
             allowContentAccess = false
             mixedContentMode = WebSettings.MIXED_CONTENT_NEVER_ALLOW
-            userAgentString = "$userAgentString ANetAndroid/${BuildConfig.VERSION_NAME}"
+            userAgentString = "$userAgentString ANetOneAndroid/${BuildConfig.VERSION_NAME}"
         }
         webChromeClient = object : WebChromeClient() {
             override fun onProgressChanged(view: WebView?, newProgress: Int) {
@@ -730,7 +730,7 @@ private fun createRemoteControlWebView(
 
                 val resolved = RemoteControlUrlPolicy.resolve(request.url)
                 if (resolved != null) {
-                    if (request.url.scheme == "anet") {
+                    if (request.url.scheme == "anet-one") {
                         view.loadUrl(resolved)
                         return true
                     }

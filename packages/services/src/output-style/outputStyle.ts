@@ -1,5 +1,5 @@
-import type { OutputStyle, OutputStyleConfig } from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+import type { OutputStyle, OutputStyleConfig } from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IOutputStyleService {

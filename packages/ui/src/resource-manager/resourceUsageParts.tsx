@@ -3,7 +3,7 @@
  * 只做格式化与布局，不持有任何指标状态。
  */
 import { ChevronRight } from "lucide-react";
-import type { ResourceUsageProcess } from "@anet/shared";
+import type { ResourceUsageProcess } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
 import { formatBytes, formatPercent, type ResourceUsageGroupView } from "./resourceUsageView.js";
 
@@ -22,7 +22,7 @@ interface UsageMeterProps {
   systemLabel: string;
 }
 
-/** 双层进度条：灰色 = 整机总占用，brand = ANet 自身占用；图例文字做颜色之外的第二编码 */
+/** 双层进度条：灰色 = 整机总占用，brand = ANet One 自身占用；图例文字做颜色之外的第二编码 */
 export function UsageMeter({
   testId,
   label,
@@ -176,7 +176,7 @@ function ProcessRow({
         <div className="truncate font-medium text-foreground" title={process.name}>
           {process.name}
         </div>
-        {process.category !== "base" ? (
+        {process.category === "builtin-plugin" || process.category === "community-plugin" ? (
           <div className="truncate text-ui-xs text-foreground-subtlest" title={process.groupLabel}>
             {process.groupLabel}
           </div>

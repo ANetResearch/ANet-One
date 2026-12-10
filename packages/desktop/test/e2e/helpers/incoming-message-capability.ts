@@ -1,5 +1,5 @@
-import { ModelConfig, ModelPropertiesConfig } from "@anet/provider";
-import { NodePersonalProviderConfigRepository } from "@anet/provider-node";
+import { ModelConfig, ModelPropertiesConfig } from "@anet-one/provider";
+import { NodePersonalProviderConfigRepository } from "@anet-one/provider-node";
 import { getE2EAppDataPaths, seedSettings } from "./desktop-app.js";
 import {
   ensureUpstreamModelForE2E,
@@ -50,7 +50,7 @@ export async function prepareIncomingMessageCapability(
   } finally {
     repository.dispose();
   }
-  await seedSettings({ anetInteractionBehavior: interactionBehavior });
+  await seedSettings({ anetOneInteractionBehavior: interactionBehavior });
   // 冷启动 Host/Worker 形成配置生效屏障，不依赖 watcher 的偶然时序。
   await browser.reloadSession();
   await prepareV4ConversationE2E({ resetDraftBeforeProvider: true, skipProvider: true });

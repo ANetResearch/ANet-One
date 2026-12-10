@@ -1,5 +1,18 @@
+import {
+  bindPrelaunchedElectronSession,
+  PrelaunchedElectronOwner,
+} from "#e2e/helpers/e2e-prelaunched-electron";
+import { startPreinstalledToolsRealFixture } from "#e2e/helpers/preinstalled-tools-real-fixture";
+import { startPreinstalledToolsRewriteFixture } from "#e2e/helpers/preinstalled-tools-rewrite-fixture";
+import { startPreinstalledToolsFaultFixture } from "#e2e/helpers/preinstalled-tools-fault-fixture";
+import {
+  startPreinstalledToolsFixture,
+  writeEmptyPreinstalledToolsCatalog,
+} from "#e2e/helpers/preinstalled-tools-fixture";
+import { seedSidebarRichContentFixture } from "./test/e2e/helpers/sidebar-rich-content-fixture.js";
 import { createConversationShareMockRoute } from "./test/e2e/helpers/conversation-share-mock-route.js";
 import { prepareTtftOtlpFixture } from "./test/e2e/helpers/ttft-otlp-fixture.js";
+import { resolveWindowsE2EMobileBrowserExecutable } from "./test/e2e/helpers/e2e-mobile-browser-executable.js";
 import {
   loadToolSearchResponses,
   toolSearchResponseStage,
@@ -16,20 +29,16 @@ import {
   startRequestSecurityFixture,
   stopRequestSecurityFixture,
 } from "./test/e2e/helpers/request-security-edition/index.js";
-import {
-  presentationResponse,
-  type EntitlementPresentation,
-} from "./test/e2e/fixtures/entitlement-presentation.js";
 /* eslint-disable max-lines -- WDIO 配置需要集中维护 Electron、Xvfb、代理和容器 demo 参数，拆开会让测试入口更难追踪。 */
 import { execFile, execFileSync } from "node:child_process";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
-import { mkdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
 import type { AddressInfo } from "node:net";
 import { resolve } from "node:path";
 import { pathToFileURL } from "node:url";
 import { promisify } from "node:util";
-import { tmpdir } from "node:os";
+import { tmpdir, userInfo } from "node:os";
 import {
   resolveE2EChromedriverExecutable,
   startE2EChromedriverServer,
@@ -39,10 +48,6 @@ import {
   withE2ESourceEvidence,
 } from "./test/e2e/reporting/e2e-source-evidence.js";
 import { config as loadDotenv } from "dotenv";
-import {
-  PROVIDER_RESPONSIVE_TEAM_NAME,
-  buildProviderResponsiveStartBalance,
-} from "./test/e2e/fixtures/provider-family-responsive.js";
 import {
   startUpstreamReplayServer,
   type UpstreamReplayServer,
@@ -71,35 +76,30 @@ import {
   PROJECT_UPGRADE_ORDER_SPEC,
   seedProjectUpgradeOrderFixture,
 } from "./test/e2e/helpers/project-upgrade-order-fixture.js";
-import { resolveAskUserQuestionClockScaleForWorker } from "./test/e2e/helpers/e2e-worker-environment.js";
+import {
+  isNativeKeychainCredentialSpec,
+  resolveAskUserQuestionClockScaleForWorker,
+  resolveE2ECredentialSecret,
+} from "./test/e2e/helpers/e2e-worker-environment.js";
 import {
   CODING_PLAN_TEAM_MOCK_BASE_URL_ENV,
-  CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV,
   applyCodingPlanTeamMockEnv,
-  applyCodingPlanUpgradeMockEnv,
   clearCodingPlanTeamMockEnv,
-  clearCodingPlanUpgradeMockEnv,
   shouldPrepareCodingPlanTeamMock,
   shouldReuseDesktopE2EBuild,
-  isOffPeakTeamPlanSpec,
 } from "./test/e2e/helpers/coding-plan-mock-env.js";
-import {
-  createCodingPlanDataPlaneResponse,
-  type DataPlaneTurnFixture,
-} from "./test/e2e/helpers/coding-plan-data-plane-response.js";
-import {
-  HIGHSPEED_MOCK_SCENARIO_ENV,
-  resolveHighspeedE2EMockScenario,
-} from "./test/e2e/helpers/highspeed-mock-env.js";
+import { createCodingPlanDataPlaneResponse } from "./test/e2e/helpers/coding-plan-data-plane-response.js";
 import { createE2ERendererBridgeRootHooks } from "./test/e2e/helpers/e2e-renderer-bridge-root-hook.js";
 import { resetDraftRegenerationResend } from "#e2e/helpers/draft-regeneration-resend";
 import { installHookTrustFixture } from "./test/e2e/helpers/hook-trust-fixture.js";
+import { installHookTrustWorktreeFixture } from "./test/e2e/helpers/hook-trust-worktree-fixture.js";
 import { resolveUpstreamModels } from "./test/e2e/helpers/upstream-recorded-models.js";
 import { runMeasuredE2ELifecyclePhase } from "./test/e2e/helpers/e2e-lifecycle-measurement.js";
 import { createE2ERunnerFinalizationGuard } from "./test/e2e/helpers/e2e-runner-finalization-guard.js";
 import { installHooksLifecycleFixture } from "./test/e2e/helpers/hooks-lifecycle-fixture.js";
 import { installStopToolResultsFixture } from "./test/e2e/helpers/stop-tool-results-fixture.js";
 import { installBashPrefixPermissionPnpmShim } from "./test/e2e/helpers/bash-prefix-permission-shim.js";
+import { installPdfPageLimitPdfinfoShim } from "./test/e2e/helpers/pdf-page-limit-fixture.js";
 import {
   applyE2EWorkerModelRetryEnv,
   applyE2EWorkerReplayProxyEnv,
@@ -111,18 +111,31 @@ import {
 } from "./test/e2e/helpers/e2e-worker-isolation.js";
 import { createE2EStartupCredentialSeed } from "./test/e2e/helpers/e2e-startup-credentials.js";
 import { seedRemoteOnboardingFixture } from "./test/e2e/helpers/remote-startup-profile.js";
+import {
+  installOfficialPluginCacheTemplate,
+  prepareOfficialPluginCacheTemplate,
+} from "./test/e2e/helpers/official-plugin-cache-prewarm.js";
 import { getE2EProviderEndpointEnv } from "#e2e/helpers/e2e-provider-endpoint";
-import { prepareOAuthCompletionRaceFixture } from "./test/e2e/helpers/oauth-completion-race-fixture.js";
 import { prepareWebRemoteControlAuthGateFixture } from "./test/e2e/helpers/web-remote-control-auth-gate-fixture.js";
-import { prepareAccessToken401Fixture } from "./test/e2e/helpers/access-token-401-fixture.js";
+import { prepareMcpFailureGuidanceFixture } from "#e2e/helpers/mcp-failure-guidance-fixture";
 import { createE2EReplayFixtureVariables } from "./test/e2e/helpers/e2e-runtime-paths.js";
 import { stageE2EAppOutput } from "./test/e2e/helpers/e2e-app-output-stage.js";
+import {
+  ensureSharedSnapshot,
+  fileSignature,
+  stageE2EAppOutputWithSharedRenderer,
+} from "./test/e2e/helpers/e2e-shared-stage-cache.js";
 import { withE2EDesktopBuildLock } from "./scripts/ensure-e2e-desktop-build.mjs";
+import { PREINSTALLED_ENTRY_SHIM_PROCESS_TIMEOUT_MS } from "./scripts/build-windows-preinstalled-entry-shim.mjs";
 import {
   ensureSshRemoteReleaseAssets,
   resolveSshRemoteReleaseScope,
 } from "./test/e2e/helpers/e2e-ssh-remote-release-assets.js";
-import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV } from "@anet/shared";
+import {
+  listSpecsRequiringRemoteRelease,
+  REMOTE_RELEASE_DIR_ENV,
+} from "./test/e2e/helpers/e2e-remote-release-requirement.js";
+import { ASK_USER_QUESTION_E2E_CLOCK_SCALE_ENV } from "@anet-one/shared";
 import {
   seedPersonalProviderConfig,
   seedPersonalDefaultModelSelection,
@@ -134,12 +147,9 @@ import {
   type E2ENetworkCaptureProxy,
 } from "./test/e2e/helpers/network-capture-proxy.js";
 import {
-  resetCodingPlanUpgradeMockServer,
-  resolveCodingPlanUpgradeMockScenario,
-  shouldPrepareCodingPlanUpgradeMockForBuild,
-  startCodingPlanUpgradeMockServer,
-  type CodingPlanUpgradeMockServer,
-} from "./test/e2e/helpers/coding-plan-upgrade-mock-server.js";
+  resolveE2EMaxInstances,
+  resolveE2EScheduledSpecFiles,
+} from "./test/e2e/helpers/e2e-spec-resolution.js";
 import {
   MANUAL_REVIEW_SPEC_GLOB,
   hasRequiredSshE2EEnvironment,
@@ -159,18 +169,6 @@ import {
   type ModelContextBudgetConfigMockServer,
 } from "./test/e2e/helpers/model-context-budget-config-mock-server.js";
 import {
-  MODEL_PROVIDER_CATALOG_PAYLOAD,
-  resolveSubagentLoginCatalogConfigVersion,
-  resolveSubagentLoginCatalogPayload,
-} from "./test/e2e/helpers/model-provider-catalog-mock-server.js";
-import {
-  applyClientScenesMockEnv,
-  clearClientScenesMockEnv,
-  shouldUseClientScenesMock,
-  startClientScenesMockServer,
-  type ClientScenesMockServer,
-} from "./test/e2e/helpers/client-scenes-mock-server.js";
-import {
   resolvePluginCdnZipMarketplaceLastUpdated,
   seedPluginCdnZipMarketplaceFixture,
   shouldUsePluginCdnZipMarketplaceFixture,
@@ -179,7 +177,12 @@ import {
   type PluginCdnZipFixtureServer,
 } from "./test/e2e/helpers/plugin-cdn-zip-marketplace.js";
 import { E2EFailureArtifactCollector } from "./test/e2e/reporting/e2e-failure-artifacts.js";
-import { classifyError, createE2EReporter } from "./test/e2e/reporting/e2e-reporting.js";
+import {
+  classifyError,
+  createE2EReporter,
+  isSkippedWdioStatus,
+  resolveWdioTestStatus,
+} from "./test/e2e/reporting/e2e-reporting.js";
 import type { E2ELifecyclePhase } from "./test/e2e/reporting/e2e-reporting-types.js";
 import {
   DEFAULT_E2E_ELECTRON_INSTALL_TIMEOUT_MS,
@@ -198,6 +201,7 @@ import {
   SMALL_AGENT_WARMUP_SCENARIO,
   seedPassiveAgentStartupWorkspaces,
 } from "./test/e2e/helpers/passive-agent-startup-fixture.js";
+import { seedTurnNavigatorHistory } from "./test/e2e/helpers/turn-navigator-history-fixture.js";
 import { seedSessionHistoryFirstFixture } from "./test/e2e/helpers/session-history-first-fixture.js";
 import { seedTaskIndexRowAuthorityFixture } from "./test/e2e/helpers/task-list-row-authority-fixture.js";
 import { seedDeleteAllArchivedTasksFixture } from "./test/e2e/helpers/delete-all-archived-tasks-fixture.js";
@@ -219,18 +223,22 @@ const E2E_LOCAL_ENV_FILES = [
 // Bug 根因：Electron 二进制预检曾早于本地 E2E env 加载，缺包修复因此绕过镜像、
 // 代理、证书和缓存配置。所有读取 process.env 的 runner 初始化都必须位于该调用之后。
 loadE2ELocalEnv();
+let preinstalledToolsFixture: Awaited<ReturnType<typeof startPreinstalledToolsFixture>> | undefined;
 const BUILD_DESKTOP_AGENT_SCRIPT = resolve(REPO_ROOT, "scripts/build-desktop-agent-cli.mjs");
-const ANET_CLI_ENTRYPOINT = resolve(REPO_ROOT, "apps/anet-cli/packages/cli/dist/anet.cjs");
+const ANET_ONE_CLI_ENTRYPOINT = resolve(
+  REPO_ROOT,
+  "apps/anet-one-cli/packages/cli/dist/anet-one.cjs",
+);
 const E2E_HOME_DIR = resolve(
-  process.env.ANET_E2E_HOME_DIR?.trim() ||
+  process.env.ANET_ONE_E2E_HOME_DIR?.trim() ||
     // 修复原因：多个 WDIO 本地并发时会互相清理默认 .e2e-home，导致窗口白屏、
     // DevTools 断链或登录页等待失败；默认路径保持兼容，调试时允许显式隔离。
     resolve(DESKTOP_DIR, ".e2e-home"),
 );
-const E2E_PACKAGED_APP_BINARY_PATH = process.env.ANET_E2E_PACKAGED_APP_PATH?.trim()
-  ? resolve(process.env.ANET_E2E_PACKAGED_APP_PATH)
+const E2E_PACKAGED_APP_BINARY_PATH = process.env.ANET_ONE_E2E_PACKAGED_APP_PATH?.trim()
+  ? resolve(process.env.ANET_ONE_E2E_PACKAGED_APP_PATH)
   : null;
-// 目录隔离已回滚：所有 Desktop E2E 继续使用历史 ~/.anet 布局。
+// 目录隔离已回滚：所有 Desktop E2E 继续使用历史 ~/.anet-one 布局。
 const E2E_STORAGE_ROOT = resolve(E2E_HOME_DIR, ".anet-one");
 const E2E_APP_CONFIG_DIR = resolve(E2E_STORAGE_ROOT, "v2");
 const E2E_APP_SETTINGS_FILE = resolve(E2E_APP_CONFIG_DIR, "setting.json");
@@ -238,31 +246,26 @@ const E2E_APP_CREDENTIALS_FILE = resolve(E2E_APP_CONFIG_DIR, "credentials.json")
 const E2E_APP_PROVIDER_CONFIG_FILE = resolve(E2E_APP_CONFIG_DIR, "provider_config.json");
 // staged Electron app 只有 main/host/renderer 产物，不携带仓库级 config/provider。
 // 若让 Host 依据 app.getAppPath() 推导 bundled config，重启后会把不存在的路径当作
-// bundled release，模型配置初始化直接失败。E2E 明确注入同一份只读基线；off-peak
-// spec 会在 startOffPeakE2EMock 中覆盖为带 mock endpoint 的 case-local 文件。
-const E2E_DEFAULT_ANET_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
+// bundled release，模型配置初始化直接失败。E2E 明确注入同一份只读基线。
+const E2E_DEFAULT_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
   REPO_ROOT,
-  "config/provider/anet-builtin.json",
+  "config/provider/anet-one-builtin.json",
 );
-const INITIAL_ANET_BUILTIN_PROVIDER_CONFIG_FILE =
-  process.env.ANET_BUILTIN_PROVIDER_CONFIG_FILE?.trim();
-const E2E_OFFPEAK_ANET_BUILTIN_PROVIDER_CONFIG_FILE = resolve(
-  REPO_ROOT,
-  ".cache/desktop-e2e-provider-config/official-offpeak-mock.json",
-);
+const INITIAL_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE =
+  process.env.ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE?.trim();
 const E2E_AGENTS_STATE_FILE = resolve(E2E_APP_CONFIG_DIR, "agents-state.json");
 const E2E_CLI_CONFIG_DIR = resolve(E2E_STORAGE_ROOT, "cli");
 const E2E_CLI_CONFIG_FILE = resolve(E2E_CLI_CONFIG_DIR, "config.json");
 const E2E_CLI_AGENTS_DIR = resolve(E2E_CLI_CONFIG_DIR, "agents");
 const E2E_USER_AGENTS_DIR = resolve(E2E_STORAGE_ROOT, "agents");
 const E2E_NETWORK_CAPTURE_DIR = resolve(
-  process.env.ANET_E2E_NETWORK_CAPTURE_DIR?.trim() ||
+  process.env.ANET_ONE_E2E_NETWORK_CAPTURE_DIR?.trim() ||
     // 修复原因：beforeSession 会清空 .e2e-home；抓包代理的 CA 必须放在
     // reset 范围之外，否则 agent 读 httpProxyCaCertPath 时会遇到 ENOENT。
     resolve(DESKTOP_DIR, ".e2e-network-capture"),
 );
 const E2E_CERT_CACHE_ROOT =
-  process.env.ANET_E2E_CERT_CACHE_DIR?.trim() || resolve(REPO_ROOT, ".cache");
+  process.env.ANET_ONE_E2E_CERT_CACHE_DIR?.trim() || resolve(REPO_ROOT, ".cache");
 const E2E_NETWORK_CAPTURE_CA_DIR = resolve(E2E_CERT_CACHE_ROOT, "desktop-e2e-network-capture-ca");
 const E2E_CODING_PLAN_DATA_PLANE_CA_DIR = resolve(
   E2E_CERT_CACHE_ROOT,
@@ -295,7 +298,7 @@ const LEGACY_UPSTREAM_REPLAY_FIXTURE_PATHS = [
 const UPSTREAM_CAPTURE_RESPONSE_PREVIEW_BYTES = 8 * 1024 * 1024;
 const UPSTREAM_CAPTURE_RESPONSE_CHUNK_TIMELINE_BYTES = 16 * 1024 * 1024;
 const E2E_ELECTRON_INSTALL_TIMEOUT_MS =
-  readPositiveIntegerEnv("ANET_E2E_ELECTRON_INSTALL_TIMEOUT_MS") ??
+  readPositiveIntegerEnv("ANET_ONE_E2E_ELECTRON_INSTALL_TIMEOUT_MS") ??
   DEFAULT_E2E_ELECTRON_INSTALL_TIMEOUT_MS;
 const ELECTRON_APP_BINARY_PATH =
   E2E_PACKAGED_APP_BINARY_PATH ??
@@ -305,21 +308,10 @@ const ELECTRON_APP_BINARY_PATH =
     installTimeoutMs: E2E_ELECTRON_INSTALL_TIMEOUT_MS,
     repoRoot: REPO_ROOT,
   });
-const UPSTREAM_PROVIDER_SPEC = "./test/e2e/upstream-provider.test.ts";
+const UPSTREAM_PROVIDER_SPEC = "./test/e2e/infrastructure/smoke/upstream-provider.test.ts";
 const PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC = "plugin-no-git-github-archive.test.ts";
 const GIT_COMMIT_DIALOG_UI_FLOW_SPEC = "git-commit-dialog-ui-flow.test.ts";
-const OAUTH_CREDENTIAL_RECOVERY_SPEC = "oauth-credential-recovery.test.ts";
-const JWT_EXPIRY_REAUTHENTICATION_SPEC = "jwt-expiry-reauthentication.test.ts";
-const SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_SPEC =
-  "subagent-coding-plan-login-catalog-stale.test.ts";
-const SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE = "subagent-login-catalog-stale";
-// 内置家族注册表为空；以下取值只用于 e2e 夹具，不对应任何真实上游。
-const FIXTURE_FAMILY_A_ID = "family-a";
-const FIXTURE_FAMILY_B_ID = "family-b";
-const FIXTURE_INDIVIDUAL_PLAN_PROVIDER_ID = "account:family-a-coding-plan";
-
-const SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID = "e2e-subagent-family-a-flow";
-const SUBAGENT_CODING_PLAN_OAUTH_STATE = "e2e-subagent-family-a-state";
+const AGENT_ALWAYS_BACKGROUND_SPEC = "conversation-session-agent-always-background.test.ts";
 const PROVIDER_READINESS_AGENT_STARTUP_SPEC = "provider-readiness-agent-startup.test.ts";
 const CONTEXT_WINDOW_COLD_RESUME_SPEC = "conversation-session-context-window-cold-resume.test.ts";
 const PASSIVE_AGENT_STARTUP_SPEC = "workspace-passive-agent-startup.test.ts";
@@ -333,6 +325,9 @@ const BROWSER_CROSS_WORKSPACE_CLOSE_SPEC = "browser-tab-close-cross-workspace.te
 const BROWSER_CROSS_WORKSPACE_ATTACHMENT_SPEC =
   "browser-tab-attachment-restore-cross-workspace.test.ts";
 const WORKSPACE_REMOVAL_RUNTIME_RELEASE_SPEC = "workspace-removal-runtime-release.test.ts";
+// Agent Browser Use 对话 + 两个已恢复 workspace：验证 tab 关闭后别的 workspace 的残留壳不留下出声 guest。
+const BROWSER_USE_AGENT_TAB_CLOSED_RESIDUAL_GUEST_SPEC =
+  "conversation-session-browser-use-agent-tab-closed-residual-guest.test.ts";
 const AGENT_WARMUP_FIXTURE_SPECS = [
   PASSIVE_AGENT_STARTUP_SPEC,
   AGENT_WARMUP_LIFECYCLE_SPEC,
@@ -340,6 +335,7 @@ const AGENT_WARMUP_FIXTURE_SPECS = [
   PROVIDER_SAVE_DORMANT_AGENT_SPEC,
   BROWSER_CROSS_WORKSPACE_CLOSE_SPEC,
   BROWSER_CROSS_WORKSPACE_ATTACHMENT_SPEC,
+  BROWSER_USE_AGENT_TAB_CLOSED_RESIDUAL_GUEST_SPEC,
   WORKSPACE_REMOVAL_RUNTIME_RELEASE_SPEC,
   MODEL_PROVIDER_REGRESSION_GAPS_SPEC,
 ] as const;
@@ -348,6 +344,7 @@ const SMALL_AGENT_WARMUP_SPECS = [
   AGENT_WARMUP_SMALL_SET_SPEC,
   BROWSER_CROSS_WORKSPACE_CLOSE_SPEC,
   BROWSER_CROSS_WORKSPACE_ATTACHMENT_SPEC,
+  BROWSER_USE_AGENT_TAB_CLOSED_RESIDUAL_GUEST_SPEC,
   WORKSPACE_REMOVAL_RUNTIME_RELEASE_SPEC,
   MODEL_PROVIDER_REGRESSION_GAPS_SPEC,
 ] as const;
@@ -357,6 +354,7 @@ const GIT_REVIEW_ENTRY_SPEC = "conversation-session-git-review-entry.test.ts";
 const WINDOWS_AGENT_METRIC_PROBE_ABSENCE_SPEC = "windows-agent-metric-probe-absence.test.ts";
 const HOOKS_LIFECYCLE_SPEC = "conversation-session-hooks-lifecycle.test.ts";
 const HOOK_TRUST_SPEC = "conversation-session-hook-trust.test.ts";
+const HOOK_TRUST_WORKTREE_SPEC = "conversation-session-hook-trust-worktree.test.ts";
 const E2E_PROVIDER_ID = "e2e-upstream";
 const E2E_PROVIDER_ALTERNATE_PROVIDER_ID = "e2e-upstream-alt";
 const E2E_PROVIDER_ALTERNATE_PROVIDER_NAME = "Upstream E2E Alt";
@@ -376,10 +374,10 @@ const SUBAGENT_RUNTIME_CATALOG_PROVIDER_ID = "e2e-claude-runtime-catalog";
 const SUBAGENT_RUNTIME_CATALOG_PROVIDER_NAME = "Claude Runtime Catalog E2E";
 const SUBAGENT_RUNTIME_CATALOG_MODEL = "claude-opus-4-8";
 const SUBAGENT_RUNTIME_CATALOG_AGENT_NAME = "e2e-claude-catalog-reviewer";
-const OFFPEAK_SUBAGENT_MODEL_INHERITANCE_SPEC =
-  "conversation-session-offpeak-subagent-model-inheritance.test.ts";
-const OFFPEAK_INVALID_TICKET_SPEC = "conversation-session-off-peak-invalid-ticket.test.ts";
-const MODEL_PROVIDER_PLAN_SURFACE_SPEC = "conversation-session-model-provider-plan-surface.test.ts";
+const APP_CONTROL_CREATE_SESSION_REASONING_LEVEL_SPEC =
+  "app-control-create-session-reasoning-level.test.ts";
+const PLUGIN_EXTENSION_SESSIONS_REASONING_LEVEL_SPEC =
+  "plugin-extension-sessions-reasoning-level.test.ts";
 const SUBAGENT_TEAM_SCOPE_SPEC = "conversation-session-subagent-team-scope.test.ts";
 const TOOL_ERROR_SURFACE_SPEC = "conversation-session-tool-error-surface.test.ts";
 const MODEL_OUTPUT_TOKEN_BUDGET_SPEC = "conversation-session-model-output-token-budget.test.ts";
@@ -393,6 +391,9 @@ const TOOL_ERROR_SURFACE_HEALTHY_AGENT_NAME = "e2e-healthy-error-reviewer";
 // 回放模式使用本地回放服务器，实际生效的地址经 E2E_PROVIDER_RUNTIME_BASE_URL 传给各测试进程。
 const E2E_PROVIDER_UPSTREAM_BASE_URL = process.env.E2E_PROVIDER_BASE_URL?.trim() ?? "";
 const E2E_PROVIDER_REPLAY_API_KEY = "e2e-fixture-key";
+// 与 test/e2e/helpers/toolsearch-desktop.ts 的 TOOLSEARCH_PROVIDER_HOST 保持一致：
+// ToolSearch Provider 指向保留域名，主 capture proxy 按主机名就地应答。
+const TOOLSEARCH_PROVIDER_HOST = "toolsearch-provider.e2e.invalid";
 const CODING_PLAN_MODEL_SSE_BODY =
   'event: message_start\ndata: {"type":"message_start","message":{"id":"coding-plan-e2e","type":"message","role":"assistant","content":[],"model":"model-e2e","stop_reason":null,"stop_sequence":null,"usage":{"input_tokens":128,"output_tokens":0}}}\n\n' +
   'event: content_block_start\ndata: {"type":"content_block_start","index":0,"content_block":{"type":"text","text":""}}\n\n' +
@@ -404,22 +405,14 @@ const codingPlanDefaultDataPlaneResponse = createCodingPlanDataPlaneResponse(nul
   fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
   title: { id: "coding-plan-e2e-title", text: '{"title":"Coding Plan E2E"}' },
 });
-const E2E_AUTH_PROVIDER_ID = FIXTURE_FAMILY_B_ID;
+// 早期版本写入凭据库的账号 id；应用仍按 oauth:<id>:* 读取已保存的账号身份。
+const E2E_AUTH_PROVIDER_ID = "zai";
 const E2E_AUTH_TOKEN = "e2e-oauth-token";
 const E2E_USER_PROFILE = {
-  displayName: "ANet E2E",
-  id: "anet-e2e-user",
-  username: "anet-e2e-user",
+  displayName: "ANet One E2E",
+  id: "anet-one-e2e-user",
+  username: "anet-one-e2e-user",
 };
-const HIGHSPEED_CARD_E2E_PROVIDER_ID = "e2e-highspeedcard";
-const HIGHSPEED_CARD_E2E_MODEL = "model-d-highspeed";
-const HIGHSPEED_CARD_E2E_BASE_URL = "https://model-host.example.test/api";
-const E2E_LIVE_PROVIDER_ID = "e2e-family-live";
-const E2E_LIVE_MODEL = "model-a";
-const E2E_LIVE_BASE_URL = "https://model-host.example.test/api";
-const STAGING_MODEL_E2E_PROVIDER_ID = "e2e-staging-model";
-const STAGING_MODEL_E2E_MODEL = "model-c";
-const STAGING_MODEL_E2E_BASE_URL = "https://model-host.example.test/api";
 const E2E_PROVIDER_PRESETS = {
   env: {
     apiKeyEnvNames: ["E2E_PROVIDER_API_KEY"],
@@ -431,41 +424,13 @@ const E2E_PROVIDER_PRESETS = {
     providerName: "Upstream E2E",
     thoughtLevel: "high",
   },
-  highspeedcard: {
-    apiKeyEnvNames: ["HIGHSPEED_CARD_E2E_API_KEY", "E2E_PROVIDER_API_KEY"],
-    baseUrl: HIGHSPEED_CARD_E2E_BASE_URL,
-    expectedHost: "model-host.example.test",
-    expectedProtocol: "https",
-    model: HIGHSPEED_CARD_E2E_MODEL,
-    providerId: HIGHSPEED_CARD_E2E_PROVIDER_ID,
-    providerName: "Highspeed Card E2E",
-    thoughtLevel: "",
-  },
-  familyplan: {
-    apiKeyEnvNames: ["E2E_LIVE_API_KEY"],
-    baseUrl: E2E_LIVE_BASE_URL,
-    expectedHost: "model-host.example.test",
-    expectedProtocol: "https",
-    model: E2E_LIVE_MODEL,
-    providerId: E2E_LIVE_PROVIDER_ID,
-    providerName: "Family Plan Live E2E",
-    thoughtLevel: "",
-  },
-  stagingmodel: {
-    apiKeyEnvNames: ["STAGING_MODEL_E2E_API_KEY"],
-    baseUrl: STAGING_MODEL_E2E_BASE_URL,
-    expectedHost: "model-host.example.test",
-    expectedProtocol: "https",
-    model: STAGING_MODEL_E2E_MODEL,
-    providerId: STAGING_MODEL_E2E_PROVIDER_ID,
-    providerName: "stagingModel",
-    thoughtLevel: "",
-  },
 } as const;
 type E2EProviderPresetName = keyof typeof E2E_PROVIDER_PRESETS;
-const upstreamE2EContextWindowOverride = readPositiveIntegerEnv("ANET_E2E_UPSTREAM_CONTEXT_WINDOW");
+const upstreamE2EContextWindowOverride = readPositiveIntegerEnv(
+  "ANET_ONE_E2E_UPSTREAM_CONTEXT_WINDOW",
+);
 const upstreamE2EMaxOutputTokensOverride = readPositiveIntegerEnv(
-  "ANET_E2E_UPSTREAM_MAX_OUTPUT_TOKENS",
+  "ANET_ONE_E2E_UPSTREAM_MAX_OUTPUT_TOKENS",
 );
 const DESKTOP_PACKAGE_JSON = JSON.parse(
   readFileSync(resolve(DESKTOP_DIR, "package.json"), "utf-8"),
@@ -474,22 +439,22 @@ const ELECTRON_VERSION = DESKTOP_PACKAGE_JSON.devDependencies?.electron ?? "";
 let e2eChromedriverServer: Awaited<ReturnType<typeof startE2EChromedriverServer>> | undefined;
 const PNPM_COMMAND = "pnpm";
 const E2E_ELECTRON_APP_QUIT_TIMEOUT_MS =
-  readPositiveIntegerEnv("ANET_E2E_ELECTRON_APP_QUIT_TIMEOUT_MS") ?? 1000;
+  readPositiveIntegerEnv("ANET_ONE_E2E_ELECTRON_APP_QUIT_TIMEOUT_MS") ?? 1000;
 const E2E_ELECTRON_FORCE_KILL_GRACE_MS =
-  readPositiveIntegerEnv("ANET_E2E_ELECTRON_FORCE_KILL_GRACE_MS") ?? 3000;
+  readPositiveIntegerEnv("ANET_ONE_E2E_ELECTRON_FORCE_KILL_GRACE_MS") ?? 3000;
 const E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS =
-  readPositiveIntegerEnv("ANET_E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS") ?? 15000;
+  readPositiveIntegerEnv("ANET_ONE_E2E_RENDERER_BRIDGE_PREFLIGHT_TIMEOUT_MS") ?? 15000;
 const E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS =
-  readPositiveIntegerEnv("ANET_E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS") ?? 5000;
+  readPositiveIntegerEnv("ANET_ONE_E2E_RUNNER_FORCE_EXIT_TIMEOUT_MS") ?? 5000;
 const E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS =
-  readPositiveIntegerEnv("ANET_E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS") ?? 30000;
+  readPositiveIntegerEnv("ANET_ONE_E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS") ?? 30000;
 const E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS = Math.min(
-  readPositiveIntegerEnv("ANET_E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS") ?? 60_000,
+  readPositiveIntegerEnv("ANET_ONE_E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS") ?? 60_000,
   5 * 60_000,
 );
 const E2E_WEBDRIVER_REQUEST_LIMITS = resolveE2EWebDriverRequestLimits({
-  retryCount: process.env.ANET_E2E_WEBDRIVER_REQUEST_RETRY_COUNT,
-  timeoutMs: process.env.ANET_E2E_WEBDRIVER_REQUEST_TIMEOUT_MS,
+  retryCount: process.env.ANET_ONE_E2E_WEBDRIVER_REQUEST_RETRY_COUNT,
+  timeoutMs: process.env.ANET_ONE_E2E_WEBDRIVER_REQUEST_TIMEOUT_MS,
 });
 const E2E_HOME_REMOVE_RETRY_DELAYS_MS = [200, 500, 1000, 2000, 3000, 5000, 8000];
 const HOST_HOME_DIR = process.env.HOME?.trim();
@@ -524,10 +489,10 @@ const E2E_RENDERER_BRIDGE_REQUIRED_STATE_METHODS = [
 
 const requestedE2ESpecs = readRequestedE2ESpecs();
 const requestedE2EExcludeSpecs = readRequestedE2EExcludeSpecs();
-const configuredModelRetryMaxRetries = process.env.ANET_MODEL_RETRY_MAX_RETRIES;
+const configuredModelRetryMaxRetries = process.env.ANET_ONE_MODEL_RETRY_MAX_RETRIES;
 const configuredE2EWorkerNetworkEnv = {
-  httpProxy: process.env.ANET_HTTP_PROXY,
-  noProxy: process.env.ANET_NO_PROXY,
+  httpProxy: process.env.ANET_ONE_HTTP_PROXY,
+  noProxy: process.env.ANET_ONE_NO_PROXY,
 };
 const upstreamProviderSpecRequested = process.argv
   .concat(requestedE2ESpecs)
@@ -536,12 +501,12 @@ const manualReviewSpecRequested = process.argv
   .concat(requestedE2ESpecs)
   .some((arg) => arg.replaceAll("\\", "/").includes("/manual-review/"));
 const manualReviewE2E =
-  process.env.ANET_E2E_MANUAL_REVIEW?.trim() === "1" || manualReviewSpecRequested;
+  process.env.ANET_ONE_E2E_MANUAL_REVIEW?.trim() === "1" || manualReviewSpecRequested;
 if (manualReviewE2E) {
-  process.env.ANET_E2E_MANUAL_REVIEW = "1";
+  process.env.ANET_ONE_E2E_MANUAL_REVIEW = "1";
 }
-const manualReviewHoldMs = readPositiveIntegerEnv("ANET_E2E_MANUAL_REVIEW_HOLD_MS") ?? 0;
-const REQUESTED_UPSTREAM_HTTP_MODE_ENV = "ANET_E2E_REQUESTED_UPSTREAM_HTTP_MODE";
+const manualReviewHoldMs = readPositiveIntegerEnv("ANET_ONE_E2E_MANUAL_REVIEW_HOLD_MS") ?? 0;
+const REQUESTED_UPSTREAM_HTTP_MODE_ENV = "ANET_ONE_E2E_REQUESTED_UPSTREAM_HTTP_MODE";
 const requestedUpstreamE2EHttpMode =
   process.env[REQUESTED_UPSTREAM_HTTP_MODE_ENV] !== undefined
     ? process.env[REQUESTED_UPSTREAM_HTTP_MODE_ENV]?.trim() || undefined
@@ -551,7 +516,7 @@ const requestedAskUserQuestionClockScale =
 let upstreamE2EHttpMode = readUpstreamE2EHttpMode();
 const e2eProviderPresetName = readE2EProviderPresetName();
 const e2eProviderPreset = E2E_PROVIDER_PRESETS[e2eProviderPresetName];
-const containerE2E = process.env.ANET_E2E_CONTAINER === "1";
+const containerE2E = process.env.ANET_ONE_E2E_CONTAINER === "1";
 const configuredE2ESpecs =
   requestedE2ESpecs.length > 0
     ? requestedE2ESpecs
@@ -560,11 +525,10 @@ const configuredE2ESpecs =
       : upstreamProviderSpecRequested
         ? [UPSTREAM_PROVIDER_SPEC]
         : ["./test/e2e/**/*.test.ts"];
+// 调度前校验：worker 共用 .e2e-home 与账号 mock，只支持串行（见 resolveE2EMaxInstances）。
+const e2eMaxInstances = resolveE2EMaxInstances(process.env);
 const pluginNoGitGitHubArchiveE2E = configuredE2ESpecs.some((spec) =>
   spec.includes(PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC),
-);
-const workspacePluginRemoteExplicitSyncE2E = configuredE2ESpecs.some((spec) =>
-  spec.includes("conversation-session-plugin-remote-explicit-sync-workspace.test.ts"),
 );
 const e2eReporter = createE2EReporter({
   repoRoot: REPO_ROOT,
@@ -576,12 +540,29 @@ const e2eRunnerFinalizationGuard = createE2ERunnerFinalizationGuard({
   onTimeout: forceFinalizeE2ERunnerFromGuard,
   timeoutMs: E2E_RUNNER_FINALIZATION_GUARD_TIMEOUT_MS,
 });
-const E2E_RUN_ID = process.env.ANET_E2E_RUN_ID?.trim();
+const E2E_RUN_ID = process.env.ANET_ONE_E2E_RUN_ID?.trim();
 if (!E2E_RUN_ID) {
-  throw new Error("[e2e] ANET_E2E_RUN_ID missing after reporter initialization");
+  throw new Error("[e2e] ANET_ONE_E2E_RUN_ID missing after reporter initialization");
 }
 const E2E_RUN_CACHE_DIR = resolve(DESKTOP_DIR, ".e2e-cache", E2E_RUN_ID);
 const E2E_APP_OUTPUT_DIR = resolve(E2E_RUN_CACHE_DIR, "app");
+// 复用构建（测试池、CI 子 shard）时桌面产物和 CLI 整轮不变：renderer 和官方插件缓存模板按内容签名
+// 只准备一次，之后的批次直接用（见 test/e2e/helpers/e2e-shared-stage-cache.ts）。现场构建、源码证据、
+// 正式包和 ANET_ONE_E2E_SHARED_STAGE=0 时维持按 runId 各备一份。
+const E2E_SHARED_STAGE_DIR = resolve(DESKTOP_DIR, ".e2e-cache", "shared");
+// 只看 launcher 和 worker 进程一定相同的环境变量：worker 也要算出同一个模板路径。
+const E2E_SHARED_STAGE =
+  process.env.ANET_ONE_E2E_SKIP_BUILD === "1" &&
+  process.env.ANET_ONE_E2E_SKIP_AGENT_BUILD === "1" &&
+  process.env.ANET_ONE_E2E_SOURCE_EVIDENCE !== "1" &&
+  process.env.ANET_ONE_E2E_SHARED_STAGE !== "0" &&
+  !E2E_PACKAGED_APP_BINARY_PATH;
+const E2E_SHARED_PLUGIN_CACHE_KEY = E2E_SHARED_STAGE
+  ? fileSignature(ANET_ONE_CLI_ENTRYPOINT)
+  : null;
+const E2E_OFFICIAL_PLUGIN_CACHE_TEMPLATE_HOME = E2E_SHARED_PLUGIN_CACHE_KEY
+  ? resolve(E2E_SHARED_STAGE_DIR, "official-plugin-cache", E2E_SHARED_PLUGIN_CACHE_KEY)
+  : resolve(E2E_RUN_CACHE_DIR, "official-plugin-cache-home");
 const E2E_APP_ENTRY_POINT = resolve(E2E_APP_OUTPUT_DIR, "main/index.js");
 const E2E_APP_RENDERER_ASSETS_DIR = resolve(E2E_APP_OUTPUT_DIR, "renderer/assets");
 const E2E_REMOTE_ASSET_VERSION = String(
@@ -614,36 +595,53 @@ const containerChromeArgs = [
 
 process.env.HOME = E2E_HOME_DIR;
 process.env.USERPROFILE = E2E_HOME_DIR;
-process.env.ANET_E2E_HOME_DIR = E2E_HOME_DIR;
-process.env.ANET_E2E_RUN_ID = E2E_RUN_ID;
-process.env.ANET_DATA_BASE_DIR = E2E_HOME_DIR;
-process.env.ANET_DESKTOP_APPLICATION_NAME = "ANet E2E";
-process.env.ANET_DESKTOP_HOME_DIR = E2E_HOME_DIR;
-process.env.ANET_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
-// Bugfix: renderer E2E store bridge 只能由 WDIO 进程显式打开，避免 ANET_ENV=test 的产品测试环境暴露全局可变 store。
-process.env.VITE_ANET_E2E_STORE_BRIDGE = "1";
+process.env.ANET_ONE_E2E_HOME_DIR = E2E_HOME_DIR;
+process.env.ANET_ONE_E2E_RUN_ID = E2E_RUN_ID;
+process.env.ANET_ONE_DATA_BASE_DIR = E2E_HOME_DIR;
+process.env.ANET_ONE_DESKTOP_APPLICATION_NAME = "ANet One E2E";
+process.env.ANET_ONE_DESKTOP_HOME_DIR = E2E_HOME_DIR;
+process.env.ANET_ONE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA = "1";
+// 修复原因：从 ANet One 客户端拉起的 shell 里带有应用自身环境（ANET_ONE_ENV=production、
+// ANET_ONE_BASE_URL 指向生产域）。它们会被 onPrepare 的 agent 构建读走并固化进产物，
+// 让 E2E 打到生产域、忽略 settings 里的 endpoint，fixture mock server 收不到请求。
+// 桌面包的归一在 ensure-e2e-desktop-build 内完成，这里保证 WDIO 侧构建链路一致。
+process.env.ANET_ONE_ENV = "test";
+delete process.env.ANET_ONE_BASE_URL;
+delete process.env.ANET_ONE_RUNTIME_ENV;
+// Bugfix: renderer E2E store bridge 只能由 WDIO 进程显式打开，避免 ANET_ONE_ENV=test 的产品测试环境暴露全局可变 store。
+process.env.VITE_ANET_ONE_E2E_STORE_BRIDGE = "1";
 // Bugfix: e2e session 由 Chromedriver 管理调试端口；禁用主进程开发态固定的 9229，
-// 避免和本机已打开的 ANet Dev 冲突后出现空白窗口并卡在 session 创建阶段。
-process.env.ANET_DISABLE_FIXED_REMOTE_DEBUGGING_PORT = "1";
+// 避免和本机已打开的 ANet One Dev 冲突后出现空白窗口并卡在 session 创建阶段。
+process.env.ANET_ONE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT = "1";
+// 修复原因：Windows CI runner 未安装 Chrome，手机 Web 用例的 `channel: "chrome"` 启动失败；
+// 未显式配置时回退到本机 Chrome/Edge，worker 继承该变量后各 spec 无需单独处理。
+if (process.platform === "win32" && !process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE?.trim()) {
+  const mobileBrowserExecutable = resolveWindowsE2EMobileBrowserExecutable();
+  if (mobileBrowserExecutable) {
+    process.env.ANET_ONE_E2E_MOBILE_BROWSER_EXECUTABLE = mobileBrowserExecutable;
+  }
+}
 
 let upstreamCaptureProxy: E2ENetworkCaptureProxy | null = null;
 let upstreamReplayServer: UpstreamReplayServer | null = null;
 let codingPlanTeamMockServer: Server | null = null;
-let offPeakTeamGateway: { port: number; origin: string; close(): Promise<void> } | null = null;
 let codingPlanTeamMockBaseUrl = "";
 let codingPlanDataPlaneProxy: E2ENetworkCaptureProxy | null = null;
-let codingPlanUpgradeMockServer: CodingPlanUpgradeMockServer | null = null;
 let modelContextBudgetConfigMockServer: ModelContextBudgetConfigMockServer | null = null;
 let dynamicWorkflowConfigMockServer: DynamicWorkflowConfigMockServer | null = null;
-let clientScenesMockServer: ClientScenesMockServer | null = null;
-let stopOAuthCompletionRaceFixture: (() => Promise<void>) | null = null;
 let stopTtftOtlpFixture: (() => Promise<void>) | null = null;
 let stopWebRemoteControlAuthGateFixture: (() => Promise<void>) | null = null;
-let stopAccessToken401Fixture: (() => Promise<void>) | null = null;
+let stopMcpFailureGuidanceFixture: (() => Promise<void>) | null = null;
 let pluginCdnZipFixtureServer: PluginCdnZipFixtureServer | null = null;
 let upstreamE2EBaseUrl: string = e2eProviderPreset.baseUrl;
 let e2eRunnerExitWatchdog: ReturnType<typeof setTimeout> | null = null;
 let currentE2EElectronAppPid: number | null = null;
+let prelaunchedElectronOwner: PrelaunchedElectronOwner | undefined;
+async function disposeOwnedElectron() {
+  const current = prelaunchedElectronOwner;
+  prelaunchedElectronOwner = undefined;
+  await current?.dispose();
+}
 let currentE2EWorkerSpecs: string[] = [];
 let currentE2EBeforeSessionError: unknown = null;
 let e2eFailureArtifacts: E2EFailureArtifactCollector | null = null;
@@ -708,7 +706,7 @@ function loadE2ELocalEnv() {
 
 function readRequestedE2ESpecs() {
   const specs = new Set<string>();
-  appendRequestedE2ESpecs(specs, process.env.ANET_E2E_SPEC);
+  appendRequestedE2ESpecs(specs, process.env.ANET_ONE_E2E_SPEC);
 
   for (let index = 0; index < process.argv.length; index += 1) {
     const arg = process.argv[index];
@@ -730,7 +728,7 @@ function readRequestedE2ESpecs() {
 
 function readRequestedE2EExcludeSpecs() {
   const specs = new Set<string>();
-  appendRequestedE2ESpecs(specs, process.env.ANET_E2E_EXCLUDE_SPEC);
+  appendRequestedE2ESpecs(specs, process.env.ANET_ONE_E2E_EXCLUDE_SPEC);
 
   for (let index = 0; index < process.argv.length; index += 1) {
     const arg = process.argv[index];
@@ -756,7 +754,7 @@ function appendRequestedE2ESpecs(specs: Set<string>, value?: string) {
   }
 
   // 修复原因：`pnpm test:e2e -- --spec <file>` 下 WDIO 仍会先加载配置；
-  // 如果配置只读 ANET_E2E_SPEC，实际会回落到全量 spec，多个 worker 轮流重置
+  // 如果配置只读 ANET_ONE_E2E_SPEC，实际会回落到全量 spec，多个 worker 轮流重置
   // .e2e-home 后就会把 上游 flash 选择冲掉。
   for (const spec of value.split(",")) {
     const trimmed = spec.trim();
@@ -832,22 +830,13 @@ function readE2EProviderPresetName(): E2EProviderPresetName {
   const configured =
     process.env.E2E_PROVIDER_PRESET?.trim() || process.env.LLM_E2E_PROVIDER_PRESET?.trim();
   if (!configured) {
-    // 默认使用环境变量配置的上游供应商（E2E_PROVIDER_BASE_URL / API_KEY / MODEL）；
-    // 修复原因：rebase 后默认曾落到 highspeed card，会请求 model-host.example.test 且人工验收链路不一致。
+    // 默认使用环境变量配置的上游供应商（E2E_PROVIDER_BASE_URL / API_KEY / MODEL）。
     return "env";
   }
-  if (
-    configured === "env" ||
-    configured === "highspeedcard" ||
-    configured === "familyplan" ||
-    configured === "stagingmodel"
-  ) {
+  if (configured === "env") {
     return configured;
   }
-  throw new Error(
-    `Unsupported E2E_PROVIDER_PRESET=${configured}. ` +
-      "Expected env, highspeedcard, familyplan, or stagingmodel.",
-  );
+  throw new Error(`Unsupported E2E_PROVIDER_PRESET=${configured}. Expected env.`);
 }
 
 function resolveActiveE2EProviderEnv(specs: string[] = configuredE2ESpecs) {
@@ -870,8 +859,8 @@ function applyE2EProviderEnv(specs: string[] = configuredE2ESpecs) {
   process.env.E2E_PROVIDER_ALTERNATE_MODEL = E2E_PROVIDER_SECONDARY_MODEL;
   process.env.E2E_PROVIDER_THOUGHT_LEVEL = providerEnv.thoughtLevel;
   // 修复原因：runnerEnv 只保证 WDIO spec 进程可见，Electron/Host 启动链继承的是
-  // wdio config 进程环境。请求安全 capture 与 live-team 选择的生产控制面只写 runnerEnv
-  // 会让 Agent 继续访问测试域；live-team 的生产 JWT 则会触发 401。
+  // wdio config 进程环境。请求安全 capture 选择的生产控制面只写 runnerEnv
+  // 会让 Agent 继续访问测试域。
   Object.assign(
     process.env,
     getE2EProviderEndpointEnv(specs, e2eProviderPresetName, upstreamE2EHttpMode),
@@ -936,18 +925,58 @@ function prepareDesktopAppBuild() {
     console.log(`[e2e] using packaged app: ${E2E_PACKAGED_APP_BINARY_PATH}`);
     return;
   }
+  // Bug 根因：Windows 上 Agent CLI 只能经过 anet-one-runtime-host.exe 启动，而下面的
+  // build:no-runtime-assets 不产出它，Windows CI 全部 case 报 runtime host missing /
+  // slash 目录为空。复用构建（ANET_ONE_E2E_SKIP_BUILD）也必须检查，产物不受 out stamp 保护。
+  ensureWindowsRuntimeHost();
+  // Bug 原因：轻量构建不产出预装入口 shim，Windows 安装到运行检查时才失败。
+  // 在复用判断之前准备，避免旧 out 存在但本机原生资源缺失时进入 case。
+  ensureWindowsPreinstalledEntryShim();
   // 修复原因：WDIO 配置会先被 esbuild 解析，CI 可执行字符串必须保持 ASCII 引号。
   // shard 的 mock 端口在父构建后才分配；有网页 mock 时必须按当前端口重建编译期 origin。
   if (shouldReuseDesktopE2EBuild(process.env)) {
-    console.log("[e2e] ANET_E2E_SKIP_BUILD=1, skipping onPrepare build");
-    assertDesktopE2EBuildReady("ANET_E2E_SKIP_BUILD=1");
+    console.log("[e2e] ANET_ONE_E2E_SKIP_BUILD=1, skipping onPrepare build");
+    assertDesktopE2EBuildReady("ANET_ONE_E2E_SKIP_BUILD=1");
     return;
   }
   // Bugfix: 直接执行 `wdio run` 会绕过 package.json 的 pretest:e2e；只检查
   // out 文件是否存在又会跑到旧 renderer，表现成”已修复但 e2e 仍白屏/没动作”。
   // 因此 WDIO 入口始终先构建，确保测试使用当前源码对应的桌面产物。
-  runPnpmWorkspaceCommand(["--filter", "@anet/desktop", "build:no-runtime-assets"]);
+  runPnpmWorkspaceCommand(["--filter", "@anet-one/desktop", "build:no-runtime-assets"]);
   assertDesktopE2EBuildReady("onPrepare build");
+}
+
+// 非 Windows 由脚本 --if-windows 跳过；--ensure 按源码摘要复用已有产物，只在缺失或过期时调用 CMake。
+// 调用方持有 E2E build 锁，分片 runner 不会并发写同一个 bundled-tools 目录。
+function ensureWindowsRuntimeHost() {
+  execFileSync(
+    process.execPath,
+    [resolve(REPO_ROOT, "scripts/build-windows-runtime-host.mjs"), "--if-windows", "--ensure"],
+    { cwd: REPO_ROOT, env: createPnpmChildEnv(), stdio: "inherit" },
+  );
+}
+
+function ensureWindowsPreinstalledEntryShim() {
+  if (process.platform !== "win32") return;
+  const targetArch = (process.env.ANET_ONE_TARGET_ARCH ?? process.arch).toLowerCase();
+  // 分片父进程已准备缓存；child 只校验并取得独立副本，不能再次编译共享产物。
+  const mode = shouldReuseDesktopE2EBuild(process.env) ? "--check" : "--ensure";
+  execFileSync(
+    process.execPath,
+    [
+      resolve(REPO_ROOT, "packages/desktop/scripts/build-windows-preinstalled-entry-shim.mjs"),
+      mode,
+      "--stage-dir",
+      resolve(E2E_RUN_CACHE_DIR, "bundled-tools", `win32-${targetArch}`, "preinstalled-entry-shim"),
+    ],
+    {
+      cwd: REPO_ROOT,
+      env: createPnpmChildEnv(),
+      stdio: "inherit",
+      timeout: PREINSTALLED_ENTRY_SHIM_PROCESS_TIMEOUT_MS,
+      killSignal: "SIGKILL",
+    },
+  );
 }
 
 function runPnpmWorkspaceCommand(
@@ -977,7 +1006,7 @@ function assertDesktopE2EBuildReady(context: string) {
   }
 
   if (!isRendererE2EStoreBridgeCompiled(E2E_RENDERER_ASSETS_DIR)) {
-    throw new Error(`[e2e] ${context}: renderer build is missing VITE_ANET_E2E_STORE_BRIDGE=1`);
+    throw new Error(`[e2e] ${context}: renderer build is missing VITE_ANET_ONE_E2E_STORE_BRIDGE=1`);
   }
 }
 
@@ -988,47 +1017,104 @@ async function stageDesktopE2EAppOutput() {
   // 按 runId 复制不可变应用产物，让 E2E 与并行开发进程彻底隔离。
   // 使用写时复制降低多 shard 的准备成本；不能使用共享 inode 的硬链接，否则类型检查
   // 原地覆盖 out/host 时会同时破坏已经启动的隔离副本。
-  await stageE2EAppOutput(DESKTOP_BUILD_OUTPUT_DIR, E2E_APP_OUTPUT_DIR);
-  if (
-    hasRequiredSshE2EEnvironment(process.env) ||
-    process.env.ANET_E2E_SSH_HOST?.trim() ||
-    process.env.ANET_E2E_SSH_A_HOST?.trim() ||
-    process.env.ANET_E2E_SSH_B_HOST?.trim()
-  ) {
-    // Bug 根因：CI 只有 build:remote:assets job 产出 mock-cdn/releases/<version>，且跑在通用
-    // macos runner 槽位；conversation e2e 在专用 runner 上，mock-cdn 工作区持久化目录互不
-    // 相通，版本 bump 后专用 runner 必然缺新版本 release，直接 fatal 会把每次升级变成
-    // CI-only 失败。改为缺目录时自动跑 prepare:remote-assets（幂等），产出后仍缺失才
-    // fail-closed。
-    // Bug 根因：packages/desktop 的 prepare:remote-assets 已随 legacy asset pipeline 一并删除，
-    // `pnpm --filter @anet/desktop prepare:remote-assets` 会以 ERR_PNPM_RECURSIVE_RUN_NO_SCRIPT
-    // 失败并让所有 SSH E2E 在 onPrepare 阶段 fatal；必须调用根 package.json 的
-    // prepare:remote-assets（→ @anet/server-cli stage:remote-assets）。runPnpmWorkspaceCommand
-    // 的 cwd 固定为 REPO_ROOT，直接传脚本名即可命中根脚本。
-    // 本机 Docker runner 声明「只需 Linux」时，helper 改读 descriptor 判断两个 Linux 目标，
-    // 并只调用 `ANET_ENV=test pnpm prepare:remote-assets:linux`；未声明时行为不变。
-    await ensureSshRemoteReleaseAssets({
-      releaseDir: E2E_REMOTE_RELEASE_SOURCE_DIR,
-      scope: resolveSshRemoteReleaseScope(process.env),
-      prepareReleaseAssets: (request) =>
-        runPnpmWorkspaceCommand([request.script], {
-          // 防挂死上限：冷缓存全量 prepare 约 10 分钟，给到 30 分钟只兑现在「彻底卡死」时
-          // 让 onPrepare 失败退出，正常慢路径不受影响。
-          timeoutMs: 30 * 60 * 1000,
-          env: request.env,
-        }),
+  if (E2E_SHARED_STAGE && process.platform === "win32") {
+    // Windows 没有写时复制，整份复制 out 要 11s；renderer（6650 个文件、141MB）运行时只读，
+    // 按签名共享一份，main 等小目录照常复制（用例会往 main 里写启动文件）。
+    const staged = await stageE2EAppOutputWithSharedRenderer({
+      sourceDir: DESKTOP_BUILD_OUTPUT_DIR,
+      destinationDir: E2E_APP_OUTPUT_DIR,
+      cacheRoot: resolve(E2E_SHARED_STAGE_DIR, "renderer"),
     });
-    // Bug 根因：dual-SSH case 只配置 A/B target；若这里只识别 common host，就不会把
-    // 当前源码构建的 remote release 放进 runId 隔离目录，远端会继续复用同版本的旧
-    // server bundle，并用旧协议 schema 拒绝 enabledSource 等新字段。
-    await stageE2EAppOutput(E2E_REMOTE_RELEASE_SOURCE_DIR, E2E_REMOTE_RELEASE_OUTPUT_DIR);
+    console.log(`[e2e] renderer ${staged.reused ? "复用" : "新建"}共享快照 ${staged.renderer}`);
+  } else {
+    await stageE2EAppOutput(DESKTOP_BUILD_OUTPUT_DIR, E2E_APP_OUTPUT_DIR);
   }
   if (!existsSync(E2E_APP_ENTRY_POINT)) {
     throw new Error(`[e2e] staged desktop main entrypoint missing: ${E2E_APP_ENTRY_POINT}`);
   }
   if (!isRendererE2EStoreBridgeCompiled(E2E_APP_RENDERER_ASSETS_DIR)) {
-    throw new Error("[e2e] staged renderer is missing VITE_ANET_E2E_STORE_BRIDGE=1");
+    throw new Error("[e2e] staged renderer is missing VITE_ANET_ONE_E2E_STORE_BRIDGE=1");
   }
+}
+
+/**
+ * 按本轮调度的 spec 准备并 stage SSH remote release；不需要时跳过，也不记录计时阶段。
+ * 规格见 docs/testing/conversation-session-automatic-e2e-ci.md「SSH remote assets 自动准备」。
+ */
+async function prepareSshRemoteReleaseForRun(
+  specs: string[],
+  agentBundleBuiltThisRun: boolean,
+): Promise<void> {
+  if (
+    !hasRequiredSshE2EEnvironment(process.env) &&
+    !process.env.ANET_ONE_E2E_SSH_HOST?.trim() &&
+    !process.env.ANET_ONE_E2E_SSH_A_HOST?.trim() &&
+    !process.env.ANET_ONE_E2E_SSH_B_HOST?.trim()
+  ) {
+    return;
+  }
+  // Bug 根因：过去只要 runner 配置了 SSH 环境变量就准备。CI 的 SSH 凭据是项目级变量，
+  // 只改普通 spec 的 MR（2026-11-17 job 1143279，6 个 spec 均不用 SSH）也会因提交回执不匹配
+  // 重建全部平台的远端包并多构建一轮 agent。改为只看本轮调度 spec 的 import 关系；
+  // 判定漏掉的用例由 ssh-remote-p0 的配置入口兜底失败。
+  const requiredSpecs = await listSpecsRequiringRemoteRelease({
+    desktopDir: DESKTOP_DIR,
+    specFiles: resolveE2EScheduledSpecFiles({
+      baseDir: DESKTOP_DIR,
+      exclude: config.exclude ?? [],
+      specs,
+    }),
+  });
+  if (requiredSpecs.length === 0) {
+    console.log("[e2e] no scheduled spec needs the SSH remote release; skipping remote assets");
+    return;
+  }
+  console.log(
+    `[e2e] ${requiredSpecs.length} scheduled spec(s) need the SSH remote release, e.g. ${requiredSpecs[0]}`,
+  );
+  // 与桌面构建同一把锁：mock-cdn/releases/<version> 是工作区共享目录，并行 runner 不能同时重建。
+  await measureE2ELifecyclePhase("prepare:remote-release", { specs: requiredSpecs }, () =>
+    withE2EDesktopBuildLock({}, async () => {
+      // Bug 根因：CI 只有 build:remote:assets job 产出 mock-cdn/releases/<version>，且跑在通用
+      // macos runner 槽位；conversation e2e 在专用 runner 上，mock-cdn 工作区持久化目录互不
+      // 相通，版本 bump 后专用 runner 必然缺新版本 release，直接 fatal 会把每次升级变成
+      // CI-only 失败。改为缺目录时自动跑 prepare:remote-assets（幂等），产出后仍缺失才
+      // fail-closed。
+      // Bug 根因：packages/desktop 的 prepare:remote-assets 已随 legacy asset pipeline 一并删除，
+      // `pnpm --filter @anet-one/desktop prepare:remote-assets` 会以 ERR_PNPM_RECURSIVE_RUN_NO_SCRIPT
+      // 失败并让所有 SSH E2E 在 onPrepare 阶段 fatal；必须调用根 package.json 的
+      // prepare:remote-assets（→ @anet-one/server-cli stage:remote-assets）。runPnpmWorkspaceCommand
+      // 的 cwd 固定为 REPO_ROOT，直接传脚本名即可命中根脚本。
+      // 本机 Docker runner 声明「只需 Linux」时，helper 改读 descriptor 判断两个 Linux 目标，
+      // 并只调用 `ANET_ONE_ENV=test pnpm prepare:remote-assets:linux`；未声明时行为不变。
+      await ensureSshRemoteReleaseAssets({
+        releaseDir: E2E_REMOTE_RELEASE_SOURCE_DIR,
+        buildRevision: process.env.CI_COMMIT_SHA,
+        scope: resolveSshRemoteReleaseScope(process.env),
+        // Bug 根因：stage:remote-assets 第一个 target 会再跑一次 build-desktop-agent-cli.mjs，
+        // 与 prepareANetOneAgentServer 的构建脚本、环境完全相同，一次运行构建两轮 agent。
+        // 只有本轮 onPrepare 真实构建过 agent 才让打包器复用（评审 CR-01 第二轮）：
+        // ANET_ONE_E2E_SKIP_AGENT_BUILD=1 只检查入口存在，bundle 可能来自旧构建，必须由打包器重建。
+        agentBundleBuiltThisRun,
+        prepareReleaseAssets: (request) =>
+          runPnpmWorkspaceCommand([request.script, ...request.args], {
+            // 防挂死上限：冷缓存全量 prepare 约 10 分钟，给到 30 分钟只兑现在「彻底卡死」时
+            // 让 onPrepare 失败退出，正常慢路径不受影响。
+            timeoutMs: 30 * 60 * 1000,
+            env: request.env,
+          }),
+      });
+      // Bug 根因：dual-SSH case 只配置 A/B target；若这里只识别 common host，就不会把
+      // 当前源码构建的 remote release 放进 runId 隔离目录，远端会继续复用同版本的旧
+      // server bundle，并用旧协议 schema 拒绝 enabledSource 等新字段。
+      await stageE2EAppOutput(E2E_REMOTE_RELEASE_SOURCE_DIR, E2E_REMOTE_RELEASE_OUTPUT_DIR);
+    }),
+  );
+  // worker 的兜底检查只认 onPrepare 下发的目录：runnerEnv 是传给 worker 的唯一可靠通道。
+  if (!config.runnerEnv) {
+    throw new Error("wdio config 缺少 runnerEnv，remote release 目录无法透传给 worker");
+  }
+  Object.assign(config.runnerEnv, { [REMOTE_RELEASE_DIR_ENV]: E2E_REMOTE_RELEASE_OUTPUT_DIR });
 }
 
 function isRendererE2EStoreBridgeCompiled(rendererAssetsDir: string) {
@@ -1042,7 +1128,7 @@ function isRendererE2EStoreBridgeCompiled(rendererAssetsDir: string) {
     }
 
     const source = readFileSync(resolve(rendererAssetsDir, entry.name), "utf-8");
-    return /["'\x60]?VITE_ANET_E2E_STORE_BRIDGE["'\x60]?\s*:\s*["'\x60]1["'\x60]/u.test(source);
+    return /["'\x60]?VITE_ANET_ONE_E2E_STORE_BRIDGE["'\x60]?\s*:\s*["'\x60]1["'\x60]/u.test(source);
   });
 }
 
@@ -1058,37 +1144,38 @@ function createPnpmChildEnv() {
     // CI 清理 .e2e-home 后会找不到 corepack 管理的 pnpm.mjs。
     ...(HOST_HOME_DIR ? { HOME: HOST_HOME_DIR } : {}),
     ...(HOST_USERPROFILE_DIR ? { USERPROFILE: HOST_USERPROFILE_DIR } : {}),
-    // Bugfix: agent 构建脚本会进入 apps/anet-cli 子 workspace；pnpm 11 的
+    // Bugfix: agent 构建脚本会进入 apps/anet-one-cli 子 workspace；pnpm 11 的
     // verify-deps-before-run 会触发子 workspace install，但该 workspace 运行时
-    // 依赖根仓库 @anet/shared，自动 install 无法解析，必须在 E2E 构建链路关闭。
+    // 依赖根仓库 @anet-one/shared，自动 install 无法解析，必须在 E2E 构建链路关闭。
     PNPM_CONFIG_VERIFY_DEPS_BEFORE_RUN: "false",
     // 修复原因：E2E 依赖 renderer 暴露 store bridge；只在 WDIO 构建链路显式注入，
     // 避免普通 production/test 产品构建意外暴露可变全局 store。
-    VITE_ANET_E2E_STORE_BRIDGE: "1",
-    ANET_DESKTOP_AGENT_BUILD_MODE: env.ANET_DESKTOP_AGENT_BUILD_MODE ?? "pnpm",
+    VITE_ANET_ONE_E2E_STORE_BRIDGE: "1",
+    ANET_ONE_DESKTOP_AGENT_BUILD_MODE: env.ANET_ONE_DESKTOP_AGENT_BUILD_MODE ?? "pnpm",
   };
 }
 
-function prepareANetAgentServer() {
+/** 返回本轮是否真实构建了 agent bundle；只检查入口存在的分支返回 false（见 prepareSshRemoteReleaseForRun）。 */
+function prepareANetOneAgentServer(): boolean {
   if (E2E_PACKAGED_APP_BINARY_PATH) {
     // 真正的 Preview 包必须使用随包 Agent，禁止测试 runner 注入源码入口掩盖漏打包。
-    configureANetAgentServerEnv();
-    return;
+    configureANetOneAgentServerEnv();
+    return false;
   }
-  if (process.env.ANET_E2E_SKIP_AGENT_BUILD === "1") {
+  if (process.env.ANET_ONE_E2E_SKIP_AGENT_BUILD === "1") {
     // 修复原因：Windows 全量 E2E 分片由父 runner 统一构建一次 agent；子 WDIO 若再次构建，
     // 会并发覆盖同一 dist 目录。跳过时仍校验入口，避免旧或缺失产物静默启动。
-    console.log("[e2e] ANET_E2E_SKIP_AGENT_BUILD=1, skipping agent build");
-    if (!existsSync(ANET_CLI_ENTRYPOINT)) {
-      throw new Error(`ANet CLI entrypoint not found: ${ANET_CLI_ENTRYPOINT}`);
+    console.log("[e2e] ANET_ONE_E2E_SKIP_AGENT_BUILD=1, skipping agent build");
+    if (!existsSync(ANET_ONE_CLI_ENTRYPOINT)) {
+      throw new Error(`ANet One CLI entrypoint not found: ${ANET_ONE_CLI_ENTRYPOINT}`);
     }
-    configureANetAgentServerEnv();
-    return;
+    configureANetOneAgentServerEnv();
+    return false;
   }
 
-  // Bugfix: e2e 还在找仓库外的旧原生 anet-agent binary，并调用已经删除的
-  // `build:agent-exe`。当前桌面端统一通过 anet-cli 的 app-server JS bundle
-  // 暴露 ANet Protocol，这里复用正式开发入口的构建脚本，之后由 bundled resolver
+  // Bugfix: e2e 还在找仓库外的旧原生 anet-one-agent binary，并调用已经删除的
+  // `build:agent-exe`。当前桌面端统一通过 anet-one-cli 的 app-server JS bundle
+  // 暴露 ANet One Protocol，这里复用正式开发入口的构建脚本，之后由 bundled resolver
   // 选择已校验的 bundle，保留存储准备能力和正式桌面启动契约。
   execFileSync(process.execPath, [BUILD_DESKTOP_AGENT_SCRIPT], {
     cwd: REPO_ROOT,
@@ -1096,19 +1183,20 @@ function prepareANetAgentServer() {
     stdio: "inherit",
   });
 
-  if (!existsSync(ANET_CLI_ENTRYPOINT)) {
-    throw new Error(`ANet CLI entrypoint not found: ${ANET_CLI_ENTRYPOINT}`);
+  if (!existsSync(ANET_ONE_CLI_ENTRYPOINT)) {
+    throw new Error(`ANet One CLI entrypoint not found: ${ANET_ONE_CLI_ENTRYPOINT}`);
   }
 
-  configureANetAgentServerEnv();
+  configureANetOneAgentServerEnv();
+  return true;
 }
 
-function configureANetAgentServerEnv() {
+function configureANetOneAgentServerEnv() {
   // 数据库准备只信任 bundled resolver 确认的入口。E2E 即使把本轮 bundle 填进自定义
   // command，也会按 unsupported_runtime 拒绝；清除继承的覆盖，复用正式桌面解析链。
-  delete process.env.ANET_AGENT_SERVER_COMMAND;
-  delete process.env.ANET_AGENT_SERVER_ARGS_JSON;
-  delete process.env.ANET_AGENT_SERVER_CWD;
+  delete process.env.ANET_ONE_AGENT_SERVER_COMMAND;
+  delete process.env.ANET_ONE_AGENT_SERVER_ARGS_JSON;
+  delete process.env.ANET_ONE_AGENT_SERVER_CWD;
 }
 
 function assertUpstreamCaptureConfig() {
@@ -1208,536 +1296,20 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     // launcher 在 onPrepare 分配的地址（见 onPrepare 注释）。走到这里说明 runnerEnv
     // 没有携带存活的 mock 地址，静默降级只会让 waitForMockRequest 超时更难排查。
     throw new Error(
-      "coding plan reset mock 未在 onPrepare 准备（runnerEnv 缺少存活的 ANET_E2E_CODING_PLAN_MOCK_URL）",
+      "coding plan reset mock 未在 onPrepare 准备（runnerEnv 缺少存活的 ANET_ONE_E2E_CODING_PLAN_MOCK_URL）",
     );
   }
 
-  let caseMode:
-    | "default"
-    | typeof SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-    | "model-provider-plan-surface" = "default";
-  let subagentOAuthTokenIssued = false;
-  let modelProviderCatalogMode: "full" | "partial" | "unavailable" = "full";
-  let presentation: EntitlementPresentation | undefined;
-  let scenario: "personalOnly" | "teamOnly" | "both" = "both";
-  // Bug 回归：Start Plan 独立 case 需要 billing/balance 返回 Start Plan 权益与模型，
-  // 让体验套餐和 Coding Plan 从首启就真实共存；mock 只在 onPrepare 创建一次，
-  // 必须在创建时固定该模式，后续 worker 共享同一个 server 状态。
-  const startIndependent = workerSpecsContain(
-    specs,
-    "conversation-session-start-plan-independent.test.ts",
-  );
-  const offPeakTeam = isOffPeakTeamPlanSpec(specs);
-  if (offPeakTeam) {
-    // 通用产品 mock 会替换成个人假凭证，无法验证 Team。只在测试进程替代 HTTP 服务端。
-    const { startOffPeakMockGateway, createServiceLogger } = await import("@anet/services/node");
-    offPeakTeamGateway = await startOffPeakMockGateway(
-      {
-        logger: createServiceLogger("e2e-offpeak-team", { isDebugEnabled: false }),
-        resolveUpstream: async () => {
-          throw new Error("Team E2E 不允许访问真实上游");
-        },
-      },
-      {
-        port: 0,
-        readyDelayMs: 0,
-        readyTtlMs: 600000,
-        activeMs: 600000,
-        scenario: "foreground-subagents",
-      },
-    );
-    process.env.ANET_OFFPEAK_MOCK_PORT = String(offPeakTeamGateway.port);
-  }
-  let providerResponsive = startIndependent;
-  let faultMode:
-    | "none"
-    | "optionalActivity"
-    | "quotaBusinessFailure"
-    | "quotaFailure"
-    | "startBalance"
-    | "startBalanceFailure"
-    | "unavailableTeam"
-    | "expiredTeam"
-    | "twoTeams" = "none";
-  let resetScenario:
-    | "none"
-    | "emptyThenGrant"
-    | "existingMultiple"
-    | "fiveHourUse"
-    | "multiFiveHourUse"
-    | "multiFiveHourUseLagging"
-    | "urgentOpportunity" = "none";
-  let resetScenarioStartedAt = Date.now();
-  let resetOpportunityGranted = false;
-  let resetUseAccepted = false;
-  let resetUseConfirmed = false;
-  // Bugfix：used_at 必须在确认时刻锁存。若每次 /status 都返回新的 Date.now()，
-  // 客户端会把每轮轮询当成新完成，重复 history/read、entitlement 强刷甚至重播动效。
-  let resetUsedAt: number | null = null;
-  // multiFiveHourUse（QR-E2E-14）：FIVE_HOUR 持有 2 张机会，/use 即时核销最早一张（无 confirm
-  // 步骤）。按 idempotency_key 幂等计数，与真实服务端一致：客户端重复发送旧 key 不会再核销一张。
-  const resetMultiUsedKeys = new Set<string>();
-  let resetMultiUnread = false;
-  // multiFiveHourUseLagging（QR-E2E-15）：在 multiFiveHourUse 基础上，/use 核销结果延迟
-  // RESET_USE_VISIBLE_LAG_MS 才在 /status 可见；窗口内 /status 返回核销前快照（上一张 used_at）。
-  const RESET_USE_VISIBLE_LAG_MS = 600;
-  let resetMultiLag: {
-    usedAt: number | null;
-    usedCount: number;
-    unread: boolean;
-    visibleAt: number;
-  } | null = null;
-  const requests: Array<{
-    body?: unknown;
-    headers: Record<string, string | string[] | undefined>;
-    method: string;
-    path: string;
-    query: Record<string, string>;
-  }> = [];
-  const shareMockRoute = createConversationShareMockRoute();
+  const shareMockRoute = await createConversationShareMockRoute();
   codingPlanTeamMockServer = createServer(async (request, response) => {
     if (await shareMockRoute(request, response)) return;
     const url = new URL(request.url ?? "/", "http://127.0.0.1");
-    if (offPeakTeamGateway && url.pathname.startsWith("/api/v1/off-peak/")) {
-      const chunks: Buffer[] = [];
-      for await (const chunk of request) chunks.push(Buffer.from(chunk));
-      const headers = Object.fromEntries(
-        Object.entries(request.headers).flatMap(([key, value]) =>
-          typeof value === "string" && !["host", "connection", "content-length"].includes(key)
-            ? [[key, value]]
-            : [],
-        ),
-      );
-      const upstream = await fetch(new URL(request.url!, offPeakTeamGateway.origin), {
-        method: request.method,
-        headers,
-        ...(chunks.length ? { body: Buffer.concat(chunks) } : {}),
-      });
-      response.writeHead(upstream.status, Object.fromEntries(upstream.headers));
-      response.end(Buffer.from(await upstream.arrayBuffer()));
-      return;
-    }
     if (url.pathname === "/__e2e/coding-plan/case-mode" && request.method === "POST") {
-      presentation = undefined;
-      const body = await readRequestJson<{ mode?: typeof caseMode }>(request);
-      caseMode =
-        body.mode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-          ? SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-          : body.mode === "model-provider-plan-surface"
-            ? "model-provider-plan-surface"
-            : "default";
-      subagentOAuthTokenIssued = false;
-      modelProviderCatalogMode = "full";
-      scenario =
-        caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE ? "personalOnly" : "both";
-      faultMode = "none";
-      resetScenario = "none";
-      resetScenarioStartedAt = Date.now();
-      resetOpportunityGranted = false;
-      resetUseAccepted = false;
-      resetUseConfirmed = false;
-      resetUsedAt = null;
-      resetMultiUsedKeys.clear();
-      resetMultiUnread = false;
-      resetMultiLag = null;
-      requests.length = 0;
-      writeJson(response, { mode: caseMode, ok: true });
+      writeJson(response, { ok: true });
       return;
     }
     if (url.pathname === "/__e2e/coding-plan/team-health" && request.method === "GET") {
       writeJson(response, { ok: true, mock: "team" });
-      return;
-    }
-
-    if (url.pathname === "/__e2e/coding-plan/catalog-mode" && request.method === "POST") {
-      const body = await readRequestJson<{ mode?: string }>(request);
-      if (body.mode !== "full" && body.mode !== "partial" && body.mode !== "unavailable") {
-        writeJson(response, { code: 400, msg: "invalid catalog mode" }, 400);
-        return;
-      }
-      modelProviderCatalogMode = body.mode;
-      writeJson(response, { mode: modelProviderCatalogMode, ok: true });
-      return;
-    }
-
-    if (url.pathname === "/__e2e/coding-plan/scenario" && request.method === "POST") {
-      const body = await readRequestJson<{
-        scenario?: typeof scenario;
-        faultMode?: typeof faultMode;
-        providerResponsive?: boolean;
-        presentation?: EntitlementPresentation;
-      }>(request);
-      providerResponsive = body.providerResponsive === true;
-      presentation = body.presentation;
-      if (
-        body.scenario === "personalOnly" ||
-        body.scenario === "teamOnly" ||
-        body.scenario === "both"
-      ) {
-        scenario = body.scenario;
-      }
-      faultMode =
-        body.faultMode === "optionalActivity" ||
-        body.faultMode === "quotaBusinessFailure" ||
-        body.faultMode === "quotaFailure" ||
-        body.faultMode === "startBalance" ||
-        body.faultMode === "unavailableTeam" ||
-        body.faultMode === "expiredTeam" ||
-        body.faultMode === "twoTeams" ||
-        body.faultMode === "startBalanceFailure"
-          ? body.faultMode
-          : "none";
-      requests.length = 0;
-      writeJson(response, { faultMode, ok: true, scenario });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/reset-scenario" && request.method === "POST") {
-      const body = await readRequestJson<{
-        resetScenario?: typeof resetScenario;
-      }>(request);
-      resetScenario =
-        body.resetScenario === "emptyThenGrant" ||
-        body.resetScenario === "existingMultiple" ||
-        body.resetScenario === "fiveHourUse" ||
-        body.resetScenario === "multiFiveHourUse" ||
-        body.resetScenario === "multiFiveHourUseLagging" ||
-        body.resetScenario === "urgentOpportunity"
-          ? body.resetScenario
-          : "none";
-      resetOpportunityGranted = false;
-      resetScenarioStartedAt = Date.now();
-      resetUseAccepted = false;
-      resetUseConfirmed = false;
-      resetUsedAt = null;
-      resetMultiUsedKeys.clear();
-      resetMultiUnread = false;
-      resetMultiLag = null;
-      requests.length = 0;
-      writeJson(response, { ok: true, resetScenario });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/reset-confirm-use" && request.method === "POST") {
-      resetUseConfirmed = true;
-      resetUsedAt ??= Date.now();
-      writeJson(response, { ok: true });
-      return;
-    }
-    if (url.pathname === "/__e2e/coding-plan/requests") {
-      writeJson(response, { ok: true, requests });
-      return;
-    }
-
-    const isResetMutation =
-      request.method === "POST" &&
-      (url.pathname.endsWith("/coding-plan/reset/opportunity") ||
-        url.pathname.endsWith("/coding-plan/reset/use"));
-    const requestBody = isResetMutation ? await readRequestJson<unknown>(request) : undefined;
-    requests.push({
-      ...(requestBody === undefined ? {} : { body: requestBody }),
-      headers: {
-        // reset 四接口的双 JWT 契约（Authorization=anet JWT / X-Anet-Authorization=MaaS JWT）
-        // 由用例断言，必须一并记录。
-        authorization: request.headers.authorization,
-        "anet-organization": request.headers["anet-organization"],
-        "anet-project": request.headers["anet-project"],
-        "x-anet-authorization": request.headers["x-anet-authorization"],
-      },
-      method: request.method ?? "GET",
-      path: url.pathname,
-      query: Object.fromEntries(url.searchParams.entries()),
-    });
-
-    if (presentation) {
-      const fixture = presentationResponse(url.pathname, presentation);
-      if (fixture) {
-        writeJson(response, fixture);
-        return;
-      }
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "POST" &&
-      url.pathname === "/api/v1/oauth/cli/init"
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: {
-          authorize_url: `https://family-a.example.test/login?appId=anet&redirect=${encodeURIComponent("https://family-a.example.test/api/v1/oauth/cli/callback/family-a")}&state=${SUBAGENT_CODING_PLAN_OAUTH_STATE}`,
-          expires_at: Math.floor(Date.now() / 1000) + 300,
-          flow_id: SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID,
-          poll_interval_sec: 30,
-        },
-        msg: "",
-      });
-      return;
-    }
-
-    if (caseMode === "model-provider-plan-surface" && request.method === "GET") {
-      if (url.pathname === "/api/v2/releases/latest") {
-        writeJson(response, {
-          config_version: "e2e-model-provider-catalog-v1",
-          version: "3.8.1-e2e",
-        });
-        return;
-      }
-      if (url.pathname === "/api/v1/client/configs") {
-        if (modelProviderCatalogMode === "unavailable") {
-          writeJson(
-            response,
-            { code: 503, data: null, msg: "catalog temporarily unavailable" },
-            503,
-          );
-          return;
-        }
-        // 原因：模型目录与团队套餐目录是两份事实；缺少套餐静态目录会让 Composer
-        // 隐去已订阅团队，Automation 的原始 Registry 菜单却仍然可见。
-        const catalogPayload = {
-          ...MODEL_PROVIDER_CATALOG_PAYLOAD,
-          data: {
-            ...MODEL_PROVIDER_CATALOG_PAYLOAD.data,
-            configs: {
-              ...requestSecurityClientConfig(),
-              codingPlanStaticTeamProducts: {
-                [FIXTURE_INDIVIDUAL_PLAN_PROVIDER_ID]: [
-                  {
-                    productId: "product-team-a",
-                    productName: "Team",
-                    tier: "PRO",
-                    subscribeMode: "CONTINUOUS",
-                    subscribePeriod: "MONTHLY",
-                    purchaseMethodName: "Monthly",
-                    priceCurrency: "CNY",
-                    payAmount: 598,
-                  },
-                ],
-              },
-            },
-          },
-        };
-        if (modelProviderCatalogMode === "partial") {
-          writeJson(response, {
-            ...catalogPayload,
-            data: {
-              ...catalogPayload.data,
-              builtinModels: catalogPayload.data.builtinModels.slice(0, 1),
-              builtinProviders: catalogPayload.data.builtinProviders.slice(0, 1),
-            },
-          });
-          return;
-        }
-        writeJson(response, catalogPayload);
-        return;
-      }
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === `/api/v1/oauth/cli/poll/${SUBAGENT_CODING_PLAN_OAUTH_FLOW_ID}`
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: { status: "pending" },
-        msg: "",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "POST" &&
-      url.pathname === "/api/v1/oauth/token"
-    ) {
-      subagentOAuthTokenIssued = true;
-      writeJson(response, {
-        code: 0,
-        data: {
-          token: "e2e-subagent-login-anet-jwt",
-          "family-a": {
-            access_token: "e2e-subagent-login-family-a-token",
-            refresh_token: "e2e-subagent-login-family-a-refresh-token",
-          },
-        },
-        msg: "",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v2/releases/latest"
-    ) {
-      writeJson(response, {
-        config_version: resolveSubagentLoginCatalogConfigVersion(subagentOAuthTokenIssued),
-        version: "3.8.1-e2e",
-      });
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/client/configs"
-    ) {
-      writeJson(
-        response,
-        resolveSubagentLoginCatalogPayload({
-          configVersion: url.searchParams.get("config_version"),
-          oauthTokenIssued: subagentOAuthTokenIssued,
-        }),
-      );
-      return;
-    }
-
-    if (
-      faultMode === "startBalanceFailure" &&
-      url.pathname === "/api/v1/anet-plan/billing/balance"
-    ) {
-      writeJson(response, { code: 429, msg: "Too many requests" }, 429);
-      return;
-    }
-
-    if (
-      providerResponsive &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-plan/billing/balance"
-    ) {
-      writeJson(
-        response,
-        // 推荐依赖目标模型的真实额度；与 SIP 使用的当前模型保持一致。
-        buildProviderResponsiveStartBalance(startIndependent ? "model-a" : undefined),
-      );
-      return;
-    }
-
-    if (
-      caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-plan/billing/balance"
-    ) {
-      writeJson(response, {
-        code: 0,
-        data: { balances: [], plans: [] },
-        msg: "",
-        success: true,
-      });
-      return;
-    }
-
-    if (
-      caseMode === "model-provider-plan-surface" &&
-      request.method === "GET" &&
-      url.pathname === "/api/v1/anet-plan/billing/balance"
-    ) {
-      // 计划交叉用例需要一份确定的 Start Plan 权益；普通 Coding Plan 用例仍按
-      // 自己的订阅接口判定，不把 Start 权益泄漏到其他 spec。
-      // 仅有 plan 元信息、没有模型额度不会形成可执行 Start 候选。
-      writeJson(response, buildProviderResponsiveStartBalance("model-c"));
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/status") {
-      if (resetScenario === "multiFiveHourUse" || resetScenario === "multiFiveHourUseLagging") {
-        const lag =
-          resetMultiLag !== null && Date.now() < resetMultiLag.visibleAt ? resetMultiLag : null;
-        const usedCount = lag ? lag.usedCount : resetMultiUsedKeys.size;
-        const usedAt = lag ? lag.usedAt : resetUsedAt;
-        writeJson(response, {
-          code: 0,
-          data: {
-            available_five_hour_resets: [
-              { expire_at: resetScenarioStartedAt + 3_600_000 },
-              { expire_at: resetScenarioStartedAt + 7_200_000 },
-            ].slice(usedCount),
-            available_week_resets: [{ expire_at: resetScenarioStartedAt + 86_400_000 }],
-            latest_five_hour_reset_history:
-              usedCount > 0 && usedAt !== null ? { used_at: usedAt } : null,
-            latest_week_reset_history: null,
-            has_unread_history: lag ? lag.unread : resetMultiUnread,
-          },
-        });
-        return;
-      }
-      const useConfirmed = resetUseAccepted && resetUseConfirmed;
-      const hasGrantedOpportunity = resetScenario !== "emptyThenGrant" || resetOpportunityGranted;
-      const availableFiveHourResets =
-        resetScenario === "none" || !hasGrantedOpportunity || useConfirmed
-          ? []
-          : resetScenario === "existingMultiple"
-            ? [
-                { expire_at: resetScenarioStartedAt + 3_600_000 },
-                { expire_at: resetScenarioStartedAt + 7_200_000 },
-              ]
-            : resetScenario === "urgentOpportunity"
-              ? // E2E mock must remain urgent after the Electron restart/build barrier;
-                // anchoring to scenario setup made the opportunity expire before the
-                // renderer finished its first status poll on slower Air runs.
-                [{ expire_at: Date.now() + 120_000 }]
-              : [{ expire_at: resetScenarioStartedAt + 3_600_000 }];
-      const availableWeekResets =
-        resetScenario === "existingMultiple" || resetScenario === "fiveHourUse"
-          ? [{ expire_at: resetScenarioStartedAt + 86_400_000 }]
-          : [];
-      writeJson(response, {
-        code: 0,
-        data: {
-          available_five_hour_resets: availableFiveHourResets,
-          available_week_resets: availableWeekResets,
-          latest_five_hour_reset_history:
-            useConfirmed && resetUsedAt !== null ? { used_at: resetUsedAt } : null,
-          latest_week_reset_history: null,
-          has_unread_history: useConfirmed,
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/opportunity") {
-      const granted = resetScenario === "emptyThenGrant" || resetScenario === "existingMultiple";
-      resetOpportunityGranted ||= granted;
-      writeJson(response, {
-        code: granted ? 0 : 3301,
-        data: granted ? { granted: true } : { granted: false, next_try_at: Date.now() + 60_000 },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/use") {
-      if (resetScenario === "multiFiveHourUse" || resetScenario === "multiFiveHourUseLagging") {
-        const idempotencyKey = (requestBody as { idempotency_key?: unknown } | null | undefined)
-          ?.idempotency_key;
-        if (
-          typeof idempotencyKey === "string" &&
-          idempotencyKey &&
-          !resetMultiUsedKeys.has(idempotencyKey)
-        ) {
-          if (resetScenario === "multiFiveHourUseLagging") {
-            resetMultiLag = {
-              usedAt: resetUsedAt,
-              usedCount: resetMultiUsedKeys.size,
-              unread: resetMultiUnread,
-              visibleAt: Date.now() + RESET_USE_VISIBLE_LAG_MS,
-            };
-          }
-          resetMultiUsedKeys.add(idempotencyKey);
-          // used_at 严格递增：客户端以 used_at 变化识别“又完成了一次”。
-          resetUsedAt = Math.max(Date.now(), (resetUsedAt ?? 0) + 1);
-          resetMultiUnread = true;
-        }
-        writeJson(response, { code: 0, data: { used: true } });
-        return;
-      }
-      resetUseAccepted = true;
-      resetUseConfirmed = false;
-      writeJson(response, { code: 0, data: { used: true } });
-      return;
-    }
-
-    if (url.pathname === "/api/v1/coding-plan/reset/history/read") {
-      resetMultiUnread = false;
-      writeJson(response, { code: 0, data: null });
       return;
     }
 
@@ -1749,7 +1321,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
         data: {
           configs: {
             ...requestSecurityClientConfig(),
-            ...(offPeakTeam ? { offPeak: { enable_offpeak_task: true } } : {}),
           },
         },
       });
@@ -1764,31 +1335,10 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     }
 
     if (url.pathname === "/api/anthropic/v1/messages") {
-      const body = JSON.stringify(await readRequestJson(request));
+      const requestBody = await readRequestJson<{ stream?: boolean }>(request);
+      const body = JSON.stringify(requestBody);
       response.writeHead(200, codingPlanDefaultDataPlaneResponse.headers(body));
       response.end(codingPlanDefaultDataPlaneResponse.body(body));
-      return;
-    }
-
-    if (url.pathname === "/api/biz/subscription/enterprise/v2/pricing") {
-      writeJson(response, {
-        code: 200,
-        data: {
-          productList:
-            scenario === "personalOnly"
-              ? []
-              : [
-                  {
-                    productId: "product-team-a",
-                    tier: "PRO",
-                    subscribeMode: "CONTINUOUS",
-                    subscribePeriod: "MONTHLY",
-                    purchaseMethodName: "连续包月",
-                    subscribed: true,
-                  },
-                ],
-        },
-      });
       return;
     }
 
@@ -1796,50 +1346,16 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       writeJson(response, {
         code: 200,
         data: {
-          ...(caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-            ? {
-                avatar: "",
-                customerName: "Subagent Login E2E",
-                customerNumber: "subagent-login-e2e-user",
-                nickName: "Subagent Login E2E",
-              }
-            : {}),
           organizations: [
-            ...(["expiredTeam", "twoTeams"].includes(faultMode)
-              ? [
-                  {
-                    organizationId: "org-team-b",
-                    organizationName: "Active Team",
-                    projects: [{ projectId: "proj-team-b", projectName: "Team B", projectType: 2 }],
-                  },
-                ]
-              : []),
-            ...(faultMode === "unavailableTeam"
-              ? [
-                  {
-                    organizationId: "org-unavailable",
-                    organizationName: "Unavailable Team",
-                    projects: [
-                      { projectId: "proj-unavailable", projectName: "Unavailable", projectType: 2 },
-                    ],
-                  },
-                ]
-              : []),
             {
               organizationId: "org-team-a",
-              organizationName: providerResponsive ? PROVIDER_RESPONSIVE_TEAM_NAME : "Team Org",
+              organizationName: "Team Org",
               projects: [
-                ...(scenario !== "teamOnly" ||
-                caseMode === SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE ||
-                caseMode === "model-provider-plan-surface"
-                  ? [
-                      {
-                        projectId: "proj-personal-a",
-                        projectName: "Personal Project",
-                        projectType: 1,
-                      },
-                    ]
-                  : []),
+                {
+                  projectId: "proj-personal-a",
+                  projectName: "Personal Project",
+                  projectType: 1,
+                },
                 {
                   projectId: "proj-team-a",
                   projectName: "Team A",
@@ -1856,11 +1372,12 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     if (request.method === "POST" && url.pathname.endsWith("/access_tokens")) {
       // 原因：账号 Provider 已改用项目 Token；旧夹具只返回长期 Key，使个人权益一直 unknown。
       const encode = (value: unknown) => Buffer.from(JSON.stringify(value)).toString("base64url");
-      const expiresAt = Math.floor(Date.now() / 1000) + 600;
+      const expiresIn = 600;
+      const expiresAt = Math.floor(Date.now() / 1000) + expiresIn;
       const token = `${encode({ alg: "HS256", typ: "JWT", sign_type: "SIGN" })}.${encode({ token_use: "project_access", api_key: "e2e-key", exp: expiresAt })}.e2e-signature`;
       writeJson(response, {
         code: 200,
-        data: { enable: true, accessToken: token, tokenType: "Bearer", expiresIn: 600, expiresAt },
+        data: { enable: true, accessToken: token, tokenType: "Bearer", expiresIn, expiresAt },
       });
       return;
     }
@@ -1870,22 +1387,13 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       // 项目 Key。旧 mock 仅按全局 scenario 返回 Team Key，both 场景即使明确选择
       // 个人 Provider 也拿不到对应凭据。fixture 必须和服务端一样按项目身份返回 Key。
       const personal = url.pathname.includes("/projects/proj-personal-a/");
-      if (faultMode === "unavailableTeam" && url.pathname.includes("/projects/proj-unavailable/")) {
-        writeJson(
-          response,
-          request.method === "POST"
-            ? { code: 200, success: false, msg: "暂无有效的团队套餐授权记录", data: null }
-            : { code: 200, data: [] },
-        );
-        return;
-      }
       writeJson(response, {
         code: 200,
         data: [
           {
             apiKey: personal ? "personal-ak" : "team-ak",
             keyType: personal ? 1 : 2,
-            name: personal ? "anet-api-key" : "anet-team-api-key",
+            name: personal ? "anet-one-api-key" : "anet-one-team-api-key",
           },
         ],
       });
@@ -1900,7 +1408,7 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
     ) {
       // 项目鉴权已改为短期 Token；缺少签发响应会让模型目录在工具请求之前被判不可用。
       const body = await readRequestJson<{ clientType?: string }>(request);
-      if (body.clientType !== "anet" || !request.headers.authorization?.startsWith("Bearer ")) {
+      if (body.clientType !== "anetone" || !request.headers.authorization?.startsWith("Bearer ")) {
         writeJson(response, { code: 400, msg: "invalid_token_request" }, 400);
         return;
       }
@@ -1911,265 +1419,6 @@ async function startCodingPlanTeamMockIfNeeded(specs: string[] = []) {
       writeJson(response, {
         code: 200,
         data: { enable: true, accessToken: token, tokenType: "Bearer", expiresIn, expiresAt },
-      });
-      return;
-    }
-
-    if (
-      url.pathname.endsWith("/api_keys/copy/team-ak") ||
-      url.pathname.endsWith("/api_keys/copy/personal-ak")
-    ) {
-      const personal = url.pathname.endsWith("/api_keys/copy/personal-ak");
-      writeJson(response, {
-        code: 200,
-        data: { secretKey: personal ? "personal-secret" : "team-secret" },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/biz/team/subscribe/product/querySubscribeDetail") {
-      writeJson(response, {
-        code: 200,
-        success: true,
-        data:
-          scenario === "personalOnly"
-            ? { hasSubscription: false }
-            : {
-                hasSubscription: true,
-                status:
-                  faultMode === "expiredTeam" && request.headers["anet-project"] !== "proj-team-b"
-                    ? "EXPIRED"
-                    : "EFFECTIVE",
-                memberGrantStatus: "VALID",
-                productId: "product-team-a",
-                productName: "Team Org",
-                subscribeEndTime: "2027-08-25",
-                subscribePeriod: "YEARLY",
-              },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/biz/subscription/list") {
-      writeJson(response, {
-        code: 200,
-        data:
-          scenario === "teamOnly"
-            ? []
-            : [
-                {
-                  productId: "personal-coding",
-                  productName: "Coding Plan",
-                  // Bugfix: provider 可用性校验会要求订阅处于有效期；只给 renewTime 会被判成无个人权益。
-                  inCurrentPeriod: true,
-                  status: "VALID",
-                  renewTime: "2026-08-01T00:00:00.000Z",
-                },
-              ],
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/quota/limit") {
-      if (faultMode === "quotaBusinessFailure") {
-        // CTP-11 第一阶段用业务失败生成 provider/unavailable 快照，验证入口稳定；
-        // 随后的详情 fatal 会显式切换 quotaFailure，避免两种语义互相覆盖。
-        writeJson(response, { code: 500, msg: "e2e quota business failure" });
-        return;
-      }
-      if (faultMode === "quotaFailure") {
-        writeJson(response, { code: 500, msg: "e2e quota transport failure" }, 500);
-        return;
-      }
-      const isTeam = url.searchParams.get("type") === "2";
-      const hasPlan = isTeam ? scenario !== "personalOnly" : scenario !== "teamOnly";
-      if (!hasPlan) {
-        writeJson(response, {
-          code: 500,
-          success: false,
-          msg: "当前用户不存在coding plan",
-        });
-        return;
-      }
-      writeJson(response, {
-        code: 200,
-        data: {
-          level: isTeam ? "team" : "pro",
-          limits: [
-            {
-              type: "TOKENS_LIMIT",
-              unit: 3,
-              number: 5,
-              remaining: isTeam ? 900 : 700,
-              percentage: isTeam ? 10 : 30,
-              nextResetTime: Date.UTC(2026, 6, 4, 10, 0),
-            },
-            {
-              type: "TOKENS_LIMIT",
-              unit: 6,
-              remaining: isTeam ? 8000 : 6000,
-              percentage: isTeam ? 20 : 40,
-              nextResetTime: Date.UTC(2026, 6, 10, 0, 0),
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/credit-usage/activity") {
-      if (faultMode === "optionalActivity") {
-        writeJson(response, { code: 500, msg: "e2e optional activity failure" }, 500);
-        return;
-      }
-      writeJson(response, {
-        code: 200,
-        data: {
-          summary: {
-            totalTokens: 350720,
-            peakDailyTokens: 120000,
-            peakDailyTokensDate: "2026-08-16",
-            totalUsageDurationMs: 5400000,
-            currentStreakDays: 2,
-            longestStreakDays: 4,
-          },
-          series: [
-            {
-              date: "2026-08-16",
-              totalTokens: 350720,
-              modelCallCount: 7,
-              mcpCalls: 3,
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/credit-usage/usage-detail") {
-      const isModel = url.searchParams.get("usageType") === "MODEL";
-      writeJson(response, {
-        code: 200,
-        data: isModel
-          ? {
-              summary: {
-                cacheHitRate: { value: 0.893, trend: 0.12 },
-                totalCredits: { value: 28.95, trend: -0.2 },
-                averageDailyCredits: { value: 4.13, trend: 0 },
-              },
-              modelUsage: {
-                xTime: ["2026-08-16"],
-                modelDataList: [
-                  {
-                    modelName: "model-credit-e2e",
-                    totalTokens: 350720,
-                    totalCredits: 28.95,
-                    totalCreditsUsage: [28.95],
-                    totalTokensUsage: [350720],
-                    cachedInputCreditsUsage: [17.68],
-                    uncachedInputCreditsUsage: [8.63],
-                    outputCreditsUsage: [2.64],
-                    cachedInputTokensUsage: [200000],
-                    uncachedInputTokensUsage: [100000],
-                    outputTokensUsage: [50720],
-                    sortOrder: 1,
-                  },
-                ],
-              },
-            }
-          : {
-              summary: {
-                cacheHitRate: { value: null },
-                totalCredits: { value: 1, trend: 0.5 },
-                averageDailyCredits: { value: 0.2, trend: 0.1 },
-              },
-              mcpUsage: {
-                xTime: ["2026-08-16"],
-                mcpDataList: [
-                  {
-                    mcpCode: "e2e-search",
-                    mcpName: "E2E Search MCP",
-                    creditsUsage: [1],
-                    mcpCallCount: [3],
-                    totalUsageCount: 3,
-                    totalCredits: 1,
-                    sortOrder: 1,
-                  },
-                ],
-              },
-            },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/model-performance-day") {
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-08-16"],
-          proMaxDecodeSpeed: [125.4],
-          liteDecodeSpeed: [55.2],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/model-usage") {
-      const isTeam = url.searchParams.get("type") === "2";
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-07-01", "2026-07-02"],
-          granularity: "daily",
-          totalUsage: {
-            totalModelCallCount: 2,
-            totalTokensUsage: isTeam ? 3210 : 1230,
-          },
-          modelDataList: [
-            {
-              modelName: isTeam ? "model-team-e2e" : "model-personal-e2e",
-              sortOrder: 1,
-              tokensUsage: isTeam ? [1200, 2010] : [500, 730],
-              totalTokens: isTeam ? 3210 : 1230,
-            },
-          ],
-          modelSummaryList: [
-            {
-              modelName: isTeam ? "model-team-e2e" : "model-personal-e2e",
-              sortOrder: 1,
-              totalTokens: isTeam ? 3210 : 1230,
-            },
-          ],
-        },
-      });
-      return;
-    }
-
-    if (url.pathname === "/api/monitor/usage/tool-usage") {
-      const isTeam = url.searchParams.get("type") === "2";
-      writeJson(response, {
-        code: 200,
-        data: {
-          x_time: ["2026-07-01", "2026-07-02"],
-          granularity: "daily",
-          toolDataList: [
-            {
-              toolCode: isTeam ? "team-search" : "personal-search",
-              toolName: isTeam ? "Team Search" : "Personal Search",
-              sortOrder: 1,
-              usageCount: isTeam ? [2, 3] : [1, 1],
-              totalUsageCount: isTeam ? 5 : 2,
-            },
-          ],
-          toolSummaryList: [
-            {
-              toolCode: isTeam ? "team-search" : "personal-search",
-              toolName: isTeam ? "Team Search" : "Personal Search",
-              sortOrder: 1,
-              totalUsageCount: isTeam ? 5 : 2,
-            },
-          ],
-        },
       });
       return;
     }
@@ -2201,29 +1450,22 @@ async function configureCodingPlanTeamMockForSpecs(specs: string[]) {
     return;
   }
   const baseUrl =
-    codingPlanTeamMockBaseUrl || process.env.ANET_E2E_CODING_PLAN_MOCK_URL?.trim() || "";
+    codingPlanTeamMockBaseUrl || process.env.ANET_ONE_E2E_CODING_PLAN_MOCK_URL?.trim() || "";
   if (!baseUrl) {
     throw new Error("coding plan mock case mode 配置失败：mock URL 未初始化");
   }
-  const mode = isSubagentCodingPlanLoginCatalogStaleSpec(specs)
-    ? SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_MODE
-    : isModelProviderPlanSurfaceSpec(specs)
-      ? "model-provider-plan-surface"
-      : "default";
   const response = await fetch(`${baseUrl}/__e2e/coding-plan/case-mode`, {
-    body: JSON.stringify({ mode }),
+    body: JSON.stringify({}),
     headers: { "content-type": "application/json" },
     method: "POST",
     signal: AbortSignal.timeout(2_000),
   });
   if (!response.ok) {
-    throw new Error(`coding plan mock case mode 配置失败：status=${response.status} mode=${mode}`);
+    throw new Error(`coding plan mock case mode 配置失败：status=${response.status}`);
   }
 }
 
 async function stopCodingPlanTeamMock() {
-  await offPeakTeamGateway?.close();
-  offPeakTeamGateway = null;
   if (codingPlanTeamMockServer) {
     await new Promise<void>((resolveStop) => {
       codingPlanTeamMockServer?.close(() => resolveStop());
@@ -2235,7 +1477,7 @@ async function stopCodingPlanTeamMock() {
     codingPlanDataPlaneProxy = null;
   }
   // Bugfix：不能无条件删除共享 env。beforeSession 里 budget/catalog mock 先于本函数
-  // 注入的 ANET_BASE_URL 等会被误删，导致那些 spec 的 Electron 打真实域名。
+  // 注入的 ANET_ONE_BASE_URL 等会被误删，导致那些 spec 的 Electron 打真实域名。
   // 只清除“当前值仍指向本 mock”的键：既撤掉 runnerEnv 播种到非 team worker 的污染，
   // 又不碰其他 mock 家族刚写入的值。
   const ownedBaseUrl =
@@ -2245,21 +1487,6 @@ async function stopCodingPlanTeamMock() {
     return;
   }
   clearCodingPlanTeamMockEnv(process.env, ownedBaseUrl);
-}
-
-const HIGHSPEED_DATA_PLANE_FIXTURE_PATHS = [
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-draw-timeout.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-draw-miss.json",
-  "test/e2e/fixtures/upstream/conversation-session/conversation-session-highspeed-card-fallback-unlocks-model.json",
-];
-
-async function readDataPlaneTurnFixtures(path: string): Promise<DataPlaneTurnFixture[]> {
-  return (
-    JSON.parse(await readFile(resolve(DESKTOP_DIR, path), "utf8")) as {
-      fixtures: DataPlaneTurnFixture[];
-    }
-  ).fixtures;
 }
 
 async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
@@ -2273,74 +1500,10 @@ async function startCodingPlanDataPlaneProxy(specs: readonly string[]) {
     }
     return;
   }
-  const startIndependentFixtures = specs.some((spec) =>
-    spec.includes("conversation-session-start-plan-independent.test.ts"),
-  )
-    ? await readDataPlaneTurnFixtures(
-        "test/e2e/fixtures/upstream/conversation-session/conversation-session-start-plan-independent.json",
-      )
-    : null;
-  // Highspeed 抽卡 case 的每轮请求都走 Team Coding Plan 内建 HTTPS Endpoint（spec §7）；
-  // 静态 body 无法区分轮次，多轮 case 会在首轮就误判完成，必须按轮次标记回放。
-  const highspeedFixtures = specs.some((spec) =>
-    spec.includes("conversation-session-highspeed-card"),
-  )
-    ? (
-        await Promise.all(
-          HIGHSPEED_DATA_PLANE_FIXTURE_PATHS.map((path) => readDataPlaneTurnFixtures(path)),
-        )
-      ).flat()
-    : null;
   codingPlanDataPlaneProxy = await startE2ENetworkCaptureProxy({
     artifactPath: CODING_PLAN_DATA_PLANE_ARTIFACT_PATH,
     caDir: E2E_CODING_PLAN_DATA_PLANE_CA_DIR,
-    // SR87 直接取首条正文会绕过 matcher，把标题也返回为主请求 SSE；与受控流共用真实回放入口。
-    requestRedirects: specs.some(
-      (spec) =>
-        spec.includes("conversation-session-highspeed-queue-edit.test.ts") ||
-        spec.includes("conversation-session-model-provider-effective-selection.test.ts"),
-    )
-      ? [
-          {
-            host: "model-host.example.test",
-            path: "/api/anthropic/v1/messages",
-            targetUrl: `${upstreamE2EBaseUrl}/messages`,
-          },
-        ]
-      : [],
-    responseMocks: [
-      // 签名默认开启后，Account 用例的测试凭据也会发起握手；本地响应避免访问线上。
-      {
-        host: "model-host.example.test",
-        method: "POST",
-        path: "/api/paas/c1f3a7e2/v2/client",
-        body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
-      },
-      ...(startIndependentFixtures
-        ? [
-            {
-              host: "start154-e2e.invalid",
-              method: "POST",
-              path: "/v1/messages",
-              ...createCodingPlanDataPlaneResponse(startIndependentFixtures, {
-                fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
-                title: { id: "start154-title", text: "Start154 checks" },
-              }),
-            },
-          ]
-        : []),
-      {
-        ...(highspeedFixtures
-          ? createCodingPlanDataPlaneResponse(highspeedFixtures, {
-              fallbackBody: CODING_PLAN_MODEL_SSE_BODY,
-              title: { id: "highspeed-title", text: '{"title":"Highspeed draw"}' },
-            })
-          : codingPlanDefaultDataPlaneResponse),
-        host: "model-host.example.test",
-        method: "POST",
-        path: "/api/anthropic/v1/messages",
-      },
-    ],
+    responseMocks: [],
   });
   for (const [key, value] of Object.entries(codingPlanDataPlaneProxy.env)) {
     process.env[key] = value;
@@ -2381,7 +1544,7 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
   upstreamCaptureProxy = await startE2ENetworkCaptureProxy({
     artifactPath: UPSTREAM_CAPTURE_ARTIFACT_PATH,
     // Bugfix: beforeSession 会在启动 capture proxy 后重置 .e2e-home；
-    // CA 若放在 .e2e-home 下会被删掉，agent 随后读取 ANET_AGENT_CA_CERT 就会 ENOENT。
+    // CA 若放在 .e2e-home 下会被删掉，agent 随后读取 ANET_ONE_AGENT_CA_CERT 就会 ENOENT。
     caDir: E2E_NETWORK_CAPTURE_CA_DIR,
     recordResponseChunkTimeline: true,
     responseChunkTimelineLimitBytes: UPSTREAM_CAPTURE_RESPONSE_CHUNK_TIMELINE_BYTES,
@@ -2389,20 +1552,13 @@ async function startUpstreamCaptureProxy(specs: readonly string[]) {
     responseMocks: toolSearchFixture
       ? [
           ...(responseMocks ?? []),
-          // 签名默认开启后，ToolSearch 的假凭据也会握手；与 Account 用例共用本地失败响应边界。
-          {
-            host: "model-host.example.test",
-            method: "POST",
-            path: "/api/paas/c1f3a7e2/v2/client",
-            body: JSON.stringify({ code: 500, msg: "E2E handshake unavailable" }),
-          },
           {
             body: (body) =>
               toolSearchResponses!.get(
                 toolSearchResponseStage(JSON.parse(body) as ToolSearchRequest),
               ).response.body,
             headers: { "content-type": "text/event-stream; charset=utf-8" },
-            host: "model-host.example.test",
+            host: TOOLSEARCH_PROVIDER_HOST,
             method: "POST",
             path: "/api/anthropic/v1/messages",
           },
@@ -2461,177 +1617,6 @@ async function stopUpstreamE2EHttp() {
   }
 }
 
-async function startCodingPlanUpgradeE2EMock(
-  specs: string[] = [],
-  options: { prepareForBuild?: boolean } = {},
-) {
-  const resolvedScenario = resolveCodingPlanUpgradeMockScenario(specs);
-  const scenario =
-    resolvedScenario ??
-    (options.prepareForBuild && shouldPrepareCodingPlanUpgradeMockForBuild(specs)
-      ? "webview-refresh-provider"
-      : null);
-  if (!scenario) {
-    await stopCodingPlanUpgradeE2EMock();
-    return;
-  }
-  const preparedBaseUrl = process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
-  const mockOptions = { marketingTouch: specs.some((spec) => spec.includes("marketing-touch-")) };
-  if (!codingPlanUpgradeMockServer && preparedBaseUrl) {
-    await resetCodingPlanUpgradeMockServer(preparedBaseUrl, scenario, mockOptions);
-    applyCodingPlanUpgradeMockEnv(process.env, preparedBaseUrl);
-    return;
-  }
-  if (codingPlanUpgradeMockServer) {
-    await resetCodingPlanUpgradeMockServer(
-      codingPlanUpgradeMockServer.baseUrl,
-      scenario,
-      mockOptions,
-    );
-    applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
-    return;
-  }
-  codingPlanUpgradeMockServer = await startCodingPlanUpgradeMockServer(scenario, mockOptions);
-  process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] = codingPlanUpgradeMockServer.baseUrl;
-  applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
-}
-
-// 闲时任务 E2E：off-peak spec 命中时开进程内 mock 网关（ANET_OFFPEAK_MOCK=1），
-// host 继承 worker env 后自动起网关、灰度强制开启；管理类 GUI spec 保持票据短暂 queued，
-// 避免创建落库唤醒 scheduler 后在 UI 来得及操作前就派发模型请求。
-async function startOffPeakE2EMock(specs: string[] = []): Promise<void> {
-  const isOffPeakSpec = specs.some((spec) => spec.includes("off-peak") || spec.includes("offpeak"));
-  if (isOffPeakTeamPlanSpec(specs)) {
-    delete process.env.ANET_OFFPEAK_MOCK;
-    const port = Number(process.env.ANET_OFFPEAK_MOCK_PORT);
-    if (!port) throw new Error("Team 闲时 E2E 网关未由 launcher 准备");
-    await materializeOffPeakMockANetBuiltinProviderConfig(port, "model-a");
-    process.env.ANET_BUILTIN_PROVIDER_CONFIG_FILE = E2E_OFFPEAK_ANET_BUILTIN_PROVIDER_CONFIG_FILE;
-    return;
-  }
-  if (isOffPeakSpec) {
-    process.env.ANET_OFFPEAK_MOCK = "1";
-    process.env.ANET_OFFPEAK_MOCK_PORT = "45197";
-    const isSubagentInheritanceSpec = isOffPeakSubagentModelInheritanceSpec(specs);
-    const isInvalidTicketSpec = isOffPeakInvalidTicketSpec(specs);
-    // 管理类 case 延后 ready；OP10 必须真跑 scheduler→turn→child，因此取号即 ready。
-    process.env.ANET_OFFPEAK_MOCK_READY_DELAY_MS =
-      isSubagentInheritanceSpec || isInvalidTicketSpec ? "0" : "60000";
-    process.env.ANET_OFFPEAK_MOCK_READY_TTL_MS = "600000";
-    process.env.ANET_OFFPEAK_MOCK_ACTIVE_MS = "600000";
-    process.env.ANET_OFFPEAK_MOCK_NEXT_POLL_S = "1";
-    if (isSubagentInheritanceSpec) {
-      process.env.ANET_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
-    } else if (isInvalidTicketSpec) {
-      process.env.ANET_OFFPEAK_MOCK_SCENARIO = "invalid-ticket";
-    } else if (
-      specs.some((spec) =>
-        spec.includes("conversation-session-offpeak-create-existing-session.test.ts"),
-      )
-    ) {
-      // 绑定会话复用已有固定文本响应，保留 queued 编辑窗口；capture 模式会继续
-      // 转发上游，不适合作为此例的离线应答。fixture 只匹配一个 child marker，不创建子任务。
-      process.env.ANET_OFFPEAK_MOCK_SCENARIO = "foreground-subagents";
-    } else {
-      delete process.env.ANET_OFFPEAK_MOCK_SCENARIO;
-    }
-    // D39 回归 spec：专用 availability 返回 false + next_take_at，验证 renderer
-    // 使用服务端快照提前置灰；其余 off-peak spec 保持 availability=true。
-    const isLimitPreGateSpec = specs.some((spec) => spec.includes("off-peak-limit-pre-gate"));
-    if (isLimitPreGateSpec) {
-      process.env.ANET_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS = "3600000";
-    } else {
-      delete process.env.ANET_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
-    }
-    await materializeOffPeakMockANetBuiltinProviderConfig(
-      Number(process.env.ANET_OFFPEAK_MOCK_PORT),
-      isSubagentInheritanceSpec ? "model-a" : "model-c",
-    );
-    process.env.ANET_BUILTIN_PROVIDER_CONFIG_FILE = E2E_OFFPEAK_ANET_BUILTIN_PROVIDER_CONFIG_FILE;
-  } else {
-    delete process.env.ANET_OFFPEAK_MOCK;
-    delete process.env.ANET_OFFPEAK_MOCK_AVAILABILITY_BLOCK_MS;
-    delete process.env.ANET_OFFPEAK_MOCK_PORT;
-    delete process.env.ANET_OFFPEAK_MOCK_SCENARIO;
-    if (INITIAL_ANET_BUILTIN_PROVIDER_CONFIG_FILE) {
-      process.env.ANET_BUILTIN_PROVIDER_CONFIG_FILE = INITIAL_ANET_BUILTIN_PROVIDER_CONFIG_FILE;
-    } else {
-      delete process.env.ANET_BUILTIN_PROVIDER_CONFIG_FILE;
-    }
-  }
-}
-
-async function materializeOffPeakMockANetBuiltinProviderConfig(
-  port: number,
-  modelId: string,
-): Promise<void> {
-  const sourcePath = resolve(REPO_ROOT, "config/provider/anet-builtin.json");
-  const document = JSON.parse(await readFile(sourcePath, "utf8")) as {
-    config?: {
-      providerConfigRules?: {
-        providerRules?: Array<{
-          providerId: string;
-          config: { api?: { baseUrl?: string }; builtinModelIds?: string[] };
-        }>;
-      };
-    };
-  };
-  const offPeakProviderIds = [
-    "account:family-b-offpeak-idle-plan",
-    "account:family-a-offpeak-idle-plan",
-  ];
-  for (const providerId of offPeakProviderIds) {
-    // Built-in 已收敛到规则列表；旧夹具读 providers 会在启动前报缺少 api。
-    const offPeakProvider = document.config?.providerConfigRules?.providerRules?.find(
-      (rule) => rule.providerId === providerId,
-    )?.config;
-    if (!offPeakProvider?.api) {
-      throw new Error(`ANet Built-in Config 缺少 ${providerId}.api`);
-    }
-    offPeakProvider.api.baseUrl = `http://127.0.0.1:${port}/api/v1/off-peak/anthropic`;
-    // 原闲时 fixture 的单模型白名单应迁到当前 Built-in 输入，不能继续依赖已退役的
-    // client-config models 字段；仅修改本次 E2E 隔离文件，生产名单不变。
-    offPeakProvider.builtinModelIds = [modelId];
-  }
-  await mkdir(resolve(E2E_OFFPEAK_ANET_BUILTIN_PROVIDER_CONFIG_FILE, ".."), {
-    recursive: true,
-  });
-  await writeFile(
-    E2E_OFFPEAK_ANET_BUILTIN_PROVIDER_CONFIG_FILE,
-    `${JSON.stringify(document, null, 2)}\n`,
-    "utf8",
-  );
-}
-
-// Highspeed E2E 使用 Host 内置的确定性 transport；按 spec 注入场景，避免普通会话
-// 在默认测试套件里意外抽到卡。该变量必须在 Electron 启动前设置，Host 才能装配 mock。
-function configureHighspeedE2EMock(specs: string[] = []): void {
-  const scenario = resolveHighspeedE2EMockScenario(specs);
-  if (scenario) {
-    process.env[HIGHSPEED_MOCK_SCENARIO_ENV] = scenario;
-  } else {
-    delete process.env[HIGHSPEED_MOCK_SCENARIO_ENV];
-  }
-}
-
-async function stopCodingPlanUpgradeE2EMock() {
-  const ownedBaseUrl =
-    codingPlanUpgradeMockServer?.baseUrl ??
-    process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim() ??
-    "";
-  if (!codingPlanUpgradeMockServer) {
-    if (ownedBaseUrl) {
-      clearCodingPlanUpgradeMockEnv(process.env, ownedBaseUrl);
-    }
-    restoreE2EProviderEndpointEnv();
-    return;
-  }
-  await codingPlanUpgradeMockServer.stop();
-  codingPlanUpgradeMockServer = null;
-  clearCodingPlanUpgradeMockEnv(process.env, ownedBaseUrl);
-  restoreE2EProviderEndpointEnv();
-}
-
 function restoreE2EProviderEndpointEnv() {
   const endpointEnv = getE2EProviderEndpointEnv(
     configuredE2ESpecs,
@@ -2639,7 +1624,7 @@ function restoreE2EProviderEndpointEnv() {
     upstreamE2EHttpMode,
   );
   if (Object.keys(endpointEnv).length > 0) {
-    // 修复原因：每轮 beforeSession 都会执行 mock 清理；请求安全 capture 与 live-team
+    // 修复原因：每轮 beforeSession 都会执行 mock 清理；请求安全 capture
     // 的生产控制面选择必须恢复，否则生产凭据会被送到测试域。
     Object.assign(process.env, endpointEnv);
     return;
@@ -2657,9 +1642,9 @@ async function startModelContextBudgetConfigE2EMock(specs: string[] = []) {
     await stopModelContextBudgetConfigE2EMock();
     modelContextBudgetConfigMockServer = await startModelContextBudgetConfigMockServer(scenario);
   }
-  process.env.ANET_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
-  process.env.ANET_TEST_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
-  process.env.ANET_ENDPOINT_ORIGIN = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.ANET_ONE_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.ANET_ONE_TEST_BASE_URL = modelContextBudgetConfigMockServer.baseUrl;
+  process.env.ANET_ONE_ENDPOINT_ORIGIN = modelContextBudgetConfigMockServer.baseUrl;
 }
 
 async function stopModelContextBudgetConfigE2EMock() {
@@ -2668,9 +1653,9 @@ async function stopModelContextBudgetConfigE2EMock() {
   }
   await modelContextBudgetConfigMockServer.stop();
   modelContextBudgetConfigMockServer = null;
-  delete process.env.ANET_BASE_URL;
-  delete process.env.ANET_TEST_BASE_URL;
-  delete process.env.ANET_ENDPOINT_ORIGIN;
+  delete process.env.ANET_ONE_BASE_URL;
+  delete process.env.ANET_ONE_TEST_BASE_URL;
+  delete process.env.ANET_ONE_ENDPOINT_ORIGIN;
 }
 
 async function startDynamicWorkflowConfigE2EMock(specs: string[] = []) {
@@ -2696,30 +1681,11 @@ async function stopDynamicWorkflowConfigE2EMock() {
   clearDynamicWorkflowConfigMockEnv(process.env, baseUrl);
 }
 
-async function startClientScenesE2EMockIfNeeded(specs: string[] = []) {
-  if (!shouldUseClientScenesMock(specs)) {
-    await stopClientScenesE2EMock();
-    return;
-  }
-  clientScenesMockServer ??= await startClientScenesMockServer();
-  applyClientScenesMockEnv(process.env, clientScenesMockServer.baseUrl);
-}
-
-async function stopClientScenesE2EMock() {
-  if (!clientScenesMockServer) {
-    return;
-  }
-  const baseUrl = clientScenesMockServer.baseUrl;
-  await clientScenesMockServer.stop();
-  clientScenesMockServer = null;
-  clearClientScenesMockEnv(process.env, baseUrl);
-}
-
 async function startPluginCdnZipFixtureIfNeeded(specs: string[] = []) {
   if (!shouldUsePluginCdnZipMarketplaceFixture(specs)) {
     return;
   }
-  pluginCdnZipFixtureServer ??= await startPluginCdnZipFixtureServer();
+  pluginCdnZipFixtureServer ??= await startPluginCdnZipFixtureServer(specs);
 }
 
 async function stopPluginCdnZipFixture() {
@@ -2733,7 +1699,7 @@ async function armCurrentElectronAppQuit(stage: string) {
     const result = (await browser.electron.execute((electron) => {
       const currentAppPid = process.pid;
       const appName = electron.app.getName();
-      if (appName !== "ANet E2E") {
+      if (appName !== "ANet One E2E") {
         return {
           appName,
           appPid: currentAppPid,
@@ -3022,13 +1988,13 @@ async function inspectE2ERendererBridgePreflight(): Promise<E2ERendererBridgePre
         (requiredBridgeMethods, requiredStateMethods) => {
           const bridge = (
             window as typeof window & {
-              __anetSessionStoreE2E?: Record<string, unknown> & {
+              __anetOneSessionStoreE2E?: Record<string, unknown> & {
                 getState?: () => Record<string, unknown>;
                 setState?: (...args: unknown[]) => unknown;
                 subscribe?: (...args: unknown[]) => unknown;
               };
             }
-          ).__anetSessionStoreE2E;
+          ).__anetOneSessionStoreE2E;
           const bridgeMethods = Object.fromEntries(
             requiredBridgeMethods.map((method) => [method, typeof bridge?.[method] === "function"]),
           ) as Record<string, boolean>;
@@ -3191,14 +2157,13 @@ function forceFinalizeE2ERunnerFromGuard() {
     try {
       await stopUpstreamE2EHttp();
       await stopCodingPlanTeamMock();
-      await stopCodingPlanUpgradeE2EMock();
       await stopRequestSecurityFixture();
       await stopModelContextBudgetConfigE2EMock();
       await stopDynamicWorkflowConfigE2EMock();
       await stopPluginCdnZipFixture();
       await cleanupE2EElectronProcesses("finalization-guard");
       // 失败保留诊断现场（同 onComplete-home 条件）：guard 路径本身就是失败收尾。
-      if (process.env.ANET_E2E_KEEP_HOME_ON_FAIL === "1") {
+      if (process.env.ANET_ONE_E2E_KEEP_HOME_ON_FAIL === "1") {
         console.warn(`[e2e] finalization guard keeping failure home: ${E2E_HOME_DIR}`);
       } else {
         await cleanupE2EDirectory("finalization-guard-home", E2E_HOME_DIR);
@@ -3218,12 +2183,14 @@ function forceFinalizeE2ERunnerFromGuard() {
 async function resetE2EHome(specs: string[] = []) {
   await removeE2EHomeWithRetry();
   mkdirSync(E2E_HOME_DIR, { recursive: true });
+  // 先拷官方插件缓存，再写各 spec 的 fixture，避免覆盖 fixture 自己写入的插件状态。
+  await installOfficialPluginCacheTemplate({
+    homeDir: E2E_HOME_DIR,
+    templateHome: E2E_OFFICIAL_PLUGIN_CACHE_TEMPLATE_HOME,
+  });
   seedE2EStartupState(specs);
   await seedRemoteOnboardingFixture({
-    // 营销弹窗会抢占首次引导的焦点；该套件从已完成引导的账号开始，独立验证弹窗交付。
-    enabled:
-      process.env.ANET_E2E_REMOTE_PROFILE === "1" ||
-      specs.some((spec) => spec.endsWith("ui-shell/marketing-touch-delivery.test.ts")),
+    enabled: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
     specs,
     appConfigDir: E2E_APP_CONFIG_DIR,
     userId: E2E_USER_PROFILE.id,
@@ -3231,36 +2198,50 @@ async function resetE2EHome(specs: string[] = []) {
   if (workerSpecsContain(specs, PROJECT_UPGRADE_ORDER_SPEC)) {
     await seedProjectUpgradeOrderFixture(E2E_HOME_DIR, E2E_APP_SETTINGS_FILE);
   }
+  if (specs.some((spec) => spec.endsWith("sidebar-rich-content-performance.test.ts"))) {
+    await seedSidebarRichContentFixture({
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
+      e2eHomeDir: E2E_HOME_DIR,
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
+    });
+  }
+  if (specs.some((spec) => spec.endsWith("conversation-session-v4-turn-navigator.test.ts"))) {
+    await seedTurnNavigatorHistory({
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
+      e2eHomeDir: E2E_HOME_DIR,
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
+    });
+  }
   if (usesProviderReadinessColdStartFixture(specs) || usesGitReviewEntryFixture(specs)) {
     // SP13 必须在 Host 打开 tasks-index 前同时预置真实 task row 与可打开的
     // CLI session；测试内临时注入会绕过 Header 与 status panel 的真实 task/service 解析链路。
     await seedProviderReadinessHistoryFixture({
-      cliEntryPoint: ANET_CLI_ENTRYPOINT,
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
     });
   }
   if (usesTaskIndexRowAuthorityFixture(specs)) {
     // Bug 根因：TSL23 必须在 Host 打开 tasks-index 前制造“持久行多于 session 摘要”的冷启动状态；
     // spec 的 before hook 已经太晚，因此只对该 case 在 beforeSession 的隔离 HOME 中落盘。
     await seedTaskIndexRowAuthorityFixture({
-      cliEntryPoint: ANET_CLI_ENTRYPOINT,
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
     });
   }
   if (specs.some((spec) => spec.includes(TASK_TITLE_MARQUEE_SPEC))) {
     await seedTaskTitleMarqueeFixture({
-      cliEntryPoint: ANET_CLI_ENTRYPOINT,
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
     });
   }
   if (specs.some((spec) => spec.includes("usage-stats-app-usage.test.ts"))) {
     await seedAppUsageE2EFixture({
-      cliEntryPoint: ANET_CLI_ENTRYPOINT,
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
     });
   }
   seedE2EWorkerModelStreamConfig(specs);
@@ -3271,17 +2252,23 @@ async function resetE2EHome(specs: string[] = []) {
   await seedE2EWorkspacePluginState(specs);
   await seedE2EBuiltinWorkspacePluginDisable(specs);
   seedE2EBuiltInSubagentModelOverrides(specs);
+  seedE2EBuiltInSubagentDefaultsRevision(specs);
   seedE2ESubagentProfiles(specs);
   await seedE2EGitReviewEntryWorkspace(specs);
   seedE2EGitCommitDialogWorkspace(specs);
-  if (specs.some((spec) => spec.includes("conversation-session-history-first.test.ts"))) {
+  if (
+    specs.some((spec) => /conversation-session-history-first(?:-migration)?\.test\.ts$/.test(spec))
+  ) {
     await seedSessionHistoryFirstFixture({
-      cliEntryPoint: ANET_CLI_ENTRYPOINT,
+      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
       e2eHomeDir: E2E_HOME_DIR,
-      workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+      workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
       providerId: e2eProviderPreset.providerId,
       modelId: e2eProviderPreset.model,
       thoughtLevel: readE2EThoughtLevel(),
+      legacyTitleHandoff: specs.some((spec) =>
+        spec.endsWith("conversation-session-history-first-migration.test.ts"),
+      ),
     });
   }
   if (specs.some((spec) => spec.includes(HOOKS_LIFECYCLE_SPEC))) {
@@ -3298,6 +2285,10 @@ async function resetE2EHome(specs: string[] = []) {
     // 同上：workspace 级 hook trust fixture 必须在首个 agent 进程冷启动前落盘，
     // 否则 SessionStart 软门禁不会在首轮 turn 生效（HK05 的 pending banner 前提）。
     await installHookTrustFixture();
+  }
+  if (specs.some((spec) => spec.includes(HOOK_TRUST_WORKTREE_SPEC))) {
+    // 同上：源仓库任务的 SessionStart 软门禁依赖冷启动前已提交的 Hook 与未提交的脚本修改。
+    await installHookTrustWorktreeFixture();
   }
 }
 
@@ -3343,15 +2334,16 @@ function seedE2EPluginCdnZipMarketplace(specs: string[] = []) {
     e2eHomeDir: E2E_HOME_DIR,
     server: pluginCdnZipFixtureServer,
     lastUpdated: resolvePluginCdnZipMarketplaceLastUpdated(specs),
+    localCatalog: specs.some((spec) => spec.includes("agent-plugin-discovery.test.ts")),
   });
 }
 
 // 把插件 MCP skill lifecycle spec 需要的 installed_plugins.json 写到
 // `~/.anet-one/cli/plugins/installed_plugins.json`；仅在 spec 命中且 state != not-installed
-// 时执行。注意 storageRoot 在 agent 视角是 `<home>/.anet`，而 pluginStorageRoot
+// 时执行。注意 storageRoot 在 agent 视角是 `<home>/.anet-one`，而 pluginStorageRoot
 // 是 `<home>/.anet-one/cli/plugins`，installed_plugins.json 必须落在后者下面才会被
 // bootstrap 的 `listInstalledPluginRecords(pluginStorageRoot)` 读到（见
-// `apps/anet-cli/packages/adapters/src/plugins/marketplace.ts:347`）。
+// `apps/anet-one-cli/packages/adapters/src/plugins/marketplace.ts:347`）。
 function seedE2EPluginMcpSkillInstalledPlugins(specs: string[] = []) {
   const state = resolvePluginMcpSkillState(specs);
   if (!state || state === "not-installed" || state === "workspace-root") return;
@@ -3361,7 +2353,12 @@ function seedE2EPluginMcpSkillInstalledPlugins(specs: string[] = []) {
       : "installed-plugins.disabled.template.json";
   const fixturePath = resolve(DESKTOP_DIR, "test/e2e/fixtures/plugin-mcp-skill", templateName);
   const pluginRoot = resolve(DESKTOP_DIR, "test/e2e/fixtures/plugin-mcp-skill/e2e-plugin-mcp-ping");
-  const template = readFileSync(fixturePath, "utf-8").replaceAll("__INSTALL_PATH__", pluginRoot);
+  // 修复原因：Windows 路径的反斜杠直接拼进 JSON 字符串会成为非法转义（如 `\U`），
+  // installed_plugins.json 解析失败后插件安装记录整体丢失；必须按 JSON 字符串编码替换。
+  const template = readFileSync(fixturePath, "utf-8").replaceAll(
+    '"__INSTALL_PATH__"',
+    JSON.stringify(pluginRoot),
+  );
   // pluginStorageRoot = <home>/.anet-one/cli/plugins
   const targetDir = resolve(E2E_STORAGE_ROOT, "cli/plugins");
   mkdirSync(targetDir, { recursive: true });
@@ -3377,13 +2374,13 @@ function seedE2EGitCommitDialogWorkspace(specs: string[] = []) {
     return;
   }
 
-  const workspacePath = resolve(E2E_HOME_DIR, "ANetProject");
+  const workspacePath = resolve(E2E_HOME_DIR, "ANetOneProject");
   mkdirSync(resolve(workspacePath, "src"), { recursive: true });
   writeFileSync(resolve(workspacePath, "README.md"), "Git commit dialog E2E workspace\n", "utf-8");
   runGitE2ECommand(workspacePath, ["init"]);
   runGitE2ECommand(workspacePath, ["checkout", "-B", "main"]);
-  runGitE2ECommand(workspacePath, ["config", "user.name", "ANet E2E"]);
-  runGitE2ECommand(workspacePath, ["config", "user.email", "anet-e2e@example.com"]);
+  runGitE2ECommand(workspacePath, ["config", "user.name", "ANet One E2E"]);
+  runGitE2ECommand(workspacePath, ["config", "user.email", "anet-one-e2e@example.com"]);
   runGitE2ECommand(workspacePath, ["add", "README.md"]);
   runGitE2ECommand(workspacePath, ["commit", "-m", "chore: seed git commit dialog e2e"]);
   runGitE2ECommand(workspacePath, ["branch", "e2e-target"]);
@@ -3414,7 +2411,7 @@ function seedE2EStartupState(specs: string[] = []) {
   const useFreshConversationWorkspace = specs.some((spec) =>
     spec.includes("conversation-session-conversation-workspace.test.ts"),
   );
-  const legacyDefaultProjectPath = resolve(E2E_HOME_DIR, "ANetProject");
+  const legacyDefaultProjectPath = resolve(E2E_HOME_DIR, "ANetOneProject");
   const agentWarmupFixture = AGENT_WARMUP_FIXTURE_SPECS.some((marker) =>
     workerSpecsContain(specs, marker),
   );
@@ -3423,14 +2420,16 @@ function seedE2EStartupState(specs: string[] = []) {
   )
     ? SMALL_AGENT_WARMUP_SCENARIO
     : PASSIVE_AGENT_STARTUP_SCENARIO;
-  const modelProviderRegressionFixture = workerSpecsContain(
-    specs,
+  // 默认工作区 + dormant workspace 并存的启动态：模型回归缺口 spec 与 Agent tab 残留 guest spec
+  // 都需要在 legacy 默认工作区里跑对话，再经侧栏切到另一个已恢复的 workspace。
+  const defaultPlusDormantWorkspacesFixture = [
     MODEL_PROVIDER_REGRESSION_GAPS_SPEC,
-  );
+    BROWSER_USE_AGENT_TAB_CLOSED_RESIDUAL_GUEST_SPEC,
+  ].some((marker) => workerSpecsContain(specs, marker));
   const passiveWorkspacePaths = agentWarmupFixture
     ? seedPassiveAgentStartupWorkspaces(E2E_HOME_DIR, agentWarmupScenario.workspaceCount)
     : [];
-  if (modelProviderRegressionFixture) {
+  if (defaultPlusDormantWorkspacesFixture) {
     // 模型回归缺口 spec 既需要 dormant workspace 切换，也需要 legacy 默认工作区
     // 供 provider/replay helper 初始化；两者都放进同一份 lastWorkspaceSession，避免
     // 测试直接绕过用户可见的侧栏入口注入 workspace。
@@ -3441,24 +2440,14 @@ function seedE2EStartupState(specs: string[] = []) {
     // 测试基线显式 seed 项目会话，避免把“老 case 的 fixture”误当成新用户默认行为。
     mkdirSync(legacyDefaultProjectPath, { recursive: true });
   }
-  const now = Date.now();
   const codingPlanTeamSpec = shouldUseCodingPlanTeamMock(specs);
-  const codingPlanUpgradeE2E = isCodingPlanUpgradeE2E(specs);
-  const oauthCredentialRecoverySpec = isOAuthCredentialRecoverySpec(specs);
-  const jwtExpiryReauthenticationSpec = isJwtExpiryReauthenticationSpec(specs);
-  const subagentLoginCatalogStaleSpec = isSubagentCodingPlanLoginCatalogStaleSpec(specs);
   const builtInSubagentModelOverridesSpec = isBuiltInSubagentModelSelectionOverridesSpec(specs);
   const providerReadinessColdStartFixture = usesProviderReadinessColdStartFixture(specs);
-  const shouldUseFamilyAAuth = codingPlanTeamSpec || codingPlanUpgradeE2E;
-  const authProviderId = shouldUseFamilyAAuth ? FIXTURE_FAMILY_A_ID : E2E_AUTH_PROVIDER_ID;
   writeFileSync(
     E2E_APP_SETTINGS_FILE,
     JSON.stringify(
       {
-        providerFamilyDomain: shouldUseFamilyAAuth ? FIXTURE_FAMILY_A_ID : FIXTURE_FAMILY_B_ID,
-        providerFamilyDomainMigrated: true,
-        providerFamilyDomainUpdatedAt: now,
-        ...(modelProviderRegressionFixture
+        ...(defaultPlusDormantWorkspacesFixture
           ? {
               recentProjects: [legacyDefaultProjectPath, ...passiveWorkspacePaths],
               lastWorkspaceSession: [legacyDefaultProjectPath, ...passiveWorkspacePaths].map(
@@ -3496,12 +2485,14 @@ function seedE2EStartupState(specs: string[] = []) {
           ? {
               // steer 相关复现需要从当前 worker 的初始 settings 进入 guide 模式；
               // 运行中再改 setting.json 会被 app 启动态写回覆盖，导致实际仍跑 queue。
-              anetInteractionBehavior: "guide",
+              anetOneInteractionBehavior: "guide",
             }
           : {}),
-        providerFamilyConnectionSelections: shouldUseFamilyAAuth
-          ? { [FIXTURE_FAMILY_A_ID]: { kind: "individual-coding-plan" } }
-          : {},
+        // 「子智能体总在后台运行」产品缺省开启。既有用例的回放按旧形态录制（Agent 可前台、
+        // tools 段带 run_in_background），这里统一关闭；开启形态由专门用例保留产品缺省。
+        ...(workerSpecsContain(specs, AGENT_ALWAYS_BACKGROUND_SPEC)
+          ? {}
+          : { agentAlwaysBackgroundEnabled: false }),
         ...(upstreamCaptureProxy
           ? {
               // 修复原因：agent 子进程只信任设置页显式代理配置，不读取
@@ -3520,53 +2511,34 @@ function seedE2EStartupState(specs: string[] = []) {
   writeFileSync(
     E2E_APP_CREDENTIALS_FILE,
     JSON.stringify(
-      // 原因：匿名回调失败用例不需要假 JWT；401 过期确认层会遮挡被测登录入口。
-      providerReadinessColdStartFixture ||
-        workerSpecsContain(specs, "oauth-login-failure-cancel.test.ts")
+      providerReadinessColdStartFixture
         ? {}
-        : // Bug 根因：I20 不验证账号登录，却播种假 ANet JWT；带账号身份的旁路请求
+        : // Bug 根因：I20 不验证账号登录，却播种假 ANet One JWT；带账号身份的旁路请求
           // 会把它发往真实控制面，401 随后弹出登录过期对话框并遮挡目标交互。
           // 该 case 只保留本地 Provider 回放，不注入无关账号身份。
           builtInSubagentModelOverridesSpec
           ? {}
-          : subagentLoginCatalogStaleSpec
-            ? {}
-            : oauthCredentialRecoverySpec
-              ? createCorruptOAuthCredentialSeed(authProviderId)
-              : jwtExpiryReauthenticationSpec
-                ? createExpiredJwtOAuthCredentialSeed(authProviderId)
-                : createE2EStartupCredentialSeed({
-                    specs,
-                    accountMock: codingPlanTeamSpec || codingPlanUpgradeE2E,
-                    remoteProfile: process.env.ANET_E2E_REMOTE_PROFILE === "1",
-                    legacyAuthToken: E2E_AUTH_TOKEN,
-                    restoredOAuthCredentials: {
-                      "oauth:active_provider": authProviderId,
-                      // 账号 mock 只覆盖选定族；夹带另一个假账号会访问未接管的真实控制面。
-                      [`oauth:${authProviderId}:access_token`]: shouldUseFamilyAAuth
-                        ? "e2e-family-a-oauth-token"
-                        : E2E_AUTH_TOKEN,
-                      [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-                      anetjwttoken: E2E_AUTH_TOKEN,
-                    },
-                  }),
+          : createE2EStartupCredentialSeed({
+              specs,
+              accountMock: codingPlanTeamSpec,
+              remoteProfile: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
+              legacyAuthToken: E2E_AUTH_TOKEN,
+              restoredOAuthCredentials: {
+                "oauth:active_provider": E2E_AUTH_PROVIDER_ID,
+                [`oauth:${E2E_AUTH_PROVIDER_ID}:access_token`]: E2E_AUTH_TOKEN,
+                [`oauth:${E2E_AUTH_PROVIDER_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
+                anetonejwttoken: E2E_AUTH_TOKEN,
+              },
+            }),
       null,
       2,
     ),
     "utf-8",
   );
-}
-
-function isOAuthCredentialRecoverySpec(specs: string[] = []) {
-  return workerSpecsContain(specs, OAUTH_CREDENTIAL_RECOVERY_SPEC);
-}
-
-function isJwtExpiryReauthenticationSpec(specs: string[] = []) {
-  return workerSpecsContain(specs, JWT_EXPIRY_REAUTHENTICATION_SPEC);
-}
-
-function isSubagentCodingPlanLoginCatalogStaleSpec(specs: string[] = []) {
-  return workerSpecsContain(specs, SUBAGENT_CODING_PLAN_LOGIN_CATALOG_STALE_SPEC);
+  if (workerSpecsContain(specs, "credential-store-recovery.test.ts")) {
+    // 容器恢复专项只能在隔离 HOME 注入损坏字节，不能复用真实用户凭据。
+    writeFileSync(E2E_APP_CREDENTIALS_FILE, '{"bot:fixture":"synthetic",', "utf8");
+  }
 }
 
 function usesProviderReadinessColdStartFixture(specs: string[] = []) {
@@ -3591,8 +2563,8 @@ function usesGitReviewEntryFixture(specs: string[] = []) {
 async function seedE2EGitReviewEntryWorkspace(specs: string[] = []) {
   if (!usesGitReviewEntryFixture(specs)) return;
 
-  const workspacePath = resolve(E2E_HOME_DIR, "ANetProject");
-  const caseRoot = resolve(workspacePath, ".anet-e2e/conversation-session-git-review-entry");
+  const workspacePath = resolve(E2E_HOME_DIR, "ANetOneProject");
+  const caseRoot = resolve(workspacePath, ".anet-one-e2e/conversation-session-git-review-entry");
   await mkdir(caseRoot, { recursive: true });
   await runGitReviewEntryCommand(workspacePath, ["init"]);
   await runGitReviewEntryCommand(workspacePath, ["checkout", "-B", "main"]);
@@ -3604,63 +2576,11 @@ async function seedE2EGitReviewEntryWorkspace(specs: string[] = []) {
 }
 
 async function runGitReviewEntryCommand(cwd: string, args: string[]) {
-  await execFileAsync(process.env.ANET_GIT_BINARY?.trim() || "git", args, {
+  await execFileAsync(process.env.ANET_ONE_GIT_BINARY?.trim() || "git", args, {
     cwd,
     encoding: "utf8",
     windowsHide: true,
   });
-}
-
-function createCorruptOAuthCredentialSeed(authProviderId: string): Record<string, string> {
-  const corruptEncryptedValue = "enc:v1:bad.bad.bad";
-  const corruptTokenProvider = process.env.ANET_E2E_CORRUPT_OAUTH_TOKEN_PROVIDER;
-  if (
-    corruptTokenProvider === FIXTURE_FAMILY_A_ID ||
-    corruptTokenProvider === FIXTURE_FAMILY_B_ID
-  ) {
-    // 业务 token 损坏曾绕过启动恢复的解密清理；共享 JWT 与资料正常才能隔离此路径。
-    return {
-      "oauth:active_provider": corruptTokenProvider,
-      [`oauth:${corruptTokenProvider}:access_token`]: corruptEncryptedValue,
-      [`oauth:${corruptTokenProvider}:refresh_token`]: "stale-refresh-token",
-      [`oauth:${corruptTokenProvider}:user_info`]: JSON.stringify(
-        corruptTokenProvider === FIXTURE_FAMILY_B_ID
-          ? { user_id: "e2e-user", name: "Fixture User" }
-          : { id: "e2e-user", username: "Fixture User", displayName: "Fixture User" },
-      ),
-      anetjwttoken: "e2e-valid-opaque-jwt",
-      "bot:e2e:credential": "e2e-independent-bot-token",
-    };
-  }
-  return {
-    // Bugfix: 这个 spec 需要冷启动复现线上“密文存在但当前机器无法解密”的状态；
-    // 只损坏 active provider 就足以触发 OAuth 会话清理，并验证用户仍能看到登录入口。
-    "oauth:active_provider": corruptEncryptedValue,
-    [`oauth:${authProviderId}:access_token`]: "stale-access-token",
-    [`oauth:${authProviderId}:refresh_token`]: "stale-refresh-token",
-    [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-    [`oauth:${FIXTURE_FAMILY_A_ID}:access_token`]: "stale-family-a-access-token",
-    [`oauth:${FIXTURE_FAMILY_A_ID}:refresh_token`]: "stale-family-a-refresh-token",
-    [`oauth:${FIXTURE_FAMILY_A_ID}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-    anetjwttoken: "stale-anet-jwt-token",
-    "bot:e2e:credential": "e2e-independent-bot-token",
-  };
-}
-
-function createExpiredJwtOAuthCredentialSeed(authProviderId: string): Record<string, string> {
-  return {
-    "oauth:active_provider": authProviderId,
-    [`oauth:${authProviderId}:access_token`]: "expired-session-access-token",
-    [`oauth:${authProviderId}:refresh_token`]: "expired-session-refresh-token",
-    [`oauth:${authProviderId}:user_info`]: JSON.stringify(E2E_USER_PROFILE),
-    // Bug 回归 fixture：exp=1 明确早于任意测试运行时间；客户端只解析 exp，
-    // 不验证这枚本地测试 JWT 的签名。
-    anetjwttoken: "eyJhbGciOiJub25lIiwidHlwIjoiSldUIn0.eyJleHAiOjF9.e2e",
-  };
-}
-
-function isCodingPlanUpgradeE2E(specs: string[] = []) {
-  return resolveCodingPlanUpgradeMockScenario(specs) !== null;
 }
 
 function shouldSeedGuideInteractionBehavior(specs: string[] = []) {
@@ -3674,7 +2594,7 @@ function shouldSeedGuideInteractionBehavior(specs: string[] = []) {
 // 插件 MCP skill 生命周期 spec 的 spec 名 → seed 状态映射。
 // 状态 A 不写任何 plugin 记录；状态 B 装入并启用；状态 C 装入但通过
 // `config.json#plugins.enabledPlugins[id] = false` 关闭。读取顺序：
-// ANET_E2E_PLUGIN_MCP_SKILL_STATE 环境变量 > spec 文件名约定。
+// ANET_ONE_E2E_PLUGIN_MCP_SKILL_STATE 环境变量 > spec 文件名约定。
 const PLUGIN_MCP_SKILL_SPEC_PATTERN =
   /conversation-session-plugin-mcp-skill-(not-installed|installed-enabled|installed-disabled|workspace-enabled|workspace-disabled|workspace-inherited|workspace-isolation|workspace-root|workspace-freeze)\.test\.ts/u;
 const PLUGIN_MCP_SKILL_STATES = new Set([
@@ -3702,12 +2622,16 @@ function resolvePluginMcpSkillState(
   | "workspace-root"
   | "workspace-freeze"
   | null {
-  const envState = process.env.ANET_E2E_PLUGIN_MCP_SKILL_STATE?.trim();
+  const envState = process.env.ANET_ONE_E2E_PLUGIN_MCP_SKILL_STATE?.trim();
   if (envState && PLUGIN_MCP_SKILL_STATES.has(envState)) {
     return envState as Exclude<ReturnType<typeof resolvePluginMcpSkillState>, null>;
   }
   for (const arg of specs) {
-    if (arg.includes("conversation-session-plugin-resident-freeze-cold-resume.test.ts")) {
+    // 实时 skill 目录用例与 WPL-008 同一前置：插件已安装，用户与工作区配置都启用。
+    if (
+      arg.includes("conversation-session-plugin-resident-freeze-cold-resume.test.ts") ||
+      arg.includes("conversation-session-plugin-skill-live-catalog.test.ts")
+    ) {
       return "workspace-freeze";
     }
     const match = arg.match(PLUGIN_MCP_SKILL_SPEC_PATTERN);
@@ -3752,7 +2676,7 @@ function seedE2EPluginMcpSkillState(specs: string[] = []) {
   const enabledPlugins = (plugins.enabledPlugins as Record<string, boolean> | undefined) ?? {};
   const pluginId = "e2e-plugin-mcp-ping@e2e-fixture";
   // Bugfix: 安装型 plugin 在 candidate 构造时 defaultEnabled=false（见
-  // apps/anet-cli/packages/adapters/src/plugins/index.ts:resolveCandidates）；
+  // apps/anet-one-cli/packages/adapters/src/plugins/index.ts:resolveCandidates）；
   // resolveEnabled 用 `config.enabledPlugins[id] ?? defaultEnabled` 判定，
   // 所以 enabled 状态必须显式写 true，不能只 "delete 字段"。
   if (state === "installed-disabled") {
@@ -3779,7 +2703,7 @@ async function seedE2EWorkspacePluginState(specs: string[] = []) {
   const state = resolvePluginMcpSkillState(specs);
   if (!state?.startsWith("workspace-")) return;
 
-  const workspacePath = resolve(E2E_HOME_DIR, "ANetProject");
+  const workspacePath = resolve(E2E_HOME_DIR, "ANetOneProject");
   const userConfigPath = resolve(E2E_CLI_CONFIG_DIR, "config.json");
   const workspaceConfigPath = resolve(workspacePath, ".anet-one", "config.json");
   const pluginId = "e2e-plugin-mcp-ping@e2e-fixture";
@@ -3848,8 +2772,8 @@ async function seedE2EBuiltinWorkspacePluginDisable(specs: string[] = []) {
     return;
   }
 
-  const pluginId = "skill-creator@anet-plugins-official";
-  const workspaceA = resolve(E2E_HOME_DIR, "ANetProject");
+  const pluginId = "skill-creator@anet-one-plugins-official";
+  const workspaceA = resolve(E2E_HOME_DIR, "ANetOneProject");
   const workspaceB = resolve(E2E_HOME_DIR, "WorkspaceB");
   const userConfig = await readOptionalE2ECliConfig(E2E_CLI_CONFIG_FILE);
   const userPlugins = (userConfig.plugins as Record<string, unknown> | undefined) ?? {};
@@ -4056,35 +2980,70 @@ function isSettingsSubagentCreateEditPersistenceSpec(specs: string[] = []) {
   return specs.some((spec) => spec.includes(SETTINGS_SUBAGENT_CREATE_EDIT_PERSISTENCE_SPEC));
 }
 
+/** 只认 Subagent 专项：它的内置模型覆盖和 profile 也跟着这个判定初始化。 */
 function isSubagentRuntimeCatalogReasoningSpec(specs: string[] = []) {
   return specs.some((spec) => spec.includes(SUBAGENT_RUNTIME_CATALOG_REASONING_SPEC));
 }
 
-function isOffPeakSubagentModelInheritanceSpec(specs: string[] = []) {
-  return specs.some((spec) => spec.includes(OFFPEAK_SUBAGENT_MODEL_INHERITANCE_SPEC));
-}
-
-function isOffPeakInvalidTicketSpec(specs: string[] = []) {
-  return specs.some((spec) => spec.includes(OFFPEAK_INVALID_TICKET_SPEC));
-}
-
-function isModelProviderPlanSurfaceSpec(specs: string[] = []) {
-  return specs.some((spec) => spec.includes(MODEL_PROVIDER_PLAN_SURFACE_SPEC));
+/** 需要四档目录模型的全部 spec。SCT09 与 PLM-EXT-H10L 只复用模型目录，不带 Subagent 的其余夹具。 */
+function isReasoningLevelCatalogSpec(specs: string[] = []) {
+  return (
+    isSubagentRuntimeCatalogReasoningSpec(specs) ||
+    // 所选档位要写进请求参数，通用夹具的 high/max 加空 Map 无法区分“点名 low”和“取最高档”。
+    specs.some((spec) => spec.includes(APP_CONTROL_CREATE_SESSION_REASONING_LEVEL_SPEC)) ||
+    specs.some((spec) => spec.includes(PLUGIN_EXTENSION_SESSIONS_REASONING_LEVEL_SPEC))
+  );
 }
 
 function isToolErrorSurfaceSpec(specs: string[] = []) {
   return specs.some((spec) => spec.includes(TOOL_ERROR_SURFACE_SPEC));
 }
 
+const BUILT_IN_SUBAGENT_DEFAULTS_REVISION_SPEC =
+  "settings-subagent-built-in-defaults-revision.test.ts";
+
+/**
+ * 模拟升级前的老用户存储：带内置覆盖和插件覆盖，但没有 builtInModelDefaultsRevision。
+ * 启动时的存储迁移应清空内置覆盖并写入标记（SE-REV）。文件已存在时不重写，避免 reloadSession 覆盖迁移结果。
+ */
+function seedE2EBuiltInSubagentDefaultsRevision(specs: string[] = []) {
+  if (!specs.some((spec) => spec.includes(BUILT_IN_SUBAGENT_DEFAULTS_REVISION_SPEC))) return;
+  if (existsSync(E2E_AGENTS_STATE_FILE)) return;
+  mkdirSync(E2E_APP_CONFIG_DIR, { recursive: true });
+  writeFileSync(
+    E2E_AGENTS_STATE_FILE,
+    JSON.stringify(
+      {
+        builtInModelSelectionOverrides: {
+          Explore: {
+            providerId: E2E_PROVIDER_ALTERNATE_PROVIDER_ID,
+            modelId: E2E_PROVIDER_SECONDARY_MODEL,
+          },
+          "general-purpose": {
+            providerId: e2eProviderPreset.providerId,
+            modelId: e2eProviderPreset.model,
+            options: { reasoningLevel: "high" },
+          },
+        },
+        pluginAgentModelSelectionOverrides: {
+          "plugin:e2e-defaults-revision@e2e-fixture:reviewer": {
+            providerId: E2E_PROVIDER_ALTERNATE_PROVIDER_ID,
+            modelId: E2E_PROVIDER_SECONDARY_MODEL,
+          },
+        },
+        disabledAgentIds: ["user:user:e2e-defaults-revision"],
+      },
+      null,
+      2,
+    ),
+    "utf-8",
+  );
+}
+
 function seedE2EBuiltInSubagentModelOverrides(specs: string[] = []) {
   const builtInModelSelectionOverridesSpec = isBuiltInSubagentModelSelectionOverridesSpec(specs);
   const runtimeCatalogSpec = isSubagentRuntimeCatalogReasoningSpec(specs);
-  const offPeakSubagentModelInheritanceSpec = isOffPeakSubagentModelInheritanceSpec(specs);
-  if (
-    !builtInModelSelectionOverridesSpec &&
-    !runtimeCatalogSpec &&
-    !offPeakSubagentModelInheritanceSpec
-  ) {
+  if (!builtInModelSelectionOverridesSpec && !runtimeCatalogSpec) {
     return;
   }
 
@@ -4104,18 +3063,19 @@ function seedE2EBuiltInSubagentModelOverrides(specs: string[] = []) {
         providerId: E2E_PROVIDER_ALTERNATE_PROVIDER_ID,
         modelId: E2E_PROVIDER_SECONDARY_MODEL,
       };
-  const initialGeneralPurposeSelection =
-    runtimeCatalogSpec || offPeakSubagentModelInheritanceSpec
-      ? overrideSelection
-      : {
-          providerId: e2eProviderPreset.providerId,
-          modelId: e2eProviderPreset.model,
-        };
+  const initialGeneralPurposeSelection = runtimeCatalogSpec
+    ? overrideSelection
+    : {
+        providerId: e2eProviderPreset.providerId,
+        modelId: e2eProviderPreset.model,
+      };
   mkdirSync(E2E_APP_CONFIG_DIR, { recursive: true });
   writeFileSync(
     E2E_AGENTS_STATE_FILE,
     JSON.stringify(
       {
+        // 带修订标记，否则存储迁移会把种下的内置覆盖当作旧默认下的覆盖清空。
+        builtInModelDefaultsRevision: 1,
         builtInModelSelectionOverrides: {
           Explore: {
             ...overrideSelection,
@@ -4138,8 +3098,15 @@ function seedE2EBuiltInSubagentModelOverrides(specs: string[] = []) {
 }
 
 function seedE2ESubagentProfiles(specs: string[] = []) {
-  if (specs.some((spec) => spec.includes("conversation-session-subagent-cross-host.test.ts"))) {
-    // 内置文档插件已拆分并固定模型；覆盖/清除覆盖场景使用自己的继承模型 fixture。
+  if (
+    specs.some((spec) =>
+      /(?:conversation-session-subagent-cross-host|settings-subagent-create-edit-persistence|plugin-subagent-override-cold)\.test\.ts$/.test(
+        spec,
+      ),
+    )
+  ) {
+    // 内置文档插件已不再提供子代理（visual-judge 已移除）；插件 subagent 覆盖/清除覆盖场景
+    // 统一使用自己的继承模型 fixture 插件。
     const pluginDir = resolve(E2E_STORAGE_ROOT, "cli/plugins");
     mkdirSync(pluginDir, { recursive: true });
     writeFileSync(
@@ -4222,47 +3189,6 @@ You are the E2E provider registry reviewer. Reply only with the requested marker
     });
   }
 
-  if (isOffPeakSubagentModelInheritanceSpec(specs)) {
-    profileEntries.push(
-      {
-        name: "Code Search",
-        content: `---
-name: Code Search
-description: E2E custom foreground subagent with an explicit alternate provider model.
-model: custom:${E2E_PROVIDER_ALTERNATE_PROVIDER_ID}:${E2E_PROVIDER_SECONDARY_MODEL}
-tools: Read
-maxTurns: 1
----
-You are the E2E Code Search reviewer. Reply only with the requested marker.
-`,
-      },
-      {
-        name: "E2E OffPeak Inherit Reviewer",
-        content: `---
-name: E2E OffPeak Inherit Reviewer
-description: E2E custom foreground subagent that normally inherits the session model.
-tools: Read
-maxTurns: 1
----
-You are the E2E inherited-model reviewer. Reply only with the requested marker.
-`,
-      },
-      {
-        name: "E2E OffPeak Background Reviewer",
-        content: `---
-name: E2E OffPeak Background Reviewer
-description: E2E custom profile configured to run in the background.
-model: custom:${E2E_PROVIDER_ALTERNATE_PROVIDER_ID}:${E2E_PROVIDER_SECONDARY_MODEL}
-tools: Read
-background: true
-maxTurns: 1
----
-This E2E profile must be rejected before any provider request during an idle-plan turn.
-`,
-      },
-    );
-  }
-
   if (isToolErrorSurfaceSpec(specs)) {
     profileEntries.push(
       {
@@ -4326,9 +3252,9 @@ This child must fail before sending a provider request when the Team scope is un
 }
 
 async function seedUpstreamE2EModelConfig(specs: string[] = []) {
-  if (isOAuthCredentialRecoverySpec(specs) || usesProviderReadinessColdStartFixture(specs)) {
-    // Bugfix: OAuth 凭据恢复及 provider-readiness 冷启动 fixture 必须保持
-    // 无可用本地模型配置，避免默认 上游 回放 provider 绕过登录/执行门禁。
+  if (usesProviderReadinessColdStartFixture(specs)) {
+    // Bugfix: provider-readiness 冷启动 fixture 必须保持
+    // 无可用本地模型配置，避免默认上游回放 provider 绕过执行门禁。
     return;
   }
 
@@ -4371,9 +3297,8 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
     ) ||
     builtInSubagentModelOverridesSpec ||
     settingsSubagentCreateEditPersistenceSpec ||
-    specs.some((spec) => spec.includes("plugin-subagent-override-cold.test.ts")) ||
-    isSubagentCodingPlanLoginCatalogStaleSpec(specs);
-  const subagentRuntimeCatalogReasoningSpec = isSubagentRuntimeCatalogReasoningSpec(specs);
+    specs.some((spec) => spec.includes("plugin-subagent-override-cold.test.ts"));
+  const reasoningLevelCatalogSpec = isReasoningLevelCatalogSpec(specs);
   // 原因：pending 目录曾统一使用 240/80，导致普通续发插入无关 Compact，
   // 并在转正移动文件后改变测试语义。只有显式自动压缩场景使用小窗口。
   const autoCompactSpec = specs.some((spec) =>
@@ -4397,9 +3322,7 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
     values: specs.some((spec) => spec.endsWith("conversation-session-v4-goal.test.ts"))
       ? ["high", "low", "max"]
       : // 默认 env 的准备步骤选择 high；只声明 disabled 会在进入被测流程前失败。
-        e2eProviderPresetName === "env" ||
-          e2eProviderPresetName === "stagingmodel" ||
-          composerToolbarSpec
+        e2eProviderPresetName === "env" || composerToolbarSpec
         ? builtInSubagentModelOverridesSpec
           ? ["off", "low", "high", "max"]
           : ["high", "max"]
@@ -4463,7 +3386,7 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
           }),
         ]
       : []),
-    ...(subagentRuntimeCatalogReasoningSpec
+    ...(reasoningLevelCatalogSpec
       ? [
           provider({
             id: SUBAGENT_RUNTIME_CATALOG_PROVIDER_ID,
@@ -4515,9 +3438,9 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
           }),
           provider({
             baseURL: `${anthropicBaseURL}/builtin-personal-conflict`,
-            id: "e2e-family-b-template-provider",
-            label: "Family Template Provider E2E",
-            models: [model("model-a")],
+            id: "e2e-template-provider",
+            label: "Template Provider E2E",
+            models: [model("model-5.3")],
           }),
         ]
       : []),
@@ -4537,6 +3460,201 @@ async function seedUpstreamE2EModelConfig(specs: string[] = []) {
 function buildUpstreamE2EAnthropicBaseUrl() {
   const baseURL = upstreamE2EBaseUrl.replace(/\/+$/u, "");
   return baseURL.endsWith("/anthropic") ? baseURL : `${baseURL}/anthropic`;
+}
+
+// launcher 和 worker 共用同一份文件预算规则，避免 glob 与显式文件走出两套上限。
+function resolveMochaTimeout(specs: string[]): number {
+  const pluginNoGitGitHubArchiveE2E = specs.some((spec) =>
+    spec.includes(PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC),
+  );
+  const workspacePluginRemoteExplicitSyncE2E = specs.some((spec) =>
+    spec.includes("conversation-session-plugin-remote-explicit-sync-workspace.test.ts"),
+  );
+  return (
+    Math.max(
+      requestSecuritySpecTimeout(specs, 120000),
+      ...[
+        {
+          // 独立 SSH 用例要等真实首装；WDIO 外层不能先于用例声明的预算截断。
+          matched: specs.some((spec) => spec.endsWith("settings-ui-polish-ssh.test.ts")),
+          ms: 10 * 60_000,
+        },
+        {
+          // 此用例包含真实 SSH 首装、目录复用、设置定位、16 张截图和原目录重连；
+          // 探测校验与残留 daemon 恢复同样经过真实首装和故障恢复，不能在状态断言前被截断。
+          // Mocha 外层须与用例的 15 分钟预算一致，不能在首装解压时被默认 120 秒截断。
+          // 五工具真实资源候选同样包含串行解压及文档处理；首轮已在 LO 解压时被外层截断。
+          // 其余预装候选也在用例内声明了 3～15 分钟预算，但用例内 this.timeout 无法改变外层计时，
+          // 原先只放行 real-loopback，其他候选实际仍按 120 秒截断。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith("conversation-session-remote-sidebar-menus.test.ts") ||
+              spec.endsWith("conversation-session-ssh-probe-validation.test.ts") ||
+              spec.endsWith("conversation-session-remote-restart-stale-daemon-ssh.test.ts") ||
+              spec.endsWith("conversation-session-web-remote-project-directory.test.ts") ||
+              spec.endsWith("conversation-session-web-remote-unread.test.ts") ||
+              spec.endsWith("conversation-session-web-remote-unread-ssh.test.ts") ||
+              spec.endsWith("conversation-session-r3-ui-pairwise.test.ts") ||
+              spec.endsWith("conversation-session-remote-accessibility.test.ts") ||
+              spec.endsWith("conversation-session-project-settings-return.test.ts") ||
+              spec.endsWith("conversation-session-remote-settings-safeguards.test.ts") ||
+              spec.endsWith(
+                "conversation-session-remote-workspace-folder-unresponsive-ssh.test.ts",
+              ) ||
+              spec.endsWith("conversation-session-ssh-unsupported-target-errors.test.ts") ||
+              // Bug 原因：拆出的 openssh spec 未登记，单文件运行时外层退回 120 秒，
+              // before 的浏览器准备和两个真实 SSH 场景都可能被截断。与用例内 15 分钟预算一致。
+              spec.endsWith("conversation-session-ssh-unsupported-target-errors-openssh.test.ts") ||
+              spec.endsWith("conversation-session-remote-shared-root-peer-host-ssh.test.ts") ||
+              spec.endsWith("conversation-session-remote-server-root-replaced-ssh.test.ts") ||
+              spec.endsWith("conversation-session-web-remote-terminal.test.ts") ||
+              spec.endsWith("conversation-session-web-remote-terminal-ssh.test.ts") ||
+              spec.endsWith(
+                "conversation-session-rpn-18-concurrent-remote-task-navigation.test.ts",
+              ) ||
+              // 草稿模型迁移与 Built-in 刷新节奏都要等服务端下发的 60 秒间隔到期，前者还含多次重启。
+              spec.endsWith("conversation-session-draft-model-migration.test.ts") ||
+              spec.endsWith("provider-builtin-refresh-cadence.test.ts") ||
+              /conversation-session-preinstalled-tools-[a-z-]+\.test\.ts$/.test(spec),
+          ),
+          ms: 15 * 60_000,
+        },
+        {
+          // 此回归故意阻塞文件系统线程并等待多次目录期限；须保留原 25 分钟总预算，
+          // 各目录操作自身的失败期限不变，不能在进入恢复断言前被通用 120 秒截断。
+          // real-loopback 在 Windows 上 Defender 逐个扫描解包文件，用例实测 14 分 11 秒，
+          // 15 分钟余量不足 1 分钟；单独放宽到 25 分钟，与用例内预算一致。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith(
+                "conversation-session-remote-workspace-folder-thread-exhaustion-ssh.test.ts",
+              ) || spec.endsWith("conversation-session-preinstalled-tools-real-loopback.test.ts"),
+          ),
+          ms: 25 * 60_000,
+        },
+        {
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-preinstalled-tools-builtin-cdn.test.ts"),
+          ),
+          ms: 60 * 60_000,
+        },
+        {
+          // 用例不稳定原因：RDUX15 串行走 SSH、Docker 四个入口的后台连接，用例内声明 20 分钟预算，
+          // 但 this.timeout 无法覆盖外层，负载高时在 Docker 段被 120 秒截断（Error: Timeout）。
+          // 远端草稿串行覆盖首装、桌面/手机恢复及本地首发，同样声明 20 分钟预算。
+          // 安装环境专项也沿用原定 20 分钟，包含真实首装和受限目标检查。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith("conversation-session-background-connection.test.ts") ||
+              spec.endsWith("conversation-session-remote-draft-prewarm.test.ts") ||
+              spec.endsWith("conversation-session-r3-install-environment.test.ts") ||
+              spec.endsWith("conversation-session-project-device-visibility-ssh.test.ts"),
+          ),
+          ms: 20 * 60_000,
+        },
+        {
+          // 走查用例串行完成真实首装、失败/取消/后台、设置页与停容器掉线恢复，并全程录屏；
+          // 与用例内 30 分钟预算一致。
+          // OS 服务回退与真实双版本升级同样保留各自原定的 30 分钟预算。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith("conversation-session-remote-ui-walkthrough.test.ts") ||
+              spec.endsWith("conversation-session-r3-daemon-service-fallback.test.ts") ||
+              spec.endsWith("conversation-session-release-3163-upgrade.test.ts"),
+          ),
+          ms: 30 * 60_000,
+        },
+        {
+          // Bug 原因：完整数据同步演示按章节录制并验证六类配置，原有 90 分钟预算只写在
+          // test body；WDIO 外层仍在 120 秒截断，导致正常章节尚未完成便退出且没有最终事实。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-remote-data-sync-demo-walkthrough.test.ts"),
+          ),
+          ms: 90 * 60_000,
+        },
+        {
+          // 同版本异 SHA 更新要先触发 running-task guard，再取消/确认和重连；
+          // 外层 120 秒曾在 guard 等待期间截断，须沿用用例原有 35 分钟预算。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-r3-server-update.test.ts"),
+          ),
+          ms: 35 * 60_000,
+        },
+        {
+          // 手机用例串行完成真实 SSH 安装、relay 配对和断网恢复；同步其原定预算，
+          // 避免 WDIO 在手机离线期间按默认 120 秒截断，this.timeout 无法覆盖外层。
+          // DSYNC-18 的本机六类配置验证同样声明 40 分钟；外层提前截断后异步步骤
+          // 仍会继续执行，并与下一条 case 争抢输入框，须在进入 test body 前应用预算。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith("conversation-session-r3-mobile.test.ts") ||
+              spec.endsWith("conversation-session-r3-mobile-permission.test.ts") ||
+              spec.endsWith("conversation-session-local-config-runtime-usage.test.ts"),
+          ),
+          ms: 40 * 60_000,
+        },
+        {
+          matched:
+            pluginNoGitGitHubArchiveE2E ||
+            workspacePluginRemoteExplicitSyncE2E ||
+            specs.some((spec) => spec.endsWith("conversation-session-subagent-cross-host.test.ts")),
+          ms: 600000,
+        },
+        {
+          // SHR14/SHR17 串行跑两个 workspace、四轮父子请求与设置保存，用例声明
+          // this.timeout(240000)，但外层 Mocha 包裹先按 120 秒截断（Windows 上实测约 130 秒）。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-subagent-multi-workspace.test.ts"),
+          ),
+          ms: 240000,
+        },
+        {
+          // HK20 含建 worktree、两次进设置页与 8 组布局截图，用例声明 180 秒；
+          // 用例内 this.timeout 突破不了外层 120 秒，须在此登记同一预算。
+          // 写字面量：e2eSpecAdmission.test.ts 只提取本函数体求值，模块常量在那里未定义。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-hook-trust-worktree.test.ts"),
+          ),
+          ms: 180000,
+        },
+        {
+          // 修复原因：以下用例内 this.timeout 无法突破外层 120 秒，Windows 上实测都会被截断：
+          // 插件市场 17 个评审步骤全程录屏（约 5 分钟）；VP13 串行完成桌面项目
+          // 操作、手机配对与草稿恢复。预算与用例内声明一致。
+          matched: specs.some(
+            (spec) =>
+              spec.endsWith("plugin-management-ui-market.test.ts") ||
+              spec.endsWith("conversation-session-virtual-project-mobile.test.ts"),
+          ),
+          ms: 600000,
+        },
+        {
+          // 后台 Bash 冷恢复回归等待真实 child 结束、120s publisher grace 及 60s 清理节拍。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-background-bash-output.test.ts"),
+          ),
+          ms: 360000,
+        },
+        {
+          // 长稳用例按既有轮数运行；外层不得在第一轮后按普通用例的两分钟预算退出。
+          matched: specs.some((spec) =>
+            spec.endsWith("conversation-session-r3-soak-reconnect.test.ts"),
+          ),
+          ms: 150 * 60_000,
+        },
+        {
+          matched: specs.some((spec) => spec.endsWith("conversation-session-r3-soak-dual.test.ts")),
+          ms: (() => {
+            const minutes = Number(process.env.R3_SOAK2_MINUTES || "25");
+            // 非法值仍由用例自身明确报错；这里只提供与原用例一致的有效预算。
+            return ((Number.isFinite(minutes) && minutes > 0 ? minutes : 25) + 20) * 60_000;
+          })(),
+        },
+      ]
+        .filter((budget) => budget.matched)
+        .map((budget) => budget.ms),
+    ) + manualReviewHoldMs
+  );
 }
 
 export const config: WebdriverIO.Config = {
@@ -4566,49 +3684,46 @@ export const config: WebdriverIO.Config = {
       : {}),
     HOME: E2E_HOME_DIR,
     USERPROFILE: E2E_HOME_DIR,
-    // PLM-LC-010 使用非 ANET_ 前缀验证插件 MCP 的 Claude-compatible env 展开。
+    ANET_ONE_CREDENTIAL_SECRET:
+      resolveE2ECredentialSecret(configuredE2ESpecs, process.env.ANET_ONE_CREDENTIAL_SECRET) ?? "",
+    // PLM-LC-010 使用非 ANET_ONE_ 前缀验证插件 MCP 的 Claude-compatible env 展开。
     // 值只供 fixture 做 hash 比对，工具结果和截图都不得回显原值。
     E2E_PLUGIN_RUNTIME_SECRET: "e2e-plugin-runtime-secret-fixture-20260718",
-    ...(pluginNoGitGitHubArchiveE2E
-      ? {
-          // 真实公网 smoke 必须证明 Agent 没有偷偷回退开发机 Git；不存在的绝对路径会让
-          // 任意 Git 调用稳定得到 ENOENT，同时不影响 WDIO runner 自身的进程清理命令。
-          ANET_GIT_BINARY: resolve(E2E_HOME_DIR, "missing-bin", "git"),
-        }
-      : {}),
-    VITE_ANET_E2E_STORE_BRIDGE: "1",
-    ANET_AGENT_SERVER_ARGS_JSON: "",
-    ANET_AGENT_SERVER_COMMAND: "",
-    ANET_DATA_BASE_DIR: E2E_HOME_DIR,
-    ANET_BUILTIN_PROVIDER_CONFIG_FILE:
-      INITIAL_ANET_BUILTIN_PROVIDER_CONFIG_FILE ?? E2E_DEFAULT_ANET_BUILTIN_PROVIDER_CONFIG_FILE,
-    ANET_DESKTOP_APPLICATION_NAME: "ANet E2E",
-    ANET_DESKTOP_HOME_DIR: E2E_HOME_DIR,
-    ANET_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
-    ANET_DISABLE_FIXED_REMOTE_DEBUGGING_PORT: "1",
-    ANET_E2E_HOME_DIR: E2E_HOME_DIR,
-    ANET_E2E_ARTIFACT_DIR: e2eReporter.artifactDir,
-    ANET_E2E_DEFER_APP_DATA_CLEANUP: "1",
-    ANET_E2E_RUN_ID: E2E_RUN_ID,
-    ANET_ENV: "test",
-    // 修复原因：普通 E2E 的 ANET_ENV=test 会把配置接口路由到测试域；
-    // 请求安全 capture 与独立 live-team 显式覆盖生产控制面，其他用例保持原行为。
+    VITE_ANET_ONE_E2E_STORE_BRIDGE: "1",
+    ANET_ONE_AGENT_SERVER_ARGS_JSON: "",
+    ANET_ONE_AGENT_SERVER_COMMAND: "",
+    ANET_ONE_DATA_BASE_DIR: E2E_HOME_DIR,
+    ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE:
+      INITIAL_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE ??
+      E2E_DEFAULT_ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE,
+    ANET_ONE_DESKTOP_APPLICATION_NAME: "ANet One E2E",
+    ANET_ONE_DESKTOP_HOME_DIR: E2E_HOME_DIR,
+    ANET_ONE_DESKTOP_USE_ELECTRON_DEFAULT_USER_DATA: "1",
+    ANET_ONE_DISABLE_FIXED_REMOTE_DEBUGGING_PORT: "1",
+    ANET_ONE_E2E_HOME_DIR: E2E_HOME_DIR,
+    ANET_ONE_E2E_ARTIFACT_DIR: e2eReporter.artifactDir,
+    ANET_ONE_E2E_DEFER_APP_DATA_CLEANUP: "1",
+    ANET_ONE_E2E_RUN_ID: E2E_RUN_ID,
+    ANET_ONE_ENV: "test",
+    // 修复原因：普通 E2E 的 ANET_ONE_ENV=test 会把配置接口路由到测试域；
+    // 请求安全 capture 显式覆盖生产控制面，其他用例保持原行为。
     ...getE2EProviderEndpointEnv(configuredE2ESpecs, e2eProviderPresetName, upstreamE2EHttpMode),
-    ...(process.env.ANET_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
+    ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
       ? {
-          ANET_TELEMETRY_PARITY_CAPTURE_PATH: process.env.ANET_TELEMETRY_PARITY_CAPTURE_PATH,
+          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH:
+            process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
         }
       : {}),
-    ...(process.env.ANET_TELEMETRY_PARITY_VARIANT?.trim()
+    ...(process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT?.trim()
       ? {
-          ANET_TELEMETRY_PARITY_VARIANT: process.env.ANET_TELEMETRY_PARITY_VARIANT,
+          ANET_ONE_TELEMETRY_PARITY_VARIANT: process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT,
         }
       : {}),
   },
   framework: "mocha",
   reporters: ["spec"],
-  maxInstances: Number(process.env.ANET_E2E_MAX_INSTANCES ?? "1"),
-  maxInstancesPerCapability: Number(process.env.ANET_E2E_MAX_INSTANCES ?? "1"),
+  maxInstances: e2eMaxInstances,
+  maxInstancesPerCapability: e2eMaxInstances,
   ...(containerE2E
     ? {
         autoXvfb: true,
@@ -4638,10 +3753,25 @@ export const config: WebdriverIO.Config = {
         appArgs: [
           ...(E2E_PACKAGED_APP_BINARY_PATH ? [] : [`--app=${E2E_APP_ENTRY_POINT}`]),
           "--no-sandbox",
+          // 用 Chromium 假媒体设备：内置浏览器权限用例调用 getUserMedia 时不访问真实设备，
+          // 也不弹出系统授权。
+          "--use-fake-device-for-media-stream",
+          "--use-fake-ui-for-media-stream",
           // 修复原因：环境变量不会出现在进程命令行；同时传 runId 与 HOME identity，
           // 让跨平台清理优先命中当前 run，并为 Windows shard 保留路径级兜底。
           buildE2ERunIdArg(E2E_RUN_ID),
           createWindowsE2EHomeMarkerArg(E2E_HOME_DIR),
+          // 修复原因：Windows CI runner 以 LocalSystem 服务运行在无鼠标设备的 session 0，
+          // Chromium 据此上报 `(hover: none)`；Tailwind v4 的 hover:/group-hover: 变体都包在
+          // `@media (hover:hover)` 内，导致 fork/反馈等悬停操作栏永远不显示（本地用
+          // primaryHoverType=1 可稳定复现“v4 fork 按钮没有出现”）。E2E 模拟的是带鼠标的桌面用户，
+          // 这里显式声明 hover/fine pointer，让各平台 runner 的媒体特性一致。
+          "--blink-settings=primaryHoverType=2,availableHoverTypes=2,primaryPointerType=4,availablePointerTypes=4",
+          // 修复原因：Electron 44 在 Linux 上按 XDG_SESSION_TYPE / WAYLAND_DISPLAY 自动选 Wayland。测试池 worker
+          // 继承了桌面会话的这两个变量，xvfb-run 起的 Xvfb 被绕过，窗口开到真实 GNOME 桌面上：开窗即被最大化，
+          // setContentSize 不生效（renderer viewport 固定在工作区大小），多个槽位的窗口还共用同一个键盘焦点。
+          // 有 X display（Xvfb，或桌面上的 Xwayland）时固定走 X11，和 CI 容器里的 --ozone-platform=x11 一致。
+          ...(process.platform === "linux" && process.env.DISPLAY ? ["--ozone-platform=x11"] : []),
         ],
         appBinaryPath: ELECTRON_APP_BINARY_PATH,
       },
@@ -4688,18 +3818,16 @@ export const config: WebdriverIO.Config = {
           { specs: currentE2EWorkerSpecs },
           async () => {
             await runE2ERendererBridgePreflight(currentE2EWorkerSpecs);
+            await bindPrelaunchedElectronSession(browser, prelaunchedElectronOwner);
           },
         );
       },
       () => currentE2EBeforeSessionError,
     ),
     ui: "bdd",
-    // 远程 e2e 队列里有正式 spec 只包含一个远程用例（settings-ui-polish 的
-    // MP-UI-05-remote）：整份跑会把同 spec 的本机用例一起拉进远程结果，失败原因
-    // 与远程无关却计在远程账上（实测 MP-UI-06 拖累 MP-UI-05-remote 的通过结论）。
-    // 未设置时保持全量，不影响本机回归。
-    ...(process.env.ANET_E2E_MOCHA_GREP?.trim()
-      ? { grep: process.env.ANET_E2E_MOCHA_GREP.trim() }
+    // 远程队列的无目标任务可定向验证本地对照（如 MP-UI-05）。默认桌面回归不筛选。
+    ...(process.env.ANET_ONE_E2E_MOCHA_GREP?.trim()
+      ? { grep: process.env.ANET_ONE_E2E_MOCHA_GREP.trim() }
       : {}),
     // 修复原因：真实模型配置 + 首次会话预热可能超过 30s，保留更宽的单 case 上限，避免还没收到上游响应就被 Mocha 截断。
     // 真实 GitHub Archive smoke 会下载 Claude 官方市场和目标插件；E2E 抓包代理还会
@@ -4709,40 +3837,10 @@ export const config: WebdriverIO.Config = {
     // Bug 根因：Mocha adapter 会在进入 test body 前按 config timeout 包裹用例，
     // 因此用例内的 this.timeout 无法为人工保留阶段追加预算。显式 hold 只扩展
     // manual-review 运行，不改变普通 E2E 的 120 秒上限。
-    timeout:
-      (configuredE2ESpecs.some(
-        (spec) =>
-          spec.endsWith("conversation-session-remote-sidebar-menus.test.ts") ||
-          spec.endsWith("conversation-session-ssh-probe-validation.test.ts"),
-      )
-        ? // 此用例包含真实 SSH 首装、目录复用、设置定位、16 张截图和原目录重连；
-          // 探测校验用例同样经过真实首装与已有设备故障恢复，不能在到达状态断言前被截断。
-          // Mocha 外层须与用例的 15 分钟预算一致，不能在首装解压时被默认 120 秒截断。
-          15 * 60_000
-        : configuredE2ESpecs.some((spec) =>
-              spec.endsWith("conversation-session-remote-ui-walkthrough.test.ts"),
-            )
-          ? // 走查用例串行完成真实首装、失败/取消/后台、设置页与停容器掉线恢复，并全程录屏；
-            // 与用例内 30 分钟预算一致。
-            30 * 60_000
-          : configuredE2ESpecs.some((spec) =>
-                spec.endsWith("conversation-session-r3-mobile.test.ts"),
-              )
-            ? // 此用例串行完成真实 SSH 安装、两次 relay 配对和断网恢复；同步其原定预算，
-              // 避免 WDIO 在手机离线期间按默认 120 秒截断，this.timeout 无法覆盖外层。
-              40 * 60_000
-            : pluginNoGitGitHubArchiveE2E ||
-                workspacePluginRemoteExplicitSyncE2E ||
-                configuredE2ESpecs.some((spec) =>
-                  spec.endsWith("conversation-session-subagent-cross-host.test.ts"),
-                )
-              ? 600000
-              : // 后台 Bash 冷恢复回归等待真实 child 结束、120s publisher grace 及 60s 清理节拍。
-                configuredE2ESpecs.some((spec) =>
-                    spec.endsWith("conversation-session-background-bash-output.test.ts"),
-                  )
-                ? 360000
-                : requestSecuritySpecTimeout(configuredE2ESpecs, 120000)) + manualReviewHoldMs,
+    // 修复原因：旧写法是嵌套三元，按出现顺序取第一个命中；同一分片同时包含多个长预算 spec 时，
+    // 排在前面的较小预算会截断后面的较长用例（例如 240s 截断 background-bash 的 360s）。
+    // 改为对所有命中的预算取最大值，新增分支与顺序无关。
+    timeout: resolveMochaTimeout(configuredE2ESpecs),
   },
   async onPrepare() {
     try {
@@ -4752,8 +3850,8 @@ export const config: WebdriverIO.Config = {
         await cleanupE2EDirectory("onPrepare", E2E_CHROMIUM_USER_DATA_ROOT_DIR, true);
         // Bug 根因：beforeSession 发生在 WDIO worker 内，而 Electron/ChromeDriver
         // 启动链继承的是 launcher 派生 worker 时的环境。reset mock 若到 worker 才启动，
-        // Main -> Host 会继续请求真实 ANet 域名；因此与 upgrade mock 一样在派发 worker
-        // 前启动，并通过环境把同一个动态端口传给 Electron 和测试控制端。
+        // Main -> Host 会继续请求真实 ANet One 域名；因此在派发 worker 前启动，
+        // 并通过环境把同一个动态端口传给 Electron 和测试控制端。
         await startCodingPlanTeamMockIfNeeded(configuredE2ESpecs);
         if (codingPlanTeamMockBaseUrl) {
           // WDIO 配置显式提供 runnerEnv 后不会再透传 launcher 的 process.env；必须把
@@ -4768,48 +3866,67 @@ export const config: WebdriverIO.Config = {
           }
           Object.assign(config.runnerEnv, {
             [CODING_PLAN_TEAM_MOCK_BASE_URL_ENV]: codingPlanTeamMockBaseUrl,
-            ...(offPeakTeamGateway
-              ? { ANET_OFFPEAK_MOCK_PORT: String(offPeakTeamGateway.port) }
-              : {}),
           });
         }
-        // Bugfix: Coding Plan webview origin 是 Vite 编译期常量；mock 必须先于
-        // build 启动并注入 env，否则 renderer 会 baked 线上官网 origin。
-        await startCodingPlanUpgradeE2EMock(configuredE2ESpecs, {
-          prepareForBuild: true,
-        });
-        const codingPlanUpgradeMockBaseUrl =
-          process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
-        if (codingPlanUpgradeMockBaseUrl) {
-          // 正式 Rewards 用例使用自托管网页，不依赖开发者的 localhost:3000 服务。
-          if (configuredE2ESpecs.some((spec) => spec.includes("marketing-touch-rewards"))) {
-            process.env.VITE_REWARDS_WEBVIEW_ORIGIN = codingPlanUpgradeMockBaseUrl;
-          }
-          if (!config.runnerEnv) {
-            throw new Error(
-              "wdio config 缺少 runnerEnv，coding plan upgrade mock 端口无法透传给 worker",
-            );
-          }
-          Object.assign(config.runnerEnv, {
-            [CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]: codingPlanUpgradeMockBaseUrl,
-          });
-        }
+        // 构建前按本批 spec 恢复 Provider 端点环境，与每轮 beforeSession 的恢复保持一致。
+        restoreE2EProviderEndpointEnv();
         const buildAndStage = async () =>
           withE2EDesktopBuildLock({}, async () => {
             prepareDesktopAppBuild();
             if (!E2E_PACKAGED_APP_BINARY_PATH) await stageDesktopE2EAppOutput();
           });
-        // 旧覆盖报告只有路径，不能证明源码版本；复用构建不得追认当前工作树。
-        if (process.env.ANET_E2E_SOURCE_EVIDENCE === "1") {
-          await withE2ESourceEvidence({
-            freshBuild: !E2E_PACKAGED_APP_BINARY_PATH && !shouldReuseDesktopE2EBuild(process.env),
-            captureSources: () => captureWorkspaceSources(REPO_ROOT),
-            build: buildAndStage,
-            appOutputDir: E2E_APP_OUTPUT_DIR,
-            artifactDir: e2eReporter.artifactDir,
-          });
-        } else await buildAndStage();
-        prepareANetAgentServer();
+        // 子步骤计时写入 lifecycle-events.ndjson 与 summary.md，用来定位准备阶段的耗时来源。
+        await measureE2ELifecyclePhase(
+          "prepare:desktop-build",
+          { specs: configuredE2ESpecs },
+          async () => {
+            // 旧覆盖报告只有路径，不能证明源码版本；复用构建不得追认当前工作树。
+            if (process.env.ANET_ONE_E2E_SOURCE_EVIDENCE === "1") {
+              await withE2ESourceEvidence({
+                freshBuild:
+                  !E2E_PACKAGED_APP_BINARY_PATH && !shouldReuseDesktopE2EBuild(process.env),
+                captureSources: () => captureWorkspaceSources(REPO_ROOT),
+                build: buildAndStage,
+                appOutputDir: E2E_APP_OUTPUT_DIR,
+                artifactDir: e2eReporter.artifactDir,
+              });
+            } else await buildAndStage();
+          },
+        );
+        // agent 必须先于 remote release 构建：remote release 的各 target 复用本轮这一个 bundle。
+        const agentBundleBuiltThisRun = await measureE2ELifecyclePhase(
+          "prepare:agent-build",
+          { specs: configuredE2ESpecs },
+          () => prepareANetOneAgentServer(),
+        );
+        if (!E2E_PACKAGED_APP_BINARY_PATH)
+          await prepareSshRemoteReleaseForRun(configuredE2ESpecs, agentBundleBuiltThisRun);
+        // 正式包使用随包 CLI，模板 seed 源不同，不预热；缺模板时各 HOME 照常冷 seed。
+        if (!E2E_PACKAGED_APP_BINARY_PATH) {
+          await measureE2ELifecyclePhase(
+            "prepare:plugin-cache",
+            { specs: configuredE2ESpecs },
+            async () => {
+              if (E2E_SHARED_PLUGIN_CACHE_KEY) {
+                // 同一个 CLI 只 seed 一次；模板建好后只读，各 HOME 照旧从模板拷入
+                await ensureSharedSnapshot({
+                  cacheRoot: resolve(E2E_SHARED_STAGE_DIR, "official-plugin-cache"),
+                  key: E2E_SHARED_PLUGIN_CACHE_KEY,
+                  build: (templateHome) =>
+                    prepareOfficialPluginCacheTemplate({
+                      cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
+                      templateHome,
+                    }),
+                });
+                return;
+              }
+              await prepareOfficialPluginCacheTemplate({
+                cliEntryPoint: ANET_ONE_CLI_ENTRYPOINT,
+                templateHome: E2E_OFFICIAL_PLUGIN_CACHE_TEMPLATE_HOME,
+              });
+            },
+          );
+        }
       });
     } catch (error) {
       // 修复原因：WDIO 会把 onPrepare 异常记录成 hook error 后继续派发 worker，
@@ -4826,6 +3943,21 @@ export const config: WebdriverIO.Config = {
     });
   },
   async beforeSession(_config, capabilities, specs, cid) {
+    // glob 在 launcher 中不能命中文件预算；必须在 Mocha 初始化前按 worker 实际文件补齐。
+    // 保留显式更大或关闭计时器的配置，不能在用例内才修正已经启动的外层计时器。
+    _config.mochaOpts = {
+      ..._config.mochaOpts,
+      timeout:
+        _config.mochaOpts?.timeout === 0
+          ? 0
+          : Math.max(_config.mochaOpts?.timeout ?? 0, resolveMochaTimeout(specs)),
+    };
+    console.log(`[e2e] worker ${cid} Mocha timeout: ${_config.mochaOpts.timeout}ms`);
+    // 同理：公网 Archive case 的 WebDriver HTTP 上限（见 connectionRetryTimeout）按 worker 实际文件放宽，
+    // glob 全量运行时不能对全部 spec 放宽这个硬边界。
+    if (specs.some((spec) => spec.includes(PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC))) {
+      _config.connectionRetryTimeout = Math.max(_config.connectionRetryTimeout ?? 0, 300_000);
+    }
     // Bugfix: 现有 e2e 会读写 ~/.anet-one/v2；如果多个 spec 复用真实 HOME，
     // 上一个 spec 的凭据、最近项目和 localStorage 会串到下一个 spec，
     // 既污染开发者本机数据，也让“首次启动”类断言变得随机。
@@ -4836,7 +3968,6 @@ export const config: WebdriverIO.Config = {
     applyUpstreamE2EHttpModeForWorker(specs);
     applyAskUserQuestionClockScaleForWorker(specs);
     applyE2EProviderEnv(specs);
-    configureHighspeedE2EMock(specs);
     currentE2EBeforeSessionError = null;
     applyE2EWorkerModelRetryEnv(process.env, specs, configuredModelRetryMaxRetries);
     currentE2EChromiumUserDataDir = resolveE2EWorkerChromiumProfileDir(
@@ -4854,14 +3985,30 @@ export const config: WebdriverIO.Config = {
       chromeOptions.args ?? [],
       currentE2EChromiumUserDataDir,
     );
+    if (
+      process.platform === "win32" &&
+      specs.some((spec) =>
+        spec.replaceAll("\\", "/").endsWith("/settings/general/settings-ui-polish.test.ts"),
+      )
+    ) {
+      // Windows 服务会话可能没有鼠标；WebDriver 仍能注入鼠标事件，但 CSS 不会启用 hover。
+      // 只给本 spec 的 Electron 声明桌面鼠标能力，保留真实输入与产品样式断言。
+      chromeOptions.args.push(
+        "--blink-settings=primaryPointerType=4,availablePointerTypes=4,primaryHoverType=2,availableHoverTypes=2",
+      );
+    }
     const storageDiagnostics =
-      process.env.ANET_E2E_STORAGE_WORKER_DIAGNOSTICS === "1" &&
+      process.env.ANET_ONE_E2E_STORAGE_WORKER_DIAGNOSTICS === "1" &&
       specs.some((spec) =>
         spec.endsWith("conversation-session-r3-desktop-settings-authority.test.ts"),
       );
+    const credentialOwnerProbe = specs.some((spec) =>
+      /system-credential-owner(?:-mcp)?\.test\.ts$/.test(spec),
+    );
     if (
       !E2E_PACKAGED_APP_BINARY_PATH &&
-      (storageDiagnostics ||
+      (credentialOwnerProbe ||
+        storageDiagnostics ||
         specs.some((spec) =>
           /conversation-session-subagent-(context-boundaries|multi-workspace|cross-host)\.test\.ts/.test(
             spec,
@@ -4873,14 +4020,21 @@ export const config: WebdriverIO.Config = {
       const entry = resolve(E2E_APP_OUTPUT_DIR, "main/subagent-e2e.mjs");
       const proxy = resolve(
         REPO_ROOT,
-        storageDiagnostics
-          ? "packages/desktop/test/e2e/helpers/storage-worker-diagnostics.mjs"
-          : "packages/desktop/test/e2e/helpers/subagent-config-proxy.mjs",
+        credentialOwnerProbe
+          ? "packages/desktop/test/e2e/helpers/credential-owner-probe.mjs"
+          : storageDiagnostics
+            ? "packages/desktop/test/e2e/helpers/storage-worker-diagnostics.mjs"
+            : "packages/desktop/test/e2e/helpers/subagent-config-proxy.mjs",
       );
-      const preload = `--import=${JSON.stringify(proxy)}`;
-      const diagnostics = storageDiagnostics
-        ? `process.env.ANET_E2E_STORAGE_WORKER_DIAGNOSTICS_DIR = ${JSON.stringify(resolve(e2eReporter.artifactDir, "storage-workers"))};\n`
-        : "";
+      // Bug 根因：Windows 上 `--import="C:\..."` 会被 ESM loader 当作协议 `c:` 拒绝
+      // （ERR_UNSUPPORTED_ESM_URL_SCHEME）；Host utility process 继承 NODE_OPTIONS 后启动即
+      // exit 1，用例卡在等待工作区。预加载统一传 file:// URL，macOS/Linux 行为不变。
+      const preload = `--import=${JSON.stringify(pathToFileURL(proxy).href)}`;
+      const diagnostics = credentialOwnerProbe
+        ? `process.env.ANET_ONE_E2E_CREDENTIAL_OWNER_LOG = ${JSON.stringify(resolve(E2E_HOME_DIR, "credential-owner.ndjson"))};\nawait import(${JSON.stringify(pathToFileURL(proxy).href)});\n`
+        : storageDiagnostics
+          ? `process.env.ANET_ONE_E2E_STORAGE_WORKER_DIAGNOSTICS_DIR = ${JSON.stringify(resolve(e2eReporter.artifactDir, "storage-workers"))};\n`
+          : "";
       await writeFile(
         entry,
         `${diagnostics}process.env.NODE_OPTIONS = ${JSON.stringify(preload)};\nawait import(${JSON.stringify(pathToFileURL(E2E_APP_ENTRY_POINT).href)});\n`,
@@ -4906,43 +4060,137 @@ export const config: WebdriverIO.Config = {
         await startDynamicWorkflowConfigE2EMock(specs);
         // 此 SSH 用例验证会话归属；在 Electron 启动前设置开启前置，避免把本机 mock 的 loopback 交给远端。
         if (specs.some((spec) => spec.endsWith("conversation-session-r3-subagent.test.ts"))) {
-          process.env.ANET_DYNAMIC_WORKFLOW_MODE = "alwaysOn";
+          process.env.ANET_ONE_DYNAMIC_WORKFLOW_MODE = "alwaysOn";
+        }
+        const fixtureCredentialSecret = resolveE2ECredentialSecret(
+          specs,
+          process.env.ANET_ONE_CREDENTIAL_SECRET,
+        );
+        if (fixtureCredentialSecret)
+          process.env.ANET_ONE_CREDENTIAL_SECRET = fixtureCredentialSecret;
+        else delete process.env.ANET_ONE_CREDENTIAL_SECRET;
+        // 真实公网 smoke 必须证明 Agent 没有偷偷回退开发机 Git；不存在的绝对路径会让任意 Git
+        // 调用稳定得到 ENOENT。Bugfix（mac conversation job，2026-11-16）：原先写在 launcher
+        // 计算的 runnerEnv 里，glob 运行时按文件名判断恒为 false；runnerEnv 又对全部 worker
+        // 生效，所以改为只在本 worker 跑这个 spec 时设置（每个 spec 独占一个 worker 进程）。
+        if (specs.some((spec) => spec.includes(PLUGIN_NO_GIT_GITHUB_ARCHIVE_SPEC))) {
+          process.env.ANET_ONE_GIT_BINARY = resolve(E2E_HOME_DIR, "missing-bin", "git");
         }
         await runE2EBeforeSessionSetup({
           cid,
           specs,
-          configureAgentServerEnv: configureANetAgentServerEnv,
+          configureAgentServerEnv: configureANetOneAgentServerEnv,
           configureCodingPlanTeamMockForSpecs,
           recordBeforeSession: e2eReporter.beforeSession,
           resetHome: resetE2EHome,
           startCodingPlanTeamMockIfNeeded,
-          startCodingPlanUpgradeMockIfNeeded: startCodingPlanUpgradeE2EMock,
+          restoreProviderEndpointEnv: restoreE2EProviderEndpointEnv,
           startUpstreamHttpIfNeeded: startUpstreamE2EHttp,
           startCodingPlanDataPlaneProxyIfNeeded: startCodingPlanDataPlaneProxy,
           startPluginCdnZipFixtureIfNeeded,
-          startOffPeakMockIfNeeded: startOffPeakE2EMock,
         });
-        // Client Scenes 是布局 case 的远端目录依赖；必须在 resetHome 完成、Electron
-        // 启动前覆盖 endpoint，确保 Main → Host 首次 import 时拿到 case-local fixture。
-        await startClientScenesE2EMockIfNeeded(specs);
+        // 内置清单已有真实资源；普通用例显式使用空资源，避免无关测试启动时下载大包。
+        delete process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG;
+        delete process.env.ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL;
+        delete process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_EXIT_BEFORE_INIT;
+        // PT-30/31：仅该用例让预装进程在初始化前退出，其余用例的进程正常启动。
+        if (specs.some((spec) => spec.endsWith("preinstalled-tools-worker-start-failure.test.ts")))
+          process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_EXIT_BEFORE_INIT = "1";
+        if (!specs.some((spec) => spec.endsWith("preinstalled-tools-builtin-cdn.test.ts"))) {
+          process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG =
+            await writeEmptyPreinstalledToolsCatalog(
+              resolve(e2eReporter.artifactDir, "preinstall-fixture", cid),
+            );
+        }
+        // 根因：预装资源夹具原先在本 try 之外启动；WDIO 会吞掉 beforeSession 的 rejection，
+        // 夹具缺输入或启动失败时用例仍在残缺环境里继续。放进同一失败通道，由 root hook 拦截。
+        if (
+          specs.some((spec) =>
+            /conversation-session-preinstalled-tools-(?:tracer|controls|agent-switch|remote-context|faults|proxy|delete|release-isolation|clear-data|startup|real-loopback|rewrite|upgrade|python-resource)\.test\.ts$/.test(
+              spec,
+            ),
+          )
+        ) {
+          preinstalledToolsFixture = await (
+            specs.some((spec) => spec.endsWith("preinstalled-tools-python-resource.test.ts"))
+              ? (directory: string) => {
+                  const artifact = process.env.ANET_ONE_E2E_PYTHON_ARTIFACT;
+                  if (!artifact)
+                    throw new Error(
+                      "ANET_ONE_E2E_PYTHON_ARTIFACT must name the real Python artifact",
+                    );
+                  return startPreinstalledToolsRealFixture(directory, artifact);
+                }
+              : specs.some((spec) => spec.endsWith("preinstalled-tools-rewrite.test.ts"))
+                ? startPreinstalledToolsRewriteFixture
+                : specs.some((spec) => spec.endsWith("preinstalled-tools-real-loopback.test.ts"))
+                  ? async (directory: string) => {
+                      const inputs = process.env.ANET_ONE_E2E_PREINSTALL_ARTIFACTS;
+                      const upgrade = process.env.ANET_ONE_E2E_PREINSTALL_UPGRADE_ARTIFACT;
+                      if (!inputs || !upgrade)
+                        throw new Error(
+                          "Real loopback requires five artifacts and an upgrade artifact",
+                        );
+                      const paths = JSON.parse(await readFile(inputs, "utf8")) as string[];
+                      return startPreinstalledToolsRealFixture(directory, paths, upgrade);
+                    }
+                  : specs.some((spec) => spec.endsWith("preinstalled-tools-faults.test.ts"))
+                    ? startPreinstalledToolsFaultFixture
+                    : specs.some((spec) => spec.endsWith("preinstalled-tools-proxy.test.ts"))
+                      ? (directory: string) =>
+                          startPreinstalledToolsFaultFixture(directory, { proxy: true })
+                      : (directory: string) =>
+                          startPreinstalledToolsFixture(
+                            directory,
+                            specs.some((spec) =>
+                              /preinstalled-tools-(?:tracer|upgrade|agent-switch)\.test\.ts$/.test(
+                                spec,
+                              ),
+                            )
+                              ? ["qpdf", "libreoffice"]
+                              : ["libreoffice"],
+                          )
+          )(resolve(e2eReporter.artifactDir, "preinstall-fixture"));
+          process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG =
+            preinstalledToolsFixture.catalogPath;
+          process.env.ANET_ONE_E2E_PREINSTALL_FIXTURE_URL = preinstalledToolsFixture.url;
+          // 与 catalog 变量同一时机写入；App 启动时读取基址，同一用例内不变。
+          process.env.ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL =
+            preinstalledToolsFixture.cdnBaseUrl;
+        }
+        if (process.platform === "darwin" && specs.some(isNativeKeychainCredentialSpec)) {
+          // Main 首次访问发生在界面就绪前；原生专项必须先准备隔离 HOME 的系统库入口。
+          await mkdir(resolve(E2E_HOME_DIR, "Library"), { recursive: true });
+          await symlink(
+            resolve(userInfo().homedir, "Library/Keychains"),
+            resolve(E2E_HOME_DIR, "Library/Keychains"),
+            "dir",
+          );
+        }
         await stopTtftOtlpFixture?.();
         stopTtftOtlpFixture = await prepareTtftOtlpFixture(specs);
         await startRequestSecurityFixture(specs, E2E_HOME_DIR);
-        stopOAuthCompletionRaceFixture = await prepareOAuthCompletionRaceFixture(specs);
-        stopAccessToken401Fixture = await prepareAccessToken401Fixture({
-          specs,
-          credentialsFile: E2E_APP_CREDENTIALS_FILE,
-          settingsFile: E2E_APP_SETTINGS_FILE,
-        });
         stopWebRemoteControlAuthGateFixture = await prepareWebRemoteControlAuthGateFixture({
           specs,
           credentialsFile: E2E_APP_CREDENTIALS_FILE,
           settingsFile: E2E_APP_SETTINGS_FILE,
-          workspacePath: resolve(E2E_HOME_DIR, "ANetProject"),
+          workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
+        });
+        stopMcpFailureGuidanceFixture = await prepareMcpFailureGuidanceFixture({
+          specs,
+          credentialsFile: E2E_APP_CREDENTIALS_FILE,
+          settingsFile: E2E_APP_SETTINGS_FILE,
+          workspacePath: resolve(E2E_HOME_DIR, "ANetOneProject"),
         });
         // resetHome 之后、Electron 启动之前安装，Main -> Host -> Agent 才会同时继承
         // case-owned PATH；其他 spec 由 helper 保持 no-op。
         await installBashPrefixPermissionPnpmShim({
+          environment: process.env,
+          homeDir: E2E_HOME_DIR,
+          specs,
+        });
+        // 同一时机、同一继承链：PDF 页数用例的确定性 pdfinfo。
+        await installPdfPageLimitPdfinfoShim({
           environment: process.env,
           homeDir: E2E_HOME_DIR,
           specs,
@@ -4962,15 +4210,39 @@ export const config: WebdriverIO.Config = {
             hostname: e2eChromedriverServer.hostname,
             port: e2eChromedriverServer.port,
           });
+          if (
+            specs.some((spec) =>
+              /conversation-session-preinstalled-tools-(?:real-loopback|builtin-cdn)\.test\.ts$/.test(
+                spec,
+              ),
+            )
+          ) {
+            // 本机driver启动上下文会改变资源首次加载；独立App先启动，driver只连接。
+            // 不移除安全属性、不预热资源；下载屏障仍由用例在连接后放行。
+            prelaunchedElectronOwner = new PrelaunchedElectronOwner({
+              binary: ELECTRON_APP_BINARY_PATH,
+              args: chromeOptions.args ?? [],
+              cwd: DESKTOP_DIR,
+              environment: process.env,
+              profileDirectory: currentE2EChromiumUserDataDir!,
+              logDirectory: resolve(e2eReporter.artifactDir, "direct-app"),
+            });
+            const app = await prelaunchedElectronOwner.start();
+            Object.assign(chromeOptions, { debuggerAddress: app.debuggerAddress });
+          }
         } catch (error) {
           // WDIO 会吞 beforeSession 异常后继续启动；这里直接结束 worker，禁止回退到第二份驱动。
-          console.error("[e2e] ChromeDriver startup failed", error);
+          console.error("[e2e] ChromeDriver or owned App startup failed", error);
+          await disposeOwnedElectron();
+          await cleanupE2EElectronProcesses("direct-app-startup-failed", { requireExit: true });
+          await e2eChromedriverServer?.stop();
           process.exit(1);
         }
       });
     } catch (error) {
       // Bug 根因：WDIO executeHooksWithArgs 会吞掉 beforeSession rejection；保存原始
       // 失败并交给 Mocha root hook 抛出，确保产品 test body 不在残缺环境里继续跑。
+      await disposeOwnedElectron();
       currentE2EBeforeSessionError =
         error ?? new Error("beforeSession setup rejected without an error value");
     }
@@ -5024,11 +4296,18 @@ export const config: WebdriverIO.Config = {
     });
   },
   async afterSession() {
+    await preinstalledToolsFixture?.stop();
+    preinstalledToolsFixture = undefined;
+    delete process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG;
+    delete process.env.ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL;
+    delete process.env.ANET_ONE_E2E_PREINSTALL_FIXTURE_URL;
+    delete process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_EXIT_BEFORE_INIT;
     await measureE2ELifecyclePhase(
       "after-session",
       { specs: currentE2EWorkerSessionSpecs },
       async () => {
         try {
+          await disposeOwnedElectron();
           await cleanupE2EElectronProcesses("afterSession", {
             requireExit: true,
             waitForGracefulExit: true,
@@ -5046,14 +4325,12 @@ export const config: WebdriverIO.Config = {
           await stopModelContextBudgetConfigE2EMock();
           await stopDynamicWorkflowConfigE2EMock();
           currentE2EElectronAppPid = null;
-          await stopOAuthCompletionRaceFixture?.();
-          stopOAuthCompletionRaceFixture = null;
           await stopTtftOtlpFixture?.();
           stopTtftOtlpFixture = null;
           await stopWebRemoteControlAuthGateFixture?.();
           stopWebRemoteControlAuthGateFixture = null;
-          await stopAccessToken401Fixture?.();
-          stopAccessToken401Fixture = null;
+          await stopMcpFailureGuidanceFixture?.();
+          stopMcpFailureGuidanceFixture = null;
           currentE2EBeforeSessionError = null;
           e2eFailureArtifacts = null;
           currentE2EWorkerSessionSpecs = [];
@@ -5082,6 +4359,7 @@ export const config: WebdriverIO.Config = {
     });
   },
   async afterTest(test, _context, result) {
+    const status = resolveWdioTestStatus(result);
     let failureArtifacts;
     const collectionErrors: string[] = [];
     try {
@@ -5099,11 +4377,15 @@ export const config: WebdriverIO.Config = {
         async () =>
           e2eFailureArtifacts?.complete(test, {
             ...result,
-            errorCategory: result.passed
-              ? undefined
-              : classifyError(
-                  result.error instanceof Error ? result.error.message : String(result.error ?? ""),
-                ),
+            status,
+            errorCategory:
+              result.passed || isSkippedWdioStatus(status)
+                ? undefined
+                : classifyError(
+                    result.error instanceof Error
+                      ? result.error.message
+                      : String(result.error ?? ""),
+                  ),
           }),
         E2E_FAILURE_ARTIFACT_COLLECTION_TIMEOUT_MS,
         "E2E failure artifact collection",
@@ -5125,26 +4407,22 @@ export const config: WebdriverIO.Config = {
         try {
           await stopUpstreamE2EHttp();
           await stopCodingPlanTeamMock();
-          await stopCodingPlanUpgradeE2EMock();
           await stopRequestSecurityFixture();
           await stopModelContextBudgetConfigE2EMock();
           await stopDynamicWorkflowConfigE2EMock();
-          await stopClientScenesE2EMock();
-          await stopOAuthCompletionRaceFixture?.();
-          stopOAuthCompletionRaceFixture = null;
           await stopWebRemoteControlAuthGateFixture?.();
           stopWebRemoteControlAuthGateFixture = null;
-          await stopAccessToken401Fixture?.();
-          stopAccessToken401Fixture = null;
+          await stopMcpFailureGuidanceFixture?.();
+          stopMcpFailureGuidanceFixture = null;
           await stopPluginCdnZipFixture();
         } finally {
           await cleanupE2EElectronProcesses("onComplete");
           // 修复原因：逐 worker 删除同一 app data 会重复支付 SQLite 锁重试；下一
           // beforeSession 已负责重置，最后一个 worker 的 HOME 在全部进程退出后统一删除。
-          // 失败保留诊断现场：批次 runner（run.mjs）注入 ANET_E2E_KEEP_HOME_ON_FAIL=1 时，
+          // 失败保留诊断现场：批次 runner（run.mjs）注入 ANET_ONE_E2E_KEEP_HOME_ON_FAIL=1 时，
           // 失败 run 保留 HOME（setting.json/credentials/db 是失败定性的关键证据，
           // r3-rerun §49 曾因 home 被删只能从 run.log 反推 settings）。PASS 行为不变。
-          if (exitCode !== 0 && process.env.ANET_E2E_KEEP_HOME_ON_FAIL === "1") {
+          if (exitCode !== 0 && process.env.ANET_ONE_E2E_KEEP_HOME_ON_FAIL === "1") {
             console.warn(`[e2e] keeping failure home for diagnosis: ${E2E_HOME_DIR}`);
           } else {
             await cleanupE2EDirectory("onComplete-home", E2E_HOME_DIR, true);

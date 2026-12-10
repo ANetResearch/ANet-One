@@ -1,5 +1,5 @@
-import type { IServiceAccessor } from "@anet/services";
-import { createUuid } from "@anet/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import { createUuid } from "@anet-one/shared";
 
 export interface TerminalSessionDescriptor {
   id: string;

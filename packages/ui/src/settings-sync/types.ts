@@ -3,7 +3,7 @@ import type {
   SettingsSyncCategory,
   SettingsSyncDiscoveryResult,
   SettingsSyncImportResult,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export type SettingsSyncUiStep = "selection" | "importing" | "complete";
 

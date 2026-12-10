@@ -5,13 +5,13 @@ import {
 /* oxlint-disable eslint(max-lines) -- WorkbenchLeafPane 集中承载 pane focus、per-pane provider 与恢复守卫；拆散会让 focus/session 绑定链路跨文件跳转。 */
 // 分屏叶子 pane：Focus 层外壳 + per-pane 数据面接线 + 恢复守卫。宿主 = V4WorkspaceChatArea。
 import { memo, useCallback, useEffect, useMemo, type CSSProperties, type ReactNode } from "react";
-import { TID_V4_PANE_SHELL, testId } from "@anet/shared/test-ids";
+import { TID_V4_PANE_SHELL, testId } from "@anet-one/shared/test-ids";
 import type {
   GitChangeSourceId,
   GitRepositorySummary,
-  ANetProvider,
-  ANetTaskChangeSummary,
-} from "@anet/shared";
+  ANetOneProvider,
+  ANetOneTaskChangeSummary,
+} from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
 import { useServices } from "@/hooks/useServices.js";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
@@ -26,6 +26,7 @@ import type {
   OpenScopedPlanDetailSideTabRequest,
   OpenScopedWorkflowActorSessionSideTabRequest,
   OpenScopedWorkflowArtifactSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowRunSideTabRequest,
   OpenScopedWorkflowRunDirectorySideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
@@ -33,7 +34,7 @@ import type {
 } from "@/lib/workspaceSidePane.js";
 import { SessionPane } from "@/v4/SessionPane.js";
 import type { PaneWorkspaceBadge } from "@/v4/ConversationHeader.js";
-import type { ConversationDropTargetController } from "@/v4/composer/conversationDropTarget.js";
+import { type RegisterConversationDropTarget } from "@/v4/composer/conversationDropTarget.js";
 import { V4PaneConversationProvider } from "@/v4/V4ConversationContext.js";
 import {
   paneWorkspaceKey,
@@ -50,7 +51,6 @@ import {
 import { rectStyle, type RectExpr } from "@/v4/workbenchLayout.js";
 import type {
   ChatSearchResultHighlightRequest,
-  ChatViewSummaryPanelVariant,
   ConversationFindMatchState,
 } from "@/v4/legacyChatViewTypes.js";
 
@@ -146,7 +146,7 @@ function PaneRestoredGuard({
   onMissing,
 }: PaneRestoredGuardProps) {
   const services = useServices();
-  const agentService = services.anetAgentService;
+  const agentService = services.anetOneAgentService;
   const { workspacePath, workspaceIdentity, remoteSessionId } = scope;
 
   useEffect(() => {
@@ -210,20 +210,16 @@ export interface WorkbenchShellBinding {
   /** Shell 当前真正激活的 task；split pane 接管 active task 时不等于 primary sessionId。 */
   activeSessionId?: string | null;
   activeSelectionSideChatSessionId?: string | null;
-  provider?: ANetProvider;
-  onSessionCreated?: (sessionId: string) => void;
+  provider?: ANetOneProvider;
+  onSessionCreated?: (sessionId: string, origin?: "draft-promotion") => void;
   onSessionDeleted?: () => void;
   draftComposerHeader?: ReactNode;
-  onPrimaryDraftDropTargetControllerChange?: (
-    controller: ConversationDropTargetController | null,
-  ) => void;
+  onPrimaryDraftDropTargetControllerChange?: RegisterConversationDropTarget;
   gitSummary?: GitRepositorySummary | null;
   gitDirtyFileCount?: number;
   gitWorktreeReviewSourceId?: GitChangeSourceId | null;
   gitWorktreeChangeSummary?: { added: number; removed: number } | null;
-  activeTaskChangeSummary?: ANetTaskChangeSummary | null;
-  summaryPanelVariantOverride?: ChatViewSummaryPanelVariant | null;
-  onSummaryPanelVariantOverrideChange?: (variant: ChatViewSummaryPanelVariant | null) => void;
+  activeTaskChangeSummary?: ANetOneTaskChangeSummary | null;
   onRefreshGit?: () => void;
   onOpenGitReview?: (sourceId?: GitChangeSourceId) => void;
   onOpenBrowserUrl?: (url: string) => void;
@@ -240,6 +236,8 @@ export interface WorkbenchShellBinding {
   /** 插件 UI 侧栏：与 onOpenPlanDetail 同路径经 shell binding 下发到 SessionPane。 */
   onOpenWorkflowRun?: (request: OpenScopedWorkflowRunSideTabRequest) => void;
   onOpenWorkflowArtifact?: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  /** 附件预览 tab；只在有右侧面板的布局下发（docs/ui/chat-file-attachments.md）。 */
+  onOpenAttachmentPreview?: (request: OpenScopedAttachmentPreviewSideTabRequest) => void;
   onOpenWorkflowRunDirectory?: (request: OpenScopedWorkflowRunDirectorySideTabRequest) => void;
   onOpenWorkflowActorSession?: (request: OpenScopedWorkflowActorSessionSideTabRequest) => void;
   onOpenWorkflowWorkspace?: (request: OpenScopedWorkflowWorkspaceSideTabRequest) => void;
@@ -268,7 +266,11 @@ export interface WorkbenchLeafPaneProps {
   onClosePane: (paneId: string) => void;
   onConfirmRestoredSession: (paneId: string) => void;
   onBindSession: (paneId: string, sessionId: string) => boolean | void;
-  onPaneActiveSessionChange?: (scope: PaneWorkspaceScope, sessionId: string) => void;
+  onPaneActiveSessionChange?: (
+    scope: PaneWorkspaceScope,
+    sessionId: string,
+    origin?: "draft-promotion",
+  ) => void;
 }
 
 function workspaceBadgeFor(scope: PaneWorkspaceScope): PaneWorkspaceBadge {
@@ -340,25 +342,25 @@ export function WorkbenchLeafPane({
     handleClosePane();
   }, [handleClosePane, isGroupPrimary, isPrimary, shell.onSessionDeleted]);
   const handleBindSession = useCallback(
-    (createdSessionId: string) => {
+    (createdSessionId: string, origin?: "draft-promotion") => {
       const shouldSyncShellActive = onBindSession(paneId, createdSessionId) !== false;
       if (shouldSyncShellActive) {
-        onPaneActiveSessionChange?.(scope, createdSessionId);
+        onPaneActiveSessionChange?.(scope, createdSessionId, origin);
       }
     },
     [onBindSession, onPaneActiveSessionChange, paneId, scope],
   );
   const handleSessionCreated = useCallback(
-    (createdSessionId: string) => {
+    (createdSessionId: string, origin?: "draft-promotion") => {
       if (isPrimary && !primaryBinding) {
         // primary draft 旁边已经有拖入的 session 时，首发不能只更新 shell。
         // 必须先让 workbench 宿主把 draft pane 原地绑定并接管整个布局；否则随后
         // focus secondary 会改写 shell activeTaskId，primary 就因没有独立 binding 退回 draft。
         onBindSession(paneId, createdSessionId);
-        shell.onSessionCreated?.(createdSessionId);
+        shell.onSessionCreated?.(createdSessionId, origin);
         return;
       }
-      handleBindSession(createdSessionId);
+      handleBindSession(createdSessionId, origin);
     },
     [handleBindSession, isPrimary, onBindSession, paneId, primaryBinding, shell.onSessionCreated],
   );
@@ -446,12 +448,6 @@ export function WorkbenchLeafPane({
             shouldUseShellStatusPanel ? shell.gitWorktreeChangeSummary : undefined
           }
           activeTaskChangeSummary={isPrimary ? shell.activeTaskChangeSummary : undefined}
-          summaryPanelVariantOverride={
-            shouldUseShellStatusPanel ? shell.summaryPanelVariantOverride : undefined
-          }
-          onSummaryPanelVariantOverrideChange={
-            shouldUseShellStatusPanel ? shell.onSummaryPanelVariantOverrideChange : undefined
-          }
           onRefreshGit={shouldUseShellStatusPanel ? shell.onRefreshGit : undefined}
           onOpenGitReview={shouldUseShellStatusPanel ? shell.onOpenGitReview : undefined}
           onOpenBrowserUrl={shell.onOpenBrowserUrl}
@@ -467,6 +463,7 @@ export function WorkbenchLeafPane({
           onOpenPlanDetail={shell.onOpenPlanDetail}
           onOpenWorkflowRun={shell.onOpenWorkflowRun}
           onOpenWorkflowArtifact={shell.onOpenWorkflowArtifact}
+          onOpenAttachmentPreview={shell.onOpenAttachmentPreview}
           onOpenWorkflowRunDirectory={shell.onOpenWorkflowRunDirectory}
           onOpenWorkflowActorSession={shell.onOpenWorkflowActorSession}
           onOpenWorkflowWorkspace={shell.onOpenWorkflowWorkspace}

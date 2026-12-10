@@ -5,11 +5,11 @@ import type {
   SettingsSyncDiscoveryResult,
   SettingsSyncImportResult,
   SettingsSyncSelection,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useANetSessionService } from "@/hooks/useANetSessionService.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetDraftSkillInvalidation.js";
+import { useANetOneSessionService } from "@/hooks/useANetOneSessionService.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetOneDraftSkillInvalidation.js";
 import type { SettingsSyncUiState, SettingsSyncUiTask } from "@/settings-sync/types.js";
 
 const IMPORTING_TASK_DELAY_MS = 320;
@@ -201,7 +201,7 @@ function applyTaskResults(
 
 export function useSettingsSync(params: { workspacePath?: string; workspaceIdentity?: string }) {
   const { settingsSyncService } = useServices();
-  const anetSessionService = useANetSessionService(
+  const anetOneSessionService = useANetOneSessionService(
     params.workspacePath,
     undefined,
     params.workspaceIdentity,
@@ -595,7 +595,7 @@ export function useSettingsSync(params: { workspacePath?: string; workspaceIdent
       params.workspaceIdentity,
       params.workspacePath,
       settingsSyncService,
-      anetSessionService,
+      anetOneSessionService,
       state.discovery,
       state.selectedKeys,
     ],

@@ -1,6 +1,6 @@
-import type { ANetTaskRuntimeStatus } from "@anet/shared";
-import { getWorkspaceDisplayedTaskState } from "@/store/anetSessionStore.js";
-import type { ANetSessionStoreState, WorkspaceANetUIState } from "@/store/anetSessionStore.js";
+import type { ANetOneTaskRuntimeStatus } from "@anet-one/shared";
+import { getWorkspaceDisplayedTaskState } from "@/store/anetOneSessionStore.js";
+import type { ANetOneSessionStoreState, WorkspaceANetOneUIState } from "@/store/anetOneSessionStore.js";
 
 interface RemoteWorkspaceRuntimeTab {
   workspacePath: string;
@@ -9,17 +9,17 @@ interface RemoteWorkspaceRuntimeTab {
 
 interface MarkRemoteWorkspaceRunningTasksFailedParams {
   tabs: RemoteWorkspaceRuntimeTab[];
-  getWorkspaceState: ANetSessionStoreState["getWorkspaceState"];
-  setTaskRuntimeState: ANetSessionStoreState["setTaskRuntimeState"];
+  getWorkspaceState: ANetOneSessionStoreState["getWorkspaceState"];
+  setTaskRuntimeState: ANetOneSessionStoreState["setTaskRuntimeState"];
   reason: string;
 }
 
-function isRunningRuntimeStatus(status: ANetTaskRuntimeStatus): boolean {
+function isRunningRuntimeStatus(status: ANetOneTaskRuntimeStatus): boolean {
   return status === "creating" || status === "restoring" || status === "streaming";
 }
 
 function shouldTreatPersistedRunningTaskAsRunning(
-  workspaceState: WorkspaceANetUIState,
+  workspaceState: WorkspaceANetOneUIState,
   taskId: string,
 ): boolean {
   const runtimeState = workspaceState.taskRuntimeByTaskId[taskId];
@@ -32,7 +32,7 @@ function shouldTreatPersistedRunningTaskAsRunning(
   return isRunningRuntimeStatus(runtimeState.status);
 }
 
-function collectRemoteWorkspaceRunningTaskIds(workspaceState: WorkspaceANetUIState): string[] {
+function collectRemoteWorkspaceRunningTaskIds(workspaceState: WorkspaceANetOneUIState): string[] {
   const taskIds = new Set<string>();
 
   if (

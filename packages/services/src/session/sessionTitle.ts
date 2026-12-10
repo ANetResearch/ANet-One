@@ -1,8 +1,8 @@
-import type { ANetPromptAttachment } from "@anet/shared";
+import type { ANetOnePromptAttachment } from "@anet-one/shared";
 
 export function deriveSessionTitle(
   content: string,
-  attachments: readonly ANetPromptAttachment[],
+  attachments: readonly ANetOnePromptAttachment[],
 ): string {
   if (content.length > 0) {
     return content.slice(0, 50) + (content.length > 50 ? "..." : "");

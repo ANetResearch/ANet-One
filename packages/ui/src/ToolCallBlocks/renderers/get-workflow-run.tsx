@@ -1,13 +1,13 @@
 import { Gauge } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import type { ToolCallGetWorkflowRunDisplay } from "@anet/shared/anet-protocol-v4";
+import type { ToolCallGetWorkflowRunDisplay } from "@anet-one/shared/anet-one-protocol-v4";
 import { CodeBlock, CodeBlockHeader } from "@/components/ai-elements/code-block.js";
 import {
   RUN_STATUS_TEXT,
   readWorkflowRunStopReason,
   workflowRunStopReasonMessageId,
 } from "@/components/workflow-graph/run-status-presentation.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { formatWorkflowAge, formatWorkflowTokenCount } from "@/lib/workflowObservationFormat.js";
 import { WorkflowRunSubagentRoster } from "@/ToolCallBlocks/renderers/get-workflow-run-roster.js";
 import {
@@ -22,7 +22,7 @@ import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
 const ICON = <Gauge className="size-4 shrink-0 text-foreground-subtle" />;
 
 export function GetWorkflowRunToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCall } = context.toolCallNode;
   const display = readToolResultDisplay(toolCall.raw);
   const running = context.isRunning;
@@ -36,11 +36,9 @@ export function GetWorkflowRunToolCallBlock(context: ToolCallBlockRenderContext)
     () =>
       run ? (
         <span className="inline-flex min-w-0 items-center gap-2">
-          <span aria-hidden>·</span>
           <span className="min-w-0 truncate">
             {run.label ?? intl.formatMessage({ id: "chat.toolCall.workflow.fallbackName" })}
           </span>
-          <span aria-hidden>·</span>
           {/*
             有那句摘要就让它占住折叠行：一句「在第 2 / 4 个阶段、5 步已结算、2 个在跑」比
             「5/7 步」回答了更多问题。截断交给 CSS（truncate），不在这里切字符——切出来的
@@ -122,7 +120,7 @@ function GetWorkflowRunBody({
   display: ToolCallGetWorkflowRunDisplay;
   theme: ToolCallBlockRenderContext["theme"];
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const terminal =
     display.status === "completed" || display.status === "errored" || display.status === "stopped";
   const stopReason = readWorkflowRunStopReason(display);

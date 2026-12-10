@@ -1,3 +1,4 @@
+import { isANetOneAgentModelSelectionBasisUnsupportedError } from "#src/anet-one-agent/anetOneAgentErrors.js";
 import { replyToBotChannel } from "#src/bots/channelReply.js";
 import {
   BotAdminRequiredError,
@@ -21,42 +22,42 @@ import {
   isGroupOwnerCommand,
   canAnswerGroupQuestion,
 } from "./groupSessions.js";
-/* eslint-disable max-lines -- Bots 服务仍复用原 RPC 文件名，先把鉴权、命令路由、ANet Agent 桥接收口集中在同一服务内。 */
+/* eslint-disable max-lines -- Bots 服务仍复用原 RPC 文件名，先把鉴权、命令路由、ANet One Agent 桥接收口集中在同一服务内。 */
 import { Buffer } from "node:buffer";
 import { createHash, randomBytes, randomUUID } from "node:crypto";
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import type { IDisposable } from "@anet/rpc";
-import { completeNewModelSelection } from "@anet/provider";
+import type { IDisposable } from "@anet-one/rpc";
+import { completeNewModelSelection } from "@anet-one/provider";
 import {
   ALL_BOT_WORKSPACES,
   parseRemoteWorkspaceIdentity,
   CONVERSATION_SELECTION_MAX_TEXT_LENGTH,
   generateTraceId,
-  normalizeAgentProviderToANetAgent,
-  ANET_AGENT_PROVIDER,
+  normalizeAgentProviderToANetOneAgent,
+  ANET_ONE_AGENT_PROVIDER,
   BOT_TASK_BROADCAST_CHANNEL,
   BOT_TASK_STREAM_BROADCAST_CHANNEL,
   appendAssistantMessagePart,
-  buildANetAssistantPresentation,
+  buildANetOneAssistantPresentation,
   decodeCustomModelValue,
   encodeCustomModelValue,
   getPermissionRequestPreview,
   getSupportedBotReplyGranularities,
   normalizeBotReplyGranularity,
-  type ANetConfigOption,
-  type ANetElicitationRequest,
-  type ANetElicitationQuestion,
-  type ANetPermissionOption,
-  type ANetPermissionRequest,
-  type ANetPromptAttachment,
-  type ANetTaskMode,
-  type ANetAssistantMessagePart,
-  type ANetAutomationBotDeliveryTarget,
-  type ANetProvider,
-  type ANetStreamEvent,
+  type ANetOneConfigOption,
+  type ANetOneElicitationRequest,
+  type ANetOneElicitationQuestion,
+  type ANetOnePermissionOption,
+  type ANetOnePermissionRequest,
+  type ANetOnePromptAttachment,
+  type ANetOneTaskMode,
+  type ANetOneAssistantMessagePart,
+  type ANetOneAutomationBotDeliveryTarget,
+  type ANetOneProvider,
+  type ANetOneStreamEvent,
   type TaskStreamMirrorableEvent,
-  type ANetTaskMeta,
+  type ANetOneTaskMeta,
   type BotActor,
   type BotTaskBroadcastPayload,
   type BotTaskStreamBroadcastPayload,
@@ -82,7 +83,7 @@ import {
   type BotsConfigFile,
   type Locale,
   type SelectionPrompt,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { BotRemoteRuntimeService } from "#src/bot-project-runtime/contract.js";
 import {
   readProjectCatalog,
@@ -91,8 +92,13 @@ import {
 } from "#src/project-catalog/index.js";
 import type { IProjectService } from "#src/project/contract.js";
 import type { IRemoteProjectService } from "#src/remote-projects/contract.js";
-import { buildRemoteHostWorkspaceIdentity, remoteHostIdFromWorkspaceIdentity } from "@anet/shared";
-import type { IANetTaskService } from "../session/anetTaskService.js";
+import {
+  buildRemoteHostWorkspaceIdentity,
+  formatBotInputClientId,
+  remoteHostIdFromWorkspaceIdentity,
+  toZhOrEnLocale,
+} from "@anet-one/shared";
+import type { IANetOneTaskService } from "../session/anetOneTaskService.js";
 import { resolveProviderModeIdFromConfigOptions } from "#src/session/sessionModeOptions.js";
 import { deriveSessionTitle as deriveTaskTitle } from "#src/session/sessionTitle.js";
 import type { IBroadcastService } from "../broadcast/broadcast.js";
@@ -198,7 +204,7 @@ const botsLogger = createServiceLogger("bots");
 
 function formatBotModelSelectionValue(selection: ModelSelection | undefined): string | undefined {
   if (!selection) return undefined;
-  return selection.providerId === ANET_AGENT_PROVIDER
+  return selection.providerId === ANET_ONE_AGENT_PROVIDER
     ? selection.modelId
     : encodeCustomModelValue(selection.providerId, selection.modelId);
 }
@@ -215,7 +221,7 @@ function parseBotModelOptionValue(value: string): ModelSelection | undefined {
       modelId: value.slice(separatorIndex + 1),
     };
   }
-  return value.trim() ? { providerId: ANET_AGENT_PROVIDER, modelId: value.trim() } : undefined;
+  return value.trim() ? { providerId: ANET_ONE_AGENT_PROVIDER, modelId: value.trim() } : undefined;
 }
 
 const BOT_REPLY_GRANULARITY_OPTIONS = [
@@ -311,7 +317,7 @@ function validateBotConfig(config: BotsConfigFile, candidate: BotConfig): void {
 
 interface BotsServiceDeps {
   credentialService: ICredentialService;
-  anetTaskService: IANetTaskService;
+  anetOneTaskService: IANetOneTaskService;
   projectService: Pick<IProjectService, "readProjects" | "readTree" | "prepareSession">;
   remoteProjectService?: Pick<IRemoteProjectService, "readDirectory">;
   ownerHostId?: string;
@@ -344,7 +350,7 @@ interface PreparedTopicMessage {
 
 interface PreparedBotMessageContent {
   content: string;
-  anetAttachments: ANetPromptAttachment[];
+  anetOneAttachments: ANetOnePromptAttachment[];
 }
 
 type BotAuthorizedCommand =
@@ -383,7 +389,7 @@ interface BotModelProviderOption {
 }
 
 interface BotTaskSelectionEntry {
-  task: ANetTaskMeta;
+  task: ANetOneTaskMeta;
   workspacePath: string;
   workspaceIdentity?: string;
 }
@@ -527,7 +533,7 @@ function createOutbound(
 function groupCardFor(
   actor: BotActor,
   context: BotContextState,
-): import("@anet/shared").BotGroupCard {
+): import("@anet-one/shared").BotGroupCard {
   const group = context.group!;
   const threadId = actor.threadId ?? group.threadId;
   return {
@@ -541,7 +547,7 @@ function groupCardFor(
 
 function resolveAutomationBotDeliveryTarget(
   actor: BotActor,
-): ANetAutomationBotDeliveryTarget | undefined {
+): ANetOneAutomationBotDeliveryTarget | undefined {
   if (actor.provider !== "feishu" && actor.provider !== "lark" && actor.provider !== "weixin") {
     return undefined;
   }
@@ -586,7 +592,7 @@ const BOT_PERMISSION_OPTION_PRIORITY = {
 } as const satisfies Record<BotPermissionOptionDisplayKind, number>;
 
 function getBotPermissionOptionDisplayKind(
-  option: ANetPermissionOption,
+  option: ANetOnePermissionOption,
 ): BotPermissionOptionDisplayKind {
   const text = `${option.optionId} ${option.kind} ${option.name}`.toLowerCase();
   const isAlways =
@@ -604,8 +610,8 @@ function getBotPermissionOptionDisplayKind(
 }
 
 function sortBotPermissionOptions(
-  options: readonly ANetPermissionOption[],
-): ANetPermissionOption[] {
+  options: readonly ANetOnePermissionOption[],
+): ANetOnePermissionOption[] {
   return [...options].sort((left, right) => {
     const leftPriority = BOT_PERMISSION_OPTION_PRIORITY[getBotPermissionOptionDisplayKind(left)];
     const rightPriority = BOT_PERMISSION_OPTION_PRIORITY[getBotPermissionOptionDisplayKind(right)];
@@ -613,7 +619,7 @@ function sortBotPermissionOptions(
   });
 }
 
-function formatBotPermissionOptionLabel(option: ANetPermissionOption, locale?: Locale): string {
+function formatBotPermissionOptionLabel(option: ANetOnePermissionOption, locale?: Locale): string {
   const displayKind = getBotPermissionOptionDisplayKind(option);
   if (locale === "en-US") {
     switch (displayKind) {
@@ -644,8 +650,8 @@ function formatBotPermissionOptionLabel(option: ANetPermissionOption, locale?: L
 }
 
 function formatBotPermissionOptionDescription(
-  option: ANetPermissionOption,
-  request: Pick<ANetPermissionRequest, "title" | "description" | "kind" | "raw">,
+  option: ANetOnePermissionOption,
+  request: Pick<ANetOnePermissionRequest, "title" | "description" | "kind" | "raw">,
   locale?: Locale,
 ): string | undefined {
   const displayKind = getBotPermissionOptionDisplayKind(option);
@@ -693,7 +699,7 @@ function formatBotPermissionOptionDescription(
       : "后续相同权限请求也会直接拒绝";
 }
 
-function isBotPermissionRejectOption(option: ANetPermissionOption): boolean {
+function isBotPermissionRejectOption(option: ANetOnePermissionOption): boolean {
   const displayKind = getBotPermissionOptionDisplayKind(option);
   return displayKind === "rejectOnce" || displayKind === "rejectAlways";
 }
@@ -725,13 +731,12 @@ function delay(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-const DEFAULT_BOT_ANET_PROVIDER: ANetProvider = ANET_AGENT_PROVIDER;
+const DEFAULT_BOT_ANET_ONE_PROVIDER: ANetOneProvider = ANET_ONE_AGENT_PROVIDER;
 // Bot 模式硬锁 yolo：所有 bot task 一律免交互权限，且禁止通过 /mode 切换运行模式。
 const BOT_FORCED_MODE = "yolo";
 const BOT_TYPING_INTERVAL_MS = 4_000;
 const BOT_TASK_META_RETRY_DELAYS_MS = [80, 160, 320] as const;
 const BOT_MAX_ATTACHMENTS_PER_MESSAGE = 4;
-const BOT_MAX_ATTACHMENT_SIZE_BYTES = 5 * 1024 * 1024;
 const BOT_ATTACHMENT_DOWNLOAD_TIMEOUT_MS = 30_000;
 const REMOTE_RECONNECT_DEDUPE_TTL_MS = 3_000;
 const REMOTE_RECONNECT_DELIVERY_DEDUPE_TTL_MS = 2 * 60_000;
@@ -753,7 +758,7 @@ export function createBotsService(
     string,
     IDisposable & { automation(runId?: string): void; imInput(): void }
   >();
-  const taskStreamHub = createBotTaskStreamHub<ANetStreamEvent | TaskStreamMirrorableEvent>();
+  const taskStreamHub = createBotTaskStreamHub<ANetOneStreamEvent | TaskStreamMirrorableEvent>();
   const failedPrivateDeliveries = new Map<
     string,
     {
@@ -848,6 +853,8 @@ export function createBotsService(
     disposeAllAndWait(): Promise<void>;
   };
   let shutdownPromise: Promise<void> | null = null;
+  let storageRecoveryPromise: Promise<void> | null = null;
+  let storageGeneration = 0;
 
   function onDeliveryResult(bot: BotConfig, deliveryError: string | undefined): void {
     // 收消息正常不代表回复已投递，不能把投递错误混成连接错误。
@@ -1137,26 +1144,28 @@ export function createBotsService(
   }
   async function writeBotConfig(next: BotsConfigFile): Promise<BotsConfigFile> {
     const invalidatedTopics: BotActor[] = [];
-    const previous = await repo.readConfig();
-    const saved = await repo.writeConfig(next);
-    const changedBindings = new Set(
-      previous.bots
-        .filter((before) => {
-          const after = saved.bots.find((bot) => bot.id === before.id);
-          return (
-            !after ||
-            before.providerUserId !== after.providerUserId ||
-            before.provider !== after.provider ||
-            before.feishuAppId !== after.feishuAppId ||
-            before.credentialRef !== after.credentialRef
-          );
-        })
-        .map((bot) => bot.id),
-    );
     const operation = stateWriteTail
       .catch(() => undefined)
       .then(async () => {
+        const previous = await repo.readConfig();
+        // 原因：旧流程先写配置再读状态，状态损坏时提示保存失败却已新增 Bot。
+        // 沿用状态队列先完成读取校验，避免校验与已有状态写入交错。
         const state = await repo.readState();
+        const saved = await repo.writeConfig(next);
+        const changedBindings = new Set(
+          previous.bots
+            .filter((before) => {
+              const after = saved.bots.find((bot) => bot.id === before.id);
+              return (
+                !after ||
+                before.providerUserId !== after.providerUserId ||
+                before.provider !== after.provider ||
+                before.feishuAppId !== after.feishuAppId ||
+                before.credentialRef !== after.credentialRef
+              );
+            })
+            .map((bot) => bot.id),
+        );
         let changed = false;
         for (const [key, context] of Object.entries(state.bots)) {
           const group = context.group;
@@ -1211,9 +1220,13 @@ export function createBotsService(
           changed = true;
         }
         if (changed) await repo.writeState(state);
+        return { previous, saved, changedBindings };
       });
-    stateWriteTail = operation;
-    await operation;
+    stateWriteTail = operation.then(
+      () => undefined,
+      () => undefined,
+    );
+    const { previous, saved, changedBindings } = await operation;
     // 授权变更还必须失效尚未提交的材料，不能等旧准备返回后再生成回复。
     await Promise.all(invalidatedTopics.map(cancelTopicInputs));
     if (changedBindings.size)
@@ -1244,12 +1257,12 @@ export function createBotsService(
             latest?.privateBindingId !== context.privateBindingId)
         )
           return;
-        // 群事件可能在停用、换绑或切换任务前开始处理；旧事件不能恢复已经撤销的关联。
+        // 群事件可能在停用、换绑或存储恢复前开始处理；旧事件也不能重新创建已清除的授权。
         if (
           context.group &&
           !updateAuthorization &&
-          latestGroup &&
-          (latestGroup.authorizationId !== context.group.authorizationId ||
+          (!latestGroup ||
+            latestGroup.authorizationId !== context.group.authorizationId ||
             (expectedTaskId !== undefined && latest?.activeTaskId !== expectedTaskId))
         )
           return;
@@ -1415,12 +1428,14 @@ export function createBotsService(
   }
 
   async function restorePrivateSynchronization(botId: string): Promise<void> {
+    const generation = storageGeneration;
     const bot = findBot(await repo.readConfig(), botId);
     let context = (await repo.readState()).bots[botId];
     const recipient =
       bot?.provider === "weixin" ? context?.privateRecipientId : bot?.providerUserId;
     const valid =
       !shutdownPromise &&
+      !storageRecoveryPromise &&
       bot?.enabled &&
       recipient &&
       privateSyncSupported(bot) &&
@@ -1465,8 +1480,9 @@ export function createBotsService(
         setRuntimeStatus({ ...runtime, deliveryRetryId: undefined, deliveryError: undefined });
     }
     if (!valid || !bot || !context || !signature || privateWatches.has(botId)) return;
+    if (generation !== storageGeneration || storageRecoveryPromise) return;
     if (!(await isRemoteWorkspaceConnected(context))) return;
-    const taskService = await resolveANetTaskServiceForContext(context);
+    const taskService = await resolveANetOneTaskServiceForContext(context);
     const deleted = await taskService.listDeletedTaskIds?.({
       workspacePath: context.workspacePath,
       workspaceIdentity: context.workspaceIdentity,
@@ -1479,7 +1495,7 @@ export function createBotsService(
       workspaceIdentity: context.workspaceIdentity,
       clientMode: "desktop-continuous",
     });
-    if (shutdownPromise) return;
+    if (shutdownPromise || generation !== storageGeneration || storageRecoveryPromise) return;
     const actor: BotActor = {
       botId,
       provider: bot.provider,
@@ -1829,7 +1845,9 @@ export function createBotsService(
 
   async function readMessageLocale(): Promise<Locale | undefined> {
     const settings = await deps.settingService?.get().catch(() => null);
-    cachedLocale = settings?.locale ?? cachedLocale;
+    // 机器人消息只有中英两套，下游大量 `locale === "en-US"` 判断；ja-JP/ru-RU/ko-KR 等
+    // 非中文界面语言在这里统一收敛成 en-US，否则会落到中文分支。
+    cachedLocale = settings?.locale ? toZhOrEnLocale(settings.locale) : cachedLocale;
     return cachedLocale;
   }
 
@@ -1847,6 +1865,10 @@ export function createBotsService(
   }
 
   function formatUserFacingBotError(error: unknown, locale: Locale | undefined): string {
+    // 旧 Worker 缺少选模并发保护时保持拒绝，用稳定错误码提示升级，不自动重发。
+    if (isANetOneAgentModelSelectionBasisUnsupportedError(error)) {
+      return msg(locale, "modelSelectionBasisUnsupported");
+    }
     // Bugfix: 旧 bot 消息或脏 task index 会让协议层抛出 Session not found。
     // 直接把 session id 发给用户不可操作；这里保留日志原文，只引导用户新建任务恢复。
     if (isSessionExpiredError(error)) {
@@ -1877,9 +1899,6 @@ export function createBotsService(
 
   function formatAttachmentRejectedReason(error: unknown, locale: Locale | undefined): string {
     const message = error instanceof Error ? error.message : String(error);
-    if (/exceeds 5MB/i.test(message)) {
-      return msg(locale, "attachmentTooLarge");
-    }
     if (
       /attachment download failed/i.test(message) ||
       /file download failed/i.test(message) ||
@@ -2000,7 +2019,7 @@ export function createBotsService(
       );
     }
     const rawAttachments = (message.attachments ?? []).slice(0, BOT_MAX_ATTACHMENTS_PER_MESSAGE);
-    const anetAttachments: ANetPromptAttachment[] = [];
+    const anetOneAttachments: ANetOnePromptAttachment[] = [];
     const fileLines: string[] = [];
     for (const rawAttachment of rawAttachments) {
       const resolved = await resolveAttachmentBytes(bot, rawAttachment, message.actor);
@@ -2011,9 +2030,7 @@ export function createBotsService(
         );
         continue;
       }
-      if (resolved.data.byteLength > BOT_MAX_ATTACHMENT_SIZE_BYTES) {
-        throw new Error(`${resolved.attachment.filename} exceeds 5MB.`);
-      }
+      // 旧 5 MiB 上限会拒绝平台已成功下载的文件；Bot 不再额外限大小，沿用缓存与下游附件校验。
       const cached = await cacheResolvedAttachment({
         bot,
         message,
@@ -2023,7 +2040,7 @@ export function createBotsService(
       const dataBase64 = Buffer.from(resolved.data).toString("base64");
       if (isGroup) {
         // 旧兼容入口只把文件路径拼进正文，既丢失 V4 附件又破坏末尾引用块；群输入只走标准寄存。
-        anetAttachments.push({
+        anetOneAttachments.push({
           kind: cached.kind === "image" || cached.kind === "audio" ? cached.kind : "file",
           filename: cached.filename,
           mimeType: cached.mimeType,
@@ -2034,16 +2051,16 @@ export function createBotsService(
         continue;
       }
       if (cached.kind === "image" || cached.kind === "audio") {
-        anetAttachments.push({
+        anetOneAttachments.push({
           kind: cached.kind,
           filename: cached.filename,
           mimeType: cached.mimeType,
           dataBase64,
-          // Bugfix：Bot 已把附件缓存到本地，ANetPromptAttachment 也必须携带该路径。
+          // Bugfix：Bot 已把附件缓存到本地，ANetOnePromptAttachment 也必须携带该路径。
           // 只在 prompt 文本里描述路径会让下游附件策略无法选择本地文件读取。
           localPath: cached.localPath,
         });
-        // Bugfix: bot 附件已经被 gateway 下载并缓存到本地。只把图片作为 ANet Agent image block 传入时，
+        // Bugfix: bot 附件已经被 gateway 下载并缓存到本地。只把图片作为 ANet One Agent image block 传入时，
         // 下游 agent 可能把内部临时 URL 再 curl 到 /tmp，导致重复下载、额外权限请求和模型安全拦截。
         // 因此同时把本地缓存路径写进 prompt，明确后续工具操作只能围绕本地文件进行。
         fileLines.push(
@@ -2060,7 +2077,7 @@ export function createBotsService(
       trimmed || (rawAttachments.length > 0 ? msg(locale, "attachmentOnlyPrompt") : "");
     return {
       content: [baseContent, ...fileLines].filter(Boolean).join("\n\n"),
-      anetAttachments,
+      anetOneAttachments,
     };
   }
 
@@ -2113,21 +2130,21 @@ export function createBotsService(
     });
   }
 
-  async function resolveANetTaskServiceForContext(
+  async function resolveANetOneTaskServiceForContext(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
-  ): Promise<IANetTaskService> {
+  ): Promise<IANetOneTaskService> {
     if (!context.workspaceIdentity) {
-      return deps.anetTaskService;
+      return deps.anetOneTaskService;
     }
-    const remoteANetTaskService = await deps.remoteWorkspaceService?.getANetTaskService?.({
+    const remoteANetOneTaskService = await deps.remoteWorkspaceService?.getANetOneTaskService?.({
       workspacePath: context.workspacePath,
       workspaceIdentity: context.workspaceIdentity,
       ...(context.hostId ? { hostId: context.hostId } : {}),
     });
-    if (remoteANetTaskService) {
-      return remoteANetTaskService;
+    if (remoteANetOneTaskService) {
+      return remoteANetOneTaskService;
     }
-    // Bugfix: 远端 workspace 的 bot 请求不能缺 runtime 时静默走本地 anetTaskService。
+    // Bugfix: 远端 workspace 的 bot 请求不能缺 runtime 时静默走本地 anetOneTaskService。
     // 否则 /root 这类远端路径会在 macOS/Windows 本地 host 创建任务，模型和文件系统都错位。
     throw new BotAdminRequiredError(
       "remote",
@@ -2224,7 +2241,7 @@ export function createBotsService(
 
   async function listUserConfigOptions(
     _params: BotUserConfigOptionsParams,
-  ): Promise<ANetConfigOption[]> {
+  ): Promise<ANetOneConfigOption[]> {
     return [];
   }
   async function ensureBotStorageMigrated(): Promise<void> {
@@ -2243,26 +2260,26 @@ export function createBotsService(
   async function listActiveTaskConfigOptions(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
     taskId: string,
-  ): Promise<ANetConfigOption[]> {
-    const anetTaskService = await resolveANetTaskServiceForContext(context);
-    return anetTaskService.getTaskConfigOptions({ taskId });
+  ): Promise<ANetOneConfigOption[]> {
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
+    return anetOneTaskService.getTaskConfigOptions({ taskId });
   }
 
   function findSelectConfigOption(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     configId: "model" | "mode" | "thoughtLevel",
-  ): (ANetConfigOption & { type: "select" }) | undefined {
+  ): (ANetOneConfigOption & { type: "select" }) | undefined {
     const category = configId === "thoughtLevel" ? "thought_level" : configId;
     return options.find(
-      (item): item is ANetConfigOption & { type: "select" } =>
+      (item): item is ANetOneConfigOption & { type: "select" } =>
         item.type === "select" && (item.category === category || item.id === category),
     );
   }
 
   function listConfigSelectOptions(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     configId: "model" | "mode" | "thoughtLevel",
-    context: { locale?: Locale; provider?: ANetProvider } = {},
+    context: { locale?: Locale; provider?: ANetOneProvider } = {},
   ): BotModelOption[] {
     const option = findSelectConfigOption(options, configId);
     return (option?.options ?? []).map((item) => {
@@ -2289,15 +2306,15 @@ export function createBotsService(
 
   function getModeDisplayLabel(
     locale: Locale | undefined,
-    provider: ANetProvider | undefined,
+    provider: ANetOneProvider | undefined,
     option: Pick<BotModelOption, "id" | "label">,
   ): string {
     if (!provider) {
       return option.label;
     }
     const isEnglish = locale === "en-US";
-    const labels: Partial<Record<ANetProvider, Record<string, string>>> = {
-      anet: {
+    const labels: Partial<Record<ANetOneProvider, Record<string, string>>> = {
+      glm: {
         default: isEnglish ? "Default" : "默认",
         yolo: "Yolo",
         plan: isEnglish ? "Plan" : "计划",
@@ -2311,7 +2328,7 @@ export function createBotsService(
     context: {
       configId: "model" | "mode" | "thoughtLevel";
       locale?: Locale;
-      provider?: ANetProvider;
+      provider?: ANetOneProvider;
     },
   ): string {
     if (context.configId !== "mode") {
@@ -2363,15 +2380,15 @@ export function createBotsService(
   }
 
   async function listModelProviderOptionsForActiveTask(
-    task: Pick<ANetTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
-    _activeProvider: ANetProvider,
+    task: Pick<ANetOneTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
+    _activeProvider: ANetOneProvider,
   ): Promise<BotModelProviderOption[]> {
     return listModelSelectionProviderOptions(task);
   }
 
   async function listModelOptionsForProviderFromActiveTask(
-    task: Pick<ANetTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
-    activeProvider: ANetProvider,
+    task: Pick<ANetOneTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
+    activeProvider: ANetOneProvider,
     providerId: string,
   ): Promise<BotModelOption[]> {
     return (
@@ -2393,8 +2410,8 @@ export function createBotsService(
   }
 
   async function listAllModelOptionsForActiveTask(
-    task: Pick<ANetTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
-    activeProvider: ANetProvider,
+    task: Pick<ANetOneTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
+    activeProvider: ANetOneProvider,
   ): Promise<BotModelOption[]> {
     return (await listModelProviderOptionsForActiveTask(task, activeProvider)).flatMap(
       (provider) => provider.models,
@@ -2402,8 +2419,8 @@ export function createBotsService(
   }
 
   function readCurrentActiveTaskModel(
-    task: Pick<ANetTaskMeta, "model">,
-    options: readonly ANetConfigOption[],
+    task: Pick<ANetOneTaskMeta, "model">,
+    options: readonly ANetOneConfigOption[],
   ): string | undefined {
     return readConfigSelectCurrentValue(options, "model") ?? task.model;
   }
@@ -2440,9 +2457,9 @@ export function createBotsService(
   }
 
   async function readCurrentModelProviderId(
-    task: Pick<ANetTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
-    options: readonly ANetConfigOption[],
-    activeProvider: ANetProvider,
+    task: Pick<ANetOneTaskMeta, "model" | "workspacePath" | "workspaceIdentity">,
+    options: readonly ANetOneConfigOption[],
+    activeProvider: ANetOneProvider,
   ): Promise<string | undefined> {
     const currentValue = readCurrentActiveTaskModel(task, options);
     if (!currentValue) {
@@ -2460,7 +2477,7 @@ export function createBotsService(
   }
 
   function resolveCustomModelRuntimeModelId(
-    _activeProvider: ANetProvider,
+    _activeProvider: ANetOneProvider,
     customModel: { providerId: string; modelName?: string },
   ): string | undefined {
     if (!customModel.modelName) {
@@ -2470,7 +2487,7 @@ export function createBotsService(
   }
 
   function readConfigSelectCurrentValue(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     configId: "model" | "mode" | "thoughtLevel",
   ): string | undefined {
     const currentValue = findSelectConfigOption(options, configId)?.currentValue;
@@ -2478,9 +2495,9 @@ export function createBotsService(
   }
 
   function resolveSupportedDraftMode(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     mode: string | undefined,
-    provider: ANetProvider,
+    provider: ANetOneProvider,
   ): string | undefined {
     if (!mode) {
       return undefined;
@@ -2495,9 +2512,9 @@ export function createBotsService(
   }
 
   function readConfigSelectCurrentLabel(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     configId: "model" | "mode" | "thoughtLevel",
-    context: { locale?: Locale; provider?: ANetProvider } = {},
+    context: { locale?: Locale; provider?: ANetOneProvider } = {},
   ): string | undefined {
     const currentValue = readConfigSelectCurrentValue(options, configId);
     if (!currentValue) {
@@ -2511,10 +2528,10 @@ export function createBotsService(
   }
 
   function readConfigSelectLabelForValue(
-    options: readonly ANetConfigOption[],
+    options: readonly ANetOneConfigOption[],
     configId: "model" | "mode" | "thoughtLevel",
     value: string | undefined,
-    context: { locale?: Locale; provider?: ANetProvider } = {},
+    context: { locale?: Locale; provider?: ANetOneProvider } = {},
   ): string | undefined {
     if (!value) {
       return undefined;
@@ -2526,16 +2543,16 @@ export function createBotsService(
   }
 
   function readCurrentActiveTaskMode(
-    task: Pick<ANetTaskMeta, "mode">,
-    options: readonly ANetConfigOption[],
+    task: Pick<ANetOneTaskMeta, "mode">,
+    options: readonly ANetOneConfigOption[],
   ): string | undefined {
     return readConfigSelectCurrentValue(options, "mode") ?? task.mode;
   }
 
   async function listProviderConfigOptionsForActiveTask(
-    task: Pick<ANetTaskMeta, "workspacePath" | "workspaceIdentity">,
-    activeProvider: ANetProvider,
-  ): Promise<ANetConfigOption[]> {
+    task: Pick<ANetOneTaskMeta, "workspacePath" | "workspaceIdentity">,
+    activeProvider: ANetOneProvider,
+  ): Promise<ANetOneConfigOption[]> {
     return listUserConfigOptions({
       workspacePath: task.workspacePath,
       workspaceIdentity: task.workspaceIdentity,
@@ -2545,22 +2562,22 @@ export function createBotsService(
 
   function normalizeBotDraftOptions(draftOptions: BotDraftOptions): BotDraftOptions {
     // Bugfix: bot-state 里可能还残留旧三方 CLI 草稿 provider。
-    // 如果直接复用，/new 后首条消息会重新创建第三方 runtime，绕过 ANet Agent 单一事实源。
+    // 如果直接复用，/new 后首条消息会重新创建第三方 runtime，绕过 ANet One Agent 单一事实源。
     return {
       ...draftOptions,
-      provider: normalizeAgentProviderToANetAgent(draftOptions.provider),
+      provider: normalizeAgentProviderToANetOneAgent(draftOptions.provider),
     };
   }
 
   async function buildInitializedDraftOptions(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
-    provider?: ANetProvider,
+    provider?: ANetOneProvider,
   ): Promise<BotDraftOptions> {
-    const requestedProvider = normalizeAgentProviderToANetAgent(
-      provider ?? DEFAULT_BOT_ANET_PROVIDER,
+    const requestedProvider = normalizeAgentProviderToANetOneAgent(
+      provider ?? DEFAULT_BOT_ANET_ONE_PROVIDER,
     );
     if (context.workspaceIdentity && !(await isRemoteWorkspaceConnected(context))) {
-      // Bugfix: 远端断连时初始化草稿也不能偷偷申请远端 ANet Agent runtime。
+      // Bugfix: 远端断连时初始化草稿也不能偷偷申请远端 ANet One Agent runtime。
       // 只有 /reconnect 能恢复连接；草稿先保留最小默认值，重连成功后再刷新。
       return { provider: requestedProvider };
     }
@@ -2581,7 +2598,7 @@ export function createBotsService(
     const configOptions = await listActiveTaskConfigOptions(context, context.activeTaskId).catch(
       () => [],
     );
-    const resolvedProvider = normalizeAgentProviderToANetAgent(activeTask.provider);
+    const resolvedProvider = normalizeAgentProviderToANetOneAgent(activeTask.provider);
     // Bot 硬锁 yolo：继承当前 task 时也强制 yolo，不沿用原 task 的 mode。
     const forcedMode = resolveSupportedDraftMode(
       configOptions,
@@ -2590,7 +2607,7 @@ export function createBotsService(
     );
     // 继承的是领域选择，不是菜单显示值；显示值中的 $max 曾被误存为 modelId。
     // 由同一工作区的任务服务读取真实选择，保留 Provider、模型和显式思考等级。
-    const taskService = await resolveANetTaskServiceForContext(context);
+    const taskService = await resolveANetOneTaskServiceForContext(context);
     const modelSelection = await taskService.getTaskModelSelection({
       taskId: context.activeTaskId,
     });
@@ -2645,7 +2662,7 @@ export function createBotsService(
     context: BotContextState,
     draftOptions: BotDraftOptions,
     resolvedView?: ModelSelectionView | null,
-  ): Promise<ANetConfigOption[]> {
+  ): Promise<ANetOneConfigOption[]> {
     const view =
       resolvedView === undefined
         ? await readModelSelectionView(context, draftOptions.modelSelection)
@@ -2681,7 +2698,7 @@ export function createBotsService(
       return;
     }
     // Bugfix: workspace configOptions 描述的是切换前的工作区模型，不能用来校验新 task 的配置。
-    // 例如某个模型的 enabled 会被误下发给刚切换到的其他 provider 模型，导致首条微信消息回调失败。
+    // 例如上一模型的 enabled 会被误下发给刚切换到的其他 provider 模型，导致首条微信消息回调失败。
     const configOptions = await listActiveTaskConfigOptions(context, taskId);
     const modeOption = configOptions.find(
       (option) => option.category === "mode" && option.type === "select",
@@ -2694,13 +2711,13 @@ export function createBotsService(
       draftOptions.provider,
     );
     if ((modeOption?.id && forcedDraftMode) || context.group) {
-      const anetTaskService = await resolveANetTaskServiceForContext(context);
-      await anetTaskService.setMode({
+      const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
+      await anetOneTaskService.setMode({
         taskId,
-        mode: (forcedDraftMode ?? "default") as ANetTaskMode,
+        mode: (forcedDraftMode ?? "default") as ANetOneTaskMode,
       });
     } else if (modeOption?.id) {
-      // provider 不支持 yolo（非 ANet Agent）：保持其自身默认模式，避免首条消息回调失败。
+      // provider 不支持 yolo（非 ANet One Agent）：保持其自身默认模式，避免首条消息回调失败。
       botsLogger.debug(
         traceId,
         `skip forced yolo mode unsupported provider=${draftOptions.provider}`,
@@ -3103,6 +3120,23 @@ export function createBotsService(
     ].join("::");
   }
 
+  function createInputTraceId(
+    message: BotInboundMessage,
+    taskId: string,
+    hasAttachments: boolean,
+  ): string {
+    // 附件输入走旧 session/send，不按 inputId 去重：固定 ID 没有保护，还会让两轮共用一个 inputId。
+    const deliveryKey = hasAttachments ? null : buildInboundDeliveryKey(message);
+    // Bugfix：私聊 traceId 即 v4 sendText 的 commandId，原来每次随机生成。微信游标未提交时，
+    // getupdates 会重投同一条消息，内存去重 2 分钟后过期，每次重投都以新 commandId 入队，
+    // 线上同一句话每 2 分钟入队一次、持续约 23 小时。按 provider 消息身份固定 commandId，
+    // 由 CLI 命令账本返回 duplicate；没有消息 ID 时无法识别重投，保留随机 ID。
+    // 群聊输入另用 botGroupCommandId 提交，这里的 ID 在群聊里只用于配置日志。
+    return deliveryKey
+      ? `bot-input-${createHash("sha256").update(deliveryKey).digest("hex")}`
+      : generateTraceId(taskId);
+  }
+
   function releaseInboundDelivery(message: BotInboundMessage): void {
     const deliveryKey = buildInboundDeliveryKey(message);
     if (deliveryKey) {
@@ -3246,7 +3280,7 @@ export function createBotsService(
     typingIntervals.delete(taskId);
   }
 
-  function updateLiveStatusProgress(event: ANetStreamEvent): void {
+  function updateLiveStatusProgress(event: ANetOneStreamEvent): void {
     if (event.type === "agent_message_chunk" || event.type === "agent_thought_chunk") {
       const text = normalizeStatusProgressText(event.content);
       if (!text) {
@@ -3305,7 +3339,7 @@ export function createBotsService(
 
   async function broadcastTaskStreamEvent(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
-    event: ANetStreamEvent,
+    event: ANetOneStreamEvent,
   ): Promise<void> {
     const payload: BotTaskStreamBroadcastPayload = {
       workspacePath: context.workspacePath,
@@ -3508,9 +3542,9 @@ export function createBotsService(
   async function readTaskMeta(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
     taskId: string,
-  ): Promise<ANetTaskMeta | null> {
-    const anetTaskService = await resolveANetTaskServiceForContext(context);
-    const tasks = await anetTaskService.listTasks({
+  ): Promise<ANetOneTaskMeta | null> {
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
+    const tasks = await anetOneTaskService.listTasks({
       workspacePath: context.workspacePath,
       workspaceIdentity: context.workspaceIdentity,
     });
@@ -3580,7 +3614,9 @@ export function createBotsService(
     };
   }
 
-  async function readContextActiveTaskMeta(context: BotContextState): Promise<ANetTaskMeta | null> {
+  async function readContextActiveTaskMeta(
+    context: BotContextState,
+  ): Promise<ANetOneTaskMeta | null> {
     if (!context.activeTaskId) {
       return null;
     }
@@ -3591,7 +3627,7 @@ export function createBotsService(
     return (
       (
         await (
-          await resolveANetTaskServiceForContext(context)
+          await resolveANetOneTaskServiceForContext(context)
         )
           .getTaskSnapshot({
             taskId: context.activeTaskId,
@@ -3613,8 +3649,8 @@ export function createBotsService(
     | {
         ok: true;
         taskId: string;
-        task: ANetTaskMeta;
-        configOptions: ANetConfigOption[];
+        task: ANetOneTaskMeta;
+        configOptions: ANetOneConfigOption[];
       }
     | { ok: false; reply: BotOutboundMessage[] }
   > {
@@ -3646,9 +3682,9 @@ export function createBotsService(
   async function broadcastTaskConfigSync(params: {
     context: BotContextState;
     taskId: string;
-    task?: ANetTaskMeta | null;
-    provider?: ANetProvider;
-    configOptions?: ANetConfigOption[];
+    task?: ANetOneTaskMeta | null;
+    provider?: ANetOneProvider;
+    configOptions?: ANetOneConfigOption[];
   }): Promise<void> {
     await broadcastTaskListChange(params.context, params.taskId, "updated", {
       ...(params.task ? { task: params.task } : {}),
@@ -3658,7 +3694,7 @@ export function createBotsService(
   }
 
   function isTerminalTaskMeta(
-    task: ANetTaskMeta | null,
+    task: ANetOneTaskMeta | null,
     eventType: "task_complete" | "task_error",
   ): boolean {
     if (!task) {
@@ -3674,7 +3710,7 @@ export function createBotsService(
     context: Pick<BotContextState, "workspacePath" | "workspaceIdentity" | "hostId">,
     taskId: string,
     eventType: "task_complete" | "task_error",
-  ): Promise<ANetTaskMeta | null> {
+  ): Promise<ANetOneTaskMeta | null> {
     let latestTask = await readTaskMeta(context, taskId).catch(() => null);
     if (isTerminalTaskMeta(latestTask, eventType)) {
       return latestTask;
@@ -3695,6 +3731,7 @@ export function createBotsService(
     provider: BotProvider,
     payload: unknown,
   ): Promise<BotProviderCallbackResult> {
+    if (storageRecoveryPromise || shutdownPromise) return { ok: false, replies: [], status: 503 };
     const adapter = providers[provider];
     if (!adapter) {
       return { ok: false, replies: [], status: 400 };
@@ -3734,7 +3771,7 @@ export function createBotsService(
       // 只信服务记录，外部回调不能声称已接收来跳过首次材料准备。
       materialPayload = {
         ...payload,
-        anetTopicHasAcceptedInput: Object.values(topic?.group?.inputs ?? {}).some(
+        anetOneTopicHasAcceptedInput: Object.values(topic?.group?.inputs ?? {}).some(
           (input) => input.admission === "accepted",
         ),
       };
@@ -3743,14 +3780,17 @@ export function createBotsService(
       ? ((await adapter
           .prepareCallbackPayload?.(callbackBot, materialPayload)
           .catch((error: unknown) => ({
-            anetCallbackPrepareError: error instanceof Error ? error.message : String(error),
+            anetOneCallbackPrepareError: error instanceof Error ? error.message : String(error),
           }))) ?? payload)
       : payload;
-    if (isRecord(preparedPayload) && typeof preparedPayload.anetCallbackPrepareError === "string") {
+    if (
+      isRecord(preparedPayload) &&
+      typeof preparedPayload.anetOneCallbackPrepareError === "string"
+    ) {
       return {
         ok: false,
         replies: [],
-        responseBody: { error: preparedPayload.anetCallbackPrepareError },
+        responseBody: { error: preparedPayload.anetOneCallbackPrepareError },
         status: 401,
       };
     }
@@ -3769,7 +3809,7 @@ export function createBotsService(
       callbackBot &&
       isFeishuBotProvider(provider) &&
       isRecord(preparedPayload) &&
-      preparedPayload.anetBotRemoved === true
+      preparedPayload.anetOneBotRemoved === true
     ) {
       const event = isRecord(preparedPayload.event) ? preparedPayload.event : preparedPayload;
       const chatId = readNestedString(event, "chat_id");
@@ -3795,7 +3835,7 @@ export function createBotsService(
     }
     let parsePayload =
       isFeishuBotProvider(provider) && isRecord(preparedPayload)
-        ? { ...preparedPayload, anetProvider: provider }
+        ? { ...preparedPayload, anetOneProvider: provider }
         : preparedPayload;
     if (callbackBot && isFeishuBotProvider(provider) && isRecord(parsePayload)) {
       const event = isRecord(parsePayload.event) ? parsePayload.event : parsePayload;
@@ -3808,7 +3848,7 @@ export function createBotsService(
           states.bots[
             getBotConversationKey({ botId: callbackBot.id, chatType: "group", chatId: cardChatId })
           ];
-        if (group?.group) parsePayload = { ...parsePayload, anetChatType: "group" };
+        if (group?.group) parsePayload = { ...parsePayload, anetOneChatType: "group" };
       }
     }
     const parsedInboundMessages = adapter.parseCallback(parsePayload);
@@ -3960,10 +4000,10 @@ export function createBotsService(
         const handledByFeishuSynchronousCardAction =
           isFeishuBotProvider(provider) &&
           isRecord(preparedPayload) &&
-          ((preparedPayload.anetFeishuSynchronousCardAction === true &&
+          ((preparedPayload.anetOneFeishuSynchronousCardAction === true &&
             !(
-              isRecord(preparedPayload.anetFeishuCardResponseState) &&
-              preparedPayload.anetFeishuCardResponseState.deferred === true
+              isRecord(preparedPayload.anetOneFeishuCardResponseState) &&
+              preparedPayload.anetOneFeishuCardResponseState.deferred === true
             ) &&
             Boolean(outbound[0])) ||
             (inboundMessage.groupCardAction === true && outbound[0]?.callbackToastOnly === true));
@@ -4091,14 +4131,14 @@ export function createBotsService(
   }
 
   function createAssistantReplyBlocks(
-    parts: readonly ANetAssistantMessagePart[],
+    parts: readonly ANetOneAssistantMessagePart[],
     toolCalls: ReadonlyMap<string, BotReplyToolCallState>,
     mode: BotReplyGranularity | undefined,
-    changeSummary: ANetTaskMeta["changeSummary"] | null | undefined,
+    changeSummary: ANetOneTaskMeta["changeSummary"] | null | undefined,
   ): BotAssistantReplyBlock[] {
     const blocks: BotAssistantReplyBlock[] = [];
     const resolvedMode = mode ?? getDefaultBotReplyGranularity();
-    const presentation = buildANetAssistantPresentation({
+    const presentation = buildANetOneAssistantPresentation({
       content: "",
       toolCalls: [...toolCalls.values()].map((toolCall) => ({
         ...toolCall,
@@ -4139,9 +4179,9 @@ export function createBotsService(
   }
 
   function normalizeBotElicitationQuestions(
-    event: Extract<ANetStreamEvent, { type: "elicitation_request" }>,
+    event: Extract<ANetOneStreamEvent, { type: "elicitation_request" }>,
     locale: Locale | undefined,
-  ): ANetElicitationQuestion[] {
+  ): ANetOneElicitationQuestion[] {
     const schema = isRecord(event.schema) ? event.schema : null;
     const isPlanApproval = schema?.interaction === "plan_approval";
     if (isPlanApproval) {
@@ -4183,7 +4223,7 @@ export function createBotsService(
   }
 
   function readBotElicitationRenderContext(
-    event: Extract<ANetStreamEvent, { type: "elicitation_request" }>,
+    event: Extract<ANetOneStreamEvent, { type: "elicitation_request" }>,
   ): BotPendingElicitation["renderContext"] {
     const schema = isRecord(event.schema) ? event.schema : null;
     if (
@@ -4255,7 +4295,7 @@ export function createBotsService(
   }
 
   function mergeElicitationFormValues(
-    question: ANetElicitationQuestion,
+    question: ANetOneElicitationQuestion,
     selectedValues: readonly string[],
     formValues: readonly string[],
   ): string[] {
@@ -4289,7 +4329,7 @@ export function createBotsService(
   }
 
   function resolveElicitationQuestionValue(
-    question: ANetElicitationQuestion,
+    question: ANetOneElicitationQuestion,
     value: string,
     options: { includeSubmit?: boolean } = {},
   ): string {
@@ -4379,7 +4419,7 @@ export function createBotsService(
 
   function createBotElicitationRequestSnapshot(
     pending: BotPendingElicitation,
-  ): ANetElicitationRequest {
+  ): ANetOneElicitationRequest {
     const currentQuestion = pending.questions[pending.currentQuestionIndex] ?? pending.questions[0];
     const answerDrafts = Object.fromEntries(
       Object.entries(pending.answers).map(([index, values]) => [`answer_${index}`, values]),
@@ -4604,8 +4644,8 @@ export function createBotsService(
     if (pending.handledAt) {
       return [createOutbound(actor, msg(auth.locale, "elicitationHandled"))];
     }
-    const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-    const submitted = await anetTaskService.respondElicitation({
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+    const submitted = await anetOneTaskService.respondElicitation({
       taskId: pending.taskId,
       workspacePath: auth.context.workspacePath,
       workspaceIdentity: auth.context.workspaceIdentity,
@@ -4754,7 +4794,7 @@ export function createBotsService(
         answers: { ...pending.answers, [answerKey]: nextValues },
       };
       await writeContext({ ...auth.context, pendingElicitation: nextPending });
-      // Bugfix: 多选题在 Bot 里 toggle 后不会触发 ANet Agent response，必须主动同步草稿给 UI。
+      // Bugfix: 多选题在 Bot 里 toggle 后不会触发 ANet One Agent response，必须主动同步草稿给 UI。
       await broadcastPendingElicitationProgress(auth.context, nextPending);
       return createElicitationReply(actor, nextPending, auth.locale);
     }
@@ -4845,7 +4885,7 @@ export function createBotsService(
     user: BotConfig,
     actor: BotActor,
     context: BotContextState,
-    event: Extract<ANetStreamEvent, { type: "elicitation_request" }>,
+    event: Extract<ANetOneStreamEvent, { type: "elicitation_request" }>,
     mentionedUserIds?: string[],
   ): Promise<void> {
     const locale = await readMessageLocale();
@@ -4869,7 +4909,7 @@ export function createBotsService(
         ? { renderContext: readBotElicitationRenderContext(event) }
         : {}),
     };
-    // Bugfix: Bot 原先只消费 permission_request，没有把 ANet Agent 的
+    // Bugfix: Bot 原先只消费 permission_request，没有把 ANet One Agent 的
     // AskUserQuestion/elicitation_request 转成第三方可回答消息，任务会一直卡在等待用户输入。
     if (context.pendingElicitation) {
       clearPendingElicitationSelection(context.pendingElicitation);
@@ -4909,11 +4949,15 @@ export function createBotsService(
     user: BotConfig,
     automation: boolean | string = false,
   ): Promise<void> {
+    const generation = storageGeneration;
     const key = taskStreamKey(context, actor);
     const previous = watchStarts.get(key) ?? Promise.resolve();
     const pending = previous
       .catch(() => undefined)
-      .then(() => startTaskStream(bot, actor, context, user, automation));
+      .then(() => {
+        if (generation !== storageGeneration || storageRecoveryPromise) return;
+        return startTaskStream(bot, actor, context, user, automation);
+      });
     watchStarts.set(key, pending);
     try {
       await pending;
@@ -4929,6 +4973,7 @@ export function createBotsService(
     user: BotConfig,
     automation: boolean | string = false,
   ): Promise<void> {
+    const generation = storageGeneration;
     if (!context.activeTaskId) {
       return;
     }
@@ -5003,11 +5048,11 @@ export function createBotsService(
           getWorkspaceKey(context.workspacePath, context.workspaceIdentity),
       );
     };
-    const anetTaskService = await resolveANetTaskServiceForContext(context);
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
     if (context.group) {
       // Bug 原因：旧会话尚未冷恢复时建立结果订阅会耗尽重试；先读取权威状态，
       // 再监听未来事件，避免新请求执行结束后无人消费结果。这里不提交历史输入。
-      await anetTaskService.getBotGroupTaskBlockReason?.({
+      await anetOneTaskService.getBotGroupTaskBlockReason?.({
         taskId: context.activeTaskId,
         workspacePath: context.workspacePath,
         workspaceIdentity: context.workspaceIdentity,
@@ -5114,7 +5159,7 @@ export function createBotsService(
         privateDeliveryFailed = true;
       }
     };
-    let assistantParts: ANetAssistantMessagePart[] = [];
+    let assistantParts: ANetOneAssistantMessagePart[] = [];
     let assistantReplyBuffer = "";
     let sentAnyAssistantReply = false;
     const assistantPartToolIds = new Set<string>();
@@ -5370,7 +5415,7 @@ export function createBotsService(
       }
     };
     const handleStreamEventImpl = async (
-      event: ANetStreamEvent | TaskStreamMirrorableEvent,
+      event: ANetOneStreamEvent | TaskStreamMirrorableEvent,
       shouldBroadcast = true,
     ): Promise<void> => {
       if (disposed) return;
@@ -5641,7 +5686,7 @@ export function createBotsService(
         await broadcastTaskListChange(context, event.taskId, "permission_request", {
           permissionRequest: event,
         });
-        // Bugfix: UI 会把 ANet Agent 原始权限选项规整成“允许/始终允许/拒绝”的固定顺序和文案；
+        // Bugfix: UI 会把 ANet One Agent 原始权限选项规整成“允许/始终允许/拒绝”的固定顺序和文案；
         // 机器人之前直接展示 provider 原始英文 name，还额外加取消按钮，导致同一个权限请求在飞书和 UI 看起来不一致。
         const permissionOptions = sortBotPermissionOptions(event.options);
         const permissionSelection: SelectionPrompt = {
@@ -5777,7 +5822,7 @@ export function createBotsService(
                 ),
           );
         }
-        // Bugfix: ANet Agent 终态事件可能先于 task index/meta 落盘广播到 Bots。
+        // Bugfix: ANet One Agent 终态事件可能先于 task index/meta 落盘广播到 Bots。
         // 如果这里立刻用旧 meta 更新 sidebar，随后列表再刷新到终态 meta，会出现状态/摘要跳一下。
         // 因此终态广播前短重试读取一次稳定 meta，尽量用同一帧完成 UI 增量更新。
         const completedTask = await readTerminalTaskMeta(context, event.taskId, event.type).catch(
@@ -5827,7 +5872,7 @@ export function createBotsService(
         }
         const mode = getMode();
         const locale = await readMessageLocale();
-        const completedSnapshot = await anetTaskService
+        const completedSnapshot = await anetOneTaskService
           .getTaskSnapshot({
             taskId: event.taskId,
             workspacePath: context.workspacePath,
@@ -5901,7 +5946,7 @@ export function createBotsService(
       }
     };
     const handleStreamEvent = async (
-      event: ANetStreamEvent | TaskStreamMirrorableEvent,
+      event: ANetOneStreamEvent | TaskStreamMirrorableEvent,
       shouldBroadcast = true,
     ): Promise<void> => {
       try {
@@ -5942,14 +5987,14 @@ export function createBotsService(
     };
     let streamEventQueue: Promise<void> = Promise.resolve();
     const enqueueStreamEvent = (
-      event: ANetStreamEvent | TaskStreamMirrorableEvent,
+      event: ANetOneStreamEvent | TaskStreamMirrorableEvent,
     ): Promise<void> => {
       const shouldBroadcast = !forwardedTaskEvents.has(event);
       forwardedTaskEvents.add(event);
       const nextStreamEvent = streamEventQueue.then(() =>
         handleStreamEvent(event, shouldBroadcast),
       );
-      // Bugfix: ANet Agent 事件分发不保证等待 async listener。微信这类离散消息如果并发发送，
+      // Bugfix: ANet One Agent 事件分发不保证等待 async listener。微信这类离散消息如果并发发送，
       // task_complete 的 Change summary 可能抢在前面正文 flush 之前到达客户端，所以这里按任务串行消费。
       streamEventQueue = nextStreamEvent.catch((error: unknown) => {
         botsLogger.warn(
@@ -5962,10 +6007,12 @@ export function createBotsService(
       return streamEventQueue;
     };
     const dynamicTaskEvent = (
-      anetTaskService as Partial<Pick<IANetTaskService, "onDynamicTaskEvent">>
+      anetOneTaskService as Partial<Pick<IANetOneTaskService, "onDynamicTaskEvent">>
     ).onDynamicTaskEvent;
     // Bugfix: 远控/共享 host 场景会通过 workspace+task mirror 分发流事件。
     // 这里优先订阅 workspace 级事件，避免只监听本地 taskId relay 时漏掉 channel 回复。
+    // 恢复可能发生在远端任务准备期间；旧 continuation 不能在状态重建后重新挂上订阅。
+    if (generation !== storageGeneration || storageRecoveryPromise || shutdownPromise) return;
     const streamDisposable = taskStreamHub.add(
       JSON.stringify([
         getWorkspaceKey(context.workspacePath, context.workspaceIdentity),
@@ -5983,7 +6030,7 @@ export function createBotsService(
               // 这里使用 bot 专属 continuous 订阅，避免远控恢复逻辑影响飞书/微信等 channel。
               deliveryKind: "bot-channel-continuous",
             })(receive)
-          : anetTaskService.onDynamicStreamEvent(context.activeTaskId!)(receive),
+          : anetOneTaskService.onDynamicStreamEvent(context.activeTaskId!)(receive),
       enqueueStreamEvent,
     );
     streamSubscriptions.set(streamSubscriptionKey, {
@@ -6582,8 +6629,8 @@ export function createBotsService(
         }),
       ].join("\n");
     }
-    const anetTaskService = await resolveANetTaskServiceForContext(context);
-    const tasks = await anetTaskService.listTasks({
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
+    const tasks = await anetOneTaskService.listTasks({
       workspacePath: context.workspacePath,
       workspaceIdentity: context.workspaceIdentity,
     });
@@ -6591,7 +6638,7 @@ export function createBotsService(
       ? tasks.find((task) => task.taskId === context.activeTaskId)
       : null;
     const activeTaskSnapshot = context.activeTaskId
-      ? await anetTaskService
+      ? await anetOneTaskService
           .getTaskSnapshot({
             taskId: context.activeTaskId,
             workspacePath: context.workspacePath,
@@ -6722,7 +6769,7 @@ export function createBotsService(
   ) {
     const messageId = message.actor.providerMessageId!;
     if (!context.group) return {};
-    let topicContext: import("@anet/shared").BotTopicHistoryBatch | undefined;
+    let topicContext: import("@anet-one/shared").BotTopicHistoryBatch | undefined;
     let historyError: unknown;
 
     const generation = historyGeneration(context);
@@ -6800,7 +6847,7 @@ export function createBotsService(
   ): Promise<BotOutboundMessage[]> {
     if (!context.group || !context.activeTaskId || !isFeishuBotProvider(bot.provider))
       throw new Error("Group context is missing");
-    const service = await resolveANetTaskServiceForContext(context);
+    const service = await resolveANetOneTaskServiceForContext(context);
     if (!service.submitBotGroupInput)
       throw new Error("Runtime does not support group input admission");
     const messageId = message.actor.providerMessageId;
@@ -6821,7 +6868,7 @@ export function createBotsService(
     )
       throw new Error("Group authorization changed before input admission");
     let attachmentOffset = 0;
-    const admittedAttachments: ANetPromptAttachment[] = [];
+    const admittedAttachments: ANetOnePromptAttachment[] = [];
     // 多个回调可能在首次接收前已各自准备根引用；提交时再按权威记录去重。
     let rootIncluded = Object.values(admissionContext.group.inputs ?? {}).some(
       (input) => input.admission === "accepted",
@@ -6832,7 +6879,7 @@ export function createBotsService(
       const includeQuote = quote && !(isRoot && rootIncluded);
       const attachmentIndexes: number[] = [];
       let hasRootAttachment = false;
-      material.anetAttachments.forEach((attachment, index) => {
+      material.anetOneAttachments.forEach((attachment, index) => {
         const resourceMessageId =
           original.attachments?.[index]?.providerMetadata?.resourceMessageId;
         const rootAttachment = !!inputRootMessageId && resourceMessageId === inputRootMessageId;
@@ -6842,7 +6889,7 @@ export function createBotsService(
         attachmentIndexes.push(admittedAttachments.length);
         admittedAttachments.push(attachment);
       });
-      attachmentOffset += material.anetAttachments.length;
+      attachmentOffset += material.anetOneAttachments.length;
       if ((isRoot && includeQuote) || hasRootAttachment) rootIncluded = true;
       return {
         messageId: original.actor.providerMessageId!,
@@ -6856,7 +6903,7 @@ export function createBotsService(
       };
     });
     // 历史文本附件在各条原始附件之后追加，保留它且不归给后续消息。
-    if (topicBatch) admittedAttachments.push(...prepared.anetAttachments.slice(attachmentOffset));
+    if (topicBatch) admittedAttachments.push(...prepared.anetOneAttachments.slice(attachmentOffset));
     const source = {
       authorizationId: context.group.authorizationId,
       botIdentity: { name: bot.name, ...(message.botOpenId ? { openId: message.botOpenId } : {}) },
@@ -6900,7 +6947,7 @@ export function createBotsService(
         : message.referencedMessage
           ? { conversationQuotes: [message.referencedMessage] }
           : {}),
-      attachments: topicBatch ? admittedAttachments : prepared.anetAttachments,
+      attachments: topicBatch ? admittedAttachments : prepared.anetOneAttachments,
       source: {
         ...runtimeSource,
         ...(archive
@@ -7103,7 +7150,7 @@ export function createBotsService(
         },
       ];
     }
-    const taskService = await resolveANetTaskServiceForContext(auth.context);
+    const taskService = await resolveANetOneTaskServiceForContext(auth.context);
     if (!taskService.cancelBotGroupInput) throw new Error("Runtime cannot cancel queued input");
     const ack = await taskService.cancelBotGroupInput({
       taskId: input.taskId,
@@ -7138,9 +7185,10 @@ export function createBotsService(
     taskId: string,
     traceId: string,
     content: string,
-    attachments: ANetPromptAttachment[],
-    botDeliveryTarget?: ANetAutomationBotDeliveryTarget,
+    attachments: ANetOnePromptAttachment[],
+    botDeliveryTarget?: ANetOneAutomationBotDeliveryTarget,
     modelSelection?: ModelSelection,
+    modelSelectionBasis?: ModelSelection,
   ): void {
     privateImTraces.add(JSON.stringify([taskStreamKey(context, actor), traceId]));
     streamSubscriptions.get(taskStreamKey(context, actor))?.imInput();
@@ -7150,17 +7198,36 @@ export function createBotsService(
     // Bugfix: Telegram polling 是单循环顺序处理 update。如果这里 await session/prompt，
     // 权限按钮 callback 会一直排队到整轮任务结束，导致用户点 inline keyboard 没反应。
     // 因此 prompt 必须后台跑，polling loop 才能继续接收 /permission 回调。
-    void resolveANetTaskServiceForContext(context)
-      .then((anetTaskService) =>
-        anetTaskService.sendPrompt({
+    void resolveANetOneTaskServiceForContext(context)
+      .then((anetOneTaskService) =>
+        anetOneTaskService.sendPrompt({
           taskId,
           traceId,
           content,
           attachments: attachments.length > 0 ? attachments : undefined,
           botDeliveryTarget,
+          // 与群聊入口（anetOneTaskServiceAdapter 的 bot 群输入）同一契约：formatBotInputClientId。
+          // 所有渠道（含 Telegram / Discord / 企业微信这类没有回推目标的）都带，CLI 据此识别 Bot 输入，
+          // 不对 IM 用户声明桌面才有的设计模式（Host 的 inputOrigin 对 Bot 也是 desktop）。
+          clientId: formatBotInputClientId({
+            botId: actor.botId,
+            chatId: actor.chatId?.trim() || actor.providerUserId,
+            senderId: actor.providerUserId,
+          }),
           modelSelection,
+          modelSelectionBasis,
         }),
       )
+      .then(async (ack) => {
+        if (ack?.status !== "duplicate") return;
+        await settleDuplicatePrivateInput(context, actor, taskId, traceId).catch((error) => {
+          // 收口失败只影响 Typing/运行标记的展示，不能当作输入失败回复给 IM 用户。
+          botsLogger.warn(
+            traceId,
+            `settle duplicate private input failed task=${taskId}: ${error instanceof Error ? error.message : String(error)}`,
+          );
+        });
+      })
       .catch(async (error) => {
         const message = error instanceof Error ? error.message : String(error);
         const locale = await readMessageLocale();
@@ -7182,6 +7249,24 @@ export function createBotsService(
       });
   }
 
+  async function settleDuplicatePrivateInput(
+    context: BotContextState,
+    actor: BotActor,
+    taskId: string,
+    traceId: string,
+  ): Promise<void> {
+    // Bugfix：固定 commandId 后，重投得到 duplicate ACK，CLI 不开新一轮，也不会有终态事件。
+    // 发送前建立的运行标记、IM trace、Typing 和桌面 streaming 广播原本靠终态收口，
+    // 重投后会一直残留（Telegram/微信每 4 秒调一次 typing 接口）。这里按 CLI 快照收口：
+    // 与切换任务的空闲判定共用 getContextTaskBlockReason；任务仍在运行或排队时不动，
+    // 由那一轮的终态清理，避免误停仍有效的反馈。
+    if (await getContextTaskBlockReason({ ...context, activeTaskId: taskId })) return;
+    privateImTraces.delete(JSON.stringify([taskStreamKey(context, actor), traceId]));
+    runningTasks.delete(taskId);
+    stopTyping(taskId);
+    await broadcastTaskListChange(context, taskId, "completed");
+  }
+
   async function stopTopicRun(
     context: BotContextState,
     executionId: string,
@@ -7196,7 +7281,7 @@ export function createBotsService(
     ]);
     const existing = topicStops.get(key);
     if (existing) return existing;
-    const stopping = resolveANetTaskServiceForContext(context).then(async (service) => {
+    const stopping = resolveANetOneTaskServiceForContext(context).then(async (service) => {
       if (!service.stopBotTopicExecution) throw new Error("Topic stop is unavailable");
       await service.stopBotTopicExecution({
         taskId,
@@ -7266,7 +7351,7 @@ export function createBotsService(
       );
     }
     if (context?.activeTaskId) {
-      const service = await resolveANetTaskServiceForContext(context);
+      const service = await resolveANetOneTaskServiceForContext(context);
       if (!service.invalidateBotTopicInputs)
         throw new Error("Topic preparation cancellation is unavailable");
       await service.invalidateBotTopicInputs({
@@ -7370,7 +7455,7 @@ export function createBotsService(
         readRunningRun: async () => {
           const context = await current();
           if (!context?.activeTaskId) return undefined;
-          const service = await resolveANetTaskServiceForContext(context);
+          const service = await resolveANetOneTaskServiceForContext(context);
           if (!service.readBotTopicExecution)
             throw new Error("Topic runtime control is unavailable");
           const execution = await service.readBotTopicExecution({
@@ -7641,7 +7726,7 @@ export function createBotsService(
     }
     let deletedTaskId: string | undefined;
     if (auth.context.mode === "task" && auth.context.activeTaskId) {
-      const taskService = await resolveANetTaskServiceForContext(auth.context);
+      const taskService = await resolveANetOneTaskServiceForContext(auth.context);
       const deletedTaskIds = await taskService.listDeletedTaskIds({
         workspacePath: auth.context.workspacePath,
         workspaceIdentity: auth.context.workspaceIdentity,
@@ -7673,7 +7758,7 @@ export function createBotsService(
       preparedMessage = topicBatch
         ? {
             content: message.text,
-            anetAttachments: topicBatch.flatMap((entry) => entry.prepared.anetAttachments),
+            anetOneAttachments: topicBatch.flatMap((entry) => entry.prepared.anetOneAttachments),
           }
         : await prepareBotMessageContent(auth.bot, message, auth.locale);
       const historyMaterial = history.topicContext;
@@ -7687,7 +7772,7 @@ export function createBotsService(
           ),
           auth.context.group.topicTitle || auth.context.group.name,
         );
-        if (attachment) preparedMessage.anetAttachments.push(attachment);
+        if (attachment) preparedMessage.anetOneAttachments.push(attachment);
       }
     } catch (error) {
       return [
@@ -7725,8 +7810,8 @@ export function createBotsService(
             : {}),
         },
       };
-      const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-      const task = await anetTaskService.createTask({
+      const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+      const task = await anetOneTaskService.createTask({
         workspacePath: auth.context.workspacePath,
         workspaceIdentity: auth.context.workspaceIdentity,
         projectId: auth.context.projectId ?? null,
@@ -7747,9 +7832,13 @@ export function createBotsService(
               ? [auth.context.group.topicTitle || auth.context.group.threadId]
               : []),
           ].join(" · ")
-        : deriveTaskTitle(preparedMessage.content, preparedMessage.anetAttachments);
+        : deriveTaskTitle(preparedMessage.content, preparedMessage.anetOneAttachments);
       const broadcastTask = taskTitle ? { ...task, title: taskTitle } : task;
-      const traceId = generateTraceId(task.taskId);
+      const traceId = createInputTraceId(
+        message,
+        task.taskId,
+        preparedMessage.anetOneAttachments.length > 0,
+      );
       try {
         await applyDraftConfigOptions(
           { ...auth.context, draftOptions: submissionDraftOptions },
@@ -7759,7 +7848,7 @@ export function createBotsService(
       } catch (error) {
         // Bugfix: 初始配置失败时旧流程已把 context 切到 task，留下无法继续的空任务。
         // 在持久化 Bot task 状态前完成配置，并删除临时 task，让用户修正配置后可以直接重试。
-        await anetTaskService
+        await anetOneTaskService
           .deleteTask({
             taskId: task.taskId,
             workspacePath: auth.context.workspacePath,
@@ -7814,8 +7903,8 @@ export function createBotsService(
         prompt: {
           content: preparedMessage.content,
           attachments:
-            preparedMessage.anetAttachments.length > 0
-              ? preparedMessage.anetAttachments
+            preparedMessage.anetOneAttachments.length > 0
+              ? preparedMessage.anetOneAttachments
               : undefined,
           messageId: `bot-${traceId}`,
           sentAt: Date.now(),
@@ -7828,7 +7917,7 @@ export function createBotsService(
         task.taskId,
         traceId,
         preparedMessage.content,
-        preparedMessage.anetAttachments,
+        preparedMessage.anetOneAttachments,
         resolveAutomationBotDeliveryTarget(message.actor),
         submissionDraftOptions.modelSelection,
       );
@@ -7845,15 +7934,15 @@ export function createBotsService(
         topicBatch,
         isCurrent,
       );
-    const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-    await anetTaskService.resumeTask({
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+    await anetOneTaskService.resumeTask({
       taskId: auth.context.activeTaskId,
       workspacePath: auth.context.workspacePath,
       workspaceIdentity: auth.context.workspaceIdentity,
     });
     // Bot 只是同一 Session 的输入端。菜单可能过滤无效值，不能拿它反推原选择，
     // 更不能重新套用 Bot 创建默认值。解析只确定本次输入，不在此改写 Session。
-    const originalSelection = await anetTaskService.getTaskModelSelection({
+    const originalSelection = await anetOneTaskService.getTaskModelSelection({
       taskId: auth.context.activeTaskId,
     });
     const selectionView = originalSelection
@@ -7866,12 +7955,18 @@ export function createBotsService(
     await broadcastTaskListChange(auth.context, auth.context.activeTaskId, "resumed");
     runningTasks.add(auth.context.activeTaskId);
     await watchTaskStream(auth.bot, message.actor, auth.context, auth.user);
-    const traceId = generateTraceId(auth.context.activeTaskId);
+    const traceId = createInputTraceId(
+      message,
+      auth.context.activeTaskId,
+      preparedMessage.anetOneAttachments.length > 0,
+    );
     await broadcastTaskListChange(auth.context, auth.context.activeTaskId, "prompt_sent", {
       prompt: {
         content: preparedMessage.content,
         attachments:
-          preparedMessage.anetAttachments.length > 0 ? preparedMessage.anetAttachments : undefined,
+          preparedMessage.anetOneAttachments.length > 0
+            ? preparedMessage.anetOneAttachments
+            : undefined,
         messageId: `bot-${traceId}`,
         sentAt: Date.now(),
       },
@@ -7883,9 +7978,10 @@ export function createBotsService(
       auth.context.activeTaskId,
       traceId,
       preparedMessage.content,
-      preparedMessage.anetAttachments,
+      preparedMessage.anetOneAttachments,
       resolveAutomationBotDeliveryTarget(message.actor),
       effectiveSelection,
+      originalSelection ?? undefined,
     );
     return [];
   }
@@ -7966,7 +8062,7 @@ export function createBotsService(
     if (context.group) {
       if (context.workspaceIdentity && !(await isRemoteWorkspaceConnected(context)))
         return "groupTaskDisconnected";
-      const taskService = await resolveANetTaskServiceForContext(context);
+      const taskService = await resolveANetOneTaskServiceForContext(context);
       if (!taskService.getBotGroupTaskBlockReason)
         throw new Error("Runtime cannot verify group queue state");
       const reason = await taskService.getBotGroupTaskBlockReason({
@@ -8006,8 +8102,8 @@ export function createBotsService(
       // 断连时把内存 running 状态视为不可确认，交给显式 /reconnect 后再恢复查询。
       return null;
     }
-    const anetTaskService = await resolveANetTaskServiceForContext(context);
-    const activeTaskSnapshot = await anetTaskService
+    const anetOneTaskService = await resolveANetOneTaskServiceForContext(context);
+    const activeTaskSnapshot = await anetOneTaskService
       .getTaskSnapshot({
         taskId: context.activeTaskId,
         workspacePath: context.workspacePath,
@@ -8019,7 +8115,7 @@ export function createBotsService(
       activeTaskSnapshot?.meta.status === "error"
     ) {
       // Bugfix: Bots 进程内 runningTasks 可能因重启/流式终态事件丢失而和持久化状态不一致。
-      // ANet Agent 历史任务的 status 为空也可能只是旧数据，不代表 UI 仍在运行；只有本进程确实发起
+      // ANet One Agent 历史任务的 status 为空也可能只是旧数据，不代表 UI 仍在运行；只有本进程确实发起
       // 且尚未观察到终态的 task 才阻止 /task、/new 等上下文切换。
       runningTasks.delete(context.activeTaskId);
       stopTyping(context.activeTaskId);
@@ -8029,7 +8125,7 @@ export function createBotsService(
   }
 
   function warnAutomationDeliveryOnce(params: {
-    target: ANetAutomationBotDeliveryTarget;
+    target: ANetOneAutomationBotDeliveryTarget;
     reason: string;
   }): void {
     const key = `${params.target.provider}:${params.target.botId}:${params.reason}`;
@@ -8110,6 +8206,41 @@ export function createBotsService(
     );
   }
 
+  function invalidateBotActivity(): string[] {
+    storageGeneration += 1;
+    topicPreparation.clear();
+    const pendingTopicKeys = [...topicContinuations.keys()];
+    for (const key of pendingTopicKeys) {
+      topicGenerations.set(key, (topicGenerations.get(key) ?? 0) + 1);
+      topicContinuations.get(key)?.cancel();
+      for (const resolve of topicReplies.get(key)?.values() ?? []) resolve([]);
+      topicReplies.get(key)?.clear();
+    }
+    for (const controller of streamingCardRequestControllers) {
+      controller.abort(new Error("Bot activity invalidated."));
+    }
+    streamingCardRequestControllers.clear();
+    for (const subscription of streamSubscriptions.values()) subscription.dispose();
+    streamSubscriptions.clear();
+    taskStreamHub.dispose();
+    privateImTraces.clear();
+    privateWatches.clear();
+    failedPrivateDeliveries.clear();
+    transientInteractionCards.clear();
+    adminAttention.clear();
+    for (const intervalId of typingIntervals.values()) clearInterval(intervalId);
+    typingIntervals.clear();
+    for (const [taskId] of typingTargets) stopTyping(taskId);
+    runningTasks.clear();
+    liveStatusProgressByTaskId.clear();
+    pendingRemoteReconnectsByKey.clear();
+    recentRemoteReconnectAtByKey.clear();
+    recentRemoteReconnectDeliveryAtByKey.clear();
+    recentInboundDeliveryAtByKey.clear();
+    automationDeliveryWarningAtByKey.clear();
+    return pendingTopicKeys;
+  }
+
   service = {
     async syncAppRuntimePreferences(preferences) {
       await deps.remoteWorkspaceService?.syncAppRuntimePreferences?.(preferences);
@@ -8136,6 +8267,42 @@ export function createBotsService(
       };
     },
     getConfig: () => repo.readConfig(),
+    getStorageIssues: () => repo.getStorageIssues(),
+    recoverStorage(issues) {
+      if (storageRecoveryPromise) return storageRecoveryPromise;
+      const recovery = (async () => {
+        // 先失效旧准备和订阅，再等待渠道收口；不能把 dispose 放进状态队列，避免回调等待同一队列死锁。
+        const pendingInputs = [...inboundProcessingQueuesByContext.values()];
+        invalidateBotActivity();
+        await Promise.all([
+          telegramRuntime.dispose(),
+          weixinRuntime.dispose(),
+          feishuRuntime.dispose(),
+        ]);
+        await Promise.allSettled([
+          ...pendingInputs,
+          ...watchStarts.values(),
+          ...privateReconciliations.values(),
+        ]);
+        await serializeStateWrite(() => repo.recoverStorage(issues));
+        botStorageMigrationPromise = null;
+        bindCodes.clear();
+        pendingSelectionsByContext.clear();
+        pendingTaskSelectionsByContext.clear();
+        pendingWorkspaceSelectionsByContext.clear();
+        topicHistoryReady.clear();
+        runtimeByBotId.clear();
+      })();
+      storageRecoveryPromise = recovery.finally(() => {
+        storageRecoveryPromise = null;
+        if (!shutdownPromise) {
+          telegramRuntime.scheduleRefresh();
+          weixinRuntime.scheduleRefresh();
+          feishuRuntime.scheduleRefresh();
+        }
+      });
+      return storageRecoveryPromise;
+    },
     listWorkspaceRefs,
     getUserConfigOptions: listUserConfigOptions,
     beginFeishuRegistration(params) {
@@ -8431,7 +8598,7 @@ export function createBotsService(
         state.bots[
           getBotConversationKey({ botId: params.botId, chatId: params.chatId, chatType: "group" })
         ];
-      const service = await resolveANetTaskServiceForContext({ ...context, ...workspace });
+      const service = await resolveANetOneTaskServiceForContext({ ...context, ...workspace });
       const summaries =
         (await service.readBotTopicSummaries?.({
           taskId: params.taskId,
@@ -8685,7 +8852,7 @@ export function createBotsService(
             if (!alias) continue;
             // 默认会话可能已切换工作区；迁移检查必须使用旧任务自己的完整工作区身份。
             const workspace = group.taskWorkspaces?.[alias.taskId] ?? candidate;
-            const service = await resolveANetTaskServiceForContext({ ...candidate, ...workspace });
+            const service = await resolveANetOneTaskServiceForContext({ ...candidate, ...workspace });
             if (
               !service.getBotGroupTaskBlockReason ||
               (await service.getBotGroupTaskBlockReason({
@@ -8961,7 +9128,7 @@ export function createBotsService(
             }
             const active = await requireActiveTask(message, auth);
             if (!active.ok) return active.reply;
-            const activeProvider = normalizeAgentProviderToANetAgent(active.task.provider);
+            const activeProvider = normalizeAgentProviderToANetOneAgent(active.task.provider);
             if (!activeProvider) {
               return [createOutbound(message.actor, msg(auth.locale, "modelProviderMissing"))];
             }
@@ -9050,7 +9217,7 @@ export function createBotsService(
             }
             const active = await requireActiveTask(message, auth);
             if (!active.ok) return active.reply;
-            const activeProvider = normalizeAgentProviderToANetAgent(active.task.provider);
+            const activeProvider = normalizeAgentProviderToANetOneAgent(active.task.provider);
             if (!activeProvider) {
               return [createOutbound(message.actor, msg(auth.locale, "modelProviderMissing"))];
             }
@@ -9135,7 +9302,7 @@ export function createBotsService(
             }
             const active = await requireActiveTask(message, auth);
             if (!active.ok) return active.reply;
-            const activeProvider = normalizeAgentProviderToANetAgent(active.task.provider);
+            const activeProvider = normalizeAgentProviderToANetOneAgent(active.task.provider);
             if (!activeProvider) {
               return [createOutbound(message.actor, msg(auth.locale, "modelProviderMissing"))];
             }
@@ -9157,7 +9324,7 @@ export function createBotsService(
             const targetIdentity = customModel?.modelName
               ? {
                   // Bugfix: bot /model 选择 custom provider 时，targetModel 会被降成纯模型名。
-                  // legacy task facade 必须额外拿到原始 provider 身份，否则同名模型会退回默认 provider。
+                  // legacy task facade 必须额外拿到原始 provider 身份，否则同名模型会退回 Agent 运行时自带的模型身份。
                   providerId: customModel.providerId,
                   modelId: customModel.modelName,
                 }
@@ -9169,8 +9336,8 @@ export function createBotsService(
             if (!targetModelSelection)
               return [createOutbound(message.actor, msg(auth.locale, "modelMissing"))];
             const traceId = generateTraceId(active.taskId);
-            const anetTaskService = await resolveANetTaskServiceForContext(active.task);
-            const configOptions = await anetTaskService.setModel({
+            const anetOneTaskService = await resolveANetOneTaskServiceForContext(active.task);
+            const configOptions = await anetOneTaskService.setModel({
               taskId: active.taskId,
               traceId,
               modelSelection: targetModelSelection,
@@ -9251,7 +9418,7 @@ export function createBotsService(
               commandName === "mode" && active.task.provider
                 ? await listProviderConfigOptionsForActiveTask(
                     active.task,
-                    normalizeAgentProviderToANetAgent(active.task.provider),
+                    normalizeAgentProviderToANetOneAgent(active.task.provider),
                   )
                 : active.configOptions;
             const currentValue =
@@ -9262,16 +9429,16 @@ export function createBotsService(
               commandName === "mode"
                 ? readConfigSelectLabelForValue(optionSource, commandName, currentValue, {
                     locale: auth.locale,
-                    provider: normalizeAgentProviderToANetAgent(active.task.provider),
+                    provider: normalizeAgentProviderToANetOneAgent(active.task.provider),
                   })
                 : readConfigSelectCurrentLabel(active.configOptions, commandName, {
                     locale: auth.locale,
-                    provider: normalizeAgentProviderToANetAgent(active.task.provider),
+                    provider: normalizeAgentProviderToANetOneAgent(active.task.provider),
                   });
             const selectOption = findSelectConfigOption(optionSource, commandName);
             const options = listConfigSelectOptions(optionSource, commandName, {
               locale: auth.locale,
-              provider: normalizeAgentProviderToANetAgent(active.task.provider),
+              provider: normalizeAgentProviderToANetOneAgent(active.task.provider),
             });
             if (options.length === 0) {
               return [
@@ -9410,8 +9577,8 @@ export function createBotsService(
               ];
             }
             const traceId = generateTraceId(active.taskId);
-            const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-            const configOptions = await anetTaskService.setConfigOption({
+            const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+            const configOptions = await anetOneTaskService.setConfigOption({
               taskId: active.taskId,
               traceId,
               configId: selectOption.id,
@@ -9522,7 +9689,7 @@ export function createBotsService(
               await repo.writeState(state);
             });
             if (auth.context.activeTaskId) {
-              const service = await resolveANetTaskServiceForContext(auth.context);
+              const service = await resolveANetOneTaskServiceForContext(auth.context);
               const target = {
                 taskId: auth.context.activeTaskId,
                 workspacePath: auth.context.workspacePath,
@@ -9550,17 +9717,17 @@ export function createBotsService(
               return [createOutbound(message.actor, msg(auth.locale, "noActiveTask"))];
             }
             try {
-              const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
+              const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
               if (auth.context.group?.threadId) {
-                if (!anetTaskService.readBotTopicExecution)
+                if (!anetOneTaskService.readBotTopicExecution)
                   throw new Error("Topic runtime control is unavailable");
-                const executionId = await anetTaskService.readBotTopicExecution({
+                const executionId = await anetOneTaskService.readBotTopicExecution({
                   taskId: auth.context.activeTaskId,
                   workspacePath: auth.context.workspacePath,
                   workspaceIdentity: auth.context.workspaceIdentity,
                 });
                 if (executionId) await stopTopicRun(auth.context, executionId.executionId);
-              } else await anetTaskService.stopGeneration({ taskId: auth.context.activeTaskId });
+              } else await anetOneTaskService.stopGeneration({ taskId: auth.context.activeTaskId });
             } catch (error) {
               const messageText = error instanceof Error ? error.message : String(error);
               return [
@@ -9595,8 +9762,8 @@ export function createBotsService(
               return [createOutbound(message.actor, msg(auth.locale, "permissionExpired"))];
             if (option.handledAt)
               return [createOutbound(message.actor, msg(auth.locale, "permissionHandled"))];
-            const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-            const submitted = await anetTaskService.respondPermission({
+            const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+            const submitted = await anetOneTaskService.respondPermission({
               taskId: auth.context.activeTaskId,
               requestId: option.requestId,
               optionId: option.optionId,
@@ -9675,8 +9842,8 @@ export function createBotsService(
             if (!pendingOption) {
               return [createOutbound(message.actor, msg(auth.locale, "permissionHandled"))];
             }
-            const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-            const submitted = await anetTaskService.respondPermission({
+            const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+            const submitted = await anetOneTaskService.respondPermission({
               taskId: auth.context.activeTaskId,
               requestId: command.requestId,
               optionId: command.optionId,
@@ -9703,8 +9870,8 @@ export function createBotsService(
             const pendingOption = auth.context.pendingPermissionOptions?.find(
               (option) => option.requestId === command.requestId && option.command === "deny",
             );
-            const anetTaskService = await resolveANetTaskServiceForContext(auth.context);
-            const submitted = await anetTaskService.respondPermission({
+            const anetOneTaskService = await resolveANetOneTaskServiceForContext(auth.context);
+            const submitted = await anetOneTaskService.respondPermission({
               taskId: auth.context.activeTaskId,
               requestId: command.requestId,
               optionId: "deny",
@@ -9777,21 +9944,14 @@ export function createBotsService(
       }
       memoryDiagnostics.dispose();
       // 材料下载可能晚于 Host 关闭返回；先同步失效，再回收上传侧的取消代次。
-      topicPreparation.clear();
-      const pendingTopicKeys = [...topicContinuations.keys()];
-      for (const key of pendingTopicKeys) {
-        topicGenerations.set(key, (topicGenerations.get(key) ?? 0) + 1);
-        topicContinuations.get(key)?.cancel();
-        for (const resolve of topicReplies.get(key)?.values() ?? []) resolve([]);
-        topicReplies.get(key)?.clear();
-      }
+      const pendingTopicKeys = invalidateBotActivity();
       const cancelUploads = (async () => {
         const states = (await repo.readState()).bots;
         await Promise.all(
           pendingTopicKeys.map(async (key) => {
             const context = states[key];
             if (!context?.activeTaskId) return;
-            const taskService = await resolveANetTaskServiceForContext(context);
+            const taskService = await resolveANetOneTaskServiceForContext(context);
             await taskService.invalidateBotTopicInputs?.({
               taskId: context.activeTaskId,
               workspacePath: context.workspacePath,
@@ -9800,35 +9960,7 @@ export function createBotsService(
           }),
         );
       })();
-      for (const controller of streamingCardRequestControllers) {
-        controller.abort(new Error("Bot service disposed."));
-      }
-      streamingCardRequestControllers.clear();
-      for (const subscription of streamSubscriptions.values()) {
-        subscription.dispose();
-      }
-      streamSubscriptions.clear();
-      taskStreamHub.dispose();
       if (privateRecoveryTimer) clearInterval(privateRecoveryTimer);
-      privateImTraces.clear();
-      privateWatches.clear();
-      failedPrivateDeliveries.clear();
-      transientInteractionCards.clear();
-      adminAttention.clear();
-      for (const intervalId of typingIntervals.values()) {
-        clearInterval(intervalId);
-      }
-      typingIntervals.clear();
-      for (const [taskId] of typingTargets) {
-        stopTyping(taskId);
-      }
-      runningTasks.clear();
-      liveStatusProgressByTaskId.clear();
-      pendingRemoteReconnectsByKey.clear();
-      recentRemoteReconnectAtByKey.clear();
-      recentRemoteReconnectDeliveryAtByKey.clear();
-      recentInboundDeliveryAtByKey.clear();
-      automationDeliveryWarningAtByKey.clear();
       inboundProcessingQueuesByContext.clear();
       // Bugfix：host 的异步资源回收会优先调用 disposeAllAndWait。保留统一 Promise，确保并发关闭
       // 只执行一次，并在返回前等三类 Provider runtime 的请求、WebSocket 和跨进程锁全部收口。
@@ -9844,7 +9976,7 @@ export function createBotsService(
   if (runStartupBackgroundTasks) {
     // 远端连接没有 Bot 专属事件源；只检查已存在的连接，不建立额外连接或重放历史。
     privateRecoveryTimer = setInterval(() => {
-      if (shutdownPromise || privateRecoveryPending) return;
+      if (shutdownPromise || storageRecoveryPromise || privateRecoveryPending) return;
       privateRecoveryPending = true;
       void repo
         .readState()

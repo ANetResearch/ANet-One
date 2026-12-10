@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { ANET_AGENT_PROVIDER } from "@anet/shared";
+import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
 import {
   UPSTREAM_MODEL,
   UPSTREAM_PROVIDER_ID,
@@ -19,7 +19,7 @@ const desktopAppMocks = vi.hoisted(() => ({
 }));
 
 vi.mock("./e2e/helpers/desktop-app.js", () => ({
-  DEFAULT_WORKSPACE: "/tmp/anet-e2e-workspace",
+  DEFAULT_WORKSPACE: "/tmp/anet-one-e2e-workspace",
   ...desktopAppMocks,
 }));
 
@@ -57,7 +57,7 @@ describe("Upstream E2E 工具栏偏好种子", () => {
 
     await ensureUpstreamProviderForE2E({ skipToolbarSelection: true });
 
-    expect(storage.getItem("anet-model-selection-recent-v1:/tmp/anet-e2e-workspace")).toBe(
+    expect(storage.getItem("anet-one-model-selection-recent-v1:/tmp/anet-one-e2e-workspace")).toBe(
       JSON.stringify({
         providerId: UPSTREAM_PROVIDER_ID,
         modelId: UPSTREAM_MODEL,
@@ -66,6 +66,6 @@ describe("Upstream E2E 工具栏偏好种子", () => {
           : {}),
       }),
     );
-    expect(storage.getItem("anet-last-agent-provider")).toBe(ANET_AGENT_PROVIDER);
+    expect(storage.getItem("anet-one-last-agent-provider")).toBe(ANET_ONE_AGENT_PROVIDER);
   });
 });

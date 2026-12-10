@@ -1,5 +1,5 @@
 {
-  "name": "@anet/services",
+  "name": "@anet-one/services",
   "private": true,
   "type": "module",
   "imports": {
@@ -18,12 +18,13 @@
   },
   "dependencies": {
     "@agentclientprotocol/sdk": "^0.21.1",
-    "@anet/anet-cua": "workspace:*",
-    "@anet/provider": "workspace:*",
-    "@anet/provider-node": "workspace:*",
-    "@anet/rpc": "workspace:*",
-    "@anet/shared": "workspace:*",
     "@larksuiteoapi/node-sdk": "1.64.0",
+    "@anet-one/provider": "workspace:*",
+    "@anet-one/provider-node": "workspace:*",
+    "@anet-one/rpc": "workspace:*",
+    "@anet-one/session-control": "workspace:*",
+    "@anet-one/shared": "workspace:*",
+    "@anet-one/anet-one-cua": "workspace:*",
     "chokidar": "4.0.3",
     "croner": "^10.0.1",
     "ignore": "^5.3.2",

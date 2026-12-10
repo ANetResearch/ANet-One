@@ -1,16 +1,16 @@
-// sessions-index 的 SessionSummary → 侧栏实时 detail ANetTaskMeta 映射。
+// sessions-index 的 SessionSummary → 侧栏实时 detail ANetOneTaskMeta 映射。
 // 这些对象不独立决定列表行存在性；后续以 tasks-index.sqlite 持久行为左表 join。
 // 注意：summary.sessionEnded 是「成功轮收口」语义（completedSuccess 即 true），不是删除；
 // session.removed 只会移除实时 detail，持久行删除仍由 tasks-index row/tombstone 决定。
-import type { TraceId, ANetProvider, ANetTaskMeta } from "@anet/shared";
-import type { SessionSummary } from "@anet/shared/anet-protocol-v4";
+import type { TraceId, ANetOneProvider, ANetOneTaskMeta } from "@anet-one/shared";
+import type { SessionSummary } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   attachTaskListRowActivity,
   type TaskListMetaWithActivity,
 } from "@/v4/taskListRowActivity.js";
 
 /** phase → 侧栏持久化状态（running/completed/error）；draft 无结果状态。 */
-function phaseToStatus(phase: SessionSummary["phase"]): ANetTaskMeta["status"] {
+function phaseToStatus(phase: SessionSummary["phase"]): ANetOneTaskMeta["status"] {
   switch (phase) {
     case "running":
     case "prewarming":
@@ -29,11 +29,11 @@ export interface MapSessionSummaryOptions {
   workspacePath: string;
   workspaceIdentity?: string;
   /** 本地已有 meta（保留手动标题/provider 等旧值，避免被列表刷新冲掉）。 */
-  previous?: ANetTaskMeta;
+  previous?: ANetOneTaskMeta;
 }
 
 /**
- * SessionSummary → 实时 detail ANetTaskMeta。sessions-index 不携带的字段
+ * SessionSummary → 实时 detail ANetOneTaskMeta。sessions-index 不携带的字段
  * （traceId/mode/provider）取合理默认或沿用 previous；真实持久字段以 join 时的 task 行为准。
  */
 export function mapSessionSummaryToTaskMeta(
@@ -51,7 +51,9 @@ export function mapSessionSummaryToTaskMeta(
       ? previous.title
       : summary.title || previous?.title || "";
   const titleOverridden =
-    summaryTitleIsCustom || previous?.titleOverridden === true ? true : undefined;
+    summaryTitleIsCustom || previous?.titleOverridden === true
+      ? true
+      : undefined;
   return attachTaskListRowActivity(
     {
       taskId: summary.sessionId,
@@ -59,13 +61,19 @@ export function mapSessionSummaryToTaskMeta(
       title,
       ...(titleOverridden ? { titleOverridden } : {}),
       workspacePath: options.workspacePath,
-      ...(options.workspaceIdentity ? { workspaceIdentity: options.workspaceIdentity } : {}),
+      ...(options.workspaceIdentity
+        ? { workspaceIdentity: options.workspaceIdentity }
+        : {}),
       createdAt: summary.createdAt || previous?.createdAt || 0,
       updatedAt: summary.lastActivityAt || previous?.updatedAt || 0,
       mode: previous?.mode ?? "default",
       ...(previous?.model ? { model: previous.model } : {}),
-      ...(summary.parentSessionId ? { forkedFromTaskId: summary.parentSessionId } : {}),
-      ...(previous?.provider ? { provider: previous.provider as ANetProvider } : {}),
+      ...(summary.parentSessionId
+        ? { forkedFromTaskId: summary.parentSessionId }
+        : {}),
+      ...(previous?.provider
+        ? { provider: previous.provider as ANetOneProvider }
+        : {}),
       ...(status ? { status } : {}),
       ...(summary.pendingInteraction
         ? {

@@ -1,5 +1,5 @@
-import type { Event } from "@anet/rpc";
-import { ServiceChannels } from "@anet/shared";
+import type { Event } from "@anet-one/rpc";
+import { ServiceChannels } from "@anet-one/shared";
 import {
   type ModelConfigObject,
   type ModelId,
@@ -15,9 +15,9 @@ import {
   type ProviderSettingsView,
   type ResolveModelConfigInput,
   type SavePersonalModelDraftInput,
-} from "@anet/provider";
+} from "@anet-one/provider";
 import { createServiceDescriptor } from "../descriptors.js";
-import type { ModelConnectivityResult } from "@anet/shared";
+import type { ModelConnectivityResult } from "@anet-one/shared";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 export type {
@@ -25,7 +25,7 @@ export type {
   ModelSelectionView,
   ModelSelectionViewInput,
   ProviderSettingsView,
-} from "@anet/provider";
+} from "@anet-one/provider";
 
 export interface IProviderSettingsService {
   readonly onDidChange: Event<ProviderSettingsView>;

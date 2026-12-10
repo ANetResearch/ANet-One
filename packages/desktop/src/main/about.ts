@@ -4,12 +4,13 @@ import { arch, hostname, platform, release, type, version as osVersion } from "n
 import { join } from "node:path";
 import {
   DEFAULT_LOCALE,
+  toZhOrEnLocale,
   type Locale,
-  ANET_BUILD_TIME,
-  ANET_COMMIT,
-  ANET_ENV,
-  ANET_VERSION,
-} from "@anet/shared";
+  ANET_ONE_BUILD_TIME,
+  ANET_ONE_COMMIT,
+  ANET_ONE_ENV,
+  ANET_ONE_VERSION,
+} from "@anet-one/shared";
 import { createCustomAboutDialogHtml } from "./aboutWindow.js";
 
 interface DesktopBuildMetadata {
@@ -52,13 +53,14 @@ interface AboutSnapshotOptions {
   };
 }
 
-const ABOUT_APPLICATION_NAME = "ANet Desktop App";
+const ABOUT_APPLICATION_NAME = "ANet One Desktop App";
 // 自定义 About 内容本体是 256x280；原生窗口如果同尺寸会让内容贴满透明窗口边界。
 // 这里给 BrowserWindow 额外留出背景呼吸空间，避免正式 About 看起来比 demo 更局促。
 const ABOUT_WINDOW_WIDTH = 256;
 const ABOUT_WINDOW_HEIGHT = 312;
+// 关于窗口只内置中英；其它界面语言用英文（以前回退 DEFAULT_LOCALE 会显示中文）。
 const ABOUT_MESSAGES: Record<
-  Locale,
+  "zh-CN" | "en-US",
   {
     aboutTitle: string;
     versionLabel: string;
@@ -68,18 +70,18 @@ const ABOUT_MESSAGES: Record<
   }
 > = {
   "zh-CN": {
-    aboutTitle: "关于 ANet",
+    aboutTitle: "关于 ANet One",
     versionLabel: "版本",
     okButtonLabel: "确定",
     optimizedForAppleSilicon: "已针对 Apple Silicon 优化。",
-    copyright: (year) => `版权所有 © ${year} ANet。`,
+    copyright: (year) => `版权所有 © ${year} Agent Network。`,
   },
   "en-US": {
-    aboutTitle: "About ANet",
+    aboutTitle: "About ANet One",
     versionLabel: "version",
     okButtonLabel: "OK",
     optimizedForAppleSilicon: "Optimized for Apple Silicon.",
-    copyright: (year) => `Copyright © ${year} ANet.`,
+    copyright: (year) => `Copyright © ${year} Agent Network.`,
   },
 };
 
@@ -97,8 +99,8 @@ function normalizePackageVersion(version: string | undefined): string {
   return normalized === "unknown" ? normalized : normalized.replace(/^[^\d]*/, "") || normalized;
 }
 
-function getAboutMessages(locale: Locale): (typeof ABOUT_MESSAGES)[Locale] {
-  return ABOUT_MESSAGES[locale] ?? ABOUT_MESSAGES[DEFAULT_LOCALE];
+function getAboutMessages(locale: Locale): (typeof ABOUT_MESSAGES)["en-US"] {
+  return ABOUT_MESSAGES[toZhOrEnLocale(locale)];
 }
 
 function readJsonFile<T>(filePath: string): T | null {
@@ -150,10 +152,10 @@ export function createAboutSnapshot(options: AboutSnapshotOptions = {}): AboutSn
   };
 
   return {
-    appVersion: normalizeValue(options.appVersion ?? buildMetadata?.appVersion ?? ANET_VERSION),
-    buildCommitId: normalizeValue(buildMetadata?.buildCommitId ?? ANET_COMMIT),
-    buildTime: normalizeValue(buildMetadata?.buildTime ?? ANET_BUILD_TIME),
-    environment: normalizeValue(options.environment ?? ANET_ENV),
+    appVersion: normalizeValue(options.appVersion ?? buildMetadata?.appVersion ?? ANET_ONE_VERSION),
+    buildCommitId: normalizeValue(buildMetadata?.buildCommitId ?? ANET_ONE_COMMIT),
+    buildTime: normalizeValue(buildMetadata?.buildTime ?? ANET_ONE_BUILD_TIME),
+    environment: normalizeValue(options.environment ?? ANET_ONE_ENV),
     electronVersion: normalizeValue(runtimeVersions.electron),
     electronBuilderVersion: resolveElectronBuilderVersion(buildMetadata),
     chromiumVersion: normalizeValue(runtimeVersions.chrome),

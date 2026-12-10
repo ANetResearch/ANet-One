@@ -1,11 +1,11 @@
 import { useContext } from "react";
 import { BotGroupMemberNamesContext } from "@/v4/BotGroupMemberNamesContext.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
-import type { BotGroupInputSource } from "@anet/shared";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { BotGroupInputSource } from "@anet-one/shared";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export function BotGroupSourceLabel({ source }: { source?: BotGroupInputSource }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const members = useContext(BotGroupMemberNamesContext);
   if (!source) return null;
   const provider =

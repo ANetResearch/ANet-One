@@ -1,4 +1,4 @@
-import type { ConversationShareAccessMode, ConversationSharePreview } from "@anet/shared";
+import type { ConversationShareAccessMode, ConversationSharePreview } from "@anet-one/shared";
 import { ConversationSharePreviewClientError } from "./conversationSharePreviewClient.js";
 
 function previewFor(accessMode: ConversationShareAccessMode): ConversationSharePreview {
@@ -30,7 +30,7 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
         createdAt: createdAt + 1_000,
         createdAtSeq: 2,
         kind: "assistantText",
-        text: "这是一个公开的 ANet 会话分享。",
+        text: "这是一个公开的 ANet One 会话分享。",
         state: "complete",
       },
       // 让 dev mock 覆盖 artifact 卡片：它的视觉要与正文的 AssistantPreviewCards 对齐，
@@ -49,7 +49,7 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
         mimeType: "application/pdf",
         sizeBytes: 172_974,
         sha256: "c".repeat(64),
-        ref: "anet-artifact://share/mock-artifact-1",
+        ref: "anet-one-artifact://share/mock-artifact-1",
         state: "current",
       },
     ],
@@ -60,7 +60,7 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
         producer_product_turn_id: "share-product-turn-1",
         artifact_version: 1,
         state: "current",
-        ref: "anet-artifact://share/mock-artifact-1",
+        ref: "anet-one-artifact://share/mock-artifact-1",
         artifact_type: "pdf",
         display_name: "晨报_2026-08-28_早会版.pdf",
         extension: "pdf",
@@ -79,13 +79,21 @@ function previewFor(accessMode: ConversationShareAccessMode): ConversationShareP
 }
 
 export class MockConversationSharePreviewClient {
-  async getPreview(shareCode: string, accessToken?: string): Promise<ConversationSharePreview> {
+  async getPreview(shareCode: string): Promise<ConversationSharePreview> {
     if (shareCode === "mock-expired") {
       throw new ConversationSharePreviewClientError({
         kind: "expired",
         message: "Share expired",
         status: 410,
         code: 3212,
+      });
+    }
+    if (shareCode === "mock-revoked") {
+      throw new ConversationSharePreviewClientError({
+        kind: "revoked",
+        message: "Share revoked",
+        status: 410,
+        code: 3218,
       });
     }
     if (shareCode === "mock-not-found") {
@@ -96,7 +104,8 @@ export class MockConversationSharePreviewClient {
         code: 3211,
       });
     }
-    if (shareCode === "mock-private" && accessToken !== "mock-owner-token") {
+    // 不对外公开的分享：页面不发送凭据，服务端按存在性隐匿返回 not_found。
+    if (shareCode === "mock-private") {
       throw new ConversationSharePreviewClientError({
         kind: "not_found",
         message: "Share not found",
@@ -108,7 +117,7 @@ export class MockConversationSharePreviewClient {
     if (shareCode === "mock-outdated-client") {
       throw new ConversationSharePreviewClientError({
         kind: "unsupported_schema_version",
-        message: "Share requires a newer ANet",
+        message: "Share requires a newer ANet One",
         status: 200,
       });
     }
@@ -117,7 +126,6 @@ export class MockConversationSharePreviewClient {
       return { ...previewFor("public_importable"), unsupportedRowCount: 1 };
     }
     if (shareCode === "mock-readonly") return previewFor("public_readonly");
-    if (shareCode === "mock-private") return previewFor("private");
     return previewFor("public_importable");
   }
 }

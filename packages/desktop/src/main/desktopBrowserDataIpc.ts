@@ -3,8 +3,11 @@ import {
   PlatformChannels,
   type ChromeBrowserDataImportOptions,
   type EmbeddedBrowserSitePermissionUpdateRequest,
-} from "@anet/shared";
-import { clearEmbeddedBrowserData, importChromeBrowserData } from "./browserDataManager.js";
+} from "@anet-one/shared";
+import {
+  clearEmbeddedBrowserData,
+  importChromeBrowserData,
+} from "./browserDataManager.js";
 import {
   clearEmbeddedBrowserSitePermissions,
   getEmbeddedBrowserSitePermissionSnapshot,

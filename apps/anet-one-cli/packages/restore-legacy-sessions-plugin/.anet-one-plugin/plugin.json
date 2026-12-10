@@ -1,0 +1,12 @@
+{
+  "name": "restore-legacy-sessions",
+  "version": "0.1.0",
+  "description": "Select and restore legacy ACP-era ANet One sessions into the new ANet One task and session store.",
+  "author": {
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
+  },
+  "license": "MIT",
+  "skills": "skills",
+  "commands": "commands"
+}

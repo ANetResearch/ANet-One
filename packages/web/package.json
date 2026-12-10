@@ -1,5 +1,5 @@
 {
-  "name": "@anet/web",
+  "name": "@anet-one/web",
   "private": true,
   "type": "module",
   "imports": {
@@ -12,9 +12,10 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@anet/client": "workspace:*",
-    "@anet/shared": "workspace:*",
-    "@anet/ui": "workspace:*",
+    "@anet-one/client": "workspace:*",
+    "@anet-one/shared": "workspace:*",
+    "@anet-one/ui": "workspace:*",
+    "core-js": "^3.51.0",
     "react": "^19.2.4",
     "react-dom": "^19.2.4"
   },

@@ -1,5 +1,5 @@
 export type SettingsSyncAgent =
-  | "anet"
+  | "anetone"
   | "claudeCode"
   | "codexCli"
   | "openCode"

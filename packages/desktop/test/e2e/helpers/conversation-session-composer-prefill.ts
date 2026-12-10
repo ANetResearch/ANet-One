@@ -52,7 +52,7 @@ export async function setComposerPrefill(
     (taskIdArg, nextExpectation, pngBase64, pngSizeBytes) => {
       const bridge = (
         window as typeof window & {
-          __anetSessionStoreE2E?: {
+          __anetOneSessionStoreE2E?: {
             getState?: () => {
               setPendingComposerPrefill?: (
                 workspacePath: string,
@@ -83,7 +83,7 @@ export async function setComposerPrefill(
             };
           };
         }
-      ).__anetSessionStoreE2E;
+      ).__anetOneSessionStoreE2E;
       const state = bridge?.getState?.();
       if (!state?.setPendingComposerPrefill) {
         return { ok: false, reason: "store-missing" };
@@ -138,8 +138,7 @@ export async function setComposerPrefill(
     PNG_FIXTURE_SIZE_BYTES,
   )) as { count?: number; ok: boolean; reason?: string };
 
-  const expectedAttachmentCount =
-    expectation.attachments?.length ?? expectation.attachmentFilenames.length;
+  const expectedAttachmentCount = expectation.attachments?.length ?? expectation.attachmentFilenames.length;
   if (!result.ok || result.count !== expectedAttachmentCount) {
     throw new Error(`设置 composer prefill 附件失败: ${JSON.stringify(result)}`);
   }

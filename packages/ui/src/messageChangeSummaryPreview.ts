@@ -1,4 +1,5 @@
-import type { ANetPersistedFileChange } from "@anet/shared";
+import type { V4ConversationFileChangesResult } from "@anet-one/shared/anet-one-protocol-v4";
+import type { ANetOnePersistedFileChange } from "@anet-one/shared";
 import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { CodeViewerWorkspaceScope } from "@/lib/codeViewerWorkspaceScope.js";
 
@@ -13,7 +14,7 @@ export function buildChangeSummaryDiffViewerSource({
 }: {
   patch?: string;
   path?: string;
-  snapshot: ANetPersistedFileChange["snapshots"][number] | undefined;
+  snapshot: ANetOnePersistedFileChange["snapshots"][number] | undefined;
   relativePath: string;
 } & CodeViewerWorkspaceScope): CodeViewerSource | undefined {
   const workspaceScope = {
@@ -73,4 +74,19 @@ export function openChangeSummaryDiffViewer(
 
   onOpenCodeViewer(source);
   return true;
+}
+
+export function formatConversationFilePatch(
+  path: string,
+  patches: V4ConversationFileChangesResult["items"][number]["patches"],
+): string {
+  if (patches.length === 0) return "";
+  const lines = [`--- a/${path}`, `+++ b/${path}`];
+  for (const patch of patches) {
+    lines.push(
+      `@@ -${patch.oldStart},${patch.oldLines} +${patch.newStart},${patch.newLines} @@`,
+      ...patch.lines,
+    );
+  }
+  return lines.join("\n");
 }

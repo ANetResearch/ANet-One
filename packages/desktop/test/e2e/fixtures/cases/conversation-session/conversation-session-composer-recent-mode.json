@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-composer-recent-mode",
-  "spec": "./test/e2e/conversation-session/conversation-session-composer-recent-mode.test.ts",
+  "spec": "./test/e2e/conversation-session/composer/conversation-session-composer-recent-mode.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-composer-recent-mode.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/conversation-session-composer-recent-mode/result.txt",
+      "path": ".anet-one-e2e/conversation-session-composer-recent-mode/result.txt",
       "source": "created-by-spec",
       "description": "隔离 workspace 中由真实 Write 工具生成，验证 yolo 执行权限。"
     }

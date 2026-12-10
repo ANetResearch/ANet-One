@@ -10,7 +10,7 @@ import {
   type PointerEvent,
 } from "react";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { TimelineFill } from "./timeline-holes.js";
 import { framePath, legendGaps, type TimelineFrame } from "./timeline-frames.js";
 import { HEAD_ROW, MARK_X, stationX } from "./timeline-geometry.js";
@@ -170,7 +170,7 @@ export function WorkflowTimelineFills({
   inset: number;
   onOpenFill?: (fill: TimelineFill) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const maskId = `wf-fill-legend-${useId().replace(/:/gu, "")}`;
   // 模型按 from 升序、同起点外层在前，所以同起点的头按同一顺序排成一行。
   const headRows = new Map<number, TimelineFill[]>();
@@ -189,8 +189,9 @@ export function WorkflowTimelineFills({
   const renderHead = (fill: TimelineFill) => {
     const isFresh = fresh.has(fill.holeId);
     const on = active === fill.holeId;
+    // 时间按界面语言格式化（不传 locale 会落到系统语言，例如中文系统 + 日语界面显示「下午3:00」）
     const time =
-      fill.filledAt === undefined ? undefined : new Date(fill.filledAt).toLocaleTimeString();
+      fill.filledAt === undefined ? undefined : new Date(fill.filledAt).toLocaleTimeString(locale);
     const title = intl.formatMessage(
       {
         id:

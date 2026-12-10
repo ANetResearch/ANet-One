@@ -1,4 +1,4 @@
-import type { BotInboundMessage } from "@anet/shared";
+import type { BotInboundMessage } from "@anet-one/shared";
 
 export type TopicPreparationStatus = "preparing" | "waitingStop" | "failed";
 

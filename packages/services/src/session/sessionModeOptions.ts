@@ -1,6 +1,6 @@
-import type { ANetConfigOption, ANetProvider, ANetTaskMode } from "@anet/shared";
+import type { ANetOneConfigOption, ANetOneProvider, ANetOneTaskMode } from "@anet-one/shared";
 
-const CANONICAL_SESSION_MODES = new Set<ANetTaskMode>([
+const CANONICAL_SESSION_MODES = new Set<ANetOneTaskMode>([
   "default",
   "yolo",
   "guarded",
@@ -23,21 +23,21 @@ function readTrimmedString(value: unknown): string | undefined {
   return normalized.length > 0 ? normalized : undefined;
 }
 
-function getModeConfigOption(options: readonly ANetConfigOption[]): ANetConfigOption | undefined {
+function getModeConfigOption(options: readonly ANetOneConfigOption[]): ANetOneConfigOption | undefined {
   return options.find((option) => option.category === "mode" && option.type === "select");
 }
 
 function normalizePersistedSessionMode(
   modeId: string | null | undefined,
-  _provider?: ANetProvider,
-): ANetTaskMode | undefined {
+  _provider?: ANetOneProvider,
+): ANetOneTaskMode | undefined {
   const trimmedModeId = readTrimmedString(modeId);
   if (!trimmedModeId) {
     return undefined;
   }
 
-  if (CANONICAL_SESSION_MODES.has(trimmedModeId as ANetTaskMode)) {
-    return trimmedModeId as ANetTaskMode;
+  if (CANONICAL_SESSION_MODES.has(trimmedModeId as ANetOneTaskMode)) {
+    return trimmedModeId as ANetOneTaskMode;
   }
 
   switch (trimmedModeId) {
@@ -69,9 +69,9 @@ function normalizePersistedSessionMode(
 }
 
 export function resolveProviderModeIdFromConfigOptions(params: {
-  configOptions: readonly ANetConfigOption[];
+  configOptions: readonly ANetOneConfigOption[];
   modeId: string | null | undefined;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
 }): string | undefined {
   const requestedMode = readTrimmedString(params.modeId);
   if (!requestedMode) {

@@ -86,7 +86,7 @@ class RemoteControlKeepAliveService : Service() {
     }
 
     companion object {
-        private const val CHANNEL_ID = "anet_remote_control"
+        private const val CHANNEL_ID = "anet_one_remote_control"
         private const val NOTIFICATION_ID = 1001
         const val EXTRA_REMOTE_URL = "chat.anet.one.mobile.remote.REMOTE_URL"
 

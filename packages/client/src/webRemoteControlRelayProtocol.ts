@@ -1,5 +1,5 @@
-import { Emitter, VSBuffer, type IMessagePassingProtocol } from "@anet/rpc";
-import type { WebRemoteControlAppPayload, WebRemoteControlRpcFramePayload } from "@anet/shared";
+import { Emitter, VSBuffer, type IMessagePassingProtocol } from "@anet-one/rpc";
+import type { WebRemoteControlAppPayload, WebRemoteControlRpcFramePayload } from "@anet-one/shared";
 
 export {
   ACKNOWLEDGED_WEB_REMOTE_CONTROL_RELAY_LIMITS,
@@ -16,7 +16,11 @@ export interface WebRemoteControlRelayProtocolOptions {
   maxBufferedFrames?: number;
   bufferedFrameTimeoutMs?: number | null;
   onBufferedFrameTimeout?(count: number): void;
-  onFrameGap?(gap: { bridgeSessionId: string; seq: number; expectedSeq: number }): void;
+  onFrameGap?(gap: {
+    bridgeSessionId: string;
+    seq: number;
+    expectedSeq: number;
+  }): void;
 }
 
 export interface WebRemoteControlRelayProtocolAdapter {
@@ -157,7 +161,7 @@ export function createWebRemoteControlRelayProtocol({
       }
       seq += 1;
       const frame = {
-        anet_type: "rpc-frame",
+        anet_one_type: "rpc-frame",
         bridgeSessionId,
         ...(bridgeGeneration !== undefined ? { bridgeGeneration } : {}),
         ...(recoveryId ? { recoveryId } : {}),
@@ -189,7 +193,7 @@ export function createWebRemoteControlRelayProtocol({
       if (
         disposed ||
         degraded ||
-        payload.anet_type !== "rpc-frame" ||
+        payload.anet_one_type !== "rpc-frame" ||
         payload.bridgeSessionId !== bridgeSessionId
       ) {
         return;

@@ -4,8 +4,8 @@ import {
   sanitizeTelemetryModelValue,
   type ArmsCustomEventPayload,
   type IPlatformService,
-  type ANetTaskNetworkDebugStatus,
-} from "@anet/shared";
+  type ANetOneTaskNetworkDebugStatus,
+} from "@anet-one/shared";
 import { logger } from "@/logger.js";
 
 export const PLAN_USAGE_ARMS_GROUP = "plan_usage";
@@ -57,7 +57,7 @@ function nonNegativeInteger(value: number | undefined): number | undefined {
 }
 
 function networkRequestStatus(
-  statusType: ANetTaskNetworkDebugStatus["statusType"],
+  statusType: ANetOneTaskNetworkDebugStatus["statusType"],
 ): PlanUsageRequestStatus {
   switch (statusType) {
     case "model_request_started":
@@ -166,7 +166,7 @@ export function reportPlanUsageRequestToArms(
 
 export function reportPlanUsageModelRequestStartedToArms(
   reporter: ArmsReporter | null | undefined,
-  event: ANetTaskNetworkDebugStatus,
+  event: ANetOneTaskNetworkDebugStatus,
 ): void {
   if (!reporter) {
     return;

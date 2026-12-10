@@ -1,5 +1,5 @@
-import { BufferReader, BufferWriter, deserialize, serialize, VSBuffer } from "@anet/rpc";
-import { PlatformChannels, ServiceChannels } from "@anet/shared";
+import { BufferReader, BufferWriter, deserialize, serialize, VSBuffer } from "@anet-one/rpc";
+import { PlatformChannels, ServiceChannels } from "@anet-one/shared";
 
 type Handler = (...args: unknown[]) => Promise<unknown>;
 declare global {

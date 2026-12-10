@@ -1,4 +1,4 @@
-import { parseRemoteWorkspaceIdentity } from "@anet/shared";
+import { parseRemoteWorkspaceIdentity } from "@anet-one/shared";
 
 export interface TaskSourceAttributionInput {
   workspacePath: string;

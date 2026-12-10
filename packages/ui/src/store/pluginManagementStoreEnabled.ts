@@ -1,5 +1,5 @@
-import type { IPluginManagementService } from "@anet/services";
-import type { ANetPluginScope } from "@anet/shared";
+import type { IPluginManagementService } from "@anet-one/services";
+import type { ANetOnePluginScope } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import {
   buildWorkspaceKey,
@@ -19,7 +19,7 @@ function buildToggleRequestKey(input: {
   workspacePath: string;
   workspaceIdentity: string | null;
   authorityKey: string | null;
-  configScope: ANetPluginScope | null;
+  configScope: ANetOnePluginScope | null;
   pluginId: string;
 }): string {
   const workspaceKey = buildWorkspaceKey(
@@ -36,7 +36,7 @@ export async function setPluginEnabledOptimistically(
   pluginId: string,
   enabled: boolean,
   pluginService: IPluginManagementService,
-  scope: ANetPluginScope = "user",
+  scope: ANetOnePluginScope = "user",
 ): Promise<boolean> {
   const { workspacePath, workspaceIdentity, authorityKey, configScope } = get();
   if (!workspacePath) return false;

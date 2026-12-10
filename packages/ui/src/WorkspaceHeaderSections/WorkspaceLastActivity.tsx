@@ -1,11 +1,11 @@
 import { Clock } from "lucide-react";
 import { useEffect, useState } from "react";
-import type { ANetTaskMeta } from "@anet/shared";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { getTaskListRowActivity } from "@/v4/taskListRowActivity.js";
 
-export function WorkspaceLastActivity({ task }: { task: ANetTaskMeta | null }) {
-  const { intl } = useANetIntl();
+export function WorkspaceLastActivity({ task }: { task: ANetOneTaskMeta | null }) {
+  const { intl } = useANetOneIntl();
   const [now, setNow] = useState(Date.now);
   useEffect(() => {
     const timer = window.setInterval(() => setNow(Date.now()), 60_000);

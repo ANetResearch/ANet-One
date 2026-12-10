@@ -5,7 +5,7 @@ import {
 } from "@/ControlHintTooltip.js";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { GroupedDraftTaskRow } from "@/project-sidebar/grouped/draft-task-row.js";
 import { GroupedTaskRow } from "@/project-sidebar/grouped/task-row.js";
@@ -20,7 +20,7 @@ import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") === "dark" ? "dark" : "light";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 const noop = () => {};
 Object.assign(window, {
   __renderFixture: { services: {}, tabStore: { getState: () => ({ tabs: [] }) } },
@@ -108,9 +108,9 @@ function Fixture() {
   );
 }
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale="en-US">
+  <ANetOneIntlProvider initialLocale="en-US">
     <TooltipProvider>
       <Fixture />
     </TooltipProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

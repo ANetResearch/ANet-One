@@ -1,20 +1,27 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
-import type { ApiClient } from "@anet/shared";
+import type { ApiClient } from "@anet-one/shared";
 
-/** 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。 */
-export function createConversationShareMockRoute() {
+/**
+ * 复用已有分享契约 fake，发布、preview、continuation 全程留在隔离测试控制面。
+ * 客户端不发送凭据，fake 按不做鉴权的自建分享服务处理：无 Authorization 头的请求属于同一个 owner。
+ */
+export const CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER = "e2e-anonymous-owner";
+
+export async function createConversationShareMockRoute() {
+  // 根因：首个预检请求才加载契约 fake，Windows 冷加载会超过 UI 等待预算。
+  // 服务器监听前等待模块就绪；保留测试期 URL 装载，避免编入产品或越过 TS rootDir。
+  const fixtureUrl = new URL(
+    "../../../../services/test/helpers/conversationShareMockApiClient.ts",
+    import.meta.url,
+  );
+  const { ConversationShareMockApiClient } = await import(fixtureUrl.href);
   let client: ApiClient | undefined;
   return async (request: IncomingMessage, response: ServerResponse): Promise<boolean> => {
     if (!request.url?.startsWith("/api/v1/shares")) return false;
     const origin = `http://${request.headers.host}`;
-    // 服务单测夹具不在 Desktop 的 TypeScript rootDir；通过测试期 URL 装载复用，不把它编进产品。
-    const fixtureUrl = new URL(
-      "../../../../services/test/helpers/conversationShareMockApiClient.ts",
-      import.meta.url,
-    );
-    const { ConversationShareMockApiClient } = await import(fixtureUrl.href);
     client ??= new ConversationShareMockApiClient({
       shareBaseUrl: `${origin}/cn/share`,
+      anonymousOwnerToken: CONVERSATION_SHARE_MOCK_ANONYMOUS_OWNER,
       contentBlockVersions: { workflow: 2, "tool-presentation": 1 },
     });
     const chunks: Buffer[] = [];

@@ -1,10 +1,10 @@
-import { redactFeedbackText } from "@anet/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { RemotePasswordInput } from "@/remote-connection/RemotePasswordInput.js";
 import {
   classifyRemoteConnectionError,
   resolveRemoteConnectionPresentation,
 } from "@/lib/remoteConnectionPresentation.js";
+import { describeSourceServerRunningTask } from "@/lib/sourceServerUpdateAction.js";
 import {
   RemoteConnectionStatusTag,
   RemoteConnectionKindTag,
@@ -14,24 +14,24 @@ import {
   type SourceServerInstallPreview,
   type SourceServerOperationLog,
   type SourceServerRunningTask,
-} from "@anet/shared";
+} from "@anet-one/shared";
 /* eslint-disable max-lines -- 连接阶段清单、日志和错误恢复共享同一视图状态，保持原子交互。 */
 import { useCallback, useEffect, useId, useRef, useState } from "react";
 import {
   AlertTriangleIcon,
   CheckIcon,
   ChevronRightIcon,
-  LoaderIcon,
+  LoaderCircle,
   MinusIcon,
   XIcon,
 } from "lucide-react";
-import { type RemoteTarget } from "@anet/shared";
-import { TID_SSH_ERROR } from "@anet/shared/test-ids";
+import { type RemoteTarget } from "@anet-one/shared";
+import { TID_SSH_ERROR } from "@anet-one/shared/test-ids";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
-import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { openIssueReport } from "@/lib/helpMenuActions.js";
 import {
   formatRemoteLinkRailTarget,
   formatRemoteLinkRailDevice,
@@ -258,6 +258,7 @@ export function RemoteConnectionConnectingStep({
   onRetry,
   upgradeRequired = false,
   upgradeLoading = false,
+  updateCancelable = false,
   onUpgrade,
   downgradedFrom,
   downgradeVersion,
@@ -310,6 +311,8 @@ export function RemoteConnectionConnectingStep({
   onRetry: () => void;
   upgradeRequired?: boolean;
   upgradeLoading?: boolean;
+  /** 向导持有的更新处于本机阶段，「取消连接」可用（R3 §6.3）；只在 upgradeLoading 时生效。 */
+  updateCancelable?: boolean;
   onUpgrade?: () => void;
   /** 远端被旧版 Desktop 显式切回时被替换的版本；向导据此等待用户确认更新。 */
   downgradedFrom?: string;
@@ -323,10 +326,9 @@ export function RemoteConnectionConnectingStep({
   onCancelConnection?: () => void;
   onContinueToDirectory?: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const credentialInputId = useId();
   const platform = usePlatform();
-  const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const logContainerRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowLatestLogRef = useRef(true);
   const latestLogId = logs.at(-1)?.id;
@@ -437,24 +439,6 @@ export function RemoteConnectionConnectingStep({
     }
   }, [logs.length, latestLogId, latestLogTimestamp]);
 
-  const handleOpenFeedback = async () => {
-    // 入口草稿曾显式关闭日志，覆盖表单默认值，导致连接反馈只有正文而没有诊断附件。
-    // 新反馈统一默认开启，用户仍可在表单中取消勾选；正文保留脱敏连接日志。
-    openFeedbackSubmit({
-      title:
-        errorMessage.slice(0, 80) ||
-        intl.formatMessage({ id: "feedback.submit.template.section.remoteConnectFailed" }),
-      type: "bug",
-      module: kind === "ssh" ? "SSH连接失败" : kind === "wsl" ? "WSL连接失败" : "Agent任务执行失败",
-      severity: "P2-中",
-      includeLogs: true,
-      description: buildRemoteConnectionFeedbackDescription(errorMessage, logs, (id, values) =>
-        intl.formatMessage({ id }, values),
-      ),
-      screenshots: [],
-    });
-  };
-
   const installPanel = installConfirmation ? (
     // 安装确认是阶段内的中性信息面板，圆角比所属阶段行低一级。
     <div className="mt-2 flex items-start gap-3 rounded-sm border border-border bg-background px-3.5 py-3 text-ui-sm text-foreground">
@@ -524,7 +508,7 @@ export function RemoteConnectionConnectingStep({
           className={cn("flex items-center gap-2 text-ui-sm font-medium", presentation.foreground)}
         >
           {upgradeLoading ? (
-            <LoaderIcon className="size-4 shrink-0 animate-spin" />
+            <LoaderCircle className="size-4 shrink-0 animate-spin" />
           ) : (
             <AlertTriangleIcon className="size-4 shrink-0" />
           )}
@@ -618,10 +602,12 @@ export function RemoteConnectionConnectingStep({
                   if (errorDetailsRef.current) errorDetailsRef.current.open = true;
                 } else onRetry();
               }}
-              disabled={loading || upgradeLoading}
+              // Bug 原因（ZCT-2117527614209818624）：更新期间这里一直禁用，本机下载卡住时用户无法退出。
+              // 本机阶段由 Host 报告可取消；进入远端阶段后仍禁用。
+              disabled={upgradeLoading ? !updateCancelable : loading}
             >
               {upgradeLoading ? (
-                <LoaderIcon className="size-3.5 animate-spin" aria-hidden="true" />
+                <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
               ) : null}
               {intl.formatMessage({
                 id: presentation.actionMessageId,
@@ -659,7 +645,15 @@ export function RemoteConnectionConnectingStep({
               {intl.formatMessage({ id: "remote.useRemoteDownload" })}
             </Button>
           ) : null}
-          <Button type="button" variant="secondary" size="sm" onClick={onBack}>
+          {/* Bug 原因（ZCT-2116085848489570304）：更新进行中返回配置再连接，会在上传期间对同一设备
+              再发起一次连接，打断更新的展示与原意图。更新期间始终禁用；本机阶段要退出时用「取消连接」。 */}
+          <Button
+            type="button"
+            variant="secondary"
+            size="sm"
+            onClick={onBack}
+            disabled={loading || upgradeLoading}
+          >
             {intl.formatMessage({ id: "remote.backToConnection" })}
           </Button>
           <Button
@@ -667,10 +661,10 @@ export function RemoteConnectionConnectingStep({
             variant="ghost"
             size="sm"
             onClick={() => {
-              void handleOpenFeedback();
+              openIssueReport(platform);
             }}
           >
-            {intl.formatMessage({ id: "remoteConnection.feedback" })}
+            {intl.formatMessage({ id: "chat.error.feedback" })}
           </Button>
         </div>
       </div>
@@ -785,7 +779,7 @@ export function RemoteConnectionConnectingStep({
                   ) : phase.key === waitingPhase ? (
                     <AlertTriangleIcon className="size-3 text-warning" />
                   ) : phase.status === "active" ? (
-                    <LoaderIcon className="size-3 animate-spin" />
+                    <LoaderCircle className="size-3 animate-spin" />
                   ) : phase.status === "failed" ? (
                     <XIcon className="size-3" />
                   ) : (
@@ -868,15 +862,19 @@ export function RemoteConnectionConnectingStep({
                       </p>
                       {forceUpdate.tasks?.length ? (
                         <ul className="space-y-1">
-                          {forceUpdate.tasks.map((task) => (
-                            <li
-                              key={`${task.workspaceIdentity ?? task.workspacePath}:${task.sessionId}`}
-                              className="break-all text-ui-sm"
-                            >
-                              <span>{task.sessionId}</span>
-                              <span className="ml-2 font-mono">{task.workspacePath}</span>
-                            </li>
-                          ))}
+                          {forceUpdate.tasks.map((task) => {
+                            // 清单也包含正在创建或删除的受管 worktree（docs/git/worktree.md §6.4）。
+                            const { key, label, path } = describeSourceServerRunningTask(
+                              task,
+                              (id) => intl.formatMessage({ id }),
+                            );
+                            return (
+                              <li key={key} className="break-all text-ui-sm">
+                                <span>{label}</span>
+                                <span className="ml-2 font-mono">{path}</span>
+                              </li>
+                            );
+                          })}
                         </ul>
                       ) : (
                         <p>
@@ -1037,7 +1035,7 @@ export function RemoteConnectionConnectingStep({
         <Button
           type="button"
           variant="secondary"
-          disabled={upgradeLoading}
+          disabled={upgradeLoading && !updateCancelable}
           onClick={failed ? onClose : cancelled ? onRetry : onCancelConnection}
         >
           {intl.formatMessage({
@@ -1060,27 +1058,3 @@ function formatInstallTarget(target: RemoteTarget): string {
   return target.url;
 }
 
-function buildRemoteConnectionFeedbackDescription(
-  errorMessage: string,
-  logs: RemoteConnectionLogEntry[],
-  formatMessage: (id: string, values?: Record<string, string>) => string,
-) {
-  const logText = logs
-    .slice(-30)
-    .map((entry) => `${entry.timestamp} [${entry.level.toUpperCase()}] ${entry.message}`)
-    .join("\n");
-  return redactFeedbackText(
-    [
-      formatMessage("feedback.submit.template.section.remoteHeading"),
-      "",
-      formatMessage("feedback.submit.template.section.errorSummary"),
-      errorMessage || formatMessage("feedback.submit.template.section.notProvided"),
-      "",
-      formatMessage("feedback.submit.template.section.remoteLog"),
-      logText || formatMessage("feedback.submit.template.section.remoteLogEmpty"),
-      "",
-      formatMessage("feedback.submit.template.section.remoteEnvironment"),
-      formatMessage("feedback.submit.template.section.supplement"),
-    ].join("\n"),
-  );
-}

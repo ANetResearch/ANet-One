@@ -1,24 +1,24 @@
-import { InternalChannels } from "@anet/shared";
+import { InternalChannels } from "@anet-one/shared";
 import type {
   PluginSandboxPlatformPort,
   PluginSandboxPortsEvent,
   PluginSandboxTransportPort,
-} from "@anet/shared/mcp-apps";
+} from "@anet-one/shared/mcp-apps";
 
 /**
  * 桌面 renderer 的插件沙箱平台端口：原生操作委托 preload 命名空间，那条 JSON-RPC 端口从 preload 经
  * window.postMessage transfer 到来（MessagePort 不能过 contextBridge，同 remoteWorkspaceServicePortBridge）。
- * 旧 preload 没有 anetPluginSandbox 时返回 undefined，UI 按"不支持插件 UI"回退。
+ * 旧 preload 没有 anetOnePluginSandbox 时返回 undefined，UI 按"不支持插件 UI"回退。
  */
 export function createDesktopPluginSandboxPlatform(): PluginSandboxPlatformPort | undefined {
-  const bridge = window.anetPluginSandbox;
+  const bridge = window.anetOnePluginSandbox;
   if (!bridge) return undefined;
   return {
     supportsRetainedMove: bridge.supportsRetainedMove,
     ...(bridge.setExecutionActive ? { setExecutionActive: bridge.setExecutionActive } : {}),
     ...(bridge.copyImage
       ? {
-          copyImage: (input: import("@anet/shared/mcp-apps").PluginSandboxCaptureRequest) =>
+          copyImage: (input: import("@anet-one/shared/mcp-apps").PluginSandboxCaptureRequest) =>
             bridge.copyImage!(input),
         }
       : {}),

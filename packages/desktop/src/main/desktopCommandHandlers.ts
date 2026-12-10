@@ -1,28 +1,18 @@
 import { getPluginSandboxHost } from "./pluginSandbox/index.js";
 /* eslint-disable max-lines -- 桌面命令分发需要共享窗口与平台上下文，集中维护更便于一致性 */
-import { readANetStdioTapDevState, setANetStdioTapDevEnabled } from "@anet/services/node";
+import { readANetOneStdioTapDevState, setANetOneStdioTapDevEnabled } from "@anet-one/services/node";
 import {
-  buildANetEndpointUrls,
-  DEFAULT_ANET_ENDPOINT_ORIGIN,
   DesktopCommandIds,
-  REWARDS_PARTITION,
-  TEST_ANET_ENDPOINT_ORIGIN,
-  getCommunityUrlFromConfigs,
-  getFeedbackUrlFromConfig,
-  normalizeANetEndpointOrigin,
+  isEndpointConfigured,
   PlatformChannels,
-  resolveHelpAppConfig,
-  resolveANetEndpointOrigin,
-  ANET_ENV,
-  ANET_PRODUCT_FLAVOR,
+  resolveANetOneProductServices,
+  ANET_ONE_PRODUCT,
+  ANET_ONE_PRODUCT_FLAVOR,
   type AppSettings,
   type DesktopCommandId,
   type Locale,
-} from "@anet/shared";
-import type { MessageBoxOptions } from "electron";
-import { app, BrowserWindow, dialog, session, shell } from "electron";
-import { readFile } from "node:fs/promises";
-import { join } from "node:path";
+} from "@anet-one/shared";
+import { app, BrowserWindow, dialog, shell } from "electron";
 import { showAboutDialog } from "./about.js";
 import { checkForUpdateMenuClick } from "./autoUpdater.js";
 import { resolveCuaOsSupport } from "./cuaOsSupport.js";
@@ -40,10 +30,139 @@ import { exportLogs } from "./exportLogs.js";
 import { openResourceManager } from "./resourceManagerWindow.js";
 
 export const HELP_TOGGLE_DEV_TOOLS_MENU_ID = "help.toggle-dev-tools";
-export const HELP_TOGGLE_ANET_STDIO_TAP_MENU_ID = "help.toggle-anet-stdio-tap";
-const ANET_ENDPOINT_PROMPT_WIDTH = 460;
-const ANET_ENDPOINT_PROMPT_HEIGHT = 210;
-const CODING_PLAN_WEBVIEW_PARTITION = "persist:anet-coding-plan";
+export const HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID = "help.toggle-anet-one-stdio-tap";
+
+let crashRestartRequested = false;
+let crashRecoveryDialogOpen = false;
+
+const CRASH_RECOVERY_MESSAGES: Record<
+  Locale,
+  { message: string; detail: string; restart: string; later: string }
+> = {
+  "zh-CN": {
+    message: "应用界面已崩溃",
+    detail: "可以重启 ANet One 继续使用。所有应用窗口将关闭，未保存的内容可能丢失。",
+    restart: "重启应用",
+    later: "稍后",
+  },
+  "en-US": {
+    message: "The app window has crashed",
+    detail: "Restart ANet One to continue. All app windows will close. Unsaved changes may be lost.",
+    restart: "Restart app",
+    later: "Later",
+  },
+  "ja-JP": {
+    message: "アプリ画面がクラッシュしました",
+    detail:
+      "ANet One を再起動して続行できます。すべてのアプリウィンドウが閉じ、未保存の内容が失われる場合があります。",
+    restart: "アプリを再起動",
+    later: "後で",
+  },
+  "ru-RU": {
+    message: "Окно приложения аварийно завершило работу",
+    detail:
+      "Перезапустите ANet One, чтобы продолжить. Все окна приложения будут закрыты. Несохранённые изменения могут быть потеряны.",
+    restart: "Перезапустить приложение",
+    later: "Позже",
+  },
+  "ko-KR": {
+    message: "앱 화면이 비정상 종료되었습니다",
+    detail:
+      "ANet One를 다시 시작하여 계속할 수 있습니다. 모든 앱 창이 닫히며 저장하지 않은 내용이 손실될 수 있습니다.",
+    restart: "앱 다시 시작",
+    later: "나중에",
+  },
+  "es-ES": {
+    message: "La ventana de la aplicación se ha bloqueado",
+    detail:
+      "Reinicia ANet One para continuar. Se cerrarán todas las ventanas de la aplicación y es posible que se pierdan los cambios no guardados.",
+    restart: "Reiniciar aplicación",
+    later: "Más tarde",
+  },
+  "pt-BR": {
+    message: "A janela do aplicativo travou",
+    detail:
+      "Reinicie o ANet One para continuar. Todas as janelas do aplicativo serão fechadas e alterações não salvas podem ser perdidas.",
+    restart: "Reiniciar aplicativo",
+    later: "Mais tarde",
+  },
+  "id-ID": {
+    message: "Jendela aplikasi mengalami crash",
+    detail:
+      "Mulai ulang ANet One untuk melanjutkan. Semua jendela aplikasi akan ditutup dan perubahan yang belum disimpan mungkin hilang.",
+    restart: "Mulai ulang aplikasi",
+    later: "Nanti",
+  },
+  "hi-IN": {
+    message: "ऐप विंडो क्रैश हो गई है",
+    detail:
+      "जारी रखने के लिए ANet One को रीस्टार्ट करें। सभी ऐप विंडो बंद हो जाएँगी और बिना सहेजे बदलाव खो सकते हैं।",
+    restart: "ऐप रीस्टार्ट करें",
+    later: "बाद में",
+  },
+  "tr-TR": {
+    message: "Uygulama penceresi çöktü",
+    detail:
+      "Devam etmek için ANet One'u yeniden başlatın. Tüm uygulama pencereleri kapanacak ve kaydedilmemiş değişiklikler kaybolabilir.",
+    restart: "Uygulamayı yeniden başlat",
+    later: "Daha sonra",
+  },
+};
+
+export function restartAppAfterCrash(logger: { info: (...args: unknown[]) => void }) {
+  if (crashRestartRequested) return;
+  crashRestartRequested = true;
+  try {
+    logger.info("[crash-recovery] restarting application");
+    // 崩溃后 renderer 或 Host 可能无法完成退出屏障；用户选择紧急重启时直接退出，
+    // 不再走普通 quit 的确认和清理等待，否则重启按钮仍可能卡住。
+    app.relaunch();
+    app.exit(0);
+  } catch (error) {
+    crashRestartRequested = false;
+    throw error;
+  }
+}
+
+export async function showRendererCrashDialog(options: {
+  window: BrowserWindow;
+  locale: Locale;
+  isQuitting: () => boolean;
+  logger: { info: (...args: unknown[]) => void; error: (...args: unknown[]) => void };
+}): Promise<void> {
+  const { window: win, logger } = options;
+  if (crashRecoveryDialogOpen || crashRestartRequested || win.isDestroyed() || options.isQuitting())
+    return;
+  crashRecoveryDialogOpen = true;
+  try {
+    const messages = CRASH_RECOVERY_MESSAGES[options.locale];
+    if (win.isMinimized()) win.restore();
+    win.show();
+    const result = await dialog.showMessageBox(win, {
+      type: "error",
+      title: "ANet One",
+      message: messages.message,
+      detail: messages.detail,
+      buttons: [messages.restart, messages.later],
+      defaultId: 0,
+      cancelId: 1,
+      noLink: true,
+    });
+    // 弹窗等待期间用户可能已关窗、刷新或退出；旧响应不能再重启一个已恢复的实例。
+    if (
+      result.response === 0 &&
+      !win.isDestroyed() &&
+      win.webContents.isCrashed() &&
+      !options.isQuitting()
+    ) {
+      restartAppAfterCrash(logger);
+    }
+  } catch (error) {
+    logger.error("[crash-recovery] recovery dialog failed:", error);
+  } finally {
+    crashRecoveryDialogOpen = false;
+  }
+}
 
 function resolveTargetWindow(senderWindow?: BrowserWindow | null) {
   if (senderWindow && !senderWindow.isDestroyed()) {
@@ -72,16 +191,9 @@ export function updateDesktopZoomLevel(
   return nextLevel;
 }
 
-function showMessageBoxWithOptionalParent(
-  parentWindow: BrowserWindow | null | undefined,
-  options: MessageBoxOptions,
-) {
-  return parentWindow
-    ? dialog.showMessageBox(parentWindow, options)
-    : dialog.showMessageBox(options);
-}
 async function clearAllDataAndRelaunch(options: {
   credentialsDir: string;
+  beforeClearAllData: () => Promise<void>;
   logger: {
     info: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
@@ -101,6 +213,8 @@ async function clearAllDataAndRelaunch(options: {
     return;
   }
 
+  // 旧入口直接 exit 会跳过预装进程收尾；先停掉写入方，再清除 v2，避免退出时晚写。
+  await options.beforeClearAllData();
   await getPluginSandboxHost()?.clearBrowserData();
   const { rm } = await import("node:fs/promises");
   try {
@@ -132,293 +246,26 @@ async function clearAllDataAndRelaunch(options: {
   app.exit(0);
 }
 
-export async function clearCodingPlanWebviewStorage(options: {
-  logger: {
-    info: (...args: unknown[]) => void;
-    warn: (...args: unknown[]) => void;
-  };
-}) {
-  try {
-    // Coding Plan webview 使用独立持久 partition，默认窗口 session.clearStorageData()
-    // 不会覆盖它；退出登录/清理数据时必须显式清除，避免旧账号 token 被下一次官网首屏读到。
-    await session.fromPartition(CODING_PLAN_WEBVIEW_PARTITION).clearStorageData();
-    await session.fromPartition(REWARDS_PARTITION).clearStorageData();
-    options.logger.info("[coding-plan-webview] cleared persistent partition storage");
-  } catch (error) {
-    options.logger.warn(
-      "[coding-plan-webview] failed to clear persistent partition storage:",
-      error,
-    );
-  }
+/** 产品配置的外部反馈表单（feedbackFormUrl）；未配置时为 null，菜单不显示该入口。 */
+export function resolveFeedbackFormUrl(
+  env: Record<string, string | undefined> = process.env,
+): string | null {
+  const { feedbackFormUrl } = resolveANetOneProductServices(env);
+  return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
 }
 
-async function fetchRemoteAppConfig(fetchRemoteConfig?: () => Promise<unknown>): Promise<unknown> {
-  if (!fetchRemoteConfig) throw new Error("Help config reader is unavailable");
-  return fetchRemoteConfig();
+/** 问题上报：产品仓库的 issue 页。 */
+async function reportIssue() {
+  await shell.openExternal(ANET_ONE_PRODUCT.issuesUrl);
 }
 
-export function resolveLocalAppConfigPath(options?: {
-  appPath?: string;
-  isPackaged?: boolean;
-  resourcesPath?: string;
-}): string {
-  const isPackaged = options?.isPackaged ?? app.isPackaged;
-  if (isPackaged) {
-    // app.getAppPath() 在正式包中指向 resources/app.asar，向上两级后会误读
-    // Contents/config。内置配置由 electron-builder 放在 resources/config，必须从 resourcesPath 解析。
-    return join(options?.resourcesPath ?? process.resourcesPath, "config/default.json");
-  }
-  return join(options?.appPath ?? app.getAppPath(), "../../config/default.json");
-}
-
-async function readLocalAppConfig(readLocalConfig?: () => unknown): Promise<unknown> {
-  const localConfigPath = resolveLocalAppConfigPath();
-  return readLocalConfig?.() ?? JSON.parse(await readFile(localConfigPath, "utf-8"));
-}
-
-async function resolveRemoteAppConfigValue(options: {
-  fetchRemoteConfig?: () => Promise<unknown>;
-  readLocalConfig?: () => unknown;
-  resolveFromConfig: (config: unknown) => string | undefined;
-  logPrefix: "feedback" | "community";
-  logger: {
-    warn: (...args: unknown[]) => void;
-  };
-}): Promise<string | undefined> {
-  try {
-    const remoteConfig = await fetchRemoteAppConfig(options.fetchRemoteConfig);
-    const remoteResolvedValue = options.resolveFromConfig(remoteConfig);
-    if (remoteResolvedValue) {
-      return remoteResolvedValue;
-    }
-  } catch (error) {
-    options.logger.warn(`[${options.logPrefix}] failed to fetch remote config:`, error);
-  }
-
-  try {
-    const localConfig = await readLocalAppConfig(options.readLocalConfig);
-    const localResolvedValue = options.resolveFromConfig(localConfig);
-    if (localResolvedValue) {
-      return localResolvedValue;
-    }
-  } catch (error) {
-    options.logger.warn(`[${options.logPrefix}] failed to read local config:`, error);
-  }
-
-  return undefined;
-}
-
-export async function resolveFeedbackUrl(options: {
-  fetchRemoteConfig?: () => Promise<unknown>;
-  readLocalConfig?: () => unknown;
-  logger: {
-    warn: (...args: unknown[]) => void;
-  };
-}): Promise<string | undefined> {
-  return resolveRemoteAppConfigValue({
-    ...options,
-    logPrefix: "feedback",
-    resolveFromConfig: getFeedbackUrlFromConfig,
-  });
-}
-
-export async function resolveCommunityUrl(options: {
-  locale: Locale;
-  fetchRemoteConfig?: () => Promise<unknown>;
-  readLocalConfig?: () => unknown;
-  logger: {
-    warn: (...args: unknown[]) => void;
-  };
-}): Promise<string | undefined> {
-  let remoteConfig: unknown;
-  try {
-    remoteConfig = await fetchRemoteAppConfig(options.fetchRemoteConfig);
-  } catch (error) {
-    options.logger.warn("[community] failed to fetch remote config:", error);
-  }
-
-  let localConfig: unknown;
-  try {
-    localConfig = await readLocalAppConfig(options.readLocalConfig);
-  } catch (error) {
-    options.logger.warn("[community] failed to read local config:", error);
-  }
-
-  return getCommunityUrlFromConfigs(remoteConfig, localConfig, options.locale);
-}
-
-async function openFeedback(
-  logger: { warn: (...args: unknown[]) => void; error: (...args: unknown[]) => void },
-  targetWindow?: BrowserWindow | null,
-  fetchRemoteConfig?: () => Promise<unknown>,
-) {
-  let remoteConfig: unknown;
-  let localConfig: unknown;
-  try {
-    remoteConfig = await fetchRemoteAppConfig(fetchRemoteConfig);
-  } catch (error) {
-    logger.warn("[feedback] failed to fetch remote config:", error);
-  }
-  try {
-    localConfig = await readLocalAppConfig();
-  } catch (error) {
-    logger.warn("[feedback] failed to read local config:", error);
-  }
-  const config = resolveHelpAppConfig(remoteConfig, localConfig);
-  if (!config.feedback_use_external_form) {
-    resolveTargetWindow(targetWindow)?.webContents.send(PlatformChannels.OpenFeedbackDialog);
+async function openFeedbackForm(logger: { warn: (...args: unknown[]) => void }) {
+  const feedbackFormUrl = resolveFeedbackFormUrl();
+  if (!feedbackFormUrl) {
+    logger.warn("[feedback-form] feedbackFormUrl is not configured");
     return;
   }
-  if (config.feedback_url) await shell.openExternal(config.feedback_url);
-}
-
-async function openCommunity(
-  locale: Locale,
-  logger: {
-    warn: (...args: unknown[]) => void;
-    error: (...args: unknown[]) => void;
-  },
-  fetchRemoteConfig?: () => Promise<unknown>,
-) {
-  const communityUrl = await resolveCommunityUrl({ locale, logger, fetchRemoteConfig });
-  if (!communityUrl) {
-    logger.warn("[community] community_urls is missing from both remote and local config");
-    return;
-  }
-  await shell.openExternal(communityUrl);
-}
-
-async function promptCustomANetEndpoint(
-  targetWindow: BrowserWindow | null | undefined,
-  currentValue: string,
-): Promise<string | undefined> {
-  return showANetEndpointPromptWindow({
-    currentValue,
-    parentWindow: targetWindow && !targetWindow.isDestroyed() ? targetWindow : undefined,
-  });
-}
-
-function escapeHtmlAttribute(value: string): string {
-  return value
-    .replace(/&/g, "&amp;")
-    .replace(/"/g, "&quot;")
-    .replace(/</g, "&lt;")
-    .replace(/>/g, "&gt;");
-}
-
-function buildANetEndpointPromptHtml(currentValue: string): string {
-  const value = escapeHtmlAttribute(currentValue);
-  return `<!doctype html>
-<html>
-  <head>
-    <meta charset="utf-8" />
-    <title>ANet Endpoint</title>
-    <style>
-      :root { color-scheme: light dark; }
-      body { margin: 0; padding: 20px; font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
-      label { display: block; margin-bottom: 8px; font-size: 13px; font-weight: 600; }
-      input { box-sizing: border-box; width: 100%; height: 34px; padding: 6px 8px; font: inherit; }
-      .hint { margin-top: 8px; color: #6b7280; font-size: 12px; }
-      .actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 20px; }
-      button { min-width: 78px; height: 30px; font: inherit; }
-    </style>
-  </head>
-  <body>
-    <form id="form">
-      <label for="endpoint">ANet endpoint origin</label>
-      <input id="endpoint" value="${value}" placeholder="https://your-server.example" spellcheck="false" />
-      <div class="hint">Use an http or https origin, for example https://your-server.example.</div>
-      <div class="actions">
-        <button id="cancel" type="button">Cancel</button>
-        <button type="submit">Save</button>
-      </div>
-    </form>
-    <script>
-      const input = document.getElementById("endpoint");
-      const submit = (value) => { document.title = "anet-endpoint-submit:" + encodeURIComponent(value); };
-      document.getElementById("form").addEventListener("submit", (event) => {
-        event.preventDefault();
-        submit(input.value);
-      });
-      document.getElementById("cancel").addEventListener("click", () => {
-        document.title = "anet-endpoint-cancel";
-      });
-      input.focus();
-      input.select();
-    </script>
-  </body>
-</html>`;
-}
-
-function showANetEndpointPromptWindow(options: {
-  currentValue: string;
-  parentWindow?: BrowserWindow;
-}): Promise<string | undefined> {
-  return new Promise((resolve) => {
-    let settled = false;
-    const promptWindow = new BrowserWindow({
-      width: ANET_ENDPOINT_PROMPT_WIDTH,
-      height: ANET_ENDPOINT_PROMPT_HEIGHT,
-      parent: options.parentWindow,
-      modal: Boolean(options.parentWindow),
-      resizable: false,
-      minimizable: false,
-      maximizable: false,
-      title: "ANet Endpoint",
-      webPreferences: {
-        contextIsolation: true,
-        nodeIntegration: false,
-        sandbox: true,
-      },
-    });
-
-    const finish = (value: string | undefined) => {
-      if (settled) {
-        return;
-      }
-      settled = true;
-      resolve(value);
-      if (!promptWindow.isDestroyed()) {
-        promptWindow.close();
-      }
-    };
-
-    promptWindow.on("closed", () => finish(undefined));
-    promptWindow.on("page-title-updated", (event, title) => {
-      if (title === "anet-endpoint-cancel") {
-        event.preventDefault();
-        finish(undefined);
-        return;
-      }
-      if (!title.startsWith("anet-endpoint-submit:")) {
-        return;
-      }
-      event.preventDefault();
-      finish(decodeURIComponent(title.slice("anet-endpoint-submit:".length)));
-    });
-
-    // Electron 菜单命令在主进程触发，调用 renderer 的 window.prompt 可能被禁用或没有焦点，表现为点击无反应。
-    // 这里改为主进程创建受控 modal 输入窗，确保 Custom... 始终有可见交互入口。
-    void promptWindow.loadURL(
-      `data:text/html;charset=utf-8,${encodeURIComponent(
-        buildANetEndpointPromptHtml(options.currentValue),
-      )}`,
-    );
-  });
-}
-
-async function setANetEndpointOverride(options: {
-  value: string | undefined;
-  settingService: { update(patch: { anetEndpointOrigin?: string | undefined }): Promise<void> };
-  onANetEndpointChanged: () => Promise<void> | void;
-  logger: { warn: (...args: unknown[]) => void };
-}) {
-  if (ANET_ENV === "production") {
-    return;
-  }
-  const normalized = options.value ? normalizeANetEndpointOrigin(options.value) : undefined;
-  await options.settingService.update({ anetEndpointOrigin: normalized });
-  await options.onANetEndpointChanged();
+  await shell.openExternal(feedbackFormUrl);
 }
 
 async function persistDesktopZoomLevel(options: {
@@ -435,13 +282,13 @@ async function persistDesktopZoomLevel(options: {
   }
 }
 
-function toggleANetStdioTapDevProxy(options: {
+function toggleANetOneStdioTapDevProxy(options: {
   logger: { info: (...args: unknown[]) => void };
-  updateANetStdioTapDevMenuState: () => void;
+  updateANetOneStdioTapDevMenuState: () => void;
 }) {
-  const current = readANetStdioTapDevState();
-  const next = setANetStdioTapDevEnabled(!current.enabled);
-  options.updateANetStdioTapDevMenuState();
+  const current = readANetOneStdioTapDevState();
+  const next = setANetOneStdioTapDevEnabled(!current.enabled);
+  options.updateANetOneStdioTapDevMenuState();
   options.logger.info("[stdio-tap] dev proxy toggled", {
     enabled: next.enabled,
     visible: next.visible,
@@ -449,52 +296,27 @@ function toggleANetStdioTapDevProxy(options: {
   });
 }
 
-function resolveChangelogUrl(
-  locale: Locale,
-  endpointOrigin = DEFAULT_ANET_ENDPOINT_ORIGIN,
-): string {
-  // 帮助菜单里的外链以前只有固定英文地址，切到中文界面后仍会落到英文 changelog。
-  // 这里统一收口到主进程按当前应用语言分流，避免菜单模板里手写分支后续再出现多处不一致。
-  const origin = buildANetEndpointUrls(endpointOrigin).origin;
-  return locale === "zh-CN" ? `${origin}/cn/changelog` : `${origin}/en/changelog`;
-}
-
-export async function openChangelog(locale: Locale, endpointOrigin = DEFAULT_ANET_ENDPOINT_ORIGIN) {
-  await shell.openExternal(resolveChangelogUrl(locale, endpointOrigin));
-}
-
-async function resolveCurrentANetEndpointOrigin(settingService: {
-  get(): Promise<{ anetEndpointOrigin?: string }>;
-  envBaseOrigin?: string | null;
-}): Promise<string> {
-  const settings = await settingService.get();
-  return resolveANetEndpointOrigin({
-    env: ANET_ENV,
-    envBaseOrigin: settingService.envBaseOrigin,
-    overrideOrigin: settings.anetEndpointOrigin,
-  });
+/** 更新日志：产品配置中的发布页（GitHub Releases），各语言共用。 */
+export async function openChangelog() {
+  await shell.openExternal(ANET_ONE_PRODUCT.releasesUrl);
 }
 
 export async function executeDesktopCommand(options: {
   command: DesktopCommandId;
-  fetchHelpConfig?: () => Promise<unknown>;
   senderWindow?: BrowserWindow | null;
   logger: {
     info: (...args: unknown[]) => void;
     warn: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
   };
-  updateANetStdioTapDevMenuState: () => void;
+  updateANetOneStdioTapDevMenuState: () => void;
   onDesktopZoomChanged?: (zoomLevel: number) => Promise<void> | void;
-  onANetEndpointChanged: () => Promise<void> | void;
   onRelaunchApp: () => Promise<void>;
+  beforeClearAllData: () => Promise<void>;
   settingService: {
-    get(): Promise<Pick<AppSettings, "anetEndpointOrigin" | "desktopZoomLevel">>;
-    update(
-      patch: Partial<Pick<AppSettings, "anetEndpointOrigin" | "desktopZoomLevel">>,
-    ): Promise<void>;
+    get(): Promise<Pick<AppSettings, "desktopZoomLevel">>;
+    update(patch: Partial<Pick<AppSettings, "desktopZoomLevel">>): Promise<void>;
   };
-  anetEndpointEnvBaseOrigin?: string | null;
   credentialsDir: string;
   currentApplicationLocale: Locale;
   /** 远控诊断：向已配对手机拉取日志并导出（窗口 id 为命令来源窗口）。 */
@@ -583,17 +405,11 @@ export async function executeDesktopCommand(options: {
       await showAboutDialog(targetWindow ?? undefined, options.currentApplicationLocale);
       return;
     case DesktopCommandIds.OpenChangelog:
-      await openChangelog(
-        options.currentApplicationLocale,
-        await resolveCurrentANetEndpointOrigin({
-          ...options.settingService,
-          envBaseOrigin: options.anetEndpointEnvBaseOrigin,
-        }),
-      );
+      await openChangelog();
       return;
     case DesktopCommandIds.CheckForUpdates:
       // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。
-      if (ANET_PRODUCT_FLAVOR === "production") {
+      if (ANET_ONE_PRODUCT_FLAVOR === "production") {
         checkForUpdateMenuClick(targetWindow);
       } else {
         options.logger.info("[auto-update] Preview 已禁用手动更新检查");
@@ -602,15 +418,14 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.RelaunchApp:
       await options.onRelaunchApp();
       return;
-    case DesktopCommandIds.OpenFeedback:
-      await openFeedback(options.logger, targetWindow, options.fetchHelpConfig);
+    case DesktopCommandIds.RestartAfterCrash:
+      restartAppAfterCrash(options.logger);
       return;
-    case DesktopCommandIds.OpenCommunity:
-      await openCommunity(
-        options.currentApplicationLocale,
-        options.logger,
-        options.fetchHelpConfig,
-      );
+    case DesktopCommandIds.ReportIssue:
+      await reportIssue();
+      return;
+    case DesktopCommandIds.OpenFeedbackForm:
+      await openFeedbackForm(options.logger);
       return;
     case DesktopCommandIds.ExportLogs:
       await exportLogs();
@@ -624,69 +439,18 @@ export async function executeDesktopCommand(options: {
     case DesktopCommandIds.OpenResourceManager:
       openResourceManager();
       return;
-    case DesktopCommandIds.ToggleANetStdioTapDevProxy:
-      toggleANetStdioTapDevProxy({
+    case DesktopCommandIds.ToggleANetOneStdioTapDevProxy:
+      toggleANetOneStdioTapDevProxy({
         logger: options.logger,
-        updateANetStdioTapDevMenuState: options.updateANetStdioTapDevMenuState,
-      });
-      return;
-    case DesktopCommandIds.SetANetEndpointProduction:
-      await setANetEndpointOverride({
-        value: DEFAULT_ANET_ENDPOINT_ORIGIN,
-        settingService: options.settingService,
-        onANetEndpointChanged: options.onANetEndpointChanged,
-        logger: options.logger,
-      });
-      return;
-    case DesktopCommandIds.SetANetEndpointTest:
-      await setANetEndpointOverride({
-        value: TEST_ANET_ENDPOINT_ORIGIN,
-        settingService: options.settingService,
-        onANetEndpointChanged: options.onANetEndpointChanged,
-        logger: options.logger,
-      });
-      return;
-    case DesktopCommandIds.SetANetEndpointCustom: {
-      const current =
-        (await options.settingService.get()).anetEndpointOrigin ?? DEFAULT_ANET_ENDPOINT_ORIGIN;
-      const value = await promptCustomANetEndpoint(targetWindow, current);
-      if (!value) {
-        return;
-      }
-      try {
-        await setANetEndpointOverride({
-          value,
-          settingService: options.settingService,
-          onANetEndpointChanged: options.onANetEndpointChanged,
-          logger: options.logger,
-        });
-      } catch (error) {
-        await showMessageBoxWithOptionalParent(targetWindow, {
-          type: "error",
-          title: "ANet Endpoint",
-          message: "Endpoint 无效",
-          detail: error instanceof Error ? error.message : String(error),
-        });
-      }
-      return;
-    }
-    case DesktopCommandIds.ResetANetEndpoint:
-      await setANetEndpointOverride({
-        value: undefined,
-        settingService: options.settingService,
-        onANetEndpointChanged: options.onANetEndpointChanged,
-        logger: options.logger,
+        updateANetOneStdioTapDevMenuState: options.updateANetOneStdioTapDevMenuState,
       });
       return;
     case DesktopCommandIds.ClearAllData:
-      await clearCodingPlanWebviewStorage({ logger: options.logger });
       await clearAllDataAndRelaunch({
         credentialsDir: options.credentialsDir,
+        beforeClearAllData: options.beforeClearAllData,
         logger: options.logger,
       });
-      return;
-    case DesktopCommandIds.ClearCodingPlanWebviewStorage:
-      await clearCodingPlanWebviewStorage({ logger: options.logger });
       return;
     case DesktopCommandIds.GetCuaOsSupport:
       return resolveCuaOsSupport();

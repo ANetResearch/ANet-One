@@ -2,15 +2,15 @@ import {
   compareSemverVersions,
   SOURCE_SERVER_LIFECYCLE_CONTROL_MIN_VERSION,
   SOURCE_SERVER_UPDATE_RUNNING_TASKS_ERROR_CODE,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type {
   SourceServerConnectionStateSnapshot,
   SourceServerManagementSnapshot,
   SourceServerRunningTask,
   SourceServerRunningTasksResult,
   SourceServerUpdateTarget,
-} from "@anet/shared";
-import type { ISourceServerManagementService } from "@anet/services";
+} from "@anet-one/shared";
+import type { ISourceServerManagementService } from "@anet-one/services";
 import type { RemoteConnectionStatus } from "@/lib/remoteConnectionPresentation.js";
 import { logger } from "@/logger.js";
 
@@ -148,14 +148,47 @@ export async function getSourceServerForceUpdateDescription(
     formatMessage("settings.source.forceUpdateDescription") +
     "\n\n" +
     (tasks?.length
-      ? formatSourceServerRunningTasks(tasks)
+      ? formatSourceServerRunningTasks(tasks, formatMessage)
       : formatMessage("remote.runningTasksUnavailable"))
   );
 }
 
-/** 运行中任务清单的展示（强制更新与停止 / 重启远端服务共用）：每行 `sessionId — workspacePath`。 */
-export function formatSourceServerRunningTasks(tasks: readonly SourceServerRunningTask[]): string {
-  return tasks.map((task) => `${task.sessionId} — ${task.workspacePath}`).join("\n");
+/**
+ * 运行中清单的一项：会话显示 sessionId 与 workspace 路径；受管 worktree 操作显示操作名与路径
+ * （docs/git/worktree.md §6.4）。强制更新与停止 / 重启远端服务共用。
+ */
+export function describeSourceServerRunningTask(
+  task: SourceServerRunningTask,
+  formatMessage: (id: string) => string,
+): { key: string; label: string; path: string } {
+  if ("kind" in task)
+    return {
+      key: `${task.kind}:${task.path}`,
+      label: formatMessage(
+        task.kind === "worktree-creating"
+          ? "remote.runningTask.worktreeCreating"
+          : "remote.runningTask.worktreeRemoving",
+      ),
+      path: task.path,
+    };
+  return {
+    key: `${task.workspaceIdentity ?? task.workspacePath}:${task.sessionId}`,
+    label: task.sessionId,
+    path: task.workspacePath,
+  };
+}
+
+/** 运行中清单的文本展示：每行 `<sessionId 或操作名> — <路径>`。 */
+export function formatSourceServerRunningTasks(
+  tasks: readonly SourceServerRunningTask[],
+  formatMessage: (id: string) => string,
+): string {
+  return tasks
+    .map((task) => {
+      const { label, path } = describeSourceServerRunningTask(task, formatMessage);
+      return `${label} — ${path}`;
+    })
+    .join("\n");
 }
 
 /**
@@ -183,8 +216,8 @@ export async function readSourceServerRunningTasksForConfirmation(
 
 /**
  * 停止 / 重启远端服务的危险确认说明（RDLC-01），依次为：中断说明；任务清单（不可用时说明设备未提供，
- * 为空时说明没有运行中的任务）；其他电脑上的 ANet 可能重新启动远端服务；仅停止且「启动时自动重连」
- * 开启时，下次打开 ANet 会重新启动远端服务。
+ * 为空时说明没有运行中的任务）；其他电脑上的 ANet One 可能重新启动远端服务；仅停止且「启动时自动重连」
+ * 开启时，下次打开 ANet One 会重新启动远端服务。
  */
 export function getRemoteServiceLifecycleDescription(input: {
   action: "restart" | "stop";
@@ -196,7 +229,7 @@ export function getRemoteServiceLifecycleDescription(input: {
   const taskSection = !runningTasks.available
     ? formatMessage("settings.source.remoteServiceRunningTasksUnavailable")
     : runningTasks.tasks.length > 0
-      ? formatSourceServerRunningTasks(runningTasks.tasks)
+      ? formatSourceServerRunningTasks(runningTasks.tasks, formatMessage)
       : formatMessage("settings.source.remoteServiceNoRunningTasks");
   return [
     formatMessage("settings.source.remoteServiceInterruptionDescription"),

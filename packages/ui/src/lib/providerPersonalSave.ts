@@ -1,4 +1,4 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@anet/services";
+import type { IProviderSettingsService, ProviderSettingsView } from "@anet-one/services";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
 
 /**

@@ -1,6 +1,6 @@
 import { existsSync } from "node:fs";
 import { normalize } from "node:path";
-import type { ANetAgentMcpServer } from "@anet/shared";
+import type { ANetOneAgentMcpServer } from "@anet-one/shared";
 
 function normalizePathForCompare(value: string): string {
   const normalized = normalize(value.trim()).replace(/[\\/]+$/, "");
@@ -8,8 +8,8 @@ function normalizePathForCompare(value: string): string {
 }
 
 function isFilesystemServer(
-  server: ANetAgentMcpServer,
-): server is Extract<ANetAgentMcpServer, { command: string }> {
+  server: ANetOneAgentMcpServer,
+): server is Extract<ANetOneAgentMcpServer, { command: string }> {
   return (
     "command" in server &&
     server.name === "filesystem" &&
@@ -18,9 +18,9 @@ function isFilesystemServer(
 }
 
 export function appendWorkspaceToFilesystemMcpServers(
-  mcpServers: ANetAgentMcpServer[] | undefined,
+  mcpServers: ANetOneAgentMcpServer[] | undefined,
   workspacePath: string,
-): ANetAgentMcpServer[] | undefined {
+): ANetOneAgentMcpServer[] | undefined {
   if (!mcpServers || mcpServers.length === 0) {
     return mcpServers;
   }

@@ -12,7 +12,7 @@ import {
   type StorageRootSpec,
   type StorageRootUsage,
   type StorageVolume,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface StorageScanEntry {
   relativePath: string;

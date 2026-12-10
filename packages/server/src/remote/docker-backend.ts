@@ -1,28 +1,28 @@
 import { spawn, execFile } from "node:child_process";
 import { createReadStream } from "node:fs";
 import { stat } from "node:fs/promises";
-import type { DockerConnectOptions, PublicANetErrorCode } from "@anet/shared";
+import type { DockerConnectOptions, PublicANetOneErrorCode } from "@anet-one/shared";
 import type {
   IRemoteBackend,
   RemoteEnvironment,
   RemoteUploadOptions,
   StdioStream,
-} from "@anet/server/remote/backend.js";
+} from "@anet-one/server/remote/backend.js";
 import {
   createCloseEventController,
   resolveRemoteExitCode,
-} from "@anet/server/remote/closeEvent.js";
+} from "@anet-one/server/remote/closeEvent.js";
 import {
   probeDockerDaemon,
   listDockerContainers,
   resolveDockerCommand,
   type DockerContainerInfo,
-} from "@anet/server/remote/docker-detect.js";
+} from "@anet-one/server/remote/docker-detect.js";
 import {
   normalizeRemoteArch,
   normalizeRemotePlatform,
   resolveRemotePlatform,
-} from "@anet/server/remote/detectEnv.js";
+} from "@anet-one/server/remote/detectEnv.js";
 
 interface ResolvedDockerInfo {
   containerName: string;
@@ -292,7 +292,7 @@ export class DockerBackend implements IRemoteBackend {
               ? `当前系统未检测到可用的 Docker 环境：${detail}`
               : "当前系统未检测到可用的 Docker 环境",
           ),
-          { code: "remote-connection-unknown" satisfies PublicANetErrorCode },
+          { code: "remote-connection-unknown" satisfies PublicANetOneErrorCode },
         );
       });
     }

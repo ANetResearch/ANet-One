@@ -1,11 +1,6 @@
-import { FIXTURE_INDIVIDUAL_PLAN_PROVIDER_ID } from "./fixture-provider-ids.js";
-import { TID_V4_COMPOSER_INPUT } from "@anet/shared/test-ids";
+import { TID_V4_COMPOSER_INPUT } from "@anet-one/shared/test-ids";
 import { getE2EAppDataPaths, setInputValueByTestIdDom } from "./desktop-app.js";
-import {
-  restartIntoWorkspace,
-  seedFamilyConnectionSelection,
-  seedFamilyOAuthCredential,
-} from "./model-provider-restart.js";
+import { restartIntoWorkspace } from "./model-provider-restart.js";
 import { seedPersonalProviderConfig } from "./model-provider-restart-config.js";
 import { skipOccupationOnboardingIfPresent } from "./occupation-onboarding.js";
 import {
@@ -19,13 +14,18 @@ import {
 import {
   readToolSearchRequests,
   toolSearchBlocks,
+  TOOLSEARCH_DEFERRED_TOOL,
   TOOLSEARCH_NOTICE,
   type ToolSearchRecord,
 } from "./toolsearch-provider.js";
 
-export const TOOLSEARCH_PLAN_PROVIDER = FIXTURE_INDIVIDUAL_PLAN_PROVIDER_ID;
+// 两个 Provider 能力相同，只用来验证同一会话跨 Provider 切换；请求都落到同一个 replay 端点。
+export const TOOLSEARCH_PRIMARY_PROVIDER = "toolsearch-anthropic-primary-e2e";
 export const TOOLSEARCH_PLAIN_PROVIDER = "toolsearch-anthropic-e2e";
-export const TOOLSEARCH_MODEL = "model-a";
+export const TOOLSEARCH_MODEL = "Model-5.3";
+// capture proxy 按主机名就地应答（见 wdio.conf.ts 的 ToolSearch responseMocks），请求不会离开本机；
+// 保留域名 .invalid 保证即使绕过代理也不会解析到外部服务。
+export const TOOLSEARCH_PROVIDER_HOST = "toolsearch-provider.e2e.invalid";
 
 export async function setupToolSearchDesktop() {
   // 批量运行可能沿用测试账号；新 profile 的职业引导仍需通过 UI 完成。
@@ -33,16 +33,19 @@ export async function setupToolSearchDesktop() {
   await prepareV4ConversationE2E({ skipProvider: true });
   await restartIntoWorkspace({
     afterElectronProcessExit: async () => {
-      await seedFamilyConnectionSelection({ kind: "individual-coding-plan" });
-      await seedFamilyOAuthCredential();
-      await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
-        id: TOOLSEARCH_PLAIN_PROVIDER,
-        label: "ToolSearch Plain Anthropic",
-        apiFormat: "anthropic-messages",
-        apiKey: "e2e-toolsearch.test-secret",
-        baseURL: "https://model-host.example.test/api/anthropic",
-        models: [{ id: TOOLSEARCH_MODEL }],
-      });
+      for (const [id, label] of [
+        [TOOLSEARCH_PRIMARY_PROVIDER, "ToolSearch Primary Anthropic"],
+        [TOOLSEARCH_PLAIN_PROVIDER, "ToolSearch Plain Anthropic"],
+      ] as const) {
+        await seedPersonalProviderConfig(getE2EAppDataPaths().configFile, {
+          id,
+          label,
+          apiFormat: "anthropic-messages",
+          apiKey: "e2e-toolsearch.test-secret",
+          baseURL: `https://${TOOLSEARCH_PROVIDER_HOST}/api/anthropic`,
+          models: [{ id: TOOLSEARCH_MODEL }],
+        });
+      }
     },
   });
 }
@@ -50,7 +53,7 @@ export async function setupToolSearchDesktop() {
 export async function newToolSearchTask() {
   // 冷恢复按项目目录读取夹具；全局新建的独立 cwd 不属于该 fixture。
   await prepareV4ConversationE2E({ skipProvider: true });
-  await switchV4Model(TOOLSEARCH_PLAN_PROVIDER, TOOLSEARCH_MODEL, "");
+  await switchV4Model(TOOLSEARCH_PRIMARY_PROVIDER, TOOLSEARCH_MODEL, "");
 }
 
 export async function toolSearchTurn(prompt: string): Promise<ToolSearchRecord[]> {
@@ -71,20 +74,11 @@ export async function compactToolSearchTask() {
   await waitForV4Pane((s) => !s.canStop, "compact 未结束", 30_000);
 }
 
-export function expectToolSearchLoaded(record: ToolSearchRecord, name = "TodoWrite") {
-  expect(record.requestJson.tools?.find((tool) => tool.name === name)?.defer_loading).toBe(true);
-  expect(record.requestHeaders["anthropic-beta"]).toContain("advanced-tool-use-2025-11-20");
-}
-
-export function expectToolSearchUnloaded(record: ToolSearchRecord, name = "TodoWrite") {
-  expect(record.requestJson.tools?.some((tool) => tool.name === name)).toBe(false);
-  expect(record.requestJson.tools?.some((tool) => tool.name === "ToolSearch")).toBe(true);
-  expect(JSON.stringify(record.requestJson.messages)).not.toContain(`"tool_name":"${name}"`);
-}
-
 export function expectToolSearchDisabled(record: ToolSearchRecord) {
   expect(record.requestJson.tools?.some((tool) => tool.name === "ToolSearch")).toBe(false);
-  expect(record.requestJson.tools?.some((tool) => tool.name === "TodoWrite")).toBe(true);
+  expect(record.requestJson.tools?.some((tool) => tool.name === TOOLSEARCH_DEFERRED_TOOL)).toBe(
+    true,
+  );
   expect(record.requestJson.tools?.some((tool) => "defer_loading" in tool)).toBe(false);
   expect(record.requestHeaders["anthropic-beta"] ?? "").not.toContain("advanced-tool-use");
   expect(JSON.stringify(record.requestJson.messages)).not.toContain('"type":"tool_reference"');

@@ -7,7 +7,7 @@ import {
   type DataSyncImportResultItem,
   type DataSyncListItem,
   type PluginDataSyncPayload,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { pathExists, updateJsonObjectFile } from "#src/fs/atomicFileUtils.js";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
 import {
@@ -17,8 +17,8 @@ import {
 import { resolvePluginSyncPathWithin } from "#src/plugin-sync/pluginSyncPath.js";
 import {
   createShortHash,
-  getUserAnetConfigPath,
-  getUserAnetPluginRoot,
+  getUserAnetOneConfigPath,
+  getUserAnetOnePluginRoot,
   normalizePluginIdKey,
   readPluginManifestInfo,
   readUserPluginConfigState,
@@ -72,7 +72,7 @@ function inlinePluginKey(manifest: PluginManifestInfo): string {
  */
 async function resolveInlinePlugins(): Promise<Map<string, ResolvedInlinePlugin>> {
   const config = await readUserPluginConfigState();
-  const pluginRoot = getUserAnetPluginRoot();
+  const pluginRoot = getUserAnetOnePluginRoot();
   const result = new Map<string, ResolvedInlinePlugin>();
   for (const rawDir of config.dirs) {
     const configuredPath = resolve(rawDir);
@@ -296,8 +296,8 @@ export function createInlinePluginDataSyncMethods(options: {
     async checkSyncWriteAccess() {
       // 新建要写插件目录和 config.json 的 plugins.dirs。
       return await checkRemoteSyncDirectoriesWriteAccess([
-        getUserAnetPluginRoot(),
-        dirname(getUserAnetConfigPath()),
+        getUserAnetOnePluginRoot(),
+        dirname(getUserAnetOneConfigPath()),
       ]);
     },
 
@@ -373,7 +373,7 @@ export function createInlinePluginDataSyncMethods(options: {
           `plugin sync archive exceeds limit: ${params.payload.archive.byteLength}/${maxItemBytes}`,
         );
       }
-      const targetRoot = getUserAnetPluginRoot();
+      const targetRoot = getUserAnetOnePluginRoot();
       await mkdir(targetRoot, { recursive: true });
       // 临时目录放在插件根内，保证与目标同盘，rename 是原子替换。插件只按 plugins.dirs 发现，点目录不会被读到。
       const tempRoot = join(targetRoot, `.sync-tmp-${randomUUID()}`);
@@ -428,7 +428,7 @@ async function registerCreatedPlugins(
   const created = results.filter((result) => result.status === "created" && result.created);
   if (created.length === 0) return;
   try {
-    await updateJsonObjectFile(getUserAnetConfigPath(), (config) => {
+    await updateJsonObjectFile(getUserAnetOneConfigPath(), (config) => {
       const plugins: Record<string, unknown> = isRecord(config.plugins) ? config.plugins : {};
       const dirs = Array.isArray(plugins.dirs)
         ? plugins.dirs.filter((dir): dir is string => typeof dir === "string")

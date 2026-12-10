@@ -9,8 +9,7 @@ import {
   parseConversationSharePathname,
   type ConversationShareErrorKind,
   type ConversationSharePreview,
-  type Locale,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 const SHARE_CODE_PATTERN = /^[A-Za-z0-9._~-]{1,512}$/u;
 
@@ -57,7 +56,7 @@ export function parseConversationShareRoute(pathname: string): string | null {
 }
 
 /** 页面语言由路径前缀决定：/cn/share 中文，裸 /share 英文；非分享路径回退到浏览器语言。 */
-export function resolveConversationShareRouteLocale(pathname: string): Locale {
+export function resolveConversationShareRouteLocale(pathname: string): "zh-CN" | "en-US" {
   const parsed = parseConversationSharePathname(pathname);
   if (parsed) return parsed.locale;
   return /^zh(?:-|$)/iu.test(navigator.language) ? "zh-CN" : "en-US";
@@ -67,7 +66,7 @@ export function buildShareImportDeepLink(shareCode: string): string {
   if (!isSafeConversationShareCode(shareCode)) {
     throw new TypeError("Invalid conversation share code");
   }
-  return `anet://share/import?code=${encodeURIComponent(shareCode)}`;
+  return `anet-one://share/import?code=${encodeURIComponent(shareCode)}`;
 }
 
 export interface ConversationSharePreviewClientOptions {
@@ -108,7 +107,8 @@ export class ConversationSharePreviewClient {
     this.diagnostics = options.diagnostics ?? DEFAULT_DIAGNOSTICS;
   }
 
-  async getPreview(shareCode: string, accessToken?: string): Promise<ConversationSharePreview> {
+  /** 不发送任何凭据：分享服务的鉴权方案不在本分发范围内。 */
+  async getPreview(shareCode: string): Promise<ConversationSharePreview> {
     if (!isSafeConversationShareCode(shareCode)) {
       throw new ConversationSharePreviewClientError({
         kind: "invalid_contract",
@@ -116,22 +116,17 @@ export class ConversationSharePreviewClient {
       });
     }
 
-    const headers = accessToken?.trim()
-      ? { Authorization: `Bearer ${accessToken.trim()}` }
-      : undefined;
-    const authenticated = headers !== undefined;
     const requestTarget = `${this.baseUrl}/shares/<redacted>/preview`;
     this.diagnostics.info("preview_request_started", {
       requestTarget,
       pageOrigin: globalThis.location?.origin ?? "unavailable",
-      authenticated,
       shareCodeLength: shareCode.length,
     });
     let response: Response;
     try {
       response = await this.fetchImpl(
         `${this.baseUrl}/shares/${encodeURIComponent(shareCode)}/preview`,
-        { method: "GET", ...(headers ? { headers } : {}) },
+        { method: "GET" },
       );
     } catch (error) {
       const errorName = error instanceof Error ? error.name : typeof error;
@@ -141,7 +136,6 @@ export class ConversationSharePreviewClient {
         .replaceAll(encodeURIComponent(shareCode), "<redacted>");
       this.diagnostics.warn("preview_request_failed", {
         requestTarget,
-        authenticated,
         errorName,
         errorMessage,
       });
@@ -154,7 +148,6 @@ export class ConversationSharePreviewClient {
 
     this.diagnostics.info("preview_response_received", {
       requestTarget,
-      authenticated,
       status: response.status,
       ok: response.ok,
       redirected: response.redirected,
@@ -238,7 +231,7 @@ export class ConversationSharePreviewClient {
       });
       throw new ConversationSharePreviewClientError({
         kind: "unsupported_schema_version",
-        message: "Conversation share requires a newer ANet version",
+        message: "Conversation share requires a newer ANet One version",
         status: response.status,
         requestId,
       });

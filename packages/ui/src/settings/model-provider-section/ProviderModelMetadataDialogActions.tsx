@@ -1,8 +1,8 @@
-import { Loader2Icon, CircleAlertIcon, CheckCircle2Icon } from "lucide-react";
+import { LoaderCircle, CircleAlertIcon, CheckCircle2Icon } from "lucide-react";
 import type { ReactNode } from "react";
 import { Button } from "@/components/ui/button.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ModelConfigHelp } from "@/settings/model-provider-section/ModelConfigHelp.js";
 
 export function ModelConfigRestoreButton({
@@ -12,7 +12,7 @@ export function ModelConfigRestoreButton({
   disabled: boolean;
   onRestore?: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <Button
       type="button"
@@ -34,7 +34,7 @@ export function ModelConfigDraftFeedback({
   error?: string | null;
   matched?: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   if (!error && !matched) return null;
   const Icon = error ? CircleAlertIcon : CheckCircle2Icon;
   return (
@@ -63,7 +63,7 @@ export function ModelSmartConfigSwitch({
   disabled: boolean;
   onChange: (checked: boolean) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const label = intl.formatMessage({ id: "settings.modelProvider.followRecommendedConfig" });
   return (
     <div
@@ -102,7 +102,7 @@ export function ProviderModelMetadataDialogActions({
           {cancelLabel}
         </Button>
         <Button type="button" variant="default" size="lg" disabled={saving} onClick={onSave}>
-          {saving ? <Loader2Icon className="size-3.5 animate-spin" aria-hidden="true" /> : null}
+          {saving ? <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" /> : null}
           {saveLabel}
         </Button>
       </div>

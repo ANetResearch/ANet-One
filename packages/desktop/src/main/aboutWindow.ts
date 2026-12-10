@@ -29,10 +29,10 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
     <style>
       :root {
         color-scheme: light dark;
-        font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", sans-serif;
-        --startup-page-bg: #f4f4f5;
-        --about-primary: #0a0a0a;
-        --about-primary-foreground: #fafafa;
+        font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+        --startup-page-bg: #f9fafb;
+        --about-primary: #111316;
+        --about-primary-foreground: #ffffff;
         --about-primary-active: color-mix(in oklab, var(--about-primary) 80%, transparent);
       }
 
@@ -94,15 +94,10 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
         display: flex;
         align-items: center;
         justify-content: center;
-        border: 1px solid rgba(255, 255, 255, 0.1);
-        border-radius: 12px;
-        background: linear-gradient(180deg, #000000 0%, #151718 100%);
-        color: #ffffff;
-        box-shadow: 0 10px 13px -3px rgb(0 0 0 / 0.2), 0 4px 5px -3px rgb(0 0 0 / 0.2);
       }
 
       .app-logo {
-        width: 30px;
+        width: 48px;
         height: auto;
         display: block;
       }
@@ -150,9 +145,9 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
 
       @media (prefers-color-scheme: dark) {
         :root {
-          --startup-page-bg: #171717;
-          --about-primary: #fafafa;
-          --about-primary-foreground: #0a0a0a;
+          --startup-page-bg: #0a0b0d;
+          --about-primary: #f9fafb;
+          --about-primary-foreground: #0a0b0d;
           --about-primary-active: color-mix(in oklab, var(--about-primary) 80%, transparent);
         }
 
@@ -173,22 +168,17 @@ export function createCustomAboutDialogHtml(input: CustomAboutDialogHtmlInput): 
           <div class="app-icon" aria-hidden="true">
             <svg
               xmlns="http://www.w3.org/2000/svg"
-              width="118"
-              height="100"
-              fill="none"
-              viewBox="0 0 256 218"
+              viewBox="-0.5 -1.5 1194 1210"
               class="app-logo"
+              aria-hidden="true"
               focusable="false"
             >
-              <path
-                fill="currentColor"
-                d="M134.4 0.130152L116.48 25.6022C113.665 29.5699 109.054 32.0019 104.064 32.0019H6.3999V0C6.3999 0.130149 134.4 0.130152 134.4 0.130152Z"
-              />
-              <path fill="currentColor" d="M256 0.130127L102.401 217.732H0L153.599 0.130127H256Z" />
-              <path
-                fill="currentColor"
-                d="M121.601 217.732L139.65 192.134C142.465 188.166 147.076 185.734 152.067 185.734H249.604V217.736H121.601V217.732Z"
-              />
+              <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="#000000" stroke="#000000" stroke-width="117" stroke-linejoin="round" />
+              <path d="M177 57H1016A119 119 0 0 1 1135 176V912A119 119 0 0 1 1016 1031H874L775 1150L656 1031H177A119 119 0 0 1 58 912V176A119 119 0 0 1 177 57Z" fill="none" stroke="#E93024" stroke-width="37" stroke-linejoin="round" />
+              <g fill="#E93024"><rect x="179" y="205" width="86" height="86" rx="14" /><rect x="467" y="205" width="86" height="86" rx="14" /><rect x="941" y="205" width="86" height="86" rx="14" /><rect x="467" y="418" width="86" height="86" rx="14" /><rect x="768" y="418" width="86" height="86" rx="14" /><rect x="179" y="598" width="86" height="86" rx="14" /></g>
+              <g fill="#FFFFFF"><rect x="768" y="837" width="86" height="86" rx="14" /><rect x="397.5" y="620" width="82" height="82" rx="14" /><rect x="598.5" y="620" width="82" height="82" rx="14" /></g>
+              <path d="M283 248H449M222 309V580M510 309V400M571 461H750M872 461H966A18 18 0 0 0 984 443V309M811 522V819" fill="none" stroke="#FFFFFF" stroke-width="23" />
+              <path d="M357.35 754.95A272 272 0 0 0 720.65 754.95" fill="none" stroke="#FFFFFF" stroke-width="42" stroke-linecap="round" />
             </svg>
           </div>
           <h1 id="about-title" class="title">

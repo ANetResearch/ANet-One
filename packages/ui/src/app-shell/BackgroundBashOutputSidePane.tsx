@@ -1,8 +1,8 @@
 import { memo, useLayoutEffect, useRef } from "react";
-import { ArrowDownIcon, LoaderCircleIcon } from "lucide-react";
+import { ArrowDownIcon, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { ScrollFadeViewport } from "@/components/ui/scroll-fade-viewport.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useBackgroundBashOutput } from "@/hooks/useBackgroundBashOutput.js";
 import { logger } from "@/logger.js";
 import type { BackgroundBashSidePaneTab } from "@/lib/workspaceSidePane.js";
@@ -17,7 +17,7 @@ export const BackgroundBashOutputSidePane = memo(function BackgroundBashOutputSi
   visible: boolean;
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const preview = useBackgroundBashOutput(tab, visible);
   const { latest, display, following } = preview;
   const scroll = useRef<HTMLDivElement>(null);
@@ -54,7 +54,7 @@ export const BackgroundBashOutputSidePane = memo(function BackgroundBashOutputSi
             data-testid="background-bash-running"
             className="flex shrink-0 items-center gap-2"
           >
-            <LoaderCircleIcon className="size-3 animate-spin" />
+            <LoaderCircle className="size-3 animate-spin" />
             {intl.formatMessage({ id: "bashOutput.status.running" })}
           </span>
         ) : null}

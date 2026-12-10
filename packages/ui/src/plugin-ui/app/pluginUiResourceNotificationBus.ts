@@ -1,5 +1,5 @@
-import type { McpAppInstance } from "@anet/shared/mcp-apps";
-import type { PluginUiInstanceDelta } from "@anet/shared/anet-protocol-v4";
+import type { McpAppInstance } from "@anet-one/shared/mcp-apps";
+import type { PluginUiInstanceDelta } from "@anet-one/shared/anet-one-protocol-v4";
 import type { PluginUiResourceNotificationTarget } from "../contract.js";
 import { buildPluginUiSessionKey } from "../contract.js";
 import type { PluginUiHostControllerDeps, PluginUiHostScope } from "./pluginUiHostController.js";

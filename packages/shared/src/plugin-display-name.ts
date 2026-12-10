@@ -1,9 +1,9 @@
-import type { ANetPluginStoreListing } from "./anet-protocol/index.js";
+import type { ANetOnePluginStoreListing } from "./anet-one-protocol/index.js";
 
 const CANONICAL_PLUGIN_NAME_ACRONYMS: Readonly<Record<string, string>> = {
   aws: "AWS",
   mcp: "MCP",
-  anet: "ANet",
+  anetone: "ANet One",
 };
 
 /** listing 的多语言字段先精确匹配，再按语言前缀兜底。 */
@@ -25,6 +25,9 @@ export function resolveLocalizedText(
 }
 
 export function formatCanonicalPluginName(name: string, locale: string): string {
+  // 插件名是英文标识（如 image-search）；土耳其语的大写规则会把 i 变成 İ，显示成「İmage Search」，
+  // 所以 tr-TR 下按英文规则大写首字母。
+  const caseLocale = locale.toLowerCase().startsWith("tr") ? "en-US" : locale;
   return name
     .trim()
     .split(/[-_]+/u)
@@ -32,7 +35,7 @@ export function formatCanonicalPluginName(name: string, locale: string): string 
     .map(
       (part) =>
         CANONICAL_PLUGIN_NAME_ACRONYMS[part.toLowerCase()] ??
-        `${part.charAt(0).toLocaleUpperCase(locale)}${part.slice(1)}`,
+        `${part.charAt(0).toLocaleUpperCase(caseLocale)}${part.slice(1)}`,
     )
     .join(" ");
 }
@@ -42,7 +45,7 @@ export function formatCanonicalPluginName(name: string, locale: string): string 
  * 不按裸 manifest name 猜测官方产品名，避免同名 marketplace 插件互相覆盖。
  */
 export function resolvePluginDisplayName(
-  plugin: { name: string; listing?: ANetPluginStoreListing },
+  plugin: { name: string; listing?: ANetOnePluginStoreListing },
   locale: string,
 ): string {
   return (

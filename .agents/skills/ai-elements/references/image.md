@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/image.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -86,7 +86,10 @@ const ImageDemo = () => {
           {isLoading && <Spinner />}
         </div>
 
-        <PromptInput onSubmit={handleSubmit} className="mt-4 w-full max-w-2xl mx-auto relative">
+        <PromptInput
+          onSubmit={handleSubmit}
+          className="mt-4 w-full max-w-2xl mx-auto relative"
+        >
           <PromptInputTextarea
             value={prompt}
             placeholder="Describe the image you want to generate..."
@@ -143,8 +146,8 @@ export async function POST(req: Request) {
 
 ### `<Image />`
 
-| Prop        | Type                          | Default | Description                                           |
-| ----------- | ----------------------------- | ------- | ----------------------------------------------------- |
-| `alt`       | `string`                      | -       | Alternative text for the image.                       |
-| `className` | `string`                      | -       | Additional CSS classes to apply to the image.         |
-| `...props`  | `Experimental_GeneratedImage` | -       | The image data to display, as returned by the AI SDK. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `alt` | `string` | - | Alternative text for the image. |
+| `className` | `string` | - | Additional CSS classes to apply to the image. |
+| `...props` | `Experimental_GeneratedImage` | - | The image data to display, as returned by the AI SDK. |

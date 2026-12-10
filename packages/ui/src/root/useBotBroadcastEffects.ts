@@ -1,31 +1,37 @@
 import { useEffect } from "react";
-import type { IServiceAccessor } from "@anet/services";
-import type { ANetConfigOption } from "@anet/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import type { ANetOneConfigOption } from "@anet-one/shared";
 import {
   buildTaskContextUsageFromUsageUpdate,
   recordTaskContextUsageUpdate,
-} from "@/lib/anetTaskUsageFallback.js";
-import { normalizeANetUiError } from "@/lib/anetUiError.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+} from "@/lib/anetOneTaskUsageFallback.js";
+import { normalizeANetOneUiError } from "@/lib/anetOneUiError.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import type { useTabStoreApi } from "@/store/TabStoreProvider.js";
 import {
   resolveBotTaskBroadcastRefresh,
   resolveBotTaskBroadcastRuntimeStatus,
 } from "@/root/botsTaskBroadcast.js";
 import { resolveBotTaskStreamBroadcast } from "@/root/botsTaskStreamBroadcast.js";
-import { insertTaskIntoTaskCaches, syncTaskMetaToTaskCaches } from "@/lib/taskListMetaSync.js";
+import {
+  insertTaskIntoTaskCaches,
+  syncTaskMetaToTaskCaches,
+} from "@/lib/taskListMetaSync.js";
 
 export function syncBotTaskConfigOptionsToStore(params: {
-  anetSessionStore: Pick<ReturnType<typeof useANetSessionStore.getState>, "setTaskConfigOptions">;
+  anetOneSessionStore: Pick<
+    ReturnType<typeof useANetOneSessionStore.getState>,
+    "setTaskConfigOptions"
+  >;
   workspacePath: string;
   workspaceIdentity?: string;
   taskId: string;
-  configOptions: ANetConfigOption[];
+  configOptions: ANetOneConfigOption[];
 }) {
   // Bugfix: Bot /mode 不经过 ChatInputToolbar/useTaskStreamEvents。
   // setTaskConfigOptions 会按 activeTaskId 决定是否同步到 workspace configOptions，
   // 当前 mode 再由 configOptions 派生，避免 UI 维护第二份模式状态。
-  params.anetSessionStore.setTaskConfigOptions(
+  params.anetOneSessionStore.setTaskConfigOptions(
     params.workspacePath,
     params.taskId,
     params.configOptions,
@@ -33,7 +39,10 @@ export function syncBotTaskConfigOptionsToStore(params: {
   );
 }
 
-export function shouldRefreshBotTaskList(event: string, hasTaskMeta: boolean): boolean {
+export function shouldRefreshBotTaskList(
+  event: string,
+  hasTaskMeta: boolean,
+): boolean {
   // Bugfix: Bot 新建任务时会随 created 广播携带 task meta，当前实现因此跳过整表刷新。
   // 但如果对应 workspace 的 task query cache 还没建立，增量写入没有落点，侧栏列表就不会主动拉到这个新任务。
   // created 事件频率低，保留一次版本 bump 作为兜底；其它高频事件仍优先走增量缓存更新，避免列表闪烁回归。
@@ -55,7 +64,7 @@ export function shouldMirrorBotTaskStreamToStore(params: {
     return true;
   }
 
-  // Bugfix: 远端 Bot task 的 stream 来自 bot runtime host，不一定会被当前 ChatView 的 ANet Agent stream 订阅收到。
+  // Bugfix: 远端 Bot task 的 stream 来自 bot runtime host，不一定会被当前 ChatView 的 ANet One Agent stream 订阅收到。
   // 之前 active task 直接跳过 bot broadcast，导致消息内容要切换任务重新拉 snapshot 后才显示。
   return Boolean(params.workspaceIdentity?.trim());
 }
@@ -66,10 +75,13 @@ export function useBotBroadcastEffects(
 ) {
   useEffect(() => {
     const disposable = services.broadcastService.onMessage((message) => {
-      const stream = resolveBotTaskStreamBroadcast(message, tabStoreApi.getState().tabs);
+      const stream = resolveBotTaskStreamBroadcast(
+        message,
+        tabStoreApi.getState().tabs,
+      );
       if (stream) {
-        const anetSessionStore = useANetSessionStore.getState();
-        const workspaceState = anetSessionStore.getWorkspaceState(
+        const anetOneSessionStore = useANetOneSessionStore.getState();
+        const workspaceState = anetOneSessionStore.getWorkspaceState(
           stream.workspacePath,
           stream.workspaceIdentity,
         );
@@ -92,7 +104,7 @@ export function useBotBroadcastEffects(
           case "agent_message_chunk":
           case "agent_thought_chunk":
           case "tool_call":
-            anetSessionStore.setTaskRuntimeState(
+            anetOneSessionStore.setTaskRuntimeState(
               stream.workspacePath,
               stream.taskId,
               "streaming",
@@ -101,13 +113,8 @@ export function useBotBroadcastEffects(
             );
             break;
           case "permission_request":
-            anetSessionStore.setTaskPermissionRequest(
-              stream.workspacePath,
-              stream.taskId,
-              event,
-              stream.workspaceIdentity,
-            );
-            anetSessionStore.setTaskRuntimeState(
+            anetOneSessionStore.setTaskPermissionRequest(stream.workspacePath, stream.taskId, event, stream.workspaceIdentity);
+            anetOneSessionStore.setTaskRuntimeState(
               stream.workspacePath,
               stream.taskId,
               "streaming",
@@ -116,28 +123,18 @@ export function useBotBroadcastEffects(
             );
             break;
           case "task_complete":
-            anetSessionStore.setTaskRuntimeState(
+            anetOneSessionStore.setTaskRuntimeState(
               stream.workspacePath,
               stream.taskId,
               "completed",
               undefined,
               stream.workspaceIdentity,
             );
-            anetSessionStore.setTaskPermissionRequest(
-              stream.workspacePath,
-              stream.taskId,
-              null,
-              stream.workspaceIdentity,
-            );
-            anetSessionStore.setTaskError(
-              stream.workspacePath,
-              stream.taskId,
-              null,
-              stream.workspaceIdentity,
-            );
+            anetOneSessionStore.setTaskPermissionRequest(stream.workspacePath, stream.taskId, null, stream.workspaceIdentity);
+            anetOneSessionStore.setTaskError(stream.workspacePath, stream.taskId, null, stream.workspaceIdentity);
             break;
           case "task_error": {
-            const normalizedError = normalizeANetUiError(
+            const normalizedError = normalizeANetOneUiError(
               {
                 message: event.error,
                 detail: event.detail,
@@ -149,32 +146,22 @@ export function useBotBroadcastEffects(
                 taskId: event.taskId,
               },
             );
-            anetSessionStore.setTaskRuntimeState(
+            anetOneSessionStore.setTaskRuntimeState(
               stream.workspacePath,
               stream.taskId,
               "failed",
               normalizedError.message,
               stream.workspaceIdentity,
             );
-            anetSessionStore.setTaskPermissionRequest(
-              stream.workspacePath,
-              stream.taskId,
-              null,
-              stream.workspaceIdentity,
-            );
-            anetSessionStore.setTaskError(
-              stream.workspacePath,
-              stream.taskId,
-              normalizedError,
-              stream.workspaceIdentity,
-            );
+            anetOneSessionStore.setTaskPermissionRequest(stream.workspacePath, stream.taskId, null, stream.workspaceIdentity);
+            anetOneSessionStore.setTaskError(stream.workspacePath, stream.taskId, normalizedError, stream.workspaceIdentity);
             break;
           }
           case "task_warning":
-            anetSessionStore.setTaskError(
+            anetOneSessionStore.setTaskError(
               stream.workspacePath,
               stream.taskId,
-              normalizeANetUiError(
+              normalizeANetOneUiError(
                 {
                   message: event.warning,
                   detail: event.detail,
@@ -191,7 +178,7 @@ export function useBotBroadcastEffects(
             break;
           case "usage_update":
             {
-              const workspaceState = anetSessionStore.getWorkspaceState(
+              const workspaceState = anetOneSessionStore.getWorkspaceState(
                 stream.workspacePath,
                 stream.workspaceIdentity,
               );
@@ -217,13 +204,13 @@ export function useBotBroadcastEffects(
                 size: event.size,
                 used: event.used,
               });
-              anetSessionStore.setTaskContextWindow(
+              anetOneSessionStore.setTaskContextWindow(
                 stream.workspacePath,
                 stream.taskId,
                 event.size,
                 stream.workspaceIdentity,
               );
-              anetSessionStore.setTaskUsage(
+              anetOneSessionStore.setTaskUsage(
                 stream.workspacePath,
                 stream.taskId,
                 nextUsage,
@@ -233,7 +220,7 @@ export function useBotBroadcastEffects(
             break;
           case "session_info_update":
             if (event.apiRetry !== undefined) {
-              anetSessionStore.setTaskApiRetryStatus(
+              anetOneSessionStore.setTaskApiRetryStatus(
                 stream.workspacePath,
                 stream.taskId,
                 event.apiRetry ?? null,
@@ -245,24 +232,27 @@ export function useBotBroadcastEffects(
         return;
       }
 
-      const refresh = resolveBotTaskBroadcastRefresh(message, tabStoreApi.getState().tabs);
+      const refresh = resolveBotTaskBroadcastRefresh(
+        message,
+        tabStoreApi.getState().tabs,
+      );
       if (!refresh) {
         return;
       }
       // Bots 在 host 侧创建/推进 task，不会挂载聊天视图里的 stream 订阅。
       // 因此除了刷新列表，还要同步 task 运行态；否则 sidebar 能看到新 task，却不会显示进行中状态。
-      const anetSessionStore = useANetSessionStore.getState();
-      const workspaceState = anetSessionStore.getWorkspaceState(
+      const anetOneSessionStore = useANetOneSessionStore.getState();
+      const workspaceState = anetOneSessionStore.getWorkspaceState(
         refresh.workspacePath,
         refresh.workspaceIdentity,
       );
       const provider = refresh.task?.provider ?? refresh.provider;
       const shouldSyncVisibleTaskConfig = workspaceState.activeTaskId === refresh.taskId;
       if (provider && shouldSyncVisibleTaskConfig) {
-        // Bugfix: /model、/mode 可以从第三方 Bot 修改当前 task 的真实 ANet Agent 状态。
+        // Bugfix: /model、/mode 可以从第三方 Bot 修改当前 task 的真实 ANet One Agent 状态。
         // 这些操作不经过 ChatInputToolbar，本地 store 以前不会同步 provider/configOptions，
         // 导致 Bot 回复已切换但 UI 下拉仍显示旧状态。
-        anetSessionStore.bindRuntimeProvider(
+        anetOneSessionStore.bindRuntimeProvider(
           refresh.workspacePath,
           provider,
           refresh.workspaceIdentity,
@@ -270,14 +260,14 @@ export function useBotBroadcastEffects(
       }
       if (refresh.configOptions) {
         syncBotTaskConfigOptionsToStore({
-          anetSessionStore,
+          anetOneSessionStore,
           workspacePath: refresh.workspacePath,
           workspaceIdentity: refresh.workspaceIdentity,
           taskId: refresh.taskId,
           configOptions: refresh.configOptions,
         });
       }
-      anetSessionStore.setTaskRuntimeState(
+      anetOneSessionStore.setTaskRuntimeState(
         refresh.workspacePath,
         refresh.taskId,
         resolveBotTaskBroadcastRuntimeStatus(refresh.event),
@@ -308,16 +298,16 @@ export function useBotBroadcastEffects(
       }
       // prompt_sent 不再向 renderer 本地补写 user message——bot 发的
       // prompt 经 v4 命令进入 session 事件日志，订阅该 session 的 conversation 投影
-      // 会自然出现该消息；本地拼装面（anetChatMessages）随旧 ChatView 退役。
+      // 会自然出现该消息；本地拼装面（anetOneChatMessages）随旧 ChatView 退役。
       if (refresh.event === "permission_request" && refresh.permissionRequest) {
-        anetSessionStore.setTaskPermissionRequest(
+        anetOneSessionStore.setTaskPermissionRequest(
           refresh.workspacePath,
           refresh.taskId,
           refresh.permissionRequest,
           refresh.workspaceIdentity,
         );
       } else if (refresh.event === "permission_resolved" && refresh.requestId) {
-        anetSessionStore.removeTaskPermissionRequest(
+        anetOneSessionStore.removeTaskPermissionRequest(
           refresh.workspacePath,
           refresh.taskId,
           refresh.requestId,
@@ -325,24 +315,24 @@ export function useBotBroadcastEffects(
         );
       } else if (refresh.event === "elicitation_request" && refresh.elicitationRequest) {
         // Bugfix: Bot channel 消费 AskUserQuestion 后，下一题只会先到 Bot runtime。
-        // 当前 UI 窗口不一定有同一条 ANet Agent stream 订阅，必须把新的 elicitation_request 显式写回 store。
-        anetSessionStore.setTaskElicitationRequest(
+        // 当前 UI 窗口不一定有同一条 ANet One Agent stream 订阅，必须把新的 elicitation_request 显式写回 store。
+        anetOneSessionStore.setTaskElicitationRequest(
           refresh.workspacePath,
           refresh.taskId,
           refresh.elicitationRequest,
           refresh.workspaceIdentity,
         );
       } else if (refresh.event === "elicitation_resolved" && refresh.requestId) {
-        // Bugfix: Bot 代用户提交 AskUserQuestion 时，当前 UI 窗口不一定能收到 ANet Agent stream 的
+        // Bugfix: Bot 代用户提交 AskUserQuestion 时，当前 UI 窗口不一定能收到 ANet One Agent stream 的
         // elicitation_response。通过 bots:task 明确同步 requestId 出队，避免问答弹窗一直挂着。
-        anetSessionStore.removeTaskElicitationRequest(
+        anetOneSessionStore.removeTaskElicitationRequest(
           refresh.workspacePath,
           refresh.taskId,
           refresh.requestId,
           refresh.workspaceIdentity,
         );
       } else if (refresh.event === "completed" || refresh.event === "error") {
-        anetSessionStore.setTaskPermissionRequest(
+        anetOneSessionStore.setTaskPermissionRequest(
           refresh.workspacePath,
           refresh.taskId,
           null,
@@ -350,7 +340,7 @@ export function useBotBroadcastEffects(
         );
       }
       if (shouldRefreshBotTaskList(refresh.event, Boolean(refresh.task))) {
-        anetSessionStore.bumpTaskListVersion(refresh.workspacePath, refresh.workspaceIdentity);
+        anetOneSessionStore.bumpTaskListVersion(refresh.workspacePath, refresh.workspaceIdentity);
       }
     });
     return () => disposable.dispose();

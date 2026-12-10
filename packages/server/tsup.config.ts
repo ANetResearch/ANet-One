@@ -12,20 +12,20 @@ const { stageThirdPartyNotices } = await import(
 
 // tsup config 可能从不同 cwd 加载，基于配置文件自身目录解析仓库根 package.json。
 const rootPackageJsonPath = resolve(import.meta.dirname, "../../package.json");
-const { version, anetCompatibility } = JSON.parse(readFileSync(rootPackageJsonPath, "utf-8")) as {
+const { version, anetOneCompatibility } = JSON.parse(readFileSync(rootPackageJsonPath, "utf-8")) as {
   version: string;
-  anetCompatibility?: { minCompatibleVersion?: string };
+  anetOneCompatibility?: { minCompatibleVersion?: string };
 };
-const minCompatibleVersion = anetCompatibility?.minCompatibleVersion ?? version;
+const minCompatibleVersion = anetOneCompatibility?.minCompatibleVersion ?? version;
 
-const { environment: anetEnv, content: anetBuiltinProviderConfigJson } =
+const { environment: anetOneEnv, content: anetOneBuiltinProviderConfigJson } =
   await loadBuiltinProviderConfig();
 
 export const SERVER_HTTP_DEFINES = {
-  __ANET_VERSION__: JSON.stringify(version),
-  __ANET_MIN_COMPATIBLE_VERSION__: JSON.stringify(minCompatibleVersion),
-  __ANET_ENV__: JSON.stringify(anetEnv),
-  __ANET_BUILTIN_PROVIDER_CONFIG_JSON__: JSON.stringify(anetBuiltinProviderConfigJson),
+  __ANET_ONE_VERSION__: JSON.stringify(version),
+  __ANET_ONE_MIN_COMPATIBLE_VERSION__: JSON.stringify(minCompatibleVersion),
+  __ANET_ONE_ENV__: JSON.stringify(anetOneEnv),
+  __ANET_ONE_BUILTIN_PROVIDER_CONFIG_JSON__: JSON.stringify(anetOneBuiltinProviderConfigJson),
 };
 
 function createSharedDefines() {
@@ -35,6 +35,7 @@ function createSharedDefines() {
 export const SERVER_HTTP_EXTERNAL_DEPENDENCIES = [
   "ssh2",
   "node-pty",
+  "@napi-rs/keyring",
   "undici",
   "axios",
   "form-data",
@@ -52,9 +53,6 @@ export const SERVER_HTTP_EXTERNAL_DEPENDENCIES = [
   // Bugfix: node-forge（appCaCert 自签 CA 链路）内部动态 require("crypto")，
   // 与 desktop tsup.config 的处理一致，必须外置交给 Node 原生加载。
   "node-forge",
-  // 修复：云内容 ZIP 解包链路（services/cloud-content）引入 CJS 包 yauzl，内联进 ESM bundle 后
-  // entry-http.js 加载即报 Dynamic require of "fs" is not supported；与 desktop 相同，外置交给 Node 原生加载。
-  "yauzl",
 ];
 
 export default defineConfig({
@@ -71,11 +69,11 @@ export default defineConfig({
   target: "node22",
   // workspace 包的 exports 指向 .ts 源码，node 运行时无法直接加载，需要 bundle 进来
   noExternal: [
-    "@anet/shared",
-    "@anet/rpc",
-    "@anet/services",
-    "@anet/services/node",
-    "@anet/client",
+    "@anet-one/shared",
+    "@anet-one/rpc",
+    "@anet-one/services",
+    "@anet-one/services/node",
+    "@anet-one/client",
   ],
   // ssh2 / node-pty 含 .node native addon，不能被 esbuild 处理。
   // undici / axios 这类 CJS 依赖被内联进 ESM bundle 后，运行时会走到

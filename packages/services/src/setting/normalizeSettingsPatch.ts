@@ -1,4 +1,4 @@
-import type { AppSettings } from "@anet/shared";
+import type { AppSettings } from "@anet-one/shared";
 
 export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<AppSettings> {
   const normalizedPatch = { ...patch };
@@ -69,24 +69,13 @@ export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<App
   }
 
   if (
-    "anetEndpointOrigin" in normalizedPatch &&
-    typeof normalizedPatch.anetEndpointOrigin === "string"
+    "anetOneEndpointOrigin" in normalizedPatch &&
+    typeof normalizedPatch.anetOneEndpointOrigin === "string"
   ) {
     // 非生产 endpoint override 需要支持 Reset 清空；RPC/JSON 对 undefined 不稳定时，用空串也能回到默认生产域。
-    const trimmedANetEndpointOrigin = normalizedPatch.anetEndpointOrigin.trim();
-    normalizedPatch.anetEndpointOrigin =
-      trimmedANetEndpointOrigin.length > 0 ? trimmedANetEndpointOrigin : undefined;
-  }
-
-  if (
-    "providerFamilyDomain" in normalizedPatch &&
-    typeof normalizedPatch.providerFamilyDomain === "string"
-  ) {
-    // 退出/解绑当前 provider family 时需要清空运行域。
-    // RPC 传输会吞掉 undefined，这里把空串归一成 undefined，避免旧选择继续影响 registry 过滤。
-    const trimmedProviderFamilyDomain = normalizedPatch.providerFamilyDomain.trim();
-    normalizedPatch.providerFamilyDomain =
-      trimmedProviderFamilyDomain.length > 0 ? normalizedPatch.providerFamilyDomain : undefined;
+    const trimmedANetOneEndpointOrigin = normalizedPatch.anetOneEndpointOrigin.trim();
+    normalizedPatch.anetOneEndpointOrigin =
+      trimmedANetOneEndpointOrigin.length > 0 ? trimmedANetOneEndpointOrigin : undefined;
   }
 
   if (

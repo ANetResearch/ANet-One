@@ -1,7 +1,6 @@
 /* eslint-disable max-lines -- 定时任务编辑整页集中维护 Settings/History 两个 tab、cron builder、项目/模型选择器与运行历史，集中更利于交互一致。 */
-import { useStartPlanRecommendation } from "@/hooks/useStartPlanRecommendation.js";
 import { useCallback, useEffect, useMemo, useRef, useState, type FormEvent } from "react";
-import { completeNewModelSelection } from "@anet/provider";
+import { completeNewModelSelection } from "@anet-one/provider";
 import {
   ArrowLeft,
   ArrowRight,
@@ -16,11 +15,11 @@ import {
   X,
 } from "lucide-react";
 import {
-  ANET_AGENT_PROVIDER,
-  type ANetAutomation,
-  type ANetAutomationRun,
-  type ANetAutomationScheduleRule,
-} from "@anet/shared";
+  ANET_ONE_AGENT_PROVIDER,
+  type ANetOneAutomation,
+  type ANetOneAutomationRun,
+  type ANetOneAutomationScheduleRule,
+} from "@anet-one/shared";
 import {
   testId,
   TID_AUTOMATION_CUSTOM_CONFIRM,
@@ -42,7 +41,7 @@ import {
   TID_AUTOMATION_YEAR_DAY_OPTION,
   TID_AUTOMATION_YEAR_MONTH_OPTION,
   TID_AUTOMATION_YEAR_MONTHDAY,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import {
   AutomationAddScheduleIcon,
   AutomationChevronDownIcon,
@@ -124,14 +123,14 @@ import {
   resolveAutomationEditRequiredFieldErrors,
   type AutomationEditRequiredField,
 } from "@/settings/automationEditValidation.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useConfirmDialog, useYoloModeConfirmation } from "@/hooks/useConfirmDialog.js";
 import { useAutomationProjectOptions } from "@/hooks/useAutomationProjectOptions.js";
 import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
 import { useModelSelectionServiceView } from "@/hooks/useModelSelectionView.js";
 import { resolveModelThoughtOption } from "@/lib/modelThoughtOption.js";
-import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
-import { parseModelPickerValue } from "@/lib/anetSessionProjection.js";
+import { decodeCustomModelValue, encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
+import { parseModelPickerValue } from "@/lib/anetOneSessionProjection.js";
 import { startUserAction } from "@/lib/userActionTelemetry.js";
 import { logger } from "@/logger.js";
 import {
@@ -376,7 +375,7 @@ function MonthDayPicker({
 }: {
   month: number;
   day: number;
-  intl: ReturnType<typeof useANetIntl>["intl"];
+  intl: ReturnType<typeof useANetOneIntl>["intl"];
   onChange: (month: number, day: number) => void;
 }) {
   const [open, setOpen] = useState(false);
@@ -434,7 +433,7 @@ function WeekdayPicker({
   onChange,
 }: {
   weekdays: number[];
-  intl: ReturnType<typeof useANetIntl>["intl"];
+  intl: ReturnType<typeof useANetOneIntl>["intl"];
   onChange: (weekdays: number[]) => void;
 }) {
   const label = WEEKDAY_ORDER.filter((day) => weekdays.includes(day))
@@ -513,7 +512,7 @@ function EndDatePicker({
   value,
 }: {
   disabled: boolean;
-  intl: ReturnType<typeof useANetIntl>["intl"];
+  intl: ReturnType<typeof useANetOneIntl>["intl"];
   min: string;
   onChange: (value: string) => void;
   value: string;
@@ -639,7 +638,7 @@ function CustomRepeatDialog({
 }: {
   builder: CronBuilderState;
   endAt: number | undefined;
-  intl: ReturnType<typeof useANetIntl>["intl"];
+  intl: ReturnType<typeof useANetOneIntl>["intl"];
   onConfirm: (value: {
     interval: number;
     unit: CustomRepeatUnit;
@@ -982,10 +981,10 @@ function CustomRepeatDialog({
                   <span
                     className={cn(
                       "flex size-4 items-center justify-center rounded-full border-[1.33px]",
-                      !ends ? "border-[#4099FF] bg-[#4099FF]" : "border-border",
+                      !ends ? "border-primary bg-primary" : "border-border",
                     )}
                   >
-                    {!ends ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                    {!ends ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
                   </span>
                 </span>
                 {intl.formatMessage({
@@ -1001,10 +1000,10 @@ function CustomRepeatDialog({
                   <span
                     className={cn(
                       "flex size-4 items-center justify-center rounded-full border-[1.33px]",
-                      ends ? "border-[#4099FF] bg-[#4099FF]" : "border-border",
+                      ends ? "border-primary bg-primary" : "border-border",
                     )}
                   >
-                    {ends ? <span className="size-1.5 rounded-full bg-white" /> : null}
+                    {ends ? <span className="size-1.5 rounded-full bg-primary-foreground" /> : null}
                   </span>
                 </span>
                 {intl.formatMessage({
@@ -1067,7 +1066,7 @@ export interface AutomationEditSubmit {
 
 export interface AutomationEditViewProps {
   /** null = 新建；否则编辑。 */
-  editing: ANetAutomation | null;
+  editing: ANetOneAutomation | null;
   /** 新建预填(来自 More ideas 模板)。 */
   initialDraft?: { title: string; cronExpr: string; prompt: string } | null;
   /** 当前列表所在项目,作为新建的默认目标项目。 */
@@ -1078,9 +1077,9 @@ export interface AutomationEditViewProps {
   onSubmit: (params: AutomationEditSubmit) => Promise<boolean>;
   onBack: () => void;
   /** 编辑态:立即运行 / 启停 / 删除。 */
-  onRunNow?: (automation: ANetAutomation) => Promise<void> | void;
-  onToggle?: (automation: ANetAutomation, enabled: boolean) => void;
-  onDelete?: (automation: ANetAutomation) => void;
+  onRunNow?: (automation: ANetOneAutomation) => Promise<void> | void;
+  onToggle?: (automation: ANetOneAutomation, enabled: boolean) => void;
+  onDelete?: (automation: ANetOneAutomation) => void;
   /** History tab 运行历史。 */
   runsEntry?: AutomationRunsEntry;
   onLoadRuns?: () => void;
@@ -1115,7 +1114,7 @@ function defaultBuilder(): CronBuilderState {
 }
 
 function initialBuilder(
-  editing: ANetAutomation | null,
+  editing: ANetOneAutomation | null,
   initialDraft?: { title: string; cronExpr: string; prompt: string } | null,
 ): CronBuilderState {
   if (!editing) {
@@ -1142,7 +1141,7 @@ function initialBuilder(
 
 // ---- 运行历史状态映射(与 AutomationRunsDialog 保持一致) ----
 type RunStatusKind = "running" | "succeeded" | "failed" | "stopped" | "skipped";
-function resolveRunStatus(run: ANetAutomationRun): RunStatusKind {
+function resolveRunStatus(run: ANetOneAutomationRun): RunStatusKind {
   if (run.dispatchStatus === "skipped") return "skipped";
   if (run.dispatchStatus === "failed_to_dispatch") return "failed";
   switch (run.outcome) {
@@ -1180,7 +1179,7 @@ const AUTOMATION_STATUS_DOT_CLASS: Record<AutomationStatusKind, string> = {
 };
 
 function normalizeAutomationScheduleRule(
-  rule: ANetAutomationScheduleRule | null | undefined,
+  rule: ANetOneAutomationScheduleRule | null | undefined,
 ): Record<string, unknown> | null {
   if (!rule) return null;
   return {
@@ -1213,7 +1212,7 @@ export function AutomationEditView({
   onDeleteRun,
   onOpenSession,
 }: AutomationEditViewProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const confirmDialog = useConfirmDialog();
   const [tab, setTab] = useState<AutomationSettingsHistoryTab>("settings");
   const [runsPage, setRunsPage] = useState(1);
@@ -1471,29 +1470,10 @@ export function AutomationEditView({
   const modelSelectGroups = useMemo(() => {
     if (!modelSelectionView) return [];
     return buildAutomationModelSelectGroups({
-      selectedProvider: ANET_AGENT_PROVIDER,
+      selectedProvider: ANET_ONE_AGENT_PROVIDER,
       labels: {
-        apiKeyLabel: intl.formatMessage({ id: "settings.modelProvider.apiKey" }),
         apiKeyBadgeLabel: intl.formatMessage({
           id: "settings.modelProvider.connectionMode.apiKeyBadge",
-        }),
-        codingPlanLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.codingPlan",
-        }),
-        codingPlanBadgeLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.codingPlanBadge",
-        }),
-        startPlanLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.startPlan",
-        }),
-        startPlanBadgeLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.startPlanBadge",
-        }),
-        teamPlanBadgeLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.teamPlanBadge",
-        }),
-        teamPlanFallbackLabel: intl.formatMessage({
-          id: "settings.modelProvider.connectionMode.teamPlan",
         }),
       },
       registrySelectionView: modelSelectionView,
@@ -1641,7 +1621,7 @@ export function AutomationEditView({
     [editing?.automationId, requiredFieldErrors],
   );
 
-  const currentScheduleRule = useMemo<ANetAutomationScheduleRule | undefined>(
+  const currentScheduleRule = useMemo<ANetOneAutomationScheduleRule | undefined>(
     () =>
       builder.frequency === "custom"
         ? {
@@ -1743,7 +1723,6 @@ export function AutomationEditView({
   // 字段才能触发未保存提示，否则仅打开已有任务再返回也会被误判为修改。
   const hasUnsavedChanges = Boolean(editing) && changedFields.length > 0;
 
-  const recommendStartPlan = useStartPlanRecommendation(modelSelectionView);
   const submitAutomation = useCallback(
     async (options: { validationSource: "save" | "run-now"; returnToList?: boolean }) => {
       if (saving) return false;
@@ -1778,11 +1757,6 @@ export function AutomationEditView({
           : null;
       // 只禁用按钮无法覆盖快捷键或异步回调；提交边界也必须拒绝无有效项目的新建。
       if (!target) return false;
-      if (input.modelSelection && (!editing || changedFields.includes("model"))) {
-        const chosen = await recommendStartPlan(input.modelSelection);
-        if (!chosen) return false;
-        input.modelSelection = chosen;
-      }
       const trace = startUserAction({
         featureId: "automation.lifecycle",
         action: editing ? "update" : "create",
@@ -1807,7 +1781,6 @@ export function AutomationEditView({
     [
       buildSubmitInput,
       changedFields,
-      recommendStartPlan,
       canSubmit,
       editing,
       onBack,
@@ -1865,7 +1838,7 @@ export function AutomationEditView({
       return;
     }
 
-    // 定时任务曾单独维护“保存 / 放弃修改”弹窗，与闲时任务的确认弹窗
+    // 定时任务曾单独维护“保存 / 放弃修改”弹窗，与其他确认弹窗的
     // 尺寸和动作持续漂移；统一复用远程 Automation presentation，仅保留“取消 / 丢弃”语义。
     const confirmed = await confirmDialog({
       title: intl.formatMessage({ id: "automations.unsaved.title" }),
@@ -1897,7 +1870,7 @@ export function AutomationEditView({
 
   const handleTabChange = useCallback(
     (nextTab: AutomationSettingsHistoryTab) => {
-      // 新建定时任务曾直接禁用 History trigger，和闲时任务可查看空历史的交互不一致。
+      // 新建定时任务曾直接禁用 History trigger，无法查看空历史。
       logger.debug("[AutomationEditView] 切换设置页签", {
         automationId: editing?.automationId ?? null,
         nextTab,
@@ -2639,7 +2612,7 @@ export function AutomationEditView({
                         "w-fit max-w-56 min-w-0 shrink justify-start gap-1 px-2",
                       )}
                       labelVisibilityClassName="inline-flex min-w-0 truncate text-left"
-                      provider={ANET_AGENT_PROVIDER}
+                      provider={ANET_ONE_AGENT_PROVIDER}
                       restoreFocusSelector={null}
                     />
                   </div>
@@ -2686,7 +2659,7 @@ export function AutomationEditView({
                       <ThoughtLevelCycleControl
                         intl={intl}
                         option={thoughtLevelOption}
-                        provider={ANET_AGENT_PROVIDER}
+                        provider={ANET_ONE_AGENT_PROVIDER}
                         triggerRef={thoughtTriggerRef}
                         indicatorClassName="hidden @xl/composer:block"
                         triggerClassName={cn(
@@ -2725,7 +2698,7 @@ export function AutomationEditView({
                 {runsEntry.error}
               </div>
             ) : runs.length === 0 ? (
-              // 定时任务曾仅渲染透明的 py-10 文本块，缺少与闲时任务一致的空态背景、边框和高度。
+              // 定时任务曾仅渲染透明的 py-10 文本块，缺少统一的空态背景、边框和高度。
               <AutomationHistoryEmptyState>
                 {intl.formatMessage({ id: "automations.runs.empty" })}
               </AutomationHistoryEmptyState>

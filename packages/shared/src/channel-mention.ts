@@ -1,4 +1,4 @@
-import { anetProtocolTraceSchema } from "./anet-protocol/trace.js";
+import { anetOneProtocolTraceSchema } from "./anet-one-protocol/trace.js";
 import { z } from "zod";
 
 export const channelMentionSchema = z
@@ -122,7 +122,7 @@ export function resolveChannelReplyParts(
 
 export const channelReplyHostRequestSchema = channelReplyRequestSchema
   .extend({
-    trace: anetProtocolTraceSchema.optional(),
+    trace: anetOneProtocolTraceSchema.optional(),
     workspacePath: z.string().min(1),
     workspaceIdentity: z.string().optional(),
     remoteSessionId: z.string().optional(),

@@ -5,13 +5,12 @@
  * 本机路径、邮箱、完整 URL 和凭据。这里提供纯函数实现，供 desktop main 的 `beforeReport` 与
  * renderer 侧埋点共用，避免每个埋点各写一份模式。
  *
- * 模式与 CLI 的 `apps/anet-cli/packages/telemetry/src/error-sanitizer.ts` 保持一致；两者位于不同
+ * 模式与 CLI 的 `apps/anet-one-cli/packages/telemetry/src/error-sanitizer.ts` 保持一致；两者位于不同
  * workspace 且不允许互相依赖，扩展任一侧时必须同步另一侧。
  */
 
 import { decodeCustomModelValue } from "./custom-model-value.js";
 import { migrateLegacyModelProviderId } from "./legacy-model-provider-identity.js";
-import { isBuiltinModelProviderId } from "./model-provider-types.js";
 
 /** 单字段默认上限；ARMS 单字段过长会被截断或拒绝，主动截断保证关键头部一定上得去。 */
 export const TELEMETRY_TEXT_MAX_LENGTH = 2_048;
@@ -140,12 +139,10 @@ function redactTelemetryRouteSegment(segment: string): string {
 }
 
 /**
- * telemetry 模型白名单：只有这里的内置稳定模型 ID 允许原样进入遥测。
+ * telemetry 模型白名单：只有这里的内置稳定模型 ID（小写）允许原样进入遥测。
  *
- * 上游以自己的官方模型名单为来源。本分发不内置任何模型名单,白名单为空 ——
- * 所有模型 ID 都按 `custom` 上报,不会把模型名原样带进遥测字段。
- * 这是更保守的一侧:遥测里少一个维度,而不是把用户在用的模型名泄出去。
- * 自建遥测且需要区分自家模型时,在这里列出允许原样上报的 ID(小写)。
+ * 本分发不内置模型目录，模型均来自用户配置的 Provider，因此白名单为空：任何模型 ID 都不会
+ * 原样进入遥测，内置 Provider 下的模型同样按 `custom` 上报。日后内置稳定模型时，把其 ID 加入这里。
  */
 export const TELEMETRY_SAFE_BUILTIN_MODEL_IDS: ReadonlySet<string> = new Set<string>();
 
@@ -157,12 +154,9 @@ export interface TelemetryProviderIdentity {
 }
 
 /**
- * 旧报表身份（`builtin:*` 前缀的历史 ID）是 ANet 自己的固定 ID。
+ * 早期版本的旧报表身份（`builtin:*` 形式）是固定 ID，不是用户命名；旧数据中仍可能出现。
  *
- * 修复原因：V4 supervisor 投影 /report detail 时会用 legacyTelemetryProviderId 把运行时
- * `account:*` 映射成这些旧身份，plan_ttft / perf_ui_* 复用同一份 detail。只认 `account:*`
- * 会让全部内置用户被当成自定义 provider 归一为 `custom`。复用 shared 的单向迁移表判定，
- * 未知的 `builtin:` 前缀仍按自定义处理，不能借前缀混入。
+ * 复用 shared 的单向迁移表判定，未知的 `builtin:` 前缀仍按自定义处理，不能借前缀混入。
  */
 function isLegacyBuiltinTelemetryProviderId(providerId: string): boolean {
   const migrated = migrateLegacyModelProviderId(providerId);
@@ -177,7 +171,7 @@ export function resolveTelemetryProviderScope(
   if (!normalized) {
     return { providerId: "", providerScope: "unknown" };
   }
-  if (isBuiltinModelProviderId(normalized) || isLegacyBuiltinTelemetryProviderId(normalized)) {
+  if (isLegacyBuiltinTelemetryProviderId(normalized)) {
     return { providerId: normalized, providerScope: "builtin" };
   }
   return { providerId: "custom", providerScope: "custom" };

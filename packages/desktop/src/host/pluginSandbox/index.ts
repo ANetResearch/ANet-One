@@ -1,8 +1,8 @@
-import { HostResponseTypes } from "@anet/shared";
+import { HostResponseTypes } from "@anet-one/shared";
 import type {
   PluginSandboxHandle,
   PluginSandboxRegisterRequestPayload,
-} from "@anet/shared/mcp-apps";
+} from "@anet-one/shared/mcp-apps";
 import { randomUUID } from "node:crypto";
 import type { PluginSandboxRegistrationBridge } from "./contract.js";
 

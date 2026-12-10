@@ -1,4 +1,4 @@
-import type { SessionLifecycleSnapshot } from "@anet/shared";
+import type { SessionLifecycleSnapshot } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import type { ConversationTransport } from "@/v4/transport.js";
 

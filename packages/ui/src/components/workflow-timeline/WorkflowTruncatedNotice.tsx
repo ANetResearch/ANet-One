@@ -1,6 +1,6 @@
-import { workflowRunStepCounts, type WorkflowRunState } from "@anet/shared/anet-protocol-v4";
+import { workflowRunStepCounts, type WorkflowRunState } from "@anet-one/shared/anet-one-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 /**
  * 「仅展示 {shown}/{total} 步的详情」（docs/dynamic-workflow/presentation.md「The run card」
@@ -23,7 +23,7 @@ export function WorkflowTruncatedNotice({
   run: WorkflowRunState | undefined;
   testId: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   if (run?.truncated !== true) return null;
   const shown = run.nodes.length;
   const { total } = workflowRunStepCounts(run);

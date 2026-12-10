@@ -1,5 +1,5 @@
-import type { ISubagentsService } from "@anet/services";
-import type { ANetProvider } from "@anet/shared";
+import type { ISubagentsService } from "@anet-one/services";
+import type { ANetOneProvider } from "@anet-one/shared";
 import { getServiceAuthorityId } from "@/store/serviceAuthorityKey.js";
 
 const inFlightAgentLoads = new Map<string, ReturnType<ISubagentsService["list"]>>();
@@ -7,7 +7,7 @@ let latestAgentLoadRequestId = 0;
 
 function getAgentLoadKey(
   workspacePath: string,
-  provider: ANetProvider,
+  provider: ANetOneProvider,
   subagentsService: ISubagentsService,
   workspaceIdentity?: string,
 ): string {
@@ -18,7 +18,7 @@ function getAgentLoadKey(
 
 export function loadAgentsOnce(
   workspacePath: string,
-  provider: ANetProvider,
+  provider: ANetOneProvider,
   subagentsService: ISubagentsService,
   workspaceIdentity?: string,
   options: { bypassCache?: boolean } = {},

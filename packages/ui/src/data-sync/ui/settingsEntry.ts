@@ -1,5 +1,5 @@
 import { useCallback, type ReactNode } from "react";
-import type { RemoteTarget } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 import { isDataSyncEntryRemoteTarget } from "@/data-sync/domain/entry.js";
 import {
   useDataSyncDeviceOnline,

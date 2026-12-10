@@ -1,45 +1,44 @@
+import { createSystemCredentialCipher } from "@anet-one/shared/credential-security";
 import { createHash } from "node:crypto";
 import { readFile } from "node:fs/promises";
-import { join } from "node:path";
 import {
-  MODEL_PROVIDER_FAMILY_SPECS,
-  onModelProviderFamilyRegistryChange,
   providerProvisioningEnvelopeSchema,
+  OAUTH_SESSION_REVISION_KEY,
   type ProviderProvisioningCredentialEntry,
   type ProviderProvisioningEnvelope,
-} from "@anet/shared";
-import type { PersonalProviderConfigRepository, ProviderConfigLayerSnapshot } from "@anet/provider";
-import { decodeProviderConfigFile, encodeProviderConfigFile } from "@anet/provider-node";
-import {
-  createCredentialCipherProvider,
-  type CredentialCipherProvider,
-} from "../credential/providers/credentialCipherProvider.js";
-import type { ISettingService } from "../setting/setting.js";
+} from "@anet-one/shared";
+import type {
+  PersonalProviderConfigRepository,
+  ProviderConfigLayerSnapshot,
+} from "@anet-one/provider";
+import { decodeProviderConfigFile, encodeProviderConfigFile } from "@anet-one/provider-node";
+import { type CredentialCipherProvider } from "../credential/providers/credentialCipherProvider.js";
+import { LINKED_ACCOUNT_CREDENTIAL_KEY } from "../oauth/repo/oauthCredentialRepo.js";
 
-const CREDENTIAL_FILE_NAME = "credentials.json";
 /**
- * 可 Provision 的 OAuth 凭据键:按已注册 family 的 OAuth provider 推导,注册表为空时只有共享键。
- *
- * 就地改写同一个数组,不换实例 —— 它是对外导出的,注册 family 之后换成新数组会让在模块
- * 加载期就持有它的调用方永远按注册前的内容工作。
+ * 旧信封的 OAuth 会话组。键名是早期版本登录写入的凭据 key 与已发布信封格式的一部分，
+ * 必须保持原值。
  */
-const PROVISIONING_OAUTH_CREDENTIAL_KEYS: string[] = [];
+export const PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS = [
+  "oauth:active_provider",
+  "oauth:zai:access_token",
+  "oauth:zai:refresh_token",
+  "oauth:zai:user_info",
+  "oauth:bigmodel:access_token",
+  "oauth:bigmodel:refresh_token",
+  "oauth:bigmodel:user_info",
+  "anetonejwttoken",
+] as const;
 
-export const PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS: readonly string[] =
-  PROVISIONING_OAUTH_CREDENTIAL_KEYS;
-
-onModelProviderFamilyRegistryChange(() => {
-  PROVISIONING_OAUTH_CREDENTIAL_KEYS.length = 0;
-  PROVISIONING_OAUTH_CREDENTIAL_KEYS.push(
-    "oauth:active_provider",
-    ...MODEL_PROVIDER_FAMILY_SPECS.flatMap((spec) =>
-      ["access_token", "refresh_token", "user_info"].map(
-        (name) => `oauth:${spec.oauthProviderId}:${name}`,
-      ),
-    ),
-    "anetjwttoken",
-  );
-});
+/** v3 的 OAuth 会话组；旧信封不允许声明新增字段。 */
+export const PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS = [
+  ...PROVIDER_PROVISIONING_LEGACY_OAUTH_CREDENTIAL_KEYS,
+  OAUTH_SESSION_REVISION_KEY,
+  LINKED_ACCOUNT_CREDENTIAL_KEY,
+  "oauth:zai_cn:access_token",
+  "oauth:zai_cn:refresh_token",
+  "oauth:zai_cn:user_info",
+] as const;
 
 export interface ProviderProvisioningSource {
   read(syncId: string): Promise<ProviderProvisioningEnvelope>;
@@ -47,7 +46,6 @@ export interface ProviderProvisioningSource {
 
 export interface ProviderProvisioningSourceOptions {
   readonly personalRepository: PersonalProviderConfigRepository;
-  readonly settingService: ISettingService;
   readonly credentialFilePath: string;
   readonly personalConfigFilePath: string;
   readonly cipherProvider?: CredentialCipherProvider;
@@ -57,24 +55,23 @@ export interface ProviderProvisioningSourceOptions {
 export function createProviderProvisioningSource(
   options: ProviderProvisioningSourceOptions,
 ): ProviderProvisioningSource {
+  // 同步源会反复读取快照；复用 cipher，避免每次同步都重新申请系统凭据访问。
+  const cipher =
+    options.cipherProvider ??
+    createSystemCredentialCipher({ filePath: options.credentialFilePath });
   return {
     async read(syncId: string): Promise<ProviderProvisioningEnvelope> {
-      const [personal, settings, credentials] = await Promise.all([
+      const [personal, credentials] = await Promise.all([
         readProvisionablePersonalConfig(options.personalRepository, options.personalConfigFilePath),
-        options.settingService.get(),
-        readProvisioningCredentials(options.credentialFilePath, options.cipherProvider),
+        readProvisioningCredentials(options.credentialFilePath, cipher),
       ]);
       // 默认与规则来自同一份持锁读取，不能把两次读取的值拼成不存在的配置版本。
       const personalConfig = encodeProviderConfigFile(personal).config;
-      const accountSettings = {
-        providerFamilyDomain: settings.providerFamilyDomain ?? null,
-        providerFamilyConnectionSelections: settings.providerFamilyConnectionSelections ?? {},
-      };
       return providerProvisioningEnvelopeSchema.parse({
-        schemaVersion: 2,
+        schemaVersion: 3,
         syncId,
         personalConfig,
-        accountSettings,
+        accountSettings: { providerFamilyDomain: null, providerFamilyConnectionSelections: {} },
         credentials,
       });
     },
@@ -121,7 +118,7 @@ export async function readProvisionablePersonalConfig(
 
 async function readProvisioningCredentials(
   credentialFilePath: string,
-  cipherProvider?: CredentialCipherProvider,
+  cipher: CredentialCipherProvider,
 ): Promise<ProviderProvisioningCredentialEntry[]> {
   let raw: string;
   try {
@@ -134,7 +131,6 @@ async function readProvisioningCredentials(
   if (!isRecord(parsed)) {
     throw new Error("Credential Store 必须是 JSON 对象");
   }
-  const cipher = cipherProvider ?? createCredentialCipherProvider();
   const allowedKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const entries: ProviderProvisioningCredentialEntry[] = [];
   // Credential Store 还可能包含不属于 Provisioning allowlist 的历史记录；
@@ -146,7 +142,7 @@ async function readProvisioningCredentials(
     if (typeof encrypted !== "string") {
       throw new Error(`Credential allowlist value must be a string: ${key}`);
     }
-    const value = cipher.decrypt(encrypted);
+    const value = await cipher.decrypt(encrypted);
     if (!value.trim()) continue;
     entries.push({ scope: "oauth-session", key, value });
   }
@@ -164,10 +160,6 @@ function isFileNotFound(error: unknown): boolean {
     "code" in error &&
     (error as { code?: unknown }).code === "ENOENT"
   );
-}
-
-export function resolveCredentialFilePath(appConfigDir: string): string {
-  return join(appConfigDir, CREDENTIAL_FILE_NAME);
 }
 
 /** 只枚举 Provisioning allowlist 的物理 key，供目标端实现 replace-allowlist 删除语义。 */

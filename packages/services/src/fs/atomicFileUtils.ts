@@ -1,4 +1,5 @@
 import { randomUUID } from "node:crypto";
+import { renameSync } from "node:fs";
 import {
   chmod,
   lstat,
@@ -12,7 +13,7 @@ import {
 } from "node:fs/promises";
 import { dirname, basename, join } from "node:path";
 import { setTimeout as sleep } from "node:timers/promises";
-import { acquireFileLock, atomicWritePrivateTextFile } from "@anet/shared/node";
+import { acquireFileLock, atomicWritePrivateTextFile } from "@anet-one/shared/node";
 import { isInjectedFsFaultError, maybeThrowInjectedFsFault } from "./fsFaultInjection.js";
 
 const DEFAULT_RENAME_RETRY_DELAYS_MS = [50, 100, 200, 400, 800, 1600, 3200] as const;
@@ -29,7 +30,10 @@ export interface AtomicWriteTextOptions {
   tempFileStaleMs?: number;
   useFileLock?: boolean;
   beforeRename?: () => void | Promise<void>;
-  runRename?: (renameFile: () => Promise<void>) => Promise<void>;
+  runRename?: (
+    renameFile: () => Promise<void>,
+    renameFileOnceSync: () => void,
+  ) => void | Promise<void>;
 }
 
 export async function withAtomicFileLock<T>(
@@ -180,7 +184,7 @@ export async function atomicWriteText(
   await mkdir(dir, { recursive: true });
   // Windows 上多个窗口/host process 可能同时保存同一个 task JSON，
   // 进程内 writeChains 无法覆盖这种抢写，最终在 rename 替换目标文件时高频 EPERM。
-  // 这里用同目录 lock 文件做 ANet 进程间协作串行化，再保留 rename 重试处理杀软/索引器的短暂占用。
+  // 这里用同目录 lock 文件做 ANet One 进程间协作串行化，再保留 rename 重试处理杀软/索引器的短暂占用。
   const releaseLock =
     options?.useFileLock === false
       ? null
@@ -206,7 +210,15 @@ export async function atomicWriteText(
     // 仍然把真实权限问题原样抛出，避免静默丢失会话快照。
     const renameFile = () => renameWithRetry(tempFile, filePath, options?.renameRetryDelaysMs);
     if (options?.runRename) {
-      await options.runRename(renameFile);
+      let attempted = false;
+      await options.runRename(renameFile, () => {
+        if (attempted) throw new Error("Atomic rename already attempted");
+        attempted = true;
+        maybeThrowInjectedFsFault({ operation: "rename", path: filePath });
+        // 数据目录迁移与同 Host 的 DatabaseSync 写者共用事件循环。这里只同步替换准备好的指针；
+        // 等待异步 rename 会让业务写入在 SQLite 写锁上阻塞，反过来卡住释放锁的回调。
+        renameSync(tempFile, filePath);
+      });
     } else {
       await renameFile();
     }

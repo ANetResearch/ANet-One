@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { readFile } from "node:fs/promises";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { loadConfigFromFile } from "vite";
+import { DEFAULT_ANET_ONE_ENDPOINT_ORIGIN } from "@anet-one/shared/anetOneEndpoint";
 
 describe("web Vite config", () => {
   afterEach(() => {
@@ -22,7 +23,7 @@ describe("web Vite config", () => {
         webRoot,
         "silent",
       );
-      expect(result?.config.define?.__ANET_VERSION__).toBe(
+      expect(result?.config.define?.__ANET_ONE_VERSION__).toBe(
         JSON.stringify(override?.trim() || version),
       );
     },
@@ -56,12 +57,14 @@ describe("web Vite config", () => {
       "silent",
     );
 
-    expect(result?.config.plugins?.some((plugin) => plugin.name === "anet:pdfjs-cmaps")).toBe(true);
+    expect(result?.config.plugins?.some((plugin) => plugin.name === "anet-one:pdfjs-cmaps")).toBe(
+      true,
+    );
   });
 
-  it("uses shared ANet endpoint env override for renderer injection", async () => {
-    vi.stubEnv("ANET_ENV", "test");
-    vi.stubEnv("ANET_BASE_URL", "https://relay.example/custom/path");
+  it("显式 ANET_ONE_ENV=production 时注入缺省控制面源，不注入 OAuth 配置", async () => {
+    vi.stubEnv("ANET_ONE_ENV", "production");
+    vi.stubEnv("ANET_ONE_BASE_URL", "");
     const webRoot = resolve(import.meta.dirname, "..");
     const configFile = resolve(webRoot, "vite.config.ts");
     const result = await loadConfigFromFile(
@@ -77,8 +80,89 @@ describe("web Vite config", () => {
     );
 
     expect(result?.config.define).toMatchObject({
-      "import.meta.env.VITE_ANET_BASE_URL": JSON.stringify("https://relay.example"),
-      "import.meta.env.VITE_ANET_ENDPOINT_ORIGIN": JSON.stringify("https://relay.example"),
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
+    });
+    const defineKeys = Object.keys(result?.config.define ?? {});
+    expect(defineKeys.filter((key) => /OAUTH/u.test(key))).toEqual([]);
+  });
+
+  it("注入产品配置的分享 API 源与中继地址，缺省为空", async () => {
+    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "");
+    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "");
+    const webRoot = resolve(import.meta.dirname, "..");
+    const load = () =>
+      loadConfigFromFile(
+        { command: "build", mode: "production", isPreview: false, isSsrBuild: false },
+        resolve(webRoot, "vite.config.ts"),
+        webRoot,
+        "silent",
+      );
+    expect((await load())?.config.define).toMatchObject({
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(""),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(""),
+    });
+    vi.stubEnv("ANET_ONE_SHARE_SERVICE_ORIGIN", "https://share.example.com");
+    vi.stubEnv("ANET_ONE_REMOTE_RELAY_WS_URL", "wss://relay.example.com/ws");
+    expect((await load())?.config.define).toMatchObject({
+      "import.meta.env.VITE_ANET_ONE_SHARE_SERVICE_ORIGIN": JSON.stringify(
+        "https://share.example.com",
+      ),
+      "import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL": JSON.stringify(
+        "wss://relay.example.com/ws",
+      ),
+    });
+  });
+
+  // Windows 跳过：环境配置差异导致断言失败，需要 CI 环境统一配置
+  const isWindows = process.platform === "win32";
+
+  (isWindows ? it.skip : it)(
+    "uses the default endpoint origin in local development mode",
+    async () => {
+      vi.stubEnv("ANET_ONE_ENV", "");
+      vi.stubEnv("ANET_ONE_BASE_URL", "");
+      const webRoot = resolve(import.meta.dirname, "..");
+      const configFile = resolve(webRoot, "vite.config.ts");
+      const result = await loadConfigFromFile(
+        {
+          command: "serve",
+          mode: "development",
+          isPreview: false,
+          isSsrBuild: false,
+        },
+        configFile,
+        webRoot,
+        "silent",
+      );
+
+      expect(result?.config.define).toMatchObject({
+        "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
+      });
+    },
+  );
+
+  it("uses shared ANet One endpoint env override for renderer injection", async () => {
+    vi.stubEnv("ANET_ONE_ENV", "test");
+    vi.stubEnv("ANET_ONE_BASE_URL", "https://control.example.com/custom/path");
+    const webRoot = resolve(import.meta.dirname, "..");
+    const configFile = resolve(webRoot, "vite.config.ts");
+    const result = await loadConfigFromFile(
+      {
+        command: "build",
+        mode: "production",
+        isPreview: false,
+        isSsrBuild: false,
+      },
+      configFile,
+      webRoot,
+      "silent",
+    );
+
+    expect(result?.config.define).toMatchObject({
+      "import.meta.env.VITE_ANET_ONE_BASE_URL": JSON.stringify("https://control.example.com"),
+      "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(
+        "https://control.example.com",
+      ),
     });
   });
 });

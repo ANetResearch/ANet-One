@@ -1,13 +1,13 @@
-import { ChevronRight, Loader2 } from "lucide-react";
-import { type StorageCategoryId } from "@anet/shared";
+import { ChevronRight, LoaderCircle } from "lucide-react";
+import { type StorageCategoryId } from "@anet-one/shared";
 import {
   TID_RESOURCE_MANAGER_STORAGE_CATEGORY_CLEAN,
   TID_RESOURCE_MANAGER_STORAGE_CATEGORY_ROW,
   TID_RESOURCE_MANAGER_STORAGE_CATEGORY_SIZE,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { formatBytes } from "@/resource-manager/resourceUsageView.js";
 import {
   STORAGE_CATEGORY_ICONS,
@@ -29,7 +29,7 @@ export function StorageCategoryList({
   onOpen: (id: StorageCategoryId) => void;
   onClean: (id: StorageCategoryId) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <div className="overflow-hidden rounded-xl border border-card-border bg-card">
       {categories.map((category) => {
@@ -72,7 +72,9 @@ export function StorageCategoryList({
                 disabled={disabled}
                 onClick={() => onClean(category.id)}
               >
-                {cleaning ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+                {cleaning ? (
+                  <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
+                ) : null}
                 {intl.formatMessage({
                   id: cleaning
                     ? "resourceManager.storage.cleaning"

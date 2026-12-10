@@ -3,8 +3,8 @@ import { createServer, type Socket } from "node:net";
 import { createInterface } from "node:readline";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { ANetProtocolClient } from "../../../services/src/anet-agent/anetProtocolClient.js";
-import { ANetStdioTransport } from "../../../services/src/anet-agent/anetStdioTransport.js";
+import { ANetOneProtocolClient } from "../../../services/src/anet-one-agent/anetOneProtocolClient.js";
+import { ANetOneStdioTransport } from "../../../services/src/anet-one-agent/anetOneStdioTransport.js";
 
 export class Events<T> {
   readonly history: T[] = [];
@@ -32,6 +32,8 @@ export async function startAgent(
   const events = new Events<any>();
   const approvals = new Events<any>();
   const notifications = new Events<any>();
+  const runtimePreferences = new Events<any>();
+  const runtimePreferenceGates = new Map<string, Promise<void>>();
   const sockets = new Map<string, Socket>();
   const socketSources = new Map<Socket, string>();
   const control = createServer((socket) => {
@@ -62,29 +64,41 @@ export async function startAgent(
     cwd: data,
     env: {
       PATH: process.env.PATH,
-      ANET_DATA_BASE_DIR: data,
-      ANET_SESSION_DB: join(data, "session.sqlite"),
-      ANET_STORAGE_DIR: data,
+      SystemRoot: process.env.SystemRoot,
+      COMSPEC: process.env.COMSPEC,
+      TEMP: process.env.TEMP,
+      TMP: process.env.TMP,
+      // 正式回归隔离用户配置，不能读取本机 MCP、认证或把日志写入真实用户目录。
+      HOME: data,
+      USERPROFILE: data,
+      ANET_ONE_LOG_DIR: join(data, "logs"),
+      ANET_ONE_DATA_BASE_DIR: data,
+      ANET_ONE_SESSION_DB: join(data, "session.sqlite"),
+      ANET_ONE_STORAGE_DIR: data,
       LANG: "en_US.UTF-8",
       ...providerEnv,
     },
     stdio: ["pipe", "pipe", "pipe"],
   });
-  const transport = new ANetStdioTransport(child, {
+  const transport = new ANetOneStdioTransport(child, {
     onStderrLine: (line) => process.stderr.write(line + "\n"),
   });
-  const client = new ANetProtocolClient(transport, {
+  const client = new ANetOneProtocolClient(transport, {
     requireStorageStartup: true,
     requestTimeoutMs: 15_000,
   });
   client.onNotification((event) => notifications.emit(event));
   client.onRequest((request) => {
-    if (request.method === "session/requestRuntimePreferences")
-      void client.respond(request.id, {
-        nativeSearchEnhancementsEnabled: false,
-        memoryEnabled: false,
-      });
-    else if (request.method === "interaction/requestPermission") approvals.emit(request);
+    if (request.method === "session/requestRuntimePreferences") {
+      runtimePreferences.emit(request);
+      void (async () => {
+        await runtimePreferenceGates.get((request.params as { sessionId: string }).sessionId);
+        await client.respond(request.id, {
+          nativeSearchEnhancementsEnabled: false,
+          memoryEnabled: false,
+        });
+      })();
+    } else if (request.method === "interaction/requestPermission") approvals.emit(request);
     else
       void client.respondError(request.id, -32601, `Unexpected fixture request: ${request.method}`);
   });
@@ -96,12 +110,27 @@ export async function startAgent(
       undefined,
       method === "mcp/uiCallTool" ? { timeoutMs: 180_000 } : undefined,
     );
+  const mcpServers = (source: string, serverName = "fixture", demo?: { serverScript: string }) => [
+    {
+      name: serverName,
+      command: node,
+      args: demo
+        ? [demo.serverScript]
+        : [join(root, "mcp-server.mjs"), String(port), join(root, "widget.html"), source],
+      env: [],
+      protocolVersion: "legacy",
+      isolation: "session",
+    },
+  ];
   return {
+    mcpServers,
     call,
     client,
     events,
     approvals,
     notifications,
+    runtimePreferences,
+    runtimePreferenceGates,
     respond: (request: any, decision: "allow" | "deny") => client.respond(request.id, { decision }),
     release: (source: string, key: string) =>
       sockets.get(source)!.write(JSON.stringify({ type: "release", key }) + "\n"),
@@ -127,18 +156,7 @@ export async function startAgent(
         mode: "build",
         persistence: "deferred",
         titleGenerationEnabled: false,
-        mcpServers: [
-          {
-            name: serverName,
-            command: node,
-            args: demo
-              ? [demo.serverScript]
-              : [join(root, "mcp-server.mjs"), String(port), join(root, "widget.html"), source],
-            env: [],
-            protocolVersion: "legacy",
-            isolation: "session",
-          },
-        ],
+        mcpServers: mcpServers(source, serverName, demo),
       });
       return {
         workspace,
@@ -170,7 +188,7 @@ export async function startAgent(
         }),
       );
       await writeFile(
-        join(workspacePath, "anet.json"),
+        join(workspacePath, "anet-one.json"),
         JSON.stringify({ plugins: { dirs: [pluginRoot] } }),
       );
       const workspace = { workspacePath, workspaceKey: workspacePath };

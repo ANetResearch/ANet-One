@@ -4,25 +4,26 @@ import {
   desktopMenuMessageIds,
   getDesktopMenuMessage,
   isValidShortcutBinding,
-  ANET_ENV,
-  ANET_PRODUCT_FLAVOR,
+  resolveLocaleFromLanguageTag,
   type DesktopCommandId,
   type Locale,
-} from "@anet/shared";
-import { readANetStdioTapDevState } from "@anet/services/node";
-import { CHECK_FOR_UPDATE_MENU_ID, setAutoUpdaterMenuLocale } from "./autoUpdater.js";
+} from "@anet-one/shared";
+import { readANetOneStdioTapDevState } from "@anet-one/services/node";
+import {
+  CHECK_FOR_UPDATE_MENU_ID,
+  isAutoUpdateAvailable,
+  setAutoUpdaterMenuLocale,
+} from "./autoUpdater.js";
 import {
   DESKTOP_ZOOM_MAX_LEVEL,
   DESKTOP_ZOOM_MIN_LEVEL,
   clampDesktopZoomLevel,
 } from "./desktopZoom.js";
 import {
-  HELP_TOGGLE_ANET_STDIO_TAP_MENU_ID,
+  HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID,
   HELP_TOGGLE_DEV_TOOLS_MENU_ID,
+  resolveFeedbackFormUrl,
 } from "./desktopCommandHandlers.js";
-
-export const HELP_ANET_ENDPOINT_PRODUCTION_MENU_ID = "help.anet-endpoint.production";
-export const HELP_ANET_ENDPOINT_TEST_MENU_ID = "help.anet-endpoint.test";
 
 export function getDesktopMenuLabel(
   locale: Locale,
@@ -35,16 +36,17 @@ export function resolveSystemApplicationLocale(): Locale {
   // macOS 系统语言为中文时，Electron app.getLocale() 仍可能返回 en-US；
   // 优先读取系统首选语言列表，避免 System default 被误解析成英文。
   const systemLocale = app.getPreferredSystemLanguages?.()[0] ?? app.getLocale();
-  return systemLocale.toLowerCase().startsWith("zh") ? "zh-CN" : "en-US";
+  // 「跟随系统」映射与手机 App 一致，规则见 resolveLocaleFromLanguageTag；没有对应界面语言的走 en-US。
+  return resolveLocaleFromLanguageTag(systemLocale);
 }
 
-export function updateANetStdioTapDevMenuState() {
+export function updateANetOneStdioTapDevMenuState() {
   const menu = Menu.getApplicationMenu();
-  const item = menu?.getMenuItemById(HELP_TOGGLE_ANET_STDIO_TAP_MENU_ID);
+  const item = menu?.getMenuItemById(HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID);
   if (!item) {
     return;
   }
-  const state = readANetStdioTapDevState();
+  const state = readANetOneStdioTapDevState();
   item.checked = state.enabled;
   item.visible = state.visible;
 }
@@ -83,7 +85,6 @@ function resolveMenuAccelerator(
 
 function buildApplicationMenuTemplate(options: {
   currentApplicationLocale: Locale;
-  anetEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -97,7 +98,7 @@ function buildApplicationMenuTemplate(options: {
     getDesktopMenuLabel(options.currentApplicationLocale, id);
   const getAppLabel = (id: (typeof desktopMenuMessageIds)[keyof typeof desktopMenuMessageIds]) =>
     getLabel(id).replaceAll("{appName}", app.name);
-  const stdioTapState = readANetStdioTapDevState();
+  const stdioTapState = readANetOneStdioTapDevState();
   const isLocalDevelopmentRuntime = !app.isPackaged;
   const currentZoomLevel = clampDesktopZoomLevel(options.currentZoomLevel ?? 0);
   const canResetZoom = currentZoomLevel !== 0;
@@ -118,8 +119,8 @@ function buildApplicationMenuTemplate(options: {
                 label: getLabel(desktopMenuMessageIds.helpAbout),
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
-              // 更新入口跟随产品身份：Preview 禁用更新器，生产后端的 Preview 也不例外。
-              ...(ANET_PRODUCT_FLAVOR === "production"
+              // 更新入口与更新器同一判断：正式版身份、构建期启用更新且配置了发布源。
+              ...(isAutoUpdateAvailable()
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,
@@ -260,7 +261,7 @@ function buildApplicationMenuTemplate(options: {
                 label: getLabel(desktopMenuMessageIds.helpAbout),
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
-              ...(ANET_PRODUCT_FLAVOR === "production"
+              ...(isAutoUpdateAvailable()
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,
@@ -281,51 +282,12 @@ function buildApplicationMenuTemplate(options: {
         ...(isLocalDevelopmentRuntime && stdioTapState.visible
           ? [
               {
-                id: HELP_TOGGLE_ANET_STDIO_TAP_MENU_ID,
-                label: getLabel(desktopMenuMessageIds.helpToggleANetStdioTap),
+                id: HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID,
+                label: getLabel(desktopMenuMessageIds.helpToggleANetOneStdioTap),
                 type: "checkbox" as const,
                 checked: stdioTapState.enabled,
                 click: () =>
-                  void options.executeDesktopCommand(DesktopCommandIds.ToggleANetStdioTapDevProxy),
-              },
-              { type: "separator" as const },
-            ]
-          : []),
-        ...(ANET_ENV === "test"
-          ? [
-              {
-                label: getLabel(desktopMenuMessageIds.helpANetEndpoint),
-                submenu: [
-                  {
-                    id: HELP_ANET_ENDPOINT_PRODUCTION_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpANetEndpointProduction),
-                    type: "radio" as const,
-                    checked: (options.anetEndpointSelection ?? "production") === "production",
-                    click: () =>
-                      void options.executeDesktopCommand(
-                        DesktopCommandIds.SetANetEndpointProduction,
-                      ),
-                  },
-                  {
-                    id: HELP_ANET_ENDPOINT_TEST_MENU_ID,
-                    label: getLabel(desktopMenuMessageIds.helpANetEndpointTest),
-                    type: "radio" as const,
-                    checked: options.anetEndpointSelection === "test",
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetANetEndpointTest),
-                  },
-                  { type: "separator" as const },
-                  {
-                    label: getLabel(desktopMenuMessageIds.helpANetEndpointCustom),
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.SetANetEndpointCustom),
-                  },
-                  {
-                    label: getLabel(desktopMenuMessageIds.helpANetEndpointReset),
-                    click: () =>
-                      void options.executeDesktopCommand(DesktopCommandIds.ResetANetEndpoint),
-                  },
-                ],
+                  void options.executeDesktopCommand(DesktopCommandIds.ToggleANetOneStdioTapDevProxy),
               },
               { type: "separator" as const },
             ]
@@ -343,9 +305,19 @@ function buildApplicationMenuTemplate(options: {
         },
         { type: "separator" as const },
         {
-          label: getLabel(desktopMenuMessageIds.helpFeedback),
-          click: () => void options.executeDesktopCommand(DesktopCommandIds.OpenFeedback),
+          label: getLabel(desktopMenuMessageIds.helpReportIssue),
+          click: () => void options.executeDesktopCommand(DesktopCommandIds.ReportIssue),
         },
+        // 反馈表单只在产品配置了 feedbackFormUrl 时出现。
+        ...(resolveFeedbackFormUrl()
+          ? [
+              {
+                label: getLabel(desktopMenuMessageIds.helpFeedbackForm),
+                click: () =>
+                  void options.executeDesktopCommand(DesktopCommandIds.OpenFeedbackForm),
+              },
+            ]
+          : []),
         {
           label: getLabel(desktopMenuMessageIds.helpExportLogs),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ExportLogs),
@@ -362,7 +334,6 @@ function buildApplicationMenuTemplate(options: {
 
 export function rebuildApplicationMenu(options: {
   currentApplicationLocale: Locale;
-  anetEndpointSelection?: "production" | "test" | "custom";
   executeDesktopCommand: (
     command: DesktopCommandId,
     senderWindow?: BrowserWindow | null,
@@ -376,7 +347,6 @@ export function rebuildApplicationMenu(options: {
     Menu.buildFromTemplate(
       buildApplicationMenuTemplate({
         currentApplicationLocale: options.currentApplicationLocale,
-        anetEndpointSelection: options.anetEndpointSelection,
         executeDesktopCommand: options.executeDesktopCommand,
         currentZoomLevel: options.currentZoomLevel,
         shortcutBindings: options.shortcutBindings,
@@ -386,6 +356,6 @@ export function rebuildApplicationMenu(options: {
   );
   setAutoUpdaterMenuLocale(options.currentApplicationLocale);
   if (!app.isPackaged) {
-    updateANetStdioTapDevMenuState();
+    updateANetOneStdioTapDevMenuState();
   }
 }

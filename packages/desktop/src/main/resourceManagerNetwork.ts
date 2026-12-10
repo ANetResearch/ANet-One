@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { ipcMain, session, webContents, type BrowserWindow, type UtilityProcess } from "electron";
-import { HostMessageTypes, PlatformChannels, type NetworkCaptureBatch } from "@anet/shared";
-import { createNodeNetworkCapture } from "@anet/shared/node";
+import { HostMessageTypes, PlatformChannels, type NetworkCaptureBatch } from "@anet-one/shared";
+import { createNodeNetworkCapture } from "@anet-one/shared/node";
 import { NetworkCaptureBuffer } from "./networkCaptureBuffer.js";
 import { subscribeBeforeRequest } from "./observeBeforeRequest.js";
 
@@ -36,11 +36,7 @@ export function startResourceManagerNetwork(
   buffer.start(captureId);
   nodeCapture.setCaptureId(captureId);
   // 只订阅 App 拥有的 session；内置浏览器/录屏的独立 session 不进入采集。
-  const sessions = [
-    session.defaultSession,
-    session.fromPartition("persist:anet-coding-plan"),
-    session.fromPartition("persist:anet-rewards"),
-  ];
+  const sessions = [session.defaultSession];
   for (const appSession of sessions) {
     disposers.push(
       subscribeBeforeRequest(

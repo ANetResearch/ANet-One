@@ -2,7 +2,7 @@
 import { randomUUID } from "node:crypto";
 import { readFile, stat } from "node:fs/promises";
 import { hostname } from "node:os";
-import { resolveServerOsUser } from "@anet/shared/node";
+import { resolveServerOsUser } from "@anet-one/shared/node";
 import * as nodePath from "node:path";
 import { basename, extname, resolve } from "node:path";
 import { Hono, type Context } from "hono";
@@ -17,32 +17,32 @@ import {
   ChannelClient,
   LoggingChannelServer,
   type ISocket,
-} from "@anet/rpc";
-import type { TopicResourcePeers } from "@anet/services/node";
-import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@anet/shared";
+} from "@anet-one/rpc";
+import type { TopicResourcePeers } from "@anet-one/services/node";
+import { TOPIC_RESOURCE_RELAY_CHANNEL } from "@anet-one/shared";
 import {
   ServiceCollection,
-  IANetAgentService,
-  createANetAgentConnectionScope,
+  IANetOneAgentService,
+  createANetOneAgentConnectionScope,
   IBotsService,
   IProviderProvisioningTargetService,
-} from "@anet/services";
+} from "@anet-one/services";
 import {
   botProviders,
   formatLogPrefix,
   serverRemoteInfoOutputSchema,
   SERVER_REMOTE_PROTOCOL_VERSION,
-  ANET_RPC_HOST_CAPABILITY_HEADER,
-  ANET_COMPATIBILITY_MANIFEST,
-  ANET_VERSION,
+  ANET_ONE_RPC_HOST_CAPABILITY_HEADER,
+  ANET_ONE_COMPATIBILITY_MANIFEST,
+  ANET_ONE_VERSION,
   type BotProvider,
   type ServerRemoteInfo,
   type ServerRemoteWorkspaceInfo,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   SourceServerWorkspaceIdentityChannelServer,
   type SourceServerWorkspaceIdentityMapper,
-} from "@anet/services/node";
+} from "@anet-one/services/node";
 import { createHostCapabilityStore } from "./hostCapability.js";
 
 function wrapWebSocket(ws: WebSocket): ISocket {
@@ -85,7 +85,7 @@ function wrapWebSocket(ws: WebSocket): ISocket {
 }
 
 const log = (...args: unknown[]) =>
-  console.log(formatLogPrefix("anet-server:http", process.pid), ...args);
+  console.log(formatLogPrefix("anet-one-server:http", process.pid), ...args);
 
 function setupChannelServer(
   ws: WebSocket,
@@ -102,14 +102,14 @@ function setupChannelServer(
   const server = workspaceIdentityMapper
     ? new SourceServerWorkspaceIdentityChannelServer(loggedServer, workspaceIdentityMapper)
     : loggedServer;
-  const agentService = services.getOptional(IANetAgentService);
+  const agentService = services.getOptional(IANetOneAgentService);
   const reverseClient =
     clientMode === "desktop-continuous" && resourcePeers ? new ChannelClient(protocol) : undefined;
   const peer = reverseClient
     ? resourcePeers?.attach(reverseClient.getChannel(TOPIC_RESOURCE_RELAY_CHANNEL))
     : undefined;
   const connectionScope = agentService
-    ? createANetAgentConnectionScope(peer ? peer.wrapAgent(agentService) : agentService, {
+    ? createANetOneAgentConnectionScope(peer ? peer.wrapAgent(agentService) : agentService, {
         connectionId: `server-ws-${randomUUID()}`,
         clientMode,
         role: clientMode === "desktop-continuous" ? "trusted-host-relay" : "terminal-client",
@@ -117,7 +117,7 @@ function setupChannelServer(
     : undefined;
   const overrides = new Map<string, unknown>();
   if (connectionScope) {
-    overrides.set(IANetAgentService.channelName, connectionScope.service);
+    overrides.set(IANetOneAgentService.channelName, connectionScope.service);
   }
   // Provisioning 携带跨 Environment 凭据，只允许 Desktop trusted host 使用；普通 Web
   // remote/replayable 客户端即使知道频道名，也不能获得 target 写入接口。
@@ -162,7 +162,7 @@ function readTrimmedEnv(name: string): string | undefined {
 
 export function resolveHttpServerId(options: HttpServerOptions = {}): string {
   return (
-    options.serverId?.trim() || readTrimmedEnv("ANET_SERVER_ID") || hostname() || "anet-server"
+    options.serverId?.trim() || readTrimmedEnv("ANET_ONE_SERVER_ID") || hostname() || "anet-one-server"
   );
 }
 
@@ -170,7 +170,7 @@ function resolveServerWorkspaces(options: HttpServerOptions): ServerRemoteWorksp
   if (options.workspaces) {
     return options.workspaces;
   }
-  const workspacePath = readTrimmedEnv("ANET_SERVER_WORKSPACE") || process.cwd();
+  const workspacePath = readTrimmedEnv("ANET_ONE_SERVER_WORKSPACE") || process.cwd();
   return [
     {
       path: workspacePath,
@@ -182,14 +182,14 @@ function resolveServerWorkspaces(options: HttpServerOptions): ServerRemoteWorksp
 function createServerInfo(options: HttpServerOptions): ServerRemoteInfo {
   return serverRemoteInfoOutputSchema.parse({
     serverId: resolveHttpServerId(options),
-    ...(options.name?.trim() || readTrimmedEnv("ANET_SERVER_NAME")
-      ? { name: options.name?.trim() || readTrimmedEnv("ANET_SERVER_NAME") }
+    ...(options.name?.trim() || readTrimmedEnv("ANET_ONE_SERVER_NAME")
+      ? { name: options.name?.trim() || readTrimmedEnv("ANET_ONE_SERVER_NAME") }
       : {}),
-    version: ANET_VERSION,
+    version: ANET_ONE_VERSION,
     protocolVersion: SERVER_REMOTE_PROTOCOL_VERSION,
-    authRequired: options.authRequired ?? Boolean(readTrimmedEnv("ANET_SERVER_TOKEN")),
+    authRequired: options.authRequired ?? Boolean(readTrimmedEnv("ANET_ONE_SERVER_TOKEN")),
     workspaces: resolveServerWorkspaces(options),
-    compatibility: ANET_COMPATIBILITY_MANIFEST,
+    compatibility: ANET_ONE_COMPATIBILITY_MANIFEST,
     migration: { failedPathCount: options.migrationFailedPathCount ?? 0 },
     identity: { osUser: resolveServerOsUser(), hostname: hostname() },
     capabilities: {
@@ -202,7 +202,7 @@ function createServerInfo(options: HttpServerOptions): ServerRemoteInfo {
   });
 }
 
-const anetLiteTokenCookieName = "anet_lite_token";
+const anetOneLiteTokenCookieName = "anet_one_lite_token";
 
 const staticMimeTypes: Record<string, string> = {
   ".css": "text/css; charset=utf-8",
@@ -254,11 +254,11 @@ function hasValidLiteToken(c: Context, token: string): boolean {
   if (url.searchParams.get("token") === token) {
     c.header(
       "Set-Cookie",
-      `${anetLiteTokenCookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`,
+      `${anetOneLiteTokenCookieName}=${encodeURIComponent(token)}; Path=/; HttpOnly; SameSite=Lax`,
     );
     return true;
   }
-  return parseCookieHeader(c.req.header("cookie")).get(anetLiteTokenCookieName) === token;
+  return parseCookieHeader(c.req.header("cookie")).get(anetOneLiteTokenCookieName) === token;
 }
 
 function isTokenProtectedPath(pathname: string): boolean {
@@ -394,7 +394,7 @@ export function createHttpServer(
     },
   }));
   app.use("/ws/host", async (c, next) => {
-    const capability = c.req.header(ANET_RPC_HOST_CAPABILITY_HEADER);
+    const capability = c.req.header(ANET_ONE_RPC_HOST_CAPABILITY_HEADER);
     if (!hostCapabilities.consume(capability)) {
       return c.json({ error: "Invalid or expired host capability" }, 401);
     }
@@ -423,7 +423,7 @@ export function createHttpServer(
         rawBody = { payload: rawBodyText };
       }
     }
-    const webhookSecret = c.req.header("x-anet-bot-secret");
+    const webhookSecret = c.req.header("x-anet-one-bot-secret");
     const botId = c.req.param("botId");
     const result = await botsService.handleProviderCallbackResponse(provider, {
       ...(typeof rawBody === "object" && rawBody !== null ? rawBody : { payload: rawBody }),

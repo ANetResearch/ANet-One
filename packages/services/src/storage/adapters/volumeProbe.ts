@@ -4,7 +4,7 @@
  */
 import { stat, statfs } from "node:fs/promises";
 import { dirname } from "node:path";
-import type { StorageVolume } from "@anet/shared";
+import type { StorageVolume } from "@anet-one/shared";
 import type { VolumeProbePort } from "../app/ports.js";
 
 export async function probeStorageVolume(path: string): Promise<StorageVolume | null> {

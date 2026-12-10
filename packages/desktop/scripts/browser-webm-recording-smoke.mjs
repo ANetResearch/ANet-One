@@ -5,8 +5,8 @@ import { join } from "node:path";
 import { pathToFileURL } from "node:url";
 import { createElectronBrowserWebmRecorder } from "../out/main/browserWebmRecorder.js";
 
-const OUTPUT_PATH = process.env.ANET_WEBM_SMOKE_OUTPUT_PATH;
-const CAPTURE_MS = Number(process.env.ANET_WEBM_SMOKE_CAPTURE_MS) || 1_500;
+const OUTPUT_PATH = process.env.ANET_ONE_WEBM_SMOKE_OUTPUT_PATH;
+const CAPTURE_MS = Number(process.env.ANET_ONE_WEBM_SMOKE_CAPTURE_MS) || 1_500;
 
 function htmlDataUrl(html) {
   return `data:text/html;base64,${Buffer.from(html).toString("base64")}`;
@@ -63,10 +63,7 @@ async function validatePlayback(root, outputPath) {
     `<!doctype html><video id="video" src="${pathToFileURL(outputPath).href}" muted></video>`,
     "utf8",
   );
-  const validationWindow = new BrowserWindow({
-    show: false,
-    webPreferences: { backgroundThrottling: false },
-  });
+  const validationWindow = new BrowserWindow({ show: false, webPreferences: { backgroundThrottling: false } });
   try {
     await validationWindow.loadFile(validationHtmlPath);
     return await validationWindow.webContents.executeJavaScript(`(async () => {
@@ -172,7 +169,7 @@ async function run() {
   let exitCode = 0;
   try {
     await app.whenReady();
-    root = await mkdtemp(join(tmpdir(), "anet-browser-webm-smoke-"));
+    root = await mkdtemp(join(tmpdir(), "anet-one-browser-webm-smoke-"));
     const outputPath = OUTPUT_PATH || join(root, "recording.webm");
     hostWindow = new BrowserWindow({
       show: true,
@@ -248,18 +245,14 @@ async function run() {
       );
     }
     if (playback.litPixelRatio < 0.5) {
-      throw new Error(
-        `recorded frames are mostly black: litPixelRatio=${playback.litPixelRatio.toFixed(4)}`,
-      );
+      throw new Error(`recorded frames are mostly black: litPixelRatio=${playback.litPixelRatio.toFixed(4)}`);
     }
     if (playback.sampledFps < 8) {
       throw new Error(
         `decoded frame rate too low: ${playback.sampledFps.toFixed(1)}fps over ${playback.sampledFrames} frames`,
       );
     }
-    console.log(
-      JSON.stringify({ ok: true, path: outputPath, size: info.size, capturedMs, ...playback }),
-    );
+    console.log(JSON.stringify({ ok: true, path: outputPath, size: info.size, capturedMs, ...playback }));
   } catch (error) {
     exitCode = 1;
     await new Promise((resolve) => process.stderr.write(`${error.stack ?? error}\n`, resolve));

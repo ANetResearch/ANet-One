@@ -56,7 +56,7 @@ after(async () => {
   await server?.close();
 });
 
-const artifacts = join(tmpdir(), "anet-model-submenu-width");
+const artifacts = join(tmpdir(), "anet-one-model-submenu-width");
 for (const width of [390, 1200]) {
   for (const theme of ["light", "dark"]) {
     for (const name of ["short", "long", "extreme"]) {
@@ -88,7 +88,7 @@ for (const width of [390, 1200]) {
               element.getAnimations().every((animation) => animation.playState !== "running")
             );
           });
-          const label = menu.locator("span[title]").filter({ hasText: "Zeta" }).last();
+          const label = menu.locator("span[title]").filter({ hasText: "Model" }).last();
           const metrics = await label.evaluate((element) => {
             const menu = element.closest('[data-slot="dropdown-menu-sub-content"]');
             const rect = menu.getBoundingClientRect();

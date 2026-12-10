@@ -1,0 +1,2035 @@
+Subject: Remove marketing touch, cloud content and rewards features
+
+These features polled the vendor marketing endpoint, downloaded
+published content bundles and embedded the vendor rewards website.
+
+Removed:
+- services MarketingTouch and CloudContent services, the marketing
+  asset registry and content bundle cache, with their registrations,
+  channel names, accessor fields, client proxies and shared schemas
+- UI marketing touch provider, banner and dialogs, cloud content
+  dialog, marketing navigation hooks in settings and plugin store,
+  the rewards provider, webview and footer menu item
+- rewards webview preload, tsup entry, partition handling in window
+  chrome, command handlers and the resource manager network capture
+- marketing E2E specs, fixtures and mock server wiring, cloud content
+  mock, marketing coverage scripts and their tests
+- architecture policy entries and 16 unused i18n keys in 10 locales
+
+The sidebar activity slot now renders the global notice surface
+directly.
+
+Files: 42 modified; 61 removed files are listed in remove.txt
+---
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 53ac7cba..7e8b38a2 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -1219,22 +1219,6 @@ modules:
+     layers:
+       adapters: .
+     owner: desktop
+-  # marketing-touch-controller：由 architecture:adopt 登记
+-  - id: marketing-touch-controller
+-    roots:
+-      - packages/ui/src/marketing-touch-contract
+-      - packages/ui/src/components/marketing-touch/marketingTouchController.ts
+-    managed: true
+-    requires:
+-      - services
+-      - shared
+-      - ui
+-    publicEntrypoints:
+-      - packages/ui/src/components/marketing-touch/marketingTouchController.ts
+-      - packages/ui/src/marketing-touch-contract/contract.ts
+-    layers:
+-      app: .
+-    owner: desktop
+   # data-sync-service：数据同步分类服务形状与本机设备同步状态（docs/remote/data-sync.md）
+   - id: data-sync-service
+     roots:
+@@ -2595,16 +2579,11 @@ exceptions:
+   - id: ui-more-locales-existing-edit
+     rule: unmanaged-new-file
+     paths:
+-      - packages/services/src/marketing-touch/marketingTouch.ts
+-      - packages/services/src/marketing-touch/marketingTouchService.ts
+-      - packages/shared/src/marketingTouch.ts
+       - packages/ui/src/app-shell/WorkflowRunHoleParts.tsx
+       - packages/ui/src/app-shell/WorkflowRunProvenance.tsx
+-      - packages/ui/src/components/marketing-touch/MarketingDialogs.tsx
+-      - packages/ui/src/components/marketing-touch/MarketingTouchProvider.tsx
+       - packages/ui/src/components/workflow-timeline/WorkflowSettingsChangeRow.tsx
+       - packages/ui/src/components/workflow-timeline/WorkflowTimelineFills.tsx
+-    reason: 已准入的存量文件只把中英二选一的 locale 类型放宽为全部界面语言（X-Client-Language 带真实界面语言，投放内容仍按中英渲染），会话创建遥测接收 Host 界面语言，时间格式化传入界面语言；owner、签名形态与模块边界不变，接管 marketing-touch/workflow-timeline 目录不在本次范围内。
++    reason: 已准入的存量文件只把中英二选一的 locale 类型放宽为全部界面语言，时间格式化传入界面语言；owner、签名形态与模块边界不变，接管 workflow-timeline 目录不在本次范围内。
+   - id: dwf-held-elsewhere-and-leftovers-existing-edit
+     rule: unmanaged-new-file
+     paths:
+diff --git a/packages/client/src/remoteServiceAccess.ts b/packages/client/src/remoteServiceAccess.ts
+index 07b45013..28fa5243 100644
+--- a/packages/client/src/remoteServiceAccess.ts
++++ b/packages/client/src/remoteServiceAccess.ts
+@@ -39,8 +39,6 @@ import {
+   ICodingPlanSubscriptionService,
+   IClientConfigService,
+   IClientScenesService,
+-  ICloudContentService,
+-  IMarketingTouchService,
+   IOffPeakTaskService,
+   IHighspeedCardService,
+   ISkillsService,
+@@ -121,8 +119,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
+   readonly codingPlanSubscriptionService: ICodingPlanSubscriptionService;
+   readonly clientConfigService: IClientConfigService;
+   readonly clientScenesService: IClientScenesService;
+-  readonly cloudContentService: ICloudContentService;
+-  readonly marketingTouchService: IMarketingTouchService;
+   readonly offPeakTaskService: IOffPeakTaskService;
+   readonly highspeedCardService: IHighspeedCardService;
+   readonly skillsService: ISkillsService;
+@@ -319,12 +315,6 @@ export class RemoteServiceAccess implements IServiceAccessor {
+     this.clientScenesService = ProxyChannel.toService<IClientScenesService>(
+       channelClient.getChannel(IClientScenesService.channelName),
+     );
+-    this.cloudContentService = ProxyChannel.toService<ICloudContentService>(
+-      channelClient.getChannel(ICloudContentService.channelName),
+-    );
+-    this.marketingTouchService = ProxyChannel.toService<IMarketingTouchService>(
+-      channelClient.getChannel(IMarketingTouchService.channelName),
+-    );
+     this.offPeakTaskService = ProxyChannel.toService<IOffPeakTaskService>(
+       channelClient.getChannel(IOffPeakTaskService.channelName),
+     );
+diff --git a/packages/desktop/scripts/ensure-e2e-desktop-build.mjs b/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
+index 13789e5a..42e8bc8d 100644
+--- a/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
++++ b/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
+@@ -77,8 +77,6 @@ export const E2E_DESKTOP_BUILD_ENV_NAMES = [
+   "NODE_ENV",
+   "OSS_PATH_PREFIX",
+   "VITE_CODING_PLAN_WEBVIEW_ORIGIN",
+-  // 邀请页地址被编译进 renderer，变化时必须使 E2E 构建缓存失效。
+-  "VITE_REWARDS_WEBVIEW_ORIGIN",
+   "VITE_ZAI_OAUTH_CLIENT_ID",
+   "VITE_ZAI_OAUTH_ORIGIN",
+   "VITE_ANET_ONE_BASE_URL",
+diff --git a/packages/desktop/src/main/desktopCommandHandlers.ts b/packages/desktop/src/main/desktopCommandHandlers.ts
+index 8aef5781..9ebf36d7 100644
+--- a/packages/desktop/src/main/desktopCommandHandlers.ts
++++ b/packages/desktop/src/main/desktopCommandHandlers.ts
+@@ -5,7 +5,6 @@ import {
+   buildANetOneEndpointUrls,
+   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+   DesktopCommandIds,
+-  REWARDS_PARTITION,
+   TEST_ANET_ONE_ENDPOINT_ORIGIN,
+   getCommunityUrlFromConfigs,
+   getFeedbackUrlFromConfig,
+@@ -277,7 +276,6 @@ export async function clearCodingPlanWebviewStorage(options: {
+     // Coding Plan webview 使用独立持久 partition，默认窗口 session.clearStorageData()
+     // 不会覆盖它；退出登录/清理数据时必须显式清除，避免旧账号 token 被下一次官网首屏读到。
+     await session.fromPartition(CODING_PLAN_WEBVIEW_PARTITION).clearStorageData();
+-    await session.fromPartition(REWARDS_PARTITION).clearStorageData();
+     options.logger.info("[coding-plan-webview] cleared persistent partition storage");
+   } catch (error) {
+     options.logger.warn(
+diff --git a/packages/desktop/src/main/desktopWindowChrome.ts b/packages/desktop/src/main/desktopWindowChrome.ts
+index de533d4f..dad0e1cc 100644
+--- a/packages/desktop/src/main/desktopWindowChrome.ts
++++ b/packages/desktop/src/main/desktopWindowChrome.ts
+@@ -17,7 +17,6 @@ import {
+   desktopMenuMessageIds,
+   getDesktopMenuMessage,
+   isTrustedCodingPlanWebviewOrigin,
+-  isTrustedRewardsUrl,
+   PlatformChannels,
+ } from "@anet-one/shared";
+ import { loadWindow, type WindowBootstrapOptions } from "./desktopHostProcess.js";
+@@ -398,7 +397,6 @@ function attachEmbeddedBrowserWindowOpenHandler(options: {
+   hostWebContents: WebContents;
+   guestWebContents: WebContents;
+   isCodingPlanGuest: boolean;
+-  isRewardsGuest: boolean;
+   resolveBrowserViewOwner?: (webContentsId: number) =>
+     | {
+         workspaceKey: string;
+@@ -514,22 +512,6 @@ function attachEmbeddedBrowserWindowOpenHandler(options: {
+   });
+ 
+   options.guestWebContents.on("will-navigate", (event, url) => {
+-    if (options.isRewardsGuest) {
+-      if (
+-        isTrustedRewardsUrl(url, {
+-          dev: !app.isPackaged,
+-          e2e: process.env.VITE_ANET_ONE_E2E_STORE_BRIDGE === "1",
+-        })
+-      )
+-        return;
+-      // 邀请页离开受信任路径必须外开，不能让第三方页面使用已注入凭据的容器。
+-      event.preventDefault();
+-      if (isAllowedEmbeddedBrowserNewWindowUrl(url))
+-        void shell
+-          .openExternal(url)
+-          .catch(() => options.logger.warn("[rewards] external navigation failed"));
+-      return;
+-    }
+     const guestUrl =
+       typeof options.guestWebContents.getURL === "function"
+         ? options.guestWebContents.getURL()
+@@ -714,7 +696,7 @@ export function createBrowserWindow(options: {
+   attachWindowsWindowRepaint(win);
+   // will-attach 与 did-attach 按顺序配对；队列元素记录 guest 种类，did-attach 据此分派策略。
+   const pendingWebviewGuestKinds: Array<
+-    | { kind: "browser" | "codingPlan"; isRewards: boolean }
++    | { kind: "browser" | "codingPlan" }
+     | { kind: "pluginSandbox"; sandboxId: string }
+   > = [];
+ 
+@@ -771,18 +753,6 @@ export function createBrowserWindow(options: {
+     webPreferences.preload = isCodingPlanWebview
+       ? codingPlanWebviewPreloadPath
+       : embeddedBrowserJavaScriptDialogPreloadPath;
+-    const isRewardsWebview = isTrustedRewardsUrl(targetUrl, {
+-      dev: !app.isPackaged,
+-      e2e: process.env.VITE_ANET_ONE_E2E_STORE_BRIDGE === "1",
+-    });
+-    if (isRewardsWebview) {
+-      webPreferences.preload = join(import.meta.dirname, "../preload/rewardsWebview.cjs");
+-      if (!app.isPackaged)
+-        webPreferences.additionalArguments = [
+-          ...(webPreferences.additionalArguments ?? []),
+-          "--anet-one-rewards-dev",
+-        ];
+-    }
+     webPreferences.contextIsolation = true;
+     webPreferences.nodeIntegration = false;
+     webPreferences.nodeIntegrationInSubFrames = true;
+@@ -809,17 +779,11 @@ export function createBrowserWindow(options: {
+       return;
+     }
+ 
+-    pendingWebviewGuestKinds.push({
+-      kind: isCodingPlanWebview ? "codingPlan" : "browser",
+-      isRewards: isRewardsWebview,
+-    });
++    pendingWebviewGuestKinds.push({ kind: isCodingPlanWebview ? "codingPlan" : "browser" });
+   });
+ 
+   win.webContents.on("did-attach-webview", (_event, guestWebContents) => {
+-    const guestKind = pendingWebviewGuestKinds.shift() ?? {
+-      kind: "browser" as const,
+-      isRewards: false,
+-    };
++    const guestKind = pendingWebviewGuestKinds.shift() ?? { kind: "browser" as const };
+     if (guestKind.kind === "pluginSandbox") {
+       getPluginSandboxHost()?.attachGuest({
+         guest: guestWebContents,
+@@ -835,7 +799,6 @@ export function createBrowserWindow(options: {
+       // PayPal/relay 的 30x 重定向不保证逐跳触发 will-navigate。
+       // Coding Plan guest 身份必须按初始 src 粘住，不能由当前 URL 解防护。
+       isCodingPlanGuest: guestKind.kind === "codingPlan",
+-      isRewardsGuest: guestKind.isRewards,
+       logger: options.logger,
+     });
+     // 蓝牙设备选择事件挂在 guest WebContents 上（Session 只覆盖 hid/usb/serial）；
+diff --git a/packages/desktop/src/main/resourceManagerNetwork.ts b/packages/desktop/src/main/resourceManagerNetwork.ts
+index b9c130e1..e8bca4a9 100644
+--- a/packages/desktop/src/main/resourceManagerNetwork.ts
++++ b/packages/desktop/src/main/resourceManagerNetwork.ts
+@@ -39,7 +39,6 @@ export function startResourceManagerNetwork(
+   const sessions = [
+     session.defaultSession,
+     session.fromPartition("persist:anet-one-coding-plan"),
+-    session.fromPartition("persist:anet-one-rewards"),
+   ];
+   for (const appSession of sessions) {
+     disposers.push(
+diff --git a/packages/desktop/test/codingPlanUpgradeMockServer.test.ts b/packages/desktop/test/codingPlanUpgradeMockServer.test.ts
+index 3e8237de..9a5e4ca4 100644
+--- a/packages/desktop/test/codingPlanUpgradeMockServer.test.ts
++++ b/packages/desktop/test/codingPlanUpgradeMockServer.test.ts
+@@ -1,5 +1,4 @@
+ import { afterEach, describe, expect, it, vi } from "vitest";
+-import { createHash } from "node:crypto";
+ 
+ import {
+   resolveCodingPlanUpgradeMockScenario,
+@@ -19,74 +18,12 @@ describe("Coding Plan upgrade E2E mock server", () => {
+     "projects/conversation-session-virtual-project-mentions.test.ts",
+     "projects/conversation-session-virtual-project-mobile.test.ts",
+     "subagents/conversation-session-activity-subagent-retention.test.ts",
+-  ])("isolates conversation control-plane requests for %s", async (spec) => {
++  ])("isolates conversation control-plane requests for %s", (spec) => {
+     for (const path of [spec, spec.replaceAll("/", "\\")]) {
+       const specs = [`./test/e2e/conversation-session/${path}`];
+       expect(resolveCodingPlanUpgradeMockScenario(specs)).toBe("webview-refresh-provider");
+       expect(shouldPrepareCodingPlanUpgradeMockForBuild(specs)).toBe(true);
+     }
+-    server = await startCodingPlanUpgradeMockServer("webview-refresh-provider");
+-    expect(await fetchJson(`${server.baseUrl}/api/v1/marketing/touch`)).toMatchObject({
+-      data: { deliveries: [] },
+-    });
+-    await resetCodingPlanUpgradeMockServer(server.baseUrl, "manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    await fetch(`${server.baseUrl}/__e2e/marketing/reset`, {
+-      method: "POST",
+-      body: JSON.stringify({ banner: true }),
+-    });
+-    const marketing = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-      `${server.baseUrl}/api/v1/marketing/touch`,
+-    );
+-    expect(marketing.data.deliveries.length).toBeGreaterThan(0);
+-    await resetCodingPlanUpgradeMockServer(server.baseUrl, "webview-refresh-provider");
+-    expect(await fetchJson(`${server.baseUrl}/api/v1/marketing/touch`)).toMatchObject({
+-      data: { deliveries: [] },
+-    });
+-  });
+-  it("serves the isolated rewards bridge consumer on cn/en routes", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    for (const lang of ["cn", "en"]) {
+-      const response = await fetch(`${server.baseUrl}/${lang}/rewards?embedded=app`);
+-      expect(response.status).toBe(200);
+-      expect(response.headers.get("content-type")).toContain("text/html");
+-      expect(await response.text()).toContain("anet-one-rewards-context");
+-    }
+-  });
+-  it("holds the query snapshot captured before a cancellation", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const base = server.baseUrl;
+-    await fetch(`${base}/__e2e/marketing/reset`, {
+-      method: "POST",
+-      body: JSON.stringify({ banner: true }),
+-    });
+-    await fetch(`${base}/__e2e/marketing/query-hold`, { method: "POST" });
+-    const response = fetchJson<{ data: { deliveries: Array<{ campaign_id: string }> } }>(
+-      `${base}/api/v1/marketing/touch`,
+-    );
+-    try {
+-      await vi.waitFor(async () => {
+-        const state = await fetchJson<{ pendingQueries: number }>(`${base}/__e2e/marketing/state`);
+-        expect(state.pendingQueries).toBe(1);
+-      });
+-      await fetch(`${base}/api/v1/marketing/touch/action`, {
+-        method: "POST",
+-        body: JSON.stringify({ campaign_id: "banner-1", action_type: "cancel" }),
+-      });
+-      await fetch(`${base}/__e2e/marketing/query-release-one`, { method: "POST" });
+-      expect((await response).data.deliveries.map((d) => d.campaign_id)).toEqual(["banner-1"]);
+-    } finally {
+-      await fetch(`${base}/__e2e/marketing/query-release-all`, { method: "POST" });
+-    }
+-    const fresh = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-      `${base}/api/v1/marketing/touch`,
+-    );
+-    expect(fresh.data.deliveries).toEqual([]);
+   });
+ 
+   afterEach(async () => {
+@@ -95,9 +32,7 @@ describe("Coding Plan upgrade E2E mock server", () => {
+   });
+ 
+   it("controls real upgrade HTML readiness and network failure", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
++    server = await startCodingPlanUpgradeMockServer("manual-claim-experience");
+     const base = server.baseUrl;
+     const mode = (mode: string) =>
+       fetch(`${base}/__e2e/coding-plan/webview-mode`, {
+@@ -116,111 +51,6 @@ describe("Coding Plan upgrade E2E mock server", () => {
+     await mode("ready");
+   });
+ 
+-  it("holds asset bytes and releases them unchanged on reset", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const base = server.baseUrl;
+-    const assets = await fetchJson<Record<string, { src: string; sha256: string }>>(
+-      `${base}/__e2e/marketing/assets`,
+-    );
+-    await fetch(`${base}/__e2e/marketing/asset-hold`, { method: "POST" });
+-    const pending = fetch(assets.bundle!.src);
+-    await vi.waitFor(async () => {
+-      expect(await fetchJson(`${base}/__e2e/marketing/asset-state`)).toEqual({ pending: 1 });
+-    });
+-    await fetch(`${base}/__e2e/marketing/reset`, { method: "POST" });
+-    expect(
+-      createHash("sha256")
+-        .update(Buffer.from(await (await pending).arrayBuffer()))
+-        .digest("hex"),
+-    ).toBe(assets.bundle!.sha256);
+-    expect(await fetchJson(`${base}/__e2e/marketing/asset-state`)).toEqual({ pending: 0 });
+-  });
+-
+-  it("only holds claims when marketing touch is explicitly enabled", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const pending = fetch(`${server.baseUrl}/api/v1/anet-one-plan/billing/claim`, { method: "POST" });
+-    await fetch(`${server.baseUrl}/__e2e/marketing/release`, { method: "POST" });
+-    expect((await pending).ok).toBe(true);
+-  });
+-
+-  it("publishes deterministic media fixtures with hashes of the bytes actually served", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const assets = await fetchJson<Record<string, { src: string; sha256: string }>>(
+-      `${server.baseUrl}/__e2e/marketing/assets`,
+-    );
+-    expect(Object.keys(assets).sort()).toEqual([
+-      "brokenMp4",
+-      "brokenPng",
+-      "bundle",
+-      "darkImage",
+-      "faultBundle",
+-      "image",
+-      "invalidImage",
+-      "invalidZip",
+-    ]);
+-    for (const asset of Object.values(assets)) {
+-      const response = await fetch(asset.src);
+-      expect(response.status).toBe(200);
+-      expect(
+-        createHash("sha256")
+-          .update(Buffer.from(await response.arrayBuffer()))
+-          .digest("hex"),
+-      ).toBe(asset.sha256);
+-    }
+-  });
+-
+-  it("isolates marketing cases and records sequence and safe request headers", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const reset = () =>
+-      fetch(`${server!.baseUrl}/__e2e/marketing/reset`, {
+-        method: "POST",
+-        body: JSON.stringify({ banner: false, popup: false }),
+-      });
+-    expect((await reset()).ok).toBe(true);
+-    const response = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-      `${server.baseUrl}/api/v1/marketing/touch?seq=0`,
+-      {
+-        headers: {
+-          "X-Client-Language": "zh-CN",
+-          "X-ANet-One-App-Version": "fixture",
+-          Authorization: "Bearer must-not-be-recorded",
+-        },
+-      },
+-    );
+-    expect(response.data.deliveries).toEqual([]);
+-    const state = await fetchJson<{ requestDetails: unknown[] }>(
+-      `${server.baseUrl}/__e2e/marketing/state`,
+-    );
+-    expect(state.requestDetails).toEqual([
+-      expect.objectContaining({
+-        method: "GET",
+-        path: "/api/v1/marketing/touch",
+-        seq: "0",
+-        headers: expect.objectContaining({
+-          language: "zh-CN",
+-          appVersion: "fixture",
+-          authenticated: true,
+-        }),
+-      }),
+-    ]);
+-    expect(JSON.stringify(state)).not.toContain("must-not-be-recorded");
+-    await reset();
+-    const empty = await fetchJson<{
+-      events: unknown[];
+-      requests: unknown[];
+-      requestDetails: unknown[];
+-    }>(`${server.baseUrl}/__e2e/marketing/state`);
+-    expect(empty).toMatchObject({ events: [], requests: [], requestDetails: [] });
+-  });
+-
+   it("webview inventory starts with a resolvable existing personal connection before purchase", async () => {
+     server = await startCodingPlanUpgradeMockServer("webview-refresh-provider");
+     const customer = await fetchJson<{ data: { organizations: unknown[] } }>(
+@@ -231,25 +61,6 @@ describe("Coding Plan upgrade E2E mock server", () => {
+     ]);
+   });
+ 
+-  it("营销升级在领取前可查询项目凭据，同时保持个人无订阅", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    const customer = await fetchJson<{ data: { organizations: unknown[] } }>(
+-      `${server.baseUrl}/api/biz/customer/getCustomerInfo`,
+-    );
+-    expect(customer.data.organizations).toEqual([
+-      { organizationId: "org-e2e", projects: [{ projectId: "proj-e2e", projectType: 0 }] },
+-    ]);
+-    expect(await fetchJson(`${server.baseUrl}/api/biz/subscription/list`)).toMatchObject({
+-      data: [],
+-    });
+-    await resetCodingPlanUpgradeMockServer(server.baseUrl, "manual-claim-experience");
+-    expect(await fetchJson(`${server.baseUrl}/api/biz/customer/getCustomerInfo`)).toMatchObject({
+-      data: { organizations: [] },
+-    });
+-  });
+-
+   it.each(["personal-sold-out", "personal-system-busy"] as const)(
+     "%s keeps credentials queryable while entitlement reports no plan",
+     async (scenario) => {
+@@ -270,32 +81,6 @@ describe("Coding Plan upgrade E2E mock server", () => {
+     },
+   );
+ 
+-  it("injects query/report faults without losing the request ledger and clears them on reset", async () => {
+-    server = await startCodingPlanUpgradeMockServer("manual-claim-experience", {
+-      marketingTouch: true,
+-    });
+-    await fetch(`${server.baseUrl}/__e2e/marketing/faults`, {
+-      method: "POST",
+-      body: JSON.stringify({ queryStatus: 503, reportStatus: 500 }),
+-    });
+-    expect((await fetch(`${server.baseUrl}/api/v1/marketing/touch?seq=0`)).status).toBe(503);
+-    expect(
+-      (
+-        await fetch(`${server.baseUrl}/api/v1/marketing/touch/action`, {
+-          method: "POST",
+-          body: JSON.stringify({ campaign_id: "independent", action_type: "cancel" }),
+-        })
+-      ).status,
+-    ).toBe(500);
+-    const state = await fetchJson<{ requests: string[]; events: unknown[] }>(
+-      `${server.baseUrl}/__e2e/marketing/state`,
+-    );
+-    expect(state.requests).toHaveLength(2);
+-    expect(state.events).toEqual([{ campaign_id: "independent", action_type: "cancel" }]);
+-    await fetch(`${server.baseUrl}/__e2e/marketing/reset`, { method: "POST", body: "{}" });
+-    expect((await fetch(`${server.baseUrl}/api/v1/marketing/touch?seq=1`)).status).toBe(200);
+-  });
+-
+   it("expires Start without revoking Coding Plan and resets the expiry between workers", async () => {
+     server = await startCodingPlanUpgradeMockServer("manual-claim-experience");
+     await fetch(`${server.baseUrl}/api/v1/anet-one-plan/billing/claim`, { method: "POST" });
+@@ -343,41 +128,6 @@ describe("Coding Plan upgrade E2E mock server", () => {
+     expect(preview.code).toBe(503);
+   });
+ 
+-  it.each([false, true])(
+-    "isolates marketing across worker resets (initial=%s)",
+-    async (initial) => {
+-      server = await startCodingPlanUpgradeMockServer("personal-sold-out", {
+-        marketingTouch: initial,
+-      });
+-      const base = server.baseUrl;
+-      await resetCodingPlanUpgradeMockServer(base, "manual-claim-experience", {
+-        marketingTouch: true,
+-      });
+-      const delivery = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-        `${base}/api/v1/marketing/touch`,
+-      );
+-      expect(delivery.data.deliveries).toHaveLength(2);
+-      await fetchJson(`${base}/__e2e/marketing/reset`, { method: "POST", body: "{}" });
+-
+-      await resetCodingPlanUpgradeMockServer(base, "personal-system-busy");
+-      const disabled = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-        `${base}/api/v1/marketing/touch`,
+-      );
+-      expect(disabled.data.deliveries).toEqual([]);
+-      expect((await fetch(`${base}/__e2e/marketing/state`)).status).toBe(404);
+-
+-      await resetCodingPlanUpgradeMockServer(base, "manual-claim-experience", {
+-        marketingTouch: true,
+-      });
+-      const fresh = await fetchJson<{ data: { deliveries: unknown[] } }>(
+-        `${base}/api/v1/marketing/touch`,
+-      );
+-      expect(fresh.data.deliveries).toHaveLength(2);
+-      const ledger = await fetchJson<{ events: unknown[] }>(`${base}/__e2e/marketing/state`);
+-      expect(ledger.events).toEqual([]);
+-    },
+-  );
+-
+   it("keeps the old Start Plan bucket until the scheduled claim bucket becomes ready", async () => {
+     server = await startCodingPlanUpgradeMockServer("manual-claim-experience");
+ 
+diff --git a/packages/desktop/test/e2e/helpers/access-token-401-fixture.ts b/packages/desktop/test/e2e/helpers/access-token-401-fixture.ts
+index f8a077ec..5202b727 100644
+--- a/packages/desktop/test/e2e/helpers/access-token-401-fixture.ts
++++ b/packages/desktop/test/e2e/helpers/access-token-401-fixture.ts
+@@ -92,7 +92,7 @@ export async function prepareAccessToken401Fixture(options: {
+         return;
+       }
+       let data: unknown;
+-      if (path === "/api/v1/client/scenes" || path === "/api/v1/marketing/touch") data = [];
++      if (path === "/api/v1/client/scenes") data = [];
+       else if (path === "/api/biz/subscription/enterprise/v2/pricing") data = { productList: [] };
+       else if (path === "/api/v1/oauth/cli/init")
+         data = {
+diff --git a/packages/desktop/test/e2e/helpers/coding-plan-upgrade-mock-server.ts b/packages/desktop/test/e2e/helpers/coding-plan-upgrade-mock-server.ts
+index f195eef4..2ceccf77 100644
+--- a/packages/desktop/test/e2e/helpers/coding-plan-upgrade-mock-server.ts
++++ b/packages/desktop/test/e2e/helpers/coding-plan-upgrade-mock-server.ts
+@@ -4,8 +4,6 @@ import { createServer, type IncomingMessage, type ServerResponse } from "node:ht
+ import { once } from "node:events";
+ import { readFile } from "node:fs/promises";
+ import { BUILTIN_MODEL_PROVIDER_IDS } from "@anet-one/shared";
+-import { createMarketingTouchFixture } from "./marketing-touch-fixture.js";
+-import { rewardsWebsiteFixture } from "./rewards-website-fixture.js";
+ 
+ export type CodingPlanUpgradeMockScenario =
+   | "manual-claim-experience"
+@@ -59,9 +57,6 @@ const DEFAULT_FULL_E2E_SPEC_GLOB = "./test/e2e/**/*.test.ts";
+ export function resolveCodingPlanUpgradeMockScenario(
+   specs: readonly string[],
+ ): CodingPlanUpgradeMockScenario | null {
+-  if (specs.some((spec) => spec.includes("marketing-touch-"))) {
+-    return "manual-claim-experience";
+-  }
+   if (specs.some((spec) => spec.includes("coding-plan-upgrade-personal-system-busy"))) {
+     return "personal-system-busy";
+   }
+@@ -103,10 +98,9 @@ export function shouldPrepareCodingPlanUpgradeMockForBuild(specs: readonly strin
+ export async function resetCodingPlanUpgradeMockServer(
+   baseUrl: string,
+   scenario: CodingPlanUpgradeMockScenario,
+-  options: { marketingTouch?: boolean } = {},
+ ): Promise<void> {
+   const response = await fetch(`${baseUrl}/__e2e/coding-plan/reset`, {
+-    body: JSON.stringify({ scenario, marketingTouch: options.marketingTouch === true }),
++    body: JSON.stringify({ scenario }),
+     headers: { "content-type": "application/json" },
+     method: "POST",
+   });
+@@ -119,7 +113,6 @@ export async function resetCodingPlanUpgradeMockServer(
+ 
+ export async function startCodingPlanUpgradeMockServer(
+   scenario: CodingPlanUpgradeMockScenario,
+-  options: { marketingTouch?: boolean } = {},
+ ): Promise<CodingPlanUpgradeMockServer> {
+   // 修复原因：pnpm filter 会把 E2E cwd 切到 packages/desktop，不能用 cwd 定位仓库级 fixture。
+   const clientConfigFixtureUrl = new URL(
+@@ -131,23 +124,15 @@ export async function startCodingPlanUpgradeMockServer(
+   ) as CodingPlanClientConfigFixture;
+   const requests: CodingPlanUpgradeMockRequest[] = [];
+   const state = createCodingPlanUpgradeMockState(baseClientConfigPayload, scenario);
+-  // 同套餐场景也供旧测试复用，不能隐式注入需要 release 的营销领取暂停。
+-  let marketing = options.marketingTouch ? await createMarketingTouchFixture() : null;
+   const server = createServer((request, response) => {
+     void (async () => {
+       const pathname = new URL(request.url ?? "/", "http://localhost").pathname;
+       if (request.method === "POST" && pathname === "/__e2e/coding-plan/reset") {
+-        const payload = await readJsonBody<{ scenario?: unknown; marketingTouch?: boolean }>(
+-          request,
+-        );
++        const payload = await readJsonBody<{ scenario?: unknown }>(request);
+         if (!isCodingPlanUpgradeMockScenario(payload.scenario)) {
+           sendJson(response, { code: 400, msg: "Invalid Coding Plan E2E scenario" }, 400);
+           return;
+         }
+-        // 混合 suite 复用构建时的 origin；营销开关和投放也必须按 worker 重置，否则弹窗会遮挡购买入口。
+-        const nextMarketing = payload.marketingTouch ? await createMarketingTouchFixture() : null;
+-        marketing?.stop();
+-        marketing = nextMarketing;
+         state.webviewWaiters.splice(0).forEach((release) => release());
+         state.customerInfoWaiters.splice(0).forEach((release) => release());
+         state.subscriptionListWaiters.splice(0).forEach((release) => release());
+@@ -163,27 +148,7 @@ export async function startCodingPlanUpgradeMockServer(
+         sendJson(response, { ok: true, scenario: state.scenario });
+         return;
+       }
+-      if (marketing && /^\/(cn|en)\/rewards$/.test(pathname)) {
+-        response.writeHead(200, {
+-          "Content-Type": "text/html; charset=utf-8",
+-          "Cache-Control": "no-store",
+-        });
+-        response.end(rewardsWebsiteFixture);
+-        return;
+-      }
+-      if (await marketing?.handle(request, response)) return;
+-      if (!marketing && pathname === "/api/v1/marketing/touch") {
+-        sendJson(response, {
+-          code: 0,
+-          data: {
+-            server_time: Math.floor(Date.now() / 1000),
+-            language: request.headers["x-client-language"] === "zh-CN" ? "zh-CN" : "en-US",
+-            deliveries: [],
+-          },
+-        });
+-        return;
+-      }
+-      await handleRequest(state, requests, request, response, marketing !== null);
++      await handleRequest(state, requests, request, response);
+     })().catch((error) => {
+       if (!response.headersSent) {
+         sendJson(response, { code: 500, msg: formatErrorMessage(error) }, 500);
+@@ -204,7 +169,6 @@ export async function startCodingPlanUpgradeMockServer(
+       return state.scenario;
+     },
+     stop: async () => {
+-      marketing?.stop();
+       state.webviewWaiters.splice(0).forEach((release) => release());
+       state.customerInfoWaiters.splice(0).forEach((release) => release());
+       state.subscriptionListWaiters.splice(0).forEach((release) => release());
+@@ -223,7 +187,6 @@ async function handleRequest(
+   requests: CodingPlanUpgradeMockRequest[],
+   request: IncomingMessage,
+   response: ServerResponse,
+-  marketingTouch: boolean,
+ ) {
+   const url = new URL(request.url ?? "/", "http://127.0.0.1");
+   if (url.pathname === "/__e2e/coding-plan/webview-state") {
+@@ -697,9 +660,6 @@ async function handleRequest(
+       code: 200,
+       data:
+         state.purchaseCompleted ||
+-        // 营销升级先查询全部连接的权益；没有项目凭据会停在 unknown，无法打开升级页。
+-        // 只补可查询项目，不把“尚未领取”伪造成已有订阅。
+-        marketingTouch ||
+         // 无套餐仍需可查询的项目凭据；空项目会让 Account State 变为 unknown，遮蔽订阅入口。
+         state.scenario === "personal-sold-out" ||
+         state.scenario === "personal-system-busy" ||
+diff --git a/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts b/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
+index 814ad4d6..0a5dacf5 100644
+--- a/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
++++ b/packages/desktop/test/e2e/helpers/e2e-startup-credentials.ts
+@@ -16,12 +16,7 @@ export function createE2EStartupCredentialSeed(
+   const requiresANetOneJwt = options.specs?.some((spec) => {
+     const fileName = spec.replaceAll("\\", "/").split("/").at(-1);
+     return (
+-      // 营销投放 spec 按主题拆成 marketing-touch-delivery*.test.ts，领取用例都需要本地 JWT。
+-      fileName?.startsWith("marketing-touch-delivery") ||
+       fileName === "conversation-session-share-popover.test.ts" ||
+-      fileName === "marketing-touch-entitlement.test.ts" ||
+-      // Rewards 专项走本地控制面，需要同时验证 OAuth 与 JWT 注入。
+-      fileName === "marketing-touch-rewards.test.ts" ||
+       fileName === "jwt-401-auto-logout.test.ts" ||
+       // 语音输入只对已登录用户显示，ticket 请求带 anetonejwttoken。
+       fileName === "composer-voice-input.test.ts" ||
+diff --git a/packages/desktop/test/e2e/helpers/occupation-onboarding.ts b/packages/desktop/test/e2e/helpers/occupation-onboarding.ts
+index 21ec8fca..b4f1c190 100644
+--- a/packages/desktop/test/e2e/helpers/occupation-onboarding.ts
++++ b/packages/desktop/test/e2e/helpers/occupation-onboarding.ts
+@@ -2,10 +2,7 @@ import { TID_TASK_SETTINGS_BUTTON } from "@anet-one/shared/test-ids";
+ import { sel } from "./selectors.js";
+ 
+ // 新隔离 profile 的职业引导会覆盖工作区；通过真实 UI 完成，不伪造业务记录。
+-// keepCloudDialog：营销专项用例要断言投放弹窗本身，传 true 保留弹窗。
+-export async function skipOccupationOnboardingIfPresent(
+-  options: { keepCloudDialog?: boolean } = {},
+-) {
++export async function skipOccupationOnboardingIfPresent() {
+   await browser.waitUntil(
+     async () =>
+       (await $('[data-testid="onboarding-page"]').isExisting()) ||
+@@ -18,9 +15,6 @@ export async function skipOccupationOnboardingIfPresent(
+     step < 3 && (await $('[data-testid="onboarding-page"]').isExisting());
+     step++
+   ) {
+-    if (!options.keepCloudDialog) {
+-      await closeCloudContentDialogIfPresent();
+-    }
+     const skip = $('//button[normalize-space(.)="Skip" or normalize-space(.)="跳过"]');
+     await skip.waitForClickable({ timeout: 15000 });
+     await skip.click();
+@@ -28,15 +22,6 @@ export async function skipOccupationOnboardingIfPresent(
+   await $('[data-testid="onboarding-page"]').waitForExist({ reverse: true, timeout: 15000 });
+ }
+ 
+-// 测试后端的真实营销投放（如 2026-11 的版本介绍弹窗）会盖住引导页，「跳过」一直不可点，
+-// 整条用例开局就失败。弹窗是真实流程的一部分：出现就按用户操作点关闭，不出现不等待。
+-async function closeCloudContentDialogIfPresent() {
+-  const dialog = $('[data-testid="cloud-content-dialog"]');
+-  if (!(await dialog.isDisplayed())) return;
+-  await dialog.$('[data-slot="dialog-close"]').click();
+-  await dialog.waitForExist({ reverse: true, timeout: 15000 });
+-}
+-
+ // 用产品支持的 Escape 退出引导（与“退出引导”按钮同一 closeOnboarding 路径，且不依赖界面语言）：
+ // 只持久化 dismissed 决策，不像“跳过”那样把 memoryEnabled 等偏好落成保守默认值，
+ // 供通用工作区就绪等待使用。
+diff --git a/packages/desktop/test/e2e/helpers/v4-conversation.ts b/packages/desktop/test/e2e/helpers/v4-conversation.ts
+index 1c888d15..1e2ccd8f 100644
+--- a/packages/desktop/test/e2e/helpers/v4-conversation.ts
++++ b/packages/desktop/test/e2e/helpers/v4-conversation.ts
+@@ -121,8 +121,6 @@ interface PrepareV4ConversationE2EOptions {
+    * 的 app 按 startupWorkspace 语义落在 conversation backing workspace，ANetOneProject 永远不出现；
+    * 调用方需自行等待 v4 shell 就绪（如侧栏新任务按钮）。见 ANALYSIS r3-rerun §46。 */
+   skipShellReady?: boolean;
+-  /** 跳过职业引导时保留营销投放弹窗，供断言弹窗本身的营销用例使用。 */
+-  keepCloudDialog?: boolean;
+ }
+ 
+ /** 单 pane 竖切固定 paneId（V4ChatPane 写死 workspace-main）。 */
+@@ -169,7 +167,7 @@ export interface V4MessageSnapshot {
+ 
+ export async function prepareV4ConversationE2E(options: PrepareV4ConversationE2EOptions = {}) {
+   if (!options.skipShellReady) {
+-    await ensureV4ShellReady(options);
++    await ensureV4ShellReady();
+   }
+   if (!options.skipShellReady || options.resetDraftBeforeProvider) {
+     // Provider helper 也校验固定 cwd，必须先返回夹具项目，且不能把模型写入上一条会话。
+@@ -235,11 +233,10 @@ export async function waitForV4WorkspacePresentationReady(
+   );
+ }
+ 
+-async function ensureV4ShellReady(options: PrepareV4ConversationE2EOptions) {
+-  const onboardingOptions = { keepCloudDialog: options.keepCloudDialog };
++async function ensureV4ShellReady() {
+   try {
+     // 新隔离 profile 的职业引导会遮住工作区，先复用真实 UI 跳过流程。
+-    await skipOccupationOnboardingIfPresent(onboardingOptions);
++    await skipOccupationOnboardingIfPresent();
+     await waitForProjectRow(DEFAULT_WORKSPACE, { timeout: 30000 });
+     return;
+   } catch (error) {
+@@ -247,7 +244,7 @@ async function ensureV4ShellReady(options: PrepareV4ConversationE2EOptions) {
+       throw error;
+     }
+     await loginWithApiKey();
+-    await skipOccupationOnboardingIfPresent(onboardingOptions);
++    await skipOccupationOnboardingIfPresent();
+     await waitForProjectRow(DEFAULT_WORKSPACE, { timeout: 30000 });
+   }
+ }
+diff --git a/packages/desktop/test/e2eStartupCredentials.test.ts b/packages/desktop/test/e2eStartupCredentials.test.ts
+index 6e1c6269..f1dda328 100644
+--- a/packages/desktop/test/e2eStartupCredentials.test.ts
++++ b/packages/desktop/test/e2eStartupCredentials.test.ts
+@@ -108,7 +108,6 @@ describe("desktop e2e startup credentials", () => {
+     "conversation-session-off-peak-invalid-ticket.test.ts",
+     "conversation-session-off-peak-team-plan.test.ts",
+     "coding-plan-upgrade-webview-refresh-provider.test.ts",
+-    "marketing-touch-rewards.test.ts",
+   ])("%s 保留本地 Start 余额/请求鉴权所需 JWT", (spec) => {
+     expect(
+       createE2EStartupCredentialSeed({
+@@ -216,21 +215,6 @@ describe("desktop e2e startup credentials", () => {
+     });
+   });
+ 
+-  it("Start Plan 手动领取 spec 保留调用 claim API 所需的 anet-one JWT", () => {
+-    expect(
+-      createE2EStartupCredentialSeed({
+-        specs: [
+-          "/repo/packages/desktop/test/e2e/ui-shell/marketing/marketing-touch-entitlement.test.ts",
+-        ],
+-        legacyAuthToken: "fake-auth-token",
+-        restoredOAuthCredentials,
+-      }),
+-    ).toEqual({
+-      auth_token: "fake-auth-token",
+-      ...restoredOAuthCredentials,
+-    });
+-  });
+-
+   it("分享浮窗交互具备本地 mock 账号态", () => {
+     expect(
+       createE2EStartupCredentialSeed({
+diff --git a/packages/desktop/tsup.config.ts b/packages/desktop/tsup.config.ts
+index 5d1ed69a..b480e636 100644
+--- a/packages/desktop/tsup.config.ts
++++ b/packages/desktop/tsup.config.ts
+@@ -303,7 +303,6 @@ export default defineConfig([
+     entry: {
+       "preload/embeddedBrowserJavaScriptDialog": "src/preload/embeddedBrowserJavaScriptDialog.ts",
+       "preload/codingPlanWebview": "src/preload/codingPlanWebview.ts",
+-      "preload/rewardsWebview": "src/preload/rewardsWebview.ts",
+       "preload/browserVideoRecorder": "src/preload/browserVideoRecorder.ts",
+       "preload/index": "src/preload/index.ts",
+       "preload/resourceManager": "src/preload/resourceManager.ts",
+diff --git a/packages/desktop/vite.config.ts b/packages/desktop/vite.config.ts
+index df9c2d5d..9f85dc80 100644
+--- a/packages/desktop/vite.config.ts
++++ b/packages/desktop/vite.config.ts
+@@ -233,9 +233,6 @@ export default defineConfig(({ command, mode }) => {
+       // 兼容旧 renderer 读取名；新代码统一读 VITE_ANET_ONE_BASE_URL。
+       "import.meta.env.VITE_ANET_ONE_ENDPOINT_ORIGIN": JSON.stringify(anetOneEndpointOrigin),
+       "import.meta.env.VITE_CODING_PLAN_WEBVIEW_ORIGIN": JSON.stringify(codingPlanWebviewOrigin),
+-      "import.meta.env.VITE_REWARDS_WEBVIEW_ORIGIN": JSON.stringify(
+-        env.VITE_REWARDS_WEBVIEW_ORIGIN ?? process.env.VITE_REWARDS_WEBVIEW_ORIGIN ?? "",
+-      ),
+       // Bugfix: E2E store bridge 只能由 WDIO 专用变量打开，避免把 ANET_ONE_ENV=test 产品环境误当成测试运行态。
+       "import.meta.env.VITE_ANET_ONE_E2E_STORE_BRIDGE": JSON.stringify(
+         e2eStoreBridgeEnabled ? "1" : "",
+diff --git a/packages/desktop/wdio.conf.ts b/packages/desktop/wdio.conf.ts
+index d3cf3ab9..1733715d 100644
+--- a/packages/desktop/wdio.conf.ts
++++ b/packages/desktop/wdio.conf.ts
+@@ -2882,22 +2882,17 @@ async function startCodingPlanUpgradeE2EMock(
+     return;
+   }
+   const preparedBaseUrl = process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
+-  const mockOptions = { marketingTouch: specs.some((spec) => spec.includes("marketing-touch-")) };
+   if (!codingPlanUpgradeMockServer && preparedBaseUrl) {
+-    await resetCodingPlanUpgradeMockServer(preparedBaseUrl, scenario, mockOptions);
++    await resetCodingPlanUpgradeMockServer(preparedBaseUrl, scenario);
+     applyCodingPlanUpgradeMockEnv(process.env, preparedBaseUrl);
+     return;
+   }
+   if (codingPlanUpgradeMockServer) {
+-    await resetCodingPlanUpgradeMockServer(
+-      codingPlanUpgradeMockServer.baseUrl,
+-      scenario,
+-      mockOptions,
+-    );
++    await resetCodingPlanUpgradeMockServer(codingPlanUpgradeMockServer.baseUrl, scenario);
+     applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
+     return;
+   }
+-  codingPlanUpgradeMockServer = await startCodingPlanUpgradeMockServer(scenario, mockOptions);
++  codingPlanUpgradeMockServer = await startCodingPlanUpgradeMockServer(scenario);
+   process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV] = codingPlanUpgradeMockServer.baseUrl;
+   applyCodingPlanUpgradeMockEnv(process.env, codingPlanUpgradeMockServer.baseUrl);
+ }
+@@ -3631,10 +3626,7 @@ async function resetE2EHome(specs: string[] = []) {
+   });
+   seedE2EStartupState(specs);
+   await seedRemoteOnboardingFixture({
+-    // 营销弹窗会抢占首次引导的焦点；该套件从已完成引导的账号开始，独立验证弹窗交付。
+-    enabled:
+-      process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1" ||
+-      specs.some((spec) => spec.endsWith("ui-shell/marketing/marketing-touch-delivery.test.ts")),
++    enabled: process.env.ANET_ONE_E2E_REMOTE_PROFILE === "1",
+     specs,
+     appConfigDir: E2E_APP_CONFIG_DIR,
+     userId: E2E_USER_PROFILE.id,
+@@ -5500,10 +5492,6 @@ export const config: WebdriverIO.Config = {
+         const codingPlanUpgradeMockBaseUrl =
+           process.env[CODING_PLAN_UPGRADE_MOCK_BASE_URL_ENV]?.trim();
+         if (codingPlanUpgradeMockBaseUrl) {
+-          // 正式 Rewards 用例使用自托管网页，不依赖开发者的 localhost:3000 服务。
+-          if (configuredE2ESpecs.some((spec) => spec.includes("marketing-touch-rewards"))) {
+-            process.env.VITE_REWARDS_WEBVIEW_ORIGIN = codingPlanUpgradeMockBaseUrl;
+-          }
+           if (!config.runnerEnv) {
+             throw new Error(
+               "wdio config 缺少 runnerEnv，coding plan upgrade mock 端口无法透传给 worker",
+diff --git a/packages/server/tsup.config.ts b/packages/server/tsup.config.ts
+index a220badd..d8dbdf3d 100644
+--- a/packages/server/tsup.config.ts
++++ b/packages/server/tsup.config.ts
+@@ -53,9 +53,6 @@ export const SERVER_HTTP_EXTERNAL_DEPENDENCIES = [
+   // Bugfix: node-forge（appCaCert 自签 CA 链路）内部动态 require("crypto")，
+   // 与 desktop tsup.config 的处理一致，必须外置交给 Node 原生加载。
+   "node-forge",
+-  // 修复：云内容 ZIP 解包链路（services/cloud-content）引入 CJS 包 yauzl，内联进 ESM bundle 后
+-  // entry-http.js 加载即报 Dynamic require of "fs" is not supported；与 desktop 相同，外置交给 Node 原生加载。
+-  "yauzl",
+ ];
+ 
+ export default defineConfig({
+diff --git a/packages/services/src/accessor.ts b/packages/services/src/accessor.ts
+index 07571294..2ef633d8 100644
+--- a/packages/services/src/accessor.ts
++++ b/packages/services/src/accessor.ts
+@@ -14,8 +14,6 @@ import type { IPluginUiSamplingService } from "./plugin-ui-bridge/samplingContra
+ import type { IPluginUiAppToolsService } from "./plugin-ui-bridge/appToolsContract.js";
+ import type { IFileService } from "./file/file.js";
+ import type { IMediaPreviewService } from "./media-preview/mediaPreview.js";
+-import type { ICloudContentService } from "#src/cloud-content/cloudContent.js";
+-import type { IMarketingTouchService } from "#src/marketing-touch/marketingTouch.js";
+ import type { IGitService } from "./git/git.js";
+ import type { IGitCheckpointService } from "./git/gitCheckpoint.js";
+ import type { ISystemService } from "./system/system.js";
+@@ -78,8 +76,6 @@ export interface IServiceAccessor {
+   readonly windowProjectDirectory?: WindowProjectDirectoryServices;
+   readonly fileService: IFileService;
+   readonly mediaPreviewService?: IMediaPreviewService;
+-  readonly cloudContentService?: ICloudContentService;
+-  readonly marketingTouchService?: IMarketingTouchService;
+   readonly gitService: IGitService;
+   readonly gitCheckpointService: IGitCheckpointService;
+   readonly systemService: ISystemService;
+diff --git a/packages/services/src/index.ts b/packages/services/src/index.ts
+index f0eab5d6..8401ad30 100644
+--- a/packages/services/src/index.ts
++++ b/packages/services/src/index.ts
+@@ -57,8 +57,6 @@ export {
+ // File service — IFileService is both a type (interface) and value (descriptor)
+ export { IFileService } from "./file/file.js";
+ export { IMediaPreviewService } from "./media-preview/mediaPreview.js";
+-export { ICloudContentService } from "#src/cloud-content/cloudContent.js";
+-export { IMarketingTouchService } from "#src/marketing-touch/marketingTouch.js";
+ export type { MediaPreviewPreparation } from "./media-preview/mediaPreview.js";
+ 
+ // Git service — IGitService is both a type (interface) and value (descriptor)
+diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 9cb38039..8e2724a8 100644
+--- a/packages/services/src/node.ts
++++ b/packages/services/src/node.ts
+@@ -95,15 +95,8 @@ export {
+   materializeANetOneBuiltinProviderConfig,
+   ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
+ } from "@anet-one/provider-node";
+-import { randomUUID } from "node:crypto";
+-import { getAppConfigDir as getContentAppConfigDir } from "#src/paths.js";
+-import { ICloudContentService } from "#src/cloud-content/cloudContent.js";
+-import { createCloudContentService } from "#src/cloud-content/cloudContentService.js";
+-import { IMarketingTouchService } from "#src/marketing-touch/marketingTouch.js";
+-import { createMarketingTouchService } from "#src/marketing-touch/marketingTouchService.js";
+ import { IVoiceInputService } from "#src/voice-input/contract.js";
+ import { createVoiceInputService } from "#src/voice-input/voiceInputService.js";
+-import { createMarketingAssetRegistry } from "#src/marketing-touch/marketingAssetRegistry.js";
+ import type { IChannel } from "@anet-one/rpc";
+ import {
+   readTopicResourceFromRelay,
+@@ -125,8 +118,6 @@ export {
+   type ProcessResourceSampler,
+ } from "./process/processResourceSampler.js";
+ export { createMediaPreviewService } from "./media-preview/mediaPreview.js";
+-export { createContentBundleCache } from "#src/cloud-content/contentBundleCache.js";
+-export type { ContentBundle } from "#src/cloud-content/contentBundleCache.js";
+ export type { CreateFileServiceOptions } from "./file/fileService.js";
+ export {
+   defaultWorkspaceFileSearchFilter,
+@@ -702,7 +693,6 @@ import {
+   anetOneAccountAccessSchema,
+   anetOneProviderAccountAccessSchema,
+   ANET_ONE_VERSION,
+-  ANET_ONE_ENV,
+   buildRuntimeANetOneApiUrl,
+ } from "@anet-one/shared";
+ 
+@@ -2998,21 +2988,7 @@ export function createLocalServices(options: {
+   // 注册链上的懒工厂（如 OffPeak）会各自创建 tasks-index sqlite repo；先收集到本数组，
+   // services 集合建好后在 return 前统一登记进 sharedSqliteRepos 侧表
+   const sqliteReposToClose: Array<{ close(): void }> = [];
+-  const marketingAssets = createMarketingAssetRegistry({
+-    allowLoopback: ANET_ONE_ENV === "test" || process.env.NODE_ENV === "development",
+-  });
+   const services = new ServiceCollection()
+-    .register(
+-      IMarketingTouchService,
+-      createMarketingTouchService({
+-        apiClient,
+-        getToken: () => credentialService.load("anetonejwttoken"),
+-        getDeviceMid: () => options?.agentTelemetry?.getDeviceMid?.(),
+-        baseUrl: buildRuntimeANetOneApiUrl(process.env, "/"),
+-        appVersion: ANET_ONE_VERSION,
+-        onSnapshot: (snapshot) => marketingAssets.accept(snapshot),
+-      }),
+-    )
+     .register(
+       IVoiceInputService,
+       createVoiceInputService({
+@@ -3024,13 +3000,6 @@ export function createLocalServices(options: {
+     )
+     .register(IFileService, fileService)
+     .register(IMediaPreviewService, mediaPreviewService)
+-    .register(
+-      ICloudContentService,
+-      createCloudContentService({
+-        publishedAssets: marketingAssets,
+-        cacheRoot: join(getContentAppConfigDir(), "cache", "content-bundles", randomUUID()),
+-      }),
+-    )
+     .register(IGitService, gitService)
+     .register(IManagedWorktreeService, managedWorktrees.worktrees)
+     .register(IManagedWorktreeInventoryService, managedWorktrees.inventory)
+@@ -3492,8 +3461,6 @@ function readTelemetryOAuthUserId(rawUserInfo: string | null): string {
+ }
+ 
+ export function disposeServiceResources(services: ServiceCollection): void {
+-  const content = services.getOptional(ICloudContentService);
+-  if (content && hasDisposeAllAndWait(content)) void content.disposeAllAndWait().catch(() => {});
+   (
+     services.getOptional(IGenUiService) as (IGenUiService & { dispose?(): void }) | undefined
+   )?.dispose?.();
+@@ -3540,10 +3507,9 @@ export async function disposeServiceResourcesAndWait(services: ServiceCollection
+   )?.dispose?.();
+   // app 关闭时 host 需要等 agent 进程树完成 graceful + force 清理。
+   // 旧的同步 dispose 会在 host 退出时丢掉强杀 timer，导致 anet-one-cli/app-server 变成孤儿进程。
+-  // CLI 的 EOF 宽限不能被云内容或终端清理消耗；先关闭 Agent admission 并完成进程回收。
++  // CLI 的 EOF 宽限不能被终端清理消耗；先关闭 Agent admission 并完成进程回收。
+   const disposableServices = [
+     services.getOptional(IANetOneAgentService),
+-    services.getOptional(ICloudContentService),
+     services.getOptional(ITerminalService),
+     services.getOptional(IANetOneTaskService),
+     services.getOptional(IANetOneSessionService),
+diff --git a/packages/shared/src/channels.ts b/packages/shared/src/channels.ts
+index 4fda9134..9517ca87 100644
+--- a/packages/shared/src/channels.ts
++++ b/packages/shared/src/channels.ts
+@@ -168,8 +168,6 @@ export const ServiceChannels = {
+   ClientConfig: "client-config",
+   /** ANet One 客户端场景配置服务 */
+   ClientScenes: "client-scenes",
+-  CloudContent: "cloud-content",
+-  MarketingTouch: "marketing-touch",
+   /** 桌面 Host 的语音输入：连接 anet-one-server ASR（docs/chat/composer-voice-input.md，仅本机 base 连接） */
+   VoiceInput: "voice-input",
+   /** Skills 管理服务 */
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 435de63e..d8303c43 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -1,10 +1,4 @@
+-export { cloudContentPayloadSchema, contentBundleSchema } from "./cloudContent.js";
+ export * from "./networkCapture.js";
+-export type {
+-  CloudContentPayload,
+-  CloudContentBundle,
+-  CloudContentHeroType,
+-} from "./cloudContent.js";
+ export type {
+   FileBinaryPreview,
+   FileEntry,
+@@ -388,9 +382,6 @@ export * from "./local-ttft/contract.js";
+ export * from "./pluginStoreOrder.js";
+ export * from "./clientConfig.js";
+ export * from "./pluginStoreOrdering.js";
+-export * from "./marketingTouch.js";
+-export * from "./rewardsEmbedded.js";
+-export * from "./rewardsBridge.js";
+ export * from "./session-debug.js";
+ export {
+   isTokenCountKeyName,
+diff --git a/packages/ui/src/App.tsx b/packages/ui/src/App.tsx
+index 3e5adf92..559d4349 100644
+--- a/packages/ui/src/App.tsx
++++ b/packages/ui/src/App.tsx
+@@ -72,7 +72,6 @@ import { useTaskSidePaneMemoryBridge } from "@/app-shell/useTaskSidePaneMemoryBr
+ import { resolveAppWorkspaceRpcTarget } from "@/app-shell/workspaceRpcTarget.js";
+ import { useWorkspaceServicesResolution } from "@/hooks/useWorkspaceServices.js";
+ import { useWorkspaceTerminalTaskNotifications } from "@/hooks/useTaskNotifications.js";
+-import { useMarketingTaskCompletionRefresh } from "@/components/marketing-touch/useMarketingTaskCompletionRefresh.js";
+ import { useOffPeakTaskNotifications } from "@/hooks/useOffPeakTaskNotifications.js";
+ import type { AppProps, WorkspaceMainView } from "@/app-shell/types.js";
+ import type {
+@@ -295,12 +294,6 @@ export function App({
+   });
+   const workspaceKey = workspaceIdentity?.trim() || workspaceAbsPath;
+   const notificationEnabled = useANetOneStore((s) => s.notificationEnabled);
+-  useMarketingTaskCompletionRefresh({
+-    workspacePath: workspaceAbsPath,
+-    ...(workspaceIdentity ? { workspaceIdentity } : {}),
+-    ...(workspaceRemoteSessionId ? { endpointKey: workspaceRemoteSessionId } : {}),
+-    rpcReady: workspaceRpcReady,
+-  });
+   useWorkspaceTerminalTaskNotifications({
+     workspacePath: workspaceAbsPath,
+     ...(workspaceIdentity ? { workspaceIdentity } : {}),
+diff --git a/packages/ui/src/Root.tsx b/packages/ui/src/Root.tsx
+index 49bb38c7..b420d4e2 100644
+--- a/packages/ui/src/Root.tsx
++++ b/packages/ui/src/Root.tsx
+@@ -51,7 +51,6 @@ import { SSHDialog } from "@/SSHDialog.js";
+ import { SettingsPage } from "@/SettingsPage.js";
+ import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
+ import { CodingPlanUpgradeDialogProvider } from "@/settings/CodingPlanUpgradeDialogProvider.js";
+-import { RewardsProvider } from "@/rewards/RewardsProvider.js";
+ import {
+   CredentialStoreRecovery,
+   WelcomeScreen,
+@@ -112,7 +111,6 @@ import {
+   markCodeCommentRemoved,
+ } from "@/lib/codeCommentContext.js";
+ import { useCodeCommentPreviewStore } from "@/store/codeCommentPreviewStore.js";
+-import { MarketingTouchProvider } from "@/components/marketing-touch/MarketingTouchProvider.js";
+ import { setUiPerfArmsReporter } from "@/lib/uiPerfArmsTelemetry.js";
+ import { setSessionOpenArmsReporter } from "@/lib/sessionOpenArmsTelemetry.js";
+ import { setSendFunnelArmsReporter } from "@/lib/sendFunnelArmsTelemetry.js";
+@@ -179,16 +177,12 @@ export function Root(props: RootProps) {
+                         enabled={props.assistantCodeCommentCardsEnabled}
+                       >
+                         <CodingPlanUpgradeDialogProvider>
+-                          <RewardsProvider desktop={props.isDesktop === true}>
+-                            <RequestSecurityHost />
+-                            <MarketingTouchProvider desktop={props.isDesktop === true}>
+-                              <RemoteConnectionProgressProvider>
+-                                <DataSyncDialogProvider>
+-                                  <RootInner {...props} />
+-                                </DataSyncDialogProvider>
+-                              </RemoteConnectionProgressProvider>
+-                            </MarketingTouchProvider>
+-                          </RewardsProvider>
++                          <RequestSecurityHost />
++                          <RemoteConnectionProgressProvider>
++                            <DataSyncDialogProvider>
++                              <RootInner {...props} />
++                            </DataSyncDialogProvider>
++                          </RemoteConnectionProgressProvider>
+                         </CodingPlanUpgradeDialogProvider>
+                       </AssistantCodeCommentFeatureProvider>
+                     </WebRemoteControlFeatureProvider>
+diff --git a/packages/ui/src/SettingsPage.tsx b/packages/ui/src/SettingsPage.tsx
+index a9d480fe..d63fc304 100644
+--- a/packages/ui/src/SettingsPage.tsx
++++ b/packages/ui/src/SettingsPage.tsx
+@@ -3,12 +3,6 @@ import { DataSyncSection } from "@/data-sync/index.js";
+ import { getWorkspaceSourceServerId } from "@/conversation-workspace-target/sourceIdentity.js";
+ /* oxlint-disable eslint(max-lines) */
+ import { ArrowLeft, type LucideIcon } from "lucide-react";
+-import { useStore } from "zustand";
+-import {
+-  marketingNavigation,
+-  finishMarketingNavigation,
+-  marketingSettingsSections,
+-} from "@/lib/marketingNavigation.js";
+ import {
+   useCallback,
+   useEffect,
+@@ -427,17 +421,6 @@ export function SettingsPage({
+           linuxCloseToTrayCapability.gnomeLikeWithoutTray,
+       }
+     : undefined;
+-  const marketingRequest = useStore(marketingNavigation, (state) => state.request);
+-  useEffect(() => {
+-    if (marketingRequest?.target.page !== "settings") return;
+-    const target = marketingRequest.target;
+-    const section = target.section ? marketingSettingsSections[target.section] : activeSection;
+-    if (!settingsSections.some((item) => item.id === section)) {
+-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_navigation_unavailable"));
+-    } else if (activeSection === section && !target.provider_id) {
+-      finishMarketingNavigation(marketingRequest.id);
+-    }
+-  }, [activeSection, marketingRequest, settingsSections]);
+   const [pluginNavigationOrigin, setPluginNavigationOrigin] = useState(() =>
+     consumePendingSettingsPluginOrigin(),
+   );
+diff --git a/packages/ui/src/WorkspaceSidebarFooter.tsx b/packages/ui/src/WorkspaceSidebarFooter.tsx
+index 510f03b2..279b2a62 100644
+--- a/packages/ui/src/WorkspaceSidebarFooter.tsx
++++ b/packages/ui/src/WorkspaceSidebarFooter.tsx
+@@ -14,7 +14,6 @@ import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
+ import { cn } from "@/components/lib/utils.js";
+ import { Button } from "@/components/ui/button.js";
+ import { toast } from "@/components/ui/toast.js";
+-import { Badge } from "@/components/ui/badge.js";
+ import {
+   DropdownMenu,
+   DropdownMenuContent,
+@@ -32,7 +31,6 @@ import {
+   Copy,
+   PencilRuler,
+   Globe,
+-  Gift,
+   LoaderCircle,
+   LogInIcon,
+   LogOut,
+@@ -44,7 +42,6 @@ import {
+   ZoomOut,
+ } from "lucide-react";
+ import { usePlatform } from "@/hooks/usePlatform.js";
+-import { useOpenRewards } from "@/rewards/RewardsProvider.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
+ import { useANetOneStore } from "@/store/StoreProvider.js";
+@@ -133,7 +130,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
+ }) {
+   const { intl } = useANetOneIntl();
+   const platform = usePlatform();
+-  const openRewards = useOpenRewards();
+   const interfaceMode = useANetOneStore((state) => state.interfaceMode);
+   const setInterfaceMode = useSetInterfaceModeWithTelemetry(platform, "app.profile");
+   const zoomInShortcutLabel = useShortcutCommandLabel("zoomIn");
+@@ -432,18 +428,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
+               onUsageClick={usageButtonClick}
+               onUpgradeClick={onUpgradeClick}
+             />
+-            {user ? (
+-              <DropdownMenuItem onSelect={() => openRewards?.()} data-testid="rewards-menu-item">
+-                <Gift className="size-4" />
+-                {intl.formatMessage({ id: "rewards.menuTitle" })}
+-                <Badge
+-                  data-testid="rewards-reward-badge"
+-                  className="-ml-0.5 h-auto border-0 px-1.5 py-0.5 text-ui-sm leading-none bg-[var(--color-plugin-paid-plan-badge)] text-[var(--color-plugin-paid-plan-badge-foreground)]"
+-                >
+-                  {intl.formatMessage({ id: "rewards.menuBadge" })}
+-                </Badge>
+-              </DropdownMenuItem>
+-            ) : null}
+             {onLogin && !user ? (
+               <>
+                 <DropdownMenuSeparator />
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index 8c1479a7..60bbbac6 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -958,11 +958,6 @@ const enUS: Record<string, string> = {
+   "startup.database.elapsed": "Elapsed: {minutes} min {seconds} sec",
+   "startup.database.longRunning":
+     "Large histories can take longer. The app is still waiting for the database to finish.",
+-  "rewards.title": "Rewards",
+-  "rewards.menuTitle": "Refer a friend",
+-  "rewards.menuBadge": "Rewards",
+-  "rewards.loadFailed": "Unable to load this page. Please retry.",
+-  "rewards.openWebsite": "Open website",
+   "bashOutput.open": "View output for {title}",
+   "bashOutput.fullFile": "Full output file",
+   "bashOutput.retry": "Retry",
+@@ -1011,14 +1006,6 @@ const enUS: Record<string, string> = {
+     "The selected connection is unavailable. Please choose another connection.",
+   "settings.modelProvider.navigationUnavailable":
+     "The requested provider is unavailable. Please choose another provider.",
+-  "marketingTouch.idle": "Ready",
+-  "marketingTouch.verifying": "Verifying…",
+-  "marketingTouch.submitting": "Processing…",
+-  "marketingTouch.preparing": "Succeeded. Preparing the result…",
+-  "marketingTouch.failed": "The action failed. Please try again later.",
+-  "marketingTouch.uncertain":
+-    "The result could not be confirmed. Check your benefits later. This action will not be retried this session to avoid duplicate submissions.",
+-  "marketingTouch.succeeded": "Action succeeded",
+   "workspace.context.pendingSyncChanges": "Pending sync",
+   "workspace.context.noUpstream": "No upstream branch",
+   "workspace.context.commitPush": "Commit & Push",
+@@ -1083,7 +1070,6 @@ const enUS: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " will be available on ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
+-  "manualClaimPlan.claim.failure.title": "Claim failed",
+   "manualClaimPlan.claim.failure.notFound": "This plan does not exist.",
+   "manualClaimPlan.claim.failure.unavailable": "This offer has ended or is unavailable.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "You have already claimed this plan.",
+@@ -1100,8 +1086,6 @@ const enUS: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan is not ready yet. Your model settings were not changed; refresh and try again later.",
+   "manualClaimPlan.claim.dialog.confirm": "Start using",
+-  "manualClaimPlan.claim.dialog.modelSettings": "View plan",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Got it",
+   "manualClaimPlan.claim.dialog.startsAt": "Starts",
+   "manualClaimPlan.claim.dialog.endsAt": "Valid until",
+   "manualClaimPlan.claim.dialog.replay": "Replay ticket animation",
+@@ -1111,7 +1095,6 @@ const enUS: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Save image",
+   "manualClaimPlan.claim.share.copyImage": "Copy image",
+   "manualClaimPlan.claim.share.copyText": "Copy text",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Text copied",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Image copied",
+   "manualClaimPlan.claim.share.actionFailed": "Share action failed. Please try again.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index c5b41d3d..e8f573fd 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -958,11 +958,6 @@ const esES: Record<string, string> = {
+   "startup.database.elapsed": "Tiempo transcurrido: {minutes} min {seconds} s",
+   "startup.database.longRunning":
+     "Los historiales grandes pueden tardar más. La aplicación sigue esperando a que la base de datos termine.",
+-  "rewards.title": "Recompensas",
+-  "rewards.menuTitle": "Invita a un amigo",
+-  "rewards.menuBadge": "Recompensas",
+-  "rewards.loadFailed": "No se pudo cargar esta página. Vuelve a intentarlo.",
+-  "rewards.openWebsite": "Abrir sitio web",
+   "bashOutput.open": "Ver la salida de {title}",
+   "bashOutput.fullFile": "Archivo de salida completo",
+   "bashOutput.retry": "Reintentar",
+@@ -1010,14 +1005,6 @@ const esES: Record<string, string> = {
+     "La conexión seleccionada no está disponible. Elige otra conexión.",
+   "settings.modelProvider.navigationUnavailable":
+     "El proveedor solicitado no está disponible. Elige otro proveedor.",
+-  "marketingTouch.idle": "Listo",
+-  "marketingTouch.verifying": "Verificando…",
+-  "marketingTouch.submitting": "Procesando…",
+-  "marketingTouch.preparing": "Operación correcta. Preparando el resultado…",
+-  "marketingTouch.failed": "La acción falló. Vuelve a intentarlo más tarde.",
+-  "marketingTouch.uncertain":
+-    "No se pudo confirmar el resultado. Revisa tus beneficios más tarde. Esta acción no se reintentará en esta sesión para evitar envíos duplicados.",
+-  "marketingTouch.succeeded": "Acción completada",
+   "workspace.context.pendingSyncChanges": "Cambios pendientes de sincronizar",
+   "workspace.context.noUpstream": "Sin rama remota",
+   "workspace.context.commitPush": "Confirmar y enviar",
+@@ -1088,7 +1075,6 @@ const esES: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " estará disponible el ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
+-  "manualClaimPlan.claim.failure.title": "No se pudo reclamar",
+   "manualClaimPlan.claim.failure.notFound": "Este plan no existe.",
+   "manualClaimPlan.claim.failure.unavailable": "Esta oferta ha finalizado o no está disponible.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "Ya has reclamado este plan.",
+@@ -1106,8 +1092,6 @@ const esES: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan aún no está listo. No se ha modificado la configuración del modelo; actualiza y vuelve a intentarlo más tarde.",
+   "manualClaimPlan.claim.dialog.confirm": "Empezar a usar",
+-  "manualClaimPlan.claim.dialog.modelSettings": "Ver plan",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Entendido",
+   "manualClaimPlan.claim.dialog.startsAt": "Inicio",
+   "manualClaimPlan.claim.dialog.endsAt": "Válido hasta",
+   "manualClaimPlan.claim.dialog.replay": "Volver a reproducir la animación del cupón",
+@@ -1117,7 +1101,6 @@ const esES: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Guardar imagen",
+   "manualClaimPlan.claim.share.copyImage": "Copiar imagen",
+   "manualClaimPlan.claim.share.copyText": "Copiar texto",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Texto copiado",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Imagen copiada",
+   "manualClaimPlan.claim.share.actionFailed": "No se pudo compartir. Inténtalo de nuevo.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index becc7a72..c7c7652f 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -887,11 +887,6 @@ const hiIN: Record<string, string> = {
+   "startup.database.elapsed": "बीता समय: {minutes} मिनट {seconds} सेकंड",
+   "startup.database.longRunning":
+     "इतिहास में ज़्यादा डेटा होने पर अधिक समय लग सकता है। ऐप अब भी डेटाबेस का काम पूरा होने का इंतज़ार कर रहा है।",
+-  "rewards.title": "इनाम",
+-  "rewards.menuTitle": "दोस्त को आमंत्रित करें",
+-  "rewards.menuBadge": "इनाम",
+-  "rewards.loadFailed": "यह पेज लोड नहीं हो सका। दोबारा कोशिश करें।",
+-  "rewards.openWebsite": "वेबसाइट खोलें",
+   "bashOutput.open": "{title} का आउटपुट देखें",
+   "bashOutput.fullFile": "पूरे आउटपुट की फ़ाइल",
+   "bashOutput.retry": "दोबारा कोशिश करें",
+@@ -936,14 +931,6 @@ const hiIN: Record<string, string> = {
+     "प्लान नहीं बदला जा सका। मूल कनेक्शन बरकरार है। दोबारा कोशिश करें।",
+   "settings.modelProvider.connectionUnavailable": "चुना गया कनेक्शन उपलब्ध नहीं है। दूसरा कनेक्शन चुनें।",
+   "settings.modelProvider.navigationUnavailable": "अनुरोधित प्रोवाइडर उपलब्ध नहीं है। दूसरा प्रोवाइडर चुनें।",
+-  "marketingTouch.idle": "तैयार",
+-  "marketingTouch.verifying": "सत्यापन हो रहा है…",
+-  "marketingTouch.submitting": "प्रोसेस हो रहा है…",
+-  "marketingTouch.preparing": "कार्रवाई सफल रही। परिणाम तैयार हो रहा है…",
+-  "marketingTouch.failed": "कार्रवाई विफल रही। बाद में दोबारा कोशिश करें।",
+-  "marketingTouch.uncertain":
+-    "परिणाम की पुष्टि नहीं हो सकी। अपने लाभ बाद में जाँचें। अनुरोध दो बार भेजने से बचने के लिए इस सेशन में यह कार्रवाई दोबारा नहीं की जाएगी।",
+-  "marketingTouch.succeeded": "कार्रवाई सफल रही",
+   "workspace.context.pendingSyncChanges": "सिंक होने वाले बदलाव",
+   "workspace.context.noUpstream": "कोई अपस्ट्रीम ब्रांच नहीं है",
+   "workspace.context.commitPush": "कमिट और पुश करें",
+@@ -1009,7 +996,6 @@ const hiIN: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": ", ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": " से उपलब्ध होगा।",
+-  "manualClaimPlan.claim.failure.title": "प्लान प्राप्त नहीं हो सका",
+   "manualClaimPlan.claim.failure.notFound": "यह प्लान मौजूद नहीं है।",
+   "manualClaimPlan.claim.failure.unavailable": "यह ऑफ़र समाप्त हो गया है या उपलब्ध नहीं है।",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "आप यह प्लान पहले ही प्राप्त कर चुके हैं।",
+@@ -1026,8 +1012,6 @@ const hiIN: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan अभी तैयार नहीं है। आपकी मॉडल सेटिंग्स में कोई बदलाव नहीं हुआ है। बाद में रीफ़्रेश करके दोबारा कोशिश करें।",
+   "manualClaimPlan.claim.dialog.confirm": "इस्तेमाल शुरू करें",
+-  "manualClaimPlan.claim.dialog.modelSettings": "प्लान देखें",
+-  "manualClaimPlan.claim.dialog.acknowledge": "ठीक है",
+   "manualClaimPlan.claim.dialog.startsAt": "शुरुआत",
+   "manualClaimPlan.claim.dialog.endsAt": "इस समय तक मान्य",
+   "manualClaimPlan.claim.dialog.replay": "टिकट का ऐनिमेशन फिर चलाएँ",
+@@ -1037,7 +1021,6 @@ const hiIN: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "इमेज सहेजें",
+   "manualClaimPlan.claim.share.copyImage": "इमेज कॉपी करें",
+   "manualClaimPlan.claim.share.copyText": "टेक्स्ट कॉपी करें",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "टेक्स्ट कॉपी हो गया",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "इमेज कॉपी हो गई",
+   "manualClaimPlan.claim.share.actionFailed": "शेयर नहीं हो सका। फिर कोशिश करें।",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index 6d021e34..254d0864 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -921,11 +921,6 @@ const idID: Record<string, string> = {
+   "startup.database.elapsed": "Berlalu: {minutes} mnt {seconds} dtk",
+   "startup.database.longRunning":
+     "Riwayat yang besar dapat memerlukan waktu lebih lama. Aplikasi masih menunggu database selesai.",
+-  "rewards.title": "Hadiah",
+-  "rewards.menuTitle": "Ajak teman",
+-  "rewards.menuBadge": "Hadiah",
+-  "rewards.loadFailed": "Tidak dapat memuat halaman ini. Silakan coba lagi.",
+-  "rewards.openWebsite": "Buka situs web",
+   "bashOutput.open": "Lihat output untuk {title}",
+   "bashOutput.fullFile": "File output lengkap",
+   "bashOutput.retry": "Coba lagi",
+@@ -974,14 +969,6 @@ const idID: Record<string, string> = {
+     "Koneksi yang dipilih tidak tersedia. Silakan pilih koneksi lain.",
+   "settings.modelProvider.navigationUnavailable":
+     "Penyedia yang diminta tidak tersedia. Silakan pilih penyedia lain.",
+-  "marketingTouch.idle": "Siap",
+-  "marketingTouch.verifying": "Memverifikasi…",
+-  "marketingTouch.submitting": "Memproses…",
+-  "marketingTouch.preparing": "Berhasil. Menyiapkan hasil…",
+-  "marketingTouch.failed": "Tindakan gagal. Silakan coba lagi nanti.",
+-  "marketingTouch.uncertain":
+-    "Hasil tidak dapat dikonfirmasi. Periksa manfaat Anda nanti. Tindakan ini tidak akan dicoba ulang pada sesi ini untuk menghindari pengiriman ganda.",
+-  "marketingTouch.succeeded": "Tindakan berhasil",
+   "workspace.context.pendingSyncChanges": "Perubahan menunggu sinkronisasi",
+   "workspace.context.noUpstream": "Tidak ada branch upstream",
+   "workspace.context.commitPush": "Commit & Push",
+@@ -1047,7 +1034,6 @@ const idID: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " akan tersedia pada ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
+-  "manualClaimPlan.claim.failure.title": "Klaim gagal",
+   "manualClaimPlan.claim.failure.notFound": "Paket ini tidak ada.",
+   "manualClaimPlan.claim.failure.unavailable": "Penawaran ini telah berakhir atau tidak tersedia.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "Anda sudah mengklaim paket ini.",
+@@ -1066,8 +1052,6 @@ const idID: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan belum siap. Pengaturan model Anda tidak diubah; segarkan dan coba lagi nanti.",
+   "manualClaimPlan.claim.dialog.confirm": "Mulai gunakan",
+-  "manualClaimPlan.claim.dialog.modelSettings": "Lihat paket",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Mengerti",
+   "manualClaimPlan.claim.dialog.startsAt": "Mulai",
+   "manualClaimPlan.claim.dialog.endsAt": "Berlaku hingga",
+   "manualClaimPlan.claim.dialog.replay": "Putar ulang animasi tiket",
+@@ -1077,7 +1061,6 @@ const idID: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Simpan gambar",
+   "manualClaimPlan.claim.share.copyImage": "Salin gambar",
+   "manualClaimPlan.claim.share.copyText": "Salin teks",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Teks disalin",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Gambar disalin",
+   "manualClaimPlan.claim.share.actionFailed": "Gagal membagikan. Silakan coba lagi.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index d1ff298b..d61ec6de 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -664,11 +664,6 @@ const jaJP: Record<string, string> = {
+   "startup.database.elapsed": "経過時間: {minutes} 分 {seconds} 秒",
+   "startup.database.longRunning":
+     "履歴が多い場合は時間がかかることがあります。アプリはデータベースの処理完了を待っています。",
+-  "rewards.title": "特典",
+-  "rewards.menuTitle": "友達を紹介",
+-  "rewards.menuBadge": "特典",
+-  "rewards.loadFailed": "このページを読み込めません。再試行してください。",
+-  "rewards.openWebsite": "Web サイトを開く",
+   "bashOutput.open": "{title}の出力を表示",
+   "bashOutput.fullFile": "出力ファイル全体",
+   "bashOutput.retry": "再試行",
+@@ -717,14 +712,6 @@ const jaJP: Record<string, string> = {
+     "選択した接続は利用できません。別の接続を選択してください。",
+   "settings.modelProvider.navigationUnavailable":
+     "指定されたプロバイダーは利用できません。別のプロバイダーを選択してください。",
+-  "marketingTouch.idle": "準備完了",
+-  "marketingTouch.verifying": "確認中…",
+-  "marketingTouch.submitting": "処理中…",
+-  "marketingTouch.preparing": "成功しました。結果を準備中…",
+-  "marketingTouch.failed": "操作に失敗しました。しばらくしてからもう一度お試しください。",
+-  "marketingTouch.uncertain":
+-    "結果を確認できませんでした。後で特典をご確認ください。重複送信を避けるため、このセッションではこの操作を再試行しません。",
+-  "marketingTouch.succeeded": "操作に成功しました",
+   "workspace.context.lastActivity": "最終アクティブ {time}",
+   "bots.privateDelivery.retry": "返信を再送",
+   "bots.privateDelivery.retryHint":
+@@ -792,7 +779,6 @@ const jaJP: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " は ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": " から利用できます。",
+-  "manualClaimPlan.claim.failure.title": "受け取りに失敗しました",
+   "manualClaimPlan.claim.failure.notFound": "このプランは存在しません。",
+   "manualClaimPlan.claim.failure.unavailable": "このオファーは終了したか、利用できません。",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "このプランは既に受け取り済みです。",
+@@ -811,8 +797,6 @@ const jaJP: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan はまだ準備できていません。モデル設定は変更されていません。後で更新してもう一度お試しください。",
+   "manualClaimPlan.claim.dialog.confirm": "使い始める",
+-  "manualClaimPlan.claim.dialog.modelSettings": "プランを表示",
+-  "manualClaimPlan.claim.dialog.acknowledge": "了解",
+   "manualClaimPlan.claim.dialog.startsAt": "開始",
+   "manualClaimPlan.claim.dialog.endsAt": "有効期限",
+   "manualClaimPlan.claim.dialog.replay": "チケットのアニメーションを再生",
+@@ -822,7 +806,6 @@ const jaJP: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "画像を保存",
+   "manualClaimPlan.claim.share.copyImage": "画像をコピー",
+   "manualClaimPlan.claim.share.copyText": "テキストをコピー",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "テキストをコピーしました",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "画像をコピーしました",
+   "manualClaimPlan.claim.share.actionFailed": "共有操作に失敗しました。もう一度お試しください。",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index b8d5ead0..f7e0af41 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -641,11 +641,6 @@ const koKR: Record<string, string> = {
+   "startup.database.elapsed": "경과 시간: {minutes}분 {seconds}초",
+   "startup.database.longRunning":
+     "기록이 많으면 시간이 더 걸릴 수 있습니다. 앱이 아직 데이터베이스 작업이 끝나기를 기다리고 있습니다.",
+-  "rewards.title": "리워드",
+-  "rewards.menuTitle": "친구 추천",
+-  "rewards.menuBadge": "리워드",
+-  "rewards.loadFailed": "이 페이지를 불러올 수 없습니다. 다시 시도하세요.",
+-  "rewards.openWebsite": "웹사이트 열기",
+   "bashOutput.open": "{title}의 출력 보기",
+   "bashOutput.fullFile": "전체 출력 파일",
+   "bashOutput.retry": "다시 시도",
+@@ -693,14 +688,6 @@ const koKR: Record<string, string> = {
+     "선택한 연결을 사용할 수 없습니다. 다른 연결을 선택하세요.",
+   "settings.modelProvider.navigationUnavailable":
+     "요청한 공급자를 사용할 수 없습니다. 다른 공급자를 선택하세요.",
+-  "marketingTouch.idle": "준비됨",
+-  "marketingTouch.verifying": "확인 중…",
+-  "marketingTouch.submitting": "처리 중…",
+-  "marketingTouch.preparing": "성공했습니다. 결과를 준비하는 중…",
+-  "marketingTouch.failed": "작업에 실패했습니다. 나중에 다시 시도하세요.",
+-  "marketingTouch.uncertain":
+-    "결과를 확인할 수 없습니다. 나중에 혜택을 확인하세요. 중복 제출을 막기 위해 이번 세션에서는 이 작업을 다시 시도하지 않습니다.",
+-  "marketingTouch.succeeded": "작업 성공",
+   "workspace.context.lastActivity": "마지막 활동 {time}",
+   "bots.privateDelivery.retry": "응답 다시 보내기",
+   "bots.privateDelivery.retryHint":
+@@ -761,7 +748,6 @@ const koKR: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": "은(는) ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": "부터 사용할 수 있습니다.",
+-  "manualClaimPlan.claim.failure.title": "받기 실패",
+   "manualClaimPlan.claim.failure.notFound": "이 플랜은 존재하지 않습니다.",
+   "manualClaimPlan.claim.failure.unavailable": "이 혜택은 종료되었거나 사용할 수 없습니다.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "이미 이 플랜을 받았습니다.",
+@@ -778,8 +764,6 @@ const koKR: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan이 아직 준비되지 않았습니다. 모델 설정은 변경되지 않았습니다. 나중에 새로고침한 후 다시 시도하세요.",
+   "manualClaimPlan.claim.dialog.confirm": "사용 시작",
+-  "manualClaimPlan.claim.dialog.modelSettings": "플랜 보기",
+-  "manualClaimPlan.claim.dialog.acknowledge": "확인",
+   "manualClaimPlan.claim.dialog.startsAt": "시작",
+   "manualClaimPlan.claim.dialog.endsAt": "유효 기간",
+   "manualClaimPlan.claim.dialog.replay": "티켓 애니메이션 다시 보기",
+@@ -789,7 +773,6 @@ const koKR: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "이미지 저장",
+   "manualClaimPlan.claim.share.copyImage": "이미지 복사",
+   "manualClaimPlan.claim.share.copyText": "텍스트 복사",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "텍스트가 복사되었습니다",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "이미지가 복사되었습니다",
+   "manualClaimPlan.claim.share.actionFailed": "공유 작업에 실패했습니다. 다시 시도하세요.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index 3c9b5af4..4dddfa8e 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -945,11 +945,6 @@ const ptBR: Record<string, string> = {
+   "startup.database.elapsed": "Tempo decorrido: {minutes} min {seconds} s",
+   "startup.database.longRunning":
+     "Históricos grandes podem levar mais tempo. O app ainda está aguardando o banco de dados terminar.",
+-  "rewards.title": "Recompensas",
+-  "rewards.menuTitle": "Indique um amigo",
+-  "rewards.menuBadge": "Recompensas",
+-  "rewards.loadFailed": "Não foi possível carregar esta página. Tente novamente.",
+-  "rewards.openWebsite": "Abrir site",
+   "bashOutput.open": "Ver saída de {title}",
+   "bashOutput.fullFile": "Arquivo de saída completo",
+   "bashOutput.retry": "Tentar novamente",
+@@ -997,14 +992,6 @@ const ptBR: Record<string, string> = {
+     "A conexão selecionada não está disponível. Escolha outra conexão.",
+   "settings.modelProvider.navigationUnavailable":
+     "O provedor solicitado não está disponível. Escolha outro provedor.",
+-  "marketingTouch.idle": "Pronto",
+-  "marketingTouch.verifying": "Verificando…",
+-  "marketingTouch.submitting": "Processando…",
+-  "marketingTouch.preparing": "Concluído. Preparando o resultado…",
+-  "marketingTouch.failed": "A ação falhou. Tente novamente mais tarde.",
+-  "marketingTouch.uncertain":
+-    "Não foi possível confirmar o resultado. Verifique seus benefícios mais tarde. Esta ação não será repetida nesta sessão para evitar envios duplicados.",
+-  "marketingTouch.succeeded": "Ação concluída",
+   "workspace.context.pendingSyncChanges": "Alterações pendentes de sincronização",
+   "workspace.context.noUpstream": "Sem branch upstream",
+   "workspace.context.commitPush": "Commit e push",
+@@ -1074,7 +1061,6 @@ const ptBR: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " estará disponível em ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
+-  "manualClaimPlan.claim.failure.title": "Falha no resgate",
+   "manualClaimPlan.claim.failure.notFound": "Este plano não existe.",
+   "manualClaimPlan.claim.failure.unavailable": "Esta oferta foi encerrada ou não está disponível.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "Você já resgatou este plano.",
+@@ -1092,8 +1078,6 @@ const ptBR: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "O Plano Start ainda não está pronto. Suas configurações de modelo não foram alteradas; atualize e tente novamente mais tarde.",
+   "manualClaimPlan.claim.dialog.confirm": "Começar a usar",
+-  "manualClaimPlan.claim.dialog.modelSettings": "Ver plano",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Entendi",
+   "manualClaimPlan.claim.dialog.startsAt": "Início",
+   "manualClaimPlan.claim.dialog.endsAt": "Válido até",
+   "manualClaimPlan.claim.dialog.replay": "Repetir animação do cupom",
+@@ -1103,7 +1087,6 @@ const ptBR: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Salvar imagem",
+   "manualClaimPlan.claim.share.copyImage": "Copiar imagem",
+   "manualClaimPlan.claim.share.copyText": "Copiar texto",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Texto copiado",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Imagem copiada",
+   "manualClaimPlan.claim.share.actionFailed": "Falha ao compartilhar. Tente novamente.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index f75b6886..1102d330 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -657,11 +657,6 @@ const ruRU: Record<string, string> = {
+   "startup.database.elapsed": "Прошло: {minutes} мин {seconds} с",
+   "startup.database.longRunning":
+     "При большой истории это может занять больше времени. Приложение всё ещё ждёт завершения работы базы данных.",
+-  "rewards.title": "Награды",
+-  "rewards.menuTitle": "Пригласить друга",
+-  "rewards.menuBadge": "Награды",
+-  "rewards.loadFailed": "Не удалось загрузить страницу. Повторите попытку.",
+-  "rewards.openWebsite": "Открыть сайт",
+   "bashOutput.open": "Посмотреть вывод: {title}",
+   "bashOutput.fullFile": "Полный файл вывода",
+   "bashOutput.retry": "Повторить",
+@@ -710,14 +705,6 @@ const ruRU: Record<string, string> = {
+     "Выбранное подключение недоступно. Выберите другое.",
+   "settings.modelProvider.navigationUnavailable":
+     "Запрошенный провайдер недоступен. Выберите другого.",
+-  "marketingTouch.idle": "Готово",
+-  "marketingTouch.verifying": "Проверка…",
+-  "marketingTouch.submitting": "Обработка…",
+-  "marketingTouch.preparing": "Успешно. Подготовка результата…",
+-  "marketingTouch.failed": "Не удалось выполнить действие. Повторите позже.",
+-  "marketingTouch.uncertain":
+-    "Не удалось подтвердить результат. Проверьте свои бонусы позже. Чтобы избежать повторной отправки, в этом сеансе действие повторяться не будет.",
+-  "marketingTouch.succeeded": "Действие выполнено",
+   "workspace.context.lastActivity": "Последняя активность {time}",
+   "bots.privateDelivery.retry": "Отправить ответ повторно",
+   "bots.privateDelivery.retryHint":
+@@ -782,7 +769,6 @@ const ruRU: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " станет доступен ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": ".",
+-  "manualClaimPlan.claim.failure.title": "Не удалось получить",
+   "manualClaimPlan.claim.failure.notFound": "Такого плана не существует.",
+   "manualClaimPlan.claim.failure.unavailable": "Предложение завершено или недоступно.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "Вы уже получили этот план.",
+@@ -800,8 +786,6 @@ const ruRU: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan ещё не готов. Настройки модели не изменены; обновите и повторите позже.",
+   "manualClaimPlan.claim.dialog.confirm": "Начать использовать",
+-  "manualClaimPlan.claim.dialog.modelSettings": "Посмотреть план",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Понятно",
+   "manualClaimPlan.claim.dialog.startsAt": "Начало",
+   "manualClaimPlan.claim.dialog.endsAt": "Действует до",
+   "manualClaimPlan.claim.dialog.replay": "Повторить анимацию билета",
+@@ -811,7 +795,6 @@ const ruRU: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Сохранить изображение",
+   "manualClaimPlan.claim.share.copyImage": "Копировать изображение",
+   "manualClaimPlan.claim.share.copyText": "Копировать текст",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Текст скопирован",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Изображение скопировано",
+   "manualClaimPlan.claim.share.actionFailed": "Не удалось поделиться. Повторите попытку.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index e62fb8e5..ce0fc296 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -932,11 +932,6 @@ const trTR: Record<string, string> = {
+   "startup.database.elapsed": "Geçen süre: {minutes} dk {seconds} sn",
+   "startup.database.longRunning":
+     "Geçmiş verileri fazlaysa hazırlık daha uzun sürebilir. Uygulama hâlâ veritabanı işleminin tamamlanmasını bekliyor.",
+-  "rewards.title": "Ödüller",
+-  "rewards.menuTitle": "Bir arkadaşını davet et",
+-  "rewards.menuBadge": "Ödüller",
+-  "rewards.loadFailed": "Sayfa yüklenemedi. Yeniden deneyin.",
+-  "rewards.openWebsite": "Web sitesini aç",
+   "bashOutput.open": "{title} çıktısını görüntüle",
+   "bashOutput.fullFile": "Çıktının tamamını içeren dosya",
+   "bashOutput.retry": "Yeniden dene",
+@@ -985,14 +980,6 @@ const trTR: Record<string, string> = {
+     "Seçili bağlantı kullanılamıyor. Başka bir bağlantı seçin.",
+   "settings.modelProvider.navigationUnavailable":
+     "İstenen sağlayıcı kullanılamıyor. Başka bir sağlayıcı seçin.",
+-  "marketingTouch.idle": "Hazır",
+-  "marketingTouch.verifying": "Doğrulanıyor...",
+-  "marketingTouch.submitting": "İşleniyor...",
+-  "marketingTouch.preparing": "İşlem başarılı. Sonuç hazırlanıyor...",
+-  "marketingTouch.failed": "İşlem başarısız oldu. Daha sonra yeniden deneyin.",
+-  "marketingTouch.uncertain":
+-    "Sonuç doğrulanamadı. Haklarınızı daha sonra kontrol edin. Aynı isteğin birden fazla kez gönderilmesini önlemek için bu oturumda işlem yeniden denenmeyecek.",
+-  "marketingTouch.succeeded": "İşlem başarılı",
+   "workspace.context.pendingSyncChanges": "Senkronizasyon bekleyen değişiklikler",
+   "workspace.context.noUpstream": "İzlenen uzak dal yok",
+   "workspace.context.commitPush": "İşle ve gönder",
+@@ -1060,7 +1047,6 @@ const trTR: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": ", ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": " tarihinde kullanıma açılacak.",
+-  "manualClaimPlan.claim.failure.title": "Plan alınamadı",
+   "manualClaimPlan.claim.failure.notFound": "Böyle bir plan yok.",
+   "manualClaimPlan.claim.failure.unavailable": "Bu teklif sona erdi veya şu anda kullanılamıyor.",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "Bu planı zaten aldınız.",
+@@ -1078,8 +1064,6 @@ const trTR: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Başlangıç Planı henüz hazır değil. Model ayarlarınız değişmedi. Daha sonra yenileyip yeniden deneyin.",
+   "manualClaimPlan.claim.dialog.confirm": "Kullanmaya başla",
+-  "manualClaimPlan.claim.dialog.modelSettings": "Planı görüntüle",
+-  "manualClaimPlan.claim.dialog.acknowledge": "Anladım",
+   "manualClaimPlan.claim.dialog.startsAt": "Başlangıç",
+   "manualClaimPlan.claim.dialog.endsAt": "Geçerlilik sonu",
+   "manualClaimPlan.claim.dialog.replay": "Bilet animasyonunu yeniden oynat",
+@@ -1089,7 +1073,6 @@ const trTR: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "Görseli kaydet",
+   "manualClaimPlan.claim.share.copyImage": "Görseli kopyala",
+   "manualClaimPlan.claim.share.copyText": "Metni kopyala",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "Metin kopyalandı",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "Görsel kopyalandı",
+   "manualClaimPlan.claim.share.actionFailed": "Paylaşım başarısız oldu. Lütfen tekrar deneyin.",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index f07c2d0c..6d00fedd 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -872,11 +872,6 @@ const zhCN: Record<string, string> = {
+   "startup.database.failedHelp": "原数据库已保留。请查看诊断日志，排除问题后重试。",
+   "startup.database.elapsed": "已用 {minutes} 分 {seconds} 秒",
+   "startup.database.longRunning": "历史数据较多时可能需要较长时间，应用仍在等待数据库完成。",
+-  "rewards.title": "奖励中心",
+-  "rewards.menuTitle": "邀请好友",
+-  "rewards.menuBadge": "奖励",
+-  "rewards.loadFailed": "页面加载失败，请重试。",
+-  "rewards.openWebsite": "打开官网",
+   "bashOutput.open": "查看 {title} 的输出",
+   "bashOutput.fullFile": "完整输出文件",
+   "bashOutput.retry": "重试",
+@@ -922,14 +917,6 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.connectionSwitchFailed": "切换套餐失败，原连接未更改。请重试。",
+   "settings.modelProvider.connectionUnavailable": "原连接方式已不可用，请重新选择。",
+   "settings.modelProvider.navigationUnavailable": "要查看的供应商不可用，请选择其他供应商。",
+-  "marketingTouch.idle": "准备就绪",
+-  "marketingTouch.verifying": "正在验证…",
+-  "marketingTouch.submitting": "正在处理…",
+-  "marketingTouch.preparing": "操作成功，正在准备结果…",
+-  "marketingTouch.failed": "操作失败，请稍后重试。",
+-  "marketingTouch.uncertain":
+-    "暂时无法确认操作结果，请稍后查看权益。为避免重复提交，本轮不再重试。",
+-  "marketingTouch.succeeded": "操作成功",
+   "workspace.context.pendingSyncChanges": "待同步",
+   "workspace.context.noUpstream": "未关联远端分支",
+   "workspace.context.commitPush": "提交并推送",
+@@ -988,7 +975,6 @@ const zhCN: Record<string, string> = {
+   "manualClaimPlan.claim.success.pending.description.prefix": "",
+   "manualClaimPlan.claim.success.pending.description.beforeTime": " 将于 ",
+   "manualClaimPlan.claim.success.pending.description.afterTime": " 生效。",
+-  "manualClaimPlan.claim.failure.title": "领取失败",
+   "manualClaimPlan.claim.failure.notFound": "套餐不存在。",
+   "manualClaimPlan.claim.failure.unavailable": "活动已结束或套餐暂不可领取。",
+   "manualClaimPlan.claim.failure.alreadyClaimed": "该套餐已经领取过。",
+@@ -1002,8 +988,6 @@ const zhCN: Record<string, string> = {
+   "manualClaimPlan.claim.startUsingUnavailable":
+     "Start Plan 当前还不可用，模型设置未改变，请稍后刷新重试。",
+   "manualClaimPlan.claim.dialog.confirm": "开始体验",
+-  "manualClaimPlan.claim.dialog.modelSettings": "查看套餐",
+-  "manualClaimPlan.claim.dialog.acknowledge": "知道了",
+   "manualClaimPlan.claim.dialog.startsAt": "开始时间",
+   "manualClaimPlan.claim.dialog.endsAt": "有效期至",
+   "manualClaimPlan.claim.dialog.replay": "重新播放票券动画",
+@@ -1013,7 +997,6 @@ const zhCN: Record<string, string> = {
+   "manualClaimPlan.claim.share.saveImage": "保存图片",
+   "manualClaimPlan.claim.share.copyImage": "复制图片",
+   "manualClaimPlan.claim.share.copyText": "复制内容",
+-  "manualClaimPlan.claim.share.copyTextSucceeded": "内容已复制",
+   "manualClaimPlan.claim.share.copyImageSucceeded": "图片已复制",
+   "manualClaimPlan.claim.share.actionFailed": "操作失败，请重试",
+   "manualClaimPlan.claim.share.twitterText":
+diff --git a/packages/ui/src/project-sidebar/index.tsx b/packages/ui/src/project-sidebar/index.tsx
+index 9b5ca207..92fa1950 100644
+--- a/packages/ui/src/project-sidebar/index.tsx
++++ b/packages/ui/src/project-sidebar/index.tsx
+@@ -56,7 +56,7 @@ import { ProjectSidebarListHeader } from "@/project-sidebar/ProjectSidebarListHe
+ import { ProjectSidebarNavigation } from "@/project-sidebar/ProjectSidebarNavigation.js";
+ import { HomeOnlyWorkspaceRows } from "@/project-sidebar/HomeOnlyWorkspaceRows.js";
+ import { WorkspaceSidebarFooter } from "@/WorkspaceSidebarFooter.js";
+-import { SidebarBottomActivity } from "@/sidebar-activity/SidebarBottomActivity.js";
++import { GlobalNoticeSurface } from "@/global-notice/GlobalNoticeSurface.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useTabStoreApi } from "@/store/TabStoreProvider.js";
+ import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
+@@ -306,7 +306,7 @@ export const ProjectSidebar = memo(function ProjectSidebar(props: ProjectSidebar
+     (providerId, funnelContext) => openCodingPlanUpgrade({ providerId, funnelContext }),
+     [openCodingPlanUpgrade],
+   );
+-  const banner = useMemo(() => <SidebarBottomActivity />, []);
++  const banner = useMemo(() => <GlobalNoticeSurface />, []);
+   // 手机远控 home-only 没有 base attachment，也就没有项目契约；改用 relay 层工作区列表与重连入口。
+   const homeOnlySwitcher = service ? undefined : props.webRemoteControlWorkspaceSwitcher;
+   return (
+diff --git a/packages/ui/src/root/useRootPlatformEffects.ts b/packages/ui/src/root/useRootPlatformEffects.ts
+index ce469fd2..93ad2758 100644
+--- a/packages/ui/src/root/useRootPlatformEffects.ts
++++ b/packages/ui/src/root/useRootPlatformEffects.ts
+@@ -633,7 +633,7 @@ export function useRootPlatformEffects({
+     }
+     // 冷启动竞态修复：IntlProvider 读完 setting.json 之前，locale 只是占位初值（无本地偏好时按
+     // navigator 系统语言，中文系统即 zh-CN）。以前这里一挂载就把占位值推给 Main，Main 再广播给
+-    // Host，导致 UI 选 ja/ru/ko 的用户冷启动后几秒内遥测、client/configs、marketing/touch、
++    // Host，导致 UI 选 ja/ru/ko 的用户冷启动后几秒内遥测、client/configs、
+     // getCustomerInfo 等请求带 X-Client-Language=zh-CN。Main 启动时已从 setting.json 同步拿到
+     // 真实语言，所以这里必须等语言确定后再同步，不能用占位值覆盖。
+     if (!localeResolved) {
+diff --git a/packages/ui/src/settings/ModelProviderSection.tsx b/packages/ui/src/settings/ModelProviderSection.tsx
+index f5cd0132..7955b1f4 100644
+--- a/packages/ui/src/settings/ModelProviderSection.tsx
++++ b/packages/ui/src/settings/ModelProviderSection.tsx
+@@ -1,7 +1,5 @@
+ /* eslint-disable max-lines -- Model Provider 设置页需要集中编排导航、表单和 OAuth 交互，后续整体拆分时再收敛。 */
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+-import { useStore } from "zustand";
+-import { marketingNavigation, finishMarketingNavigation } from "@/lib/marketingNavigation.js";
+ import {
+   getProviderFormApiKey,
+   type ProviderSettingsFormProvider,
+@@ -1039,47 +1037,6 @@ export function ModelProviderSection({
+     [createPersonalProvider, locale],
+   );
+ 
+-  const marketingRequest = useStore(marketingNavigation, (state) => state.request);
+-  useEffect(() => {
+-    if (marketingRequest?.target.page !== "settings" || !marketingRequest.target.provider_id)
+-      return;
+-    if (
+-      loading ||
+-      modelProvidersRefreshing ||
+-      sharedSettingsLoading ||
+-      navigationItems.some((item) => item.type === "codingPlanLoading")
+-    )
+-      return;
+-    const providerId = marketingRequest.target.provider_id;
+-    const item = navigationItems.find((item) =>
+-      item.type === "custom"
+-        ? // 当前表单契约使用 providerId；旧 id 会让所有自定义提供商被误判为不存在。
+-          item.provider.providerId === providerId
+-        : "presetId" in item &&
+-          item.presetId === providerId &&
+-          (!isStartPlanModelProviderId(providerId) || item.type === "codingPlan"),
+-    );
+-    if (!item) {
+-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_provider_unavailable"));
+-      return;
+-    }
+-    const key = resolveModelProviderSideSelectionKey(item);
+-    if (selectedNodeKey !== key) {
+-      // 只定位侧栏节点；禁止复用带 mode 的选择路径，避免营销导航修改套餐连接。
+-      setSelectedNodeKey(key);
+-    } else if (selectedNavItem) {
+-      finishMarketingNavigation(marketingRequest.id);
+-    }
+-  }, [
+-    marketingRequest,
+-    loading,
+-    modelProvidersRefreshing,
+-    sharedSettingsLoading,
+-    navigationItems,
+-    selectedNodeKey,
+-    selectedNavItem,
+-  ]);
+-
+   const handleReorderProviderIds = useCallback(
+     async (orderedGroupProviderIds: string[]) => {
+       const groupProviderIdSet = new Set(orderedGroupProviderIds);
+diff --git a/packages/ui/src/settings/PluginStorePage.tsx b/packages/ui/src/settings/PluginStorePage.tsx
+index b0d2f9b7..3567090b 100644
+--- a/packages/ui/src/settings/PluginStorePage.tsx
++++ b/packages/ui/src/settings/PluginStorePage.tsx
+@@ -5,10 +5,6 @@ import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
+ /* eslint-disable max-lines -- 插件商店容器统一编排列表/详情、市场源对话框、卸载确认、试用跳转与技能刷新收尾，集中维护保证交互一致。 */
+ import { PluginAddMenu } from "@/conversation-workspace-target/PluginAddMenu.js";
+ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+-import { useStore } from "zustand";
+-import { useOptionalTabStore } from "@/store/TabStoreProvider.js";
+-import { isWorkspaceTab } from "@/store/tabStore.js";
+-import { marketingNavigation, finishMarketingNavigation } from "@/lib/marketingNavigation.js";
+ import { ArrowLeft, RefreshCw, Store } from "lucide-react";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { Button } from "@/components/ui/button.js";
+@@ -210,7 +206,7 @@ export function PluginStorePage({
+     }
+   }, [marketplaces, isWebRemoteControl, pluginManagementService, updateMarketplace]);
+ 
+-  const { region: loginRegion, pending: loginRegionPending } = usePluginLoginRegion();
++  const { region: loginRegion } = usePluginLoginRegion();
+   // 商店浏览（分段、Featured、分类、UI 专区、搜索、详情定位）只看当前登录区域可见的条目；
+   // 已安装条目在 isPluginVisibleForLoginRegion 里保留，管理已安装视图用自己的全集不受影响。
+   const items = useMemo(
+@@ -235,16 +231,6 @@ export function PluginStorePage({
+   );
+   const itemById = useMemo(() => new Map(items.map((item) => [item.id, item])), [items]);
+   const detailItem = detailPluginId ? (itemById.get(detailPluginId) ?? null) : null;
+-  const marketingRequest = useStore(marketingNavigation, (state) => state.request);
+-  const isMarketingDestinationVisible = useOptionalTabStore((state) => {
+-    const tab = state.tabs.find((tab) => tab.id === state.activeTabId);
+-    return Boolean(
+-      tab &&
+-      isWorkspaceTab(tab) &&
+-      (tab.workspaceIdentity?.trim() || tab.workspacePath) ===
+-        (workspaceIdentity?.trim() || workspacePath),
+-    );
+-  });
+   useEffect(() => {
+     const root = rootRef.current;
+     if (!root || view === "manage" || typeof IntersectionObserver === "undefined") return;
+@@ -278,50 +264,6 @@ export function PluginStorePage({
+     observer.observe(root);
+     return () => observer.disconnect();
+   }, [platform, view, detailPluginId, embedded, isWebRemoteControl]);
+-  useEffect(() => {
+-    if (embedded || marketingRequest?.target.page !== "plugin_marketplace") return;
+-    if (!isMarketingDestinationVisible) return;
+-    // 登录信息读取中时定向插件已隐藏，但还不能断定目标插件属于本区域；先不判定，
+-    // 等读取结束后按过滤后的列表定位，避免读取期间误报不可用或打开被隐藏插件的详情。
+-    // 读取失败不再等待：失败后区域保持 unknown 直到下次刷新，若继续等待，营销跳转会
+-    // 一直挂到超时，连未标注插件也打不开。失败时直接按过滤后的列表处理（定向插件已隐藏，
+-    // 会报不可用；未标注插件照常打开）。
+-    if (loginRegionPending) return;
+-    const pluginId = marketingRequest.target.plugin_id;
+-    if (!workspacePath) {
+-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_navigation_unavailable"));
+-      return;
+-    }
+-    if (
+-      loading ||
+-      loadedWorkspacePath !== workspacePath ||
+-      loadedWorkspaceIdentity !== normalizedWorkspaceIdentity
+-    )
+-      return;
+-    if (error || (pluginId && !itemById.has(pluginId))) {
+-      finishMarketingNavigation(marketingRequest.id, new Error("marketing_plugin_unavailable"));
+-    } else if (pluginId ? view === "detail" && detailPluginId === pluginId : view === "store") {
+-      finishMarketingNavigation(marketingRequest.id);
+-    } else {
+-      setDetailPluginId(pluginId ?? null);
+-      setView(pluginId ? "detail" : "store");
+-      setQuery("");
+-    }
+-  }, [
+-    embedded,
+-    marketingRequest,
+-    isMarketingDestinationVisible,
+-    loginRegionPending,
+-    workspacePath,
+-    loading,
+-    loadedWorkspacePath,
+-    loadedWorkspaceIdentity,
+-    normalizedWorkspaceIdentity,
+-    error,
+-    itemById,
+-    view,
+-    detailPluginId,
+-  ]);
+   // 插件自身 warning 诊断（如声明的技能路径扫描为空）：详情高级区展示，避免静默失败。
+   const detailPluginInfo = detailItem?.info;
+   const detailPluginWarnings = detailPluginInfo
+diff --git a/packages/ui/src/styles.css b/packages/ui/src/styles.css
+index 4f45cbdb..99e77631 100644
+--- a/packages/ui/src/styles.css
++++ b/packages/ui/src/styles.css
+@@ -14,21 +14,6 @@
+ @plugin "@tailwindcss/typography";
+ @plugin "../lucide-colors.mjs";
+ 
+-/* Hero 可为任意图片/视频/iframe，不能用 App 主题推断关闭图标对比度。 */
+-.cloud-content-dialog {
+-  --media-close-surface: rgb(0 0 0 / 50%);
+-  --media-close-surface-hover: rgb(0 0 0 / 65%);
+-  --media-close-foreground: #fff;
+-}
+-.cloud-content-dialog [data-slot="dialog-close"] {
+-  background-color: var(--media-close-surface);
+-  color: var(--media-close-foreground);
+-  border: 0;
+-}
+-.cloud-content-dialog [data-slot="dialog-close"]:hover {
+-  background-color: var(--media-close-surface-hover);
+-}
+-
+ /* Bugfix: KaTeX 会同时输出 MathML 辅助层和 HTML 视觉层；缺少 katex CSS 时两层都会显示，
+  * 行内公式和块级公式就会看起来“渲染一遍又普通文本一遍”。 */
+ 
+diff --git a/packages/ui/test/browser/manual-review/pending/sidebar-user-id.test.mjs b/packages/ui/test/browser/manual-review/pending/sidebar-user-id.test.mjs
+index 09cda000..fc746e47 100644
+--- a/packages/ui/test/browser/manual-review/pending/sidebar-user-id.test.mjs
++++ b/packages/ui/test/browser/manual-review/pending/sidebar-user-id.test.mjs
+@@ -22,8 +22,6 @@ before(async () => {
+         load(id) {
+           if (id.endsWith("/hooks/usePlatform.tsx"))
+             return "export const usePlatform=()=>({executeDesktopCommand:async()=>{}});";
+-          if (id.endsWith("/rewards/RewardsProvider.tsx"))
+-            return "export const useOpenRewards=()=>()=>{};";
+           if (id.endsWith("/shortcuts/useShortcutBindings.ts"))
+             return 'export const useShortcutCommandLabel=()=>"";';
+           if (id.endsWith("/store/StoreProvider.tsx"))

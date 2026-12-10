@@ -5,18 +5,18 @@ export const GEN_UI_HTML_MAX_BYTES = 5_000_000;
 export const GEN_UI_STATE_MAX_BYTES = 16 * 1024;
 export const GEN_UI_STATE_MAX_ENTRIES = 100;
 export const GEN_UI_CONTEXT_MAX_BYTES = 64 * 1024;
-export const GEN_UI_GLOBALS_EVENT = "anet:set_globals";
-export const GEN_UI_STATE_CONTEXT_KEY = "anet/genUiState";
-export const GEN_UI_TWEAK_CONTEXT_KEY = "anet/genUiTweaks";
-export const GEN_UI_STYLE_CONTEXT_KEY = "anet/genUiStyles";
+export const GEN_UI_GLOBALS_EVENT = "anet-one:set_globals";
+export const GEN_UI_STATE_CONTEXT_KEY = "anet-one/genUiState";
+export const GEN_UI_TWEAK_CONTEXT_KEY = "anet-one/genUiTweaks";
+export const GEN_UI_STYLE_CONTEXT_KEY = "anet-one/genUiStyles";
 export const genUiStyleVariablesSchema = z.record(
   z.string().regex(/^--gen-ui-[a-z-]+$/),
   z.string(),
 );
-export const GEN_UI_STATE_METHOD = "anet/gen-ui/state";
-export const GEN_UI_FOLLOW_UP_METHOD = "anet/gen-ui/follow-up";
-export const GEN_UI_TWEAK_METHOD = "anet/gen-ui/tweak";
-export const GEN_UI_PRESENTATION_METHOD = "anet/gen-ui/presentation";
+export const GEN_UI_STATE_METHOD = "anet-one/gen-ui/state";
+export const GEN_UI_FOLLOW_UP_METHOD = "anet-one/gen-ui/follow-up";
+export const GEN_UI_TWEAK_METHOD = "anet-one/gen-ui/tweak";
+export const GEN_UI_PRESENTATION_METHOD = "anet-one/gen-ui/presentation";
 export const GEN_UI_STATIC_DOMAINS = [
   "cdnjs.cloudflare.com",
   "esm.sh",
@@ -25,9 +25,6 @@ export const GEN_UI_STATIC_DOMAINS = [
   "fonts.googleapis.com",
   "fonts.gstatic.com",
   "fonts.bunny.net",
-  // 上游在这里还列了自己的 CDN,gen-ui 页面因此可以从该域名取图片等静态资源 ——
-  // 这些域名会经 service.ts 拼成 resourceDomains,同时进 img/script/style/media/font 五类 src。
-  // 本分发不内置任何厂商域名,只留公共 CDN。自建部署要用自己的 CDN,在这里加一条。
 ] as const;
 
 /** This is a wire-format check. The executor owns normalization and filesystem authorization. */

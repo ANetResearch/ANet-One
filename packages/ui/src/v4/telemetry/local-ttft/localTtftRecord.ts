@@ -6,8 +6,8 @@ import {
   type LocalTtftFacts,
   type LocalTtftRecord,
   type LocalTtftOutputKind,
-} from "@anet/shared";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 export interface LocalTtftPending {
   context: LocalTtftContext;
   workspace: string;

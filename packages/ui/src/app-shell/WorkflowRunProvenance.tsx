@@ -6,9 +6,9 @@
 // 工具路径发起的 run 没有——它的来历是转写里那一行 CreateWorkflow。只读，无动作。
 
 import { Fragment, memo } from "react";
-import type { WorkflowLaunchMeta } from "@anet/shared/anet-protocol-v4";
+import type { WorkflowLaunchMeta } from "@anet-one/shared/anet-one-protocol-v4";
 import { workflowSettingsProvenanceRows } from "@/components/workflow-timeline/workflowSettingsChange.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 /** 实参值：字符串原样，其余 `JSON.stringify`（与实参窗 / 通知同一条归一化）。 */
 function formatArgValue(value: unknown): string {
@@ -30,7 +30,7 @@ export const WorkflowRunProvenance = memo(function WorkflowRunProvenance({
   /** 启动轮 / 设置轮的 startedAt；缺席即不写时刻。 */
   startedAt?: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const amend = meta.amend;
   const caption = intl.formatMessage({
     id:
@@ -41,7 +41,8 @@ export const WorkflowRunProvenance = memo(function WorkflowRunProvenance({
   const time =
     startedAt === undefined
       ? undefined
-      : new Intl.DateTimeFormat(undefined, {
+      : // 时间按界面语言格式化，不跟系统语言
+        new Intl.DateTimeFormat(locale, {
           hour: "2-digit",
           minute: "2-digit",
           hour12: false,

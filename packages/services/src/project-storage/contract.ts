@@ -4,8 +4,8 @@ import type {
 } from "#src/project-storage/repository-contract.js";
 export * from "#src/project-storage/repository-contract.js";
 import type { DatabaseSync } from "node:sqlite";
-import type { AppSettings } from "@anet/shared";
-import type { MigrationResult } from "@anet/shared/sqlite-migrations";
+import type { AppSettings } from "@anet-one/shared";
+import type { MigrationResult } from "@anet-one/shared/sqlite-migrations";
 
 export interface ProjectMigrationContext {
   /** 可信持库 Server 身份；不受客户端请求或旧 canonical route 影响。 */
@@ -24,5 +24,9 @@ export interface ProjectStorageContract {
   /** 加法升级后同事务交接旧版本新增行/删除/标题意图；每次启动调用，不重算已处理的 NULL。 */
   migrate(db: DatabaseSync, context: ProjectMigrationContext): Promise<MigrationResult>;
   repository(db: DatabaseSync, hostId?: string): ProjectRepositoryContract;
-  admitTaskIdentity(db: DatabaseSync, task: ProjectTaskRef, hostId?: string): void;
+  admitTaskIdentity(
+    db: DatabaseSync,
+    task: ProjectTaskRef & { forkedFromTaskId?: string },
+    hostId?: string,
+  ): void;
 }

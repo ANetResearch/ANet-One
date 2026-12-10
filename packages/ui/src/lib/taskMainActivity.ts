@@ -1,8 +1,8 @@
-import type { ANetStreamEvent, ANetTaskRuntimeStatus } from "@anet/shared";
+import type { ANetOneStreamEvent, ANetOneTaskRuntimeStatus } from "@anet-one/shared";
 import type { TaskChatMessage } from "@/lib/taskChatMessageTypes.js";
-import { hasRunningANetTimeline } from "@/lib/anetTimelineRuntime.js";
+import { hasRunningANetOneTimeline } from "@/lib/anetOneTimelineRuntime.js";
 
-type TaskStreamMirrorBatchEvent = Extract<ANetStreamEvent, { type: "task_stream_mirror_batch" }>;
+type TaskStreamMirrorBatchEvent = Extract<ANetOneStreamEvent, { type: "task_stream_mirror_batch" }>;
 type TaskStreamMirrorOp = TaskStreamMirrorBatchEvent["ops"][number];
 
 export function shouldMarkMainActiveFromStreamMirrorOps(
@@ -19,7 +19,7 @@ export function shouldMarkMainActiveFromStreamMirrorOps(
   });
 }
 
-export function shouldMarkMainActiveFromStreamEvent(event: ANetStreamEvent): boolean {
+export function shouldMarkMainActiveFromStreamEvent(event: ANetOneStreamEvent): boolean {
   switch (event.type) {
     case "task_run_started":
     case "goal_iteration_started":
@@ -55,19 +55,19 @@ function isTaskChatTimelineMessage(message: TaskChatMessage): boolean {
   );
 }
 
-function isTaskRuntimeBusy(taskStatus: ANetTaskRuntimeStatus): boolean {
+function isTaskRuntimeBusy(taskStatus: ANetOneTaskRuntimeStatus): boolean {
   return taskStatus === "creating" || taskStatus === "restoring" || taskStatus === "streaming";
 }
 
 export function hasForegroundActivityFromMessages(messages: readonly TaskChatMessage[]): boolean {
-  return hasForegroundStreamingAssistantMessage(messages) || hasRunningANetTimeline(messages);
+  return hasForegroundStreamingAssistantMessage(messages) || hasRunningANetOneTimeline(messages);
 }
 
 export function isMainActivityRuntimeBusy(params: {
   currentStatus?: "idle" | "submitting" | "streaming" | "error";
   runtimeState?: {
     activeInputId?: unknown;
-    status: ANetTaskRuntimeStatus;
+    status: ANetOneTaskRuntimeStatus;
   } | null;
   isMainActive: boolean;
   hasForegroundActivity?: boolean;
@@ -92,7 +92,7 @@ export function isMainActivityRuntimeBusy(params: {
 
 function isMainAgentStreamEvent(
   event: Extract<
-    ANetStreamEvent,
+    ANetOneStreamEvent,
     { type: "agent_message_chunk" | "agent_thought_chunk" | "tool_call" | "tool_call_update" }
   >,
 ): boolean {

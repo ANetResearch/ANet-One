@@ -1,4 +1,7 @@
-import type { ForceUpdateConfig } from "./coding-plan-subscription.js";
+/** 产品配置服务下发的强制更新门槛。 */
+export interface ForceUpdateConfig {
+  minimalVersion: string;
+}
 
 export interface ForceUpdateRequirement {
   currentVersion: string;
@@ -134,4 +137,21 @@ export function resolveForceUpdateRequirement(params: {
     currentVersion: params.currentVersion,
     minimalVersion,
   };
+}
+
+/** 从客户端配置的 configs 中读取 forceUpdate.minimalVersion；缺失或非法时返回 undefined。 */
+export function getForceUpdateMinimalVersionFromConfig(config: unknown): string | undefined {
+  if (typeof config !== "object" || config === null) {
+    return undefined;
+  }
+
+  const forceUpdate = (config as { forceUpdate?: unknown }).forceUpdate;
+  if (typeof forceUpdate !== "object" || forceUpdate === null) {
+    return undefined;
+  }
+
+  const minimalVersion = (forceUpdate as { minimalVersion?: unknown }).minimalVersion;
+  return typeof minimalVersion === "string" && minimalVersion.trim() !== ""
+    ? minimalVersion.trim()
+    : undefined;
 }

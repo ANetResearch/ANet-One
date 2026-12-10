@@ -1,5 +1,5 @@
 import { cn } from "@/components/lib/utils.js";
-import { ANetStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import { ANetOneStartupLogoBadge } from "@/root/RootStartupLoading.js";
 
 export function WindowsTopLeftLogo({
   className,
@@ -25,7 +25,7 @@ export function WindowsTopLeftLogo({
           imageClassName,
         )}
       >
-        <ANetStartupLogoBadge size="titlebar" animated={false} />
+        <ANetOneStartupLogoBadge size="titlebar" animated={false} />
       </span>
     </div>
   );

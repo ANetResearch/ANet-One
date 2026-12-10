@@ -1,8 +1,8 @@
 import {
   WEB_REMOTE_CONTROL_RPC_TRANSPORT_LIMITS,
   type WebRemoteControlAppPayload,
-} from "@anet/shared";
-import { type WebRemoteControlRelayV2OutgoingData } from "@anet/shared/web-remote-relay";
+} from "@anet-one/shared";
+import { type WebRemoteControlRelayV2OutgoingData } from "@anet-one/shared/web-remote-relay";
 
 export type WebRemoteControlPayloadSendResult =
   | { kind: "sent"; bytes: number }

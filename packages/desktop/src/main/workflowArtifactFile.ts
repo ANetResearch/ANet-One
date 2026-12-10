@@ -1,11 +1,11 @@
 import { createHash, randomUUID } from "node:crypto";
 import { link, mkdir, unlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { getANetDataRootDir } from "@anet/services/node";
+import { getANetOneDataRootDir } from "@anet-one/services/node";
 import type {
   MaterializeWorkflowArtifactFileRequest,
   MaterializeWorkflowArtifactFileResult,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 /**
  * dwf 产物「作为文件打开」的宿主副本（docs/dynamic-workflow/authoring.md「How the user sees them」）。
@@ -40,7 +40,7 @@ export async function materializeWorkflowArtifactFile(
 ): Promise<MaterializeWorkflowArtifactFileResult> {
   const request = parseRequest(payload);
   const dir = join(
-    getANetDataRootDir(),
+    getANetOneDataRootDir(),
     "tmp",
     WORKFLOW_ARTIFACT_DIR,
     identitySegment(request.runId),

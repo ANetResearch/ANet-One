@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/shimmer.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -46,10 +46,10 @@ See `scripts/shimmer-elements.tsx` for this example.
 
 ### `<Shimmer />`
 
-| Prop        | Type          | Default | Description                                                                |
-| ----------- | ------------- | ------- | -------------------------------------------------------------------------- |
-| `children`  | `string`      | -       | The text content to apply the shimmer effect to.                           |
-| `as`        | `ElementType` | -       | The HTML element or React component to render.                             |
-| `className` | `string`      | -       | Additional CSS classes to apply to the component.                          |
-| `duration`  | `number`      | `2`     | The duration of the shimmer animation in seconds.                          |
-| `spread`    | `number`      | `2`     | The spread multiplier for the shimmer gradient, multiplied by text length. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `string` | - | The text content to apply the shimmer effect to. |
+| `as` | `ElementType` | - | The HTML element or React component to render. |
+| `className` | `string` | - | Additional CSS classes to apply to the component. |
+| `duration` | `number` | `2` | The duration of the shimmer animation in seconds. |
+| `spread` | `number` | `2` | The spread multiplier for the shimmer gradient, multiplied by text length. |

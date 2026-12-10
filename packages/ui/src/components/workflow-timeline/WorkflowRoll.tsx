@@ -1,8 +1,8 @@
 import { Fragment, type ReactNode } from "react";
-import { CircleCheckIcon, CircleXIcon, LoaderCircleIcon } from "lucide-react";
+import { CircleCheckIcon, CircleXIcon, LoaderCircle } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
 import type { StepRunStatus } from "@/components/workflow-graph/types.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { RollGroup } from "./roster-model.js";
 import type { TimelinePill } from "./timeline-model.js";
 
@@ -30,7 +30,7 @@ function GroupIcon({ status }: { status: StepRunStatus }) {
   if (status === "done") return <CircleCheckIcon aria-hidden className="size-2.5" />;
   if (status === "running") {
     return (
-      <LoaderCircleIcon aria-hidden className="size-2.5 animate-spin motion-reduce:animate-none" />
+      <LoaderCircle aria-hidden className="size-2.5 animate-spin motion-reduce:animate-none" />
     );
   }
   if (status === "failed") return <CircleXIcon aria-hidden className="size-2.5" />;
@@ -48,7 +48,7 @@ export function WorkflowRoll({
   /** 这一站列不出行的子代理数（跑完的、还没跑的都算）；零即那一行淡字缺席。 */
   unlisted?: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   let index = 0;
   return (
     <div className="wf-unfold grid grid-cols-2 gap-x-2 pt-0.5" data-testid="workflow-roster-roll">

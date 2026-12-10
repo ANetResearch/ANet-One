@@ -1,6 +1,6 @@
 import { BrowserWindow, dialog, nativeImage, webContents } from "electron";
 import type { WebContents } from "electron";
-import type { Locale } from "@anet/shared";
+import type { Locale } from "@anet-one/shared";
 
 const DEFAULT_AUTOMATION_GRACE_MS = 3_000;
 const USER_BROWSER_TAB_PREFIX = "browser:";
@@ -39,7 +39,10 @@ function parseEmbeddedBrowserDialogRequest(value: unknown): EmbeddedBrowserDialo
   return { type: candidate.type, message: candidate.message };
 }
 
-export function resolveEmbeddedBrowserDialogSource(frameUrl: string, guestUrl?: string): string {
+export function resolveEmbeddedBrowserDialogSource(
+  frameUrl: string,
+  guestUrl?: string,
+): string {
   for (const candidate of [frameUrl, guestUrl]) {
     if (!candidate) continue;
     try {

@@ -31,13 +31,3 @@ export const sessionCreateTelemetrySchema = z
 
 export type MobileSessionCreateTelemetry = z.infer<typeof sessionCreateTelemetrySchema>;
 
-/** 自动化由执行 Host 报告；手机不得冒充无人值守派发来源。 */
-export const automationSessionCreateTelemetrySchema = sessionCreateTelemetrySchema.extend({
-  eventExtraDetail: sessionCreateTelemetrySchema.shape.eventExtraDetail.extend({
-    create_source: z.enum(["automation_idle", "automation_scheduled"]),
-    client_kind: z.literal("desktop"),
-  }),
-});
-export type AutomationSessionCreateTelemetry = z.infer<
-  typeof automationSessionCreateTelemetrySchema
->;

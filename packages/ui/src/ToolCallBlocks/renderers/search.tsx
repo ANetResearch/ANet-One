@@ -1,6 +1,6 @@
 import { SearchIcon } from "lucide-react";
 import { useMemo } from "react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import { ToolLayout } from "../ToolLayout.js";
 import type { ToolCallBlockRenderContext } from "../shared.js";
@@ -87,7 +87,7 @@ export function getSearchPrimaryText(intl: IntlLike, input: unknown): string {
 }
 
 export function SearchToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <SearchToolCallLayout
       {...context}
@@ -97,7 +97,7 @@ export function SearchToolCallBlock(context: ToolCallBlockRenderContext) {
 }
 
 export function ToolSearchToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { input } = context.toolCallNode.toolCall;
   const query = isPlainRecord(input) && typeof input.query === "string" ? input.query.trim() : "";
   const selection = /^select:(.+)$/i.exec(query);
@@ -129,7 +129,7 @@ function SearchToolCallLayout(
     hideSnapshotNotice?: boolean;
   },
 ) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCallNode, isRunning, statusLabel, errorText } = context;
   const { toolCall } = toolCallNode;
   const { searchPrimaryText } = context;
@@ -148,7 +148,7 @@ function SearchToolCallLayout(
         kindLabel={
           context.kindLabelOverride ??
           intl.formatMessage({
-            id: isRunning ? "chat.toolCall.search.searching" : "chat.toolCall.kind.search",
+            id: isRunning ? "chat.toolCall.search.searching" : "chat.toolCall.search.searched",
           })
         }
         sourceLabel={context.sourceLabel}

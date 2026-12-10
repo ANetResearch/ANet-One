@@ -1,9 +1,9 @@
-import { DesktopCommandIds } from "@anet/shared";
-import type { UpdateStatePayload } from "@anet/shared";
+import { DesktopCommandIds } from "@anet-one/shared";
+import type { UpdateStatePayload } from "@anet-one/shared";
 import { useCallback, useEffect, useState } from "react";
-import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
 import { useShortcutCommandLabel } from "@/shortcuts/useShortcutBindings.js";
 import { logger } from "@/logger.js";
@@ -55,22 +55,16 @@ export function WindowsCaptionMenuButton({
   useWindowsCaptionSpacing?: boolean;
 }) {
   const platform = usePlatform();
-  const { intl, locale } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const newTaskShortcutLabel = useShortcutCommandLabel("newTask");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
-  const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
-  const openFeatureRequest = useFeedbackStore((state) => state.openFeatureRequest);
-  const helpMenuActions = createHelpMenuActionHandlers({
-    platform,
-    intl,
-    openSubmit: openFeedbackSubmit,
-  });
+  const feedbackFormUrl = useFeedbackFormUrl();
+  const helpMenuActions = createHelpMenuActionHandlers({ platform, intl });
   const [updateState, setUpdateState] = useState<UpdateStatePayload | null>(null);
   const [stdioTapDevState, setStdioTapDevState] = useState({
     enabled: false,
     visible: false,
   });
-  const [showCommunityMenuItem, setShowCommunityMenuItem] = useState(false);
   const showDesktopUpdateEntry = shouldShowDesktopUpdateEntry();
 
   const syncUpdateState = useCallback(async () => {
@@ -87,13 +81,13 @@ export function WindowsCaptionMenuButton({
   }, [platform]);
 
   const syncStdioTapDevState = useCallback(async () => {
-    if (!platform.getANetStdioTapDevState) {
+    if (!platform.getANetOneStdioTapDevState) {
       setStdioTapDevState({ enabled: false, visible: false });
       return;
     }
 
     try {
-      const state = await platform.getANetStdioTapDevState();
+      const state = await platform.getANetOneStdioTapDevState();
       setStdioTapDevState({ enabled: state.enabled, visible: state.visible });
     } catch (error) {
       logger.warn("[WindowsCaptionMenuButton] 同步 stdio tap 状态失败", { error });
@@ -112,27 +106,6 @@ export function WindowsCaptionMenuButton({
         }) ?? (() => {}))
       : undefined;
   }, [platform, showDesktopUpdateEntry, syncStdioTapDevState, syncUpdateState]);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    void platform.canOpenCommunity(locale).then(
-      (visible) => {
-        if (!isCancelled) {
-          setShowCommunityMenuItem(visible);
-        }
-      },
-      () => {
-        if (!isCancelled) {
-          setShowCommunityMenuItem(false);
-        }
-      },
-    );
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [locale, platform]);
 
   const handleOpenWorkspaceInFileManager = async () => {
     if (readOnlyReason) {
@@ -159,7 +132,7 @@ export function WindowsCaptionMenuButton({
 
   const handleToggleStdioTapDevProxy = () => {
     void (async () => {
-      await platform.executeDesktopCommand(DesktopCommandIds.ToggleANetStdioTapDevProxy);
+      await platform.executeDesktopCommand(DesktopCommandIds.ToggleANetOneStdioTapDevProxy);
       await syncStdioTapDevState();
     })();
   };
@@ -263,16 +236,11 @@ export function WindowsCaptionMenuButton({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-          {intl.formatMessage({ id: "titleBar.menu.help.feedback" })}
+          {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={openFeatureRequest}>
-          {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
-        </DropdownMenuItem>
-        {showCommunityMenuItem ? (
-          <DropdownMenuItem
-            onSelect={() => handleExecuteDesktopCommand(DesktopCommandIds.OpenCommunity)}
-          >
-            {intl.formatMessage({ id: "sidebar.menu.community" })}
+        {feedbackFormUrl ? (
+          <DropdownMenuItem onSelect={() => platform.openExternal(feedbackFormUrl)}>
+            {intl.formatMessage({ id: "workspaceHeader.help.feedbackForm" })}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
@@ -288,7 +256,7 @@ export function WindowsCaptionMenuButton({
               checked={stdioTapDevState.enabled}
               onCheckedChange={handleToggleStdioTapDevProxy}
             >
-              {intl.formatMessage({ id: "titleBar.menu.help.toggleANetStdioTap" })}
+              {intl.formatMessage({ id: "titleBar.menu.help.toggleANetOneStdioTap" })}
             </DropdownMenuCheckboxItem>
             <DropdownMenuItem
               onSelect={() => handleExecuteDesktopCommand(DesktopCommandIds.ToggleDevTools)}

@@ -9,7 +9,7 @@ import {
   SelectValue,
 } from "@/components/ui/select.js";
 import { useBrowserSitePermissions } from "@/hooks/useBrowserSitePermissions.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 /** 站点权限设置标签页：数据源为 main 站点权限 store，「仅本次」临时态不展示。 */
 export function BrowserSitePermissionsPage({
@@ -19,25 +19,12 @@ export function BrowserSitePermissionsPage({
   origin: string;
   isVisible: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const t = (id: string) => intl.formatMessage({ id: `browser.permission.${id}` });
-  const {
-    states,
-    error: readError,
-    refresh,
-    supported,
-    write,
-    setPermission,
-    reset,
-    retryWrite,
-  } = useBrowserSitePermissions(origin, isVisible);
+  const { states, error: readError, refresh, supported, write, setPermission, reset, retryWrite } =
+    useBrowserSitePermissions(origin, isVisible);
   const busy = write.status === "pending";
-  const notice =
-    write.status === "succeeded"
-      ? write.operation.kind === "reset"
-        ? "resetDone"
-        : "saved"
-      : null;
+  const notice = write.status === "succeeded" ? (write.operation.kind === "reset" ? "resetDone" : "saved") : null;
   return (
     <div
       className="h-full min-h-0 overflow-auto bg-background text-foreground"
@@ -63,8 +50,7 @@ export function BrowserSitePermissionsPage({
             <div className="flex flex-col gap-4" aria-busy={busy}>
               {BROWSER_PERMISSION_CAPABILITIES.map((capability) => {
                 const persisted = states?.[capability.key];
-                const setting =
-                  persisted === "allow" ? "allow" : persisted === "deny" ? "block" : "ask";
+                const setting = persisted === "allow" ? "allow" : persisted === "deny" ? "block" : "ask";
                 return (
                   <div
                     key={capability.key}
@@ -120,9 +106,7 @@ export function BrowserSitePermissionsPage({
                 role="status"
                 className="text-ui-sm text-foreground-subtle"
                 data-testid={
-                  notice === "resetDone"
-                    ? "browser-permission-reset-done"
-                    : "browser-permission-saved"
+                  notice === "resetDone" ? "browser-permission-reset-done" : "browser-permission-saved"
                 }
               >
                 {t(notice)}

@@ -47,45 +47,47 @@ describe("desktop e2e worker isolation", () => {
     applyE2EWorkerModelRetryEnv(
       env,
       [
-        "./test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts",
+        "./test/e2e/conversation-session/background/conversation-session-background-subagent-rate-limit.test.ts",
       ],
       undefined,
     );
-    expect(env.ANET_MODEL_RETRY_MAX_RETRIES).toBe("0");
+    expect(env.ANET_ONE_MODEL_RETRY_MAX_RETRIES).toBe("0");
 
     applyE2EWorkerModelRetryEnv(env, ["./test/e2e/conversation-session/smoke.test.ts"], undefined);
-    expect(env.ANET_MODEL_RETRY_MAX_RETRIES).toBeUndefined();
+    expect(env.ANET_ONE_MODEL_RETRY_MAX_RETRIES).toBeUndefined();
 
     applyE2EWorkerModelRetryEnv(
       env,
       [
-        "./test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts",
+        "./test/e2e/conversation-session/background/conversation-session-background-subagent-rate-limit.test.ts",
       ],
       "4",
     );
-    expect(env.ANET_MODEL_RETRY_MAX_RETRIES).toBe("0");
+    expect(env.ANET_ONE_MODEL_RETRY_MAX_RETRIES).toBe("0");
 
     applyE2EWorkerModelRetryEnv(
       env,
-      ["./test/e2e/conversation-session/conversation-session-model-switch-restore-repro.test.ts"],
+      [
+        "./test/e2e/conversation-session/models/conversation-session-model-switch-restore-repro.test.ts",
+      ],
       "4",
     );
-    expect(env.ANET_MODEL_RETRY_MAX_RETRIES).toBe("0");
+    expect(env.ANET_ONE_MODEL_RETRY_MAX_RETRIES).toBe("0");
 
     applyE2EWorkerModelRetryEnv(env, ["./test/e2e/conversation-session/smoke.test.ts"], "4");
-    expect(env.ANET_MODEL_RETRY_MAX_RETRIES).toBe("4");
+    expect(env.ANET_ONE_MODEL_RETRY_MAX_RETRIES).toBe("4");
   });
 
   it("routes BG25 and I55 through replay proxy while keeping BG26 direct", () => {
     const env: Record<string, string | undefined> = {
-      ANET_HTTP_PROXY: "http://configured-proxy:8080",
-      ANET_NO_PROXY: "localhost",
+      ANET_ONE_HTTP_PROXY: "http://configured-proxy:8080",
+      ANET_ONE_NO_PROXY: "localhost",
     };
 
     applyE2EWorkerReplayProxyEnv(
       env,
       [
-        "./test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts",
+        "./test/e2e/conversation-session/background/conversation-session-background-subagent-rate-limit.test.ts",
       ],
       "http://127.0.0.1:43123",
       {
@@ -93,13 +95,13 @@ describe("desktop e2e worker isolation", () => {
         noProxy: "localhost",
       },
     );
-    expect(env.ANET_HTTP_PROXY).toBe("http://configured-proxy:8080");
-    expect(env.ANET_NO_PROXY).toBe("localhost");
+    expect(env.ANET_ONE_HTTP_PROXY).toBe("http://configured-proxy:8080");
+    expect(env.ANET_ONE_NO_PROXY).toBe("localhost");
 
     applyE2EWorkerReplayProxyEnv(
       env,
       [
-        "./test/e2e/conversation-session/conversation-session-subagent-respond-to-coordinator.test.ts",
+        "./test/e2e/conversation-session/subagents/conversation-session-subagent-respond-to-coordinator.test.ts",
       ],
       "http://127.0.0.1:43126",
       {
@@ -107,13 +109,13 @@ describe("desktop e2e worker isolation", () => {
         noProxy: "localhost",
       },
     );
-    expect(env.ANET_HTTP_PROXY).toBe("http://127.0.0.1:43126");
-    expect(env.ANET_NO_PROXY).toBe("");
+    expect(env.ANET_ONE_HTTP_PROXY).toBe("http://127.0.0.1:43126");
+    expect(env.ANET_ONE_NO_PROXY).toBe("");
 
     applyE2EWorkerReplayProxyEnv(
       env,
       [
-        "./test/e2e/conversation-session/conversation-session-thought-level-session-isolation.test.ts",
+        "./test/e2e/conversation-session/models/conversation-session-thought-level-session-isolation.test.ts",
       ],
       "http://127.0.0.1:43125",
       {
@@ -121,8 +123,8 @@ describe("desktop e2e worker isolation", () => {
         noProxy: "localhost",
       },
     );
-    expect(env.ANET_HTTP_PROXY).toBe("http://127.0.0.1:43125");
-    expect(env.ANET_NO_PROXY).toBe("");
+    expect(env.ANET_ONE_HTTP_PROXY).toBe("http://127.0.0.1:43125");
+    expect(env.ANET_ONE_NO_PROXY).toBe("");
 
     applyE2EWorkerReplayProxyEnv(
       env,
@@ -133,8 +135,8 @@ describe("desktop e2e worker isolation", () => {
         noProxy: "localhost",
       },
     );
-    expect(env.ANET_HTTP_PROXY).toBe("http://configured-proxy:8080");
-    expect(env.ANET_NO_PROXY).toBe("localhost");
+    expect(env.ANET_ONE_HTTP_PROXY).toBe("http://configured-proxy:8080");
+    expect(env.ANET_ONE_NO_PROXY).toBe("localhost");
 
     applyE2EWorkerReplayProxyEnv(
       env,
@@ -142,24 +144,24 @@ describe("desktop e2e worker isolation", () => {
       "http://127.0.0.1:43124",
       { httpProxy: undefined, noProxy: undefined },
     );
-    expect(env.ANET_HTTP_PROXY).toBeUndefined();
-    expect(env.ANET_NO_PROXY).toBeUndefined();
+    expect(env.ANET_ONE_HTTP_PROXY).toBeUndefined();
+    expect(env.ANET_ONE_NO_PROXY).toBeUndefined();
   });
 
   it("shortens stream idle recovery only for BG25 and I55 replay workers", () => {
     expect(
       resolveE2EWorkerModelStreamIdleTimeoutMs([
-        "./test/e2e/conversation-session/conversation-session-subagent-respond-to-coordinator.test.ts",
+        "./test/e2e/conversation-session/subagents/conversation-session-subagent-respond-to-coordinator.test.ts",
       ]),
     ).toBe(10_000);
     expect(
       resolveE2EWorkerModelStreamIdleTimeoutMs([
-        "./test/e2e/conversation-session/conversation-session-thought-level-session-isolation.test.ts",
+        "./test/e2e/conversation-session/models/conversation-session-thought-level-session-isolation.test.ts",
       ]),
     ).toBe(10_000);
     expect(
       resolveE2EWorkerModelStreamIdleTimeoutMs([
-        "./test/e2e/conversation-session/conversation-session-background-subagent-rate-limit.test.ts",
+        "./test/e2e/conversation-session/background/conversation-session-background-subagent-rate-limit.test.ts",
       ]),
     ).toBeUndefined();
     expect(
@@ -168,7 +170,7 @@ describe("desktop e2e worker isolation", () => {
   });
 
   it("assigns each worker a separate Chromium profile and replaces stale profile args", () => {
-    const rootDir = "/tmp/anet-e2e/chromium-profiles";
+    const rootDir = "/tmp/anet-one-e2e/chromium-profiles";
     const firstProfile = resolveE2EWorkerChromiumProfileDir(rootDir, "0-1");
     const secondProfile = resolveE2EWorkerChromiumProfileDir(rootDir, "0/2");
 

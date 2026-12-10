@@ -42,7 +42,7 @@ const runtimeModuleLookupRoots = [
 const pnpmCommand = "pnpm";
 const DEFAULT_TARGET_OS = "mac";
 const DEFAULT_TARGET_ARCH = "arm64";
-const desktopDistDir = process.env.ANET_DESKTOP_DIST_DIR || "dist";
+const desktopDistDir = process.env.ANET_ONE_DESKTOP_DIST_DIR || "dist";
 const desktopDistRoot = resolve(desktopRoot, desktopDistDir);
 const desktopProductIdentity = resolveDesktopProductIdentity(process.env);
 
@@ -96,11 +96,6 @@ const requiredRuntimeModules = [
   // 缺包产物在打包阶段直接失败，而不是等安装后启动崩溃。
   "@opentelemetry/exporter-trace-otlp-proto",
   "@opentelemetry/exporter-metrics-otlp-proto",
-  // Bugfix: @arms/rum-core 运行时会从 CJS 入口继续 require('@babel/runtime/helpers/*')。
-  // 它把 @babel/runtime 挂在 peerDependencies，pnpm workspace 开发态通常能解析，
-  // 但如果生产包没把该 peer 运行时带进 app.asar，已安装应用会在主进程启动阶段直接崩溃。
-  // 这里把 @babel/runtime 纳入 bundle 后机械校验，防止坏包继续流出。
-  "@babel/runtime",
   // services 里的代理探测会在运行时 require("undici")。
   // 如果这里只校验 pngjs/ssh2 依赖，打包链路就会放过“产物能生成但主进程启动即缺 undici”的坏包。
   // 这里把 undici 纳入机械校验，让 bundle 阶段就能把问题拦下来。
@@ -108,6 +103,8 @@ const requiredRuntimeModules = [
   // app 自签 CA 生成用 node-forge，它内部动态 require("crypto") 内联进 ESM main bundle 会崩，
   // 因此作为外部依赖保留；生产包必须显式校验 app.asar 中存在该包，避免漏打导致启动即崩。
   "node-forge",
+  // Main 静态依赖 PKIjs；收集其完整闭包并校验产物，避免 pnpm 去重后漏包。
+  "pkijs",
   // 与 tsup external 对齐，保留 ZIP 解包器的 CommonJS 运行时边界。
   "yauzl",
   // Bugfix: 飞书 SDK 为了避开 Electron ESM 动态 require 崩溃会作为外部依赖保留，
@@ -154,7 +151,7 @@ export function resolveElectronMirror(env = process.env) {
 
 export function createElectronRuntimeMirrorEnv(mirror) {
   return {
-    ANET_ELECTRON_RUNTIME_MIRROR: mirror,
+    ANET_ONE_ELECTRON_RUNTIME_MIRROR: mirror,
     // @electron/get 的 Electron runtime 环境变量是全局读取的。
     // 如果传给 electron-builder 主进程，会覆盖 dmg-builder 等 generic artifact 的 mirrorOptions。
     ELECTRON_MIRROR: "",
@@ -213,8 +210,8 @@ export function createElectronBuilderBinariesMirrorEnv(mirror) {
 
 export function createBundleProcessEnvs({ os, arch, electronMirror, electronBuilderMirror }) {
   const commonEnv = {
-    ANET_TARGET_OS: os,
-    ANET_TARGET_ARCH: arch,
+    ANET_ONE_TARGET_OS: os,
+    ANET_ONE_TARGET_ARCH: arch,
     ...createElectronRuntimeMirrorEnv(electronMirror),
   };
   const clearedElectronBuilderEnv = createElectronBuilderBinariesMirrorEnv("");
@@ -298,8 +295,8 @@ function printHelp() {
   -h, --help                   查看帮助
 
 环境变量:
-  ANET_TARGET_OS              与 --os 等价
-  ANET_TARGET_ARCH            与 --arch 等价
+  ANET_ONE_TARGET_OS              与 --os 等价
+  ANET_ONE_TARGET_ARCH            与 --arch 等价
 `);
 }
 
@@ -321,10 +318,10 @@ function normalizeArch(rawArch) {
 
 function parseArgs(argv) {
   const options = {
-    os: process.env.ANET_TARGET_OS ?? null,
-    arch: process.env.ANET_TARGET_ARCH ?? null,
-    skipPrepare: process.env.ANET_SKIP_PREPARE === "1",
-    skipBuild: process.env.ANET_SKIP_BUILD === "1",
+    os: process.env.ANET_ONE_TARGET_OS ?? null,
+    arch: process.env.ANET_ONE_TARGET_ARCH ?? null,
+    skipPrepare: process.env.ANET_ONE_SKIP_PREPARE === "1",
+    skipBuild: process.env.ANET_ONE_SKIP_BUILD === "1",
     dryRun: false,
     positionals: [],
   };

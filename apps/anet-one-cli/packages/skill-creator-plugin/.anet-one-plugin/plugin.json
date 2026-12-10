@@ -1,0 +1,11 @@
+{
+  "name": "skill-creator",
+  "version": "0.1.0",
+  "description": "Create, edit, and iterate local ANet One skills.",
+  "author": {
+    "name": "Agent Network",
+    "url": "https://github.com/ANetResearch/ANet-One"
+  },
+  "license": "MIT",
+  "skills": "skills"
+}

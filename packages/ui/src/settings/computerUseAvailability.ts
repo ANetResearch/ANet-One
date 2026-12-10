@@ -1,5 +1,5 @@
-import type { RemoteTarget } from "@anet/shared";
-import { isRemoteWorkspaceIdentity } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
+import { isRemoteWorkspaceIdentity } from "@anet-one/shared";
 
 export type ComputerUseAvailabilityKind =
   | "local-macos"
@@ -58,7 +58,7 @@ export function resolveComputerUseAvailability({
   return { kind: "local-linux", supported: false };
 }
 
-const COMPUTER_USE_SEARCH_TERMS = ["电脑控制", "computer use", "anet-cua", "cua"];
+const COMPUTER_USE_SEARCH_TERMS = ["电脑控制", "computer use", "anet-one-cua", "cua"];
 
 export function matchesComputerUseSearch(query: string): boolean {
   const normalized = query.trim().toLocaleLowerCase();

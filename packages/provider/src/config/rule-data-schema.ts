@@ -1,13 +1,12 @@
 import { z } from "zod";
-import { modelConfigDataSchema } from "@anet/shared/model-config";
+import { modelConfigDataSchema } from "@anet-one/shared/model-config";
 import { manualModelConfigSchema } from "./manual-model-config.js";
 export { manualModelConfigSchema, type ManualModelConfig } from "./manual-model-config.js";
 import {
   apiKeyAccessDataSchema,
   personalProviderApiDataSchema,
   providerConfigDataSchema,
-  providerFamilyGroupDataSchema,
-  personalProviderGroupDataSchema,
+  providerGroupDataSchema,
   providerTemplateDataSchema,
 } from "./provider-data-schema.js";
 
@@ -103,25 +102,15 @@ export const providerTemplateConfigRuleSchema = providerTemplateDataSchema.exten
 });
 export const builtinProviderConfigRuleSchema = providerConfigRuleSchema.extend({
   config: providerConfigDataSchema.omit({ personalModelIds: true, modelOrder: true }).extend({
-    group: providerFamilyGroupDataSchema,
+    group: providerGroupDataSchema,
   }),
 });
-export const personalProviderConfigRuleSchema = providerConfigRuleSchema
-  .extend({
-    config: providerConfigDataSchema.omit({ builtinModelIds: true }).extend({
-      group: personalProviderGroupDataSchema.nullable().optional(),
-      api: personalProviderApiDataSchema.nullable().optional(),
-    }),
-  })
-  .superRefine((rule, context) => {
-    if (rule.providerId.startsWith("account:") && rule.config.access !== undefined) {
-      context.addIssue({
-        code: "custom",
-        path: ["config", "access"],
-        message: "固定 Account Provider 的 Access 只能由 ANet Built-in Config 声明",
-      });
-    }
-  });
+export const personalProviderConfigRuleSchema = providerConfigRuleSchema.extend({
+  config: providerConfigDataSchema.omit({ builtinModelIds: true }).extend({
+    group: providerGroupDataSchema.nullable().optional(),
+    api: personalProviderApiDataSchema.nullable().optional(),
+  }),
+});
 export const builtinProviderConfigRulesSchema = z
   .object({
     templateRules: z.array(providerTemplateConfigRuleSchema),

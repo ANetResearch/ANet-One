@@ -1,0 +1,255 @@
+================
+The patch series
+================
+
+``patches/anet/`` holds the changes that the rename cannot express. The
+patches apply in the order of their numbers to the renamed tree, after the
+fork's own files have been added.
+
+Removed upstream files
+======================
+
+``patches/anet/remove.txt`` lists the upstream files that ANet One does not
+carry, one path per line; a path ending in ``/`` is a directory, and a line
+starting with ``!`` keeps a path inside a removed directory. The entries at
+the top of the list belong to no patch: the sync script deletes them right
+after the rename. The entries under a heading ``# NNNN-name: subject`` belong
+to that patch: the script deletes them just before it applies the patch, so an
+earlier patch may still change a file that a later patch deletes. Either way a
+patch never has to carry the full text of a deleted file. Every line must
+match at least one file; when an upstream release moves or deletes a listed
+path, the script stops.
+
+The list currently removes:
+
+* ``docs/``, except ``docs/testing/`` and
+  ``docs/conversation-session-case-catalog.md``: upstream's internal
+  engineering documents (about 2,500 files), which describe the vendor's
+  services and plans and are not part of the product. The two exceptions stay
+  because the end-to-end tooling and its coverage audit read and update them.
+  The unchanged documents remain on the ``upstream`` branch.
+* ``apps/anet-one-cli/docs/``: the same for the command-line application.
+* ``.agents/skills/guide-coding-plan/``: a development skill about the vendor's
+  subscription plans.
+
+A patch that deletes upstream files lists them in ``remove.txt`` instead of
+carrying their text: ``scripts/anet-make-patch.mjs`` appends them under a
+heading with the patch's name, a directory whose files are all deleted as one
+line.
+
+Rules
+=====
+
+* One topic per patch: the derivation notice, one brand item, the removal of
+  one vendor service, one feature. A reviewer can read a patch without the
+  others.
+* The file name is ``NNNN-topic.patch``; numbers are not reused.
+* The header has a subject line, a short explanation and a ``Files:`` line that
+  lists every file the patch changes. Apache License 2.0 section 4 (b) asks
+  that modified files carry a notice of the change; the ``Files:`` lines and the
+  derivation statement in ``NOTICE.md`` serve that purpose.
+* A patch is written against the renamed tree, never against upstream, so it
+  uses the ANet One names.
+* New files that exist only in ANet One are added by patches as well, unless
+  they belong to the fork's tooling (the scripts, this documentation, the CI
+  workflow), which is copied in as a whole.
+
+Writing a patch
+===============
+
+Work on ``main`` in ordinary commits. Before the next upstream release is taken
+over, turn the commits that touch upstream files into patches. Write the header
+(subject, explanation, ``Files:`` line) to a text file, then:
+
+.. code-block:: sh
+
+   git add -N <new files of the topic>
+   node scripts/anet-make-patch.mjs --header <header file> \
+       --out patches/anet/NNNN-topic.patch -- <files of the topic>
+
+The script writes the header, a ``---`` line and ``git diff --binary HEAD``
+for the given paths. Binary hunks keep only the forward direction: the reverse
+data of a replaced image is the whole upstream file, which ``git apply`` does
+not need; it still checks the preimage by its blob id. ``scripts/anet-sync.mjs``
+stops at the first patch that no longer applies and names it.
+
+Current patches
+===============
+
+.. list-table::
+   :header-rows: 1
+   :widths: 40 60
+
+   * - Patch
+     - Topic
+   * - ``0001-notice-derivation.patch``
+     - The derivation statement at the top of ``NOTICE.md``: ANet One is a
+       modified distribution of upstream release 4.2.0; how the files were
+       changed; where the unmodified source is kept.
+   * - ``0002-rename-consequences.patch``
+     - Changes that follow from the rename and that no rule can make: a test
+       that lists sorted plugin names (``anet-one-guide`` now sorts second), and
+       the pinned SHA-256 values of two files whose text names the product.
+   * - ``0003-artifact-names.patch``
+     - Release file names without spaces: each product identity has an
+       ``artifactBaseName`` (``ANet-One``, ``ANet-One-Preview``) used in place
+       of the product name, which contains a space.
+   * - ``0004-default-locale.patch``
+     - English as the default interface language (``DEFAULT_LOCALE``).
+   * - ``0005-brand-masters.patch``
+     - The brand masters: the speech-bubble mark and the Agent Network badge
+       (:doc:`brand`).
+   * - ``0006-application-icons.patch``
+     - Application icons, the favicon, the browser extension icons and the
+       installer window background, generated from the masters by
+       ``scripts/anet-brand-assets.mjs``.
+   * - ``0007-product-module.patch``
+     - The product module ``packages/shared/src/anetOneProduct.ts``: name,
+       links, maintainer and the addresses of the online services, empty by
+       default (:doc:`services`).
+   * - ``0008-no-model-request-rerouting.patch``
+     - Model requests go to the address the user configured: the table that
+       rerouted two vendor endpoints to the vendor's gateway is removed. Model
+       requests carry only the product name, version and homepage.
+   * - ``0009-brand-tokens.patch``
+     - The brand values for upstream's design tokens (colours, type, radius,
+       motion, icon stroke) in ``anet-brand.css``, and the Inter font files
+       (:doc:`brand`).
+   * - ``0010-brand-logo.patch``
+     - The ANet mark in the logo components, the startup and title-bar logo,
+       the empty conversation, the splash screens, the About window and the
+       share page header.
+   * - ``0011-browser-extension-identity.patch``
+     - A new key pair, and therefore extension id, for the browser extension,
+       and bridge ports of its own (:doc:`brand`).
+   * - ``0012-rename-test-expectations.patch``
+     - Tests that pin a value the rename changes (a quoted path with a space,
+       a sort order, a migration checksum, an upper-case directory name) and
+       now expect ANet One's value (:doc:`rename`).
+   * - ``0013-product-metadata.patch``
+     - Homepage, author, maintainer and copyright from ``config/product.json``;
+       the development build's Windows id (:doc:`brand`).
+   * - ``0014-readme.patch``
+     - README header: product links, the relationship to upstream and the
+       release history, in both languages.
+   * - ``0015-no-telemetry-transports.patch``
+     - The ARMS real-user monitoring SDK and the HTTP event report are
+       removed; event producers end in local no-op sinks
+       (:doc:`services`).
+   * - ``0016-no-marketing-rewards.patch``
+     - Marketing messages, published content bundles and the rewards website
+       are removed (:doc:`services`).
+   * - ``0017-no-voice-input.patch``
+     - Voice input in the composer, which streamed microphone audio to the
+       vendor's speech recognition service, is removed (:doc:`services`).
+   * - ``0018-release-feed.patch``
+     - Updates come only from the product's release feed, set at build time,
+       without credentials or device identifiers; no feed, no updater and no
+       menu entry (:doc:`services`).
+   * - ``0019-android-launcher-icon.patch``
+     - The Android launcher icon (adaptive layers and older bitmaps) drawn
+       from the mark (:doc:`brand`).
+   * - ``0020-bot-text-markers.patch``
+     - Bot replies mark status in words instead of emoji (:doc:`brand`).
+   * - ``0021-dot-grid-surfaces.patch``
+     - Onboarding, sign-in and plugin detail headers use the dot grid instead
+       of animated blue meshes and gradients (:doc:`brand`).
+   * - ``0022-status-without-colour.patch``
+     - Status dots, badges, warnings, tool states and links outside the theme
+       tokens no longer use colour to carry meaning (:doc:`brand`).
+   * - ``0023-no-official-mcp-vendor-plugins.patch``
+     - The vendor's MCP sign-in and the vendor-hosted plugins (image search,
+       site publishing) are removed; plugins may not declare MCP sign-in
+       (:doc:`services`).
+   * - ``0024-no-vendor-usage-quota.patch``
+     - The vendor's usage quota, quota resets, credit purchases and balance
+       reminders are removed; usage statistics cover local use only
+       (:doc:`services`).
+   * - ``0025-no-highspeed-card-ui.patch``
+     - The vendor's high-speed card (accelerated turns) is removed from the
+       interface and the web client (:doc:`services`).
+   * - ``0026-no-highspeed-card-services.patch``
+     - The high-speed card is removed from the services, shared contracts,
+       provider configuration and the command-line agent (:doc:`services`).
+   * - ``0027-no-off-peak-ui.patch``
+     - The vendor's off-peak plan is removed from the interface; Automations
+       holds scheduled tasks only (:doc:`services`).
+   * - ``0028-no-vendor-feedback.patch``
+     - Feedback upload and support tickets are removed; Help offers "Report an
+       issue" and the local log export (:doc:`services`).
+   * - ``0029-config-service.patch``
+     - Client configuration, scenes and the built-in model catalogue are read
+       only from the configured config service (:doc:`services`).
+   * - ``0030-sharing-configured.patch``
+     - Conversation sharing uses the configured share service and is off
+       without one; the vendor sign-in for sharing is removed
+       (:doc:`services`).
+   * - ``0031-remote-control-configured.patch``
+     - Remote control uses the configured relay and phone page and is off
+       without them; the phone's vendor sign-in is removed; the Android shell
+       becomes ``chat.anet.one.mobile`` (:doc:`services`, :doc:`brand`).
+   * - ``0032-plugin-marketplace-configured.patch``
+     - The official plugin marketplace and plugin icons use the configured
+       addresses and hold only the bundled plugins without them; built-in
+       plugins name Agent Network as author (:doc:`services`, :doc:`brand`).
+   * - ``0033-download-sources-configured.patch``
+     - SSH remote server packages and preinstalled tools download only from
+       configured addresses; the vendor host leaves the generated-page content
+       policy, examples and scripts (:doc:`services`).
+   * - ``0034-root-docs-brand.patch``
+     - The design guide states the ANet One brand rules and names the themes
+       neutrally; the UI plugin guide links to this repository
+       (:doc:`brand`).
+   * - ``0035-copy-tone.patch``
+     - Formal greetings and onboarding headline in all interface languages,
+       the formal Chinese pronoun, and plain macOS permission prompts
+       (:doc:`brand`).
+   * - ``0036-document-skills-authorship.patch``
+     - The document, PDF, presentation and spreadsheet skills no longer write
+       the vendor as author into users' files; their manifests state the
+       Apache-2.0 licence that their LICENSE files carry (:doc:`brand`).
+   * - ``0037-no-off-peak-services.patch``
+     - The off-peak plan is removed from the services, shared contracts, the
+       desktop host and scheduler, the provider configuration and the
+       command-line agent; stored data stays readable (:doc:`services`).
+   * - ``0038-neutral-test-fixtures.patch``
+     - Tests of generic features use neutral provider, model and repository
+       names instead of the vendor's.
+   * - ``0039-docs-removed-features.patch``
+     - Upstream documents for removed vendor features are deleted; the other
+       documents, the agent skill references and the developer capability
+       map no longer name the vendor or describe removed features.
+   * - ``0040-macos-signing.patch``
+     - Scripts that sign, notarise and staple the macOS build on a build Mac,
+       and the camera and Apple Events entitlements (:doc:`release`).
+   * - ``0041-provider-presets.patch``
+     - Model provider presets: gravitex, and an ANet model service that
+       appears when configured (:doc:`services`).
+   * - ``0042-no-vendor-sign-in-cli.patch``
+     - The command-line agent and its terminal interface no longer sign in to
+       the vendor; models come from configured providers (:doc:`services`).
+   * - ``0043-no-vendor-sign-in.patch``
+     - The desktop application, the web client and the shared services no
+       longer sign in to the vendor; first run opens the model provider
+       settings (:doc:`services`).
+   * - ``0044-shadcn-build-dependency.patch``
+     - The interface package declares shadcn as a build-time dependency, so
+       that the desktop packager resolves the complete runtime dependency
+       closure (:doc:`release`).
+   * - ``0045-readme.patch``
+     - README in English and Chinese with illustrations, and the developer
+       guide moved to ``docs/development.md`` and ``docs/development.zh-CN.md``.
+   * - ``0046-no-coding-plans.patch``
+     - Coding plan purchase, upgrade and subscription removed from the
+       application and the services (:doc:`services`).
+   * - ``0047-no-account-providers.patch``
+     - Account providers removed from the built-in catalogue, the services,
+       the application, the provider layer and the command-line agent;
+       provider configuration schema version 2 (:doc:`services`).
+   * - ``0048-no-vendor-descriptions.patch``
+     - The names of the upstream product, its vendor and the vendor's model
+       family removed from comments, copy, documentation, tests, the built-in
+       catalogue and model request headers (:doc:`checks`).
+   * - ``0049-release-4.2.0.patch``
+     - Third-party notices regenerated for the current dependency graph, and
+       the release notes and release procedure for 4.2.0 (:doc:`release`).

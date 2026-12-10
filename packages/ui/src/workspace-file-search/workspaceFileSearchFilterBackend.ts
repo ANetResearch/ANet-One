@@ -1,6 +1,6 @@
-import type { WorkspaceFileEntry } from "@anet/shared";
+import type { WorkspaceFileEntry } from "@anet-one/shared";
 import { logger } from "@/logger.js";
-import { unpackWorkspaceFileEntries } from "@anet/shared/workspaceFileEntriesCodec";
+import { unpackWorkspaceFileEntries } from "@anet-one/shared/workspaceFileEntriesCodec";
 import {
   filterWorkspaceFileSearchCandidates,
   mapWorkspaceFileEntriesToSearchCandidates,
@@ -67,7 +67,7 @@ export function createWorkerWorkspaceFileSearchFilterBackend(): WorkspaceFileSea
   try {
     worker = new Worker(new URL("./workspaceFileSearchFilter.worker.ts", import.meta.url), {
       type: "module",
-      name: "anet-workspace-file-search",
+      name: "anet-one-workspace-file-search",
     });
   } catch (error) {
     // 降级路径：非常老的事件循环/测试环境不支持 module worker 时回退同步打分。
@@ -78,7 +78,10 @@ export function createWorkerWorkspaceFileSearchFilterBackend(): WorkspaceFileSea
   }
 
   let seq = 0;
-  const pending = new Map<number, { resolve: (entries: WorkspaceFileEntry[] | null) => void }>();
+  const pending = new Map<
+    number,
+    { resolve: (entries: WorkspaceFileEntry[] | null) => void }
+  >();
 
   worker.onmessage = (
     event: MessageEvent<{ type: string; seq?: number; entries?: WorkspaceFileEntry[] }>,

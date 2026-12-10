@@ -16,24 +16,24 @@ import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from "@/components/ui/dialog.js";
 import { Switch } from "@/components/ui/switch.js";
 import type {
-  ANetProvider,
+  ANetOneProvider,
   SkillDiagnostic,
   SkillDiagnosticCode,
   SkillSummary,
   SkillsCapability,
   RemoteTarget,
-} from "@anet/shared";
-import type { IServiceAccessor } from "@anet/services";
-import { ANET_AGENT_PROVIDER } from "@anet/shared";
+} from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import { ANET_ONE_AGENT_PROVIDER } from "@anet-one/shared";
 import type { CreateTaskRequest } from "@/app-shell/types.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useConfigWorkspaceServicesResolution as useWorkspaceServicesResolution } from "@/workspace-config-catalog/index.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { buildSkillMentionMarkdown } from "@/mentions/mentionMarkdown.js";
 import { filterSkillsForProvider } from "@/lib/skillSourceFilter.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetDraftSkillInvalidation.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetOneDraftSkillInvalidation.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import { SettingsResourceHeaderActions } from "@/settings/SettingsResourceHeaderActions.js";
 import {
@@ -181,7 +181,7 @@ export function SkillsSection({
   unscopedServices,
   cacheAuthorityKey,
 }: SkillsSectionProps) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const platform = usePlatform();
   const plugins = usePluginManagementStore((state) => state.plugins);
   const installedPlugins = usePluginManagementStore((state) => state.installedPlugins);
@@ -329,7 +329,7 @@ export function SkillsSection({
         const result = await skillsService.list({
           workspacePath: activeWorkspacePath,
           workspaceIdentity: activeWorkspaceIdentity,
-          provider: ANET_AGENT_PROVIDER,
+          provider: ANET_ONE_AGENT_PROVIDER,
         });
         if (requestId !== latestRequestIdRef.current) {
           return;
@@ -387,9 +387,9 @@ export function SkillsSection({
       if (!activeWorkspacePath) {
         return;
       }
-      // 移除三方来源后，技能状态统一写入 ANet Agent 上下文，避免旧 provider 前缀带来分桶漂移。
+      // 移除三方来源后，技能状态统一写入 ANet One Agent 上下文，避免旧 provider 前缀带来分桶漂移。
       const targetSkill = skills.find((skill) => skill.id === skillId);
-      const effectiveProvider: ANetProvider = ANET_AGENT_PROVIDER;
+      const effectiveProvider: ANetOneProvider = ANET_ONE_AGENT_PROVIDER;
       try {
         await skillsService.setEnabled({
           workspacePath: activeWorkspacePath,
@@ -471,7 +471,7 @@ export function SkillsSection({
   );
 
   const scopedProviderSkills = useMemo(() => {
-    const allProviderSkills = filterSkillsForProvider(skills, ANET_AGENT_PROVIDER);
+    const allProviderSkills = filterSkillsForProvider(skills, ANET_ONE_AGENT_PROVIDER);
     const pluginStoreMatchesTarget =
       (pluginWorkspaceIdentity?.trim() || pluginWorkspacePath || "") ===
         (activeWorkspaceIdentity?.trim() || activeWorkspacePath || "") &&
@@ -527,7 +527,7 @@ export function SkillsSection({
     if (!activeWorkspacePath || !onCreateTask) {
       return;
     }
-    const effectiveProvider: ANetProvider = ANET_AGENT_PROVIDER;
+    const effectiveProvider: ANetOneProvider = ANET_ONE_AGENT_PROVIDER;
     const skillCreator = filterSkillsForProvider(skills, effectiveProvider).find(
       (skill) => skill.name === "skill-creator",
     );
@@ -732,7 +732,7 @@ export function SkillsSection({
       ) : null}
 
       {targetServiceResolution.rpcReady && diagnostics.length > 0 ? (
-        <div className="overflow-hidden rounded-lg border border-amber-500/40 bg-amber-500/10 text-ui-base text-foreground">
+        <div className="overflow-hidden rounded-lg border border-border bg-surface text-ui-base text-foreground">
           <button
             type="button"
             className="flex w-full items-center gap-2 px-3 py-2 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused"
@@ -753,11 +753,11 @@ export function SkillsSection({
             ) : (
               <ChevronRight className="size-3.5 shrink-0" aria-hidden="true" />
             )}
-            <AlertTriangle className="size-3.5 shrink-0 text-amber-500" aria-hidden="true" />
+            <AlertTriangle className="size-3.5 shrink-0 text-foreground" aria-hidden="true" />
             <span className="flex-1 truncate font-medium">{diagnosticsSummary}</span>
           </button>
           {diagnosticsOpen ? (
-            <ul className="space-y-1 border-t border-amber-500/30 px-3 py-2">
+            <ul className="space-y-1 border-t border-border px-3 py-2">
               {diagnostics.map((diagnostic, index) => (
                 <li
                   key={`${diagnostic.code}-${diagnostic.path ?? "no-path"}-${index}`}
@@ -768,7 +768,7 @@ export function SkillsSection({
                       className={
                         diagnostic.severity === "error"
                           ? "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-destructive"
-                          : "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-amber-500"
+                          : "shrink-0 text-ui-xs font-semibold uppercase tracking-wide text-foreground-subtle"
                       }
                     >
                       {diagnostic.severity}

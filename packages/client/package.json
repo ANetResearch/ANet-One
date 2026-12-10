@@ -1,5 +1,5 @@
 {
-  "name": "@anet/client",
+  "name": "@anet-one/client",
   "private": true,
   "type": "module",
   "exports": {
@@ -11,9 +11,9 @@
     "lint:fix": "oxlint --fix"
   },
   "dependencies": {
-    "@anet/rpc": "workspace:*",
-    "@anet/services": "workspace:*",
-    "@anet/shared": "workspace:*"
+    "@anet-one/rpc": "workspace:*",
+    "@anet-one/services": "workspace:*",
+    "@anet-one/shared": "workspace:*"
   },
   "devDependencies": {
     "typescript": "^6.0.2"

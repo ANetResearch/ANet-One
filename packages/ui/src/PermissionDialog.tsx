@@ -1,3 +1,4 @@
+import { modeTriggerColor } from "@/chat-input-toolbar/display-help.js";
 import { useYoloModeConfirmation } from "@/hooks/useConfirmDialog.js";
 import { useToolPresentationHostCapabilities } from "@/hooks/useToolPresentationHostCapabilities.js";
 import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentationCapabilities.js";
@@ -13,14 +14,26 @@ import {
   type ReactNode,
 } from "react";
 import {
-  ANET_AGENT_PROVIDER,
+  ANET_ONE_AGENT_PROVIDER,
   OFFICIAL_CUA_PERMISSION_RULE_TOOL_NAME,
   WORKFLOW_REFINE_PERMISSION_OPTION_ID,
-  type ANetPermissionOption,
-  type ANetPermissionRequest,
-  type ANetProvider,
-} from "@anet/shared";
-import { MAX_PERMISSION_FEEDBACK_CHARS } from "@anet/shared/anet-protocol-v4";
+  type ANetOnePermissionOption,
+  type ANetOnePermissionRequest,
+  type ANetOneProvider,
+} from "@anet-one/shared";
+import { resolveModeOptionIcon } from "@/chat-input-toolbar/display.js";
+import {
+  DropdownMenu,
+  DropdownMenuTrigger,
+  DropdownMenuContent,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+} from "@/components/ui/dropdown-menu.js";
+import {
+  MAX_PERMISSION_FEEDBACK_CHARS,
+  PERMISSION_FULL_ACCESS_OPTION_ID,
+  PERMISSION_GUARDED_OPTION_ID,
+} from "@anet-one/shared/anet-one-protocol-v4";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Textarea } from "@/components/ui/textarea.js";
@@ -61,10 +74,10 @@ import {
 } from "@/permissionWorkflowSettings.js";
 import { SaveWorkflowPermissionBlock } from "@/SaveWorkflowPermissionBlock.js";
 import { isSaveWorkflowToolCall } from "@/lib/workflowToolNames.js";
-import { useANetStoreWithDefault } from "@/store/StoreProvider.js";
+import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
-import { useANetIntl } from "./i18n/IntlProvider.js";
-import { Info, LoaderIcon, WrenchIcon } from "lucide-react";
+import { useANetOneIntl } from "./i18n/IntlProvider.js";
+import { ChevronDownIcon, Info, LoaderCircle, WrenchIcon } from "lucide-react";
 
 const MCP_PERMISSION_TOOL_ICON = <WrenchIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
@@ -108,7 +121,7 @@ function formatPermissionRuleScope(content: string): PermissionRuleScope {
   return { display: `${visible}${suffix}`, truncated };
 }
 
-function readPermissionRuleScopes(option: ANetPermissionOption): PermissionRuleScope[] {
+function readPermissionRuleScopes(option: ANetOnePermissionOption): PermissionRuleScope[] {
   const scopes: PermissionRuleScope[] = [];
   for (const update of option.response?.permissionUpdates ?? []) {
     if (update.type !== "addRules" || update.behavior !== "allow") continue;
@@ -122,7 +135,7 @@ function readPermissionRuleScopes(option: ANetPermissionOption): PermissionRuleS
   return scopes.slice(0, 5);
 }
 
-function isOfficialCuaProjectPermission(option: ANetPermissionOption): boolean {
+function isOfficialCuaProjectPermission(option: ANetOnePermissionOption): boolean {
   return (option.response?.permissionUpdates ?? []).some(
     (update) =>
       update.type === "addRules" &&
@@ -136,7 +149,7 @@ function isOfficialCuaProjectPermission(option: ANetPermissionOption): boolean {
  * 该选项不渲染成按钮，而是作为反馈行的应答目标：用户在其他确认窗同一行编号输入行里写修改意见，
  * 提交时应答携带 freeText，CLI broker 据此把 deny 升级为带 workflow_refine_feedback 的用户反馈。
  */
-function isWorkflowRefineOption(option: ANetPermissionOption): boolean {
+function isWorkflowRefineOption(option: ANetOnePermissionOption): boolean {
   return option.optionId === WORKFLOW_REFINE_PERMISSION_OPTION_ID;
 }
 
@@ -178,10 +191,10 @@ function getOptionLabelMessageId(kind: string): string | null {
 }
 
 const PROVIDER_PERMISSION_OPTION_NAME_LABELS: Partial<
-  Record<ANetProvider, Record<string, string>>
+  Record<ANetOneProvider, Record<string, string>>
 > = {
-  [ANET_AGENT_PROVIDER]: {
-    // ANet Agent 发来的项目级记忆授权文案是英文原文。
+  [ANET_ONE_AGENT_PROVIDER]: {
+    // ANet One Agent 发来的项目级记忆授权文案是英文原文。
     // 这里把已知 provider-native 权限文案统一归一到 i18n，避免被当成自定义选项直出英文。
     "always allow in this project": "chat.permission.allowForProject",
   },
@@ -209,7 +222,7 @@ const GLOBAL_PERMISSION_OPTION_NAME_LABELS: Record<string, PermissionOptionNameM
 };
 
 function getProviderOptionNameMessageIds(
-  provider: ANetProvider | undefined,
+  provider: ANetOneProvider | undefined,
   name: string,
 ): PermissionOptionNameMessageIds | null {
   const normalizedName = name.trim().replace(/\s+/g, " ").toLowerCase();
@@ -249,7 +262,7 @@ function readUserFacingPermissionReason(value: unknown): string | null {
   return reason && !NON_USER_FACING_PERMISSION_REASONS.has(reason) ? reason : null;
 }
 
-function getPermissionDisplayReason(request: ANetPermissionRequest): string | null {
+function getPermissionDisplayReason(request: ANetOnePermissionRequest): string | null {
   const rawInput = readRawToolCallInput(request.raw);
   const inputReason = isPlainRecord(rawInput)
     ? (readUserFacingPermissionReason(rawInput.description) ??
@@ -356,7 +369,7 @@ function getPermissionBlockInteraction(blockKind: PermissionBlockKind): Permissi
 }
 
 function buildPermissionToolCall(
-  request: ANetPermissionRequest,
+  request: ANetOnePermissionRequest,
   preview: ReturnType<typeof getPermissionRequestPreview>,
 ): TaskChatToolCall {
   const rawInput = readRawToolCallInput(request.raw);
@@ -475,10 +488,14 @@ export function PermissionDialog({
   responding = false,
   responseError,
   permissionMode,
+  committedMode,
+  modeSwitch,
 }: {
-  request: ANetPermissionRequest;
+  request: ANetOnePermissionRequest;
   responding?: boolean;
   permissionMode?: string;
+  committedMode?: "guarded" | "yolo";
+  modeSwitch?: "choose" | "fullAccessOnly";
   responseError?: string;
   /**
    * `content` 只在工作流确认窗的放行应答上出现：用户在窗里改过的设置（docs/dynamic-workflow/launch.md
@@ -486,7 +503,7 @@ export function PermissionDialog({
    */
   onRespond: (
     requestId: string,
-    option: ANetPermissionOption,
+    option: ANetOnePermissionOption,
     feedback?: string,
     content?: Record<string, unknown>,
   ) => void;
@@ -495,10 +512,28 @@ export function PermissionDialog({
   workspaceIdentity?: string;
   remoteSessionId?: string;
   workflowSessionModel?: { providerId: string; modelId: string };
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   isWebRemoteControl?: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
+  const [pickedMode, setPickedMode] = useState<"guarded" | "yolo">("guarded");
+  const canPickMode =
+    !committedMode &&
+    modeSwitch === "choose" &&
+    permissionMode !== "guarded" &&
+    permissionMode !== "yolo";
+  const targetMode = committedMode ?? (canPickMode ? pickedMode : "yolo");
+  const modeLabel = (mode: "guarded" | "yolo") =>
+    intl.formatMessage({
+      id: mode === "guarded" ? "mode.label.agent.guarded" : "mode.label.agent.yolo",
+    });
+  const switchLabel = (mode: string) =>
+    intl.formatMessage({ id: "chat.permission.allowAndSwitch" }, { mode });
+  // 可选模式是独立控件；固定模式在完整句子的占位位置显示带颜色的徽标。
+  const [switchBeforeMode, switchAfterMode] = intl
+    .formatMessage({ id: "chat.permission.allowAndSwitch" })
+    .split("{mode}");
+  const TargetIcon = resolveModeOptionIcon(targetMode);
   const confirmMode = useYoloModeConfirmation(
     JSON.stringify([
       workspacePath,
@@ -508,7 +543,7 @@ export function PermissionDialog({
       request.requestId,
       responding,
     ]),
-    permissionMode,
+    modeSwitch === "fullAccessOnly" ? "guarded" : permissionMode,
   );
   const presentationCapabilities = useToolPresentationHostCapabilities(workspacePath);
   const isMobileTextInputViewport = useIsMobileTextInputViewport();
@@ -519,8 +554,8 @@ export function PermissionDialog({
     isWebRemoteControl,
   });
   // M5②.5 store 耦合剥离：主题/代码预览设置在宿主处取 store，向下走 props/render context。
-  const theme = useANetStoreWithDefault((state) => state.theme, "system");
-  const codePreviewSettings = useANetStoreWithDefault(
+  const theme = useANetOneStoreWithDefault((state) => state.theme, "system");
+  const codePreviewSettings = useANetOneStoreWithDefault(
     (state) => state.codePreviewSettings,
     DEFAULT_CODE_PREVIEW_SETTINGS,
   );
@@ -572,7 +607,7 @@ export function PermissionDialog({
   const workflowSettings = usePermissionWorkflowSettings(request.requestId);
   const workflowSettingsContent = isWorkflowAsk ? workflowSettings.content : undefined;
   const isOptionBlocked = useCallback(
-    (option: ANetPermissionOption) =>
+    (option: ANetOnePermissionOption) =>
       isWorkflowAsk && workflowSettings.blocked && isWorkflowSettingsCarrier(option),
     [isWorkflowAsk, workflowSettings.blocked],
   );
@@ -602,6 +637,7 @@ export function PermissionDialog({
 
   useEffect(() => {
     setSelectedIndex(0);
+    setPickedMode("guarded");
     // 草稿按 requestId 归零，避免一个请求的反馈（或工作流修改意见）泄漏进下一个确认窗。
     setFeedback("");
   }, [request.requestId]);
@@ -643,7 +679,7 @@ export function PermissionDialog({
   );
 
   const respondWithOption = useCallback(
-    (option: ANetPermissionOption) => {
+    (option: ANetOnePermissionOption) => {
       // 所选子代理模型已不可用：放行要等用户换一个，与「配置」弹层的 Apply 同一条规则。
       if (responding || isOptionBlocked(option)) return;
       const selectedKind = getPermissionOptionDisplayKind(option.kind);
@@ -656,7 +692,10 @@ export function PermissionDialog({
         workflowSettingsContent !== undefined && isWorkflowSettingsCarrier(option)
           ? { ...workflowSettingsContent }
           : undefined;
-      confirmMode(option.optionId === "fullAccess" ? "yolo" : "unchanged", () => {
+      const switchMode = option.optionId === PERMISSION_FULL_ACCESS_OPTION_ID;
+      if (switchMode && targetMode === "guarded")
+        option = { ...option, optionId: PERMISSION_GUARDED_OPTION_ID };
+      confirmMode(switchMode ? targetMode : "unchanged", () => {
         if (content === undefined) {
           onRespond(request.requestId, option, trimmedFeedback || undefined);
         } else {
@@ -666,6 +705,7 @@ export function PermissionDialog({
     },
     [
       confirmMode,
+      targetMode,
       feedback,
       isOptionBlocked,
       onRespond,
@@ -755,6 +795,16 @@ export function PermissionDialog({
           moveSelection(1);
           return;
         case "Tab":
+          if (!event.shiftKey && event.currentTarget.dataset.testid === "permission-allow-switch") {
+            const picker = event.currentTarget.parentElement?.querySelector<HTMLButtonElement>(
+              '[data-testid="permission-target-picker"]',
+            );
+            if (picker) {
+              event.preventDefault();
+              picker.focus();
+              return;
+            }
+          }
           // 长命令新增了阅读按钮，旧的选项循环会困住焦点；第一项反向 Tab 交还浏览器，
           // 按 DOM 顺序进入上方命令按钮，其正向 Tab 自然回到当前第一项，不触发授权。
           if (
@@ -824,7 +874,7 @@ export function PermissionDialog({
               : blockKind === "execute"
                 ? ExecuteToolCallBlock
                 : FallbackToolCallBlock;
-  // 当前 ANet Agent 的 ExitPlanMode 权限请求不再传 legacy switch_mode。
+  // 当前 ANet One Agent 的 ExitPlanMode 权限请求不再传 legacy switch_mode。
   // 这里复用 tool identity，避免审批弹窗和聊天区的计划模式工具分流再次漂移。
   const shouldUseSwitchModePlaceholder = resolveToolCallIdentity(toolCall).family === "switch-mode";
   // 工作流确认窗自带本地化标题（「运行此工作流？」）和图主体，走独立块而不是通用预览块。
@@ -879,7 +929,7 @@ export function PermissionDialog({
             ) : null}
             {shouldUseSwitchModePlaceholder ? (
               <div className="flex items-center gap-2 text-ui-base text-foreground">
-                <LoaderIcon className="size-4 shrink-0 animate-spin text-foreground-subtle" />
+                <LoaderCircle className="size-4 shrink-0 animate-spin text-foreground-subtle" />
                 <span className="animated-gradient-text font-medium">
                   {intl.formatMessage({
                     id: "chat.permission.switchMode.placeholder",
@@ -948,7 +998,7 @@ export function PermissionDialog({
                 const knownNameLabel = nameMessageIds
                   ? intl.formatMessage({ id: nameMessageIds.label })
                   : null;
-                // ANet Agent 协议里 option.name 才是给用户看的真实选项文案，kind 只表示按钮语义。
+                // ANet One Agent 协议里 option.name 才是给用户看的真实选项文案，kind 只表示按钮语义。
                 // 之前这里一律按 kind 本地化，像 switch_mode 这类不同语义但同属 allow_always 的选项，
                 // 会被错误压成两条一模一样的“始终允许”。
                 const preferOptionName = shouldPreferPermissionOptionName(option);
@@ -966,9 +1016,22 @@ export function PermissionDialog({
                     ? readPermissionRuleScopes(option)
                     : [];
 
-                return (
+                const switchRow =
+                  modeSwitch !== undefined && option.optionId === PERMISSION_FULL_ACCESS_OPTION_ID;
+                const indexLabel = (
+                  <span
+                    className={cn(
+                      "w-5 shrink-0 text-ui-base font-medium self-center",
+                      isSelected ? "text-foreground" : "text-foreground-subtlest",
+                    )}
+                  >
+                    {index + 1}.
+                  </span>
+                );
+                const button = (
                   <button
                     key={option.optionId}
+                    data-testid={switchRow ? "permission-allow-switch" : undefined}
                     // exact rule 按产品语义不展示后，E2E 不能再靠可见规则文本猜 option；
                     // 暴露规范化语义供无障碍自动化稳定选择，不泄露原始命令内容。
                     data-permission-option-kind={getPermissionOptionDisplayKind(option.kind)}
@@ -977,12 +1040,12 @@ export function PermissionDialog({
                     }}
                     type="button"
                     role="option"
-                    aria-label={label}
+                    aria-label={switchRow ? switchLabel(modeLabel(targetMode)) : label}
                     aria-selected={isSelected}
                     {...(blocked ? { "aria-disabled": true } : {})}
                     tabIndex={isSelected ? 0 : -1}
                     onClick={() => {
-                      if (isSelected) {
+                      if (isSelected || switchRow) {
                         respondWithOption(option);
                       } else {
                         setSelectedIndex(index);
@@ -991,32 +1054,139 @@ export function PermissionDialog({
                     onFocus={() => setSelectedIndex(index)}
                     onKeyDown={handleOptionKeyDown}
                     className={cn(
-                      "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors focus-visible:bg-selected",
-                      isSelected ? "bg-selected" : "hover:bg-hover",
-                      blocked && "cursor-not-allowed opacity-50",
+                      switchRow
+                        ? "inline-flex items-center gap-1 text-left text-ui-base font-medium text-foreground outline-none after:absolute after:inset-0 after:rounded-xl"
+                        : "flex w-full items-center gap-3 rounded-xl px-3 py-2 text-left outline-none transition-colors focus-visible:bg-selected",
+                      !switchRow && (isSelected ? "bg-selected" : "hover:bg-hover"),
+                      blocked && "cursor-not-allowed",
+                      blocked && !switchRow && "opacity-50",
                     )}
                   >
-                    <span
-                      className={cn(
-                        "w-5 shrink-0 text-ui-base font-medium self-center",
-                        isSelected ? "text-foreground" : "text-foreground-subtlest",
-                      )}
-                    >
-                      {index + 1}.
-                    </span>
-                    <span className="min-w-0 flex flex-1 flex-col">
-                      <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
-                        <span className="text-ui-base font-medium text-foreground">{label}</span>
-                        {ruleScopes.length > 0 ? (
-                          <InlinePermissionPrefixScopes scopes={ruleScopes} />
-                        ) : description ? (
-                          <span className="text-ui-base leading-4 text-foreground-subtle">
-                            {description}
+                    {switchRow ? (
+                      canPickMode ? (
+                        intl.formatMessage({ id: "chat.permission.switchAction" })
+                      ) : (
+                        <>
+                          {switchBeforeMode}
+                          <span
+                            className={cn(
+                              "inline-flex items-center gap-1",
+                              modeTriggerColor(targetMode),
+                            )}
+                          >
+                            <TargetIcon className="size-4" />
+                            {modeLabel(targetMode)}
                           </span>
-                        ) : null}
+                          {switchAfterMode}
+                        </>
+                      )
+                    ) : (
+                      <>
+                        {indexLabel}
+                        <span className="min-w-0 flex flex-1 flex-col">
+                          <span className="flex min-w-0 flex-wrap items-baseline gap-x-3 gap-y-1">
+                            <span className="inline-flex items-center gap-1 text-ui-base font-medium text-foreground">
+                              {label}
+                            </span>
+                            {ruleScopes.length > 0 ? (
+                              <InlinePermissionPrefixScopes scopes={ruleScopes} />
+                            ) : description ? (
+                              <span className="text-ui-base leading-4 text-foreground-subtle">
+                                {description}
+                              </span>
+                            ) : null}
+                          </span>
+                        </span>
+                      </>
+                    )}
+                  </button>
+                );
+                if (!switchRow) return button;
+                // Bugfix: 模式菜单是独立按钮，不能嵌进提交按钮。旧实现的提交 button 只包住「3. 允许，并切换为」，
+                // 外层 div 和它各画一层 bg-selected，叠出一块更亮的胶囊，hover 也只亮半行；说明另起一行。
+                // 现在背景只由外层画，提交按钮用 after 覆盖整行作为点击区，菜单抬到覆盖层之上；
+                // 序号、文案和说明沿用其他选项的两列布局，窄屏换行时说明与文案左对齐。
+                return (
+                  <div
+                    key={option.optionId}
+                    className={cn(
+                      "relative flex w-full items-center gap-3 rounded-xl px-3 py-2 transition-colors",
+                      isSelected ? "bg-selected" : "hover:bg-hover",
+                      blocked && "opacity-50",
+                    )}
+                  >
+                    {indexLabel}
+                    <span className="flex min-w-0 flex-1 flex-wrap items-baseline gap-x-3 gap-y-1">
+                      <span className="inline-flex items-center gap-1">
+                        {button}
+                        {canPickMode && (
+                          <DropdownMenu>
+                            <DropdownMenuTrigger asChild>
+                              <Button
+                                type="button"
+                                variant="ghost"
+                                size="sm"
+                                disabled={responding}
+                                data-testid="permission-target-picker"
+                                data-mode={targetMode}
+                                aria-label={intl.formatMessage({ id: "chat.toolbar.mode.label" })}
+                                onKeyDown={(event) => {
+                                  if (event.key === "Tab") {
+                                    event.preventDefault();
+                                    optionRefs.current[event.shiftKey ? index : index + 1]?.focus();
+                                  }
+                                }}
+                                className={cn(
+                                  "relative z-1 h-7 gap-1 rounded-lg px-2 text-ui-base",
+                                  modeTriggerColor(targetMode),
+                                )}
+                              >
+                                <TargetIcon className="size-4" />
+                                {modeLabel(targetMode)}
+                                <ChevronDownIcon className="size-3.5" />
+                              </Button>
+                            </DropdownMenuTrigger>
+                            <DropdownMenuContent side="top" align="start">
+                              <DropdownMenuRadioGroup
+                                value={targetMode}
+                                onValueChange={(value) => {
+                                  if (value === "guarded" || value === "yolo") {
+                                    setPickedMode(value);
+                                    // 菜单只选目标；底部确认键应提交本行，而不是先前高亮的允许一次。
+                                    setSelectedIndex(index);
+                                  }
+                                }}
+                              >
+                                {(["guarded", "yolo"] as const).map((mode) => {
+                                  const Icon = resolveModeOptionIcon(mode);
+                                  return (
+                                    <DropdownMenuRadioItem
+                                      key={mode}
+                                      value={mode}
+                                      data-testid={`permission-target-${mode}`}
+                                    >
+                                      <span
+                                        className={cn(
+                                          "inline-flex items-center gap-1",
+                                          modeTriggerColor(mode),
+                                        )}
+                                      >
+                                        <Icon className="size-4" />
+                                        {modeLabel(mode)}
+                                      </span>
+                                    </DropdownMenuRadioItem>
+                                  );
+                                })}
+                              </DropdownMenuRadioGroup>
+                            </DropdownMenuContent>
+                          </DropdownMenu>
+                        )}
+                      </span>
+                      <span className="text-ui-base leading-4 text-foreground-subtle">
+                        {intl.formatMessage({ id: "chat.permission.switchProjectHint" })}
                       </span>
                     </span>
-                  </button>
+                  </div>
                 );
               })}
             </div>

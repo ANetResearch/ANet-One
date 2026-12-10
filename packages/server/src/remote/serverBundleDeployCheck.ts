@@ -1,12 +1,12 @@
-import type { IRemoteBackend, StdioStream } from "@anet/server/remote/backend.js";
-import { quotePosixPathArg, quotePosixShellArg } from "@anet/server/remote/posixShell.js";
+import type { IRemoteBackend, StdioStream } from "@anet-one/server/remote/backend.js";
+import { quotePosixPathArg, quotePosixShellArg } from "@anet-one/server/remote/posixShell.js";
 
 const REQUIRED_SERVER_BUNDLE_MARKERS = [
   "skill-sync",
   "mcp-sync",
   "plugin-sync",
   "user-config-sync",
-  "__anet_rpc_nested_uint8array_v1",
+  "__anet_one_rpc_nested_uint8array_v1",
   "exportMarketplaceSourceArchive",
   "importMarketplaceSourceArchive",
 ];

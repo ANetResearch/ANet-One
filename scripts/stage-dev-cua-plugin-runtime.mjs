@@ -10,9 +10,9 @@ export function stageDevCuaPluginRuntime({
   platform = process.platform,
   arch = process.arch,
   desktopPackageRoot = resolve(repositoryRoot, "packages", "desktop"),
-  pluginRoot = resolve(repositoryRoot, "apps", "anet-cli", "packages", "anet-cua-plugin"),
+  pluginRoot = resolve(repositoryRoot, "apps", "anet-one-cli", "packages", "anet-one-cua-plugin"),
 } = {}) {
-  if (env.ANET_CUA_DEV_MODE !== "1") return [];
+  if (env.ANET_ONE_CUA_DEV_MODE !== "1") return [];
   // 开源占位包不提供 Computer Use 原生能力，也不随附 Sharp：没有真实 producer 时不暂存。
   if (!isRealComputerUseProducerInstalled({ desktopPackageRoot })) return [];
 
@@ -29,7 +29,7 @@ export function stageDevCuaPluginRuntime({
   // shared node_repl host，不再作为 CUA native 依赖的解析根目录。
   return stageSharpIntoBundledAgents({
     desktopPackageRoot,
-    agentResourceDir: pluginRoot,
+    glmDir: pluginRoot,
     targetPlatform: {
       os: platform,
       arch,

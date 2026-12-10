@@ -1,15 +1,15 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor, ITerminalService } from "@anet/services";
+import type { IServiceAccessor, ITerminalService } from "@anet-one/services";
 import { TerminalSession } from "@/terminal/TerminalSession.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import "@/styles.css";
 
 const writes: string[] = [];
 const listeners = new Set<(data: string) => void>();
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") ?? "dark";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 const terminalService: ITerminalService = {
   async create() {
     return { id: "input-fixture", shell: "/bin/sh" };
@@ -40,7 +40,7 @@ const onOpenBrowserUrl = () => {};
 function Fixture() {
   const [mounted, setMounted] = useState(true);
   return (
-    <ANetIntlProvider initialLocale="zh-CN">
+    <ANetOneIntlProvider initialLocale="zh-CN">
       <button onClick={() => setMounted((value) => !value)}>Toggle</button>
       <button
         onClick={() => {
@@ -65,7 +65,7 @@ function Fixture() {
           />
         )}
       </div>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   );
 }
 

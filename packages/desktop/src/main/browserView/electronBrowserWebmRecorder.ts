@@ -16,7 +16,7 @@ import type {
   BrowserWebmRecorderSession,
 } from "./browserVideoRecorder.js";
 
-const RECORDER_PORT_CHANNEL = "anet-browser-video-recorder:port";
+const RECORDER_PORT_CHANNEL = "anet-one-browser-video-recorder:port";
 const RECORDER_START_TIMEOUT_MS = 15_000;
 const RECORDER_STOP_TIMEOUT_MS = 15_000;
 
@@ -283,7 +283,7 @@ export async function createElectronBrowserWebmRecorder(
     `.${randomUUID()}-browser-video-recorder.html`,
   );
 
-  const recorderSession = session.fromPartition(`anet-browser-video-recorder-${randomUUID()}`);
+  const recorderSession = session.fromPartition(`anet-one-browser-video-recorder-${randomUUID()}`);
   const recorderWindow = new BrowserWindow({
     show: false,
     width: Math.max(1, input.viewport.width),
@@ -436,11 +436,7 @@ export async function createElectronBrowserWebmRecorder(
     await recorderWindow.loadFile(recorderDocumentPath);
     await rm(recorderDocumentPath, { force: true }).catch(() => undefined);
     recorderWindow.webContents.postMessage(RECORDER_PORT_CHANNEL, null, [rendererPort]);
-    await withTimeout(
-      ready.promise,
-      RECORDER_START_TIMEOUT_MS,
-      "recorder renderer did not become ready",
-    );
+    await withTimeout(ready.promise, RECORDER_START_TIMEOUT_MS, "recorder renderer did not become ready");
     mainPort.postMessage({
       type: "start",
       fps: input.fps,

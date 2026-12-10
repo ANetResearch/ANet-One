@@ -113,7 +113,10 @@ export function createHostApiNetworkTransport(
     dependencies.fetchWithDispatcher ??
     ((input, init) => undiciFetch(input, init as never) as unknown as Promise<Response>);
 
-  const fetch: typeof globalThis.fetch = async (input, init) => {
+  /**
+   * 返回请求应使用的 dispatcher；dispatcher 为 undefined 表示直连且无自定义 CA，沿用默认网络栈。
+   */
+  const resolveDispatcher = async (requestUrl: string): Promise<{ dispatcher?: Dispatcher }> => {
     if (disposed) {
       throw new Error("Host API network transport has been disposed");
     }
@@ -130,13 +133,12 @@ export function createHostApiNetworkTransport(
     if (disposed || generation !== requestGeneration) {
       throw new Error("Host API network transport has been disposed");
     }
-    const requestUrl = input instanceof Request ? input.url : String(input);
     const route = resolveHostProxyForUrl(requestUrl, options);
     if (route.kind === "invalid") {
       throw new Error(route.reason);
     }
     if (route.kind === "direct" && !options.caCertPath) {
-      return globalThis.fetch(input as Parameters<typeof fetch>[0], init);
+      return {};
     }
 
     const dispatcherKey = `${route.kind}:${route.kind === "proxy" ? route.proxyUrl : "direct"}:${options.caCertPath ?? ""}`;
@@ -182,6 +184,15 @@ export function createHostApiNetworkTransport(
     const dispatcher = await dispatcherPromise;
     if (disposed || generation !== requestGeneration) {
       throw new Error("Host API network transport has been disposed");
+    }
+    return { dispatcher };
+  };
+
+  const fetch: typeof globalThis.fetch = async (input, init) => {
+    const requestUrl = input instanceof Request ? input.url : String(input);
+    const { dispatcher } = await resolveDispatcher(requestUrl);
+    if (!dispatcher) {
+      return globalThis.fetch(input as Parameters<typeof fetch>[0], init);
     }
     return fetchWithDispatcher(
       input as unknown as string,

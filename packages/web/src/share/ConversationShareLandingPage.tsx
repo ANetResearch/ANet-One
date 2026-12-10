@@ -1,4 +1,4 @@
-/* eslint-disable max-lines -- share 公开页的状态文案、Row allow-list 和登录态需保持同一安全边界。 */
+/* eslint-disable max-lines -- share 公开页的状态文案与 Row allow-list 需保持同一安全边界。 */
 import {
   useCallback,
   useEffect,
@@ -9,14 +9,11 @@ import {
   type MouseEvent,
 } from "react";
 import { ArrowUpRightIcon, MoonIcon, SunIcon } from "lucide-react";
-import { ANET_PRODUCT_RELEASES_URL } from "@anet/shared";
-import type { ConversationSharePreview } from "@anet/shared";
-import { ConversationShareReadonlyTimeline } from "@anet/ui/conversation-share-readonly";
-import { renderOAuthProviderIcon } from "@anet/ui/oauth-provider-icon";
-import { applyTheme, resolveTheme, type Theme } from "@anet/ui/useTheme";
+import { ANetOneAppLogo } from "@anet-one/ui/app-logo";
+import { ANET_ONE_PRODUCT, type ConversationSharePreview } from "@anet-one/shared";
+import { ConversationShareReadonlyTimeline } from "@anet-one/ui/conversation-share-readonly";
+import { applyTheme, resolveTheme, type Theme } from "@anet-one/ui/useTheme";
 import "./conversationShareLandingPage.css";
-import type { WebOAuthProviderId } from "../auth/browserOAuthCredentialRepo.js";
-import { WEB_OAUTH_PROVIDERS } from "../auth/webOAuthProvider.js";
 import {
   buildShareImportDeepLink,
   type ConversationSharePreviewClientError,
@@ -24,13 +21,9 @@ import {
 } from "./conversationSharePreviewClient.js";
 import { resolveShareHeaderView, type ShareHeaderView } from "./shareHeaderLayout.js";
 
-/** 登录入口的展示顺序；未接入任何 provider 时为空，页面显示“不可用”提示。 */
-const SHARE_LOGIN_PROVIDERS: readonly WebOAuthProviderId[] = WEB_OAUTH_PROVIDERS;
-
 export type ConversationShareLandingLocale = "zh-CN" | "en-US";
 export type ConversationShareLandingState =
   | { kind: "loading" }
-  | { kind: "login_required" }
   | { kind: "ready"; preview: ConversationSharePreview }
   | {
       kind: "error";
@@ -40,14 +33,9 @@ export type ConversationShareLandingState =
       requestId?: string;
     };
 
-function logPreviewLoadFailure(
-  stage: "anonymous" | "authenticated",
-  error: unknown,
-  kind: ConversationSharePreviewErrorKind,
-): void {
+function logPreviewLoadFailure(error: unknown, kind: ConversationSharePreviewErrorKind): void {
   const clientError = error as Partial<ConversationSharePreviewClientError> | null;
   console.warn("[conversation-share-web]", "preview_load_failed", {
-    stage,
     kind,
     errorName: error instanceof Error ? error.name : typeof error,
     status: typeof clientError?.status === "number" ? clientError.status : undefined,
@@ -59,17 +47,15 @@ interface Copy {
   brand: string;
   loading: string;
   loadingDescription: string;
-  loginTitle: string;
-  loginDescription: string;
-  login: string;
-  /** 每个 provider 的登录按钮文案。 */
-  loginWith: (provider: WebOAuthProviderId) => string;
-  loginUnavailable: string;
+  /** 分享服务要求授权；本页面不发送凭据，也不提供登录。 */
+  authorizationRequiredTitle: string;
+  authorizationRequiredDescription: string;
   expiredTitle: string;
   expiredDescription: string;
+  revokedTitle: string;
+  revokedDescription: string;
   notFoundTitle: string;
   notFoundDescription: string;
-  notFoundAccountHint: string;
   backToHome: string;
   rateLimitedTitle: string;
   rateLimitedDescription: string;
@@ -89,36 +75,33 @@ interface Copy {
   unavailableTitle: string;
   unavailableDescription: string;
   retry: string;
-  continueInANet: string;
+  continueInANetOne: string;
   switchToDarkTheme: string;
   switchToLightTheme: string;
   continueHelp: string;
-  downloadANet: string;
+  downloadANetOne: string;
   retryOpen: string;
   /** 结果物计数；{count} 占位。中文无复数，英文分单复数。 */
   artifactCountOne: string;
   artifactCountOther: string;
 }
 
-// 站点首页本身就是下载入口，没有 /download 这个 path（单独的下载链接会 404）。
-// 上游指向厂商下载页。本分发的安装包发布在本仓库的 Releases。
-const ANET_DOWNLOAD_URL = ANET_PRODUCT_RELEASES_URL;
+// 产品的发布页即下载入口。
+const ANET_ONE_DOWNLOAD_URL = ANET_ONE_PRODUCT.releasesUrl;
 
 const COPY: Record<ConversationShareLandingLocale, Copy> = {
   "zh-CN": {
-    brand: "ANet 会话分享",
+    brand: "ANet One 会话分享",
     loading: "正在加载分享内容",
     loadingDescription: "请稍候，我们正在验证分享链接。",
-    loginTitle: "登录后查看分享",
-    loginDescription: "请登录后确认你是否有权限查看这个分享。",
-    login: "登录",
-    loginWith: (provider) => `使用 ${provider} 登录`,
-    loginUnavailable: "当前构建未接入任何登录方式。",
+    authorizationRequiredTitle: "此分享需要授权",
+    authorizationRequiredDescription: "分享服务要求授权后才能查看此分享，本页面不提供该授权方式。",
     expiredTitle: "分享已过期",
     expiredDescription: "这个分享链接已经过期，请让分享者重新生成链接。",
+    revokedTitle: "分享已撤销",
+    revokedDescription: "分享者已撤销这个链接。如需查看，请让分享者重新分享。",
     notFoundTitle: "找不到分享内容",
-    notFoundDescription: "链接可能无效、分享已被移除，或当前登录账号无法访问。",
-    notFoundAccountHint: "请检查是否选错了登录方式或使用了其他账号。",
+    notFoundDescription: "链接可能无效、分享已被移除，或该分享不对外公开。",
     backToHome: "回到首页",
     rateLimitedTitle: "访问过于频繁",
     rateLimitedDescription: "请稍后重试。",
@@ -133,36 +116,34 @@ const COPY: Record<ConversationShareLandingLocale, Copy> = {
     networkDescription: "请检查网络后重试。",
     invalidTitle: "无法读取分享内容",
     invalidDescription: "分享服务返回了无法识别的数据，请提供错误详情。",
-    outdatedTitle: "需要更新 ANet",
-    outdatedDescription: "这个分享由更新版本的 ANet 创建，请升级后再查看。",
+    outdatedTitle: "需要更新 ANet One",
+    outdatedDescription: "这个分享由更新版本的 ANet One 创建，请升级后再查看。",
     unavailableTitle: "分享不可访问",
     unavailableDescription: "当前账号没有权限，或者分享内容已不存在。",
     retry: "重试",
-    continueInANet: "去 ANet 继续",
+    continueInANetOne: "去 ANet One 继续",
     switchToDarkTheme: "切换到深色主题",
     switchToLightTheme: "切换到浅色主题",
-    continueHelp: "如果没有自动打开 ANet，请先下载客户端，或再次尝试打开。",
-    downloadANet: "下载 ANet",
+    continueHelp: "如果没有自动打开 ANet One，请先下载客户端，或再次尝试打开。",
+    downloadANetOne: "下载 ANet One",
     artifactCountOne: "{count} 个结果物",
     artifactCountOther: "{count} 个结果物",
     retryOpen: "再次打开",
   },
   "en-US": {
-    brand: "ANet Conversation Share",
+    brand: "ANet One Conversation Share",
     loading: "Loading shared conversation",
     loadingDescription: "Please wait while we verify this share link.",
-    loginTitle: "Sign in to view this share",
-    loginDescription: "Sign in to check whether you can view this shared conversation.",
-    login: "Sign in",
-    loginWith: (provider) => `Sign in with ${provider}`,
-    loginUnavailable: "No sign-in method is available in this build.",
+    authorizationRequiredTitle: "This share requires authorization",
+    authorizationRequiredDescription:
+      "The share service requires authorization to view this share, which this page does not provide.",
     expiredTitle: "Share expired",
     expiredDescription: "This share link has expired. Ask the author to create a new one.",
+    revokedTitle: "Share revoked",
+    revokedDescription: "The author revoked this link. Ask them to share it again.",
     notFoundTitle: "Share not found",
     notFoundDescription:
-      "The link may be invalid, the share may have been removed, or your current account may not have access.",
-    notFoundAccountHint:
-      "Check whether you selected the wrong sign-in method or used a different account.",
+      "The link may be invalid, the share may have been removed, or the share may not be public.",
     backToHome: "Back to home",
     rateLimitedTitle: "Too many requests",
     rateLimitedDescription: "Try again later.",
@@ -178,18 +159,18 @@ const COPY: Record<ConversationShareLandingLocale, Copy> = {
     invalidTitle: "Unable to read shared content",
     invalidDescription:
       "The sharing service returned unrecognized data. Provide the error details.",
-    outdatedTitle: "Update ANet to continue",
+    outdatedTitle: "Update ANet One to continue",
     outdatedDescription:
-      "This share was created by a newer version of ANet. Please update to view it.",
+      "This share was created by a newer version of ANet One. Please update to view it.",
     unavailableTitle: "Share unavailable",
     unavailableDescription:
       "This account is not allowed to view the share, or it no longer exists.",
     retry: "Try again",
-    continueInANet: "Continue in ANet",
+    continueInANetOne: "Continue in ANet One",
     switchToDarkTheme: "Switch to dark theme",
     switchToLightTheme: "Switch to light theme",
-    continueHelp: "If ANet did not open, download the app or try opening it again.",
-    downloadANet: "Download ANet",
+    continueHelp: "If ANet One did not open, download the app or try opening it again.",
+    downloadANetOne: "Download ANet One",
     artifactCountOne: "{count} artifact",
     artifactCountOther: "{count} artifacts",
     retryOpen: "Try again",
@@ -218,7 +199,7 @@ const SHARE_CONTINUE_COMPACT_CLASS =
 const SHARE_THEME_TOGGLE_CLASS =
   "inline-flex size-8 shrink-0 items-center justify-center rounded-md text-foreground transition-colors hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused";
 
-function ShareThemeToggle({
+export function ShareThemeToggle({
   theme,
   copy,
   onThemeChange,
@@ -228,7 +209,7 @@ function ShareThemeToggle({
   onThemeChange?: (theme: Theme) => void;
 }) {
   const resolvedTheme = resolveTheme(theme);
-  const nextTheme = resolvedTheme === "dark" ? "anet-light" : "anet-dark";
+  const nextTheme = resolvedTheme === "dark" ? "zai-light" : "zai-dark";
   const label = resolvedTheme === "dark" ? copy.switchToLightTheme : copy.switchToDarkTheme;
   const Icon = resolvedTheme === "dark" ? SunIcon : MoonIcon;
 
@@ -243,6 +224,18 @@ function ShareThemeToggle({
     >
       <Icon className="size-4" aria-hidden="true" />
     </button>
+  );
+}
+
+/** 应用标志 + 产品名。分享落地页与分享管理页共用，定位由各自的外层容器决定。 */
+export function ShareBrandMark() {
+  return (
+    <>
+      <span data-share-brand-icon="true" aria-hidden="true">
+        <ANetOneAppLogo className="size-full" />
+      </span>
+      <span data-share-brand-wordmark="true">ANet One</span>
+    </>
   );
 }
 
@@ -298,7 +291,7 @@ export function ConversationShareLandingPage({
 }) {
   const resolvedLocale = localeOf(locale);
   const copy = COPY[resolvedLocale];
-  const activeTheme = theme ?? "anet-light";
+  const activeTheme = theme ?? "zai-light";
   // preview 到手后把会话标题写进浏览器标签；main.tsx 只能先给一个语言正确的兜底标题。
   const shareTitle = preview.share.title;
   useEffect(() => {
@@ -433,10 +426,10 @@ export function ConversationShareLandingPage({
                 <div
                   ref={brandRef}
                   data-share-brand="true"
-                  className="shrink-0 text-ui-lg font-semibold text-foreground"
-                  aria-label="ANet"
+                  className="flex shrink-0 items-center gap-2 text-foreground"
+                  aria-label="ANet One"
                 >
-                  ANet
+                  <ShareBrandMark />
                 </div>
                 <h1
                   ref={titleRef}
@@ -477,12 +470,12 @@ export function ConversationShareLandingPage({
                             : SHARE_CONTINUE_LINK_CLASS
                         }
                         href={importLink}
-                        aria-label={copy.continueInANet}
-                        title={copy.continueInANet}
+                        aria-label={copy.continueInANetOne}
+                        title={copy.continueInANetOne}
                         onClick={handleContinue}
                       >
                         <span className={headerView.continueCompact ? "sr-only" : "truncate"}>
-                          {copy.continueInANet}
+                          {copy.continueInANetOne}
                         </span>
                         <ArrowUpRightIcon
                           className={
@@ -507,7 +500,7 @@ export function ConversationShareLandingPage({
                     </span>
                     {importLink ? (
                       <span className={SHARE_CONTINUE_MEASURE_CLASS}>
-                        <span>{copy.continueInANet}</span>
+                        <span>{copy.continueInANetOne}</span>
                         <ArrowUpRightIcon
                           className="size-4 shrink-0 sm:size-5"
                           aria-hidden="true"
@@ -568,8 +561,8 @@ export function ConversationShareLandingPage({
               >
                 {copy.retryOpen}
               </a>
-              <a className="text-brand underline underline-offset-2" href={ANET_DOWNLOAD_URL}>
-                {copy.downloadANet}
+              <a className="text-brand underline underline-offset-2" href={ANET_ONE_DOWNLOAD_URL}>
+                {copy.downloadANetOne}
               </a>
             </div>
           </ShareContentInset>
@@ -595,7 +588,7 @@ export function ConversationShareLandingPage({
                 href={importLink}
                 onClick={handleContinue}
               >
-                <span className="truncate">{copy.continueInANet}</span>
+                <span className="truncate">{copy.continueInANetOne}</span>
                 <ArrowUpRightIcon className="size-4 shrink-0 sm:size-5" aria-hidden="true" />
               </a>
             </div>
@@ -609,31 +602,29 @@ export function ConversationShareLandingPage({
 export function ConversationShareLandingStatus({
   state,
   locale,
-  onLogin,
   onRetry,
 }: {
   state: Exclude<ConversationShareLandingState, { kind: "ready" }>;
   locale?: ConversationShareLandingLocale;
-  onLogin?: (provider: WebOAuthProviderId) => void;
   onRetry?: () => void;
 }) {
   const copy = COPY[localeOf(locale)];
   const content =
     state.kind === "loading"
       ? { title: copy.loading, description: copy.loadingDescription }
-      : state.kind === "login_required"
-        ? { title: copy.loginTitle, description: copy.loginDescription }
-        : state.error === "rate_limited"
-          ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
-          : state.error === "feature_disabled"
-            ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
-            : state.error === "service_unavailable" || state.error === "unknown"
-              ? {
-                  title: copy.serviceUnavailableTitle,
-                  description: copy.serviceUnavailableDescription,
-                }
-              : state.error === "expired"
-                ? { title: copy.expiredTitle, description: copy.expiredDescription }
+      : state.error === "rate_limited"
+        ? { title: copy.rateLimitedTitle, description: copy.rateLimitedDescription }
+        : state.error === "feature_disabled"
+          ? { title: copy.featureDisabledTitle, description: copy.featureDisabledDescription }
+          : state.error === "service_unavailable" || state.error === "unknown"
+            ? {
+                title: copy.serviceUnavailableTitle,
+                description: copy.serviceUnavailableDescription,
+              }
+            : state.error === "expired"
+              ? { title: copy.expiredTitle, description: copy.expiredDescription }
+              : state.error === "revoked"
+                ? { title: copy.revokedTitle, description: copy.revokedDescription }
                 : state.error === "not_found"
                   ? { title: copy.notFoundTitle, description: copy.notFoundDescription }
                   : state.error === "unsupported_schema_version"
@@ -641,25 +632,26 @@ export function ConversationShareLandingStatus({
                     : state.error === "invalid_contract"
                       ? { title: copy.invalidTitle, description: copy.invalidDescription }
                       : state.error === "authentication_required"
-                        ? { title: copy.loginTitle, description: copy.loginDescription }
+                        ? {
+                            title: copy.authorizationRequiredTitle,
+                            description: copy.authorizationRequiredDescription,
+                          }
                         : { title: copy.networkTitle, description: copy.networkDescription };
-  const showLogin =
-    state.kind === "login_required" ||
-    (state.kind === "error" && state.error === "authentication_required");
   const isNotFound = state.kind === "error" && state.error === "not_found";
   /**
    * 只在「重发同一个请求有可能得到不同结果」时给重试。
    *
-   * 需要登录时该做的是登录，重发未授权请求结果不变；已过期不会自己变回未过期；载荷版本
+   * 本页面不发送凭据，需要授权时重发结果不变；已过期不会自己变回未过期；载荷版本
    * 高于本 build 得升级客户端。这几种给重试等于给一个必然无效的动作。
    */
   const canRetry =
     Boolean(onRetry) &&
     state.kind !== "loading" &&
-    !showLogin &&
     !(
       state.kind === "error" &&
-      (state.error === "expired" ||
+      (state.error === "authentication_required" ||
+        state.error === "expired" ||
+        state.error === "revoked" ||
         state.error === "unsupported_schema_version" ||
         state.error === "feature_disabled" ||
         state.error === "not_found" ||
@@ -688,37 +680,6 @@ export function ConversationShareLandingStatus({
             )}
           </details>
         ) : null}
-        {/* 服务端会隐匿无权限分享的存在性，账号提示仅作排查建议，不能断言用户登录错了。 */}
-        {isNotFound ? (
-          <p className="mt-4 text-ui-base leading-6 text-foreground-subtle">
-            {copy.notFoundAccountHint}
-          </p>
-        ) : null}
-        {/*
-          provider 竖排全宽。private 分享的 owner 身份是 provider 特定的，页面无法预先知道
-          这份分享属于哪一个，因此列出全部可用 provider，不替用户猜。
-        */}
-        {showLogin && onLogin ? (
-          <div className="mt-5 space-y-2">
-            {SHARE_LOGIN_PROVIDERS.length === 0 ? (
-              <p className="text-ui-base leading-6 text-foreground-subtle">
-                {copy.loginUnavailable}
-              </p>
-            ) : null}
-            {SHARE_LOGIN_PROVIDERS.map((provider) => (
-              <button
-                key={provider}
-                type="button"
-                data-share-login-provider={provider}
-                className="flex h-10 w-full items-center justify-center gap-2 rounded-md bg-primary px-4 text-ui-base text-primary-foreground"
-                onClick={() => onLogin(provider)}
-              >
-                {renderOAuthProviderIcon(provider, "size-4")}
-                <span className="min-w-0 truncate">{copy.loginWith(provider)}</span>
-              </button>
-            ))}
-          </div>
-        ) : null}
         {canRetry || isNotFound ? (
           <div className="mt-5 flex flex-wrap gap-2">
             {canRetry ? (
@@ -733,7 +694,7 @@ export function ConversationShareLandingStatus({
             {isNotFound ? (
               <a
                 className="rounded-md bg-primary px-4 py-2 text-ui-base text-primary-foreground"
-                href={ANET_DOWNLOAD_URL}
+                href={ANET_ONE_DOWNLOAD_URL}
               >
                 {copy.backToHome}
               </a>
@@ -748,26 +709,20 @@ export function ConversationShareLandingStatus({
 export function ConversationShareLandingLoader({
   shareCode,
   client,
-  getAccessToken,
-  onLogin,
-  onLogout,
   locale,
   theme,
 }: {
   shareCode: string;
   client: {
-    getPreview: (shareCode: string, accessToken?: string) => Promise<ConversationSharePreview>;
+    getPreview: (shareCode: string) => Promise<ConversationSharePreview>;
   };
-  getAccessToken?: () => string | null;
-  onLogin?: (provider: WebOAuthProviderId) => void;
-  onLogout?: () => void;
   locale?: ConversationShareLandingLocale;
   theme?: Theme;
 }) {
   const [state, setState] = useState<ConversationShareLandingState>({ kind: "loading" });
-  const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "anet-light");
+  const [activeTheme, setActiveTheme] = useState<Theme>(theme ?? "zai-light");
   const handleThemeChange = useCallback((nextTheme: Theme) => {
-    localStorage.setItem("anet-theme", nextTheme);
+    localStorage.setItem("anet-one-theme", nextTheme);
     setActiveTheme(nextTheme);
     applyTheme(nextTheme);
   }, []);
@@ -780,12 +735,9 @@ export function ConversationShareLandingLoader({
   }, [activeTheme]);
   const load = useCallback(async () => {
     setState({ kind: "loading" });
-    // 有登录态就第一次直接带上：private 分享匿名请求必然被服务端按存在性隐匿判 404，
-    // 先发一次注定失败的匿名请求只是白跑一个往返。没有登录态时仍然匿名试——公开分享
-    // 不需要登录，不能因为没 token 就先弹登录。
-    const initialToken = getAccessToken?.() ?? null;
+    // 页面不发送任何凭据：公开分享直接可见；需要授权或不对外公开的分享由服务端决定返回什么。
     try {
-      const preview = await client.getPreview(shareCode, initialToken ?? undefined);
+      const preview = await client.getPreview(shareCode);
       setState({ kind: "ready", preview });
     } catch (error) {
       const kind =
@@ -793,26 +745,16 @@ export function ConversationShareLandingLoader({
           ? (error as ConversationSharePreviewClientError).kind
           : "network";
       const failure = error as Partial<ConversationSharePreviewClientError> | null;
-      const diagnostics = {
+      logPreviewLoadFailure(error, kind);
+      setState({
+        kind: "error",
+        error: kind,
         status: failure?.status,
         code: failure?.code,
         requestId: failure?.requestId,
-      };
-      logPreviewLoadFailure(initialToken ? "authenticated" : "anonymous", error, kind);
-      if (kind === "authentication_required" || kind === "not_found") {
-        // 带过 token 还失败就没有第二次机会了：要么本地登录态已失效（让宿主清理并重新登录），
-        // 要么服务端确实不认这个访问者。
-        if (initialToken) {
-          setState({ kind: "error", error: kind, ...diagnostics });
-          if (kind === "authentication_required") onLogout?.();
-          return;
-        }
-        setState({ kind: "login_required" });
-        return;
-      }
-      setState({ kind: "error", error: kind, ...diagnostics });
+      });
     }
-  }, [client, getAccessToken, onLogout, shareCode]);
+  }, [client, shareCode]);
   useEffect(() => {
     void load();
   }, [load]);
@@ -827,11 +769,6 @@ export function ConversationShareLandingLoader({
       />
     );
   return (
-    <ConversationShareLandingStatus
-      state={state}
-      locale={locale}
-      onLogin={onLogin}
-      onRetry={() => void load()}
-    />
+    <ConversationShareLandingStatus state={state} locale={locale} onRetry={() => void load()} />
   );
 }

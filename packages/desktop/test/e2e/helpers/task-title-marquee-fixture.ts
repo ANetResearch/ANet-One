@@ -26,7 +26,7 @@ export async function seedTaskTitleMarqueeFixture(
 ): Promise<void> {
   await seedProviderReadinessHistoryFixture(options);
   // Bug 根因：fixture 若自行拼接 storage profile，上游回滚开发态目录后会继续
-  // 写到已废弃的 `.anet-dev`。统一复用 runtime path helper，跟随当前 E2E
+  // 写到已废弃的 `.anet-one-dev`。统一复用 runtime path helper，跟随当前 E2E
   // 固定 `.anet-one` 合同；Node 当前仅提供同步 SQLite API，这里仍只在 Host 启动前执行。
   const database = new DatabaseSync(resolveTaskTitleMarqueeDatabasePath(options.e2eHomeDir));
   const insertTask = database.prepare(`
@@ -35,7 +35,7 @@ export async function seedTaskTitleMarqueeFixture(
       provider, mode, model, migration_source, forked_from_task_id, cron_automation_id,
       created_at, updated_at, unread_at, pinned, archived, deleted, title_overridden,
       searchable_text, meta_json
-    ) VALUES (?, ?, null, ?, ?, 'completed', 'anet', 'build', 'missing-model', null, null,
+    ) VALUES (?, ?, null, ?, ?, 'completed', 'glm', 'build', 'missing-model', null, null,
       null, ?, ?, null, ?, 0, 0, 1, ?, ?)
   `);
   const now = Date.now();
@@ -71,7 +71,7 @@ export async function seedTaskTitleMarqueeFixture(
         updatedAt: timestamp,
         mode: "build",
         model: "missing-model",
-        provider: "anet",
+        provider: "glm",
         status: "completed",
       };
       insertTask.run(

@@ -2,7 +2,7 @@ import { FileTextIcon, GlobeIcon } from "lucide-react";
 import { useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 import type { MessageFileLinkTarget } from "@/components/ai-elements/message.js";
 import { useWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   type AssistantPreviewCard,
   type AssistantPreviewCardFileStatService,
@@ -194,7 +194,7 @@ export function AssistantPreviewCards({
   onAutoOpenPptx,
   compactForRemoteControl,
 }: AssistantPreviewCardsProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { visibleCards, settled } = useAssistantPreviewCardValidation(cards, {
     workspacePath,
     workspaceIdentity,
@@ -272,7 +272,7 @@ function AssistantPreviewCardRow({
   onOpenCodeViewer?: (source: CodeViewerSource) => void;
   compactForRemoteControl?: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const filePath = getAssistantPreviewCardFilePath(card);
   const renderAsFile = shouldRenderAssistantPreviewCardAsFile(card, {
     workspaceIdentity,
@@ -295,15 +295,22 @@ function AssistantPreviewCardRow({
     <OpenSplitButton
       renderCard={(button, { handlePreview, canPreview }) => (
         <div
-          className="relative flex w-full items-center gap-3 rounded-xl border border-card-border bg-card p-3 pr-4 text-foreground"
+          className="group/preview-card relative isolate flex w-full items-center gap-3 rounded-xl border border-card-border bg-card p-3 pr-4 text-foreground"
           data-preview-card-title={card.title}
-          data-anet-stream-animate="true"
+          data-anet-one-stream-animate="true"
           style={
             {
-              "--anet-stream-animation-delay": `${animationDelayMs}ms`,
+              "--anet-one-stream-animation-delay": `${animationDelayMs}ms`,
             } as CSSProperties
           }
         >
+          {/* 修复：hover token 在深色与品牌主题中是半透明色，不能直接覆盖 bg-card；
+              用独立叠加层保留卡片底色，才能得到 card + hover 的合成效果。 */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 -z-10 rounded-xl bg-hover opacity-0 transition-opacity group-hover/preview-card:opacity-100"
+          />
+
           {/* 卡片主体（空白、图标、文件名）与"打开"主按钮执行同一应用内预览动作：
               铺满卡片的透明按钮承载整卡点击，右侧打开/下拉控件 relative z-10 置于其上层，
               一次点击只会命中其中一个目标，不会触发两次预览。 */}
@@ -345,6 +352,9 @@ function AssistantPreviewCardRow({
               // 必须继续把 URL 交给浏览器，否则丢路由/动态内容。
               workspacePath,
               localPath: card.url.startsWith("file:") ? card.filePath : undefined,
+              // 远程工作区的 filePath 是远端路径，不能交给本机文件管理器定位。
+              sourcePath:
+                workspaceIdentity || workspaceRemoteSessionId ? undefined : card.filePath,
             }
           : {
               type: "file",

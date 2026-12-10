@@ -3,14 +3,10 @@ import type {
   ConversationRow,
   TurnHeaderRow,
   UserInputRow,
-} from "@anet/shared/anet-protocol-v4";
-import {
-  ENABLE_CUA_TOOL_CALL_GROUPING,
-  prepareCuaGroupFlowItems,
-} from "@/v4/conversationCuaGroups.js";
+} from "@anet-one/shared/anet-one-protocol-v4";
 // Bugfix：必须直接引用纯函数模块，不能走 `@/plugin-ui/index.js` 桶文件。本文件在分享只读
-// 时间线闭包里，桶文件会把 plugin-ui 全量组件 → V4ConversationContext → @anet/services →
-// @anet/provider 拖进 web-share 构建，导致 `@anet/shared/mcp-apps` 等子路径无法解析、构建失败。
+// 时间线闭包里，桶文件会把 plugin-ui 全量组件 → V4ConversationContext → @anet-one/services →
+// @anet-one/provider 拖进 web-share 构建，导致 `@anet-one/shared/mcp-apps` 等子路径无法解析、构建失败。
 import {
   isPluginUiPinnedToolRow,
   type PluginUiRowPinResolver,
@@ -237,10 +233,7 @@ export function buildConversationTurnWorkSegments(options: {
     return {
       key: segmentKey,
       ...(segment.triggerRow ? { triggerRow: segment.triggerRow } : {}),
-      flowItems: prepareCuaGroupFlowItems(flowItems, {
-        enabled: ENABLE_CUA_TOOL_CALL_GROUPING,
-        stageTailIsRunning: segmentRunning,
-      }),
+      flowItems,
       assistantWorkRows: segmentAssistantRows,
       assistantHistoryRows: segmentHistoryRows,
       assistantFollowingRows: segmentFollowingRows,

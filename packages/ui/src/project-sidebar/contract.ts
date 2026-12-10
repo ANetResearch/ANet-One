@@ -1,14 +1,16 @@
-import type { Locale, RemoteTarget, UserInfo } from "@anet/shared";
+import type { Locale, RemoteTarget } from "@anet-one/shared";
 import type { LucideIcon } from "lucide-react";
 import type {
   AppProps,
   CreateTaskRequest,
   RemoteWorkspaceRecoveryStatus,
 } from "@/app-shell/types.js";
-import type { CodeViewerSource } from "@/lib/codeViewer.js";
 import type { Theme } from "@/useTheme.js";
-export { LEGACY_SINGLE_ROOT_PROJECT_PREFIX } from "@anet/services";
-export type { WebRemoteControlMobileTaskView, WebRemoteControlStatus } from "@anet/shared";
+export {
+  LEGACY_SINGLE_ROOT_PROJECT_PREFIX,
+  isArchivedTaskDeletionBatchUnsupported,
+} from "@anet-one/services";
+export type { WebRemoteControlMobileTaskView, WebRemoteControlStatus } from "@anet-one/shared";
 export interface ProjectDevice {
   id: string;
   label: string;
@@ -32,11 +34,11 @@ export {
   buildRemoteWorkspaceIdentity,
   buildServerRemoteWorkspaceIdentity,
   remoteHostIdFromWorkspaceIdentity,
-} from "@anet/shared";
+} from "@anet-one/shared";
 export type {
   WindowHostTaskAddress,
   WindowHostControllerTaskActivity,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 export type {
   TaskGroup,
   TaskGroupColor,
@@ -51,7 +53,7 @@ export type {
   SaveProjectInput,
   IProjectService,
   IWindowControllerService,
-  IANetTaskService,
+  IANetOneTaskService,
   WindowHostControllerMutation,
   WindowHostControllerFrame,
   WindowHostTaskUnreadSignal,
@@ -59,7 +61,7 @@ export type {
   RemoteProjectDirectory,
   RemoteProjectEntry,
   RemoteProjectHost,
-} from "@anet/services";
+} from "@anet-one/services";
 export interface ProjectAvailability {
   entryId?: string;
   /** 仅首次升级入口用于替换旧排序键，不改变项目身份。 */
@@ -69,6 +71,15 @@ export interface ProjectAvailability {
 }
 export type { Locale, Theme };
 export type ProjectSidebarView = "projects" | "grouped" | "timeline" | "unread";
+/** 一次性展示意图，不是导航命令或任务事实。 */
+export interface TaskRevealRequest {
+  target: import("@anet-one/services").ProjectTaskRef;
+  view: ProjectSidebarView;
+  expectedGroupId?: string | null;
+}
+/** 定位只需要路由身份和显示归属，不订阅会话活动或标题。 */
+export type TaskRevealTarget = import("@anet-one/services").ProjectTaskRef &
+  Pick<import("@anet-one/services").ProjectTask, "hostId" | "projectId" | "pinned">;
 export interface SidebarFileTreeTarget {
   workspacePath: string;
   workspaceName: string;
@@ -81,6 +92,20 @@ export interface SidebarFileTreeOpenRequest {
   id: number;
   target: SidebarFileTreeTarget;
 }
+export type { AppNavigationTarget, AppNavigationHandler } from "@anet-one/shared";
+
+export type ProjectTaskNavigationResult =
+  | { status: "opened" }
+  | { status: "unavailable"; reason: string };
+export type ProjectTaskNavigation = (
+  targetWorkspacePath: string,
+  taskId: string,
+  targetWorkspaceIdentity?: string,
+  targetRemoteSessionId?: string,
+  expectedUnreadAt?: number,
+  options?: { signal?: AbortSignal },
+) => Promise<ProjectTaskNavigationResult>;
+
 /** 项目、时间线共用同一 Host 行集合；回调只负责现有导航，不维护组织状态。 */
 export interface ProjectSidebarProps {
   workspacePath: string;
@@ -94,9 +119,8 @@ export interface ProjectSidebarProps {
     targetWorkspaceIdentity?: string,
     targetRemoteSessionId?: string,
     expectedUnreadAt?: number,
-  ) => void;
+  ) => void | Promise<void>;
   onStartDraftInWorkspace: (targetWorkspacePath: string, targetWorkspaceIdentity?: string) => void;
-  onOpenCodeViewer?: (source: CodeViewerSource) => void;
   onOpenBrowserUrl?: (url: string) => void;
   fileTreeOpenRequest?: SidebarFileTreeOpenRequest | null;
   onCreateTask: (request?: CreateTaskRequest) => void;
@@ -121,9 +145,6 @@ export interface ProjectSidebarProps {
   ) => Promise<void>;
   onCancelRemoteProject: (sessionId: string) => Promise<void>;
   onReconnectRemoteWorkspace: (workspaceKey: string) => Promise<void>;
-  onLogout?: () => void;
-  onLogin?: () => void;
-  user?: UserInfo | null;
   reconnectingRemoteWorkspaceKeys: string[];
   remoteWorkspaceRecoveryByWorkspaceKey?: Record<string, RemoteWorkspaceRecoveryStatus>;
   remoteWorkspaceErrorByWorkspaceKey: Record<string, string>;
@@ -147,6 +168,8 @@ export interface ProjectSidebarProps {
   onOpenPluginStore?: () => void;
   automationsActive?: boolean;
   pluginStoreActive?: boolean;
+  /** 「插件市场」之后的扩展导航条目（docs/plugins/extension-host.md §16.4）；Shell 提供打开入口。 */
+  navPrimarySlot?: import("@/extension-slots/contract.js").NavPrimarySlotHost;
   onFileTreeOpenChange?: (open: boolean) => void;
   onWebRemoteTaskOpen?: (options: { crossWorkspace: boolean }) => void;
   onWebRemoteTaskSwitchingChange?: (switching: boolean) => void;

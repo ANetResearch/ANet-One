@@ -1,5 +1,5 @@
-const TASK_NOTIFICATION_ENABLED_STORAGE_KEY = "anet-notification-enabled";
-const TASK_NOTIFICATION_SOUND_ENABLED_STORAGE_KEY = "anet-notification-sound-enabled";
+const TASK_NOTIFICATION_ENABLED_STORAGE_KEY = "anet-one-notification-enabled";
+const TASK_NOTIFICATION_SOUND_ENABLED_STORAGE_KEY = "anet-one-notification-sound-enabled";
 
 function readStoredBoolean(key: string, defaultValue: boolean): boolean {
   try {

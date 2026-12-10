@@ -227,8 +227,157 @@ path.capability-map-edge--invariant {
   background: var(--color-relation-invariant);
 }
 
+.feature-boundary-graph-canvas {
+  height: calc(100dvh - 224px);
+  min-height: 720px;
+}
+
+.feature-boundary-graph-canvas .react-flow__controls {
+  overflow: hidden;
+  border: 1px solid var(--color-border);
+  border-radius: 0.5rem;
+  background: var(--color-card);
+  box-shadow: none;
+}
+
+.feature-boundary-graph-canvas .react-flow__controls-button {
+  border-color: var(--color-border);
+  background: var(--color-card);
+  color: var(--color-foreground);
+}
+
+.feature-boundary-graph-canvas .react-flow__controls-button:hover {
+  background: var(--color-surface-hover);
+}
+
+.feature-boundary-graph-canvas .react-flow__controls-button svg {
+  fill: currentColor;
+}
+
+.feature-boundary-graph-canvas .react-flow__edge-path.feature-boundary-edge {
+  stroke: var(--color-foreground-subtlest);
+  stroke-width: 1.2;
+  opacity: 0.26;
+  transition:
+    opacity 140ms ease,
+    stroke-width 140ms ease;
+}
+
+.feature-boundary-graph-canvas .react-flow__edge-path.feature-boundary-edge.is-highlighted {
+  stroke: var(--color-brand);
+  stroke-width: 2.4;
+  opacity: 1;
+}
+
+.feature-boundary-graph-canvas .react-flow__edge-path.feature-boundary-edge.is-dimmed {
+  opacity: 0.04;
+}
+
+.feature-boundary-node {
+  position: relative;
+  display: flex;
+  width: 100%;
+  height: 100%;
+  flex-direction: column;
+  justify-content: center;
+  gap: 0.25rem;
+  overflow: hidden;
+  border: 1px solid var(--color-card-border);
+  border-left: 3px solid var(--feature-boundary-kind-color);
+  border-radius: 0.6rem;
+  background: var(--color-card);
+  padding: 0.55rem 0.75rem;
+  box-shadow: 0 1px 2px color-mix(in oklab, var(--color-neutral-950) 5%, transparent);
+  transition:
+    opacity 140ms ease,
+    border-color 140ms ease,
+    background 140ms ease;
+}
+
+.feature-boundary-node:hover,
+.feature-boundary-node.is-selected,
+.feature-boundary-node.is-search-match {
+  border-color: var(--color-brand);
+  background: var(--color-card-selected);
+}
+
+.feature-boundary-node.is-selected {
+  box-shadow: 0 0 0 2px color-mix(in oklab, var(--color-brand) 26%, transparent);
+}
+
+.feature-boundary-node.is-dimmed {
+  opacity: 0.16;
+}
+
+.feature-boundary-node-kind {
+  color: var(--feature-boundary-kind-color);
+}
+
+.feature-boundary-node-label {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  color: var(--color-foreground);
+  font-weight: 500;
+  line-height: 1.15;
+}
+
+.feature-boundary-node--capability {
+  --feature-boundary-kind-color: var(--color-sky-600);
+}
+
+.feature-boundary-node--ui-surface {
+  --feature-boundary-kind-color: var(--color-teal-600);
+}
+
+.feature-boundary-node--service {
+  --feature-boundary-kind-color: var(--color-amber-600);
+}
+
+.feature-boundary-node--state-owner {
+  --feature-boundary-kind-color: var(--color-rose-600);
+}
+
+.feature-boundary-node--persistence {
+  --feature-boundary-kind-color: var(--color-violet-600);
+}
+
+.feature-boundary-node--delivery-boundary {
+  --feature-boundary-kind-color: var(--color-green-600);
+}
+
+.feature-boundary-node--shared-ui {
+  --feature-boundary-kind-color: var(--color-sky-700);
+}
+
+.feature-boundary-node--evidence {
+  --feature-boundary-kind-color: var(--color-foreground-subtlest);
+}
+
+.feature-boundary-node--boundary {
+  --feature-boundary-kind-color: var(--color-foreground);
+}
+
+.feature-boundary-node--unresolved {
+  --feature-boundary-kind-color: var(--color-warning);
+}
+
+.feature-boundary-handle {
+  width: 8px;
+  height: 8px;
+  border: 0;
+  background: transparent;
+  opacity: 0;
+}
+
 @media (max-width: 1279px) {
   .capability-map-canvas {
+    height: 720px;
+    min-height: 720px;
+  }
+
+  .feature-boundary-graph-canvas {
     height: 720px;
     min-height: 720px;
   }

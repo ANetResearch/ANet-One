@@ -1,5 +1,5 @@
 import { SidebarNativeTooltip } from "@/ControlHintTooltip.js";
-import type { ProjectTask as ANetTaskMeta } from "@/project-sidebar/contract.js";
+import type { ProjectTask as ANetOneTaskMeta } from "@/project-sidebar/contract.js";
 
 import {
   ContextMenuContent,
@@ -29,10 +29,10 @@ export function GroupedTaskContextMenuContent({
   onOpenTaskPathInFileManager,
   onCopyText,
   onOpenProviderConfig,
-  onOpenTaskFeedback,
   disabledReason,
+  archiveDisabledReason,
 }: {
-  task: ANetTaskMeta;
+  task: ANetOneTaskMeta;
   currentGroupId?: string;
   groups: TaskGroupMenuItem[];
   intl: {
@@ -42,16 +42,17 @@ export function GroupedTaskContextMenuContent({
   taskSessionFile: { loading: boolean; path: string | null };
   taskNativeSessionLogFile: { loading: boolean; path: string | null };
   providerConfigFile: { loading: boolean; path: string | null };
-  onMoveTaskToGroup: (task: ANetTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: ANetTaskMeta) => void;
-  onStartRenameTask: (task: ANetTaskMeta) => void;
-  onArchiveTask: (task: ANetTaskMeta) => void;
-  onMarkTaskAsUnread: (task: ANetTaskMeta) => void;
+  onMoveTaskToGroup: (task: ANetOneTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: ANetOneTaskMeta) => void;
+  onStartRenameTask: (task: ANetOneTaskMeta) => void;
+  onArchiveTask: (task: ANetOneTaskMeta) => void;
+  onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
   onOpenTaskPathInFileManager: () => void;
   onCopyText: (label: string, text: string | null) => void;
   onOpenProviderConfig: () => void;
-  onOpenTaskFeedback: () => void;
   disabledReason?: string;
+  /** 归档专属的禁用原因（运行中任务）；其余操作不受影响。 */
+  archiveDisabledReason?: string;
 }) {
   return (
     <ContextMenuContent className="w-56">
@@ -129,10 +130,10 @@ export function GroupedTaskContextMenuContent({
       </SidebarNativeTooltip>
       <SidebarNativeTooltip>
         <ContextMenuItem
-          disabled={Boolean(disabledReason)}
-          title={disabledReason}
+          disabled={Boolean(disabledReason) || Boolean(archiveDisabledReason)}
+          title={disabledReason ?? archiveDisabledReason}
           onSelect={() => {
-            if (!disabledReason) {
+            if (!disabledReason && !archiveDisabledReason) {
               onArchiveTask(task);
             }
           }}
@@ -207,10 +208,6 @@ export function GroupedTaskContextMenuContent({
         <span className="truncate">
           {intl.formatMessage({ id: "appHeader.goToProviderConfig" })}
         </span>
-      </ContextMenuItem>
-      <ContextMenuSeparator />
-      <ContextMenuItem onSelect={onOpenTaskFeedback}>
-        {intl.formatMessage({ id: "taskList.feedback" })}
       </ContextMenuItem>
     </ContextMenuContent>
   );

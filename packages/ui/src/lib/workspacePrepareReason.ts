@@ -1,12 +1,15 @@
-import type { ANetProvider } from "@anet/shared";
+import type { ANetOneProvider } from "@anet-one/shared";
 
 type DraftWorkspacePrepareReason = "mount" | "select-provider";
-type WorkspacePrepareReason = DraftWorkspacePrepareReason | "retry" | "first-send";
+type WorkspacePrepareReason =
+  | DraftWorkspacePrepareReason
+  | "retry"
+  | "first-send";
 
 interface ResolveDraftWorkspacePrepareReasonOptions {
-  previousDraftProvider: ANetProvider | null;
-  previousTaskProvider: ANetProvider | null;
-  selectedProvider: ANetProvider;
+  previousDraftProvider: ANetOneProvider | null;
+  previousTaskProvider: ANetOneProvider | null;
+  selectedProvider: ANetOneProvider;
   returningFromTask: boolean;
 }
 

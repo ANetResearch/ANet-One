@@ -4,11 +4,19 @@ import { dirname, extname, join, resolve } from "node:path";
 import { defineConfig, type Plugin } from "vite";
 import react from "@vitejs/plugin-react";
 import tailwindcss from "@tailwindcss/vite";
+import { parse as parseYaml } from "yaml";
+import { normalizeFeatureBoundaryGraph } from "./src/data/featureBoundaryGraphSource.js";
 
 const STDIO_TRAFFIC_API_PATH = "/api/dev/stdio-traffic";
 const STDIO_TRAFFIC_LOG_DIR = join(homedir(), ".anet-one", "v2", "dev", "stdio-traffic");
 const MAX_TAIL_BYTES = 2 * 1024 * 1024;
 const DEFAULT_RECORD_LIMIT = 300;
+const FEATURE_BOUNDARY_GRAPH_MODULE_ID = "virtual:anet-one-feature-boundary-graph";
+const FEATURE_BOUNDARY_GRAPH_RESOLVED_ID = `\0${FEATURE_BOUNDARY_GRAPH_MODULE_ID}`;
+const FEATURE_BOUNDARY_GRAPH_SOURCE_PATH = resolve(
+  __dirname,
+  "../../.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml",
+);
 
 interface StdioTrafficFile {
   filePath: string;
@@ -117,6 +125,51 @@ async function readTailLines(filePath: string, limit: number) {
   return text.split(/\r?\n/u).filter(Boolean).slice(-limit);
 }
 
+async function buildFeatureBoundaryGraphModule() {
+  const source = await readFile(FEATURE_BOUNDARY_GRAPH_SOURCE_PATH, "utf-8");
+  const graph = normalizeFeatureBoundaryGraph(parseYaml(source));
+  return `export default ${JSON.stringify(graph)};`;
+}
+
+function featureBoundaryGraphPlugin(): Plugin {
+  let moduleSource = "";
+  return {
+    name: "anet-one-dev-docs-feature-boundary-graph",
+    configureServer(server) {
+      server.watcher.add(FEATURE_BOUNDARY_GRAPH_SOURCE_PATH);
+    },
+    async buildStart() {
+      moduleSource = await buildFeatureBoundaryGraphModule();
+    },
+    resolveId(id) {
+      return id === FEATURE_BOUNDARY_GRAPH_MODULE_ID
+        ? FEATURE_BOUNDARY_GRAPH_RESOLVED_ID
+        : undefined;
+    },
+    async load(id) {
+      if (id !== FEATURE_BOUNDARY_GRAPH_RESOLVED_ID) {
+        return undefined;
+      }
+      if (!moduleSource) {
+        moduleSource = await buildFeatureBoundaryGraphModule();
+      }
+      return moduleSource;
+    },
+    async handleHotUpdate({ file, server }) {
+      if (resolve(file) !== FEATURE_BOUNDARY_GRAPH_SOURCE_PATH) {
+        return undefined;
+      }
+      moduleSource = await buildFeatureBoundaryGraphModule();
+      const module = server.moduleGraph.getModuleById(FEATURE_BOUNDARY_GRAPH_RESOLVED_ID);
+      if (module) {
+        server.moduleGraph.invalidateModule(module);
+        return [module];
+      }
+      return undefined;
+    },
+  };
+}
+
 function parseRecordLines(lines: string[]) {
   return lines.flatMap((line, index) => {
     try {
@@ -140,7 +193,7 @@ function parseRecordLines(lines: string[]) {
 
 function stdioTrafficApiPlugin(): Plugin {
   return {
-    name: "anet-dev-docs-stdio-traffic-api",
+    name: "anet-one-dev-docs-stdio-traffic-api",
     configureServer(server) {
       server.middlewares.use(STDIO_TRAFFIC_API_PATH, async (request, response) => {
         try {
@@ -182,7 +235,7 @@ function stdioTrafficApiPlugin(): Plugin {
 }
 
 export default defineConfig({
-  plugins: [stdioTrafficApiPlugin(), react(), tailwindcss()],
+  plugins: [stdioTrafficApiPlugin(), featureBoundaryGraphPlugin(), react(), tailwindcss()],
   resolve: {
     alias: {
       "@": resolve(__dirname, "src"),

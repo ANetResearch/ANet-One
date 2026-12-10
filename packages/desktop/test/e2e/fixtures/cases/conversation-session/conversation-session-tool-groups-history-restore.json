@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-tool-groups-history-restore",
-  "spec": "./test/e2e/conversation-session/conversation-session-tool-groups-history-restore.test.ts",
+  "spec": "./test/e2e/conversation-session/tools/conversation-session-tool-groups-history-restore.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-tool-groups-history-restore.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/conversation-session-tool-groups-history-restore",
+      "path": ".anet-one-e2e/conversation-session-tool-groups-history-restore",
       "source": "created-by-spec",
       "description": "TGE05 Read/Write 的 case-owned fixture。"
     }

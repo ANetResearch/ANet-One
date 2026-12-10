@@ -1,5 +1,5 @@
 import { BrowserWindow, ipcMain } from "electron";
-import { PlatformChannels } from "@anet/shared";
+import { PlatformChannels } from "@anet-one/shared";
 
 import { resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 

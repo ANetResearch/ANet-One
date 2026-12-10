@@ -1,4 +1,4 @@
-import type { WorkspaceFileEntry } from "@anet/shared";
+import type { WorkspaceFileEntry } from "@anet-one/shared";
 
 /**
  * Safety-net cap for virtualized display. Large enough to never feel

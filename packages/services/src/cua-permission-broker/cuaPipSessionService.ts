@@ -1,9 +1,9 @@
-import type { PipSessionEvent } from "@anet/anet-cua/pip-session";
+import type { PipSessionEvent } from "@anet-one/anet-one-cua/pip-session";
 import {
   createPipSessionClient,
   type PipSessionClient,
   type PipSessionClientOptions,
-} from "@anet/anet-cua/pip-session/node";
+} from "@anet-one/anet-one-cua/pip-session/node";
 import { createServiceLogger, type ServiceLogger } from "../logger/serviceLogger.js";
 import type { CuaPipSessionService } from "./cuaPipSession.js";
 

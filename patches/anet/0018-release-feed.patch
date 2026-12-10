@@ -1,0 +1,644 @@
+Subject: Updates come from the product's release feed, and only when one is set
+
+Upstream checked the vendor's manifest API, sending the vendor sign-in token
+and a device identifier with every check, and pinned packaged builds to the
+vendor's address.
+
+- The release feed is the product's releaseFeedUrl, written at build time
+  (ANET_ONE_RELEASE_FEED_URL, next to ANET_ONE_AUTO_UPDATE). A packaged build
+  takes no other source; an unpackaged development build may still override
+  it with --anet-one-update-feed-url or ANET_ONE_UPDATE_FEED_URL.
+- Without a feed the updater does not start and Help > Check for Updates is
+  not shown (the same test as the updater: production identity, updates
+  enabled at build time, a feed configured).
+- The manifest request carries no credential and no device identifier. The
+  feed address may contain {platform} and {channel}, so the electron-builder
+  manifests (latest*.yml) can be served as static files; files named in a
+  manifest are resolved relative to it.
+- Help > Changelog opens the product's releases page.
+- The auto-update smoke scripts check the new rules: packaged builds use the
+  build-time feed whatever the arguments, environment or backend, and no
+  request carries a credential or device identifier.
+
+Files: scripts/build-time-config.mjs, scripts/test/build-time-config.test.mjs,
+ packages/shared/src/{env,index}.ts,
+ packages/desktop/src/main/{autoUpdater,manifestUpdateProvider,index,
+ desktopApplicationMenu,desktopCommandHandlers}.ts,
+ packages/desktop/scripts/auto-update-{source-security,rollback-pending,
+ install-reentry}-smoke.mjs
+---
+diff --git a/packages/desktop/scripts/auto-update-install-reentry-smoke.mjs b/packages/desktop/scripts/auto-update-install-reentry-smoke.mjs
+index 9586b856..26feb340 100644
+--- a/packages/desktop/scripts/auto-update-install-reentry-smoke.mjs
++++ b/packages/desktop/scripts/auto-update-install-reentry-smoke.mjs
+@@ -121,6 +121,8 @@ await build({
+ 
+       await app.whenReady();
+       await initAutoUpdater({
++        // 更新器只在配置了发布源时初始化；本夹具手动触发事件，发布源指向不可达的本机端口。
++        releaseFeedUrl: "http://127.0.0.1:9/latest-mac.yml",
+         onBeforeQuitAndInstall: async () => {
+           prepareCalls++;
+           order.push("prepare");
+diff --git a/packages/desktop/scripts/auto-update-rollback-pending-smoke.mjs b/packages/desktop/scripts/auto-update-rollback-pending-smoke.mjs
+index 607b099f..84f7964f 100644
+--- a/packages/desktop/scripts/auto-update-rollback-pending-smoke.mjs
++++ b/packages/desktop/scripts/auto-update-rollback-pending-smoke.mjs
+@@ -162,9 +162,7 @@ async function clickInstall() {
+     settingService,
+     onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); },
+     updateFeedSource: { url: feed.url },
+-    deviceMid: '00000000-0000-4000-8000-000000000000',
+-    resolveAnetOneJwtToken: async () => null,
+-    resolveEndpointOrigin: () => feed.url,
++    releaseFeedUrl: feed.url,
+   });
+   let result = {};
+   if (phase === 'A') {
+diff --git a/packages/desktop/scripts/auto-update-source-security-smoke.mjs b/packages/desktop/scripts/auto-update-source-security-smoke.mjs
+index 6e193fa1..8851aefa 100644
+--- a/packages/desktop/scripts/auto-update-source-security-smoke.mjs
++++ b/packages/desktop/scripts/auto-update-source-security-smoke.mjs
+@@ -89,25 +89,20 @@ async function listen(label) {
+   const originalHandle = ipcMain.handle.bind(ipcMain);
+   ipcMain.handle = (channel, handler) => { handlers.set(channel, handler); originalHandle(channel, handler); };
+   const installOrder = [];
+-  let loginToken = null;
+-  let failCredentialRead = false;
+   // 分开模拟打包版 Windows 与原生查询。这个夹具也会在 macOS 运行。
+   const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
+   if (scenario.packaged && autoUpdater instanceof pkg.NsisUpdater) {
+     Object.defineProperty(process, 'platform', {value: 'win32'});
+   }
+-  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, deviceMid: '00000000-0000-4000-8000-000000000000', resolveAnetOneJwtToken: async () => {
+-    if (failCredentialRead) throw new Error('sensitive-fixture-credential-error');
+-    return loginToken;
+-  }, resolveEndpointOrigin: () => scenario.input === "backend" ? override.url : trusted.url });
++  // 打包态只用构建期发布源（releaseFeedUrl）；开发态可用启动参数或环境变量覆盖。
++  // "backend" 场景：后端地址与发布源无关，更换后端不改变更新来源。
++  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, releaseFeedUrl: trusted.url });
+   await completed;
+-  // 等待启动检查的 Promise 收口，再在同一更新器上验证登录、换账号和退出。
++  // 等待启动检查的 Promise 收口，再在同一更新器上重复检查，每次都必须回到同一发布源。
+   await autoUpdater.checkForUpdates();
+-  for (const token of [' fixture-account-a ', 'fixture-account-b', '   ', 'bad' + String.fromCharCode(10) + 'token', '非ascii', null, 'fixture-recovered']) {
+-    loginToken = token;
+-    failCredentialRead = token === null;
++  for (let round = 0; round < 7; round++) {
+     await autoUpdater.checkForUpdates();
+-    if (token?.trim() === 'fixture-account-a') {
++    if (round === 0) {
+       const provider = await autoUpdater.clientPromise;
+       await autoUpdater.httpExecutor.download(new URL('/package.bin', trusted.url), resolve(root, 'package.bin'), {
+         cancellationToken: new pkg.CancellationToken(),
+@@ -297,27 +292,12 @@ for (const scenario of cases) {
+       Array(8).fill(scenario.expected),
+       scenario.name,
+     );
+-    assert.deepEqual(
+-      result.requests
+-        .filter((item) => item.url !== "/package.bin")
+-        .map((item) => item.headers.authorization ?? null),
+-      [
+-        null,
+-        "Bearer fixture-account-a",
+-        "Bearer fixture-account-b",
+-        null,
+-        null,
+-        null,
+-        null,
+-        "Bearer fixture-recovered",
+-      ],
+-      `${scenario.name}: current login token must be read for each manifest request`,
+-    );
+-    assert.match(output, /credential read failed; checking manifest without authorization/);
+-    assert.ok(
+-      !output.includes("sensitive-fixture-credential-error"),
+-      "credential errors must not leak into logs",
+-    );
++    // 发布源请求不携带登录凭据与设备标识。
++    for (const item of result.requests) {
++      assert.equal(item.headers.authorization, undefined, `${scenario.name}: no credential`);
++      assert.equal(item.headers["x-device-mid"], undefined, `${scenario.name}: no device id`);
++      assert.ok(!item.url.includes("device_mid"), `${scenario.name}: no device id in the query`);
++    }
+     const downloadRequests = result.requests.filter((item) => item.url === "/package.bin");
+     assert.equal(downloadRequests.length, 1);
+     assert.equal(
+diff --git a/packages/desktop/src/main/autoUpdater.ts b/packages/desktop/src/main/autoUpdater.ts
+index dbd86db7..cc425952 100644
+--- a/packages/desktop/src/main/autoUpdater.ts
++++ b/packages/desktop/src/main/autoUpdater.ts
+@@ -11,14 +11,15 @@ const execFileAsync = promisify(execFile);
+ const LINUX_SUDO_PROBE_TIMEOUT_MS = 3_000;
+ import {
+   DEFAULT_LOCALE,
+-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-  TEST_ANET_ONE_ENDPOINT_ORIGIN,
+   PlatformChannels,
++  ANET_ONE_AUTO_UPDATE_ENABLED,
++  ANET_ONE_PRODUCT_FLAVOR,
++  ANET_ONE_RELEASE_FEED_URL,
+   ANET_ONE_VERSION,
+   desktopMenuMessageIds,
+   formatDesktopMenuMessage,
+   getDesktopMenuMessage,
+-  resolveRuntimeANetOneEndpointOrigin,
++  isEndpointConfigured,
+   type ElectronReleaseChannel,
+   type Locale,
+   type PostUpdateReleaseNotesPayload,
+@@ -125,9 +126,8 @@ interface InitAutoUpdaterOptions {
+   settingService?: SettingServiceLike;
+   locale?: Locale;
+   updateFeedSource?: RuntimeUpdateFeedSource;
+-  deviceMid?: string;
+-  resolveEndpointOrigin?: () => string | Promise<string>;
+-  resolveAnetOneJwtToken?: () => Promise<string | null | undefined>;
++  /** 构建期写入的发布源（产品配置 releaseFeedUrl）；为空表示本构建不检查更新。 */
++  releaseFeedUrl?: string;
+ }
+ 
+ let quitAndInstallState: "idle" | "preparing" | "installing" | "recovering" = "idle";
+@@ -1067,31 +1067,41 @@ async function syncAutoUpdateCheckChannelFromSettings(
+   activeAutoUpdateCheckChannel = nextChannel;
+ }
+ 
+-function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
+-  // 在更新器装配边界再次约束，避免内部调用绕过启动配置解析。
+-  const manifestUrl = app.isPackaged ? undefined : options.updateFeedSource?.url.trim();
++/**
++ * 发布源：正式包只用构建期写入的地址，启动参数与环境变量不能改变安装包的下载来源；
++ * 未打包的开发构建可用 --anet-one-update-feed-url 或 ANET_ONE_UPDATE_FEED_URL 覆盖。
++ * 返回空字符串表示没有可用的发布源。
++ */
++export function resolveReleaseFeedUrl(
++  options: Pick<InitAutoUpdaterOptions, "releaseFeedUrl" | "updateFeedSource">,
++): string {
++  const devFeedUrl = app.isPackaged ? "" : (options.updateFeedSource?.url.trim() ?? "");
++  const feedUrl = devFeedUrl || options.releaseFeedUrl?.trim() || "";
++  return isEndpointConfigured(feedUrl) ? feedUrl : "";
++}
++
++/**
++ * 本构建是否提供更新：仅正式版身份、构建期启用自动更新，且配置了发布源。
++ * 菜单中的“检查更新”入口与更新器初始化使用同一判断。
++ */
++export function isAutoUpdateAvailable(
++  options: Pick<InitAutoUpdaterOptions, "updateFeedSource"> = {
++    updateFeedSource: resolveUpdateFeedSourceFromStartupConfig(),
++  },
++): boolean {
++  return (
++    ANET_ONE_PRODUCT_FLAVOR === "production" &&
++    ANET_ONE_AUTO_UPDATE_ENABLED &&
++    resolveReleaseFeedUrl({ ...options, releaseFeedUrl: ANET_ONE_RELEASE_FEED_URL }) !== ""
++  );
++}
++
++function applyManifestUpdateProvider(options: InitAutoUpdaterOptions, manifestUrl: string): void {
+   autoUpdater.setFeedURL({
+     provider: "custom",
+     updateProvider: ManifestUpdateProvider,
+-    endpointOrigin: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-    ...(manifestUrl ? { manifestUrl } : {}),
++    manifestUrl,
+     releasePlatform: getElectronReleasePlatform(),
+-    deviceMid: options.deviceMid,
+-    resolveAnetOneJwtToken: options.resolveAnetOneJwtToken,
+-    resolveEndpointOrigin: async () => {
+-      const origin = await (
+-        options.resolveEndpointOrigin ?? (() => resolveRuntimeANetOneEndpointOrigin(process.env))
+-      )();
+-      // 通用后端覆盖不是更新发布授权；正式包只允许既有官方 HTTPS 入口。
+-      if (
+-        app.isPackaged &&
+-        origin !== DEFAULT_ANET_ONE_ENDPOINT_ORIGIN &&
+-        origin !== TEST_ANET_ONE_ENDPOINT_ORIGIN
+-      ) {
+-        return DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
+-      }
+-      return origin;
+-    },
+     resolveReleaseChannel: async () => {
+       const channel = await resolveUpdateReleaseChannel(options.settingService);
+       if (!isUpdateTargetLocked()) availableUpdateChannel = channel;
+@@ -1099,9 +1109,7 @@ function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
+     },
+   });
+   logger.info(
+-    manifestUrl
+-      ? `[auto-update] service manifest provider applied platform=${getElectronReleasePlatform()} manifestUrl=${redactUpdateFeedUrlForLog(manifestUrl)}`
+-      : `[auto-update] service manifest provider applied platform=${getElectronReleasePlatform()}`,
++    `[auto-update] manifest provider applied platform=${getElectronReleasePlatform()} manifestUrl=${redactUpdateFeedUrlForLog(manifestUrl)}`,
+   );
+ }
+ 
+@@ -1873,13 +1881,18 @@ export async function acknowledgePostUpdateReleaseNotes(
+ }
+ 
+ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Promise<void> {
+-  if (options.enabled === false) {
++  const manifestUrl = resolveReleaseFeedUrl(options);
++  if (options.enabled === false || !manifestUrl) {
+     autoUpdaterDisabledForProductFlavor = true;
+     if (autoUpdatePollTimer) {
+       clearInterval(autoUpdatePollTimer);
+       autoUpdatePollTimer = null;
+     }
+-    logger.info("[auto-update] disabled for this desktop product flavor");
++    logger.info(
++      options.enabled === false
++        ? "[auto-update] disabled for this desktop product flavor"
++        : "[auto-update] disabled: no release feed is configured",
++    );
+     return;
+   }
+   autoUpdaterDisabledForProductFlavor = false;
+@@ -1922,7 +1935,7 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
+     // 保留上游的哈希校验；下载回调不再验签，唯一验签关口是退出前的 quitAndInstallUpdate。
+     autoUpdater.verifyUpdateCodeSignature = async () => null;
+   }
+-  applyManifestUpdateProvider(options);
++  applyManifestUpdateProvider(options, manifestUrl);
+ 
+   const triggerCheckForUpdates = (reason: string) => {
+     if (quitAndInstallState !== "idle") return;
+diff --git a/packages/desktop/src/main/desktopApplicationMenu.ts b/packages/desktop/src/main/desktopApplicationMenu.ts
+index 5b557900..16462742 100644
+--- a/packages/desktop/src/main/desktopApplicationMenu.ts
++++ b/packages/desktop/src/main/desktopApplicationMenu.ts
+@@ -6,12 +6,15 @@ import {
+   isValidShortcutBinding,
+   resolveLocaleFromLanguageTag,
+   ANET_ONE_ENV,
+-  ANET_ONE_PRODUCT_FLAVOR,
+   type DesktopCommandId,
+   type Locale,
+ } from "@anet-one/shared";
+ import { readANetOneStdioTapDevState } from "@anet-one/services/node";
+-import { CHECK_FOR_UPDATE_MENU_ID, setAutoUpdaterMenuLocale } from "./autoUpdater.js";
++import {
++  CHECK_FOR_UPDATE_MENU_ID,
++  isAutoUpdateAvailable,
++  setAutoUpdaterMenuLocale,
++} from "./autoUpdater.js";
+ import {
+   DESKTOP_ZOOM_MAX_LEVEL,
+   DESKTOP_ZOOM_MIN_LEVEL,
+@@ -120,8 +123,8 @@ function buildApplicationMenuTemplate(options: {
+                 label: getLabel(desktopMenuMessageIds.helpAbout),
+                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
+               },
+-              // 更新入口跟随产品身份：Preview 禁用更新器，生产后端的 Preview 也不例外。
+-              ...(ANET_ONE_PRODUCT_FLAVOR === "production"
++              // 更新入口与更新器同一判断：正式版身份、构建期启用更新且配置了发布源。
++              ...(isAutoUpdateAvailable()
+                 ? [
+                     {
+                       id: CHECK_FOR_UPDATE_MENU_ID,
+@@ -262,7 +265,7 @@ function buildApplicationMenuTemplate(options: {
+                 label: getLabel(desktopMenuMessageIds.helpAbout),
+                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
+               },
+-              ...(ANET_ONE_PRODUCT_FLAVOR === "production"
++              ...(isAutoUpdateAvailable()
+                 ? [
+                     {
+                       id: CHECK_FOR_UPDATE_MENU_ID,
+diff --git a/packages/desktop/src/main/desktopCommandHandlers.ts b/packages/desktop/src/main/desktopCommandHandlers.ts
+index 9ebf36d7..f9dfc4f7 100644
+--- a/packages/desktop/src/main/desktopCommandHandlers.ts
++++ b/packages/desktop/src/main/desktopCommandHandlers.ts
+@@ -13,6 +13,7 @@ import {
+   resolveHelpAppConfig,
+   resolveANetOneEndpointOrigin,
+   ANET_ONE_ENV,
++  ANET_ONE_PRODUCT,
+   ANET_ONE_PRODUCT_FLAVOR,
+   type AppSettings,
+   type DesktopCommandId,
+@@ -582,21 +583,9 @@ function toggleANetOneStdioTapDevProxy(options: {
+   });
+ }
+ 
+-function resolveChangelogUrl(
+-  locale: Locale,
+-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-): string {
+-  // 帮助菜单里的外链以前只有固定英文地址，切到中文界面后仍会落到英文 changelog。
+-  // 这里统一收口到主进程按当前应用语言分流，避免菜单模板里手写分支后续再出现多处不一致。
+-  const origin = buildANetOneEndpointUrls(endpointOrigin).origin;
+-  return locale === "zh-CN" ? `${origin}/cn/changelog` : `${origin}/en/changelog`;
+-}
+-
+-export async function openChangelog(
+-  locale: Locale,
+-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-) {
+-  await shell.openExternal(resolveChangelogUrl(locale, endpointOrigin));
++/** 更新日志：产品配置中的发布页（GitHub Releases），各语言共用。 */
++export async function openChangelog() {
++  await shell.openExternal(ANET_ONE_PRODUCT.releasesUrl);
+ }
+ 
+ async function resolveCurrentANetOneEndpointOrigin(settingService: {
+@@ -720,13 +709,7 @@ export async function executeDesktopCommand(options: {
+       await showAboutDialog(targetWindow ?? undefined, options.currentApplicationLocale);
+       return;
+     case DesktopCommandIds.OpenChangelog:
+-      await openChangelog(
+-        options.currentApplicationLocale,
+-        await resolveCurrentANetOneEndpointOrigin({
+-          ...options.settingService,
+-          envBaseOrigin: options.anetOneEndpointEnvBaseOrigin,
+-        }),
+-      );
++      await openChangelog();
+       return;
+     case DesktopCommandIds.CheckForUpdates:
+       // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index bb225bd2..5be19069 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -91,6 +91,7 @@ import {
+   ANET_ONE_ENV,
+   ANET_ONE_PRODUCT_FLAVOR,
+   ANET_ONE_AUTO_UPDATE_ENABLED,
++  ANET_ONE_RELEASE_FEED_URL,
+   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+   DEFAULT_LOCALE,
+   toZhOrEnLocale,
+@@ -2683,9 +2684,7 @@ app.whenReady().then(async () => {
+     },
+     settingService: mainSettingService,
+     locale: currentApplicationLocale,
+-    deviceMid,
+-    resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
+-    resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
++    releaseFeedUrl: ANET_ONE_RELEASE_FEED_URL,
+     updateFeedSource: resolveUpdateFeedSourceFromStartupConfig({
+       argv: process.argv,
+       env: process.env,
+diff --git a/packages/desktop/src/main/manifestUpdateProvider.ts b/packages/desktop/src/main/manifestUpdateProvider.ts
+index 74ee13eb..4d5f0eee 100644
+--- a/packages/desktop/src/main/manifestUpdateProvider.ts
++++ b/packages/desktop/src/main/manifestUpdateProvider.ts
+@@ -1,11 +1,6 @@
+ import { posix } from "node:path";
+ import type { CustomPublishOptions, PackageFileInfo } from "builder-util-runtime";
+-import {
+-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-  normalizeANetOneEndpointOrigin,
+-  toBearerAuthorization,
+-  type ElectronReleaseChannel,
+-} from "@anet-one/shared";
++import type { ElectronReleaseChannel } from "@anet-one/shared";
+ import {
+   Provider,
+   AppImageUpdater,
+@@ -20,19 +15,19 @@ import {
+ import type { ProviderRuntimeOptions } from "electron-updater/out/providers/Provider.js";
+ import { parse as parseYaml } from "yaml";
+ 
+-export const ELECTRON_MANIFEST_API_PATH = "/api/v1/releases/electron/manifest";
+-
+ const MANIFEST_ACCEPT_HEADER = "application/x-yaml,text/yaml,text/plain,*/*";
+ 
++/**
++ * 发布源（manifest）地址由产品配置给出，不再指向上游厂商的服务，也不携带登录凭据或设备标识。
++ * 地址中的 `{platform}` 与 `{channel}` 会被替换为平台（如 `darwin-aarch64`）与通道
++ * （`stable` / `preview`），便于用静态文件托管；同时仍以查询参数 platform、channel 传递。
++ */
+ export interface ManifestUpdateProviderOptions extends CustomPublishOptions {
+-  endpointOrigin?: string;
++  /** 必填；electron-updater 的构造签名要求可选，缺失时构造即失败。 */
+   manifestUrl?: string;
+-  deviceMid?: string;
+   releasePlatform?: string;
+   releaseChannel?: ElectronReleaseChannel;
+-  resolveEndpointOrigin?: () => string | Promise<string>;
+   resolveReleaseChannel?: () => ElectronReleaseChannel | Promise<ElectronReleaseChannel>;
+-  resolveAnetOneJwtToken?: () => Promise<string | null | undefined>;
+ }
+ 
+ function normalizeReleaseChannel(channel: string | null | undefined): ElectronReleaseChannel {
+@@ -77,19 +72,20 @@ export function getElectronReleasePlatform(
+ }
+ 
+ export function buildElectronManifestUrl(options: {
+-  endpointOrigin: string;
+-  manifestUrl?: string;
++  manifestUrl: string | undefined;
+   platform: string;
+-  deviceMid?: string;
+   channel: ElectronReleaseChannel;
+ }): URL {
+-  const url = options.manifestUrl?.trim()
+-    ? new URL(options.manifestUrl.trim())
+-    : new URL(ELECTRON_MANIFEST_API_PATH, normalizeANetOneEndpointOrigin(options.endpointOrigin));
+-  url.searchParams.set("platform", options.platform);
+-  if (options.deviceMid?.trim()) {
+-    url.searchParams.set("device_mid", options.deviceMid.trim());
++  const template = options.manifestUrl?.trim() ?? "";
++  if (!template) {
++    throw new Error("No release feed is configured");
+   }
++  const url = new URL(
++    template
++      .replaceAll("{platform}", encodeURIComponent(options.platform))
++      .replaceAll("{channel}", options.channel),
++  );
++  url.searchParams.set("platform", options.platform);
+   url.searchParams.set("channel", mapReleaseChannelToApiValue(options.channel));
+   return url;
+ }
+@@ -184,8 +180,7 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
+   private readonly options: ManifestUpdateProviderOptions;
+   private readonly releasePlatform: string;
+   private readonly linuxExtensions: readonly string[] | null;
+-  private readonly logger: AppUpdater["logger"];
+-  private resolveBaseUrl = new URL(DEFAULT_ANET_ONE_ENDPOINT_ORIGIN);
++  private resolveBaseUrl: URL;
+ 
+   constructor(
+     options: ManifestUpdateProviderOptions,
+@@ -194,12 +189,13 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
+   ) {
+     super(runtimeOptions);
+     this.options = options;
+-    this.logger = updater.logger;
+     this.linuxExtensions = getLinuxUpdateExtensions(updater);
+     this.releasePlatform = options.releasePlatform?.trim() || getElectronReleasePlatform();
+-    this.resolveBaseUrl = new URL(
+-      normalizeANetOneEndpointOrigin(options.endpointOrigin ?? DEFAULT_ANET_ONE_ENDPOINT_ORIGIN),
+-    );
++    this.resolveBaseUrl = new URL("./", buildElectronManifestUrl({
++      manifestUrl: options.manifestUrl,
++      platform: this.releasePlatform,
++      channel: normalizeReleaseChannel(options.releaseChannel),
++    }));
+   }
+ 
+   override get isUseMultipleRangeRequest(): boolean {
+@@ -207,35 +203,20 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
+   }
+ 
+   override async getLatestVersion(): Promise<UpdateInfo> {
+-    const endpointOrigin = await this.resolveEndpointOrigin();
+     const releaseChannel = await this.resolveReleaseChannel();
+     const manifestUrl = buildElectronManifestUrl({
+-      endpointOrigin,
+       manifestUrl: this.options.manifestUrl,
+       platform: this.releasePlatform,
+-      deviceMid: this.options.deviceMid,
+       channel: releaseChannel,
+     });
+-    this.resolveBaseUrl = new URL("/", manifestUrl);
++    // manifest 中的相对文件路径相对 manifest 所在目录解析，静态托管时安装包与 manifest 同目录。
++    this.resolveBaseUrl = new URL("./", manifestUrl);
+     const releaseChannelApiValue = mapReleaseChannelToApiValue(releaseChannel);
+-    // 更新器独立于业务 API 客户端，原先漏传登录凭据；每次读取当前 Token，避免换号或退出后复用旧值。
+-    // 只加到本次 manifest 请求，不设 updater 全局请求头，以免把登录凭据带到 CDN 下载。
+-    let authorization: string | null = null;
+-    try {
+-      authorization = toBearerAuthorization(await this.options.resolveAnetOneJwtToken?.());
+-    } catch {
+-      // 登录凭据是可选信息；读取失败不能阻断更新恢复通道，也不能把异常中的凭据写入日志。
+-      this.logger?.warn(
+-        "[auto-update] credential read failed; checking manifest without authorization",
+-      );
+-    }
+ 
+     const raw = await this.httpRequest(manifestUrl, {
+       accept: MANIFEST_ACCEPT_HEADER,
+       "X-Platform": this.releasePlatform,
+       "X-Release-Channel": releaseChannelApiValue,
+-      ...(authorization ? { Authorization: authorization } : {}),
+-      ...(this.options.deviceMid?.trim() ? { "X-Device-Mid": this.options.deviceMid.trim() } : {}),
+     });
+     if (!raw) {
+       throw new Error(`Empty electron update manifest: ${manifestUrl.toString()}`);
+@@ -259,14 +240,6 @@ export class ManifestUpdateProvider extends Provider<UpdateInfo> {
+     return resolveManifestFiles(updateInfo, this.resolveBaseUrl, this.linuxExtensions);
+   }
+ 
+-  private async resolveEndpointOrigin(): Promise<string> {
+-    const resolved =
+-      (await this.options.resolveEndpointOrigin?.()) ??
+-      this.options.endpointOrigin ??
+-      DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
+-    return normalizeANetOneEndpointOrigin(resolved);
+-  }
+-
+   private async resolveReleaseChannel(): Promise<ElectronReleaseChannel> {
+     const resolved =
+       (await this.options.resolveReleaseChannel?.()) ?? this.options.releaseChannel ?? "stable";
+diff --git a/packages/shared/src/env.ts b/packages/shared/src/env.ts
+index a692a53c..e9c67235 100644
+--- a/packages/shared/src/env.ts
++++ b/packages/shared/src/env.ts
+@@ -9,6 +9,7 @@ export type ArmsRumEnv = "local" | "prod";
+ declare const __ANET_ONE_ENV__: string;
+ declare const __ANET_ONE_PRODUCT_FLAVOR__: string;
+ declare const __ANET_ONE_AUTO_UPDATE_ENABLED__: boolean;
++declare const __ANET_ONE_RELEASE_FEED_URL__: string;
+ 
+ export function normalizeANetOneEnv(value: string | undefined): ANetOneEnv {
+   return value?.trim().toLowerCase() === "production" ? "production" : "test";
+@@ -56,6 +57,9 @@ export const RUNTIME_ANET_ONE_DEBUG =
+ /** 桌面自动更新是否启用。 */
+ export const ANET_ONE_AUTO_UPDATE_ENABLED: boolean =
+   typeof __ANET_ONE_AUTO_UPDATE_ENABLED__ !== "undefined" ? __ANET_ONE_AUTO_UPDATE_ENABLED__ : false;
++/** 桌面更新的发布源（产品配置 releaseFeedUrl，构建期写入）；为空时不检查更新。 */
++export const ANET_ONE_RELEASE_FEED_URL: string =
++  typeof __ANET_ONE_RELEASE_FEED_URL__ !== "undefined" ? __ANET_ONE_RELEASE_FEED_URL__ : "";
+ 
+ /** 将本地运行态与编译期 ANET_ONE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
+ export function mapANetOneEnvToArmsRumEnv(runtimeEnv: ANetOneRuntimeEnv): ArmsRumEnv {
+diff --git a/packages/shared/src/index.ts b/packages/shared/src/index.ts
+index 35354f35..62e6ef81 100644
+--- a/packages/shared/src/index.ts
++++ b/packages/shared/src/index.ts
+@@ -86,6 +86,7 @@ export {
+   ANET_ONE_CLIENT_LANGUAGE_ENV,
+   RUNTIME_ANET_ONE_DEBUG,
+   ANET_ONE_AUTO_UPDATE_ENABLED,
++  ANET_ONE_RELEASE_FEED_URL,
+   mapANetOneEnvToArmsRumEnv,
+   normalizeANetOneEnv,
+   normalizeANetOneProductFlavor,
+diff --git a/scripts/build-time-config.mjs b/scripts/build-time-config.mjs
+index f849276d..81eb3333 100644
+--- a/scripts/build-time-config.mjs
++++ b/scripts/build-time-config.mjs
+@@ -42,11 +42,14 @@ export async function resolveBuildTimeConfig(
+     autoUpdateEnabled: ENABLED_VALUES.has(
+       pickValue(env, defaults, "ANET_ONE_AUTO_UPDATE").toLowerCase(),
+     ),
++    // 发布源（产品配置 releaseFeedUrl）；为空时打包后的应用不检查更新。
++    releaseFeedUrl: pickValue(env, defaults, "ANET_ONE_RELEASE_FEED_URL"),
+   };
+ }
+ 
+ export function createBuildTimeConfigDefines(config) {
+   return {
+     __ANET_ONE_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
++    __ANET_ONE_RELEASE_FEED_URL__: JSON.stringify(config.releaseFeedUrl),
+   };
+ }
+diff --git a/scripts/test/build-time-config.test.mjs b/scripts/test/build-time-config.test.mjs
+index f17b504a..ad34ebdd 100644
+--- a/scripts/test/build-time-config.test.mjs
++++ b/scripts/test/build-time-config.test.mjs
+@@ -15,22 +15,29 @@ async function writeDefaults(name, content) {
+   return path;
+ }
+ 
+-test("没有私有默认配置也没有环境变量时自动更新关闭", async () => {
++test("没有私有默认配置也没有环境变量时自动更新关闭，发布源为空", async () => {
+   const config = await resolveBuildTimeConfig({}, { defaultsPath: join(dir, "missing.json") });
+-  assert.deepEqual(config, { autoUpdateEnabled: false });
++  assert.deepEqual(config, { autoUpdateEnabled: false, releaseFeedUrl: "" });
+ });
+ 
+ test("私有默认配置启用自动更新", async () => {
+   const defaultsPath = await writeDefaults("defaults.json", { ANET_ONE_AUTO_UPDATE: "1" });
+   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
+     autoUpdateEnabled: true,
++    releaseFeedUrl: "",
+   });
+ });
+ 
+ test("环境变量优先于私有默认配置", async () => {
+   const defaultsPath = await writeDefaults("override.json", { ANET_ONE_AUTO_UPDATE: "true" });
+-  const config = await resolveBuildTimeConfig({ ANET_ONE_AUTO_UPDATE: "0" }, { defaultsPath });
+-  assert.deepEqual(config, { autoUpdateEnabled: false });
++  const config = await resolveBuildTimeConfig(
++    { ANET_ONE_AUTO_UPDATE: "0", ANET_ONE_RELEASE_FEED_URL: " https://updates.example.com/{channel}/latest.yml " },
++    { defaultsPath },
++  );
++  assert.deepEqual(config, {
++    autoUpdateEnabled: false,
++    releaseFeedUrl: "https://updates.example.com/{channel}/latest.yml",
++  });
+ });
+ 
+ test("私有默认配置格式错误时直接报错，不静默关闭", async () => {
+@@ -40,7 +47,13 @@ test("私有默认配置格式错误时直接报错，不静默关闭", async ()
+ 
+ test("define 以 JSON 字面量注入", () => {
+   assert.deepEqual(
+-    createBuildTimeConfigDefines({ autoUpdateEnabled: true }),
+-    { __ANET_ONE_AUTO_UPDATE_ENABLED__: "true" },
++    createBuildTimeConfigDefines({
++      autoUpdateEnabled: true,
++      releaseFeedUrl: "https://updates.example.com/latest.yml",
++    }),
++    {
++      __ANET_ONE_AUTO_UPDATE_ENABLED__: "true",
++      __ANET_ONE_RELEASE_FEED_URL__: '"https://updates.example.com/latest.yml"',
++    },
+   );
+ });

@@ -1,4 +1,4 @@
-export type ANetBackgroundTaskControlStatus =
+export type ANetOneBackgroundTaskControlStatus =
   | "pending"
   | "running"
   | "completed"
@@ -6,14 +6,14 @@ export type ANetBackgroundTaskControlStatus =
   | "killed"
   | "lost";
 
-export interface ANetBackgroundTaskControlItem {
+export interface ANetOneBackgroundTaskControlItem {
   jobId: string;
   toolCallId?: string;
   command: string;
   taskKind: "agent" | "bash";
   cancellable?: boolean;
   title?: string;
-  status: ANetBackgroundTaskControlStatus;
+  status: ANetOneBackgroundTaskControlStatus;
   startedAt?: number;
   elapsedMs?: number;
   pid?: number;
@@ -23,7 +23,7 @@ export interface ANetBackgroundTaskControlItem {
   raw?: unknown;
 }
 
-const ACTIVE_BACKGROUND_TASK_CONTROL_STATUSES = new Set<ANetBackgroundTaskControlStatus>([
+const ACTIVE_BACKGROUND_TASK_CONTROL_STATUSES = new Set<ANetOneBackgroundTaskControlStatus>([
   "running",
 ]);
 
@@ -148,7 +148,7 @@ function normalizeToken(value: string | undefined): string {
   );
 }
 
-type BackgroundTaskControlKind = ANetBackgroundTaskControlItem["taskKind"];
+type BackgroundTaskControlKind = ANetOneBackgroundTaskControlItem["taskKind"];
 
 function taskKindFromToken(token: string): BackgroundTaskControlKind | undefined {
   if (
@@ -223,7 +223,7 @@ function resolveTaskKind(record: Record<string, unknown>): BackgroundTaskControl
  * 旧 background task 事件的唯一 kind 兼容入口。
  * 新协议应直接携带 taskKind；只有历史记录缺字段时才从工具名/类型别名恢复。
  */
-export function resolveANetBackgroundTaskControlKind(
+export function resolveANetOneBackgroundTaskControlKind(
   value: unknown,
 ): BackgroundTaskControlKind | undefined {
   return isPlainRecord(value) ? resolveTaskKind(value) : undefined;
@@ -243,7 +243,7 @@ function readDisplayCommand(
   );
 }
 
-function normalizeStatus(value: string | undefined): ANetBackgroundTaskControlStatus {
+function normalizeStatus(value: string | undefined): ANetOneBackgroundTaskControlStatus {
   const normalized = normalizeToken(value);
   if (
     normalized === "queued" ||
@@ -297,7 +297,7 @@ function normalizeStatus(value: string | undefined): ANetBackgroundTaskControlSt
 
 function readJobId(record: Record<string, unknown>, command: string): string {
   const explicitId = readStringField(record, [
-    // ANet Protocol 后台任务取消入口按 taskId 查找 runtime task 记录；
+    // ANet One Protocol 后台任务取消入口按 taskId 查找 runtime task 记录；
     // 若这里落到 toolCallId，UI 会发送 call_*，后端只能返回 background_task_not_found。
     "taskId",
     "task_id",
@@ -317,18 +317,18 @@ function readJobId(record: Record<string, unknown>, command: string): string {
   return `background-task:${pid ?? "no-pid"}:${startedAt ?? "no-start"}:${command}`;
 }
 
-export function parseANetBackgroundTaskControlItems(
+export function parseANetOneBackgroundTaskControlItems(
   value: unknown,
-): ANetBackgroundTaskControlItem[] {
+): ANetOneBackgroundTaskControlItem[] {
   if (!Array.isArray(value)) {
     return [];
   }
-  const jobsById = new Map<string, ANetBackgroundTaskControlItem>();
+  const jobsById = new Map<string, ANetOneBackgroundTaskControlItem>();
   for (const item of value) {
     if (!isPlainRecord(item)) {
       continue;
     }
-    const taskKind = resolveANetBackgroundTaskControlKind(item);
+    const taskKind = resolveANetOneBackgroundTaskControlKind(item);
     if (!taskKind) {
       continue;
     }
@@ -352,7 +352,7 @@ export function parseANetBackgroundTaskControlItems(
     const stdoutTail = readStringField(item, ["stdoutTail", "stdout_tail"]);
     const stderrTail = readStringField(item, ["stderrTail", "stderr_tail"]);
     const outputTail = readStringField(item, ["outputTail", "output_tail"]);
-    const job: ANetBackgroundTaskControlItem = {
+    const job: ANetOneBackgroundTaskControlItem = {
       jobId,
       ...(toolCallId ? { toolCallId } : {}),
       command,
@@ -373,12 +373,14 @@ export function parseANetBackgroundTaskControlItems(
   return Array.from(jobsById.values());
 }
 
-export function isActiveANetBackgroundTaskControlItem(job: ANetBackgroundTaskControlItem): boolean {
+export function isActiveANetOneBackgroundTaskControlItem(
+  job: ANetOneBackgroundTaskControlItem,
+): boolean {
   return ACTIVE_BACKGROUND_TASK_CONTROL_STATUSES.has(job.status);
 }
 
-export function getANetBackgroundTaskControlItemElapsedMs(
-  job: ANetBackgroundTaskControlItem,
+export function getANetOneBackgroundTaskControlItemElapsedMs(
+  job: ANetOneBackgroundTaskControlItem,
   now = Date.now(),
 ): number {
   const elapsedFromStart =
@@ -386,16 +388,16 @@ export function getANetBackgroundTaskControlItemElapsedMs(
   return Math.max(elapsedFromStart ?? 0, job.elapsedMs ?? 0);
 }
 
-export function collectVisibleANetBackgroundTaskControlItems(
-  jobs: readonly ANetBackgroundTaskControlItem[],
+export function collectVisibleANetOneBackgroundTaskControlItems(
+  jobs: readonly ANetOneBackgroundTaskControlItem[],
   now = Date.now(),
   thresholdMs = 30_000,
-): Array<ANetBackgroundTaskControlItem & { elapsedMs: number }> {
+): Array<ANetOneBackgroundTaskControlItem & { elapsedMs: number }> {
   return jobs
-    .filter(isActiveANetBackgroundTaskControlItem)
+    .filter(isActiveANetOneBackgroundTaskControlItem)
     .map((job) => ({
       ...job,
-      elapsedMs: getANetBackgroundTaskControlItemElapsedMs(job, now),
+      elapsedMs: getANetOneBackgroundTaskControlItemElapsedMs(job, now),
     }))
     .filter((job) => job.elapsedMs >= thresholdMs)
     .sort((left, right) => right.elapsedMs - left.elapsedMs);

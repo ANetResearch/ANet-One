@@ -1,6 +1,6 @@
 import { readFile } from "node:fs/promises";
 import { homedir } from "node:os";
-import type { RemoteTarget } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 import type { IRemoteBackend } from "./backend.js";
 
 export async function createRemoteBackend(target: RemoteTarget): Promise<IRemoteBackend> {
@@ -32,8 +32,6 @@ export async function createRemoteBackend(target: RemoteTarget): Promise<IRemote
       return new DockerBackend(target);
     }
     case "server":
-      throw new Error(
-        "server remote target connects to an existing server and has no deploy backend",
-      );
+      throw new Error("server remote target connects to an existing server and has no deploy backend");
   }
 }

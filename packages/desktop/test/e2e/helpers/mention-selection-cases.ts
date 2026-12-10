@@ -1,6 +1,6 @@
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
-import { TID_V4_COMPOSER_INPUT } from "@anet/shared/test-ids";
+import { TID_V4_COMPOSER_INPUT } from "@anet-one/shared/test-ids";
 import { waitForDefaultWorkspaceReady } from "./desktop-app.js";
 
 const LABEL = "selection-demo.ts";
@@ -87,9 +87,9 @@ async function seedMentionSelection(position: string) {
       const input = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
       const bridge = (
         input as HTMLElement & {
-          __anetLexicalInputE2E?: { setEditorStateJson: (s: string) => void; focus: () => void };
+          __anetOneLexicalInputE2E?: { setEditorStateJson: (s: string) => void; focus: () => void };
         }
-      )?.__anetLexicalInputE2E;
+      )?.__anetOneLexicalInputE2E;
       if (!input || !bridge) throw new Error("Lexical bridge unavailable");
       const text = (value: string) => ({
         type: "text",
@@ -160,8 +160,8 @@ async function seedMentionSelection(position: string) {
 async function readMentionSelection() {
   return browser.execute((testId) => {
     const input = document.querySelector<HTMLElement>(`[data-testid="${testId}"]`);
-    const bridge = (input as HTMLElement & { __anetLexicalInputE2E?: { getText: () => string } })
-      ?.__anetLexicalInputE2E;
+    const bridge = (input as HTMLElement & { __anetOneLexicalInputE2E?: { getText: () => string } })
+      ?.__anetOneLexicalInputE2E;
     return {
       selected: window.getSelection()?.toString(),
       collapsed: window.getSelection()?.isCollapsed,

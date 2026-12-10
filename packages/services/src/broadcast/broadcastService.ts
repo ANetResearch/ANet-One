@@ -1,11 +1,11 @@
-import { Emitter } from "@anet/rpc";
+import { Emitter } from "@anet-one/rpc";
 import {
   HostResponseTypes,
   HostMessageTypes,
   broadcastMessageSchema,
   hostBroadcastClaimResultMessageSchema,
   hostBroadcastEnvelopeSchema,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type {
   BroadcastClaimAcquireResult,
   BroadcastClaimLease,

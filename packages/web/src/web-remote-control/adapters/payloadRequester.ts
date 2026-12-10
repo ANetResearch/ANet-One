@@ -1,4 +1,4 @@
-import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@anet/shared";
+import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@anet-one/shared";
 import { createFailure } from "#src/web-remote-control/adapters/relayMessage.js";
 
 interface WebRemoteControlAppPayloadRequesterOptions {
@@ -114,7 +114,7 @@ export function createWebRemoteControlAppPayloadRequester({
 
     acceptPayload(payload: WebRemoteControlAppPayload): boolean {
       if (
-        (payload.anet_type === "app-error" || payload.anet_type === "workspace-bridge-error") &&
+        (payload.anet_one_type === "app-error" || payload.anet_one_type === "workspace-bridge-error") &&
         payload.requestId
       ) {
         // Bugfix: remote session 关闭这类异步 bridge error 会带合成 requestId，

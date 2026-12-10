@@ -11,7 +11,7 @@ import type {
   SaveCliMcpToUserDirectoryRequest,
   SettingsDirectoryLocation,
   SettingsDirectorySource,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { IMcpSyncService } from "./mcpSync.js";
 import { createMcpDataSyncMethods } from "../data-sync/node.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";
@@ -37,9 +37,9 @@ export interface UserMcpRecord {
   path: string;
 }
 
-const ANET_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "anet",
-  directorySource: "anet",
+const ANET_ONE_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
+  source: "anetone",
+  directorySource: "anetone",
   userConfigDirSegments: [".anet-one", "cli"],
   workspaceConfigDirSegments: [".anet-one"],
   fileName: "config.json",
@@ -62,7 +62,7 @@ const ENABLED_KEY = "enabled";
 const LEGACY_ENABLE_KEY = "enable";
 const SECRET_CONFIG_FILE_MODE = 0o600;
 const DIRECTORY_MCP_DESCRIPTORS: readonly DirectoryMcpDescriptor[] = [
-  ANET_MCP_DESCRIPTOR,
+  ANET_ONE_MCP_DESCRIPTOR,
   AGENTS_MCP_DESCRIPTOR,
 ];
 
@@ -124,8 +124,8 @@ function buildUserConfigPath(descriptor: DirectoryMcpDescriptor): string {
   return buildDirectoryConfigPath(descriptor, "user");
 }
 
-export function getUserAnetMcpConfigPath(): string {
-  return buildUserConfigPath(ANET_MCP_DESCRIPTOR);
+export function getUserAnetOneMcpConfigPath(): string {
+  return buildUserConfigPath(ANET_ONE_MCP_DESCRIPTOR);
 }
 
 function buildDirectoryMcpLocation(
@@ -153,9 +153,9 @@ function findDescriptorByLocation(location: SettingsDirectoryLocation): Director
 }
 
 export async function collectEffectiveUserMcpRecords(): Promise<UserMcpRecord[]> {
-  const anetRecords = await readUserMcpRecordsFromFile(ANET_MCP_DESCRIPTOR);
-  if (anetRecords.length > 0) {
-    return sortMcpRecords(anetRecords);
+  const anetOneRecords = await readUserMcpRecordsFromFile(ANET_ONE_MCP_DESCRIPTOR);
+  if (anetOneRecords.length > 0) {
+    return sortMcpRecords(anetOneRecords);
   }
   return sortMcpRecords(await readUserMcpRecordsFromFile(AGENTS_MCP_DESCRIPTOR));
 }
@@ -181,7 +181,7 @@ async function saveMcpToUserDirectory(payload: SaveCliMcpToUserDirectoryRequest)
     const scope: Exclude<McpScope, "common"> = payload.projectPath ? "workspace" : "user";
     const location =
       payload.location ??
-      buildDirectoryMcpLocation(ANET_MCP_DESCRIPTOR, scope, payload.projectPath);
+      buildDirectoryMcpLocation(ANET_ONE_MCP_DESCRIPTOR, scope, payload.projectPath);
     await writeServerEnabledToFile(
       findDescriptorByLocation(location),
       location,
@@ -194,7 +194,7 @@ async function saveMcpToUserDirectory(payload: SaveCliMcpToUserDirectoryRequest)
 
   const scope: Exclude<McpScope, "common"> = payload.projectPath ? "workspace" : "user";
   const existingServers = await readDirectoryServersFromFile(
-    ANET_MCP_DESCRIPTOR,
+    ANET_ONE_MCP_DESCRIPTOR,
     scope,
     payload.projectPath,
   );
@@ -211,7 +211,7 @@ async function saveMcpToUserDirectory(payload: SaveCliMcpToUserDirectoryRequest)
     delete nextServers[payload.name];
   }
 
-  await writeANetServersToFile(scope, nextServers, payload.projectPath);
+  await writeANetOneServersToFile(scope, nextServers, payload.projectPath);
 }
 
 function sortMcpRecords(records: UserMcpRecord[]): UserMcpRecord[] {
@@ -222,9 +222,13 @@ async function readDirectoryServersFromPreferredSources(
   scope: Exclude<McpScope, "common">,
   workspacePath?: string,
 ): Promise<NativeMcpServerRecord[]> {
-  const anetServers = await readDirectoryServersFromFile(ANET_MCP_DESCRIPTOR, scope, workspacePath);
-  if (anetServers.length > 0) {
-    return anetServers;
+  const anetOneServers = await readDirectoryServersFromFile(
+    ANET_ONE_MCP_DESCRIPTOR,
+    scope,
+    workspacePath,
+  );
+  if (anetOneServers.length > 0) {
+    return anetOneServers;
   }
   return readDirectoryServersFromFile(AGENTS_MCP_DESCRIPTOR, scope, workspacePath);
 }
@@ -246,7 +250,7 @@ async function readDirectoryServersFromFile(
   );
   const location = buildDirectoryMcpLocation(descriptor, scope, workspacePath);
   return Object.entries(serverMap).map(([name, config]) => ({
-    source: "anetagentmcp",
+    source: "anetoneagentmcp",
     scope,
     name,
     config: config as McpServerConfig,
@@ -260,23 +264,23 @@ async function readDirectoryServersFromFile(
   }));
 }
 
-async function writeANetServersToFile(
+async function writeANetOneServersToFile(
   scope: Exclude<McpScope, "common">,
   servers: Record<string, Record<string, unknown>>,
   workspacePath?: string,
 ): Promise<void> {
-  const filePath = buildDirectoryConfigPath(ANET_MCP_DESCRIPTOR, scope, workspacePath);
+  const filePath = buildDirectoryConfigPath(ANET_ONE_MCP_DESCRIPTOR, scope, workspacePath);
   const current = (await readJsonObject(filePath)) ?? {};
-  const next = writeServerMapToJson(current, ANET_MCP_DESCRIPTOR.configKeyName, servers);
+  const next = writeServerMapToJson(current, ANET_ONE_MCP_DESCRIPTOR.configKeyName, servers);
   await writeTextAtomic(filePath, `${JSON.stringify(next, null, 2)}\n`);
 }
 
 async function readUserCliConfig(): Promise<Record<string, unknown>> {
-  return (await readJsonObject(getUserAnetMcpConfigPath())) ?? {};
+  return (await readJsonObject(getUserAnetOneMcpConfigPath())) ?? {};
 }
 
 async function writeUserCliConfig(config: Record<string, unknown>): Promise<void> {
-  await writeTextAtomic(getUserAnetMcpConfigPath(), `${JSON.stringify(config, null, 2)}\n`);
+  await writeTextAtomic(getUserAnetOneMcpConfigPath(), `${JSON.stringify(config, null, 2)}\n`);
 }
 
 function removeLegacyMcpEnabledOverride(
@@ -483,18 +487,18 @@ function writeServerMapToJson(
 }
 
 /** 读取 `config.json` 的 `mcp.servers`（已折叠历史 enable 字段），供数据同步在写前重读后使用。 */
-export function readAnetServerMap(
+export function readAnetOneServerMap(
   config: Record<string, unknown>,
 ): Record<string, Record<string, unknown>> {
-  return migrateLegacyEnableFlag(readServerMapFromJson(config, ANET_MCP_DESCRIPTOR.configKeyName))
+  return migrateLegacyEnableFlag(readServerMapFromJson(config, ANET_ONE_MCP_DESCRIPTOR.configKeyName))
     .servers;
 }
 
-export function writeAnetServerMap(
+export function writeAnetOneServerMap(
   config: Record<string, unknown>,
   servers: Record<string, Record<string, unknown>>,
 ): Record<string, unknown> {
-  return writeServerMapToJson(config, ANET_MCP_DESCRIPTOR.configKeyName, servers);
+  return writeServerMapToJson(config, ANET_ONE_MCP_DESCRIPTOR.configKeyName, servers);
 }
 
 export interface McpPathRewrite {

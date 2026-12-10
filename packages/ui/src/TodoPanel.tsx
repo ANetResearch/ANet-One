@@ -1,5 +1,5 @@
 import { useState } from "react";
-import type { ANetPlanStep } from "@anet/shared";
+import type { ANetOnePlanStep } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   Plan,
@@ -15,18 +15,18 @@ import {
   QueueItemIndicator,
   QueueList,
 } from "@/components/ai-elements/queue.js";
-import { ChevronsUpDownIcon, ListTodo, LoaderIcon } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { ChevronsUpDownIcon, ListTodo, LoaderCircle } from "lucide-react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { cn } from "./components/lib/utils.js";
 
-const todoStatusIndicatorClasses: Record<ANetPlanStep["status"], string> = {
+const todoStatusIndicatorClasses: Record<ANetOnePlanStep["status"], string> = {
   pending: "text-foreground-subtlest",
   in_progress: "text-foreground",
   completed: "text-success",
 };
 
-const todoStatusContentClassesStreaming: Record<ANetPlanStep["status"], string> = {
+const todoStatusContentClassesStreaming: Record<ANetOnePlanStep["status"], string> = {
   pending: "text-foreground-subtle",
   in_progress: "animated-gradient-text",
   completed: "text-foreground-subtlest line-through",
@@ -34,7 +34,7 @@ const todoStatusContentClassesStreaming: Record<ANetPlanStep["status"], string> 
 
 // Bugfix: 任务停止/结束后 plan 可能还留着 in_progress 项，如果继续套 animated-gradient-text，
 // 面板就会一直显示 loading 态。非运行期降级为普通文本，仅保留状态色。
-const todoStatusContentClassesIdle: Record<ANetPlanStep["status"], string> = {
+const todoStatusContentClassesIdle: Record<ANetOnePlanStep["status"], string> = {
   pending: "text-foreground-subtle",
   in_progress: "text-foreground",
   completed: "text-foreground-subtlest line-through",
@@ -44,10 +44,10 @@ export function TodoPanel({
   plan,
   isStreaming,
 }: {
-  plan: ANetPlanStep[] | null;
+  plan: ANetOnePlanStep[] | null;
   isStreaming: boolean;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [isOpen, setIsOpen] = useState(false);
 
   if (!plan || plan.length === 0) {
@@ -107,7 +107,7 @@ export function TodoPanel({
               </>
             ) : showLoadingState ? (
               <>
-                <LoaderIcon className="size-4 shrink-0 animate-spin text-foreground" />
+                <LoaderCircle className="size-4 shrink-0 animate-spin text-foreground" />
                 <PlanTitle className="animated-gradient-text min-w-0 truncate text-ui-base font-medium">
                   {activeStep?.title ?? intl.formatMessage({ id: "todo.panel.currentTask" })}
                 </PlanTitle>

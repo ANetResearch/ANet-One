@@ -1,11 +1,17 @@
 import type { DatabaseSync } from "node:sqlite";
-import type { ModelSelection } from "@anet/shared";
+import type { ModelSelection } from "@anet-one/shared";
 
 // 冻结 0002 的发布前已裁决编码；不能调用将来可能修改的运行时 parser/身份表。
 // 保持与旧 decodeCustomModelValue / parseModelPickerValue 的转义和分隔优先级一致。
-/** provider 列在磁盘上的历史取值(只读侧使用):执行后端名,不是供应商身份。 */
-const LEGACY_AGENT_BACKEND_VALUES: readonly string[] = ["glm", "anet"];
-
+// 映射两侧的 Provider ID 是早期版本写入的已存储数据，必须逐字保留。
+const providerNames: Readonly<Record<string, string>> = {
+  "builtin:bigmodel": "bigmodel-api",
+  "builtin:zai": "zai-api",
+  "builtin:bigmodel-start-plan": "account:bigmodel-start-plan",
+  "builtin:zai-start-plan": "account:zai-start-plan",
+  "builtin:bigmodel-coding-plan": "account:bigmodel-individual-coding-plan",
+  "builtin:zai-coding-plan": "account:zai-individual-coding-plan",
+};
 function decodeComponent(value: string): string {
   try {
     return decodeURIComponent(value);
@@ -49,16 +55,15 @@ function decodeLegacySelection(row: LegacySelectionRow): ModelSelection | undefi
       if (!reasoningLevel) return undefined;
       model = model.slice(0, levelSeparator);
     }
-  } else if (LEGACY_AGENT_BACKEND_VALUES.includes(provider)) {
-    // 旧 provider 列的执行后端取值，不是供应商身份。
+  } else if (["glm", "anetone"].includes(provider)) {
+    // 旧 provider 列中的运行时取值是执行后端，不是供应商身份。
     return undefined;
   }
   provider = provider.trim();
   model = model.trim();
   if (!provider || !model) return undefined;
-  // 旧 builtin:* 身份指向的内置 provider 在当前产品中不存在，无法确定身份，按规则留 NULL。
-  if (provider.startsWith("builtin:")) return undefined;
-  const providerId = provider;
+  const providerId = provider.startsWith("builtin:") ? providerNames[provider] : provider;
+  if (!providerId) return undefined;
   return { providerId, modelId: model, ...(reasoningLevel ? { options: { reasoningLevel } } : {}) };
 }
 

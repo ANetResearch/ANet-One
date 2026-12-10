@@ -1,7 +1,7 @@
 import { memo } from "react";
-import { TID_V4_GOAL_BANNER } from "@anet/shared/test-ids";
-import type { GoalState } from "@anet/shared/anet-protocol-v4";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { TID_V4_GOAL_BANNER } from "@anet-one/shared/test-ids";
+import type { GoalState } from "@anet-one/shared/anet-one-protocol-v4";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export interface ConversationGoalBannerProps {
   goal: GoalState;
@@ -12,7 +12,7 @@ export interface ConversationGoalBannerProps {
  * memo：goal 不变时不随 SessionPane 其他状态重渲染。
  */
 function ConversationGoalBannerImpl({ goal }: ConversationGoalBannerProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <div
       data-testid={TID_V4_GOAL_BANNER}

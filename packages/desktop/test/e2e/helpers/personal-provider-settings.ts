@@ -9,8 +9,8 @@ import {
   TID_MODEL_PROVIDER_NAV_ITEM,
   TID_MODEL_PROVIDER_TEMPLATE_ITEM,
   testId,
-} from "@anet/shared/test-ids";
-import type { ProviderApiType } from "@anet/provider";
+} from "@anet-one/shared/test-ids";
+import type { ProviderApiType } from "@anet-one/provider";
 import {
   clickTestIdByDom,
   clickTestIdByWebDriver,

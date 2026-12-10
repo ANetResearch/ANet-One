@@ -1,5 +1,5 @@
-import { Loader2, WifiOff } from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { LoaderCircle, WifiOff } from "lucide-react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { SettingsScopeDevice, SettingsScopeState } from "@/settings-scope/contract.js";
 
 export type SettingsScopeBlock = "offline" | "connecting";
@@ -29,12 +29,12 @@ export function SettingsScopeBlockedNotice({
   state: SettingsScopeBlock;
   device: SettingsScopeDevice;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const name =
     device.kind === "local"
       ? intl.formatMessage({ id: "settings.scope.localDevice" })
       : device.name || intl.formatMessage({ id: "settings.machine.unknownRemote" });
-  const Icon = state === "offline" ? WifiOff : Loader2;
+  const Icon = state === "offline" ? WifiOff : LoaderCircle;
   return (
     <div
       data-testid="settings-scope-blocked"

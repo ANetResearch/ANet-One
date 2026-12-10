@@ -2,19 +2,19 @@ import {
   WEB_REMOTE_CONTROL_RELAY_V2_HTTP,
   WebRemoteControlV2ConnectionError,
   parseWebRemoteControlRelayV2HttpResponse,
-} from "@anet/shared/web-remote-relay";
+} from "@anet-one/shared/web-remote-relay";
 import { withWebRemoteControlHttpSignal } from "#src/web-remote-control/adapters/webRemoteControlHttpSignal.js";
 
 /** 一次性 token 不缓存；401 交给入口恢复登录，网络故障交给 transport 退避。 */
 export function createWebRemoteControlV2TokenClient(origin: string, fetcher = fetch) {
-  return async (jwt: string, signal: AbortSignal): Promise<string> => {
+  return async (credential: string, signal: AbortSignal): Promise<string> => {
     try {
       return await withWebRemoteControlHttpSignal(signal, async (requestSignal) => {
         const response = await fetcher(
           new URL(WEB_REMOTE_CONTROL_RELAY_V2_HTTP.token.path, origin),
           {
             method: "POST",
-            headers: { Authorization: `Bearer ${jwt}`, "Content-Type": "application/json" },
+            headers: { Authorization: `Bearer ${credential}`, "Content-Type": "application/json" },
             body: JSON.stringify({ role: "terminal" }),
             signal: requestSignal,
             redirect: "error",
@@ -37,7 +37,7 @@ export function createWebRemoteControlV2TokenClient(origin: string, fetcher = fe
         return result.data.token;
       });
     } catch (error) {
-      // 不传播 fetch/服务端正文，避免一次性 token 与 JWT 进入 UI 或诊断日志。
+      // 不传播 fetch/服务端正文，避免一次性 token 与凭据进入 UI 或诊断日志。
       if (error instanceof WebRemoteControlV2ConnectionError) throw error;
       throw new WebRemoteControlV2ConnectionError("relay-unavailable", true);
     }

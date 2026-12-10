@@ -2,7 +2,7 @@
  * Hooks barrel export
  *
  * 所有服务和平台操作的 hooks 统一从此导出。
- * 组件应通过 hooks 访问服务，不再直接使用 services.* 或 window.anet.*。
+ * 组件应通过 hooks 访问服务，不再直接使用 services.* 或 window.anetone.*。
  */
 
 // 服务上下文
@@ -43,8 +43,8 @@ export { useConfirmDialog } from "./useConfirmDialog.js";
 export { useAlertDialog } from "./useAlertDialog.js";
 
 // 凭据服务
-export { useCredentials, useAuthToken } from "./useCredentials.js";
-export { useANetAgentService } from "./useANetAgentService.js";
+export { useCredentials } from "./useCredentials.js";
+export { useANetOneAgentService } from "./useANetOneAgentService.js";
 
 // Git pane
 export { useGitAutoRefresh } from "./useGitAutoRefresh.js";
@@ -54,4 +54,3 @@ export { useGitActions } from "./useGitActions.js";
 export { useWorkspaceProviderConfigFile } from "./useWorkspaceProviderConfigFile.js";
 export { useTaskNativeSessionLogFile } from "./useTaskNativeSessionLogFile.js";
 export { useTaskSessionFilePath } from "./useTaskSessionFilePath.js";
-export { useUsageStats } from "./useUsageStats.js";

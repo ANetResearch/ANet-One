@@ -1,15 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import { ConversationTimeline } from "@/v4/ConversationTimeline.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { DEFAULT_CODE_PREVIEW_SETTINGS } from "@/lib/codePreviewSettings.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const theme = params.get("theme") === "light" ? "light" : "dark";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 const paragraph = "Deterministic long conversation. 保留完整的问题目录和正文阅读位置。 ".repeat(6);
 const initial: ConversationRow[] = Array.from({ length: 80 }, (_, index) => {
   const base = { turnId: `perf-${index}`, createdAt: 1, createdAtSeq: index * 10 + 1 };
@@ -51,7 +51,7 @@ const initial: ConversationRow[] = Array.from({ length: 80 }, (_, index) => {
 }).flat();
 
 function Fixture() {
-  const [rows, setRows] = useState(initial);
+  const [rows, setRows] = useState(params.has("entrance") ? initial.slice(-6) : initial);
   const [hidden, setHidden] = useState(false);
   const [query, setQuery] = useState("");
   const find = useRef({ calls: 0, matchCount: 0 });
@@ -68,6 +68,15 @@ function Fixture() {
   }).current;
   Object.assign(window, {
     __navigatorPerf: {
+      hydrate: () => setRows(initial),
+      stream: () =>
+        setRows((value) =>
+          value.map((row) =>
+            row.rowId === 793 && row.kind === "assistantText"
+              ? { ...row, text: `${row.text} Streaming update.` }
+              : row,
+          ),
+        ),
       hide: setHidden,
       search: setQuery,
       find: () => find.current,
@@ -93,7 +102,7 @@ function Fixture() {
   });
   return (
     <TooltipProvider>
-      <ANetIntlProvider initialLocale={params.get("mobile") === "true" ? "en-US" : "zh-CN"}>
+      <ANetOneIntlProvider initialLocale={params.get("mobile") === "true" ? "en-US" : "zh-CN"}>
         <div className="@container/conversation flex h-dvh min-w-0 flex-col bg-background text-foreground">
           <ConversationTimeline
             rows={rows}
@@ -112,7 +121,7 @@ function Fixture() {
             }
           />
         </div>
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </TooltipProvider>
   );
 }

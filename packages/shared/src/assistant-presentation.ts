@@ -1,9 +1,9 @@
 import {
   getLatestAssistantContentPart,
-  type ANetAssistantMessagePart,
+  type ANetOneAssistantMessagePart,
 } from "./assistant-message-parts.js";
 
-export interface ANetAssistantPresentationToolCall {
+export interface ANetOneAssistantPresentationToolCall {
   toolId: string;
   parentToolUseId?: string | null;
   kind: string;
@@ -15,7 +15,7 @@ export interface ANetAssistantPresentationToolCall {
   raw?: unknown;
 }
 
-export type ANetAssistantPresentationBlock =
+export type ANetOneAssistantPresentationBlock =
   | {
       type: "content";
       content: string;
@@ -26,21 +26,21 @@ export type ANetAssistantPresentationBlock =
     }
   | {
       type: "tool-call";
-      toolCall: ANetAssistantPresentationToolCall;
+      toolCall: ANetOneAssistantPresentationToolCall;
     };
 
-export interface ANetAssistantPresentation {
-  messageParts: ANetAssistantMessagePart[];
-  blocks: ANetAssistantPresentationBlock[];
-  latestPart: Extract<ANetAssistantPresentationBlock, { type: "content" }> | null;
-  historyBlocks: ANetAssistantPresentationBlock[];
+export interface ANetOneAssistantPresentation {
+  messageParts: ANetOneAssistantMessagePart[];
+  blocks: ANetOneAssistantPresentationBlock[];
+  latestPart: Extract<ANetOneAssistantPresentationBlock, { type: "content" }> | null;
+  historyBlocks: ANetOneAssistantPresentationBlock[];
 }
 
-export interface BuildANetAssistantPresentationOptions {
+export interface BuildANetOneAssistantPresentationOptions {
   content: string;
   thought?: string;
-  toolCalls?: readonly ANetAssistantPresentationToolCall[];
-  parts?: readonly ANetAssistantMessagePart[];
+  toolCalls?: readonly ANetOneAssistantPresentationToolCall[];
+  parts?: readonly ANetOneAssistantMessagePart[];
   streaming?: boolean;
   interrupted?: boolean;
   settling?: boolean;
@@ -50,7 +50,7 @@ function buildFallbackAssistantParts({
   content,
   thought,
   toolCalls,
-}: Pick<BuildANetAssistantPresentationOptions, "content" | "thought" | "toolCalls">) {
+}: Pick<BuildANetOneAssistantPresentationOptions, "content" | "thought" | "toolCalls">) {
   const rootToolCalls = (toolCalls ?? []).filter((toolCall) => {
     const parentToolUseId = toolCall.parentToolUseId ?? null;
     return (
@@ -73,7 +73,7 @@ function buildFallbackAssistantParts({
   ];
 }
 
-export function buildANetAssistantPresentation({
+export function buildANetOneAssistantPresentation({
   content,
   thought,
   toolCalls = [],
@@ -81,14 +81,14 @@ export function buildANetAssistantPresentation({
   streaming = false,
   interrupted = false,
   settling = false,
-}: BuildANetAssistantPresentationOptions): ANetAssistantPresentation {
+}: BuildANetOneAssistantPresentationOptions): ANetOneAssistantPresentation {
   const messageParts =
     parts && parts.length > 0
       ? [...parts]
       : buildFallbackAssistantParts({ content, thought, toolCalls });
   const toolCallById = new Map(toolCalls.map((toolCall) => [toolCall.toolId, toolCall]));
   const renderedToolCallIds = new Set<string>();
-  const blocks: ANetAssistantPresentationBlock[] = [];
+  const blocks: ANetOneAssistantPresentationBlock[] = [];
 
   for (const part of messageParts) {
     if (part.type === "content") {
@@ -122,12 +122,12 @@ export function buildANetAssistantPresentation({
       : getLatestAssistantContentPart(
           blocks
             .filter(
-              (block): block is Extract<ANetAssistantPresentationBlock, { type: "content" }> =>
+              (block): block is Extract<ANetOneAssistantPresentationBlock, { type: "content" }> =>
                 block.type === "content",
             )
             .map((block) => ({ type: "content", content: block.content })),
         );
-  let latestPart: Extract<ANetAssistantPresentationBlock, { type: "content" }> | null = null;
+  let latestPart: Extract<ANetOneAssistantPresentationBlock, { type: "content" }> | null = null;
   let latestBlockIndex = -1;
   if (latestContentPart) {
     latestBlockIndex = blocks.findLastIndex(
@@ -135,7 +135,10 @@ export function buildANetAssistantPresentation({
     );
     latestPart =
       latestBlockIndex >= 0
-        ? (blocks[latestBlockIndex] as Extract<ANetAssistantPresentationBlock, { type: "content" }>)
+        ? (blocks[latestBlockIndex] as Extract<
+            ANetOneAssistantPresentationBlock,
+            { type: "content" }
+          >)
         : null;
   }
 

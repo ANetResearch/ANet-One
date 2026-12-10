@@ -1,4 +1,4 @@
-import { isApiKeyAccess, type ProviderApiType } from "@anet/provider";
+import { isApiKeyAccess, type ProviderApiType } from "@anet-one/provider";
 import {
   getProviderFormLabel,
   type ProviderSettingsFormProvider,

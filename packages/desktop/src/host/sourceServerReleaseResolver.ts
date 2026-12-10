@@ -1,4 +1,4 @@
-import { normalizeRemoteConnectionError } from "@anet/shared";
+import { normalizeRemoteConnectionError } from "@anet-one/shared";
 import { createHash, randomUUID } from "node:crypto";
 import { createReadStream, createWriteStream } from "node:fs";
 import { access, mkdir, readFile, rename, rm, stat, writeFile } from "node:fs/promises";
@@ -7,24 +7,36 @@ import { pipeline } from "node:stream/promises";
 import { dirname, join } from "node:path";
 import {
   SOURCE_SERVER_RELEASE_DESCRIPTOR_FILE_NAME,
-  ANET_VERSION,
+  ANET_ONE_VERSION,
   normalizeRemoteAssetInstallMode,
   sourceServerReleaseDescriptorSchema,
   type RemoteTarget,
   type SourceServerReleaseArchive,
   type SourceServerReleaseDescriptor,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   buildReleaseAssetUrlCandidates,
   buildReleaseBaseCandidates,
-} from "@anet/server/remote/remoteAssetCdn.js";
+} from "@anet-one/server/remote/remoteAssetCdn.js";
 import {
   resolveRemoteAssetFetch,
   type RemoteAssetNetworkPort,
-} from "@anet/server/remote/remoteAssetNetwork.js";
-import { createUnsupportedRemotePlatformError } from "@anet/server/remote/remotePlatformSupport.js";
-import type { ServerReleaseAsset, SourceServerProbeResult } from "@anet/server/source-server";
+} from "@anet-one/server/remote/remoteAssetNetwork.js";
+import { createUnsupportedRemotePlatformError } from "@anet-one/server/remote/remotePlatformSupport.js";
+import type {
+  ServerReleaseAsset,
+  SourceServerProbeResult,
+  TransportContext,
+} from "@anet-one/server/source-server";
 import type { WindowRemoteAssetDirs } from "./windowRemoteConnectionRegistry.js";
+
+/** release 解析的调用方上下文：本机请求响应取消，本机下载按 `download` 阶段写进度（R3 §6.3）。 */
+export interface SourceServerReleaseResolveOptions extends Pick<
+  TransportContext,
+  "signal" | "onLog"
+> {
+  metadataOnly?: boolean;
+}
 
 interface ResolvedDescriptor {
   descriptor: SourceServerReleaseDescriptor;
@@ -52,9 +64,9 @@ async function verifyArchive(path: string, archive: SourceServerReleaseArchive):
 
 function readDescriptor(text: string): SourceServerReleaseDescriptor {
   const descriptor = sourceServerReleaseDescriptorSchema.parse(JSON.parse(text));
-  if (descriptor.version !== ANET_VERSION) {
+  if (descriptor.version !== ANET_ONE_VERSION) {
     throw new Error(
-      `Source Server descriptor version mismatch: expected ${ANET_VERSION}, received ${descriptor.version}`,
+      `Source Server descriptor version mismatch: expected ${ANET_ONE_VERSION}, received ${descriptor.version}`,
     );
   }
   return descriptor;
@@ -107,11 +119,12 @@ async function resolveRemoteDescriptor(
   remoteAssets: WindowRemoteAssetDirs,
   cacheRoot: string | null,
   remoteAssetNetwork?: RemoteAssetNetworkPort,
+  signal?: AbortSignal,
 ): Promise<ResolvedDescriptor> {
   const releaseBases = buildReleaseBaseCandidates(
     remoteAssets.remoteCdnBaseUrls ??
       (remoteAssets.remoteCdnBaseUrl ? [remoteAssets.remoteCdnBaseUrl] : []),
-    ANET_VERSION,
+    ANET_ONE_VERSION,
   );
   const descriptorUrls = buildReleaseAssetUrlCandidates(releaseBases, [
     SOURCE_SERVER_RELEASE_DESCRIPTOR_FILE_NAME,
@@ -123,13 +136,15 @@ async function resolveRemoteDescriptor(
   const fetchImpl = resolveRemoteAssetFetch(remoteAssetNetwork);
   for (const url of descriptorUrls) {
     try {
-      const response = await fetchImpl(url);
+      const response = await fetchImpl(url, { signal });
       if (!response.ok) throw new Error(`HTTP ${response.status}`);
       const text = await response.text();
       const descriptor = readDescriptor(text);
       if (cachedDescriptorPath) await writeTextAtomic(cachedDescriptorPath, text);
       return { descriptor, releaseBases };
     } catch (error) {
+      // 取消不是候选地址失败：不再尝试下一个地址，也不回退到缓存的 descriptor。
+      signal?.throwIfAborted();
       lastError = error;
     }
   }
@@ -139,7 +154,39 @@ async function resolveRemoteDescriptor(
       releaseBases,
     };
   }
-  throw new Error("Unable to resolve Source Server release descriptor", { cause: lastError });
+  const error = new Error("Unable to resolve Source Server release descriptor", {
+    cause: lastError,
+  });
+  // Bug 原因：发布清单的 DNS 失败被通用错误归类当成 SSH 主机找不到，向导误指向 SSH 配置。
+  if (normalizeRemoteConnectionError(lastError).code === "remote-host-not-found") {
+    throw Object.assign(error, { code: "source-server-release-dns-failed" });
+  }
+  throw error;
+}
+
+/** 本机下载进度：消息格式与上传进度一致，最多每 500 毫秒写一次，下载结束补 100%。 */
+function createDownloadProgress(totalBytes: number, onLog: TransportContext["onLog"]) {
+  const startedAt = Date.now();
+  let receivedBytes = 0;
+  // 第一条进度也等满 500 毫秒：只凭首个数据块算出的速度偏高，会让预计剩余时间失真。
+  let reportedAt = startedAt;
+  const report = () => {
+    reportedAt = Date.now();
+    const progress = totalBytes > 0 ? Math.min(1, receivedBytes / totalBytes) : 0;
+    const seconds = Math.max(0.001, (reportedAt - startedAt) / 1000);
+    onLog?.({
+      phase: "download",
+      message: `download progress: ${(progress * 100).toFixed(1)}% (${(receivedBytes / 1048576).toFixed(1)}/${(totalBytes / 1048576).toFixed(1)} MB, ${(receivedBytes / 1048576 / seconds).toFixed(2)} MB/s)`,
+      progress,
+    });
+  };
+  return {
+    add(bytes: number) {
+      receivedBytes += bytes;
+      if (Date.now() - reportedAt >= 500) report();
+    },
+    finish: report,
+  };
 }
 
 async function downloadArchive(
@@ -147,30 +194,45 @@ async function downloadArchive(
   urls: string[],
   cacheRoot: string,
   remoteAssetNetwork?: RemoteAssetNetworkPort,
+  { signal, onLog }: Pick<TransportContext, "signal" | "onLog"> = {},
 ): Promise<string> {
   await mkdir(cacheRoot, { recursive: true });
   const cached = join(cacheRoot, archive.fileName);
   if (await verifyArchive(cached, archive)) return cached;
   await rm(cached, { force: true });
+  // Bug 原因（ZCT-2117527614209818624）：这里下载约 90MB archive 时不写日志、不接收取消信号。
+  // 慢网下更新停在“Checking the remote device”几分钟，向导无法取消，只能等下载结束或网络超时。
+  onLog?.({ phase: "download", message: `Downloading Source Server ${archive.version}` });
   let lastError: unknown;
   const fetchImpl = resolveRemoteAssetFetch(remoteAssetNetwork);
   for (const url of urls) {
     const temporary = `${cached}.${process.pid}.${randomUUID()}.tmp`;
     try {
-      const response = await fetchImpl(url);
+      const response = await fetchImpl(url, { signal });
       if (!response.ok || !response.body) throw new Error(`HTTP ${response.status}`);
+      const progress = createDownloadProgress(archive.sizeBytes, onLog);
       await pipeline(
         Readable.fromWeb(response.body as never),
+        async function* (source: AsyncIterable<Buffer>) {
+          for await (const chunk of source) {
+            progress.add(chunk.length);
+            yield chunk;
+          }
+        },
         createWriteStream(temporary, { mode: 0o600 }),
+        { signal },
       );
+      progress.finish();
       if (!(await verifyArchive(temporary, archive))) {
         throw new Error(`Source Server archive checksum mismatch: ${archive.fileName}`);
       }
       await rename(temporary, cached);
       return cached;
     } catch (error) {
-      lastError = error;
       await rm(temporary, { force: true }).catch(() => undefined);
+      // 取消不是候选地址失败：删除临时文件后直接结束，不再尝试下一个地址。
+      signal?.throwIfAborted();
+      lastError = error;
     }
   }
   throw new Error(`Unable to download Source Server release ${archive.fileName}`, {
@@ -184,6 +246,10 @@ export async function resolveSourceServerReleaseAsset(
   try {
     return await resolveReleaseAsset(...args);
   } catch (error) {
+    // Bug 原因：首次安装把窗口的连接信号传给 resolver 后，「取消连接」以无原因的 abort() 中止下载，
+    // 抛出的是只读 DOMException；这里给它写 code 会抛 TypeError，取消被记成下载失败（unknown、error 级）。
+    // 取消不是下载失败，原样抛出取消原因，由调用方按取消收口。
+    args[4]?.signal?.throwIfAborted();
     const failure = normalizeRemoteConnectionError(error, "download");
     throw Object.assign(error instanceof Error ? error : new Error(failure.message), failure);
   }
@@ -194,7 +260,7 @@ async function resolveReleaseAsset(
   remoteAssets: WindowRemoteAssetDirs,
   remoteTarget: Exclude<RemoteTarget, { kind: "server" }>,
   remoteAssetNetwork?: RemoteAssetNetworkPort,
-  options: { metadataOnly?: boolean } = {},
+  options: SourceServerReleaseResolveOptions = {},
 ): Promise<ServerReleaseAsset> {
   if (
     (probe.platform !== "linux" && probe.platform !== "darwin") ||
@@ -214,7 +280,7 @@ async function resolveReleaseAsset(
       ? normalizeRemoteAssetInstallMode(remoteTarget.assetInstallMode)
       : "local-download-upload";
   const cacheRoot = remoteAssets.remoteCacheDir
-    ? join(remoteAssets.remoteCacheDir, "source-server", ANET_VERSION)
+    ? join(remoteAssets.remoteCacheDir, "source-server", ANET_ONE_VERSION)
     : null;
 
   if (
@@ -226,7 +292,7 @@ async function resolveReleaseAsset(
         "Development Source Server release is unavailable; run pnpm bootstrap:with-remote",
       );
     }
-    const releaseDir = join(remoteAssets.mockCdnDir, "releases", ANET_VERSION);
+    const releaseDir = join(remoteAssets.mockCdnDir, "releases", ANET_ONE_VERSION);
     const local = await resolveLocalDescriptor(releaseDir, target);
     if (!local) {
       // Bug 原因：开发态回退 CDN 会把 bootstrap 失败伪装成连接成功，并继续运行同版本旧代码。
@@ -238,7 +304,7 @@ async function resolveReleaseAsset(
     return {
       localArchivePath: local.archivePath,
       target,
-      version: ANET_VERSION,
+      version: ANET_ONE_VERSION,
       sha256: local.archive.sha256,
       sizeBytes: local.archive.sizeBytes,
       urls: local.archive.urls,
@@ -249,7 +315,7 @@ async function resolveReleaseAsset(
     // Bug 原因：开发态曾直接信任 gitignore 的 dist-release；同版本源码变化后仍会部署旧包。
     // 现在只接受本轮 staging 写入 mock-cdn 且通过 descriptor SHA/size 校验的本地产物。
     const localReleaseDirs = remoteAssets.mockCdnDir
-      ? [join(remoteAssets.mockCdnDir, "releases", ANET_VERSION)]
+      ? [join(remoteAssets.mockCdnDir, "releases", ANET_ONE_VERSION)]
       : [];
     for (const releaseDir of localReleaseDirs) {
       const local = await resolveLocalDescriptor(releaseDir, target);
@@ -257,7 +323,7 @@ async function resolveReleaseAsset(
       return {
         localArchivePath: local.archivePath,
         target,
-        version: ANET_VERSION,
+        version: ANET_ONE_VERSION,
         sha256: local.archive.sha256,
         sizeBytes: local.archive.sizeBytes,
         urls: local.archive.urls,
@@ -269,13 +335,14 @@ async function resolveReleaseAsset(
     remoteAssets,
     cacheRoot,
     remoteAssetNetwork,
+    options.signal,
   );
   const archive = findArchive(resolvedDescriptor.descriptor, target);
   const urls = resolveArchiveUrls(resolvedDescriptor.releaseBases, archive);
   if (installMode === "remote-download" || options.metadataOnly) {
     return {
       target,
-      version: ANET_VERSION,
+      version: ANET_ONE_VERSION,
       sha256: archive.sha256,
       sizeBytes: archive.sizeBytes,
       urls,
@@ -284,9 +351,9 @@ async function resolveReleaseAsset(
   if (!cacheRoot)
     throw new Error(`Source Server release cache is unavailable: ${archive.fileName}`);
   return {
-    localArchivePath: await downloadArchive(archive, urls, cacheRoot, remoteAssetNetwork),
+    localArchivePath: await downloadArchive(archive, urls, cacheRoot, remoteAssetNetwork, options),
     target,
-    version: ANET_VERSION,
+    version: ANET_ONE_VERSION,
     sha256: archive.sha256,
     sizeBytes: archive.sizeBytes,
     urls,

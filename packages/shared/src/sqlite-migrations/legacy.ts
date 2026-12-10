@@ -57,18 +57,16 @@ function isMigrationApplied(db: DatabaseSync, migration: SqliteSchemaMigration):
 }
 
 // 已发布的 SQL 必须冻结；identity 值属于合并计划，schema 迁移只接管结构与账本。
-// 例外:表名随产品改名。本产品的数据根是 ~/.anet-one,与上游的数据根不同,
-// 不存在从旧根继承下来的库,因此改 SQL 不会让已有库的 checksum 失配。
 // 分支合并时曾与软删除迁移共用 0023；发布前统一为 0024，保持 SQL/checksum 不变。
 export const SESSION_DATABASE_IDENTITY_MIGRATION: SqliteSchemaMigration = {
   id: "0024_session_database_identity",
   appVersion: "0.16.9",
   sql: `
-    CREATE TABLE IF NOT EXISTS anet_database_identity (
+    CREATE TABLE IF NOT EXISTS anet_one_database_identity (
       scope TEXT PRIMARY KEY,
       identity TEXT NOT NULL
     );
-    SELECT scope, identity FROM anet_database_identity WHERE 0;
+    SELECT scope, identity FROM anet_one_database_identity WHERE 0;
   `,
 };
 

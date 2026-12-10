@@ -10,13 +10,13 @@ import { ChatPromptActionMenu } from "@/prompt-editor/ChatPromptActionMenu.js";
 import type { LexicalChatInputHandle } from "@/LexicalChatInput.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { StoreContext } from "@/store/StoreProvider.js";
-import { createANetStore } from "@/store/index.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { createANetOneStore } from "@/store/index.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import type { IBroadcastService, IServiceAccessor } from "@anet/services";
+import type { IBroadcastService, IServiceAccessor } from "@anet-one/services";
 import "@/styles.css";
 const params = new URLSearchParams(location.search);
-const store = createANetStore({
+const store = createANetOneStore({
   send: async () => {},
   onMessage: () => ({ dispose() {} }),
 } as unknown as IBroadcastService);
@@ -30,7 +30,7 @@ const services = {
       return response.json();
     },
   },
-  anetAgentService: { onAgentRuntimeRestarted: () => ({ dispose() {} }) },
+  anetOneAgentService: { onAgentRuntimeRestarted: () => ({ dispose() {} }) },
   clientConfigService: {
     getSnapshot: async () => {
       const response = await fetch("/order");
@@ -82,7 +82,7 @@ function Fixture() {
             workspacePath="/fixture"
             workspaceIdentity="ssh:fixture"
             sessionId={sessionId}
-            provider="anet"
+            provider="anetone"
             container={container}
           />
         </LexicalComposer>
@@ -102,11 +102,11 @@ function Fixture() {
 createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
     <StoreContext.Provider value={store}>
-      <ANetIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+      <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
         <TooltipProvider>
           <Fixture />
         </TooltipProvider>
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </StoreContext.Provider>
   </ServiceProvider>,
 );

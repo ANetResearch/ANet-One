@@ -1,4 +1,4 @@
-import type { SessionRealtimePort } from "@anet/services";
+import type { SessionRealtimePort } from "@anet-one/services";
 import {
   type TaskRealtimeHostDeliveryKind,
   createUuid,
@@ -10,7 +10,7 @@ import {
   HostMessageTypes,
   HostResponseTypes,
   hostIncomingMessageSchema,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 interface ParentPortLike {
   postMessage(message: unknown): void;

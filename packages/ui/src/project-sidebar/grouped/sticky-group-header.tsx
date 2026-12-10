@@ -1,7 +1,7 @@
 import { SidebarNativeTooltip, ControlHintTooltip } from "@/ControlHintTooltip.js";
 import type {
-  ANetGroupedTaskViewNode,
-  ANetTaskGroupColor,
+  ANetOneGroupedTaskViewNode,
+  ANetOneTaskGroupColor,
 } from "@/project-sidebar/grouped/types.js";
 
 import { ChevronDownIcon, ChevronRightIcon, MessageCirclePlus } from "lucide-react";
@@ -25,8 +25,8 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { CRON_DEFAULT_GROUP_ID, OFF_PEAK_DEFAULT_GROUP_ID } from "@anet/shared";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { CRON_DEFAULT_GROUP_ID } from "@anet-one/shared";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { getTaskGroupDisplayTitle } from "@/project-sidebar/grouped/group-title.js";
 import {
   TASK_GROUP_COLORS,
@@ -34,7 +34,7 @@ import {
   TaskGroupColorMark,
 } from "@/project-sidebar/grouped/shared.js";
 
-type StickyGroupNode = Extract<ANetGroupedTaskViewNode, { type: "group" }>;
+type StickyGroupNode = Extract<ANetOneGroupedTaskViewNode, { type: "group" }>;
 
 export function StickyGroupHeader({
   node,
@@ -50,23 +50,21 @@ export function StickyGroupHeader({
   tooltipsDisabled?: boolean;
   onCreateTask: () => void;
   onToggleCollapsed: (groupId: string) => void;
-  onUpdateGroupColor: (groupId: string, color: ANetTaskGroupColor) => void;
+  onUpdateGroupColor: (groupId: string, color: ANetOneTaskGroupColor) => void;
   onUngroupGroup: (groupId: string) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const taskCount = node.tasks.length;
-  // 系统分组（cron / 闲时）标题按语言环境本地化展示，与 GroupItem 保持一致。
+  // 系统分组（cron）标题按语言环境本地化展示，与 GroupItem 保持一致。
   const displayTitle = getTaskGroupDisplayTitle(node.group, {
     cron: intl.formatMessage({ id: "taskGroup.cronGroupName" }),
-    offPeak: intl.formatMessage({ id: "offPeak.sidebar.groupTitle" }),
   });
   // sticky header 的右键菜单要和 GroupItem 一样裁剪系统分组的“解散”项，
-  // 否则 cron/闲时组滚动吸顶时可被误解散。系统分组一律不提供解散入口。
-  const isSystemGroup =
-    node.group.id === CRON_DEFAULT_GROUP_ID || node.group.id === OFF_PEAK_DEFAULT_GROUP_ID;
+  // 否则 cron 组滚动吸顶时可被误解散。系统分组一律不提供解散入口。
+  const isSystemGroup = node.group.id === CRON_DEFAULT_GROUP_ID;
   const handleToggle = () => onToggleCollapsed(node.group.id);
   const handleGroupColorChange = (color: string) => {
-    onUpdateGroupColor(node.group.id, color as ANetTaskGroupColor);
+    onUpdateGroupColor(node.group.id, color as ANetOneTaskGroupColor);
   };
   const newTaskButton = (
     <Button

@@ -1,7 +1,8 @@
 import { spawn } from "node:child_process";
 import { once } from "node:events";
 import { createServer, type ServerResponse } from "node:http";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
+import { existsSync } from "node:fs";
+import { cp, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join, resolve } from "node:path";
 import {
@@ -25,7 +26,7 @@ export async function createToolSearchCliFixture(
 ) {
   const responses = await loadToolSearchResponses(caseName);
   const repoRoot = resolve(process.cwd(), "../..");
-  const root = await mkdtemp(join(tmpdir(), "anet-toolsearch-process-"));
+  const root = await mkdtemp(join(tmpdir(), "anet-one-toolsearch-process-"));
   const workspace = join(root, "workspace");
   const configPath = join(root, ".anet-one", "cli", "config.json");
   const personalPath = join(root, "provider.json");
@@ -83,6 +84,31 @@ export async function createToolSearchCliFixture(
       modelId: "test-toolsearch",
     });
   }
+  // 修复原因：fixture 的 HOME/storage 是全新目录，CLI 首次启动要同步播种约 1100 个官方插件文件，Windows 上 30s+，
+  // 而 wdio 的 Mocha 单 case 上限固定 120s（用例内 this.timeout 不生效），TUI/多轮 CLI 用例会被其截断。
+  // 复用 wdio onPrepare 已预热的官方插件缓存模板（与桌面 E2E 的 HOME 预热同源），CLI 的 seed marker 命中后不再重写。
+  const pluginCacheTemplate = join(
+    resolve(
+      process.cwd(),
+      ".e2e-cache",
+      process.env.ANET_ONE_E2E_RUN_ID ?? "",
+      "official-plugin-cache-home",
+    ),
+    ".anet-one",
+    "cli",
+    "plugins",
+    "cache",
+    "anet-one-plugins-official",
+  );
+  if (process.env.ANET_ONE_E2E_RUN_ID && existsSync(pluginCacheTemplate)) {
+    await cp(
+      pluginCacheTemplate,
+      join(root, "storage", "cli", "plugins", "cache", "anet-one-plugins-official"),
+      {
+        recursive: true,
+      },
+    );
+  }
   await select("anthropic-messages");
   const env = {
     PATH: process.env.PATH,
@@ -94,16 +120,16 @@ export async function createToolSearchCliFixture(
     USERPROFILE: root,
     TMPDIR: process.env.TMPDIR,
     NODE_ENV: "test",
-    ...(options.modelIo ? { ANET_RUNTIME_ENV: "development" } : {}),
-    ANET_DATA_BASE_DIR: root,
-    ANET_PERSONAL_PROVIDER_CONFIG_FILE: personalPath,
-    ANET_BUILTIN_PROVIDER_CONFIG_FILE: join(repoRoot, "config/provider/anet-builtin.json"),
+    ...(options.modelIo ? { ANET_ONE_RUNTIME_ENV: "development" } : {}),
+    ANET_ONE_DATA_BASE_DIR: root,
+    ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE: personalPath,
+    ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE: join(repoRoot, "config/provider/anet-one-builtin.json"),
   };
   return {
     root,
     workspace,
     env,
-    cliPath: join(repoRoot, "apps/anet-cli/packages/cli/dist/anet.cjs"),
+    cliPath: join(repoRoot, "apps/anet-one-cli/packages/cli/dist/anet-one.cjs"),
     requests,
     select,
     reply,
@@ -119,7 +145,7 @@ export async function createToolSearchCliFixture(
       const child = spawn(
         process.execPath,
         [
-          join(repoRoot, "apps/anet-cli/packages/cli/dist/anet.cjs"),
+          join(repoRoot, "apps/anet-one-cli/packages/cli/dist/anet-one.cjs"),
           ...args,
           "--no-browser",
           "--output-format",

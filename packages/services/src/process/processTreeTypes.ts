@@ -1,4 +1,4 @@
-import type { TraceId } from "@anet/shared";
+import type { TraceId } from "@anet-one/shared";
 
 export interface ProcessTreeTerminatorLogger {
   debug?: (traceId: TraceId | undefined, ...args: unknown[]) => void;

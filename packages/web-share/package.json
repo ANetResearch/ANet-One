@@ -1,5 +1,5 @@
 {
-  "name": "@anet/web-share",
+  "name": "@anet-one/web-share",
   "private": true,
   "type": "module",
   "scripts": {
@@ -8,8 +8,8 @@
     "lint": "oxlint"
   },
   "dependencies": {
-    "@anet/share-ui": "workspace:*",
-    "@anet/shared": "workspace:*",
+    "@anet-one/share-ui": "workspace:*",
+    "@anet-one/shared": "workspace:*",
     "lucide-react": "^1.17.0",
     "react": "19.2.7",
     "react-dom": "19.2.7"

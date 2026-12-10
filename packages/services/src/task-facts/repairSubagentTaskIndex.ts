@@ -1,5 +1,5 @@
-import { isAuxiliarySessionKind } from "@anet/shared";
-import { resolveWorkspaceKey } from "@anet/shared";
+import { isAuxiliarySessionKind } from "@anet-one/shared";
+import { resolveWorkspaceKey } from "@anet-one/shared";
 import type { SubagentIndexRepair } from "#src/task-facts/contract.js";
 
 const IDENTITY_QUERY_BATCH_SIZE = 64;

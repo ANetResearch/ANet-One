@@ -1,1 +1,1 @@
-export { scopeConversationShareServiceForAttachment } from "@anet/services/node";
+export { scopeConversationShareServiceForAttachment } from "@anet-one/services/node";

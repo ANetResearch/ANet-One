@@ -6,8 +6,8 @@ import {
   useState,
   useSyncExternalStore,
 } from "react";
-import { Copy, Loader2, Maximize2, SlidersHorizontal, X } from "lucide-react";
-import type { GenUiReference } from "@anet/shared/gen-ui";
+import { Copy, LoaderCircle, Maximize2, SlidersHorizontal, X } from "lucide-react";
+import type { GenUiReference } from "@anet-one/shared/gen-ui";
 import { Button } from "@/components/ui/button.js";
 import {
   Dialog,
@@ -19,7 +19,7 @@ import {
   DialogPortal,
 } from "@/components/ui/dialog.js";
 import { Textarea } from "@/components/ui/textarea.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useGenUi } from "@/hooks/useGenUi.js";
 import { EMPTY_GEN_UI_SNAPSHOT, type GenUiCardTarget, type GenUiPage } from "../contract.js";
 import { TweakPanel } from "./TweakPanel.js";
@@ -70,7 +70,7 @@ export function GenUiCard({
   target: GenUiCardTarget;
   reference: GenUiReference;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const label = (id: string) => intl.formatMessage({ id: `genUi.${id}` });
   const [expanded, setExpanded] = useState(false),
     [tweaks, setTweaks] = useState(false),
@@ -195,7 +195,7 @@ export function GenUiCard({
         {(snapshot.phase !== "ready" || !page) && (
           <div className="space-y-2 py-3 text-ui-base text-foreground-subtle" role="status">
             <p className="flex items-center gap-2">
-              {loading && <Loader2 className="size-4 animate-spin" aria-hidden="true" />}
+              {loading && <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />}
               {status}
             </p>
             {(snapshot.error || acquisitionError) && (

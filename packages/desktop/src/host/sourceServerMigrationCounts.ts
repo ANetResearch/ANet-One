@@ -1,7 +1,7 @@
 import {
   sourceServerManagementSnapshotSchema,
   type SourceServerManagementSnapshot,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { ManagedSourceServerConnection } from "./sourceServerConnectionManager.js";
 import type { SourceServerDirectorySnapshot } from "./sourceServerDirectory.js";
 

@@ -1,4 +1,4 @@
-import type { CommandAck, CommandEnvelope } from "@anet/shared/anet-protocol-v4";
+import type { CommandAck, CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
 
 interface DelayPlan {
@@ -15,9 +15,9 @@ export async function sendWithConversationDelayE2E(
   const host =
     typeof window === "undefined"
       ? undefined
-      : (window as Window & { __anetTransportDelayE2E?: DelayPlan });
+      : (window as Window & { __anetOneTransportDelayE2E?: DelayPlan });
   const plan =
-    shouldExposeE2EStoreBridge() && envelope.ttft ? host?.__anetTransportDelayE2E : undefined;
+    shouldExposeE2EStoreBridge() && envelope.ttft ? host?.__anetOneTransportDelayE2E : undefined;
   if (!plan || plan.consumed) return send();
   plan.consumed = true;
   const delay = (ms: number) =>

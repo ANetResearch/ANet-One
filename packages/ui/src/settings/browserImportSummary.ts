@@ -1,9 +1,9 @@
-import type { ChromeBrowserDataImportResult } from "@anet/shared";
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { ChromeBrowserDataImportResult } from "@anet-one/shared";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export function formatImportSummary(
   result: ChromeBrowserDataImportResult,
-  formatMessage: ReturnType<typeof useANetIntl>["intl"]["formatMessage"],
+  formatMessage: ReturnType<typeof useANetOneIntl>["intl"]["formatMessage"],
 ): string {
   if (!result.success) {
     const errorMessageId =

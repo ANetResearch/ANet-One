@@ -1,14 +1,16 @@
 import {
   BOT_TASK_BROADCAST_CHANNEL,
-  type ANetTaskRuntimeStatus,
+  type ANetOneTaskRuntimeStatus,
   type BotTaskBroadcastPayload,
-} from "@anet/shared";
-import type { BroadcastMessage } from "@anet/services";
+} from "@anet-one/shared";
+import type { BroadcastMessage } from "@anet-one/services";
 import { buildTaskWorkspaceKey } from "@/lib/taskQueryCache.js";
 import type { WindowTabState } from "@/store/tabStore.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
-function isBotTaskBroadcastPayload(payload: unknown): payload is BotTaskBroadcastPayload {
+function isBotTaskBroadcastPayload(
+  payload: unknown,
+): payload is BotTaskBroadcastPayload {
   if (typeof payload !== "object" || payload === null) {
     return false;
   }
@@ -30,7 +32,8 @@ function isBotTaskBroadcastPayload(payload: unknown): payload is BotTaskBroadcas
     typeof value.workspacePath === "string" &&
     typeof value.taskId === "string" &&
     typeof value.updatedAt === "number" &&
-    (value.workspaceIdentity === undefined || typeof value.workspaceIdentity === "string") &&
+    (value.workspaceIdentity === undefined ||
+      typeof value.workspaceIdentity === "string") &&
     typeof value.event === "string" &&
     validEvents.has(value.event) &&
     (value.task === undefined ||
@@ -72,14 +75,15 @@ export function resolveBotTaskBroadcastRefresh(
   const hasOpenWorkspace = tabs.some(
     (tab) =>
       isWorkspaceTab(tab) &&
-      buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity) === targetWorkspaceKey,
+      buildTaskWorkspaceKey(tab.workspacePath, tab.workspaceIdentity) ===
+        targetWorkspaceKey,
   );
   return hasOpenWorkspace ? message.payload : null;
 }
 
 export function resolveBotTaskBroadcastRuntimeStatus(
   event: BotTaskBroadcastPayload["event"],
-): ANetTaskRuntimeStatus {
+): ANetOneTaskRuntimeStatus {
   switch (event) {
     case "created":
       return "creating";

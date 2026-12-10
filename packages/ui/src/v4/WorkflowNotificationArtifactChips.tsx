@@ -1,5 +1,5 @@
-import { TID_CHAT_WORKFLOW_ARTIFACT_CHIP } from "@anet/shared";
-import type { WorkflowNotificationMeta } from "@anet/shared/anet-protocol-v4";
+import { TID_CHAT_WORKFLOW_ARTIFACT_CHIP } from "@anet-one/shared";
+import type { WorkflowNotificationMeta } from "@anet-one/shared/anet-one-protocol-v4";
 import { WorkflowArtifactStrip } from "@/components/workflow-timeline/WorkflowArtifactStrip.js";
 
 /**

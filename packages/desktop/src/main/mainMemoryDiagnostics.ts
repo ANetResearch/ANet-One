@@ -1,4 +1,4 @@
-import { createMemoryDiagnosticsRegistry, type MemoryDiagnosticsRegistry } from "@anet/shared";
+import { createMemoryDiagnosticsRegistry, type MemoryDiagnosticsRegistry } from "@anet-one/shared";
 
 /**
  * main 进程内存诊断计数器注册表。

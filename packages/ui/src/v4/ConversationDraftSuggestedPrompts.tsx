@@ -18,7 +18,7 @@ import { ClientSceneLucideIcon } from "@/components/ClientSceneLucideIcon.js";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { Popover, PopoverAnchor, PopoverContent } from "@/components/ui/popover.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   resolveDraftSuggestedPromptText,
   type DraftSuggestedPromptItem,
@@ -183,7 +183,7 @@ export function ConversationDraftSuggestedPrompts({
   refreshDisabled = false,
   pluginActionPopover,
 }: ConversationDraftSuggestedPromptsProps) {
-  const { locale, intl } = useANetIntl();
+  const { locale, intl } = useANetOneIntl();
   const [confirmClose, setConfirmClose] = useState(false);
 
   if (items.length === 0) return null;
@@ -258,19 +258,16 @@ export function ConversationDraftSuggestedPrompts({
                     className="flex w-full items-center gap-3 rounded-xl p-3 text-left text-ui-base text-foreground hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:opacity-50"
                   >
                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface p-px">
-                      {/* 图标基址未配置时 iconUrl 为空,渲染 <img> 会显示破图占位,这里直接留空。 */}
                       {item.iconUrl ? (
                         <img
                           src={item.iconUrl}
                           alt=""
                           draggable={false}
-                          className={cn(
-                            "shrink-0 rounded-sm object-contain",
-                            // GitHub 素材自带白色方形底，再缩小一圈以露出与其他图标一致的外层留白。
-                            item.iconUrl.includes("/github/icon.png") ? "size-4.5" : "size-full",
-                          )}
+                          className="size-full shrink-0 rounded-sm object-contain"
                         />
-                      ) : null}
+                      ) : (
+                        <DraftSuggestedPromptIcon name={item.iconName} />
+                      )}
                     </span>
                     <span className="min-w-0 flex-1 break-words">
                       {resolveDraftSuggestedPromptText(item.label, locale)}
@@ -321,10 +318,10 @@ export function ConversationDraftSuggestedPrompts({
                   title={label}
                   disabled={!onSelect || disabled}
                   onClick={onSelect ? () => onSelect(item) : undefined}
-                  className="anet-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3 text-left text-ui-caption font-normal leading-4.5 text-foreground"
+                  className="anet-one-draft-prompt-waterfall h-8 min-w-0 justify-start gap-1.5 overflow-hidden rounded-lg px-3 text-left text-ui-caption font-normal leading-4.5 text-foreground"
                   style={
                     {
-                      "--anet-draft-prompt-waterfall-delay": `${index * 65}ms`,
+                      "--anet-one-draft-prompt-waterfall-delay": `${index * 65}ms`,
                     } as CSSProperties
                   }
                 >

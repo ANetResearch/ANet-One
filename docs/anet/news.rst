@@ -1,0 +1,67 @@
+=============
+Release notes
+=============
+
+4.2.0 (2026-12-10)
+==================
+
+The ANet One tree is derived again, from upstream release 4.2.0, by script.
+
+* The ``upstream`` branch holds upstream release 4.2.0 unchanged (tag
+  ``upstream/v4.2.0``). The snapshot derived from upstream release 3.18.0 is
+  kept as the tag ``legacy/3.18.0``.
+* ``scripts/anet-rebrand.mjs`` renames the tree: package scope ``@anet-one/``,
+  command ``anet-one``, data directory ``.anet-one``, environment variables
+  ``ANET_ONE_*``, URL scheme ``anet-one``.
+* ``scripts/anet-checks.mjs`` adds the naming checks, run in CI against a
+  recorded baseline.
+* ``scripts/anet-sync.mjs`` builds the tree for an upstream release.
+* The first patch adds the derivation statement to ``NOTICE.md``; the second
+  adjusts a test and two pinned hashes that the rename changes.
+* The application id is ``chat.anet.one`` (``chat.anet.one.preview`` for
+  the preview build); helper bundle ids, the server's service units and the MCP
+  ``_meta`` namespace use the same prefix. Release files are named
+  ``ANet-One-<version>-<platform>-<arch>``. Development builds use
+  ``chat.anet.one.development`` on macOS and Windows.
+* The browser extension has an ANet One key pair and therefore its own
+  extension id, and its bridge uses ports 47851 to 47854, so ANet One and the
+  upstream product can be installed and run side by side.
+* Package metadata names Agent Network as maintainer
+  (``dev@anet.chat``) and the GitHub repository as homepage; the About window
+  states "Copyright (c) <year> Agent Network".
+* Brand: the application icons, the favicon, the browser extension icons and
+  the installer window are drawn from the ANet speech-bubble mark and the
+  Agent Network badge (``scripts/anet-brand-assets.mjs``); the interface
+  defaults to English. The interface follows the brand's monochrome palette
+  on a black canvas, with neutral status colours, Inter as its typeface and
+  the brand's radius and motion values.
+* Online services: a product module holds the addresses of every online
+  service; all are empty by default, and an empty address turns the feature
+  off. Model requests are no longer rerouted to the vendor's gateway and no
+  longer carry device, system, language or time zone information.
+* No vendor services: telemetry, rewards, voice input, the vendor-hosted
+  plugins, usage quotas, the highspeed card, the off-peak plan, feedback,
+  sign-in, coding plans and account providers are removed (patches 0015 to
+  0047, listed in :doc:`fork/patches`). ANet One starts
+  without an account and opens the model settings while no provider is
+  usable. Provider configuration files move to schema version 2.
+* Model providers: a gravitex preset (API key only) and an optional ANet model
+  service that appears when ``ANET_ONE_MODEL_SERVICE_URL`` is set.
+* The names of the upstream product, its vendor and its model family are
+  removed from comments, copy, documentation, tests and model request headers
+  (patch 0048). Two internal identifiers that need a stored-data migration
+  remain: the runtime identifier ``glm`` and the theme ids ``zai-light`` and
+  ``zai-dark``.
+* macOS: the Apple silicon build is signed with a Developer ID certificate,
+  notarised and stapled on a build Mac (:doc:`fork/release`). There is no
+  Intel build.
+* The README is written in English and Chinese, and the developer guide is in
+  ``docs/development.md``.
+* ``patches/anet/remove.txt`` lists the upstream files that the fork does not
+  carry: upstream's internal engineering documents (``docs/`` except
+  ``docs/testing/`` and the conversation case catalog, and
+  ``apps/anet-one-cli/docs/``), 2,700 files.
+* Verified on Linux against upstream release 4.2.0 on the same host: the
+  renamed lockfile installs unchanged; ``pnpm typecheck`` passes; the
+  engineering tests (1 176), the adapter tests (583) and the bootstrap tests
+  (237) give the same result as upstream, test by test.

@@ -15,18 +15,21 @@ export function resolveDesktopProductionCleanPaths(cwd) {
   return [
     resolve(cwd, "out/main"),
     resolve(cwd, "out/host"),
+    resolve(cwd, "out/preinstalled-tools"),
     resolve(cwd, "out/preload"),
     resolve(cwd, "out/renderer"),
     resolve(cwd, "out/plugin-sandbox"),
+    resolve(cwd, "out/extension-host"),
     resolve(cwd, "out/.main-build-ready"),
     resolve(cwd, "out/.host-build-ready"),
     resolve(cwd, "out/.preload-build-ready"),
+    resolve(cwd, "out/.extension-host-build-ready"),
   ];
 }
 
 export async function cleanDesktopProductionOutput({ cwd }) {
-  if (process.env.ANET_E2E_KEEP_BUILD_CACHE === "1") {
-    console.log("[build] ANET_E2E_KEEP_BUILD_CACHE=1, skipping clean");
+  if (process.env.ANET_ONE_E2E_KEEP_BUILD_CACHE === "1") {
+    console.log("[build] ANET_ONE_E2E_KEEP_BUILD_CACHE=1, skipping clean");
     return;
   }
   // 生产构建之前如果已有开发态/旧生产态 out，tsup 不会主动删除过期 chunk。

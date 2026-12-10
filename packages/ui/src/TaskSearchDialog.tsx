@@ -1,6 +1,6 @@
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
 import { ChevronDown, Search } from "lucide-react";
-import type { ANetTaskMeta } from "@anet/shared";
+import type { ANetOneTaskMeta } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import {
   Command,
@@ -13,7 +13,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { formatCommandShortcutLabel, matchesPrimaryShortcut } from "@/lib/keyboardShortcuts.js";
 import { formatTaskRelativeTime } from "@/lib/taskListItemPresentation.js";
@@ -32,7 +32,7 @@ import type { WorkspaceTabState } from "@/store/tabStore.js";
 const TASK_SEARCH_RESULT_LIMIT = 9;
 const TASK_SEARCH_GROUP_COLLAPSED_SNIPPET_LIMIT = 3;
 
-type TaskSearchResultItem = ANetTaskMeta & {
+type TaskSearchResultItem = ANetOneTaskMeta & {
   searchSnippet?: string;
   searchSnippets?: string[];
 };
@@ -46,7 +46,7 @@ type TaskSearchResultRow = {
   showTaskHeader: boolean;
 };
 
-function getTaskTitle(task: ANetTaskMeta, untitledLabel: string): string {
+function getTaskTitle(task: ANetOneTaskMeta, untitledLabel: string): string {
   return task.title.trim() || untitledLabel;
 }
 
@@ -98,13 +98,16 @@ export function TaskSearchDialog({
   ) => void;
   openRequestId?: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
   const [expandedTaskKeys, setExpandedTaskKeys] = useState<Set<string>>(() => new Set());
   const shortcutLabel = formatCommandShortcutLabel("G");
   const trimmedQuery = query.trim();
-  const searchWorkspaceTabs = useMemo(() => (open ? workspaceTabs : []), [open, workspaceTabs]);
+  const searchWorkspaceTabs = useMemo(
+    () => (open ? workspaceTabs : []),
+    [open, workspaceTabs],
+  );
   const taskList = useGlobalTaskList({
     kind: "active",
     // 修复原因：搜索弹窗组件常驻在 App 里，但未打开时不需要 recent/search 结果。
@@ -153,7 +156,9 @@ export function TaskSearchDialog({
 
     for (const task of taskByKey.values()) {
       const taskKey = getTaskResultKey(task);
-      const snippets = hasQuery ? getUniqueTaskSearchSnippets(task) : [];
+      const snippets = hasQuery
+        ? getUniqueTaskSearchSnippets(task)
+        : [];
       if (snippets.length === 0) {
         rows.push({
           key: taskKey,
@@ -359,11 +364,7 @@ export function TaskSearchDialog({
                     ) : null}
                     <CommandItem
                       value={`${title} ${workspaceLabel} ${searchSnippet ?? ""}`}
-                      className={
-                        isExpandRow
-                          ? "min-h-7 items-center px-2.5 text-ui-base"
-                          : quickPickItemClassName
-                      }
+                      className={isExpandRow ? "min-h-7 items-center px-2.5 text-ui-base" : quickPickItemClassName}
                       onSelect={() => selectTask(result)}
                     >
                       {isExpandRow ? (
@@ -378,7 +379,11 @@ export function TaskSearchDialog({
                         </span>
                       ) : (
                         <>
-                          <span className={"flex min-w-0 flex-1 flex-col justify-center py-0.5"}>
+                          <span
+                            className={
+                              "flex min-w-0 flex-1 flex-col justify-center py-0.5"
+                            }
+                          >
                             {searchSnippet ? (
                               <span className="min-w-0 truncate text-ui-base font-normal leading-4 text-foreground-subtle">
                                 <HighlightedMatchText text={searchSnippet} query={query} />

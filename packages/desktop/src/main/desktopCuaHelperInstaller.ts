@@ -1,16 +1,13 @@
 import { join } from "node:path";
 import { app } from "electron";
-import { HELPER_APP_NAME } from "@anet/anet-cua/broker/helperConstants";
+import { HELPER_APP_NAME } from "@anet-one/anet-one-cua/broker/helperConstants";
 import {
-  canonicalizeCuaHelperInstallerOptions,
   createCuaHelperInstaller,
   type CuaHelperInstaller,
   type CuaHelperInstallerOptions,
-} from "@anet/services/node";
+} from "@anet-one/services/node";
 
 type InstallerFactory = (options: CuaHelperInstallerOptions) => CuaHelperInstaller;
-
-export { normalizeCuaHelperArch, normalizeCuaHelperArchs } from "@anet/services/node";
 
 export interface DesktopCuaHelperInstallerOptions extends Pick<
   CuaHelperInstallerOptions,
@@ -45,13 +42,11 @@ export function createDesktopCuaHelperInstaller(
   // A signed app with a bundled Helper must be deterministic even when its
   // LaunchServices environment was polluted by an earlier dev session.
   if (bundledAppPath) {
-    delete env.ANET_CUA_HELPER_ALLOW_UNSIGNED_LOCAL;
+    delete env.ANET_ONE_CUA_HELPER_ALLOW_UNSIGNED_LOCAL;
   }
-  return createInstaller(
-    canonicalizeCuaHelperInstallerOptions({
-      env,
-      logger: options.logger,
-      bundledAppPath,
-    }),
-  );
+  return createInstaller({
+    env,
+    logger: options.logger,
+    bundledAppPath,
+  });
 }

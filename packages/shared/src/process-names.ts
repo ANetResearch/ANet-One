@@ -1,6 +1,4 @@
-import { ANET_PRODUCT_NAME } from "./anetProduct.js";
-
-const ANET_PROCESS_PREFIX = "anet";
+const ANET_ONE_PROCESS_PREFIX = "anet-one";
 const MAX_PROCESS_NAME_SEGMENT_LENGTH = 24;
 
 function sanitizeProcessNameSegment(value: string | null | undefined): string | null {
@@ -20,11 +18,11 @@ function sanitizeProcessNameSegment(value: string | null | undefined): string | 
   return normalized.slice(0, MAX_PROCESS_NAME_SEGMENT_LENGTH);
 }
 
-function joinANetProcessName(...segments: Array<string | null | undefined>): string {
+function joinANetOneProcessName(...segments: Array<string | null | undefined>): string {
   const sanitizedSegments = segments
     .map((segment) => sanitizeProcessNameSegment(segment))
     .filter((segment): segment is string => Boolean(segment));
-  return [ANET_PROCESS_PREFIX, ...sanitizedSegments].join("-");
+  return [ANET_ONE_PROCESS_PREFIX, ...sanitizedSegments].join("-");
 }
 
 function pickWorkspaceTag(workspacePath: string | null | undefined): string | undefined {
@@ -37,44 +35,44 @@ function pickWorkspaceTag(workspacePath: string | null | undefined): string | un
   return parts.at(-1) ?? trimmedPath;
 }
 
-export function formatANetMainProcessName(): string {
-  return joinANetProcessName("main");
+export function formatANetOneMainProcessName(): string {
+  return joinANetOneProcessName("main");
 }
 
-export function formatANetGpuProcessName(): string {
-  return joinANetProcessName("gpu");
+export function formatANetOneGpuProcessName(): string {
+  return joinANetOneProcessName("gpu");
 }
 
-export function formatANetHostProcessName(label?: string): string {
-  return joinANetProcessName("host", label);
+export function formatANetOneHostProcessName(label?: string): string {
+  return joinANetOneProcessName("host", label);
 }
 
-export function formatANetRendererProcessName(windowTitle?: string): string {
+export function formatANetOneRendererProcessName(windowTitle?: string): string {
   const normalizedTitle = windowTitle?.trim();
-  if (!normalizedTitle || normalizedTitle === ANET_PRODUCT_NAME) {
-    return joinANetProcessName("renderer", "main");
+  if (!normalizedTitle || normalizedTitle === "ANet One") {
+    return joinANetOneProcessName("renderer", "main");
   }
 
   if (normalizedTitle === "Resource Manager") {
-    return joinANetProcessName("renderer", "resource-manager");
+    return joinANetOneProcessName("renderer", "resource-manager");
   }
 
-  const remoteWindowPrefix = `${ANET_PRODUCT_NAME} - `;
+  const remoteWindowPrefix = "ANet One - ";
   if (normalizedTitle.startsWith(remoteWindowPrefix)) {
-    return joinANetProcessName(
+    return joinANetOneProcessName(
       "renderer",
       "remote",
       normalizedTitle.slice(remoteWindowPrefix.length),
     );
   }
 
-  return joinANetProcessName("renderer", normalizedTitle);
+  return joinANetOneProcessName("renderer", normalizedTitle);
 }
 
-export function formatANetAgentProcessName(provider: string, workspacePath?: string): string {
-  return joinANetProcessName("agent", provider, pickWorkspaceTag(workspacePath));
+export function formatANetOneAgentProcessName(provider: string, workspacePath?: string): string {
+  return joinANetOneProcessName("agent", provider, pickWorkspaceTag(workspacePath));
 }
 
-export function formatANetUtilityProcessName(name?: string, type = "utility"): string {
-  return joinANetProcessName(type, name);
+export function formatANetOneUtilityProcessName(name?: string, type = "utility"): string {
+  return joinANetOneProcessName(type, name);
 }

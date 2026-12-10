@@ -1,5 +1,10 @@
-import { Event, type CancellationToken, type IChannelServer, type IServerChannel } from "@anet/rpc";
-import { ServiceChannels } from "@anet/shared";
+import {
+  Event,
+  type CancellationToken,
+  type IChannelServer,
+  type IServerChannel,
+} from "@anet-one/rpc";
+import { ServiceChannels } from "@anet-one/shared";
 import {
   conversationTopicFrameSchema,
   encodeTopicWireFrames,
@@ -14,7 +19,7 @@ import {
   type TopicWireFrameCandidate,
   workspaceConfigTopic,
   workspaceConfigTopicFrameSchema,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import { createServiceLogger } from "../logger/serviceLogger.js";
 
 const log = createServiceLogger("source-server-workspace-identity");

@@ -14,7 +14,8 @@ import {
   DropdownMenuSubTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import { FileApplicationIcon } from "@/file-menu/FileApplicationIcon.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { getEditorDisplayName } from "@/lib/openWithEditors.js";
 
 interface ApplicationItem {
   id: string;
@@ -47,7 +48,7 @@ export function FileApplicationSubmenu<T extends ApplicationItem>({
   onSelect: (application: T) => void;
   label?: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const sorted = useMemo(
     () =>
       [...applications].sort(
@@ -98,8 +99,11 @@ export function FileApplicationSubmenu<T extends ApplicationItem>({
                   applicationId={application.id}
                   iconDataUrl={application.iconDataUrl}
                 />
-                <span className="min-w-0 flex-1 truncate" title={application.name}>
-                  {application.name}
+                <span
+                  className="min-w-0 flex-1 truncate"
+                  title={getEditorDisplayName(application, intl)}
+                >
+                  {getEditorDisplayName(application, intl)}
                 </span>
                 {application.isDefault && (
                   <span className="shrink-0 text-ui-sm text-foreground-subtlest">

@@ -1,16 +1,16 @@
 import { useEffect, useMemo } from "react";
 import { create } from "zustand";
 import type {
-  ANetAvailablePluginSummary,
-  ANetInstalledPluginSummary,
-  ANetPluginDiagnostic,
-  ANetPluginInfo,
-  ANetPluginMarketplaceSummary,
-  ANetPluginScope,
-  ANetPluginsDescribeResult,
-} from "@anet/shared";
-import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet/shared";
-import type { IPluginManagementService } from "@anet/services";
+  ANetOneAvailablePluginSummary,
+  ANetOneInstalledPluginSummary,
+  ANetOnePluginDiagnostic,
+  ANetOnePluginInfo,
+  ANetOnePluginMarketplaceSummary,
+  ANetOnePluginScope,
+  ANetOnePluginsDescribeResult,
+} from "@anet-one/shared";
+import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
+import type { IPluginManagementService } from "@anet-one/services";
 import { logger } from "@/logger.js";
 import {
   beginPluginOperation,
@@ -25,27 +25,27 @@ import { setPluginEnabledOptimistically } from "@/store/pluginManagementStoreEna
 // 市场详情按需拉取的组件清单缓存：按 pluginId 记 loading/data/error，避免重复请求与切换闪烁。
 export interface PluginDescribeEntry {
   status: "loading" | "loaded" | "error";
-  data?: ANetPluginsDescribeResult;
+  data?: ANetOnePluginsDescribeResult;
   error?: string;
 }
 
-// 设置页「插件管理」的数据源: 经 IPluginManagementService 薄服务由 anet-cli 提供 (list + enable/disable)。
-// UI 不再直触 IANetAgentService，plugins/* 旧协议词的消费收拢到服务实现一处。
+// 设置页「插件管理」的数据源: 经 IPluginManagementService 薄服务由 anet-one-cli 提供 (list + enable/disable)。
+// UI 不再直触 IANetOneAgentService，plugins/* 旧协议词的消费收拢到服务实现一处。
 // 与已 retired 的 marketplace pluginStore 无关, 故单独建一个精简 store。
 export interface PluginManagementState {
   workspacePath: string | null;
   workspaceIdentity: string | null;
   /** Source 缓存权威：同一 home 路径下不同 Source 的投影不能互相复用。 */
   authorityKey: string | null;
-  configScope: ANetPluginScope | null;
-  plugins: ANetPluginInfo[];
-  marketplaces: ANetPluginMarketplaceSummary[];
+  configScope: ANetOnePluginScope | null;
+  plugins: ANetOnePluginInfo[];
+  marketplaces: ANetOnePluginMarketplaceSummary[];
   /** 最近一次 overview 是否成功；false 表示来源存在性未知，不能推导孤立状态。 */
   marketplaceAvailabilityKnown: boolean;
-  availablePlugins: ANetAvailablePluginSummary[];
-  installedPlugins: ANetInstalledPluginSummary[];
-  restorableBuiltins: ANetAvailablePluginSummary[];
-  diagnostics: ANetPluginDiagnostic[];
+  availablePlugins: ANetOneAvailablePluginSummary[];
+  installedPlugins: ANetOneInstalledPluginSummary[];
+  restorableBuiltins: ANetOneAvailablePluginSummary[];
+  diagnostics: ANetOnePluginDiagnostic[];
   loading: boolean;
   error: string | null;
   /**
@@ -63,7 +63,7 @@ export interface PluginManagementState {
     workspacePath: string;
     workspaceIdentity?: string;
     authorityKey?: string;
-    configScope?: ANetPluginScope;
+    configScope?: ANetOnePluginScope;
     pluginService: IPluginManagementService;
   }) => Promise<void>;
   refresh: (
@@ -83,7 +83,7 @@ export interface PluginManagementState {
     pluginName: string,
     marketplace: string,
     pluginService: IPluginManagementService,
-    scope?: ANetPluginScope,
+    scope?: ANetOnePluginScope,
   ) => Promise<boolean>;
   uninstallPlugin: (
     pluginId: string,
@@ -96,21 +96,29 @@ export interface PluginManagementState {
     pluginId: string,
     options: Record<string, string | number | boolean>,
     pluginService: IPluginManagementService,
-    scope?: ANetPluginScope,
+    scope?: ANetOnePluginScope,
     clearOptionKeys?: string[],
   ) => Promise<boolean>;
   resetPluginConfig: (
     pluginId: string,
     pluginService: IPluginManagementService,
-    scope?: ANetPluginScope,
+    scope?: ANetOnePluginScope,
   ) => Promise<boolean>;
   validateSource: (source: string, pluginService: IPluginManagementService) => Promise<void>;
   setEnabled: (
     pluginId: string,
     enabled: boolean,
     pluginService: IPluginManagementService,
-    scope?: ANetPluginScope,
+    scope?: ANetOnePluginScope,
   ) => Promise<boolean>;
+  /**
+   * 信任项目 `plugins.dirs` 声明的目录插件（docs/plugins/workspace-plugin-dir-trust.md）。
+   * 写入目标 Host 的用户域记录后重新拉取列表；声明在审核后又变了时返回 declaration_changed。
+   */
+  trustWorkspacePlugin: (
+    pluginId: string,
+    pluginService: IPluginManagementService,
+  ) => Promise<"accepted" | "declaration_changed" | "failed">;
   // 按需拉取插件组件清单（名称+描述）；force 跳过缓存重试。
   describePlugin: (
     pluginId: string,
@@ -125,7 +133,7 @@ function toMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-function throwForErrorDiagnostic(diagnostics: ANetPluginDiagnostic[]): void {
+function throwForErrorDiagnostic(diagnostics: ANetOnePluginDiagnostic[]): void {
   const blockingDiagnostic = diagnostics.find((diagnostic) => diagnostic.severity === "error");
   if (blockingDiagnostic) {
     throw new Error(blockingDiagnostic.message);
@@ -430,6 +438,58 @@ export const createPluginManagementStore = (initialService?: IPluginManagementSe
 
     async setEnabled(pluginId, enabled, pluginService, scope = "user") {
       return setPluginEnabledOptimistically(set, get, pluginId, enabled, pluginService, scope);
+    },
+
+    async trustWorkspacePlugin(pluginId, pluginService) {
+      const { workspacePath, workspaceIdentity, authorityKey, configScope } = get();
+      const trust = get().plugins.find((plugin) => plugin.id === pluginId)?.workspaceTrust;
+      if (!workspacePath || !trust) return "failed";
+      set({ togglingPluginId: pluginId, error: null, lastFailedPluginId: null });
+      try {
+        const result = await pluginService.setWorkspacePluginTrust({
+          workspacePath,
+          ...(workspaceIdentity ? { workspaceIdentity } : {}),
+          pluginRoot: trust.pluginRoot,
+          declarationDigest: trust.declarationDigest,
+          trusted: true,
+        });
+        logger.info("[plugins] workspace plugin trust", {
+          pluginId,
+          accepted: result.accepted,
+          reasonCode: result.reasonCode,
+        });
+        // 无论成败都重新拉取：声明变了时要展示新的待信任摘要，成功时展示已信任状态。
+        await loadInto(set, get, {
+          workspacePath,
+          workspaceIdentity,
+          authorityKey,
+          configScope,
+          pluginService,
+          fresh: true,
+        });
+        if (!result.accepted) {
+          return result.reasonCode === "workspace_plugin_declaration_changed"
+            ? "declaration_changed"
+            : "failed";
+        }
+        notifyPluginManagementChange({
+          owner: get,
+          workspacePath,
+          workspaceIdentity,
+          authorityKey,
+          scope: "workspace",
+        });
+        return "accepted";
+      } catch (error) {
+        logger.error("[plugins] workspace plugin trust failed", {
+          pluginId,
+          error: error instanceof Error ? error.message : String(error),
+        });
+        set({ lastFailedPluginId: pluginId });
+        return "failed";
+      } finally {
+        if (get().togglingPluginId === pluginId) set({ togglingPluginId: null });
+      }
     },
 
     async describePlugin(pluginId, pluginName, marketplace, pluginService, force = false) {

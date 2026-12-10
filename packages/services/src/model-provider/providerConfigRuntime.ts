@@ -4,17 +4,17 @@ import {
   PERSONAL_PROVIDER_CONFIG_FILE_NAME,
   type PersonalProviderConfigRecoveryEvent,
   type NodeProviderConfigRuntimeOptions,
-} from "@anet/provider-node";
+} from "@anet-one/provider-node";
 import type { ModelProviderConfig } from "./legacyModelProviderSerialized.js";
 import { getAppConfigDir } from "../paths.js";
 import { importLegacyPersonalProviderConfig } from "./legacyPersonalProviderConfigImporter.js";
 
 export interface ProviderConfigRuntimeOptions {
-  readonly anetBuiltinFilePath: string;
-  readonly anetBuiltinActiveFilePath?: string;
-  readonly anetBuiltinRemote?: NodeProviderConfigRuntimeOptions["anetBuiltinRemote"];
-  readonly anetBuiltinEnvironment?: NodeProviderConfigRuntimeOptions["anetBuiltinEnvironment"];
-  readonly onANetBuiltinRefreshError?: (error: unknown) => void;
+  readonly anetOneBuiltinFilePath: string;
+  readonly anetOneBuiltinActiveFilePath?: string;
+  readonly anetOneBuiltinRemote?: NodeProviderConfigRuntimeOptions["anetOneBuiltinRemote"];
+  readonly anetOneBuiltinEnvironment?: NodeProviderConfigRuntimeOptions["anetOneBuiltinEnvironment"];
+  readonly onANetOneBuiltinRefreshError?: (error: unknown) => void;
   readonly onPersonalConfigRecovery?: (event: PersonalProviderConfigRecoveryEvent) => void;
   readonly onPersonalConfigPollingError?: (error: unknown) => void;
   readonly personalFilePath?: string;
@@ -25,7 +25,7 @@ export interface ProviderConfigRuntimeOptions {
 
 /**
  * Services 装配层：提供 App 配置目录和已发布旧配置的一次性迁移入口。
- * 配置迁移保留 ANet 用户的供应商数据，文件运行时由 @anet/provider-node 唯一实现。
+ * 配置迁移保留 ANet One 用户的供应商数据，文件运行时由 @anet-one/provider-node 唯一实现。
  */
 export class ProviderConfigRuntime {
   readonly configService: NodeProviderConfigRuntime["configService"];
@@ -33,11 +33,11 @@ export class ProviderConfigRuntime {
 
   constructor(options: ProviderConfigRuntimeOptions) {
     const runtimeOptions: NodeProviderConfigRuntimeOptions = {
-      anetBuiltinFilePath: options.anetBuiltinFilePath,
-      anetBuiltinActiveFilePath: options.anetBuiltinActiveFilePath,
-      anetBuiltinRemote: options.anetBuiltinRemote,
-      anetBuiltinEnvironment: options.anetBuiltinEnvironment,
-      onANetBuiltinRefreshError: options.onANetBuiltinRefreshError,
+      anetOneBuiltinFilePath: options.anetOneBuiltinFilePath,
+      anetOneBuiltinActiveFilePath: options.anetOneBuiltinActiveFilePath,
+      anetOneBuiltinRemote: options.anetOneBuiltinRemote,
+      anetOneBuiltinEnvironment: options.anetOneBuiltinEnvironment,
+      onANetOneBuiltinRefreshError: options.onANetOneBuiltinRefreshError,
       onPersonalConfigRecovery: options.onPersonalConfigRecovery,
       onPersonalConfigPollingError: options.onPersonalConfigPollingError,
       personalFilePath:
@@ -65,16 +65,12 @@ export class ProviderConfigRuntime {
     return this.#runtime.personalRepository;
   }
 
-  resolveANetBuiltinActiveFilePath(): Promise<string> {
-    return this.#runtime.resolveANetBuiltinActiveFilePath();
+  resolveANetOneBuiltinActiveFilePath(): Promise<string> {
+    return this.#runtime.resolveANetOneBuiltinActiveFilePath();
   }
 
-  refreshANetBuiltin(options?: { readonly force?: boolean }) {
-    return this.#runtime.refreshANetBuiltin(options);
-  }
-
-  onDidCheckANetBuiltin(listener: () => Promise<void>): () => void {
-    return this.#runtime.onDidCheckANetBuiltin(listener);
+  refreshANetOneBuiltin(options?: { readonly force?: boolean }) {
+    return this.#runtime.refreshANetOneBuiltin(options);
   }
 
   dispose(): void {

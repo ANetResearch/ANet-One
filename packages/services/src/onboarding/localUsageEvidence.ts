@@ -15,7 +15,7 @@ import { DatabaseSync } from "node:sqlite";
  * 1. tasks-index 投影（含 tombstone，清空过任务列表的存量用户不失去资格）；
  * 2. agent 会话库——只查**可确定性镜像**的定位结果（评审三轮 CR-01：不复制 CLI
  *    解析规则，无法确定按"未知"跳过）：
- *    - env ANET_SESSION_DB_PATH / ANET_SESSION_DB（双别名并存时按 env 键序取
+ *    - env ANET_ONE_SESSION_DB_PATH / ANET_ONE_SESSION_DB（双别名并存时按 env 键序取
  *      后者，与 CLI env adapter 的赋值顺序一致）；
  *    - ~/.anet-one/cli/config.json 的 storage.sessionDbPath（CLI createConfig 默认
  *      位置在 home，不随 App dataBaseDir 迁移）；
@@ -56,7 +56,7 @@ function resolveMirroredSessionDbPath(path: string, home: string): string | null
 function pickEnvSessionDbPath(env: NodeJS.ProcessEnv): string | undefined {
   let picked: string | undefined;
   for (const [key, value] of Object.entries(env)) {
-    if ((key === "ANET_SESSION_DB_PATH" || key === "ANET_SESSION_DB") && value !== undefined) {
+    if ((key === "ANET_ONE_SESSION_DB_PATH" || key === "ANET_ONE_SESSION_DB") && value !== undefined) {
       picked = value;
     }
   }
@@ -90,7 +90,7 @@ export async function resolveAgentSessionDbPath(
   if (fromEnv) return resolveMirroredSessionDbPath(fromEnv, home);
 
   // CLI createConfig 的默认 user config 位置在 home（~/.anet-one/cli/config.json），
-  // 与 App dataBaseDir 无关（评审三轮 CR-01 第 1 条，anet-protocol-entrypoint 实证）。
+  // 与 App dataBaseDir 无关（评审三轮 CR-01 第 1 条，anet-one-protocol-entrypoint 实证）。
   const userConfigPath = options.userConfigPath ?? join(home, ".anet-one", "cli", "config.json");
   let raw: string;
   try {

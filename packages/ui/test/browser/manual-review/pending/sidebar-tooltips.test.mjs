@@ -27,7 +27,7 @@ before(async () => {
           if (id.endsWith("/store/TabStoreProvider.tsx"))
             return "export const useTabStoreApi=()=>window.__renderFixture.tabStore; export const useTabStore=s=>s(window.__renderFixture.tabStore.getState()); export const useOptionalTabStore=useTabStore;";
           if (id.endsWith("/store/StoreProvider.tsx"))
-            return "const state={setTheme:()=>{},interfaceMode:'coding'}; export const useANetStore=s=>s(state); export const useANetStoreWithDefault=(_s,value)=>value;";
+            return "const state={setTheme:()=>{},interfaceMode:'coding'}; export const useANetOneStore=s=>s(state); export const useANetOneStoreWithDefault=(_s,value)=>value;";
           if (id.endsWith("/hooks/usePlatform.tsx"))
             return "export const useOptionalPlatform=()=>null; export const usePlatform=()=>({}); export const useSelectDirectory=()=>async()=>null;";
           if (id.endsWith("/hooks/useConfirmDialog.ts"))
@@ -36,8 +36,6 @@ before(async () => {
             return "export const useWebRemoteControlStatus=()=>({mobileConnected:false});";
           if (id.endsWith("/v4/useWorkspaceSessionsIndexItems.ts"))
             return "const result={items:[]}; export const useWorkspaceSessionsIndexItems=()=>result;";
-          if (id.endsWith("/settings/CodingPlanUpgradeDialogProvider.tsx"))
-            return "export const useCodingPlanUpgradeDialog=()=>({openCodingPlanUpgrade:()=>{}}); export const useOptionalCodingPlanUpgradeDialog=()=>null;";
           if (id.endsWith("/WorkspaceSidebarFooter.tsx"))
             return "export const WorkspaceSidebarFooter=()=>null;";
           if (id.endsWith("/shortcuts/useShortcutBindings.ts"))

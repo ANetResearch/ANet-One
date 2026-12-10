@@ -1,15 +1,15 @@
 // @vitest-environment jsdom
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { TID_WORKSPACE_ITEM } from "@anet/shared";
+import { TID_WORKSPACE_ITEM } from "@anet-one/shared";
 import {
   TID_COMPOSER_WORKSPACE_TRIGGER,
   TID_V4_SESSION_PANE,
   TID_WORKSPACE_PATH,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { probeWorkspaceAppState } from "./e2e/helpers/desktop-app.js";
 
-const PROJECT_PATH = "/Users/dev/Code/anet-one/.e2e-home/ANetProject";
+const PROJECT_PATH = "/Users/dev/Code/z-code/.e2e-home/ANetOneProject";
 
 function probe(expectedPath = PROJECT_PATH) {
   return probeWorkspaceAppState({
@@ -57,7 +57,7 @@ describe("desktop e2e workspace readiness probe", () => {
   it("is ready when the active workspace and a v4 session pane both exist", () => {
     appendTestId(testId(TID_WORKSPACE_ITEM, PROJECT_PATH));
     appendTestId(`${TID_V4_SESSION_PANE}-pane-1`);
-    vi.stubGlobal("__anetTabStoreE2E", {
+    vi.stubGlobal("__anetOneTabStoreE2E", {
       getState: () => ({ activeWorkspacePath: PROJECT_PATH }),
     });
 
@@ -65,11 +65,11 @@ describe("desktop e2e workspace readiness probe", () => {
   });
 
   it("matches a Windows active workspace path", () => {
-    const windowsPath = String.raw`C:\gitlab-runner\builds\project\packages\desktop\.e2e-home\ANetProject`;
+    const windowsPath = String.raw`C:\gitlab-runner\builds\project\packages\desktop\.e2e-home\ANetOneProject`;
     appendTestId(testId(TID_WORKSPACE_ITEM, windowsPath));
     appendTestId(`${TID_V4_SESSION_PANE}-pane-1`);
 
-    vi.stubGlobal("__anetTabStoreE2E", { getState: () => ({ activeWorkspacePath: windowsPath }) });
+    vi.stubGlobal("__anetOneTabStoreE2E", { getState: () => ({ activeWorkspacePath: windowsPath }) });
     expect(probe(windowsPath)).toBe("ready");
   });
 

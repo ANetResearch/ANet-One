@@ -1,12 +1,12 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IBroadcastService, IServiceAccessor } from "@anet/services";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import type { IBroadcastService, IServiceAccessor } from "@anet-one/services";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { usePluginStoreOrder } from "@/hooks/usePluginStoreOrder.js";
 import { StoreContext } from "@/store/StoreProvider.js";
-import { createANetStore } from "@/store/index.js";
+import { createANetOneStore } from "@/store/index.js";
 import { PluginStoreListView, type PluginStoreSegment } from "@/settings/PluginStoreListView.js";
 import { buildStoreItems, type StorePluginItem } from "@/settings/pluginStoreListing.js";
 import "@/styles.css";
@@ -20,10 +20,10 @@ const broadcast: IBroadcastService = {
   releaseClaim: async () => {},
   tryClaim: async () => false,
 };
-const store = createANetStore(broadcast);
+const store = createANetOneStore(broadcast);
 store.getState().setInterfaceMode("coding");
 store.getState().setTheme(params.get("theme") === "light" ? "light" : "dark");
-const official = "anet-plugins-official";
+const official = "anet-one-plugins-official";
 function item(name: string, category: string, marketplace = official): StorePluginItem {
   return {
     id: `${name}@${marketplace}`,
@@ -53,7 +53,6 @@ const defaultItems =
             "pdf",
             "presentations",
             "spreadsheets",
-            "image-search",
             "repairable",
           ].map((name) => ({
             id: `${name}@${official}`,
@@ -196,11 +195,11 @@ function Fixture() {
 createRoot(document.getElementById("root")!).render(
   <ServiceProvider services={services}>
     <StoreContext.Provider value={store}>
-      <ANetIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+      <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
         <TooltipProvider>
           <Fixture />
         </TooltipProvider>
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </StoreContext.Provider>
   </ServiceProvider>,
 );

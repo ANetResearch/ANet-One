@@ -1,23 +1,23 @@
-import { SocketProtocol, ChannelClient, ChannelServer, type IServerChannel } from "@anet/rpc";
-import type { IServiceAccessor } from "@anet/services";
-import { RemoteServiceAccess } from "@anet/client";
+import { SocketProtocol, ChannelClient, ChannelServer, type IServerChannel } from "@anet-one/rpc";
+import type { IServiceAccessor } from "@anet-one/services";
+import { RemoteServiceAccess } from "@anet-one/client";
 import {
   SERVICE_AUTHORITY_MODE_ENV,
   TOPIC_RESOURCE_RELAY_CHANNEL,
-  ANET_APP_VERSION_ENV,
-  ANET_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
-  ANET_DYNAMIC_WORKFLOW_MODE_ENV,
+  ANET_ONE_APP_VERSION_ENV,
+  ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+  ANET_ONE_DYNAMIC_WORKFLOW_MODE_ENV,
   formatLogPrefix,
-  ANET_REMOTE_HTTP_PROXY_ENV_KEY,
-  ANET_REMOTE_NO_PROXY_ENV_KEY,
-  ANET_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
-} from "@anet/shared";
+  ANET_ONE_REMOTE_HTTP_PROXY_ENV_KEY,
+  ANET_ONE_REMOTE_NO_PROXY_ENV_KEY,
+  ANET_ONE_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
+} from "@anet-one/shared";
 import type { IRemoteBackend } from "./backend.js";
 import { wrapStdioStream } from "./stdio-socket.js";
 import { performHandshake } from "./handshake.js";
 import { deployServer } from "./deploy.js";
 import type { DeployOptions } from "./deploy.js";
-import { assertSupportedRemoteEnvironment } from "@anet/server/remote/remotePlatformSupport.js";
+import { assertSupportedRemoteEnvironment } from "@anet-one/server/remote/remotePlatformSupport.js";
 import { quotePosixShellArg } from "./posixShell.js";
 import { formatWslProxyForLog } from "./wslProxy.js";
 
@@ -57,16 +57,16 @@ export interface RemoteConnection {
 }
 
 const REMOTE_RUNTIME_ENV_KEYS = [
-  "ANET_ENV",
-  "ANET_BASE_URL",
-  "ANET_ENDPOINT_ORIGIN",
-  "ANET_TEST_BASE_URL",
-  "ANET_PRODUCTION_BASE_URL",
+  "ANET_ONE_ENV",
+  "ANET_ONE_BASE_URL",
+  "ANET_ONE_ENDPOINT_ORIGIN",
+  "ANET_ONE_TEST_BASE_URL",
+  "ANET_ONE_PRODUCTION_BASE_URL",
   // Desktop Main 已完成的单功能灰度结果；远端 server 只消费，不重新分桶。
-  ANET_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+  ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
   // 同上：本地覆盖由 Desktop Main 按构建档位写定（buildHostProcessEnv），
   // 透传后 SSH/WSL/Docker 远端 Host 与本地 Host 得到同一档位。
-  ANET_DYNAMIC_WORKFLOW_MODE_ENV,
+  ANET_ONE_DYNAMIC_WORKFLOW_MODE_ENV,
 ] as const;
 
 export type RemoteRuntimeEnvKey = (typeof REMOTE_RUNTIME_ENV_KEYS)[number];
@@ -99,7 +99,7 @@ function throwIfRemoteConnectAborted(signal: AbortSignal | undefined): void {
 }
 
 /**
- * Connect to a remote anet server via an IRemoteBackend.
+ * Connect to a remote anet-one server via an IRemoteBackend.
  *
  * Steps:
  * 1. detect() → { platform, arch }
@@ -198,7 +198,7 @@ async function connectRemoteUnchecked(
 
   // Forward stderr for debugging
   stream.stderr.on("data", (chunk: Buffer) => {
-    // 远端 anet-server 的服务日志走 stderr，直接写 host stderr 时可能被结构化日志中继吞掉。
+    // 远端 anet-one-server 的服务日志走 stderr，直接写 host stderr 时可能被结构化日志中继吞掉。
     // 这里转成 host 的 console 日志，让 remote sqlite 初始化/锁冲突日志能稳定出现在连接日志面板和启动终端。
     console.log(`[remote] ${chunk.toString().trimEnd()}`);
   });
@@ -370,7 +370,7 @@ function buildRemoteServerCommand(
 ): string {
   const envParts = [
     `${SERVICE_AUTHORITY_MODE_ENV}="desktop-attached-remote"`,
-    'ANET_SERVER_RUNTIME_ROOT="$HOME/.anet-one/server"',
+    'ANET_ONE_SERVER_RUNTIME_ROOT="$HOME/.anet-one/server"',
   ];
   for (const [key, value] of Object.entries(
     pickRemoteRuntimeEnv(options?.remoteRuntimeEnv ?? {}),
@@ -381,20 +381,20 @@ function buildRemoteServerCommand(
   if (appVersion) {
     // 远端 server 是通过 SSH/WSL/Docker 单独启动的，不会继承桌面 host env。
     // 这里显式把 app 版本作为远端进程 env 注入，远端 agent 才能在模型请求 header 中带上版本。
-    envParts.push(`${ANET_APP_VERSION_ENV}=${quotePosixShellArg(appVersion)}`);
+    envParts.push(`${ANET_ONE_APP_VERSION_ENV}=${quotePosixShellArg(appVersion)}`);
   }
   if (remoteRuntimeNetwork?.authoritative) {
-    envParts.push(`${ANET_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY}='1'`);
+    envParts.push(`${ANET_ONE_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY}='1'`);
     if (remoteRuntimeNetwork.httpProxy !== undefined) {
       envParts.push(
-        `${ANET_REMOTE_HTTP_PROXY_ENV_KEY}=${quotePosixShellArg(remoteRuntimeNetwork.httpProxy)}`,
+        `${ANET_ONE_REMOTE_HTTP_PROXY_ENV_KEY}=${quotePosixShellArg(remoteRuntimeNetwork.httpProxy)}`,
       );
     }
     if (remoteRuntimeNetwork.noProxy !== undefined) {
       envParts.push(
-        `${ANET_REMOTE_NO_PROXY_ENV_KEY}=${quotePosixShellArg(remoteRuntimeNetwork.noProxy)}`,
+        `${ANET_ONE_REMOTE_NO_PROXY_ENV_KEY}=${quotePosixShellArg(remoteRuntimeNetwork.noProxy)}`,
       );
     }
   }
-  return `${envParts.join(" ")} ~/.anet-one/server/node ~/.anet-one/server/anet-server.cjs`;
+  return `${envParts.join(" ")} ~/.anet-one/server/node ~/.anet-one/server/anet-one-server.cjs --prepare-credentials`;
 }

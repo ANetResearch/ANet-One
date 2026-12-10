@@ -1,7 +1,7 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
 import { Collapsible as Primitive } from "radix-ui";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import {
@@ -14,7 +14,7 @@ import "@/styles.css";
 
 const query = new URLSearchParams(location.search);
 const theme = query.get("theme") === "light" ? "light" : "dark";
-document.documentElement.className = `${theme} theme-anet-${theme}`;
+document.documentElement.className = `${theme} theme-zai-${theme}`;
 
 function Fixture() {
   const [mounted, setMounted] = useState(false);
@@ -22,7 +22,7 @@ function Fixture() {
   const [special, setSpecial] = useState(false);
   const [running, setRunning] = useState(true);
   return (
-    <ANetIntlProvider initialLocale={query.get("mobile") === "true" ? "en-US" : "zh-CN"}>
+    <ANetOneIntlProvider initialLocale={query.get("mobile") === "true" ? "en-US" : "zh-CN"}>
       <TooltipProvider>
         <div className="h-dvh overflow-auto bg-background text-foreground text-ui-base">
           <nav className="sticky top-0 z-10 flex flex-wrap gap-2 bg-background">
@@ -102,7 +102,7 @@ function Fixture() {
           )}
         </div>
       </TooltipProvider>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

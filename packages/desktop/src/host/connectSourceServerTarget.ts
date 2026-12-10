@@ -1,4 +1,4 @@
-import type { RemoteTarget } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 import type { SourceServerDirectory } from "./sourceServerDirectory.js";
 import {
   type ConnectSourceServerOptions,

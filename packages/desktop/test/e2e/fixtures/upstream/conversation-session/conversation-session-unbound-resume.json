@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-unbound-resume",
-  "spec": "./test/e2e/conversation-session/conversation-session-unbound-resume.test.ts",
+  "spec": "./test/e2e/conversation-session/runtime/conversation-session-unbound-resume.test.ts",
   "fixtures": [
     {
       "id": "unbound-title",
@@ -21,7 +21,7 @@
         "headers": {
           "content-type": "application/json; charset=utf-8"
         },
-        "body": "{\"id\":\"unbound\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Unbound resume\\\"}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}"
+        "body": "{\"id\":\"unbound\",\"object\":\"chat.completion\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"message\":{\"role\":\"assistant\",\"content\":\"{\\\"title\\\":\\\"Unbound resume\\\"}\"},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}"
       }
     },
     {
@@ -43,7 +43,7 @@
         "headers": {
           "content-type": "text/event-stream"
         },
-        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-history-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-history-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
       }
     },
     {
@@ -65,7 +65,7 @@
         "headers": {
           "content-type": "text/event-stream"
         },
-        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-0-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-0-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
       }
     },
     {
@@ -87,7 +87,7 @@
         "headers": {
           "content-type": "text/event-stream"
         },
-        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-1-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-1-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
       }
     },
     {
@@ -109,7 +109,7 @@
         "headers": {
           "content-type": "text/event-stream"
         },
-        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-2-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-2-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
       }
     },
     {
@@ -131,7 +131,7 @@
         "headers": {
           "content-type": "text/event-stream"
         },
-        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-3-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
+        "body": "data: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{\"role\":\"assistant\",\"content\":\"unbound-continue-3-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"unbound\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-5.2\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}],\"usage\":{\"prompt_tokens\":100,\"completion_tokens\":10,\"total_tokens\":110}}\n\ndata: [DONE]\n\n"
       }
     }
   ]

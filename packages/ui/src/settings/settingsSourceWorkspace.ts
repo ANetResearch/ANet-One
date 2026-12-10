@@ -1,4 +1,4 @@
-import { isRemoteWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet/shared";
+import { isRemoteWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet-one/shared";
 import type { WorkspaceTabState } from "@/store/tabStore.js";
 
 export function workspaceBelongsToSettingsSource(

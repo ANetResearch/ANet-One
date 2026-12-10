@@ -1,8 +1,9 @@
 import type { TaskChatMessage as ChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { shouldExposeE2EStoreBridge } from "@/lib/e2eStoreBridge.js";
-import type { IBotsService, IANetAgentService, IANetTaskService } from "@anet/services";
+import type { IBotsService, IANetOneAgentService, IANetOneTaskService } from "@anet-one/services";
 import type { TaskListE2EActions } from "@/lib/taskListE2EActions.js";
 import { useEffect } from "react";
+import type { Locale } from "@anet-one/shared";
 
 // Vite 注入的 import.meta.env 类型声明
 declare global {
@@ -19,31 +20,31 @@ export interface TestActions extends TaskListE2EActions {
   /** 受控 E2E 输入走真实 Host Bot 服务与 CLI admission，不伪造队列投影。 */
   sendBotMessage: IBotsService["handleInboundMessage"];
   /** 受控材料夹具走真实任务服务、上传与 CLI 队列，不注入 UI row。 */
-  submitBotGroupInput: NonNullable<IANetTaskService["submitBotGroupInput"]>;
+  submitBotGroupInput: NonNullable<IANetOneTaskService["submitBotGroupInput"]>;
   /** 获取当前主题 */
   getTheme: () => string;
   /** 设置主题 */
-  setTheme: (theme: "light" | "dark" | "anet-light" | "anet-dark" | "system") => void;
+  setTheme: (theme: "light" | "dark" | "zai-light" | "zai-dark" | "system") => void;
   /** 获取当前语言，仅供跨语言展示 E2E */
-  getLocale: () => "zh-CN" | "en-US";
+  getLocale: () => Locale;
   /** 设置当前语言，仅供跨语言展示 E2E */
-  setLocale: (locale: "zh-CN" | "en-US") => void;
+  setLocale: (locale: Locale) => void;
   /** 注入聊天展示用的 mock 消息 */
   setChatMessages: (messages: ChatMessage[]) => void;
   /** 获取当前 mock 消息数量 */
   getChatMessageCount: () => number;
-  /** E2E 通过真实 anetAgentService 拉取插件 overview */
-  getPluginsOverview: IANetAgentService["getPluginsOverview"];
-  /** E2E 通过真实 anetAgentService 添加 marketplace */
-  addPluginMarketplace: IANetAgentService["addPluginMarketplace"];
-  /** E2E 通过真实 anetAgentService 刷新 marketplace */
-  updatePluginMarketplace: IANetAgentService["updatePluginMarketplace"];
-  /** E2E 通过真实 anetAgentService 安装 marketplace plugin */
-  installPlugin: IANetAgentService["installPlugin"];
-  /** E2E 通过真实 anetAgentService 触发插件 discover */
-  listPlugins: IANetAgentService["listPlugins"];
-  /** E2E 通过真实 anetAgentService 查询 Workspace/Session Plugin catalog */
-  getPluginReferenceCatalog: IANetAgentService["getPluginReferenceCatalog"];
+  /** E2E 通过真实 anetOneAgentService 拉取插件 overview */
+  getPluginsOverview: IANetOneAgentService["getPluginsOverview"];
+  /** E2E 通过真实 anetOneAgentService 添加 marketplace */
+  addPluginMarketplace: IANetOneAgentService["addPluginMarketplace"];
+  /** E2E 通过真实 anetOneAgentService 刷新 marketplace */
+  updatePluginMarketplace: IANetOneAgentService["updatePluginMarketplace"];
+  /** E2E 通过真实 anetOneAgentService 安装 marketplace plugin */
+  installPlugin: IANetOneAgentService["installPlugin"];
+  /** E2E 通过真实 anetOneAgentService 触发插件 discover */
+  listPlugins: IANetOneAgentService["listPlugins"];
+  /** E2E 通过真实 anetOneAgentService 查询 Workspace/Session Plugin catalog */
+  getPluginReferenceCatalog: IANetOneAgentService["getPluginReferenceCatalog"];
 }
 
 declare global {

@@ -1,15 +1,27 @@
-import { FolderOpen, Loader2 } from "lucide-react";
+import { FolderOpen, LoaderCircle } from "lucide-react";
 import { useCallback, useEffect, useState } from "react";
-import { isDataBaseDirForbiddenWindowsInstallDirError } from "@anet/shared";
+import {
+  DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE,
+  DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE,
+  getDataBaseDirMigrationErrorCode,
+  isDataBaseDirForbiddenWindowsInstallDirError,
+} from "@anet-one/shared";
 import {
   TID_SETTINGS_DATA_BASE_DIR_BROWSE,
   TID_SETTINGS_DATA_BASE_DIR_INPUT,
   TID_SETTINGS_DATA_BASE_DIR_SAVE,
   TID_SETTINGS_DATA_BASE_DIR_STATUS,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+
+const migrationErrorMessages = {
+  [DATA_BASE_DIR_MIGRATION_CORRUPT_ERROR_CODE]: "settings.dataBaseDirMigrationCorrupt",
+  [DATA_BASE_DIR_MIGRATION_SYMLINK_ERROR_CODE]: "settings.dataBaseDirMigrationSymlink",
+  [DATA_BASE_DIR_MIGRATION_UNVERIFIED_ERROR_CODE]: "settings.dataBaseDirMigrationUnverified",
+};
 
 export function DataBaseDirControl({
   dataBaseDir,
@@ -22,7 +34,7 @@ export function DataBaseDirControl({
   onDataBaseDirChange: (dir: string) => Promise<void>;
   onSelectDataBaseDir: () => Promise<string | null>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const effectiveDir = dataBaseDir || defaultHomeDir;
   const [localDataBaseDir, setLocalDataBaseDir] = useState(effectiveDir);
   const [isPickingDataBaseDir, setIsPickingDataBaseDir] = useState(false);
@@ -30,10 +42,9 @@ export function DataBaseDirControl({
   const [errorMessageId, setErrorMessageId] = useState("settings.dataBaseDirCopyFailed");
 
   useEffect(() => {
-    if (saveState !== "saved") {
-      setLocalDataBaseDir(effectiveDir);
-    }
-  }, [effectiveDir, saveState]);
+    // 保存失败后重选会把状态切回 idle；不能在这个状态变化时把刚选好的草稿覆盖成生效路径。
+    setLocalDataBaseDir(effectiveDir);
+  }, [effectiveDir]);
 
   const isDirty = localDataBaseDir.trim() !== effectiveDir;
   const isSaving = saveState === "saving";
@@ -50,13 +61,11 @@ export function DataBaseDirControl({
       // 这里改成只接受系统目录弹窗返回的真实文件夹路径，先更新草稿值，再由“保存”统一触发迁移，
       // 避免把“浏览目录”和“执行数据迁移”这两个风险不同的动作混在一起。
       setLocalDataBaseDir(selectedDir);
-      if (saveState !== "idle") {
-        setSaveState("idle");
-      }
+      setSaveState("idle");
     } finally {
       setIsPickingDataBaseDir(false);
     }
-  }, [onSelectDataBaseDir, saveState]);
+  }, [onSelectDataBaseDir]);
 
   const handleSave = useCallback(async () => {
     const trimmed = localDataBaseDir.trim();
@@ -66,10 +75,13 @@ export function DataBaseDirControl({
       await onDataBaseDirChange(newValue);
       setSaveState("saved");
     } catch (error) {
+      const code = getDataBaseDirMigrationErrorCode(error);
       setErrorMessageId(
-        isDataBaseDirForbiddenWindowsInstallDirError(error)
-          ? "settings.dataBaseDirForbiddenInstallDir"
-          : "settings.dataBaseDirCopyFailed",
+        code
+          ? migrationErrorMessages[code]
+          : isDataBaseDirForbiddenWindowsInstallDirError(error)
+            ? "settings.dataBaseDirForbiddenInstallDir"
+            : "settings.dataBaseDirCopyFailed",
       );
       setSaveState("error");
     }
@@ -108,7 +120,7 @@ export function DataBaseDirControl({
           onClick={() => void handleSave()}
         >
           {isSaving ? (
-            <Loader2 className="size-4 animate-spin" />
+            <LoaderCircle className="size-4 animate-spin" />
           ) : (
             intl.formatMessage({ id: "settings.dataBaseDirSave" })
           )}
@@ -126,7 +138,7 @@ export function DataBaseDirControl({
         <p
           data-testid={TID_SETTINGS_DATA_BASE_DIR_STATUS}
           data-state="saved"
-          className="text-ui-base text-amber-600 dark:text-amber-400"
+          className="text-ui-base text-foreground-subtle"
         >
           {intl.formatMessage({ id: "settings.dataBaseDirRestartRequired" })}
         </p>

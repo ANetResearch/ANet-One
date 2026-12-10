@@ -6,12 +6,12 @@ import {
   ChannelServer,
   ChannelClient,
   type ISocket,
-} from "@anet/rpc";
+} from "@anet-one/rpc";
 import {
-  IANetAgentService,
-  createANetAgentConnectionScope,
+  IANetOneAgentService,
+  createANetOneAgentConnectionScope,
   type ServiceCollection,
-} from "@anet/services";
+} from "@anet-one/services";
 
 /**
  * Wrap process.stdin/stdout as an ISocket for RPC communication.
@@ -69,9 +69,9 @@ export function createStdioServer(
   const channelServer = new ChannelServer(protocol, "stdio");
   const reverseClient = onReverseClientReady ? new ChannelClient(protocol) : undefined;
   if (reverseClient) onReverseClientReady?.(reverseClient);
-  const agentService = services.getOptional(IANetAgentService);
+  const agentService = services.getOptional(IANetOneAgentService);
   const connectionScope = agentService
-    ? createANetAgentConnectionScope(agentService, {
+    ? createANetOneAgentConnectionScope(agentService, {
         connectionId: `server-stdio-${randomUUID()}`,
         clientMode: "desktop-continuous",
         role: "trusted-host-relay",
@@ -80,7 +80,7 @@ export function createStdioServer(
   services.exposeOnChannelServer(
     channelServer,
     connectionScope
-      ? new Map([[IANetAgentService.channelName, connectionScope.service]])
+      ? new Map([[IANetOneAgentService.channelName, connectionScope.service]])
       : new Map(),
   );
   let stopPromise: Promise<void> | undefined;

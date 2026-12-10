@@ -1,16 +1,16 @@
 import { StoreContext } from "@/store/StoreProvider.js";
-import { createANetStore } from "@/store/index.js";
-import type { IBroadcastService } from "@anet/services";
+import { createANetOneStore } from "@/store/index.js";
+import type { IBroadcastService } from "@anet-one/services";
 import { PluginStoreDetailView } from "@/settings/PluginStoreDetailView.js";
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
 import { PluginStoreListView } from "@/settings/PluginStoreListView.js";
 import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
 import "@/styles.css";
 
-const store = createANetStore({
+const store = createANetOneStore({
   send: async () => {},
   onMessage: () => ({ dispose() {} }),
   acquireClaim: async () => ({ status: "unavailable" }),
@@ -20,7 +20,7 @@ const store = createANetStore({
 } as IBroadcastService);
 const params = new URLSearchParams(location.search);
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const items: StorePluginItem[] = Array.from({ length: 12 }, (_, index) => {
   const name = `plugin-${String(index).padStart(2, "0")}`;
   return {
@@ -83,7 +83,7 @@ function Fixture() {
   };
   return (
     <StoreContext.Provider value={store}>
-      <ANetIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
+      <ANetOneIntlProvider initialLocale={params.get("locale") === "zh-CN" ? "zh-CN" : "en-US"}>
         <TooltipProvider>
           <main className="@container/plugin-store min-h-screen bg-background p-4 text-foreground">
             {detailOpen ? (
@@ -140,7 +140,7 @@ function Fixture() {
             <output data-testid="ui-opened">{uiOpened}</output>
           </main>
         </TooltipProvider>
-      </ANetIntlProvider>
+      </ANetOneIntlProvider>
     </StoreContext.Provider>
   );
 }

@@ -13,10 +13,10 @@ it.each([
       specs: [spec],
       legacyAuthToken: "fake-auth-token",
       restoredOAuthCredentials: {
-        "oauth:active_provider": "family-b",
-        "oauth:family-b:access_token": "fake-access-token",
-        "oauth:family-b:user_info": "{}",
-        anetjwttoken: "fake-anet-jwt",
+        "oauth:active_provider": "example",
+        "oauth:example:access_token": "fake-access-token",
+        "oauth:example:user_info": "{}",
+        anetonejwttoken: "fake-anet-one-jwt",
       },
     }),
   ).toEqual({});

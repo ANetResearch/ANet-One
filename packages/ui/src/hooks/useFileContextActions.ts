@@ -1,10 +1,11 @@
 import { useCallback } from "react";
-import type { OpenInEditorRemoteTarget } from "@anet/shared";
+import type { OpenInEditorRemoteTarget } from "@anet-one/shared";
 import { toast } from "@/components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { getContainingDirectoryPath } from "@/lib/path.js";
 import { logger } from "@/logger.js";
+import { getSystemFileLocatorEditorId } from "@/workspace-file-tree/helpers.js";
 
 interface FileContextActionOptions {
   canOpenLocalFileManager?: boolean;
@@ -33,7 +34,7 @@ function resolveFileManagerOpenPath(target: FileContextActionTarget): string {
 
 export function useFileContextActions(options: FileContextActionOptions = {}) {
   const platform = usePlatform();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const canOpenLocalFileManager = Boolean(options.canOpenLocalFileManager);
   const isRemoteWorkspace = Boolean(options.isRemoteWorkspace);
   const remoteTarget = options.remoteTarget;
@@ -108,11 +109,42 @@ export function useFileContextActions(options: FileContextActionOptions = {}) {
     [canRevealInFileManager, openFailedMessage, platform, remoteTarget, workspaceIdentity],
   );
 
+  // 打开下拉的定位项要“直达文件”：macOS Finder / Windows 资源管理器打开所在目录并选中该文件。
+  // 复用 openInEditor 的 finder / explorer 分支（本机走 shell.showItemInFolder，WSL 走 UNC + /select），
+  // 不新增 IPC；没有系统定位能力的平台或定位失败时，回退到只打开所在目录。
+  const revealFileInFileManager = useCallback(
+    async (target: FileContextActionTarget) => {
+      if (!canRevealInFileManager(target)) {
+        return;
+      }
+      const locatorId = remoteTarget?.kind === "wsl" ? "explorer" : getSystemFileLocatorEditorId();
+      if (!locatorId || target.kind === "directory") {
+        await revealInFileManager(target);
+        return;
+      }
+      const result = await platform.openInEditor(locatorId, target.path, {
+        pathKind: "file",
+        ...(remoteTarget?.kind === "wsl" ? { remoteTarget, workspaceIdentity } : {}),
+      });
+      if (result.success) {
+        return;
+      }
+      logger.warn("[FileContextActions] 定位并选中文件失败，回退到打开所在目录", {
+        path: target.path,
+        locatorId,
+        error: result.error ?? "unknown-error",
+      });
+      await revealInFileManager(target);
+    },
+    [canRevealInFileManager, platform, remoteTarget, revealInFileManager, workspaceIdentity],
+  );
+
   return {
     canRevealInFileManager,
     copyAbsolutePath,
     copyPath,
     copyRelativePath,
+    revealFileInFileManager,
     revealInFileManager,
   };
 }

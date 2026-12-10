@@ -1,6 +1,124 @@
 import { requestSecurityMessagesEnUS } from "@/request-security-edition/messages.js";
 /** English translations */
 const enUS: Record<string, string> = {
+  "newTab.unavailable": "Unavailable in this environment",
+  "newTab.open": "Open",
+  "newTab.recent": "Recently opened",
+  "newTab.searchPlaceholder": "Search files or enter a URL",
+  "newTab.filesPlaceholder": "Search files",
+  "newTab.openWebsite": "Open website",
+  "newTab.results": "Search results",
+  "newTab.loading": "Searching files…",
+  "newTab.searchError": "Could not search files",
+  "newTab.retry": "Retry",
+  "newTab.noResults": "No results",
+  "newTab.noRecent": "No recently opened websites",
+  "newTab.remove": "Remove from recent",
+  "newTab.showMore": "Show more",
+  "newTab.showLess": "Show less",
+  "preinstalledTools.purpose.python":
+    "Runs document plugin scripts and provides spreadsheet, Word, and PDF libraries",
+  "preinstalledTools.purpose.qpdf": "Splits, merges, encrypts, and repairs PDF files",
+  "preinstalledTools.purpose.pandoc": "Reads the contents of Word documents",
+  "preinstalledTools.purpose.poppler": "Converts PDF pages to images and extracts text",
+  "preinstalledTools.phase.queued": "Waiting for other tools to finish preparing…",
+  "preinstalledTools.update": "Update",
+  "preinstalledTools.status.update-available": "Update available",
+  "preinstalledTools.currentInfo": "Currently using version {current}.",
+  "preinstalledTools.updateInfo":
+    "Currently using version {current}. Version {version} requires about {download} MB to download and {installed} GB to install.",
+  "preinstalledTools.delete": "Delete",
+  "preinstalledTools.deleteTitle": "Delete {name}?",
+  "preinstalledTools.deleteDescription": "This will free about {size} GB of disk space.",
+  "preinstalledTools.deleteNotice.python":
+    "Python packages added by the Agent will also be deleted.",
+  "preinstalledTools.deleteAutoNotice":
+    "With automatic preinstall enabled, ANet One will download it again the next time it starts.",
+  "preinstalledTools.deleteCancel": "Cancel",
+  "preinstalledTools.deletionBlocked": "{name} is being used by the Agent. Please try again later.",
+  "resourceManager.storage.category.preinstalledTools": "Preinstalled tools",
+  "resourceManager.storage.categoryDescription.preinstalledTools":
+    "Managed document tools. Delete them from Help → Preinstalled tools.",
+  "preinstalledTools.autoInstall": "Automatic preinstall",
+  "preinstalledTools.entryOutOfSync":
+    "Your setting is saved but has not taken effect. Please retry.",
+  "preinstalledTools.agentEnabled": "Agent uses preinstalled version",
+  "preinstalledTools.agentEnabledDescription":
+    "Turn this off to let the Agent use {name} already installed on this computer.",
+  "preinstalledTools.autoInstallDescription":
+    "Prepare tools in the background when ANet One starts. Turning this off stops future automatic downloads. Installed tools remain available.",
+  "preinstalledTools.remoteNotice":
+    "A remote workspace is open. This dialog manages this computer and does not install tools on the remote device.",
+  "preinstalledTools.download": "Download",
+  "preinstalledTools.cancel": "Cancel download",
+  "preinstalledTools.retry": "Retry",
+  "preinstalledTools.commandFailed": "The operation could not be completed. Please retry.",
+  "preinstalledTools.title": "Preinstalled tools",
+  "preinstalledTools.description": "These tools are installed on this computer for document tasks.",
+  "preinstalledTools.purpose.libreoffice":
+    "For document to PDF conversion, presentation conversion, and spreadsheet formula recalculation",
+  "preinstalledTools.loading": "Loading…",
+  "preinstalledTools.loadFailed":
+    "Preinstalled tools could not start. Restart ANet One and try again. If the problem continues, report it via Help → Export logs.",
+  "preinstalledTools.unavailable": "This version does not provide this tool yet.",
+  "preinstalledTools.readyInfo": "Version {version} · {size} GB used",
+  "preinstalledTools.downloadInfo": "Downloading {loaded} / {total} MB",
+  "preinstalledTools.sizeInfo":
+    "About {download} MB to download; {installed} GB after installation",
+  "preinstalledTools.status.not-installed": "Not installed",
+  "preinstalledTools.status.preparing": "Preparing",
+  "preinstalledTools.status.ready": "Ready",
+  "preinstalledTools.status.failed": "Preparation failed",
+  "preinstalledTools.phase.verifying": "Verifying files…",
+  "preinstalledTools.phase.extracting": "Extracting…",
+  "preinstalledTools.phase.checking": "Checking whether the tool can run…",
+  "preinstalledTools.error.network":
+    "Cannot connect to the download server. Check your network or proxy settings.",
+  "preinstalledTools.error.interrupted": "Download interrupted. Please retry.",
+  "preinstalledTools.error.disk-space":
+    "Not enough disk space. About {size} GB of free space is required.",
+  "preinstalledTools.error.checksum": "The downloaded file is corrupted. Please retry.",
+  "preinstalledTools.error.extract": "Extraction failed. Please retry.",
+  "preinstalledTools.error.runtime":
+    "The tool cannot run on this computer. Report the issue via Help → Export logs.",
+  "preinstalledTools.error.unsupported": "This system is not supported yet.",
+  "chat.capsule.todo.running": "In progress",
+  "chat.capsule.todo.completed": "Completed",
+  "chat.capsule.todo.pending": "Pending",
+  "chat.capsule.files.one": "{count} file changed",
+  "chat.capsule.files": "{count} files changed",
+  "chat.capsule.activity.completed": "Completed",
+  "chat.capsule.activity.stopped": "Stopped",
+  "chat.capsule.activity.failed": "Failed",
+  "chat.capsule.activity.running": "Active",
+  "chat.capsule.activity.finished": "Finished",
+  "chat.capsule.activity.history": "Activity history",
+  "chat.capsule.activityLabel": "Activity",
+  "chat.capsule.staged": "Staged",
+  "chat.capsule.unstaged": "Unstaged",
+  "chat.capsule.fileChanged": "Changed",
+  "chat.capsule.goal.failed": "Failed",
+  "chat.capsule.goal.verified": "Completed",
+  "chat.capsule.goal.verifying": "Verifying",
+  "chat.capsule.goal.paused": "Paused",
+  "chat.capsule.goal.notSatisfied": "Not achieved",
+
+  "plugin.discovery.installAndEnable": "Install and enable in this workspace",
+  "plugin.discovery.enableInWorkspace": "Enable in this workspace",
+  "plugin.discovery.workspaceInstall":
+    "Install the plugin and enable it in this workspace. Other workspace settings stay unchanged; configuration or authorization may still be required.",
+  "plugins.startupTimeout":
+    "Plugin loading timed out. Plugin skills, commands, MCP servers and hooks are unavailable for this run. Restart the app to try again.",
+  "imageEditor.addedToChat": "Added. You can remove it before sending.",
+  "imageEditor.unsavedTitle": "Your drawing has not been added",
+  "imageEditor.unsavedDescription": "Add the edited image to chat?",
+  "imageEditor.keepEditing": "Keep editing",
+  "imageEditor.discard": "Discard changes",
+  "preview.image.saveAndOpen": "Save and open",
+  "preview.image.saveAndChooseApp": "Save a copy and choose an app",
+  "preview.image.annotate": "Draw",
+  "preview.image.resetZoom": "Reset zoom",
+  "preview.image.actionFailed": "Could not complete the image action. Please try again.",
   "preview.image.copy": "Copy image",
   "preview.image.actions": "Image actions",
   "preview.image.added": "Added to chat",
@@ -9,8 +127,90 @@ const enUS: Record<string, string> = {
   "preview.image.copied": "Image copied",
   "preview.image.copyFailed": "Could not copy image. Check clipboard access and try again.",
   "archives.nav": "Archive management",
+  "conversationShare.manage.nav": "Shares",
+  "conversationShare.manage.unauthorizedTitle": "The share service declined this request",
+  "conversationShare.manage.unauthorizedDescription":
+    "The configured share service requires authorization that this build does not provide.",
+  "conversationShare.manage.loading": "Loading…",
+  "conversationShare.manage.loadFailed": "Unable to load your shares.",
+  "conversationShare.manage.retry": "Retry",
+  "conversationShare.manage.emptyTitle": "No active shares",
+  "conversationShare.manage.emptyDescription":
+    "Conversations you share appear here. Expired shares are not shown.",
+  "conversationShare.manage.statusActive": "Active",
+  "conversationShare.manage.statusRevoked": "Stopped",
+  "conversationShare.manage.visibilityPrivate": "Only me",
+  "conversationShare.manage.visibilityLink": "Anyone with the link",
+  "conversationShare.manage.importReadonly": "View only",
+  "conversationShare.manage.importImportable": "Import & continue",
+  "conversationShare.manage.remainingDay": "1 day left",
+  "conversationShare.manage.remainingDays": "{count} days left",
+  "conversationShare.manage.remainingHour": "1 hour left",
+  "conversationShare.manage.remainingHours": "{count} hours left",
+  "conversationShare.manage.remainingLessThanHour": "Less than 1 hour left",
+  "conversationShare.manage.createdAt": "Created {time}",
+  "conversationShare.manage.expiresAt": "Expires {time}",
+  "conversationShare.manage.openConversation": "Go to conversation",
+  "conversationShare.manage.copyLink": "Copy link",
+  "conversationShare.manage.copied": "Copied",
+  "conversationShare.manage.open": "Open share page",
+  "conversationShare.manage.more": "More actions",
+  "conversationShare.manage.revoke": "Stop sharing",
+  "conversationShare.manage.restore": "Resume sharing",
+  "conversationShare.manage.remove": "Delete",
+  "conversationShare.manage.loadMore": "Load more",
+  "conversationShare.manage.loadingMore": "Loading…",
+  "conversationShare.manage.loadMoreFailed": "Unable to load more. Try again.",
+  "conversationShare.manage.cancel": "Cancel",
+  "conversationShare.manage.revokeTitle": "Stop this share?",
+  "conversationShare.manage.revokeDescription":
+    "The link stops working now. You can resume it later. Download links in pages that are already open expire shortly; imported copies are not affected.",
+  "conversationShare.manage.revokeDescriptionNoArtifactAccess":
+    "The link stops working now. You can resume it later. Imported copies are not affected.",
+  "conversationShare.manage.revokeDescriptionWithArtifactTtl":
+    "The link stops working now. You can resume it later. People who already opened this share can still download its attachments for up to {minutes} min; imported copies are not affected.",
+  "conversationShare.manage.removeTitle": "Delete this share?",
+  "conversationShare.manage.removeDescription":
+    "The link stops working permanently and the shared content is removed. You cannot undo this.",
+  "conversationShare.manage.removeDescriptionWithArtifactTtl":
+    "The link stops working permanently and the shared content is removed. You cannot undo this. People who already opened this share can still download its attachments for up to {minutes} min.",
+  "conversationShare.manage.rowFailed": "The action failed. Try again.",
+  "conversationShare.manage.rowRateLimited": "Too many requests. Try again later.",
+  "conversationShare.manage.rowRemovedNotice":
+    "A share is no longer available and was removed from the list.",
+  "archives.checking": "Checking…",
+  "archives.checkingProgress": "Checking sessions: {completed}/{total}…",
+  "archives.checkingDescription":
+    "Nothing is deleted during this check. Cancel at any time to stop further checks.",
+  "archives.deleteCount": "Permanently delete {count} sessions",
+  "archives.willDelete": "Will be deleted",
+  "archives.willKeep": "Will be kept",
+  "archives.cannotDelete": "Cannot be deleted now",
+  "archives.none": "None",
+  "archives.deleteItem":
+    "“{title}”: conversation, {children} owned child sessions, input history and indexes, {files} private attachment or execution record files",
+  "archives.keepFork": "Independent fork: “{title}” (may contain original conversation content)",
+  "archives.keepAttachment": "Attachment {name}: referenced by {referrers}; file will be kept",
+  "archives.previousReference": "previously confirmed conversations",
+  "archives.keepShares": "Published share links and shared copies remain unchanged and accessible.",
+  "archives.keepExternal":
+    "Workspace files, Git/worktrees, directory-level memory and checkpoints, exports, backups and application logs are outside this deletion.",
+  "archives.resumeDeletion": "“{title}”: finish the previous permanent deletion",
+  "archives.incomplete":
+    "Deletion has not been confirmed complete. Retry; removed content cannot be restored.",
+  "archives.reason.running":
+    "Work or queued input is pending. Stop the task and resolve its queue first.",
+  "archives.reason.in-use": "Another process is using this session. Close it there and retry.",
+  "archives.reason.not-found": "Original session data was not found. Nothing was deleted.",
+  "archives.reason.not-archived": "The session is no longer archived. Nothing was deleted.",
+  "archives.reason.changed": "The deletion scope changed. Review and confirm again.",
+  "archives.reason.unavailable":
+    "Cannot safely inspect or delete: the host is unavailable, its version is unsupported, or reading failed. Resolve the issue and retry.",
+  "archives.deleteFiltered": "Permanently delete filtered results",
+  "archives.deletedResult": "“{title}” permanently deleted; {count} referenced attachments kept.",
+  "archives.localDevice": "This device",
   "archives.title": "Archived sessions",
-  "archives.deleteAll": "Delete all",
+  "archives.deleteAll": "Permanently delete all",
   "archives.search": "Search archived sessions",
   "archives.clearSearch": "Clear search",
   "archives.sortLabel": "Sort by",
@@ -23,22 +223,22 @@ const enUS: Record<string, string> = {
   "archives.removed": "Removed",
   "archives.count": "{count} sessions",
   "archives.groupActions": "Archive actions for {name}",
-  "archives.delete": "Delete",
-  "archives.deleteTask": "Delete “{title}”",
+  "archives.delete": "Permanently delete",
+  "archives.deleteTask": "Permanently delete “{title}”",
   "archives.unarchive": "Unarchive",
   "archives.unarchiveAll": "Unarchive all",
   "archives.showMore": "Show more",
-  "archives.deleteTitle": "Delete {count} archived sessions?",
+  "archives.deleteTitle": "Permanently delete {count} archived sessions?",
   "archives.deleteDescription":
-    "Only the sessions in this confirmed selection will be deleted. You cannot restore them in the app.",
+    "Session records will be permanently removed from this device or their remote host. You cannot restore them in the app. Review the scope below.",
   "archives.working": "Processing…",
-  "archives.result": "Succeeded: {succeeded}; failed: {failed}; skipped after changes: {skipped}",
+  "archives.result": "Succeeded: {succeeded}; failed: {failed}; skipped: {skipped}",
   "archives.loadFailed": "Could not load archived sessions",
   "archives.retry": "Retry",
   "archives.loading": "Loading archived sessions…",
   "archives.empty": "No archived sessions",
   "archives.noResults": "No matching archived sessions",
-  "projectManagement.nav": "Projects",
+  "projectManagement.nav": "Project Management",
   "projectManagement.intro":
     "Removing a project takes it out of the sidebar and the project picker. Its sessions stay in Recent and search, and nothing on disk is touched.",
   "projectManagement.manage": "Manage projects…",
@@ -91,6 +291,8 @@ const enUS: Record<string, string> = {
   "projectManagement.confirm.titleOne": "Remove 1 project?",
   "projectManagement.confirm.description":
     "They leave the sidebar and the project picker. Their sessions ({sessions}) stay in Recent and search. Folders on disk are not touched.",
+  "projectManagement.confirm.descriptionOne":
+    "It leaves the sidebar and the project picker. Its sessions ({sessions}) stay in Recent and search. The folder on disk is not touched.",
   "projectManagement.confirm.remoteNote":
     "Removed from this computer only. They stay on {device} for its other clients.",
   "projectManagement.confirm.remoteNoteOne":
@@ -99,8 +301,8 @@ const enUS: Record<string, string> = {
     "Projects on this computer can be restored later from Removed projects on this page.",
   "projectManagement.confirm.restoreRemote":
     "To bring back a remote project later, add it again from its device.",
-  "projectManagement.confirm.data.option": "Also delete their ANet data",
-  "projectManagement.confirm.data.optionOne": "Also delete its ANet data",
+  "projectManagement.confirm.data.option": "Also delete their ANet One data",
+  "projectManagement.confirm.data.optionOne": "Also delete its ANet One data",
   "projectManagement.confirm.data.note":
     "Sessions, session files, checkpoints and memory of the {count} projects on this computer.",
   "projectManagement.confirm.data.noteOne":
@@ -182,8 +384,8 @@ const enUS: Record<string, string> = {
   "project.hasUnread": "Project has unread tasks",
   "project.projectOrder": "Project order",
   "project.taskOrder": "Task order",
-  "project.browseHint": "ANet can read and edit these folders",
-  "project.connectAndBrowseHint": "Device status: {status}. ANet connects first.",
+  "project.browseHint": "ANet One can read and edit these folders",
+  "project.connectAndBrowseHint": "Device status: {status}. ANet One connects first.",
   "project.selectHost": "Choose a remote connection",
   "project.back": "Back",
   "project.next": "Next",
@@ -196,7 +398,7 @@ const enUS: Record<string, string> = {
   "project.trustFolderTitle": "Trust this folder?",
   "project.trustFoldersTitle": "Trust these folders?",
   "project.trustFoldersDescription":
-    "ANet can read and edit files in these folders and run commands within your current permission settings. Continue only if you trust every folder listed.",
+    "ANet One can read and edit files in these folders and run commands within your current permission settings. Continue only if you trust every folder listed.",
   "project.trustFoldersAndCreate": "Trust folders and create",
   "project.trustFoldersAndRestore": "Trust folders and restore",
   "project.existingOnDeviceHint": "Already have projects on this device?",
@@ -248,7 +450,6 @@ const enUS: Record<string, string> = {
   "taskGroup.ungroup": "Ungroup",
   "taskGroup.empty": "Drag tasks into this group",
   "taskGroup.cron": "Scheduled tasks",
-  "taskGroup.offPeak": "Off-peak tasks",
   "taskGroup.color.gray": "Gray",
   "taskGroup.color.red": "Red",
   "taskGroup.color.orange": "Orange",
@@ -270,6 +471,126 @@ const enUS: Record<string, string> = {
   "project.createTask": "New task",
   "project.showMore": "Show more",
   "project.restore": "Restore project",
+  "project.worktrees": "Worktrees",
+  "git.managedWorktree.name": "{repo} · {bucket}",
+  "git.managedWorktree.error.not-repository": "The project folder isn't a Git repository",
+  "git.managedWorktree.error.invalid-start-ref": "The selected starting point doesn't exist",
+  "git.managedWorktree.error.unborn-head":
+    "This repository has no commits. Create an empty initial commit to continue; staged files won't be committed.",
+  "git.managedWorktree.creation.initialize": "Create empty commit and continue",
+  "archives.reason.identity-mismatch":
+    "Couldn't verify the session belongs to this device and project. Its history wasn't deleted.",
+  "git.managedWorktree.error.start-ref-missing-subdir":
+    "The selected starting point doesn't contain the project folder",
+  "git.managedWorktree.error.bucket-exhausted": "Couldn't allocate a worktree folder",
+  "git.managedWorktree.error.worktree-dirty": "The worktree has uncommitted changes",
+  "git.managedWorktree.error.worktree-in-use": "A task is using this worktree",
+  "git.managedWorktree.error.not-managed": "This folder isn't a worktree managed by ANet One",
+  "git.managedWorktree.error.source-offline":
+    "The device that hosts this project isn't connected. Connect it and try again.",
+  "git.managedWorktree.error.git-failed": "The Git operation failed",
+  "git.managedWorktree.error.task-immovable": "Worktree tasks can't be moved to another project",
+  "git.managedWorktree.error.generic": "The worktree operation failed",
+  "git.managedWorktree.toggle.label": "worktree",
+  "git.managedWorktree.toggle.tooltip":
+    "Run in a new worktree: an isolated copy that works in parallel with your local checkout",
+  "git.managedWorktree.ref.title": "Create the new worktree from",
+  "git.managedWorktree.ref.currentHead": "Current HEAD ({ref})",
+  "git.managedWorktree.ref.detached": "detached · {sha}",
+  "git.managedWorktree.ref.localBranches": "Local branches",
+  "git.managedWorktree.ref.remoteBranches": "Remote branches",
+  "git.managedWorktree.ref.note":
+    "The new worktree is created from the selected branch. Your local branch does not change. Uncommitted changes are not included.",
+  "git.managedWorktree.creation.creating": "Creating worktree",
+  "git.managedWorktree.creation.startingSession": "Starting task",
+  "git.managedWorktree.creation.failed": "Worktree setup failed",
+  "git.managedWorktree.creation.forkTitle": "Fork in a new worktree",
+  "git.managedWorktree.creation.retry": "Retry",
+  "git.managedWorktree.creation.continueLocal": "Don't use worktree",
+  "git.managedWorktree.creation.dismiss": "Dismiss",
+  "git.managedWorktree.creation.showOutput": "Show output",
+  "git.managedWorktree.creation.hideOutput": "Hide output",
+  "git.managedWorktree.creation.sidebarRow": "Creating worktree…",
+  "git.managedWorktree.created.title": "Worktree created",
+  "git.managedWorktree.error.slash-unsupported":
+    "The first message of a worktree task can't be a command",
+  "git.managedWorktree.error.copy-failed": "Couldn't copy files listed in .worktreeinclude",
+  "git.managedWorktree.error.session-failed":
+    "The worktree was created, but the task failed to start",
+  "git.managedWorktree.error.unsupported-agent": "This Agent version doesn't support worktrees",
+  "git.managedWorktree.error.carry-failed":
+    "Couldn't carry uncommitted changes into the new worktree",
+  "git.managedWorktree.error.session-close-failed":
+    "Couldn't unload the tasks using this worktree. The worktree was kept.",
+  "git.managedWorktree.error.command-unconfirmed":
+    "Couldn't confirm whether the task started. Nothing was deleted. Try again later.",
+  "git.managedWorktree.error.removing": "This worktree is being deleted. Try again later.",
+  "git.managedWorktree.manage.unsupportedDevice":
+    "This device's ANet One version can't manage worktrees. Update the remote service first.",
+  "git.managedWorktree.manage.summary.one": "{count} worktree · about {size}",
+  "git.managedWorktree.manage.summaryCount.one": "{count} worktree",
+  "git.managedWorktree.manage.nav": "Worktrees",
+  "git.managedWorktree.manage.summary": "{count} worktrees · about {size}",
+  "git.managedWorktree.manage.summaryCount": "{count} worktrees",
+  "git.managedWorktree.manage.allProjects": "All projects",
+  "git.managedWorktree.manage.projectFilter": "Filter by project",
+  "git.managedWorktree.manage.unassigned": "No project",
+  "git.managedWorktree.manage.refresh": "Refresh",
+  "git.managedWorktree.manage.loadFailed": "Couldn't load worktrees",
+  "git.managedWorktree.manage.empty": "No worktrees yet",
+  "git.managedWorktree.manage.emptyFiltered": "This project has no worktrees",
+  "git.managedWorktree.manage.detached": "detached @ {sha}",
+  "git.managedWorktree.manage.created": "Created {time}",
+  "git.managedWorktree.manage.modified": "Modified {time}",
+  "git.managedWorktree.manage.measuring": "Calculating…",
+  "git.managedWorktree.manage.sizeEstimate":
+    "Estimated from file sizes. Hard links and copy-on-write files can be counted twice.",
+  "git.managedWorktree.manage.status.dirty": "Modified",
+  "git.managedWorktree.manage.status.missing": "Directory missing",
+  "git.managedWorktree.manage.status.sourceMissing": "Source repository missing",
+  "git.managedWorktree.manage.status.removalLeftover": "Removal incomplete",
+  "git.managedWorktree.manage.status.noTasks": "No tasks",
+  "git.managedWorktree.manage.status.creating": "Creating",
+  "git.managedWorktree.manage.status.removing": "Deleting",
+  "git.managedWorktree.manage.status.removeFailed": "Delete failed",
+  "git.managedWorktree.manage.openTask": "Open task",
+  "git.managedWorktree.manage.untitledTask": "Untitled task",
+  "git.managedWorktree.manage.archived": "Archived",
+  "git.managedWorktree.manage.more": "More actions",
+  "git.managedWorktree.manage.delete": "Delete",
+  "git.managedWorktree.manage.prune": "Remove record",
+  "git.managedWorktree.manage.pruneFailed": "Couldn't remove the record",
+  "git.managedWorktree.manage.openInEditorFailed": "Couldn't open in {editor}",
+  "git.managedWorktree.manage.confirm.title": "Delete worktree {name}?",
+  "git.managedWorktree.manage.confirm.directory": "The worktree directory will be deleted.",
+  "git.managedWorktree.manage.confirm.ignored":
+    "Ignored files, such as dependencies and build output, are also deleted.",
+  "git.managedWorktree.manage.confirm.tasks":
+    "Tasks that use it are kept, but they become read-only.",
+  "git.managedWorktree.manage.confirm.discardChanges":
+    "Uncommitted changes and untracked files will be permanently deleted. ANet One cannot restore them.",
+  "git.managedWorktree.manage.confirm.sourceMissing":
+    "The source repository no longer exists, so uncommitted changes can't be checked. You can't undo this.",
+  "git.managedWorktree.manage.confirm.removalLeftover":
+    "The last removal did not finish. The remaining folder will be deleted.",
+  "git.managedWorktree.manage.confirm.background":
+    "Deletion runs in the background. You can keep working.",
+  "git.managedWorktree.manage.error.dirty": "The worktree has uncommitted changes",
+  "git.managedWorktree.manage.error.running": "A task is running",
+  "git.managedWorktree.manage.error.terminal":
+    "Close the terminals running in this directory first",
+  "git.managedWorktree.manage.error.creating": "This worktree is still being created",
+  "git.managedWorktree.manage.error.generic": "Couldn't delete the worktree",
+  "git.managedWorktree.manage.error.tasks": "A task is using this worktree",
+  "git.managedWorktree.manage.error.removing": "This worktree is being deleted",
+  "git.managedWorktree.manage.error.sessionClose":
+    "Couldn't unload the tasks using this worktree. The worktree was kept.",
+  "chat.message.fork.here": "Fork in the current folder",
+  "chat.message.fork.hereWorktree": "Fork in the current worktree",
+  "chat.message.fork.toWorktree": "Fork into a new worktree",
+  "chat.message.fork.toWorktreeHint": "Includes uncommitted changes",
+  "chat.message.fork.worktreeUnsupported": "Not supported by this Agent version",
+  "taskList.managedWorktreeLabel": "Worktree task",
   "project.edit": "Edit project",
   "project.deviceSettings": "Remote device settings",
   "project.description":
@@ -329,7 +650,7 @@ const enUS: Record<string, string> = {
   "remote.action.downgrade-server": "Switch remote to {version}",
   "remote.downgradeConfirmTitle": "Switch the remote to {version}?",
   "remote.downgradeConfirmDescription":
-    "The remote ANet service will switch from {current} to {version}, the same version as this desktop app. Devices that still use the newer desktop app must update the remote again when they connect. The older version may not fully show content that the newer version wrote.",
+    "The remote ANet One service will switch from {current} to {version}, the same version as this desktop app. Devices that still use the newer desktop app must update the remote again when they connect. The older version may not fully show content that the newer version wrote.",
   "remote.downgradeConfirm": "Switch",
   "remote.downgradedHint":
     "An older desktop app switched this remote from {from} to the current version. The remote updates only after you confirm.",
@@ -356,6 +677,10 @@ const enUS: Record<string, string> = {
   "remote.error.hostNotFound.reason": "Check the hostname or try an IP address.",
   "remote.error.hostKeyChanged.reason":
     "The device identity differs from the saved record. Verify it with your administrator before updating your known hosts.",
+  "remote.error.sourceServerReleaseDnsFailed":
+    "Unable to resolve the remote service download address",
+  "remote.error.sourceServerReleaseDnsFailed.reason":
+    "Check this device’s network or the ANet One proxy settings.",
   "remote.error.downloadFailed.reason":
     "The installation package could not be downloaded. Check your connection and retry.",
   "remote.error.uploadFailed.reason":
@@ -420,6 +745,8 @@ const enUS: Record<string, string> = {
     "View details, follow the instructions, and retry.",
   "remote.error.sourceServerDowngradeUnconfirmed.reason":
     "Reconnect to read the latest version of the remote device.",
+  "remote.error.sourceServerUpdateInProgress.reason":
+    "This connection was not started. Retry after the update finishes.",
   "remote.error.workspaceTaskIdentityConflict.reason":
     "View details, follow the instructions, and retry.",
   "remote.error.workspaceConfigConflict.reason":
@@ -461,24 +788,16 @@ const enUS: Record<string, string> = {
   "remote.installSize": "Installation package size",
   "remote.runningTasksUnavailable":
     "The device did not provide a task list. Forcing the update will interrupt running tasks.",
+  "remote.runningTask.worktreeCreating": "Task starting in a new worktree",
+  "remote.runningTask.worktreeRemoving": "Worktree being deleted",
   "remote.transferTimeUnknown": "Estimating remaining time",
   "remote.transferTimeRemaining": "About {seconds} s remaining",
   "remote.phase.channel.ssh": "Connecting to SSH host",
   "remote.phase.channel.wsl": "Starting and connecting to distribution",
   "remote.phase.channel.docker": "Connecting to container",
-  "startPlan.recommendation.subagentDescription":
-    "Your Start Plan has quota available for {model}. Switch this subagent’s model to the Start Plan?",
-  "startPlan.recommendation.preferenceSaveFailed":
-    "Could not save “Don’t ask again”. Continuing with your choice for this operation.",
-  "startPlan.recommendation.title": "Start Plan quota available",
-  "startPlan.recommendation.description":
-    "Your Start Plan still has quota for {model}. Would you like to use it?",
-  "startPlan.recommendation.switch": "Switch plan",
-  "startPlan.recommendation.decline": "Not now",
-  "startPlan.recommendation.dismiss": "Don’t show again",
   "occupationOnboarding.stepMode": "UI mode",
   "occupationOnboarding.modeTitle": "Choose your UI mode",
-  "occupationOnboarding.modeDescription": "How would you like ANet to show its work?",
+  "occupationOnboarding.modeDescription": "How would you like ANet One to show its work?",
   "occupationOnboarding.coding": "Coding mode",
   "occupationOnboarding.codingDescription":
     "I want to see code, command output, and change details throughout the development process.",
@@ -515,7 +834,7 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.error": "Failed to save. Please try again.",
   "occupationOnboarding.stepRole": "Your work",
   "occupationOnboarding.stepPreferences": "Preferences",
-  "occupationOnboarding.heroTitle": "Simple, Fast, Vibe‑Ready!",
+  "occupationOnboarding.heroTitle": "Agents that work together",
   "occupationOnboarding.heroDescription":
     "Tackle complex goals with multiple agents.\nStay in control, wherever you are.",
   "occupationOnboarding.title": "What do you do?",
@@ -529,29 +848,42 @@ const enUS: Record<string, string> = {
   "occupationOnboarding.migration": "Migrate conversations",
   "occupationOnboarding.migrationDescription": "Migrate conversation history from Claude Code",
   "occupationOnboarding.memory": "Enable Workspace Memory",
-  "occupationOnboarding.memoryDescription": "Let ANet remember your preferences and work context.",
+  "occupationOnboarding.memoryDescription": "Let ANet One remember your preferences and work context.",
   "occupationOnboarding.suggestions": "Enable proactive task suggestions",
   "occupationOnboarding.suggestionsDescription":
     "Show suggestions in new conversations. Click to fill the composer.",
   "occupationOnboarding.close": "Exit onboarding",
-  "startup.global.silent": "Starting ANet",
+  "plugin.discovery.confirmTitle": "Official plugin recommendation",
+  "plugin.discovery.official": "ANet One official marketplace",
+  "plugin.discovery.workspaceEnable": "Enable this plugin in the current workspace.",
+  "plugin.discovery.userInstall":
+    "Installed plugins are saved for this user. Configuration or authorization may still be required.",
+  "plugin.discovery.responseFailed": "Could not submit your choice. Please try again.",
+  "plugin.discovery.skip": "Skip",
+  "plugin.discovery.install": "Install",
+  "plugin.discovery.enable": "Enable",
+  "startup.global.silent": "Starting ANet One",
   "startup.global.upgrading": "Upgrading local data",
   "startup.global.initializing": "Initializing local data",
   "startup.global.waiting": "Waiting for database preparation",
   "startup.global.saving": "Saving updates",
   "startup.global.finishing": "Finishing startup",
   "startup.global.servicesFailed":
-    "Local data is ready, but app services failed to start. Copy the diagnostics, then exit and reopen ANet.",
+    "Local data is ready, but app services failed to start. Copy the diagnostics, then exit and reopen ANet One.",
   "startup.global.starting": "Preparing local data",
   "startup.global.preparing_host_storage": "Preparing task index",
   "startup.global.preparing_session_storage": "Preparing chat history",
-  "startup.global.starting_services": "Starting ANet",
+  "startup.global.starting_services": "Starting ANet One",
   "startup.global.ready": "Local data is ready",
   "startup.global.failed": "Startup preparation failed",
   "startup.global.help":
-    "ANet will open when preparation finishes. Large histories may take longer. Please keep the app running.",
+    "ANet One will open when preparation finishes. Large histories may take longer. Please keep the app running.",
   "startup.global.diagnostic": "Diagnostic ID",
   "startup.global.copy": "Copy diagnostics",
+  "startup.global.exportLogs": "Export logs",
+  "startup.global.exportingLogs": "Exporting logs...",
+  "startup.global.exportedLogs": "Logs exported. Opened in the file manager.",
+  "startup.global.exportLogsFailed": "Failed to export logs. Please try again.",
   "startup.global.exit": "Exit",
   "startup.global.copied": "Copied",
   "startup.global.copyFailed": "Copy failed. Please note the diagnostic ID.",
@@ -570,15 +902,15 @@ const enUS: Record<string, string> = {
   "startup.global.error.open_failed":
     "The database could not be opened. Check that the data directory exists and is accessible, then retry.",
   "startup.global.error.lock_timeout":
-    "Waiting for the database write lock timed out. Another ANet or CLI process may be updating data. Retry after it finishes.",
+    "Waiting for the database write lock timed out. Another ANet One or CLI process may be updating data. Retry after it finishes.",
   "startup.global.error.sql_failed":
     "Preparation did not finish. Copy the diagnostics and check the logs. Resolve the issue, then retry manually. The app will not retry automatically.",
   "startup.global.error.startup_status_timeout":
-    "No startup status was received. Exit and reopen ANet. If it fails again, provide the diagnostics to support.",
+    "No startup status was received. Exit and reopen ANet One. If it fails again, provide the diagnostics to support.",
   "startup.global.error.transport_closed":
-    "The preparation process exited or disconnected. Exit and reopen ANet to check the migration records again.",
+    "The preparation process exited or disconnected. Exit and reopen ANet One to check the migration records again.",
   "startup.global.error.unsupported_runtime":
-    "The configured Agent does not support storage preparation. Restore the bundled Agent, then reopen ANet.",
+    "The configured Agent does not support storage preparation. Restore the bundled Agent, then reopen ANet One.",
 
   "startup.database.checking": "Checking history",
   "startup.database.waiting_for_lock": "Waiting for another window to prepare data",
@@ -592,11 +924,6 @@ const enUS: Record<string, string> = {
   "startup.database.elapsed": "Elapsed: {minutes} min {seconds} sec",
   "startup.database.longRunning":
     "Large histories can take longer. The app is still waiting for the database to finish.",
-  "rewards.title": "Rewards",
-  "rewards.menuTitle": "Refer a friend",
-  "rewards.menuBadge": "Rewards",
-  "rewards.loadFailed": "Unable to load this page. Please retry.",
-  "rewards.openWebsite": "Open website",
   "bashOutput.open": "View output for {title}",
   "bashOutput.fullFile": "Full output file",
   "bashOutput.retry": "Retry",
@@ -607,8 +934,6 @@ const enUS: Record<string, string> = {
   "bashOutput.error.read_failed": "Could not read the output file",
   "bashOutput.error.query_failed": "Could not connect to the task runtime",
 
-  "purchase.entry.loading": "Loading plans…",
-  "purchase.entry.retry": "Could not load plans. Retry",
   "bots.runtime.deliveryFailed": "Bot reply delivery failed",
   "bots.runtime.deliveryFailedDescription":
     "The message could not be delivered. Share the details below for troubleshooting. This notice clears after the next successful send.",
@@ -619,7 +944,6 @@ const enUS: Record<string, string> = {
   "chat.selections.file": "{name} · Selection",
   "chat.selections.mixedCount": "{count} selections",
   "chat.previewCards.openExternalFailed": "Could not open this file in the browser",
-  "settings.modelProvider.connectionMode.switchToStartPlan": "Switch to Start Plan",
   "chat.composer.contextSearchHint": "Type to search plugins, files, and chats",
   "chat.composer.contextShortcut": "Add context",
   "chat.composer.capabilityShortcut": "Choose capabilities",
@@ -629,30 +953,11 @@ const enUS: Record<string, string> = {
   "chat.composer.attachment": "Attachments",
   "chat.permission.feedback.ariaLabel": "Optional feedback for the model when denying",
   "chat.permission.feedback.placeholder": "Tell the model what to do instead...",
-  "offPeak.chatCreated.defaultTitle": "Idle-time task",
-  "offPeak.chatCreated.queued": "Queued for idle-time compute",
-  "offPeak.chatCreated.queuedAt": "#{position} in queue",
-  "offPeak.chatCreated.open": "Go to idle-time tasks",
   "settings.computerUse.disabledToast":
-    "Computer Use is disabled. Existing conversations require a ANet restart to take effect.",
-  "settings.modelProvider.connectionUnavailableNotice": "The current plan is unavailable.",
-  "settings.modelProvider.switchConnection": "Switch to “{connection}”",
-  "settings.modelProvider.connectionSuggestionStale":
-    "Plan availability has changed. Please select a connection in model settings.",
-  "settings.modelProvider.connectionSwitchFailed":
-    "Could not switch plans. The original connection is unchanged. Please retry.",
-  "settings.modelProvider.connectionUnavailable":
-    "The selected connection is unavailable. Please choose another connection.",
-  "settings.modelProvider.navigationUnavailable":
-    "The requested provider is unavailable. Please choose another provider.",
-  "marketingTouch.idle": "Ready",
-  "marketingTouch.verifying": "Verifying…",
-  "marketingTouch.submitting": "Processing…",
-  "marketingTouch.preparing": "Succeeded. Preparing the result…",
-  "marketingTouch.failed": "The action failed. Please try again later.",
-  "marketingTouch.uncertain":
-    "The result could not be confirmed. Check your benefits later. This action will not be retried this session to avoid duplicate submissions.",
-  "marketingTouch.succeeded": "Action succeeded",
+    "Computer Use is disabled. Existing conversations require a ANet One restart to take effect.",
+  "workspace.context.pendingSyncChanges": "Pending sync",
+  "workspace.context.noUpstream": "No upstream branch",
+  "workspace.context.commitPush": "Commit & Push",
   "workspace.context.lastActivity": "Last active {time}",
   "bots.privateDelivery.retry": "Resend reply",
   "bots.privateDelivery.retryHint":
@@ -690,64 +995,6 @@ const enUS: Record<string, string> = {
   "bots.group.resend": "Resend result",
 
   "bots.group.provider.feishu": "Feishu",
-  "manualClaimPlan.banner.aria": "Claimable trial plan",
-  "manualClaimPlan.banner.tag": "Limited-time offer",
-  "manualClaimPlan.banner.unit.tokens": "TOKENS",
-  "manualClaimPlan.banner.subtitle.daily": "{model} daily bonus",
-  "manualClaimPlan.banner.subtitle.oneTime": "{model} one-time bonus",
-  "manualClaimPlan.claim.ticket.benefit": "{model} {amount} {unit}",
-  "manualClaimPlan.claim.ticket.benefit.daily": "{model} daily {amount} {unit}",
-  "manualClaimPlan.banner.period.daily": "Daily",
-  "manualClaimPlan.banner.period.oneTime": "One-time",
-  "manualClaimPlan.banner.bonus": "bonus",
-  "manualClaimPlan.banner.close": "Close offer",
-  "manualClaimPlan.banner.claim": "Claim",
-  "manualClaimPlan.banner.dismissConfirm.title": "You’ll miss a claim opportunity",
-  "manualClaimPlan.banner.dismissConfirm.description":
-    "Claim opportunities for this offer are limited. If you close it, you may miss this opportunity. Would you like to claim it now?",
-  "manualClaimPlan.banner.dismissConfirm.claim": "Claim now",
-  "manualClaimPlan.banner.dismissConfirm.close": "Close anyway",
-  "manualClaimPlan.claim.success.title": "You now have access to {plan}",
-  "manualClaimPlan.claim.success.description": "Start Plan is ready to use.",
-  "manualClaimPlan.claim.success.description.prefix": "",
-  "manualClaimPlan.claim.success.description.suffix": " is ready to use.",
-  "manualClaimPlan.claim.success.pending.description.prefix": "",
-  "manualClaimPlan.claim.success.pending.description.beforeTime": " will be available on ",
-  "manualClaimPlan.claim.success.pending.description.afterTime": ".",
-  "manualClaimPlan.claim.failure.title": "Claim failed",
-  "manualClaimPlan.claim.failure.notFound": "This plan does not exist.",
-  "manualClaimPlan.claim.failure.unavailable": "This offer has ended or is unavailable.",
-  "manualClaimPlan.claim.failure.alreadyClaimed": "You have already claimed this plan.",
-  "manualClaimPlan.claim.failure.ineligible":
-    "Your account or app version is not eligible for this offer.",
-  "manualClaimPlan.claim.failure.quotaExhausted": "Today's claim quota has been exhausted.",
-  "manualClaimPlan.claim.failure.quotaExhausted.nextTime":
-    "Today's claim quota has been exhausted. Please check back next time.",
-  "manualClaimPlan.claim.failure.quotaExhausted.tomorrow":
-    "Today's claim quota has been exhausted. Please try again tomorrow.",
-  "manualClaimPlan.claim.failure.invalidRequest": "Invalid claim request. Refresh and try again.",
-  "manualClaimPlan.claim.failure.loginRequired": "Sign in before claiming this plan.",
-  "manualClaimPlan.claim.failure.generic": "Claim failed. Please try again later.",
-  "manualClaimPlan.claim.startUsingUnavailable":
-    "Start Plan is not ready yet. Your model settings were not changed; refresh and try again later.",
-  "manualClaimPlan.claim.dialog.confirm": "Start using",
-  "manualClaimPlan.claim.dialog.modelSettings": "View plan",
-  "manualClaimPlan.claim.dialog.acknowledge": "Got it",
-  "manualClaimPlan.claim.dialog.startsAt": "Starts",
-  "manualClaimPlan.claim.dialog.endsAt": "Valid until",
-  "manualClaimPlan.claim.dialog.replay": "Replay ticket animation",
-  "manualClaimPlan.claim.share.label": "Copy & share",
-  "manualClaimPlan.claim.share.close": "Close sharing",
-  "manualClaimPlan.claim.share.getImage": "Get image",
-  "manualClaimPlan.claim.share.saveImage": "Save image",
-  "manualClaimPlan.claim.share.copyImage": "Copy image",
-  "manualClaimPlan.claim.share.copyText": "Copy text",
-  "manualClaimPlan.claim.share.copyTextSucceeded": "Text copied",
-  "manualClaimPlan.claim.share.copyImageSucceeded": "Image copied",
-  "manualClaimPlan.claim.share.actionFailed": "Share action failed. Please try again.",
-  "manualClaimPlan.claim.share.twitterText":
-    "I claimed {subtitle} on ANet One. Download and install ANet One to claim yours. https://github.com/ANetResearch/ANet-One/releases",
-  "manualClaimPlan.claim.share.twitterTextLabel": "Twitter/X post text",
   // Common
   "common.loading": "Loading...",
   "common.listSeparator": ", ",
@@ -789,15 +1036,13 @@ const enUS: Record<string, string> = {
   "conversationShare.workflowUnavailable": "Workflow snapshot unavailable",
   "conversationShare.workflowPartial": "Some workflow data is unavailable in this snapshot",
   "conversationShare.capturedSnapshot": "Snapshot at sharing",
-  "conversationShare.readonly.history": "Reasoning",
   "conversationShare.readonly.computerUse": "Computer use",
   "conversationShare.readonly.explore": "Explore",
   "conversationShare.readonly.execute": "Execute",
   "conversationShare.readonly.changes": "Changes",
   "conversationShare.readonly.artifactPreview": "Download file",
-  "conversationShare.readonly.markerCompact": "Context compacted",
-  "conversationShare.readonly.markerModelChange": "Model switched",
-  "conversationShare.readonly.unsupportedRows": "Some content requires a newer version of ANet",
+  "conversation.row.unreadable": "This message requires a newer version of ANet One",
+  "conversationShare.readonly.unsupportedRows": "Some content requires a newer version of ANet One",
   "conversationShare.workflowSnapshot": "Snapshot at tool execution; does not update live",
   "conversationShare.shareTitle": "Share title",
   "conversationShare.permissionLabel": "Access",
@@ -807,6 +1052,12 @@ const enUS: Record<string, string> = {
   "conversationShare.permission.linkEditor": "Link: import & continue",
   "conversationShare.permission.linkEditorSummary": "Link: import & continue",
   "conversationShare.permission.privateSummary": "Only me",
+  "conversationShare.ttlLabel": "Expires after",
+  "conversationShare.ttl.hour": "1 hour",
+  "conversationShare.ttl.hours": "{count} hours",
+  "conversationShare.ttl.day": "1 day",
+  "conversationShare.ttl.days": "{count} days",
+  "conversationShare.error.shareRevoked": "This share was revoked. Generate a new link.",
   "conversationShare.openLink": "Open share page",
   "conversationShare.result.title": "Share created",
   "conversationShare.result.openInBrowser": "View in browser",
@@ -815,7 +1066,8 @@ const enUS: Record<string, string> = {
   "conversationShare.copyLink": "Copy link",
   "conversationShare.copySucceeded": "Share link copied",
   "conversationShare.publishSucceeded": "Share link created",
-  "conversationShare.publishSucceededWithSkips": "Share link created; {count} file(s) were skipped",
+  "conversationShare.publishSucceededWithSkips":
+    "Share link created; some content is not fully included",
   "conversationShare.copyFailed": "Could not copy share link",
   "conversationShare.error.serviceUnavailable":
     "The sharing service is temporarily unavailable. Try again later.",
@@ -828,7 +1080,7 @@ const enUS: Record<string, string> = {
   "conversationShare.error.preparationExpired": "Share preparation expired. Generate a new link.",
   "conversationShare.import.notAllowed":
     "This share is view-only. Ask the author to enable importing.",
-  "conversationShare.import.unsupportedVersion": "This share format is unsupported. Update ANet.",
+  "conversationShare.import.unsupportedVersion": "This share format is unsupported. Update ANet One.",
   "conversationShare.issue.ruleLabel": "Validation rule",
   "conversationShare.issue.pathLabel": "Field path",
   "conversationShare.issue.fieldLabel": "Field",
@@ -836,17 +1088,19 @@ const enUS: Record<string, string> = {
   "conversationShare.issue.rowKindLabel": "Content type",
   "conversationShare.publishFailed": "Could not generate the share link. Try again.",
   "conversationShare.error.authenticationRequired":
-    "Sign in to ANet before sharing. If you're already signed in, sign in again and retry.",
-  "conversationShare.error.featureDisabled": "Sharing is currently unavailable. Try again later.",
+    "Sign in to ANet One before sharing. If you're already signed in, sign in again and retry.",
+  "conversationShare.error.featureDisabled": "Sharing is currently unavailable.",
   "conversationShare.error.artifactNotAllowed":
     "A previewed file type is not supported for sharing. Deselect that conversation and retry.",
   "conversationShare.error.limitExceeded":
     "The selected conversation or its files exceed the sharing limit. Select fewer conversations.",
   "conversationShare.error.rateLimited": "Too many share attempts. Wait a moment, then try again.",
+  "conversationShare.error.rateLimitedWait":
+    "Too many share attempts. Try again in {seconds} seconds.",
   "conversationShare.error.invalidContractHttp":
     "The share service returned HTTP {status}. Retry, and provide the error details if the problem persists.",
   "conversationShare.error.invalidContract":
-    "ANet could not read the share service’s response, so sharing could not finish. Try again later. If it still fails, copy the request ID from Error details and contact support.",
+    "ANet One could not read the share service’s response, so sharing could not finish. Try again later. If it still fails, copy the request ID from Error details and contact support.",
   "conversationShare.issue.clientRequestIdLabel": "Client request ID",
   "conversationShare.issue.codeLabel": "Error code",
   "conversationShare.error.network":
@@ -856,7 +1110,7 @@ const enUS: Record<string, string> = {
   "conversationShare.error.invalidSelection":
     "The selected conversation changed. Reopen the share panel and select it again.",
   "conversationShare.error.invalidConversation":
-    "The selected conversation cannot be published. Review the specific issues and retry.",
+    "The selected conversation cannot be published. Deselect the most recent turns and retry. If it still fails, copy the request ID from the error details and report it.",
   "conversationShare.error.runningTurn":
     "A selected turn is still running. Deselect it and wait for it to finish before sharing.",
   "conversationShare.error.streamingRow":
@@ -959,6 +1213,32 @@ const enUS: Record<string, string> = {
     "The share service returned an unreadable response. Try again later.",
   "conversationShare.issue.unknown":
     "Sharing failed; the cause could not be determined. Retry, and provide the error details if it persists.",
+  "conversationShare.issue.unsupportedContent":
+    "Some content in turn {turnOrdinal} is in a format the share service does not support. Update ANet One, or deselect the turn and share again.",
+  "conversationShare.issue.artifactTypeRejected":
+    "{artifactDisplayName} ({artifactType}) in turn {turnOrdinal} cannot be shared. Deselect the turn and try again.",
+  "conversationShare.issue.artifactFormatMismatch":
+    "The extension of {artifactDisplayName} in turn {turnOrdinal} does not match its actual format. Fix the extension or export the file again, or deselect the turn.",
+  "conversationShare.issue.artifactDimensionsExceeded":
+    "{artifactDisplayName} in turn {turnOrdinal} is too large (max 8192 pixels per side). Resize it and try again, or deselect the turn.",
+  "conversationShare.issue.artifactCorrupted":
+    "{artifactDisplayName} in turn {turnOrdinal} is damaged or incomplete. Export it again and retry, or deselect the turn.",
+  "conversationShare.issue.artifactEncodingInvalid":
+    "{artifactDisplayName} in turn {turnOrdinal} is not UTF-8 encoded. Convert it and try again, or deselect the turn.",
+  "conversationShare.issue.artifactUploadRejected":
+    "{artifactDisplayName} in turn {turnOrdinal} cannot be uploaded. Deselect the turn and try again. If it still fails, copy the request ID from the error details and report it.",
+  "conversationShare.issue.artifactUploadMissing":
+    "{artifactDisplayName} was not fully uploaded. Try again.",
+  "conversationShare.issue.artifactUploadMissingAny":
+    "Some files were not fully uploaded. Try again.",
+  "conversationShare.issue.contentBlocksLimit":
+    "The selection contains {actual} content blocks, above the limit of {limit}. Select fewer turns.",
+  "conversationShare.issue.preparationStale":
+    "This share attempt is no longer valid. Generate the link again.",
+  "conversationShare.issue.conversationSafetyRejected":
+    "The conversation text did not pass the safety check. Select fewer turns or adjust the selection, then try again.",
+  "conversationShare.issue.artifactSafetyRejected":
+    "{artifactDisplayName} in turn {turnOrdinal} did not pass the safety check. Deselect the turn or remove the file, then try again.",
   "conversationShare.issue.details": "Error details",
   "conversationShare.issue.requestIdLabel": "Server request ID",
   "conversationShare.issue.requestId": "Server request ID: {requestId}",
@@ -967,8 +1247,11 @@ const enUS: Record<string, string> = {
   "conversationShare.issue.deselectTurn": "Deselect this turn",
   "conversationShare.issue.retryPreflight": "Check again",
   "conversationShare.issue.more": "{count} more issue(s) not shown.",
-  "conversationShare.warning.summary":
-    "Shared successfully. {count} file(s) were skipped and are not included in the link.",
+  "conversationShare.warning.banner": "Some content is not fully included in the share",
+  "conversationShare.warning.details": "View details",
+  "conversationShare.warning.popoverTitle": "Content not fully included",
+  "conversationShare.warning.groupFiles": "Files not uploaded",
+  "conversationShare.warning.groupDegraded": "Shown in simplified form",
   "conversationShare.warning.artifactSkipped":
     "Turn {turnOrdinal}: {artifactDisplayName} could not be read, so it was skipped. If it should have been shared, regenerate the file and share again.",
   "conversationShare.warning.inputAttachmentSkipped":
@@ -979,18 +1262,20 @@ const enUS: Record<string, string> = {
     "Turn {turnOrdinal}: {artifactDisplayName} ({artifactType}) is not supported and was skipped. Supported types: {allowedFormats}.",
   "conversationShare.warning.artifactChangedSkipped":
     "Turn {turnOrdinal}: {artifactDisplayName} changed before sharing and was skipped.",
+  "conversationShare.warning.toolPresentationUnavailable":
+    "Turn {turnOrdinal}: {actual} tool result(s), such as file diffs or terminal output, are shown as text only on the share page.",
+  "conversationShare.warning.toolPresentationLimit":
+    "{actual} tool result(s) exceed the share display limit ({limit} content blocks) and are shown as text only on the share page.",
   "conversationShare.partial.panelLabel": "Select conversations to share",
   "conversationShare.partial.empty": "There are no completed conversations to share",
   "conversationShare.preflight.reviewIssues": "Review share issues",
-  "conversationShare.preflight.reviewSkipped": "Files will be skipped · Details",
+  "conversationShare.preflight.reviewSkipped": "Some content will be incomplete · Details",
   "conversationShare.preflight.reviewDeferred": "Some files need checking · Details",
   "conversationShare.partial.preflightChecking": "Checking share content…",
   "conversationShare.partial.preflightUnavailable":
     "Unable to check this share. Follow the instructions below.",
   "conversationShare.partial.preflightBlocked":
     "Some content cannot be shared. Fix the issues below first.",
-  "conversationShare.partial.preflightSkipped":
-    "{count} file(s) will not be included in the share. They will be skipped if you continue.",
   "conversationShare.partial.preflightDeferred":
     "Some files cannot be checked yet. They will be verified again when publishing.",
   "conversationShare.publish.failedTitle": "Share publication failed",
@@ -1000,6 +1285,8 @@ const enUS: Record<string, string> = {
   "conversationShare.publish.footerMeta": "Share {selected} conversation turn(s), {access}",
   "conversationShare.publish.failedFooter":
     "Your selection is preserved. Review the error and retry.",
+  "conversationShare.publish.failedFooterNeedsChange":
+    "Deselect the turns with issues or change the selection to generate the link again.",
   "conversationShare.partial.selectAll": "Select all",
   "conversationShare.partial.selectionCount": "{selected}/{total}",
   "conversationShare.partial.cancel": "Cancel",
@@ -1048,10 +1335,11 @@ const enUS: Record<string, string> = {
   "conversationShare.import.committing": "Creating the shared conversation",
   "conversationShare.import.complete": "Share import complete",
   "conversationShare.import.loginRequired":
-    "This share cannot be imported anonymously. Sign in to ANet and try again",
+    "This share cannot be imported anonymously. Sign in to ANet One and try again",
   "conversationShare.import.notFound":
     "Share not found or access denied. Check the link and your account.",
   "conversationShare.import.expired": "The share expired. Ask the author to create a new one",
+  "conversationShare.import.revoked": "This share was revoked. Ask the author to share it again",
   "conversationShare.import.integrityFailed":
     "Share verification failed. Ask the author to create a new link.",
   "conversationShare.import.failed":
@@ -1125,12 +1413,115 @@ const enUS: Record<string, string> = {
   "quickPick.command.toggleSidePane": "Toggle panel",
   "quickPick.command.toggleBrowserPanel": "Show/hide browser panel",
   "quickPick.command.toggleDiffPanel": "Switch to diff panel",
-  "quickPick.command.feedback": "Feedback",
-  "quickPick.command.myTickets": "My feedback",
-  "quickPick.command.community": "Community",
   "quickPick.command.productDocs": "Product docs",
-  "quickPick.command.login": "Connect",
-  "quickPick.command.logout": "Disconnect",
+  "quickPick.command.reloadExtensions": "Reload extensions",
+  "quickPick.command.openExtensionLogs": "Open extension logs",
+  "extensions.logs.title": "Extension logs",
+  "extensions.logs.launcherDescription": "View live logs from extensions and the extension host.",
+  "extensions.logs.sourceFilter": "Filter by source",
+  "extensions.logs.levelFilter": "Filter by level",
+  "extensions.logs.source.all": "All sources",
+  "extensions.logs.source.host": "Extension host",
+  "extensions.logs.level.all": "All levels",
+  "extensions.logs.level.warn": "Warnings and errors",
+  "extensions.logs.level.error": "Errors only",
+  "extensions.logs.autoScroll": "Auto-scroll to the end",
+  "extensions.logs.copy": "Copy logs",
+  "extensions.logs.copied": "Log lines copied: {count}",
+  "extensions.logs.copyFailed": "Copy failed: {error}",
+  "extensions.logs.clear": "Clear view",
+  "extensions.logs.loading": "Loading logs…",
+  "extensions.logs.empty": "No logs yet",
+  "extensions.logs.noMatch": "No logs match the filters",
+  "extensions.launcher.title": "Extensions",
+  "extensions.launcher.stopped": "Extensions stopped",
+  "extensions.launcher.stoppedDescription": "Stopped restarting after repeated crashes or hangs.",
+  "extensions.launcher.reload": "Reload",
+  "extensions.nav.stopped": "Stopped",
+  "extensions.nav.badge.count": "{count} unread",
+  "extensions.nav.badge.dot": "New activity",
+  "extensions.notifications.title": "{plugin}: {title}",
+  "extensions.state.failed": "Activation failed",
+  "extensions.state.invalid": "Invalid manifest",
+  "extensions.state.incompatible": "Incompatible version",
+  "extensions.state.reasonWithPath": "{path}: {reason}",
+  "extensions.mention.denied": "The plugin tool call was denied",
+  "extensions.mention.failed": "Couldn't load suggestions",
+  "extensions.view.title": "Extension view",
+  "extensions.view.loading": "Loading the extension view…",
+  "extensions.view.hostNotRunning":
+    "Extensions are not running. The view reopens when they recover.",
+  "extensions.view.unavailable": "This extension view is not available right now.",
+  "extensions.view.unsupported": "Extension views are not supported here.",
+  "extensions.view.failed": "The extension view failed to load: {reason}",
+  // Extension permissions (docs/plugins/extension-host.md 17.7). The dialog body follows the spec text.
+  "extensions.grants.needsConsent": "Needs permission",
+  "extensions.grants.grant": "Grant",
+  "extensions.grants.tier.sessions.read": "Read sessions",
+  "extensions.grants.tier.sessions.write": "Read and change sessions",
+  "extensions.grants.tier.sessions.fullAccess": "Read and change sessions, with full access",
+  "extensions.grants.tier.notifications": "Send system notifications",
+  "extensions.grants.dialog.titleRead": "Allow “{plugin}” to read sessions?",
+  "extensions.grants.dialog.titleWrite": "Allow “{plugin}” to read and change sessions?",
+  "extensions.grants.dialog.titleNotifications": "Allow “{plugin}” to send system notifications?",
+  "extensions.grants.dialog.notificationsBody":
+    "System notifications: the plugin can show system notifications while the window is in the background, with the plugin name before the title. At most 1 per minute and 20 per day. You can turn them off on the plugin details page; nothing is shown while system notifications are off in Settings.",
+  "extensions.grants.dialog.body":
+    "Extension code runs in the same process as other extensions, with no isolation between them. Any enabled extension can technically use the permissions granted here. Only enable plugins you trust.\n\nRead: the titles, status and full conversations of all sessions, including tool output. Write: create, fork, send messages to, interrupt, rename, open, archive and pin any session on this computer. If the target session runs in full access mode, a message from the plugin makes the Agent run tools directly.\n\nSessions in the plugin's project: the plugin can also approve or deny tool calls for you, answer the Agent's questions and switch the permission mode.\n\nActions started by a plugin show their source and are written to the audit log.",
+  "extensions.grants.dialog.fullAccessBody":
+    "Full access: the plugin can switch sessions in its project to full access, so the Agent reads and writes files, runs commands and uses the network without asking. Only grant this to plugins you trust.",
+  "extensions.grants.grantedToast": "Granted “{plugin}”",
+  "extensions.grants.revokedToast": "Revoked the permissions of “{plugin}”",
+  "extensions.grants.failedToast": "Couldn't update the extension permission",
+  "extensions.grants.holder": "“{plugin}” ({tiers})",
+  "extensions.grants.enable.title": "Enable “{plugin}”?",
+  "extensions.grants.enable.body":
+    "Extensions already hold session permissions: {holders}.\n\nExtension code runs in the same process as other extensions, with no isolation between them. Once “{plugin}” is enabled, its code can use these permissions too. Only enable plugins you trust.",
+  "extensions.grants.enable.bodyUnknown":
+    "The granted session permissions could not be checked.\n\nExtension code runs in the same process as other extensions, with no isolation between them. Once “{plugin}” is enabled, its code can use any permission granted to any extension. Only enable plugins you trust.",
+  "extensions.grants.enable.confirm": "Enable",
+  // Confirmation after installing from the plugin store, before activation (§17.7).
+  "extensions.activation.needsConfirmation": "Needs confirmation",
+  "extensions.activation.description": "Newly installed extension code, not running yet",
+  "extensions.activation.review": "Review",
+  "extensions.activation.dialog.title": "Activate the extension code of “{plugin}”?",
+  "extensions.activation.dialog.body":
+    "Extensions already hold session permissions: {holders}.\n\n“{plugin}” was just installed from the plugin store. It contains extension code, which is not running yet. Extension code runs in the same process as other extensions, with no isolation between them. Once activated, its code can use these permissions too. Only activate plugins you trust.\n\nIf you keep it inactive, the plugin's skills and MCP still work.",
+  "extensions.activation.dialog.bodyUnknown":
+    "The granted session permissions could not be checked.\n\n“{plugin}” was just installed from the plugin store. It contains extension code, which is not running yet. Extension code runs in the same process as other extensions, with no isolation between them. Once activated, its code can use any permission granted to any extension. Only activate plugins you trust.\n\nIf you keep it inactive, the plugin's skills and MCP still work.",
+  "extensions.activation.allow": "Activate",
+  "extensions.activation.decline": "Keep inactive",
+  "extensions.activation.allowedToast": "Activated “{plugin}”",
+  "extensions.activation.declinedToast":
+    "The extension code of “{plugin}” will not run. To activate it, disable and then enable the plugin in Settings.",
+  "extensions.activation.failedToast": "Could not update the extension",
+  "extensions.permissions.title": "Permissions",
+  "extensions.permissions.status.granted": "Granted",
+  "extensions.permissions.status.inactive": "Granted (plugin disabled)",
+  "extensions.permissions.revoke": "Revoke",
+  "extensions.permissions.note": "Any enabled extension can technically use these permissions.",
+  "extensions.permissions.recent": "Recent actions",
+  "extensions.permissions.recentEmpty": "No actions yet",
+  "extensions.permissions.recentLoading": "Loading actions…",
+  "extensions.permissions.action.grant": "Granted: {tiers}",
+  "extensions.permissions.action.revoke": "Revoked: {tiers}",
+  "extensions.permissions.action.notificationsOn": "Turned system notifications on",
+  "extensions.permissions.action.notificationsOff": "Turned system notifications off",
+  "extensions.permissions.notifications": "System notifications",
+  "extensions.permissions.notificationsNote":
+    "When system notifications are off in Settings, nothing is shown even if this is on.",
+  "extensions.permissions.action.other": "{capability}",
+  "extensions.permissions.action.createSession": "Created a session",
+  "extensions.permissions.action.forkSession": "Forked a session",
+  "extensions.permissions.action.sendToSession": "Sent a message",
+  "extensions.permissions.action.interruptSession": "Interrupted a session",
+  "extensions.permissions.action.renameSession": "Renamed a session",
+  "extensions.permissions.action.openSession": "Opened a session",
+  "extensions.permissions.action.setSessionArchived": "Changed session archiving",
+  "extensions.permissions.action.setSessionPinned": "Changed session pinning",
+  "extensions.permissions.action.resolveInteraction": "Answered an approval or a question",
+  "extensions.permissions.action.setPermissionMode": "Changed the permission mode",
+  "extensions.permissions.action.failed": "{action} (failed)",
   "commandCenter.placeholder": "Search actions, tasks, or files",
   "commandCenter.open": "Search",
   "commandCenter.noResults": "No related results",
@@ -1168,11 +1559,9 @@ const enUS: Record<string, string> = {
   "taskList.deleteAllArchivedResult": "Deleted {deleted}, skipped {skipped}, failed {failed}.",
   "taskList.deleteAllArchivedError":
     "The operation or list refresh failed. Refresh to check the remaining tasks.",
-  "confirmDialog.taskArchiveTitle": "Archive this task?",
-  "confirmDialog.taskArchiveDescription":
-    "Task “{taskTitle}” will move to the archive list and can still be restored later.",
+  "taskList.noArchivedTasks": "No archived tasks",
   "bots.title": "Bots",
-  "bots.description": "Connect external chats and webhooks to ANet bots.",
+  "bots.description": "Connect external chats and webhooks to ANet One bots.",
   "bots.listTitle": "Bots",
   "bots.addBot": "New bot",
   "bots.addBinding": "Add binding",
@@ -1226,9 +1615,9 @@ const enUS: Record<string, string> = {
   "bots.setup.guide.weixin.create.1":
     "Start Weixin QR login, scan the QR code with Weixin, then confirm on your phone.",
   "bots.setup.guide.weixin.create.2":
-    "ANet saves the bot_token returned by iLink automatically; after scanning, send any message to the bot in Weixin to activate the chat.",
+    "ANet One saves the bot_token returned by iLink automatically; after scanning, send any message to the bot in Weixin to activate the chat.",
   "bots.setup.guide.weixin.create.3":
-    "ANet uses a built-in iLink client: `/ilink/bot/getupdates` for long polling and `/ilink/bot/sendmessage` for replies.",
+    "ANet One uses a built-in iLink client: `/ilink/bot/getupdates` for long polling and `/ilink/bot/sendmessage` for replies.",
   "bots.setup.guide.weixin.bind.1": "Open the Weixin direct chat you want to bind.",
   "bots.setup.guide.weixin.bind.2": "Send {command}.",
   "bots.setup.guide.weixin.bind.3":
@@ -1245,17 +1634,17 @@ const enUS: Record<string, string> = {
   "bots.setup.guide.feishu.bind.3":
     "Return here after the bind succeeds to finish the workspace and CLI defaults.",
   "bots.setup.guide.webhook.create.1":
-    "Webhook mode does not require a native bot in the third-party product; your integration only needs to POST messages to ANet.",
+    "Webhook mode does not require a native bot in the third-party product; your integration only needs to POST messages to ANet One.",
   "bots.setup.guide.webhook.create.2":
     "Set a shared secret first; add an outbound webhook URL as well if you want asynchronous replies pushed back.",
   "bots.setup.guide.webhook.create.3":
     "Keep one stable userId per external user so binding and future context resolve to the same person.",
   "bots.setup.guide.webhook.bind.1":
-    "POST a private-message callback to ANet's `/api/bots/webhook` endpoint.",
+    "POST a private-message callback to ANet One's `/api/bots/webhook` endpoint.",
   "bots.setup.guide.webhook.bind.2":
     'The payload should at least include this botId, a stable userId, `chatType: "private"`, and set text to {command}.',
   "bots.setup.guide.webhook.bind.3":
-    "If the bot uses a secret, also send `x-anet-bot-secret`; then return here after the bind succeeds.",
+    "If the bot uses a secret, also send `x-anet-one-bot-secret`; then return here after the bind succeeds.",
   "bots.setup.footer.choose": "Choose a supported bot to continue.",
   "bots.setup.footer.create": "Connectivity must pass before binding.",
   "bots.setup.testSuccess": "Connectivity test passed",
@@ -1390,7 +1779,7 @@ const enUS: Record<string, string> = {
   "bots.runtime.telegramLongPollingStarting": "Telegram long polling is starting.",
   "bots.runtime.telegramLongPollingStopped": "Telegram long polling is stopped.",
   "bots.runtime.telegramLongPollingHandledElsewhere":
-    "Telegram long polling is handled by another ANet window.",
+    "Telegram long polling is handled by another ANet One window.",
   "bots.runtime.telegramTokenMissing": "Telegram bot credential is missing.",
   "bots.runtime.telegramPollingFailedRetrying": "Telegram polling failed; retrying.",
   "bots.runtime.feishuWebSocketStarting": "Feishu WebSocket is starting.",
@@ -1470,6 +1859,22 @@ const enUS: Record<string, string> = {
   "bots.loadFailed": "Failed to load bots: {error}",
   "bots.saveSuccess": "Bot saved",
   "bots.saveFailed": "Failed to save bot: {error}",
+  "bots.storageRecovery.title": "Bot data needs recovery",
+  "bots.storageRecovery.description":
+    "{files} is damaged. Back it up and rebuild it to continue adding bots.",
+  "bots.storageRecovery.action": "Back up and restore",
+  "bots.storageRecovery.confirmTitle": "Back up and restore Bot data?",
+  "bots.storageRecovery.configImpact":
+    "The config file is damaged. Existing bots must be added again after recovery.",
+  "bots.storageRecovery.stateImpact":
+    "The state file is damaged. Bot configuration is kept, but current task associations, group authorizations and message cursors are reset. Start new sessions or authorize groups again.",
+  "bots.storageRecovery.backupDescription":
+    "Damaged files are backed up in their original directory first. Failed backups stop recovery. Credentials and task history are kept.",
+  "bots.storageRecovery.confirm": "Confirm recovery",
+  "bots.storageRecovery.success":
+    "Backed up and restored. You can add bots again. Backups are in the original file directory.",
+  "bots.storageRecovery.failed":
+    "Recovery did not finish. Check directory permissions and free disk space, then retry. If data changed, review recovery again.",
   "bots.testFailed": "Bot test failed: {error}",
   "bots.bindCodeCreated": "Binding code created",
   "bots.bindCodeFailed": "Failed to create binding code: {error}",
@@ -1478,47 +1883,29 @@ const enUS: Record<string, string> = {
   "bots.deleteFailed": "Failed to delete bot: {error}",
 
   // Welcome / Login
-  "welcome.title": "Welcome to ANet",
+  "welcome.title": "Welcome to ANet One",
   "welcome.username": "Username",
   "welcome.password": "Password",
   "welcome.login": "Login",
   "welcome.loggingIn": "Logging in...",
   "welcome.loginFailed": "Login failed",
-  "login.title": "Welcome to ANet",
-  "login.description": "Connect your account to start using ANet",
-  "login.oauth.activeProviderHint":
-    "Current active provider: {provider}. Signing in again replaces the current identity.",
-  "login.oauth.loadingProviders": "Loading account providers...",
-  "login.oauth.noProviders":
-    "No account providers are available right now. Please try again later.",
-  "login.oauth.button": "Continue with {provider}",
-  "bots.provider.regionTag.lark": "Global",
-  "bots.provider.regionTag.feishu": "CN",
-  "login.oauth.waiting": "Waiting for {provider} authentication...",
-  "login.oauth.browserNotOpened": "Browser didn't open?",
-  "login.oauth.copyLoginLink": "Copy login link",
-  "login.oauth.copyLinkSuccess": "Copied. Paste and open it in your browser.",
-  "login.oauth.copyLinkFailed": "Could not copy the login link. Please try again.",
-  "login.oauth.loginFailure": "Login failed, please try again",
-  "login.oauth.cancel": "Cancel",
-  "login.oauth.retry": "Retry login",
-  "login.expired.title": "Your session has expired",
-  "login.expired.description": "To keep your account secure, please sign in again.",
+  // 切换链接使用目标区域语言，和当前界面语言相反：给目标区域用户看的入口。
+  "login.credentialStore.title": "Credential storage needs recovery",
+  "login.credentialStore.description":
+    "The credential file is damaged. You can back it up and create an empty credential store.",
+  "login.credentialStore.restore": "Back up and reset credentials",
+  "login.credentialStore.confirm":
+    "This resets all stored credentials. You will need to sign in again and reconfigure API keys, bots, MCP services and remote access. The original file will be preserved in a verified backup. Cancel to keep the original file unchanged.",
+  "login.credentialStore.done":
+    "The original file was backed up and the empty credential store is ready. Reload to sign in again.",
+  "login.credentialStore.changed":
+    "The credential file has changed. Nothing was reset. Reload to use its current state.",
+  "login.credentialStore.failed":
+    "Recovery could not be completed or confirmed. Check the connection, available disk space and file permissions, then try again.",
+  "login.credentialStore.reload": "Reload",
+  "bots.regionTag.global": "Global",
+  "bots.regionTag.china": "CN",
   "login.expired.action": "Sign in again",
-  "login.expired.restart": "Confirm and restart",
-  "login.useApiKey": "Use API key",
-  "login.apiKey.title": "API Key",
-  "login.apiKey.placeholder": "Enter API key",
-  "login.apiKey.providerLabel": "API key provider",
-  "login.apiKey.getApiKey": "Get API Key",
-  "login.apiKey.cancel": "Cancel",
-  "login.apiKey.continue": "Continue",
-  "login.apiKey.emptyError": "Enter an API key.",
-  "login.apiKey.providerMissingError":
-    "Built-in provider configuration for {provider} was not found. Please try again later.",
-  "login.apiKey.saveError": "Failed to save API key: {error}",
-  "login.apiKey.skipError": "Failed to skip API key setup: {error}",
-  "login.skip": "Skip for now",
   "settings.onboarding": "Onboard",
   "settings.onboardingDescription":
     "Choose your role, interface mode, and preferences again. Use Migration settings to import data.",
@@ -1526,20 +1913,6 @@ const enUS: Record<string, string> = {
 
   // App header
   "app.currentTheme": "Current: {theme}",
-  "app.login": "Connect",
-  "app.logout": "Disconnect",
-  "logout.confirm.title": "Disconnect and restart ANet?",
-  "logout.confirm.descriptionWithRunningSessions":
-    "{count} session(s) are currently running. Disconnecting will interrupt them and restart the app.",
-  "logout.confirm.descriptionDefault":
-    "The app will restart after disconnecting. You will need to connect your account again.",
-  "logout.confirm.ok": "Disconnect and restart",
-  "logout.confirm.cancel": "Cancel",
-  "sidebar.profile.accountId": "ID: {id}",
-  "sidebar.profile.copyUserId": "Click to copy user ID",
-  "sidebar.profile.userIdCopied": "User ID copied",
-  "sidebar.profile.userIdCopyFailed": "Copy failed. Please try again",
-  "sidebar.profile.notLoggedIn": "Connect",
   "app.selectFile": "Select a file to get started",
   "app.workspace": "Workspace",
   "browser.title": "Browser",
@@ -1561,6 +1934,7 @@ const enUS: Record<string, string> = {
   "browser.permission.allowOnce": "Allow once",
   "browser.permission.allowAlways": "Allow on this site",
   "browser.permission.blockAlways": "Block",
+  "browser.permission.denyThisTime": "Don't allow",
   "browser.permission.cancel": "Cancel",
   "browser.permission.share": "Share",
   "browser.permission.media": "camera and microphone",
@@ -1606,8 +1980,87 @@ const enUS: Record<string, string> = {
   "browser.responsive.width": "Browser viewport width",
   "browser.responsive.height": "Browser viewport height",
   "browser.responsive.zoom": "Browser preview zoom",
+  "browser.responsive.preset": "Device preset",
+  "browser.responsive.preset.phone": "Phone",
+  "browser.responsive.preset.tablet": "Tablet",
+  "browser.responsive.preset.desktop": "Desktop",
+  "browser.responsive.preset.slide": "Slide",
+  "browser.responsive.preset.custom": "Custom",
+  "browser.export.png": "Export as PNG",
+  "browser.export.pdf": "Export as PDF",
+  "browser.export.success": "Exported to {path}",
+  "browser.export.failed": "Export failed. Try again.",
   "browser.responsive.fitToWindow": "Fit to window",
   "browser.responsive.dimensionRangeError": "Enter an integer between {min} and {max}",
+  "browser.design.pluginRequired.title": "Design plugin required",
+  "browser.design.pluginRequired.description":
+    "Selecting elements requires the Design plugin to be installed and enabled. Open its plugin page to set it up.",
+  "browser.design.pluginRequired.action": "Open plugin page",
+  "browser.design.pluginCheckFailed": "Could not load the Design plugin status. Please try again.",
+  "browser.design.toolbar": "Design tools",
+  "browser.design.contextUnavailable":
+    "No composer can receive this. Open an editable conversation first.",
+  "browser.design.panel": "Adjust panel",
+  "browser.design.variant": "Version",
+  "browser.design.variant.all": "All versions",
+  "browser.design.slidePrev": "Previous slide",
+  "browser.design.slideNext": "Next slide",
+  "browser.design.inspector.title": "Adjust panel",
+  "browser.design.inspector.layout": "Layout",
+  "browser.design.inspector.empty":
+    "Click an element on the page to inspect and edit it. Shift-click to select more.",
+  "browser.design.inspector.selectedCount": "{count} selected",
+  "browser.design.inspector.close": "Close adjust panel",
+  "browser.design.inspector.width": "W",
+  "browser.design.inspector.height": "H",
+  "browser.design.edit.typography": "Text",
+  "browser.design.edit.content": "Text",
+  "browser.design.edit.fontSize": "Font size",
+  "browser.design.edit.fontWeight": "Weight",
+  "browser.design.edit.weight.300": "Light",
+  "browser.design.edit.weight.400": "Regular",
+  "browser.design.edit.weight.500": "Medium",
+  "browser.design.edit.weight.600": "Semibold",
+  "browser.design.edit.weight.700": "Bold",
+  "browser.design.edit.weight.800": "Extra bold",
+  "browser.design.edit.textAlign": "Alignment",
+  "browser.design.edit.align.left": "Align left",
+  "browser.design.edit.align.center": "Center",
+  "browser.design.edit.align.right": "Align right",
+  "browser.design.edit.color": "Text color",
+  "browser.design.edit.appearance": "Appearance",
+  "browser.design.edit.borderRadius": "Corner radius",
+  "browser.design.edit.opacity": "Opacity",
+  "browser.design.edit.fill": "Fill",
+  "browser.design.edit.background": "Background",
+  "browser.design.edit.padding": "Padding",
+  "browser.design.edit.paddingTop": "Top",
+  "browser.design.edit.paddingRight": "Right",
+  "browser.design.edit.paddingBottom": "Bottom",
+  "browser.design.edit.paddingLeft": "Left",
+  "browser.design.edit.parent": "Select parent",
+  "browser.design.edit.kind.button": "Button",
+  "browser.design.edit.kind.heading": "Heading",
+  "browser.design.edit.kind.text": "Text",
+  "browser.design.edit.kind.link": "Link",
+  "browser.design.edit.kind.image": "Image",
+  "browser.design.edit.kind.container": "Box",
+  "browser.design.edit.pageColors": "Page colors",
+  "browser.design.edit.customColor": "Custom",
+  "browser.design.variables": "Variables",
+  "browser.design.variables.empty": "This page has no adjustable variables",
+  "browser.design.source.pageUnavailable":
+    "View only here. To change it, tell the agent in the composer.",
+  "browser.design.source.notMatched":
+    "This element is generated by the page, so it's view only here. To change it, tell the agent in the composer.",
+  "browser.design.source.notFound": "This element wasn't found in the source. Nothing was written.",
+  "browser.design.source.changed":
+    "The file was just changed by someone else. Nothing was written.",
+  "browser.design.source.undoUnavailable": "The file has changed since. Undo is unavailable.",
+  "browser.design.source.writeFailed":
+    "Couldn't read or write the source file. Nothing was written.",
+  "browser.design.source.unreadable":
+    "To keep this file safe, it's view only here. To change it, tell the agent in the composer.",
   "browser.elementPicker.start": "Select page element for chat",
   "browser.elementPicker.cancel": "Cancel element selection",
   "browser.elementPickerFailed": "Failed to select page element: {message}",
@@ -1620,6 +2073,8 @@ const enUS: Record<string, string> = {
   "browser.close": "Close browser pane",
   "browser.desktopOnly": "Browser pane is available on desktop only",
   "browser.empty": "Paste or type a URL to open a page.",
+  "browser.recentVisits.title": "Recently visited",
+  "browser.recentVisits.remove": "Remove from recent visits",
   "browser.guestFailed.title": "The built-in browser failed to start",
   "browser.guestFailed.description":
     "The browser process exited before it could display the page. You can retry after checking the system environment.",
@@ -1659,12 +2114,12 @@ const enUS: Record<string, string> = {
   "sidePane.subagent": "Subagent",
   "sidePane.subagentDirectory": "Subagents",
   "sidePane.selectionChat": "Side conversation",
-  "sidePane.sites": "Sites",
   "sidePane.workflowRun": "Workflow run",
   "sidePane.workflowDirectory": "Workflow runs",
   "sidePane.workflowActor": "Workflow subagent",
   "sidePane.workflowScript": "Script steps",
   "sidePane.workflowArtifact": "Artifact",
+  "sidePane.attachmentPreview": "Attachment",
   "subagentDirectory.title": "Subagents",
   "subagentDirectory.running": "Running",
   "subagentDirectory.runningEmpty": "No running subagents",
@@ -1674,13 +2129,11 @@ const enUS: Record<string, string> = {
   "subagentDirectory.status.running": "Running",
   "subagentDirectory.status.waiting": "Waiting",
   "subagentDirectory.status.blocked": "Blocked",
+  "subagentDirectory.status.parked": "Waiting on background work",
   "subagentDirectory.status.success": "Completed",
   "subagentDirectory.status.failed": "Failed",
   "subagentDirectory.status.cancelled": "Cancelled",
   "subagentDirectory.status.lost": "Lost",
-  "chat.statusPanel.endedAgents": "Ended",
-  "chat.statusPanel.endedWorkflows": "Ended workflows",
-  "chat.statusPanel.workflowsLive": "{count} running",
   "workflowDirectory.title": "Workflow runs",
   "workflowDirectory.running": "Running",
   "workflowDirectory.runningEmpty": "No workflows are running",
@@ -1691,20 +2144,34 @@ const enUS: Record<string, string> = {
   "workflowDirectory.unavailable": "Workflow runs can't be listed for this conversation",
   "chat.selections.addToTask": "Add to chat",
   "chat.selections.askInSideChat": "Add in side chat",
+  "chat.selections.comment": "Annotate",
+  "chat.selections.commentPlaceholder":
+    "Add a comment (optional); it's sent to the model with this text",
+  "chat.selections.commentHint": "Can be left empty · Shift + ↵ for new line",
+  "chat.selections.commentSave": "Add annotation",
+  "chat.selections.commentAddTitle": "Add annotation · comment optional",
+  "chat.selections.commentEditTitle": "Edit annotation",
+  "chat.selections.commentEditHint": "Leave empty to keep only the quoted text",
+  "chat.selections.commentEditSave": "Save",
+  "chat.selections.commentDelete": "Delete annotation",
+  "chat.selections.commentAdd": "Add comment",
+  "chat.selections.commentDeleted": "Annotation deleted",
+  "chat.selections.commentUndo": "Undo",
+  "chat.selections.sentTitle": "Sent with your message",
+  "chat.selections.listHeader": "{count} annotations will be sent with your next message",
+  "chat.selections.listHint": "Numbers match the reply",
+  "chat.selections.removeAll": "Remove all annotations",
   "chat.selections.sideBlocked":
     "Resolve the side conversation request before adding another selection.",
-  "chat.selections.count": "{count} conversation selections",
-  "chat.selections.remove": "Remove conversation selection",
+  "chat.selections.count": "{count} annotations",
+  "chat.selections.remove": "Delete annotation",
   "chat.selections.type.user": "User message",
   "chat.selections.type.assistant": "Assistant message",
   "chat.selections.type.reasoning": "Reasoning",
   "chat.selections.type.tool": "Tool result",
-  "chat.selections.limit.single": "A selection can contain at most 8,000 characters.",
-  "chat.selections.limit.count": "You can attach at most 8 conversation selections.",
-  "chat.selections.limit.total":
-    "Conversation selections can contain at most 16,000 characters in total.",
+  "chat.selections.limit.single": "An annotation can quote at most 8,000 characters.",
+  "chat.selections.limit.total": "Annotations can quote at most 16,000 characters in total.",
   "sidePane.launcher.selection-side-conversation": "Continue a conversation in the side pane.",
-  "sidePane.launcher.sites": "View sites, deployments, and usage.",
   "sidePane.launcher.review": "Review code changes and diffs.",
   "sidePane.launcher.terminal": "Run commands and view output.",
   "sidePane.launcher.browser": "Browse websites and preview apps.",
@@ -1718,6 +2185,8 @@ const enUS: Record<string, string> = {
   "sidePane.openFileEmpty": "No files found.",
   "sidePane.openFile.category": "Files",
   "sidePane.openFile.emptyQuery": "Type to search files",
+  "sidePane.agentReview": "Agent changes",
+  "sidePane.repositoryReview": "Git changes",
   "sidePane.review": "Review",
   "pluginUi.loading": "Loading plugin UI...",
   "pluginUi.loadFailed": "Plugin UI failed to load.",
@@ -1747,6 +2216,8 @@ const enUS: Record<string, string> = {
   "genUi.reset": "Reset",
   "genUi.original": "Preview original",
   "genUi.submit": "Submit design changes",
+  "conversation.fromSession": "From session {name}",
+  "conversation.fromSession.open": "Open this session",
   "genUi.from": "From interactive view {name}",
   "pluginUi.fromPlugin": "From plugin {name}",
   "pluginUi.followUp.title": "A plugin wants to send a message as you",
@@ -1784,7 +2255,7 @@ const enUS: Record<string, string> = {
   "modelTrajectory.refresh": "Refresh",
   "modelTrajectory.close": "Close",
   "modelTrajectory.loading": "Loading trajectory…",
-  "modelTrajectory.empty": "No model calls recorded (only ANet Agent writes model-io)",
+  "modelTrajectory.empty": "No model calls recorded (only ANet One Agent writes model-io)",
   "modelTrajectory.error": "Failed to load trajectory",
   "modelTrajectory.truncatedNotice": "Too many records, showing the most recent calls",
   "modelTrajectory.summaryCalls": "{count} calls",
@@ -1930,6 +2401,32 @@ const enUS: Record<string, string> = {
   "git.loading.description": "Reading Git status and changed files for the current workspace.",
   "git.error.title": "Could not load Git changes",
   "git.error.description": "Git returned an error: {message}",
+  "git.branchComparison.truncated": "Too many changed files. Only {shown} files are shown.",
+  "git.branchComparison.truncatedHelp.title": "Why only some files are shown",
+  "git.branchComparison.truncatedHelp.body":
+    "The current branch and its upstream differ in too many files. To keep the panel responsive, Git output is not read after {limit}, so the other files are not shown.",
+  "git.branchComparison.truncatedHelp.hint":
+    "If the upstream branch is wrong, change the tracking branch and refresh. You can also run git diff --stat in a terminal to see all changes.",
+  "git.branchComparison.help.shownLabel": "Shown",
+  "git.branchComparison.help.shownOfTotal": "{shown} / {total} files",
+  "git.branchComparison.help.shownOnly": "{shown} files",
+  "git.branchComparison.help.compareLabel": "Compared",
+  "git.branchComparison.noCommonHistory.title": "Cannot compare with the upstream branch",
+  "git.branchComparison.noCommonHistory.description":
+    "The current branch has no common commit history with {upstream}.",
+  "git.branchComparison.noCommonHistory.helpTitle": "Why the comparison is not possible",
+  "git.branchComparison.noCommonHistory.helpBody":
+    '"All branch changes" needs a common commit between the current branch and its upstream. {branch} tracks {upstream}, which has no common history with {branch}. Common causes:',
+  "git.branchComparison.noCommonHistory.reasonWrongUpstream":
+    "The branch tracks the wrong upstream",
+  "git.branchComparison.noCommonHistory.reasonForcePush":
+    "The upstream was force-pushed with different history",
+  "git.branchComparison.noCommonHistory.reasonShallow":
+    "A shallow clone (--depth) does not have the common commit",
+  "git.branchComparison.noCommonHistory.helpHint":
+    "Change the tracking branch and refresh. Unstaged and staged changes are not affected.",
+  "git.help.open": "Show details",
+  "git.branchComparison.truncatedShort": "Diff too large",
   "git.empty.gitUnavailableTitle": "Git is not available in this environment",
   "git.empty.gitUnavailableDescription":
     "Install Git first, or make sure the current runtime environment can execute the git command.",
@@ -2147,7 +2644,11 @@ const enUS: Record<string, string> = {
   "codeViewer.pptx.exportPdfFailed": "Failed to export PDF",
   "codeViewer.empty": "File is empty",
   "codeViewer.fileTooLarge":
-    "This file exceeds the 256 KB preview limit. Open it in another editor to view the full contents.",
+    "This file exceeds the 512 KB preview limit. Open it in another editor to view the full contents.",
+  "codeViewer.partialPreview": "Showing first 512 KB",
+  "codeViewer.partialPreviewHint":
+    "This file is large, so only the first 512 KB is shown. Use Open to view the full contents.",
+  "codeViewer.partialPreviewBanner": "File exceeds the preview limit. Open it with another tool.",
   "codeViewer.viewCode": "View code",
   "codeViewer.viewDiff": "View diff",
   "codeViewer.openSourcePreview": "Source preview",
@@ -2214,7 +2715,7 @@ const enUS: Record<string, string> = {
     "The presentation has changed. Slide {pageNumber} was opened, but its content may differ.",
   "chat.pptxElements.previewScopeUnavailable":
     "This presentation reference is not available in the current workspace.",
-  "chat.webElements.many": "{count} web elements",
+  "chat.webElements.many": "{count} selected",
   "chat.webElements.remove": "Remove web element context",
   "appHeader.openInFinder": "Open in Finder",
   "appHeader.openInFileExplorer": "Open in File Explorer",
@@ -2222,6 +2723,7 @@ const enUS: Record<string, string> = {
   "appHeader.openInFileManagerFailed": "Could not open in the system file manager",
   "appHeader.openInEditor": "Open in {editor}",
   "appHeader.selectOpenApp": "Choose app",
+  "appHeader.editorName.explorer": "File Explorer",
   "appHeader.copyPath": "Copy path",
   "fileActions.saved": "Saved",
   "fileActions.downloadStarted": "Download started",
@@ -2253,10 +2755,8 @@ const enUS: Record<string, string> = {
   "appHeader.openProviderConfigInEditorFailed": "Could not open provider config in {editor}",
   "workspaceHeader.help.menu": "Help",
   "workspaceHeader.help.issueReport": "Report an issue",
+  "workspaceHeader.help.feedbackForm": "Feedback form",
   "workspaceHeader.help.reportVulnerability": "Report a vulnerability",
-  "workspaceHeader.help.productRequest": "Request a feature",
-  "workspaceHeader.help.productRequestDraft": "I would like to suggest: ",
-  "workspaceHeader.help.community": "User community",
   "workspaceHeader.help.docs": "Product docs",
   "workspaceHeader.help.copyDeviceMid": "Copy device MID",
   "workspaceHeader.help.deviceMidCopied": "Device MID copied",
@@ -2275,14 +2775,12 @@ const enUS: Record<string, string> = {
   "titleBar.menu.view.actualSize": "Actual size",
   "titleBar.menu.view.zoomIn": "Zoom in",
   "titleBar.menu.view.zoomOut": "Zoom out",
-  "titleBar.menu.help.about": "About ANet",
+  "titleBar.menu.help.about": "About ANet One",
   "titleBar.menu.help.checkForUpdates": "Check for updates",
-  "titleBar.menu.help.feedback": "Feedback",
-  "sidebar.menu.community": "Community",
   "titleBar.menu.help.exportLogs": "Export logs",
   "titleBar.menu.help.toggleDevTools": "Toggle developer tools",
   "titleBar.menu.help.resourceManager": "Resource manager",
-  "titleBar.menu.help.toggleANetStdioTap": "Capture agent stdio traffic",
+  "titleBar.menu.help.toggleANetOneStdioTap": "Capture agent stdio traffic",
   "titleBar.menu.help.clearAllData": "Clear all data",
 
   // Directory browser
@@ -2323,7 +2821,14 @@ const enUS: Record<string, string> = {
   "updateDialog.downloadingAction": "Downloading",
   "updateDialog.downloadProgress": "Download progress",
   "updateDialog.restartToUpdate": "Restart to update",
+  "updateDialog.verifyingInstaller": "Verifying the installer…",
+  "updateDialog.installerVerificationUnavailable": "Cannot verify the installer right now.",
+  "updateDialog.installerSignatureInvalid":
+    "The installer’s digital signature is invalid. Installation was blocked.",
+  "updateDialog.retryVerification": "Retry verification",
+  "updateDialog.keepCurrentVersion": "Keep current version",
   "updateDialog.skipVersion": "Skip this version",
+  "updateDialog.backgroundDownload": "Download in background",
   "updateDialog.later": "Later",
   "update.toast.upToDate": "You're on the latest version (v{version})",
   "update.toast.available": "New version v{version} is available",
@@ -2332,7 +2837,7 @@ const enUS: Record<string, string> = {
   "update.toast.ready": "v{version} downloaded, restart to install",
   "update.toast.devSkipped": "Updates are disabled in dev builds",
   "update.toast.error": "Update check failed: {error}",
-  "forceUpdate.title": "Update ANet to continue",
+  "forceUpdate.title": "Update ANet One to continue",
   "forceUpdate.description":
     "Your current version v{currentVersion} is below the minimum supported version v{minimalVersion}. Update first before continuing with this client.",
   "forceUpdate.currentVersion": "Current version",
@@ -2356,6 +2861,8 @@ const enUS: Record<string, string> = {
     "The page error was caught, so the app does not need to fall back to a blank screen. Try again first, and refresh the app if the issue keeps happening.",
   "appError.retry": "Try again",
   "appError.reload": "Reload app",
+  "appError.restart": "Restart app",
+  "appError.restartHint": "Restarting closes all app windows. Unsaved changes may be lost.",
   "appError.hint": "Diagnostic details have been recorded to help investigation.",
   "appError.details": "View component stack",
   "appError.unknown": "Unknown error",
@@ -2378,6 +2885,7 @@ const enUS: Record<string, string> = {
   "taskList.codexConnectivityUnavailable":
     "Warmup could not reach {host}. Starting a conversation may fail until the network is available.",
   "workspaceSidebar.workspaces": "Tasks",
+  "workspaceSidebar.addProject": "Add project",
   "workspaceSidebar.archivedTasks": "Archived",
   "workspaceSidebar.taskViewOptions": "Filter and sort",
   "workspaceSidebar.organize": "View",
@@ -2421,11 +2929,12 @@ const enUS: Record<string, string> = {
   "remote.error.credentialsRequired":
     "No usable SSH password or private-key credential is available. Return to settings to add one.",
   "remote.error.sourceServerUpgradeRequired":
-    "remote device is incompatible with this ANet Desktop version and must be upgraded.",
+    "remote device is incompatible with this ANet One Desktop version and must be upgraded.",
   "remote.error.sourceServerRunningTasks":
     "remote device still has running tasks. Wait for them to finish or confirm a forced update.",
   "remote.error.sourceServerDowngradeUnconfirmed":
     "The remote device was updated to a newer version. This operation did not downgrade it.",
+  "remote.error.sourceServerUpdateInProgress": "The remote device is updating its remote service",
   "remote.error.workspaceTaskIdentityConflict":
     "This remote directory contains task identity conflicts that cannot be merged automatically.",
   "remote.error.workspaceConfigConflict":
@@ -2462,7 +2971,7 @@ const enUS: Record<string, string> = {
   "remote.error.retryableHint": "You can try again later.",
   "remote.error.connectionClosed": "The remote connection was closed",
   "workspaceSidebar.unavailableLocalDirectory":
-    "The workspace directory does not exist or cannot be accessed. You can only view history for now. Restore the directory and restart ANet to continue.",
+    "The workspace directory does not exist or cannot be accessed. You can only view history for now. Restore the directory and restart ANet One to continue.",
   "workspaceSidebar.toggleSidebar": "Toggle sidebar",
   "workspaceSidebar.resizeSidebar": "Resize sidebar",
   "workspaceSidebar.showFileTree": "Show files",
@@ -2499,7 +3008,7 @@ const enUS: Record<string, string> = {
   "ssh.assetInstallMode.local-download-upload": "Download locally, then upload",
   "ssh.assetInstallMode.remote-download": "Download on remote server",
   "ssh.assetInstallModeDescription":
-    "Remote server download reduces upload waiting, but the server must reach the ANet CDN and have download, extract, and checksum tools.",
+    "Remote server download reduces upload waiting, but the server must reach the ANet One CDN and have download, extract, and checksum tools.",
   "ssh.password": "Password",
   "ssh.passwordPlaceholder": "Enter your SSH password",
   "ssh.privateKey": "Private key",
@@ -2565,7 +3074,6 @@ const enUS: Record<string, string> = {
   "docker.inputMode.manual": "Enter a container manually",
   "remote.trigger": "Remote connection",
   "remote.wizard": "Remote connect",
-  "remoteConnection.feedback": "Feedback",
   "remote.step.directory": "Choose directory",
   "remote.deviceStepTitle": "Connect remotely",
   "remote.deviceStepDescription": "Choose a saved connection, or add a new one.",
@@ -2591,7 +3099,7 @@ const enUS: Record<string, string> = {
     "Connection failed · retry, or adjust the configuration and try again",
   "remote.phase.channel": "Connect to device",
   "remote.phase.identify": "Identify device",
-  "remote.phase.deploy": "Install ANet Server",
+  "remote.phase.deploy": "Install ANet One Server",
   "remote.phase.handshake": "Start and check compatibility",
   "remote.phase.workspace": "Open project folder",
   "remote.phaseSub.workspaceReading": "Reading {path}",
@@ -2601,7 +3109,7 @@ const enUS: Record<string, string> = {
   "remote.progress.copyError": "Copy error details",
   "remote.progress.copied": "Copied",
   "remote.link.local": "This device",
-  "remote.link.localVersion": "ANet v{version}",
+  "remote.link.localVersion": "ANet One v{version}",
   "remote.link.deviceHint": "Device details appear after connecting",
   "remote.link.devicePending": "Remote device",
   "remote.recognizedDevice": "Connected to device {device}",
@@ -2633,7 +3141,7 @@ const enUS: Record<string, string> = {
   "remote.phaseSub.channelEstablished.docker": "Connected to the container",
   "remote.phaseSub.channelEstablished": "Connected to device",
   "remote.phaseSub.identifyExisting": "Connected to device {device}",
-  "remote.phaseSub.identifyNew": "New device · ANet Server not installed",
+  "remote.phaseSub.identifyNew": "New device · ANet One Server not installed",
   "remote.phaseSub.deploySkipped": "Remote already on v{version} · deployment skipped",
   "remote.phaseSub.deployWaitingConfirm": "Waiting for install confirmation…",
   "remote.phaseSub.deployUploading": "Uploading {file} · {sent} / {total}",
@@ -2649,10 +3157,9 @@ const enUS: Record<string, string> = {
   "webRemoteControl.triggerStatus.connecting": "Connecting phone",
   "webRemoteControl.triggerStatus.connected": "Phone connected",
   "webRemoteControl.triggerStatus.error": "Remote control failed",
-  "webRemoteControl.authRequired.title": "Sign in required",
-  "webRemoteControl.authRequired.description":
-    "Sign in to control this computer from your phone. Use the same account on both devices.",
-  "webRemoteControl.authRequired.login": "Sign in",
+  "webRemoteControl.pairingUnavailable.title": "Pairing is not available",
+  "webRemoteControl.pairingUnavailable.description":
+    "The remote control relay requires a pairing credential that this build does not provide.",
   "webRemoteControl.title": "Mobile remote control",
   "webRemoteControl.description":
     "Scan the QR code or open the link on your phone to control this workspace.",
@@ -2758,7 +3265,7 @@ const enUS: Record<string, string> = {
   "remote.kind.wsl": "WSL",
   "remote.kind.docker": "Docker",
   "remote.kind.server.note":
-    "Server (direct connection to a running ANet service) is shown only in development builds.",
+    "Server (direct connection to a running ANet One service) is shown only in development builds.",
   "remote.addAndConnect": "Add and connect",
   "remote.connect": "Connect",
   "remote.connecting": "Connecting...",
@@ -2769,16 +3276,16 @@ const enUS: Record<string, string> = {
   "remote.connectionLog": "Connection log",
   "remote.connectionLogEmpty": "waiting for connection output...",
   "remote.connectingConfirmTitle": "Stop the current connection?",
-  "remote.sourceServerInstallTitle": "ANet Server installation required",
+  "remote.sourceServerInstallTitle": "ANet One Server installation required",
   "remote.sourceServerInstallDescription":
-    "ANet will upload the matching release, install it under ~/.anet-one/server, and start the remote service. Existing legacy remote files will be preserved.",
+    "ANet One will upload the matching release, install it under ~/.anet-one/server, and start the remote service. Existing legacy remote files will be preserved.",
   "remote.sourceServerInstallConfirm": "Install and continue",
   "remote.installTarget": "Target account",
   "remote.installVersion": "Install version",
   "remote.installLocation": "Install location",
   "remote.sourceServerBoundaryTitle": "Local offline, tasks keep running",
   "remote.sourceServerBoundaryDescription":
-    "Remote tasks keep running, even when you close ANet or put your computer to sleep.",
+    "Remote tasks keep running, even when you close ANet One or put your computer to sleep.",
   "remote.sourceServerBoundaryEyebrow": "New remote connection",
   "remote.sourceServerBoundaryLocalDevice": "This computer",
   "remote.sourceServerBoundaryLocalStatus": "Sleeping / closed",
@@ -2802,7 +3309,7 @@ const enUS: Record<string, string> = {
   "settings.source.retiredEntryNote": "Connection target changed; new identity confirmed",
   "settings.source.retiredNameSuffix": " (old)",
   "settings.source.reinstallRequired":
-    "ANet Server was uninstalled remotely; connection and task records remain on this device.",
+    "ANet One Server was uninstalled remotely; connection and task records remain on this device.",
   "settings.source.reinstallAndConnect": "Reinstall and connect",
   "settings.source.copyDeviceId": "Copy device ID",
   "common.justNow": "just now",
@@ -2824,7 +3331,7 @@ const enUS: Record<string, string> = {
     "Uses this computer's version. Projects and tasks are kept.",
   "settings.source.reinstallRemoteServiceTitle": "Reinstall the remote service?",
   "settings.source.reinstallRemoteServiceDescription":
-    "ANet Server {version} will be reinstalled on {source}. Damaged program files are replaced. Projects, tasks, settings, and sign-in information are kept.",
+    "ANet One Server {version} will be reinstalled on {source}. Damaged program files are replaced. Projects, tasks, settings, and sign-in information are kept.",
   "settings.source.reinstallRemoteServiceConfirm": "Reinstall",
   "settings.source.stopRemoteService": "Stop remote service",
   "settings.source.stopRemoteServiceTitle": "Stop the remote service?",
@@ -2833,9 +3340,9 @@ const enUS: Record<string, string> = {
   "settings.source.remoteServiceRunningTasksUnavailable": "The device didn't provide a task list.",
   "settings.source.remoteServiceNoRunningTasks": "No tasks are running on this device right now.",
   "settings.source.remoteServiceOtherClientsNotice":
-    "If ANet on another computer is connected to this device, it may start the remote service again.",
+    "If ANet One on another computer is connected to this device, it may start the remote service again.",
   "settings.source.stopRemoteServiceStartupReconnectNotice":
-    "“Reconnect automatically at startup” is on, so the remote service will start again the next time you open ANet.",
+    "“Reconnect automatically at startup” is on, so the remote service will start again the next time you open ANet One.",
   "settings.source.remoteServiceUpdateRequired": "Available after updating the remote service",
   "settings.source.removeOpenProjects": "These open projects will be disconnected:\n{projects}",
   "settings.source.noOpenProjects": "This device has no open projects.",
@@ -2843,7 +3350,7 @@ const enUS: Record<string, string> = {
   "settings.machine.unknownRemote": "Remote device",
   "settings.source.connectionName": "Connection name",
   "settings.source.connectionAddress": "Address",
-  "settings.source.connectionNameHint": "Used only to distinguish this connection in ANet.",
+  "settings.source.connectionNameHint": "Used only to distinguish this connection in ANet One.",
   "settings.source.deviceNameRequired": "Device name is required.",
   "settings.source.error.connection-profile-unavailable":
     "This connection is no longer available. Refresh and try again.",
@@ -2889,7 +3396,7 @@ const enUS: Record<string, string> = {
   "settings.source.updatePhase.checking": "Checking the device and update files",
   "settings.source.updatePhase.downloading": "Downloading update files",
   "settings.source.updatePhase.uploading": "Uploading update files",
-  "settings.source.updatePhase.installing": "Installing ANet Server",
+  "settings.source.updatePhase.installing": "Installing ANet One Server",
   "settings.source.updatePhase.reconnecting": "Starting the service and reconnecting",
   "settings.source.updatePhase.completed": "Update complete",
   "settings.source.updateLog": "Update log ({count})",
@@ -2955,13 +3462,13 @@ const enUS: Record<string, string> = {
   "sourceServer.restartFailedToast":
     "Couldn't restart the remote service on {source}. View details.",
   "sourceServer.controllerUpdateAvailableToast":
-    "ANet has an update for {source}\nDesktop {current} → {available}; update ANet to match this Source.",
+    "ANet One has an update for {source}\nDesktop {current} → {available}; update ANet One to match this Source.",
   "settings.source.forceUpdate": "Force update",
   "settings.source.forceUpdateTitle": "Force-update this device?",
   "settings.source.forceUpdateDescription":
     "A forced update stops tasks that are still running on this device. Confirm that those tasks may be interrupted.",
   "settings.source.controllerUpdateRequired":
-    "Update this ANet Desktop first; the Server cannot be updated from here.",
+    "Update this ANet One Desktop first; the Server cannot be updated from here.",
   "settings.source.neverConnected": "Not connected",
   "settings.source.unidentifiedProfiles": "Not connected",
   "settings.source.unidentifiedProfilesDescription":
@@ -3024,7 +3531,7 @@ const enUS: Record<string, string> = {
   "remote.log.requestingSession": "Requesting the host process to create a remote session...",
   "remote.log.sessionReady":
     "Remote session created successfully. You can choose a directory next.",
-  "server.description": "Connect to an already running ANet server.",
+  "server.description": "Connect to an already running ANet One server.",
   "server.url": "Server URL",
   "server.urlPlaceholder": "e.g. https://studio.example.com:3030",
   "server.name": "Display name",
@@ -3085,6 +3592,11 @@ const enUS: Record<string, string> = {
     "An input submitted before the CLI restarted did not reach the conversation. Confirm whether to send it again.",
   "chat.pendingCommand.resend": "Send again",
   "chat.pendingCommand.dismiss": "Later",
+  "chat.runtimeExit.outOfMemory":
+    "The background runtime exited unexpectedly because the system ran out of memory. Another program may be using a lot of memory. Running tasks and subagents were interrupted.",
+  "chat.runtimeExit.generic":
+    "The background runtime exited unexpectedly. Running tasks and subagents were interrupted.",
+  "chat.runtimeExit.dismiss": "Dismiss",
   // 软门禁（D4）：工作区 Hook 待审核时 composer 图标与浮层
   "chat.workspaceHookPending.label": "Workspace hooks pending review",
   "chat.workspaceHookPending.message":
@@ -3113,6 +3625,7 @@ const enUS: Record<string, string> = {
   "taskList.rename": "Rename task",
   "taskList.archive": "Archive task",
   "taskList.archiveFailed": "Could not archive task",
+  "taskList.archiveBlockedWhileRunning": "Stop the task before archiving it",
   "taskList.unarchive": "Unarchive task",
   "taskList.renamePlaceholder": "Task name",
   "taskList.renameFailed": "Could not rename task",
@@ -3137,9 +3650,7 @@ const enUS: Record<string, string> = {
   "v4Pane.closePaneTitle": "Close pane (session keeps running)",
   "v4Pane.remote": "Remote",
   "taskList.markAsUnreadFailed": "Could not mark task as unread",
-  "taskList.feedback": "Report issue",
   "taskList.viewModelTrajectory": "View model trajectory",
-  "taskList.feedbackOpened": "Feedback opened with the current task context attached",
   "taskList.untitled": "New task",
   "taskList.justNow": "now",
   "taskList.minutesAgo": "{minutes}m",
@@ -3177,11 +3688,13 @@ const enUS: Record<string, string> = {
   "chat.changeSummary.review": "Review",
   "chat.changeSummary.openInEditor": "Open in editor",
   "chat.changeSummary.rewind": "Undo",
+  "chat.changeSummary.rewindLocked":
+    "The session is running or has a pending request. You can undo after it finishes.",
   "chat.changeSummary.reapply": "Reapply",
   "chat.changeSummary.reverted": "Undone",
   "chat.changeSummary.rewindDialog.title": "Undo file changes",
   "chat.changeSummary.rewindDialog.description":
-    "ANet checks current file content again before writing. If another process changed a file, no files will be written.",
+    "ANet One checks current file content again before writing. If another process changed a file, no files will be written.",
   "chat.changeSummary.rewindDialog.loading": "Checking reversible files…",
   "chat.changeSummary.rewindDialog.safeTitle": "Safe to undo {count}",
   "chat.changeSummary.rewindDialog.unsafeTitle": "Unsafe to undo {count}",
@@ -3201,15 +3714,15 @@ const enUS: Record<string, string> = {
   "chat.changeSummary.rewindDialog.reason.fileReadFailed": "current file unreadable",
   "chat.changeSummary.rewindDialog.reason.unsupportedCheckpoint":
     "old checkpoint cannot be safely restored",
-  "chat.edit.resetConversationAndFiles": "Reset chat + files",
-  "chat.edit.resetConversationAndFiles.tooltip": "Reset with files",
+  "chat.edit.resetConversationAndFiles": "Also reset files",
+  "chat.edit.resetConversationAndFiles.tooltip": "Revert this turn’s file changes when sending",
   "chat.edit.resetConversationAndFiles.available":
     "Restore this turn's files, reset the conversation, and send",
   "chat.edit.resetConversationAndFiles.noFiles": "This turn has no reversible file changes",
   "chat.edit.resetConversationAndFiles.reverted": "This turn's file changes are already undone",
   "chat.edit.resetConversationAndFiles.running": "Wait for the current work to stop",
   "chat.edit.resetConversationAndFiles.unavailable":
-    "File reset is unavailable while compacting or an interaction is pending",
+    "The session is running or has a pending request. You can undo after it finishes.",
   "chat.edit.workspaceConflict.title": "Files could not be safely reset",
   "chat.edit.workspaceConflict.description":
     "No conversation history was changed. Review the conflicting or ignored files, then reset only the conversation or cancel.",
@@ -3225,7 +3738,7 @@ const enUS: Record<string, string> = {
   "chat.previewCards.video": "Video",
   "chat.previewCards.audio": "Audio",
   "chat.previewCards.openExternal": "Open in browser",
-  "chat.message.link.openInANet": "Open in ANet",
+  "chat.message.link.openInANetOne": "Open in ANet One",
   "chat.previewCards.previewInSidePane": "Preview",
   "chat.previewCards.openDefaultApp": "Open with default app",
   "chat.previewCards.openWith": "Open with",
@@ -3264,7 +3777,7 @@ const enUS: Record<string, string> = {
   "settings.nav.appearanceDescription": "Theme, UI font size, and code presentation",
   "settings.themeCardTitle": "Theme",
   "settings.themeCardDescription": "Use light, dark, or follow the system setting",
-  "chat.empty.greeting.office": "What's on your plate today? Leave it to me.",
+  "chat.empty.greeting.office": "Describe the task to begin",
   "settings.interfaceMode": "Interface mode",
   "settings.interfaceMode.office": "Office mode",
   "settings.interfaceMode.coding": "Coding mode",
@@ -3280,8 +3793,8 @@ const enUS: Record<string, string> = {
   "settings.themeModeDescription": "Choose light, dark, or follow the system theme.",
   "settings.themeMode.light": "Light",
   "settings.themeMode.dark": "Dark",
-  "settings.themeMode.anet-light": "Light",
-  "settings.themeMode.anet-dark": "Dark",
+  "settings.themeMode.zai-light": "Light",
+  "settings.themeMode.zai-dark": "Dark",
   "settings.themeMode.system": "System",
   "settings.appearanceTitle": "Appearance",
   "settings.shortcuts.saveFailed": "Failed to save shortcuts. Try again.",
@@ -3350,9 +3863,13 @@ const enUS: Record<string, string> = {
   "settings.appearance.codeTitle": "Code settings",
   "settings.appearance.codeDescription":
     "Choose code themes, font size, and display options independently from the interface font size.",
+  "settings.fontSmoothing": "Font smoothing",
+  "settings.fontSmoothingDescription":
+    "Use grayscale smoothing. Text may look thinner; results vary by display.",
   "settings.uiFontSize": "UI font size",
   "settings.uiFontSizeDescription":
     "Adjust interface text without changing icons or layout dimensions.",
+  "settings.agentBehavior.title": "Behavior and tools",
   "settings.systemTitle": "General",
   "settings.systemDescription": "These preferences affect the current window experience.",
   "settings.locale": "Language",
@@ -3362,11 +3879,11 @@ const enUS: Record<string, string> = {
     "When launching the built-in terminal, inherit login shell environment, proxy, Kubernetes variables, and local terminal font when possible.",
   "settings.terminalFontFamily": "Terminal font",
   "settings.terminalFontFamilyDescription":
-    "Leave blank to auto-detect system terminal settings; set a value to override the ANet terminal font.",
+    "Leave blank to auto-detect system terminal settings; set a value to override the ANet One terminal font.",
   "settings.terminalFontFamilyPlaceholder": "Leave blank to inherit, e.g. MesloLGS NF, monospace",
   "settings.integratedTerminalShell": "Integrated terminal shell",
   "settings.integratedTerminalShellDescription":
-    "Applies to new sessions only. On Windows, Bash uses this shell; Auto tries Git Bash, then cmd.exe.",
+    "Used in new sessions and sessions restored after an app restart. Active sessions keep their current shell. On Windows, Bash uses this shell; Auto tries Git Bash, then cmd.exe.",
   "settings.integratedTerminalShell.auto": "Auto",
   "settings.toolSearch": "Tool search",
   "settings.toolSearchDescription":
@@ -3379,6 +3896,19 @@ const enUS: Record<string, string> = {
   "settings.nativeSearchEnhancements": "Enhanced Find and Grep",
   "settings.nativeSearchEnhancementsDescription":
     "Use enhanced Find and Grep in new sessions and sessions restored after an app restart. Active sessions keep their current setting; Find remains unchanged on Windows.",
+  "settings.totalTokensReminder": "Token budget reminder",
+  "settings.totalTokensReminderDescription":
+    "Give the model a fixed token budget and the amount left each turn, in new sessions and sessions restored after an app restart. It is only a reminder and does not limit usage. Active sessions keep their current setting.",
+  "settings.agentAlwaysBackground": "Always run subagents in the background",
+  "settings.agentAlwaysBackgroundDescription":
+    "Subagents always start in the background and their results arrive in a later turn, so you can keep working while they run. Turn this off to let the model choose: subagents then run in the foreground unless it asks for the background. Applies to new sessions and sessions restored after an app restart; active sessions keep their current setting.",
+  "settings.replyLanguage": "Reply language",
+  "settings.replyLanguageDescription":
+    "The agent replies in this language. Leave empty to follow the conversation language.",
+  "settings.replyLanguagePlaceholder": "For example: English, 简体中文, 日本語",
+  "settings.replyLanguageSaveError": "Could not save the reply language",
+  "settings.replyLanguageLocalOnly":
+    "The reply language can only be set on the local desktop. Open Settings → Behavior and tools in the desktop app.",
   "settings.memory": "Memory",
   "settings.personalization.title": "Personalization",
   "settings.personalization.description":
@@ -3398,6 +3928,8 @@ const enUS: Record<string, string> = {
   "settings.memoryDescription":
     "Save and reuse long-term context in workspaces. Applies to new sessions and may increase model requests and token costs.",
   "settings.memory.viewer.disabled": "Enable Workspace Memory to view saved memories.",
+  "settings.memory.viewer.remoteUnavailable":
+    "Memory details for remote devices are not available yet.",
   "settings.memory.viewer.localOnly":
     "Memory details are available only in the local desktop app. Open Memory settings there to view them.",
   "settings.memory.viewer.title": "Saved workspace memories",
@@ -3439,7 +3971,7 @@ const enUS: Record<string, string> = {
   "settings.memory.viewer.noSelection": "Select a memory file to preview it.",
   "settings.httpProxy": "HTTP Proxy",
   "settings.httpProxyDescription":
-    "Route model, MCP, command-tool, and app renderer egress traffic through this proxy; system environment variables are not read. Leave blank and that traffic connects directly, while the embedded browser follows your system proxy settings. Restart the app to take effect.",
+    'Route model, MCP, command-tool, extension, and app renderer egress traffic through this proxy; system environment variables are not read. Leave blank and that traffic connects directly, while the embedded browser follows your system proxy settings. Restart the app to take effect; for extensions you can also run "Reload extensions" from the command center.',
   "settings.httpProxyPlaceholder":
     "Blank means the embedded browser follows the system proxy, e.g. http://127.0.0.1:7890",
   "settings.httpProxyNoProxy": "No proxy",
@@ -3448,7 +3980,7 @@ const enUS: Record<string, string> = {
   "settings.httpProxyNoProxyPlaceholder": "e.g. localhost,127.0.0.1,::1,.example.com,*.corp.com",
   "settings.httpProxyCaCertPath": "Custom certificate",
   "settings.httpProxyCaCertPathDescription":
-    "Optional. Set a PEM root certificate path to inject it as NODE_EXTRA_CA_CERTS for models, MCP, and command tools, and to trust it in renderer certificate verification. Restart the app to take effect.",
+    "Optional. Set a PEM root certificate path to inject it as NODE_EXTRA_CA_CERTS for models, MCP, command tools, and extensions, and to trust it in renderer certificate verification. Restart the app to take effect.",
   "settings.httpProxyCaCertPathPlaceholder": "e.g. /Users/name/certs/root-ca.pem",
   "settings.httpProxySavedHint": "Network proxy settings saved. Restart the app to take effect.",
   "settings.desktopChromiumHardwareAcceleration": "Chrome hardware acceleration",
@@ -3468,6 +4000,9 @@ const enUS: Record<string, string> = {
   "settings.notificationSound": "Notification sound",
   "settings.notificationSoundDescription":
     "When notifications are enabled, you can mute the task notification sound separately.",
+  "settings.mobilePush": "Mobile push notifications",
+  "settings.mobilePushDescription":
+    "When a task completes, fails, or needs your confirmation, a notification is sent to the mobile app signed in to this account.",
   "notification.taskWithTitle": "Task: {title}",
   "notification.taskWaiting": "Task waiting for your confirmation",
   "notification.completed": "Task completed",
@@ -3494,20 +4029,15 @@ const enUS: Record<string, string> = {
     "Show full reasoning inside the message stream. When off, the first reasoning item in each turn remains visible.",
   "settings.messageStreamShowTodos": "Show todos",
   "settings.messageStreamShowTodosDescription": "Show Todo tool cards inside the message stream. ",
-  "settings.toolGroupingExplore": "Group exploration tools",
-  "settings.toolGroupingExploreDescription":
-    "Group consecutive reads and searches into an Explore section.",
-  "settings.toolGroupingTerminal": "Group terminal commands",
-  "settings.toolGroupingTerminalDescription":
-    "Group consecutive non-read-only shell commands into a Terminal section.",
-  "settings.toolGroupingChanges": "Group file changes",
-  "settings.toolGroupingChangesDescription":
-    "Group consecutive Write, Edit, and ApplyPatch calls into a Changes section.",
-  "settings.anetInteractionBehavior": "Interaction behavior",
-  "settings.anetInteractionBehaviorDescription":
-    "While ANet is running, add follow-up actions to the queue or guide them to run after the next tool call.",
-  "settings.anetInteractionBehavior.option.queue": "Queue",
-  "settings.anetInteractionBehavior.option.guide": "Guide",
+  "settings.anetOneInteractionBehavior": "Interaction behavior",
+  "settings.anetOneInteractionBehaviorDescription":
+    "While ANet One is running, add follow-up actions to the queue or guide them to run after the next tool call.",
+  "settings.anetOneInteractionBehavior.option.queue": "Queue",
+  "settings.anetOneInteractionBehavior.option.guide": "Guide",
+  "settings.pluginAutoRecommendation": "Automatic plugin recommendations",
+  "settings.pluginAutoRecommendationDescription":
+    "Let the agent find and recommend plugins in conversations. When off, you can still install plugins in Settings. Applies from your next message. Installation requires confirmation.",
+  "settings.pluginAutoRecommendationSaveError": "Could not save. Try again.",
   "settings.askUserQuestionAutoResolution": "Automatically continue questions",
   "settings.askUserQuestionAutoResolutionDescription":
     "When enabled, Agent questions automatically continue after 5 minutes without an answer. When disabled, current and future questions wait for your response.",
@@ -3548,8 +4078,14 @@ const enUS: Record<string, string> = {
   "settings.dataBaseDirSave": "Save",
   "settings.dataBaseDirCopying": "Copying data, please do not close the app...",
   "settings.dataBaseDirCopyFailed": "Data copy failed. Path was not changed.",
+  "settings.dataBaseDirMigrationCorrupt":
+    "The database failed its integrity check. The path and original files were not changed.",
+  "settings.dataBaseDirMigrationSymlink":
+    "The source data directory contains a symbolic link. The path was not changed. Replace the links you want to migrate with actual files or folders, then try again.",
+  "settings.dataBaseDirMigrationUnverified":
+    "The migration could not be verified. The path was not changed. Keep the original files and try again after checking them, or choose another folder.",
   "settings.dataBaseDirForbiddenInstallDir":
-    "The data directory cannot be the ANet installation folder on Windows. Choose a folder outside the app install location.",
+    "The data directory cannot be the ANet One installation folder on Windows. Choose a folder outside the app install location.",
   "settings.dataBaseDirRestartRequired": "Data saved. Please restart the app to take effect.",
   "settings.locale.system": "System default",
   "settings.locale.zh-CN": "中文简体",
@@ -3559,13 +4095,13 @@ const enUS: Record<string, string> = {
   "sidebar.settings.locale.zh-CN": "中文简体",
   "sidebar.settings.interfaceZoom": "Interface zoom",
   "sidebar.settings.theme.light": "Light theme",
-  "sidebar.settings.theme.anet-light": "Light theme",
-  "sidebar.settings.theme.anet-dark": "Dark theme",
+  "sidebar.settings.theme.zai-light": "Light theme",
+  "sidebar.settings.theme.zai-dark": "Dark theme",
   "sidebar.settings.theme.dark": "Dark theme",
   "settings.migration.title": "Migration",
   "settings.migration.sectionTitle": "Claude History Migration",
   "settings.migration.sectionDescription":
-    "Scan native Claude Code history on this machine, optionally filter by workspace and activity window, then import the selected sessions into their matching ANet task lists.",
+    "Scan native Claude Code history on this machine, optionally filter by workspace and activity window, then import the selected sessions into their matching ANet One task lists.",
   "settings.migration.badge.localOnly": "Local Claude records",
   "settings.migration.badge.manualOnly": "Manual only",
   "settings.migration.currentWorkspace": "Current workspace",
@@ -3619,14 +4155,14 @@ const enUS: Record<string, string> = {
   "settings.usageTitle": "Usage stats",
   "settings.usageDescription":
     "Review rough activity and model usage aggregated from local sessions.",
-  "resourceManager.storage.summaryTotal": "Total used by ANet",
+  "resourceManager.storage.summaryTotal": "Total used by ANet One",
   "resourceManager.storage.scanning": "Calculating…",
   "resourceManager.storage.lastScanned": "Last calculated {time}",
   "resourceManager.storage.idle": "Not calculated yet",
   "resourceManager.storage.failed": "Calculation failed",
   "resourceManager.storage.rescan": "Recalculate",
   "resourceManager.storage.disk": "Disk",
-  "resourceManager.storage.diskUsage": "ANet uses {used}",
+  "resourceManager.storage.diskUsage": "ANet One uses {used}",
   "resourceManager.storage.diskFree": "{free} free of {total}",
   "resourceManager.storage.diskUnknown": "Disk capacity unavailable",
   "resourceManager.storage.roots": "Data directories",
@@ -3682,11 +4218,16 @@ const enUS: Record<string, string> = {
   "resourceManager.storage.confirmDescription.backups":
     "These copies allow recovery if an upgrade or migration goes wrong; deleting them cannot be undone.",
   "settings.browser.title": "Browser Use",
-  "settings.browser.control.title": "Enable built-in browser control",
+  "settings.browser.control.title": "Enable browser control",
   "settings.browser.control.description":
-    "Enable the official Browser Use plugin so new sessions can access and control web pages in the built-in browser.",
+    "Enable the official Browser Use plugin so new sessions can access and control web pages through a browser.",
   "settings.browser.control.enabledToast": "Built-in browser control enabled",
   "settings.browser.control.disabledToast": "Built-in browser control disabled",
+  "settings.browser.open.section": "Opening files",
+  "settings.browser.htmlClickOpensBrowser": "Open HTML files in the built-in browser on click",
+  "settings.browser.htmlClickOpensBrowserDescription":
+    "When on, clicking a local .html file in the file tree opens it in the built-in browser. When off, it opens the source preview. Open in the context menu always opens the source preview.",
+  "settings.browser.htmlClickOpensBrowserSaveError": "Couldn't save the setting. Try again.",
   "settings.browser.security.section": "Security",
   "settings.embeddedBrowserAllowInsecureCertificates": "Ignore certificate errors",
   "settings.embeddedBrowserAllowInsecureCertificatesDescription":
@@ -3694,7 +4235,31 @@ const enUS: Record<string, string> = {
   "settings.embeddedBrowserAllowInsecureCertificatesSavedHint":
     "Certificate setting saved. Restart the app to take effect.",
   "settings.browser.data.section": "Browser data",
-  "settings.browser.desktopOnly": "Browser data can only be managed in the ANet desktop app.",
+  "settings.browser.desktopOnly": "Browser data can only be managed in the ANet One desktop app.",
+  "settings.browser.otherBrowser.defaultBrowser": "Default browser",
+  "settings.browser.otherBrowser.defaultBrowserDescription":
+    "Choose the built-in browser or an external browser, such as Google Chrome.",
+  "settings.browser.otherBrowser.option.iab": "Built-in browser",
+  "settings.browser.otherBrowser.option.chrome": "Google Chrome",
+  "settings.browser.otherBrowser.option.edge": "Microsoft Edge",
+  "settings.browser.otherBrowser.saveError": "Couldn't save the default browser setting.",
+  "settings.browser.otherBrowser.control.chrome": "Control my Google Chrome",
+  "settings.browser.otherBrowser.control.edge": "Control my Microsoft Edge",
+  "settings.browser.otherBrowser.connected": "Connected",
+  "settings.browser.otherBrowser.notInstalled":
+    "Extension not detected. Install the ANet One Browser Bridge extension in {browser}.",
+  "settings.browser.otherBrowser.steps.chrome":
+    'To install: open {url} in your browser, turn on "Developer mode" in the top-right corner, then click "Load unpacked" in the top-left corner and select the folder below.',
+  "settings.browser.otherBrowser.steps.edge":
+    'To install: open {url} in your browser, turn on "Developer mode" at the bottom of the left sidebar, then click "Load Unpacked" under "Developer options" at the top of the page and select the folder below.',
+  "settings.browser.otherBrowser.extensionsPageCopied":
+    "Copied. Paste it into your browser to open it.",
+  "settings.browser.otherBrowser.extensionsPageFailed":
+    "Couldn't open the extensions page. Type {url} in your browser's address bar.",
+  "settings.browser.otherBrowser.openFolder": "Open extension folder",
+  "settings.browser.otherBrowser.openFailed": "Couldn't open the extension folder.",
+  "settings.browser.otherBrowser.unavailable":
+    "The connection port is busy. Close extra ANet One windows or instances and restart ANet One.",
   "settings.browser.import.title": "Import Chrome sign-in state",
   "settings.browser.import.description":
     "Bring your Chrome sign-in state into the built-in browser once, so the AI can open sites you are already signed in to and work more smoothly.",
@@ -3712,13 +4277,13 @@ const enUS: Record<string, string> = {
   "settings.browser.import.elevationCancelled":
     "Windows administrator access was canceled. No cookies were imported.",
   "settings.browser.import.helperVerificationFailed":
-    "ANet could not verify its Windows secure import component. Reinstall or update ANet before importing cookies.",
+    "ANet One could not verify its Windows secure import component. Reinstall or update ANet One before importing cookies.",
   "settings.browser.import.appBoundFailed":
     "Windows could not unlock Chrome's App-Bound cookies. No cookies were imported.",
   "settings.browser.import.adminConfirmTitle":
     "Allow administrator access to import Chrome cookies?",
   "settings.browser.import.adminConfirmDescription":
-    "Chrome protects cookies with App-Bound encryption on Windows. For this import only, ANet will request administrator access, start a temporary system service, and delete it immediately afterward. Chrome passwords are never read or imported.",
+    "Chrome protects cookies with App-Bound encryption on Windows. For this import only, ANet One will request administrator access, start a temporary system service, and delete it immediately afterward. Chrome passwords are never read or imported.",
   "settings.browser.import.adminConsent":
     "I confirm administrator access for this cookie import only",
   "settings.browser.import.adminConfirmAction": "Continue and request access",
@@ -3741,18 +4306,18 @@ const enUS: Record<string, string> = {
     "Imported {cookies} cookies, but some LocalStorage data was not imported. Closing Chrome before retrying may improve the result.",
   "settings.browser.clearCache.title": "Clear built-in browser cache",
   "settings.browser.clearCache.description":
-    "Clear HTTP cache, Cache Storage, and service workers while keeping cookies and local site data.",
+    "Clear HTTP cache, Cache Storage, and service workers while keeping cookies, local site data, and recent visits.",
   "settings.browser.clearCache.action": "Clear cache",
   "settings.browser.clearCache.success": "Built-in browser cache cleared",
   "settings.browser.clearAll.title": "Clear all browser data",
   "settings.browser.clearAll.description":
-    "Delete cookies, site data, and cache from the built-in browser. This cannot be undone.",
+    "Delete cookies, site data, cache, and recent visits from the built-in browser. This cannot be undone.",
   "settings.browser.clearAll.action": "Clear all",
   "settings.browser.clearAll.success": "All built-in browser data cleared",
   "settings.browser.clear.failed": "Failed to clear built-in browser data.",
   "settings.browser.clearAll.confirmTitle": "Clear all built-in browser data?",
   "settings.browser.clearAll.confirmDescription":
-    "This signs you out of sites in the built-in browser and deletes cookies, site data, and cache. This cannot be undone.",
+    "This signs you out of sites in the built-in browser and deletes cookies, site data, cache, and recent visits. This cannot be undone.",
   "settings.browser.clearAll.confirmAction": "Clear data",
   "settings.lightTheme": "Light code theme",
   "settings.lightThemeDescription":
@@ -3787,7 +4352,7 @@ const enUS: Record<string, string> = {
   "settings.mcp.trust.trusted": "Current declaration trusted",
   "settings.mcp.trust.failed":
     "The declaration changed or trust is unavailable. Refresh and try again.",
-  "settings.mcp.description": "Manage MCP server configurations used by ANet Agent.",
+  "settings.mcp.description": "Manage MCP server configurations used by ANet One Agent.",
   "settings.mcp.create.open": "Add MCP server",
   "settings.mcp.import.open": "Import MCP servers from external agents",
   "settings.mcp.import.action": "Import",
@@ -3811,9 +4376,6 @@ const enUS: Record<string, string> = {
   "settings.mcp.plugin.disconnected": "Disconnected",
   "settings.mcp.plugin.disconnectedDescription":
     "This plugin MCP server is loaded but not currently connected.",
-  "settings.mcp.host.active": "Host built-in",
-  "settings.mcp.host.activeDescription":
-    "ANet provides this MCP server for the {pluginName} plugin. Its runtime identity is managed by the host.",
   "settings.mcp.plugin.disabled": "Plugin disabled",
   "settings.mcp.plugin.disabledDescription":
     "This MCP server is built into a plugin. Enable the plugin to load it.",
@@ -3825,7 +4387,7 @@ const enUS: Record<string, string> = {
     "Open authorization to finish connecting this plugin MCP server.",
   "settings.mcp.oauth.openAuthorization": "Open authorization",
   "settings.mcp.statusOnlyUnsupported":
-    "This ANet Agent cannot refresh OAuth status. Upgrade or restart ANet, then reopen MCP settings to run a full refresh.",
+    "This ANet One Agent cannot refresh OAuth status. Upgrade or restart ANet One, then reopen MCP settings to run a full refresh.",
   "settings.mcp.refreshFailed": "Failed to refresh MCP status: {error}",
   "settings.mcp.status.toolCount": "{count} tools",
   "settings.mcp.status.connectedReason": "Connected and available.",
@@ -3849,24 +4411,33 @@ const enUS: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "The MCP connection was closed unexpectedly.",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP authorization was not completed or timed out. Authorize again.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "The MCP server URL failed the security check. The connection was blocked.",
-  "settings.mcp.failure.not_authenticated":
-    "You are not signed in. Sign in to ANet to use this MCP server.",
-  "settings.mcp.failure.coding_plan_required":
-    "This account has no Coding Plan. Purchase or configure a Coding Plan to use this MCP server.",
-  "settings.mcp.failure.server_not_found":
-    "The MCP server was not found. Check the plugin or server configuration.",
-  "settings.mcp.failure.server_unavailable":
-    "The MCP service is temporarily unavailable. Try again later.",
-  "settings.mcp.failure.rate_limited": "Too many MCP requests. Try again later.",
-  "settings.mcp.failure.server_internal_error":
-    "The MCP service encountered an internal error. Try again later.",
-  "settings.mcp.failure.protocol_error":
-    "The MCP protocol request failed. The client and server may be incompatible.",
   "settings.mcp.failure.status_unavailable":
     "Unable to retrieve MCP status. Refresh or restart the Agent.",
   "settings.mcp.failure.connection_failed": "Failed to connect to the MCP server. Try again later.",
+  "settings.mcp.failureAdvice.config_invalid":
+    "Check the MCP command, arguments, server address, and environment variables. Correct the configuration, then refresh the status.",
+  "settings.mcp.failureAdvice.runtime_unavailable":
+    "On the device running this MCP, install or configure its required runtime and make sure ANet One can find the startup command.",
+  "settings.mcp.failureAdvice.process_start_failed":
+    "On the device running this MCP, check the startup command, working directory, script paths, and execute permissions. Install Python dependencies from the plugin’s requirements file (such as requirements.txt), using the interpreter or virtual environment of that command. For Node MCPs, check Node.js and package dependencies. Refresh after fixing the environment.",
+  "settings.mcp.failureAdvice.network_unreachable":
+    "Check that the device running MCP can reach the server address. Review proxy, VPN, firewall, and port settings.",
+  "settings.mcp.failureAdvice.connection_timeout":
+    "Confirm the server is running, check the network and proxy, and review server logs. If startup is slow, check the configured connection timeout.",
+  "settings.mcp.failureAdvice.protocol_negotiation_failed":
+    "Check the MCP versions supported by the server. For an older server, try Legacy mode in its configuration. Make sure ordinary logs are not written to protocol output.",
+  "settings.mcp.failureAdvice.tool_list_failed":
+    "Review server logs and confirm tools/list returns a valid MCP tool list, then refresh the status.",
+  "settings.mcp.failureAdvice.unexpected_disconnect":
+    "Review the error below and server logs. Check whether the process exited, a dependency is missing, or the connection was interrupted, then refresh the status.",
+  "settings.mcp.failureAdvice.oauth_authorization_failed":
+    "Open this MCP server’s authorization link again. Complete browser authorization, then return to ANet One and refresh the status.",
+  "settings.mcp.failureAdvice.status_unavailable":
+    "Refresh the status. If it remains unavailable, restart the Agent and check logs on the corresponding device.",
+  "settings.mcp.failureAdvice.connection_failed":
+    "Use the error below to check that the server is running and the configuration and network are correct. Correct the issue, then refresh the status.",
+  "settings.mcp.failure.adviceTitle": "Suggested steps",
+  "settings.mcp.failure.errorDetails": "Error details",
   "settings.mcp.failure.technicalDetails": "Details",
   "settings.mcp.deleteConfirmTitle": 'Delete MCP server "{name}"?',
   "settings.mcp.deleteConfirmDescription":
@@ -3880,6 +4451,10 @@ const enUS: Record<string, string> = {
   "settings.mcp.form.editDescription":
     "Modify the current MCP configuration, then save to return to the list.",
   "settings.mcp.form.jsonParseError": "JSON parsing failed",
+  "settings.mcp.form.jsonMultipleServers": "JSON mode can only edit one MCP server at a time",
+  "settings.mcp.form.jsonInvalidServerConfig":
+    "The JSON isn't a valid MCP server configuration object",
+  "settings.mcp.form.jsonMissingServerName": "JSON mode requires a server name",
   "settings.mcp.form.envOptional": "Environment variables (optional)",
   "settings.mcp.form.headersOptional": "Headers (optional)",
   "settings.mcp.form.mode.form": "Form",
@@ -3894,6 +4469,8 @@ const enUS: Record<string, string> = {
   "settings.mcp.form.protocolVersion.auto": "Auto (recommended)",
   "settings.mcp.form.protocolVersion.legacy": "Legacy compatibility",
   "settings.mcp.form.protocolVersion.modern": "v2",
+  "settings.mcp.form.shareProcess": "Share process across sessions in this project",
+  "settings.mcp.form.shareProcessHint": "Stateful servers may share state between sessions",
   "settings.mcp.form.type.stdio": "stdio (local command)",
   "settings.mcp.form.type.sse": "SSE (Server-Sent Events)",
   "settings.mcp.form.command": "Command",
@@ -3922,7 +4499,7 @@ const enUS: Record<string, string> = {
   "settings.mcpServers.import.targetLabel": "Import target",
   "settings.mcpServers.import.target.global": "Import to Global",
   "settings.mcpServers.import.target.project": "Import to Project",
-  "settings.mcpServers.import.importing": "Importing MCP servers into ANet",
+  "settings.mcpServers.import.importing": "Importing MCP servers into ANet One",
   "settings.mcpServers.import.imported": "Imported",
   "settings.mcpServers.import.skipped": "Skipped",
   "settings.mcpServers.import.failed": "Failed",
@@ -3946,7 +4523,6 @@ const enUS: Record<string, string> = {
     "Changes here affect only this workspace and override the User default.",
   "settings.plugins.toggle.enable": "Enable {plugin}",
   "settings.plugins.toggle.disable": "Disable {plugin}",
-  "settings.plugins.toggle.pending": "Updating {plugin}...",
   "settings.plugins.toggle.enabled": "Enabled {plugin}",
   "settings.plugins.toggle.disabled": "Disabled {plugin}",
   "settings.plugins.toggle.workspaceEnabled":
@@ -3977,7 +4553,6 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.modelSaveFailure": "Failed to save {provider} / {model}: {error}",
   "settings.modelProvider.cancel": "Cancel",
   "settings.modelProvider.name": "Name",
-  "settings.modelProvider.namePlaceholder": "e.g. My provider",
   "settings.modelProvider.addProviderTitle": "Add model provider",
   "settings.modelProvider.addProviderDescription":
     "Configure a custom API endpoint and initial model.",
@@ -3989,6 +4564,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.addProviderAction": "Add provider",
   "settings.modelProvider.templatePickerTitle": "Add provider",
   "settings.modelProvider.templateGroup.other": "Other",
+  "settings.modelProvider.templateGroup.recommended": "Presets",
   "settings.modelProvider.templatePickerBack": "Back to provider details",
   "settings.modelProvider.addProviderModelReminder":
     "Add at least one model before adding the provider.",
@@ -4006,6 +4582,8 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.apiFormat.short.anthropicMessages": "Anthropic",
   "settings.modelProvider.apiFormat.title.chatCompletions": "Chat completions",
   "settings.modelProvider.apiFormat.title.responses": "Responses",
+  "settings.modelProvider.apiFormat.title.googleInteractions": "Google Interactions",
+  "settings.modelProvider.apiFormat.title.googleGenerateContent": "Google generateContent",
   "settings.modelProvider.apiFormat.title.anthropicMessages": "Anthropic messages",
   "settings.modelProvider.anthropicEndpoint": "Anthropic endpoint",
   "settings.modelProvider.anthropicEndpointPlaceholder": "e.g. https://api.anthropic.com",
@@ -4022,506 +4600,9 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.viewUsage": "View usage",
   "settings.modelProvider.useSubscription": "Use subscription",
   "settings.modelProvider.or": "or",
-  "settings.modelProvider.connectionMode": "Connection mode",
-  "settings.modelProvider.connectionMode.oauth": "OAuth",
-  "settings.modelProvider.connectionMode.codingPlan": "Individual Plan",
-  "settings.modelProvider.connectionMode.startPlan": "Start Plan",
-  "settings.modelProvider.connectionMode.startPlanCount": "Start Plan × {count}",
-  "settings.modelProvider.connectionMode.switchToStartPlanPrefix": "Switch to",
-  "settings.modelProvider.connectionMode.teamPlan": "Team Plan",
   "settings.modelProvider.connectionMode.apiKeyBadge": "API",
-  "settings.modelProvider.connectionMode.usageBasedApi": "Usage-based API",
-  "settings.modelProvider.connectionMode.codingPlanBadge": "Individual",
-  "settings.modelProvider.connectionMode.startPlanBadge": "Free",
-  "settings.modelProvider.connectionMode.teamPlanBadge": "Team",
-  "settings.modelProvider.connectionMode.loadFailed": "Connection settings failed",
-  "settings.modelProvider.connectionMode.noAvailablePlan": "No available plan",
-  "settings.modelProvider.accountProviderConfigMissing":
-    "The account provider configuration is unavailable. Refresh and try again.",
-  "settings.modelProvider.startPlan.login": "Log in",
-  "settings.modelProvider.startPlan.status.loginRequired": "Log in to view and use your Start Plan",
-  "settings.modelProvider.startPlan.status.expired": "Start Plan expired",
-  "settings.modelProvider.startPlan.status.noPlan": "No available Start Plan",
-  "settings.modelProvider.startPlan.status.loginExpired":
-    "Your login has expired. Please log in again.",
-  "settings.modelProvider.startPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.startPlan.meta.today": "Today",
-  "settings.modelProvider.startPlan.meta.tomorrow": "Tomorrow",
-  "settings.modelProvider.startPlan.quotaSectionTitle": "Trial plan",
-  "settings.modelProvider.startPlan.eligibleNewUser": "New User",
-  "settings.modelProvider.startPlan.preview.unit.tokens": "tokens",
-  "settings.modelProvider.startPlan.preview.period.daily": "{unit} per day",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.daily": "Daily quota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementSummary.generic": "Quota · {details}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.single": "{model} {quota}",
-  "settings.modelProvider.startPlan.preview.entitlementGroup.each": "{models} {quota} each",
-  "settings.modelProvider.startPlan.balance.title": "Today's balance",
-  "settings.modelProvider.startPlan.balance.remaining": "{value} tokens remaining",
-  "settings.modelProvider.startPlan.balance.used": "{value} used",
-  "settings.modelProvider.startPlan.highlight.trial.label": "Trial period",
-  "settings.modelProvider.startPlan.highlight.trial.value": "5 calendar days",
-  "settings.modelProvider.startPlan.highlight.trial.description":
-    "Timing starts after signing in to ANet 3.x.",
-  "settings.modelProvider.startPlan.highlight.quota.label": "Daily quota",
-  "settings.modelProvider.startPlan.highlight.quota.value": "3M tokens daily",
-  "settings.modelProvider.startPlan.highlight.quota.description":
-    "Platform flagship models share a 3M token daily trial quota.",
-  "settings.modelProvider.startPlan.highlight.metering.label": "Metering",
-  "settings.modelProvider.startPlan.highlight.metering.value": "After platform model use",
-  "settings.modelProvider.startPlan.highlight.metering.description":
-    "Metered only after using platform flagship models.",
-  "settings.modelProvider.startPlan.compatibility":
-    "Supports BYOK and BYOA. Base URL, API format, and API Key are maintained by ANet automatically.",
-  "settings.modelProvider.codingPlan.title": "{provider} - Coding Plan",
-  "settings.modelProvider.codingPlan.webview.title": "Upgrade Plan",
-  "settings.modelProvider.codingPlan.webview.authInjectFailed":
-    "Couldn't sign you into the plan page. Please retry.",
-  "settings.modelProvider.codingPlan.webview.retry": "Retry",
-  "settings.modelProvider.codingPlan.webview.loadFailed": "The plan page failed to load.",
-  "settings.modelProvider.codingPlan.webview.openWebsite": "Buy on the official website",
-  "settings.modelProvider.codingPlan.status.loginRequired": "Not signed in",
-  "settings.modelProvider.codingPlan.status.disconnected": "Not connected",
-  "settings.modelProvider.codingPlan.status.checking": "Checking",
-  "settings.modelProvider.codingPlan.status.notPurchased":
-    "Not subscribed, enabled after subscription",
-  "settings.modelProvider.codingPlan.status.purchased": "Subscribed",
-  "settings.modelProvider.codingPlan.status.unavailable": "Fetch failed",
   "settings.modelProvider.remoteOAuthNotReady":
     "OAuth sign-in cannot be started directly on a remote Source. Configure an API key or sync the signed-in account from the local Source.",
-  "settings.modelProvider.codingPlan.status.teamExpired":
-    "Team plan expired. Contact your team administrator.",
-  "settings.modelProvider.codingPlan.status.teamUnavailable":
-    "Team plan not assigned. Contact your team admin.",
-  "settings.modelProvider.codingPlan.status.unsupported": "Not supported yet",
-  "settings.modelProvider.codingPlan.description.disconnected":
-    "Connect to view Coding Plan entitlements.",
-  "settings.modelProvider.codingPlan.description.checking":
-    "Checking Coding Plan entitlement with the current provider API key.",
-  "settings.modelProvider.codingPlan.description.notPurchased":
-    "No active Coding Plan was found for the current API key or account.",
-  "settings.modelProvider.codingPlan.description.purchased":
-    "Coding Plan is active and can be used by this provider.",
-  "settings.modelProvider.codingPlan.description.credentialFailed":
-    "Failed to retrieve your plan. Please sign in again and retry.",
-  "settings.modelProvider.codingPlan.description.unavailable":
-    "Could not verify Coding Plan entitlement. Connect again and retry.",
-  "settings.modelProvider.codingPlan.description.unsupported":
-    "This provider does not support Coding Plan status checks yet.",
-  "settings.modelProvider.codingPlan.login": "Sign in to {provider}",
-  "settings.modelProvider.codingPlan.connect": "Connect to {provider}",
-  "settings.modelProvider.codingPlan.purchaseLoginRequiredShort": "Sign in to purchase",
-  "settings.modelProvider.codingPlan.purchaseConnectRequiredShort": "Connect to purchase",
-  "settings.modelProvider.codingPlan.disconnect": "Unlink",
-  "settings.modelProvider.codingPlan.subscribe": "Subscribe",
-  "settings.modelProvider.codingPlan.upgrade": "Upgrade",
-  "settings.modelProvider.codingPlan.renew": "Renew",
-  "settings.modelProvider.codingPlan.currentPlan": "Current",
-  "settings.modelProvider.codingPlan.purchased": "Purchased",
-  "settings.modelProvider.codingPlan.startPlan.expiredBadge": "Expired",
-  "settings.modelProvider.codingPlan.startPlan.expiredAction": "Ended",
-  "settings.modelProvider.codingPlan.cancelUpgrade": "Back",
-  "settings.modelProvider.codingPlan.purchase.title": "Upgrade Coding Plan",
-  "settings.modelProvider.codingPlan.purchase.pricingTitle": "Pricing",
-  "settings.modelProvider.codingPlan.purchase.pricingDescription":
-    "Find the perfect plan for you and kick-start your AI coding journey.",
-  "settings.modelProvider.codingPlan.purchase.moreInfo": "More Info",
-  "settings.modelProvider.codingPlan.purchase.billingCycleTitle": "Choose billing cycle",
-  "settings.modelProvider.codingPlan.purchase.paymentConfirmTitle": "Confirm payment",
-  "settings.modelProvider.codingPlan.purchase.paymentTitle": "Payment",
-  "settings.modelProvider.codingPlan.purchase.personal": "Individuals",
-  "settings.modelProvider.codingPlan.purchase.team": "Teams",
-  "settings.modelProvider.codingPlan.purchase.individualsSectionTitle": "For Individuals",
-  "settings.modelProvider.codingPlan.purchase.teamsSectionTitle": "For Teams",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanTitle": "Start Plan",
-  "settings.modelProvider.codingPlan.purchaseBanner.startPlanDescription":
-    "Try platform flagship model quota for free.",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalTitle": "For Individuals",
-  "settings.modelProvider.codingPlan.purchaseBanner.personalDescription":
-    "For individual developers with dedicated Coding Plan quota.",
-  "settings.modelProvider.codingPlan.purchaseBanner.temporarilySoldOut": "Temporarily sold out",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamTitle": "For Teams",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamDescription":
-    "For team collaboration with seats and centralized billing.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamStandardDescription":
-    "For small teams that need shared quota and seat management.",
-  "settings.modelProvider.codingPlan.purchaseBanner.teamAdvancedDescription":
-    "For high-throughput engineering teams that need more quota and flexible seats.",
-  "settings.modelProvider.codingPlan.purchase.choosePlan": "Choose a plan",
-  "settings.modelProvider.codingPlan.purchase.choosePlanDescription":
-    "Compare plan capacity first. Billing cycle and final payment are confirmed next.",
-  "settings.modelProvider.codingPlan.purchase.selectPlan": "Select",
-  "settings.modelProvider.codingPlan.purchase.select": "Select",
-  "settings.modelProvider.codingPlan.purchase.selected": "Selected",
-  "settings.modelProvider.codingPlan.purchase.fromPrice": "{price}+",
-  "settings.modelProvider.codingPlan.purchase.fromPriceSuffix": "",
-  "settings.modelProvider.codingPlan.purchase.previewLoading": "Calculating payment amount",
-  "settings.modelProvider.codingPlan.purchase.previewLoadingDescription":
-    "Please wait. Confirmation and payment use the same payment details.",
-  "settings.modelProvider.codingPlan.purchase.previewUnavailableDescription":
-    "Payment amount is unavailable. Go back and choose the billing cycle again.",
-  "settings.modelProvider.codingPlan.purchase.teamTitle": "Team plans",
-  "settings.modelProvider.codingPlan.purchase.teamDescription":
-    "Seats, shared quota, and centralized billing are coming later.",
-  "settings.modelProvider.codingPlan.purchase.teamCardDescription":
-    "Shared quota, seat management, and centralized billing.",
-  "settings.modelProvider.codingPlan.purchase.comingSoon": "Coming soon",
-  "settings.modelProvider.codingPlan.purchase.chooseBillingCycle":
-    "Choose billing cycle for {plan}",
-  "settings.modelProvider.codingPlan.purchase.billingCycleDescription":
-    "Prices and discounts are refreshed before payment. Final amount is confirmed in the payment step.",
-  "settings.modelProvider.codingPlan.purchase.continueToPayment": "Continue to payment",
-  "settings.modelProvider.codingPlan.purchase.summaryPlan": "Plan",
-  "settings.modelProvider.codingPlan.purchase.summaryBillingCycle": "Billing cycle",
-  "settings.modelProvider.codingPlan.purchase.summaryDueToday": "Due today",
-  "settings.modelProvider.codingPlan.purchase.summaryStatus": "Status",
-  "settings.modelProvider.codingPlan.purchase.servicePeriod": "Service period",
-  "settings.modelProvider.codingPlan.purchase.durationValue": "{duration} {unit}",
-  "settings.modelProvider.codingPlan.purchase.autoRenewPeriod": "Auto-renews every {period}",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyTitle": "Renewal policy",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCharge":
-    "Your subscription renews automatically at {price}{unit} unless cancelled.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyPreview":
-    "Final discounts, credits, and payment amount are confirmed in the next payment preview.",
-  "settings.modelProvider.codingPlan.purchase.renewalPolicyCancel":
-    "You can turn off auto-renewal from plan management before the next renewal.",
-  "settings.modelProvider.codingPlan.purchase.termsAccepted":
-    "I understand and agree to the renewal policy and subscription terms.",
-  "settings.modelProvider.codingPlan.purchase.paymentPreparing": "Preparing payment",
-  "settings.modelProvider.codingPlan.purchase.securityChecking":
-    "Waiting for security verification",
-  "settings.modelProvider.codingPlan.purchase.paymentPolling": "Waiting for payment confirmation",
-  "settings.modelProvider.codingPlan.purchase.paymentStarted":
-    "Complete payment on this payment page",
-  "settings.modelProvider.codingPlan.purchase.paymentStartedDescription":
-    "Keep this panel open while the payment channel finishes. You can go back to the payment confirmation page before payment succeeds.",
-  "settings.modelProvider.codingPlan.purchase.paymentInProgress": "Payment in progress",
-  "settings.modelProvider.codingPlan.purchase.successTitle": "Payment successful",
-  "settings.modelProvider.codingPlan.purchase.successDescription":
-    "Your Coding Plan payment was successful. The provider status will refresh after you close this panel.",
-  "settings.modelProvider.codingPlan.purchase.successRefreshingDescription":
-    "Your payment was successful. We are refreshing plan status; you can close this panel and the provider page will continue refreshing.",
-  "settings.modelProvider.codingPlan.purchase.statusSyncing": "Syncing",
-  "settings.modelProvider.codingPlan.purchase.statusActive": "Active",
-  "settings.modelProvider.codingPlan.purchase.refreshNow": "Refresh now",
-  "settings.modelProvider.codingPlan.purchase.done": "Done",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeTitle":
-    "Assign members to your team plan",
-  "settings.modelProvider.codingPlan.purchase.teamMemberNoticeDescription":
-    "Add yourself or other members on the team plan management page. Once assigned, the team quota will be available in ANet.",
-  "settings.modelProvider.codingPlan.purchase.manageTeamPlan": "Manage team plan",
-  "settings.modelProvider.codingPlan.manage": "Manage",
-  "settings.modelProvider.planCard.codingPlan": "Coding Plan",
-  "settings.modelProvider.planCard.startPlan": "Start Plan",
-  "settings.modelProvider.planCard.usage.fiveHour": "5h usage",
-  "settings.modelProvider.planCard.usage.week": "1w usage",
-  "settings.modelProvider.planCard.usage.totalTokens": "Total tokens",
-  "settings.modelProvider.codingPlan.recheck": "Recheck",
-  "settings.modelProvider.codingPlan.checkingPlans": "Checking...",
-  "settings.modelProvider.codingPlan.switchAccount": "Switch account",
-  "settings.modelProvider.codingPlan.useApiKeyProvider": "Use API key",
-  "settings.modelProvider.codingPlan.nextResetAt": "Quota resets {date}",
-  "settings.modelProvider.codingPlan.renewsAt": "Renews {date}",
-  "settings.modelProvider.codingPlan.expiresAt": "Expires {date}",
-  "settings.modelProvider.startPlan.pendingUntil": "Pending {date}",
-  "settings.modelProvider.startPlan.refreshEntitlement": "Refresh access",
-  "settings.modelProvider.startPlan.expiresAt": "Expires {date}",
-  "settings.modelProvider.codingPlan.plansTitle": "Coding Plan",
-  "settings.modelProvider.codingPlan.billingDiscountInfo.open": "View 150% quota campaign details",
-  "settings.modelProvider.codingPlan.audience.personal": "Individuals",
-  "settings.modelProvider.codingPlan.audience.enterprise": "Enterprise",
-  "settings.modelProvider.codingPlan.period.monthly": "Monthly",
-  "settings.modelProvider.codingPlan.period.quarterly": "Quarterly",
-  "settings.modelProvider.codingPlan.period.yearly": "Yearly",
-  "settings.modelProvider.codingPlan.unit.usd.month": "/mo",
-  "settings.modelProvider.codingPlan.unit.usd.quarter": "/quarter",
-  "settings.modelProvider.codingPlan.unit.usd.year": "/year",
-  "settings.modelProvider.codingPlan.unit.cny.month": "/month",
-  "settings.modelProvider.codingPlan.unit.cny.quarter": "/quarter",
-  "settings.modelProvider.codingPlan.unit.cny.year": "/year",
-  "settings.modelProvider.codingPlan.monthlyEquivalent": "Equivalent to {price}/month",
-  "settings.modelProvider.codingPlan.monthlyFlexibleBilling": "Flexible monthly billing",
-  "settings.modelProvider.codingPlan.providerFormDescription":
-    "These settings are maintained by Coding Plan. Use the API Key entry for manual keys.",
-  "settings.modelProvider.codingPlan.retry": "Retry",
-  "settings.modelProvider.codingPlan.viewPrices": "View prices",
-  "settings.modelProvider.codingPlan.productsLoading": "Loading Coding Plan",
-  "settings.modelProvider.codingPlan.productsLoadingDescription":
-    "Fetching the latest plans and prices from {provider}.",
-  "settings.modelProvider.codingPlan.purchase.authStateError":
-    "Failed to read your sign-in status. Please retry.",
-  "settings.modelProvider.codingPlan.purchase.authStateRetry": "Retry sign-in status",
-  "settings.modelProvider.codingPlan.productsError": "Could not load plans",
-  "settings.modelProvider.codingPlan.productsReconnectTitle": "Connect to view plans",
-  "settings.modelProvider.codingPlan.reconnectToViewPlans": "Reconnect",
-  "settings.modelProvider.codingPlan.productsLoginRequired":
-    "Reconnect your {provider} account to refresh prices and available Coding Plan products.",
-  "settings.modelProvider.codingPlan.purchaseLoginRequired":
-    "Reconnect your account and try again.",
-  "settings.modelProvider.codingPlan.productsEmpty": "No plans available",
-  "settings.modelProvider.codingPlan.productsEmptyDescription":
-    "{provider} did not return any purchasable Coding Plan products for this account.",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedTitle": "Dynamic plans are not available",
-  "settings.modelProvider.codingPlan.dynamicUnsupportedDescription":
-    "In-app subscription is not connected to any Coding Plan right now.",
-  "settings.modelProvider.codingPlan.priceUnavailable": "Price unavailable",
-  "settings.modelProvider.codingPlan.systemBusy": "The system is busy. Please try again later.",
-  "settings.modelProvider.codingPlan.subscriptionBusy": "Subscription busy",
-  "settings.modelProvider.codingPlan.subscriptionBusyButton": "System busy",
-  "settings.modelProvider.codingPlan.pendingOrder":
-    "There is an unfinished order. Complete or cancel it before starting another purchase.",
-  "settings.modelProvider.codingPlan.paymentTimeout":
-    "Payment is still pending. Recheck your Coding Plan status after the payment page finishes.",
-  "settings.modelProvider.codingPlan.paypalSetupRequired":
-    "Authorize PayPal before continuing the payment.",
-  "settings.modelProvider.codingPlan.paypalApproveUrlMissing":
-    "PayPal did not return an approval link. Try again later.",
-  "settings.modelProvider.codingPlan.paypalUnsupported":
-    "PayPal is not supported for this account or region.",
-  "settings.modelProvider.codingPlan.paypalCancelled":
-    "PayPal authorization was cancelled. Choose PayPal again to retry.",
-  "settings.modelProvider.codingPlan.paypalSubscribeFailed":
-    "PayPal subscription could not be created. Confirm that PayPal authorization finished, then try again or pay by card.",
-  "settings.modelProvider.codingPlan.securityVerificationRequired":
-    "Complete the security verification before continuing the purchase.",
-  "settings.modelProvider.codingPlan.securityVerificationCancelled":
-    "Security verification was cancelled.",
-  "settings.modelProvider.codingPlan.securityVerificationFailed":
-    "Security verification failed. Try again in a moment.",
-  "settings.modelProvider.codingPlan.start.loginEnable": "Connect to enable",
-  "settings.modelProvider.codingPlan.start.loginTrial": "Connect account",
-  "settings.modelProvider.codingPlan.start.enabled": "Enabled",
-  "settings.modelProvider.codingPlan.start.freeBadge": "Free",
-  "settings.modelProvider.codingPlan.start.freeEquityTitle": "Start free plan",
-  "settings.modelProvider.codingPlan.start.freeEquityDetails":
-    "Basic coding capability is available after sign-in.",
-  "settings.modelProvider.codingPlan.paymentDialog.title": "{product} auto-renewal plan",
-  "settings.modelProvider.codingPlan.paymentDialog.close": "Close payment dialog",
-  "settings.modelProvider.codingPlan.paymentDialog.originalAmount": "Plan price",
-  "settings.modelProvider.codingPlan.paymentDialog.discountActivity": "Discount",
-  "settings.modelProvider.codingPlan.paymentDialog.currentPlanCredit":
-    "Current plan remaining value",
-  "settings.modelProvider.codingPlan.paymentDialog.payAmount": "Amount due",
-  "settings.modelProvider.codingPlan.paymentDialog.deductions": "Deductions",
-  "settings.modelProvider.codingPlan.paymentDialog.alipayScan": "Scan with Alipay to pay",
-  "settings.modelProvider.codingPlan.paymentDialog.polling": "Waiting for payment confirmation",
-  "settings.modelProvider.codingPlan.paymentDialog.qrAlt": "Payment QR code",
-  "settings.modelProvider.codingPlan.paymentDialog.qrLoading": "Generating QR code",
-  "settings.modelProvider.codingPlan.paymentDialog.qrError":
-    "Could not generate the QR code. Try again.",
-  "settings.modelProvider.codingPlan.paymentDialog.qrExpired": "QR code expired",
-  "settings.modelProvider.codingPlan.paymentDialog.refreshQr": "Refresh QR code",
-  "settings.modelProvider.codingPlan.paymentDialog.tipAutoRenew":
-    "The subscription will auto-renew at {price}/month.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipDeduction":
-    "Deduction priority: credits first, then balance, then Alipay.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipPeriodic":
-    "The plan renews monthly until you cancel it according to the service terms.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancel":
-    "You can turn off auto-renewal at least 3 days before the renewal date from your plan overview.",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelPrefix":
-    "You can turn off auto-renewal at least 3 days before the renewal date from your ",
-  "settings.modelProvider.codingPlan.paymentDialog.planOverviewLink": "plan overview",
-  "settings.modelProvider.codingPlan.paymentDialog.tipCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleTitle": "Account usage policy",
-  "settings.modelProvider.codingPlan.paymentDialog.ruleDescription":
-    "Use the subscribed account only within officially permitted product scopes. Do not lend, transfer, or provide it to third parties, and do not use it for improper or rule-breaking behavior. If violations are found, the platform may restrict or ban the account without refund.",
-  "settings.modelProvider.codingPlan.paymentDialog.agreement":
-    "Payment means you agree to the service and subscription auto-renewal terms. Virtual products are not refundable after payment.",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethod": "Service method",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipTitle":
-    "Service method details",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodTooltipDescription":
-    "1. Monthly one-time purchase only supports 1, 3, 6, or 12 months. 12 months gets 10% off.\n2. Continuous subscription: auto-renewal deducts in this order: gift balance > balance > Alipay.",
-  "settings.modelProvider.codingPlan.enterprise.tier.lite": "Lite",
-  "settings.modelProvider.codingPlan.enterprise.tier.pro": "Pro",
-  "settings.modelProvider.codingPlan.enterprise.tier.max": "Max",
-  "settings.modelProvider.codingPlan.enterprise.configTitle": "Team plan configuration",
-  "settings.modelProvider.codingPlan.enterprise.packageType": "Plan type",
-  "settings.modelProvider.codingPlan.enterprise.packageSeats": "Plan seats",
-  "settings.modelProvider.codingPlan.enterprise.autoRenewAuthorization":
-    "You authorize us to enable auto-renewal for you",
-  "settings.modelProvider.codingPlan.enterprise.seatMonthlyPrice": "{price} / seat / month",
-  "settings.modelProvider.codingPlan.enterprise.refresh": "Refresh",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatPrice": "single-seat price",
-  "settings.modelProvider.codingPlan.enterprise.singleSeatFrom": "Single-seat pricing",
-  "settings.modelProvider.codingPlan.enterprise.unitPrice": "Single-seat price",
-  "settings.modelProvider.codingPlan.enterprise.seats": "Seats",
-  "settings.modelProvider.codingPlan.enterprise.seatInputUnit": "seats",
-  "settings.modelProvider.codingPlan.enterprise.seatsUnit": "seats",
-  "settings.modelProvider.codingPlan.enterprise.duration": "Duration",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.month": "mo",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.quarter": "qtr",
-  "settings.modelProvider.codingPlan.enterprise.durationUnit.year": "yr",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.month": "months",
-  "settings.modelProvider.codingPlan.enterprise.durationInputUnit.year": "years",
-  "settings.modelProvider.codingPlan.enterprise.durationDiscountOption": "10% off",
-  "settings.modelProvider.codingPlan.enterprise.calculating": "Calculating",
-  "settings.modelProvider.codingPlan.enterprise.productsLoadingDescription":
-    "Loading team plan pricing.",
-  "settings.modelProvider.codingPlan.enterprise.productsEmptyDescription":
-    "No team plan products are currently available.",
-  "settings.modelProvider.codingPlan.enterprise.productsError": "Could not load team plans",
-  "settings.modelProvider.codingPlan.enterprise.choosePurchaseMethod": "Service method",
-  "settings.modelProvider.codingPlan.enterprise.purchaseMethodDescription":
-    "You authorize us to enable auto-renewal for you. Select service method, seats, and one-time purchase duration before confirming payment.",
-  "settings.modelProvider.codingPlan.enterprise.continuousDescription":
-    "Auto-renews for the selected billing period.",
-  "settings.modelProvider.codingPlan.enterprise.oneTimeDescription":
-    "One-time purchase for the selected duration.",
-  "settings.modelProvider.codingPlan.enterprise.unit.monthly": "/ seat / month",
-  "settings.modelProvider.codingPlan.enterprise.unit.quarterly": "/ seat / quarter",
-  "settings.modelProvider.codingPlan.enterprise.unit.yearly": "/ seat / year",
-  "settings.modelProvider.codingPlan.enterprise.benefitSeats": "Seat-based team access",
-  "settings.modelProvider.codingPlan.enterprise.benefitBilling": "Centralized billing and payment",
-  "settings.modelProvider.codingPlan.enterprise.benefitQuota": "Team coding quota",
-  "settings.modelProvider.codingPlan.enterprise.balanceTitle": "Balance deduction",
-  "settings.modelProvider.codingPlan.enterprise.useGiftBalance": "Use gift balance",
-  "settings.modelProvider.codingPlan.enterprise.useCashBalance": "Use balance",
-  "settings.modelProvider.codingPlan.enterprise.currentGiftBalance":
-    "Current gift balance {amount}",
-  "settings.modelProvider.codingPlan.enterprise.currentCashBalance":
-    "Current account balance {amount}",
-  "settings.modelProvider.codingPlan.enterprise.recharge": "Top up",
-  "settings.modelProvider.codingPlan.enterprise.giftBalance": "Gift balance",
-  "settings.modelProvider.codingPlan.enterprise.cashBalance": "Cash balance",
-  "settings.modelProvider.codingPlan.enterprise.balanceAvailable": "Available {amount}",
-  "settings.modelProvider.codingPlan.enterprise.giftBalanceDeduction": "Gift balance deduction",
-  "settings.modelProvider.codingPlan.enterprise.cashBalanceDeduction": "Cash balance deduction",
-  "settings.modelProvider.codingPlan.enterprise.calculateDescription":
-    "Payment amount will update after the order estimate is ready.",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesTitle": "Payment notes",
-  "settings.modelProvider.codingPlan.enterprise.paymentNotesDescription":
-    "Balance and gift deductions are estimated by the provider. Continuous subscriptions must keep at least the required third-party payment amount.",
-  "settings.modelProvider.codingPlan.enterprise.amountDetails": "Amount details",
-  "settings.modelProvider.codingPlan.enterprise.seatQuantity": "Seats",
-  "settings.modelProvider.codingPlan.enterprise.seatCountValue": "{count} seats",
-  "settings.modelProvider.codingPlan.enterprise.orderOriginalAmount": "Original order amount",
-  "settings.modelProvider.codingPlan.enterprise.orderDiscount": "{discount} discount",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementPrefix": "I agree to the ",
-  "settings.modelProvider.codingPlan.enterprise.teamAgreementLink": "Team plan purchase agreement",
-  "settings.modelProvider.codingPlan.enterprise.cancel": "Cancel",
-  "settings.modelProvider.codingPlan.enterprise.confirmPay": "Confirm and pay",
-  "settings.modelProvider.codingPlan.enterprise.confirmTitle": "Buy {product} enterprise plan",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.title":
-    "{product} enterprise plan payment",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipTotal":
-    "The QR amount is the calculated total for seats and purchase duration.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipDeduction":
-    "Balance and gift deductions follow the confirmed estimate on the payment confirmation page.",
-  "settings.modelProvider.codingPlan.enterprise.paymentDialog.tipComplete":
-    "After payment succeeds, enterprise pricing and Coding Plan entitlement will refresh automatically.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderTitle": "You have an unpaid order",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderDescription":
-    "Continue with it? You can cancel this order and choose a new plan, or continue paying for the original order.",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderCancel": "Cancel order",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderContinue": "Continue payment",
-  "settings.modelProvider.codingPlan.enterprise.pendingOrderProductMissing":
-    "The plan for this unpaid order was not found. Refresh plans and try again.",
-  "settings.modelProvider.codingPlan.overseasPayment.title": "{product} overseas payment",
-  "settings.modelProvider.codingPlan.overseasPayment.description":
-    "Amount due: {price}. Choose PayPal or continue on the official payment page.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypal": "PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalDescription":
-    "Open PayPal authorization, then return here to continue.",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalAuthorize": "Continue to PayPal",
-  "settings.modelProvider.codingPlan.overseasPayment.paypalContinue":
-    "I authorized PayPal, continue payment",
-  "settings.modelProvider.codingPlan.overseasPayment.selectPaymentMethod": "Payment method",
-  "settings.modelProvider.codingPlan.overseasPayment.cardPayment": "Credit card / debit card",
-  "settings.modelProvider.codingPlan.overseasPayment.savedCards": "Saved cards",
-  "settings.modelProvider.codingPlan.overseasPayment.refreshCards": "Refresh cards",
-  "settings.modelProvider.codingPlan.overseasPayment.deleteCard": "Delete card",
-  "settings.modelProvider.codingPlan.overseasPayment.cardsLoading": "Loading saved cards...",
-  "settings.modelProvider.codingPlan.overseasPayment.noSavedCards": "No saved cards yet.",
-  "settings.modelProvider.codingPlan.overseasPayment.addCard": "Add card",
-  "settings.modelProvider.codingPlan.overseasPayment.changeCard": "Change card",
-  "settings.modelProvider.codingPlan.overseasPayment.cardExpires": "Expires {month}/{year}",
-  "settings.modelProvider.codingPlan.overseasPayment.cardInformation": "Card information",
-  "settings.modelProvider.codingPlan.overseasPayment.nameOnCard": "Name on card",
-  "settings.modelProvider.codingPlan.overseasPayment.billingAddress": "Billing address",
-  "settings.modelProvider.codingPlan.overseasPayment.country": "Country",
-  "settings.modelProvider.codingPlan.overseasPayment.countryRequired":
-    "Select a billing country or region.",
-  "settings.modelProvider.codingPlan.overseasPayment.addressLine1": "Address line 1",
-  "settings.modelProvider.codingPlan.overseasPayment.city": "City",
-  "settings.modelProvider.codingPlan.overseasPayment.postalCode": "Postal code",
-  "settings.modelProvider.codingPlan.overseasPayment.payWithCard": "Pay with card",
-  "settings.modelProvider.codingPlan.overseasPayment.saveCard": "Save card",
-  "settings.modelProvider.codingPlan.overseasPayment.confirm": "Confirm",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.originalAmount": "Original price",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.discountActivity": "Discount",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.currentPlanCredit":
-    "Current plan credit",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.payAmount": "Amount due",
-  "settings.modelProvider.codingPlan.overseasPayment.amount.deductions": "Deductions",
-  "settings.modelProvider.codingPlan.overseasPayment.addCardBeforeConfirm":
-    "Add a card before confirming.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripeNotReady":
-    "Stripe is still loading. Try again in a moment.",
-  "settings.modelProvider.codingPlan.overseasPayment.cardElementMissing":
-    "Card input is not ready. Refresh and try again.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripe3dsFailed":
-    "Stripe 3DS verification failed.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePaymentMethodFailed":
-    "Stripe payment method failed.",
-  "settings.modelProvider.codingPlan.overseasPayment.stripePublishableKeyMissing":
-    "Stripe card entry is not configured in this build.",
-  "settings.modelProvider.codingPlan.overseasPayment.close": "Maybe later",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalPolicyTitle": "Renewal Policy",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyTitle": "Account Usage Policy",
-  "settings.modelProvider.codingPlan.overseasPayment.period.month": "month",
-  "settings.modelProvider.codingPlan.overseasPayment.period.quarter": "quarter",
-  "settings.modelProvider.codingPlan.overseasPayment.period.year": "year",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.month": "Monthly",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.quarter": "Quarterly",
-  "settings.modelProvider.codingPlan.overseasPayment.recurringPeriod.year": "Yearly",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCharge":
-    "{price} will be charged automatically per {period}.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalChargeFallback":
-    "Future renewals will follow your selected subscription cycle. The actual renewal amount is subject to your renewal invoice.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalDeduction":
-    "Payments will be deducted first from bonus credits, then from your account balance, and finally via credit card.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalMinimum":
-    "Please note that a small minimum applies when charging your credit card. If the remaining amount is less, we will round up the deduction to meet this minimum.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalRecurring":
-    "{period} charges will continue on a recurring basis until you cancel in accordance with our Terms of Service.",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelPrefix":
-    "You may disable auto-renewal at least 1 day before the renewal date in your ",
-  "settings.modelProvider.codingPlan.overseasPayment.subscriptionSettingLink":
-    "subscription setting",
-  "settings.modelProvider.codingPlan.overseasPayment.renewalCancelSuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyPrefix":
-    "The Coding Plan is strictly limited to use by the subscriber within ",
-  "settings.modelProvider.codingPlan.overseasPayment.supportedProductsLink":
-    "officially supported products",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyAfterSupportedProducts":
-    ". Any sharing, resale, transfer, or third-party access is strictly prohibited. Any improper, unauthorized, or policy-violating use may result in immediate account restriction or suspension with no refunds. Please comply with our ",
-  "settings.modelProvider.codingPlan.overseasPayment.termsLink": "Terms",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicyBetween": " and ",
-  "settings.modelProvider.codingPlan.overseasPayment.policyLink": "Policy",
-  "settings.modelProvider.codingPlan.overseasPayment.accountPolicySuffix": ".",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationPrefix":
-    "You agree that the provider will charge your card the above amount now and on a recurring basis according to your subscription plan until you cancel in accordance with our ",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationTermsLink": "terms",
-  "settings.modelProvider.codingPlan.overseasPayment.authorizationSuffix": ".",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementPrefix":
-    "Payment means you agree to the ",
-  "settings.modelProvider.codingPlan.paymentDialog.serviceAgreementLink": "Service agreement",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementBetween": " and the ",
-  "settings.modelProvider.codingPlan.paymentDialog.subscriptionAgreementLink":
-    "Subscription and auto-renewal agreement",
-  "settings.modelProvider.codingPlan.paymentDialog.agreementSuffix":
-    ". Virtual products are not refundable after payment.",
-  "settings.modelProvider.codingPlan.product.soldOut": "Sold out",
-  "settings.modelProvider.codingPlan.product.forbidden": "Unavailable for this account",
-  "settings.modelProvider.codingPlan.product.unavailable": "Unavailable",
-  "settings.modelProvider.codingPlan.product.subscribeNow": "Subscribe now",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipPrefix":
-    "This plan is unavailable for purchase. ",
-  "settings.modelProvider.codingPlan.product.unavailableTooltipLink": "view details",
-  "settings.modelProvider.codingPlan.product.included": "Included",
-  "settings.modelProvider.codingPlan.product.firstPromo": "First-time subscription discount",
-  "settings.modelProvider.codingPlan.product.delay": "Effective {time}",
   "settings.modelProvider.enabledStatus": "Enabled",
   "settings.modelProvider.enableModel": "Enable",
   "settings.modelProvider.disabledStatus": "Disabled",
@@ -4539,7 +4620,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.resetForm": "Reset form",
   "settings.modelProvider.fieldHelp": "About {field}",
   "settings.modelProvider.help.contextWindow":
-    "The context capacity the model can process at once, in tokens. ANet uses this to manage context.\nDo not exceed the model's actual limit.",
+    "The context capacity the model can process at once, in tokens. ANet One uses this to manage context.\nDo not exceed the model's actual limit.",
   "settings.modelProvider.help.maxOutputTokens":
     "The maximum number of tokens a single model request may generate.\nDo not exceed the model's actual limit.",
   "settings.modelProvider.help.inputModalities":
@@ -4555,7 +4636,7 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.help.advanced":
     "**MFJS tool schema**: Enables Moonshot Flavored JSON Schema compatibility, commonly used by Moonshot's Kimi model API. Enable only when the model API requires this format.",
   "settings.modelProvider.help.followRecommendedConfig":
-    "Matches recommended configuration using the model ID, Base URL, and API format. ANet continually updates recommendations and automatically syncs them to you.\nWhen you manually change a setting, that setting becomes manually managed and stops following recommendation updates; other settings remain managed by smart configuration.",
+    "Matches recommended configuration using the model ID, Base URL, and API format. ANet One continually updates recommendations and automatically syncs them to you.\nWhen you manually change a setting, that setting becomes manually managed and stops following recommendation updates; other settings remain managed by smart configuration.",
   "settings.modelProvider.modelDefaultsLoaded": "Smart configuration matched for this model",
   "settings.modelProvider.modelConfigIncomplete": "Model configuration is incomplete",
   "settings.modelProvider.models": "Model list",
@@ -4615,11 +4696,8 @@ const enUS: Record<string, string> = {
   "settings.modelProvider.slot.opus": "Opus (complex tasks)",
   "settings.modelProvider.slot.reasoning": "Reasoning (reasoning tasks)",
   "settings.modelProvider.mappingNotSet": "Not set",
-  "settings.modelProvider.presetTitle": "Providers",
   "settings.usage.sectionTitle": "Usage stats",
   "settings.usage.sectionDescription": "Built from local app session history.",
-  "settings.usage.tab.appUsage": "App usage",
-  "settings.usage.tab.codingPlan": "Individual Plan",
   "settings.usage.sectionDescriptionRemote":
     "Synced from the selected provider monitor API for real token and tool usage.",
   "settings.usage.remoteTokenHint": "From the selected provider model-usage API",
@@ -4633,7 +4711,7 @@ const enUS: Record<string, string> = {
   "settings.usage.sourceProvider": "Source: {provider}",
   "settings.usage.billingBanner.title": "{provider} Coding Plan",
   "settings.usage.billingBanner.description":
-    "Connect your {provider} account to query Coding Plan entitlement, then keep coding in ANet after purchase or setup.",
+    "Connect your {provider} account to query Coding Plan entitlement, then keep coding in ANet One after purchase or setup.",
   "settings.usage.billingBanner.compactDescription":
     "Connect your {provider} account to sync usage.",
   "settings.usage.billingBanner.buy": "Buy Coding Plan",
@@ -4644,10 +4722,6 @@ const enUS: Record<string, string> = {
     "Sync exact plan level, 5-hour prompt pool, weekly quota, and monthly tool quota from the connected Coding Plan account.",
   "settings.usage.entitlementError":
     "Unable to load Coding Plan entitlement. Try again later or check the provider configuration.",
-  "usage.error.entitlement.credential":
-    "No Coding Plan entitlement was found. Reconnect the Coding Plan account or confirm that the account has an active plan.",
-  "usage.error.entitlement.generic":
-    "Unable to load Coding Plan entitlement. Try again later or check the provider configuration.",
   "settings.usage.entitlementRemaining": "Tool usage",
   "settings.usage.entitlementRealtime": "Synced from the provider quota api",
   "settings.usage.entitlementHidden": "Provider marked this balance as hidden",
@@ -4657,42 +4731,6 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementExpires": "Expires {date}",
   "settings.usage.entitlementResetTime": "Next reset",
   "settings.usage.entitlementTokenUsage": "5-hour prompt pool used {percent}",
-  "settings.usage.quotaTitle": "Quota remaining",
-  "codingPlan.quotaReset.openDialog": "Get {count} reset quotas",
-  "codingPlan.quotaReset.countdown.daysHours": "{days}d {hours}h",
-  "codingPlan.quotaReset.countdown.daysOnly": "{days}d",
-  "codingPlan.quotaReset.countdown.hoursMinutes": "{hours}h {minutes}m",
-  "codingPlan.quotaReset.countdown.hoursOnly": "{hours}h",
-  "codingPlan.quotaReset.countdown.minutesSeconds": "{minutes}m {seconds}s",
-  "codingPlan.quotaReset.dialog.title": "Resettable quota",
-  "codingPlan.quotaReset.dialog.remaining": "Remaining quota",
-  "codingPlan.quotaReset.dialog.resettable": "Available resets",
-  "codingPlan.quotaReset.dialog.fiveHour": "5-hour quota reset",
-  "codingPlan.quotaReset.dialog.week": "Weekly quota reset",
-  "codingPlan.quotaReset.dialog.expiresIn": "Expires in {time}",
-  "codingPlan.quotaReset.dialog.expiresInSoonest": "Soonest expires in {time}",
-  "codingPlan.quotaReset.dialog.itemCount": "×{count}",
-  "codingPlan.quotaReset.opportunity": "{count} reset available",
-  "codingPlan.quotaReset.expiresIn": "Expires in {time}",
-  "codingPlan.quotaReset.contextReminder.available": "{count} reset available",
-  "codingPlan.quotaReset.contextReminder.expiresIn": "Reset expires in",
-  "codingPlan.quotaReset.contextReminder.dismiss": "Dismiss reminder",
-  "codingPlan.quotaReset.reset": "Reset",
-  "codingPlan.quotaReset.resetAria": "Reset 5-hour quota",
-  "codingPlan.quotaReset.resetAriaWeek": "Reset weekly quota",
-  "codingPlan.quotaReset.success": "Reset successful",
-  "codingPlan.quotaReset.failed": "Reset failed. Please try again.",
-  "codingPlan.quotaReset.processing": "Resetting 5-hour quota…",
-  "codingPlan.quotaReset.processingWeek": "Resetting weekly quota…",
-  "codingPlan.quotaReset.done": "5-hour quota reset",
-  "codingPlan.quotaReset.doneWeek": "Weekly quota reset",
-  "codingPlan.quotaReset.completed": "Reset",
-  "codingPlan.quotaReset.completedAt": "Reset at {time}",
-  "settings.usage.trendsTitle": "Usage trends",
-  "settings.usage.entitlementFiveHourUsage": "5-hour remaining",
-  "settings.usage.entitlementWeeklyUsage": "Weekly remaining",
-  "settings.usage.entitlementMonthlyMcpUsage": "Tool calls",
-  "settings.usage.entitlementServerMcpUsage": "ANet MCP",
   "settings.usage.entitlementResetAt": "Resets {time}",
   "settings.usage.entitlementUsageDetails": "Tool usage detail",
   "settings.usage.entitlementPromptCap": "5-hour prompt pool",
@@ -4704,8 +4742,6 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementPolicyHint":
     "Quota values follow the current usage guide and may change with platform policy.",
   "settings.usage.entitlementLoginRequired": "Login required",
-  "settings.usage.entitlementNotConfigured":
-    "No connected Coding Plan account is available for quota lookup. Connect a Coding Plan account first.",
   "settings.usage.entitlementStatusActive": "Active",
   "settings.usage.entitlementStatusError": "Error",
   "settings.usage.entitlementStatusLoading": "Loading",
@@ -4713,17 +4749,6 @@ const enUS: Record<string, string> = {
   "settings.usage.entitlementStatusNoPlan": "Not subscribed",
   "settings.usage.entitlementStatusNotConfigured": "Not configured",
   "sidebar.usage.summaryTitle": "Last 30 days",
-  "sidebar.usage.plan.title": "Usage remaining",
-  "sidebar.usage.plan.upgrade": "Upgrade",
-  "sidebar.usage.plan.renew": "Renew",
-  "sidebar.usage.plan.codingPlanTitle": "Coding Plan",
-  "sidebar.usage.plan.audienceIndividual": "Individual",
-  "sidebar.usage.plan.audienceTeam": "Team",
-  "sidebar.usage.plan.open": "More",
-  "sidebar.usage.plan.loading": "Syncing...",
-  "sidebar.usage.plan.unavailable": "No available entitlement data yet.",
-  "sidebar.usage.plan.loginRequired": "Login to view plan usage.",
-  "sidebar.usage.plan.notConfigured": "No connected Coding Plan account found.",
   "sidebar.usage.plan.noPlanShort": "No plan",
   "sidebar.usage.plan.remainingShort": "{value} left",
   "sidebar.usage.plan.planTypeValue": "Plan: {plan}",
@@ -4736,23 +4761,11 @@ const enUS: Record<string, string> = {
   "sidebar.usage.plan.resetAt": "Resets {time}",
   "sidebar.usage.plan.modelUsage": "Model usage",
   "sidebar.usage.plan.openStats": "Usage stats",
-  "sidebar.usage.plan.refresh": "Refresh quota",
-  "sidebar.usage.plan.refreshing": "Updating quota",
-  "sidebar.usage.plan.updateFailed": "Possible network issue",
-  "sidebar.usage.plan.updated": "Quota updated",
   "sidebar.usage.plan.noLimits": "Quota details unavailable.",
   "sidebar.usage.plan.remaining": "Tool quota remaining",
   "sidebar.usage.plan.realtime": "Synced from quota api",
-  "sidebar.usage.plan.hidden": "Provider marked this balance as hidden",
   "sidebar.usage.plan.currentPlan": "Plan level",
-  "sidebar.usage.plan.noPlan": "No active Coding Plan",
   "sidebar.usage.plan.expires": "Resets",
-  "sidebar.usage.plan.fiveHour": "5 hours",
-  "sidebar.usage.plan.weekly": "Weekly",
-  "sidebar.usage.plan.toolCalls": "Tool calls",
-  "sidebar.usage.plan.mcp": "ANet MCP",
-  "sidebar.usage.plan.anetMcp": "ANet MCP",
-  "sidebar.usage.plan.anetMcpDescription": "Daily aggregate quota for ANet built-in plugin MCPs",
   "chat.planUsage.title": "Plan usage",
   "chat.planUsage.titleWithPlan": "{plan} Plan usage",
   "chat.planUsage.providerFallback": "Current provider",
@@ -4770,10 +4783,6 @@ const enUS: Record<string, string> = {
   "chat.planUsage.toolUsed": "{used} / {total} used · resets {time}",
   "chat.planUsage.noQuotaLimits":
     "No Coding Plan quota was found. Confirm that the connected account has an active Coding Plan.",
-  "usage.error.chatPlan.credential":
-    "Unable to read plan quota. Reconnect the Coding Plan account or confirm that the account has an active plan.",
-  "usage.error.chatPlan.generic":
-    "Unable to read plan quota. Try again later or check the provider configuration.",
   "settings.usage.range.all": "All time",
   "settings.usage.range.7d": "Last 7 days",
   "settings.usage.range.30d": "Last 30 days",
@@ -4786,18 +4795,10 @@ const enUS: Record<string, string> = {
   "settings.usage.codingPlanMetric.usage": "Usage",
   "settings.usage.codingPlanSubject.model": "Models",
   "settings.usage.codingPlanSubject.tool": "Tools",
-  "settings.usage.codingPlanLegendTotal": "Total",
-  "settings.usage.healthTitle": "System health",
-  "settings.usage.healthRange.7d": "Last 7 days",
-  "settings.usage.healthProMaxDecode": "Max&Pro peak average decode speed",
-  "settings.usage.healthLiteDecode": "Lite peak average decode speed",
   "settings.usage.refresh": "Refresh",
   "settings.usage.loadingTitle": "Computing usage",
   "settings.usage.appUsageLoadingDescription":
     "Reading local app session history, so it can take a moment.",
-  "settings.usage.codingPlanLoadingDescription":
-    "Reading the selected provider monitor API, so it can take a moment.",
-  "settings.usage.lastRefreshTime": "Last refreshed: {time}",
   "settings.usage.error":
     "Unable to load usage stats. Try again later or check the network and provider configuration.",
   "settings.usage.checkApiKey": "Check account",
@@ -4810,22 +4811,16 @@ const enUS: Record<string, string> = {
   "settings.usage.estimationHint": "Estimated from local session history",
   "settings.usage.totalTokens": "Token usage",
   "settings.usage.tokenUnit": "tokens",
-  "settings.usage.creditUnit": "credits",
   "settings.usage.sessions": "Sessions",
   "settings.usage.messages": "Messages",
   "settings.usage.activeDays": "Active days",
   "settings.usage.favoriteModel": "Favorite model",
   "settings.usage.favoriteModelShare": "{share} share",
   "settings.usage.longestSession": "Longest session",
-  "settings.usage.totalUsageDuration": "Total usage duration",
-  "settings.usage.activityTitle": "Activity",
   "settings.usage.lifetimeTotalTokens": "Total tokens",
   "settings.usage.lifetimePeakTokens": "Peak tokens",
   "settings.usage.currentStreak": "Current streak",
   "settings.usage.longestStreak": "Longest streak",
-  "settings.usage.cacheHitRate": "Cache hit rate",
-  "settings.usage.creditsTotal": "Credits total",
-  "settings.usage.averageDailyCredits": "Average daily credits",
   "settings.usage.peakHour": "Peak hour",
   "settings.usage.peakHourTokens": "{tokens} tokens",
   "settings.usage.unknownModel": "Unknown model",
@@ -4854,19 +4849,10 @@ const enUS: Record<string, string> = {
   "settings.usage.toolUsageTitle": "Tool usage",
   "settings.usage.tokenTotal": "Total token usage",
   "settings.usage.timesUnit": " times",
-  "settings.usage.codingPlanNotConfiguredTitle": "Coding Plan is not connected",
-  "settings.usage.codingPlanNotConfiguredDescription":
-    "Connect a Coding Plan provider in Model Settings to view plan quota, model usage, and tool usage.",
-  "settings.usage.codingPlanCurrentConnectionTitle": "Current connection is not using Coding Plan",
-  "settings.usage.codingPlanCurrentConnectionDescription":
-    "Switch the workspace model connection to an Individual Plan or Team Plan to view its quota and usage here.",
   "settings.usage.modelChartDescription":
     "{model} currently has the highest share at about {share}.",
   "settings.usage.modelChart.other": "Other models",
   "settings.usage.modelChart.input": "In",
-  "settings.usage.modelChart.cachedInput": "Cached",
-  "settings.usage.modelChart.uncachedInput": "Uncached",
-  "settings.usage.modelChart.output": "Out",
   "settings.usage.modelChart.remoteTokens": "From model-usage api",
   "settings.usage.duration.day": "d",
   "settings.usage.duration.hour": "h",
@@ -4875,9 +4861,6 @@ const enUS: Record<string, string> = {
   "settings.usage.dayLabel.mon": "Mon",
   "settings.usage.dayLabel.wed": "Wed",
   "settings.usage.dayLabel.fri": "Fri",
-  "settings.modelProvider.presetDescription":
-    "Built-in providers with OAuth-assisted configuration.",
-  "settings.modelProvider.presetEmpty": "Not synced yet. Complete OAuth login first.",
   "settings.modelProvider.customTitle": "Custom providers",
   "settings.modelProvider.refresh": "Refresh",
   "settings.modelProvider.reorderProvider": "Drag to reorder provider",
@@ -4977,10 +4960,10 @@ const enUS: Record<string, string> = {
   "settings.skills.import.mode.copy": "Copy",
   "settings.skills.import.mode.symlink": "Symlink",
   "settings.skills.import.mode.copy.description":
-    "Copy the full skill directory into ANet. Later changes in the external agent directory will not sync automatically.",
+    "Copy the full skill directory into ANet One. Later changes in the external agent directory will not sync automatically.",
   "settings.skills.import.mode.symlink.description":
-    "Create a directory link to the external agent skill. ANet follows later source changes, but the skill depends on that source path remaining available.",
-  "settings.skills.import.importing": "Importing skills into ANet",
+    "Create a directory link to the external agent skill. ANet One follows later source changes, but the skill depends on that source path remaining available.",
+  "settings.skills.import.importing": "Importing skills into ANet One",
   "settings.skills.import.imported": "Imported",
   "settings.skills.import.skipped": "Skipped",
   "settings.skills.import.failed": "Failed",
@@ -5027,7 +5010,7 @@ const enUS: Record<string, string> = {
   "settings.skills.diagnostics.code.skill_not_found": "Skill not found",
   "settings.subagents.title": "Subagents",
   "settings.subagents.description":
-    "Manage user-level subagent Markdown files consumed by ANet Agent.",
+    "Manage user-level subagent Markdown files consumed by ANet One Agent.",
   "settings.subagents.workspaceScopeUnsupported":
     "Workspace-level creation or editing is unsupported",
   "settings.subagents.searchPlaceholder": "Search subagents...",
@@ -5095,7 +5078,8 @@ const enUS: Record<string, string> = {
   "settings.subagents.form.systemPrompt.label": "System prompt",
   "settings.subagents.form.systemPrompt.placeholder": "Describe this subagent's role and rules...",
   "settings.subagents.form.validation.nameLength": "Length must be between {min} and {max}",
-  "settings.subagents.form.validation.nameCharacters": "Only letters, numbers, and hyphens allowed",
+  "settings.subagents.form.validation.nameCharacters":
+    "Only English letters, digits, and hyphens (-) are allowed; no spaces, underscores, or other characters",
   "settings.subagents.form.validation.descriptionRequired": "Description is required",
   "settings.subagents.form.validation.promptRequired": "System prompt is required",
   "settings.subagents.form.validation.modelUnavailable": "Select an available model before saving",
@@ -5103,6 +5087,9 @@ const enUS: Record<string, string> = {
     "Select a reasoning effort supported by this model",
   "settings.subagents.reasoningUnavailable": "Reasoning effort unavailable",
   "settings.subagents.model.inherit": "Inherit",
+  "settings.subagents.model.defaultBuiltIn": "Default",
+  "settings.subagents.model.defaultBuiltIn.tooltip": "Follows the main model of the session",
+  "settings.subagents.model.followMain": "Follow main model",
   "settings.subagents.model.defaultMain": "Inherit default",
   "settings.subagents.model.select": "Select model",
   "settings.subagents.model.main": "Main",
@@ -5130,6 +5117,11 @@ const enUS: Record<string, string> = {
   "settings.plugin.tab.mcps": "MCP",
   "settings.plugin.tab.skills": "Skills",
   "settings.plugin.tab.commands": "Commands",
+  "settings.search.title": "Search settings",
+  "settings.search.description": "Find a setting and jump to it",
+  "settings.search.results": "Search results",
+  "settings.search.empty": "No matching settings",
+  "settings.search.section": "Settings section",
   "settings.search.clear": "Clear search",
   "settings.plugin.plugins.installed": "Installed",
   "settings.plugin.plugins.builtIn": "Built-in",
@@ -5184,6 +5176,8 @@ const enUS: Record<string, string> = {
     "Open this plugin in an available session of the current project.",
   "settings.plugins.store.ui.unavailable":
     "No plugin UI is available in this project. Check whether the plugin is enabled.",
+  "settings.plugins.store.ui.disabledInWorkspace":
+    "This plugin is disabled in this project. Enable it for this project in Manage plugins, then open it.",
   "settings.plugins.store.ui.chooseSurface": "Choose a plugin interface",
   "settings.plugins.store.ui.preview": "Enlarge preview",
   "settings.plugins.store.ui.capability":
@@ -5203,6 +5197,16 @@ const enUS: Record<string, string> = {
   "settings.plugins.store.viewMoreFew": "See {names}",
   "settings.plugins.store.showLess": "Show less",
   "settings.plugins.store.install": "Install",
+  "settings.plugins.store.extension.requiresUpdate": "Requires newer ANet One",
+  "settings.plugins.store.extension.incompatibleHint":
+    "This plugin needs a newer version of ANet One. Update ANet One, then install it.",
+  "settings.plugins.store.extension.title": "Includes resident code",
+  "settings.plugins.store.extension.description":
+    "When enabled, the plugin's extension code keeps running inside ANet One.",
+  "settings.plugins.store.extension.grantsTitle": "Requested permissions",
+  "settings.plugins.store.extension.noGrants": "No permissions requested",
+  "settings.plugins.store.extension.consentNote":
+    "For information only. After you install, the plugin can use these permissions only after you grant them in the permission dialog.",
   "settings.plugins.store.paidPlanBadge": "Coding Plan",
   "settings.plugins.store.requiresPaidPlan": "This plugin works better with a Coding Plan",
   "settings.plugins.store.tryNow": "Try now",
@@ -5299,6 +5303,14 @@ const enUS: Record<string, string> = {
   "settings.plugins.updateAll.aborted":
     "Update all stopped because the plugin scope changed; updated {count} plugin(s)",
   "settings.plugins.list.updateAvailable": "Update",
+  "settings.plugins.workspaceTrust.pending": "Pending trust",
+  "settings.plugins.workspaceTrust.pendingHint":
+    "This plugin comes from the project configuration and does not load until you trust it. After that, new sessions run its hooks, MCP servers, skills, commands, and agents.",
+  "settings.plugins.workspaceTrust.trust": "Trust",
+  "settings.plugins.workspaceTrust.trusted": "Trusted {plugin}. It loads in new sessions.",
+  "settings.plugins.workspaceTrust.changed":
+    "The declarations of {plugin} changed. Review them and trust it again.",
+  "settings.plugins.workspaceTrust.failed": "Could not trust {plugin}",
   "settings.plugins.list.versionChanged": "Changed",
   "settings.plugins.restore": "Restore",
   "settings.plugins.restorableBuiltins.title": "Restore built-in plugins",
@@ -5401,10 +5413,10 @@ const enUS: Record<string, string> = {
   "settings.plugins.import.mode.copy": "Copy",
   "settings.plugins.import.mode.symlink": "Symlink",
   "settings.plugins.import.mode.copy.description":
-    "Copy the full plugin directory into ANet and register it in plugins.dirs. Later changes in the external agent directory will not sync automatically.",
+    "Copy the full plugin directory into ANet One and register it in plugins.dirs. Later changes in the external agent directory will not sync automatically.",
   "settings.plugins.import.mode.symlink.description":
-    "Create a directory link to the external agent plugin and register it in plugins.dirs. ANet follows later source changes, but the plugin depends on that source path remaining available.",
-  "settings.plugins.import.importing": "Importing plugins into ANet",
+    "Create a directory link to the external agent plugin and register it in plugins.dirs. ANet One follows later source changes, but the plugin depends on that source path remaining available.",
+  "settings.plugins.import.importing": "Importing plugins into ANet One",
   "settings.plugins.import.imported": "Imported",
   "settings.plugins.import.skipped": "Skipped",
   "settings.plugins.import.failed": "Failed",
@@ -5413,9 +5425,9 @@ const enUS: Record<string, string> = {
   "settings.plugins.import.finish": "Done",
   "settings.commands.title": "Commands",
   "settings.commands.description":
-    "Manage ANet Agent .md command files. Commands can be invoked with /command-name in chat.",
+    "Manage ANet One Agent .md command files. Commands can be invoked with /command-name in chat.",
   "settings.commands.sourceFilterLabel": "Source filter",
-  "settings.commands.source.anetAgent": "ANet Agent",
+  "settings.commands.source.anetOneAgent": "ANet One Agent",
   "settings.commands.add": "New",
   "settings.commands.addNew": "New command",
   "settings.commands.addDescription":
@@ -5475,10 +5487,10 @@ const enUS: Record<string, string> = {
   "settings.commands.import.mode.copy": "Copy",
   "settings.commands.import.mode.symlink": "Symlink",
   "settings.commands.import.mode.copy.description":
-    "Copy the command file into ANet. Later changes in the external agent file will not sync automatically.",
+    "Copy the command file into ANet One. Later changes in the external agent file will not sync automatically.",
   "settings.commands.import.mode.symlink.description":
-    "Create a file link to the external agent command. ANet follows later source changes, but the command depends on that source path remaining available.",
-  "settings.commands.import.importing": "Importing commands into ANet",
+    "Create a file link to the external agent command. ANet One follows later source changes, but the command depends on that source path remaining available.",
+  "settings.commands.import.importing": "Importing commands into ANet One",
   "settings.commands.import.imported": "Imported",
   "settings.commands.import.skipped": "Skipped",
   "settings.commands.import.failed": "Failed",
@@ -5489,7 +5501,12 @@ const enUS: Record<string, string> = {
   "settings.hooks.review.trust": "Trust",
   "settings.hooks.review.notice":
     "Hooks can run outside of the sandbox so we ask you to review any recently installed or modified hooks",
+  "settings.hooks.review.worktreeNotice":
+    "Trust applies to the source repository {path} and its worktrees",
   "settings.hooks.review.unavailable": "This connection cannot trust this Hook.",
+  "settings.hooks.review.scriptUnavailable": "Script missing or unreadable",
+  "settings.hooks.review.scriptUnbound":
+    "Trust covers only this command, not the scripts it runs. If a script changes, you won't be asked to trust it again. Call the workspace script directly by its relative path to bind its content (on Windows, use the process type).",
   "settings.hooks.review.reason.review_superseded": "Review was updated — please confirm again",
   "settings.hooks.review.reason.snapshot_mismatch": "Hook configuration changed — review required",
   "settings.hooks.review.reason.bundle_changed": "Hook configuration changed — review required",
@@ -5505,9 +5522,9 @@ const enUS: Record<string, string> = {
   "settings.hooks.title": "Hooks",
   "settings.workspaceFileSearch.title": "Workspace Search Scope",
   "settings.workspaceFileSearch.description":
-    "Edit .anetignore rules (gitignore syntax) that scope workspace file search. Takes effect on the next search after saving.",
+    "Edit .anetoneignore rules (gitignore syntax) that scope workspace file search. Takes effect on the next search after saving.",
   "settings.workspaceFileSearch.templateHint":
-    ".anetignore does not exist yet: the content below is the initial preview (.gitignore copy + default exclusions); it is written to the workspace only after saving.",
+    ".anetoneignore does not exist yet: the content below is the initial preview (.gitignore copy + default exclusions); it is written to the workspace only after saving.",
   "settings.workspaceFileSearch.editorLabel": "Workspace search ignore rules editor",
   "settings.workspaceFileSearch.save": "Save",
   "settings.workspaceFileSearch.saved": "Saved; effective on the next search",
@@ -5518,7 +5535,7 @@ const enUS: Record<string, string> = {
   "settings.workspaceFileSearch.transformFailed":
     "Failed to apply the section operation; check the logs",
   "settings.workspaceFileSearch.reveal": "Reveal file location",
-  "settings.workspaceFileSearch.revealHint": "Save first; .anetignore lives at the workspace root",
+  "settings.workspaceFileSearch.revealHint": "Save first; .anetoneignore lives at the workspace root",
   "settings.workspaceFileSearch.unsaved": "Unsaved changes",
   "settings.workspaceFileSearch.noWorkspace":
     "No workspace is open, so search ignore rules cannot be configured.",
@@ -5566,7 +5583,7 @@ const enUS: Record<string, string> = {
   "settings.hooks.customJson": "Custom fields JSON",
   "settings.hooks.customJsonObjectError": "Custom fields must be a JSON object.",
   "settings.hooks.customJsonParseError": "Custom fields JSON parsing failed.",
-  "settings.plugins.anetOnly": "ANet Agent only",
+  "settings.plugins.anetOneOnly": "ANet One Agent only",
   "settingsSync.dialog.title": "Import Settings",
   "settingsSync.dialog.description":
     "Only missing items will be imported. Existing settings will be skipped automatically.",
@@ -5575,8 +5592,8 @@ const enUS: Record<string, string> = {
   "settingsSync.action.rescanning": "Scanning...",
   "settingsSync.action.importSelected": "Import selected",
   "settingsSync.action.importing": "Importing...",
-  "settingsSync.action.finish": "Start using ANet",
-  "settingsSync.agent.anet": "ANet Agent",
+  "settingsSync.action.finish": "Start using ANet One",
+  "settingsSync.agent.anetone": "ANet One Agent",
   "settingsSync.agent.claudeCode": "Claude Code",
   "settingsSync.agent.codexCli": "Codex CLI",
   "settingsSync.agent.openCode": "OpenCode",
@@ -5625,7 +5642,7 @@ const enUS: Record<string, string> = {
   "settingsSync.discovery.description":
     "Importable agent settings are no longer scanned automatically.",
   "settingsSync.discovery.helper":
-    "Only missing items will be imported and your current ANet settings will not be overwritten.",
+    "Only missing items will be imported and your current ANet One settings will not be overwritten.",
   "settingsSync.discovery.agentCount": "Agents found: {count}",
   "settingsSync.discovery.categoryCount": "Categories found: {count}",
   "settingsSync.discovery.error": "Scan failed: {error}",
@@ -5651,7 +5668,7 @@ const enUS: Record<string, string> = {
     "Import selected commands from external agents before the final migration.",
   "onboarding.stepDescription.agentSettings": "Choose which agents' providers to bring in.",
   "onboarding.stepDescription.migration":
-    "Start migration and wait while ANet imports your selections.",
+    "Start migration and wait while ANet One imports your selections.",
   "onboarding.sessions.empty":
     "No workspaces yet. Scan local history, then pick workspaces to migrate.",
   "onboarding.sessions.count": "{count} sessions",
@@ -5670,7 +5687,7 @@ const enUS: Record<string, string> = {
   "onboarding.agentsFile.error": "Could not check AGENTS.md migration status: {error}",
   "onboarding.agentsFile.confirmTitle": "Overwrite default AGENTS.md?",
   "onboarding.agentsFile.confirmDescription":
-    "ANet will copy {source} to {target}.\nIf the target file already exists, the ANet default AGENTS configuration will be overwritten.",
+    "ANet One will copy {source} to {target}.\nIf the target file already exists, the ANet One default AGENTS configuration will be overwritten.",
   "onboarding.agentsFile.confirmAction": "Overwrite and migrate",
   "onboarding.finish.summary.label.imported": "Imported",
   "onboarding.finish.summary.label.skipped": "Skipped",
@@ -5706,12 +5723,12 @@ const enUS: Record<string, string> = {
   "chat.empty.description": "Start a new task in {workspace}",
   "chat.empty.description.beforeWorkspace": "Start a new task in",
   "chat.empty.description.afterWorkspace": "",
-  "chat.empty.greeting.morningEarly": "Morning, ready when you are",
-  "chat.empty.greeting.morning": "Morning, how can I help?",
-  "chat.empty.greeting.noon": "Noon break?",
-  "chat.empty.greeting.afternoon": "Good afternoon! Leave the rest to me.",
-  "chat.empty.greeting.evening": "Evening, nice work today",
-  "chat.empty.greeting.lateNight": "It's late—remember to take care of yourself.",
+  "chat.empty.greeting.morningEarly": "Good morning",
+  "chat.empty.greeting.morning": "Good morning",
+  "chat.empty.greeting.noon": "Good afternoon",
+  "chat.empty.greeting.afternoon": "Good afternoon",
+  "chat.empty.greeting.evening": "Good evening",
+  "chat.empty.greeting.lateNight": "Good evening",
   "chat.draft.suggestedPrompt.recentCommits": "Review commits from the last 7 days",
   "chat.draft.suggestedPrompt.recentCommits.prompt":
     "Review Git commits from the last 7 days in this workspace, summarize the main changes, and identify potential risks.",
@@ -5759,8 +5776,9 @@ const enUS: Record<string, string> = {
   "chat.emptyResult.title": "No visible output",
   "chat.emptyResult.description":
     "This task finished without any chat content. It may have been stopped before the model produced a response.",
-  "chat.placeholder.newTask": "Ask ANet anything, @ to add context, / for commands or capabilities",
-  "chat.placeholder.newTaskMobile": "Ask ANet anything…",
+  "chat.placeholder.newTask":
+    "Ask ANet One anything, @ to add context, / for commands or capabilities",
+  "chat.placeholder.newTaskMobile": "Ask ANet One anything…",
   "chat.placeholder.followUpAsk": "Ask for follow-up changes",
   "chat.placeholder.followUpQueue": "Keep typing to queue follow-up changes",
   "chat.placeholder.loading": "Initializing task...",
@@ -5782,7 +5800,7 @@ const enUS: Record<string, string> = {
   "chat.message.forking": "Forking...",
   "chat.message.fork.unavailable": "Fork after task finishes",
   "chat.message.fork.unsupported": "The current agent does not support forking yet",
-  "chat.message.fork.failed": "Could not fork session: {error}",
+  "chat.message.fork.failed": "Could not fork session. Please try again later.",
   "chat.message.fork.derivedFrom": "Forked from conversation",
   "chat.message.fork.derivedFromMissing": "Forked from an older conversation (tracking info lost)",
   "chat.message.fork.parentMissing": "Source conversation no longer exists",
@@ -5851,9 +5869,39 @@ const enUS: Record<string, string> = {
   "chat.queue.sendNow": "Steer",
   "chat.queue.runNow": "Run now",
   "chat.queue.edit": "Edit",
-  "chat.queue.editDraftConflict":
-    "Send or clear the current draft before editing a queued message.",
-  "chat.queue.editRestoreFailed": "Couldn't return the queued message to the composer. Try again.",
+  "chat.composerEdit.editingUserQuery": "Editing your last message",
+  "chat.composerEdit.editingQueueItem": "Editing a queued message",
+  "chat.composerEdit.invalid.notLatest":
+    "This is no longer the last message. Sending will create a new message.",
+  "chat.composerEdit.invalid.queueItemRemoved":
+    "The queued message is no longer in the queue. Sending will create a new message.",
+  "chat.composerEdit.invalid.editLockLost":
+    "Editing was released from another device. Sending will create a new message.",
+  "chat.composerEdit.inComposerHint": "Editing below",
+  "chat.composerEdit.busy": "Wait for the current send or upload to finish before editing.",
+  "chat.composerEdit.switchTitle": "Discard current edits?",
+  "chat.composerEdit.switchDescription":
+    "Switching to another message discards your current edits.",
+  "chat.composerEdit.switchConfirm": "Discard and switch",
+  "chat.composerEdit.lockFailed.reserved": "This message is being sent and can't be edited.",
+  "chat.composerEdit.lockFailed.locked":
+    "This message is being edited in another window or device.",
+  "chat.composerEdit.lockFailed.generic": "Couldn't edit this message. Try again.",
+  "chat.composerEdit.saveFailed": "Couldn't save the edit. Try again.",
+  "chat.composerEdit.applyQueue.title": "Apply to queued messages?",
+  "chat.composerEdit.applyQueue.modelAndMode":
+    "You changed the permission to {mode} and the model to {model}. Apply this to all queued messages too?",
+  "chat.composerEdit.applyQueue.model":
+    "You changed the model to {model}. Apply this to all queued messages too?",
+  "chat.composerEdit.applyQueue.mode":
+    "You changed the permission to {mode}. Apply this to all queued messages too?",
+  "chat.composerEdit.applyQueue.confirm": "Apply to queue",
+  "chat.composerEdit.applyQueue.cancel": "Only this message",
+  "chat.composerEdit.applyQueue.failed": "Could not apply to queued messages",
+  "chat.composerEdit.kindMismatch.goal": "A goal message must keep the /goal prefix.",
+  "chat.composerEdit.kindMismatch.text": "A regular message can't be changed into a /goal command.",
+  "chat.queue.editLockedByOther": "Being edited in another window or device",
+  "chat.queue.releaseEdit": "Release",
   "chat.queue.remove": "Remove queued message",
   "chat.queue.turnSteer.steering": "Steering conversation",
   "chat.queue.paused.stopped": "The queue was paused because you stopped the current response",
@@ -5874,6 +5922,26 @@ const enUS: Record<string, string> = {
   "chat.modelChangeNotice.changed": "Switched from {fromModel} to {toModel}",
   "chat.preparing": "Preparing...",
   "chat.remoteGenerating": "Another device is sending a message...",
+  "chat.summaryGroup.explore.one": "Explore {count} item",
+  "chat.summaryGroup.explore.other": "Explore {count} items",
+  "chat.summaryGroup.run.one": "Run {count} command",
+  "chat.summaryGroup.run.other": "Run {count} commands",
+  "chat.summaryGroup.change.label": "Change",
+  "chat.summaryGroup.change.one": "Change {count} file",
+  "chat.summaryGroup.change.other": "Change {count} files",
+  "chat.summaryGroup.unresolved.one": "Change {count} time (path unknown)",
+  "chat.summaryGroup.unresolved.other": "Change {count} times (path unknown)",
+  "chat.summaryGroup.separator": ", ",
+  "chat.summaryGroup.reasoning": "Reasoning",
+  "chat.summaryGroup.explore.completed.one": "Explored {count} item",
+  "chat.summaryGroup.explore.completed.other": "Explored {count} items",
+  "chat.summaryGroup.run.completed.one": "Ran {count} command",
+  "chat.summaryGroup.run.completed.other": "Ran {count} commands",
+  "chat.summaryGroup.change.completed.label": "Changed",
+  "chat.summaryGroup.change.completed.one": "Changed {count} file",
+  "chat.summaryGroup.change.completed.other": "Changed {count} files",
+  "chat.summaryGroup.unresolved.completed.one": "Changed {count} time (path unknown)",
+  "chat.summaryGroup.unresolved.completed.other": "Changed {count} times (path unknown)",
   "chat.reasoning.thinking": "Thinking",
   "chat.reasoning.thought": "Thought",
   "chat.reasoning.durationFewSeconds": "a few seconds",
@@ -5952,57 +6020,22 @@ const enUS: Record<string, string> = {
   "chat.target.status.paused": "Paused",
   "chat.target.status.budget_limited": "Budget limited",
   "chat.target.status.complete": "Done",
-  "chat.target.pause": "Pause goal",
-  "chat.target.resume": "Resume goal",
+  "chat.target.elapsed": "Elapsed {duration}",
+  "chat.target.pause": "Pause",
+  "chat.target.resume": "Resume",
   "chat.target.clear": "Clear goal",
-  "chat.summaryPanel.title": "Status",
   "chat.summaryPanel.duration.hours": "h",
   "chat.summaryPanel.duration.minutes": "m",
   "chat.summaryPanel.duration.seconds": "s",
-  "chat.summaryPanel.showMini": "Collapse to capsule",
-  "chat.summaryPanel.showPanel": "Expand status",
-  "chat.summaryPanel.displayMode": "Status panel display mode",
-  "chat.summaryPanel.displayModeAuto": "Auto expand",
-  "chat.summaryPanel.displayModeExpanded": "Always expanded",
-  "chat.summaryPanel.displayModeCollapsed": "Always collapsed",
-  "chat.summaryPanel.runningBackgroundTasks": "Running background tasks",
-  "chat.summaryPanel.runningBackgroundTasksMiniValue": "{count} background",
-  "chat.summaryPanel.runningBackgroundTasksMiniValuePlural": "{count} background",
   "chat.summaryPanel.stopRunningBackgroundTask": "Stop running background task",
+  "chat.summaryPanel.stopRunningSubagent": "Stop running agent",
+  "chat.summaryPanel.stopSubagentFailed": "Could not stop the agent. Try again.",
   "chat.summaryPanel.openRunningSubagentSession": "Open subagent session",
-  "chat.composer.backgroundWorks.tooltipTerminal": "Open running terminals",
-  "chat.composer.backgroundWorks.tooltipAgent": "Open running agents",
-  "chat.composer.backgroundWorks.tooltipWorkflow": "Open running workflows",
-  "chat.composer.backgroundWorks.tooltipWorkflowDetails": "Open workflow details",
-  "chat.composer.backgroundWorks.tooltipMixed": "Open running terminals and agents",
-  "chat.composer.backgroundWorks.ariaLabel":
-    "Open running background tasks: {bashCount} Bash, {workflowCount} workflow, {subagentCount} Subagent, {count} total",
   "chat.summaryPanel.goalIterationValue": "Iteration {count}",
-  "chat.summaryPanel.todoGoalIterationGroup": "Iteration {count}",
-  "chat.summaryPanel.todoSessionGroup": "Session",
-  "chat.statusPanel.environment": "Git tools",
-  "chat.statusPanel.changes": "Changes",
-  "chat.statusPanel.branch": "Branch",
-  "chat.statusPanel.commitPush": "Commit / Push",
-  "chat.statusPanel.clean": "Clean",
-  "chat.statusPanel.goal": "Goal",
-  "chat.statusPanel.sessionPlans": "Plans",
-  "chat.statusPanel.planFallback": "Plan",
-  "chat.statusPanel.openPlan": "Open plan: {title}",
-  "chat.statusPanel.todo": "Progress",
-  "chat.statusPanel.todoCompletedExpanded": "Hide {count} completed",
-  "chat.statusPanel.todoCompletedFold": "{count} completed",
-  "chat.statusPanel.todoEarlierFold": "{count} earlier",
-  "chat.statusPanel.todoLaterFold": "{count} later",
-  "chat.statusPanel.todoWaitingExpanded": "Hide {count} waiting",
-  "chat.statusPanel.todoWaitingFold": "{count} waiting",
-  "chat.statusPanel.terminals": "Terminals",
-  "chat.statusPanel.agents": "Agents",
-  "chat.statusPanel.workflows": "Workflows",
-  "chat.statusPanel.runningStatusValue": "{count} in background",
-  "chat.statusPanel.runningStatusValuePlural": "{count} in background",
-  "chat.statusPanel.runningAgentsValue": "{count} running",
-  "chat.statusPanel.runningAgentsValuePlural": "{count} running",
+  "chat.changeSummary.latest": "Most recent file changes",
+  "chat.changeSummary.retry": "Could not load changes. Retry",
+  "chat.changeSummary.separateEdits": "Separate edits",
+  "chat.statusPanel.viewAllChanges": "View all changes",
   "chat.statusPanel.runningStop": "Stop",
   "chat.toolbar.connection.switchFailed": "Could not switch connection. Select again to retry.",
   "chat.toolbar.combined.provider": "Provider",
@@ -6017,6 +6050,7 @@ const enUS: Record<string, string> = {
   "chat.agentSwitch.success": "Switched to {provider}",
   "chat.agentSwitch.failed": "Could not switch agent",
   "chat.toolbar.model.manageModels": "Manage models",
+  "chat.toolbar.model.clearSearch": "Clear search",
   "chat.toolbar.model.searchPlaceholder": "Search models...",
   "chat.toolbar.model.empty": "No models found",
   "chat.toolbar.modelSwitch.stage.settingModel": "Switching model...",
@@ -6029,14 +6063,18 @@ const enUS: Record<string, string> = {
     "A task is running. Finish it before switching model providers.",
   "chat.toolbar.modelSwitch.lockedByRunningTask.short": "busy",
   "chat.goal.runningBlocked": "Set a goal after the current task finishes.",
+  "chat.goal.emptyObjective": "Enter a goal after /goal.",
+  "chat.goal.unsupportedCommand":
+    "This Goal command is not supported here. Use /goal <objective> or /goal resume.",
   "chat.goal.planModeBlocked": "Goal is unavailable in Plan mode. Switch modes to continue.",
+  "chat.slash.app.plan.label": "Plan mode",
   "chat.slash.app.plan.description": "Enable Plan mode",
   "chat.compact.runningBlocked": "Compact context after the current task finishes.",
   "chat.compact.queued": "Compaction queued and will run in order.",
   "chat.compact.duplicateBlocked": "A compaction is already running or queued.",
   "chat.modelSwitch.contextWindowGuard.title": "Compress context before switching models",
   "chat.modelSwitch.contextWindowGuard.description":
-    "This conversation has used {used} tokens, which exceeds {modelName}'s available context of {target} tokens after reserving maximum output.\nCompress the current conversation with the current model first. If the compressed context fits, ANet will continue switching models.",
+    "This conversation has used {used} tokens, which exceeds {modelName}'s available context of {target} tokens after reserving maximum output.\nCompress the current conversation with the current model first. If the compressed context fits, ANet One will continue switching models.",
   "chat.modelSwitch.contextWindowGuard.compress": "Compress",
   "chat.modelSwitch.contextWindowGuard.runningBlocked":
     "This conversation has used more context than the target model's available context after reserving maximum output. The conversation must be compressed before switching models, but the current task is still running and context compression cannot run now. Wait for the task to finish, then switch models again.",
@@ -6049,11 +6087,11 @@ const enUS: Record<string, string> = {
     "Computer Use is idle — it will start automatically on first use",
   "chat.toolbar.computerUse.tooltip.starting": "Enabling Computer Use plugin…",
   "chat.toolbar.computerUse.tooltip.ready":
-    "Computer Use ready — just describe what you want ANet to do",
+    "Computer Use ready — just describe what you want ANet One to do",
   "chat.toolbar.computerUse.tooltip.permissionRequired":
     "Missing macOS permissions — click to grant",
   "chat.toolbar.computerUse.tooltip.error":
-    "Computer Use enablement failed. Please restart ANet app and retry, or ask ANet to investigate the logs",
+    "Computer Use enablement failed. Please restart ANet One app and retry, or ask ANet One to investigate the logs",
   "chat.toolbar.computerUse.tooltip.sessionBusy":
     "A conversation is running. Computer Use can't be toggled right now — try again after it finishes.",
   "chat.toolbar.mode.description":
@@ -6089,6 +6127,53 @@ const enUS: Record<string, string> = {
   "chat.toolCall.previewUnavailable": "Preview unavailable",
   "chat.toolCall.loading": "Loading...",
   "chat.toolCall.planFile": "Plan file",
+  "chat.toolCall.session.ListSessions": "Find sessions",
+  "chat.toolCall.session.ReadSession": "Read session",
+  "chat.toolCall.session.SendToSession": "Send message",
+  "chat.toolCall.session.WaitSessions": "Wait for sessions",
+  "chat.toolCall.session.ListSessions.running": "Searching",
+  "chat.toolCall.session.ReadSession.running": "Reading",
+  "chat.toolCall.session.SendToSession.running": "Sending",
+  "chat.toolCall.session.WaitSessions.running": "Waiting",
+  "chat.toolCall.session.found": "Sessions found: {count}",
+  "chat.toolCall.session.count": "Sessions: {count}",
+  "chat.toolCall.session.unknown": "Outcome unknown",
+  "chat.toolCall.session.idle": "Idle",
+  "chat.toolCall.session.running": "Running",
+  "chat.toolCall.session.attention": "Needs attention",
+  "chat.toolCall.session.accepted": "Accepted",
+  "chat.toolCall.session.queued": "Queued",
+  "chat.toolCall.session.completed": "Completed",
+  "chat.toolCall.session.stopped": "Stopped",
+  "chat.toolCall.session.failed": "Failed",
+  "chat.toolCall.session.rejected": "Rejected",
+  "chat.toolCall.session.pending": "Pending",
+  "chat.toolCall.session.waitEnded": "Wait ended",
+  "chat.toolCall.session.timedOut": "Wait timed out",
+  "chat.toolCall.session.cancelled": "Wait cancelled",
+  "chat.toolCall.session.message": "Message",
+  "chat.toolCall.session.messages": "Messages",
+  "chat.toolCall.session.target": "Target session",
+  "chat.toolCall.session.sessions": "Sessions",
+  "chat.toolCall.session.result": "Result",
+  "chat.toolCall.session.unknownSession": "Unknown session",
+  "chat.toolCall.session.empty": "No sessions found in the searched scope",
+  "chat.toolCall.session.scope": "Search scope",
+  "chat.toolCall.session.partial": "Search coverage is incomplete; some sources were not searched",
+  "chat.toolCall.session.more": "More results available",
+  "chat.toolCall.session.noMessages": "No messages",
+  "chat.toolCall.session.waitingResult": "Waiting for result",
+  "chat.toolCall.session.textResult": "Text result",
+  "chat.toolCall.session.noResult": "No result available",
+  "chat.toolCall.session.role.user": "User",
+  "chat.toolCall.session.role.assistant": "Assistant",
+  "chat.toolCall.session.role.system": "System",
+  "chat.toolCall.session.role.tool": "Tool",
+  "chat.toolCall.fallback.noParameters": "No parameters",
+  "chat.toolCall.fallback.waiting": "Waiting for result",
+  "chat.toolCall.fallback.noResult": "No result available",
+  "chat.toolCall.fallback.error": "Error",
+  "chat.toolCall.fallback.copyFailed": "Copy failed. Please try again.",
   "chat.toolCall.result": "Result",
   "chat.toolCall.mcp.callDetails": "View call details",
   "chat.toolCall.mcp.result": "Result",
@@ -6098,8 +6183,6 @@ const enUS: Record<string, string> = {
   "chat.toolCall.mcp.parameters": "Parameters",
   "chat.toolCall.toolCall": "Tool call",
   "chat.toolCall.kind.read": "Read",
-  "chat.toolCall.explore.bucket.fetch.one": "fetch",
-  "chat.toolCall.explore.bucket.fetch.other": "fetches",
   "chat.toolCall.kind.webFetch": "Fetch",
   "chat.toolCall.webFetch.fetching": "Fetching",
   "chat.toolCall.kind.search": "Search",
@@ -6133,20 +6216,10 @@ const enUS: Record<string, string> = {
   "chat.toolCall.execute.running": "Running",
   "chat.toolCall.execute.ran": "Ran",
   "chat.toolCall.execute.execute": "Execute",
-  "chat.toolCall.executeGroup.label": "Terminal",
-  "chat.toolCall.changesGroup.label": "Changes",
-  "chat.toolCall.changesGroup.file.one": "{count} file",
-  "chat.toolCall.changesGroup.file.other": "{count} files",
-  "chat.toolCall.changesGroup.tool.one": "{count} tool",
-  "chat.toolCall.changesGroup.tool.other": "{count} tools",
   "chat.toolCall.execute.terminal": "Terminal",
   "chat.toolCall.execute.expandCommand": "Show full command",
   "chat.toolCall.execute.collapseCommand": "Collapse",
   "chat.toolCall.execute.noOutput": "No output.",
-  "chat.toolCall.executeGroup.command.one": "{count} command",
-  "chat.toolCall.executeGroup.command.other": "{count} commands",
-  "chat.toolCall.executeGroup.failed": "{count} failed",
-  "chat.toolCall.executeGroup.stopped": "{count} stopped",
   "chat.toolCall.nodeRepl.processing": "Working",
   "chat.toolCall.nodeRepl.completed": "Completed",
   "chat.toolCall.nodeRepl.finished": "Operation completed",
@@ -6272,8 +6345,8 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.timeline.roster.door.list": "{count} more subagents · list them here",
   "chat.toolCall.workflow.timeline.roster.door.fold": "{count} more subagents · fold",
   // 门后名单末尾的那一行：被淘汰的子代理没有行，差额在这里说明（本仓的轻量 intl 无 ICU 复数）。
-  "chat.toolCall.workflow.timeline.roster.unlisted.one": "1 more agent not listed",
-  "chat.toolCall.workflow.timeline.roster.unlisted.many": "{count} more agents not listed",
+  "chat.toolCall.workflow.timeline.roster.unlisted.one": "1 more subagent not listed",
+  "chat.toolCall.workflow.timeline.roster.unlisted.many": "{count} more subagents not listed",
   "chat.toolCall.workflow.timeline.ledge.earlier": "{count} earlier phase(s), scrolled out of view",
   "chat.toolCall.workflow.timeline.ledge.later": "{count} later phase(s), scrolled out of view",
   "chat.toolCall.workflow.timeline.scrollbar": "Timeline scroll position",
@@ -6287,10 +6360,10 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.card.steps": "{done}/{total} steps",
   "chat.toolCall.workflow.card.phase": "{count} phase",
   "chat.toolCall.workflow.card.phases": "{count} phases",
-  "chat.toolCall.workflow.card.agent": "{count} agent",
-  "chat.toolCall.workflow.card.agents": "{count} agents",
-  "chat.toolCall.workflow.card.agentWorking": "{count} agent working",
-  "chat.toolCall.workflow.card.agentsWorking": "{count} agents working",
+  "chat.toolCall.workflow.card.agent": "{count} subagent",
+  "chat.toolCall.workflow.card.agents": "{count} subagents",
+  "chat.toolCall.workflow.card.agentWorking": "{count} subagent working",
+  "chat.toolCall.workflow.card.agentsWorking": "{count} subagents working",
   "chat.toolCall.workflow.card.tokens": "{count} tokens",
   "chat.toolCall.workflow.card.round": "round {count}",
   "chat.toolCall.workflow.card.rounds": "{count} rounds",
@@ -6405,7 +6478,7 @@ const enUS: Record<string, string> = {
     "Could not reach the local agent; global workflows are unavailable.",
   "workflows.hub.empty.title": "No saved workflows in your open projects yet",
   "workflows.hub.empty.hint":
-    "Design a workflow with ANet in chat, then have it save the workflow to a project once it works. Projects that aren't open don't appear here.",
+    "Design a workflow with ANet One in chat, then have it save the workflow to a project once it works. Projects that aren't open don't appear here.",
   "workflows.hub.noWorkspace": "Open a workspace to see its workflows.",
   "workflows.hub.loadError": "Could not read workflows: {error}",
   "workflows.hub.invalid": "{count} files could not be read",
@@ -6468,7 +6541,7 @@ const enUS: Record<string, string> = {
   "workflows.hub.detail.description": "Description",
   "workflows.hub.detail.whenToUse": "When to use",
   "workflows.hub.detail.whenToUse.help":
-    "A routing hint for ANet: when this workflow is the right pick.",
+    "A routing hint for ANet One: when this workflow is the right pick.",
   "workflows.hub.detail.args": "Arguments",
   "workflows.hub.detail.args.name": "Name",
   "workflows.hub.detail.args.type": "Type",
@@ -6489,7 +6562,7 @@ const enUS: Record<string, string> = {
   "workflows.hub.detail.meta.descriptionRequired": "Description is required",
   "workflows.hub.detail.script": "Script",
   "workflows.hub.detail.script.note":
-    "The script is read-only. To change it, revise it with ANet in chat and save a new version.",
+    "The script is read-only. To change it, revise it with ANet One in chat and save a new version.",
   "workflows.hub.detail.script.copy": "Copy script",
   "workflows.hub.detail.loadError": "Could not read this workflow: {reason}",
   "workflows.hub.detail.notFound": "This workflow is no longer in the project.",
@@ -6677,7 +6750,7 @@ const enUS: Record<string, string> = {
   // 「配置」弹层（docs/dynamic-workflow/presentation.md「The settings popover」）：改子代理模型与最大并发数，
   // 应用即一次 GUI 修订（新 run 接着跑，旧 run 停下，已完成的步骤作缓存带过去）。
   // 完成卡与 run 侧板上的「保存 / 再次运行」（docs/dynamic-workflow/transcript-and-notifications.md
-  // 「Saving the run, and running it again」）。两条路：交给 ANet 提炼，或按原样直接写下去。
+  // 「Saving the run, and running it again」）。两条路：交给 ANet One 提炼，或按原样直接写下去。
   "chat.toolCall.workflow.saveRun.action": "Save",
   "chat.toolCall.workflow.saveRun.runAgain": "Run again",
   "chat.toolCall.workflow.saveRun.starting": "Starting…",
@@ -6686,10 +6759,10 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.saveRun.announce.project": "Saved to the project",
   "chat.toolCall.workflow.saveRun.announce.global": "Saved as a global workflow",
   "chat.toolCall.workflow.saveRun.title": "Save workflow",
-  "chat.toolCall.workflow.saveRun.lead": "Let ANet refine and save it",
+  "chat.toolCall.workflow.saveRun.lead": "Let ANet One refine and save it",
   "chat.toolCall.workflow.saveRun.lead.hint":
-    "ANet distills a reusable workflow for you, then asks you to confirm.",
-  "chat.toolCall.workflow.saveRun.lead.sending": "Handed to ANet…",
+    "ANet One distills a reusable workflow for you, then asks you to confirm.",
+  "chat.toolCall.workflow.saveRun.lead.sending": "Handed to ANet One…",
   "chat.toolCall.workflow.saveRun.lead.unsupported": "This agent cannot save directly.",
   "chat.toolCall.workflow.saveRun.or": "or save it as is",
   "chat.toolCall.workflow.saveRun.name": "Name",
@@ -6888,7 +6961,6 @@ const enUS: Record<string, string> = {
   "chat.toolCall.workflow.run.event.runCapsChanged": "Concurrency limit {previous} → {next}",
   "chat.toolCall.workflow.run.throttle.reason.rateLimited": "rate limited",
   "chat.toolCall.workflow.run.throttle.reason.overloaded": "overloaded",
-  "chat.toolCall.workflow.run.throttle.reason.offpeak": "off-peak queue",
   "chat.toolCall.workflow.run.throttle.reason.transient": "transient error",
   // 芯片上的数是一条界（min(共享 cap, 本 run 的 limit)），不是此刻在跑的个数。
   "chat.toolCall.workflow.run.concurrency.label": "Max concurrency {cap}",
@@ -6916,13 +6988,6 @@ const enUS: Record<string, string> = {
   "chat.toolCall.sessionContext.result": "Result",
   "chat.toolCall.sessionContext.noResult": "No context returned.",
   "chat.toolCall.explore.label": "Explore",
-  "chat.toolCall.explore.bucket.search.one": "search",
-  "chat.toolCall.explore.bucket.search.other": "searches",
-  "chat.toolCall.explore.bucket.list.one": "list",
-  "chat.toolCall.explore.bucket.list.other": "lists",
-  "chat.toolCall.explore.bucket.file.one": "file",
-  "chat.toolCall.explore.bucket.file.other": "files",
-  "chat.toolCall.explore.bucket.items": "items",
   "chat.toolCall.explore.emptySummary": "0 files",
   "chat.toolCall.source.subAgent": "SubAgent",
   "chat.toolCall.agent.label": "SubAgent",
@@ -6957,6 +7022,14 @@ const enUS: Record<string, string> = {
   "chat.attachments.maxFiles": "You can attach up to {count} attachments",
   "chat.attachments.maxFileSize": "Attachments must be {sizeMb} MB or smaller",
   "chat.attachments.readFailed": "Failed to read attachment: {message}",
+  "chat.attachments.unreadable.missingContent":
+    "Attachment {filename} has no readable content. Please add it again.",
+  "chat.attachments.unreadable.malformedData":
+    "Attachment {filename} contains invalid data. Please add it again.",
+  "chat.attachments.unreadable.readFailed":
+    "Couldn't read attachment {filename}. Please add it again.",
+  "chat.attachments.clipboardText.unsupported":
+    "Pasting text as an attachment isn't supported on this platform",
   "chat.attachments.missingInlineImageContent":
     "Image attachment {filename} is missing its file content. Please add it again.",
   "chat.attachments.missingInlinePdfContent":
@@ -6976,6 +7049,9 @@ const enUS: Record<string, string> = {
   "chat.attachments.preview.openText": "Open text attachment",
   "chat.attachments.topicHistory": "Topic history · {count} messages",
   "chat.attachments.preview.openPdf": "Open PDF preview",
+  "chat.attachments.preview.openFile": "Open file preview",
+  "chat.attachments.preview.attachmentUnavailable":
+    "This attachment is no longer available to preview.",
   "chat.attachments.preview.title": "Image preview",
   "chat.attachments.preview.pdfLoading": "Loading PDF preview…",
   "chat.attachments.preview.pdfUnavailable": "This PDF is no longer available to preview.",
@@ -6988,7 +7064,6 @@ const enUS: Record<string, string> = {
   "imageEditor.rectangle": "Rectangle",
   "imageEditor.ellipse": "Ellipse",
   "imageEditor.arrow": "Arrow",
-  "imageEditor.eraser": "Eraser",
   "imageEditor.color": "Annotation color",
   "imageEditor.undo": "Undo",
   "imageEditor.redo": "Redo",
@@ -7069,10 +7144,12 @@ const enUS: Record<string, string> = {
   "chat.slash.subagents.title": "Agents",
   "chat.slash.subagents.empty": "No matching agents",
   "chat.slash.emptyUnavailable":
-    "No slash commands have been broadcast for the current ANet Agent session",
+    "No slash commands have been broadcast for the current ANet One Agent session",
   "chat.slash.emptyResults": "No matching slash commands",
   // Errors
   "chat.error.connectionLost": "Connection to agent lost",
+  "chat.error.runtimeRecycledReconnectFailed":
+    "The ANet One agent runtime was recycled and reconnecting failed",
   "chat.error.processExited": "Agent process exited unexpectedly",
   "chat.error.dismiss": "Dismiss error",
   "chat.error.retry": "Retry",
@@ -7088,7 +7165,6 @@ const enUS: Record<string, string> = {
   "chat.error.expandDetails": "Show details",
   "chat.error.collapseDetails": "Hide details",
   "chat.error.feedback": "Report issue",
-  "chat.error.feedbackOpened": "Feedback opened with the error context attached",
   "chat.error.noAvailableModel": "No model available. Upgrade or set a custom model.",
   "chat.error.remoteNoAvailableModel":
     "This remote device has no available model yet. Configure models on this computer first; they will sync to the remote device automatically after you save.",
@@ -7096,35 +7172,9 @@ const enUS: Record<string, string> = {
   "chat.error.modelSettings": "Model settings",
   "chat.error.setModels": "Set",
 
-  // Start Plan per-bucket quota reminders
-  "chat.quota.startPlan.bucketDailyLow":
-    "{model} has {percent} of its daily quota remaining ({remaining} tokens).",
-  "chat.quota.startPlan.bucketActivityLow":
-    "{model} has {percent} of its promotional quota remaining ({remaining} tokens).",
-  "chat.quota.startPlan.modelVeryLow":
-    "{model} has {percent} of its plan quota remaining ({remaining} tokens).",
-  "chat.quota.startPlan.modelExhausted":
-    "All available quota for {model} has been used up. Switch to another model or to a Coding Plan subscription.",
-  "chat.quota.startPlan.dailyExhausted":
-    "Your Start Plan quota has been used up. Switch to a Coding Plan subscription, or wait for the quota to reset.",
-  "chat.quota.startPlan.concurrentLimit":
-    "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
-  "chat.quota.startPlan.concurrentLimit.retryExhausted":
-    "The system is busy, and automatic retries have reached the maximum count. Please try again later or switch to a Coding Plan subscription.",
-  "chat.quota.startPlan.concurrentLimit.switchModel":
-    "The current model request concurrency limit has been reached. Switch models to continue your current task.",
-  "chat.quota.mcp.quotaExhausted":
-    'ANet MCP "{server}" has used up today\'s quota. It resets tomorrow.',
-  "chat.quota.mcp.codingPlanRequired":
-    'No ANet MCP "{server}" quota. Sign in or get a Coding Plan to use it.',
-  "chat.quota.providerLimited":
-    "The current account quota or plan limit has been reached. Upgrade or adjust the plan to continue.",
-  "chat.quota.action.upgrade": "Upgrade",
-  "chat.quota.action.renew": "Renew",
-  "chat.quota.action.switchModel": "Switch model",
-  "chat.quota.action.switchProvider": "Switch provider",
-  "chat.quota.action.refresh": "Refresh quota",
 
+  // Error notice actions
+  "chat.quota.action.upgrade": "Upgrade",
   // Permissions
   "chat.permission.title": "Permission required",
   "chat.permission.awaitingApproval": "Awaiting approval",
@@ -7132,6 +7182,11 @@ const enUS: Record<string, string> = {
   "chat.permission.approveAlways": "Always allow",
   "chat.permission.allowForSession": "Allow for session",
   "chat.permission.responseFailed": "Approval did not complete. Please retry.",
+  "chat.permission.switchAction": "Allow and switch to",
+  "chat.permission.retryCommittedMode":
+    "{mode} was already saved. Select the approval action again to finish in that mode.",
+  "chat.permission.allowAndSwitch": "Allow and switch to {mode}",
+  "chat.permission.switchProjectHint": "New sessions in this project will also use this mode.",
   "chat.permission.fullAccess": "Full access",
   "chat.permission.fullAccess.description":
     "Grant the agent full access without further confirmation.",
@@ -7263,12 +7318,12 @@ const enUS: Record<string, string> = {
   "mode.default": "Default",
   "mode.plan": "Plan",
   "mode.acceptEdits": "Accept edits",
-  "mode.label.anet.default": "Default",
-  "mode.label.anet.build": "Ask before changes",
-  "mode.label.anet.edit": "Edit automatically",
-  "mode.label.anet.plan": "Plan mode",
-  "mode.label.anet.guarded": "Autonomous mode",
-  "mode.description.anet.guarded": "Ask when there’s risk",
+  "mode.label.agent.default": "Default",
+  "mode.label.agent.build": "Ask before changes",
+  "mode.label.agent.edit": "Edit automatically",
+  "mode.label.agent.plan": "Plan mode",
+  "mode.label.agent.guarded": "Autonomous mode",
+  "mode.description.agent.guarded": "Ask when there’s risk",
   "mode.yoloConfirmation.title": "Enable full access?",
   "mode.yoloConfirmation.description":
     "Tasks can perform the following actions without asking for your approval each time.",
@@ -7285,12 +7340,12 @@ const enUS: Record<string, string> = {
   "mode.yoloConfirmation.acknowledgement":
     "I understand the risks and take responsibility for my data security.",
   "mode.yoloConfirmation.confirm": "Confirm",
-  "mode.label.anet.yolo": "Full access",
-  "mode.description.anet.default": "Use default confirmations.",
-  "mode.description.anet.build": "Ask before file changes.",
-  "mode.description.anet.edit": "Edit files automatically.",
-  "mode.description.anet.plan": "Plan before editing.",
-  "mode.description.anet.yolo": "Run with fewer confirmations.",
+  "mode.label.agent.yolo": "Full access",
+  "mode.description.agent.default": "Use default confirmations.",
+  "mode.description.agent.build": "Ask before file changes.",
+  "mode.description.agent.edit": "Edit files automatically.",
+  "mode.description.agent.plan": "Plan before editing.",
+  "mode.description.agent.yolo": "Run with fewer confirmations.",
   "todo.panel.title": "Todo",
   "todo.panel.currentTask": "Current task",
   "todo.panel.completed": "Todo completed",
@@ -7312,49 +7367,44 @@ const enUS: Record<string, string> = {
   "planTool.guidance.enterMode": "Entered plan mode",
   "chat.permission.switchMode.placeholder": "Implementation plan",
 
-  // ANet Agent
-  "anet.unavailable": "AI agent not available",
-  "anet.initFailed": "Failed to start AI agent",
-  "anet.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
-  "anet.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
-  "anet.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
-  "anet.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
-  "anet.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
+  // ANet One Agent
+  "anet-one.unavailable": "AI agent not available",
+  "anetone.initFailed": "Failed to start AI agent",
+  "anet-one.error.TASK_OWNED_BY_OTHER_HOST": "This task is already running in another connected view.",
+  "anet-one.error.STALE_TASK_OWNER_COMMAND": "This action belongs to an older run and was ignored.",
+  "anet-one.error.NO_ACTIVE_TASK_OWNER": "No active task owner is available for this action.",
+  "anet-one.error.OWNER_COMMAND_FAILED": "The task owner could not complete this action.",
+  "anet-one.error.MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE":
     "Current attachments are too large for one request. Remove or compress attachments and try again.",
-  "anet.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
+  "anet-one.error.MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE":
     "Current image attachments are too large. Remove or compress images and try again.",
-  "anet.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
+  "anet-one.error.MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE":
     "Current video attachments are too large. Remove or compress videos and try again.",
-  "anet.error.ANET_RUNTIME_MODEL_UNAVAILABLE":
+  "anet-one.error.ANET_ONE_RUNTIME_MODEL_UNAVAILABLE":
     "The current model is no longer available. Select an available model from the current model list to continue.",
-  "anet.error.CLAUDE_UNKNOWN_COMMAND":
+  "anet-one.error.CLAUDE_UNKNOWN_COMMAND":
     "Claude Code does not recognize {command}. Check the command name, or switch to an Agent/skill that supports it and try again.",
-  "anet.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
+  "anet-one.error.CLAUDE_UNKNOWN_COMMAND_WITH_ARGS":
     "Claude Code does not recognize {command} (args: {args}). Check the command name, or switch to an Agent/skill that supports it and try again.",
-  "anet.error.providerBusiness.1006": "Your login session has expired. Please sign in again.",
-  "anet.error.providerBusiness.1005":
+  "anet-one.error.providerBusiness.1006": "Your login session has expired. Please sign in again.",
+  "anet-one.error.providerBusiness.1005":
     "Today's free plan quota has been used up. Switch to a Coding Plan subscription or another model, or wait for the quota to reset.",
-  "anet.error.providerBusiness.3006":
+  "anet-one.error.providerBusiness.3006":
     "The current model is not included in this plan. Switch to an allowed model and try again.",
-  "anet.error.providerBusiness.3002":
+  "anet-one.error.providerBusiness.3002":
     "You're sending requests too quickly. Please try again later.",
-  "anet.error.providerBusiness.3001":
+  "anet-one.error.providerBusiness.3001":
     "The request parameters are invalid. Check the input and try again.",
-  "anet.error.providerBusiness.3008":
+  "anet-one.error.providerBusiness.3008":
     "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
-  "anet.error.providerBusiness.3009":
+  "anet-one.error.providerBusiness.3009":
     "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
-  "anet.error.providerBusiness.3010":
+  "anet-one.error.providerBusiness.3010":
     "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
-  "anet.error.providerBusiness.3102":
-    "Your device was offline when this task reached the front of the queue. The quota has been returned. Keep your device online and create a new idle-time task.",
-  "anet.error.providerBusiness.3106":
-    "This run exceeded the maximum single-run time. Create a new idle-time task to continue.",
-  "anet.error.offPeakTicketExpired":
-    "This idle-time task can no longer continue. Create a new idle-time task.",
-  "anet.error.providerBusiness.2007":
+  "anet-one.error.providerBusiness.2007":
     "The upstream service is temporarily unavailable. Please try again later.",
-  "anet.error.providerBusiness.429": "You're sending requests too quickly. Please try again later.",
+  "anet-one.error.providerBusiness.429":
+    "You're sending requests too quickly. Please try again later.",
 
   // Debug info bar
   "debugInfo.taskId": "Task ID",
@@ -7385,9 +7435,10 @@ const enUS: Record<string, string> = {
   "resourceManager.network.empty": "Waiting for new network requests…",
   "resourceManager.network.noMatches": "No matching requests",
   "resourceManager.storage": "Storage",
-  "resourceManager.appUsage": "ANet",
+  "resourceManager.appUsage": "ANet One",
   "resourceManager.systemUsage": "System",
   "resourceManager.category.base": "Base services",
+  "resourceManager.category.task": "Task processes",
   "resourceManager.category.builtinPlugin": "Built-in plugins",
   "resourceManager.category.communityPlugin": "Community plugins",
   "resourceManager.empty": "No processes",
@@ -7396,335 +7447,10 @@ const enUS: Record<string, string> = {
   "resourceManager.column.pid": "PID",
 
   // Feedback
-  "feedback.center.title": "Feedback",
-  "feedback.center.description": "Describe the issue and track progress after submitting.",
-  "feedback.center.submitTitle": "Submit feedback",
-  "feedback.center.ticketsTitle": "My feedback",
-  "feedback.center.backToSubmit": "Back to submit feedback",
-  "feedback.center.submitTab": "Submit",
-  "feedback.center.ticketsTab": "My feedback",
-  "feedback.background.title": "Submitting feedback",
-  "feedback.background.open": "Open feedback submission details",
-  "feedback.background.openDetail": "Open details",
-  "feedback.background.defaultDetail":
-    "Feedback submission continues and stops if you quit the app",
-  "feedback.background.expand": "Expand feedback submission status",
-  "feedback.background.collapse": "Collapse feedback submission status",
-  "feedback.background.dismiss": "Hide feedback submission status",
-  "feedback.background.pauseLogs": "Pause logs",
-  "feedback.module.pluginMcp": "Plugin / MCP",
-  "feedback.module.agentTaskFailed": "Agent task failed",
-  "feedback.module.modelConfigApiKey": "Model configuration / API key",
-  "feedback.module.modelCallError": "Model call error",
-  "feedback.module.permissionConfigSave": "Permissions / settings save",
-  "feedback.module.sshConnectionFailed": "SSH connection failed",
-  "feedback.module.wslConnectionFailed": "WSL connection failed",
-  "feedback.module.uiLayoutInteraction": "UI layout / interaction",
-  "feedback.module.modelSlowQuota": "Slow model response / quota",
-  "feedback.module.crashInternalError": "Crash / Internal error",
-  "feedback.module.docsUsage": "Docs / usage question",
-  "feedback.module.other": "Other",
-  "feedback.status.pendingReview": "Submitted",
-  "feedback.status.needInfo": "Need more info",
-  "feedback.status.accepted": "Accepted",
-  "feedback.status.closedByReply": "Closed after reply",
-  "feedback.status.completed": "Completed",
-  "feedback.status.rejected": "Rejected",
-  "feedback.status.inDevelopment": "In development",
-  "feedback.status.resolved": "Resolved",
-  "feedback.status.released": "Released",
-  "feedback.statusHint.pendingReview": "We received it and will handle it soon.",
-  "feedback.statusHint.needInfo": "We need a bit more information. Check the team reply below.",
-  "feedback.statusHint.accepted":
-    "Your feedback was accepted. We will schedule a fix or improvement.",
-  "feedback.statusHint.closedByReply":
-    "The product team replied and closed this feedback. Submit a new one if the issue remains.",
-  "feedback.statusHint.archived":
-    "The product team replied and closed this feedback. Submit a new one if the issue remains.",
-  "feedback.statusHint.rejected":
-    "This feedback is not planned for now. You can check the explanation below.",
-  "feedback.statusHint.inDevelopment": "We are working on it. Updates will appear below.",
-  "feedback.statusHint.resolved": "The issue has been fixed and is waiting for release.",
-  "feedback.statusHint.released":
-    "The related fix or improvement is live. Thanks for the feedback.",
-  "feedback.time.justNow": "just now",
-  "feedback.time.minutesAgo": "{count} min ago",
-  "feedback.time.hoursAgo": "{count} hr ago",
-  "feedback.time.daysAgo": "{count} day(s) ago",
-  "feedback.time.submittedAt": "Submitted {time}",
-  "feedback.title.fallback": "User feedback",
-  "feedback.submit.notReported": "Not reported",
-  "feedback.tickets.newFeedback": "New feedback",
-  "feedback.tickets.backToList": "Back to list",
-  "feedback.tickets.empty.title": "No feedback yet",
-  "feedback.tickets.empty.description":
-    "Send a note whenever you run into an issue. We will sync progress here.",
-  "feedback.tickets.empty.action": "Submit feedback",
-  "feedback.tickets.placeholder.title": "Select feedback to view details",
-  "feedback.tickets.placeholder.description":
-    "Replies from our team will appear here. You can also add reproduction steps, screenshots, or logs in the details.",
-  "feedback.tickets.group.last24h": "Last 24 hours",
-  "feedback.tickets.group.last7d": "Last 7 days",
-  "feedback.tickets.group.earlier": "Earlier",
-  "feedback.tickets.column.status": "Status",
-  "feedback.tickets.column.description": "Issue description",
-  "feedback.tickets.column.id": "ID",
-  "feedback.tickets.issuePrefix": "Issue #",
-  "feedback.detail.noActivity": "No activity yet",
-  "feedback.detail.issueCopy": "Copy issue ID",
-  "feedback.detail.issueCopied": "Issue ID copied",
-  "feedback.detail.issueCopyFailed": "Failed to copy issue ID",
-  "feedback.detail.viewFullProcess": "View full process",
-  "feedback.detail.yourDescription": "Your description",
-  "feedback.process.backToDetail": "Back to details",
-  "feedback.process.title": "Process",
-  "feedback.process.currentLatest": "Latest:",
-  "feedback.progress.title": "Progress",
-  "feedback.progress.currentHandler": "Current handler:",
-  "feedback.progress.assignee.dev": "Developer",
-  "feedback.progress.assignee.unassigned": "Unassigned",
-  "feedback.progress.stage.submitted": "Submitted",
-  "feedback.progress.stage.reviewing": "Reviewing",
-  "feedback.progress.stage.inProgress": "In progress",
-  "feedback.progress.stage.done": "Done",
-  "feedback.progress.stage.closed": "Closed",
-  "feedback.timeline.stepCount": "{count} step(s)",
-  "feedback.timeline.latestUpdate": "Updated {time}",
-  "feedback.timeline.syncWhenUpdated": "Updates will sync here",
-  "feedback.timeline.officialReply": "Team reply",
-  "feedback.timeline.yourSupplement": "You added information",
-  "feedback.timeline.empty": "No activity yet. We will notify you here when there is progress.",
-  "feedback.timeline.duration": "Took {time}",
-  "feedback.timeline.assignedToDev": "Assigned to development",
-  "feedback.timeline.event.submitted": "Feedback submitted",
-  "feedback.timeline.event.progressUpdated": "Progress updated",
-  "feedback.timeline.event.conclusion": "Conclusion added",
-  "feedback.timeline.event.fullLogUploaded": "Full logs uploaded; feedback submitted",
-  "feedback.timeline.event.statusChanged": "Status changed to {status}",
-  "feedback.timeline.event.agentSubmitted": "{name} submitted feedback via Agent",
-  "feedback.timeline.event.progressUpdatedWithStatus":
-    "Progress updated (status to {status}): {message}",
-  "feedback.timeline.event.progressUpdatedWithMessage": "Progress updated: {message}",
-  "feedback.timeline.event.markedStatus": "Marked as {status}: {message}",
-  "feedback.actor.user": "User",
-  "feedback.actor.productManager": "Product manager",
-  "feedback.actor.dev": "Developer",
-  "feedback.duration.instant": "Instant",
-  "feedback.duration.lessThanMinute": "Less than 1 min",
-  "feedback.duration.minutes": "{count} min",
-  "feedback.duration.hours": "{count} hr",
-  "feedback.duration.days": "{count} day(s)",
-  "feedback.supplement.title": "Additional information",
-  "feedback.supplement.description":
-    "Add reproduction steps, screenshot notes, log snippets, or more clues here.",
-  "feedback.supplement.continueTitle": "Add more information",
-  "feedback.supplement.continueDescription":
-    "You can add reproduction steps, screenshot notes, log snippets, or new clues while viewing the process.",
-  "feedback.supplement.attachmentLimit": "You can add up to {count} attachments",
-  "feedback.supplement.attachmentTooLarge": "{name} is over 100 MB and cannot be uploaded yet.",
-  "feedback.supplement.attachment": "Attachment",
-  "feedback.supplement.uploadedAttachments": "Attachments: {names}",
-  "feedback.supplement.addAttachment": "Add attachment",
-  "feedback.supplement.placeholder": "Add more details, paste a screenshot, or add a local file...",
-  "feedback.supplement.removeAttachment": "Remove {name}",
-  "feedback.supplement.attachmentHint":
-    "Supports pasted screenshots or local files. Each attachment must be under 100 MB.",
-  "feedback.supplement.sending": "Sending",
-  "feedback.supplement.send": "Send update",
-  "feedback.type.bug.label": "Bug",
-  "feedback.type.bug.description": "Errors, crashes, or unexpected behavior",
-  "feedback.type.usage.label": "How-to help",
-  "feedback.type.usage.description": "Unclear steps or configuration",
-  "feedback.type.feature.label": "Suggestion",
-  "feedback.type.feature.description": "New capabilities or UX improvements",
-  "feedback.type.performance.label": "Slow performance",
-  "feedback.type.performance.description": "Lag, slow response, or resource issues",
-  "feedback.severity.P1-高.label": "Cannot use it",
-  "feedback.severity.P2-中.label": "Affects usage",
-  "feedback.severity.P3-低.label": "Minor issue/suggestion",
-  "feedback.submit.bug.sectionTitle": "What happened?",
-  "feedback.submit.bug.titleLabel": "Title",
-  "feedback.submit.bug.titlePlaceholder": "Example: SSH connection fails",
-  "feedback.submit.bug.descriptionLabel": "Details",
-  "feedback.submit.bug.descriptionPlaceholder":
-    "Describe what you ran into: where you clicked, what happened, what you expected, and whether there was an error. We keep your original description and analyze it after submission.",
-  "feedback.submit.bug.helper.1": "Location",
-  "feedback.submit.bug.helper.2": "Steps to reproduce",
-  "feedback.submit.bug.helper.3": "Expected result",
-  "feedback.submit.bug.helper.4": "Actual result / error",
-  "feedback.submit.bug.supplementalDescription": "",
-  "feedback.submit.bug.screenshotHint":
-    "Paste a screenshot, or add a local screenshot as an attachment.",
-  "feedback.submit.bug.missingTitle": "Please enter a title",
-  "feedback.submit.bug.missingDescription": "Please describe the issue",
-  "feedback.submit.usage.sectionTitle": "Where are you stuck?",
-  "feedback.submit.usage.titleLabel": "Question title",
-  "feedback.submit.usage.titlePlaceholder":
-    "Example: Not sure how to configure a remote connection",
-  "feedback.submit.usage.descriptionLabel": "Blocked step",
-  "feedback.submit.usage.descriptionPlaceholder":
-    "Describe what you are trying to do, where you got stuck, what prompt you saw, and how you want us to explain or guide you.",
-  "feedback.submit.usage.helper.1": "Current task",
-  "feedback.submit.usage.helper.2": "Blocked step",
-  "feedback.submit.usage.helper.3": "What you tried",
-  "feedback.submit.usage.helper.4": "Help needed",
-  "feedback.submit.usage.supplementalDescription":
-    "Module and model help us locate documentation, guidance, or default configuration issues.",
-  "feedback.submit.usage.screenshotHint": "You can paste a screenshot of the blocked screen.",
-  "feedback.submit.usage.missingTitle": "Please enter a question title",
-  "feedback.submit.usage.missingDescription": "Please describe where you are stuck",
-  "feedback.submit.feature.sectionTitle": "What would you suggest?",
-  "feedback.submit.feature.titleLabel": "Suggestion title",
-  "feedback.submit.feature.titlePlaceholder": "Example: Support one-click task report export",
-  "feedback.submit.feature.descriptionLabel": "Suggestion",
-  "feedback.submit.feature.descriptionPlaceholder":
-    "Describe what you want added or improved: the scenario, what is inconvenient now, the ideal behavior, and what it would save you.",
-  "feedback.submit.feature.helper.1": "Scenario",
-  "feedback.submit.feature.helper.2": "Current friction",
-  "feedback.submit.feature.helper.3": "Expected capability / interaction",
-  "feedback.submit.feature.helper.4": "Value",
-  "feedback.submit.feature.supplementalDescription":
-    "Choose a module so we can assess priority and impact.",
-  "feedback.submit.feature.screenshotHint":
-    "You can attach a reference screenshot, sketch, or current awkward screen.",
-  "feedback.submit.feature.missingTitle": "Please enter a suggestion title",
-  "feedback.submit.feature.missingDescription": "Please describe the suggestion",
-  "feedback.submit.performance.sectionTitle": "What feels slow?",
-  "feedback.submit.performance.titleLabel": "Performance issue title",
-  "feedback.submit.performance.titlePlaceholder": "Example: Task list opens slowly",
-  "feedback.submit.performance.descriptionLabel": "Where it is slow",
-  "feedback.submit.performance.descriptionPlaceholder":
-    "Describe which operation is slow, how slow it feels, whether it happens every time, and the approximate data or task size.",
-  "feedback.submit.performance.helper.1": "Operation",
-  "feedback.submit.performance.helper.2": "Delay felt",
-  "feedback.submit.performance.helper.3": "Stable reproduction",
-  "feedback.submit.performance.helper.4": "Task scale / data size",
-  "feedback.submit.performance.supplementalDescription":
-    "Performance reports attach logs by default. Module and model help locate the slow path.",
-  "feedback.submit.performance.screenshotHint":
-    "You can attach loading, stuck, or resource-usage screenshots.",
-  "feedback.submit.performance.missingTitle": "Please enter a performance issue title",
-  "feedback.submit.performance.missingDescription": "Please describe what is slow",
-  "feedback.submit.template.bug.problem": "Problem:",
-  "feedback.submit.template.bug.steps": "Steps:",
-  "feedback.submit.template.bug.expected": "Expected result:",
-  "feedback.submit.template.bug.actual": "Actual result / error:",
-  "feedback.submit.template.usage.task": "Current task:",
-  "feedback.submit.template.usage.blockedStep": "Blocked step:",
-  "feedback.submit.template.usage.tried": "What you tried:",
-  "feedback.submit.template.usage.help": "Help needed:",
-  "feedback.submit.template.feature.scenario": "Scenario:",
-  "feedback.submit.template.feature.currentPain": "Current friction:",
-  "feedback.submit.template.feature.expected": "Expected capability / interaction:",
-  "feedback.submit.template.performance.action": "Operation:",
-  "feedback.submit.template.performance.delay": "Delay felt:",
-  "feedback.submit.template.performance.reproducible": "Stable reproduction:",
-  "feedback.submit.template.occurredAt": "Time: {timestamp}",
-  "feedback.submit.template.occurredAtPrefix": "Time:",
-  "feedback.submit.template.proposedAt": "Proposed at: {timestamp}",
-  "feedback.submit.template.proposedAtPrefix": "Proposed at:",
-  "feedback.submit.template.section.errorHeading":
-    "I encountered an error during use. Please help investigate.",
   "feedback.submit.template.section.errorSummary": "Error Summary",
-  "feedback.submit.template.section.errorSummaryLine": "Error Summary: {message}",
   "feedback.submit.template.section.errorDetail": "Error Details",
   "feedback.submit.template.section.errorTraceId": "TraceID: {traceId}",
-  "feedback.submit.template.section.copyErrorHeading": "ANet Error Info",
-  "feedback.submit.template.section.notProvided": "Not provided",
-  "feedback.submit.template.section.remoteLogEmpty": "No connection logs captured",
-  "feedback.submit.template.section.taskFeedbackTitle": "Feedback about task: {title}",
-  "feedback.submit.template.section.remoteConnectFailed": "Remote connection failed",
-  "feedback.submit.template.section.taskHeading":
-    "I encountered a problem with this task. Please help investigate.",
-  "feedback.submit.template.section.taskInfo": "Task Info",
-  "feedback.submit.template.section.taskTitle": "Task title: {title}",
-  "feedback.submit.template.section.taskId": "Task ID: {id}",
-  "feedback.submit.template.section.taskWorkspace": "Workspace: {path}",
-  "feedback.submit.template.section.taskSessionPath": "Task session: {path}",
-  "feedback.submit.template.section.taskLogPath": "Task log: {path}",
-  "feedback.submit.template.section.problem": "Issue",
-  "feedback.submit.template.section.whatDoing": "What I Was Doing",
-  "feedback.submit.template.section.expectedResult": "Expected result",
-  "feedback.submit.template.section.supplement": "Please describe:",
-  "feedback.submit.template.section.remoteHeading":
-    "An error occurred during remote connection. Please help investigate.",
-  "feedback.submit.template.section.remoteLog": "Connection logs (last 30)",
-  "feedback.submit.template.section.remoteEnvironment": "Environment I Was Connecting To",
-  "feedback.submit.template.section.featureSource": "Source",
-  "feedback.submit.type.label": "Feedback type",
-  "feedback.submit.type.hint": "Changing it updates the description guide below",
-  "feedback.submit.simple.descriptionTitle": "Issue description",
-  "feedback.submit.simple.descriptionLabel": "Description",
-  "feedback.submit.simple.descriptionPlaceholder":
-    "Describe the issue, where it happened, what you expected, or what you want improved.",
-  "feedback.submit.simple.screenshotTitle": "Screenshots",
-  "feedback.submit.simple.screenshotHint": "Paste, drag images here, or choose files.",
-  "feedback.submit.simple.screenshotPrivacyHint":
-    "Please check images for private information before uploading.",
-  "feedback.submit.simple.contactTitle": "Contact",
-  "feedback.submit.simple.logsTitle": "Logs",
-  "feedback.submit.simple.logsLabel": "Upload diagnostic logs",
-  "feedback.submit.simple.logsHint":
-    "On by default; you can turn it off. Uploads today's diagnostic logs, a safe projection of CLI configuration, and today's model-call traces; databases are excluded. Automatic redaction may not remove all business information. Please choose carefully.",
-  "feedback.submit.simple.footerHint": "Track progress later in My feedback.",
-  "feedback.submit.missingDescription": "Please describe the issue first",
-  "feedback.submit.addScreenshot": "Add screenshot",
-  "feedback.submit.removeScreenshot": "Remove",
-  "feedback.submit.contact.label": "Contact",
-  "feedback.submit.contact.hint":
-    "Optional, for follow-up. You can also enter another social account.",
-  "feedback.submit.contact.placeholder": "example@domain.com / social account",
-  "feedback.submit.supplemental.title": "Additional information",
-  "feedback.submit.module.label": "Module",
-  "feedback.submit.severity.label": "Impact",
-  "feedback.submit.model.label": "Current model",
-  "feedback.submit.model.unavailable": "Model not detected",
-  "feedback.submit.continueUpload": "Continue upload",
-  "feedback.submit.processing": "Processing",
-  "feedback.submit.submitting": "Submitting",
-  "feedback.submit.submit": "Submit feedback",
-  "feedback.submit.screenshotLimit": "You can add up to {count} screenshots",
-  "feedback.featureRequest.title": "Request a feature",
-  "feedback.featureRequest.descriptionLabel": "Request description",
-  "feedback.featureRequest.descriptionPlaceholder":
-    "Example: I want to save common prompts while a task is running, then insert them with one click later.",
-  "feedback.featureRequest.solutionLabel": "Expected solution",
-  "feedback.featureRequest.solutionPlaceholder":
-    "Example: Add a quick prompt menu next to the composer with create, edit, and insert actions.",
-  "feedback.featureRequest.contactLabel": "Contact",
-  "feedback.featureRequest.reset": "Reset",
-  "feedback.featureRequest.submit": "Submit request",
-  "feedback.featureRequest.missingRequired":
-    "Please fill in the request description and expected solution",
-  "feedback.featureRequest.source": "Workspace Header help menu / Request a feature",
-  "feedback.featureRequest.submittedToast": "Request submitted. We will review it carefully.",
-  "feedback.submission.connectingLabel": "Connecting to feedback service",
-  "feedback.submission.connectingDetail":
-    "Screenshots and logs will continue uploading after the ticket is created",
-  "feedback.submission.cancelingCreateLabel": "Canceling submission",
-  "feedback.submission.cancelingCreateDetail": "Cancel request received. Stopping ticket creation.",
-  "feedback.submission.canceledLabel": "Feedback submission canceled",
-  "feedback.submission.canceledDetail": "Feedback submission canceled",
-  "feedback.submission.uploadingScreenshotLabel": "Uploading screenshot",
-  "feedback.submission.submittedLabel": "Feedback submitted",
-  "feedback.submission.submittedDetail": "We will review it soon.",
-  "feedback.submission.submittedToast": "Feedback submitted. We will review it soon.",
-  "feedback.submission.failedLabel": "Feedback submission failed",
-  "feedback.submission.networkErrorDetail":
-    "Could not connect to the feedback service. Check your network, VPN, or proxy settings, then try again.",
-  "feedback.submission.postCreateNetworkErrorDetail":
-    "Feedback was created, but additional materials failed to upload. Open the existing feedback to add the missing files; do not submit it again.",
-  "feedback.submission.pausingLogLabel": "Pausing log upload",
-  "feedback.submission.pausingLogDetail": "Cancel request received. Please wait.",
-  "feedback.submission.exportingLogLabel": "Exporting full logs",
-  "feedback.submission.exportingLogDetail":
-    "This may take a few seconds depending on local log size",
-  "feedback.submission.uploadingLogLabel": "Uploading full logs",
-  "feedback.submission.logUploadSuccessLabel": "Log upload completed",
-  "feedback.submission.logUploadPausedLabel": "Log upload paused",
-  "feedback.submission.logUploadPausedDetail":
-    "Logs are required for investigation. Please continue the upload.",
-  "feedback.submission.preparingUploadDetail": "Preparing upload",
+  "feedback.submit.template.section.copyErrorHeading": "ANet One Error Info",
   // Forms
   "forms.labels.name": "Name",
   "forms.labels.description": "Description",
@@ -7739,13 +7465,13 @@ const enUS: Record<string, string> = {
   "forms.validation.namePattern": "Name can only contain letters, numbers, and hyphens",
   "forms.validation.descriptionRequired": "Description is required",
   "forms.validation.systemPromptRequired": "System prompt is required",
-  "forms.validation.agentNameHint": "Letters, numbers, and hyphens only, 3-50 characters",
+  "forms.validation.agentNameHint":
+    "English letters, digits, and hyphens (-) only, 3–50 characters",
   "forms.validation.agentDescriptionHint": "Briefly describe the subagent's purpose",
   "forms.validation.agentSystemPromptHint": "Define the subagent's behavior and capabilities",
   "forms.validation.fileExists": "File {fileName} already exists",
   // ---- Scheduled tasks / Automations ----
   "taskList.cronTaskLabel": "Scheduled task",
-  "taskList.offPeakTaskLabel": "Idle-time task",
   "taskList.workflowRun.ariaLabel": "Workflow run {name}: {status}",
   "taskList.workflowRun.moreRuns": "+{count} more",
   "taskList.workflowRun.moreStations": "+{count}",
@@ -7757,8 +7483,7 @@ const enUS: Record<string, string> = {
   "settings.automations.betaBadge": "Beta",
   "automations.noWorkspace": "Open a workspace to manage its scheduled tasks.",
   "automations.workspace.label": "Project",
-  "automations.description":
-    "Schedule recurring tasks or queue background work that runs during idle time.",
+  "automations.description": "Schedule recurring tasks that run automatically.",
   "automations.description.populated": "Run tasks on a schedule or whenever you need them.",
   "automations.refresh": "Refresh",
   "automations.refreshing": "Refreshing…",
@@ -7769,122 +7494,24 @@ const enUS: Record<string, string> = {
   "automations.createManually": "Create scheduled task",
   "automations.list.title": "Scheduled tasks",
   "automations.createdLabel": "Task created",
-  "offPeak.notify.completed.title": "Idle-time task finished",
-  "offPeak.notify.completed.body": '"{title}" completed successfully.',
-  "offPeak.notify.failed.title": "Idle-time task failed",
-  "offPeak.notify.failed.body": '"{title}" stopped with an error.',
-  "offPeak.sidebar.groupTitle": "Idle-time tasks",
-  "offPeak.newTask.bannerText":
-    'New feature for subscribers: Create "Idle-time task" , We will complete your assigned task for free during periods of surplus computing power.',
-  "offPeak.newTask.bannerTipText":
-    "This feature does not consume your subscription plan quota and is available exclusively to subscribers.",
-  "offPeak.newTask.carousel.goToSlide": "Go to idle-time task template {index}",
-  "offPeak.newTask.template.customize.title": "Customize",
-  "offPeak.newTask.template.customize.description":
-    "Skip the template and tell it directly what you want to do.",
-  "offPeak.tabs.scheduled": "Scheduled tasks",
-  "offPeak.tabs.idle": "Idle-time task",
+  "automations.tabs.scheduled": "Scheduled tasks",
   "automations.statusFilter.all": "All",
   "automations.statusFilter.inProgress": "In progress",
   "automations.statusFilter.completed": "Completed",
   "automations.statusFilter.failed": "Failed",
   "automations.statusFilter.empty": "No tasks match this filter",
-  "offPeak.keepAwakeBanner": "Keep your computer awake while ANet is running a chat.",
-  "offPeak.sectionTitle": "Idle-time tasks",
-  "offPeak.createButton": "Create idle-time task",
-  "offPeak.templates.sectionTitle": "Idle-time task template",
-  "offPeak.list.empty":
-    "No idle-time tasks yet. Create one to run it during off-peak hours at no extra cost.",
-  "offPeak.badge.pausedPosition": "#{position} Paused",
-  "offPeak.action.pauseHint":
-    "Tasks paused beyond the queue wait time will be placed back in the queue",
-  "offPeak.action.continueHint":
-    "If the queue ticket has expired, Continue re-queues the task at the back.",
-  "offPeak.badge.queuePosition": "#{position} in queue",
-  "offPeak.status.queued": "Waiting for idle compute",
-  "offPeak.status.paused": "Paused",
-  "offPeak.status.running": "Running",
-  "offPeak.status.completed": "Succeeded",
-  "offPeak.status.failed": "Failed",
-  "offPeak.status.cancelled": "Cancelled",
-  "offPeak.goToSession": "Go to session",
-  "offPeak.boundSession.label": "Runs in: {title}",
-  "offPeak.nav.listUnavailable": "Idle-time task list failed to load. Refresh and try again.",
-  "offPeak.boundSession.hint":
-    "Runs in that session; stopping the session while the task runs cancels it.",
-  "offPeak.chatCreated.boundHint": "Runs in this session",
-  "offPeak.action.pause": "Pause",
-  "offPeak.action.continue": "Continue",
-  "offPeak.action.cancel": "Cancel task",
-  "offPeak.cancel.title": "Cancel idle-time task?",
-  "offPeak.cancel.description": '"{title}" will stop running. Files it already changed are kept.',
-  "offPeak.delete.title": "Delete this idle-time task?",
-  "offPeak.delete.description":
-    "This action can't be undone. If the task is currently queued or running, it will stop immediately.",
-  "offPeak.delete.confirm": "Delete idle-time task",
-  "offPeak.error.quota": "Free tier limit reached. Try again later.",
-  "offPeak.error.unavailable":
-    "Idle-time task service is temporarily unavailable. Try again later.",
-  "offPeak.error.generic": "Idle-time task operation failed.",
-  "offPeak.create.title": "New Idle-time task",
-  "offPeak.create.subtitle": "Configure the instructions and how this task runs during idle time.",
-  "offPeak.create.defaultTitle": "Untitled",
-  "offPeak.edit.title": "Edit Idle-time task",
-  "offPeak.edit.subtitle": "Update the instructions and how this task runs during idle time.",
-  "offPeak.modelSelection.repairRequired":
-    "The model configuration needs updating. Choose a model again and save.",
+  "automations.keepAwakeBanner": "Keep your computer awake while ANet One is running a chat.",
   "modelSelection.invalidated.fallback":
     "The previous model selection is no longer available. Switched to the current default; review it before continuing.",
   "modelSelection.invalidated.reselect":
     "The previous model selection is no longer available. Choose a model again.",
-  "offPeak.create.submit": "Create Idle-time task",
-  "offPeak.edit.save": "Save",
-  "offPeak.edit.peakHoursWarning":
-    "This task runs during peak hours, which may cause errors to occur.",
-  "offPeak.form.soonestAvailable": "Soonest available",
-  "offPeak.form.titleLabel": "Task title",
-  "offPeak.form.titlePlaceholder": "e.g. Nightly refactor",
-  "offPeak.form.instructionsLabel": "Instructions",
-  "offPeak.form.instructionsPlaceholder":
-    "Describe a task ANet can work on in the background, including the expected result and any constraints…",
-  "offPeak.form.permissionWarning":
-    "Idle-time runs are unattended. Actions that need confirmation will pause the task until you respond.",
-  "offPeak.form.modelLabel": "Model",
-  "offPeak.thought.max": "Max",
-  "offPeak.thought.high": "High",
-  "offPeak.thought.low": "Low",
-  "offPeak.thought.enabled": "Enabled",
-  "offPeak.thought.off": "Off",
-  "offPeak.thought.nothink": "No thinking",
-  "offPeak.form.keepAwakeLabel": "Keep your computer running",
-  "offPeak.form.keepAwakeHint":
-    "Prevent idle sleep (desktop-wide switch; also available under Settings → General).",
-  "offPeak.tab.settings": "Settings",
-  "offPeak.tab.history": "History",
-  "offPeak.history.empty": "No history yet.",
-  "offPeak.history.col.instructions": "Instructions",
-  "offPeak.history.delete": "Delete history",
-  "offPeak.history.durationMinutes": "{count} min",
-  "offPeak.form.fullAccessHint": "Switch permissions to Full access to reduce task failures",
-  "offPeak.discard.title": "Discard Idle-time task draft?",
-  "offPeak.discard.description": "Your changes to the current idle-time task will be lost.",
-  "offPeak.discard.confirm": "Discard",
-  "offPeak.create.codingPlanOnly": "Coding plan users only",
-  "offPeak.create.availabilityUnavailable": "Could not verify availability. Refresh and try again.",
-  "offPeak.create.limitReachedAt":
-    "Free tier limit reached. You can create another task in {time}.",
-  "offPeak.create.remaining.hoursMinutes": "{hours} hr {minutes} min",
-  "offPeak.create.remaining.hours": "{hours} hr",
-  "offPeak.create.remaining.minutes": "{minutes} min",
-  "offPeak.create.remaining.lessThanMinute": "less than 1 min",
-  "offPeak.create.codingPlanToast":
-    "Idle-time tasks are available for Coding Plan subscribers only.",
   "automations.moreIdeas": "Scheduled task template",
   "automations.templates.unavailable": "No templates available",
   "automations.runNow": "Run now",
   "automations.runNowQueued": "Triggered — starting soon",
   "automations.runNowAlreadyRunning": "A run is already in progress",
   "automations.runNowFailed": "Could not trigger run",
+  "automations.runNowHostMismatch": "This task belongs to a different device and can't run here",
   "automations.error.create": "Could not create the task. Try again.",
   "automations.error.createLimit":
     "You can keep up to {limit} scheduled tasks, including paused, completed, and failed tasks. Delete one before creating another.",
@@ -7983,7 +7610,7 @@ const enUS: Record<string, string> = {
   "automations.customRepeat.frequency": "Repetition frequency",
   "automations.customRepeat.ends": "Ends",
   "automations.customRepeat.neverEnds": "Never ends",
-  "automations.customRepeat.endsOption": "Ends",
+  "automations.customRepeat.endsOption": "On date",
   "automations.customRepeat.hours": "hours",
   "automations.customRepeat.days": "days",
   "automations.customRepeat.minutes": "min",
@@ -8041,16 +7668,11 @@ const enUS: Record<string, string> = {
   "automations.runs.nextPage": "Next",
   // CUA (Computer Use)
   "chat.cuaReadiness.toolsNotLoaded":
-    "ANet Computer Use is still preparing — its tools aren't loaded yet ({count} loaded). Grant the permissions below; tools appear once the helper is ready.",
+    "ANet One Computer Use is still preparing — its tools aren't loaded yet ({count} loaded). Grant the permissions below; tools appear once the helper is ready.",
   "chat.cuaReadiness.toolsPreparing":
-    "ANet Computer Use is still preparing — its tools aren't loaded yet. Grant the permissions below; tools appear once the helper is ready.",
+    "ANet One Computer Use is still preparing — its tools aren't loaded yet. Grant the permissions below; tools appear once the helper is ready.",
   "chat.toolCall.cua.requestAccess": "Check Computer Use access",
   "chat.toolCall.cua.appName": "Computer Use",
-  "chat.toolCall.cua.group.completedLabel": "Computer Use",
-  "chat.toolCall.cua.group.event.one": "{count} event",
-  "chat.toolCall.cua.group.event.other": "{count} events",
-  "chat.toolCall.cua.group.message.one": "{count} message",
-  "chat.toolCall.cua.group.message.other": "{count} messages",
   "chat.toolCall.cua.listApps": "List running apps",
   "chat.toolCall.cua.getAppState": "Read app interface",
   "chat.toolCall.cua.listWindows": "List app windows",
@@ -8171,9 +7793,9 @@ const enUS: Record<string, string> = {
   "cuaPermission.modal.restartButton": "Restart Helper",
   "cuaPermission.modal.restarting": "Restarting Helper…",
   "cuaPermission.modal.restartFailed": "Couldn't restart Helper: {error}",
-  "cuaPermission.modal.relaunchAppButton": "Restart ANet",
+  "cuaPermission.modal.relaunchAppButton": "Restart ANet One",
   "cuaPermission.modal.relaunchAppHint":
-    "Still not working after restarting Helper? Restart ANet to fully reload the Helper process.",
+    "Still not working after restarting Helper? Restart ANet One to fully reload the Helper process.",
   "cuaPermission.status.granted": "Granted",
   "cuaPermission.status.missing": "Missing",
   "cuaPermission.status.unknown": "Unknown",
@@ -8187,7 +7809,7 @@ const enUS: Record<string, string> = {
   "cuaPermission.tools.agentUpdateRequired":
     "The connected Agent is too old for a safe readiness check. Update or restart it, then check again.",
   "cuaPermission.tools.untrustedRuntime":
-    "Computer Use tools were found, but they did not come from the verified ANet plugin. Review the plugin installation, then check again.",
+    "Computer Use tools were found, but they did not come from the verified ANet One plugin. Review the plugin installation, then check again.",
   "cuaPermission.perm.accessibility": "Accessibility",
   "cuaPermission.perm.accessibility.purpose": "Read/drive UI elements + synthesize input",
   "cuaPermission.perm.screenRecording": "Screen Recording",
@@ -8198,7 +7820,7 @@ const enUS: Record<string, string> = {
     "Please upgrade macOS before using it. Permission setup cannot be completed on older versions.",
   "cuaPermission.ready": "Permissions ready",
   "cuaPermission.ready.sessionValidationHint":
-    "ANet will verify the Computer Use tools against the exact session when your first session starts.",
+    "ANet One will verify the Computer Use tools against the exact session when your first session starts.",
   "settings.computerUse.title": "Computer Use",
   "settings.computerUse.toggleLabel": "Enable Computer Use",
   "settings.computerUse.toggleDescription":
@@ -8222,42 +7844,6 @@ const enUS: Record<string, string> = {
   "scheduledPreview.toast.running": "Running “{title}”…",
   "scheduledPreview.toast.view": "View",
   "scheduledPreview.addSchedule": "Add schedule",
-  "chat.highspeed.label": "Highspeed",
-  "chat.highspeed.expiresAt": "Highspeed card expires at {time}",
-  "chat.highspeed.modelLocked": "Model is locked while Highspeed is active",
-  "chat.highspeed.originalModel": "Original model: {model}",
-  "chat.highspeed.remainingTime": "Time remaining: {time}",
-  "chat.highspeed.generatedBy": "Generated by Highspeed",
-  "chat.highspeed.shareAction": "Share",
-  "chat.highspeed.viewAction": "View",
-  "chat.highspeed.share": "Share this accelerated run",
-  "chat.highspeed.shareFailed": "Could not share. Try again later.",
-  "chat.highspeed.savedDuration": "About {duration} saved",
-  "chat.highspeed.statusTag": "HighSpeed",
-  "chat.highspeed.cardExpiredFallback":
-    "The Highspeed card has expired. The rest of this turn will continue with the original model.",
-  "chat.highspeed.requestFailedFallback":
-    "Highspeed is temporarily unavailable. The rest of this turn will continue with the original model.",
-  "globalNotice.highspeed.title": "Highspeed run completed",
-  "globalNotice.highspeed.summary": "{tokens} output tokens · {duration}s",
-  "globalNotice.highspeed.tagline": "Share a Highspeed moment",
-  "globalNotice.highspeed.sidebarTagline": "Share your speedup",
-  "globalNotice.highspeed.share": "Share",
-  "globalNotice.highspeed.view": "View",
-  "globalNotice.highspeed.imageCopied": "Acceleration stats copied",
-  "globalNotice.highspeed.imageCopyFailed": "Could not copy image. Try again.",
-  "globalNotice.highspeed.textCopied": "Share text copied",
-  "globalNotice.highspeed.textCopyFailed": "Could not copy share text. Try again.",
-  "globalNotice.highspeed.copyImage": "Copy image",
-  "globalNotice.highspeed.badge": "ANet & Coding Plan Exclusive Benefits",
-  "globalNotice.highspeed.standardTaskSpeed": "Standard generation speed",
-  "globalNotice.highspeed.relativeTaskDuration": "Relative generation time",
-  "globalNotice.highspeed.speedSummary": "HighSpeed · {duration}",
-  "globalNotice.highspeed.lessWaiting": "{percent}% less waiting",
-  "globalNotice.highspeed.copySummary":
-    "I used the ANet One Highspeed card and saved {duration}s. Give it a try. Download ANet One https://github.com/ANetResearch/ANet-One/releases",
-  "globalNotice.highspeed.imageSummary": "{tokens} tokens · {duration}s saved",
-  "globalNotice.highspeed.close": "Close Highspeed share card",
   "remoteSync.title": "Data sync",
   "remoteSync.description": "Sync local configuration to remote devices.",
   "remoteSync.rules.title": "Sync rules",
@@ -8265,7 +7851,7 @@ const enUS: Record<string, string> = {
   "remoteSync.device.status.online": "Connected",
   "remoteSync.empty.title": "No connected devices",
   "remoteSync.empty.description":
-    "Connect an SSH, WSL, or Docker device to push this device's configuration to its ~/.anet directory.",
+    "Connect an SSH, WSL, or Docker device to push this device's configuration to its ~/.anet-one directory.",
   "remoteSync.empty.connect": "Connect remote device",
   "remoteSync.device.neverSynced": "Not synced yet",
   "remoteSync.device.lastSynced.today": "Synced today at {time}",
@@ -8284,10 +7870,16 @@ const enUS: Record<string, string> = {
   "remoteSync.action.transferredAll": "All synced",
   "remoteSync.action.pushCategory": "Push {category}",
   "remoteSync.action.clear": "Clear selection",
+  "remoteSync.progress.category": "Syncing {category}…",
   "remoteSync.action.transferring": "Syncing…",
   "remoteSync.action.transferAgain": "Sync again",
   "remoteSync.action.stop": "Stop",
   "remoteSync.dialog.title": "Data sync",
+  "remoteSync.dialog.minimize": "Minimize; sync continues",
+  "remoteSync.minimized.pushing": "Syncing… Click to view",
+  "remoteSync.minimized.finished": "Sync finished. Click to view results",
+  "remoteSync.minimized.failed": "Sync needs attention. Click to view",
+  "remoteSync.minimized.restore": "Click to restore sync",
   "remoteSync.dialog.categories": "Sync content",
   "remoteSync.dialog.offline":
     "The device is offline, so actions are disabled. The list refreshes automatically when the device is back online.",
@@ -8343,6 +7935,13 @@ const enUS: Record<string, string> = {
   "remoteSync.dependency.missingSkills": "Missing skills on remote: {names}",
   "remoteSync.dependency.nameSeparator": ", ",
   "remoteSync.dependency.groupSeparator": "; ",
+  "remoteSync.subagents.builtInModelFollowMain": "Built-in · Follow main model",
+  "remoteSync.subagents.targetModelFollowMain": "Remote: Follow main model",
+  "remoteSync.subagents.builtInModel": "Built-in · Model {model}",
+  "remoteSync.subagents.builtInModelWithReasoning":
+    "Built-in · Model {model} · Reasoning effort {level}",
+  "remoteSync.subagents.targetModel": "Remote: {model}",
+  "remoteSync.subagents.targetModelWithReasoning": "Remote: {model} · Reasoning effort {level}",
   "remoteSync.error.offline": "The device disconnected during the push. The push did not finish.",
   "remoteSync.error.preflightTimeout":
     "Checking remote write access timed out. Nothing was written.",

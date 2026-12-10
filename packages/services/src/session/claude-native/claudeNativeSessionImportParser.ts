@@ -3,7 +3,10 @@ import { stat } from "node:fs/promises";
 import type { JsonLineRecord } from "#src/session/claude-native/jsonLineRecord.js";
 import { readJsonLinesFile } from "#src/session/claude-native/sessionHistoryJsonl.js";
 import { deriveSessionTitle } from "#src/session/sessionTitle.js";
-import { isObjectRecord, readTrimmedString } from "#src/session/claude-native/jsonLineRecord.js";
+import {
+  isObjectRecord,
+  readTrimmedString,
+} from "#src/session/claude-native/jsonLineRecord.js";
 import type { ClaudeNativeImportedSessionSource } from "#src/session/claude-native/claudeNativeImportedSessionTypes.js";
 
 const IDE_OPENED_FILE_TAG_RE = /<ide_opened_file>[\s\S]*?<\/ide_opened_file>/gi;
@@ -84,9 +87,7 @@ function readEntryModel(entry: JsonLineRecord): string | undefined {
 function isClaudeNativeSidechainEntry(entry: JsonLineRecord): boolean {
   const message = isObjectRecord(entry.message) ? entry.message : undefined;
   const request = isObjectRecord(entry.request) ? entry.request : undefined;
-  return (
-    entry.isSidechain === true || message?.isSidechain === true || request?.isSidechain === true
-  );
+  return entry.isSidechain === true || message?.isSidechain === true || request?.isSidechain === true;
 }
 
 export function hasClaudeNativeSidechainMarker(entries: readonly JsonLineRecord[]): boolean {
@@ -162,7 +163,7 @@ function extractClaudeUserText(entry: JsonLineRecord): string | null {
 
   // 关键业务逻辑：这里只提取“用户真正可见的问题文本”。
   // tool_result / local-command / ide_opened_file 这些内容虽然也会混在 Claude 原生日志里，
-  // 但它们属于协议噪音或 IDE 注入信息，直接写进 anet task 会让导入后的聊天记录失真。
+  // 但它们属于协议噪音或 IDE 注入信息，直接写进 anet-one task 会让导入后的聊天记录失真。
   const content =
     message?.content ?? (isObjectRecord(entry.request) ? entry.request.prompt : undefined);
   if (typeof content === "string") {
@@ -344,7 +345,9 @@ export function parseClaudeNativeSessionRecords(params: {
   flushPendingAssistant();
 
   if (messages.length === 0) {
-    throw new Error(`[claude-native] Claude 原生 session ${params.sessionId} 没有可导入的可见消息`);
+    throw new Error(
+      `[claude-native] Claude 原生 session ${params.sessionId} 没有可导入的可见消息`,
+    );
   }
 
   return {
@@ -356,7 +359,7 @@ export function parseClaudeNativeSessionRecords(params: {
     updatedAt: updatedAt ?? firstVisibleUserTimestamp ?? params.fallbackCreatedAt ?? Date.now(),
     title: deriveSessionTitle(messages.find((item) => item.role === "user")?.content ?? "", []),
     // 关键业务逻辑：provider=claude 只能说明任务最终由 Claude 续接，
-    // 不能区分它是 anet 内新建的 Claude 任务，还是从 Claude Code 原生历史迁移来的任务。
+    // 不能区分它是 anet-one 内新建的 Claude 任务，还是从 Claude Code 原生历史迁移来的任务。
     // 这里单独写 migrationSource，后续任务列表/统计才能稳定识别迁移来源。
     migrationSource: "claudeCode",
     ...(model ? { model } : {}),
@@ -410,7 +413,7 @@ export function selectClaudeNativeVisibleAssistantTurnAfter(
     (turn) => turn.timestamp === undefined || turn.timestamp >= lowerBoundMs,
   );
 
-  // Bugfix: Claude 原生日志 turnIndex 与 ANet turnIndex 在 session/load、旧错误合成消息、
+  // Bugfix: Claude 原生日志 turnIndex 与 ANet One turnIndex 在 session/load、旧错误合成消息、
   // 跨 provider 续接后可能发生漂移。恢复正文时必须优先用 userTimestamp 判断 assistant
   // 归属的用户轮次，否则 session/load 追加的临近 assistant（如 No response requested）
   // 会凭较新的 assistant timestamp 混入本轮，把旧轮次 API Error 当成当前成功回复覆盖掉。
@@ -543,7 +546,7 @@ export function parseClaudeNativeUnknownCommandWarnings(
       Math.abs(timestamp - latestTimestamp) <= CLAUDE_NATIVE_UNKNOWN_COMMAND_ARGS_MAX_GAP_MS;
     if (isSameWarningGroup) {
       // Bugfix: Claude Code 对未知 slash command 会拆成两条 system warning：
-      // 一条写命令名，一条写参数。这里合并后才能给 ANet 用户展示可操作的失败原因。
+      // 一条写命令名，一条写参数。这里合并后才能给 ANet One 用户展示可操作的失败原因。
       latest.args = argsMatch[1].trim();
     }
   }

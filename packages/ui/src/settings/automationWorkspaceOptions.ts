@@ -1,4 +1,4 @@
-import { resolveWorkspaceKey, type RemoteTarget, type WorkspacePurpose } from "@anet/shared";
+import { resolveWorkspaceKey, type RemoteTarget, type WorkspacePurpose } from "@anet-one/shared";
 
 export interface AutomationWorkspaceOption {
   projectId?: string | null;

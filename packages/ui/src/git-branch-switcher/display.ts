@@ -4,7 +4,7 @@ import type {
   GitBranchMutationResult,
   GitFileChange,
   GitHeadRefType,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 interface GitDirtySectionLike {
   changes: Array<{

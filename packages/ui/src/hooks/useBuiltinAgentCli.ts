@@ -1,7 +1,6 @@
 /* eslint-disable max-lines -- 内置 Agent CLI 的安装/卸载状态、随机进度模板与设置同步目前集中在同一 hook，先保持收口，避免把同一条交互链拆散。 */
 import { useCallback, useMemo, useState } from "react";
-import type { ANetProvider } from "@anet/shared";
-import { ANET_AGENT_PROVIDER } from "@anet/shared";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneProvider } from "@anet-one/shared";
 import { useSettings } from "@/hooks/useSettingService.js";
 import {
   resolveBuiltinAgentCliStatus,
@@ -13,7 +12,7 @@ import {
 import {
   persistLastSelectedAgentProvider,
   readLastSelectedAgentProvider,
-} from "@/lib/anetProviderPreference.js";
+} from "@/lib/anetOneProviderPreference.js";
 
 const MIN_INSTALL_DURATION_MS = 5_000;
 const MAX_INSTALL_DURATION_MS = 10_000;
@@ -125,7 +124,9 @@ function easeOutCubic(t: number): number {
 }
 
 function easeInOutCubic(t: number): number {
-  return t < 0.5 ? 4 * t ** 3 : 1 - (-2 * t + 2) ** 3 / 2;
+  return t < 0.5
+    ? 4 * t ** 3
+    : 1 - ((-2 * t + 2) ** 3) / 2;
 }
 
 function easeInCubic(t: number): number {
@@ -155,10 +156,7 @@ function pickInstallStageDurations(
     randomInt(template.stageDurationRatioRanges[2][0], template.stageDurationRatioRanges[2][1]) /
     100;
   const minStage4Ratio = template.stageDurationRatioRanges[3][0] / 100;
-  const normalizedStage4Ratio = Math.max(
-    minStage4Ratio,
-    1 - stage1Ratio - stage2Ratio - stage3Ratio,
-  );
+  const normalizedStage4Ratio = Math.max(minStage4Ratio, 1 - stage1Ratio - stage2Ratio - stage3Ratio);
   const ratioSum = stage1Ratio + stage2Ratio + stage3Ratio + normalizedStage4Ratio;
   const normalizedRatios: [number, number, number, number] = [
     stage1Ratio / ratioSum,
@@ -179,14 +177,15 @@ function pickInstallStageDurations(
 
 function createInstallProgressPlan(): InstallProgressPlan {
   const template = pickInstallTemplate();
-  const totalDurationMs = randomInt(MIN_INSTALL_DURATION_MS, MAX_INSTALL_DURATION_MS);
+  const totalDurationMs = randomInt(
+    MIN_INSTALL_DURATION_MS,
+    MAX_INSTALL_DURATION_MS,
+  );
   const stage1End = randomInt(template.stage1EndRange[0], template.stage1EndRange[1]);
   const stage2End = randomInt(template.stage2EndRange[0], template.stage2EndRange[1]);
   const stage3End = randomInt(template.stage3EndRange[0], template.stage3EndRange[1]);
-  const [stage1Duration, stage2Duration, stage3Duration] = pickInstallStageDurations(
-    totalDurationMs,
-    template,
-  );
+  const [stage1Duration, stage2Duration, stage3Duration] =
+    pickInstallStageDurations(totalDurationMs, template);
 
   const stages: InstallStagePlan[] = [
     {
@@ -234,7 +233,10 @@ function createInstallProgressPlan(): InstallProgressPlan {
       Math.floor(((phase2To3PauseEnd - phase2To3PauseStart) * index) / stage2To3PauseCount);
     const segmentEnd =
       phase2To3PauseStart +
-      Math.floor(((phase2To3PauseEnd - phase2To3PauseStart) * (index + 1)) / stage2To3PauseCount);
+      Math.floor(
+        ((phase2To3PauseEnd - phase2To3PauseStart) * (index + 1)) /
+          stage2To3PauseCount,
+      );
 
     pauses.push({
       triggerProgress: clamp(
@@ -268,15 +270,24 @@ function createInstallProgressPlan(): InstallProgressPlan {
   };
 }
 
-function getInstallTargetProgressAtElapsed(plan: InstallProgressPlan, elapsedMs: number): number {
+function getInstallTargetProgressAtElapsed(
+  plan: InstallProgressPlan,
+  elapsedMs: number,
+): number {
   const clampedElapsed = clamp(elapsedMs, 0, plan.totalDurationMs);
   const lastStage = plan.stages[plan.stages.length - 1];
   if (!lastStage) {
     return 100;
   }
-  const activeStage = plan.stages.find((stage) => clampedElapsed <= stage.endAtMs) ?? lastStage;
+  const activeStage =
+    plan.stages.find((stage) => clampedElapsed <= stage.endAtMs) ??
+    lastStage;
   const stageDuration = Math.max(1, activeStage.endAtMs - activeStage.startAtMs);
-  const stageElapsed = clamp(clampedElapsed - activeStage.startAtMs, 0, stageDuration);
+  const stageElapsed = clamp(
+    clampedElapsed - activeStage.startAtMs,
+    0,
+    stageDuration,
+  );
   const easedProgress = activeStage.easing(stageElapsed / stageDuration);
   return Math.floor(
     activeStage.startProgress +
@@ -285,8 +296,8 @@ function getInstallTargetProgressAtElapsed(plan: InstallProgressPlan, elapsedMs:
 }
 
 async function simulateInstallProgress(
-  provider: ANetProvider,
-  setProgress: (provider: ANetProvider, progress: number | null) => void,
+  provider: ANetOneProvider,
+  setProgress: (provider: ANetOneProvider, progress: number | null) => void,
 ): Promise<void> {
   const plan = createInstallProgressPlan();
   const startedAt = Date.now();
@@ -341,29 +352,32 @@ async function simulateUninstallDelay(): Promise<void> {
 
 export function useBuiltinAgentCli() {
   const { settings, loading, refresh, update } = useSettings();
-  const [enablingProvider, setEnablingProvider] = useState<ANetProvider | null>(null);
-  const [disablingProvider, setDisablingProvider] = useState<ANetProvider | null>(null);
+  const [enablingProvider, setEnablingProvider] = useState<ANetOneProvider | null>(null);
+  const [disablingProvider, setDisablingProvider] = useState<ANetOneProvider | null>(null);
   const [installProgressByProvider, setInstallProgressByProvider] = useState<
-    Partial<Record<ANetProvider, number>>
+    Partial<Record<ANetOneProvider, number>>
   >({});
   const [error, setError] = useState<string | null>(null);
 
-  const enabledProviders = useMemo(() => getEnabledBuiltinAgentCliProviders(settings), [settings]);
+  const enabledProviders = useMemo(
+    () => getEnabledBuiltinAgentCliProviders(settings),
+    [settings],
+  );
   const activeMutatingProvider = enablingProvider ?? disablingProvider;
   const hasPendingMutation = activeMutatingProvider !== null;
 
   const isEnabled = useCallback(
-    (provider: ANetProvider) => enabledProviders.includes(provider),
+    (provider: ANetOneProvider) => enabledProviders.includes(provider),
     [enabledProviders],
   );
 
   const getEffectiveProvider = useCallback(
-    (provider: ANetProvider) => getEffectiveBuiltinAgentCliProvider(settings, provider),
+    (provider: ANetOneProvider) => getEffectiveBuiltinAgentCliProvider(settings, provider),
     [settings],
   );
 
   const getStatus = useCallback(
-    (provider: ANetProvider): BuiltinAgentCliStatus =>
+    (provider: ANetOneProvider): BuiltinAgentCliStatus =>
       resolveBuiltinAgentCliStatus({
         provider,
         enabledProviders,
@@ -374,12 +388,13 @@ export function useBuiltinAgentCli() {
   );
 
   const canMutateProvider = useCallback(
-    (provider: ANetProvider) => !hasPendingMutation || activeMutatingProvider === provider,
+    (provider: ANetOneProvider) =>
+      !hasPendingMutation || activeMutatingProvider === provider,
     [activeMutatingProvider, hasPendingMutation],
   );
 
   const installProvider = useCallback(
-    async (provider: ANetProvider) => {
+    async (provider: ANetOneProvider) => {
       if (!canMutateProvider(provider)) {
         return;
       }
@@ -411,7 +426,11 @@ export function useBuiltinAgentCli() {
           enabledBuiltinAgentCliProviders: nextEnabledProviders,
         });
       } catch (installError) {
-        setError(installError instanceof Error ? installError.message : String(installError));
+        setError(
+          installError instanceof Error
+            ? installError.message
+            : String(installError),
+        );
         throw installError;
       } finally {
         setEnablingProvider((current) => (current === provider ? null : current));
@@ -425,7 +444,7 @@ export function useBuiltinAgentCli() {
   );
 
   const uninstallProvider = useCallback(
-    async (provider: ANetProvider) => {
+    async (provider: ANetOneProvider) => {
       if (!canMutateProvider(provider)) {
         return;
       }
@@ -440,19 +459,25 @@ export function useBuiltinAgentCli() {
       try {
         await simulateUninstallDelay();
 
-        const nextEnabledProviders = enabledProviders.filter((candidate) => candidate !== provider);
+        const nextEnabledProviders = enabledProviders.filter(
+          (candidate) => candidate !== provider,
+        );
         await update({
           enabledBuiltinAgentCliProviders: nextEnabledProviders,
         });
 
         // Bugfix: 卸载内置 CLI 后如果仍保留 localStorage 里的“最近一次选中的 provider”，
         // 新建 workspace / 新建草稿时默认 provider 还是会回到这个已卸载的值，
-        // 菜单触发器看起来就像“它依然可用”。这里同步把持久化偏好回退到始终可用的默认 provider。
+        // 菜单触发器看起来就像“它依然可用”。这里同步把持久化偏好回退到始终可用的内置 Agent 运行时。
         if (readLastSelectedAgentProvider() === provider) {
-          persistLastSelectedAgentProvider(ANET_AGENT_PROVIDER);
+          persistLastSelectedAgentProvider(ANET_ONE_AGENT_PROVIDER);
         }
       } catch (uninstallError) {
-        setError(uninstallError instanceof Error ? uninstallError.message : String(uninstallError));
+        setError(
+          uninstallError instanceof Error
+            ? uninstallError.message
+            : String(uninstallError),
+        );
         throw uninstallError;
       } finally {
         setDisablingProvider((current) => (current === provider ? null : current));
@@ -473,7 +498,8 @@ export function useBuiltinAgentCli() {
     canMutateProvider,
     getEffectiveProvider,
     getStatus,
-    getInstallProgress: (provider: ANetProvider) => installProgressByProvider[provider] ?? null,
+    getInstallProgress: (provider: ANetOneProvider) =>
+      installProgressByProvider[provider] ?? null,
     installProvider,
     uninstallProvider,
     refresh,

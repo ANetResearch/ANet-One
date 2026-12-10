@@ -13,27 +13,42 @@ import {
   AUTOMATION_CREATE_LIMIT,
   AUTOMATION_CREATE_LIMIT_ERROR_CODE,
   resolveWorkspaceKey,
-  anetAutomationBotDeliveryTargetSchema,
+  anetOneAutomationBotDeliveryTargetSchema,
   modelSelectionSchema,
-  anetTaskModeSchema,
-  type ANetAutomation,
-  type ANetAutomationBotDeliveryTarget,
-  type ANetAutomationCreateParams,
-  type ANetAutomationDispatchStatus,
-  type ANetAutomationLifecycleStatus,
+  anetOneTaskModeSchema,
+  type ANetOneAutomation,
+  type ANetOneAutomationBotDeliveryTarget,
+  type ANetOneAutomationCreateParams,
+  type ANetOneAutomationDispatchStatus,
+  type ANetOneAutomationLifecycleStatus,
   type ModelSelection,
-  type ANetAutomationRun,
-  type ANetAutomationRunDispatchStatus,
-  type ANetAutomationRunOutcome,
-  type ANetAutomationTrigger,
-  type ANetAutomationUpdateParams,
-} from "@anet/shared";
+  type ANetOneAutomationRun,
+  type ANetOneAutomationRunDispatchStatus,
+  type ANetOneAutomationRunOutcome,
+  type ANetOneAutomationTrigger,
+  type ANetOneAutomationUpdateParams,
+} from "@anet-one/shared";
 import { getTasksIndexDatabasePath } from "#src/paths.js";
 import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migrations.js";
 
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 type DatabaseSyncInstance = InstanceType<typeof DatabaseSync>;
+
+/** 在调用方的归档事务内暂停全部绑定任务，不撤销已认领轮次或改变终态。 */
+export function pauseAutomationsForArchivedTask(
+  db: DatabaseSyncInstance,
+  workspaceKey: string,
+  taskId: string,
+): void {
+  // 只写归档会留下仍可调度的任务；共用原连接使归档与暂停一起提交或回滚。
+  db.prepare(`UPDATE automations SET enabled=0, lifecycle_status='paused', updated_at=?
+    WHERE workspace_key=? AND target_task_id=? AND enabled=1 AND lifecycle_status='active'`).run(
+    Date.now(),
+    workspaceKey,
+    taskId,
+  );
+}
 
 /** 派发失败退避常量。 */
 export const DISPATCH_RETRY_BASE_MS = 30_000;
@@ -111,11 +126,11 @@ interface AutomationRunRow {
 }
 
 export interface ClaimedManualAutomationRun {
-  automation: ANetAutomation;
-  run: ANetAutomationRun;
+  automation: ANetOneAutomation;
+  run: ANetOneAutomationRun;
 }
 
-function rowToAutomation(row: AutomationRow): ANetAutomation {
+function rowToAutomation(row: AutomationRow): ANetOneAutomation {
   const modelSelection = readAutomationModelSelection(row);
   return {
     automationId: row.automation_id,
@@ -145,15 +160,15 @@ function rowToAutomation(row: AutomationRow): ANetAutomation {
     maxRuns: row.max_runs ?? undefined,
     endAt: row.end_at ?? undefined,
     scheduleRule: row.schedule_rule
-      ? (JSON.parse(row.schedule_rule) as ANetAutomation["scheduleRule"])
+      ? (JSON.parse(row.schedule_rule) as ANetOneAutomation["scheduleRule"])
       : undefined,
     ...(row.schedule_edited_by_user === 1 ? { scheduleEditedByUser: true } : {}),
     runCount: row.run_count,
     enabled: row.enabled === 1,
-    lifecycleStatus: row.lifecycle_status as ANetAutomationLifecycleStatus,
+    lifecycleStatus: row.lifecycle_status as ANetOneAutomationLifecycleStatus,
     nextRunAt: row.next_run_at ?? undefined,
     lastRunAt: row.last_run_at ?? undefined,
-    dispatchStatus: row.dispatch_status as ANetAutomationDispatchStatus,
+    dispatchStatus: row.dispatch_status as ANetOneAutomationDispatchStatus,
     dispatchAttempts: row.dispatch_attempts,
     retryAt: row.retry_at ?? undefined,
     lastError: row.last_error ?? undefined,
@@ -162,13 +177,13 @@ function rowToAutomation(row: AutomationRow): ANetAutomation {
   };
 }
 
-function readAutomationModelSelection(row: AutomationRow): ANetAutomation["modelSelection"] {
+function readAutomationModelSelection(row: AutomationRow): ANetOneAutomation["modelSelection"] {
   // 旧字段只能经过独立 importer；新字段损坏或明确清空时不能复活旧选择。
   return readSerializedModelSelection(row.model_selection);
 }
 
 function serializeAutomationModelSelection(
-  selection: ANetAutomation["modelSelection"],
+  selection: ANetOneAutomation["modelSelection"],
 ): string | null {
   if (!selection) return null;
   const options = selection.options;
@@ -180,30 +195,30 @@ function serializeAutomationModelSelection(
   return JSON.stringify(parsed);
 }
 
-function normalizeAutomationMode(mode: string | null): ANetAutomation["mode"] | undefined {
-  const parsed = anetTaskModeSchema.safeParse(mode);
+function normalizeAutomationMode(mode: string | null): ANetOneAutomation["mode"] | undefined {
+  const parsed = anetOneTaskModeSchema.safeParse(mode);
   return parsed.success ? parsed.data : undefined;
 }
 
 function assertValidAutomationMode(mode: unknown): void {
   if (mode === undefined || mode === null) return;
-  if (!anetTaskModeSchema.safeParse(mode).success) {
+  if (!anetOneTaskModeSchema.safeParse(mode).success) {
     // 读取兼容历史脏数据不代表允许继续写脏数据；Repo 是绕过 RPC 时的最终持久化边界。
     throw new Error(`Invalid automation mode: ${String(mode)}`);
   }
 }
 
-function rowToRun(row: AutomationRunRow): ANetAutomationRun {
+function rowToRun(row: AutomationRunRow): ANetOneAutomationRun {
   const modelSelection = readSerializedModelSelection(row.model_selection);
   return {
     runId: row.run_id,
     automationId: row.automation_id,
     workspaceKey: row.workspace_key,
     scheduledAt: row.scheduled_at ?? undefined,
-    trigger: row.trigger as ANetAutomationTrigger,
+    trigger: row.trigger as ANetOneAutomationTrigger,
     ...(modelSelection ? { modelSelection } : {}),
-    dispatchStatus: row.dispatch_status as ANetAutomationRunDispatchStatus,
-    outcome: (row.outcome as ANetAutomationRunOutcome | null) ?? undefined,
+    dispatchStatus: row.dispatch_status as ANetOneAutomationRunDispatchStatus,
+    outcome: (row.outcome as ANetOneAutomationRunOutcome | null) ?? undefined,
     sessionId: row.session_id ?? undefined,
     error: row.error ?? undefined,
     attempts: row.attempts,
@@ -326,9 +341,9 @@ export class AutomationRepo {
   // ---- 管理 CRUD ----
 
   async create(
-    params: ANetAutomationCreateParams,
-    options: { nextRunAt: number | null; lifecycleStatus?: ANetAutomationLifecycleStatus },
-  ): Promise<ANetAutomation> {
+    params: ANetOneAutomationCreateParams,
+    options: { nextRunAt: number | null; lifecycleStatus?: ANetOneAutomationLifecycleStatus },
+  ): Promise<ANetOneAutomation> {
     assertValidAutomationMode(params.mode);
     await this.ensureReady();
     const now = Date.now();
@@ -415,7 +430,7 @@ export class AutomationRepo {
   async list(scope?: {
     workspacePath?: string;
     workspaceIdentity?: string;
-  }): Promise<ANetAutomation[]> {
+  }): Promise<ANetOneAutomation[]> {
     await this.ensureReady();
     const workspaceKey = scope?.workspacePath
       ? resolveWorkspaceKey({
@@ -455,12 +470,12 @@ export class AutomationRepo {
   async getBotDeliveryTarget(
     automationId: string,
     workspaceKey?: string,
-  ): Promise<ANetAutomationBotDeliveryTarget | undefined> {
+  ): Promise<ANetOneAutomationBotDeliveryTarget | undefined> {
     await this.ensureReady();
     const raw = this.getRow(automationId, workspaceKey)?.bot_delivery_target;
     if (!raw) return undefined;
     try {
-      const parsed = anetAutomationBotDeliveryTargetSchema.safeParse(JSON.parse(raw));
+      const parsed = anetOneAutomationBotDeliveryTargetSchema.safeParse(JSON.parse(raw));
       return parsed.success ? parsed.data : undefined;
     } catch {
       // Bug 原因：历史/外部写入的脏 JSON 不能拖垮任务列表或 scheduler；无效来源按未配置处理。
@@ -489,7 +504,7 @@ export class AutomationRepo {
     return row !== undefined;
   }
 
-  async get(automationId: string, workspaceKey?: string): Promise<ANetAutomation | null> {
+  async get(automationId: string, workspaceKey?: string): Promise<ANetOneAutomation | null> {
     await this.ensureReady();
     const row = this.getRow(automationId, workspaceKey);
     return row ? rowToAutomation(row) : null;
@@ -508,14 +523,14 @@ export class AutomationRepo {
    */
   async update(
     automationId: string,
-    params: ANetAutomationUpdateParams,
+    params: ANetOneAutomationUpdateParams,
     options?: {
       nextRunAt?: number | null;
-      lifecycleStatus?: ANetAutomationLifecycleStatus;
+      lifecycleStatus?: ANetOneAutomationLifecycleStatus;
       resetRetry?: boolean;
     },
     workspaceKey?: string,
-  ): Promise<ANetAutomation | null> {
+  ): Promise<ANetOneAutomation | null> {
     assertValidAutomationMode(params.mode);
     await this.ensureReady();
     const existing = this.getRow(automationId, workspaceKey);
@@ -756,7 +771,7 @@ export class AutomationRepo {
    * single-flight 认领到期项：原子 running=0→1。同时回收认领超时（claimed_at 过期）的僵尸项。
    * due 判定同时看 next_run_at 与 retry_at，任一到期即 due。
    */
-  async claimDue(now: number): Promise<ANetAutomation[]> {
+  async claimDue(now: number): Promise<ANetOneAutomation[]> {
     await this.ensureReady();
     const db = this.getDatabase();
     db.exec("BEGIN IMMEDIATE");
@@ -789,7 +804,7 @@ export class AutomationRepo {
             )`,
         )
         .all({ now }) as unknown as AutomationRow[];
-      const claimed: ANetAutomation[] = [];
+      const claimed: ANetOneAutomation[] = [];
       const claim = db.prepare(
         `UPDATE automations
         SET running = 1, claimed_at = @now, dispatch_status = 'claimed', updated_at = @now
@@ -1217,7 +1232,7 @@ export class AutomationRepo {
     automationId: string;
     workspaceKey: string;
     scheduledAt: number | null;
-    trigger: ANetAutomationTrigger;
+    trigger: ANetOneAutomationTrigger;
   }): Promise<void> {
     await this.ensureReady();
     const now = Date.now();
@@ -1245,7 +1260,7 @@ export class AutomationRepo {
     automationId: string;
     workspaceKey: string;
     scheduledAt: number | null;
-    trigger: ANetAutomationTrigger;
+    trigger: ANetOneAutomationTrigger;
     modelSelection?: ModelSelection;
   }): Promise<void> {
     await this.ensureReady();
@@ -1302,7 +1317,7 @@ export class AutomationRepo {
   /** 派发结果回写 run（dispatched 回填 session_id / failed_to_dispatch 记 error）。 */
   async markRunDispatch(params: {
     runId: string;
-    dispatchStatus: ANetAutomationRunDispatchStatus;
+    dispatchStatus: ANetOneAutomationRunDispatchStatus;
     sessionId?: string | null;
     error?: string | null;
   }): Promise<void> {
@@ -1392,7 +1407,7 @@ export class AutomationRepo {
   /** session runtime 回写运行结果（running / succeeded / failed / stopped）。 */
   async markRunOutcome(
     runId: string,
-    outcome: ANetAutomationRunOutcome,
+    outcome: ANetOneAutomationRunOutcome,
     error?: string,
   ): Promise<void> {
     await this.ensureReady();
@@ -1419,7 +1434,7 @@ export class AutomationRepo {
     automationId: string;
     workspaceKey: string;
     scheduledAt: number | null;
-    trigger: ANetAutomationTrigger;
+    trigger: ANetOneAutomationTrigger;
     reason: string;
   }): Promise<void> {
     await this.ensureReady();
@@ -1444,7 +1459,7 @@ export class AutomationRepo {
       });
   }
 
-  async listRuns(automationId: string, workspaceKey?: string): Promise<ANetAutomationRun[]> {
+  async listRuns(automationId: string, workspaceKey?: string): Promise<ANetOneAutomationRun[]> {
     await this.ensureReady();
     const rows = this.getDatabase()
       .prepare(
@@ -1460,7 +1475,7 @@ export class AutomationRepo {
     return rows.map(rowToRun);
   }
 
-  async getRun(runId: string): Promise<ANetAutomationRun | null> {
+  async getRun(runId: string): Promise<ANetOneAutomationRun | null> {
     await this.ensureReady();
     const row = this.getDatabase()
       .prepare(`SELECT * FROM automation_runs WHERE run_id = @run_id`)

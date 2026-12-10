@@ -1,5 +1,5 @@
 import { useCallback } from "react";
-import type { IServiceAccessor } from "@anet/services";
+import type { IServiceAccessor } from "@anet-one/services";
 import { TerminalSession } from "@/terminal/TerminalSession.js";
 
 export function SidePaneTerminalPane({

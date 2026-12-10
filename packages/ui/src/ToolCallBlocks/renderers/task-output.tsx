@@ -1,6 +1,6 @@
 import { FileOutputIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
 import { ToolLayout } from "@/ToolCallBlocks/ToolLayout.js";
 import type { ToolCallBlockRenderContext } from "@/ToolCallBlocks/shared.js";
@@ -42,7 +42,7 @@ function isStoppedTaskStatus(status: string | undefined): boolean {
 }
 
 export function TaskOutputToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCall } = context.toolCallNode;
   const display = readToolResultDisplay(toolCall.raw);
   const taskOutputDisplay = display?.kind === "task_output" ? display : undefined;

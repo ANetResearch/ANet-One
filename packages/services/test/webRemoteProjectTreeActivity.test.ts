@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from "vitest";
 import type { IProjectService, ProjectTree } from "../src/project/contract.js";
-import type { WindowHostControllerTaskRow } from "@anet/shared/anet-protocol-v4";
+import type { WindowHostControllerTaskRow } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   buildPendingInteractionSignature,
   createWebRemoteProjectTreeActivityBridge,

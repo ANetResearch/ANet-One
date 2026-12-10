@@ -3,8 +3,8 @@ import { existsSync } from "node:fs";
 import { cp, lstat, mkdir, readFile, readdir, rm } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { dirname, isAbsolute, join, resolve } from "node:path";
-import type { PluginSyncMarketplaceMirrorInspection } from "@anet/shared";
-import { PLUGIN_DATA_SYNC_MAX_ITEM_BYTES } from "@anet/shared";
+import type { PluginSyncMarketplaceMirrorInspection } from "@anet-one/shared";
+import { PLUGIN_DATA_SYNC_MAX_ITEM_BYTES } from "@anet-one/shared";
 import type { IPluginSyncService } from "./pluginSync.js";
 import {
   createPluginSyncArchive,
@@ -116,11 +116,11 @@ export function resolveUserHomeDir(): string {
   return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
 }
 
-export function getUserAnetConfigPath(): string {
+export function getUserAnetOneConfigPath(): string {
   return join(resolveUserHomeDir(), ".anet-one", "cli", "config.json");
 }
 
-export function getUserAnetPluginRoot(): string {
+export function getUserAnetOnePluginRoot(): string {
   return join(resolveUserHomeDir(), ".anet-one", "plugins");
 }
 
@@ -218,7 +218,7 @@ async function importMarketplaceSourceArchiveInternal(
   archive: Uint8Array,
   maxArchiveBytes: number,
 ) {
-  const tempRoot = join(tmpdir(), `anet-plugin-marketplace-source-${randomUUID()}`);
+  const tempRoot = join(tmpdir(), `anet-one-plugin-marketplace-source-${randomUUID()}`);
   try {
     await extractPluginSyncArchive(archive, tempRoot, {
       maxExtractedBytes: maxArchiveBytes,
@@ -232,7 +232,7 @@ async function importMarketplaceSourceArchiveInternal(
         `marketplace source archive id mismatch: ${manifest.name} !== ${metadata.marketplaceId}`,
       );
     }
-    const targetRoot = join(getUserAnetPluginRoot(), MARKETPLACE_SOURCE_ROOT_DIRECTORY);
+    const targetRoot = join(getUserAnetOnePluginRoot(), MARKETPLACE_SOURCE_ROOT_DIRECTORY);
     const targetPath = resolvePluginSyncPathWithin(targetRoot, directoryName);
     if (existsSync(targetPath)) {
       return {
@@ -258,7 +258,7 @@ async function importMarketplaceSourceArchiveInternal(
 }
 
 export async function readUserPluginConfigState(): Promise<UserPluginConfigState> {
-  const parsed = await readJsonFileOrEmpty(getUserAnetConfigPath());
+  const parsed = await readJsonFileOrEmpty(getUserAnetOneConfigPath());
   const plugins = isRecord(parsed.plugins) ? parsed.plugins : {};
   const enabledPlugins = isRecord(plugins.enabledPlugins) ? plugins.enabledPlugins : {};
   const enabledOverrides = new Map<string, boolean>();

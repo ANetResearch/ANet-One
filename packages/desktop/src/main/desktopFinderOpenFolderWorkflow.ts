@@ -2,14 +2,15 @@ import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { homedir } from "node:os";
 import { join } from "node:path";
 import { spawn } from "node:child_process";
-import type { Locale } from "@anet/shared";
+import { toZhOrEnLocale, type Locale } from "@anet-one/shared";
 
-const WORKFLOW_NAME = "Open in ANet.workflow";
+const WORKFLOW_NAME = "Open in ANet One.workflow";
 const WORKFLOW_BUNDLE_ID = "chat.anet.one.finder-open-workflow";
 const WORKFLOW_VERSION = "5";
-const SERVICES_MENU_LABELS: Record<Locale, string> = {
-  "zh-CN": "在ANet中打开",
-  "en-US": "Open in ANet",
+// Finder 服务菜单只内置中英；其它界面语言用英文。
+const SERVICES_MENU_LABELS: Record<"zh-CN" | "en-US", string> = {
+  "zh-CN": "在ANet One中打开",
+  "en-US": "Open in ANet One",
 };
 
 const workflowScript = `first=""
@@ -22,7 +23,7 @@ done
 
 if [ -n "$first" ]; then
   encoded=$(/usr/bin/osascript -l JavaScript -e 'function run(argv) { return encodeURIComponent(argv[0]); }' "$first")
-  /usr/bin/open "anet://workspace/open?path=\${encoded}"
+  /usr/bin/open "anet-one://workspace/open?path=\${encoded}"
 fi
 `;
 
@@ -36,7 +37,7 @@ function escapeXml(value: string): string {
 }
 
 function getServicesMenuLabel(locale: Locale): string {
-  return SERVICES_MENU_LABELS[locale] ?? SERVICES_MENU_LABELS["en-US"];
+  return SERVICES_MENU_LABELS[toZhOrEnLocale(locale)];
 }
 
 function buildInfoPlist(locale: Locale): string {

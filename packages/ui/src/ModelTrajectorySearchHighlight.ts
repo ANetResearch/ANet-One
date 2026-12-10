@@ -1,8 +1,8 @@
 import { findTrajectoryTextMatches, type TrajectorySearchMatch } from "@/ModelTrajectorySearch.js";
 
-const HIGHLIGHT_NAME = "anet-model-trajectory-find";
-const ACTIVE_HIGHLIGHT_NAME = "anet-model-trajectory-find-active";
-const STYLE_ID = "anet-model-trajectory-find-highlight-style";
+const HIGHLIGHT_NAME = "anet-one-model-trajectory-find";
+const ACTIVE_HIGHLIGHT_NAME = "anet-one-model-trajectory-find-active";
+const STYLE_ID = "anet-one-model-trajectory-find-highlight-style";
 const HIGHLIGHT_STYLE = `
 ::highlight(${HIGHLIGHT_NAME}) {
   background-color: var(--color-find-highlight, #fde68a);

@@ -4,20 +4,20 @@ import {
   CircleSlash2Icon,
   CircleXIcon,
   ClockAlertIcon,
-  LoaderCircleIcon,
+  LoaderCircle,
   ShieldAlertIcon,
 } from "lucide-react";
 import {
   TID_V4_HOOK_DETAILS_CONTENT,
   TID_V4_HOOK_DETAILS_TRIGGER,
   testId,
-} from "@anet/shared/test-ids";
-import type { HookExecutionProjection, HookInvocationRow } from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/test-ids";
+import type { HookExecutionProjection, HookInvocationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui/popover.js";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 type HookDetailStatus = "running" | "blocked" | "failed" | "cancelled" | "timedOut";
 
@@ -72,7 +72,7 @@ function hookDetailStatus(execution: HookExecutionProjection): HookDetailStatus 
 const HookStatusIcon = memo(function HookStatusIcon({ status }: { status: HookDetailStatus }) {
   if (status === "running") {
     return (
-      <LoaderCircleIcon
+      <LoaderCircle
         aria-hidden
         className="size-3.5 shrink-0 animate-spin text-foreground-subtle motion-reduce:animate-none"
       />
@@ -91,7 +91,7 @@ const HookStatusIcon = memo(function HookStatusIcon({ status }: { status: HookDe
 });
 
 const HookDetailItemRow = memo(function HookDetailItemRow({ item }: { item: HookDetailItem }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const sourceLabel = intl.formatMessage({ id: `chat.hooks.source.${item.sourceKind}` });
   const durationLabel = item.durationMs === undefined ? null : formatHookDuration(item.durationMs);
   return (
@@ -127,7 +127,7 @@ export const ConversationHookDetailsAction = memo(function ConversationHookDetai
   rows: readonly HookInvocationRow[];
   turnId: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const [open, setOpen] = useState(false);
   const items = useMemo(() => buildHookDetailItems(rows), [rows]);
   if (items.length === 0) return null;

@@ -5,10 +5,10 @@ import {
   mintBrokerSocketPath,
   probeHelperHealth,
   type HelperHealth,
-} from "@anet/anet-cua/broker";
+} from "@anet-one/anet-one-cua/broker";
 // Contract constants are single-sourced from the producer package: locally re-declared literals here had drifted risk — a rename in the
 // producer would silently orphan these. Kept as aliases for existing callers.
-import { HELPER_ADDON_ENV, WINDOWS_DEV_CONTROL_PROTOCOL } from "@anet/anet-cua/broker/server";
+import { HELPER_ADDON_ENV, WINDOWS_DEV_CONTROL_PROTOCOL } from "@anet-one/anet-one-cua/broker/server";
 
 import type { ServiceLogger } from "#src/logger/serviceLogger.js";
 import type { WindowsCuaRuntime } from "#src/cua-permission-broker/windowsCuaDevRuntime.js";
@@ -64,8 +64,10 @@ export const defaultChildProcess: WindowsCuaChildProcessAdapter = {
 };
 
 export const defaultSocketPathFactory = mintBrokerSocketPath;
-export const defaultHealthProbe = (socketPath: string, timeoutMs: number): Promise<HelperHealth> =>
-  probeHelperHealth(socketPath, { timeoutMs });
+export const defaultHealthProbe = (
+  socketPath: string,
+  timeoutMs: number,
+): Promise<HelperHealth> => probeHelperHealth(socketPath, { timeoutMs });
 
 export class WindowsCuaChildLifecycle {
   constructor(private readonly logger: ServiceLogger) {}
@@ -191,7 +193,7 @@ export type WindowsDevHelperControlMessage =
   | { protocol: typeof CONTROL_PROTOCOL; type: "error"; message: string };
 
 /**
- * Parse a `anet-cua-windows-dev/v1` control message from the helper child.
+ * Parse a `anet-one-cua-windows-dev/v1` control message from the helper child.
  *
  * "transport_ready" means the named pipe is bound and authenticated, while
  * "ready" remains the full health handshake. "error" is the helper's OWN startup-failure

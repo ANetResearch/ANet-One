@@ -4,10 +4,9 @@ import crypto from "node:crypto";
 import { pathToFileURL } from "node:url";
 import { renderMarkerPng } from "./multimodal-marker-png.mjs";
 
-// 无内置缺省模型:跑这个脚本必须显式给 ANET_MODEL,写死某个模型名会让脚本沉默地测错对象。
-const MODEL = process.env.ANET_MODEL?.trim() || "";
-// 无内置回落地址:跑这个脚本必须显式给 ANET_BASE_URL。
-const BASE_URL = (process.env.ANET_BASE_URL?.trim() || "")
+const MODEL = process.env.ANET_ONE_MODEL?.trim() || "claude-sonnet-5-5";
+// Anthropic 兼容端点须显式给出；没有默认地址。
+const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() ?? "")
   .replace(/\/+$/u, "")
   .replace(/\/v1$/u, "");
 const ENDPOINT = `${BASE_URL}/v1/messages`;
@@ -37,14 +36,11 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 async function main() {
+  if (!BASE_URL) {
+    throw new Error("ANET_ONE_BASE_URL is required: an Anthropic-compatible endpoint.");
+  }
   if (!API_KEY) {
     throw new Error("ANTHROPIC_API_KEY is required; it is intentionally not read from a file.");
-  }
-  if (!MODEL) {
-    throw new Error("ANET_MODEL is required; there is no built-in default model.");
-  }
-  if (!BASE_URL) {
-    throw new Error("ANET_BASE_URL is required; there is no built-in default endpoint.");
   }
 
   const results = [];

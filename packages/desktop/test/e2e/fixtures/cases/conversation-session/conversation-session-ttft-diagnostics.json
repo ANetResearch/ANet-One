@@ -1,19 +1,19 @@
 {
   "version": 1,
   "caseName": "conversation-session-ttft-diagnostics",
-  "spec": "./test/e2e/conversation-session/conversation-session-ttft-diagnostics.test.ts",
+  "spec": "./test/e2e/conversation-session/telemetry/conversation-session-ttft-diagnostics.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-ttft-diagnostics.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/ttft-diagnostics/input.txt",
+      "path": ".anet-one-e2e/ttft-diagnostics/input.txt",
       "source": "created-by-helper",
       "description": "用例通过异步 fs 创建，只在隔离 E2E workspace 执行。"
     },
     {
-      "path": ".anet-e2e/ttft-diagnostics/hook.cjs",
+      "path": ".anet-one-e2e/ttft-diagnostics/hook.cjs",
       "source": "created-by-helper",
       "description": "用例通过异步 fs 创建，只在隔离 E2E workspace 执行。"
     }

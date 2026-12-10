@@ -1,12 +1,12 @@
 import {
   normalizeTelemetryUiMode,
-  ANET_AGENT_PROVIDER,
+  ANET_ONE_AGENT_PROVIDER,
   type TelemetryUiMode,
   type PlanIdentitySnapshot,
-  type ANetProvider,
-} from "@anet/shared";
+  type ANetOneProvider,
+} from "@anet-one/shared";
 import { buildPromptTelemetryExtraDetail } from "@/lib/messageTelemetry.js";
-import { encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+import { encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 import { legacyTelemetryProviderId } from "@/lib/providerTelemetryIdentity.js";
 
 export function resolveLegacyConversationModelValue(params: {
@@ -15,7 +15,7 @@ export function resolveLegacyConversationModelValue(params: {
 }): string | null | undefined {
   const configProvider = params.configProvider?.trim();
   const modelName = params.modelName?.trim();
-  if (!configProvider || !modelName || configProvider === ANET_AGENT_PROVIDER) {
+  if (!configProvider || !modelName || configProvider === ANET_ONE_AGENT_PROVIDER) {
     return params.modelName;
   }
   // 修复原因：V4 config 把 provider/model 拆开保存，直接上报 model 会丢失旧 UI
@@ -23,19 +23,19 @@ export function resolveLegacyConversationModelValue(params: {
   return encodeCustomModelValue(legacyTelemetryProviderId(configProvider), modelName);
 }
 
-export { resolveLegacyRuntimeModelValue } from "@anet/shared/conversation-telemetry";
+export { resolveLegacyRuntimeModelValue } from "@anet-one/shared/conversation-telemetry";
 
-/** V4 config.provider 是实际模型 provider id；agentProvider 表示 ANet 运行时。 */
+/** V4 config.provider 是实际模型 provider id；agentProvider 表示 ANet One 运行时。 */
 export function buildV4ConversationPromptTelemetryExtraDetail(params: {
   uiMode?: TelemetryUiMode;
-  agentProvider?: ANetProvider;
+  agentProvider?: ANetOneProvider;
   configProvider?: string | null;
   modelName?: string | null;
   askMode?: string | null;
   providerBaseURL?: string | null;
   planIdentitySnapshot?: PlanIdentitySnapshot | null;
 }): Record<string, string> {
-  const agentProvider = params.agentProvider ?? ANET_AGENT_PROVIDER;
+  const agentProvider = params.agentProvider ?? ANET_ONE_AGENT_PROVIDER;
   const base = buildPromptTelemetryExtraDetail({
     askMode: params.askMode,
     modelName: resolveLegacyConversationModelValue(params),
@@ -48,10 +48,12 @@ export function buildV4ConversationPromptTelemetryExtraDetail(params: {
     ui_mode: normalizeTelemetryUiMode(params.uiMode),
     message_source: "chat",
     task_trigger: "",
+    // composer 普通发送；编辑重发由 SessionPane.handleEdit 改写为 edit。
+    send_type: "normal",
     model_provider: legacyTelemetryProviderId(
       params.configProvider?.trim() || base.model_provider || "",
     ),
-    // agent 表示 ANet 运行时，不能用模型 provider id 替代。
+    // agent 表示 ANet One 运行时，不能用模型 provider id 替代。
     agent: agentProvider,
   };
 }

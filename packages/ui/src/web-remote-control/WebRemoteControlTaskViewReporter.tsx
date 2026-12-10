@@ -3,7 +3,7 @@ import type {
   WebRemoteControlMobileTaskView,
   WebRemoteControlTaskViewSwitcher,
 } from "@/web-remote-control/contract.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import { logger } from "@/logger.js";
 
 /** 宽窄屏复用实际聊天表面；导航位置和当前查看分别上报，不保存第二份导航状态。 */
@@ -21,7 +21,7 @@ export function WebRemoteControlTaskViewReporter({
   switcher?: WebRemoteControlTaskViewSwitcher;
 }) {
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
-  const navigationCommitted = useANetSessionStore((state) => {
+  const navigationCommitted = useANetOneSessionStore((state) => {
     const route = state.taskNavHistory.entries[state.taskNavHistory.cursor];
     return (
       route?.kind === "task" &&

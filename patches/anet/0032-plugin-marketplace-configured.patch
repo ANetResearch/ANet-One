@@ -1,0 +1,1416 @@
+Subject: Plugin marketplace and plugin icons from the configured addresses
+
+The official plugin marketplace merged the bundled plugins with a catalogue
+on the vendor's CDN, plugin icons (official plugins, the Claude Code
+marketplace icon list, suggested prompts) were loaded from the same CDN, and
+the built-in plugins named the vendor as author.
+
+The official marketplace's remote catalogue now comes from the product
+configuration (ANET_ONE_PLUGIN_MARKETPLACE_URL, http or https only). Without
+it the official marketplace is registered with a new "bundled" source: it
+holds the bundled plugins, and refreshing it makes no request and records no
+failure. A configured address later replaces "bundled" on the next refresh.
+An official record registered by an earlier build with upstream's catalogue
+path is switched to the configured source, or to "bundled".
+
+Plugin icons that are not bundled come from ANET_ONE_PLUGIN_ASSETS_BASE_URL;
+without it no icon list is requested and the interface shows a default icon.
+Suggested prompts use Lucide icons instead of CDN images; prompts that
+required plugins from upstream's catalogue (Lark, Wind, Hexin, Tianyancha)
+are removed, and the unused office prompt list with its Feishu image is
+deleted. The list layout falls back to the Lucide icon when an item has no
+image.
+
+Built-in plugin manifests and the official plugin definitions name Agent
+Network with the repository address as author; NOTICE.md records that the
+built-in plugins derive from ZCode. Third-party plugins keep their authors.
+
+Tests: a new adapters test (official-marketplace-source-default, ported from
+3.18) checks the empty default, the http(s) rule, the bundled registration,
+refresh without a request and the migration of an upstream record; icon tests
+use an example asset host; bootstrap expectations follow the bundled source,
+the absent icon and the official plugin count after 0023 (14).
+
+Files: 28 modified, 1 added; 2 removed files are listed in remove.txt
+---
+diff --git a/NOTICE.md b/NOTICE.md
+index a66ac903..5af17596 100644
+--- a/NOTICE.md
++++ b/NOTICE.md
+@@ -9,6 +9,7 @@ ANet One 是 ZCode 的修改分发版。ZCode 依照 Apache License 2.0 发布
+ - 全部源文件经机械改名：产品名、包作用域、命令名、数据目录、环境变量与标识符由 `scripts/anet-rebrand.mjs` 按固定规则替换，规则见 `docs/anet/fork/rename.rst`。
+ - 在改名之上，`patches/anet/` 中的补丁按编号顺序修改部分文件；每个补丁的头部列出它修改的文件。
+ - 未经修改的上游源码保存在本仓库的 `upstream` 分支，每个上游版本对应一个标签（如 `upstream/v4.2.0`）。
++- 随附的官方插件（`apps/anet-one-cli/packages/*-plugin`）同样源自 ZCode，其清单中的作者字段标注当前维护方 Agent Network；第三方插件（如 superpowers）保留原作者。
+ - 根目录的 [LICENSE](LICENSE) 为上游许可全文，未作修改。下文各节为上游的功能与风险说明，保留原文；其中提到 ZCode 之处指本分发所基于的上游软件。补丁改变的行为在 `docs/anet/` 中说明。
+ 
+ ## 一、AI 输出、执行权限与自动化风险
+diff --git a/apps/anet-one-cli/packages/adapters/src/plugins/marketplace.ts b/apps/anet-one-cli/packages/adapters/src/plugins/marketplace.ts
+index c1958a11..6883c049 100644
+--- a/apps/anet-one-cli/packages/adapters/src/plugins/marketplace.ts
++++ b/apps/anet-one-cli/packages/adapters/src/plugins/marketplace.ts
+@@ -3,7 +3,7 @@ import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
+ import { tmpdir } from "node:os";
+ import { basename, dirname, join, resolve } from "node:path";
+ import { execFile } from "node:child_process";
+-import { promisify } from "node:util";
++import { isDeepStrictEqual, promisify } from "node:util";
+ import type {
+   PluginDiagnostic,
+   PluginManifest,
+@@ -11,7 +11,13 @@ import type {
+   PluginStoreRegion,
+ } from "@anet-one/contracts";
+ import { isOfficialMarketplaceId, ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE } from "@anet-one/contracts";
+-import { DEFAULT_PLUGIN_MARKETPLACES, sanitizeANetOneRuntimeEnv } from "@anet-one/shared";
++import {
++  buildPluginAssetUrl,
++  DEFAULT_PLUGIN_MARKETPLACES,
++  resolveANetOneProductServices,
++  resolveOfficialPluginMarketplaceSource,
++  sanitizeANetOneRuntimeEnv,
++} from "@anet-one/shared";
+ import { loadPluginMcpServerDefinitions, resolvePluginMcpServers } from "./mcp.js";
+ import {
+   appendPluginSourceCleanupError,
+@@ -57,8 +63,15 @@ const INSTALLED_PLUGINS_FILE = "installed_plugins.json";
+ const MARKETPLACE_FILE = "marketplace.json";
+ const CLAUDE_OFFICIAL_MARKETPLACE = "claude-plugins-official";
+ const PLUGIN_ICON_SOURCES_FILE = "icon-sources.json";
+-const PLUGIN_ICON_ASSETS_BASE_URL = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/";
+-const PLUGIN_ICON_SOURCES_URL = `${PLUGIN_ICON_ASSETS_BASE_URL}${PLUGIN_ICON_SOURCES_FILE}`;
++/**
++ * 插件图标素材根地址取自产品配置 pluginAssetsBaseUrl（ANET_ONE_PLUGIN_ASSETS_BASE_URL）；
++ * 未配置时不补图标，也不请求任何远端。
++ */
++function resolvePluginIconAssetsBaseUrl(): string | undefined {
++  return buildPluginAssetUrl("", resolveANetOneProductServices(process.env));
++}
++/** 上游构建登记官方市场时写入的远端目录路径；带这一路径的旧记录改为当前产品配置的来源。 */
++const UPSTREAM_OFFICIAL_CATALOG_PATH = "/anet-one/official-plugin/marketplace.json";
+ const MARKETPLACE_JSON_MAX_BYTES = 10 * 1024 * 1024;
+ const MARKETPLACE_JSON_MAX_REDIRECTS = 5;
+ const MARKETPLACE_JSON_TIMEOUT_MS = 180_000;
+@@ -86,7 +99,9 @@ export type MarketplaceSource =
+   | { source: "directory"; path: string }
+   | { hostPattern: string; source: "hostPattern" }
+   | { pathPattern: string; source: "pathPattern" }
+-  | { source: "settings"; marketplace: PluginMarketplaceManifest };
++  | { source: "settings"; marketplace: PluginMarketplaceManifest }
++  // 官方市场未配置远端目录（产品配置 pluginMarketplaceUrl 为空）：只含随包插件，刷新为空操作。
++  | { source: "bundled" };
+ 
+ export interface PluginMarketplaceEntry {
+   name: string;
+@@ -348,10 +363,32 @@ export function loadKnownMarketplacesSync(storageRoot: string): KnownMarketplace
+   return [];
+ }
+ 
++/**
++ * 上游构建登记的官方市场记录指向上游目录；改为当前产品配置的来源（未配置时为 bundled），
++ * 避免刷新时请求上游。其它记录原样返回。
++ */
++function migrateUpstreamOfficialMarketplaceRecord(
++  record: KnownMarketplaceRecord,
++): KnownMarketplaceRecord {
++  if (record.id !== ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE) return record;
++  if (record.source.source !== "url") return record;
++  let pathname: string;
++  try {
++    pathname = new URL(record.source.url).pathname;
++  } catch {
++    return record;
++  }
++  if (!pathname.endsWith(UPSTREAM_OFFICIAL_CATALOG_PATH)) return record;
++  const current = defaultMarketplaceSourceFromString(resolveOfficialPluginMarketplaceSource());
++  return isDeepStrictEqual(current, record.source) ? record : { ...record, source: current };
++}
++
+ export async function ensureDefaultPluginMarketplaces(
+   storageRoot: string,
+ ): Promise<KnownMarketplaceRecord[]> {
+-  const known = loadKnownMarketplacesSync(storageRoot);
++  const stored = loadKnownMarketplacesSync(storageRoot);
++  const known = stored.map(migrateUpstreamOfficialMarketplaceRecord);
++  const migrated = known.some((record, index) => record !== stored[index]);
+   const existingIds = new Set(known.map((record) => record.id));
+   const now = new Date().toISOString();
+   const missing = DEFAULT_PLUGIN_MARKETPLACES.filter(
+@@ -367,7 +404,7 @@ export async function ensureDefaultPluginMarketplaces(
+       pluginCount: marketplace.pluginCount,
+     }),
+   );
+-  if (missing.length === 0) return known;
++  if (missing.length === 0 && !migrated) return known;
+   const next = [...known, ...missing];
+   // 热查询不持锁，首次登记也必须发布完整一代，不能让读者看见半份 JSON。
+   await writeKnownMarketplaces(storageRoot, next);
+@@ -399,11 +436,14 @@ export async function ensureMarketplaceManifestAvailable(input: {
+     (item) => item.id === input.marketplace,
+   );
+   if (!record) return null;
++  const source = resolveRefreshSource(record);
++  // 未配置远端目录的官方市场只有随包插件，没有可拉取的来源。
++  if (!source) return record;
+   // 受信任的内部懒加载：用 known record 的规范 source 拉取，并以 record.id 作为 trustedId，
+   // 使官方 id 只能由本来就是该官方 id 的记录刷新得到。
+   return await addMarketplace({
+     signal: input.signal,
+-    source: record.source,
++    source,
+     storageRoot: input.storageRoot,
+     trustedId: record.id,
+   });
+@@ -552,9 +592,12 @@ export async function addMarketplace(input: {
+   }
+ }
+ 
+-export function parsePluginIconSources(value: unknown): Map<string, string> {
++export function parsePluginIconSources(
++  value: unknown,
++  assetsBaseUrl: string | undefined = resolvePluginIconAssetsBaseUrl(),
++): Map<string, string> {
+   const result = new Map<string, string>();
+-  if (!Array.isArray(value)) return result;
++  if (!Array.isArray(value) || !assetsBaseUrl) return result;
+   for (const item of value) {
+     if (!isRecord(item)) continue;
+     const name = typeof item.name === "string" ? item.name.trim() : "";
+@@ -564,7 +607,7 @@ export function parsePluginIconSources(value: unknown): Map<string, string> {
+     if (!PLUGIN_NAME_PATTERN.test(name) || !isSafePluginIconPath(icon)) continue;
+     if (mimeType !== undefined && mimeType !== "image/png") continue;
+     if (sha256 !== undefined && !SOURCE_SHA256_PATTERN.test(sha256)) continue;
+-    result.set(name, new URL(icon, PLUGIN_ICON_ASSETS_BASE_URL).href);
++    result.set(name, new URL(icon, assetsBaseUrl).href);
+   }
+   return result;
+ }
+@@ -623,26 +666,29 @@ async function loadClaudePluginIconSources(
+   storageRoot: string,
+   operationSignal?: AbortSignal,
+ ): Promise<Map<string, string>> {
++  const assetsBaseUrl = resolvePluginIconAssetsBaseUrl();
++  if (!assetsBaseUrl) return new Map();
+   const cachePath = join(storageRoot, PLUGIN_ICON_SOURCES_FILE);
+-  const cached = (): Map<string, string> => parsePluginIconSources(readJsonFileSync(cachePath));
++  const cached = (): Map<string, string> =>
++    parsePluginIconSources(readJsonFileSync(cachePath), assetsBaseUrl);
+   const controller = new AbortController();
+   const abort = (): void => controller.abort();
+   operationSignal?.addEventListener("abort", abort, { once: true });
+   const timeout = setTimeout(abort, 10_000);
+   try {
+     const response = await requestMarketplaceJson(
+-      PLUGIN_ICON_SOURCES_URL,
++      new URL(PLUGIN_ICON_SOURCES_FILE, assetsBaseUrl).href,
+       undefined,
+       controller.signal,
+       10_000,
+     );
+     const value = response;
+-    const parsed = parsePluginIconSources(value);
++    const parsed = parsePluginIconSources(value, assetsBaseUrl);
+     if (parsed.size === 0) return cached();
+     // 缓存只保留产品需要的字段，不落盘素材源机器路径等 provenance 信息。
+     const sanitized: PluginIconSourceRecord[] = [...parsed.entries()].map(([name, iconUrl]) => ({
+       name,
+-      icon: new URL(iconUrl).pathname.slice(new URL(PLUGIN_ICON_ASSETS_BASE_URL).pathname.length),
++      icon: new URL(iconUrl).pathname.slice(new URL(assetsBaseUrl).pathname.length),
+       mimeType: "image/png",
+     }));
+     try {
+@@ -708,6 +754,15 @@ function isMarketplaceJsonRedirectStatus(status: number): boolean {
+   return status === 301 || status === 302 || status === 303 || status === 307 || status === 308;
+ }
+ 
++/**
++ * 刷新所用的来源。bundled 记录在产品配置后来提供了目录地址时改用该地址；仍未配置则返回 undefined。
++ */
++function resolveRefreshSource(record: KnownMarketplaceRecord): MarketplaceSource | undefined {
++  if (record.source.source !== "bundled") return record.source;
++  const current = defaultMarketplaceSourceFromString(resolveOfficialPluginMarketplaceSource());
++  return current.source === "bundled" ? undefined : current;
++}
++
+ export async function updateMarketplace(input: {
+   marketplace?: string;
+   signal?: AbortSignal;
+@@ -725,13 +780,19 @@ export async function updateMarketplace(input: {
+   for (const record of selected) {
+     throwIfPluginOperationAborted(input.signal);
+ 
++    const source = resolveRefreshSource(record);
++    // 未配置远端目录的官方市场只有随包插件：刷新为空操作，不记失败。
++    if (!source) {
++      updated.push(record);
++      continue;
++    }
+     // 受信任的刷新会重新拉取已知 marketplace 自带的 source；record.id 作为 trustedId，
+     // 使官方 id 只能由原本就是该 id 的记录刷新得到。
+     try {
+       updated.push(
+         await addMarketplace({
+           signal: input.signal,
+-          source: record.source,
++          source,
+           storageRoot: input.storageRoot,
+           trustedId: record.id,
+         }),
+@@ -1851,6 +1912,9 @@ async function loadMarketplaceFromSource(
+       throw new UnsupportedMarketplaceSourceError("hostPattern");
+     case "pathPattern":
+       throw new UnsupportedMarketplaceSourceError("pathPattern");
++    case "bundled":
++      // 随包目录由 seed 写入，没有可拉取的远端；调用方在刷新前已跳过此类来源。
++      throw new UnsupportedMarketplaceSourceError("bundled");
+   }
+ }
+ 
+@@ -2126,6 +2190,7 @@ async function writeKnownMarketplaces(
+ 
+ function defaultMarketplaceSourceFromString(source: string): MarketplaceSource {
+   const trimmed = source.trim();
++  if (trimmed === "") return { source: "bundled" };
+   if (/^[^/]+\/[^/]+(?:[#@].+)?$/u.test(trimmed) && !trimmed.includes(":")) {
+     const { ref, url } = splitGitHubShorthand(trimmed);
+     return ref ? { source: "github", repo: url, ref } : { source: "github", repo: url };
+diff --git a/apps/anet-one-cli/packages/adapters/tests/official-marketplace-source-default.test.ts b/apps/anet-one-cli/packages/adapters/tests/official-marketplace-source-default.test.ts
+new file mode 100644
+index 00000000..caa8c58c
+--- /dev/null
++++ b/apps/anet-one-cli/packages/adapters/tests/official-marketplace-source-default.test.ts
+@@ -0,0 +1,104 @@
++import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import {
++  DEFAULT_PLUGIN_MARKETPLACES,
++  resolveOfficialPluginMarketplaceSource,
++} from "@anet-one/shared";
++import {
++  ensureDefaultPluginMarketplaces,
++  loadKnownMarketplacesSync,
++  updateMarketplace,
++} from "../src/plugins/index.js";
++
++const OFFICIAL_ID = "anet-one-plugins-official";
++
++/*
++ * 官方插件市场的远端目录只来自产品配置 ANET_ONE_PLUGIN_MARKETPLACE_URL。未配置时官方市场只含随包插件：
++ * 刷新一次远端目录就会把用户地址和版本告诉该远端，并允许它改写插件清单。回落到任何默认地址都必须让本文件失败。
++ */
++describe("official marketplace source", () => {
++  afterEach(() => {
++    vi.unstubAllEnvs();
++    vi.unstubAllGlobals();
++  });
++
++  it("is empty by default and points at no remote", () => {
++    expect(process.env.ANET_ONE_PLUGIN_MARKETPLACE_URL).toBeUndefined();
++    const official = DEFAULT_PLUGIN_MARKETPLACES.find((marketplace) => marketplace.id === OFFICIAL_ID);
++    expect(official?.source).toBe("");
++    expect(resolveOfficialPluginMarketplaceSource({})).toBe("");
++  });
++
++  it("accepts only an http(s) catalogue address from the product configuration", () => {
++    expect(
++      resolveOfficialPluginMarketplaceSource({
++        ANET_ONE_PLUGIN_MARKETPLACE_URL: " https://plugins.example.com/catalog.json ",
++      }),
++    ).toBe("https://plugins.example.com/catalog.json");
++    expect(
++      resolveOfficialPluginMarketplaceSource({ ANET_ONE_PLUGIN_MARKETPLACE_URL: "file:///tmp/c.json" }),
++    ).toBe("");
++  });
++
++  it("keeps the Claude marketplace as a catalogue name", () => {
++    const claude = DEFAULT_PLUGIN_MARKETPLACES.find(
++      (marketplace) => marketplace.id === "claude-plugins-official",
++    );
++    expect(claude?.source).toBe("anthropics/claude-plugins-official");
++  });
++
++  it("registers the official marketplace as bundled and refreshes it without a request", async () => {
++    const storageRoot = await mkdtemp(join(tmpdir(), "anet-one-official-source-"));
++    try {
++      const fetchMock = vi.fn().mockRejectedValue(new Error("no request expected"));
++      vi.stubGlobal("fetch", fetchMock);
++      const known = await ensureDefaultPluginMarketplaces(storageRoot);
++      expect(known.find((record) => record.id === OFFICIAL_ID)?.source).toEqual({
++        source: "bundled",
++      });
++
++      const updated = await updateMarketplace({ marketplace: OFFICIAL_ID, storageRoot });
++      expect(updated.map((record) => record.id)).toEqual([OFFICIAL_ID]);
++      expect(fetchMock).not.toHaveBeenCalled();
++      const record = loadKnownMarketplacesSync(storageRoot).find((item) => item.id === OFFICIAL_ID);
++      expect(record?.lastRefreshFailure).toBeUndefined();
++    } finally {
++      await rm(storageRoot, { force: true, recursive: true });
++    }
++  });
++
++  it("moves a record registered with the upstream catalogue to the configured source", async () => {
++    const storageRoot = await mkdtemp(join(tmpdir(), "anet-one-official-source-"));
++    try {
++      await writeFile(
++        join(storageRoot, "known_marketplaces.json"),
++        JSON.stringify({
++          version: 1,
++          marketplaces: [
++            {
++              id: OFFICIAL_ID,
++              source: {
++                source: "url",
++                url: "https://upstream.example.com/anet-one/official-plugin/marketplace.json",
++              },
++              name: OFFICIAL_ID,
++              addedAt: "2026-01-01T00:00:00.000Z",
++              pluginCount: 3,
++            },
++          ],
++        }),
++      );
++      await ensureDefaultPluginMarketplaces(storageRoot);
++      const stored = JSON.parse(
++        await readFile(join(storageRoot, "known_marketplaces.json"), "utf8"),
++      ) as { marketplaces: Array<{ id: string; source: unknown; pluginCount: number }> };
++      const official = stored.marketplaces.find((item) => item.id === OFFICIAL_ID);
++      expect(official?.source).toEqual({ source: "bundled" });
++      expect(official?.pluginCount).toBe(3);
++    } finally {
++      await rm(storageRoot, { force: true, recursive: true });
++    }
++  });
++});
+diff --git a/apps/anet-one-cli/packages/adapters/tests/plugins.test.ts b/apps/anet-one-cli/packages/adapters/tests/plugins.test.ts
+index 888ea125..3bf2c92f 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/plugins.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/plugins.test.ts
+@@ -7,7 +7,7 @@ import { createServer, type Server } from "node:http";
+ import { tmpdir } from "node:os";
+ import { join } from "node:path";
+ import { promisify } from "node:util";
+-import { afterEach, describe, expect, it, vi } from "vitest";
++import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+ import {
+   addMarketplace,
+   applyClaudePluginIcons,
+@@ -852,6 +852,11 @@ describe("NodePluginAdapter", () => {
+     }
+   });
+ 
++  beforeEach(() => {
++    // 插件图标素材地址来自产品配置；这些用例使用示例地址。
++    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "https://assets.example.com/plugins/");
++  });
++
+   afterEach(() => {
+     vi.unstubAllEnvs();
+     vi.unstubAllGlobals();
+@@ -864,10 +869,13 @@ describe("NodePluginAdapter", () => {
+       { name: "svg", icon: "svg/icon.svg", mimeType: "image/svg+xml" },
+     ]);
+     expect(icons.get("figma")).toBe(
+-      "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
++      "https://assets.example.com/plugins/figma/icon.png",
+     );
+     expect(icons.has("unsafe")).toBe(false);
+     expect(icons.has("svg")).toBe(false);
++    // 未配置素材地址时不生成任何图标地址。
++    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "");
++    expect(parsePluginIconSources([{ name: "figma", icon: "figma/icon.png" }]).size).toBe(0);
+ 
+     const enriched = applyClaudePluginIcons(
+       {
+@@ -885,7 +893,7 @@ describe("NodePluginAdapter", () => {
+     expect(enriched.plugins).toEqual([
+       {
+         name: "figma",
+-        icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
++        icon: "https://assets.example.com/plugins/figma/icon.png",
+         source: "./figma",
+       },
+       { name: "existing", icon: "https://example.com/existing.png", source: "./existing" },
+@@ -1055,7 +1063,7 @@ describe("NodePluginAdapter", () => {
+         plugins: [
+           {
+             name: "figma",
+-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
++            icon: "https://assets.example.com/plugins/figma/icon.png",
+           },
+         ],
+       });
+@@ -1125,7 +1133,7 @@ describe("NodePluginAdapter", () => {
+         plugins: [
+           {
+             name: "figma",
+-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
++            icon: "https://assets.example.com/plugins/figma/icon.png",
+           },
+         ],
+       });
+@@ -1172,7 +1180,7 @@ describe("NodePluginAdapter", () => {
+         plugins: [
+           {
+             name: "figma",
+-            icon: "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
++            icon: "https://assets.example.com/plugins/figma/icon.png",
+           },
+         ],
+       });
+diff --git a/apps/anet-one-cli/packages/android-emulator-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/android-emulator-plugin/.anet-one-plugin/plugin.json
+index 86750d6b..0c9473c1 100644
+--- a/apps/anet-one-cli/packages/android-emulator-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/android-emulator-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "android-emulator",
+   "version": "0.1.3",
+   "description": "Provides Android development workflows and emulator automation for ANet One.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills",
+   "commands": "commands",
+diff --git a/apps/anet-one-cli/packages/anet-one-cua-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/anet-one-cua-plugin/.anet-one-plugin/plugin.json
+index 53f0ec25..c344ad86 100644
+--- a/apps/anet-one-cli/packages/anet-one-cua-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/anet-one-cua-plugin/.anet-one-plugin/plugin.json
+@@ -3,7 +3,8 @@
+   "version": "0.6.6",
+   "description": "Computer Use: automate desktop apps with mouse, keyboard, and UI element control.",
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills"
+diff --git a/apps/anet-one-cli/packages/anet-one-guide-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/anet-one-guide-plugin/.anet-one-plugin/plugin.json
+index 3f6f3e0c..a522651d 100644
+--- a/apps/anet-one-cli/packages/anet-one-guide-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/anet-one-guide-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "anet-one-guide",
+   "version": "0.3.0",
+   "description": "ANet One usage and self-diagnosis guide: teaches agents and users how to configure MCP servers, commands, skills, hooks, and plugins, and how to locate and fix configuration problems for each.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills"
+ }
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/app/official-plugin-definitions.ts b/apps/anet-one-cli/packages/bootstrap/src/app/official-plugin-definitions.ts
+index f7dc649e..c87ab332 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/app/official-plugin-definitions.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/app/official-plugin-definitions.ts
+@@ -1,4 +1,9 @@
+ import { ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE } from "@anet-one/contracts";
++import {
++  ANET_ONE_PRODUCT,
++  buildPluginAssetUrl,
++  resolveANetOneProductServices,
++} from "@anet-one/shared";
+ 
+ // 内置插件的商店信息 seed（原样写入官方 marketplace.json 的条目 raw，键名与 CDN 目录
+ // schema 一致：displayName_i18n / examplePrompts_i18n 等），解析复用 adapter 的
+@@ -65,8 +70,17 @@ export interface OfficialPluginDefinition {
+   version: string;
+ }
+ 
+-const ZAI_AUTHOR = { name: "Z.ai", url: "https://z.ai" } as const;
+-const OFFICIAL_PLUGIN_ASSETS_BASE_URL = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets";
++/** 随 ANet One 分发并由其维护的官方插件；上游来源见 NOTICE.md。 */
++const ANET_ONE_AUTHOR = {
++  name: ANET_ONE_PRODUCT.maintainerName,
++  url: ANET_ONE_PRODUCT.homepageUrl,
++} as const;
++
++/** 官方插件图标取自产品配置的素材地址（pluginAssetsBaseUrl）；未配置时不设图标，界面显示默认图标。 */
++function officialPluginIcon(name: string): { icon?: string } {
++  const icon = buildPluginAssetUrl(`${name}/icon.png`, resolveANetOneProductServices(process.env));
++  return icon ? { icon } : {};
++}
+ 
+ export const OFFICIAL_NODE_REPL_HOST_REQUIRED_SEED_PATHS = ["dist/mcp/server.js"] as const;
+ const NODE_REPL_HOST_BUILD_IDENTITY_PATH = "dist/build-identity.json";
+@@ -147,7 +161,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     // 交互视图默认关闭，避免默认注入固定上下文；旧开关由配置迁移关闭一次。
+     defaultEnabled: false,
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "productivity",
+       displayName: "Visualize",
+       displayName_i18n: { "zh-CN": "交互视图" },
+@@ -210,11 +224,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+   },
+   {
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "developer-tools",
+       displayName: "Android Emulator",
+       displayName_i18n: { "zh-CN": "Android 模拟器" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/android-emulator/icon.png`,
++      ...officialPluginIcon("android-emulator"),
+       description_i18n: {
+         "zh-CN": "提供 Android 开发工作流与模拟器自动化能力。",
+       },
+@@ -234,11 +248,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     defaultEnabled: true,
+     hostMcpServerNames: ["node_repl"],
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "productivity",
+       displayName: "Browser Use",
+       displayName_i18n: { "zh-CN": "浏览器操作" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/browser-use/icon.png`,
++      ...officialPluginIcon("browser-use"),
+       description_i18n: {
+         "zh-CN": "操作 ANet One 内置浏览器，检查网页并验证交互。",
+       },
+@@ -270,12 +284,12 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+       componentTypes: ["ui"],
+       defaultEnabled: true,
+       listing: {
+-        author: ZAI_AUTHOR,
++        author: ANET_ONE_AUTHOR,
+         category: "productivity",
+         displayName,
+         displayName_i18n: { "zh-CN": chineseName },
+         // 复用已发布的文档图标，拆分插件无需依赖新 CDN 资源。
+-        icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/document-skills/icon.png`,
++        ...officialPluginIcon("document-skills"),
+         description_i18n: { "zh-CN": `创建、编辑与审阅${chineseName}（${skill.toUpperCase()}）。` },
+       },
+       name,
+@@ -298,11 +312,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+   ),
+   {
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "developer-tools",
+       displayName: "iOS Simulator",
+       displayName_i18n: { "zh-CN": "iOS 模拟器" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/ios-simulator/icon.png`,
++      ...officialPluginIcon("ios-simulator"),
+       description_i18n: {
+         "zh-CN": "提供 iOS 开发工作流与模拟器自动化能力。",
+       },
+@@ -318,11 +332,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+   },
+   {
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "utilities",
+       displayName: "Restore Legacy Sessions",
+       displayName_i18n: { "zh-CN": "恢复旧版会话" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/restore-legacy-sessions/icon.png`,
++      ...officialPluginIcon("restore-legacy-sessions"),
+       description_i18n: {
+         "zh-CN": "将旧版会话恢复为 ANet One 任务与会话记录。",
+       },
+@@ -341,7 +355,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     name: "plugin-creator",
+     version: "0.1.1",
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "utilities",
+       displayName: "Plugin Creator",
+       // 创建器使用客户端自带图标，不再借用 skill-creator 的远端图片。
+@@ -370,11 +384,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+   {
+     defaultEnabled: true,
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "utilities",
+       displayName: "Skill Creator",
+       displayName_i18n: { "zh-CN": "技能创建器" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/skill-creator/icon.png`,
++      ...officialPluginIcon("skill-creator"),
+       description_i18n: { "zh-CN": "创建、编辑和验证可复用的 ANet One 技能。" },
+     },
+     name: "skill-creator",
+@@ -391,11 +405,11 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     // 让用户/agent 开箱即用地拿到 ANet One 配置指南、自诊断技能与 dynamic workflow 编写指南。
+     defaultEnabled: true,
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "utilities",
+       displayName: "ANet One Guide",
+       displayName_i18n: { "zh-CN": "ANet One 使用指南" },
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/anet-one-guide/icon.png`,
++      ...officialPluginIcon("anet-one-guide"),
+       description_i18n: {
+         "zh-CN": "提供 ANet One 配置指南与插件、技能、MCP、命令和钩子诊断。",
+       },
+@@ -421,7 +435,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     // 设计工作流（HTML 设计稿、交互原型、HTML 演示稿）。纯内容型，默认关闭；用户可启用、可停用、不可卸载。
+     // 版本与 package.json / 两份 plugin.json / sea-official-plugin-assets.mjs 同步 bump。
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "productivity",
+       displayName: "Design",
+       // 英文名与描述回退到 manifest（displayName / description）；这里只放 zh-CN 覆盖。
+@@ -459,7 +473,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+     // 以兼容原生 Helper identity；EN 描述基线走 manifest
+     // description，这里只放 zh-CN 覆盖；resolveLocalizedText 在 en-US 时回退到 manifest。
+     listing: {
+-      author: ZAI_AUTHOR,
++      author: ANET_ONE_AUTHOR,
+       category: "productivity",
+       displayName: "Computer Use",
+       displayName_i18n: { "zh-CN": "电脑控制" },
+@@ -467,7 +481,7 @@ export const OFFICIAL_PLUGIN_DEFINITIONS: readonly OfficialPluginDefinition[] =
+         "zh-CN": "自动化桌面应用：智能体驱动鼠标、键盘与界面元素，代你完成实际任务。",
+       },
+       // 插件更名为 computer-use 后，CDN 图标仍发布在 anet-one-cua 目录；沿用资源路径避免 404。
+-      icon: `${OFFICIAL_PLUGIN_ASSETS_BASE_URL}/anet-one-cua/icon.png`,
++      ...officialPluginIcon("anet-one-cua"),
+     },
+     rootCandidates: [
+       "packages/anet-one-cua-plugin",
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/plugin-reference-protocol.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/plugin-reference-protocol.test.ts
+index 1055fdf0..c5a82389 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/plugin-reference-protocol.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/plugin-reference-protocol.test.ts
+@@ -156,9 +156,8 @@ describe("plugins/referenceCatalog protocol", () => {
+       const anetOneGuide = result.plugins.find(
+         (entry) => entry.pluginId === "anet-one-guide@anet-one-plugins-official",
+       );
+-      expect(anetOneGuide?.icon).toBe(
+-        "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/anet-one-guide/icon.png",
+-      );
++      // 未配置插件素材地址时官方插件没有远端图标。
++      expect(anetOneGuide?.icon).toBeUndefined();
+       // 内置 seed listing 的本地化显示名沿 display-only 通道进入 catalog，
+       // 供 Picker 中文搜索/展示（插件 @ 引用中文搜索）。
+       expect(anetOneGuide?.category).toBeUndefined();
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+index 20172f9f..a323a03d 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/plugins.test.ts
+@@ -180,6 +180,8 @@ describe("ANet One plugins", () => {
+   });
+ 
+   it("starts cached Claude icon migration without blocking overview callers", async () => {
++    // 插件图标素材地址来自产品配置；本用例使用示例地址。
++    vi.stubEnv("ANET_ONE_PLUGIN_ASSETS_BASE_URL", "https://assets.example.com/plugins/");
+     const root = await mkdtemp(join(tmpdir(), "anet-one-bootstrap-icon-migration-"));
+     const pluginStorageRoot = join(root, "plugins");
+     const marketplaceRoot = join(pluginStorageRoot, "marketplaces", "claude-plugins-official");
+@@ -222,12 +224,11 @@ describe("ANet One plugins", () => {
+         const saved = JSON.parse(
+           await readFile(join(marketplaceRoot, "marketplace.json"), "utf8"),
+         ) as { plugins: Array<{ icon?: string }> };
+-        expect(saved.plugins[0]?.icon).toBe(
+-          "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/figma/icon.png",
+-        );
++        expect(saved.plugins[0]?.icon).toBe("https://assets.example.com/plugins/figma/icon.png");
+       });
+     } finally {
+       vi.unstubAllGlobals();
++      vi.unstubAllEnvs();
+       await rm(root, { force: true, recursive: true });
+     }
+   });
+@@ -765,11 +766,9 @@ describe("ANet One plugins", () => {
+             id: "anet-one-plugins-official",
+             isOfficial: true,
+             name: "anet-one-plugins-official",
+-            pluginCount: 16,
+-            source: {
+-              source: "url",
+-              url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
+-            },
++            pluginCount: 14,
++            // 未配置远端目录时官方市场只含随包插件。
++            source: { source: "bundled" },
+           }),
+           expect.objectContaining({
+             id: "claude-plugins-official",
+@@ -2711,11 +2710,8 @@ describe("ANet One plugins", () => {
+       expect(
+         overview.marketplaces.find((marketplace) => marketplace.id === "anet-one-plugins-official"),
+       ).toMatchObject({
+-        pluginCount: 16,
+-        source: {
+-          source: "url",
+-          url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
+-        },
++        pluginCount: 14,
++        source: { source: "bundled" },
+       });
+       expect(overview.diagnostics).toEqual(
+         expect.arrayContaining([
+diff --git a/apps/anet-one-cli/packages/browser-use-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/browser-use-plugin/.anet-one-plugin/plugin.json
+index 1c3fbb49..d0f1f130 100644
+--- a/apps/anet-one-cli/packages/browser-use-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/browser-use-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "browser-use",
+   "version": "0.5.3",
+   "description": "Built-in browser automation runtime and guidance for Desktop IAB and explicitly enabled CLI-managed headless CDP: open, navigate, inspect, click, type, screenshot, record workspace WebM videos, and verify web pages and local dev targets.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills"
+ }
+diff --git a/apps/anet-one-cli/packages/design-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/design-plugin/.anet-one-plugin/plugin.json
+index 35a6d36e..b0ecbc1c 100644
+--- a/apps/anet-one-cli/packages/design-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/design-plugin/.anet-one-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "设计工作流：UI、网页、App 原型与 HTML 演示稿，交付为工作区文件。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "./skills"
+diff --git a/apps/anet-one-cli/packages/design-plugin/.claude-plugin/plugin.json b/apps/anet-one-cli/packages/design-plugin/.claude-plugin/plugin.json
+index 35a6d36e..b0ecbc1c 100644
+--- a/apps/anet-one-cli/packages/design-plugin/.claude-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/design-plugin/.claude-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "设计工作流：UI、网页、App 原型与 HTML 演示稿，交付为工作区文件。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "./skills"
+diff --git a/apps/anet-one-cli/packages/documents-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/documents-plugin/.anet-one-plugin/plugin.json
+index 5ccfbf6f..1d4e58e5 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/documents-plugin/.anet-one-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "面向 DOCX 的 Word 文档制作技能：创建、编辑、排版、审阅与批注；并可在侧栏查看 Word 文件，把内容引用到对话，Agent 可以阅读、搜索、定位高亮并截取画面。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills",
+diff --git a/apps/anet-one-cli/packages/ios-simulator-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/ios-simulator-plugin/.anet-one-plugin/plugin.json
+index d04397b1..2237ccaf 100644
+--- a/apps/anet-one-cli/packages/ios-simulator-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/ios-simulator-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "ios-simulator",
+   "version": "0.1.0",
+   "description": "Provides iOS development workflows and simulator automation for ANet One.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills",
+   "commands": "commands",
+diff --git a/apps/anet-one-cli/packages/node-repl-host/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/node-repl-host/.anet-one-plugin/plugin.json
+index abd0c889..3a899e4f 100644
+--- a/apps/anet-one-cli/packages/node-repl-host/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/node-repl-host/.anet-one-plugin/plugin.json
+@@ -3,7 +3,8 @@
+   "version": "0.7.2",
+   "description": "Shared node_repl runtime host for ANet One official capabilities. Not user-facing: it carries no skill and appears in no marketplace listing; Browser Use and Computer Use enable it and contribute their own skills, docs and runtime assets.",
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "MIT"
+ }
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/pdf-plugin/.anet-one-plugin/plugin.json
+index 9384e995..645ee9f0 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/pdf-plugin/.anet-one-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "PDF 制作技能：报告、简历、海报、封面的排版与渲染输出；并可在侧栏查看 PDF，把内容引用到对话，Agent 可以阅读、搜索、定位高亮并截取页面。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills",
+diff --git a/apps/anet-one-cli/packages/plugin-creator-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/plugin-creator-plugin/.anet-one-plugin/plugin.json
+index fab364dd..8775e13c 100644
+--- a/apps/anet-one-cli/packages/plugin-creator-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/plugin-creator-plugin/.anet-one-plugin/plugin.json
+@@ -3,7 +3,8 @@
+   "version": "0.1.1",
+   "description": "Develop and validate ANet One plugins through a local dev marketplace, installation, trials and updates.",
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "MIT",
+   "skills": "skills"
+diff --git a/apps/anet-one-cli/packages/presentations-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/presentations-plugin/.anet-one-plugin/plugin.json
+index 7d161b8b..d522716c 100644
+--- a/apps/anet-one-cli/packages/presentations-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/presentations-plugin/.anet-one-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "面向 PPTX 的演示文稿制作技能：创建、编辑与排版；并可在侧栏查看演示文稿，把幻灯片引用到对话，Agent 可以阅读、搜索、定位高亮并截取画面。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills",
+diff --git a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/.anet-one-plugin/plugin.json
+index a4aaacc8..c4d79ba5 100644
+--- a/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/restore-legacy-sessions-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "restore-legacy-sessions",
+   "version": "0.1.0",
+   "description": "Select and restore legacy ACP-era ANet One sessions into the new ANet One task and session store.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills",
+   "commands": "commands"
+diff --git a/apps/anet-one-cli/packages/skill-creator-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/skill-creator-plugin/.anet-one-plugin/plugin.json
+index 9e4d9806..9a3e99e2 100644
+--- a/apps/anet-one-cli/packages/skill-creator-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/skill-creator-plugin/.anet-one-plugin/plugin.json
+@@ -2,7 +2,10 @@
+   "name": "skill-creator",
+   "version": "0.1.0",
+   "description": "Create, edit, and iterate local ANet One skills.",
+-  "author": { "name": "Z.ai" },
++  "author": {
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
++  },
+   "license": "MIT",
+   "skills": "skills"
+ }
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/spreadsheets-plugin/.anet-one-plugin/plugin.json
+index 6b125c62..6efd2eff 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/.anet-one-plugin/plugin.json
+@@ -7,7 +7,8 @@
+     "zh-CN": "面向 XLSX 的电子表格技能：创建、编辑、分析、图表与格式转换；并可在侧栏查看工作簿，把单元格引用到对话，Agent 可以阅读、搜索、定位高亮并截取画面。"
+   },
+   "author": {
+-    "name": "Z.ai"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills",
+diff --git a/apps/anet-one-cli/packages/visualize-plugin/.anet-one-plugin/plugin.json b/apps/anet-one-cli/packages/visualize-plugin/.anet-one-plugin/plugin.json
+index eeb7850d..98723305 100644
+--- a/apps/anet-one-cli/packages/visualize-plugin/.anet-one-plugin/plugin.json
++++ b/apps/anet-one-cli/packages/visualize-plugin/.anet-one-plugin/plugin.json
+@@ -3,7 +3,8 @@
+   "version": "0.1.2",
+   "description": "Create interactive explanations, charts and design previews in ANet One conversations.",
+   "author": {
+-    "name": "ANet One"
++    "name": "Agent Network",
++    "url": "https://github.com/ANetResearch/ANet-One"
+   },
+   "license": "Apache-2.0",
+   "skills": "skills"
+diff --git a/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-reference.test.ts b/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-reference.test.ts
+index 1ddf6b3f..e5690a7a 100644
+--- a/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-reference.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-reference.test.ts
+@@ -38,8 +38,8 @@ import {
+ 
+ const PLUGIN_STABLE_ID = "skill-creator@anet-one-plugins-official";
+ const STORE_TRY_PLUGIN_STABLE_ID = "anet-one-guide@anet-one-plugins-official";
+-const STORE_TRY_PLUGIN_ICON =
+-  "https://cdn-zcode.z.ai/anet-one/official-plugin/assets/anet-one-guide/icon.png";
++// 未配置插件素材地址（ANET_ONE_PLUGIN_ASSETS_BASE_URL）时官方插件没有远端图标，候选与标签显示默认图标。
++const STORE_TRY_PLUGIN_ICON = null;
+ const PROMPT_MARKER = "E2E_PLUGIN_REFERENCE";
+ const REPLY_MARKER = "PLUGIN_REFERENCE_REPLY_OK";
+ const NOTE_RELATIVE_PATH = "plugin-reference-e2e/note.md";
+diff --git a/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-store-try-states.test.ts b/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-store-try-states.test.ts
+index e7e9dee2..47c11c93 100644
+--- a/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-store-try-states.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/plugins/conversation-session-plugin-store-try-states.test.ts
+@@ -212,10 +212,8 @@ async function seedLifecycleMarketplaceCache(marketplaceRoot: string): Promise<v
+             lastUpdated: "2099-01-01T00:00:00.000Z",
+             name: "anet-one-plugins-official",
+             pluginCount: 1,
+-            source: {
+-              source: "url",
+-              url: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
+-            },
++            // 未配置远端目录时官方市场只含随包插件。
++            source: { source: "bundled" },
+           },
+           {
+             addedAt: "2026-07-31T00:00:00.000Z",
+diff --git a/packages/desktop/test/e2e/helpers/plugin-cdn-zip-marketplace.ts b/packages/desktop/test/e2e/helpers/plugin-cdn-zip-marketplace.ts
+index eeeedc9c..ed5eda47 100644
+--- a/packages/desktop/test/e2e/helpers/plugin-cdn-zip-marketplace.ts
++++ b/packages/desktop/test/e2e/helpers/plugin-cdn-zip-marketplace.ts
+@@ -136,12 +136,10 @@ export function seedPluginCdnZipMarketplaceFixture(input: {
+     marketplaces: [
+       {
+         id: PLUGIN_CDN_ZIP_MARKETPLACE_ID,
+-        source: {
+-          source: "url",
+-          url: input.localCatalog
+-            ? `${input.server.baseUrl}/marketplace.json`
+-            : "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
+-        },
++        // 本地目录用例指向夹具服务；离线用例按未配置远端目录处理，官方市场只含随包插件。
++        source: input.localCatalog
++          ? { source: "url", url: `${input.server.baseUrl}/marketplace.json` }
++          : { source: "bundled" },
+         name: PLUGIN_CDN_ZIP_MARKETPLACE_NAME,
+         description: manifest.description,
+         addedAt: "2026-01-01T00:00:00.000Z",
+diff --git a/packages/shared/src/plugin-marketplaces.ts b/packages/shared/src/plugin-marketplaces.ts
+index bbdfa84e..c81a2ad3 100644
+--- a/packages/shared/src/plugin-marketplaces.ts
++++ b/packages/shared/src/plugin-marketplaces.ts
+@@ -1,3 +1,5 @@
++import { resolveANetOneProductServices } from "./anetOneProduct.js";
++
+ export interface DefaultPluginMarketplace {
+   id: string;
+   source: string;
+@@ -34,14 +36,25 @@ export const DEFAULT_ENABLED_OFFICIAL_PLUGIN_IDS: ReadonlySet<string> = new Set(
+   // bootstrap 的「Settings 默认启用集合与 CLI 的官方插件声明一致」单测机械对照两者。
+ ]);
+ 
++/**
++ * 官方市场的远端目录地址取自产品配置 pluginMarketplaceUrl（ANET_ONE_PLUGIN_MARKETPLACE_URL）。
++ * 未配置时为空串：官方市场只含随包插件，不向任何远端拉取目录。浏览器端没有 process，同样为空。
++ */
++export function resolveOfficialPluginMarketplaceSource(
++  env: Record<string, string | undefined> = typeof process === "undefined" ? {} : process.env,
++): string {
++  const url = resolveANetOneProductServices(env).pluginMarketplaceUrl.trim();
++  return /^https?:\/\//iu.test(url) ? url : "";
++}
++
+ export const DEFAULT_PLUGIN_MARKETPLACES: DefaultPluginMarketplace[] = [
+   {
+-    // ANet One 官方唯一市场：本地 seed 分片与 CDN 分片在 Agent storage 内合并。
+-    // CDN manifest 的 name 必须与该 canonical id 一致。
++    // ANet One 官方唯一市场：随包 seed 分片与远端目录分片（仅在配置了目录地址时）在 Agent storage 内合并。
++    // 远端 manifest 的 name 必须与该 canonical id 一致。
+     id: ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+-    source: "https://cdn-zcode.z.ai/anet-one/official-plugin/marketplace.json",
++    source: resolveOfficialPluginMarketplaceSource(),
+     name: ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+-    description: "Official ANet One plugins marketplace: built-in and community plugins for ANet One.",
++    description: "Official ANet One plugins marketplace: plugins bundled with ANet One.",
+     pluginCount: 0,
+   },
+   {
+diff --git a/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx b/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
+index 7271f355..be474952 100644
+--- a/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
++++ b/packages/ui/src/v4/ConversationDraftSuggestedPrompts.tsx
+@@ -258,16 +258,16 @@ export function ConversationDraftSuggestedPrompts({
+                     className="flex w-full items-center gap-3 rounded-xl p-3 text-left text-ui-base text-foreground hover:bg-hover focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-input-border-focused disabled:opacity-50"
+                   >
+                     <span className="flex size-6 shrink-0 items-center justify-center overflow-hidden rounded-md bg-surface p-px">
+-                      <img
+-                        src={item.iconUrl}
+-                        alt=""
+-                        draggable={false}
+-                        className={cn(
+-                          "shrink-0 rounded-sm object-contain",
+-                          // GitHub 素材自带白色方形底，再缩小一圈以露出与其他图标一致的外层留白。
+-                          item.iconUrl?.includes("/github/icon.png") ? "size-4.5" : "size-full",
+-                        )}
+-                      />
++                      {item.iconUrl ? (
++                        <img
++                          src={item.iconUrl}
++                          alt=""
++                          draggable={false}
++                          className="size-full shrink-0 rounded-sm object-contain"
++                        />
++                      ) : (
++                        <DraftSuggestedPromptIcon name={item.iconName} />
++                      )}
+                     </span>
+                     <span className="min-w-0 flex-1 break-words">
+                       {resolveDraftSuggestedPromptText(item.label, locale)}
+diff --git a/packages/ui/src/v4/featureSuggestedPrompts.ts b/packages/ui/src/v4/featureSuggestedPrompts.ts
+index 2f5c5be8..2921ff14 100644
+--- a/packages/ui/src/v4/featureSuggestedPrompts.ts
++++ b/packages/ui/src/v4/featureSuggestedPrompts.ts
+@@ -1,15 +1,12 @@
+ /* eslint-disable max-lines -- 推荐语料按表格逐条维护，集中放置便于对照审核。 */
+ import finderIcon from "@/onboarding/assets/finder.png";
+ import terminalIcon from "@/onboarding/assets/terminal.png";
+-import feishuIcon from "@/onboarding/assets/feishu.png";
+ import documentsIcon from "@/assets/plugin-icons/documents.png";
+ import pdfIcon from "@/assets/plugin-icons/pdf.png";
+ import presentationsIcon from "@/assets/plugin-icons/presentations.png";
+ import spreadsheetsIcon from "@/assets/plugin-icons/spreadsheets.png";
+ import type { DraftSuggestedPromptItem } from "@/v4/draftSuggestedPromptItems.js";
+ 
+-const ASSETS = "https://cdn-zcode.z.ai/anet-one/official-plugin/assets";
+-
+ type FeatureRecommendedPrompt = DraftSuggestedPromptItem & {
+   mode: "office" | "coding";
+ };
+@@ -32,8 +29,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-recvvsQoVaqVGC",
+     mode: "office",
+-    iconUrl: `${ASSETS}/browser-use/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "globe",
+     label: {
+       cn: "每天推送我关注方向的最新新闻并生成简报",
+       en: "Send me a daily briefing on news I care about",
+@@ -50,8 +46,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-office-browser-business-reading",
+     mode: "office",
+-    iconUrl: `${ASSETS}/browser-use/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "globe",
+     label: {
+       cn: "帮我挑出今天值得读的三篇商业文章",
+       en: "Find three business stories worth reading today",
+@@ -68,8 +63,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-office-browser-work-reading",
+     mode: "office",
+-    iconUrl: `${ASSETS}/browser-use/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "globe",
+     label: {
+       cn: "帮我找几篇能用在工作中的好文章",
+       en: "Find practical articles I can use at work",
+@@ -86,8 +80,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-office-browser-economic-data",
+     mode: "office",
+-    iconUrl: `${ASSETS}/browser-use/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "globe",
+     label: {
+       cn: "帮我看懂最近公布的重要经济数据",
+       en: "Explain the latest economic data in plain language",
+@@ -119,28 +112,10 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+       label: { cn: "演示文档", en: "Presentations" },
+     },
+   },
+-  {
+-    id: "feature-recvvsPdvcA0k8",
+-    mode: "office",
+-    iconUrl: feishuIcon,
+-    label: {
+-      cn: "每天自动回顾昨天的工作并整理今天要做的事",
+-      en: "Review yesterday’s work and plan today automatically",
+-    },
+-    prompt: {
+-      cn: "帮我设置一个每个工作日上午 9 点运行的定时任务：使用 [@飞书 CLI](plugin://lark-cli@anet-one-plugins-official) 读取我昨天的飞书日程、任务和我可访问的工作记录，生成简短的昨日日报，并整理今天最值得先做的三件事。只写有记录依据的内容；如果插件未启用或缺少访问权限，先告诉我需要完成什么配置。",
+-      en: "Set up a scheduled task for 9 a.m. every workday. Use [@Lark CLI](plugin://lark-cli@anet-one-plugins-official) to read my accessible calendar events, tasks, and work records from yesterday. Give me a brief daily report and the three most important things to do today. Only include claims supported by those records; tell me what to connect if access is missing.",
+-    },
+-    plugin: {
+-      stableId: "lark-cli@anet-one-plugins-official",
+-      label: { cn: "飞书 CLI", en: "Lark CLI" },
+-    },
+-  },
+   {
+     id: "feature-recvvsS2usyGu7",
+     mode: "office",
+-    iconUrl: `${ASSETS}/anet-one-cua/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "monitor",
+     label: {
+       cn: "帮我设置一个闲时任务，体验网站的完整用户旅程",
+       en: "Review a website’s complete first-time user journey",
+@@ -185,23 +160,6 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+       label: { cn: "PDF", en: "PDF" },
+     },
+   },
+-  {
+-    id: "feature-recvvsPdvciNsr",
+-    mode: "office",
+-    iconUrl: feishuIcon,
+-    label: {
+-      cn: "每周自动汇总进展并准备下周的重点工作",
+-      en: "Summarize this week and prepare next week’s priorities",
+-    },
+-    prompt: {
+-      cn: "帮我设置一个每周五下午 5 点运行的定时任务：使用 [@飞书 CLI](plugin://lark-cli@anet-one-plugins-official) 读取我本周可访问的飞书日程、任务和工作记录，整理已完成、仍在推进和需要我决定的事项，再列出下周建议优先处理的三件事。没有记录依据的进展不要补写；如果插件或权限未就绪，先提示我配置。",
+-      en: "Set up a scheduled task for 5 p.m. every Friday. Use [@Lark CLI](plugin://lark-cli@anet-one-plugins-official) to review my accessible calendar, tasks, and work records for the week. Summarize what was completed, what is ongoing, and what needs my decision, then suggest three priorities for next week. Do not invent progress that the records do not support.",
+-    },
+-    plugin: {
+-      stableId: "lark-cli@anet-one-plugins-official",
+-      label: { cn: "飞书 CLI", en: "Lark CLI" },
+-    },
+-  },
+   {
+     id: "feature-recvvsPdvcsDgI",
+     mode: "office",
+@@ -254,8 +212,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-recvvsPdvclWR1",
+     mode: "office",
+-    iconUrl: `${ASSETS}/anet-one-cua/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "monitor",
+     label: {
+       cn: "帮我把下载文件夹里的截图按月份批量归档",
+       en: "File my downloaded screenshots by month",
+@@ -269,128 +226,6 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+       label: { cn: "电脑控制", en: "Computer Use" },
+     },
+   },
+-  {
+-    id: "feature-recvvsV4e4aOFp",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/wind/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用 Wind 看一个行业最近发生了什么变化",
+-      en: "See what has changed in an industry with Wind",
+-    },
+-    prompt: {
+-      cn: "我想了解 [目标行业] 最近三个月发生了什么变化。请使用已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official) 数据，梳理最值得关注的行业指标、重要事件和研究观点，说明变化方向、数据截至日期及来源，最后给我一份能继续追查的行业速览。若 Wind 未连接或没有对应数据，先说明缺口，不要用别的来源冒充 Wind。",
+-      en: "I want to understand changes in [target industry] over the past three months. Use connected [@Wind](plugin://wind@anet-one-plugins-official) data to review key indicators, major events, and research views. Explain the direction of change, data dates, and sources in a concise industry brief. If Wind is unavailable, describe the gap rather than substituting another source without saying so.",
+-    },
+-    plugin: {
+-      stableId: "wind@anet-one-plugins-official",
+-      label: { cn: "Wind 万得", en: "Wind" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4bCq1",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/wind/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用 Wind 梳理一家公司的经营与市场表现",
+-      en: "Review a company’s operating and market performance",
+-    },
+-    prompt: {
+-      cn: "帮我研究 [目标公司] 近四个季度的经营变化。请使用已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official) 数据，整理收入、利润、现金流等能查到的关键指标；如果它是上市公司，再补充近一年的市场表现和可比公司。标清数据期间、口径与来源，把事实、分析和未确认的问题分开。",
+-      en: "Research [target company] over the past four quarters using connected [@Wind](plugin://wind@anet-one-plugins-official) data. Summarize available revenue, profit, and cash-flow metrics. If it is listed, add one year of market performance and relevant peers. State periods, definitions, and sources; separate facts, analysis, and open questions.",
+-    },
+-    plugin: {
+-      stableId: "wind@anet-one-plugins-official",
+-      label: { cn: "Wind 万得", en: "Wind" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4ivrd",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/hexin/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用同花顺 iFinD 比较一个行业的龙头公司",
+-      en: "Compare leading companies in an industry",
+-    },
+-    prompt: {
+-      cn: "我想快速看懂 [目标行业] 的主要公司。请使用已连接的 [@同花顺](plugin://hexin@anet-one-plugins-official) 数据，选取三到五家有代表性的公司，对比最近四个季度的增长、盈利、现金流和能查到的估值指标，解释差异与异常项。每组数字标明期间、口径和来源；没有数据的指标留空，不要给买卖建议。",
+-      en: "Help me understand the main companies in [target industry]. Use connected [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official) data to compare three to five representative companies on recent growth, profitability, cash flow, and available valuation metrics. Explain differences and anomalies, show dates and sources, leave missing values blank, and avoid buy or sell advice.",
+-    },
+-    plugin: {
+-      stableId: "hexin@anet-one-plugins-official",
+-      label: { cn: "同花顺", en: "RoyalFlush iFinD" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4g9yq",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/hexin/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用同花顺 iFinD 整理一家公司的重要公告",
+-      en: "Summarize a company’s important recent filings",
+-    },
+-    prompt: {
+-      cn: "帮我查看 [目标公司] 最近九十天有哪些值得关注的公告。请使用已连接的 [@同花顺](plugin://hexin@anet-one-plugins-official)，按时间梳理公告中的主要事实、相关金额或指标，以及可能影响后续判断的待核实问题。附公告日期和原文入口；不要把推测写成公司已确认的计划。",
+-      en: "Use connected [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official) to review [target company] announcements from the past 90 days. Build a timeline of important facts, figures, and questions to verify, with filing dates and original links. Do not present speculation as confirmed company plans.",
+-    },
+-    plugin: {
+-      stableId: "hexin@anet-one-plugins-official",
+-      label: { cn: "同花顺", en: "RoyalFlush iFinD" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4AtLY",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/tianyancha/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用天眼查摸清一家企业的股权与经营风险",
+-      en: "Check a company’s ownership and business risks",
+-    },
+-    prompt: {
+-      cn: "我想先了解 [目标企业] 是否值得进一步接触。请使用已连接的 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，核对企业当前登记状态、主要股东与实际控制人、对外投资，以及可查到的经营和司法风险。整理成简短尽调清单，标明信息更新日期与来源；同名企业先核对主体，风险记录不要直接等同于违法结论。",
+-      en: "Use connected [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) to review [target company] before I contact it. Verify the legal entity, registration status, key shareholders, controlling parties, investments, and available business or legal risk records. Provide a concise due-diligence checklist with source dates. Do not treat a risk record alone as proof of wrongdoing.",
+-    },
+-    plugin: {
+-      stableId: "tianyancha@anet-one-plugins-official",
+-      label: { cn: "天眼查", en: "Tianyancha" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4Hsa3",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/tianyancha/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "用天眼查核对一家企业的关联公司和人员",
+-      en: "Map a company’s related entities and key people",
+-    },
+-    prompt: {
+-      cn: "帮我梳理 [目标企业] 的股东、对外投资、分支机构和关键人员之间的关系。请使用已连接的 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，先确认企业主体，再把直接关系和间接关系分开，给我一份关系清单，说明每条关系的依据、更新时间及仍需人工核实的地方。",
+-      en: "Use connected [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) to map shareholders, investments, branches, and key people for [target company]. Verify the legal entity first, distinguish direct from indirect links, and provide a relationship list with evidence, update dates, and points requiring manual confirmation.",
+-    },
+-    plugin: {
+-      stableId: "tianyancha@anet-one-plugins-official",
+-      label: { cn: "天眼查", en: "Tianyancha" },
+-    },
+-  },
+-  {
+-    id: "feature-recvvsV4e4FqWU",
+-    mode: "office",
+-    iconUrl: `${ASSETS}/wind/icon.png`,
+-    iconStyle: "plugin",
+-    label: {
+-      cn: "结合 Wind、同花顺和天眼查研究一家企业",
+-      en: "Research a company across three data sources",
+-    },
+-    prompt: {
+-      cn: "我想全面了解 [目标企业]。请结合我已连接的 [@Wind 万得](plugin://wind@anet-one-plugins-official)、[@同花顺](plugin://hexin@anet-one-plugins-official) 和 [@天眼查](plugin://tianyancha@anet-one-plugins-official)，分别核对经营与市场数据、近期公告及企业关系和风险，再整理一份简短研究报告。相互矛盾的数据请列出口径和时间差，不要强行合并；缺少某个数据源就说明未覆盖的部分。",
+-      en: "Help me understand [target company]. Cross-check connected [@Wind](plugin://wind@anet-one-plugins-official), [@RoyalFlush iFinD](plugin://hexin@anet-one-plugins-official), and [@Tianyancha](plugin://tianyancha@anet-one-plugins-official) for operating and market data, recent filings, company relationships, and risks. Write a concise report, preserve conflicting figures with their dates and definitions, and say which sources were unavailable.",
+-    },
+-  },
+   {
+     id: "feature-coding-repo-start",
+     mode: "coding",
+@@ -407,8 +242,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-branch-review",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/gitlab/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-merge",
+     label: {
+       cn: "帮我检查当前分支提交前的问题",
+       en: "Check this branch before I submit it",
+@@ -434,8 +268,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-mr-summary",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/gitlab/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-merge",
+     label: {
+       cn: "帮我整理当前分支的 MR 描述",
+       en: "Draft a merge request description for this branch",
+@@ -461,8 +294,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-recvvsWf8gXmsB",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/github/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-pull-request",
+     label: {
+       cn: "帮我设置一个闲时任务，全面验证仓库的测试覆盖",
+       en: "Run a thorough test coverage review of a repository",
+@@ -475,8 +307,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-recvvsWf8g0Cg0",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/github/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-pull-request",
+     label: {
+       cn: "帮我设置一个闲时任务，读透仓库并画出功能地图",
+       en: "Read a repository deeply and map its features",
+@@ -489,8 +320,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-recvvsWf8grDkJ",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/github/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-pull-request",
+     label: {
+       cn: "帮我设置一个闲时任务，深查仓库潜在问题",
+       en: "Find significant issues across a repository",
+@@ -503,8 +333,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-browser-deployed",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/browser-use/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "globe",
+     label: {
+       cn: "帮我检查刚部署的网站有没有明显错误",
+       en: "Check a deployed website for obvious problems",
+@@ -521,8 +350,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-scheduled-ci",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/gitlab/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-merge",
+     label: {
+       cn: "每天检查当前仓库有没有新的 CI 失败",
+       en: "Check this repository for new CI failures daily",
+@@ -535,8 +363,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-scheduled-weekly-changes",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/gitlab/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-merge",
+     label: {
+       cn: "每周汇总当前仓库的改动和待处理风险",
+       en: "Summarize this repository’s changes and risks weekly",
+@@ -549,8 +376,7 @@ export const featureSuggestedPrompts: FeatureRecommendedPrompt[] = [
+   {
+     id: "feature-coding-idle-external-failures",
+     mode: "coding",
+-    iconUrl: `${ASSETS}/github/icon.png`,
+-    iconStyle: "plugin",
++    iconName: "git-pull-request",
+     label: {
+       cn: "帮我设置闲时任务，深查外部服务失败路径",
+       en: "Deeply review external-service failure paths in idle time",

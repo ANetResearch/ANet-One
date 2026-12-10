@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState, type DragEvent } from "react";
-import { FolderOpen, Loader2, Plus } from "lucide-react";
+import { FolderOpen, LoaderCircle, Plus } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Dialog, DialogContent, DialogDescription, DialogTitle } from "@/components/ui/dialog.js";
@@ -7,7 +7,7 @@ import { Input } from "@/components/ui/input.js";
 import { Label } from "@/components/ui/label.js";
 import { cn } from "@/components/lib/utils.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { isImeComposingKeyEvent } from "@/lib/imeComposition.js";
 
 /**
@@ -27,7 +27,7 @@ export function AddMarketplaceSourceDialog({
   activeOperations: ReadonlyArray<{ id: string }>;
   error?: string | null;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const platform = useOptionalPlatform();
   // 仅桌面端能把拖拽 File / 目录选择框解析成 agent 可访问的本地绝对路径；Web 端隐藏这些入口。
   const canPickPath = platform?.canSelectFilePath ?? false;
@@ -197,7 +197,7 @@ export function AddMarketplaceSourceDialog({
             onClick={() => void handleAdd()}
           >
             {adding ? (
-              <Loader2 data-icon="inline-start" className="animate-spin" aria-hidden="true" />
+              <LoaderCircle data-icon="inline-start" className="animate-spin" aria-hidden="true" />
             ) : (
               <Plus data-icon="inline-start" aria-hidden="true" />
             )}

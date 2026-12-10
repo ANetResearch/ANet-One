@@ -8,7 +8,7 @@ import {
   type WorkspacePurpose,
   type WindowHostAttachmentScope,
   type WindowHostRemoteWorkspaceDescriptor,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface WindowRemoteAssetDirs {
   mockCdnDir?: string;

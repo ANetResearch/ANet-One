@@ -1,9 +1,9 @@
 import { useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { BotTopicPreparation } from "@anet/shared";
-import type { UserInputRow } from "@anet/shared/anet-protocol-v4";
+import type { BotTopicPreparation } from "@anet-one/shared";
+import type { UserInputRow } from "@anet-one/shared/anet-one-protocol-v4";
 import { TooltipProvider } from "@/components/ui/tooltip.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import { BotTopicPreparationList } from "@/v4/BotTopicPreparation.js";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
 import "@/styles.css";
@@ -11,7 +11,7 @@ import "@/styles.css";
 const params = new URLSearchParams(location.search);
 const chinese = params.get("locale") === "zh-CN";
 document.documentElement.className =
-  params.get("theme") === "light" ? "light theme-anet-light" : "dark theme-anet-dark";
+  params.get("theme") === "light" ? "light theme-zai-light" : "dark theme-zai-dark";
 const text = chinese ? "北京今天天气如何？" : "What is the weather in Beijing today?";
 const initial: BotTopicPreparation[] = [
   { messageId: "first", senderName: "莫汝舰", text, status: "preparing" },
@@ -37,7 +37,7 @@ function Fixture() {
     ? ([{ kind: "userInput", botGroupSource: { messageId: "first" } }] as UserInputRow[])
     : [];
   return (
-    <ANetIntlProvider initialLocale={chinese ? "zh-CN" : "en-US"}>
+    <ANetOneIntlProvider initialLocale={chinese ? "zh-CN" : "en-US"}>
       <TooltipProvider>
         <main className="min-h-screen bg-background p-6 text-foreground @container/conversation">
           <div className="mx-auto flex max-w-3xl flex-col items-end" data-testid="formal">
@@ -64,7 +64,7 @@ function Fixture() {
           </div>
         </main>
       </TooltipProvider>
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

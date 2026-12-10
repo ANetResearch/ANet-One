@@ -1,10 +1,10 @@
-import type { IDisposable } from "@anet/rpc";
-import type { IANetAgentService } from "@anet/services";
-import type { ProcessResourceRuntimeSurface } from "@anet/shared";
-import { HostResponseTypes } from "@anet/shared";
+import type { IDisposable } from "@anet-one/rpc";
+import type { IANetOneAgentService } from "@anet-one/services";
+import type { ProcessResourceRuntimeSurface } from "@anet-one/shared";
+import { HostResponseTypes } from "@anet-one/shared";
 
 interface RegisterHostAgentResourceTelemetryOptions {
-  agentService: Pick<IANetAgentService, "onDynamicProcessResourceSample">;
+  agentService: Pick<IANetOneAgentService, "onDynamicProcessResourceSample">;
   postMessage(message: unknown): void;
   runtimeSurface: ProcessResourceRuntimeSurface;
   environmentKey?: string;

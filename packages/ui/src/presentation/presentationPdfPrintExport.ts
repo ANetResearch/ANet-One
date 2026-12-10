@@ -7,9 +7,9 @@ export interface PresentationPrintHost {
   dispose(): void;
 }
 
-const HOST_ATTRIBUTE = "data-anet-pptx-print-host";
-const PAGE_ATTRIBUTE = "data-anet-pptx-print-page";
-const STYLE_ATTRIBUTE = "data-anet-pptx-print-style";
+const HOST_ATTRIBUTE = "data-anet-one-pptx-print-host";
+const PAGE_ATTRIBUTE = "data-anet-one-pptx-print-page";
+const STYLE_ATTRIBUTE = "data-anet-one-pptx-print-style";
 
 /** 单图解码失败不阻塞导出（预览同样会失败），整体解码等待设上限 */
 const IMAGE_DECODE_TIMEOUT_MS = 10_000;

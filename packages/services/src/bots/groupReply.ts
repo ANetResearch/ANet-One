@@ -1,4 +1,4 @@
-import type { BotOutboundMessage } from "@anet/shared";
+import type { BotOutboundMessage } from "@anet-one/shared";
 
 type ReplyTarget = Pick<BotOutboundMessage, "replyToMessageId" | "threadId" | "rootMessageId">;
 

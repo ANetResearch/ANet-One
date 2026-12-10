@@ -1,6 +1,6 @@
 // composer parity：v4 composer 的 per-session 草稿持久化（新做，轻量 localStorage）。
 //
-// 旧草稿面（anetSessionStore composerDraftByScopeId + chatComposerDraftStorage 写路径）
+// 旧草稿面（anetOneSessionStore composerDraftByScopeId + chatComposerDraftStorage 写路径）
 // 已随 store 收尾删除；本模块是 v4 侧替代——键空间独立（v4 前缀），不与旧键互写，
 // 旧键清理仍归 chatComposerDraftStorage 的 janitor。
 // 语义：scope = sessionId（draft 态 = "__draft__"）；保存 text + editorStateJson，外部预填在
@@ -13,9 +13,10 @@ import {
   modelSelectionSchema,
   remoteHostIdFromWorkspaceIdentity,
   type ModelSelection,
-} from "@anet/shared";
-import { submissionModeSchema, type SubmissionMode } from "@anet/shared/anet-protocol-v4";
-import type { ComposerMentionPrefill } from "@/store/anetSessionStoreTypes.js";
+} from "@anet-one/shared";
+import { submissionModeSchema, type SubmissionMode } from "@anet-one/shared/anet-one-protocol-v4";
+import type { ComposerMentionPrefill } from "@/store/anetOneSessionStoreTypes.js";
+import { isComposerEditScopeId } from "@/composer-edit-mode/contract.js";
 
 export interface V4ComposerDraft {
   text: string;
@@ -37,7 +38,7 @@ interface V4DraftFile {
   scopes: Record<string, V4ComposerDraft>;
 }
 
-const STORAGE_KEY_PREFIX = "anet-v4-composer-drafts:v1:";
+const STORAGE_KEY_PREFIX = "anet-one-v4-composer-drafts:v1:";
 export interface ComposerScope {
   clientNamespace: string;
   hostId: string;
@@ -56,7 +57,7 @@ export interface PendingTaskDraft {
 }
 
 function pendingTaskKey(scope: ComposerScope): string {
-  return `anet-pending-task-draft:v1:${composerScopeKey(scope)}`;
+  return `anet-one-pending-task-draft:v1:${composerScopeKey(scope)}`;
 }
 export function readPendingTaskDraft(scope: ComposerScope): PendingTaskDraft | null {
   try {
@@ -141,7 +142,7 @@ function workspaceScopeKey(
   identity: string | undefined,
   clientNamespace: string,
 ): string {
-  return `anet-composer-workspace-scope:v1:${JSON.stringify([clientNamespace, identity?.trim() || path])}`;
+  return `anet-one-composer-workspace-scope:v1:${JSON.stringify([clientNamespace, identity?.trim() || path])}`;
 }
 export function rememberComposerWorkspaceScope(
   path: string,
@@ -185,7 +186,7 @@ function draftStorageKey(
 ): string {
   // 同目录可以属于多个项目；新建草稿按组织归属隔离，正式 session 仍按工作区隔离。
   return scopeId === V4_DRAFT_SCOPE_ROOT && scope
-    ? `anet-v4-composer-project-drafts:v1:${composerScopeKey(scope)}`
+    ? `anet-one-v4-composer-project-drafts:v1:${composerScopeKey(scope)}`
     : getV4ComposerDraftStorageKey(path, identity);
 }
 export const V4_DRAFT_SCOPE_ROOT = "__draft__";
@@ -320,6 +321,14 @@ function writeDraftFile(key: string, file: V4DraftFile) {
   }
 }
 
+// composer 编辑态的 edit scope 只留在 renderer 内存（docs/ui/composer-edit-mode.md）：
+// 编辑内容不写 localStorage，刷新后原 scope 的草稿原样恢复，edit scope 自然消失。
+const editScopeDrafts = new Map<string, V4ComposerDraft>();
+
+function editScopeDraftKey(storageKey: string, scopeId: string): string {
+  return `${storageKey}\0${scopeId}`;
+}
+
 export function readV4ComposerDraft(
   workspacePath: string,
   workspaceIdentity: string | undefined,
@@ -327,6 +336,9 @@ export function readV4ComposerDraft(
   scope?: ComposerScope,
 ): V4ComposerDraft | null {
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
+  if (isComposerEditScopeId(scopeId)) {
+    return editScopeDrafts.get(editScopeDraftKey(key, scopeId)) ?? null;
+  }
   const file = readDraftFile(key);
   const draft = file.scopes[scopeId];
   if (!draft || typeof draft.text !== "string") {
@@ -349,6 +361,11 @@ export function persistV4ComposerDraft(
   scope?: ComposerScope,
 ) {
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
+  if (isComposerEditScopeId(scopeId)) {
+    const { projectId: _projectId, taskGroupId: _taskGroupId, ...content } = draft;
+    editScopeDrafts.set(editScopeDraftKey(key, scopeId), { ...content, updatedAt: Date.now() });
+    return true;
+  }
   const file = readDraftFile(key);
   const hadDraft = Boolean(file.scopes[scopeId]);
   // 正文/模型各自更新草稿时不能抹掉项目意图；显式新建传 null 才清除项目归属。
@@ -411,6 +428,10 @@ export function clearV4ComposerDraft(
   scope?: ComposerScope,
 ) {
   const key = draftStorageKey(workspacePath, workspaceIdentity, scopeId, scope);
+  if (isComposerEditScopeId(scopeId)) {
+    editScopeDrafts.delete(editScopeDraftKey(key, scopeId));
+    return true;
+  }
   const file = readDraftFile(key);
   const hadDraft = Boolean(file.scopes[scopeId]);
   delete file.scopes[scopeId];

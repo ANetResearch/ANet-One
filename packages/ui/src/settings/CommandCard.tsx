@@ -1,20 +1,20 @@
 import { Terminal } from "lucide-react";
-import type { UserCommand, ANetCommand } from "@anet/shared";
-import { isPluginCommand, isUserCommand } from "@anet/shared";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { UserCommand, ANetOneCommand } from "@anet-one/shared";
+import { isPluginCommand, isUserCommand } from "@anet-one/shared";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { Switch } from "@/components/ui/switch.js";
 import { settingsResourceRowInteraction } from "@/settings/settingsResourceRowInteraction.js";
 import { PluginStoreAvatar } from "@/settings/PluginStoreAvatar.js";
 import type { StorePluginItem } from "@/settings/pluginStoreListing.js";
 
-export function isEditableUserCommand(command: ANetCommand): command is UserCommand {
-  return isUserCommand(command) && command.location.source === "anet";
+export function isEditableUserCommand(command: ANetOneCommand): command is UserCommand {
+  return isUserCommand(command) && command.location.source === "anetone";
 }
 
 interface CommandCardProps {
-  command: ANetCommand;
-  onEdit?: (command: ANetCommand) => void;
-  onToggle?: (command: ANetCommand, enabled: boolean) => void;
+  command: ANetOneCommand;
+  onEdit?: (command: ANetOneCommand) => void;
+  onToggle?: (command: ANetOneCommand, enabled: boolean) => void;
   isOperating?: boolean;
   pluginIconItem?: Pick<StorePluginItem, "name" | "listing">;
 }
@@ -26,7 +26,7 @@ export function CommandCard({
   isOperating,
   pluginIconItem,
 }: CommandCardProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const canEdit = isEditableUserCommand(command);
   const editable = canEdit && Boolean(onEdit) && !isOperating;
 

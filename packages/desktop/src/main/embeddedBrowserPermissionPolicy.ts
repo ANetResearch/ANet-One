@@ -1,5 +1,5 @@
 import type { Session, Streams } from "electron";
-import type { EmbeddedBrowserPermissionDeviceOption } from "@anet/shared";
+import type { EmbeddedBrowserPermissionDeviceOption } from "@anet-one/shared";
 import { readDeviceOptions } from "./embeddedBrowserDeviceOptions.js";
 import {
   getEmbeddedBrowserSitePermission,

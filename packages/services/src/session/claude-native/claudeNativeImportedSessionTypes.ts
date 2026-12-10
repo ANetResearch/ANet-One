@@ -1,6 +1,6 @@
-import type { ANetPersistedMessage, ANetTaskPersistStatus } from "@anet/shared";
+import type { ANetOnePersistedMessage, ANetOneTaskPersistStatus } from "@anet-one/shared";
 
-/** 导入来源身份：外部原生 CLI（Claude Code），与 agent runtime 的 ANetProvider 无关。 */
+/** 导入来源身份：外部原生 CLI（Claude Code），与 agent runtime 的 ANetOneProvider 无关。 */
 export type ClaudeNativeImportSourceProvider = "claude";
 
 export interface ClaudeNativeImportedSessionSource {
@@ -12,7 +12,7 @@ export interface ClaudeNativeImportedSessionSource {
   updatedAt: number;
   title?: string;
   model?: string;
-  status?: ANetTaskPersistStatus;
+  status?: ANetOneTaskPersistStatus;
   migrationSource?: "claudeCode";
-  messages: ANetPersistedMessage[];
+  messages: ANetOnePersistedMessage[];
 }

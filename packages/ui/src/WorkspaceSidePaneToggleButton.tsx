@@ -1,9 +1,9 @@
-import { TID_SIDE_PANE_TOGGLE } from "@anet/shared/test-ids";
-import { PanelRightClose, PanelRightOpen } from "lucide-react";
+import { TID_SIDE_PANE_TOGGLE } from "@anet-one/shared/test-ids";
+import { PanelRightExpanded, PanelRightCollapsed } from "@/components/icons/windowIcons.js";
 import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { WINDOWS_CAPTION_CONTROL_CLASS } from "@/windowCaptionControls.js";
 
 export function WorkspaceSidePaneToggleButton({
@@ -17,8 +17,8 @@ export function WorkspaceSidePaneToggleButton({
   shortcutLabel?: string;
   useWindowsCaptionSpacing?: boolean;
 }) {
-  const { intl } = useANetIntl();
-  const SidePaneToggleIcon = isSidePaneOpen ? PanelRightClose : PanelRightOpen;
+  const { intl } = useANetOneIntl();
+  const SidePaneToggleIcon = isSidePaneOpen ? PanelRightExpanded : PanelRightCollapsed;
 
   return (
     <ControlHintTooltip
@@ -31,6 +31,7 @@ export function WorkspaceSidePaneToggleButton({
         variant="ghost"
         size="icon-md"
         data-testid={TID_SIDE_PANE_TOGGLE}
+        aria-expanded={isSidePaneOpen}
         className={cn(
           "text-foreground hover:bg-hover hover:text-foreground [app-region:no-drag]",
           useWindowsCaptionSpacing && WINDOWS_CAPTION_CONTROL_CLASS,

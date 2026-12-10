@@ -1,7 +1,7 @@
-import { isNonRetryableWorkspacePrepareError, type ANetProvider } from "@anet/shared";
+import { isNonRetryableWorkspacePrepareError, type ANetOneProvider } from "@anet-one/shared";
 
 export function shouldAutoRetryWorkspacePrepare(errorMessage: string) {
-  // Bugfix: 远端 ANet Agent 在 Docker 里经常会因为资源不匹配、可选依赖缺失或进程启动即退出而失败。
+  // Bugfix: 远端 ANet One Agent 在 Docker 里经常会因为资源不匹配、可选依赖缺失或进程启动即退出而失败。
   // 这些错误之前没有命中“不可自动重试”名单，草稿态预热会不断回到 loading，用户看起来像永远卡住。
   // 这里把“初始化前退出/超时/依赖缺失”统一视为确定性失败，停止自动重试，让 UI 尽快落成 failed。
   // Bugfix: provider 未登录时 prepareWorkspace 会触发 OAuth；若用户未完成登录，
@@ -13,9 +13,9 @@ export function shouldAutoRetryWorkspacePrepare(errorMessage: string) {
 }
 
 export function shouldRestartWorkspaceProcessBeforePrepareRetry(_params: {
-  provider: ANetProvider;
+  provider: ANetOneProvider;
   errorMessage: string;
 }): boolean {
-  // 仅剩一个内置 provider：不再需要针对三方 CLI 崩溃文案的重启重试策略。
+  // 仅剩内置 Agent 运行时：不再需要针对三方 CLI 崩溃文案的重启重试策略。
   return false;
 }

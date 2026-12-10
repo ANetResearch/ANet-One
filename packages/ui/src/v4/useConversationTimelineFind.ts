@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { ConversationRow, SessionPhase } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow, SessionPhase } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   applyConversationFindHighlights,
   applySearchResultHighlight,

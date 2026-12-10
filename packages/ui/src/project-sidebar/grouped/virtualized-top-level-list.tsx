@@ -1,7 +1,9 @@
-import type { ANetGroupedTaskViewNode } from "@/project-sidebar/grouped/types.js";
-import { useCallback, useLayoutEffect, useMemo, useRef, useState } from "react";
+import type { ANetOneGroupedTaskViewNode } from "@/project-sidebar/grouped/types.js";
+import { useCallback, useContext, useLayoutEffect, useMemo, useRef, useState } from "react";
 import type { ReactNode } from "react";
-import { useVirtualizer } from "@tanstack/react-virtual";
+import { defaultRangeExtractor, useVirtualizer } from "@tanstack/react-virtual";
+import { matchesRevealTask } from "@/project-sidebar/task-reveal.js";
+import { ProjectTaskListContext } from "@/project-sidebar/ProjectTaskListContext.js";
 
 import { taskKey } from "@/project-sidebar/grouped/ids.js";
 import {
@@ -18,7 +20,7 @@ function shouldVirtualizeGroupedTopLevelNodes(nodeCount: number): boolean {
   return nodeCount > GROUPED_TOP_LEVEL_VIRTUALIZATION_THRESHOLD;
 }
 
-function getTopLevelNodeKey(node: ANetGroupedTaskViewNode | undefined, index: number): string {
+function getTopLevelNodeKey(node: ANetOneGroupedTaskViewNode | undefined, index: number): string {
   if (!node) {
     return `missing:${index}`;
   }
@@ -26,7 +28,7 @@ function getTopLevelNodeKey(node: ANetGroupedTaskViewNode | undefined, index: nu
 }
 
 function estimateTopLevelNodeSize(
-  node: ANetGroupedTaskViewNode | undefined,
+  node: ANetOneGroupedTaskViewNode | undefined,
   isGroupCollapsed: (groupId: string) => boolean,
 ): number {
   if (!node || node.type === "task") {
@@ -68,14 +70,32 @@ function VirtualizedGroupedTopLevelList({
   isGroupCollapsed,
   renderNode,
 }: {
-  nodes: ANetGroupedTaskViewNode[];
+  nodes: ANetOneGroupedTaskViewNode[];
   isGroupCollapsed: (groupId: string) => boolean;
-  renderNode: (node: ANetGroupedTaskViewNode, index: number) => ReactNode;
+  renderNode: (node: ANetOneGroupedTaskViewNode, index: number) => ReactNode;
 }) {
   const listRef = useRef<HTMLDivElement | null>(null);
   const [scrollElement, setScrollElement] = useState<HTMLElement | null>(null);
   const [scrollMargin, setScrollMargin] = useState(0);
   const shouldVirtualize = shouldVirtualizeGroupedTopLevelNodes(nodes.length);
+  const reveal = useContext(ProjectTaskListContext).revealTask;
+  const revealIndex =
+    reveal && !reveal.pinned
+      ? nodes.findIndex((node) =>
+          node.type === "task"
+            ? matchesRevealTask(node.task, reveal)
+            : node.tasks.some((task) => matchesRevealTask(task, reveal)),
+        )
+      : -1;
+  const rangeExtractor = useCallback(
+    (range: Parameters<typeof defaultRangeExtractor>[0]) => {
+      const indices = defaultRangeExtractor(range);
+      return revealIndex >= 0 && !indices.includes(revealIndex)
+        ? [...indices, revealIndex].sort((a, b) => a - b)
+        : indices;
+    },
+    [revealIndex],
+  );
   const getItemKey = useCallback(
     (index: number) => getTopLevelNodeKey(nodes[index], index),
     [nodes],
@@ -134,6 +154,7 @@ function VirtualizedGroupedTopLevelList({
     getScrollElement: () => scrollElement,
     estimateSize,
     getItemKey,
+    rangeExtractor,
     overscan: GROUPED_TOP_LEVEL_VIRTUALIZATION_OVERSCAN,
     scrollMargin,
     scrollToFn: scrollGroupedTaskVirtualizerToOffset,

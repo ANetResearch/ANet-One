@@ -2,7 +2,7 @@
 import { appendFileSync, existsSync, readFileSync, readdirSync, writeFileSync } from "node:fs";
 import { arch, cpus, platform, totalmem } from "node:os";
 import { resolve } from "node:path";
-import { createE2EReportViewerUrl } from "@anet/e2e-report";
+import { createE2EReportViewerUrl } from "@anet-one/e2e-report";
 import {
   BYTES_PER_KB,
   BYTES_PER_MB,
@@ -528,7 +528,9 @@ function buildSummaryPayload(options: WriteSummaryOptions) {
     exitCode: options.exitCode,
     files: {
       containerSamples: options.containerSamplesPath,
-      coverageHeatmap: existsSync(coverageHeatmapPath) ? coverageHeatmapPath : undefined,
+      coverageHeatmap: existsSync(coverageHeatmapPath)
+        ? coverageHeatmapPath
+        : undefined,
       coverageSummary: existsSync(options.coverageSummaryPath)
         ? options.coverageSummaryPath
         : undefined,

@@ -1,42 +1,42 @@
 import {
-  collectVisibleANetBackgroundTaskControlItems,
-  getANetBackgroundTaskControlItemElapsedMs,
-  isActiveANetBackgroundTaskControlItem,
-  parseANetBackgroundTaskControlItems,
-  type ANetBackgroundTaskControlItem,
-  type ANetBackgroundTaskControlStatus,
+  collectVisibleANetOneBackgroundTaskControlItems,
+  getANetOneBackgroundTaskControlItemElapsedMs,
+  isActiveANetOneBackgroundTaskControlItem,
+  parseANetOneBackgroundTaskControlItems,
+  type ANetOneBackgroundTaskControlItem,
+  type ANetOneBackgroundTaskControlStatus,
 } from "./background-task-controls.js";
 
-export type ANetBackgroundBashJobStatus = ANetBackgroundTaskControlStatus;
-export type ANetBackgroundBashJob = ANetBackgroundTaskControlItem & {
+export type ANetOneBackgroundBashJobStatus = ANetOneBackgroundTaskControlStatus;
+export type ANetOneBackgroundBashJob = ANetOneBackgroundTaskControlItem & {
   taskKind: "bash";
 };
 
-export function parseANetBackgroundBashJobs(value: unknown): ANetBackgroundBashJob[] {
-  return parseANetBackgroundTaskControlItems(value).filter(isBackgroundBashJob);
+export function parseANetOneBackgroundBashJobs(value: unknown): ANetOneBackgroundBashJob[] {
+  return parseANetOneBackgroundTaskControlItems(value).filter(isBackgroundBashJob);
 }
 
-export function isActiveANetBackgroundBashJob(job: ANetBackgroundBashJob): boolean {
-  return isActiveANetBackgroundTaskControlItem(job);
+export function isActiveANetOneBackgroundBashJob(job: ANetOneBackgroundBashJob): boolean {
+  return isActiveANetOneBackgroundTaskControlItem(job);
 }
 
-export function getANetBackgroundBashJobElapsedMs(
-  job: ANetBackgroundBashJob,
+export function getANetOneBackgroundBashJobElapsedMs(
+  job: ANetOneBackgroundBashJob,
   now = Date.now(),
 ): number {
-  return getANetBackgroundTaskControlItemElapsedMs(job, now);
+  return getANetOneBackgroundTaskControlItemElapsedMs(job, now);
 }
 
-export function collectVisibleANetBackgroundBashJobs(
-  jobs: readonly ANetBackgroundBashJob[],
+export function collectVisibleANetOneBackgroundBashJobs(
+  jobs: readonly ANetOneBackgroundBashJob[],
   now = Date.now(),
   thresholdMs = 30_000,
-): Array<ANetBackgroundBashJob & { elapsedMs: number }> {
-  return collectVisibleANetBackgroundTaskControlItems(jobs, now, thresholdMs) as Array<
-    ANetBackgroundBashJob & { elapsedMs: number }
+): Array<ANetOneBackgroundBashJob & { elapsedMs: number }> {
+  return collectVisibleANetOneBackgroundTaskControlItems(jobs, now, thresholdMs) as Array<
+    ANetOneBackgroundBashJob & { elapsedMs: number }
   >;
 }
 
-function isBackgroundBashJob(job: ANetBackgroundTaskControlItem): job is ANetBackgroundBashJob {
+function isBackgroundBashJob(job: ANetOneBackgroundTaskControlItem): job is ANetOneBackgroundBashJob {
   return job.taskKind === "bash";
 }

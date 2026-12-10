@@ -1,4 +1,4 @@
-import { hostIncomingMessageSchema } from "@anet/shared";
+import { hostIncomingMessageSchema } from "@anet-one/shared";
 
 export interface CloseableTransferredPort {
   close(): void;
@@ -21,7 +21,7 @@ function closeTransferredPort(port: CloseableTransferredPort | undefined): void 
 export function parseHostIncomingMessageEvent(
   event: HostIncomingMessageEventLike,
 ): ReturnType<typeof hostIncomingMessageSchema.safeParse> {
-  // clean pnpm install 下 zod 会位于 @anet/shared 私有 node_modules；导出函数若
+  // clean pnpm install 下 zod 会位于 @anet-one/shared 私有 node_modules；导出函数若
   // 依赖推断返回型，.d.ts 会引用不可移植的私有 ZodSafeParseResult 路径。
   const result = hostIncomingMessageSchema.safeParse(event.data);
   if (!result.success) {

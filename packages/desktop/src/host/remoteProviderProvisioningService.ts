@@ -3,13 +3,13 @@ import {
   providerProvisioningErrorCodeSchema,
   type ProviderProvisioningResult,
   type ProviderProvisioningErrorCode,
-} from "@anet/shared";
-import type { IProviderProvisioningTargetService, IServiceAccessor } from "@anet/services";
+} from "@anet-one/shared";
+import type { IProviderProvisioningTargetService, IServiceAccessor } from "@anet-one/services";
 import {
   getProviderProvisioningSource,
   type ProviderProvisioningSource,
-} from "@anet/services/node";
-import type { ServiceCollection } from "@anet/services";
+} from "@anet-one/services/node";
+import type { ServiceCollection } from "@anet-one/services";
 
 export interface RemoteProviderProvisioningExecutor {
   syncLocalToRemote(): Promise<ProviderProvisioningResult>;

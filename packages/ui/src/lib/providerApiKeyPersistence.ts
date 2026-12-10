@@ -1,5 +1,5 @@
-import type { IProviderSettingsService, ProviderSettingsView } from "@anet/services";
-import { isApiKeyAccess } from "@anet/provider";
+import type { IProviderSettingsService, ProviderSettingsView } from "@anet-one/services";
+import { isApiKeyAccess } from "@anet-one/provider";
 
 type ProviderSettingsApiKeyService = Pick<
   IProviderSettingsService,

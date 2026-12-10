@@ -3,6 +3,7 @@ import { logger } from "@/logger.js";
 
 export type SettingsSectionId =
   | "general"
+  | "agentBehavior"
   | "appearance"
   | "migration"
   | "browser"
@@ -16,7 +17,9 @@ export type SettingsSectionId =
   | "skill"
   | "plugins"
   | "projects"
+  | "worktrees"
   | "archives"
+  | "shares"
   | "usage"
   | "subagents"
   | "commands"
@@ -26,49 +29,57 @@ export type SettingsSectionId =
   | "automations"
   | "shortcuts";
 
-export type SettingsUsageTabTarget = "app" | "codingPlan";
 export type SettingsPluginTabTarget = "plugins" | "mcps" | "skills" | "commands";
 export type SettingsPluginNavigationOrigin = "plugin-store";
 
-const SETTINGS_SECTION_INTENT_KEY = "anet-settings-section-intent",
-  SETTINGS_USAGE_TAB_INTENT_KEY = "anet-settings-usage-tab-intent",
-  SETTINGS_PLUGIN_TAB_INTENT_KEY = "anet-settings-plugin-tab-intent",
-  SETTINGS_PLUGIN_ORIGIN_INTENT_KEY = "anet-settings-plugin-origin-intent",
-  SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY = "anet-settings-plugin-scope-key-intent";
-const SETTINGS_SOURCE_SERVER_ID_INTENT_KEY = "anet-settings-source-server-id-intent";
-const SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY = "anet-settings-source-server-details-intent";
-const SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY = "anet-settings-model-provider-id-intent";
-const SETTINGS_SECTION_INTENT_EVENT = "anet:settings-section-intent",
-  SETTINGS_LAST_SECTION_STORAGE_KEY = "anet-settings-last-section";
+const SETTINGS_SECTION_INTENT_KEY = "anet-one-settings-section-intent",
+  SETTINGS_PLUGIN_TAB_INTENT_KEY = "anet-one-settings-plugin-tab-intent",
+  SETTINGS_PLUGIN_ORIGIN_INTENT_KEY = "anet-one-settings-plugin-origin-intent",
+  SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY = "anet-one-settings-plugin-scope-key-intent";
+const SETTINGS_SOURCE_SERVER_ID_INTENT_KEY = "anet-one-settings-source-server-id-intent";
+const SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY = "anet-one-settings-source-server-details-intent";
+const SETTINGS_WORKTREES_TARGET_INTENT_KEY = "anet-one-settings-worktrees-target-intent";
+const SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY = "anet-one-settings-hook-workspace-path-intent";
+const SETTINGS_SECTION_INTENT_EVENT = "anet-one:settings-section-intent",
+  SETTINGS_LAST_SECTION_STORAGE_KEY = "anet-one-settings-last-section";
 const HIDDEN_SETTINGS_SECTIONS = new Set<SettingsSectionId>([
   // 产品语义：定时任务是 workspace 主视图，不能再作为设置页分区出现。
   // 注意：hooks 已是正式设置页分区，不在此列。
   "automations",
   // 旧插件市场已迁出设置页；保留 id 只用于迁移历史偏好和旧调用。
   "plugins",
-  // 工作区搜索（.anetignore）设置入口先隐藏：规则文件仍生效并可手动编辑，
+  // 工作区搜索（.anetoneignore）设置入口先隐藏：规则文件仍生效并可手动编辑，
   // 编辑页代码保留，放开时从这里移除即可。
   "workspaceFileSearch",
 ]);
+
+/** 项目菜单 › Worktrees 的落点：预选项目所在设备与该项目（docs/git/worktree.md §3.10）。 */
+export interface SettingsWorktreesTarget {
+  projectId: string;
+  /** 项目名：项目没有 worktree 时，项目过滤仍显示这个名称。 */
+  projectName: string;
+  /** 项目主目录；本机项目据此选中本机设备。 */
+  workspacePath: string;
+  /** 远端项目所在设备；本机项目缺省。 */
+  sourceServerId?: string;
+}
 
 export interface SettingsSectionIntentEventDetail {
   section: SettingsSectionId;
   pluginTab?: SettingsPluginTabTarget;
   pluginOrigin?: SettingsPluginNavigationOrigin;
   pluginScopeKey?: string;
-  usageTab?: SettingsUsageTabTarget;
-  modelProviderId?: string;
   sourceServerId?: string;
   sourceServerDetails?: boolean;
-}
-
-export interface SettingsModelProviderTarget {
-  providerId: string;
+  worktreesTarget?: SettingsWorktreesTarget;
+  /** 受管 worktree 任务「去审核」时的会话 cwd，钩子设置页按它发现声明（D23）。 */
+  hookWorkspacePath?: string;
 }
 
 function isSettingsSectionId(value: string): value is SettingsSectionId {
   return (
     value === "general" ||
+    value === "agentBehavior" ||
     value === "appearance" ||
     value === "migration" ||
     value === "browser" ||
@@ -82,7 +93,9 @@ function isSettingsSectionId(value: string): value is SettingsSectionId {
     value === "skill" ||
     value === "plugins" ||
     value === "projects" ||
+    value === "worktrees" ||
     value === "archives" ||
+    value === "shares" ||
     value === "usage" ||
     value === "subagents" ||
     value === "commands" ||
@@ -192,17 +205,6 @@ export function setPendingSettingsSection(section: SettingsSectionId): void {
   setPendingSettingsSectionIntent(section);
 }
 
-export function setPendingSettingsUsageIntent(): void {
-  // 使用统计入口只负责打开 Usage 分区，不强行覆盖用户要看的具体统计 tab。
-  setPendingSettingsSectionIntent("usage");
-}
-
-export function setPendingSettingsUsageCodingPlanIntent(): void {
-  // 剩余额度详情入口需要直达 Coding Plan 使用统计；
-  // 头像菜单入口则只打开 Usage 分区，避免覆盖用户上次查看的统计 tab。
-  setPendingSettingsSectionIntent("usage", { usageTab: "codingPlan" });
-}
-
 export function setPendingSettingsPluginIntent(
   tab: SettingsPluginTabTarget,
   options: {
@@ -231,15 +233,17 @@ export function setPendingSettingsSectionIntent(
     pluginTab?: SettingsPluginTabTarget;
     pluginOrigin?: SettingsPluginNavigationOrigin;
     pluginScopeKey?: string;
-    modelProviderId?: string;
     sourceServerId?: string;
     sourceServerDetails?: boolean;
-    usageTab?: SettingsUsageTabTarget;
+    worktreesTarget?: SettingsWorktreesTarget;
+    hookWorkspacePath?: string;
   } = {},
 ): void {
   if (typeof window === "undefined") {
     return;
   }
+  const hookWorkspacePath =
+    section === "hooks" ? options.hookWorkspacePath?.trim() || undefined : undefined;
 
   try {
     window.sessionStorage.setItem(SETTINGS_SECTION_INTENT_KEY, section);
@@ -259,9 +263,6 @@ export function setPendingSettingsSectionIntent(
     } else {
       window.sessionStorage.removeItem(SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY);
     }
-    if (options.usageTab) {
-      window.sessionStorage.setItem(SETTINGS_USAGE_TAB_INTENT_KEY, options.usageTab);
-    }
     if (section === "remoteDevices" && options.sourceServerId?.trim()) {
       window.sessionStorage.setItem(
         SETTINGS_SOURCE_SERVER_ID_INTENT_KEY,
@@ -279,10 +280,18 @@ export function setPendingSettingsSectionIntent(
     } else {
       window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
     }
-    if (options.modelProviderId) {
-      window.sessionStorage.setItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY, options.modelProviderId);
+    if (section === "worktrees" && options.worktreesTarget) {
+      window.sessionStorage.setItem(
+        SETTINGS_WORKTREES_TARGET_INTENT_KEY,
+        JSON.stringify(options.worktreesTarget),
+      );
     } else {
-      window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
+      window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    }
+    if (hookWorkspacePath) {
+      window.sessionStorage.setItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY, hookWorkspacePath);
+    } else {
+      window.sessionStorage.removeItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY);
     }
   } catch {
     // 忽略浏览器存储异常，不影响主流程。
@@ -297,13 +306,15 @@ export function setPendingSettingsSectionIntent(
         pluginTab: options.pluginTab,
         pluginOrigin: options.pluginOrigin,
         pluginScopeKey: options.pluginScopeKey?.trim() || undefined,
-        usageTab: options.usageTab,
-        modelProviderId: options.modelProviderId,
+        hookWorkspacePath,
         ...(section === "remoteDevices" && options.sourceServerId?.trim()
           ? {
               sourceServerId: options.sourceServerId.trim(),
               ...(options.sourceServerDetails ? { sourceServerDetails: true } : {}),
             }
+          : {}),
+        ...(section === "worktrees" && options.worktreesTarget
+          ? { worktreesTarget: options.worktreesTarget }
           : {}),
       },
     }),
@@ -319,13 +330,37 @@ function clearPendingSettingsSectionIntent(): void {
     window.sessionStorage.removeItem(SETTINGS_SECTION_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_ID_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_SOURCE_SERVER_DETAILS_INTENT_KEY);
-    window.sessionStorage.removeItem(SETTINGS_USAGE_TAB_INTENT_KEY);
-    window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_TAB_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_ORIGIN_INTENT_KEY);
     window.sessionStorage.removeItem(SETTINGS_PLUGIN_SCOPE_KEY_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY);
   } catch {
     // 忽略浏览器存储异常，不影响主流程。
+  }
+}
+
+export function consumePendingSettingsWorktreesTarget(): SettingsWorktreesTarget | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    const raw = window.sessionStorage.getItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    window.sessionStorage.removeItem(SETTINGS_WORKTREES_TARGET_INTENT_KEY);
+    if (!raw) return undefined;
+    const value = JSON.parse(raw) as Partial<SettingsWorktreesTarget>;
+    return typeof value.projectId === "string" &&
+      typeof value.projectName === "string" &&
+      typeof value.workspacePath === "string"
+      ? {
+          projectId: value.projectId,
+          projectName: value.projectName,
+          workspacePath: value.workspacePath,
+          ...(typeof value.sourceServerId === "string" && value.sourceServerId
+            ? { sourceServerId: value.sourceServerId }
+            : {}),
+        }
+      : undefined;
+  } catch {
+    return undefined;
   }
 }
 
@@ -396,6 +431,27 @@ export function consumePendingSettingsPluginScopeKey(): string | undefined {
   }
 }
 
+/** 与 scopeKey 相同：挂载时读取，挂载完成后再清理，兼容 Strict Mode 双执行 initializer。 */
+export function consumePendingSettingsHookWorkspacePath(): string | undefined {
+  if (typeof window === "undefined") return undefined;
+  try {
+    return (
+      window.sessionStorage.getItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY)?.trim() || undefined
+    );
+  } catch {
+    return undefined;
+  }
+}
+
+export function clearPendingSettingsHookWorkspacePath(): void {
+  if (typeof window === "undefined") return;
+  try {
+    window.sessionStorage.removeItem(SETTINGS_HOOK_WORKSPACE_PATH_INTENT_KEY);
+  } catch {
+    // 忽略浏览器存储异常，不影响主流程。
+  }
+}
+
 export function clearPendingSettingsPluginScopeKey(): void {
   if (typeof window === "undefined") return;
   try {
@@ -412,66 +468,6 @@ export function clearPendingSettingsPluginOrigin(): void {
   } catch {
     // 忽略浏览器存储异常，不影响设置页打开。
   }
-}
-
-export function consumePendingSettingsUsageTab(): SettingsUsageTabTarget | undefined {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
-
-  try {
-    const raw = window.sessionStorage.getItem(SETTINGS_USAGE_TAB_INTENT_KEY);
-    if (raw !== null) {
-      window.sessionStorage.removeItem(SETTINGS_USAGE_TAB_INTENT_KEY);
-    }
-    return raw === "app" || raw === "codingPlan" ? raw : undefined;
-  } catch {
-    // 忽略浏览器存储异常，不影响主流程。
-    return undefined;
-  }
-}
-
-export function consumePendingSettingsModelProviderTarget():
-  | SettingsModelProviderTarget
-  | undefined {
-  if (typeof window === "undefined") {
-    return undefined;
-  }
-
-  try {
-    const providerId = window.sessionStorage.getItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
-    window.sessionStorage.removeItem(SETTINGS_MODEL_PROVIDER_ID_INTENT_KEY);
-    if (!providerId?.trim()) {
-      return undefined;
-    }
-    return {
-      providerId: providerId.trim(),
-    };
-  } catch {
-    // 忽略浏览器存储异常，不影响主流程。
-    return undefined;
-  }
-}
-
-export function shouldFallbackSettingsUsageTabToApp({
-  activeTab,
-  checkingCodingPlanTab,
-  loadingModelProviders,
-  showCodingPlanTab,
-}: {
-  activeTab: SettingsUsageTabTarget;
-  checkingCodingPlanTab: boolean;
-  loadingModelProviders: boolean;
-  showCodingPlanTab: boolean;
-}): boolean {
-  // Coding Plan 跳转意图可能先于 provider/entitlement 数据完成加载。
-  // 只有确认不再 loading 且仍没有有效套餐时才回退到 App Usage，避免“更多”点击后被首帧误改回默认 tab。
-  return (
-    activeTab === "codingPlan" &&
-    !showCodingPlanTab &&
-    !loadingModelProviders &&
-    !checkingCodingPlanTab
-  );
 }
 
 export function addPendingSettingsSectionListener(

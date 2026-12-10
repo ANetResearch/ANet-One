@@ -1,16 +1,16 @@
-import type { ISkillsService } from "@anet/services";
+import type { ISkillsService } from "@anet-one/services";
 import {
-  normalizeAgentProviderToANetAgent,
-  ANET_AGENT_PROVIDER,
-  type ANetProvider,
-} from "@anet/shared";
+  normalizeAgentProviderToANetOneAgent,
+  ANET_ONE_AGENT_PROVIDER,
+  type ANetOneProvider,
+} from "@anet-one/shared";
 import { useSkillStore } from "@/store/skillStore.js";
 
 export async function refreshSharedSkillStoreForWorkspace(params: {
   workspacePath: string | null | undefined;
   workspaceIdentity?: string | null;
   skillsService: ISkillsService;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
 }): Promise<void> {
   const workspacePath = params.workspacePath;
   if (!workspacePath) {
@@ -18,8 +18,8 @@ export async function refreshSharedSkillStoreForWorkspace(params: {
   }
   const skillStore = useSkillStore.getState();
   const normalizedWorkspaceIdentity = params.workspaceIdentity?.trim() || null;
-  const normalizedProvider = normalizeAgentProviderToANetAgent(
-    params.provider ?? ANET_AGENT_PROVIDER,
+  const normalizedProvider = normalizeAgentProviderToANetOneAgent(
+    params.provider ?? ANET_ONE_AGENT_PROVIDER,
   );
   const refreshes: Promise<void>[] = [];
 
@@ -28,7 +28,7 @@ export async function refreshSharedSkillStoreForWorkspace(params: {
     skillStore.workspaceIdentity === normalizedWorkspaceIdentity &&
     skillStore.loadedWorkspacePath === workspacePath &&
     skillStore.loadedWorkspaceIdentity === normalizedWorkspaceIdentity &&
-    normalizeAgentProviderToANetAgent(skillStore.provider) === normalizedProvider &&
+    normalizeAgentProviderToANetOneAgent(skillStore.provider) === normalizedProvider &&
     skillStore.loadedProvider === normalizedProvider
   ) {
     refreshes.push(

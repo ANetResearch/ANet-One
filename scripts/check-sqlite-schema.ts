@@ -9,9 +9,8 @@ import { promisify } from "node:util";
 import { fileURLToPath } from "node:url";
 import { TaskIndexRepo } from "../packages/services/src/session/taskIndexRepo.js";
 import { AutomationRepo } from "../packages/services/src/session/automationRepo.js";
-import { OffPeakTaskRepo } from "../packages/services/src/session/offPeakTaskRepo.js";
 import { getTasksIndexDatabasePath, setDataBaseDir } from "../packages/services/src/paths.js";
-import { SQLITE_MIGRATIONS } from "../apps/anet-cli/packages/adapters/src/storage/session-store/migrations.js";
+import { SQLITE_MIGRATIONS } from "../apps/anet-one-cli/packages/adapters/src/storage/session-store/migrations.js";
 import { sqliteMigrations } from "../packages/shared/src/sqlite-migrations/index.js";
 import { assertAdditiveSchema, dumpSqliteSchema } from "./sqlite-schema-contract.mjs";
 
@@ -21,10 +20,10 @@ const base =
   process.env.CI_MERGE_REQUEST_DIFF_BASE_SHA || process.env.SQLITE_SCHEMA_BASE_REF || "HEAD";
 const exec = promisify(execFile);
 await exec("git", ["rev-parse", "--verify", `${base}^{commit}`]);
-const directory = await mkdtemp(join(tmpdir(), "anet-schema-check-"));
+const directory = await mkdtemp(join(tmpdir(), "anet-one-schema-check-"));
 const cli = new DatabaseSync(":memory:");
 setDataBaseDir(directory);
-const repos = [new AutomationRepo(), new OffPeakTaskRepo(), new TaskIndexRepo()];
+const repos = [new AutomationRepo(), new TaskIndexRepo()];
 try {
   for (const repo of repos) await repo.ensureReady();
   const app = new DatabaseSync(getTasksIndexDatabasePath(), { readOnly: true });
@@ -42,7 +41,7 @@ try {
   const schemas = [
     ["packages/services/src/project-storage/schema.baseline.sql", appSql],
     [
-      "apps/anet-cli/packages/adapters/src/storage/session-store/schema.baseline.sql",
+      "apps/anet-one-cli/packages/adapters/src/storage/session-store/schema.baseline.sql",
       dumpSqliteSchema(cli),
     ],
   ];

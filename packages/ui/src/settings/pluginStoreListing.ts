@@ -1,11 +1,12 @@
 import type {
   PluginStoreModeOrder,
-  ANetAvailablePluginSummary,
-  ANetInstalledPluginSummary,
-  ANetPluginInfo,
-  ANetPluginMarketplaceSummary,
-  ANetPluginStoreListing,
-} from "@anet/shared";
+  ANetOneAvailablePluginSummary,
+  ANetOneInstalledPluginSummary,
+  ANetOnePluginInfo,
+  ANetOnePluginMarketplaceSummary,
+  ANetOnePluginStoreListing,
+  ANetOnePluginStoreRegion,
+} from "@anet-one/shared";
 import {
   sortPluginStoreEntries,
   compareDocumentPluginPriority,
@@ -15,8 +16,9 @@ import {
   isPublicStoreMarketplaceId,
   resolveLocalizedText,
   resolvePluginDisplayName,
-  ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID,
-} from "@anet/shared";
+  ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+} from "@anet-one/shared";
+import { isExtensionEngineCompatible } from "@anet-one/shared/extension-host";
 import { DEFAULT_MARKETPLACE_ID } from "@/settings/recommendedPlugins.js";
 import { pluginSearchMatches } from "@/settings/pluginSearch.js";
 
@@ -24,7 +26,7 @@ export {
   formatCanonicalPluginName,
   resolveLocalizedText,
   resolvePluginDisplayName,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export { isPublicStoreMarketplaceId };
 export { isTrustedImageUrl } from "@/lib/trustedImageUrl.js";
@@ -35,11 +37,11 @@ export { isTrustedImageUrl } from "@/lib/trustedImageUrl.js";
  * 会把第三方条目的品牌和图标误挂到另一个 marketplace，安全降级为 slug 更可靠。
  */
 export function resolveUniquePluginListingByName(
-  plugins: readonly Pick<ANetAvailablePluginSummary, "name" | "listing">[],
+  plugins: readonly Pick<ANetOneAvailablePluginSummary, "name" | "listing">[],
   name: string,
-): ANetPluginStoreListing | undefined {
+): ANetOnePluginStoreListing | undefined {
   const normalizedName = name.trim().toLocaleLowerCase();
-  let match: ANetPluginStoreListing | undefined;
+  let match: ANetOnePluginStoreListing | undefined;
   let count = 0;
   for (const plugin of plugins) {
     if (plugin.name.trim().toLocaleLowerCase() !== normalizedName) continue;
@@ -62,11 +64,11 @@ export interface StorePluginItem {
   restorable: boolean;
   /** 已安装但原 marketplace 已移除；仍可运行和管理，但不能更新。 */
   orphaned: boolean;
-  listing?: ANetPluginStoreListing;
-  summary?: ANetAvailablePluginSummary;
+  listing?: ANetOnePluginStoreListing;
+  summary?: ANetOneAvailablePluginSummary;
   /** 运行时信息（仅已发现的已安装插件有）：启用态、组件、manifest 回退字段。 */
-  info?: ANetPluginInfo;
-  installedMeta?: ANetInstalledPluginSummary;
+  info?: ANetOnePluginInfo;
+  installedMeta?: ANetOneInstalledPluginSummary;
 }
 
 // 市场和右侧推荐共用按插件的忙碌判定，避免安装一个插件时禁用整个推荐列表。
@@ -90,7 +92,7 @@ export function isItemBusy(
   );
 }
 
-export type PluginUpdateStatus = NonNullable<ANetInstalledPluginSummary["updateStatus"]>;
+export type PluginUpdateStatus = NonNullable<ANetOneInstalledPluginSummary["updateStatus"]>;
 
 export function isPluginUpdatePending(
   updateStatus: PluginUpdateStatus | undefined,
@@ -99,13 +101,42 @@ export function isPluginUpdatePending(
 }
 
 /**
+ * 目录里的这一版带扩展，且本 App 的插件 API 版本跑不了它（docs/plugins/plugin-publishing.md §3.2、§4.3）。
+ * 用扩展进程加载清单时的同一个判断；范围写法不认识时也算不兼容（新版 App 可能认识）。
+ * 没有扩展摘要（不带扩展，或旧 CLI 没给）时不挡，装上后由扩展进程判「版本不兼容」。
+ */
+export function isExtensionIncompatible(
+  listing: Pick<ANetOnePluginStoreListing, "extensionSummary"> | undefined,
+): boolean {
+  const range = listing?.extensionSummary?.engines.anetone;
+  return range !== undefined && !isExtensionEngineCompatible(range);
+}
+
+/** 未安装条目要先更新 ANet One 才能装。卡片、详情页按钮与 handleInstall 共用这一个判断。 */
+export function isStoreItemInstallBlocked(
+  item: Pick<StorePluginItem, "installed" | "restorable" | "listing">,
+): boolean {
+  return !item.installed && !item.restorable && isExtensionIncompatible(item.listing);
+}
+
+/**
+ * CLI 只按版本号报更新；目录最新版不兼容时 App 不提示更新（§4.3）。
+ * 已装插件的 listing 来自目录最新版条目，所以这里看的是最新版的扩展摘要。
+ */
+export function hasInstallableUpdate(
+  summary: Pick<ANetOneInstalledPluginSummary, "updateStatus" | "listing"> | undefined,
+): boolean {
+  return isPluginUpdatePending(summary?.updateStatus) && !isExtensionIncompatible(summary?.listing);
+}
+
+/**
  * 孤立插件可能保留删除来源前的 updateStatus；若各入口只判断该缓存状态，
- * 详情页会在菜单已禁用更新时仍显示更新按钮。更新能力必须同时满足“来源存在”和“有更新”。
+ * 详情页会在菜单已禁用更新时仍显示更新按钮。更新能力必须同时满足“来源存在”和“有可装的更新”。
  */
 export function canUpdatePluginItem(
   item: Pick<StorePluginItem, "installedMeta" | "orphaned"> | null | undefined,
 ): boolean {
-  return Boolean(item && !item.orphaned && isPluginUpdatePending(item.installedMeta?.updateStatus));
+  return Boolean(item && !item.orphaned && hasInstallableUpdate(item.installedMeta));
 }
 
 /**
@@ -114,7 +145,10 @@ export function canUpdatePluginItem(
  */
 export function needsPluginUpdate(
   state: {
-    installedPlugins: readonly Pick<ANetInstalledPluginSummary, "id" | "updateStatus">[];
+    installedPlugins: readonly Pick<
+      ANetOneInstalledPluginSummary,
+      "id" | "updateStatus" | "listing"
+    >[];
     activeOperations: readonly { id: string }[];
   },
   pluginId: string,
@@ -122,9 +156,7 @@ export function needsPluginUpdate(
   if (state.activeOperations.some((operation) => operation.id === `plugin:update:${pluginId}`)) {
     return false;
   }
-  return isPluginUpdatePending(
-    state.installedPlugins.find((plugin) => plugin.id === pluginId)?.updateStatus,
-  );
+  return hasInstallableUpdate(state.installedPlugins.find((plugin) => plugin.id === pluginId));
 }
 
 /**
@@ -182,7 +214,7 @@ export function resolveItemDescription(item: StorePluginItem, locale: string): s
 
 /** 管理列表与商店复用完整 ID 关联的展示信息，避免英文 manifest 绕过本地化。 */
 export function resolveManagedPluginDisplay(
-  plugin: ANetPluginInfo,
+  plugin: ANetOnePluginInfo,
   item: StorePluginItem | undefined,
   locale: string,
 ): { name: string; description: string | undefined } {
@@ -208,7 +240,7 @@ export {
   resolvePluginStoreCategory as resolveStoreCategory,
   FALLBACK_PLUGIN_STORE_CATEGORY as FALLBACK_CATEGORY,
   PLUGIN_STORE_CATEGORY_ORDER as KNOWN_CATEGORY_ORDER,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface StoreCategoryGroup {
   category: string;
@@ -238,7 +270,7 @@ export interface PersonalMarketplaceGroup {
 }
 
 const OFFICIAL_MARKETPLACE_ORDER = [
-  ANET_OFFICIAL_PLUGIN_MARKETPLACE_ID,
+  ANET_ONE_OFFICIAL_PLUGIN_MARKETPLACE_ID,
   DEFAULT_MARKETPLACE_ID,
 ] as const;
 
@@ -247,9 +279,9 @@ const OFFICIAL_MARKETPLACE_ORDER = [
  * 同一时间使用本地化名称稳定兜底，避免市场源顺序随持久化数组历史漂移。
  */
 export function sortMarketplaceSources(
-  marketplaces: readonly ANetPluginMarketplaceSummary[],
+  marketplaces: readonly ANetOnePluginMarketplaceSummary[],
   locale: string,
-): ANetPluginMarketplaceSummary[] {
+): ANetOnePluginMarketplaceSummary[] {
   const officialRank = new Map(OFFICIAL_MARKETPLACE_ORDER.map((id, index) => [id, index]));
   return marketplaces.toSorted((left, right) => {
     const leftRank = officialRank.get(left.id);
@@ -275,7 +307,7 @@ export function sortMarketplaceSources(
  */
 export function sortPersonalMarketplaceGroups(
   groups: PersonalMarketplaceGroup[],
-  marketplaces: readonly ANetPluginMarketplaceSummary[],
+  marketplaces: readonly ANetOnePluginMarketplaceSummary[],
   locale: string,
 ): PersonalMarketplaceGroup[] {
   const lastUpdatedById = new Map(
@@ -297,12 +329,12 @@ export function sortPersonalMarketplaceGroups(
  * 条目宇宙 = availablePlugins ∪ restorableBuiltins ∪ 实际发现的插件包（覆盖 inline/孤儿插件）。
  */
 export function buildStoreItems(input: {
-  marketplaces: ANetPluginMarketplaceSummary[];
+  marketplaces: ANetOnePluginMarketplaceSummary[];
   marketplaceAvailabilityKnown: boolean;
-  availablePlugins: ANetAvailablePluginSummary[];
-  installedPlugins: ANetInstalledPluginSummary[];
-  plugins: ANetPluginInfo[];
-  restorableBuiltins: ANetAvailablePluginSummary[];
+  availablePlugins: ANetOneAvailablePluginSummary[];
+  installedPlugins: ANetOneInstalledPluginSummary[];
+  plugins: ANetOnePluginInfo[];
+  restorableBuiltins: ANetOneAvailablePluginSummary[];
 }): StorePluginItem[] {
   const infoById = new Map(input.plugins.map((plugin) => [plugin.id, plugin]));
   const metaById = new Map(input.installedPlugins.map((item) => [item.id, item]));
@@ -381,10 +413,32 @@ export function buildStoreItems(input: {
   return [...items.values()];
 }
 
+/**
+ * 插件商店的登录区域（docs/plugin-marketplace-ui-ux.md「按登录区域定向展示」）。
+ * - `cn` / `global`：已知区域，按条目 regions 过滤。
+ * - `none`：确认未登录或其他渠道，不过滤。
+ * - `unknown`：登录信息读取中或读取失败，隐藏带 regions 的条目。
+ */
+export type PluginLoginRegion = ANetOnePluginStoreRegion | "none" | "unknown";
+
+/**
+ * 商店浏览列表是否显示该条目。已安装的插件（installed 或有运行时 info）始终显示，避免已装插件从商店里消失；
+ * 条目没声明 regions 时都显示；区域为 none 时不过滤；区域未知时不能断定条目属于本区域，隐藏带 regions 的条目。
+ */
+export function isPluginVisibleForLoginRegion(
+  item: Pick<StorePluginItem, "installed" | "info" | "listing">,
+  region: PluginLoginRegion,
+): boolean {
+  if (item.installed || item.info) return true;
+  const regions = item.listing?.regions;
+  if (!regions || region === "none") return true;
+  return region !== "unknown" && regions.includes(region);
+}
+
 /** 公开分段：Featured（CDN featured 名单按序）+ 分类聚合（无分类归 other，排最后）。 */
 export function selectFeaturedItems(
   publicItems: StorePluginItem[],
-  marketplaces: ANetPluginMarketplaceSummary[],
+  marketplaces: ANetOnePluginMarketplaceSummary[],
 ): StorePluginItem[] {
   const byName = new Map<string, StorePluginItem>();
   for (const item of publicItems) {

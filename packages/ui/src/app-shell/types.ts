@@ -2,10 +2,10 @@ import type { FileManagerTarget } from "@/lib/workspaceSidePane.js";
 import type { ComposerDraftHandoff } from "@/v4/composer/composerDraftWorkspaceTransfer.js";
 import type { RefObject } from "react";
 import type {
-  ANetProvider,
+  ANetOneProvider,
   SessionCreateSource,
-  ANetTaskRuntimeStatus,
-  ANetTaskMeta,
+  ANetOneTaskRuntimeStatus,
+  ANetOneTaskMeta,
   GitChangeSourceId,
   DesktopWindowChromeState,
   IPlatformService,
@@ -13,9 +13,8 @@ import type {
   SourceServerUpdateTarget,
   RemoteWorkspaceSessionEntry,
   UpdateStatePayload,
-  UserInfo,
-} from "@anet/shared";
-import type { IFeedbackService, IServiceAccessor } from "@anet/services";
+} from "@anet-one/shared";
+import type { IServiceAccessor } from "@anet-one/services";
 import type { SavedWorkflowsOpenTarget } from "@/settings/saved-workflows/SavedWorkflowsSection.js";
 import type { SavedWorkflowHubTarget } from "@/v4/savedWorkflowHubContext.js";
 import type { WebRemoteControlWorkspaceSwitcherApi } from "@/root/types.js";
@@ -32,31 +31,31 @@ import type {
   OpenScopedWorkflowRunSideTabRequest,
   OpenScopedWorkflowActorSessionSideTabRequest,
   OpenScopedWorkflowArtifactSideTabRequest,
+  OpenScopedAttachmentPreviewSideTabRequest,
   OpenScopedWorkflowWorkspaceSideTabRequest,
   WorkspaceSidePaneState,
 } from "@/lib/workspaceSidePane.js";
-import type { WorkspaceANetUIState } from "@/store/anetSessionStore.js";
+import type { WorkspaceANetOneUIState } from "@/store/anetOneSessionStore.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
 import type { Theme } from "@/useTheme.js";
 import type {
   ChatSearchResultHighlightRequest,
-  ChatViewSummaryPanelVariant,
   ConversationFindMatchState,
 } from "@/v4/legacyChatViewTypes.js";
-import type { ComposerMentionPrefill } from "@/store/anetSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/anetOneSessionStoreTypes.js";
 import type { TaskFindDialogProps } from "@/quickpick/TaskFindDialog.js";
 import type { AutomationsNavigationTab, OpenAutomationsMain } from "@/lib/taskNavigationHistory.js";
 import type { SidePaneFullViewController } from "@/side-pane-full-view/contract.js";
 
-export interface WorkspaceShellANetState {
-  activeTaskId: WorkspaceANetUIState["activeTaskId"];
-  draftFocusVersion: WorkspaceANetUIState["draftFocusVersion"];
-  modelSwitchPending: WorkspaceANetUIState["modelSwitchPending"];
-  modelSwitchStage: WorkspaceANetUIState["modelSwitchStage"];
-  selectedProvider: WorkspaceANetUIState["selectedProvider"];
-  optimisticTaskListByTaskId: WorkspaceANetUIState["optimisticTaskListByTaskId"];
-  workspaceInit: WorkspaceANetUIState["workspaceInit"];
-  taskStatus: ANetTaskRuntimeStatus;
+export interface WorkspaceShellANetOneState {
+  activeTaskId: WorkspaceANetOneUIState["activeTaskId"];
+  draftFocusVersion: WorkspaceANetOneUIState["draftFocusVersion"];
+  modelSwitchPending: WorkspaceANetOneUIState["modelSwitchPending"];
+  modelSwitchStage: WorkspaceANetOneUIState["modelSwitchStage"];
+  selectedProvider: WorkspaceANetOneUIState["selectedProvider"];
+  optimisticTaskListByTaskId: WorkspaceANetOneUIState["optimisticTaskListByTaskId"];
+  workspaceInit: WorkspaceANetOneUIState["workspaceInit"];
+  taskStatus: ANetOneTaskRuntimeStatus;
   taskError: string | null;
 }
 
@@ -69,7 +68,7 @@ export interface CreateTaskOptions {
   onError?: (error: unknown) => void;
   /** 异步预填只能提交到解析 Skill 时的同一新任务目标。 */
   expectedWorkspaceKey?: string;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   projectId?: string | null;
   /** 未归类任务目录准备的幂等身份，不作为 session 身份。 */
   draftId?: string;
@@ -92,7 +91,7 @@ export interface CreateTaskOptions {
   };
 }
 
-export type CreateTaskRequest = ANetProvider | CreateTaskOptions;
+export type CreateTaskRequest = ANetOneProvider | CreateTaskOptions;
 
 export interface RemoteWorkspaceRecoveryStatus {
   mode: "automatic" | "manual";
@@ -154,7 +153,6 @@ export interface RemoteConnectionOpenPreference {
 
 export interface AppProps {
   services: IServiceAccessor;
-  baseFeedbackService: IFeedbackService;
   onConnectRemote: (options: RemoteTarget, requestId?: string) => Promise<string>;
   onSelectRemoteProject: (
     sessionId: string,
@@ -165,9 +163,6 @@ export interface AppProps {
   ) => Promise<void>;
   onCancelRemoteProject: (sessionId: string) => Promise<void>;
   onReconnectRemoteWorkspace: (workspaceKey: string) => Promise<void>;
-  onLogout?: () => void;
-  onLogin?: () => void;
-  user?: UserInfo | null;
   reconnectingRemoteWorkspaceKeys: string[];
   remoteWorkspaceRecoveryByWorkspaceKey?: Record<string, RemoteWorkspaceRecoveryStatus>;
   remoteWorkspaceErrorByWorkspaceKey: Record<string, string>;
@@ -189,7 +184,7 @@ export interface AppProps {
   allowOpenWorkspace?: boolean;
   webRemoteControlWorkspaceSwitcher?: WebRemoteControlWorkspaceSwitcherApi;
   initialSidebarFileTreeOpen?: boolean;
-  initialWebRemoteControlMobileNavigationIntent?: import("@anet/shared").WebRemoteControlMobileNavigationIntent;
+  initialWebRemoteControlMobileNavigationIntent?: import("@anet-one/shared").WebRemoteControlMobileNavigationIntent;
   webRemoteControlTerminalTransportState?: WebRemoteControlTerminalTransportState;
   allowRemoteWorkspace?: boolean;
   remoteWorkspaceSessions?: RemoteWorkspaceSessionEntry[];
@@ -210,7 +205,7 @@ export interface GitChangeSummary {
 
 export type WorkspaceMainView = "chat" | "automations" | "plugin-store";
 
-export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackService"> {
+export interface WorkspaceShellLayoutProps extends AppProps {
   workspaceReadOnlyReason?: string;
   workspaceMainView: WorkspaceMainView;
   pluginStoreOpenVersion: number;
@@ -228,7 +223,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   onOpenAutomationConsumed: () => void;
   handleOpenAutomations: OpenAutomationsMain;
   handleOpenPluginStore: () => void;
-  workspaceShellANetState: WorkspaceShellANetState;
+  workspaceShellANetOneState: WorkspaceShellANetOneState;
   theme: Theme;
   isMacFullscreen: boolean;
   desktopWindowChromeState: DesktopWindowChromeState | null;
@@ -256,8 +251,6 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   isSidePaneOpen: boolean;
   /** Side Pane 完整视图控制器（仅桌面；spec：docs/ui/side-pane-full-view.md）。 */
   sidePaneFullView?: SidePaneFullViewController;
-  summaryPanelVariantOverride: ChatViewSummaryPanelVariant | null;
-  onSummaryPanelVariantOverrideChange: (variant: ChatViewSummaryPanelVariant | null) => void;
   sidePaneState: WorkspaceSidePaneState | null;
   recentClosedSidePaneTabs: RecentClosedSidePaneTab[];
   shellPanelIds: string[];
@@ -266,19 +259,20 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
     workspacePath: string;
     label: string;
     remoteSessionId?: string;
-    remoteTarget?: import("@anet/shared").RemoteTarget;
+    remoteTarget?: import("@anet-one/shared").RemoteTarget;
     workspaceIdentity?: string;
-    workspacePurpose?: import("@anet/shared").WorkspacePurpose;
+    workspacePurpose?: import("@anet-one/shared").WorkspacePurpose;
     localWorkspacePath?: string;
     availability?: import("@/store/tabStore.js").WorkspaceAvailability;
   }>;
   activeTaskId: string | null;
   /** 右侧栏的正式会话归属 ID；草稿为空，不复制 pane 内部预热 session。 */
   sidePaneOwnerId: string | null;
+  handleSidePaneDraftPromotion: (sessionId: string) => void;
   activeTraceId: string | null;
   activeSessionId: string | null;
-  activeTaskProvider: ANetProvider | null;
-  resolvedActiveTaskMeta?: ANetTaskMeta | null;
+  activeTaskProvider: ANetOneProvider | null;
+  resolvedActiveTaskMeta?: ANetOneTaskMeta | null;
   activeTaskTitle: string;
   activeTaskChangeSummary: ReturnType<
     typeof import("@/lib/taskChangeSummary.js").getTaskChangeSummary
@@ -314,7 +308,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   reloadSessionPending: boolean;
   handleReloadSession: (options?: {
     resumeTaskId?: string | null;
-    provider?: ANetProvider | null;
+    provider?: ANetOneProvider | null;
   }) => Promise<void>;
   handleSelectTask: (
     targetWorkspacePath: string,
@@ -327,7 +321,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleStartDraftInWorkspace: (
     targetWorkspacePath: string,
     targetWorkspaceIdentity?: string,
-    targetWorkspacePurpose?: import("@anet/shared").WorkspacePurpose,
+    targetWorkspacePurpose?: import("@anet-one/shared").WorkspacePurpose,
     createSource?: SessionCreateSource,
   ) => void;
   handleOpenCommandCenter: () => void;
@@ -343,6 +337,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenDeveloperTools: () => void;
   handleOpenFileManager: (target?: FileManagerTarget) => void;
   handleNavigateFileManager: (tabId: string, source: CodeViewerSource) => void;
+  handleCodeViewerFocusRequestApplied: (tabId: string, requestId: string) => void;
   handleOpenPluginMarket: () => void;
   handleOpenTerminalTab: () => void;
   handleToggleGit: () => void;
@@ -368,6 +363,7 @@ export interface WorkspaceShellLayoutProps extends Omit<AppProps, "baseFeedbackS
   handleOpenWorkflowActorSession: (request: OpenScopedWorkflowActorSessionSideTabRequest) => void;
   handleOpenWorkflowWorkspace: (request: OpenScopedWorkflowWorkspaceSideTabRequest) => void;
   handleOpenWorkflowArtifact: (request: OpenScopedWorkflowArtifactSideTabRequest) => void;
+  handleOpenAttachmentPreview: (request: OpenScopedAttachmentPreviewSideTabRequest) => void;
   handleCloseCodeViewer: () => void;
   handleCloseGit: () => void;
   handleOpenNewSidePaneTab: () => void;

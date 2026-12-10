@@ -1,17 +1,7 @@
 import { DatabaseSync } from "node:sqlite";
-import { mkdir, readFile, readdir, writeFile } from "node:fs/promises";
-import { dirname, join } from "node:path";
-import {
-  ANET_AGENT_PROVIDER,
-  encodeCustomModelValue,
-  type ProviderFamilyConnectionSelection,
-} from "@anet/shared";
-import {
-  FIXTURE_FAMILY_A_ID,
-  FIXTURE_START_PLAN_PROVIDER_ID,
-  FIXTURE_TEAM_PLAN_PROVIDER_ID,
-} from "./fixture-provider-ids.js";
-import { TID_CHAT_MODEL_SELECT_TRIGGER, TID_V4_MODEL_CONFIG } from "@anet/shared/test-ids";
+import { join } from "node:path";
+import { ANET_ONE_AGENT_PROVIDER, encodeCustomModelValue } from "@anet-one/shared";
+import { TID_CHAT_MODEL_SELECT_TRIGGER } from "@anet-one/shared/test-ids";
 import { getE2EAppDataPaths } from "./desktop-app.js";
 import { getUpstreamApiKey } from "./upstream-provider.js";
 import { waitForSqliteTable } from "./e2e-sqlite-readiness.js";
@@ -26,94 +16,24 @@ import {
   type PersonalProviderConfigSeed,
   type SeedReplayProviderModel,
 } from "./model-provider-restart-config.js";
-import { getV4DraftThoughtState } from "./v4-conversation.js";
 
 const paths = getE2EAppDataPaths();
-const SETTINGS_FILE = join(paths.appDataDir, "setting.json");
-const CREDENTIALS_FILE = paths.credentialsFile;
 async function currentComposerRecentKey(): Promise<string> {
   return browser.execute((workspacePath) => {
     // 首次草稿可能尚无导航缓存；直接读当前草稿 owner，不能用旧 workspace 键或猜测项目。
     const state = (
       window as Window & {
-        __anetSessionStoreE2E?: {
+        __anetOneSessionStoreE2E?: {
           getState(): { workspaces: Record<string, { draftProjectId?: string | null }> };
         };
       }
-    ).__anetSessionStoreE2E?.getState().workspaces[workspacePath];
+    ).__anetOneSessionStoreE2E?.getState().workspaces[workspacePath];
     if (!state) throw new Error(`当前工作区草稿状态未就绪: ${workspacePath}`);
-    return `anet-composer-recent:v2:${JSON.stringify(["desktop", "local", state.draftProjectId ?? null])}`;
+    return `anet-one-composer-recent:v2:${JSON.stringify(["desktop", "local", state.draftProjectId ?? null])}`;
   }, paths.workspace);
 }
 
 export { seedTurboAgentStartupModel } from "./model-provider-restart-runtime.js";
-
-export const E2E_TEAM_PLAN_PROVIDER_ID = FIXTURE_TEAM_PLAN_PROVIDER_ID;
-export const E2E_START_PLAN_PROVIDER_ID = FIXTURE_START_PLAN_PROVIDER_ID;
-export const E2E_FAMILY_API_PROVIDER_ID = FIXTURE_FAMILY_A_ID;
-export const E2E_PLAN_FIRST_MODEL = "model-a";
-export const E2E_PLAN_DEFAULT_MODEL = "model-c";
-export const E2E_PLAN_NON_DEFAULT_MODEL = "model-a-flash";
-export const E2E_PLAN_TURBO_MODEL = "model-b";
-
-export async function seedFamilyConnectionSelection(selection: ProviderFamilyConnectionSelection) {
-  await writeJsonPatch(SETTINGS_FILE, {
-    providerFamilyConnectionSelections: {
-      "family-a": selection,
-    },
-    providerFamilyDomain: "family-a",
-    providerFamilyDomainMigrated: true,
-  });
-}
-
-export async function readFamilyConnectionSelection(): Promise<
-  ProviderFamilyConnectionSelection | undefined
-> {
-  const settings = await readJson(SETTINGS_FILE);
-  const selections = settings.providerFamilyConnectionSelections;
-  if (!selections || typeof selections !== "object" || Array.isArray(selections)) {
-    return undefined;
-  }
-  return (selections as { "family-a"?: ProviderFamilyConnectionSelection })["family-a"];
-}
-
-export async function seedFamilyOAuthCredential() {
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    "oauth:active_provider": "family-a",
-    "oauth:family-a:access_token": "e2e-family-a-oauth-token",
-    "oauth:family-a:user_info": JSON.stringify({
-      displayName: "Family E2E",
-      id: "family-a-e2e-user",
-      username: "family-a-e2e-user",
-    }),
-  });
-}
-
-/** 为需要经过 Highspeed 网关鉴权的 E2E 补齐登录 JWT。 */
-export async function seedHighspeedLoginCredential() {
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    anetjwttoken: "e2e-highspeed-anet-jwt",
-  });
-}
-
-/**
- * 为需要实际进入 Family Start Plan 的 E2E 补齐 anet JWT。
- *
- * Start Plan 与个人 Coding Plan 共用 OAuth 用户身份，但请求授权读取的是
- * `anetjwttoken`；只 seed business access token 会让菜单把 Start Plan 判成未认证。
- */
-export async function seedStartPlanCredential() {
-  await writeJsonPatch(CREDENTIALS_FILE, {
-    "oauth:active_provider": "family-a",
-    "oauth:family-a:access_token": "e2e-family-a-oauth-token",
-    "oauth:family-a:user_info": JSON.stringify({
-      displayName: "Family E2E",
-      id: "family-a-e2e-user",
-      username: "family-a-e2e-user",
-    }),
-    anetjwttoken: "e2e-family-a-start-plan-jwt",
-  });
-}
 
 export async function seedReplayProvider(params: {
   apiFormat?: PersonalProviderConfigSeed["apiFormat"];
@@ -123,6 +43,7 @@ export async function seedReplayProvider(params: {
   id: string;
   models: readonly SeedReplayProviderModel[];
   name: string;
+  templateId?: string;
 }) {
   const baseURL = params.baseURL ?? (await resolveSeededReplayBaseUrl());
   if (!baseURL) {
@@ -131,12 +52,8 @@ export async function seedReplayProvider(params: {
   const provider: PersonalProviderConfigSeed = {
     id: params.id,
     label: params.name,
-    // 内建 account provider 的模型规则按 anthropic-messages 匹配；若用 OpenAI Chat Completions
-    // 格式覆盖连接配置，model-c builtin model rules 不会命中，模型在 Registry 中
-    // 会因缺少完整 option/properties 被过滤，UI 菜单就看不到该计划模型。
-    apiFormat:
-      params.apiFormat ??
-      (params.id.startsWith("account:") ? "anthropic-messages" : "openai-chat-completions"),
+    ...(params.templateId ? { templateId: params.templateId } : {}),
+    apiFormat: params.apiFormat ?? "openai-chat-completions",
     apiKey: params.apiKey ?? getUpstreamApiKey(),
     baseURL,
     enabled: params.enabled ?? true,
@@ -175,11 +92,11 @@ export async function seedPersistedModelSelection(params: {
           },
         }),
       );
-      window.localStorage.setItem("anet-last-agent-provider", appProvider);
+      window.localStorage.setItem("anet-one-last-agent-provider", appProvider);
     },
     key,
     params,
-    ANET_AGENT_PROVIDER,
+    ANET_ONE_AGENT_PROVIDER,
   );
 }
 
@@ -218,37 +135,6 @@ export async function readLastSelectedAgentConfig() {
   }, key);
 }
 
-export async function waitForLastSelectedAgentConfig(params: {
-  model: string;
-  thoughtLevel: string;
-}) {
-  let latest: Awaited<ReturnType<typeof readLastSelectedAgentConfig>> = null;
-  try {
-    await browser.waitUntil(
-      async () => {
-        latest = await readLastSelectedAgentConfig();
-        return Boolean(
-          latest?.model.includes(params.model) && latest.thoughtLevel === params.thoughtLevel,
-        );
-      },
-      {
-        timeout: 30000,
-        timeoutMsg: `last-selected 配置没有收敛到 ${params.model}/${params.thoughtLevel}`,
-      },
-    );
-  } catch {
-    const storedAgentPreferences = await browser.execute(() =>
-      Object.fromEntries(
-        Object.entries(window.localStorage).filter(([key]) => key.startsWith("anet-last-agent-")),
-      ),
-    );
-    throw new Error(
-      `last-selected 配置没有收敛到 ${params.model}/${params.thoughtLevel}，实际值：${JSON.stringify(latest)}，全部偏好：${JSON.stringify(storedAgentPreferences)}`,
-    );
-  }
-  return latest;
-}
-
 export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
   const databasePath = join(paths.storageRoot, "cli", "db", "db.sqlite");
   // Bug 根因：workspace UI ready 不代表 Agent DB migration ready；直接打开 writable DB
@@ -260,7 +146,7 @@ export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
     db.exec("pragma busy_timeout = 5000");
     // Bug 根因：同一 spec 内 Agent SQLite 会跨 case 保留上一条显式 thought，
     // 只 seed renderer localStorage 不能隔离跨模型默认值。这里固定 Agent 侧前置状态，
-    // 避免 I39 的 model-c high 泄漏到 I42，让用例真正验证 Turbo enabled → model-c 默认值。
+    // 避免上一条 case 的显式档位泄漏到下一条。
     db.prepare(`
       insert into local_setting (
         scope, scope_id, namespace, key, value, schema_version, time_created, time_updated
@@ -282,88 +168,6 @@ export async function seedGlobalAgentReasoningLevel(thoughtLevel: string) {
   } finally {
     db.close();
   }
-}
-
-export async function waitForDraftThoughtLevelState(params: {
-  current: string;
-  values: readonly string[];
-  timeoutMsg?: string;
-}) {
-  let latest: Awaited<ReturnType<typeof getV4DraftThoughtState>> | null = null;
-  await browser.waitUntil(
-    async () => {
-      // Bugfix：legacy workspace 目录可能仍属于上一模型；当前值与能力集优先读 V4
-      // 当前模型投影，避免把 Turbo 二态误判成旧模型的 off/high/max。
-      latest = await getV4DraftThoughtState(paths.workspace);
-      const actualValues = [...latest.values].sort();
-      const expectedValues = [...params.values].sort();
-      return (
-        latest.current === params.current &&
-        JSON.stringify(actualValues) === JSON.stringify(expectedValues)
-      );
-    },
-    {
-      timeout: 30000,
-      timeoutMsg: params.timeoutMsg ?? `draft thought 没有收敛到 ${params.current}`,
-    },
-  );
-  return latest;
-}
-
-export async function waitForV4DraftModelConfig(params: { model: string; thought: string }) {
-  let latest: { model: string | null; thought: string | null } | null = null;
-  await browser.waitUntil(
-    async () => {
-      latest = await browser.execute((configTestId) => {
-        const config = document.querySelector<HTMLElement>(`[data-testid="${configTestId}"]`);
-        return {
-          model: config?.dataset.model?.trim() || null,
-          thought: config?.dataset.thought?.trim() || null,
-        };
-      }, TID_V4_MODEL_CONFIG);
-      const modelMatches =
-        latest.model === params.model || latest.model?.endsWith(`/${params.model}`) === true;
-      return modelMatches && latest.thought === params.thought;
-    },
-    {
-      timeout: 30000,
-      timeoutMsg: `V4 draft 配置没有收敛到 ${params.model}/${params.thought}`,
-    },
-  );
-  return latest;
-}
-
-export async function waitForPlanModelIoRequest(expectedText: string) {
-  const debugDir = join(paths.homeDir, ".anet-one", "cli", "debug");
-  let matched: { model?: string; thinking?: { type?: string } } | null = null;
-  await browser.waitUntil(
-    async () => {
-      const files = await readdir(debugDir).catch(() => []);
-      for (const file of files.filter(
-        (item) => item.startsWith("model-io-") && item.endsWith(".jsonl"),
-      )) {
-        const content = await readFile(join(debugDir, file), "utf-8").catch(() => "");
-        for (const line of content.split("\n")) {
-          if (!line.includes(expectedText)) continue;
-          try {
-            const record = JSON.parse(line) as {
-              querySource?: string;
-              request?: { body?: { model?: string; thinking?: { type?: string } } };
-            };
-            if (record.querySource === "main_turn" && record.request?.body) {
-              matched = record.request.body;
-              return true;
-            }
-          } catch {
-            // model IO 正在追加时可能读到半行，下一轮重试即可。
-          }
-        }
-      }
-      return false;
-    },
-    { timeout: 30000, timeoutMsg: `没有找到 Plan model IO 请求: ${expectedText}` },
-  );
-  return matched as { model?: string; thinking?: { type?: string } } | null;
 }
 
 export async function restartIntoWorkspace(options: ModelProviderRestartOptions = {}) {
@@ -409,19 +213,5 @@ export async function waitForSelectedModel(providerId: string, modelId: string) 
       `toolbar 没有选择 ${expected}，actual=${actual}，storedConfig=${storedConfig}`,
       { cause: error },
     );
-  }
-}
-
-async function writeJsonPatch(file: string, patch: Record<string, unknown>) {
-  const current = await readJson(file);
-  await mkdir(dirname(file), { recursive: true });
-  await writeFile(file, JSON.stringify({ ...current, ...patch }, null, 2), "utf-8");
-}
-
-async function readJson(file: string): Promise<Record<string, unknown>> {
-  try {
-    return JSON.parse(await readFile(file, "utf-8")) as Record<string, unknown>;
-  } catch {
-    return {};
   }
 }

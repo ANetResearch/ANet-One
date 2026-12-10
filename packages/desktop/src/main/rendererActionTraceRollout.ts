@@ -3,7 +3,7 @@ import {
   rendererActionTraceConfigSchema,
   rendererActionTraceGroupSchema,
   type RendererActionTraceConfigV1,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   createSingleFeatureRollout,
   type SingleFeatureRollout,
@@ -60,7 +60,7 @@ export function resolveRendererActionTraceConfig(
 }
 
 export function createRendererActionTraceRollout(options: {
-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
+  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
   logger: SingleFeatureRolloutLogger;
   timeoutMs?: number;
   cacheTtlMs?: number;

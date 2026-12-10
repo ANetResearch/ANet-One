@@ -1,4 +1,4 @@
-import type { BrowserCommand, BrowserCommandResult } from "@anet/shared";
+import type { BrowserCommand, BrowserCommandResult } from "@anet-one/shared";
 import {
   handleCheck,
   handleClick,

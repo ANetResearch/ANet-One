@@ -7,7 +7,9 @@ export async function waitForToastContaining(
   await browser.waitUntil(
     async () => {
       latest = await getToastMessages();
-      return expectedTexts.some((text) => latest.some((message) => message.includes(text)));
+      return expectedTexts.some((text) =>
+        latest.some((message) => message.includes(text)),
+      );
     },
     {
       timeout: 5000,
@@ -20,7 +22,7 @@ export async function waitForToastContaining(
 
 export function getToastMessages() {
   return browser.execute(() => {
-    const host = document.querySelector("#anet-toast-host");
+    const host = document.querySelector("#anet-one-toast-host");
     if (!host) {
       return [];
     }

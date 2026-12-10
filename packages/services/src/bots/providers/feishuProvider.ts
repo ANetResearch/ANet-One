@@ -3,7 +3,7 @@ import {
   createGroupMemberDirectory,
   type GroupMemberPage,
 } from "#src/bots/providers/groupMemberDirectory.js";
-import { channelContentPartsSchema, channelContentText, botGroupCardSchema } from "@anet/shared";
+import { channelContentPartsSchema, channelContentText, botGroupCardSchema } from "@anet-one/shared";
 import {
   isFeishuBotSender,
   isGroupControlCard,
@@ -13,7 +13,7 @@ import {
   readGroupMentionText,
 } from "#src/bots/providers/feishuGroupMessages.js";
 /* eslint-disable max-lines -- Feishu provider 集中承载鉴权、消息解析、卡片发送和 reaction typing 适配，后续按能力拆分。 */
-import { botTopicMessageSchema } from "@anet/shared";
+import { botTopicMessageSchema } from "@anet-one/shared";
 import { readTopicHistory, TopicHistoryPermissionError } from "#src/bots/topicHistory.js";
 import type {
   BotInboundAttachment,
@@ -22,7 +22,7 @@ import type {
   BotOutboundMessage,
   BotProvider,
   SelectionPrompt,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type {
   BotProviderAdapter,
   BotStreamingReplyCardHandle,
@@ -288,7 +288,7 @@ function buildFeishuElicitationForm(
         type: "callback",
         value: {
           command: buildFeishuElicitationFormCommand(selection.token),
-          anetCardText: message.text,
+          anetOneCardText: message.text,
         },
       },
     ],
@@ -545,7 +545,7 @@ function getFeishuDomainProvider(bot: Pick<BotConfig, "provider">): "feishu" | "
 }
 
 function readFeishuPayloadProvider(payload: Record<string, unknown>): BotProvider {
-  return readString(payload, "anetProvider") === "lark" ? "lark" : "feishu";
+  return readString(payload, "anetOneProvider") === "lark" ? "lark" : "feishu";
 }
 
 function getFeishuBaseUrl(bot: Pick<BotConfig, "provider">): string {
@@ -728,13 +728,13 @@ function readFeishuTextMessage(
   const message = isRecord(event?.message) ? event.message : null;
   const sender = isRecord(event?.sender) ? event.sender : null;
   const senderId = isRecord(sender?.sender_id) ? sender.sender_id : null;
-  const content = isRecord(payload.anetNativeCardContent)
-    ? payload.anetNativeCardContent
+  const content = isRecord(payload.anetOneNativeCardContent)
+    ? payload.anetOneNativeCardContent
     : parseJsonRecord(message?.content);
   const msgType = readString(message, "message_type") || readString(message, "msg_type");
   // 交互卡及其机器人确认回复属于控制流程，过去提取卡片文字会误触发另一机器人。
   if (
-    payload.anetIgnoreInteractionMessage === true ||
+    payload.anetOneIgnoreInteractionMessage === true ||
     (isFeishuBotSender(readString(sender, "sender_type")) &&
       msgType === "interactive" &&
       isGroupControlCard(content))
@@ -742,8 +742,8 @@ function readFeishuTextMessage(
     return null;
   const attachment = readFeishuAttachment(msgType, content);
   const attachments: BotInboundAttachment[] = attachment ? [attachment] : [];
-  if (isRecord(payload.anetReferencedAttachment)) {
-    const ref = payload.anetReferencedAttachment;
+  if (isRecord(payload.anetOneReferencedAttachment)) {
+    const ref = payload.anetOneReferencedAttachment;
     if (
       (ref.kind === "image" || ref.kind === "file") &&
       typeof ref.providerFileId === "string" &&
@@ -763,8 +763,8 @@ function readFeishuTextMessage(
         });
     }
   }
-  if (Array.isArray(payload.anetReferencedInlineImages)) {
-    for (const image of payload.anetReferencedInlineImages) {
+  if (Array.isArray(payload.anetOneReferencedInlineImages)) {
+    for (const image of payload.anetOneReferencedInlineImages) {
       if (
         isRecord(image) &&
         typeof image.imageKey === "string" &&
@@ -778,6 +778,13 @@ function readFeishuTextMessage(
   }
   let malformedInlineImage = false;
   if (msgType === "post" && content) {
+    // 文字与文件一起发送时，文件位于顶层 files；只遍历正文图片会静默丢掉 PDF 等附件。
+    if (Array.isArray(content.files)) {
+      for (const file of content.files) {
+        const attachment = readFeishuAttachment("file", isRecord(file) ? file : null);
+        if (attachment) attachments.push(attachment);
+      }
+    }
     const visit = (node: unknown): void => {
       if (Array.isArray(node)) {
         for (const child of node) visit(child);
@@ -802,7 +809,7 @@ function readFeishuTextMessage(
     readString(content, "text") ||
     readFeishuPostText(
       content,
-      readString(payload, "anetBotOpenId") || undefined,
+      readString(payload, "anetOneBotOpenId") || undefined,
       message?.mentions,
     ) ||
     readString(event, "text_without_at_bot") ||
@@ -814,7 +821,7 @@ function readFeishuTextMessage(
       ? readGroupMessage(
           rawText,
           message?.mentions,
-          readString(payload, "anetBotOpenId"),
+          readString(payload, "anetOneBotOpenId"),
           readString(sender, "sender_type"),
           readString(senderId, "open_id"),
         )
@@ -858,7 +865,7 @@ function readFeishuTextMessage(
           ...(isFeishuBotSender(readString(sender, "sender_type"))
             ? { senderType: "app" as const }
             : {}),
-          botOpenId: readString(payload, "anetBotOpenId") || undefined,
+          botOpenId: readString(payload, "anetOneBotOpenId") || undefined,
           mentionedBot: groupMessage.mentionedBot,
           commandText: groupMessage.commandText,
           ...(groupMessage.contentParts
@@ -874,17 +881,17 @@ function readFeishuTextMessage(
                 ),
               }
             : {}),
-          topicRootIsCurrentBot: payload.anetTopicRootIsCurrentBot === true,
+          topicRootIsCurrentBot: payload.anetOneTopicRootIsCurrentBot === true,
         }
       : {}),
-    ...(isRecord(payload.anetReferencedMessage) &&
-    typeof payload.anetReferencedMessage.messageId === "string" &&
-    typeof payload.anetReferencedMessage.text === "string"
+    ...(isRecord(payload.anetOneReferencedMessage) &&
+    typeof payload.anetOneReferencedMessage.messageId === "string" &&
+    typeof payload.anetOneReferencedMessage.text === "string"
       ? {
           referencedMessage: {
-            ...payload.anetReferencedMessage,
-            messageId: payload.anetReferencedMessage.messageId,
-            text: payload.anetReferencedMessage.text,
+            ...payload.anetOneReferencedMessage,
+            messageId: payload.anetOneReferencedMessage.messageId,
+            text: payload.anetOneReferencedMessage.text,
           },
         }
       : {}),
@@ -959,7 +966,7 @@ function readFeishuCardAction(
   }
   // Bugfix: 飞书卡片回调的 context.open_chat_id 在私聊按钮里也可能存在。
   // 之前用 chatId 是否存在判断群聊，会把私聊里的卡片按钮误拒成“只支持私聊”。
-  const chatType = readFeishuChatType(readString(payload, "anetChatType") || contextChatType);
+  const chatType = readFeishuChatType(readString(payload, "anetOneChatType") || contextChatType);
   const groupCard = botGroupCardSchema.safeParse(value?.groupCard ?? behaviorValue?.groupCard);
   return {
     botId,
@@ -1031,9 +1038,9 @@ function readFeishuCardOriginalText(payload: unknown): string | null {
   const behavior = Array.isArray(action?.behaviors) ? action.behaviors.find(isRecord) : null;
   const behaviorValue = isRecord(behavior?.value) ? behavior.value : null;
   return (
-    readString(value, "anetCardText") ||
+    readString(value, "anetOneCardText") ||
     readString(value, "cardText") ||
-    readString(behaviorValue, "anetCardText") ||
+    readString(behaviorValue, "anetOneCardText") ||
     readString(behaviorValue, "cardText") ||
     null
   );
@@ -1087,7 +1094,7 @@ function buildFeishuButtonElement(params: {
         type: "callback",
         value: {
           command: params.command,
-          anetCardText: params.originalText,
+          anetOneCardText: params.originalText,
         },
       },
     ],
@@ -1214,7 +1221,7 @@ function buildFeishuStreamingToolPanel(
     header: {
       title: {
         tag: "plain_text",
-        content: `🛠️ ${options.title} (${summaries.length})`,
+        content: `${options.title} (${summaries.length})`,
       },
       vertical_align: "center",
       padding: "8px 8px 8px 8px",
@@ -1756,15 +1763,15 @@ export function createFeishuWebSocketEventHandlers(params: {
       await onPayload({
         ...(isRecord(payload) ? payload : { payload }),
         botId: bot.id,
-        anetProvider: bot.provider,
+        anetOneProvider: bot.provider,
       });
     },
     "im.chat.member.bot.deleted_v1": async (payload: unknown) => {
       await onPayload({
         ...(isRecord(payload) ? payload : {}),
         botId: bot.id,
-        anetProvider: bot.provider,
-        anetBotRemoved: true,
+        anetOneProvider: bot.provider,
+        anetOneBotRemoved: true,
       });
     },
     // Bugfix: 我们用 Typing reaction 模拟输入中状态，飞书会把自己创建的 reaction 再推回长连接。
@@ -1774,13 +1781,13 @@ export function createFeishuWebSocketEventHandlers(params: {
       const responseState = { deferred: false };
       const callbackPayload = {
         ...(isRecord(payload) ? payload : { payload }),
-        anetFeishuCardResponseState: responseState,
+        anetOneFeishuCardResponseState: responseState,
         botId: bot.id,
-        anetProvider: bot.provider,
-        anetFeishuSynchronousCardAction: true,
+        anetOneProvider: bot.provider,
+        anetOneFeishuSynchronousCardAction: true,
       };
       // 修复原因：飞书点击后的同步响应才是客户端可靠采用的卡片状态。传输层不能再从
-      // anetCardText 拼简化卡，也不能返回 undefined 后依赖旁路 PATCH；它必须消费业务层
+      // anetOneCardText 拼简化卡，也不能返回 undefined 后依赖旁路 PATCH；它必须消费业务层
       // 已推进完成的完整 outbound，并用同一份 elicitation 状态生成下一题卡片。
       // 飞书要求三秒内响应。超时只切换卡片投递方式，业务请求仍执行一次。
       let deadline: ReturnType<typeof setTimeout> | undefined;
@@ -2465,7 +2472,7 @@ export function createFeishuBotProvider(deps: FeishuProviderDeps): BotProviderAd
             readString(isRecord(sender?.sender_id) ? sender.sender_id : null, "open_id") !==
               openId)) &&
         !(
-          payload.anetTopicHasAcceptedInput === true &&
+          payload.anetOneTopicHasAcceptedInput === true &&
           parentId === rootId &&
           !isFeishuBotSender(readString(sender, "sender_type"))
         ) &&
@@ -2529,7 +2536,7 @@ export function createFeishuBotProvider(deps: FeishuProviderDeps): BotProviderAd
             isFeishuBotSender(referenced.sender?.sender_type ?? "") &&
             isGroupControlCard(parseJsonRecord(referenced.body?.content))
           )
-            return { ...payload, anetIgnoreInteractionMessage: true };
+            return { ...payload, anetOneIgnoreInteractionMessage: true };
           const text = readGroupCardText(parseJsonRecord(referenced.body?.content));
           if (!text) throw new Error("Referenced message has no readable text");
           referencedMessage = { messageId: parentId, text };
@@ -2602,12 +2609,12 @@ export function createFeishuBotProvider(deps: FeishuProviderDeps): BotProviderAd
       }
       return {
         ...payload,
-        anetBotOpenId: openId,
-        ...(nativeCardContent ? { anetNativeCardContent: nativeCardContent } : {}),
-        anetTopicRootIsCurrentBot: topicRootIsCurrentBot,
-        anetReferencedAttachment: referencedAttachment,
-        anetReferencedMessage: referencedMessage,
-        anetReferencedInlineImages: referencedInlineImages,
+        anetOneBotOpenId: openId,
+        ...(nativeCardContent ? { anetOneNativeCardContent: nativeCardContent } : {}),
+        anetOneTopicRootIsCurrentBot: topicRootIsCurrentBot,
+        anetOneReferencedAttachment: referencedAttachment,
+        anetOneReferencedMessage: referencedMessage,
+        anetOneReferencedInlineImages: referencedInlineImages,
       };
     },
     splitStreamingReplyCardStates: splitFeishuStreamingCardStates,

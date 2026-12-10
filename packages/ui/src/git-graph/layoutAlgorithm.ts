@@ -1,4 +1,4 @@
-import type { GitCommitGraphCommit } from "@anet/shared";
+import type { GitCommitGraphCommit } from "@anet-one/shared";
 
 export interface GraphPoint {
   laneIndex: number;
@@ -61,7 +61,9 @@ export class LayoutVertex {
   }
 
   getNextParent() {
-    return this.nextParentIndex < this.parents.length ? this.parents[this.nextParentIndex]! : null;
+    return this.nextParentIndex < this.parents.length
+      ? this.parents[this.nextParentIndex]!
+      : null;
   }
 
   registerParentProcessed() {
@@ -104,7 +106,9 @@ export class LayoutVertex {
       (connection) => connection?.target === target && connection.branch === branch,
     );
 
-    return connectionIndex >= 0 ? { laneIndex: connectionIndex, rowIndex: this.id } : null;
+    return connectionIndex >= 0
+      ? { laneIndex: connectionIndex, rowIndex: this.id }
+      : null;
   }
 
   reservePoint(laneIndex: number, target: LayoutVertex, branch: LayoutBranch) {
@@ -120,7 +124,7 @@ export class LayoutVertex {
 }
 
 function createVertices(commits: readonly GitCommitGraphCommit[]) {
-  const missingParent = new LayoutVertex(MISSING_PARENT_ID, "__anet_missing_parent__");
+  const missingParent = new LayoutVertex(MISSING_PARENT_ID, "__anet_one_missing_parent__");
   const vertices = commits.map((commit, index) => new LayoutVertex(index, commit.hash));
   const vertexByHash = new Map(vertices.map((vertex) => [vertex.hash, vertex]));
 

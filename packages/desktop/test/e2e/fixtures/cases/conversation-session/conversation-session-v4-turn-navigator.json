@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-v4-turn-navigator",
-  "spec": "./test/e2e/conversation-session/conversation-session-v4-turn-navigator.test.ts",
+  "spec": "./test/e2e/conversation-session/presentation/conversation-session-v4-turn-navigator.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-v4-turn-navigator.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/conversation-session-v4-turn-navigator/tool-secret.txt",
+      "path": ".anet-one-e2e/conversation-session-v4-turn-navigator/tool-secret.txt",
       "source": "created-by-spec",
       "description": "spec 写入固定 Read 工具结果，用于断言 turn navigator tooltip 不泄露工具正文。"
     }

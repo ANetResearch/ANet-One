@@ -1,0 +1,31 @@
+{
+  "manifest_version": 3,
+  "name": "__MSG_extensionName__",
+  "short_name": "ANet One",
+  "description": "__MSG_extensionDescription__",
+  "version": "0.1.3",
+  "default_locale": "en",
+  "minimum_chrome_version": "125",
+  "key": "MIIBIjANBgkqhkiG9w0BAQEFAAOCAQ8AMIIBCgKCAQEAjTrCuxP1h8UEEOwhZ7SaF0lzuoCHq1hTmjCsowHSwjm5ittBJFU7ydW2gshWJYY7RFl/SH1NKdKfIFXMhoSIlAB72sA+7p29blGkKakNRqCc+XeRVJTgVDx10H13O3oh4zgAhby+Kcpld2ZNe9rRXXRrEGMnTSALXPqf29EsV7j5t0yeNSBcdOBxzBysFanQHz0YFttObKxlz5jR7Oif6MzNF11VVwp6Nkxp+D/3fMx2SbqayxI9mTKVvBWu7ds01jIT+B4CDJUVJU4PYyBUFT5tb4mH9DLdBu/41GBcWBZfcB7Y4fJL+O1wZxmDDfPo62O0cdQD4KRNf2YFwWCyzQIDAQAB",
+  "permissions": ["debugger", "tabs", "tabGroups", "storage", "alarms"],
+  "host_permissions": ["http://127.0.0.1/*"],
+  "background": {
+    "service_worker": "service-worker.js",
+    "type": "module"
+  },
+  "action": {
+    "default_title": "__MSG_extensionName__",
+    "default_popup": "popup.html",
+    "default_icon": {
+      "16": "icons/action16.png",
+      "24": "icons/action24.png",
+      "32": "icons/action32.png"
+    }
+  },
+  "icons": {
+    "16": "icons/icon16.png",
+    "32": "icons/icon32.png",
+    "48": "icons/icon48.png",
+    "128": "icons/icon128.png"
+  }
+}

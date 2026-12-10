@@ -8,14 +8,14 @@
 // 各写一份的话，总有一天确认窗里能选的模型与弹层里能选的不一样。
 
 import { useCallback, useMemo } from "react";
-import { completeNewModelSelection } from "@anet/provider";
-import { ANET_AGENT_PROVIDER, type ANetConfigOption } from "@anet/shared";
+import { completeNewModelSelection } from "@anet-one/provider";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneConfigOption } from "@anet-one/shared";
 import { useModelSelectionView } from "@/hooks/useModelSelectionView.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { buildRegistryModelSelectGroups } from "@/lib/modelSelectionGroups.js";
 import { resolveModelThoughtOption } from "@/lib/modelThoughtOption.js";
-import { encodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
-import { parseModelPickerValue } from "@/lib/anetSessionProjection.js";
+import { encodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
+import { parseModelPickerValue } from "@/lib/anetOneSessionProjection.js";
 import type { ModelSelectGroup, ModelSelectGroupItem } from "@/ModelConfigSelect.js";
 import { formatProviderModelLabel } from "@/v4/composer/modelTriggerDisplay.js";
 import { describeWorkflowSubagentModel } from "./subagent-model-label.js";
@@ -45,11 +45,11 @@ export interface WorkflowSettingsModelFace {
   /** 清单读好了却找不到它：被删或停用。 */
   unavailable: boolean;
   /** 它的思考档；没有档位（或不可用）即 null。 */
-  thoughtOption: ANetConfigOption | null;
+  thoughtOption: ANetOneConfigOption | null;
 }
 
 export function useWorkflowSettingsModelChoices(scope: WorkflowSettingsModelScope) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const format = useCallback(
     (id: string, values?: Record<string, string | number>) => intl.formatMessage({ id }, values),
     [intl],
@@ -64,15 +64,8 @@ export function useWorkflowSettingsModelChoices(scope: WorkflowSettingsModelScop
     () =>
       view === null
         ? []
-        : buildRegistryModelSelectGroups(ANET_AGENT_PROVIDER, view, {
-            apiKeyLabel: format("settings.modelProvider.apiKey"),
+        : buildRegistryModelSelectGroups(ANET_ONE_AGENT_PROVIDER, view, {
             apiKeyBadgeLabel: format("settings.modelProvider.connectionMode.apiKeyBadge"),
-            codingPlanLabel: format("settings.modelProvider.connectionMode.codingPlan"),
-            codingPlanBadgeLabel: format("settings.modelProvider.connectionMode.codingPlanBadge"),
-            startPlanLabel: format("settings.modelProvider.connectionMode.startPlan"),
-            startPlanBadgeLabel: format("settings.modelProvider.connectionMode.startPlanBadge"),
-            teamPlanBadgeLabel: format("settings.modelProvider.connectionMode.teamPlanBadge"),
-            teamPlanFallbackLabel: format("settings.modelProvider.connectionMode.teamPlan"),
           }),
     [format, view],
   );
@@ -87,11 +80,7 @@ export function useWorkflowSettingsModelChoices(scope: WorkflowSettingsModelScop
   const sessionModelName =
     sessionModel === undefined
       ? format("chat.toolCall.workflow.run.settings.model.sessionFallback")
-      : formatProviderModelLabel(
-          sessionModel.providerId,
-          providerName(sessionModel.providerId),
-          sessionModel.modelId,
-        );
+      : formatProviderModelLabel(providerName(sessionModel.providerId), sessionModel.modelId);
   const sessionBadge = format("chat.toolCall.workflow.run.settings.model.session");
   // 两个字段都是字符串，所以这一项只在文案真变了时换引用；下游的模型选择器是 memo 组件。
   const sessionModelItem: ModelSelectGroupItem = useMemo(

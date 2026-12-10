@@ -4,25 +4,25 @@ import {
   AUTOMATION_CREATE_LIMIT,
   AUTOMATION_CREATE_LIMIT_ERROR_CODE,
   isAutomationCreateLimitError,
-  type ANetAutomation,
-  type ANetAutomationRun,
-  type ANetAutomationScheduleRule,
+  type ANetOneAutomation,
+  type ANetOneAutomationRun,
+  type ANetOneAutomationScheduleRule,
   type ModelSelection,
-} from "@anet/shared";
-import type { IANetAgentService } from "@anet/services";
+} from "@anet-one/shared";
+import type { IANetOneAgentService } from "@anet-one/services";
 import { logger } from "@/logger.js";
 
-// 定时任务(automation)管理 store：走 anet-agent RPC（列表 / 创建 / 编辑 / 启停 / 重跑 / 删除 + 运行历史）。
+// 定时任务(automation)管理 store：走 anet-one-agent RPC（列表 / 创建 / 编辑 / 启停 / 重跑 / 删除 + 运行历史）。
 // 与 pluginManagementStore 同一范式：按 workspace 缓存，切换时后台刷新避免闪烁。
 
 /** 单条 automation 的运行历史缓存（按 automationId 记 loading/data/error）。 */
 export interface AutomationRunsEntry {
   status: "loading" | "loaded" | "error";
-  runs?: ANetAutomationRun[];
+  runs?: ANetOneAutomationRun[];
   error?: string;
 }
 
-export type AutomationRunNowResult = "queued" | "duplicate" | "failed";
+export type AutomationRunNowResult = "queued" | "duplicate" | "hostMismatch" | "failed";
 
 export interface CreateAutomationInput {
   projectId?: string | null;
@@ -34,7 +34,7 @@ export interface CreateAutomationInput {
   recurring?: boolean;
   maxRuns?: number;
   endAt?: number;
-  scheduleRule?: ANetAutomationScheduleRule;
+  scheduleRule?: ANetOneAutomationScheduleRule;
   // 目标项目;缺省用 store 当前列表所在项目。创建整页可在项目下拉里改。
   workspacePath?: string;
   workspaceIdentity?: string;
@@ -49,14 +49,14 @@ export interface UpdateAutomationInput {
   recurring?: boolean;
   maxRuns?: number | null;
   endAt?: number | null;
-  scheduleRule?: ANetAutomationScheduleRule | null;
+  scheduleRule?: ANetOneAutomationScheduleRule | null;
   scheduleEditedByUser?: boolean;
 }
 
 export interface AutomationManagementState {
   workspacePath: string | null;
   workspaceIdentity: string | null;
-  automations: ANetAutomation[];
+  automations: ANetOneAutomation[];
   loading: boolean;
   error: string | null;
   // 正在进行的写操作标记，用于禁用对应按钮（如 `automation:delete:<id>`）。
@@ -65,39 +65,39 @@ export interface AutomationManagementState {
   initialize: (params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    agentService: IANetAgentService;
+    agentService: IANetOneAgentService;
   }) => Promise<void>;
-  refresh: (agentService: IANetAgentService) => Promise<void>;
+  refresh: (agentService: IANetOneAgentService) => Promise<void>;
   createAutomation: (
     input: CreateAutomationInput,
-    agentService: IANetAgentService,
-  ) => Promise<ANetAutomation | null>;
+    agentService: IANetOneAgentService,
+  ) => Promise<ANetOneAutomation | null>;
   updateAutomation: (
     automationId: string,
     input: UpdateAutomationInput,
-    agentService: IANetAgentService,
+    agentService: IANetOneAgentService,
   ) => Promise<boolean>;
-  deleteAutomation: (automationId: string, agentService: IANetAgentService) => Promise<void>;
+  deleteAutomation: (automationId: string, agentService: IANetOneAgentService) => Promise<void>;
   setEnabled: (
     automationId: string,
     enabled: boolean,
-    agentService: IANetAgentService,
+    agentService: IANetOneAgentService,
   ) => Promise<void>;
-  restartAutomation: (automationId: string, agentService: IANetAgentService) => Promise<void>;
+  restartAutomation: (automationId: string, agentService: IANetOneAgentService) => Promise<void>;
   /** 立即运行一次；queued / duplicate / failed 均由调用方 toast。 */
   runAutomationNow: (
     automationId: string,
-    agentService: IANetAgentService,
+    agentService: IANetOneAgentService,
   ) => Promise<AutomationRunNowResult>;
   loadRuns: (
     automationId: string,
-    agentService: IANetAgentService,
+    agentService: IANetOneAgentService,
     force?: boolean,
   ) => Promise<void>;
   deleteRun: (
     automationId: string,
     runId: string,
-    agentService: IANetAgentService,
+    agentService: IANetOneAgentService,
   ) => Promise<void>;
 }
 
@@ -135,7 +135,7 @@ async function loadInto(
   params: {
     workspacePath: string;
     workspaceIdentity: string | null;
-    agentService: IANetAgentService;
+    agentService: IANetOneAgentService;
     requestId: number;
   },
 ): Promise<void> {
@@ -448,7 +448,9 @@ export const useAutomationManagementStore = create<AutomationManagementState>((s
         error: toMessage(error),
       });
       set({ error: toMessage(error) });
-      return "failed";
+      // 绑定会话的 tasks 行归属不是本机 Host 时，项目存储抛 project.host-mismatch.*，
+      // 消息经 CLI/Host/RPC 原样到这里。单独返回原因，避免用户只看到笼统的「触发运行失败」。
+      return toMessage(error).includes("project.host-mismatch") ? "hostMismatch" : "failed";
     } finally {
       inFlightRunNowAutomationIds.delete(automationId);
       set({ operationId: null });

@@ -1,11 +1,11 @@
-import type { ProjectTask as ANetTaskMeta } from "@/project-sidebar/contract.js";
+import type { ProjectTask as ANetOneTaskMeta } from "@/project-sidebar/contract.js";
 import { memo } from "react";
 import { useDroppable } from "@dnd-kit/core";
 import type { UniqueIdentifier } from "@dnd-kit/core";
 
 import { MessageCirclePlus } from "lucide-react";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { GroupedTaskRow } from "@/project-sidebar/grouped/task-row.js";
 import type { TaskGroupMenuItem } from "@/project-sidebar/grouped/shared.js";
 
@@ -16,7 +16,7 @@ export function EmptyGroupDropZone({
   groupId: string;
   onCreateTask: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const droppable = useDroppable({
     id: `group-empty-drop:${groupId}`,
     data: {
@@ -69,7 +69,7 @@ function GroupedTaskItemComponent({
   dragOverlay,
   tooltipsDisabled,
 }: {
-  task: ANetTaskMeta;
+  task: ANetOneTaskMeta;
   groupId?: string;
   groups: TaskGroupMenuItem[];
   remoteSessionId?: string;
@@ -77,13 +77,13 @@ function GroupedTaskItemComponent({
   isMobileActive: boolean;
   workspaceLabel: string;
   onSelectTask: (workspacePath: string, taskId: string, workspaceIdentity?: string) => void;
-  onCloseTask: (task: ANetTaskMeta) => void;
-  onOpenFileTree?: (task: ANetTaskMeta) => void;
-  onMoveTaskToGroup: (task: ANetTaskMeta, groupId: string | null) => void;
-  onMoveTaskToTop: (task: ANetTaskMeta) => void;
-  onStartRenameTask: (task: ANetTaskMeta) => void;
-  onArchiveTask: (task: ANetTaskMeta) => void;
-  onMarkTaskAsUnread: (task: ANetTaskMeta) => void;
+  onCloseTask: (task: ANetOneTaskMeta) => void;
+  onOpenFileTree?: (task: ANetOneTaskMeta) => void;
+  onMoveTaskToGroup: (task: ANetOneTaskMeta, groupId: string | null) => void;
+  onMoveTaskToTop: (task: ANetOneTaskMeta) => void;
+  onStartRenameTask: (task: ANetOneTaskMeta) => void;
+  onArchiveTask: (task: ANetOneTaskMeta) => void;
+  onMarkTaskAsUnread: (task: ANetOneTaskMeta) => void;
   dragId?: UniqueIdentifier;
   dragging?: boolean;
   dragOverlay?: boolean;

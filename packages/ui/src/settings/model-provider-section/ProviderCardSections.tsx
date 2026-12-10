@@ -10,8 +10,8 @@ import type {
   ProviderSettingsFormProvider,
   ProviderSettingsFormModel,
 } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@anet/shared";
-import type { ProviderApiType } from "@anet/provider";
+import type { ModelConnectivityResult } from "@anet-one/shared";
+import type { ProviderApiType } from "@anet-one/provider";
 import {
   TID_MODEL_PROVIDER_ADD_MODEL_BUTTON,
   TID_MODEL_PROVIDER_BASE_URL_INPUT,
@@ -20,7 +20,7 @@ import {
   TID_MODEL_PROVIDER_NAME_EDIT_BUTTON,
   TID_MODEL_PROVIDER_NAME_INPUT,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { InfoIcon, LockKeyholeIcon, Plus, Pencil, Trash2, MoreHorizontal } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
@@ -31,7 +31,7 @@ import {
   DropdownMenuItem,
   DropdownMenuSeparator,
 } from "@/components/ui/dropdown-menu.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useServices } from "@/hooks/useServices.js";
 import { TECHNICAL_INPUT_ATTRIBUTES } from "@/lib/technicalInputAttributes.js";
 import { ApiKeyInput } from "./ApiKeyInput.js";
@@ -47,7 +47,7 @@ import {
 import { SortableProviderModelList } from "@/settings/model-provider-section/SortableProviderModelList.js";
 import { useProviderModelDraft } from "@/settings/model-provider-section/useProviderModelDraft.js";
 import { ProviderLogo } from "@/settings/model-provider-section/ProviderLogo.js";
-import type { ProviderConfigObject } from "@anet/provider";
+import type { ProviderConfigObject } from "@anet-one/provider";
 
 export {
   resolveProviderConnectionApiFormatDisplayLabel,
@@ -80,7 +80,6 @@ export function ProviderCardHeader({
   onNameCompositionStart,
   onStartEditName,
   onDelete,
-  actionsVisible = true,
   providerToggle,
 }: {
   providerName: string;
@@ -95,12 +94,11 @@ export function ProviderCardHeader({
   onNameCompositionStart?: () => void;
   onStartEditName: () => void;
   onDelete?: () => void;
-  actionsVisible?: boolean;
   providerToggle?: ReactNode;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const renameRequestedRef = useRef(false);
-  const secondaryActionsVisible = actionsVisible && (nameEditable || Boolean(onDelete));
+  const secondaryActionsVisible = nameEditable || Boolean(onDelete);
 
   return (
     <div className="flex items-center justify-between gap-3" data-testid="model-provider-header">
@@ -204,7 +202,7 @@ export function ProviderConnectionSection({
   onBaseUrlCompositionStart?: () => void;
   onBaseUrlCompositionEnd?: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const showApiFormat = shouldShowProviderApiFormat(provider);
   const readOnlyBaseUrl = provider.config.api?.baseUrl ?? "";
   const resolvedApiFormat = provider.config.api?.type ?? "anthropic-messages";
@@ -304,7 +302,7 @@ export function ProviderApiKeySection({
   onApiKeyCompositionEnd?: () => void;
   onToggleApiKeyVisibility: () => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   return (
     <div>
@@ -351,7 +349,6 @@ export function ProviderModelsSection({
   providerId,
   providerName,
   providerEnabled = true,
-  providerAccess,
   models,
   onTestModel,
   onModelCommit,
@@ -364,7 +361,6 @@ export function ProviderModelsSection({
   providerId: string;
   providerName?: string;
   providerEnabled?: boolean;
-  providerAccess?: ProviderConfigObject["access"];
   models: ProviderSettingsFormModel[];
   onTestModel?: (model: string) => Promise<ModelConnectivityResult>;
   onModelCommit: (
@@ -378,7 +374,7 @@ export function ProviderModelsSection({
   onReorderModelIds?: (modelIds: string[]) => void;
   settingsRevision?: number;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { providerSettingsService } = useServices();
   const [addDialogOpen, setAddDialogOpen] = useState(false);
   const [addSaving, setAddSaving] = useState(false);
@@ -511,7 +507,6 @@ export function ProviderModelsSection({
                     providerId={providerId}
                     providerName={providerName}
                     providerEnabled={providerEnabled}
-                    providerAccess={providerAccess}
                     inputTestId={testId(TID_MODEL_PROVIDER_MODEL_INPUT, String(index))}
                     deleteTestId={testId(TID_MODEL_PROVIDER_MODEL_DELETE_BUTTON, String(index))}
                     model={model}

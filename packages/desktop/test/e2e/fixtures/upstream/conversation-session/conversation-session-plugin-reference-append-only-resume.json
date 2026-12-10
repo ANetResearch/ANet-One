@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-plugin-reference-append-only-resume",
-  "spec": "./test/e2e/conversation-session/conversation-session-plugin-reference-append-only-resume.test.ts",
+  "spec": "./test/e2e/conversation-session/plugins/conversation-session-plugin-reference-append-only-resume.test.ts",
   "fixtures": [
     {
       "id": "plugin-append-only-target-title",
@@ -42,7 +42,7 @@
         "bodyIncludes": [
           "E2E_PLUGIN_APPEND_ONLY_U1",
           "<plugin_reference>",
-          "skill-creator@anet-plugins-official"
+          "skill-creator@anet-one-plugins-official"
         ],
         "bodyExcludes": [
           "Generate a concise title",

@@ -6,11 +6,14 @@ import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
 const REPO_ROOT = fileURLToPath(new URL("..", import.meta.url));
-// 仓库根 docs/ 已随上游内部工程文档一并移除,只剩 CLI 自带文档需要检查。
-const SCAN_ROOTS = ["apps/anet-cli/docs"];
-const EXCLUDED_PREFIXES = [];
+const SCAN_ROOTS = ["docs", "apps/anet-one-cli/docs"];
+const EXCLUDED_PREFIXES = ["docs/plans/", "docs/v4-refactor/"];
 
 const STALE_PHRASES = [
+  {
+    pattern: /[「“](?:与文件一起重置|对话\s*\+\s*文件重置)[」”]\s*按钮/,
+    rule: "编辑态的文件回退是选项，发送才提交（ui/composer-edit-mode.md）；协议模式名不是按钮名",
+  },
   {
     pattern: /drain (exactly|at most) one guide|one guided drain|最多一条进入同一 turn/i,
     rule: "同一边界一次取出全部已等待的 guide（turn-steering.md「Drain 边界」）",

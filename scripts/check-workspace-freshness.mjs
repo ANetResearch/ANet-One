@@ -2,9 +2,9 @@
 // 开工前基线新鲜度检查 —— 当前分支落后自己的远端、或（非特性分支时）落后
 // origin/main 超阈值，直接失败，防止在旧架构上分析、写测试、修已经消失的问题。
 //
-// 背景：本地 anet-cua 曾落后 origin/main 140 个提交（本地 Skill 仍
-// 558 行、主线已收敛到 128 行），上游集成分支曾落后自己的远端 29 个提交，都曾在
-// 旧基线上开工。任何会话开始前先跑本脚本（anet-cua 仓库用它的 python 等价物）。
+// 背景：本地 anet-one-cua 曾落后 origin/main 140 个提交（本地 Skill 仍
+// 558 行、主线已收敛到 128 行），z-code 集成分支曾落后自己的远端 29 个提交，都曾在
+// 旧基线上开工。任何会话开始前先跑本脚本（anet-one-cua 仓库用它的 python 等价物）。
 //
 // 判定规则：
 //   1) 落后自己的远端跟踪分支（任何数量）→ 失败：先 git merge --ff-only <upstream>。
@@ -20,7 +20,8 @@ import { promisify } from "node:util";
 const execFile = promisify(execFileCallback);
 const args = process.argv.slice(2);
 const maxBehindMainIndex = args.indexOf("--max-behind-main");
-const maxBehindMain = maxBehindMainIndex >= 0 ? Number(args[maxBehindMainIndex + 1]) : 50;
+const maxBehindMain =
+  maxBehindMainIndex >= 0 ? Number(args[maxBehindMainIndex + 1]) : 50;
 if (!Number.isInteger(maxBehindMain) || maxBehindMain < 0) {
   console.error("[freshness] --max-behind-main 需要一个非负整数");
   process.exit(2);
@@ -59,8 +60,12 @@ if (upstream) {
 let mainReport = "";
 try {
   await git("rev-parse", "--verify", "origin/main^{commit}");
-  const aheadMain = Number(await git("rev-list", "--count", `origin/main..HEAD`));
-  const behindMain = Number(await git("rev-list", "--count", `HEAD..origin/main`));
+  const aheadMain = Number(
+    await git("rev-list", "--count", `origin/main..HEAD`),
+  );
+  const behindMain = Number(
+    await git("rev-list", "--count", `HEAD..origin/main`),
+  );
   mainReport = `相对 origin/main：ahead ${aheadMain} / behind ${behindMain}（阈值 ${maxBehindMain}）`;
   if (behindMain > maxBehindMain) {
     const message = `落后 origin/main ${behindMain} 个提交，超过阈值 ${maxBehindMain}`;

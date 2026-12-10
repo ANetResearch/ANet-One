@@ -1,27 +1,19 @@
 import type {
-  ANetPersistedFileChange,
-  ANetTaskChangeSummary,
-  ANetTaskChangedFileSummary,
-  ANetTaskMeta,
-} from "@anet/shared";
-import { computeLineChangeStat } from "@anet/shared";
-
-interface AggregatedFileChange {
-  path: string;
-  originalContent: string | null;
-  finalContent: string;
-  writeCount: number;
-  lastTurnIndex: number;
-}
+  ANetOnePersistedFileChange,
+  ANetOneTaskChangeSummary,
+  ANetOneTaskChangedFileSummary,
+  ANetOneTaskMeta,
+} from "@anet-one/shared";
+import { computeLineChangeStat } from "@anet-one/shared";
 
 /**
  * 按轮次分组构建文件变更摘要。
  * 每个轮次独立计算 diff，用于在每条 assistant 消息下方显示该轮的文件改动。
  */
 export function buildPerTurnChangeSummaries(
-  fileChanges: readonly ANetPersistedFileChange[] | undefined,
-): Map<number, ANetTaskChangeSummary> {
-  const result = new Map<number, ANetTaskChangeSummary>();
+  fileChanges: readonly ANetOnePersistedFileChange[] | undefined,
+): Map<number, ANetOneTaskChangeSummary> {
+  const result = new Map<number, ANetOneTaskChangeSummary>();
   if (!fileChanges || fileChanges.length === 0) {
     return result;
   }
@@ -53,7 +45,7 @@ export function buildPerTurnChangeSummaries(
 
     let added = 0;
     let removed = 0;
-    const files: ANetTaskChangedFileSummary[] = Array.from(turnFileMap.entries())
+    const files: ANetOneTaskChangedFileSummary[] = Array.from(turnFileMap.entries())
       .map(([path, file]) => {
         const fileStat = computeLineChangeStat(file.beforeContent, file.afterContent);
         added += fileStat.added;
@@ -77,62 +69,4 @@ export function buildPerTurnChangeSummaries(
   }
 
   return result;
-}
-
-export function buildTaskChangeSummary(
-  fileChanges: readonly ANetPersistedFileChange[] | undefined,
-): ANetTaskChangeSummary | undefined {
-  if (!fileChanges || fileChanges.length === 0) {
-    return undefined;
-  }
-
-  const changedFileMap = new Map<string, AggregatedFileChange>();
-
-  for (const turn of fileChanges) {
-    for (const snapshot of turn.snapshots) {
-      const existing = changedFileMap.get(snapshot.path);
-      if (existing) {
-        existing.finalContent = snapshot.afterContent;
-        existing.writeCount += snapshot.writeCount;
-        existing.lastTurnIndex = turn.turnIndex;
-        continue;
-      }
-
-      changedFileMap.set(snapshot.path, {
-        path: snapshot.path,
-        originalContent: snapshot.beforeContent,
-        finalContent: snapshot.afterContent,
-        writeCount: snapshot.writeCount,
-        lastTurnIndex: turn.turnIndex,
-      });
-    }
-  }
-
-  if (changedFileMap.size === 0) {
-    return undefined;
-  }
-
-  let added = 0;
-  let removed = 0;
-  const files: ANetTaskChangedFileSummary[] = Array.from(changedFileMap.values())
-    .map((file) => {
-      const fileStat = computeLineChangeStat(file.originalContent, file.finalContent);
-      added += fileStat.added;
-      removed += fileStat.removed;
-      return {
-        path: file.path,
-        added: fileStat.added,
-        removed: fileStat.removed,
-        writeCount: file.writeCount,
-        lastTurnIndex: file.lastTurnIndex,
-      };
-    })
-    .sort((left, right) => left.path.localeCompare(right.path));
-
-  return {
-    fileCount: files.length,
-    added,
-    removed,
-    files,
-  };
 }

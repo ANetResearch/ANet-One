@@ -1,13 +1,13 @@
 import { mkdirSync, appendFileSync } from "node:fs";
 import { mkdir, appendFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { createLocalTtftLogQueue, formatTimestamp } from "@anet/shared";
+import { createLocalTtftLogQueue, formatTimestamp } from "@anet-one/shared";
 import { cleanupExpiredLogFiles, LOG_RETENTION_DAYS } from "./logRetention.js";
-import { getAppConfigDir, maybeThrowInjectedFsFault } from "@anet/services/node";
+import { getAppConfigDir, maybeThrowInjectedFsFault } from "@anet-one/services/node";
 
 function getLogDir() {
   const e2eLogDir =
-    process.env.ANET_ENV === "test" ? process.env.ANET_E2E_RUNTIME_LOG_DIR?.trim() : undefined;
+    process.env.ANET_ONE_ENV === "test" ? process.env.ANET_ONE_E2E_RUNTIME_LOG_DIR?.trim() : undefined;
   if (e2eLogDir) {
     return e2eLogDir;
   }

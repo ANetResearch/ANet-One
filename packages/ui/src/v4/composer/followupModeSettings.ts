@@ -1,11 +1,11 @@
-import type { AppSettings } from "@anet/shared";
-import type { InputRouting, SessionConfigState } from "@anet/shared/anet-protocol-v4";
+import type { AppSettings } from "@anet-one/shared";
+import type { InputRouting, SessionConfigState } from "@anet-one/shared/anet-one-protocol-v4";
 
 export function resolveAppFollowupMode(
   settings: AppSettings | null | undefined,
 ): SessionConfigState["followupMode"] | null {
   if (!settings) return null;
-  return settings.anetInteractionBehavior === "guide" ? "guide" : "queue";
+  return settings.anetOneInteractionBehavior === "guide" ? "guide" : "queue";
 }
 
 export function resolveOppositeFollowupDelivery(

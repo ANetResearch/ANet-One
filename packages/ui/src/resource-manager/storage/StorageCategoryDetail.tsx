@@ -1,18 +1,18 @@
-import { ChevronLeft, FolderOpen, Loader2 } from "lucide-react";
+import { ChevronLeft, FolderOpen, LoaderCircle } from "lucide-react";
 import {
   type StorageCategoryId,
   type StorageRootUsage,
   STORAGE_MORE_ENTRIES_PATH,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   TID_RESOURCE_MANAGER_STORAGE_CATEGORY_CLEAN,
   TID_RESOURCE_MANAGER_STORAGE_DETAIL,
   TID_RESOURCE_MANAGER_STORAGE_DETAIL_BACK,
   TID_RESOURCE_MANAGER_STORAGE_DETAIL_ENTRY,
   testId,
-} from "@anet/shared/test-ids";
+} from "@anet-one/shared/test-ids";
 import { Button } from "@/components/ui/button.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { formatBytes } from "@/resource-manager/resourceUsageView.js";
 import {
   STORAGE_CATEGORY_ICONS,
@@ -38,7 +38,7 @@ export function StorageCategoryDetail({
   onClean: () => void;
   onReveal: (absolutePath: string) => Promise<void>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const Icon = STORAGE_CATEGORY_ICONS[categoryId];
   const perRoot = roots
     .map((root) => ({ root, category: root.categories.find((item) => item.id === categoryId) }))
@@ -80,7 +80,7 @@ export function StorageCategoryDetail({
             disabled={disabled}
             onClick={onClean}
           >
-            {cleaning ? <Loader2 className="size-4 animate-spin" aria-hidden="true" /> : null}
+            {cleaning ? <LoaderCircle className="size-4 animate-spin" aria-hidden="true" /> : null}
             {intl.formatMessage({
               id: cleaning ? "resourceManager.storage.cleaning" : "resourceManager.storage.clean",
             })}

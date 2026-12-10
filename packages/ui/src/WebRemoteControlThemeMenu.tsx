@@ -7,16 +7,20 @@ import {
   DropdownMenuRadioItem,
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
-import { useANetStore } from "@/store/StoreProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneStore } from "@/store/StoreProvider.js";
 import type { Theme } from "@/useTheme.js";
 
-const MOBILE_THEME_OPTIONS: Theme[] = ["system", "anet-dark", "anet-light"];
+const MOBILE_THEME_OPTIONS: Theme[] = [
+  "system",
+  "zai-dark",
+  "zai-light",
+];
 
 export function WebRemoteControlThemeMenu() {
-  const { intl } = useANetIntl();
-  const theme = useANetStore((state) => state.theme);
-  const setTheme = useANetStore((state) => state.setTheme);
+  const { intl } = useANetOneIntl();
+  const theme = useANetOneStore((state) => state.theme);
+  const setTheme = useANetOneStore((state) => state.setTheme);
 
   return (
     <DropdownMenu>

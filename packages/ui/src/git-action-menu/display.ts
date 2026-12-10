@@ -1,4 +1,4 @@
-import type { GitRepositorySummary } from "@anet/shared";
+import type { GitRepositorySummary } from "@anet-one/shared";
 
 type GitActionMenuPrimaryActionId = "commit" | "push";
 

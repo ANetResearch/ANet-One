@@ -1,8 +1,8 @@
-import {
-  ANET_AGENT_PROVIDER,
-  normalizeRemoteConnectionError,
-  sanitizeRemoteConnectionLog,
-} from "@anet/shared";
+import { resolvePreinstalledToolsRelease } from "@anet-one/shared/preinstalled-tools";
+import { resolvePreinstalledToolsBinDir } from "@anet-one/shared/preinstalled-tools/node";
+import { ANET_ONE_PRODUCT_FLAVOR, resolveANetOneRuntimeEnv } from "@anet-one/shared";
+import { normalizeRemoteConnectionError, sanitizeRemoteConnectionLog } from "@anet-one/shared";
+import { createCredentialCipherBridge } from "@anet-one/shared/credential-security";
 import { join } from "node:path";
 /* eslint-disable max-lines -- Host 入口集中编排 local/remote service wiring，本次退出保护需要在同一处桥接 host 上报。 */
 /* eslint-disable max-lines -- host process 入口集中维护 local/remote 初始化和资源回收，realtime bridge 接入后先保持同文件收口。 */
@@ -20,7 +20,6 @@ import { join } from "node:path";
  * 3. 后续远端 connect / scoped attachment 都由同一 Host 处理
  */
 import { createHostDatabaseStartup } from "./database-startup/hostDatabaseStartup.js";
-import { isOffPeakTerminalStatus } from "@anet/shared";
 import { createHostNetworkCapture } from "./hostNetworkCapture.js";
 import { randomUUID } from "node:crypto";
 import { createPluginSandboxRegistrationBridge } from "./pluginSandbox/index.js";
@@ -32,13 +31,17 @@ import {
   type IChannelServer,
   LoggingChannelServer,
   NetworkTelemetryChannelServer,
-} from "@anet/rpc";
-import { registerHostNetworkTelemetry, stopHostNetworkTelemetry } from "./hostNetworkTelemetry.js";
+} from "@anet-one/rpc";
 import { registerHostServiceResourceTelemetry } from "./hostServiceResourceTelemetry.js";
 import { resolveResourceTelemetryEnvironmentKey } from "./hostResourceTelemetryEnvironment.js";
-import { reportHostSessionCreate } from "./hostSessionCreateTelemetry.js";
 import { createBrowserControlMainBridge } from "./browserControlMainBridge.js";
+import {
+  createAppControlNavigationBridge,
+  createAppControlDiscoverySourceResolver,
+  appNavigationResultMessageSchema,
+} from "#src/app-control-navigation/host.js";
 import { materializeBrowserRecordingArtifact } from "./browserRecordingArtifactMaterializer.js";
+import { mainToExtensionWindowMessageSchema } from "@anet-one/shared/extension-host";
 import {
   ServiceCollection,
   IBotsService,
@@ -46,7 +49,6 @@ import {
   IFileService,
   IClientConfigService,
   IMediaPreviewService,
-  IOffPeakTaskService,
   IRemoteProjectService,
   type RemoteProjectHost,
   IProjectService,
@@ -58,56 +60,66 @@ import {
   ITerminalService,
   IDeviceSyncStateService,
   IProviderProvisioningStatusService,
+  IExtensionsService,
+  IExtensionViewsService,
+  IExtensionGrantsService,
+  IPluginManagementService,
   IWindowControllerService,
   IConversationShareService,
+  IManagedWorktreeService,
   IPromptAttachmentTransferService,
-  IANetAgentService,
-  IANetTaskService,
-  IANetSessionService,
+  IANetOneAgentService,
+  IANetOneTaskService,
+  IANetOneSessionService,
   ICuaPipSessionService,
-  createANetAgentConnectionScope,
-  type ANetAgentV4ClientMode,
+  createANetOneAgentConnectionScope,
+  type IServiceAccessor,
+  type ANetOneAgentV4ClientMode,
   collectServiceMemoryDiagnostics,
   createWebRemoteProjectTreeActivityBridge,
-} from "@anet/services";
+} from "@anet-one/services";
 import {
   createLocalServices,
   createProjectWorkspaceNavigation,
   createRemoteProjectConnectionAdmission,
+  releaseRemoteProjectProfileHost,
+  findRemoteProjectHostIdForProfile,
+  updateRemoteProjectHostServer,
   remoteProjectHostIdForProfile,
   remoteProjectHostIdForTarget,
   prepareRemoteServerConnection,
   bindRemoteProjectIdentities,
   createRemoteIdentityRegistrationCache,
-  getOffPeakRequestAuthBuilder,
   disposeServiceResources,
   disposeServiceResourcesAndWait,
   AutomationRepo,
-  OffPeakTaskRepo,
-  OffPeakTaskService,
   createServiceLogger,
-  buildTaskChangeSummary,
   createHostApiNetworkTransport,
   createSettingServiceWithMigrations,
   createDeviceSyncStateService,
   createHostProviderProvisioningStatus,
+  createManagedWorktreeRouter,
+  createWindowHostExtensions,
+  getPluginUserOptionsReader,
+  type AppControlServiceHandle,
+  type ManagedWorktreeRouter,
+  type WindowHostExtensions,
   getAppConfigDir,
-  OffPeakModelUnavailableError,
-  OffPeakPermanentDispatchError,
+  getANetOneDataRootDir,
   type BotProjectConnection,
   type HostApiNetworkTransport,
-  type OffPeakRequestAuthBuilder,
-} from "@anet/services/node";
+} from "@anet-one/services/node";
 import { createHostResourceUsageResponder } from "./hostResourceUsage.js";
 import {
-  assertBoundSessionDispatchable,
-  resolveOffPeakDispatchKind,
-} from "./offPeakDispatchPlan.js";
-import {
+  CREDENTIAL_KEY_SHARE_UNAVAILABLE_ERROR_CODE,
+  DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE,
+  getDataBaseDirMigrationErrorCode,
+  dataBaseDirRecoveryReplySchema,
+  isDataBaseDirForbiddenWindowsInstallDirError,
   HostMessageTypes,
   HostResponseTypes,
   formatLogPrefix,
-  formatANetHostProcessName,
+  formatANetOneHostProcessName,
   formatZodError,
   buildRemoteWorkspaceIdentity,
   buildServerRemoteWorkspaceIdentity,
@@ -120,19 +132,19 @@ import {
   REMOTE_BIND_CANCELED_ERROR_CODE,
   REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
   formatModelPickerValue,
-  type ANetPromptAttachment,
-  type ANetStreamEvent,
-  type ANetTaskMeta,
+  type ANetOnePromptAttachment,
+  type ANetOneStreamEvent,
+  type ANetOneTaskMeta,
   type TaskStreamMirrorableEvent,
   type TraceId,
-  type ANetTaskMode,
+  type ANetOneTaskMode,
   type WindowHostAttachmentScope,
   type SourceServerArtifactPolicy,
-  type ANetAutomation,
-  type ANetAutomationRun,
-  type ANetAutomationRunOutcome,
+  type ANetOneAutomation,
+  type ANetOneAutomationRun,
+  type ANetOneAutomationRunOutcome,
   type ModelSelection,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   parseHostIncomingMessageEvent,
   rejectUnavailableAttachedServicePort,
@@ -140,8 +152,8 @@ import {
 // remote backend 相关模块延迟加载：ssh2 的 CJS 依赖链（asn1 等）在 asar 打包后路径断裂，
 // 静态 import 会导致 local 模式的 host process 也崩溃。
 // 改为动态 import，仅 remote 模式时才加载。
-import type { IRemoteBackend } from "@anet/server/remote";
-import type { Locale, RemoteTarget } from "@anet/shared";
+import type { IRemoteBackend } from "@anet-one/server/remote";
+import type { BrowserBackendDescriptor, Locale, RemoteTarget } from "@anet-one/shared";
 import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
@@ -206,7 +218,7 @@ import {
 } from "./sourceServerManagementService.js";
 import { resolveSourceServerReleaseAsset } from "./sourceServerReleaseResolver.js";
 import { resolveAutomationSubmissionModelSelection } from "./automationModelSelection.js";
-import { createRemoteConnectionProgressContext } from "@anet/server/remote/remoteConnectionProgressContext.js";
+import { createRemoteConnectionProgressContext } from "@anet-one/server/remote/remoteConnectionProgressContext.js";
 import {
   createRemotePromptAttachmentTransferService,
   type RemotePromptAttachmentTransferService,
@@ -225,11 +237,13 @@ interface HostRemoteConnectionCapabilities {
   persistentSourceConnection?: boolean;
   /** underlying 服务实例标识，创建 logical wrapper 不代表物理连接换代。 */
   physicalOwner?: () => object;
+  /** 当前物理连接的项目能力；只读发现不接受旧 Server 的兼容项目代理。 */
+  readonly virtualProjects?: boolean;
   profileId?: string;
   recordWorkspaceOpen?: (input: {
     workspacePath: string;
     workspaceIdentity: string;
-    workspacePurpose?: import("@anet/shared").WorkspacePurpose;
+    workspacePurpose?: import("@anet-one/shared").WorkspacePurpose;
     legacyWorkspaceIdentity?: string;
     signal?: AbortSignal;
   }) => Promise<void>;
@@ -254,32 +268,28 @@ const hostRemoteMediaRequestLimiter = {
   getState: () => ({ active: activeRemoteMediaRequests, limit: 4 }),
 };
 const remoteMediaRangePreviewEnabled =
-  process.env["ANET_REMOTE_MEDIA_RANGE_PREVIEW_ENABLED"] !== "0";
+  process.env["ANET_ONE_REMOTE_MEDIA_RANGE_PREVIEW_ENABLED"] !== "0";
 
 type RemoteAssetDirs = import("./windowRemoteConnectionRegistry.js").WindowRemoteAssetDirs;
 
 const { parentPort } = process;
+const credentialCipherBridge = createCredentialCipherBridge((request) => {
+  if (!parentPort) throw new Error("parentPort unavailable");
+  parentPort.postMessage({ type: HostResponseTypes.CredentialCipherRequest, ...request });
+});
 const hostNetworkCapture = createHostNetworkCapture(parentPort);
 
 // 进程检索体验优化：host 由 utilityProcess 拉起时外壳仍是 Electron Helper，
-// 这里根据 main 传入的窗口 label 补一层稳定的 anet-* title，方便系统进程列表过滤。
-process.title = formatANetHostProcessName(process.env["ANET_PROCESS_LABEL"]);
+// 这里根据 main 传入的窗口 label 补一层稳定的 anet-one-* title，方便系统进程列表过滤。
+process.title = formatANetOneHostProcessName(process.env["ANET_ONE_PROCESS_LABEL"]);
 
 type HostLogLevel = "info" | "warn" | "error";
-
-interface PendingFeedbackLogArchiveRequest {
-  resolve: (archive: { path: string; size: number }) => void;
-  reject: (error: Error) => void;
-  onProgress?: (event: { processedBytes: number; totalBytes: number }) => void;
-}
 
 interface PendingLocalMediaPreviewPathAuthorization {
   resolve: (path: string) => void;
   reject: (error: Error) => void;
 }
 
-const pendingFeedbackLogArchiveRequests = new Map<string, PendingFeedbackLogArchiveRequest>();
-let nextFeedbackLogArchiveRequestSeq = 0;
 const pendingLocalMediaPreviewPathAuthorizations = new Map<
   string,
   PendingLocalMediaPreviewPathAuthorization
@@ -305,6 +315,37 @@ function authorizeLocalMediaPreviewPath(path: string): Promise<string> {
   });
 }
 
+interface PendingCredentialKeyShare {
+  resolve: () => void;
+  reject: (error: Error) => void;
+}
+
+const pendingCredentialKeyShares = new Map<string, PendingCredentialKeyShare>();
+
+/**
+ * 数据存储路径切换复制完成后，请求 Main 把当前系统密钥登记到目标数据根。
+ * 只有 Main 访问系统库；失败时 reject，由设置服务中止切换（见系统安全存储规格）。
+ */
+function shareCredentialKeyWithDataRoot(targetBaseDir: string): Promise<void> {
+  if (!parentPort) {
+    return Promise.reject(new Error("parentPort unavailable"));
+  }
+  const requestId = randomUUID();
+  return new Promise<void>((resolve, reject) => {
+    pendingCredentialKeyShares.set(requestId, { resolve, reject });
+    try {
+      parentPort.postMessage({
+        type: HostResponseTypes.CredentialKeyShareRequest,
+        requestId,
+        targetBaseDir,
+      });
+    } catch (error) {
+      pendingCredentialKeyShares.delete(requestId);
+      reject(error instanceof Error ? error : new Error(String(error)));
+    }
+  });
+}
+
 // 数据同步页「模型提供商」分类读取 / 重试 Main 协调器的 Provisioning lane（只在本机 Host）。
 const hostProviderProvisioningStatus = createHostProviderProvisioningStatus((message) => {
   if (!parentPort) throw new Error("parentPort unavailable");
@@ -320,9 +361,20 @@ const pluginSandboxRegistrationBridge = createPluginSandboxRegistrationBridge({
 
 // browser-use host↔main 桥：把 agent 的 browser 命令经 parentPort 转给 main（WebContentsView+CDP）。
 // parentPort 为空（不应发生于 host 进程）时 postToMain 抛错，bridge 自身返回 backend_unavailable。
+const appControlNavigation = createAppControlNavigationBridge({
+  post: (message) => {
+    if (!parentPort) throw new Error("parentPort unavailable");
+    parentPort.postMessage(message);
+  },
+});
 let browserBackendIdentity: { id: string; generation: number } | undefined;
+// Chrome 扩展 backend 的最新快照；Main 是唯一事实源，这里只缓存 init 与变更消息带来的值。
+let browserExtensionBackends: BrowserBackendDescriptor[] = [];
 const browserControlMainBridge = createBrowserControlMainBridge({
   getBackendIdentity: () => browserBackendIdentity,
+  getExtensionBackends: () => browserExtensionBackends,
+  getDefaultBrowser: async () =>
+    (await activeServices?.get(ISettingService).get())?.browserUseDefaultBrowser,
   postToMain: (message) => {
     if (!parentPort) {
       throw new Error("parentPort unavailable");
@@ -399,42 +451,11 @@ const remoteConnectionProgressContext = createRemoteConnectionProgressContext({
 });
 
 function writeHostLog(level: HostLogLevel, ...args: unknown[]): void {
-  const prefix = formatLogPrefix("anet-host", process.pid);
+  const prefix = formatLogPrefix("anet-one-host", process.pid);
   const consoleFn =
     level === "error" ? rawConsole.error : level === "warn" ? rawConsole.warn : rawConsole.log;
   consoleFn(prefix, ...args);
   reportHostLog(level, [prefix, ...args]);
-}
-
-function createFullFeedbackLogArchiveViaMain(
-  sourceDir: string,
-  options?: {
-    onProgress?: (event: { processedBytes: number; totalBytes: number }) => void;
-  },
-): Promise<{ path: string; size: number }> {
-  const requestId = `feedback-log-archive-${Date.now()}-${nextFeedbackLogArchiveRequestSeq++}`;
-  options?.onProgress?.({ processedBytes: 0, totalBytes: 0 });
-
-  return new Promise((resolve, reject) => {
-    pendingFeedbackLogArchiveRequests.set(requestId, {
-      resolve,
-      reject,
-      onProgress: options?.onProgress,
-    });
-    // 问题反馈以前在 host service 内走 compactLogArchive 的 full fallback，
-    // 收集范围和“导出日志”不一致，缺少 anet-cli 日志、rollout/debug 以及导出链路脱敏。
-    // 这里把完整日志打包委托给 main process 的导出日志同源逻辑，host 只拿 zip 路径继续上传。
-    try {
-      parentPort.postMessage({
-        type: HostResponseTypes.FeedbackLogArchiveRequest,
-        requestId,
-        sourceDir,
-      });
-    } catch (error) {
-      pendingFeedbackLogArchiveRequests.delete(requestId);
-      reject(error instanceof Error ? error : new Error(String(error)));
-    }
-  });
 }
 
 const logger = {
@@ -446,415 +467,13 @@ const logger = {
 const cronAutomationRepo = new AutomationRepo();
 const cronRunSubscriptions = new Map<string, { dispose(): void }>();
 
-// ---- 闲时任务（off-peak）派发：与 cron 并行的独立链路（表/消息/常量互不复用）----
-const offPeakTaskRepo = new OffPeakTaskRepo();
-const offPeakRunSubscriptions = new Map<string, { dispose(): void }>();
-/**
- * 续跑提示词（"实现时定"的落地）：3h 时间盒到期 / app 重启恢复后 resume 同一
- * session 续发。不重发原始 prompt（会让模型从头再做一遍），而是指示接续未完成的工作。
- */
-const OFF_PEAK_RESUME_PROMPT =
-  "Continue the previous task from where it left off. The run was interrupted " +
-  "(app restart or execution window expired). Do not start over; review what has " +
-  "already been done and complete the remaining work.";
-
-// ---- off-peak 运行时装配（server client + 进程内 mock 网关 + 编排服务，host 域属主）----
-// ⚠ 多窗口=多 host 会各自跑一份 sync 轮询（批量接口幂等、写入同库同数据，重复仅多耗请求）；
-// mock 网关用固定端口单实例共享票据状态。若多窗口轮询放大成本，再加跨 host 选主。
-interface OffPeakRuntime {
-  service: OffPeakTaskService;
-  /** 派发时按本段票据构造逐请求鉴权；静态模型事实由 CLI Built-in Config 提供。 */
-  buildRequestAuth: OffPeakRequestAuthBuilder;
-  validateSelection: (selection: {
-    providerId: string;
-    modelId: string;
-    options?: { reasoningLevel?: string };
-  }) => Promise<boolean>;
-}
-let offPeakRuntime: OffPeakRuntime | null = null;
-
-async function ensureOffPeakRuntime(): Promise<OffPeakRuntime | null> {
-  if (offPeakRuntime) return offPeakRuntime;
-  const services = activeServices;
-  if (!services) return null;
-  const service = services.getOptional(IOffPeakTaskService);
-  const buildRequestAuth = getOffPeakRequestAuthBuilder(services);
-  if (!service || !buildRequestAuth) {
-    logger.warn("off-peak runtime unavailable: missing host services");
-    return null;
-  }
-  offPeakRuntime = {
-    service: service as OffPeakTaskService,
-    buildRequestAuth,
-    validateSelection: (selection) =>
-      (service as OffPeakTaskService).validateDispatchModelSelection(selection),
-  };
-  logger.info("off-peak runtime ready (service from local collection)");
-  return offPeakRuntime;
-}
-
-function disposeOffPeakRuntime(): void {
-  if (!offPeakRuntime) return;
-  offPeakRuntime = null;
-}
-
-interface OffPeakRunDispatchRequest {
-  offPeakTaskId: string;
-  prompt: string;
-  permissionMode: string;
-  modelSelection: ModelSelection;
-  conversationId?: string;
-  sessionId?: string;
-  serverTicketId?: string;
-  workspacePath: string;
-  workspaceIdentity?: string;
-  projectId?: string | null;
-  hostId?: string;
-  additionalDirectories?: string[];
-}
-
-function offPeakRunSubscriptionKey(taskId: string, traceId: TraceId): string {
-  return `${taskId}\u0000${traceId}`;
-}
-
-function disposeOffPeakRunSubscription(key: string): void {
-  const disposable = offPeakRunSubscriptions.get(key);
-  if (!disposable) return;
-  offPeakRunSubscriptions.delete(key);
-  disposable.dispose();
-}
-
-/** 终态回填 files_changed：复用现有 task diff 汇总（工具写盘型统计，Bash 改动不计入，接受）。 */
-async function resolveOffPeakFilesChanged(params: {
-  anetTaskService: IANetTaskService;
-  taskId: string;
-  workspacePath: string;
-  workspaceIdentity?: string;
-}): Promise<number | undefined> {
-  try {
-    const snapshot = await params.anetTaskService.getTaskSnapshot({
-      taskId: params.taskId,
-      workspacePath: params.workspacePath,
-      ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
-    });
-    const fileChanges = snapshot?.fileChanges;
-    if (!fileChanges) return undefined;
-    // 汇总为空（无文件改动）按 0 计——"改了 0 个文件"对完成通知是真实信息。
-    return buildTaskChangeSummary(fileChanges)?.fileCount ?? 0;
-  } catch (error) {
-    logger.warn("off-peak files_changed 汇总失败（不阻塞终态落库）:", error);
-    return undefined;
-  }
-}
-
-/** loop 终态 → off_peak_tasks 终态：succeeded→completed、stopped→cancelled（用户手动停止）、其余→failed。 */
-async function finalizeOffPeakRun(params: {
-  anetTaskService: IANetTaskService;
-  offPeakTaskId: string;
-  taskId: string;
-  workspacePath: string;
-  workspaceIdentity?: string;
-  outcome: ANetAutomationRunOutcome;
-  error?: string;
-}): Promise<void> {
-  const status =
-    params.outcome === "succeeded"
-      ? ("completed" as const)
-      : params.outcome === "stopped"
-        ? ("cancelled" as const)
-        : ("failed" as const);
-  const filesChanged = await resolveOffPeakFilesChanged(params);
-  const updated = await offPeakTaskRepo.markTerminal(params.offPeakTaskId, {
-    status,
-    endedAt: Date.now(),
-    ...(params.error ? { failureReason: params.error } : {}),
-    ...(filesChanged !== undefined ? { filesChanged } : {}),
-  });
-  if (!updated) {
-    // 终态不可逆出：任务已被用户先一步取消/删除等，丢弃迟到回写（幂等兜底）。
-    logger.info(
-      `off-peak terminal writeback dropped (already terminal) task=${params.offPeakTaskId}`,
-    );
-    return;
-  }
-  logger.info(
-    `off-peak run finished task=${params.offPeakTaskId} status=${status} filesChanged=${filesChanged ?? "n/a"}`,
-  );
-  // 后台完成统一置未读，打开 task 时由导航链路清除（与 cron 同款）。
-  void params.anetTaskService.setTaskUnread({
-    taskId: params.taskId,
-    workspacePath: params.workspacePath,
-    ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
-    unread: true,
-  });
-}
-
-function trackOffPeakRunOutcome(params: {
-  anetTaskService: IANetTaskService;
-  anetAgentService: IANetAgentService;
-  service: OffPeakTaskService;
-  ticketId: string;
-  offPeakTaskId: string;
-  taskId: string;
-  traceId: TraceId;
-  workspacePath: string;
-  workspaceIdentity?: string;
-}): { admitted(): void } {
-  const key = offPeakRunSubscriptionKey(params.taskId, params.traceId);
-  disposeOffPeakRunSubscription(key);
-  const target = {
-    workspacePath: params.workspacePath,
-    workspaceIdentity: params.workspaceIdentity,
-  };
-  const registration = params.service.residentExecutions.register({
-    offPeakTaskId: params.offPeakTaskId,
-    executionId: params.traceId,
-    sessionId: params.taskId,
-    ticketId: params.ticketId,
-    control: (control) => params.anetAgentService.controlOffPeakExecutionV4({ ...target, control }),
-    complete: (outcome) => finalizeOffPeakRun({ ...params, outcome }),
-    disposed: () => disposeOffPeakRunSubscription(key),
-  });
-  const disposable = params.anetAgentService.onDynamicOffPeakLifecycle(target)((event) => {
-    if (event.executionId !== params.traceId || event.sessionId !== params.taskId) return;
-    void params.service.residentExecutions
-      .handle(event)
-      .catch((error) => logger.warn("off-peak 生命周期处理失败:", error));
-  });
-  offPeakRunSubscriptions.set(key, {
-    dispose() {
-      disposable.dispose();
-      registration.dispose();
-    },
-  });
-  return registration;
-}
-
-/**
- * 把一次闲时任务派发提交给当前 host 的 V4 task service。
- * 首跑 createTask；进程内换票只交付现存执行，绝不重发初始 prompt。
- * 已有任务行的中断恢复仍复用会话；它不恢复旧进程的后台工作或通知。
- */
-async function dispatchOffPeakRun(request: OffPeakRunDispatchRequest): Promise<{
-  conversationId?: string;
-  sessionId?: string;
-  lifecycleManaged: true;
-}> {
-  const anetTaskService = activeServices?.getOptional(IANetTaskService);
-  const anetAgentService = activeServices?.getOptional(IANetAgentService);
-  if (!anetTaskService || !anetAgentService) {
-    throw new Error("ANet task service is not initialized.");
-  }
-  const runtime = await ensureOffPeakRuntime();
-  if (!runtime) {
-    throw new Error("off-peak runtime is not available");
-  }
-  if (!request.serverTicketId) {
-    // schedulable 必然已取号；无票派发说明快照失序，按 transient 回执等下轮（轮询会补票）。
-    throw new Error("off-peak dispatch without server ticket");
-  }
-  const currentTask = await offPeakTaskRepo.get(request.offPeakTaskId);
-  if (!currentTask || isOffPeakTerminalStatus(currentTask.status)) {
-    // 调度认领与 CLI 收口可以交错；迟到的派发不能重放已经完成的任务。
-    await runtime.service.residentExecutions.discardTicket(request.serverTicketId);
-    const sessionId = currentTask?.conversationId ?? request.conversationId ?? request.sessionId;
-    return { conversationId: sessionId, sessionId, lifecycleManaged: true };
-  }
-  if (runtime.service.residentExecutions.has(request.offPeakTaskId)) {
-    const stillNeedsTicket = runtime.service.residentExecutions.retakeGuard(request.offPeakTaskId);
-    const auth = runtime.service.residentExecutions.isUserOwned(request.offPeakTaskId)
-      ? {}
-      : await runtime.buildRequestAuth(request.serverTicketId);
-    // 先写 running 再唤醒 CLI；否则新请求立即过期产生的 requeue 会被迟到确认覆盖。
-    await offPeakTaskRepo.markRunning(request.offPeakTaskId, { startedAt: Date.now() });
-    try {
-      const resident = await runtime.service.residentExecutions.deliverTicket(
-        request.offPeakTaskId,
-        request.serverTicketId,
-        auth,
-      );
-      if (resident)
-        return {
-          conversationId: resident.sessionId,
-          sessionId: resident.sessionId,
-          lifecycleManaged: true,
-        };
-      // 等凭据期间驻留执行可能完成并注销；此派发已属于续票，禁止降级成初始 prompt。
-      await runtime.service.residentExecutions.discardTicket(request.serverTicketId);
-      const sessionId = currentTask.conversationId ?? request.conversationId ?? request.sessionId;
-      return { conversationId: sessionId, sessionId, lifecycleManaged: true };
-    } catch (error) {
-      // RPC 在途可能发生用户接管或整项完成，失败回执不能重新夺回调度归属。
-      if (stillNeedsTicket()) await offPeakTaskRepo.requeueForContinuation(request.offPeakTaskId);
-      throw error;
-    }
-  }
-  // 闲时 Selection 只承载驻内存续跑；普通 Session entry 与 CLI 默认不持久化它。
-  const idleSelection = request.modelSelection;
-  if (!(await runtime.validateSelection(idleSelection))) {
-    throw new OffPeakModelUnavailableError("idlePlan");
-  }
-  const requestAuth = await runtime.buildRequestAuth(request.serverTicketId);
-  // 首次派发与复用会话的恢复派发需要在轮次事实中可区分；该字段只描述
-  // 当前自动 turn 的调度阶段，不改变稳定 task ID、独立 message ID 或手动消息语义。
-  const dispatchKind = resolveOffPeakDispatchKind(request);
-  const offPeakRunType = dispatchKind === "resume" ? "resume" : "init";
-  let trackedKey: string | null = null;
-  try {
-    let taskId: string;
-    let traceId: TraceId;
-    let promptContent = request.prompt;
-    if (dispatchKind === "bound-first-run") {
-      // 绑定首跑：会话内创建的任务在创建它的会话里执行（对齐 dispatchCronRun 的 targetTaskId 路径）。
-      // 先探测再写配置：绑定的是用户的工作会话，忙碌时直接 transient 交给调度器退避，
-      // 不能先 setMode 再被 session/send 以 -32010 拒绝（那会悄悄改掉用户会话的权限模式）。
-      taskId = request.sessionId!;
-      traceId = `${request.offPeakTaskId}:bound:${randomUUID()}` as TraceId;
-      const workspaceScope = {
-        workspacePath: request.workspacePath,
-        workspaceIdentity: request.workspaceIdentity,
-        additionalDirectories: request.additionalDirectories,
-      };
-      // Bug 原因：归属收口后 tasks-index 行的 status 只镜像 CLI 的 last_outcome，
-      // 永远不会是 running，原来按 listTasks(...).status === "running" 的忙碌判断已失效，
-      // 闲时任务会被派发到仍在运行的绑定会话上。运行中事实只能取 syncer 的活动集合。
-      const [deletedIds, activeIds] = await Promise.all([
-        anetTaskService.listDeletedTaskIds(workspaceScope),
-        anetTaskService.listActiveTaskIds(workspaceScope),
-      ]);
-      assertBoundSessionDispatchable({
-        sessionId: taskId,
-        deleted: deletedIds.includes(taskId),
-        running: activeIds.includes(taskId),
-      });
-      await anetTaskService.resumeTask({
-        ...workspaceScope,
-        taskId,
-        // 绑定会话首次盖章归属标记，侧栏归入闲时分组（机制同 cron targetTaskId）。
-        offPeakTaskId: request.offPeakTaskId,
-      });
-      await anetTaskService.setConfigOption({
-        taskId,
-        traceId,
-        configId: "mode",
-        value: request.permissionMode,
-      });
-    } else if (dispatchKind === "resume") {
-      // 续跑段：resume 同一 session（冷恢复水合历史；send 前必须先 resume）。
-      taskId = request.conversationId!;
-      // 原因：offPeakTaskId 只用于跨 talk 关联；每次自动轮必须生成独立消息身份，
-      // 不能复用 task ID，也不能依赖同毫秒时间戳避免碰撞。
-      traceId = `${request.offPeakTaskId}:resume:${randomUUID()}` as TraceId;
-      promptContent = OFF_PEAK_RESUME_PROMPT;
-      await anetTaskService.resumeTask({
-        taskId,
-        workspacePath: request.workspacePath,
-        workspaceIdentity: request.workspaceIdentity,
-        additionalDirectories: request.additionalDirectories,
-        // D48：pre-打点会话续跑时补写归属标记（bootstrap 回填之外的双保险）。
-        offPeakTaskId: request.offPeakTaskId,
-      });
-      // 权限模式随派发下发（resume 后显式设置，幂等）。
-      await anetTaskService.setConfigOption({
-        taskId,
-        traceId,
-        configId: "mode",
-        value: request.permissionMode,
-      });
-      // 档位是 idle Selection 的一部分，只在 sendPrompt 注入；单独写档位会污染用户会话。
-    } else {
-      const task = await anetTaskService.createTask({
-        projectId: request.projectId,
-        workspacePath: request.workspacePath,
-        workspaceIdentity: request.workspaceIdentity,
-        additionalDirectories: request.additionalDirectories,
-        // 空 Session 沿用普通初始化；idle Selection 只在下方执行中注入。
-        // 在此写入会让闲时轮结束后的普通消息继续使用无票的隐藏 Provider。
-        mode: request.permissionMode as ANetTaskMode,
-        // 闲时任务是无界面的 createTask + sendPrompt 连续派发；空 session 必须在首条
-        // V4 admission 内先持久化，否则 session_input 外键会先于 session 主记录写入。
-        deferPersistenceUntilFirstPrompt: true,
-        // 创建时即盖章持久归属标记（月亮图标/后续系统分组只看该标记，不再反查 store）。
-        offPeakTaskId: request.offPeakTaskId,
-      });
-      taskId = task.taskId;
-      traceId = task.traceId;
-    }
-    // 准备会话含异步 I/O；任务可能在此期间取消，首条 prompt 接纳前必须重新核对。
-    const beforeAdmission = await offPeakTaskRepo.get(request.offPeakTaskId);
-    if (!beforeAdmission || isOffPeakTerminalStatus(beforeAdmission.status)) {
-      await runtime.service.residentExecutions.discardTicket(request.serverTicketId);
-      return { conversationId: taskId, sessionId: taskId, lifecycleManaged: true };
-    }
-    trackedKey = offPeakRunSubscriptionKey(taskId, traceId);
-    const lifecycle = trackOffPeakRunOutcome({
-      anetTaskService,
-      anetAgentService,
-      service: runtime.service,
-      ticketId: request.serverTicketId,
-      offPeakTaskId: request.offPeakTaskId,
-      taskId,
-      traceId,
-      workspacePath: request.workspacePath,
-      ...(request.workspaceIdentity ? { workspaceIdentity: request.workspaceIdentity } : {}),
-    });
-    await anetTaskService.sendPrompt({
-      taskId,
-      traceId,
-      content: promptContent,
-      clientMode: "desktop-continuous",
-      // Bug 原因：闲时自动 turn 以前只注入 idle plan，没有限制工具面，模型可在后台创建
-      // 持久化定时任务。首跑与续跑在此收敛，显式隐藏 CronCreate 且不伪造 cron automation 归属。
-      // 闲时轮同时隐藏 OffPeakCreate，OffPeakList 只读保留。
-      toolDenylist: ["CronCreate", "OffPeakCreate"],
-      modelSelection: idleSelection,
-      modelExecution: {
-        // 闲时执行凭据只服务主 Turn；完成后不再派生自动 Memory 请求。
-        memoryExtraction: "skip",
-        selectionScope: "execution",
-        offPeak: {
-          executionId: traceId,
-          ticketId: request.serverTicketId,
-          providerErrorCode: "3102",
-        },
-        requestAuth,
-        subagents: {
-          foregroundModel: "submission",
-          background: "allow",
-        },
-      },
-      offPeakTaskId: request.offPeakTaskId,
-      offPeakRunType,
-    });
-    await offPeakTaskRepo.markRunning(request.offPeakTaskId, {
-      startedAt: Date.now(),
-      conversationId: taskId,
-      sessionId: taskId,
-    });
-    lifecycle.admitted();
-    // 只有 init 实际新建；绑定首跑和跨票续跑只是原 Session 的后续输入。
-    if (dispatchKind === "init") {
-      reportHostSessionCreate(parentPort, {
-        sessionId: taskId,
-        messageId: traceId,
-        source: "automation_idle",
-        workspaceIdentity: request.workspaceIdentity,
-      });
-    }
-    return { conversationId: taskId, sessionId: taskId, lifecycleManaged: true };
-  } catch (error) {
-    if (trackedKey) disposeOffPeakRunSubscription(trackedKey);
-    throw error;
-  }
-}
-
 interface CronRunDispatchRequest {
   automationId: string;
   runId: string;
   prompt: string;
   targetTaskId?: string;
   modelSelection?: ModelSelection;
-  mode?: ANetTaskMode;
+  mode?: ANetOneTaskMode;
   workspacePath: string;
   workspaceIdentity?: string;
   projectId?: string | null;
@@ -906,7 +525,7 @@ function markCronRunOutcome(params: {
   workspaceKey: string;
   scheduledAt: number | null;
   trigger: "schedule" | "manual";
-  outcome: ANetAutomationRunOutcome;
+  outcome: ANetOneAutomationRunOutcome;
   error?: string;
 }): void {
   void recordCronRunOutcomeBestEffort({
@@ -924,7 +543,7 @@ function disposeCronRunSubscription(key: string): void {
 }
 
 async function applyCronRunConfigToExistingTask(params: {
-  anetTaskService: IANetTaskService;
+  anetOneTaskService: IANetOneTaskService;
   taskId: string;
   traceId: TraceId;
   modelSelection?: ModelSelection;
@@ -933,18 +552,18 @@ async function applyCronRunConfigToExistingTask(params: {
   let thoughtAppliedWithModel = false;
   let modeAppliedWithModel = false;
   if (params.modelSelection) {
-    await params.anetTaskService.setAutomationSessionConfig({
+    await params.anetOneTaskService.setAutomationSessionConfig({
       taskId: params.taskId,
       traceId: params.traceId,
       modelSelection: params.modelSelection,
       thoughtLevel: params.modelSelection.options?.reasoningLevel,
-      mode: params.mode?.trim() as ANetTaskMode | undefined,
+      mode: params.mode?.trim() as ANetOneTaskMode | undefined,
     });
     thoughtAppliedWithModel = true;
     modeAppliedWithModel = true;
   }
   if (!modeAppliedWithModel && params.mode?.trim()) {
-    await params.anetTaskService.setConfigOption({
+    await params.anetOneTaskService.setConfigOption({
       taskId: params.taskId,
       traceId: params.traceId,
       configId: "mode",
@@ -952,7 +571,7 @@ async function applyCronRunConfigToExistingTask(params: {
     });
   }
   if (!thoughtAppliedWithModel && params.modelSelection?.options?.reasoningLevel) {
-    await params.anetTaskService.setConfigOption({
+    await params.anetOneTaskService.setConfigOption({
       taskId: params.taskId,
       traceId: params.traceId,
       configId: "thought_level",
@@ -962,7 +581,7 @@ async function applyCronRunConfigToExistingTask(params: {
 }
 
 function trackCronRunOutcome(params: {
-  anetTaskService: IANetTaskService;
+  anetOneTaskService: IANetOneTaskService;
   taskId: string;
   traceId: TraceId;
   workspacePath: string;
@@ -976,7 +595,7 @@ function trackCronRunOutcome(params: {
   const key = cronRunSubscriptionKey(params.taskId, params.traceId);
   disposeCronRunSubscription(key);
   markCronRunOutcome({ ...params, outcome: "running" });
-  const disposable = params.anetTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
+  const disposable = params.anetOneTaskService.onDynamicTaskTerminalOutcome(params.taskId)(
     (result) => {
       if (result.inputId !== params.traceId) return;
       void settleCronRunTerminalOutcome({
@@ -987,7 +606,7 @@ function trackCronRunOutcome(params: {
         logWarn: (message, error) => logger.warn(message, error),
       });
       // 定时任务在后台完成后统一置为未读，真正打开 task 时再由导航链路清除。
-      void params.anetTaskService.setTaskUnread({
+      void params.anetOneTaskService.setTaskUnread({
         taskId: params.taskId,
         workspacePath: params.workspacePath,
         ...(params.workspaceIdentity ? { workspaceIdentity: params.workspaceIdentity } : {}),
@@ -1021,9 +640,9 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
   sessionId: string;
 }> {
   const targetServices = resolveAutomationTargetServices(request);
-  const anetTaskService = targetServices.getOptional(IANetTaskService);
-  if (!anetTaskService) {
-    throw new Error("ANet task service is not initialized.");
+  const anetOneTaskService = targetServices.getOptional(IANetOneTaskService);
+  if (!anetOneTaskService) {
+    throw new Error("ANet One task service is not initialized.");
   }
   const modelSelectionService = targetServices.getOptional(IModelSelectionService);
   if (!modelSelectionService) {
@@ -1055,7 +674,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
   try {
     const task = request.targetTaskId
       ? { taskId: request.targetTaskId }
-      : await anetTaskService.createTask({
+      : await anetOneTaskService.createTask({
           projectId: request.projectId,
           workspacePath: request.workspacePath,
           workspaceIdentity: request.workspaceIdentity,
@@ -1072,7 +691,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
     if (request.targetTaskId) {
       // 绑定会话在 app 重启或切换 workspace 后通常不处于 active；旧实现直接
       // setConfig/sendPrompt 会立即报 Session is not active，看起来像「立即运行」没有触发。
-      await anetTaskService.resumeTask({
+      await anetOneTaskService.resumeTask({
         taskId: task.taskId,
         workspacePath: request.workspacePath,
         workspaceIdentity: request.workspaceIdentity,
@@ -1082,7 +701,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
         automationId: request.automationId,
       });
       await applyCronRunConfigToExistingTask({
-        anetTaskService,
+        anetOneTaskService,
         taskId: task.taskId,
         traceId: promptTraceId,
         modelSelection: submissionModelSelection,
@@ -1112,7 +731,7 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
     }
     trackedKey = cronRunSubscriptionKey(task.taskId, promptTraceId);
     trackCronRunOutcome({
-      anetTaskService,
+      anetOneTaskService,
       taskId: task.taskId,
       traceId: promptTraceId,
       workspacePath: request.workspacePath,
@@ -1123,22 +742,13 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
       scheduledAt,
       trigger,
     });
-    await anetTaskService.sendPrompt({
+    await anetOneTaskService.sendPrompt({
       taskId: task.taskId,
       traceId: promptTraceId,
       content: request.prompt,
       clientMode: "desktop-continuous",
       automationId: request.automationId,
     });
-    // prompt 创建的定时任务带 targetTaskId，追加原会话不能计成 session_create。
-    if (!request.targetTaskId) {
-      reportHostSessionCreate(parentPort, {
-        sessionId: task.taskId,
-        messageId: promptTraceId,
-        source: "automation_scheduled",
-        workspaceIdentity: request.workspaceIdentity,
-      });
-    }
     return { taskId: task.taskId, sessionId: task.taskId };
   } catch (error) {
     if (trackedKey) disposeCronRunSubscription(trackedKey);
@@ -1156,8 +766,8 @@ async function dispatchCronRun(request: CronRunDispatchRequest): Promise<{
 }
 
 async function dispatchManualAutomationRun(params: {
-  automation: ANetAutomation;
-  run: ANetAutomationRun;
+  automation: ANetOneAutomation;
+  run: ANetOneAutomationRun;
 }): Promise<void> {
   logger.info(
     `direct manual automation dispatch started automation=${params.automation.automationId} runId=${params.run.runId}`,
@@ -1218,7 +828,6 @@ async function dispatchManualAutomationRun(params: {
 // Node warning 不是远端连接失败，改成结构化 warn，避免默认 stderr 被误染成 error。
 process.on("warning", (warning) => logger.warn(`${warning.name}: ${warning.message}`));
 
-registerHostNetworkTelemetry(parentPort);
 // Host 进程自身的 60 秒采样：一次读数两个出口——门控后写本地
 // `[memory]` 行，同一次读数换算成 HostResourceSample 经 parentPort 送 main 作 heap 来源。
 // services 计数器由各 service 工厂自注册。
@@ -1239,16 +848,6 @@ const runtimeProcessLifecycleReporter = {
       ...event,
     });
   },
-  onReady(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentProcessReady,
-      ...event,
-    });
-  },
   onExit(event) {
     if (!parentPort) {
       return;
@@ -1260,33 +859,30 @@ const runtimeProcessLifecycleReporter = {
       signal: event.signal ?? null,
     });
   },
-  onError(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentProcessError,
-      ...event,
-    });
-  },
-  onException(event) {
-    parentPort?.postMessage({ type: HostResponseTypes.AgentProcessException, ...event });
-  },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["processLifecycleReporter"];
 
+let activeV4SessionCount = 0;
+let legacyRuntimeTaskCount = 0;
 const runtimeTaskReporter = {
+  onActiveSessionCountChanged(event: { runningTaskCount: number }) {
+    activeV4SessionCount = event.runningTaskCount;
+    reportHostRunningTaskCount();
+  },
   onRunningTaskCountChanged(event) {
-    if (!parentPort) {
-      return;
-    }
-
-    parentPort.postMessage({
-      type: HostResponseTypes.AgentRunningTaskCountChanged,
-      runningTaskCount: event.runningTaskCount,
-    });
+    legacyRuntimeTaskCount = event.runningTaskCount;
+    reportHostRunningTaskCount();
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["taskRuntimeReporter"];
+
+/** 本机正在进行的 worktree 操作按类型计数为阻止退出事项（docs/git/worktree.md §6.4）。 */
+const worktreeActivityReporter = {
+  onDidChangeWorktreeActivities(activities) {
+    const blockers = (["worktree-creating", "worktree-removing"] as const)
+      .map((kind) => ({ kind, count: activities.filter((item) => item.kind === kind).length }))
+      .filter((blocker) => blocker.count > 0);
+    parentPort?.postMessage({ type: HostResponseTypes.QuitBlockersChanged, blockers });
+  },
+} satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["worktreeActivityReporter"];
 
 const cuaOperationStateReporter = {
   onStateChanged(event) {
@@ -1302,8 +898,14 @@ const cuaOperationStateReporter = {
 
 let untrackedPromptRpcCount = 0;
 function reportHostRunningTaskCount(): void {
-  runtimeTaskReporter.onRunningTaskCountChanged({
-    runningTaskCount: workspaceTaskTracker.getTotalRunningTaskCount() + untrackedPromptRpcCount,
+  // v4 会话与旧代理分别报告，统一出口避免旧 ready 归零覆盖仍在执行的后台工作。
+  parentPort?.postMessage({
+    type: HostResponseTypes.AgentRunningTaskCountChanged,
+    runningTaskCount:
+      activeV4SessionCount +
+      legacyRuntimeTaskCount +
+      workspaceTaskTracker.getTotalRunningTaskCount() +
+      untrackedPromptRpcCount,
   });
 }
 
@@ -1316,7 +918,7 @@ const workspaceTaskTracker = createHostWorkspaceTaskTracker((event) => {
   reportHostRunningTaskCount();
 });
 
-function isANetTaskMeta(value: unknown): value is ANetTaskMeta {
+function isANetOneTaskMeta(value: unknown): value is ANetOneTaskMeta {
   return (
     typeof value === "object" &&
     value !== null &&
@@ -1329,11 +931,13 @@ function isANetTaskMeta(value: unknown): value is ANetTaskMeta {
   );
 }
 
-function isRemoteMirrorableStreamEvent(event: ANetStreamEvent): event is TaskStreamMirrorableEvent {
+function isRemoteMirrorableStreamEvent(
+  event: ANetOneStreamEvent,
+): event is TaskStreamMirrorableEvent {
   return event.type !== "task_stream_mirror_batch" && event.type !== "task_snapshot_updated";
 }
 
-function createReportingRemoteANetTaskService<T extends object>(
+function createReportingRemoteANetOneTaskService<T extends object>(
   service: T,
   options?: {
     reportRunningPromptCount?: boolean;
@@ -1342,8 +946,8 @@ function createReportingRemoteANetTaskService<T extends object>(
       taskId: string;
       traceId: TraceId;
       content: string;
-      attachments?: ANetPromptAttachment[];
-    }) => Promise<{ content: string; attachments?: ANetPromptAttachment[] }>;
+      attachments?: ANetOnePromptAttachment[];
+    }) => Promise<{ content: string; attachments?: ANetOnePromptAttachment[] }>;
   },
 ): T {
   const workspaceProxyState = createHostRemoteWorkspaceProxyState();
@@ -1355,7 +959,7 @@ function createReportingRemoteANetTaskService<T extends object>(
     });
   }
 
-  function subscribeSessionMessageRequests(target: T, meta: ANetTaskMeta): void {
+  function subscribeSessionMessageRequests(target: T, meta: ANetOneTaskMeta): void {
     const onDynamicWorkspaceEvent = Reflect.get(target, "onDynamicWorkspaceEvent");
     if (typeof onDynamicWorkspaceEvent !== "function") {
       return;
@@ -1381,7 +985,7 @@ function createReportingRemoteANetTaskService<T extends object>(
   }
 
   function rememberTaskMeta(result: unknown): void {
-    if (isANetTaskMeta(result)) {
+    if (isANetOneTaskMeta(result)) {
       workspaceProxyState.rememberTaskMeta(result);
       subscribeSessionMessageRequests(service, result);
       parentPort?.postMessage({
@@ -1421,12 +1025,12 @@ function createReportingRemoteANetTaskService<T extends object>(
     taskId: string;
     traceId: TraceId;
     content: string;
-    attachments?: ANetPromptAttachment[];
+    attachments?: ANetOnePromptAttachment[];
   }): Promise<{
     taskId: string;
     traceId: TraceId;
     content: string;
-    attachments?: ANetPromptAttachment[];
+    attachments?: ANetOnePromptAttachment[];
   }> {
     if (!options?.materializePromptAttachments) {
       return params;
@@ -1444,7 +1048,7 @@ function createReportingRemoteANetTaskService<T extends object>(
       taskId: string;
       traceId: TraceId;
       content: string;
-      attachments?: ANetPromptAttachment[];
+      attachments?: ANetOnePromptAttachment[];
     },
   ): Promise<unknown> {
     const taskRealtimePort = options?.taskRealtimePort;
@@ -1481,10 +1085,10 @@ function createReportingRemoteANetTaskService<T extends object>(
 
     // 写路径（send/stop/交互回执）已收敛 v4 命令面；本镜像属**读路径**——
     // taskRealtimePort → 手机 relay → 手机端
-    // anetSessionStore 的整条消费链词表都是 ANetStreamEvent。两个方案的评估结论：
+    // anetOneSessionStore 的整条消费链词表都是 ANetOneStreamEvent。两个方案的评估结论：
     // a) relay 直接转发 v4 帧、手机端消费 v4 store（正解）：需要重做 relay stream-op
     //    协议 + 手机端 store；
-    // b) 帧→ANetStreamEvent 薄映射：等价复刻 adapter mapSessionEvent，
+    // b) 帧→ANetOneStreamEvent 薄映射：等价复刻 adapter mapSessionEvent，
     //    否决。
     // 结论：本镜像保持 legacy 源不动。
     const dynamicStreamEvent = Reflect.get(target, "onDynamicStreamEvent");
@@ -1493,7 +1097,7 @@ function createReportingRemoteANetTaskService<T extends object>(
         ? dynamicStreamEvent.call(
             target,
             params.taskId,
-          )((event: ANetStreamEvent) => {
+          )((event: ANetOneStreamEvent) => {
             if (isRemoteMirrorableStreamEvent(event)) {
               taskRealtimePort.publishStreamOp(mirrorTarget, {
                 kind: "stream_event",
@@ -1506,19 +1110,19 @@ function createReportingRemoteANetTaskService<T extends object>(
     try {
       return await sendPrompt.call(target, params);
     } finally {
-      // 远端 anet-server 没有 desktop realtime port；由窗口 Host 内的
+      // 远端 anet-one-server 没有 desktop realtime port；由窗口 Host 内的
       // remote facade 接管 lease 和 stream mirror，确保 UI 能持续收到远端会话流。
       streamDisposable?.dispose();
       taskRealtimePort.releaseTaskRunLease(mirrorTarget);
     }
   }
 
-  function finishWorkspaceTask(taskId: string, meta: ANetTaskMeta): void {
+  function finishWorkspaceTask(taskId: string, meta: ANetOneTaskMeta): void {
     workspaceProxyState.disposeTaskReadySubscription(taskId);
     workspaceTaskTracker.finish(taskId, meta);
   }
 
-  function beginWorkspaceTask(target: T, taskId: string, meta: ANetTaskMeta): boolean {
+  function beginWorkspaceTask(target: T, taskId: string, meta: ANetOneTaskMeta): boolean {
     const started = workspaceTaskTracker.begin(taskId, meta);
     if (!started) {
       return false;
@@ -1526,12 +1130,12 @@ function createReportingRemoteANetTaskService<T extends object>(
     const onDynamicTaskReady = Reflect.get(target, "onDynamicTaskReady");
     if (typeof onDynamicTaskReady !== "function") {
       workspaceTaskTracker.finish(taskId, meta);
-      throw new Error("remote ANet task service does not expose onDynamicTaskReady");
+      throw new Error("remote ANet One task service does not expose onDynamicTaskReady");
     }
     const subscribe = onDynamicTaskReady.call(target, taskId);
     if (typeof subscribe !== "function") {
       workspaceTaskTracker.finish(taskId, meta);
-      throw new Error("remote ANet task ready event is not subscribable");
+      throw new Error("remote ANet One task ready event is not subscribable");
     }
     workspaceProxyState.trackTaskReady(
       taskId,
@@ -1542,7 +1146,7 @@ function createReportingRemoteANetTaskService<T extends object>(
     return true;
   }
 
-  // remote workspace 的 ANet Agent manager 跑在远端 server，desktop main 不能直接看到
+  // remote workspace 的 ANet One Agent manager 跑在远端 server，desktop main 不能直接看到
   // `handles` 状态。sendPrompt Promise 只是远端 ACK，必须等待 task ready 才能允许回收 workspace。
   return new Proxy(service, {
     get(target, property, receiver) {
@@ -1600,7 +1204,7 @@ function createReportingRemoteANetTaskService<T extends object>(
       }
 
       return async (...args: unknown[]) => {
-        let trackedTask: { taskId: string; meta: ANetTaskMeta; started: boolean } | undefined;
+        let trackedTask: { taskId: string; meta: ANetOneTaskMeta; started: boolean } | undefined;
         let tracksOnlyRpcLifetime = false;
         try {
           const params = args[0];
@@ -1615,10 +1219,10 @@ function createReportingRemoteANetTaskService<T extends object>(
               taskId: string;
               traceId: TraceId;
               content: string;
-              attachments?: ANetPromptAttachment[];
+              attachments?: ANetOnePromptAttachment[];
             };
             const taskMeta = workspaceProxyState.getTaskMeta(promptParams.taskId) as
-              | ANetTaskMeta
+              | ANetOneTaskMeta
               | undefined;
             if (taskMeta) {
               trackedTask = {
@@ -1662,7 +1266,7 @@ function createReportingRemoteANetTaskService<T extends object>(
   });
 }
 
-function warmUpANetAgent(
+function warmUpANetOneAgent(
   services: ServiceCollection,
   context: { workspacePath?: string; workspaceIdentity?: string },
   reason: string,
@@ -1672,11 +1276,11 @@ function warmUpANetAgent(
   }
   const workspacePath = context.workspacePath;
   const workspaceIdentity = context.workspaceIdentity;
-  const anetSessionService = services.getOptional(IANetSessionService);
-  if (!anetSessionService) {
+  const anetOneSessionService = services.getOptional(IANetOneSessionService);
+  if (!anetOneSessionService) {
     return;
   }
-  void anetSessionService
+  void anetOneSessionService
     .initializeWorkspace({
       workspacePath,
       ...(workspaceIdentity ? { workspaceIdentity } : {}),
@@ -1685,12 +1289,12 @@ function warmUpANetAgent(
       if (!result.available) {
         if (result.reasonCode === "provider_not_ready") {
           logger.info(
-            `ANet agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
+            `ANet One agent warmup waiting for provider/model (${reason}) workspace=${workspacePath}`,
           );
           return;
         }
         logger.warn(
-          `ANet agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
+          `ANet One agent warmup unavailable (${reason}) workspace=${workspacePath} reason=${result.reason ?? "unknown"}`,
         );
         return;
       }
@@ -1698,11 +1302,11 @@ function warmUpANetAgent(
       // presentation 只剩 mode 与 slash commands。预热不能为读取 presentation 额外创建
       // Agent App，否则其 MCP close 会占住协议通道并阻塞真正的 Session 初始化。
       logger.info(
-        `ANet agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
+        `ANet One agent warmup ready (${reason}) workspace=${workspacePath} transport=${result.transportKind ?? "unknown"}`,
       );
     })
     .catch((error) => {
-      logger.warn(`ANet agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
+      logger.warn(`ANet One agent warmup failed (${reason}) workspace=${workspacePath}:`, error);
     });
 }
 
@@ -1758,12 +1362,32 @@ console.error = (...args: unknown[]) => {
 let databaseStartup: ReturnType<typeof createHostDatabaseStartup> | undefined;
 const pendingStartupAttachments = new Map<string, () => void>();
 let activeServices: ServiceCollection | null = null;
+// 只供 Main 的私有 parentPort 调用，不注册到 renderer/远控可访问的服务集合。
+let desktopDataBaseDirMigration:
+  | ReturnType<typeof createSettingServiceWithMigrations>["migrateDesktopDataBaseDir"]
+  | undefined;
+// 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
+let windowHostExtensions: WindowHostExtensions | null = null;
 /**
- * Main 推送的实时界面语言，供 ANet endpoint 请求的 X-Client-Language。
+ * Main 推送的实时界面语言，供 ANet One endpoint 请求的 X-Client-Language。
  * 过去 Host 用进程 Intl locale（Dock 启动无 LANG 会回退 en-US）；setting.json 写入可能滞后或失败，
  * 也不能代表当前界面，所以只认 Main 的 InitLocal 初值与 application-locale-changed 变更。
  */
 let applicationLocale: Locale | undefined;
+/**
+ * InitLocal 没带 locale（或尚未到达）时的兜底：setting.json 里持久化的界面语言。
+ * 以前这种情况下 NodeApiClient 回落到进程 Intl 系统语言，会和 UI 选的语言不一致。
+ * 只作兜底，Main 推送的 applicationLocale 永远优先。
+ */
+let persistedApplicationLocale: Locale | undefined;
+function resolveHostClientLanguage(): Locale | undefined {
+  return applicationLocale ?? persistedApplicationLocale;
+}
+/**
+ * Agent 回复语言（null 为未设置），应答 CLI 的 session/readReplyLanguage。
+ * 值由 Main 持有；这里只认 InitLocal 初值与 reply-language-changed，不读 setting.json。
+ */
+let replyLanguage: string | null = null;
 let activeHostApiNetworkTransport: HostApiNetworkTransport | null = null;
 let sourceServerDirectory: SourceServerDirectory | null = null;
 let sourceServerConnectionManager: SourceServerConnectionManager | null = null;
@@ -1771,6 +1395,8 @@ let sourceServerManagementService: SourceServerManagementService | null = null;
 let sourceServerArtifactPolicy: SourceServerArtifactPolicy = "release-versioned";
 const sourceServerDisplayNameById = new Map<string, string>();
 let sourceSettingsStateSubscription: IDisposable | null = null;
+/** base attachment 上的 worktree router（docs/git/worktree.md §6.1）：本机服务 + 各在线远端设备。 */
+let managedWorktreeRouter: ManagedWorktreeRouter | null = null;
 const activeWorkspaceBindRequestIds = new Set<string>();
 const cancelledWorkspaceBindRequestIds = new Set<string>();
 const workspaceBindAbortControllers = new Map<string, AbortController>();
@@ -1784,6 +1410,36 @@ function notifyProjectChange(): void {
     .catch((error) => logger.warn("failed to notify project change", error));
 }
 
+/**
+ * 在线、且握手声明 managedWorktrees 能力的远端设备的 worktree 服务（docs/git/worktree.md §8.4）。
+ * SSH/WSL/Docker 的连接由 Manager 持有，Server 直连由窗口连接表持有；两者都是同一个 Core 的连接。
+ */
+function listManagedWorktreeSources(): Map<string, IManagedWorktreeService> {
+  const sources = new Map<string, IManagedWorktreeService>();
+  const add = (sourceServerId: string | undefined, owner: object | undefined) => {
+    const service = (owner as IServiceAccessor | undefined)?.managedWorktreeService;
+    if (sourceServerId && service && !sources.has(sourceServerId))
+      sources.set(sourceServerId, service);
+  };
+  for (const state of sourceServerConnectionManager?.listStates() ?? []) {
+    if (state.state !== "online" || !state.sourceServerId) continue;
+    add(
+      state.sourceServerId,
+      sourceServerConnectionManager?.getOnlineConnection(state.sourceServerId)?.services,
+    );
+  }
+  for (const connection of windowRemoteConnectionRegistry.listConnections()) {
+    if (connection.state !== "online" || !connection.sourceServerId) continue;
+    add(
+      connection.sourceServerId,
+      windowRemoteConnectionRegistry
+        .getOnlineSource(connection.sourceServerId)
+        ?.capabilities?.physicalOwner?.(),
+    );
+  }
+  return sources;
+}
+
 /** Bot 只取得当前 Source 代际，不拥有连接，也不创建 logical tab。 */
 function resolveBotProjectConnection(hostId: string): BotProjectConnection | undefined {
   const serverId = parseRemoteWorkspaceIdentity(
@@ -1795,11 +1451,11 @@ function resolveBotProjectConnection(hostId: string): BotProjectConnection | und
     const services = registered.services;
     return {
       owner: registered.capabilities?.physicalOwner?.() ?? services,
-      taskService: createControllerRoutedTaskService(services.get(IANetTaskService), {
+      taskService: createControllerRoutedTaskService(services.get(IANetOneTaskService), {
         kind: "local",
       }),
       modelSelectionService: services.get(IModelSelectionService),
-      agentService: services.get(IANetAgentService),
+      agentService: services.get(IANetOneAgentService),
       bindWorkspace: async (target) => {
         await registered.capabilities?.bindWorkspaceIdentity?.({
           workspacePath: target.workspacePath,
@@ -1813,11 +1469,11 @@ function resolveBotProjectConnection(hostId: string): BotProjectConnection | und
   if (!connection) return undefined;
   return {
     owner: connection.services,
-    taskService: createControllerRoutedTaskService(connection.services.anetTaskService, {
+    taskService: createControllerRoutedTaskService(connection.services.anetOneTaskService, {
       kind: "local",
     }),
     modelSelectionService: connection.services.modelSelectionService,
-    agentService: connection.services.anetAgentService,
+    agentService: connection.services.anetOneAgentService,
     bindWorkspace: async (target) => {
       await connection.services.sourceServerWorkspaceService.resolveWorkspace({
         workspacePath: target.workspacePath,
@@ -1873,7 +1529,7 @@ async function ensureSourceServerConnectionManager(): Promise<SourceServerConnec
 let activeLocalResourceTelemetry: IDisposable | null = null;
 // 资源管理器采样只在 main 请求时执行一次，Host 不维护任何周期定时器。
 const hostResourceUsageResponder = createHostResourceUsageResponder({
-  getAgentService: () => activeServices?.getOptional(IANetAgentService),
+  getAgentService: () => activeServices?.getOptional(IANetOneAgentService),
   postMessage: (message) => parentPort?.postMessage(message),
 });
 let activeSessionRealtimePort: ReturnType<typeof createTaskRealtimeBridgeForHostInit> = null;
@@ -1907,7 +1563,7 @@ async function createWindowRemoteConnectionHandle(params: {
     }
   };
   let connection: HostRemoteConnection;
-  let managedProfile: import("@anet/shared").ConnectionProfile | undefined;
+  let managedProfile: import("@anet-one/shared").ConnectionProfile | undefined;
   let reusedConnectionTarget: RemoteTarget | undefined;
   let managerStateSubscription: { dispose(): void } | undefined;
   let managerConnectionInvalidatedSubscription: { dispose(): void } | undefined;
@@ -1923,8 +1579,6 @@ async function createWindowRemoteConnectionHandle(params: {
       runtimeSurface: "remote",
       // SSH/WSL/Docker 也会复用兼容的旧 Source；所有 Server 都须声明能力才订阅新增事件。
       telemetrySupported: connection.serverInfo.capabilities.processResourceTelemetry === true,
-      remoteConversationTelemetrySupported:
-        connection.serverInfo.capabilities.remoteConversationTelemetry === true,
       environmentKey: resolveResourceTelemetryEnvironmentKey(
         params.target,
         connection.serverInfo.serverId,
@@ -1954,7 +1608,7 @@ async function createWindowRemoteConnectionHandle(params: {
     });
     params.signal.throwIfAborted();
     topicResourceRelay = createWindowTopicResourceRelay({
-      getPeerAgentService: () => connection?.services.anetAgentService,
+      getPeerAgentService: () => connection?.services.anetOneAgentService,
       resolveServices: (scope) => windowRemoteConnectionRegistry.resolveScopedServices(scope),
       getBots: () => activeServices?.getOptional(IBotsService),
     });
@@ -2013,8 +1667,9 @@ async function createWindowRemoteConnectionHandle(params: {
                   event.progress == null
                     ? ""
                     : ` ${(Math.max(0, Math.min(1, event.progress)) * 100).toFixed(1)}%`;
+                // 上传与本机下载的进度消息自带百分比和速度，原样输出。
                 const message =
-                  event.progress == null || event.message.startsWith("upload progress:")
+                  event.progress == null || /^(?:upload|download) progress:/u.test(event.message)
                     ? `[source-server:${event.phase}] ${event.message}`
                     : `[source-server:${event.phase}] upload progress (${event.message}):${progress}`;
                 remoteConnectionProgressContext.report(event.level ?? "info", [message]);
@@ -2133,6 +1788,9 @@ async function createWindowRemoteConnectionHandle(params: {
     capabilities: {
       sourceServerId: connection.serverInfo.serverId,
       physicalOwner: () => connection.services,
+      get virtualProjects() {
+        return connection.serverInfo.capabilities.virtualProjects;
+      },
       ...(remoteMediaPreviewFactory ? { remoteMediaPreviewFactory } : {}),
       persistentSourceConnection: true,
       ...(managedProfile ? { profileId: managedProfile.profileId } : {}),
@@ -2230,7 +1888,11 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 >({
   connect: (request) => createWindowRemoteConnectionHandle(request),
   createId: randomUUID,
-  onConnectionChanged: notifyProjectChange,
+  onConnectionChanged: () => {
+    notifyProjectChange();
+    // Server 直连的上线、换代与断开只经这里通知；worktree router 按当前连接重新订阅（§8.4）。
+    managedWorktreeRouter?.syncSources();
+  },
   resolveSourceServerId: (handle) => handle.capabilities?.sourceServerId,
   shouldKeepConnectionAlive: (handle) => handle.capabilities?.persistentSourceConnection === true,
   prepareWorkspaceIdentity: async (handle, input) => {
@@ -2254,10 +1916,10 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
     }
   },
   releaseWorkspace: async (services, context) => {
-    await services.get(IANetTaskService).releaseWorkspacePreparation({
+    await services.get(IANetOneTaskService).releaseWorkspacePreparation({
       workspacePath: context.workspacePath,
       ...(context.workspaceIdentity ? { workspaceIdentity: context.workspaceIdentity } : {}),
-      provider: ANET_AGENT_PROVIDER,
+      provider: "glm",
     });
     logger.info(
       `released WSL workspace runtime, workspaceKey=${context.workspaceIdentity?.trim() || context.workspacePath}`,
@@ -2339,8 +2001,8 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
       previousScope,
       {
         scope: currentScope,
-        taskService: currentServices.get(IANetTaskService),
-        agentService: currentServices.getOptional(IANetAgentService),
+        taskService: currentServices.get(IANetOneTaskService),
+        agentService: currentServices.getOptional(IANetOneAgentService),
         sourceAvailability: "online",
       },
       {
@@ -2390,13 +2052,41 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
   createId: randomUUID,
   readHostTaskList: (query) => {
     if (!activeServices) throw new Error("Window Host services unavailable");
-    return activeServices.get(IANetTaskService).listTaskList(query);
+    return activeServices.get(IANetOneTaskService).listTaskList(query);
   },
   onSourceError: (scope, operation, error) => {
     logger.warn(
       `window Controller source ${operation} failed, scope=${scope.kind}, workspaceKey=${scope.workspaceIdentity?.trim() || scope.workspacePath}`,
       error,
     );
+  },
+  // 归档 / 删除任务只改 task index，tab 仍挂在原任务名下：任务离开列表后没有 scope 能显示它，
+  // 出声的 tab 又受 residency 保护不被逐出，页面会一直在后台播放。Controller 收到任务归档/删除事实后由这里关闭属主 tab。
+  onTasksArchivedOrDeleted: (scope, taskIds) => {
+    const workspaceKey = scope.workspaceIdentity?.trim() || scope.workspacePath;
+    for (const taskId of taskIds) {
+      void browserControlMainBridge
+        .execute({
+          sessionId: taskId,
+          workspaceKey,
+          workspacePath: scope.workspacePath,
+          ...(scope.workspaceIdentity ? { workspaceIdentity: scope.workspaceIdentity } : {}),
+          ...(scope.kind === "remote" && scope.remoteSessionId
+            ? { remoteSessionId: scope.remoteSessionId }
+            : {}),
+          command: { method: "closeSession", closeTabs: true },
+        })
+        .then((result) => {
+          if (!result.ok) {
+            logger.warn(
+              `archived/deleted task browser tabs cleanup failed, taskId=${taskId}, code=${result.error?.code ?? "unknown"}`,
+            );
+          }
+        })
+        .catch((error) =>
+          logger.warn(`archived/deleted task browser tabs cleanup failed, taskId=${taskId}`, error),
+        );
+    }
   },
   resolveSource: (scope) => {
     const remoteSession = windowRemoteConnectionRegistry.findSessionForWorkspace(scope);
@@ -2423,8 +2113,8 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
       const services = windowRemoteConnectionRegistry.resolveScopedServices(controllerScope);
       return {
         scope: controllerScope,
-        taskService: services.get(IANetTaskService),
-        agentService: services.getOptional(IANetAgentService),
+        taskService: services.get(IANetOneTaskService),
+        agentService: services.getOptional(IANetOneAgentService),
         sourceAvailability: "online" as const,
       };
     }
@@ -2453,15 +2143,15 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
             workspaceIdentity: scope.workspaceIdentity,
           },
           taskService:
-            connection?.services.anetTaskService ?? registered!.services.get(IANetTaskService),
+            connection?.services.anetOneTaskService ?? registered!.services.get(IANetOneTaskService),
           agentService:
-            connection?.services.anetAgentService ??
-            registered!.services.getOptional(IANetAgentService),
+            connection?.services.anetOneAgentService ??
+            registered!.services.getOptional(IANetOneAgentService),
           sourceAvailability: "online" as const,
         };
       return null;
     }
-    const taskService = activeServices?.getOptional(IANetTaskService);
+    const taskService = activeServices?.getOptional(IANetOneTaskService);
     if (!taskService) {
       return null;
     }
@@ -2472,7 +2162,7 @@ const windowHostControllerRuntime = createWindowHostControllerRuntime({
         ...(scope.workspaceIdentity ? { workspaceIdentity: scope.workspaceIdentity } : {}),
       },
       taskService,
-      agentService: activeServices?.getOptional(IANetAgentService),
+      agentService: activeServices?.getOptional(IANetOneAgentService),
       sourceAvailability: "online" as const,
     };
   },
@@ -2511,9 +2201,9 @@ type ExposedServicePortHandle = {
 };
 
 function createControllerRoutedTaskService(
-  base: IANetTaskService,
+  base: IANetOneTaskService,
   attachmentScope: WindowHostAttachmentScope,
-): IANetTaskService {
+): IANetOneTaskService {
   const route = async (
     params: {
       taskId: string;
@@ -2540,7 +2230,7 @@ function createControllerRoutedTaskService(
   return new Proxy(base, {
     get(target, property, receiver) {
       if (property === "setTaskPinned") {
-        return async (params: Parameters<IANetTaskService["setTaskPinned"]>[0]) => {
+        return async (params: Parameters<IANetOneTaskService["setTaskPinned"]>[0]) => {
           const meta = await route(params, {
             kind: "pin",
             pinned: params.pinned,
@@ -2552,8 +2242,8 @@ function createControllerRoutedTaskService(
       if (property === "archiveTask" || property === "unarchiveTask") {
         return async (
           params:
-            | Parameters<IANetTaskService["archiveTask"]>[0]
-            | Parameters<IANetTaskService["unarchiveTask"]>[0],
+            | Parameters<IANetOneTaskService["archiveTask"]>[0]
+            | Parameters<IANetOneTaskService["unarchiveTask"]>[0],
         ) => {
           const meta = await route(params, {
             kind: "archive",
@@ -2564,12 +2254,12 @@ function createControllerRoutedTaskService(
         };
       }
       if (property === "deleteTask") {
-        return async (params: Parameters<IANetTaskService["deleteTask"]>[0]) => {
+        return async (params: Parameters<IANetOneTaskService["deleteTask"]>[0]) => {
           await route(params, { kind: "delete" });
         };
       }
       if (property === "deleteArchivedTasks") {
-        return async (params: Parameters<IANetTaskService["deleteArchivedTasks"]>[0]) => {
+        return async (params: Parameters<IANetOneTaskService["deleteArchivedTasks"]>[0]) => {
           if (params.taskIds.length === 0) {
             return { deletedTaskIds: [], skippedTaskIds: [], failedTaskIds: [] };
           }
@@ -2586,7 +2276,7 @@ function createControllerRoutedTaskService(
         };
       }
       if (property === "deleteArchivedTask") {
-        return async (params: Parameters<IANetTaskService["deleteArchivedTask"]>[0]) =>
+        return async (params: Parameters<IANetOneTaskService["deleteArchivedTask"]>[0]) =>
           windowHostControllerRuntime.service.deleteArchivedTask({
             address: await windowHostControllerRuntime.resolveTaskAddress({
               ...params,
@@ -2596,7 +2286,7 @@ function createControllerRoutedTaskService(
           });
       }
       if (property === "setTaskUnread") {
-        return async (params: Parameters<IANetTaskService["setTaskUnread"]>[0]) => {
+        return async (params: Parameters<IANetOneTaskService["setTaskUnread"]>[0]) => {
           const meta = await route(
             params,
             params.unread
@@ -2638,7 +2328,7 @@ function exposeServicesOnMessagePort(
   port: Electron.MessagePortMain,
   services: ServiceCollection,
   deferInit: boolean,
-  clientMode: ANetAgentV4ClientMode = "desktop-continuous",
+  clientMode: ANetOneAgentV4ClientMode = "desktop-continuous",
   attachmentScope: WindowHostAttachmentScope = { kind: "local" },
   capabilities?: HostRemoteConnectionCapabilities,
   terminalOwnerId?: string,
@@ -2671,15 +2361,19 @@ function exposeServicesOnMessagePort(
   const rawServer = new ChannelServer(protocol, "host", 1000, deferInit);
   const loggedServer = new LoggingChannelServer(rawServer, logRpc);
   const server = new NetworkTelemetryChannelServer(loggedServer);
-  const agentService = services.getOptional(IANetAgentService);
+  const agentService = services.getOptional(IANetOneAgentService);
   const connectionContext = { connectionId: `host-rpc-${randomUUID()}`, clientMode };
   const connectionScope = agentService
-    ? createANetAgentConnectionScope(agentService, connectionContext)
+    ? createANetOneAgentConnectionScope(agentService, connectionContext)
     : undefined;
   services.register(IWindowControllerService, windowHostControllerRuntime.service);
   // 未读自动写入只归窗口 base renderer；手机和 remote facade 不能重复消费同一完成信号。
   const controllerAttachment = windowHostControllerRuntime.createAttachmentService(
     clientMode === "desktop-continuous" && attachmentScope.kind === "local",
+    // 侧栏手动顺序只在桌面 renderer 偏好里；桌面上报后叠加到手机 readTree，手机 attachment 不能写。
+    clientMode === "desktop-continuous"
+      ? { onProjectDisplayOrder: (order) => webRemoteProjectTreeActivity.setProjectOrder(order) }
+      : {},
   );
   const overrides = new Map<string, unknown>([
     [IWindowControllerService.channelName, controllerAttachment],
@@ -2714,15 +2408,15 @@ function exposeServicesOnMessagePort(
     // dispose 只属于 Host attachment 生命周期，不暴露为 Renderer RPC。
     overrides.set(IPromptAttachmentTransferService.channelName, promptAttachmentService);
   }
-  const taskService = services.getOptional(IANetTaskService);
+  const taskService = services.getOptional(IANetOneTaskService);
   if (taskService) {
     overrides.set(
-      IANetTaskService.channelName,
+      IANetOneTaskService.channelName,
       createControllerRoutedTaskService(taskService, attachmentScope),
     );
   }
   if (connectionScope) {
-    overrides.set(IANetAgentService.channelName, connectionScope.service);
+    overrides.set(IANetOneAgentService.channelName, connectionScope.service);
   }
   const conversationShareService = services.getOptional(IConversationShareService);
   if (conversationShareService) {
@@ -2831,8 +2525,15 @@ const windowHostAttachmentRegistry = createWindowHostAttachmentRegistry<
       if (!configServices) {
         throw new Error(`Source Server is offline: ${scope.sourceServerId}`);
       }
+      // inventory 代理在物理连接上，只在握手声明 managedWorktrees 时存在（serverRemoteConnection.ts）。
+      const physicalServices =
+        connection?.services ??
+        (registered?.capabilities?.physicalOwner?.() as IServiceAccessor | undefined);
       return {
-        services: createSourceSettingsServiceCollection(configServices),
+        services: createSourceSettingsServiceCollection(
+          configServices,
+          physicalServices?.managedWorktreeInventoryService,
+        ),
         generation:
           sourceServerConnectionManager
             ?.listStates()
@@ -2892,8 +2593,10 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
   disposeHostResourcesInFlight = (async () => {
     logger.info(`disposing host resources, reason=${reason}`);
 
+    appControlNavigation.dispose();
     pluginSandboxRegistrationBridge.dispose();
-    stopHostNetworkTelemetry();
+    windowHostExtensions?.dispose();
+    windowHostExtensions = null;
     hostNetworkCapture.setCaptureId(null);
     hostSelfResourceTelemetry.stop();
     disposeLocalResourceTelemetry();
@@ -2903,21 +2606,19 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
       disposeCronRunSubscription(key);
     }
     cronAutomationRepo.close();
-    for (const key of Array.from(offPeakRunSubscriptions.keys())) {
-      disposeOffPeakRunSubscription(key);
-    }
-    disposeOffPeakRuntime();
-    offPeakTaskRepo.close();
 
     if (activeSessionRealtimePort) {
       activeSessionRealtimePort.dispose();
       activeSessionRealtimePort = null;
     }
+    // worktree router 先于远端连接释放：之后的连接变化不再订阅设备。
+    managedWorktreeRouter?.dispose();
+    managedWorktreeRouter = null;
 
     const servicesToDispose = activeServices;
     activeServices = null;
     // Registry 是全部远端 connection 的唯一 owner；释放失败不能阻塞本地服务继续收口。
-    const shutdownResult = await runHostShutdownPhases(
+    const remoteDisposal = runHostShutdownPhases(
       [
         {
           name: "remote-registry-dispose",
@@ -2937,21 +2638,31 @@ async function disposeHostResources(reason: string): Promise<HostShutdownResult>
           },
           timeoutMs: 2_000,
         },
-        ...(servicesToDispose
-          ? [
-              {
-                name: "service-dispose",
-                run: () => disposeServiceResourcesAndWait(servicesToDispose),
-                timeoutMs: 3_500,
-              },
-            ]
-          : []),
       ],
       {
         phaseTimeoutMs: 5_000,
         log: (message, details) => logger.warn(message, details),
       },
     );
+    // 根因：先等远端连接会耗尽本地 CLI 的正常退出窗口；两个 owner 同时开始收口。
+    const serviceDisposal = runHostShutdownPhases(
+      servicesToDispose
+        ? [
+            {
+              name: "service-dispose",
+              run: () => disposeServiceResourcesAndWait(servicesToDispose),
+              timeoutMs: 3_500,
+            },
+          ]
+        : [],
+      { phaseTimeoutMs: 3_500, log: (message, details) => logger.warn(message, details) },
+    );
+    const results = await Promise.all([remoteDisposal, serviceDisposal]);
+    const shutdownResult: HostShutdownResult = {
+      exitCode: results.some((result) => result.exitCode !== 0) ? 1 : 0,
+      failedPhases: results.flatMap((result) => result.failedPhases),
+      timedOutPhases: results.flatMap((result) => result.timedOutPhases),
+    };
     if (shutdownResult.exitCode !== 0) {
       logger.warn("host resource cleanup completed with errors", {
         failedPhases: shutdownResult.failedPhases,
@@ -2978,7 +2689,8 @@ function disposeHostResourcesBestEffort(reason: string): void {
 
   logger.info(`disposing host resources, reason=${reason}`);
   pluginSandboxRegistrationBridge.dispose();
-  stopHostNetworkTelemetry();
+  windowHostExtensions?.dispose();
+  windowHostExtensions = null;
   hostNetworkCapture.setCaptureId(null);
   disposeLocalResourceTelemetry();
   disposeAttachedServicePorts();
@@ -2987,11 +2699,6 @@ function disposeHostResourcesBestEffort(reason: string): void {
     disposeCronRunSubscription(key);
   }
   cronAutomationRepo.close();
-  for (const key of Array.from(offPeakRunSubscriptions.keys())) {
-    disposeOffPeakRunSubscription(key);
-  }
-  disposeOffPeakRuntime();
-  offPeakTaskRepo.close();
   void windowRemoteConnectionRegistry.dispose();
 
   if (activeServices) {
@@ -3012,6 +2719,7 @@ function disposeHostResourcesBestEffort(reason: string): void {
 }
 
 process.once("SIGTERM", () => {
+  credentialCipherBridge.dispose();
   void disposeHostResources("SIGTERM").then(
     (result) => process.exit(result.exitCode),
     () => process.exit(1),
@@ -3019,6 +2727,7 @@ process.once("SIGTERM", () => {
 });
 
 process.once("SIGINT", () => {
+  credentialCipherBridge.dispose();
   void disposeHostResources("SIGINT").then(
     (result) => process.exit(result.exitCode),
     () => process.exit(1),
@@ -3026,11 +2735,13 @@ process.once("SIGINT", () => {
 });
 
 process.once("disconnect", () => {
+  credentialCipherBridge.dispose();
   // parent IPC 消失后不会再有人发送 Dispose；有界清理结束后必须明确退出，避免 Host 常驻。
   void disposeHostResources("disconnect").finally(() => process.exit(1));
 });
 
 process.once("exit", () => {
+  credentialCipherBridge.dispose();
   disposeHostResourcesBestEffort("exit");
 });
 
@@ -3061,6 +2772,32 @@ process.on(
 );
 
 parentPort.on("message", async (e: Electron.MessageEvent) => {
+  // 私有凭据回复先交给 bridge 校验并结束等待；通用校验丢弃非法回复会遗留文件锁。
+  if (e.data?.type === HostMessageTypes.CredentialCipherResult) {
+    const { type: _type, ...reply } = e.data;
+    credentialCipherBridge.receive(reply);
+    return;
+  }
+  const navigation = appNavigationResultMessageSchema.safeParse(e.data);
+  if (navigation.success) {
+    appControlNavigation.receive(navigation.data);
+    return;
+  }
+  // 扩展进程的 L0 控制消息（牵线、状态）走独立 schema，不进入 Host 消息联合类型。
+  const extensionControl = mainToExtensionWindowMessageSchema.safeParse(e.data);
+  if (extensionControl.success) {
+    const extensionPort = e.ports[0];
+    windowHostExtensions?.receiveControl(
+      extensionControl.data,
+      extensionPort
+        ? {
+            port: wrapElectronPort(extensionPort),
+            onClose: (listener) => extensionPort.once("close", listener),
+          }
+        : undefined,
+    );
+    return;
+  }
   const result = parseHostIncomingMessageEvent(e);
   if (!result.success) {
     logger.error("invalid parentPort message:", formatZodError(result.error));
@@ -3072,12 +2809,83 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   if (msg.type === HostMessageTypes.InitLocal && msg.locale) {
     applicationLocale = msg.locale;
   }
+  if (msg.type === HostMessageTypes.InitLocal) {
+    replyLanguage = msg.replyLanguage ?? null;
+  }
+  if (msg.type === HostMessageTypes.ReplyLanguageChanged) {
+    replyLanguage = msg.replyLanguage;
+    return;
+  }
   if (msg.type === HostMessageTypes.ApplicationLocaleChanged) {
     applicationLocale = msg.locale;
     return;
   }
   if (msg.type === HostMessageTypes.NetworkCapture) {
     hostNetworkCapture.setCaptureId(msg.control.captureId);
+    return;
+  }
+  if (msg.type === HostMessageTypes.UpdateDataBaseDir) {
+    const response = {
+      type: HostResponseTypes.DataBaseDirUpdateResult,
+      requestId: msg.requestId,
+    } as const;
+    const confirmationPort = e.ports[0];
+    const services = activeServices;
+    if (!services || !desktopDataBaseDirMigration || disposeHostResourcesInFlight) {
+      confirmationPort?.close();
+      parentPort.postMessage({ ...response, ok: false });
+      return;
+    }
+    let confirmationClosed = false;
+    confirmationPort?.once("close", () => {
+      confirmationClosed = true;
+    });
+    try {
+      await desktopDataBaseDirMigration(
+        msg.dataBaseDir,
+        confirmationPort &&
+          (() => {
+            const isCurrent = () =>
+              !confirmationClosed && activeServices === services && !disposeHostResourcesInFlight;
+            if (!isCurrent()) return Promise.resolve(false);
+            return new Promise<boolean>((resolve) => {
+              confirmationPort.once("close", () => resolve(false));
+              confirmationPort.once("message", ({ data }) => {
+                const reply = dataBaseDirRecoveryReplySchema.safeParse(data);
+                resolve(
+                  isCurrent() &&
+                    reply.success &&
+                    reply.data.confirmed &&
+                    reply.data.requestId === msg.requestId &&
+                    reply.data.dataBaseDir === msg.dataBaseDir,
+                );
+              });
+              confirmationPort.start();
+              try {
+                confirmationPort.postMessage({
+                  requestId: msg.requestId,
+                  dataBaseDir: msg.dataBaseDir,
+                });
+              } catch {
+                resolve(false);
+              }
+            });
+          }),
+      );
+    } catch (error) {
+      logger.warn(`[data-directory-migration] failed (${msg.requestId})`, error);
+      parentPort.postMessage({
+        ...response,
+        ok: false,
+        errorCode: isDataBaseDirForbiddenWindowsInstallDirError(error)
+          ? DATA_BASE_DIR_FORBIDDEN_WINDOWS_INSTALL_DIR_ERROR_CODE
+          : getDataBaseDirMigrationErrorCode(error),
+      });
+      return;
+    } finally {
+      confirmationPort?.close();
+    }
+    parentPort.postMessage({ ...response, ok: true });
     return;
   }
   const port = e.ports[0];
@@ -3197,18 +3005,21 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     return;
   }
 
-  if (msg.type === HostMessageTypes.FeedbackLogArchiveResult) {
-    const pending = pendingFeedbackLogArchiveRequests.get(msg.requestId);
+  if (msg.type === HostMessageTypes.CredentialKeyShareResult) {
+    const pending = pendingCredentialKeyShares.get(msg.requestId);
     if (!pending) {
       return;
     }
-    pendingFeedbackLogArchiveRequests.delete(msg.requestId);
-    if (msg.ok && msg.path && typeof msg.size === "number") {
-      pending.onProgress?.({ processedBytes: msg.size, totalBytes: msg.size });
-      pending.resolve({ path: msg.path, size: msg.size });
+    pendingCredentialKeyShares.delete(msg.requestId);
+    if (msg.ok) {
+      pending.resolve();
       return;
     }
-    pending.reject(new Error(msg.error ?? "反馈日志归档创建失败"));
+    pending.reject(
+      Object.assign(new Error("System credential storage is unavailable"), {
+        code: msg.errorCode ?? CREDENTIAL_KEY_SHARE_UNAVAILABLE_ERROR_CODE,
+      }),
+    );
     return;
   }
 
@@ -3245,7 +3056,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       try {
         const dispatchResult = await dispatchCronRun({
           ...msg,
-          mode: msg.mode as ANetTaskMode | undefined,
+          mode: msg.mode as ANetOneTaskMode | undefined,
         });
         parentPort.postMessage({
           type: HostResponseTypes.CronRunResult,
@@ -3266,38 +3077,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
     return;
   }
 
-  if (msg.type === HostMessageTypes.OffPeakRun) {
-    if (databaseStartup?.coordinator.snapshot.phase !== "ready") {
-      parentPort.postMessage({
-        type: HostResponseTypes.OffPeakRunResult,
-        offPeakTaskId: msg.offPeakTaskId,
-        ok: false,
-        error: "Local database startup is not ready",
-        failureKind: "transient",
-      });
-      return;
-    }
-    void (async () => {
-      try {
-        const dispatchResult = await dispatchOffPeakRun(msg);
-        parentPort.postMessage({
-          type: HostResponseTypes.OffPeakRunResult,
-          offPeakTaskId: msg.offPeakTaskId,
-          ok: true,
-          ...dispatchResult,
-        });
-      } catch (error) {
-        parentPort.postMessage({
-          type: HostResponseTypes.OffPeakRunResult,
-          offPeakTaskId: msg.offPeakTaskId,
-          ok: false,
-          error: error instanceof Error ? error.message : String(error),
-          // 确定性模型/凭证配置错误重试不会自愈；交给 scheduler 转 failed，
-          // 未知及生命周期错误仍按 transient 保持原退避语义。
-          failureKind: error instanceof OffPeakPermanentDispatchError ? "permanent" : "transient",
-        });
-      }
-    })();
+  if (msg.type === HostMessageTypes.BrowserExtensionBackendsChanged) {
+    browserExtensionBackends = msg.browsers;
     return;
   }
 
@@ -3311,6 +3092,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.Dispose) {
+    credentialCipherBridge.dispose();
     // main 进程通知清理（窗口关闭 / app 退出时）
     // 这里必须等待统一资源清理完成（含异步收尾写回），再让进程退出；main 侧仍有强杀 timer 兜底。
     const result = await disposeHostResources("parent dispose");
@@ -3323,12 +3105,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.SessionMessageDeliver) {
-    const anetTaskService = activeServices?.getOptional(IANetTaskService);
-    if (!anetTaskService) {
+    const anetOneTaskService = activeServices?.getOptional(IANetOneTaskService);
+    if (!anetOneTaskService) {
       parentPort.postMessage({
         type: HostResponseTypes.SessionMessageDeliverResult,
         result: {
-          error: "ANet task service is not initialized.",
+          error: "ANet One task service is not initialized.",
           messageId: msg.request.messageId,
           requestId: msg.request.requestId,
           sessionId: msg.request.fromSessionId,
@@ -3338,7 +3120,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       return;
     }
 
-    void anetTaskService
+    void anetOneTaskService
       .deliverSessionMessage(msg.request)
       .then((deliveryResult) => {
         parentPort.postMessage({
@@ -3362,12 +3144,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
   }
 
   if (msg.type === HostMessageTypes.SessionMessageDeliveryResult) {
-    const anetTaskService = activeServices?.getOptional(IANetTaskService);
-    if (!anetTaskService) {
-      logger.warn("session message delivery result received before ANet task service initialized");
+    const anetOneTaskService = activeServices?.getOptional(IANetOneTaskService);
+    if (!anetOneTaskService) {
+      logger.warn("session message delivery result received before ANet One task service initialized");
       return;
     }
-    void anetTaskService.sendSessionMessageDeliveryResult(msg.result).catch((error) => {
+    void anetOneTaskService.sendSessionMessageDeliveryResult(msg.result).catch((error) => {
       logger.warn("failed to forward session message delivery result:", error);
     });
     return;
@@ -3481,7 +3263,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               const services = windowRemoteConnectionRegistry.resolveScopedServices(nextScope);
               await windowHostControllerRuntime.replaceDisconnectedSource(previousScope, {
                 scope: nextScope,
-                taskService: services.get(IANetTaskService),
+                taskService: services.get(IANetOneTaskService),
                 sourceAvailability: "online",
               });
             } catch (error) {
@@ -3630,7 +3412,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           // Bug 原因：bind 完成前 logical session 可能被并发释放；旧实现直接 return，Main
           // 永远收不到 ACK。抛入统一失败链，确保每个 requestId 恰好 settle 一次。
           throw Object.assign(
-            new Error(`远程 workspace bind 完成时 session 已失效: ${msg.remoteSessionId}`),
+            new Error(
+              `Remote workspace session expired before bind completed: ${msg.remoteSessionId}`,
+            ),
             {
               code: REMOTE_WORKSPACE_BIND_SESSION_MISSING_ERROR_CODE,
               retryable: true,
@@ -3818,6 +3602,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
 
   if (msg.type === HostMessageTypes.InitLocal) {
     browserBackendIdentity = msg.browserBackendIdentity;
+    browserExtensionBackends = msg.browserExtensionBackends ?? [];
     if (!port) {
       logger.error("init-local message missing MessagePort");
       return;
@@ -3859,13 +3644,21 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
       initializeServices: async () => {
         logger.info("initializing local services");
         activeSessionRealtimePort = createTaskRealtimeBridgeForHostInit(msg, parentPort);
-        // 旧 Team 补组织必须与网络代理读取共用同一个 Setting 实例及写队列。
-        // 只注入 service 会跳过默认装配分支，导致缺组织的升级用户永远无法恢复连接。
         const {
           service: settingService,
-          prepareLegacyAccountConnections,
           setWorkspaceProjection,
-        } = createSettingServiceWithMigrations();
+          migrateDesktopDataBaseDir,
+        } = createSettingServiceWithMigrations({
+          desktopDataDirectoryManaged: true,
+          shareCredentialKeyWithDataRoot,
+        });
+        // 不阻塞启动：读到持久化语言后作为 X-Client-Language 的兜底。
+        void settingService.get().then(
+          (settings) => {
+            persistedApplicationLocale = settings.locale;
+          },
+          () => {},
+        );
         const hostApiNetworkTransport = createHostApiNetworkTransport(async () => {
           const settings = await settingService.get();
           return {
@@ -3874,23 +3667,28 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             caCertPath: settings.httpProxyCaCertPath,
           };
         });
+        // createLocalServices 交出的会话控制 facade：只交给扩展网关（docs/plugins/extension-host.md §17.2），
+        // 不注册进 ServiceCollection，不在任何 RPC 频道上。
+        let appControlForExtensions: AppControlServiceHandle | undefined;
         const services = await initializeHostApiNetworkTransportOwner({
           transport: hostApiNetworkTransport,
           log: (message, details) => logger.warn(message, details),
           establishOwner: () => {
             const initializedServices = createLocalServices({
-              reportPluginTelemetryEvent: (event) => {
-                parentPort?.postMessage({
-                  type: HostResponseTypes.PluginTelemetry,
-                  event: {
-                    ...event,
-                    context: {
-                      ...event.context,
-                      screenResolution: event.context.screenResolution || "unknown",
-                    },
-                  },
-                });
+              // 固定目录与发布目标无关；准备完成后，既有会话下一条命令即可找到入口。
+              preinstalledToolsBinDir: resolvePreinstalledToolsBinDir({
+                dataRoot: getANetOneDataRootDir(),
+                release: resolvePreinstalledToolsRelease({
+                  runtimeEnv: resolveANetOneRuntimeEnv(process.env),
+                  productFlavor: ANET_ONE_PRODUCT_FLAVOR,
+                }),
+              }),
+              onAppControlServiceCreated: (handle) => {
+                appControlForExtensions = handle;
               },
+              // 插件管理变更在 Window Host 成功返回后重推扩展进程的插件清单（§3.4），
+              // 配置与重置另通知该插件的扩展设置订阅者（§16.7）。
+              onPluginManagementMutated: (change) => windowHostExtensions?.refreshInventory(change),
               resolveBotProjectConnection,
               resolveBotRemoteWorkspace: (workspace) =>
                 sourceServerDirectory
@@ -3914,10 +3712,12 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                     throw new Error("remote-project.connector-unavailable");
                   const management = sourceServerManagementService;
                   const snapshot = await management.getSnapshot();
+                  // Bug 原因：IPv6 等地址不能构成成员身份，逐条计算 ID 时会抛错，任意一条这样的线路
+                  // 都会让所有设备的侧栏重连失败。它不拥有成员行，按“不匹配”处理。
                   const profiles = snapshot.profiles.filter(
                     (profile) =>
                       profile.lifecycleState !== "retired" &&
-                      remoteProjectHostIdForProfile(profile) === host.id,
+                      findRemoteProjectHostIdForProfile(profile) === host.id,
                   );
                   const preferred = new Set(
                     snapshot.servers.map((server) => server.preferredProfileId),
@@ -3940,6 +3740,28 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                     throw new Error("project.host-offline");
                   return remoteProjectHostIdForProfile(resolved);
                 },
+                // 手机一键更新远端：与设置页「更新远端」同一条 updateSource 链，守卫与状态 owner 不变。
+                updateHost: async (host, input) => {
+                  if (!sourceServerManagementService)
+                    throw Object.assign(new Error("remote-project.update-unavailable"), {
+                      code: "remote-project.update-unavailable",
+                    });
+                  logger.info("remote project host update requested", {
+                    hostId: host.id,
+                    force: input.force,
+                  });
+                  const outcome = await updateRemoteProjectHostServer(
+                    sourceServerManagementService,
+                    host,
+                    input,
+                  );
+                  logger.info("remote project host update settled", {
+                    hostId: host.id,
+                    status: outcome.status,
+                    ...(outcome.status === "updated" ? { resolvedHostId: outcome.hostId } : {}),
+                  });
+                  return outcome;
+                },
                 readConnectionStates: async () => {
                   const result = new Map<
                     string,
@@ -3949,6 +3771,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                       | "lastConnectionError"
                       | "lastConnectionStatus"
                       | "upgradeTarget"
+                      | "errorCode"
+                      | "canUpdateServer"
                     >
                   >();
                   for (const state of windowRemoteConnectionRegistry.listConnections()) {
@@ -3969,7 +3793,10 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                       (item) => item.profileId === state.profileId,
                     );
                     if (!profile) continue;
-                    const id = remoteProjectHostIdForProfile(profile);
+                    // Bug 原因：IPv6 等地址的失败线路会留下连接状态，这里曾计算 ID 抛错，整个
+                    // readDirectory 随之失败。它不拥有成员行，没有可投影的目标。
+                    const id = findRemoteProjectHostIdForProfile(profile);
+                    if (!id) continue;
                     const value =
                       state.state === "online"
                         ? "online"
@@ -3986,11 +3813,20 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                         lastConnectionStatus: state.state,
                         // 修复原因：投影曾丢掉 upgradeTarget，桌面端过旧时详情入口误显示“更新远端”。
                         upgradeTarget: state.upgradeTarget,
+                        errorCode: state.errorCode,
+                        // 能力声明：只有 SSH/WSL/Docker 线路的远端过旧可由手机经 updateHost 更新。
+                        ...(state.upgradeTarget === "server"
+                          ? { canUpdateServer: true as const }
+                          : {}),
                       });
                   }
                   return result;
                 },
               },
+              resolveAppControlDiscoverySource: createAppControlDiscoverySourceResolver({
+                registry: windowRemoteConnectionRegistry,
+                getSourceServerConnectionManager: () => sourceServerConnectionManager ?? undefined,
+              }),
               resolveProjectHostService: async (hostId) => {
                 const serverId = parseRemoteWorkspaceIdentity(
                   buildRemoteHostWorkspaceIdentity(hostId, "/"),
@@ -4061,10 +3897,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 );
               },
               parentPort,
+              credentialCipherProvider: credentialCipherBridge.cipher,
               settingService,
-              prepareLegacyAccountConnections,
               hostApiNetworkTransport,
-              resolveClientLanguage: () => applicationLocale,
+              resolveClientLanguage: resolveHostClientLanguage,
+              resolveReplyLanguage: () => replyLanguage,
               authorizeLocalMediaPreviewPath,
               // launch.md「The user's choice」：本机用户选择变化后，推给本窗口所有在线的远程 Host。
               forwardDynamicWorkflowUserMode: (mode) => {
@@ -4073,7 +3910,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                     .listReadyConnections()
                     .map(({ target, services: remoteServices }) => ({
                       target,
-                      anetAgentService: remoteServices.get(IANetAgentService),
+                      anetOneAgentService: remoteServices.get(IANetOneAgentService),
                     })),
                   mode,
                   (error) => logger.warn("remote dynamic workflow user mode forward failed", error),
@@ -4086,15 +3923,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 runtimeSurface: "desktop_local_host",
               },
               serviceAuthorityMode: "desktop-local",
-              anetAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
-              anetBuiltinProviderConfigFilePath: msg.anetBuiltinProviderConfigFilePath,
+              anetOneAgentSpawnFallbackCwd: msg.agentSpawnFallbackCwd,
+              anetOneBuiltinProviderConfigFilePath: msg.anetOneBuiltinProviderConfigFilePath,
               processLifecycleReporter: runtimeProcessLifecycleReporter,
               taskRuntimeReporter: runtimeTaskReporter,
-              feedback: {
-                getDeviceMid: () => msg.deviceMid,
-                apiBaseUrl: msg.feedbackApiBase,
-                createFullLogArchive: createFullFeedbackLogArchiveViaMain,
-              },
+              worktreeActivityReporter,
               forwardSessionMessageSendRequested: (request) => {
                 parentPort?.postMessage({
                   type: HostResponseTypes.SessionMessageSendRequested,
@@ -4102,33 +3935,46 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
                 });
               },
               onAutomationManualRunRequested: dispatchManualAutomationRun,
-              onOffPeakSchedulerWakeRequested: () => {
-                parentPort?.postMessage({ type: HostResponseTypes.OffPeakSchedulerWakeRequest });
-              },
               onProviderProvisioningSourceChanged: (trigger) => {
                 parentPort?.postMessage({
                   type: HostResponseTypes.ProviderProvisioningSourceChanged,
                   trigger,
                 });
               },
-              // browser-use：agent 的 interaction/browserExecute 经 anetAgentService 转到这个 executor，
+              // browser-use：agent 的 interaction/browserExecute 经 anetOneAgentService 转到这个 executor，
               // 再经 parentPort 到 main 的 WebContentsView+CDP 执行。
               browserControlExecutor: browserControlMainBridge,
+              appControlNavigation,
               // CUA 顶部提示属于物理 Windows 桌面投影；非 Windows 和远端 authority 都不得上报。
               cuaOperationStateReporter:
                 process.platform === "win32" ? cuaOperationStateReporter : undefined,
             });
             activeServices = initializedServices;
+            desktopDataBaseDirMigration = migrateDesktopDataBaseDir;
             activeHostApiNetworkTransport = hostApiNetworkTransport;
             return initializedServices;
           },
         });
-        const anetTaskService = services.getOptional(IANetTaskService);
-        if (anetTaskService) {
-          const reportingANetTaskService = createReportingRemoteANetTaskService(anetTaskService, {
-            reportRunningPromptCount: false,
+        const anetOneTaskService = services.getOptional(IANetOneTaskService);
+        if (anetOneTaskService) {
+          const reportingANetOneTaskService = createReportingRemoteANetOneTaskService(
+            anetOneTaskService,
+            {
+              reportRunningPromptCount: false,
+            },
+          );
+          services.register(IANetOneTaskService, reportingANetOneTaskService);
+        }
+        // base attachment 的 managed-worktrees 换成 router（docs/git/worktree.md §6.1）：本地与远程项目
+        // 走同一个频道，router 按 workspaceIdentity 选设备。必须在 base attachment 暴露服务之前注册。
+        const localManagedWorktrees = services.getOptional(IManagedWorktreeService);
+        if (localManagedWorktrees) {
+          managedWorktreeRouter?.dispose();
+          managedWorktreeRouter = createManagedWorktreeRouter({
+            local: localManagedWorktrees,
+            sources: listManagedWorktreeSources,
           });
-          services.register(IANetTaskService, reportingANetTaskService);
+          services.register(IManagedWorktreeService, managedWorktreeRouter);
         }
         sourceServerDirectory = new SourceServerDirectory({
           settingService: services.get(ISettingService),
@@ -4146,7 +3992,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         const resolveSourceServerRelease = async (
           probe: Parameters<typeof resolveSourceServerReleaseAsset>[0],
           target: Parameters<typeof resolveSourceServerReleaseAsset>[2],
-          options?: { metadataOnly?: boolean },
+          options?: Parameters<typeof resolveSourceServerReleaseAsset>[4],
         ) =>
           await resolveSourceServerReleaseAsset(
             probe,
@@ -4184,8 +4030,15 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             if (!hostId) throw new Error("remote-project.invalid-host-identity");
             await services.get(IRemoteProjectService).removeHost(hostId);
             windowHostAttachmentRegistry.detachSourceSettingsAttachments(sourceServerId);
+            managedWorktreeRouter?.forgetSource(sourceServerId);
             sourceServerDisplayNameById.delete(sourceServerId);
           },
+          releaseUnboundProfileHost: async (profile, profiles) =>
+            await releaseRemoteProjectProfileHost(
+              services.get(IRemoteProjectService),
+              profile,
+              profiles,
+            ),
         });
         sourceSettingsStateSubscription = sourceServerConnectionManager.onDidChangeState(
           (state) => {
@@ -4193,6 +4046,9 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
             if (state.sourceServerId && shouldDetachSourceSettingsAttachment(state.state)) {
               windowHostAttachmentRegistry.detachSourceSettingsAttachments(state.sourceServerId);
             }
+            // 设备上线、换代、离线都会经过这里（Manager 先更新在线表再发布状态）：worktree router
+            // 按当前连接重新订阅或冻结记录（docs/git/worktree.md §8.4）。
+            managedWorktreeRouter?.syncSources();
           },
         );
         services.register(ISourceServerManagementService, sourceServerManagementService);
@@ -4208,6 +4064,35 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           IProviderProvisioningStatusService,
           hostProviderProvisioningStatus.service,
         );
+        // 扩展门面只在桌面本机 Host 注册：不进远程 workspace 合同、source-settings 与手机白名单。
+        // 必须在 base attachment 之前注册，否则这条端口上看不到该频道。
+        windowHostExtensions?.dispose();
+        windowHostExtensions = createWindowHostExtensions({
+          pluginManagement: services.get(IPluginManagementService),
+          // context 组成与生成速率的数据泵（docs/plugins/extension-host.md §9、§10），也是会话读连接的底座（§17.5）。
+          agent: services.get(IANetOneAgentService),
+          // 会话列表泵（§17.5）：与侧栏、手机同一份控制器投影，只在本进程内交给扩展门面。
+          taskRows: {
+            read: () => windowHostControllerRuntime.readTaskRows(),
+            subscribe: (onChange) => windowHostControllerRuntime.subscribeTaskRows(onChange),
+          },
+          // 扩展视图与 MCP App 共用同一条 Host → Main 沙箱登记桥（contentKind "extension"）。
+          registerSandbox: pluginSandboxRegistrationBridge.register,
+          inventoryWorkspacePath: msg.agentSpawnFallbackCwd ?? process.cwd(),
+          // 扩展 settings 能力的读取器（含敏感值，§16.7）：只在本进程内交给网关，不登记为服务。
+          userOptionsReader: getPluginUserOptionsReader(services),
+          appControl: appControlForExtensions,
+          // 插件项目（§17.4）：本机项目服务，与侧栏「新建项目」同一条 saveProject 路径。
+          projects: services.get(IProjectService),
+          // 能力 models.list（§18.1 H9）：与输入框模型选择器同一份视图。
+          modelSelection: services.get(IModelSelectionService),
+          // 授权记录与审计（§17.7、§17.8）：~/.anet-one/v2/extensions，只由扩展门面读写。
+          dataDir: join(getAppConfigDir(), "extensions"),
+          postToMain: (message) => parentPort.postMessage(message),
+        });
+        services.register(IExtensionsService, windowHostExtensions.service);
+        services.register(IExtensionViewsService, windowHostExtensions.viewsService);
+        services.register(IExtensionGrantsService, windowHostExtensions.grantsService);
         wireLocalResourceTelemetry(services);
         hasDisposedHostResources = false;
         disposeHostResourcesInFlight = null;
@@ -4225,7 +4110,7 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
         // Main 已把启动预热限制为 active workspace 1 个；Host 必须显式消费这份固定名单，
         // 不能让后续 task-list observer 再隐式扩大，也不能因失败扫描补位。
         agentWarmupTargets.forEach((target, index) => {
-          warmUpANetAgent(
+          warmUpANetOneAgent(
             services,
             target,
             `local host init (${index + 1}/${agentWarmupTargets.length})`,
@@ -4242,6 +4127,8 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           });
         logWindowHostTopology("base-attachment-ready");
         logger.info("local services ready, all channels registered");
+        // 服务就绪后请 Main 牵线扩展进程（首个就绪的 Window Host 会拉起它）。
+        windowHostExtensions.announceReady();
         // URL Host 复用相同启动开关与 Registry；项目发现不创建 logical workspace/Agent。
         void runStartupReconnectBatch({
           getSettings: () => services.get(ISettingService).get(),

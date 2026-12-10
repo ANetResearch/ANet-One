@@ -9,7 +9,7 @@ import {
   type AgentScope,
   type AgentSummary,
   type SubAgentConfig,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 const VALID_COLORS = new Set<AgentColor>([
   "red",

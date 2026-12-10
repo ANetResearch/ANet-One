@@ -1,11 +1,17 @@
 import { execFile } from "node:child_process";
-import { existsSync, readdirSync, renameSync, rmSync, writeFileSync } from "node:fs";
+import {
+  existsSync,
+  readdirSync,
+  renameSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
 const execFileAsync = promisify(execFile);
 const WINDOWS_PROCESS_QUERY_TIMEOUT_MS = 3_000;
-const WINDOWS_PACKAGED_RESOURCE_DIRS = ["anet-agent", "tools"];
+const WINDOWS_PACKAGED_RESOURCE_DIRS = ["glm", "tools"];
 // taskkill 返回不代表 Windows 已完成文件句柄释放；沿用已验证的 750ms
 // 交接窗口。
 export const WINDOWS_UPDATE_LOCK_RELEASE_GRACE_MS = 750;
@@ -27,7 +33,9 @@ export interface WindowsUpdateProcessCleanupResult<TTerminationResult> {
 interface WindowsUpdateProcessCleanupOptions<TTerminationResult> {
   resourceLockMarkers: readonly string[];
   lockReleaseGraceMs: number;
-  scan: (markers: readonly string[]) => Promise<WindowsInstallResourceLockProcess[]>;
+  scan: (
+    markers: readonly string[],
+  ) => Promise<WindowsInstallResourceLockProcess[]>;
   terminate: (pids: number[]) => Promise<TTerminationResult[]>;
   delay: (ms: number) => Promise<void>;
 }
@@ -47,7 +55,10 @@ export async function runWindowsUpdateProcessCleanup<TTerminationResult>(
     // 不能作为进程身份。即使扫描实现异常返回了额外行，也只保留清理时刻仍引用随包
     // 资源的进程，避免 taskkill /T /F 终止无关进程树。
     initialLockProcesses = scannedProcesses.filter((processInfo) =>
-      isWindowsProcessReferencingResourceMarkers(processInfo, options.resourceLockMarkers),
+      isWindowsProcessReferencingResourceMarkers(
+        processInfo,
+        options.resourceLockMarkers,
+      ),
     );
   } catch (error) {
     // 辅助扫描不可用不能阻断升级，错误返回给 main 记录后继续 NSIS 交接。
@@ -124,7 +135,9 @@ function normalizeForWindowsCommandLineMatch(value: string): string {
   return value.trim().replaceAll("/", "\\").toLowerCase();
 }
 
-export function resolveWindowsPackagedResourceLockMarkers(resourcesPath: string): string[] {
+export function resolveWindowsPackagedResourceLockMarkers(
+  resourcesPath: string,
+): string[] {
   return WINDOWS_PACKAGED_RESOURCE_DIRS.map((dir) => join(resourcesPath, dir));
 }
 
@@ -172,7 +185,7 @@ export function probeWindowsPackagedResourceWritable(
     }
     const sentinelPath = join(
       path,
-      `.anet_resource_probe_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`,
+      `.anet_one_resource_probe_${process.pid}_${Date.now()}_${Math.random().toString(16).slice(2)}`,
     );
     const renamedSentinelPath = `${sentinelPath}.renamed`;
     try {

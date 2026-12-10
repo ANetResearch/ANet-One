@@ -5,8 +5,8 @@ import type {
   MigrateLegacyCommonMcpResult,
   NativeMcpServerRecord,
   SaveCliMcpToUserDirectoryRequest,
-} from "@anet/shared";
-import type { IMcpSyncService } from "@anet/services";
+} from "@anet-one/shared";
+import type { IMcpSyncService } from "@anet-one/services";
 import { logger } from "@/logger.js";
 
 export type McpPlatformService = Pick<

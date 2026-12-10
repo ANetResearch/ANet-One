@@ -1,11 +1,11 @@
-import type { ANetProvider } from "@anet/shared";
-import type { WorkspaceANetUIState } from "@/store/anetSessionStore.js";
+import type { ANetOneProvider } from "@anet-one/shared";
+import type { WorkspaceANetOneUIState } from "@/store/anetOneSessionStore.js";
 
 interface ResolveWorkspaceSwitchDraftProviderOptions {
-  currentSelectedProvider: ANetProvider;
+  currentSelectedProvider: ANetOneProvider;
   targetWorkspacePath: string;
   targetWorkspaceIdentity?: string;
-  workspaces: Record<string, WorkspaceANetUIState | undefined>;
+  workspaces: Record<string, WorkspaceANetOneUIState | undefined>;
 }
 
 export function resolveWorkspaceSwitchDraftProvider({
@@ -13,7 +13,7 @@ export function resolveWorkspaceSwitchDraftProvider({
   targetWorkspacePath,
   targetWorkspaceIdentity,
   workspaces,
-}: ResolveWorkspaceSwitchDraftProviderOptions): ANetProvider {
+}: ResolveWorkspaceSwitchDraftProviderOptions): ANetOneProvider {
   const workspaceKey = targetWorkspaceIdentity?.trim() || targetWorkspacePath;
   const targetWorkspaceState = workspaces[workspaceKey] ?? workspaces[targetWorkspacePath];
 

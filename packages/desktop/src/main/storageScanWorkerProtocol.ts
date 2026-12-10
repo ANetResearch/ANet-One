@@ -1,5 +1,5 @@
-import type { StorageRootSpec } from "@anet/services";
-import type { StorageScanProgress } from "@anet/services/node";
+import type { StorageRootSpec } from "@anet-one/services";
+import type { StorageScanProgress } from "@anet-one/services/node";
 
 export interface StorageScanWorkerData {
   roots: StorageRootSpec[];

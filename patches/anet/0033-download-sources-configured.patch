@@ -1,0 +1,458 @@
+Subject: Download sources and examples without vendor hosts
+
+SSH remote servers: the runtime for a remote host came from one of two vendor
+CDNs, chosen by interface language and time zone, unless the build injected
+other roots. The release roots now come from the build (CDN_DOMAIN,
+OSS_PATH_PREFIX) or from the product configuration
+(ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS); ANET_ONE_REMOTE_ASSET_CDN_BASE_URL still
+overrides both. Without any of them nothing is downloaded and only a local
+release directory is used. The language and time-zone choice is removed.
+
+Preinstalled tools: the download base came from the vendor CDN. It now comes
+from ANET_ONE_PREINSTALLED_TOOLS_BASE_URL (the ordered override
+ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL is kept); without it the tools have no
+download target, and no error is logged for the unconfigured state. The
+end-to-end spec that installs from the real CDN skips unless a base is set.
+
+Also: the vendor host leaves the content policy of generated pages (and the
+visualize skill that describes it), the endpoint dialog example, the e2e
+network-capture bypass list, the example env file (which now documents the
+product variables for downloads and plugins), and the default of the
+multimodal probe script, which now requires ANET_ONE_BASE_URL. Upstream's CDN
+preload CI script and its test, and two throwaway model test scripts, are
+removed.
+
+Files: 15 modified; 4 removed files are listed in remove.txt
+---
+diff --git a/.env.example b/.env.example
+index ea49e07b..d1aabe39 100644
+--- a/.env.example
++++ b/.env.example
+@@ -5,7 +5,6 @@ ZAI_OAUTH_ORIGIN=https://chat.z.ai
+ ZAI_BUSINESS_BASE_URL=https://api.z.ai
+ # 线上公开 OAuth client id，不是 secret。
+ ZAI_OAUTH_CLIENT_ID=client_P8X5CMWmlaRO9gyO-KSqtg
+-ANET_ONE_CDN_BASE_URL=https://cdn-zcode.z.ai
+ 
+ # 会话分享服务（缺省为空：分享功能关闭，不显示入口，不发出请求）。两项都填写时启用。
+ # 分享服务源：API 位于 <源>/api/v1/shares。分享页根地址：导入记录中的回链为 <根地址>/<分享码>，
+@@ -18,8 +17,18 @@ ANET_ONE_SHARE_WEB_URL=
+ # 本分发不提供中继配对凭据，启用后入口说明无法配对；配对方案需由部署方另行提供。
+ ANET_ONE_REMOTE_RELAY_WS_URL=
+ ANET_ONE_REMOTE_WEB_URL=
+-# 远程资源完整覆盖地址，必须包含与运行版本匹配的版本号；删除此项可自动按版本推导。
+-ANET_ONE_REMOTE_ASSET_CDN_BASE_URL=https://cdn-zcode.z.ai/anet-one/electron/releases/3.14.0
++
++# SSH 远端运行时的发布根（逗号分隔，缺省为空：不下载，只使用本地 release 目录）；按版本号追加子路径。
++ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS=
++# 远程资源完整覆盖地址（可选），必须包含与运行版本匹配的版本号；优先于上一项。
++ANET_ONE_REMOTE_ASSET_CDN_BASE_URL=
++
++# 预装工具下载基址（缺省为空：工具没有下载目标）。
++ANET_ONE_PREINSTALLED_TOOLS_BASE_URL=
++
++# 官方插件市场的远端目录与插件图标素材根地址（缺省为空：官方市场只含随包插件，不请求远端图标）。
++ANET_ONE_PLUGIN_MARKETPLACE_URL=
++ANET_ONE_PLUGIN_ASSETS_BASE_URL=
+ 
+ # 可选本地 Provider 配置文件路径；留空使用内置线上配置。
+ ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE=
+diff --git a/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/SKILL.md b/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/SKILL.md
+index 2155dc34..f8449d88 100644
+--- a/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/SKILL.md
++++ b/apps/anet-one-cli/packages/visualize-plugin/skills/visualize/SKILL.md
+@@ -58,7 +58,7 @@ Read this file in full before authoring. Reread truncated ranges in smaller call
+ ### External resources
+ 
+ - Floating UI Core 1.7.3 / DOM 1.7.4, Lucide 1.17.0, and D3 7.9.0 are bundled. Keep their prescribed script URLs unchanged: the Desktop host resolves those exact URLs locally, and standalone export embeds the files. Use a literal `<script src="...">` for D3 so exports remain offline; do not add another copy or fetch a fallback. Other versions, query strings, libraries, fonts, and map data are not bundled by this rule.
+-- The CSP allows only `cdnjs.cloudflare.com`, `esm.sh`, `cdn.jsdelivr.net`, `unpkg.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, `fonts.bunny.net`, and `zcode.z.ai`. Other origins are blocked and fail silently.
++- The CSP allows only `cdnjs.cloudflare.com`, `esm.sh`, `cdn.jsdelivr.net`, `unpkg.com`, `fonts.googleapis.com`, `fonts.gstatic.com`, and `fonts.bunny.net`. Other origins are blocked and fail silently.
+ 
+ ## Exporting an existing visualization
+ 
+diff --git a/packages/desktop/scripts/ensure-e2e-desktop-build.mjs b/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
+index 42e8bc8d..17ea7ffd 100644
+--- a/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
++++ b/packages/desktop/scripts/ensure-e2e-desktop-build.mjs
+@@ -111,7 +111,7 @@ const WORKSPACE_DEPENDENCY_FIELDS = [
+  * E2E 桌面包固定按 test 环境构建。
+  *
+  * bug 根因：从 ANet One 客户端拉起的 shell 里带有应用自身环境（实测 ANET_ONE_ENV=production、
+- * ANET_ONE_BASE_URL=https://zcode.z.ai）。这些变量被 tsup 当作构建输入编译进 main/host 包，
++ * ANET_ONE_BASE_URL=<线上地址>）。这些变量被 tsup 当作构建输入编译进 main/host 包，
+  * 于是 `resolveANetOneEndpointOrigin` 走 production 分支、忽略 settings 里的 endpoint，
+  * spec 用 fixture 起的本地 mock server 全部收不到请求，表现为大批配置类用例失败。
+  * 构建前统一归一，runner 与本脚本共用同一结果；ANET_ONE_BASE_URL 等运行时变量也不能进入构建。
+diff --git a/packages/desktop/src/main/desktopCommandHandlers.ts b/packages/desktop/src/main/desktopCommandHandlers.ts
+index 669cea79..99abe579 100644
+--- a/packages/desktop/src/main/desktopCommandHandlers.ts
++++ b/packages/desktop/src/main/desktopCommandHandlers.ts
+@@ -343,8 +343,8 @@ function buildANetOneEndpointPromptHtml(currentValue: string): string {
+   <body>
+     <form id="form">
+       <label for="endpoint">ANet One endpoint origin</label>
+-      <input id="endpoint" value="${value}" placeholder="https://zcode.z.ai" spellcheck="false" />
+-      <div class="hint">Use an http or https origin, for example https://zcode.z.ai.</div>
++      <input id="endpoint" value="${value}" placeholder="https://control.example.com" spellcheck="false" />
++      <div class="hint">Use an http or https origin, for example https://control.example.com.</div>
+       <div class="actions">
+         <button id="cancel" type="button">Cancel</button>
+         <button type="submit">Save</button>
+diff --git a/packages/desktop/src/main/desktopRuntimeEnv.ts b/packages/desktop/src/main/desktopRuntimeEnv.ts
+index dc277e46..41f4cf8c 100644
+--- a/packages/desktop/src/main/desktopRuntimeEnv.ts
++++ b/packages/desktop/src/main/desktopRuntimeEnv.ts
+@@ -17,6 +17,7 @@ import {
+   ANET_ONE_VERSION,
+   buildANetOneToolEnvPassthroughEnv,
+   resolveRuntimeANetOneEndpointOrigin,
++  resolveRuntimeANetOneProductServices,
+   resolveZaiBusinessBaseUrl,
+   resolveZaiOAuthClientId,
+   resolveZaiOAuthOrigin,
+@@ -262,6 +263,9 @@ function resolveRemoteCdnBaseUrls(
+     ...options,
+     env: ANET_ONE_ENV,
+     overrideBaseUrl: raw,
++    // 本地 env 文件与进程环境都可提供产品配置的发布根，进程环境优先。
++    productReleaseRoots: resolveRuntimeANetOneProductServices({ ...localEnv, ...process.env })
++      .remoteAssetReleaseRoots,
+     version: ANET_ONE_VERSION,
+   });
+ }
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index b9196da6..7fd3300f 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -1032,7 +1032,7 @@ const remoteSessionManager = createRemoteWorkspaceSessionManager({
+   logger,
+   windowHostProcessMap,
+   resolveRemoteAssetDirs: () =>
+-    resolveRemoteAssetDirs({ locale: currentApplicationLocale }, hostProcessLocalEnv),
++    resolveRemoteAssetDirs({}, hostProcessLocalEnv),
+   resolveWslTarget: resolveCanonicalWslTarget,
+   webRemoteControlManagerRef,
+ });
+@@ -2312,7 +2312,7 @@ function createWindowInstance(startupBootstrap: StartupWindowBootstrap = {}) {
+     // 已恢复 workspace 建立后台索引。始终注入 canonical fallback，才能覆盖非 active 历史目录已删除的情况。
+     agentSpawnFallbackCwd: getConversationWorkspaceDir(),
+     deviceMid,
+-    remoteAssets: resolveRemoteAssetDirs({ locale: currentApplicationLocale }, hostProcessLocalEnv),
++    remoteAssets: resolveRemoteAssetDirs({}, hostProcessLocalEnv),
+     runtimeProcessEnvPatchPromise: runtimeProcessEnvPreparation.patchPromise,
+     runtimeProcessEnvFallbackPatch: runtimeProcessEnvPreparation.fallbackPatch,
+     initialDesktopZoomLevel: currentDesktopZoomLevel,
+diff --git a/packages/desktop/src/main/remoteCdn.ts b/packages/desktop/src/main/remoteCdn.ts
+index 832d3e01..3304d19f 100644
+--- a/packages/desktop/src/main/remoteCdn.ts
++++ b/packages/desktop/src/main/remoteCdn.ts
+@@ -1,57 +1,32 @@
+-import { ANET_ONE_VERSION, type ANetOneEnv } from "@anet-one/shared";
++import {
++  ANET_ONE_VERSION,
++  isEndpointConfigured,
++  resolveRuntimeANetOneProductServices,
++  type ANetOneEnv,
++} from "@anet-one/shared";
+ 
+ declare const __ANET_ONE_REMOTE_CDN_RELEASE_ROOTS__: readonly string[] | undefined;
+ 
+-const REMOTE_CDN_RELEASE_ROOTS = {
+-  domestic: "https://cdn.codegeex.cn/anet-one/electron/releases",
+-  // 开发构建未注入 CDN_DOMAIN 时也须使用当前发布域名，避免仍请求旧域名。
+-  overseas: "https://cdn-zcode.z.ai/anet-one/electron/releases",
+-} as const;
+ const TEST_REMOTE_CDN_RELEASE_ROOT = "http://intranet.example.invalid:12345/ssh-remote-assets";
+ 
+ export interface ResolveRemoteCdnOptions {
+   env?: ANetOneEnv;
+-  locale?: string;
+-  timeZone?: string;
+   overrideBaseUrl?: string;
+   version?: string;
+-  now?: Date;
+-}
+-
+-function isChineseLocale(locale?: string | null): boolean {
+-  return locale?.trim().toLowerCase().startsWith("zh") ?? false;
+-}
+-
+-function resolveLocalTimeZone(): string | undefined {
+-  return Intl.DateTimeFormat().resolvedOptions().timeZone;
+-}
+-
+-export function isUtcPlusEightTimeZone(timeZone?: string | null, now: Date = new Date()): boolean {
+-  const normalizedTimeZone = timeZone?.trim();
+-  if (!normalizedTimeZone) {
+-    return false;
+-  }
+-
+-  const offsetMinutes = resolveTimeZoneOffsetMinutes(normalizedTimeZone, now);
+-  return offsetMinutes === 8 * 60;
+-}
+-
+-export function shouldPreferDomesticRemoteCdn(
+-  options: Pick<ResolveRemoteCdnOptions, "locale" | "timeZone" | "now">,
+-): boolean {
+-  const timeZone = options.timeZone ?? resolveLocalTimeZone();
+-  return isChineseLocale(options.locale) && isUtcPlusEightTimeZone(timeZone, options.now);
++  /** 产品配置的发布根（remoteAssetReleaseRoots）；缺省时从运行环境读取 ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS。 */
++  productReleaseRoots?: readonly string[];
+ }
+ 
++/**
++ * SSH 远端运行时的下载根，按优先级：显式覆盖 → 构建期注入（CDN_DOMAIN/OSS_PATH_PREFIX）→ 产品配置
++ * remoteAssetReleaseRoots。都没有时返回空列表：不下载，只使用本地 release 目录。
++ */
+ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}): string[] {
+   const overrideBaseUrl = options.overrideBaseUrl?.trim();
+   if (overrideBaseUrl) {
+     return [normalizeBaseUrl(overrideBaseUrl)];
+   }
+ 
+-  const orderedReleaseRoots = shouldPreferDomesticRemoteCdn(options)
+-    ? [REMOTE_CDN_RELEASE_ROOTS.domestic, REMOTE_CDN_RELEASE_ROOTS.overseas]
+-    : [REMOTE_CDN_RELEASE_ROOTS.overseas, REMOTE_CDN_RELEASE_ROOTS.domestic];
+   const version = options.version ?? ANET_ONE_VERSION;
+ 
+   if (options.env === "test") {
+@@ -62,59 +37,16 @@ export function resolveRemoteCdnBaseUrls(options: ResolveRemoteCdnOptions = {}):
+     typeof __ANET_ONE_REMOTE_CDN_RELEASE_ROOTS__ === "undefined"
+       ? []
+       : __ANET_ONE_REMOTE_CDN_RELEASE_ROOTS__;
+-  if (configuredReleaseRoots.length > 0) {
+-    // Bugfix：remote runtime 的 manifest/components 下载根不能继续写死旧 CDN。
+-    // 构建期按 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 注入有序列表，切换时只改 CI 变量。
+-    return configuredReleaseRoots.map(
+-      (releaseRoot) => `${normalizeBaseUrl(releaseRoot)}/${version}`,
+-    );
+-  }
+-
+-  return orderedReleaseRoots.map((releaseRoot) => `${releaseRoot}/${version}`);
+-}
+-
+-export function resolvePrimaryRemoteCdnBaseUrl(
+-  options: ResolveRemoteCdnOptions = {},
+-): string | undefined {
+-  return resolveRemoteCdnBaseUrls(options)[0];
++  const releaseRoots =
++    configuredReleaseRoots.length > 0
++      ? configuredReleaseRoots
++      : (options.productReleaseRoots ??
++        resolveRuntimeANetOneProductServices(process.env).remoteAssetReleaseRoots);
++  return releaseRoots
++    .filter((releaseRoot) => isEndpointConfigured(releaseRoot))
++    .map((releaseRoot) => `${normalizeBaseUrl(releaseRoot.trim())}/${version}`);
+ }
+ 
+ function normalizeBaseUrl(baseUrl: string): string {
+   return baseUrl.replace(/\/+$/, "");
+ }
+-
+-function resolveTimeZoneOffsetMinutes(timeZone: string, now: Date): number | null {
+-  try {
+-    const formatter = new Intl.DateTimeFormat("en-CA", {
+-      timeZone,
+-      year: "numeric",
+-      month: "2-digit",
+-      day: "2-digit",
+-      hour: "2-digit",
+-      minute: "2-digit",
+-      second: "2-digit",
+-      hourCycle: "h23",
+-    });
+-    const parts = formatter.formatToParts(now);
+-    const values = Object.fromEntries(
+-      parts.filter((part) => part.type !== "literal").map((part) => [part.type, part.value]),
+-    );
+-    const year = Number(values.year);
+-    const month = Number(values.month);
+-    const day = Number(values.day);
+-    const hour = Number(values.hour);
+-    const minute = Number(values.minute);
+-    const second = Number(values.second);
+-    if ([year, month, day, hour, minute, second].some((value) => Number.isNaN(value))) {
+-      return null;
+-    }
+-
+-    // 这里把目标时区“格式化后的人类时间”反算成 UTC，得到该时区相对 UTC 的真实偏移。
+-    // 不能只按常见亚洲城市白名单判断，否则 UTC+8 但非中国命名的时区会被误判。
+-    const targetUtcMs = Date.UTC(year, month - 1, day, hour, minute, second);
+-    const currentUtcMs = now.getTime();
+-    return Math.round((targetUtcMs - currentUtcMs) / 60_000);
+-  } catch {
+-    return null;
+-  }
+-}
+diff --git a/packages/desktop/src/preinstalled-tools/CONTRACT.md b/packages/desktop/src/preinstalled-tools/CONTRACT.md
+index 92f1f883..b5144b66 100644
+--- a/packages/desktop/src/preinstalled-tools/CONTRACT.md
++++ b/packages/desktop/src/preinstalled-tools/CONTRACT.md
+@@ -12,7 +12,7 @@ owner 完整投影 → coordinator {autoInstallEnabled, tools[]} → Main → pr
+ ```
+ 
+ - 初始化由各 owner 撤销本工具入口，成功后清理旧版本并重建有效记录入口；失败保留目录并标记 entryOutOfSync。coordinator 仅清理无主文件，完成后才回收移出 catalog 的目录；没有有效记录不保留入口。清单不可用（`tools` 为 null）时 coordinator 没有 owner，也不清理无主文件或回收目录。
+-- catalog 顺序同时决定状态/卡片与自动准备顺序。内置五个工具的 15 个资源，按资源声明的平台选择；未提供资源的平台没有目标。默认下载基址为 `https://cdn-zcode.z.ai/anet-one/preinstalled-tools`，覆盖变量仍支持有序候选。
++- catalog 顺序同时决定状态/卡片与自动准备顺序。内置五个工具的 15 个资源，按资源声明的平台选择；未提供资源的平台没有目标。下载基址取自产品配置 `ANET_ONE_PREINSTALLED_TOOLS_BASE_URL`，未配置时所有工具没有下载目标；覆盖变量 `ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL` 仍支持有序候选。
+ - 队列只运行一个安装事务，清理结束后才运行下一项。排队时显示 `queued`；重复请求加入同一 flight。
+ - 取消排队项只移除该项；取消活动项只中止该项。关闭自动预装不取消队列。
+ - 删除先接纳本工具归属，等待该工具已接纳的准备结束；撤入口、检查占用、删记录、删全部版本。有占用或无法确认时恢复入口。
+diff --git a/packages/desktop/src/preinstalled-tools/catalog.ts b/packages/desktop/src/preinstalled-tools/catalog.ts
+index 60591cae..4aa13512 100644
+--- a/packages/desktop/src/preinstalled-tools/catalog.ts
++++ b/packages/desktop/src/preinstalled-tools/catalog.ts
+@@ -3,21 +3,25 @@ import {
+   resolvePreinstalledToolsCatalog,
+   type PreinstalledToolConfiguration,
+ } from "@anet-one/shared/preinstalled-tools";
++import { resolveRuntimeANetOneProductServices } from "@anet-one/shared";
+ import preinstalledToolCatalog from "@desktop/preinstalled-tools/catalog.json" with { type: "json" };
+ 
+ declare const __ANET_ONE_PREINSTALL_TEST_BUILD__: boolean;
+ 
+-const PREINSTALLED_TOOLS_CDN_BASE_URL = "https://cdn-zcode.z.ai/anet-one/preinstalled-tools";
+ const PREINSTALLED_TOOLS_CDN_BASE_URL_ENV = "ANET_ONE_PREINSTALLED_TOOLS_CDN_BASE_URL";
+ 
+-/** 设置了覆盖变量就按书写顺序使用候选；默认仅使用已经部署资源的官方 CDN。 */
++/**
++ * 下载基址：设置了覆盖变量就按书写顺序使用候选；否则使用产品配置 preinstalledToolsBaseUrl
++ * （ANET_ONE_PREINSTALLED_TOOLS_BASE_URL）。都没有时为空列表，所有工具没有下载目标。
++ */
+ function resolvePreinstalledToolsCdnBaseUrls(): string[] {
+   const override = process.env[PREINSTALLED_TOOLS_CDN_BASE_URL_ENV]
+     ?.split(",")
+     .map((value) => value.trim())
+     .filter(Boolean);
+   if (override?.length) return override;
+-  return [PREINSTALLED_TOOLS_CDN_BASE_URL];
++  const configured = resolveRuntimeANetOneProductServices(process.env).preinstalledToolsBaseUrl.trim();
++  return configured ? [configured] : [];
+ }
+ 
+ /**
+@@ -34,13 +38,15 @@ export async function loadPreinstalledToolsCatalog(logger: {
+       __ANET_ONE_PREINSTALL_TEST_BUILD__ && process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG
+         ? JSON.parse(await readFile(process.env.ANET_ONE_E2E_PREINSTALLED_TOOLS_CATALOG, "utf8"))
+         : preinstalledToolCatalog;
++    const downloadBaseUrls = resolvePreinstalledToolsCdnBaseUrls();
+     const { tools, downloadBaseUrlsError } = resolvePreinstalledToolsCatalog(
+       catalog,
+       process.platform,
+       process.arch,
+-      resolvePreinstalledToolsCdnBaseUrls(),
++      downloadBaseUrls,
+     );
+-    if (downloadBaseUrlsError)
++    // 未配置下载基址是正常状态（工具没有目标），只有配置了无效地址才记录错误。
++    if (downloadBaseUrlsError && downloadBaseUrls.length > 0)
+       logger.error(
+         `[preinstalled-tools] invalid ${PREINSTALLED_TOOLS_CDN_BASE_URL_ENV}; all tools have no target`,
+         downloadBaseUrlsError,
+diff --git a/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-builtin-cdn.test.ts b/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-builtin-cdn.test.ts
+index 7a589a65..240d4d2c 100644
+--- a/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-builtin-cdn.test.ts
++++ b/packages/desktop/test/e2e/conversation-session/conversation-session-preinstalled-tools-builtin-cdn.test.ts
+@@ -26,7 +26,9 @@ const state = () =>
+   });
+ 
+ describe("内置预装资源真实 CDN（待审核）", () => {
+-  it("按平台从默认 CDN 安装，并通过公开入口运行资源检查", async function () {
++  it("按平台从产品配置的下载基址安装，并通过公开入口运行资源检查", async function () {
++    // 下载基址只来自产品配置 ANET_ONE_PREINSTALLED_TOOLS_BASE_URL；未配置时没有可下载的资源。
++    if (!process.env.ANET_ONE_PREINSTALLED_TOOLS_BASE_URL?.trim()) this.skip();
+     // 真实 CDN 的五个大包在低带宽链路上可能需要数十分钟；失败状态仍立即结束等待。
+     this.timeout(3600000);
+     await prepareV4ConversationE2E();
+diff --git a/packages/desktop/test/e2e/helpers/network-capture-proxy.ts b/packages/desktop/test/e2e/helpers/network-capture-proxy.ts
+index 8c5bdd53..fce58d8a 100644
+--- a/packages/desktop/test/e2e/helpers/network-capture-proxy.ts
++++ b/packages/desktop/test/e2e/helpers/network-capture-proxy.ts
+@@ -27,10 +27,6 @@ export const DEFAULT_E2E_NETWORK_CAPTURE_NO_PROXY = [
+   "127.0.0.1",
+   "::1",
+   "js.stripe.com",
+-  "zcode.z.ai",
+-  // Plugin 商店原始图标 CDN 不需要进入模型请求抓包；直连也避免 Electron MITM 证书导致图片回退。
+-  "cdn-zcode.z.ai",
+-  "cdn.zcode-ai.com",
+ ].join(",");
+ export interface E2ENetworkCaptureRecord {
+   completedAt?: string;
+diff --git a/packages/desktop/test/tsupChunkIsolation.test.ts b/packages/desktop/test/tsupChunkIsolation.test.ts
+index 164b36d6..a64e4d35 100644
+--- a/packages/desktop/test/tsupChunkIsolation.test.ts
++++ b/packages/desktop/test/tsupChunkIsolation.test.ts
+@@ -127,19 +127,19 @@ describe("desktop tsup chunk isolation", () => {
+   it("remote runtime CDN 根应可由 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 多值注入", () => {
+     expect(
+       resolveBuildRemoteCdnReleaseRoots({
+-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.zcode-ai.com",
++        CDN_DOMAIN: "cdn-a.example.com,cdn-b.example.com",
+         OSS_PATH_PREFIX: "anet-one/electron/releases",
+       }),
+     ).toEqual([
+-      "https://cdn-zcode.z.ai/anet-one/electron/releases",
+-      "https://cdn.zcode-ai.com/anet-one/electron/releases",
++      "https://cdn-a.example.com/anet-one/electron/releases",
++      "https://cdn-b.example.com/anet-one/electron/releases",
+     ]);
+   });
+ 
+   it("remote runtime CDN 根的路径前缀数量不匹配时应失败", () => {
+     expect(() =>
+       resolveBuildRemoteCdnReleaseRoots({
+-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.zcode-ai.com",
++        CDN_DOMAIN: "cdn-a.example.com,cdn-b.example.com",
+         OSS_PATH_PREFIX: "new-prefix,old-prefix,extra-prefix",
+       }),
+     ).toThrow("OSS_PATH_PREFIX must contain one value or match CDN_DOMAIN count");
+diff --git a/packages/shared/src/gen-ui/contract.ts b/packages/shared/src/gen-ui/contract.ts
+index f8fda261..402d8e26 100644
+--- a/packages/shared/src/gen-ui/contract.ts
++++ b/packages/shared/src/gen-ui/contract.ts
+@@ -25,9 +25,6 @@ export const GEN_UI_STATIC_DOMAINS = [
+   "fonts.googleapis.com",
+   "fonts.gstatic.com",
+   "fonts.bunny.net",
+-  // 自有 CDN：visualize/gen-ui 页面引用 zcode.z.ai 上的图片等静态资源（与上面公共 CDN 同走 resourceDomains，
+-  // 会同时进 img/script/style/media/font 五类 src，可控性高于公共 CDN）
+-  "zcode.z.ai",
+ ] as const;
+ 
+ /** This is a wire-format check. The executor owns normalization and filesystem authorization. */
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 1cc674fe..976a4f73 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -5,7 +5,6 @@
+   "packages/desktop/test/build-native-search-tools.test.ts",
+   "packages/desktop/test/bundleMirrorFallback.test.ts",
+   "packages/desktop/test/bundledNpmAssets.test.ts",
+-  "packages/desktop/test/cdnPreloadScript.test.ts",
+   "packages/desktop/test/chromedriverPreflight.test.ts",
+   "packages/desktop/test/clientScenesMockServer.test.ts",
+   "packages/desktop/test/codeCommandRecorder.test.ts",
+diff --git a/scripts/multimodal-tool-result-p0.mjs b/scripts/multimodal-tool-result-p0.mjs
+index 222de5a7..38e8f5a4 100644
+--- a/scripts/multimodal-tool-result-p0.mjs
++++ b/scripts/multimodal-tool-result-p0.mjs
+@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
+ import { renderMarkerPng } from "./multimodal-marker-png.mjs";
+ 
+ const MODEL = process.env.ANET_ONE_MODEL?.trim() || "glm-x-preview-f";
+-const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() || "https://open.bigmodel.cn/api/anthropic")
++// Anthropic 兼容端点须显式给出；没有默认地址。
++const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() ?? "")
+   .replace(/\/+$/u, "")
+   .replace(/\/v1$/u, "");
+ const ENDPOINT = `${BASE_URL}/v1/messages`;
+@@ -35,6 +36,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href)
+ }
+ 
+ async function main() {
++  if (!BASE_URL) {
++    throw new Error("ANET_ONE_BASE_URL is required: an Anthropic-compatible endpoint.");
++  }
+   if (!API_KEY) {
+     throw new Error("ANTHROPIC_API_KEY is required; it is intentionally not read from a file.");
+   }

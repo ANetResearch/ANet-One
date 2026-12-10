@@ -1,7 +1,7 @@
-export const WORKBENCH_SESSION_DRAG_MIME = "application/x-anet-session";
+export const WORKBENCH_SESSION_DRAG_MIME = "application/x-anet-one-session";
 
 export interface WorkbenchSessionDragPayload {
-  readonly kind: "anet/session";
+  readonly kind: "anet-one/session";
   readonly workspacePath: string;
   readonly workspaceIdentity?: string;
   readonly remoteSessionId?: string;
@@ -49,14 +49,14 @@ export function parseWorkbenchSessionDragPayload(
     const parsed = JSON.parse(raw);
     if (
       !isRecord(parsed) ||
-      parsed.kind !== "anet/session" ||
+      parsed.kind !== "anet-one/session" ||
       typeof parsed.workspacePath !== "string" ||
       typeof parsed.sessionId !== "string"
     ) {
       return null;
     }
     return {
-      kind: "anet/session",
+      kind: "anet-one/session",
       workspacePath: parsed.workspacePath,
       workspaceIdentity:
         typeof parsed.workspaceIdentity === "string" ? parsed.workspaceIdentity : undefined,

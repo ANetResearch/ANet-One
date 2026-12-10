@@ -1,4 +1,4 @@
-import { requestSecuritySensitiveHeaders } from "@anet/shared";
+import { requestSecuritySensitiveHeaders } from "@anet-one/shared";
 export const E2E_NETWORK_CAPTURE_REDACTION_VALUE = "[redacted]";
 
 const REDACTED_HEADER_NAMES = new Set([

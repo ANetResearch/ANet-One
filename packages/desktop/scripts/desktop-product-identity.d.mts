@@ -12,12 +12,13 @@ export interface DesktopProductIdentity {
   readonly flavor: DesktopProductFlavor;
   readonly appId: string;
   readonly productName: string;
+  readonly artifactBaseName: string;
   readonly linuxExecutableName: string;
   readonly linuxPackageName: string;
   readonly cuaHelperInstallVariant: "preview" | null;
 }
 
-export const ANET_PREVIEW_IDENTITY_ENV: "ANET_PREVIEW_IDENTITY";
+export const ANET_ONE_PREVIEW_IDENTITY_ENV: "ANET_ONE_PREVIEW_IDENTITY";
 
 export function isPreviewIdentityRequested(env?: Record<string, string | undefined>): boolean;
 export function resolveDesktopProductFlavor(

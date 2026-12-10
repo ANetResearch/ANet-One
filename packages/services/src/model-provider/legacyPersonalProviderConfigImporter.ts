@@ -1,3 +1,4 @@
+import { readRemovedProviderTemplate } from "@anet-one/provider-node";
 import {
   ApiKeyAccessConfig,
   ModelConfig,
@@ -7,7 +8,7 @@ import {
   ProviderConfig,
   ProviderConfigMap,
   type ProviderConfigLayerUpdate,
-} from "@anet/provider";
+} from "@anet-one/provider";
 import {
   isModelProviderModelConfig,
   normalizeModelProviderConfiguredBaseUrl,
@@ -27,6 +28,15 @@ interface LegacyPersonalModelMember {
 }
 
 /**
+ * 早期版本内置的按量 API Provider id 与其已下线模板 id。两侧取值都是已存储数据，
+ * 必须保持原值；仅用于把旧配置中的 API Key 导入为个人 Provider。
+ */
+const LEGACY_API_PROVIDER_TEMPLATE_IDS: Readonly<Record<string, string>> = {
+  "builtin:bigmodel": "bigmodel-api",
+  "builtin:zai": "zai-api",
+};
+
+/**
  * 从旧 Effective Store 中只提取仍能确认的 Personal 用户意图。
  *
  * 旧 Store 把 Built-in、Catalog enrichment、设置页默认值和用户输入写在同一
@@ -43,9 +53,32 @@ export function importLegacyPersonalProviderConfig(
     const providerId = legacy.id.trim();
     if (!providerId) continue;
     // 已发布 config.json 也把 builtin:* 标成 custom；保留身份必须先于 source。
-    // 旧文件里内置按量 API 条目没有对应的当前模板,其 Key 不迁移,按 builtin:* 整体跳过。
+    // 只有按量 API 的 Key 是用户输入；对应模板已下线，按模板曾提供的接口补齐为个人 Provider。
+    // 旧文件仅为回滚保留，不持续双写。
+    const apiTemplateId = Object.hasOwn(LEGACY_API_PROVIDER_TEMPLATE_IDS, providerId)
+      ? LEGACY_API_PROVIDER_TEMPLATE_IDS[providerId]
+      : undefined;
+    const removedTemplate = apiTemplateId ? readRemovedProviderTemplate(apiTemplateId) : undefined;
+    if (apiTemplateId && removedTemplate) {
+      const apiKey = legacy.apiKey.trim();
+      if (apiKey)
+        providers = providers.setRule({
+          providerId: apiTemplateId,
+          config: new ProviderConfig({
+            group: "standard-personal",
+            logo: { type: "builtin", key: removedTemplate.logoKey },
+            access: new ApiKeyAccessConfig({ apiKey }),
+            api: new ProviderApiConfig({
+              type: removedTemplate.apiType,
+              baseUrl: removedTemplate.baseUrl,
+            }),
+            personalModelIds: removedTemplate.enabledModelIds,
+          }),
+        });
+      continue;
+    }
     if (providerId.startsWith("builtin:") || providerId.startsWith("account:")) continue;
-    // Built-in 整体由当前 ANet Built-in Config 与 Account Overlay 重建；models-dev 已
+    // Built-in 整体由当前 ANet One Built-in Config 与 Account Overlay 重建；models-dev 已
     // 退役，workspace 也不是全局 Personal 输入。只允许旧自定义 Provider 进入新文件。
     if (legacy.source !== undefined && legacy.source !== "custom") continue;
 

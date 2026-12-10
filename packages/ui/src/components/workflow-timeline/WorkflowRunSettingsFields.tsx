@@ -6,7 +6,7 @@
 
 import { useMemo, useRef, useState } from "react";
 import { MinusIcon, PlusIcon } from "lucide-react";
-import { ANET_AGENT_PROVIDER, type ANetConfigOption } from "@anet/shared";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneConfigOption } from "@anet-one/shared";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
 import { cn } from "@/components/lib/utils.js";
 import {
@@ -15,7 +15,7 @@ import {
   InputGroupButton,
   InputGroupInput,
 } from "@/components/ui/input-group.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   MODEL_CONFIG_SELECT_BADGE_CLASS_NAME,
   ModelConfigSelect,
@@ -57,11 +57,11 @@ export function WorkflowRunSettingsModelField({
   onLevelChange: (level: string) => void;
   onValueChange: (value: string) => void;
   /** 所选模型的思考档；缺席即不画思考档控件。 */
-  thoughtOption: ANetConfigOption | null;
+  thoughtOption: ANetOneConfigOption | null;
   triggerLabel: string;
   value: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const levelTriggerRef = useRef<HTMLSpanElement | null>(null);
   const [levelOpen, setLevelOpen] = useState(false);
   const label = intl.formatMessage({ id: "chat.toolCall.workflow.run.settings.model" });
@@ -120,7 +120,7 @@ export function WorkflowRunSettingsModelField({
           <ThoughtLevelCycleControl
             intl={intl}
             option={thoughtOption}
-            provider={ANET_AGENT_PROVIDER}
+            provider={ANET_ONE_AGENT_PROVIDER}
             onCurrentValueCommit={onLevelChange}
             showInvalidCurrentValue
             disabled={disabled}
@@ -154,7 +154,7 @@ export function WorkflowRunSettingsBoundField({
   disabled: boolean;
   onChange: (bound: number) => void;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const hint =
     defaultConcurrency === undefined
       ? undefined

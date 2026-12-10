@@ -1,19 +1,19 @@
-import type { IANetTaskService } from "#src/index.js";
+import type { IANetOneTaskService } from "#src/index.js";
 import type { IModelSelectionService } from "#src/model-provider/providerFacadeServices.js";
 import type {
-  IANetAgentService,
-  ANetAgentAppRuntimePreferences,
-} from "#src/anet-agent/anetAgent.js";
+  IANetOneAgentService,
+  ANetOneAgentAppRuntimePreferences,
+} from "#src/anet-one-agent/anetOneAgent.js";
 import type { IRemoteProjectService } from "#src/remote-projects/contract.js";
-export type { IANetTaskService, ANetAgentAppRuntimePreferences };
+export type { IANetOneTaskService, ANetOneAgentAppRuntimePreferences };
 export type BotRemoteTarget = { workspacePath: string; workspaceIdentity: string; hostId?: string };
 export type BotRuntimeSubscription = { dispose(): void };
 export interface BotProjectConnection {
   /** 物理连接的代际标识；router 不拥有或关闭该连接。 */
   owner: object;
-  taskService: IANetTaskService;
+  taskService: IANetOneTaskService;
   modelSelectionService: Pick<IModelSelectionService, "getView">;
-  agentService: Pick<IANetAgentService, "syncAppRuntimePreferences">;
+  agentService: Pick<IANetOneAgentService, "syncAppRuntimePreferences">;
   bindWorkspace(target: BotRemoteTarget): Promise<void>;
 }
 export interface BotProjectRuntimePort {
@@ -21,16 +21,16 @@ export interface BotProjectRuntimePort {
   resolveOnline(hostId: string): BotProjectConnection | undefined;
   onConnectionsChanged(listener: () => void): BotRuntimeSubscription;
   readBoundTargets(): Promise<readonly BotRemoteTarget[]>;
-  readRuntimePreferences(): Promise<ANetAgentAppRuntimePreferences>;
+  readRuntimePreferences(): Promise<ANetOneAgentAppRuntimePreferences>;
   warn(message: string): void;
 }
 /** 只路由现有 Source；不创建 workspace/session/Agent，不拥有 accepted queue。 */
 export interface BotRemoteRuntimeService {
   isConnected(target: BotRemoteTarget): Promise<boolean>;
   ensureConnected(target: BotRemoteTarget): Promise<{ ok: boolean; message?: string }>;
-  getANetTaskService(target: BotRemoteTarget): Promise<IANetTaskService | null>;
+  getANetOneTaskService(target: BotRemoteTarget): Promise<IANetOneTaskService | null>;
   getModelSelectionService(
     target: BotRemoteTarget,
   ): Promise<Pick<IModelSelectionService, "getView"> | null>;
-  syncAppRuntimePreferences(preferences: ANetAgentAppRuntimePreferences): Promise<void>;
+  syncAppRuntimePreferences(preferences: ANetOneAgentAppRuntimePreferences): Promise<void>;
 }

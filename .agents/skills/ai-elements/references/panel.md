@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/panel.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -10,6 +10,8 @@ See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 A styled panel component for React Flow-based canvases to position custom UI elements.
 
 The `Panel` component provides a positioned container for custom UI elements on React Flow canvases. It includes modern card styling with backdrop blur and flexible positioning options.
+
+
 
 ## Installation
 
@@ -31,8 +33,8 @@ npx ai-elements@latest add panel
 
 ### `<Panel />`
 
-| Prop        | Type                           | Default | Description                                         |
-| ----------- | ------------------------------ | ------- | --------------------------------------------------- |
-| `position`  | `unknown`                      | -       | Position of the panel on the canvas.                |
-| `className` | `string`                       | -       | Additional CSS classes to apply to the panel.       |
-| `...props`  | `ComponentProps<typeof Panel>` | -       | Any other props from @xyflow/react Panel component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `position` | `unknown` | - | Position of the panel on the canvas. |
+| `className` | `string` | - | Additional CSS classes to apply to the panel. |
+| `...props` | `ComponentProps<typeof Panel>` | - | Any other props from @xyflow/react Panel component. |

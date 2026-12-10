@@ -1,12 +1,12 @@
 import type { WorkspaceTabState } from "@/store/tabStore.js";
-import type { VirtualProject, RemoteProjectDirectory } from "@anet/services";
+import type { VirtualProject, RemoteProjectDirectory } from "@anet-one/services";
 export {
   buildRemoteHostWorkspaceIdentity,
   buildRemoteWorkspaceIdentity,
   remoteTargetSchema,
   parseRemoteWorkspaceIdentity,
-} from "@anet/shared";
-export type { IServiceAccessor } from "@anet/services";
+} from "@anet-one/shared";
+export type { IServiceAccessor } from "@anet-one/services";
 export type { VirtualProject, RemoteProjectDirectory };
 /** 配置目录地址不是 tab/session；连接信息只能复用已存在的 attachment。 */
 export type ConfigWorkspaceTarget = Pick<
@@ -22,4 +22,4 @@ export type ConfigWorkspaceTarget = Pick<
 export type {
   ProjectCatalogPort as ConfigCatalogPort,
   ProjectCatalogSnapshot as ConfigCatalogSnapshot,
-} from "@anet/services";
+} from "@anet-one/services";

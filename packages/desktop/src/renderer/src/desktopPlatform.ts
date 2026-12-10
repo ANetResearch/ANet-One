@@ -1,219 +1,245 @@
-import { recordArmsCustomEventForE2E } from "@anet/ui";
+import { recordArmsCustomEventForE2E } from "@anet-one/ui";
 import {
-  DesktopCommandIds,
   buildLocalMediaPreviewUrl,
+  resolveLocaleFromLanguageTag,
   unwrapRemoteWorkspaceBindResult,
   type IPlatformService,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 import { desktopBrowserPlatformBridge } from "./desktopBrowserPlatformBridge.js";
+import { registerAppControlNavigationHandler } from "#src/app-control-navigation/renderer.js";
 import { createDesktopPluginSandboxPlatform } from "./plugin-sandbox/desktopPluginSandboxPlatform.js";
 
 export function createDesktopPlatform(options: {
   isLocalDevelopmentRuntime: boolean;
+  /** Main 按产品配置判断的会话分享可用性。 */
+  conversationShareAvailable?: boolean;
 }): IPlatformService {
   return {
+    onAppControlNavigation: (handler) =>
+      registerAppControlNavigationHandler(
+        {
+          subscribe: (listener) => window.anetone.onAppControlNavigationMessage(listener),
+          register: (generation) =>
+            window.anetone.sendAppControlNavigation({ type: "register", generation }),
+          unregister: (generation) =>
+            window.anetone.sendAppControlNavigation({ type: "unregister", generation }),
+          reply: (message) => window.anetone.sendAppControlNavigation({ type: "result", ...message }),
+        },
+        handler,
+        crypto.randomUUID(),
+      ),
     canSelectFilePath: true,
     canOpenLocalFiles: true,
     pluginSandbox: createDesktopPluginSandboxPlatform(),
     createLocalMediaPreviewUrl: buildLocalMediaPreviewUrl,
     isLocalDevelopmentRuntime: options.isLocalDevelopmentRuntime,
-    selectDirectory: () => window.anet.selectDirectory(),
-    selectDirectories: () => window.anet.selectDirectories(),
-    selectFile: () => window.anet.selectFile(),
-    selectFiles: () => window.anet.selectFiles?.() ?? Promise.resolve([]),
-    createTempTextAttachment: (payload) => window.anet.createTempTextAttachment(payload),
+    conversationShareAvailable: options.conversationShareAvailable === true,
+    selectDirectory: () => window.anetone.selectDirectory(),
+    updateDataBaseDir: (dataBaseDir) => window.anetone.updateDataBaseDir(dataBaseDir),
+    selectDirectories: () => window.anetone.selectDirectories(),
+    selectFile: () => window.anetone.selectFile(),
+    selectFiles: () => window.anetone.selectFiles?.() ?? Promise.resolve([]),
+    createTempTextAttachment: (payload) => window.anetone.createTempTextAttachment(payload),
     materializeWorkflowArtifactFile: (payload) =>
-      window.anet.materializeWorkflowArtifactFile(payload),
-    onRemoteConnectionLog: (handler) => window.anet.onRemoteConnectionLog(handler),
-    onRemoteSessionClosed: (handler) => window.anet.onRemoteSessionClosed(handler),
+      window.anetone.materializeWorkflowArtifactFile(payload),
+    onRemoteConnectionLog: (handler) => window.anetone.onRemoteConnectionLog(handler),
+    onRemoteSessionClosed: (handler) => window.anetone.onRemoteSessionClosed(handler),
     // Source 自动重连会替换 logical session；统一由 preload bridge 转发换代事件。
     onRemoteSessionReconnected: (handler) =>
-      window.anet.onRemoteSessionReconnected?.(handler) ?? (() => {}),
+      window.anetone.onRemoteSessionReconnected?.(handler) ?? (() => {}),
     activateOrSetWorkspace: (path) =>
-      window.anet.activateOrSetWorkspace?.(path) ?? Promise.resolve({ activated: false }),
+      window.anetone.activateOrSetWorkspace?.(path) ?? Promise.resolve({ activated: false }),
     connectRemote: (remoteOptions, requestId, context) =>
-      window.anet.connectRemote(remoteOptions, requestId, context),
+      window.anetone.connectRemote(remoteOptions, requestId, context),
     requestSourceSettingsAttachment: (sourceServerId) =>
-      window.anet.requestSourceSettingsAttachment?.(sourceServerId) ??
+      window.anetone.requestSourceSettingsAttachment?.(sourceServerId) ??
       Promise.reject(new Error("Source settings attachment bridge unavailable")),
     cancelPendingRemoteConnection: (requestId) =>
-      window.anet.cancelPendingRemoteConnection?.(requestId) ?? Promise.resolve(),
+      window.anetone.cancelPendingRemoteConnection?.(requestId) ?? Promise.resolve(),
     bindRemoteWorkspaceSessionContext: async (context) => {
-      if (!window.anet.bindRemoteWorkspaceSessionContext) {
+      if (!window.anetone.bindRemoteWorkspaceSessionContext) {
         throw new Error("Desktop bindRemoteWorkspaceSessionContext bridge unavailable");
       }
       // preload 返回结构化结果，在页面一侧还原错误才能保留 code/retryable。
       return unwrapRemoteWorkspaceBindResult(
-        await window.anet.bindRemoteWorkspaceSessionContext(context),
+        await window.anetone.bindRemoteWorkspaceSessionContext(context),
       );
     },
-    startWebRemoteControl: (context) => window.anet.startWebRemoteControl(context),
-    stopWebRemoteControl: () => window.anet.stopWebRemoteControl(),
-    getWebRemoteControlStatus: () => window.anet.getWebRemoteControlStatus(),
+    startWebRemoteControl: (context) => window.anetone.startWebRemoteControl(context),
+    stopWebRemoteControl: () => window.anetone.stopWebRemoteControl(),
+    getWebRemoteControlStatus: () => window.anetone.getWebRemoteControlStatus(),
     onWebRemoteControlStatusChanged: (handler) =>
-      window.anet.onWebRemoteControlStatusChanged?.(handler) ?? (() => {}),
-    disposeRemoteSession: (sessionId) => window.anet.disposeRemoteSession(sessionId),
-    isDockerAvailable: () => window.anet.isDockerAvailable(),
-    listWSLDistros: () => window.anet.listWSLDistros(),
-    listDockerContainers: () => window.anet.listDockerContainers(),
-    listSSHConfigAliases: () => window.anet.listSSHConfigAliases(),
-    loadMcpFromUserDirectory: (payload) => window.anet.loadMcpFromUserDirectory(payload),
-    saveMcpToUserDirectory: (payload) => window.anet.saveMcpToUserDirectory(payload),
-    migrateLegacyCommonMcp: (payload) => window.anet.migrateLegacyCommonMcp(payload),
-    openExternal: (url) => window.anet.openExternal(url),
-    openFeedback: () => window.anet.executeDesktopCommand(DesktopCommandIds.OpenFeedback),
-    openCommunity: () => window.anet.executeDesktopCommand(DesktopCommandIds.OpenCommunity),
-    canOpenCommunity: (locale) => window.anet.canOpenCommunity(locale),
-    openInFileManager: (path) => window.anet.openInFileManager(path),
-    openExternalFile: (path) => window.anet.openExternalFile(path),
-    openCuaPermissionOnboarding: window.anet.openCuaPermissionOnboarding
+      window.anetone.onWebRemoteControlStatusChanged?.(handler) ?? (() => {}),
+    disposeRemoteSession: (sessionId) => window.anetone.disposeRemoteSession(sessionId),
+    isDockerAvailable: () => window.anetone.isDockerAvailable(),
+    listWSLDistros: () => window.anetone.listWSLDistros(),
+    listDockerContainers: () => window.anetone.listDockerContainers(),
+    listSSHConfigAliases: () => window.anetone.listSSHConfigAliases(),
+    loadMcpFromUserDirectory: (payload) => window.anetone.loadMcpFromUserDirectory(payload),
+    saveMcpToUserDirectory: (payload) => window.anetone.saveMcpToUserDirectory(payload),
+    migrateLegacyCommonMcp: (payload) => window.anetone.migrateLegacyCommonMcp(payload),
+    openExternal: (url) => window.anetone.openExternal(url),
+    getFeedbackFormUrl: () => window.anetone.getFeedbackFormUrl(),
+    openInFileManager: (path) => window.anetone.openInFileManager(path),
+    openExternalFile: (path) => window.anetone.openExternalFile(path),
+    openCuaPermissionOnboarding: window.anetone.openCuaPermissionOnboarding
       ? (permissionOptions) =>
-          window.anet.openCuaPermissionOnboarding?.(permissionOptions) ??
+          window.anetone.openCuaPermissionOnboarding?.(permissionOptions) ??
           Promise.resolve({ success: false, error: "not_supported" })
       : undefined,
-    prepareCuaHelperPermissionDrag: window.anet.prepareCuaHelperPermissionDrag
+    prepareCuaHelperPermissionDrag: window.anetone.prepareCuaHelperPermissionDrag
       ? () =>
-          window.anet.prepareCuaHelperPermissionDrag?.() ??
+          window.anetone.prepareCuaHelperPermissionDrag?.() ??
           Promise.resolve({ success: false, error: "not_supported" })
       : undefined,
-    startCuaHelperPermissionDrag: window.anet.startCuaHelperPermissionDrag
-      ? () => window.anet.startCuaHelperPermissionDrag?.()
+    startCuaHelperPermissionDrag: window.anetone.startCuaHelperPermissionDrag
+      ? () => window.anetone.startCuaHelperPermissionDrag?.()
       : undefined,
     notifyWebRemoteControlAuthStateChanged: (change) =>
-      window.anet.notifyWebRemoteControlAuthStateChanged(change),
-    registerOAuthState: (payload) => window.anet.registerOAuthState(payload),
-    onOAuthCallback: (callback) => window.anet.onOAuthCallback(callback),
-    onPaymentCallback: (callback) => window.anet.onPaymentCallback(callback),
-    onShareImport: (callback) => window.anet.onShareImport?.(callback) ?? (() => {}),
-    notifyRendererReady: () => window.anet.notifyRendererReady(),
-    syncTelemetryContext: (context) => window.anet.syncTelemetryContext(context),
-    reportTelemetryEvent: (payload) => window.anet.reportTelemetryEvent(payload),
+      window.anetone.notifyWebRemoteControlAuthStateChanged(change),
+    onPaymentCallback: (callback) => window.anetone.onPaymentCallback(callback),
+    onShareImport: (callback) => window.anetone.onShareImport?.(callback) ?? (() => {}),
+    notifyRendererReady: () => window.anetone.notifyRendererReady(),
+    // 埋点只在本机终止，不出网；E2E 构建仍把自定义事件记入 renderer 内存供用例观察。
+    reportTelemetryEvent: () => Promise.resolve(),
     reportArmsCustomEvent: (payload) => {
       recordArmsCustomEventForE2E(payload);
-      return window.anet.reportArmsCustomEvent(payload);
+      return Promise.resolve();
     },
-    getRendererActionTraceConfig: window.anet.getRendererActionTraceConfig
-      ? () => window.anet.getRendererActionTraceConfig!()
+    getRendererActionTraceConfig: window.anetone.getRendererActionTraceConfig
+      ? () => window.anetone.getRendererActionTraceConfig!()
       : undefined,
-    onRendererActionTraceConfigChanged: window.anet.onRendererActionTraceConfigChanged
-      ? (callback) => window.anet.onRendererActionTraceConfigChanged!(callback)
+    onRendererActionTraceConfigChanged: window.anetone.onRendererActionTraceConfigChanged
+      ? (callback) => window.anetone.onRendererActionTraceConfigChanged!(callback)
       : undefined,
-    reportLocalTtftBatch: (batch) => window.anet.reportLocalTtftBatch(batch),
-    reportRendererActionTraceBatch: window.anet.reportRendererActionTraceBatch
-      ? (batch) => window.anet.reportRendererActionTraceBatch!(batch)
+    reportLocalTtftBatch: (batch) => window.anetone.reportLocalTtftBatch(batch),
+    reportRendererActionTraceBatch: window.anetone.reportRendererActionTraceBatch
+      ? (batch) => window.anetone.reportRendererActionTraceBatch!(batch)
       : undefined,
-    reportRendererHeapSample: window.anet.reportRendererHeapSample
-      ? (sample) => window.anet.reportRendererHeapSample!(sample)
+    reportRendererHeapSample: window.anetone.reportRendererHeapSample
+      ? (sample) => window.anetone.reportRendererHeapSample!(sample)
       : undefined,
-    showTaskNotification: (payload) => window.anet.showTaskNotification(payload),
-    syncWindowTabs: (paths) => window.anet.syncWindowTabs(paths),
+    showTaskNotification: (payload) => window.anetone.showTaskNotification(payload),
+    // 扩展的系统通知（§18.1 H8）：只有桌面实现；Web 与手机远控没有这两个方法，Renderer 按 unsupported 处理。
+    showExtensionNotification: (payload) => window.anetone.showExtensionNotification(payload),
+    onExtensionNotificationClick: (handler) => window.anetone.onExtensionNotificationClick(handler),
+    syncWindowTabs: (paths) => window.anetone.syncWindowTabs(paths),
     syncWebRemoteControlWorkspaces: (workspaces) =>
-      window.anet.syncWebRemoteControlWorkspaces?.(workspaces),
+      window.anetone.syncWebRemoteControlWorkspaces?.(workspaces),
     onWebRemoteControlReconnectWorkspace: (handler) =>
-      window.anet.onWebRemoteControlReconnectWorkspace?.(handler) ?? (() => {}),
+      window.anetone.onWebRemoteControlReconnectWorkspace?.(handler) ?? (() => {}),
     onWebRemoteControlRendererAction: (handler) =>
-      window.anet.onWebRemoteControlRendererAction?.(handler) ?? (() => {}),
-    syncWindowUnreadCount: (count) => window.anet.syncWindowUnreadCount(count),
-    syncActiveTaskSession: (sessionId) => window.anet.syncActiveTaskSession(sessionId),
-    syncAppSettings: (patch) => window.anet.syncAppSettings?.(patch),
+      window.anetone.onWebRemoteControlRendererAction?.(handler) ?? (() => {}),
+    syncWindowUnreadCount: (count) => window.anetone.syncWindowUnreadCount(count),
+    syncActiveTaskSession: (sessionId) => window.anetone.syncActiveTaskSession(sessionId),
+    syncAppSettings: (patch) => window.anetone.syncAppSettings?.(patch),
     // 桥缺失（旧 preload 升级窗口）时按 supported 兜底，与 Windows 现状一致，设置开关可用。
     getCloseToTrayCapability: () =>
-      window.anet.getCloseToTrayCapability?.() ??
+      window.anetone.getCloseToTrayCapability?.() ??
       Promise.resolve({ supported: true, gnomeLikeWithoutTray: false }),
-    setShortcutRecordingActive: (active) => window.anet.setShortcutRecordingActive?.(active),
-    onFocusTab: (handler) => window.anet.onFocusTab(handler),
-    onNewTab: (handler) => window.anet.onNewTab(handler),
+    setShortcutRecordingActive: (active) => window.anetone.setShortcutRecordingActive?.(active),
+    onFocusTab: (handler) => window.anetone.onFocusTab(handler),
+    onNewTab: (handler) => window.anetone.onNewTab(handler),
     onCloseActiveContextRequest: (handler) =>
-      window.anet.onCloseActiveContextRequest?.(handler) ?? (() => {}),
-    onOpenBrowserUrl: (handler) => window.anet.onOpenBrowserUrl?.(handler) ?? (() => {}),
+      window.anetone.onCloseActiveContextRequest?.(handler) ?? (() => {}),
+    onOpenBrowserUrl: (handler) => window.anetone.onOpenBrowserUrl?.(handler) ?? (() => {}),
     onEmbeddedBrowserPermissionPrompt: (handler) =>
-      window.anet.onEmbeddedBrowserPermissionPrompt?.(handler) ?? (() => {}),
+      window.anetone.onEmbeddedBrowserPermissionPrompt?.(handler) ?? (() => {}),
     resolveEmbeddedBrowserPermissionPrompt: (request) =>
-      window.anet.resolveEmbeddedBrowserPermissionPrompt?.(request),
+      window.anetone.resolveEmbeddedBrowserPermissionPrompt?.(request),
     getEmbeddedBrowserSitePermissions: () =>
-      window.anet.getEmbeddedBrowserSitePermissions?.() ?? Promise.resolve({}),
+      window.anetone.getEmbeddedBrowserSitePermissions?.() ?? Promise.resolve({}),
     setEmbeddedBrowserSitePermission: (request) =>
-      window.anet.setEmbeddedBrowserSitePermission?.(request) ?? Promise.resolve({}),
+      window.anetone.setEmbeddedBrowserSitePermission?.(request) ?? Promise.resolve({}),
     clearEmbeddedBrowserSitePermissions: () =>
-      window.anet.clearEmbeddedBrowserSitePermissions?.() ?? Promise.resolve({}),
+      window.anetone.clearEmbeddedBrowserSitePermissions?.() ?? Promise.resolve({}),
     resetEmbeddedBrowserSitePermission: (request) =>
-      window.anet.resetEmbeddedBrowserSitePermission?.(request) ?? Promise.resolve({}),
+      window.anetone.resetEmbeddedBrowserSitePermission?.(request) ?? Promise.resolve({}),
     onBrowserViewScreenshotSurfacePrepare: (handler) =>
-      window.anet.onBrowserViewScreenshotSurfacePrepare?.(handler) ?? (() => {}),
+      window.anetone.onBrowserViewScreenshotSurfacePrepare?.(handler) ?? (() => {}),
     onBrowserViewScreenshotSurfaceRelease: (handler) =>
-      window.anet.onBrowserViewScreenshotSurfaceRelease?.(handler) ?? (() => {}),
+      window.anetone.onBrowserViewScreenshotSurfaceRelease?.(handler) ?? (() => {}),
     browserViewScreenshotSurfaceReady: (payload) =>
-      window.anet.browserViewScreenshotSurfaceReady?.(payload),
+      window.anetone.browserViewScreenshotSurfaceReady?.(payload),
     ...desktopBrowserPlatformBridge,
-    onNewTask: (handler) => window.anet.onNewTask(handler),
+    onNewTask: (handler) => window.anetone.onNewTask(handler),
     onOpenWorkspace: (handler) => {
       // 开发态或升级后的旧窗口可能仍运行未暴露 onOpenWorkspace 的 preload，
       // renderer 直接调用会在启动时崩溃。这里和 activateOrSetWorkspace 一样做兼容兜底，
       // 缺少该 bridge 时只禁用原生菜单回调，不影响应用继续打开。
-      return window.anet.onOpenWorkspace?.(handler) ?? (() => {});
+      return window.anetone.onOpenWorkspace?.(handler) ?? (() => {});
     },
-    onOpenWorkspacePath: (handler) => window.anet.onOpenWorkspacePath?.(handler) ?? (() => {}),
-    onOpenFeedbackDialog: (handler) => window.anet.onOpenFeedbackDialog?.(handler) ?? (() => {}),
-    onOpenTicketsPanel: (handler) => window.anet.onOpenTicketsPanel?.(handler) ?? (() => {}),
-    onWindowFullscreenChanged: (handler) => window.anet.onWindowFullscreenChanged(handler),
-    getDesktopWindowChromeState: window.anet.getDesktopWindowChromeState
-      ? () => window.anet.getDesktopWindowChromeState!()
+    onOpenWorkspacePath: (handler) => window.anetone.onOpenWorkspacePath?.(handler) ?? (() => {}),
+    onOpenAttachmentPaths: (handler) => window.anetone.onOpenAttachmentPaths?.(handler) ?? (() => {}),
+    onWindowFullscreenChanged: (handler) => window.anetone.onWindowFullscreenChanged(handler),
+    getDesktopWindowChromeState: window.anetone.getDesktopWindowChromeState
+      ? () => window.anetone.getDesktopWindowChromeState!()
       : undefined,
-    onDesktopWindowChromeStateChanged: window.anet.onDesktopWindowChromeStateChanged
-      ? (handler) => window.anet.onDesktopWindowChromeStateChanged!(handler)
+    onDesktopWindowChromeStateChanged: window.anetone.onDesktopWindowChromeStateChanged
+      ? (handler) => window.anetone.onDesktopWindowChromeStateChanged!(handler)
       : undefined,
-    getWindowControlsOverlayMetrics: () => window.anet.getWindowControlsOverlayMetrics?.() ?? null,
+    getWindowControlsOverlayMetrics: () => window.anetone.getWindowControlsOverlayMetrics?.() ?? null,
     onWindowControlsOverlayChanged: (handler) =>
-      window.anet.onWindowControlsOverlayChanged?.(handler) ?? (() => {}),
+      window.anetone.onWindowControlsOverlayChanged?.(handler) ?? (() => {}),
     getDesktopZoomLevel: () =>
-      window.anet.getDesktopZoomLevel?.() ?? Promise.resolve({ zoomLevel: 0 }),
+      window.anetone.getDesktopZoomLevel?.() ?? Promise.resolve({ zoomLevel: 0 }),
     onDesktopZoomLevelChanged: (handler) =>
-      window.anet.onDesktopZoomLevelChanged?.(handler) ?? (() => {}),
-    onTaskNotificationClick: (handler) => window.anet.onTaskNotificationClick(handler),
-    exportLogs: () => window.anet.exportLogs(),
-    captureWindowScreenshot: () => window.anet.captureWindowScreenshot?.() ?? Promise.resolve(null),
-    onUpdateReady: (callback) => window.anet.onUpdateReady(callback),
-    onUpdateCheckResult: (callback) => window.anet.onUpdateCheckResult(callback),
-    onUpdateStateChanged: (callback) => window.anet.onUpdateStateChanged?.(callback) ?? (() => {}),
+      window.anetone.onDesktopZoomLevelChanged?.(handler) ?? (() => {}),
+    onTaskNotificationClick: (handler) => window.anetone.onTaskNotificationClick(handler),
+    exportLogs: () => window.anetone.exportLogs(),
+    captureWindowScreenshot: () =>
+      window.anetone.captureWindowScreenshot?.() ?? Promise.resolve(null),
+    onUpdateReady: (callback) => window.anetone.onUpdateReady(callback),
+    onUpdateCheckResult: (callback) => window.anetone.onUpdateCheckResult(callback),
+    onUpdateStateChanged: (callback) => window.anetone.onUpdateStateChanged?.(callback) ?? (() => {}),
     getUpdateState: () =>
-      window.anet.getUpdateState?.() ?? Promise.resolve({ kind: "idle", enabled: true }),
-    downloadUpdate: () => window.anet.downloadUpdate?.() ?? Promise.resolve(),
-    cancelUpdateDownload: () => window.anet.cancelUpdateDownload?.() ?? Promise.resolve(),
-    openUpdateStatusWindow: () => window.anet.openUpdateStatusWindow?.() ?? Promise.resolve(),
+      window.anetone.getUpdateState?.() ?? Promise.resolve({ kind: "idle", enabled: true }),
+    downloadUpdate: () => window.anetone.downloadUpdate?.() ?? Promise.resolve(),
+    cancelUpdateDownload: () => window.anetone.cancelUpdateDownload?.() ?? Promise.resolve(),
+    openUpdateStatusWindow: () => window.anetone.openUpdateStatusWindow?.() ?? Promise.resolve(),
     getAutoUpdatePreferences: () =>
-      window.anet.getAutoUpdatePreferences?.() ??
+      window.anetone.getAutoUpdatePreferences?.() ??
       Promise.resolve({ autoDownloadAndInstallUpdates: false }),
     setAutoDownloadAndInstallUpdates: (enabled) =>
-      window.anet.setAutoDownloadAndInstallUpdates?.(enabled) ?? Promise.resolve(),
+      window.anetone.setAutoDownloadAndInstallUpdates?.(enabled) ?? Promise.resolve(),
     getDesktopSessionActivity: () =>
-      window.anet.getDesktopSessionActivity?.() ?? Promise.resolve({ runningAgentSessionCount: 0 }),
-    getANetStdioTapDevState: () =>
-      window.anet.getANetStdioTapDevState?.() ??
+      window.anetone.getDesktopSessionActivity?.() ??
+      Promise.resolve({ runningAgentSessionCount: 0 }),
+    getANetOneStdioTapDevState: () =>
+      window.anetone.getANetOneStdioTapDevState?.() ??
       Promise.resolve({ enabled: false, visible: false, logDir: "", statePath: "" }),
-    onSettingsChanged: (callback) => window.anet.onSettingsChanged?.(callback) ?? (() => {}),
+    executePreinstalledToolsCommand: (command) =>
+      window.anetone.executePreinstalledToolsCommand!(command),
+    getPreinstalledToolsState: () => window.anetone.getPreinstalledToolsState!(),
+    onPreinstalledToolsState: (callback) =>
+      window.anetone.onPreinstalledToolsState?.(callback) ?? (() => {}),
+    onSettingsChanged: (callback) => window.anetone.onSettingsChanged?.(callback) ?? (() => {}),
     onApplicationLocaleChanged: (callback) =>
-      window.anet.onApplicationLocaleChanged?.(callback) ?? (() => {}),
-    onPostUpdateReleaseNotes: (callback) => window.anet.onPostUpdateReleaseNotes(callback),
+      window.anetone.onApplicationLocaleChanged?.(callback) ?? (() => {}),
+    onPostUpdateReleaseNotes: (callback) => window.anetone.onPostUpdateReleaseNotes(callback),
     acknowledgePostUpdateReleaseNotes: (version) =>
-      window.anet.acknowledgePostUpdateReleaseNotes(version),
-    skipUpdateVersion: (version) => window.anet.skipUpdateVersion?.(version) ?? Promise.resolve(),
-    quitAndInstallUpdate: () => window.anet.quitAndInstallUpdate(),
-    getInstalledEditors: (filePath) => window.anet.getInstalledEditors(filePath),
-    getFileApplications: (target) => window.anet.getFileApplications(target),
+      window.anetone.acknowledgePostUpdateReleaseNotes(version),
+    skipUpdateVersion: (version) => window.anetone.skipUpdateVersion?.(version) ?? Promise.resolve(),
+    quitAndInstallUpdate: () => window.anetone.quitAndInstallUpdate(),
+    getInstalledEditors: (filePath) => window.anetone.getInstalledEditors(filePath),
+    getFileApplications: (target) => window.anetone.getFileApplications(target),
     openFileWithApplication: (applicationId, target) =>
-      window.anet.openFileWithApplication(applicationId, target),
+      window.anetone.openFileWithApplication(applicationId, target),
     getApplicationIcon: (bundleId) =>
-      window.anet.getApplicationIcon?.(bundleId) ?? Promise.resolve(null),
+      window.anetone.getApplicationIcon?.(bundleId) ?? Promise.resolve(null),
     openInEditor: (editorId, path, editorOptions) =>
-      window.anet.openInEditor(editorId, path, editorOptions),
-    executeDesktopCommand: (command) => window.anet.executeDesktopCommand(command),
-    setApplicationLocale: (locale) => window.anet.setApplicationLocale(locale),
+      window.anetone.openInEditor(editorId, path, editorOptions),
+    executeDesktopCommand: (command) => window.anetone.executeDesktopCommand(command),
+    setApplicationLocale: (locale) => window.anetone.setApplicationLocale(locale),
+    setReplyLanguage: (language) => window.anetone.setReplyLanguage(language),
     getSystemLocale: () =>
-      window.anet.getSystemLocale?.() ??
-      Promise.resolve(navigator.language.toLowerCase().startsWith("zh") ? "zh-CN" : "en-US"),
-    setTitleBarTheme: (theme) => window.anet.setTitleBarTheme(theme),
+      window.anetone.getSystemLocale?.() ??
+      Promise.resolve(resolveLocaleFromLanguageTag(navigator.language)),
+    getSystemLanguageTag: () =>
+      window.anetone.getSystemLanguageTag?.() ?? Promise.resolve(navigator.language || null),
+    setTitleBarTheme: (theme) => window.anetone.setTitleBarTheme(theme),
     getDeviceId: () =>
-      (window as Window & { __ANET_DEVICE_ID__?: string }).__ANET_DEVICE_ID__ ?? "",
+      (window as Window & { __ANET_ONE_DEVICE_ID__?: string }).__ANET_ONE_DEVICE_ID__ ?? "",
   };
 }

@@ -1,9 +1,9 @@
 /**
- * 存储分类目录：把 .anet 根下的相对路径映射到类别、聚合 key 与可清理性。
+ * 存储分类目录：把 .anet-one 根下的相对路径映射到类别、聚合 key 与可清理性。
  * 纯函数、单一事实源。
  * 匹配顺序：根级特例 → 文件规则（精确）→ 前缀规则（最长前缀优先）→ 其他。
  */
-import type { StorageCategoryId, StorageCleanability, StorageRootId } from "@anet/shared";
+import type { StorageCategoryId, StorageCleanability, StorageRootId } from "@anet-one/shared";
 
 export interface StorageCatalogContext {
   rootId: StorageRootId;
@@ -33,6 +33,7 @@ const CLEANABILITY: Record<StorageCategoryId, StorageCleanability> = {
   backups: "confirm",
   exports: "safe",
   runtimes: "none",
+  preinstalledTools: "none",
   config: "none",
   other: "none",
 };
@@ -94,6 +95,7 @@ const PREFIX_RULES: Record<Exclude<StorageCategoryId, "other">, string[]> = {
   logs: ["v2/logs", "cli/log", "logs", "v2/crash", "v2/perf", "feedback/logs"],
   backups: ["backup", "v2/backup", "v2/migrations", "cli/db/backup", "cli/db/backups"],
   exports: ["export-log", "export-log-stage", "feedback"],
+  preinstalledTools: ["preinstalled-tools"],
   runtimes: ["agents", "bundled-agents", "lite", "computer-use", "cli/plugins"],
   // cli/plugins 整体（含 cache）不可清理，插件缓存归运行时。
   config: [
@@ -139,9 +141,9 @@ const PROTECTED_BASENAMES = new Set([
   "credentials.json",
   ".credentials.json",
   ".tokens",
-  "anet-stdio-tap.json",
+  "anet-one-stdio-tap.json",
 ]);
-const PROTECTED_PREFIXES = ["v2/crash/live"];
+const PROTECTED_PREFIXES = ["v2/crash/live", "preinstalled-tools"];
 
 export function normalizeStorageRelativePath(relativePath: string): string {
   return relativePath.replace(/\\/g, "/").replace(/^\/+|\/+$/g, "");

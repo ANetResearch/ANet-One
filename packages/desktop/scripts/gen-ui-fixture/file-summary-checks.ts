@@ -12,7 +12,7 @@ export async function checkFileSummary(
     win.setSize(width, 820);
     for (const theme of ["light", "dark"]) {
       await win.webContents.executeJavaScript(
-        `document.documentElement.className=${JSON.stringify(theme === "dark" ? "dark theme-anet-dark" : "theme-anet-light")}; document.body.className='bg-background text-foreground'`,
+        `document.documentElement.className=${JSON.stringify(theme === "dark" ? "dark theme-zai-dark" : "theme-zai-light")}; document.body.className='bg-background text-foreground'`,
       );
       // 先证明普通 HTML 可以正常出现，再验证 visualize 去重，避免空组件假阳性。
       await win.webContents.executeJavaScript("window.showFileSummary('ordinary')");
@@ -45,7 +45,7 @@ export async function checkFileSummary(
       );
       assert.equal(
         await win.webContents.executeJavaScript(
-          "document.querySelectorAll('#file-preview-cards [data-anet-stream-animate]').length",
+          "document.querySelectorAll('#file-preview-cards [data-anet-one-stream-animate]').length",
         ),
         1,
       );

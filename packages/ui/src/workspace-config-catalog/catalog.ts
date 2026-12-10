@@ -4,7 +4,7 @@ import {
   type ConfigWorkspaceTarget,
 } from "@/workspace-config-catalog/contract.js";
 
-export { readProjectCatalog as readConfigCatalog } from "@anet/services";
+export { readProjectCatalog as readConfigCatalog } from "@anet-one/services";
 
 export function projectConfigTargets(
   snapshot: ConfigCatalogSnapshot,

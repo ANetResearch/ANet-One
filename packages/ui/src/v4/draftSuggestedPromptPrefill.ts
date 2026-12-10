@@ -1,6 +1,6 @@
-import type { ANetPluginReferenceCatalogEntry } from "@anet/shared";
+import type { ANetOnePluginReferenceCatalogEntry } from "@anet-one/shared";
 import { buildPluginMentionMarkdown } from "@/mentions/mentionMarkdown.js";
-import type { ComposerMentionPrefill } from "@/store/anetSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/anetOneSessionStoreTypes.js";
 
 export interface DraftSuggestedPromptPluginReference {
   stableId: string;
@@ -39,7 +39,7 @@ export async function buildDraftSuggestedPromptPrefill({
 }: {
   prompt: string;
   plugin?: DraftSuggestedPromptPluginReference;
-  loadPluginCatalog: () => Promise<readonly ANetPluginReferenceCatalogEntry[]>;
+  loadPluginCatalog: () => Promise<readonly ANetOnePluginReferenceCatalogEntry[]>;
   onCatalogError?: (error: unknown) => void;
 }): Promise<DraftSuggestedPromptPrefill> {
   const text = prompt.trim();
@@ -47,7 +47,7 @@ export async function buildDraftSuggestedPromptPrefill({
     return { text };
   }
 
-  let catalog: readonly ANetPluginReferenceCatalogEntry[];
+  let catalog: readonly ANetOnePluginReferenceCatalogEntry[];
   try {
     catalog = await loadPluginCatalog();
   } catch (error) {
@@ -55,7 +55,9 @@ export async function buildDraftSuggestedPromptPrefill({
     return { text };
   }
 
-  const entry = catalog.find((candidate) => candidate.pluginId === plugin.stableId);
+  const entry = catalog.find(
+    (candidate) => candidate.pluginId === plugin.stableId,
+  );
   // Bug 原因：缺失和禁用此前与冲突共用静默降级分支，调用层无法区分需要告知用户的状态。
   // catalog 无条目即代表当前 workspace 未安装，无需再发起一套安装状态查询。
   if (!entry || !entry.enabled) {

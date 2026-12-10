@@ -1,4 +1,4 @@
-import type { TurnHeaderRow, WorkflowNotificationMeta } from "@anet/shared/anet-protocol-v4";
+import type { TurnHeaderRow, WorkflowNotificationMeta } from "@anet-one/shared/anet-one-protocol-v4";
 import type { WorkflowRunCardSummary } from "@/ToolCallBlocks/fileSummaryTypes.js";
 
 /**

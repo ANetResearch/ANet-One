@@ -1,25 +1,25 @@
 import {
-  ANET_AGENT_PROVIDER,
-  ANET_COMMAND_AGENT_SOURCES,
-  type ANetProvider,
+  ANET_ONE_AGENT_PROVIDER,
+  ANET_ONE_COMMAND_AGENT_SOURCES,
+  type ANetOneProvider,
   type CommandAgentSource,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export const COMMAND_AGENT_SOURCES = [
-  ...ANET_COMMAND_AGENT_SOURCES,
+  ...ANET_ONE_COMMAND_AGENT_SOURCES,
 ] as const satisfies readonly CommandAgentSource[];
 
 export const COMMAND_AGENT_SOURCE_META: Record<
   CommandAgentSource,
   {
     labelId: string;
-    provider: ANetProvider;
+    provider: ANetOneProvider;
     pathHint: string;
   }
 > = {
-  anetAgent: {
-    labelId: "settings.commands.source.anetAgent",
+  anetOneAgent: {
+    labelId: "settings.commands.source.anetOneAgent",
     pathHint: "~/.anet-one/commands",
-    provider: ANET_AGENT_PROVIDER,
+    provider: ANET_ONE_AGENT_PROVIDER,
   },
 };

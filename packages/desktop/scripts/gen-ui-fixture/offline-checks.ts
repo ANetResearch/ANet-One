@@ -14,8 +14,8 @@ export function installOfflineChecks() {
         callback({ cancel: true });
       },
     );
-    session.webRequest.onCompleted({ urls: ["anet-sandbox://*/*"] }, (details) => {
-      if (details.url.includes("/__anet__/vendor/")) localScripts.add(details.url);
+    session.webRequest.onCompleted({ urls: ["anet-one-sandbox://*/*"] }, (details) => {
+      if (details.url.includes("/__anet_one__/vendor/")) localScripts.add(details.url);
     });
   });
   return {

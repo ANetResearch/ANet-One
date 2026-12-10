@@ -1,4 +1,4 @@
-import type { BotCommandPolicy } from "@anet/shared";
+import type { BotCommandPolicy } from "@anet-one/shared";
 const BOT_POLICY_COMMAND_ORDER = [
   "status",
   "new",
@@ -9,4 +9,8 @@ const BOT_POLICY_COMMAND_ORDER = [
   "reply",
 ] as const satisfies readonly (keyof BotCommandPolicy)[];
 
-export const BOT_MENU_COMMAND_ORDER = ["help", ...BOT_POLICY_COMMAND_ORDER, "bind"] as const;
+export const BOT_MENU_COMMAND_ORDER = [
+  "help",
+  ...BOT_POLICY_COMMAND_ORDER,
+  "bind",
+] as const;

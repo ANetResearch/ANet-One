@@ -1,5 +1,5 @@
 import { useEffect, useMemo } from "react";
-import { isValidCronExpr, type IClientScenesService } from "@anet/services";
+import { isValidCronExpr, type IClientScenesService } from "@anet-one/services";
 import {
   isClientScenesBusinessError,
   useClientScenesResource,

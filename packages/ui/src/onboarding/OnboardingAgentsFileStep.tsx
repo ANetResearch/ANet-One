@@ -2,15 +2,15 @@ import {
   AlertTriangleIcon,
   CheckIcon,
   FileTextIcon,
-  Loader2Icon,
+  LoaderCircle,
   RefreshCwIcon,
 } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { OnboardingAgentsFileMigrationState } from "@/onboarding/useOnboardingAgentsFileMigration.js";
 
 export function OnboardingAgentsFileStep(props: { migration: OnboardingAgentsFileMigrationState }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const status = props.migration.status;
   const supported = status?.supported === true;
   const selected = props.migration.selected && supported;
@@ -26,7 +26,7 @@ export function OnboardingAgentsFileStep(props: { migration: OnboardingAgentsFil
           onClick={() => void props.migration.refresh()}
         >
           {props.migration.loading ? (
-            <Loader2Icon className="size-3.5 animate-spin" />
+            <LoaderCircle className="size-3.5 animate-spin" />
           ) : (
             <RefreshCwIcon className="size-3.5" />
           )}

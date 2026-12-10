@@ -9,13 +9,6 @@ export {
   type ProviderSettingsProviderView,
   type ProviderSettingsView,
 } from "./model-provider/providerFacadeServices.js";
-export {
-  createAccountRequestAuthService,
-  type IAccountRequestAuthService,
-  type AccountRequestAuthInput,
-  type AccountRequestAuthMaterial,
-  type AccountRequestAuthResolver,
-} from "./model-provider/accountRequestAuthService.js";
 export { IProviderProvisioningTargetService } from "./model-provider/providerProvisioning.js";
 export {
   collectServiceMemoryDiagnostics,
@@ -46,7 +39,7 @@ export type {
   ConversationShareTurnPreflightResult,
   PublishTextConversationInput,
 } from "./conversation-share/conversationShare.js";
-// Conversation share 的具体实现依赖 Node 文件系统，只能从 @anet/services/node 引入；
+// Conversation share 的具体实现依赖 Node 文件系统，只能从 @anet-one/services/node 引入；
 // 根入口必须保持 browser-safe，避免 renderer 解析到 node:* 模块。
 export {
   createConversationTelemetryService,
@@ -57,8 +50,6 @@ export {
 // File service — IFileService is both a type (interface) and value (descriptor)
 export { IFileService } from "./file/file.js";
 export { IMediaPreviewService } from "./media-preview/mediaPreview.js";
-export { ICloudContentService } from "#src/cloud-content/cloudContent.js";
-export { IMarketingTouchService } from "#src/marketing-touch/marketingTouch.js";
 export type { MediaPreviewPreparation } from "./media-preview/mediaPreview.js";
 
 // Git service — IGitService is both a type (interface) and value (descriptor)
@@ -92,7 +83,7 @@ export type {
   OnboardingRecordServiceFactory,
 } from "./onboarding/onboardingRecord.js";
 // 这里只能导出 descriptor 和类型。根 index 会被 renderer 经 value import 拉进浏览器包，
-// 若 value 导出 createOnboardingRecordService，会连带 fs/atomicFileUtils → @anet/shared/node →
+// 若 value 导出 createOnboardingRecordService，会连带 fs/atomicFileUtils → @anet-one/shared/node →
 // node:timers/promises 整条 Node 链进浏览器，模块加载直接抛错导致整个应用黑屏。
 // 工厂函数由 host 侧（node.ts）与测试从实现文件路径直接导入，与 createSettingService 同惯例。
 export type {
@@ -101,27 +92,30 @@ export type {
   BroadcastMessage,
 } from "./broadcast/broadcast.js";
 
-// ANet task wrapper service — task 列表/置顶/归档等 app 侧包装状态入口。
-export { IANetTaskService } from "./session/anetTaskService.js";
+// ANet One task wrapper service — task 列表/置顶/归档等 app 侧包装状态入口。
+export { IANetOneTaskService } from "./session/anetOneTaskService.js";
 export type {
-  ANetArchivedTaskDeletionResult,
-  ANetModelTrajectory,
-  ANetModelTrajectoryCallSource,
-  ANetModelTrajectoryCallSourceKind,
-  ANetModelTrajectoryContentPart,
-  ANetModelTrajectoryMessage,
-  ANetModelTrajectoryRecord,
-  ANetModelTrajectoryUsage,
-  ANetTaskListKind,
-  ANetTaskListQuery,
-  ANetTaskListResult,
-  ANetTaskListSortBy,
-  ANetTaskListWorkspaceScope,
-  ANetTaskReadyOutcome,
-} from "./session/anetTaskService.js";
-export type { ANetTaskListItem } from "./session/anetTaskListTypes.js";
+  ANetOneArchivedTaskDeletionResult,
+  ANetOneModelTrajectory,
+  ANetOneModelTrajectoryCallSource,
+  ANetOneModelTrajectoryCallSourceKind,
+  ANetOneModelTrajectoryContentPart,
+  ANetOneModelTrajectoryMessage,
+  ANetOneModelTrajectoryRecord,
+  ANetOneModelTrajectoryUsage,
+  ANetOneTaskListKind,
+  ANetOneTaskListQuery,
+  ANetOneTaskListResult,
+  ANetOneTaskListSortBy,
+  ANetOneTaskListWorkspaceScope,
+  ANetOneTaskReadyOutcome,
+} from "./session/anetOneTaskService.js";
+export type { ANetOneTaskListItem } from "./session/anetOneTaskListTypes.js";
 
-export { IWindowControllerService } from "./window-controller/windowController.js";
+export {
+  IWindowControllerService,
+  isArchivedTaskDeletionBatchUnsupported,
+} from "./window-controller/windowController.js";
 export {
   IWindowProjectService,
   IWindowRemoteProjectService,
@@ -134,77 +128,82 @@ export {
   type WebRemoteProjectTask,
 } from "#src/window-project-directory/index.js";
 export type {
+  ProjectDisplayOrderKey,
   WindowHostControllerFrame,
   WindowHostControllerMutation,
   WindowHostControllerTaskListItem,
   WindowHostControllerTaskListResult,
   WindowHostTaskUnreadSignal,
+  WindowHostTasksRemovedSignal,
 } from "./window-controller/windowController.js";
 
-// ANet agent service — IANetAgentService is both a type (interface) and value (descriptor)
+// ANet One agent service — IANetOneAgentService is both a type (interface) and value (descriptor)
 export {
-  IANetAgentService,
-  type ANetAgentLocalRuntimeChildProcesses,
-  ANET_AGENT_RUNTIME_UNAVAILABLE_CODE,
-} from "./anet-agent/anetAgent.js";
+  IANetOneAgentService,
+  type ANetOneAgentLocalRuntimeChildProcesses,
+  ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE,
+} from "./anet-one-agent/anetOneAgent.js";
 export {
-  isANetAgentMcpStatusModeUnsupportedError,
-  ANET_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
-  ANetAgentMcpStatusModeUnsupportedError,
-} from "./anet-agent/anetAgentErrors.js";
+  isANetOneAgentModelSelectionBasisUnsupportedError,
+  ANetOneAgentModelSelectionBasisUnsupportedError,
+  isANetOneAgentMcpStatusModeUnsupportedError,
+  ANET_ONE_AGENT_MCP_STATUS_MODE_UNSUPPORTED_ERROR_CODE,
+  ANetOneAgentMcpStatusModeUnsupportedError,
+} from "./anet-one-agent/anetOneAgentErrors.js";
 export {
-  createANetAgentConnectionScope,
-  readTrustedANetAgentV4Connection,
-} from "./anet-agent/anetAgentConnectionScope.js";
+  createANetOneAgentConnectionScope,
+  readTrustedANetOneAgentV4Connection,
+} from "./anet-one-agent/anetOneAgentConnectionScope.js";
 export type {
-  ANetAgentConnectionScope,
-  ANetAgentV4ClientMode,
-  ANetAgentV4ConnectionContext,
-} from "./anet-agent/anetAgentConnectionScope.js";
+  ANetOneAgentConnectionScope,
+  ANetOneAgentV4ClientMode,
+  ANetOneAgentV4ConnectionContext,
+} from "./anet-one-agent/anetOneAgentConnectionScope.js";
 export type {
-  ANetAgentAttachmentBeginParams,
-  ANetAgentAttachmentChunkParams,
-  ANetAgentAttachmentTerminalParams,
-  ANetAgentCreateSessionParams,
-  ANetAgentCuaPermissionObservation,
-  ANetAgentInitializeResult,
-  ANetAgentStorageStartupSnapshot,
-  ANetAgentRuntimeLifecycleEvent,
-  ANetAgentRuntimePolicy,
-  ANetAgentReadSessionParams,
-  ANetAgentRespondProviderRuntimeHeadersParams,
-  ANetAgentProviderRuntimeHeadersRequest,
-  ANetAgentResumeSessionParams,
-  ANetAgentRunAutomationNowResult,
-  ANetAgentSavedWorkflowTarget,
-  ANetAgentSendPromptParams,
-  ANetAgentServiceEvent,
-  ANetAgentSessionSubscribeParams,
-  ANetAgentSessionTarget,
-  ANetAgentSetModeParams,
-  ANetAgentSetModelParams,
-  ANetAgentSetThoughtLevelParams,
-  ANetAgentWorkspaceTarget,
-} from "./anet-agent/anetAgent.js";
+  ANetOneAgentAttachmentBeginParams,
+  ANetOneAgentAttachmentChunkParams,
+  ANetOneAgentAttachmentTerminalParams,
+  ANetOneAgentCreateSessionParams,
+  ANetOneAgentCuaPermissionObservation,
+  ANetOneAgentInitializeResult,
+  ANetOneAgentStorageStartupSnapshot,
+  ANetOneAgentRuntimeExitedEvent,
+  ANetOneAgentRuntimeLifecycleEvent,
+  ANetOneAgentRuntimePolicy,
+  ANetOneAgentReadSessionParams,
+  ANetOneAgentRespondProviderRuntimeHeadersParams,
+  ANetOneAgentProviderRuntimeHeadersRequest,
+  ANetOneAgentResumeSessionParams,
+  ANetOneAgentRunAutomationNowResult,
+  ANetOneAgentSavedWorkflowTarget,
+  ANetOneAgentSendPromptParams,
+  ANetOneAgentServiceEvent,
+  ANetOneAgentSessionSubscribeParams,
+  ANetOneAgentSessionTarget,
+  ANetOneAgentSetModeParams,
+  ANetOneAgentSetModelParams,
+  ANetOneAgentSetThoughtLevelParams,
+  ANetOneAgentWorkspaceTarget,
+} from "./anet-one-agent/anetOneAgent.js";
 
-// ANet session service — app-facing session facade without ANet Agent naming.
-export { IANetSessionService } from "./anet-session/anetSession.js";
+// ANet One session service — app-facing session facade without ANet One Agent naming.
+export { IANetOneSessionService } from "./anet-one-session/anetOneSession.js";
 export type {
-  ANetSessionCreateParams,
-  ANetSessionEventsParams,
-  ANetSessionInitializeResult,
-  ANetSessionListParams,
-  ANetSessionMessagesParams,
-  ANetSessionReadParams,
-  ANetSessionResumeParams,
-  ANetSessionServiceEvent,
-  ANetSessionSetModeParams,
-  ANetSessionSetModelParams,
-  ANetSessionSetThoughtLevelParams,
-  ANetSessionSubscribeParams,
-  ANetTaskTarget,
-  ANetSessionWorkspaceTarget,
-} from "./anet-session/anetSession.js";
+  ANetOneSessionCreateParams,
+  ANetOneSessionEventsParams,
+  ANetOneSessionInitializeResult,
+  ANetOneSessionListParams,
+  ANetOneSessionMessagesParams,
+  ANetOneSessionReadParams,
+  ANetOneSessionResumeParams,
+  ANetOneSessionServiceEvent,
+  ANetOneSessionSetModeParams,
+  ANetOneSessionSetModelParams,
+  ANetOneSessionSetThoughtLevelParams,
+  ANetOneSessionSubscribeParams,
+  ANetOneTaskTarget,
+  ANetOneSessionWorkspaceTarget,
+} from "./anet-one-session/anetOneSession.js";
 
 // Bots service — IBotsService is both a type (interface) and value (descriptor).
 export { IBotsService } from "./bots/bots.js";
@@ -215,6 +214,7 @@ export type {
   BotCreateBindCodeParams,
   BotListWorkspaceRefsParams,
   BotSaveBotParams,
+  BotStorageIssue,
   BotTestResult,
 } from "./bots/bots.js";
 
@@ -242,15 +242,10 @@ export { IOAuthService } from "./oauth/oauth.js";
 // UsageStats service — IUsageStatsService is both a type (interface) and value (descriptor)
 export { IUsageStatsService } from "./usage-stats/usageStats.js";
 
-// Storage（资源管理器「存储」tab）：数据类型在 @anet/shared；这里只导出服务接口与卷分组纯函数
+// Storage（资源管理器「存储」tab）：数据类型在 @anet-one/shared；这里只导出服务接口与卷分组纯函数
 // StorageRootSpec 随契约再导出：desktop 的 Worker 协议按 contract.ts 的口径只从 services 入口取类型。
 export type { IStorageService, StorageRootSpec } from "./storage/contract.js";
 
-// CodingPlanSubscription service — ICodingPlanSubscriptionService is both a type (interface) and value (descriptor)
-export {
-  ICodingPlanSubscriptionService,
-  type OffPeakClientConfig,
-} from "./coding-plan-subscription/codingPlanSubscription.js";
 export {
   IClientScenesService,
   type ClientSceneConfig,
@@ -260,9 +255,6 @@ export {
   type ClientScenesResponse,
 } from "./client-scenes/clientScenes.js";
 export { isValidCronExpr } from "./session/automationCronValidation.js";
-// 闲时任务管理服务（与 automation 服务面独立）；接口/描述符 browser-safe。
-export { IOffPeakTaskService } from "./session/offPeakTask.js";
-export type { OffPeakUpdateTaskParams } from "./session/offPeakTask.js";
 
 // Skills service — ISkillsService is both a type (interface) and value (descriptor)
 export { ISkillsService } from "./skills/skills.js";
@@ -270,6 +262,12 @@ export { ISkillSyncService } from "./skill-sync/skillSync.js";
 export { IDeviceSyncStateService, IUserConfigSyncService } from "./data-sync/index.js";
 export type { IDataSyncCategoryService } from "./data-sync/index.js";
 export { IProviderProvisioningStatusService } from "./provider-provisioning-status/index.js";
+export {
+  IExtensionGrantsService,
+  IExtensionsService,
+  IExtensionViewsService,
+  type ExtensionsContributionsMessage,
+} from "./extensions/index.js";
 export { IMcpSyncService } from "./mcp-sync/mcpSync.js";
 export { IPluginSyncService } from "./plugin-sync/pluginSync.js";
 export {
@@ -289,7 +287,7 @@ export {
 
 // Plugins service — IPluginsService is both a type (interface) and value (descriptor)
 export { IPluginsService } from "./plugins/plugins.js";
-// 设置页插件管理薄服务（UI 平台能力面不再直触 anetAgentService）
+// 设置页插件管理薄服务（UI 平台能力面不再直触 anetOneAgentService）
 export { IPluginManagementService, withPluginTelemetry } from "./plugins/pluginManagement.js";
 
 // Subagents service — ISubagentsService is both a type (interface) and value (descriptor)
@@ -300,8 +298,6 @@ export { ICommandsService } from "./commands/commands.js";
 
 export { ISettingsSyncService } from "./settings-sync/settingsSync.js";
 
-export { IFeedbackService } from "./feedback/feedback.js";
-export type { FeedbackUploadProgress } from "./feedback/feedback.js";
 export { IPromptAttachmentTransferService } from "./prompt-attachment-transfer/promptAttachmentTransfer.js";
 export type {
   PromptAttachmentStageParams,
@@ -309,25 +305,14 @@ export type {
   PromptAttachmentTransferPhase,
   PromptAttachmentTransferProgress,
 } from "./prompt-attachment-transfer/promptAttachmentTransfer.js";
-export type {
-  CreateFeedbackTicketInput,
-  FeedbackAttachment,
-  FeedbackAttachmentKind,
-  FeedbackComment,
-  FeedbackDeviceInfo,
-  FeedbackListQuery,
-  FeedbackListResult,
-  FeedbackReporter,
-  FeedbackTicketDetail,
-  FeedbackTicketFramework,
-  FeedbackTicketModule,
-  FeedbackTicketSeverity,
-  FeedbackTicketStatus,
-  FeedbackTicketSummary,
-  FeedbackTicketType,
-} from "@anet/shared";
 
 export { IProjectService, LEGACY_SINGLE_ROOT_PROJECT_PREFIX } from "#src/project/contract.js";
+export {
+  IManagedWorktreeInventoryService,
+  IManagedWorktreeService,
+  type ManagedWorktreeWorkspace,
+  type StartManagedWorktreeCreationResult,
+} from "#src/managed-worktree-tasks/contract.js";
 export type {
   ProjectTree,
   ProjectTask,
@@ -344,6 +329,8 @@ export type {
   RemoteProjectEntry,
   RemoteProjectCache,
   RemoteProjectDirectory,
+  RemoteProjectHostUpdateOutcome,
+  RemoteProjectHostUpdateResult,
 } from "#src/remote-projects/contract.js";
 
 export { readProjectCatalog, projectSelectionId } from "#src/project-catalog/index.js";
@@ -382,14 +369,6 @@ export {
   type PluginUiWorkspaceTarget,
 } from "./plugin-ui-bridge/contract.js";
 export { IClientConfigService } from "./client-config/clientConfig.js";
-
-export { IHighspeedCardService } from "./highspeed/highspeedCard.js";
-export {
-  HighspeedCardService,
-  createHighspeedHttpTransport,
-  buildHighspeedTurnExecution,
-} from "./highspeed/highspeedCardService.js";
-export { createHighspeedMockTransport } from "./highspeed/highspeedMockTransport.js";
 
 export { IGenUiService } from "./gen-ui/contract.js";
 export type { GenUiPrepareParams } from "./gen-ui/contract.js";

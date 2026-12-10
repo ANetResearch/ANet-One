@@ -3,7 +3,7 @@ import type {
   BrowserViewScreenshotSurfacePreparePayload,
   BrowserViewScreenshotSurfaceReleasePayload,
   BrowserViewSurfaceScaleMode,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 const VIEWPORT_TOLERANCE_PX = 1;
 

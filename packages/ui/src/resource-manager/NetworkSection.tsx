@@ -1,14 +1,14 @@
 import { useEffect, useMemo, useRef, useState } from "react";
-import type { NetworkCaptureBridge, NetworkCaptureSnapshot } from "@anet/shared";
+import type { NetworkCaptureBridge, NetworkCaptureSnapshot } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useANetIntl } from "@/i18n/index.js";
+import { useANetOneIntl } from "@/i18n/index.js";
 
 const PAGE_SIZE = 100;
 
 /** 网络页只轮询有界投影；采集生命周期属于 Main 中的窗口。 */
 export function NetworkSection({ bridge }: { bridge?: NetworkCaptureBridge }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const timeFormat = useMemo(
     () =>
       new Intl.DateTimeFormat(locale, {

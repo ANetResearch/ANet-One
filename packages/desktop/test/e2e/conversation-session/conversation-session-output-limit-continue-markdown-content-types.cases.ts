@@ -2,7 +2,7 @@ import { mkdir, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { DEFAULT_WORKSPACE } from "#e2e/helpers/desktop-app";
 
-const FIXTURE_DIR_RELATIVE = ".anet-e2e/continue-markdown-otc10";
+const FIXTURE_DIR_RELATIVE = ".anet-one-e2e/continue-markdown-otc10";
 const FIXTURE_DIR = join(DEFAULT_WORKSPACE, FIXTURE_DIR_RELATIVE);
 const LINK_TARGET_RELATIVE = `${FIXTURE_DIR_RELATIVE}/link-target.md`;
 const IMAGE_ONE_RELATIVE = `${FIXTURE_DIR_RELATIVE}/one.svg`;
@@ -44,7 +44,7 @@ export type MarkdownContinueCaseId =
   | "inline-math"
   | "display-math"
   | "mermaid"
-  | "anet-file-citation";
+  | "anet-one-file-citation";
 
 export interface MarkdownContinueCaseDefinition {
   finalAnchor: string;
@@ -211,10 +211,10 @@ export const MARKDOWN_CONTINUE_CASES: readonly MarkdownContinueCaseDefinition[] 
     finalAnchor: "MERMAID_DONE",
   },
   {
-    id: "anet-file-citation",
-    partial: `::anet-file-citation{path="${FIXTURE_DIR_RELATIVE}/cita`,
-    continuation: 'tion.txt" purpose="output"}\n\nANET_FILE_CITATION_DONE',
-    finalAnchor: "ANET_FILE_CITATION_DONE",
+    id: "anet-one-file-citation",
+    partial: `::anet-one-file-citation{path="${FIXTURE_DIR_RELATIVE}/cita`,
+    continuation: 'tion.txt" purpose="output"}\n\nANET_ONE_FILE_CITATION_DONE',
+    finalAnchor: "ANET_ONE_FILE_CITATION_DONE",
   },
 ];
 

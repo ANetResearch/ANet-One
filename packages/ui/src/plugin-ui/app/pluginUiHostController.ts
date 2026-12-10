@@ -6,13 +6,13 @@ import type {
 } from "@modelcontextprotocol/ext-apps/app-bridge";
 import { constrainPluginUiDisplayModes } from "@/plugin-ui/domain/buildPluginUiHostContext.js";
 import { AppBridge } from "@modelcontextprotocol/ext-apps/app-bridge";
-import type { PluginSandboxHandle, PluginSandboxTransportPort } from "@anet/shared/mcp-apps";
+import type { PluginSandboxHandle, PluginSandboxTransportPort } from "@anet-one/shared/mcp-apps";
 import {
   MCP_APPS_HANDSHAKE_TIMEOUT_MS,
   MCP_APPS_HOST_NAME,
   MCP_APPS_WIDGET_STATE_CONTEXT_KEY,
   buildPluginSandboxScopeId,
-} from "@anet/shared/mcp-apps";
+} from "@anet-one/shared/mcp-apps";
 import { createPluginUiAppTools } from "./pluginUiAppTools.js";
 import {
   installPluginUiHostAppHandlers,
@@ -357,6 +357,25 @@ export function createPluginUiHostController(
     notifyToolCancelled() {
       if (disposed || !bridge || !attached) return;
       void bridge.sendToolCancelled({}).catch(() => undefined);
+    },
+    async callPanelTool(toolName: string, args?: Record<string, unknown>) {
+      if (disposed) throw new Error("MCP App instance was closed");
+      // pluginScope 未 prepared 时抛错，与页面 AppBridge 的调用同一语义。
+      const scope = pluginScope();
+      const callId = createCallId();
+      activeCalls.add(callId);
+      deps.onBusyChange?.();
+      try {
+        return await deps.bridge.callTool({
+          ...scope,
+          toolName,
+          ...(args ? { arguments: args } : {}),
+          callId,
+        });
+      } finally {
+        activeCalls.delete(callId);
+        deps.onBusyChange?.();
+      }
     },
     dispose() {
       if (disposal) return disposal;

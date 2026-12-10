@@ -1,36 +1,15 @@
 import { z } from "zod";
-import { PROVIDER_ACCOUNT_ACCESS_TYPE, sparseShape } from "@anet/shared/config-schema";
+import { sparseShape } from "@anet-one/shared/config-schema";
 
 export const providerApiTypeDataSchema = z.enum([
   "anthropic-messages",
   "openai-chat-completions",
   "openai-responses",
+  // 2026-12-01 新增 Google 原生协议，见 apps/anet-one-cli/docs/design/v2/model/google-gemini-protocols.md
+  "google-interactions",
+  "google-generative-ai",
 ]);
-export const PERSONAL_PROVIDER_GROUP = "standard-personal" as const;
-/** Account Provider 家族分组的后缀。分组名由家族 id 拼出:`<familyId>-family`。 */
-export const PROVIDER_FAMILY_GROUP_SUFFIX = "-family" as const;
-export function isProviderFamilyGroup(group: string): boolean {
-  return group.endsWith(PROVIDER_FAMILY_GROUP_SUFFIX);
-}
-export function providerFamilyGroup(familyId: string): string {
-  return `${familyId}${PROVIDER_FAMILY_GROUP_SUFFIX}`;
-}
-// 分组取值随家族注册表变化,不能写成固定 enum:注册表为空时 enum 会退化成单成员,
-// `.exclude(["standard-personal"])` 会得到空 enum 而在构造期抛错。改为字符串 + 细化判定。
-export const providerGroupDataSchema = z.string().min(1);
-export const providerFamilyGroupDataSchema = providerGroupDataSchema.refine(
-  (group) => group !== PERSONAL_PROVIDER_GROUP,
-  { message: `Account Provider 分组不能是 ${PERSONAL_PROVIDER_GROUP}` },
-);
-export const personalProviderGroupDataSchema = z.literal(PERSONAL_PROVIDER_GROUP);
-export const providerAccountModeDataSchema = z.enum([
-  "start-plan",
-  "individual-coding-plan",
-  "team-coding-plan",
-  "off-peak",
-  // 加速卡访问类别；与 anetProviderAccountAccessSchema.mode 同值，改动需同步两处。
-  "highspeed",
-]);
+export const providerGroupDataSchema = z.enum(["standard-personal"]);
 export const providerVisibilityDataSchema = z.enum(["visible", "hidden"]);
 export const providerLogoDataSchema = z
   .object({ type: z.literal("builtin"), key: z.string().min(1) })
@@ -43,7 +22,7 @@ const nonBlankRequiredString = z.string().refine((value) => value.trim().length 
 
 export const apiKeyAccessDataSchema = z
   .object({
-    type: z.enum(["api-key", "coding-plan-api-key"]),
+    type: z.literal("api-key"),
     apiKey: z.string().nullable().optional(),
     apiKeyManagementUrl: z.string().url().nullable().optional(),
   })
@@ -51,30 +30,6 @@ export const apiKeyAccessDataSchema = z
 export const completeApiKeyAccessDataSchema = apiKeyAccessDataSchema.extend({
   apiKey: nonBlankRequiredString,
 });
-
-export const completeProviderAccountAccessDataSchema = z
-  .object({
-    type: z.literal(PROVIDER_ACCOUNT_ACCESS_TYPE),
-    // 家族 id 来自家族注册表,不是固定枚举:注册表为空时任何固定取值都是死分支。
-    accountType: z.string().min(1),
-    mode: providerAccountModeDataSchema,
-    entitled: z.boolean(),
-  })
-  .strict();
-export const providerAccountAccessDataSchema = z
-  .object({
-    ...sparseShape(completeProviderAccountAccessDataSchema.shape),
-    type: completeProviderAccountAccessDataSchema.shape.type,
-  })
-  .strict();
-export const providerAccessDataSchema = z.discriminatedUnion("type", [
-  apiKeyAccessDataSchema,
-  providerAccountAccessDataSchema,
-]);
-export const completeProviderAccessDataSchema = z.discriminatedUnion("type", [
-  completeApiKeyAccessDataSchema,
-  completeProviderAccountAccessDataSchema,
-]);
 
 export const completeProviderApiDataSchema = z
   .object({
@@ -99,7 +54,7 @@ export const providerConfigDataSchema = z
   .object({
     group: providerGroupDataSchema.nullable().optional(),
     logo: providerLogoDataSchema.nullable().optional(),
-    access: providerAccessDataSchema.nullable().optional(),
+    access: apiKeyAccessDataSchema.nullable().optional(),
     api: providerApiDataSchema.nullable().optional(),
     builtinModelIds: modelIdsDataSchema,
     personalModelIds: modelIdsDataSchema,
@@ -109,7 +64,7 @@ export const providerConfigDataSchema = z
   .strict();
 export const completeProviderConfigDataSchema = providerConfigDataSchema.extend({
   group: providerGroupDataSchema,
-  access: completeProviderAccessDataSchema,
+  access: completeApiKeyAccessDataSchema,
   api: completeProviderApiDataSchema,
 });
 

@@ -3,7 +3,7 @@ import {
   MEDIA_BUDGET_CURRENT_ATTACHMENT_TOO_LARGE_ERROR_CODE,
   MEDIA_BUDGET_CURRENT_IMAGE_TOO_LARGE_ERROR_CODE,
   MEDIA_BUDGET_CURRENT_VIDEO_TOO_LARGE_ERROR_CODE,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   isGenericProviderInvalidRequestCode,
   isLocalModelValidationMessage,
@@ -13,9 +13,8 @@ import {
   resolveKnownProviderCodeFailureReason,
   resolveLegacyProviderEnvelopeCode,
   resolveStableTransportCodeAttribution,
-  resolveTrustedProviderCodeFailureReason,
 } from "@/lib/chatErrorAttributionEvidence.js";
-import type { ANetUiError } from "@/lib/anetUiError.js";
+import type { ANetOneUiError } from "@/lib/anetOneUiError.js";
 
 const UNKNOWN_FAILURE_REASON = "unknown";
 
@@ -79,10 +78,6 @@ const STABLE_ERROR_ATTRIBUTION: Readonly<
     reason: "invalid_input",
   },
   MessageAbortedError: { source: "runtime", reason: "cancelled" },
-  StartPlanBusyAutoRetryExhaustedError: {
-    source: "provider",
-    reason: "rate_limited",
-  },
   ...requestVerificationErrorAttribution,
 };
 
@@ -130,7 +125,7 @@ function resolveSourceFromStatusCode(statusCode: number): TelemetryErrorSource {
 }
 
 function resolveSourceFromAdditionalEvidence(params: {
-  error: ANetUiError;
+  error: ANetOneUiError;
   displayMessage: string;
 }): TelemetryErrorSource {
   const statusCode = params.error.attribution?.statusCode;
@@ -177,7 +172,7 @@ function resolveSourceFromAdditionalEvidence(params: {
 }
 
 export function resolveTelemetryAttribution(params: {
-  error: ANetUiError;
+  error: ANetOneUiError;
   displayMessage: string;
 }): TelemetryErrorAttribution {
   // 修复原因：adapter 的 unknown 可能是保守的产品运行时分类，不能代表 ARMS 缺少上游证据；
@@ -187,11 +182,6 @@ export function resolveTelemetryAttribution(params: {
   const trustedProviderBusinessCode = providerId
     ? params.error.attribution?.providerErrorCode?.trim() || params.error.code?.trim() || ""
     : "";
-  const trustedProviderReason = resolveTrustedProviderCodeFailureReason({
-    providerId: params.error.attribution?.providerId,
-    providerErrorCode: params.error.attribution?.providerErrorCode,
-    errorCode: params.error.code,
-  });
   const resolve = (
     failureReason: string,
     inferredSource: TelemetryErrorSource = "",
@@ -234,16 +224,6 @@ export function resolveTelemetryAttribution(params: {
       // reason 自身携带的更窄边界；否则 EPIPE 和本地 provider 配置错误会被写进 provider 桶。
       return { errorSource: unambiguousSource, failureReason: structuredReason };
     }
-    if (
-      explicitSource === "provider" &&
-      structuredReason === "rate_limited" &&
-      params.error.attribution?.retryable === false &&
-      trustedProviderReason === "quota_exhausted"
-    ) {
-      // Bug 原因：adapter 的 reason 同时承担运行时失败分类，终态套餐额度码因此统一落成
-      // rate_limited；telemetry 只对可信 builtin + 非重试事实规范为业务根因 quota_exhausted。
-      return { errorSource: "provider", failureReason: "quota_exhausted" };
-    }
     // Bug 原因：旧实现先归一化 reason，再把所有非空 reason 统一反推成 provider，
     // 会把 proxy_error/provider_not_configured 等已知事实归错桶。source 必须使用同一份证据解析；
     // invalid_request/rate_limited 等歧义 reason 缺少上游证据时保持空值。
@@ -259,7 +239,7 @@ export function resolveTelemetryAttribution(params: {
     isLocalModelValidationMessage(params.error.message)
   ) {
     // Bug 原因：旧 transcript 的请求前 capability / option 校验只有稳定 code/message，
-    // 没有经过 runner 写入 attribution；仅匹配 ANet 自身生成的精确文案，避免误收 provider 400。
+    // 没有经过 runner 写入 attribution；仅匹配 ANet One 自身生成的精确文案，避免误收 provider 400。
     return { errorSource: "runtime", failureReason: "invalid_request" };
   }
 
@@ -283,12 +263,8 @@ export function resolveTelemetryAttribution(params: {
     return resolve(stableAttribution.reason, stableAttribution.source);
   }
 
-  // 修复原因：130x/300x 等业务码是特定 provider 的局部词表，不能把自定义
-  // provider 的同名 code 误归因为套餐到期或配额耗尽；缺少 provider 身份时也只能退回
-  // HTTP 状态码/受控文案证据，避免把通用 error.code 当成全局业务码。
-  if (trustedProviderReason) {
-    return resolve(trustedProviderReason, "provider");
-  }
+  // 130x/300x 等业务码只是个别上游 provider 的局部词表，不能把自定义 provider 的同名 code
+  // 误归因为套餐到期或配额耗尽；只能退回 HTTP 状态码/受控文案证据，避免把通用 error.code 当成全局业务码。
   if (
     params.error.attribution?.source === "provider" &&
     isGenericProviderInvalidRequestCode(trustedProviderBusinessCode)

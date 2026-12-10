@@ -1,23 +1,13 @@
-import { useContext, useLayoutEffect } from "react";
+import { useCallback, useContext } from "react";
 import { StoreContext } from "@/store/StoreProvider.js";
 import type { InterfaceMode } from "@/lib/interfaceMode.js";
 import {
   collectTelemetryRendererContext,
   sanitizeTelemetryEventDetail,
-  type BuiltinModelProviderId,
   type IPlatformService,
   type TelemetryUiMode,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { logger } from "@/logger.js";
-
-export function resolveProviderTelemetryLabel(providerId: string): string {
-  // 埋点标签直接使用 providerId；不再对个别厂商做别名归并。
-  return providerId;
-}
-
-export function resolvePresetModelProviderTelemetryLabel(presetId: BuiltinModelProviderId): string {
-  return resolveProviderTelemetryLabel(presetId);
-}
 
 type ReportTelemetryPlatform = Pick<IPlatformService, "reportTelemetryEvent">;
 
@@ -60,24 +50,34 @@ export function toTelemetryUiMode(mode: InterfaceMode | undefined): TelemetryUiM
   return mode === "office" ? "work" : mode === "coding" ? "code" : "unknown";
 }
 
-/** 从唯一 store 同步现有宿主上下文；不创建业务事件或额外轮询。 */
-export function useInterfaceModeTelemetry(platform: IPlatformService, enabled: boolean): void {
+/** 用户入口显式调用；初始化、快捷键及广播仍使用原 store 命令。 */
+export function useSetInterfaceModeWithTelemetry(
+  platform: Pick<IPlatformService, "reportTelemetryEvent">,
+  eventRegion: "app.profile" | "app.setting" | "app.onboarding",
+): (mode: InterfaceMode) => void {
   const store = useContext(StoreContext);
-  useLayoutEffect(() => {
-    if (!enabled || !store || !platform.syncTelemetryContext) return;
-    const sync = () => {
-      try {
-        platform.syncTelemetryContext?.({
-          ...collectTelemetryRendererContext(),
-          uiMode: toTelemetryUiMode(store.getState().interfaceMode),
-        });
-      } catch {
-        // 埋点桥失败不能中断启动、模式切换或跨窗口广播。
-      }
-    };
-    sync();
-    return store.subscribe((state, previous) => {
-      if (state.interfaceMode !== previous.interfaceMode) sync();
-    });
-  }, [enabled, platform, store]);
+  if (!store) throw new Error("useSetInterfaceModeWithTelemetry 必须在 StoreProvider 内使用");
+  return useCallback(
+    (mode: InterfaceMode) => {
+      // 操作时读取唯一 owner，连续切换及广播更新后也不会用旧 render 的值归因。
+      const previousMode = store.getState().interfaceMode;
+      store.getState().setInterfaceMode(mode);
+      const currentMode = store.getState().interfaceMode;
+      if (previousMode === currentMode) return;
+      void reportAppTelemetryEvent(
+        platform,
+        {
+          elementName: "ui_mode_switch",
+          eventRegion,
+          eventType: "ck",
+          eventExtraDetail: {
+            previous_ui_mode: toTelemetryUiMode(previousMode),
+            ui_mode: toTelemetryUiMode(currentMode),
+          },
+        },
+        "interfaceModeTelemetry",
+      );
+    },
+    [store, platform, eventRegion],
+  );
 }

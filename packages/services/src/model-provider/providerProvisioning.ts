@@ -1,5 +1,5 @@
-import type { ProviderProvisioningEnvelope, ProviderProvisioningResult } from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+import type { ProviderProvisioningEnvelope, ProviderProvisioningResult } from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /** 仅供 Window Host 调用的远端 Environment target，不加入 IServiceAccessor。 */

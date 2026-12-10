@@ -4,13 +4,13 @@ import {
   onboardingDecisionSchema,
   onboardingRecordEntrySchema,
   onboardingRecordFileSchema,
-} from "@anet/shared";
-import { appSettingsOccupationEnum } from "@anet/shared";
+} from "@anet-one/shared";
+import { appSettingsOccupationEnum } from "@anet-one/shared";
 import type {
   OnboardingRecordEntry,
   OnboardingRecordEntryInput,
   OnboardingRecordFile,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { atomicWriteText } from "../fs/atomicFileUtils.js";
 import { getAppConfigDir } from "../paths.js";
 import { createServiceLogger } from "../logger/serviceLogger.js";

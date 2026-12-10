@@ -3,7 +3,7 @@ import {
   providerProvisioningTriggerSchema,
   type ProviderProvisioningResult,
   type ProviderProvisioningTrigger,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface ProvisioningSyncEvent {
   kind: "completed" | "warning";

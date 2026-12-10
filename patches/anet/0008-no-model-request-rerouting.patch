@@ -1,0 +1,618 @@
+Subject: No rerouting of model requests; product-only request headers
+
+Upstream rewrote requests for the Anthropic endpoints of open.bigmodel.cn
+and api.z.ai to the vendor's own gateway, also when the provider was
+configured by the user. The routing port now passes every address through
+unchanged; the gateway table, its options type and the module that built
+the vendor gateway's headers (device id, system, language, time zone) are
+removed.
+
+Model requests carried HTTP-Referer https://zcode.z.ai, X-Title "Z Code",
+and the client's language, time zone, platform, operating system version
+and release channel. They now carry only User-Agent ANetOne/<version>,
+X-Title "ANet One" and the product homepage as HTTP-Referer. The web fetch
+tool names the product homepage in its User-Agent.
+
+Files: apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts,
+ apps/anet-one-cli/packages/adapters/src/model/index.ts,
+ apps/anet-one-cli/packages/adapters/tests/model-request-headers.test.ts,
+ apps/anet-one-cli/packages/bootstrap/src/model-config.ts,
+ apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts,
+ apps/anet-one-cli/packages/bootstrap/src/runtime-platform-headers.ts,
+ apps/anet-one-cli/packages/bootstrap/tests/model-config.test.ts,
+ apps/anet-one-cli/packages/bootstrap/tests/model-default-headers-wire.test.ts,
+ apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing.test.ts,
+ apps/anet-one-cli/packages/bootstrap/tests/runtime-platform-headers.test.ts,
+ apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-constants.ts,
+ apps/anet-one-cli/tools/provider-regression/tests/runtime-path.test.ts;
+ removed files are listed in remove.txt
+---
+diff --git a/apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts b/apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
+index c7af4616..d64ad8ad 100644
+--- a/apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
++++ b/apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
+@@ -1,9 +1,15 @@
+ import type { ProviderEndpointRoutingPort } from "@anet-one/contracts";
+-import type { ProviderEndpointRoutingFactoryOptions } from "../provider-endpoint-routing-options.js";
+-import { createStaticProviderEndpointRoutingPort } from "../official-coding-plan-gateway.js";
+ 
+-export function createProviderEndpointRoutingPort(
+-  options: ProviderEndpointRoutingFactoryOptions,
+-): ProviderEndpointRoutingPort {
+-  return createStaticProviderEndpointRoutingPort(options.endpointOrigin);
++/**
++ * 模型请求地址的路由端口。
++ *
++ * 上游在这里把发往特定厂商端点的请求改写到厂商自己的网关（包括用户自行配置的 Provider）。
++ * 本分发不改写任何请求地址：用户配置的服务地址就是请求地址。
++ */
++export function createProviderEndpointRoutingPort(): ProviderEndpointRoutingPort {
++  return {
++    async resolve(requestUrl) {
++      return { routed: false, url: requestUrl };
++    },
++  };
+ }
+diff --git a/apps/anet-one-cli/packages/adapters/src/model/index.ts b/apps/anet-one-cli/packages/adapters/src/model/index.ts
+index e4e8a13e..dec3774a 100644
+--- a/apps/anet-one-cli/packages/adapters/src/model/index.ts
++++ b/apps/anet-one-cli/packages/adapters/src/model/index.ts
+@@ -8,7 +8,6 @@ export * from "./workflow-model-failure-policy.js";
+ export * from "./transform.js";
+ export * from "./tool-transform.js";
+ export { createProviderEndpointRoutingPort } from "./endpoint-routing-edition/index.js";
+-export type { ProviderEndpointRoutingFactoryOptions } from "./provider-endpoint-routing-options.js";
+ export * from "./provider-endpoint-routing-fetch.js";
+ export { createModelRequestSecurityState } from "./request-security-edition/index.js";
+ export type { ModelRequestSecurityState } from "./request-security.js";
+diff --git a/apps/anet-one-cli/packages/adapters/tests/model-request-headers.test.ts b/apps/anet-one-cli/packages/adapters/tests/model-request-headers.test.ts
+index 08faebd8..d3db8fed 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/model-request-headers.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/model-request-headers.test.ts
+@@ -6,7 +6,7 @@ import { createRegistryProviderConfig, parseProviderConfig } from "@anet-one/pro
+ 
+ describe("模型 Header 合并与绑定边界", () => {
+   it("默认值、用户值、鉴权值依次覆盖，保留其他字段且不改变输入", () => {
+-    const defaults = { "X-Title": "Z Code@cli", "X-ANet-One-App-Version": "3.12.0" };
++    const defaults = { "X-Title": "ANet One CLI", "X-ANet-One-App-Version": "3.12.0" };
+     const personal = { "x-title": "User", authorization: "old" };
+     const auth = { Authorization: "Bearer fresh", "X-Once": "once" };
+     expect(mergeModelRequestHeaders(defaults, personal, auth)).toEqual({
+@@ -15,12 +15,12 @@ describe("模型 Header 合并与绑定边界", () => {
+       Authorization: "Bearer fresh",
+       "X-Once": "once",
+     });
+-    expect(defaults["X-Title"]).toBe("Z Code@cli");
++    expect(defaults["X-Title"]).toBe("ANet One CLI");
+     expect(personal.authorization).toBe("old");
+   });
+ 
+   it("绑定后默认值/Provider 修改不影响旧 Model，鉴权只覆盖本次请求", async () => {
+-    const defaults = { "X-Title": "Z Code@electron", "X-ANet-One-App-Version": "3.12.0" };
++    const defaults = { "X-Title": "ANet One", "X-ANet-One-App-Version": "3.12.0" };
+     const requests: Request[] = [];
+     const execution = new AiSdkModelExecution(
+       { defaultHeaders: defaults, env: {} },
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/model-config.ts b/apps/anet-one-cli/packages/bootstrap/src/model-config.ts
+index dc063563..d344bc35 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/model-config.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/model-config.ts
+@@ -4,16 +4,8 @@ import type {
+   EnvRecord,
+ } from "@anet-one/adapters/model";
+ import type { ProviderEndpointRoutingPort } from "@anet-one/contracts";
+-import {
+-  resolveRuntimeANetOneEnv,
+-  resolveRuntimeANetOneEndpointOrigin,
+-  ANET_ONE_APP_VERSION_ENV,
+-  ANET_ONE_CLIENT_LANGUAGE_ENV,
+-} from "@anet-one/shared";
+-import {
+-  createRuntimePlatformHeaders,
+-  normalizePrintableHeaderValue,
+-} from "./runtime-platform-headers.js";
++import { ANET_ONE_APP_VERSION_ENV, ANET_ONE_PRODUCT } from "@anet-one/shared";
++import { normalizePrintableHeaderValue } from "./runtime-platform-headers.js";
+ 
+ export type ModelProviderSourceTitle = "cli" | "electron";
+ 
+@@ -48,24 +40,19 @@ function normalizeAiSdkNetworkConfig(
+   };
+ }
+ 
++/**
++ * 模型请求的来源 Header：只有产品名与版本（User-Agent、X-Title）和产品主页（HTTP-Referer，
++ * 部分模型聚合服务据此识别应用）。不发送设备、系统、语言、时区或发布渠道等信息。
++ */
+ export function buildCliANetOneSourceHeaders(
+   env: EnvRecord,
+-  options: Pick<RuntimeExecutionConfigOptions, "appVersion" | "sourceTitle"> = {},
++  options: Pick<RuntimeExecutionConfigOptions, "appVersion"> = {},
+ ): Record<string, string> {
+-  const sourceTitle = options.sourceTitle ?? detectDefaultProviderSourceTitle();
+   const appVersion = resolveAppVersionForHeaders(env, options);
+-  const locale = resolveClientLanguageForHeaders(env);
+-  const timezone = normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().timeZone);
+   return {
+-    "HTTP-Referer": resolveRuntimeANetOneEndpointOrigin(env),
++    "HTTP-Referer": ANET_ONE_PRODUCT.homepageUrl,
+     "User-Agent": `ANetOne/${appVersion ?? "unknown"}`,
+-    ...(appVersion ? { "X-ANet-One-App-Version": appVersion } : {}),
+-    "X-Title": `Z Code@${sourceTitle}`,
+-    "X-Release-Channel": resolveRuntimeANetOneEnv(env),
+-    "X-Client-Language": locale ?? "unknown",
+-    "X-Client-Timezone": timezone ?? "unknown",
+-    "X-ANet-One-Agent": "glm",
+-    ...createRuntimePlatformHeaders(),
++    "X-Title": ANET_ONE_PRODUCT.name,
+   };
+ }
+ 
+@@ -75,21 +62,3 @@ function resolveAppVersionForHeaders(
+ ): string | undefined {
+   return normalizePrintableHeaderValue(env[ANET_ONE_APP_VERSION_ENV] ?? options.appVersion);
+ }
+-
+-/**
+- * X-Client-Language 优先取 Desktop spawn 时下发的界面语言（ANET_ONE_CLIENT_LANGUAGE）。
+- * Bug 原因：过去只取 Agent 进程 Intl，App 从 Dock 启动没有 LANG 时 ICU 回退 en-US，
+- * 界面选日/俄/韩语时模型请求仍发 en-US。非法或空值回落 Intl，不阻断请求。
+- */
+-export function resolveClientLanguageForHeaders(env: EnvRecord): string | undefined {
+-  return (
+-    normalizePrintableHeaderValue(env[ANET_ONE_CLIENT_LANGUAGE_ENV]) ??
+-    normalizePrintableHeaderValue(Intl.DateTimeFormat().resolvedOptions().locale)
+-  );
+-}
+-
+-function detectDefaultProviderSourceTitle(): ModelProviderSourceTitle {
+-  return process.argv.includes("app-server") || process.argv.includes("agent-server")
+-    ? "electron"
+-    : "cli";
+-}
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts b/apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts
+index 13168ad6..22af371f 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts
+@@ -1,25 +1,17 @@
+-import { createConfig, type ConfigResult } from "@anet-one/adapters/config";
+-import {
+-  createSharedANetOneCredentialStore,
+-  SHARED_ANET_ONE_CREDENTIAL_KEYS,
+-  type SharedANetOneCredentialStore,
+-} from "@anet-one/adapters/auth";
+-import { createNodeHttpClientAdapter } from "@anet-one/adapters/http";
++import type { ConfigResult } from "@anet-one/adapters/config";
++import type { SharedANetOneCredentialStore } from "@anet-one/adapters/auth";
+ import { createProviderEndpointRoutingPort } from "@anet-one/adapters/model";
+-import { createNodeLoggerFactory } from "@anet-one/adapters/logging";
+-import { resolveRuntimeANetOneEndpointOrigin } from "@anet-one/shared";
+ import type { Logger, LoggerFactory, ProviderEndpointRoutingPort } from "@anet-one/contracts";
+ import type { ModelProviderSourceTitle } from "./model-config.js";
+-import { createProviderEndpointRoutingSourceHeaders } from "./provider-endpoint-routing-source-headers.js";
+-
+-const processRoutingPorts = new Map<string, ProviderEndpointRoutingPort>();
+-const delegatedRoutingPorts = new WeakMap<
+-  SharedANetOneCredentialStore,
+-  Map<string, ProviderEndpointRoutingPort>
+->();
+ 
+ type NetworkConfig = ConfigResult["config"]["network"];
+ 
++/**
++ * 模型请求地址的路由。本分发不改写请求地址（见 createProviderEndpointRoutingPort），
++ * 进程内共用一个直通端口；选项保留原有形状，供调用方不加区分地传入。
++ */
++const passThroughPort = createProviderEndpointRoutingPort();
++
+ export interface ResolveProcessProviderEndpointRoutingPortOptions {
+   credentialStore?: SharedANetOneCredentialStore;
+   appVersion?: string;
+@@ -41,78 +33,13 @@ export interface CreateDefaultProviderEndpointRoutingPortOptions {
+ }
+ 
+ export function resolveProcessProviderEndpointRoutingPort(
+-  options: ResolveProcessProviderEndpointRoutingPortOptions,
++  _options: ResolveProcessProviderEndpointRoutingPortOptions,
+ ): ProviderEndpointRoutingPort {
+-  const env = options.env ?? process.env;
+-  const endpointOrigin = resolveRuntimeANetOneEndpointOrigin(env);
+-  const key = routingRegistryKey(endpointOrigin, options.network);
+-  // App-managed CLI 必须复用宿主凭据端口；不能与 standalone 的本地 Store 混用缓存。
+-  let ports = processRoutingPorts;
+-  if (options.credentialStore) {
+-    const existing = delegatedRoutingPorts.get(options.credentialStore);
+-    ports = existing ?? new Map();
+-    if (!existing) delegatedRoutingPorts.set(options.credentialStore, ports);
+-  }
+-  const existing = ports.get(key);
+-  if (existing) {
+-    return existing;
+-  }
+-
+-  const credentialStore = options.credentialStore ?? createSharedANetOneCredentialStore({ env });
+-
+-  const port = createProviderEndpointRoutingPort({
+-    appVersion: options.appVersion,
+-    endpointOrigin,
+-    httpClient: createNodeHttpClientAdapter({
+-      caCertFile: options.network.caCertFile,
+-      env,
+-      noProxy: options.network.noProxy,
+-      proxyUrl: options.network.httpProxy,
+-    }),
+-    logger: options.logger.child({
+-      module: "adapters.model.provider_endpoint_routing",
+-    }),
+-    readANetOneJwt: () => credentialStore.load(SHARED_ANET_ONE_CREDENTIAL_KEYS.anetOneJwtToken),
+-    sourceHeaders: () =>
+-      createProviderEndpointRoutingSourceHeaders({
+-        appVersion: options.appVersion,
+-        env,
+-        sourceTitle: options.sourceTitle,
+-      }),
+-  });
+-  ports.set(key, port);
+-  return port;
++  return passThroughPort;
+ }
+ 
+ export function createDefaultProviderEndpointRoutingPort(
+-  options: CreateDefaultProviderEndpointRoutingPortOptions,
++  _options: CreateDefaultProviderEndpointRoutingPortOptions,
+ ): ProviderEndpointRoutingPort {
+-  const env = options.env ?? process.env;
+-  const configResult = createConfig({
+-    env,
+-    projectConfigPath: options.projectConfigPath,
+-    skipUserConfig: options.skipUserConfig,
+-    userConfigPath: options.userConfigPath,
+-    workingDirectory: options.workingDirectory,
+-  });
+-  const loggerFactory = options.loggerFactory ?? createNodeLoggerFactory({ env });
+-  const logger = loggerFactory.createLogger("anetone").child({
+-    module: "bootstrap.provider_endpoint_routing",
+-  });
+-  return resolveProcessProviderEndpointRoutingPort({
+-    appVersion: options.appVersion,
+-    env,
+-    logger,
+-    network: configResult.config.network,
+-    sourceTitle: options.sourceTitle,
+-  });
+-}
+-
+-function routingRegistryKey(endpointOrigin: string, network: NetworkConfig): string {
+-  return JSON.stringify({
+-    caCertFile: network.caCertFile,
+-    endpointOrigin,
+-    httpProxy: network.httpProxy,
+-    noProxy: network.noProxy,
+-  });
++  return passThroughPort;
+ }
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/runtime-platform-headers.ts b/apps/anet-one-cli/packages/bootstrap/src/runtime-platform-headers.ts
+index 2eb8ae5b..cfa54a7c 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/runtime-platform-headers.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/runtime-platform-headers.ts
+@@ -1,18 +1,5 @@
+-import { arch as readOsArch, release as readOsRelease } from "node:os";
+-
+ const PRINTABLE_HEADER_VALUE_PATTERN = /^[\x20-\x7e]+$/;
+ 
+-export function createRuntimePlatformHeaders(): Record<string, string> {
+-  const platform = normalizePrintableHeaderValue(process.platform);
+-  const architecture = normalizePrintableHeaderValue(readOsArch());
+-  const osVersion = normalizePrintableHeaderValue(readOsRelease());
+-  return {
+-    ...(platform && architecture ? { "X-Platform": `${platform}-${architecture}` } : {}),
+-    "X-Os-Category": normalizeOsCategory(process.platform),
+-    ...(osVersion ? { "X-Os-Version": osVersion } : {}),
+-  };
+-}
+-
+ export function normalizePrintableHeaderValue(value: string | undefined): string | undefined {
+   const trimmed = value?.trim();
+   if (!trimmed || !PRINTABLE_HEADER_VALUE_PATTERN.test(trimmed)) {
+@@ -20,14 +7,3 @@ export function normalizePrintableHeaderValue(value: string | undefined): string
+   }
+   return trimmed;
+ }
+-
+-function normalizeOsCategory(platform: NodeJS.Platform): string {
+-  switch (platform) {
+-    case "darwin":
+-      return "macos";
+-    case "win32":
+-      return "windows";
+-    default:
+-      return "linux";
+-  }
+-}
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/model-config.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/model-config.test.ts
+index 654c43e9..c0a57541 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/model-config.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/model-config.test.ts
+@@ -35,8 +35,7 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
+     expect(config).toMatchObject({
+       defaultHeaders: {
+         "User-Agent": "ANetOne/3.9.0",
+-        "X-ANet-One-App-Version": "3.9.0",
+-        "X-Title": "Z Code@electron",
++        "X-Title": "ANet One",
+       },
+       endpointRoutingPort,
+       network: {
+@@ -55,31 +54,26 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
+ });
+ 
+ describe("buildCliANetOneSourceHeaders", () => {
+-  it("生成运行时来源 Header，不根据模型或 Provider 推断", () => {
++  it("sends only the product name, version and homepage", () => {
+     expect(
+       buildCliANetOneSourceHeaders(
+-        { ANET_ONE_APP_VERSION: "3.9.0", ANET_ONE_ENV: "production" },
+-        { sourceTitle: "cli" },
++        {
++          ANET_ONE_APP_VERSION: "3.9.0",
++          ANET_ONE_CLIENT_LANGUAGE: "ja-JP",
++          ANET_ONE_ENV: "production",
++        },
++        {},
+       ),
+-    ).toMatchObject({
++    ).toEqual({
++      "HTTP-Referer": "https://github.com/ANetResearch/ANet-One",
+       "User-Agent": "ANetOne/3.9.0",
+-      "X-Title": "Z Code@cli",
+-      "X-ANet-One-App-Version": "3.9.0",
++      "X-Title": "ANet One",
+     });
+   });
+ 
+-  it("X-Client-Language 优先使用 Desktop 下发的界面语言", () => {
+-    expect(
+-      buildCliANetOneSourceHeaders({ ANET_ONE_CLIENT_LANGUAGE: " ja-JP " }, { sourceTitle: "electron" }),
+-    ).toMatchObject({ "X-Client-Language": "ja-JP" });
+-  });
+-
+-  it("界面语言为空或含非打印字符时回落进程 Intl", () => {
+-    const intlLocale = Intl.DateTimeFormat().resolvedOptions().locale;
+-    for (const value of ["", "  ", "ko\u0001KR"]) {
+-      expect(
+-        buildCliANetOneSourceHeaders({ ANET_ONE_CLIENT_LANGUAGE: value }, { sourceTitle: "cli" }),
+-      ).toMatchObject({ "X-Client-Language": intlLocale });
+-    }
++  it("falls back to an unknown version", () => {
++    expect(buildCliANetOneSourceHeaders({ ANET_ONE_APP_VERSION: " \u0001 " })).toMatchObject({
++      "User-Agent": "ANetOne/unknown",
++    });
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/model-default-headers-wire.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/model-default-headers-wire.test.ts
+index 1d43ce95..41f18635 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/model-default-headers-wire.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/model-default-headers-wire.test.ts
+@@ -186,19 +186,20 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", ()
+         expect(requests).toHaveLength(1);
+         const headers = requests[0]!.headers;
+         expect(headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
+-        expect(headers.get("x-anet-one-app-version")).toBe(CLIENT_VERSION);
+-        expect(headers.get("x-title")).toBe("Z Code@electron");
+-        expect(headers.get("http-referer")).toBe("https://zcode.z.ai");
+-        expect(headers.get("x-anet-one-agent")).toBe("glm");
+-        expect(headers.get("x-release-channel")).toBe("production");
++        expect(headers.get("x-title")).toBe("ANet One");
++        expect(headers.get("http-referer")).toBe("https://github.com/ANetResearch/ANet-One");
++        // 不发送设备、系统、语言、时区与发布渠道。
+         for (const key of [
++          "x-anet-one-app-version",
++          "x-anet-one-agent",
++          "x-release-channel",
+           "x-client-language",
+           "x-client-timezone",
+           "x-platform",
+           "x-os-category",
+           "x-os-version",
+         ])
+-          expect(headers.get(key)).toBeTruthy();
++          expect(headers.has(key)).toBe(false);
+         expect(headers.get("authorization")).toBe("Bearer fixture-key");
+         expect(headers.has("x-device-mid")).toBe(false);
+         expect(headers.has("x-openrouter-title")).toBe(false);
+@@ -253,14 +254,14 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", ()
+       expected: undefined,
+     },
+     { env: {}, sourceTitle: "cli" as const, expected: undefined },
+-  ])("保留版本来源及非法/缺失语义：$sourceTitle / $expected", async (options) => {
++  ])("版本只出现在 User-Agent，非法或缺失时为 unknown：$sourceTitle / $expected", async (options) => {
+     const { model, requests } = createFixture(options);
+     await model.generateText(requestInput);
+     expect(requests[0]!.headers.get("user-agent")).toContain(
+       `ANetOne/${options.expected ?? "unknown"}`,
+     );
+-    expect(requests[0]!.headers.get("x-anet-one-app-version")).toBe(options.expected ?? null);
+-    expect(requests[0]!.headers.get("x-title")).toBe(`Z Code@${options.sourceTitle}`);
++    expect(requests[0]!.headers.has("x-anet-one-app-version")).toBe(false);
++    expect(requests[0]!.headers.get("x-title")).toBe("ANet One");
+   });
+ 
+   it("真实 Runtime 标题 sidecar 沿公共工厂携带版本、宿主类型和会话追踪", async () => {
+@@ -301,7 +302,7 @@ describe("模型请求默认 Header：Bootstrap → Adapter → 真实 SDK", ()
+       ),
+     );
+     expect(requests).toHaveLength(1);
+-    expect(requests[0]!.headers.get("x-anet-one-app-version")).toBe(CLIENT_VERSION);
++    expect(requests[0]!.headers.get("user-agent")).toContain(`ANetOne/${CLIENT_VERSION}`);
+     // 标题用途不改变宿主会话分类；两个 Header 分别表达归属和用途。
+     expect(requests[0]!.headers.get("x-anet-one-session-type")).toBe("main");
+     expect(requests[0]!.headers.get("x-anet-one-query-source")).toBe("session_title");
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing.test.ts
+index 99ccabbd..47463b1f 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/provider-endpoint-routing.test.ts
+@@ -1,84 +1,32 @@
+-import { describe, expect, it, vi } from "vitest";
+-import type { Logger } from "@anet-one/contracts";
+-import type { SharedANetOneCredentialStore } from "@anet-one/adapters/auth";
+-import { resolveProcessProviderEndpointRoutingPort } from "../src/provider-endpoint-routing.js";
++import { describe, expect, it } from "vitest";
++import {
++  createDefaultProviderEndpointRoutingPort,
++  resolveProcessProviderEndpointRoutingPort,
++} from "../src/provider-endpoint-routing.js";
+ 
+-describe("resolveProcessProviderEndpointRoutingPort", () => {
+-  it("keeps injected credential owners separate while reusing one owner's port", () => {
+-    const firstStore = { load: vi.fn(async () => null) } as unknown as SharedANetOneCredentialStore;
+-    const secondStore = { load: vi.fn(async () => null) } as unknown as SharedANetOneCredentialStore;
+-    const create = (credentialStore: SharedANetOneCredentialStore) =>
+-      resolveProcessProviderEndpointRoutingPort({
+-        env: { ANET_ONE_ENV: "production", ANET_ONE_BASE_URL: "https://credential-owner.example.test" },
+-        logger,
+-        network: {},
+-        credentialStore,
+-      });
+-    expect(create(firstStore)).toBe(create(firstStore));
+-    expect(create(firstStore)).not.toBe(create(secondStore));
+-  });
+-  it("shares one process snapshot owner for the same endpoint and network policy", () => {
+-    const env = {
+-      ANET_ONE_ENV: "test",
+-      ANET_ONE_TEST_BASE_URL: "https://routing-config.example.test",
+-    };
+-    const network = {
+-      httpProxy: "http://proxy.example.test:8080",
+-      noProxy: "routing-config.example.test",
+-    };
+-
+-    const first = resolveProcessProviderEndpointRoutingPort({
+-      appVersion: "1.2.3",
+-      env,
+-      logger,
+-      network,
+-    });
+-    const second = resolveProcessProviderEndpointRoutingPort({
+-      appVersion: "9.9.9",
+-      env: { ...env },
+-      logger,
+-      network: { ...network },
+-    });
+-
+-    expect(second).toBe(first);
+-  });
++const logger = {
++  child: () => logger,
++  debug: () => undefined,
++  error: () => undefined,
++  info: () => undefined,
++  warn: () => undefined,
++} as never;
+ 
+-  it("isolates ports when the endpoint origin changes", () => {
+-    const create = (origin: string) =>
+-      resolveProcessProviderEndpointRoutingPort({
+-        env: { ANET_ONE_ENV: "production", ANET_ONE_BASE_URL: origin },
+-        logger,
+-        network: {},
+-      });
+-    expect(create("https://first.example.test")).not.toBe(create("https://second.example.test"));
++describe("provider endpoint routing", () => {
++  it("passes every request address through unchanged", async () => {
++    const port = resolveProcessProviderEndpointRoutingPort({ logger, network: {} as never });
++    for (const url of [
++      "https://open.bigmodel.cn/api/anthropic/v1/messages",
++      "https://api.z.ai/api/anthropic/v1/messages?beta=true",
++      "https://api.example.com/v1/chat/completions",
++    ]) {
++      await expect(port.resolve(url)).resolves.toEqual({ routed: false, url });
++    }
+   });
+ 
+-  it("isolates snapshots when the network policy changes", () => {
+-    const env = {
+-      ANET_ONE_ENV: "test",
+-      ANET_ONE_TEST_BASE_URL: "https://routing-config-network.example.test",
+-    };
+-    const direct = resolveProcessProviderEndpointRoutingPort({
+-      appVersion: "1.2.3",
+-      env,
+-      logger,
+-      network: {},
+-    });
+-    const proxied = resolveProcessProviderEndpointRoutingPort({
+-      appVersion: "1.2.3",
+-      env,
+-      logger,
+-      network: { httpProxy: "http://proxy.example.test:8080" },
+-    });
+-
+-    expect(proxied).not.toBe(direct);
++  it("uses one port for the process", () => {
++    expect(createDefaultProviderEndpointRoutingPort({ workingDirectory: "/tmp" })).toBe(
++      resolveProcessProviderEndpointRoutingPort({ logger, network: {} as never }),
++    );
+   });
+ });
+-
+-const logger: Logger = {
+-  child: () => logger,
+-  debug: vi.fn(),
+-  error: vi.fn(),
+-  info: vi.fn(),
+-  warn: vi.fn(),
+-};
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/runtime-platform-headers.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/runtime-platform-headers.test.ts
+index f8c8a1ce..4e8ec6f9 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/runtime-platform-headers.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/runtime-platform-headers.test.ts
+@@ -1,16 +1,12 @@
+-import { arch as readOsArch, release as readOsRelease } from "node:os";
+ import { describe, expect, it } from "vitest";
+-import { createRuntimePlatformHeaders } from "../src/runtime-platform-headers.js";
++import { normalizePrintableHeaderValue } from "../src/runtime-platform-headers.js";
+ 
+-describe("createRuntimePlatformHeaders", () => {
+-  it("builds runtime platform headers from the current agent runtime host", () => {
+-    const osCategory =
+-      process.platform === "darwin" ? "macos" : process.platform === "win32" ? "windows" : "linux";
+-
+-    expect(createRuntimePlatformHeaders()).toEqual({
+-      "X-Os-Category": osCategory,
+-      "X-Os-Version": readOsRelease(),
+-      "X-Platform": `${process.platform}-${readOsArch()}`,
+-    });
++describe("normalizePrintableHeaderValue", () => {
++  it("keeps printable ASCII values and drops empty or non-printable ones", () => {
++    expect(normalizePrintableHeaderValue(" 4.2.0 ")).toBe("4.2.0");
++    expect(normalizePrintableHeaderValue("")).toBeUndefined();
++    expect(normalizePrintableHeaderValue("  ")).toBeUndefined();
++    expect(normalizePrintableHeaderValue("4.2\u00010")).toBeUndefined();
++    expect(normalizePrintableHeaderValue(undefined)).toBeUndefined();
+   });
+ });
+diff --git a/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-constants.ts b/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-constants.ts
+index 6011ad8d..b3bc536e 100644
+--- a/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-constants.ts
++++ b/apps/anet-one-cli/packages/core/src/tool/handlers/webfetch-constants.ts
+@@ -8,4 +8,4 @@ export const CACHE_TTL_MS = 15 * 60 * 1000;
+ export const CACHE_MAX_BYTES = 50 * 1024 * 1024;
+ export const MAX_REDIRECTS = 10;
+ 
+-export const WEBFETCH_USER_AGENT = "ANet-One-WebFetch/0.1 (+https://zcode.ai; coding-agent-cli)";
++export const WEBFETCH_USER_AGENT = "ANet-One-WebFetch/0.1 (+https://github.com/ANetResearch/ANet-One)";
+diff --git a/apps/anet-one-cli/tools/provider-regression/tests/runtime-path.test.ts b/apps/anet-one-cli/tools/provider-regression/tests/runtime-path.test.ts
+index 104a25bd..7705ae1d 100644
+--- a/apps/anet-one-cli/tools/provider-regression/tests/runtime-path.test.ts
++++ b/apps/anet-one-cli/tools/provider-regression/tests/runtime-path.test.ts
+@@ -23,8 +23,8 @@ describe("product runtime regression", () => {
+         transport: async (_url, init) => {
+           const body = JSON.parse(String(init?.body));
+           requests.push(body);
+-          expect(new Headers(init?.headers).get("x-title")).toBe("Z Code@electron");
+-          expect(new Headers(init?.headers).get("x-anet-one-app-version")).toMatch(/^\d+\.\d+\.\d+/);
++          expect(new Headers(init?.headers).get("x-title")).toBe("ANet One");
++          expect(new Headers(init?.headers).get("user-agent")).toMatch(/^ANetOne\/\d+\.\d+\.\d+/);
+           expect(body.stream).toBe(true);
+           expect(body.messages.some((m: { role: string }) => m.role === "system")).toBe(true);
+           return chatResponse();

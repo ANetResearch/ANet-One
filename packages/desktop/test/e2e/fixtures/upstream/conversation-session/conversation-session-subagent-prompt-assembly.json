@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-subagent-prompt-assembly",
-  "spec": "./test/e2e/conversation-session/conversation-session-subagent-prompt-assembly.test.ts",
+  "spec": "./test/e2e/conversation-session/subagents/conversation-session-subagent-prompt-assembly.test.ts",
   "fixtures": [
     {
       "id": "subagent-prompt-assembly-title",
@@ -184,7 +184,7 @@
         "method": "POST",
         "pathIncludes": "/messages",
         "lastUserMessageIncludes": ["E2E_SUBAGENT_PROMPT_ASSEMBLY_EXPLORE_CHILD"],
-        "bodyIncludes": ["E2E_SUBAGENT_PROMPT_ASSEMBLY_EXPLORE_CHILD", "You are ANet Explore"],
+        "bodyIncludes": ["E2E_SUBAGENT_PROMPT_ASSEMBLY_EXPLORE_CHILD", "You are ANet One Explore"],
         "bodyExcludes": [
           "E2E_SUBAGENT_USER_AGENTS_INSTRUCTION",
           "E2E_SUBAGENT_WORKSPACE_AGENTS_INSTRUCTION",

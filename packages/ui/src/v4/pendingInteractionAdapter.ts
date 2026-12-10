@@ -1,14 +1,15 @@
 import type {
-  ANetPermissionOption,
-  ANetPermissionRequest,
-  ANetPermissionResponse,
-  ANetElicitationRequest,
-} from "@anet/shared";
-import type {
-  PendingInteraction,
-  PermissionRequestPayload,
-  UserInputRequestPayload,
-} from "@anet/shared/anet-protocol-v4";
+  ANetOnePermissionOption,
+  ANetOnePermissionRequest,
+  ANetOnePermissionResponse,
+  ANetOneElicitationRequest,
+} from "@anet-one/shared";
+import {
+  PERMISSION_FULL_ACCESS_OPTION_ID,
+  type PendingInteraction,
+  type PermissionRequestPayload,
+  type UserInputRequestPayload,
+} from "@anet-one/shared/anet-one-protocol-v4";
 
 const LEGACY_PERMISSION_RULE_INPUT_KEYS = [
   "command",
@@ -21,7 +22,7 @@ const LEGACY_PERMISSION_RULE_INPUT_KEYS = [
 function permissionKindToResponse(
   kind: string,
   payload: PermissionRequestPayload,
-): ANetPermissionResponse {
+): ANetOnePermissionResponse {
   if (kind === "deny" || kind === "rejectOnce" || kind === "rejectAlways") {
     return { decision: "deny" };
   }
@@ -54,16 +55,25 @@ function permissionKindToResponse(
   return { decision: "allow" };
 }
 
-/** v4 permission payload → 旧 PermissionDialog 可消费的 ANetPermissionRequest。 */
+/** v4 permission payload → 旧 PermissionDialog 可消费的 ANetOnePermissionRequest。 */
 export function pendingPermissionToLegacyRequest(
   sessionId: string,
   interaction: PendingInteraction & { payload: PermissionRequestPayload },
-): ANetPermissionRequest {
+): ANetOnePermissionRequest {
   const { payload } = interaction;
-  const advertisedOptions = payload.fullAccessOption
-    ? [...payload.options, payload.fullAccessOption]
-    : payload.options;
-  const options: ANetPermissionOption[] = advertisedOptions.map((option) => ({
+  // 自主模式的危险请求仍给旧端两个普通选项；新版单独呈现显式切换动作。
+  const switchOption =
+    payload.fullAccessOption ??
+    (payload.modeSwitch === "fullAccessOnly"
+      ? {
+          optionId: PERMISSION_FULL_ACCESS_OPTION_ID,
+          label: "Full access",
+          kind: "custom" as const,
+          response: { decision: "deny" as const },
+        }
+      : undefined);
+  const advertisedOptions = switchOption ? [...payload.options, switchOption] : payload.options;
+  const options: ANetOnePermissionOption[] = advertisedOptions.map((option) => ({
     optionId: option.optionId,
     kind: option.kind,
     name: option.label,
@@ -116,7 +126,7 @@ export function pendingUserInputToViewModel(
 export function pendingUserInputToElicitationRequest(
   sessionId: string,
   interaction: PendingInteraction & { payload: UserInputRequestPayload },
-): ANetElicitationRequest | null {
+): ANetOneElicitationRequest | null {
   const { payload } = interaction;
   if (!payload.questions || payload.questions.length === 0) {
     return null;

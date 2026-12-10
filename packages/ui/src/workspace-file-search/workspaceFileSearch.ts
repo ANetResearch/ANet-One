@@ -1,1 +1,1 @@
-export * from "@anet/shared/workspaceFileSearch";
+export * from "@anet-one/shared/workspaceFileSearch";

@@ -2,16 +2,15 @@
 
 set -euo pipefail
 
-IMAGE_NAME="${IMAGE_NAME:-anet-desktop-e2e-demo}"
+IMAGE_NAME="${IMAGE_NAME:-anet-one-desktop-e2e-demo}"
 DOCKERFILE="${DOCKERFILE:-Dockerfile.desktop-e2e}"
 DOCKER_PLATFORM="${DOCKER_PLATFORM:-linux/amd64}"
 PNPM_VERSION="${PNPM_VERSION:-10.33.2}"
-DEFAULT_E2E_SPEC="./test/e2e/container-boot.test.ts,./test/e2e/smoke.test.ts,./test/e2e/e2ecase-regression.test.ts,./test/e2e/upstream-provider.test.ts,./test/e2e/task-list-archive-confirmation.test.ts"
-# 修复原因：formal/local replay 通过不等于 Docker admission；Assistant Preview Cards 的容器尝试
-# 停在镜像解析阶段，CDD01 则在 WDIO 内失败；两者都没有 replay-isolated 绿色证据。
-CONVERSATION_SESSION_VERIFIED_E2E_SPEC=""
+DEFAULT_E2E_SPEC="./test/e2e/infrastructure/smoke/container-boot.test.ts,./test/e2e/infrastructure/smoke/smoke.test.ts,./test/e2e/infrastructure/smoke/e2ecase-regression.test.ts,./test/e2e/infrastructure/smoke/upstream-provider.test.ts,./test/e2e/ui-shell/navigation/task-list-archive-confirmation.test.ts"
+# 修复原因：formal/local replay 通过不等于 Docker admission；只有取得 replay-isolated 绿色证据的 spec 才写入。
+CONVERSATION_SESSION_VERIFIED_E2E_SPEC="./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-amend.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-artifacts.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-compile.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-confirm.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-cross-session.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-english-dark.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-lookup.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-notify.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-overflow.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-questions.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-restart.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-resume.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-pane-details.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run-permissions.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-run.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-save-from-chat.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-save-window.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-snippet.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-stop.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-transcript.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on-user-choice.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-always-on.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-disabled.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-gray-on-demand.test.ts,./test/e2e/conversation-session/workflows/conversation-session-dynamic-workflow-holes.test.ts"
 # 只有通过人工 review、formal promotion 和单 spec Docker admission 的插件用例才能写入。
-PLUGIN_MANAGEMENT_VERIFIED_E2E_SPEC=""
+PLUGIN_MANAGEMENT_VERIFIED_E2E_SPEC="./test/e2e/plugins/runtime/plugin-ui-session-ready.test.ts"
 E2E_SPEC_PRESET="${E2E_SPEC_PRESET:-}"
 if [ "$#" -gt 1 ]; then
   printf '[desktop-e2e-container] expected at most one preset argument\n' >&2
@@ -52,16 +51,16 @@ esac
 E2E_SPEC="${E2E_SPEC:-$PRESET_E2E_SPEC}"
 E2E_NETWORK_MODE="${E2E_NETWORK_MODE:-replay-isolated}"
 SHM_SIZE="${SHM_SIZE:-2g}"
-DEFAULT_DRIVER_CACHE_VOLUME="anet-desktop-e2e-driver-cache-${DOCKER_PLATFORM//\//-}"
+DEFAULT_DRIVER_CACHE_VOLUME="anet-one-desktop-e2e-driver-cache-${DOCKER_PLATFORM//\//-}"
 DRIVER_CACHE_VOLUME="${DRIVER_CACHE_VOLUME:-$DEFAULT_DRIVER_CACHE_VOLUME}"
 DRIVER_CACHE_DIR="${DRIVER_CACHE_DIR:-/workspace/.cache/wdio-browser-drivers}"
 DRIVER_PREFETCH_TIMEOUT="${DRIVER_PREFETCH_TIMEOUT:-300}"
-E2E_RUN_ID="${ANET_E2E_RUN_ID:-desktop-e2e-$(date -u +%Y%m%d-%H%M%S)-$$}"
+E2E_RUN_ID="${ANET_ONE_E2E_RUN_ID:-desktop-e2e-$(date -u +%Y%m%d-%H%M%S)-$$}"
 E2E_ARTIFACT_ROOT="${E2E_ARTIFACT_ROOT:-$PWD/packages/desktop/.e2e-artifacts}"
 HOST_ARTIFACT_DIR="${E2E_ARTIFACT_DIR:-$E2E_ARTIFACT_ROOT/$E2E_RUN_ID}"
 CONTAINER_ARTIFACT_DIR="/workspace/packages/desktop/.e2e-artifacts/$E2E_RUN_ID"
 CONTAINER_NETWORK_CAPTURE_DIR="$CONTAINER_ARTIFACT_DIR/network-capture"
-CONTAINER_NAME="${CONTAINER_NAME:-anet-desktop-e2e-${E2E_RUN_ID}}"
+CONTAINER_NAME="${CONTAINER_NAME:-anet-one-desktop-e2e-${E2E_RUN_ID}}"
 PERF_SAMPLE_INTERVAL_SECONDS="${PERF_SAMPLE_INTERVAL_SECONDS:-3}"
 CONTAINER_STATS_PATH="$HOST_ARTIFACT_DIR/perf/container-samples.ndjson"
 
@@ -162,11 +161,11 @@ docker_run_args=(
   --shm-size "$SHM_SIZE"
   -e CI=1
   -e "CHROMEDRIVER_PATH=${CHROMEDRIVER_BINARY}"
-  -e ANET_E2E_CONTAINER=1
-  -e "ANET_E2E_RUN_ID=${E2E_RUN_ID}"
-  -e "ANET_E2E_ARTIFACT_DIR=${CONTAINER_ARTIFACT_DIR}"
-  -e "ANET_E2E_NETWORK_CAPTURE_DIR=${CONTAINER_NETWORK_CAPTURE_DIR}"
-  -e "ANET_E2E_SPEC=${E2E_SPEC}"
+  -e ANET_ONE_E2E_CONTAINER=1
+  -e "ANET_ONE_E2E_RUN_ID=${E2E_RUN_ID}"
+  -e "ANET_ONE_E2E_ARTIFACT_DIR=${CONTAINER_ARTIFACT_DIR}"
+  -e "ANET_ONE_E2E_NETWORK_CAPTURE_DIR=${CONTAINER_NETWORK_CAPTURE_DIR}"
+  -e "ANET_ONE_E2E_SPEC=${E2E_SPEC}"
   -v "${DRIVER_CACHE_VOLUME}:${DRIVER_CACHE_DIR}"
   -v "${HOST_ARTIFACT_DIR}:${CONTAINER_ARTIFACT_DIR}"
 )

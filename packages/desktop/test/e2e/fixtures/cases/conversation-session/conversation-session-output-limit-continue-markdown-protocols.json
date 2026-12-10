@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-output-limit-continue-markdown-protocols",
-  "spec": "./test/e2e/conversation-session/conversation-session-output-limit-continue-markdown-protocols.test.ts",
+  "spec": "./test/e2e/conversation-session/presentation/conversation-session-output-limit-continue-markdown-protocols.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-output-limit-continue-markdown-protocols.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/continue-markdown-protocols/cross-seam.svg",
+      "path": ".anet-one-e2e/continue-markdown-protocols/cross-seam.svg",
       "source": "created-by-spec",
       "description": "OTC11 写入固定 SVG，让 Chat Completions 与 Responses API 子用例复用 OTC09 的 workspace-relative 图片拼接缝。"
     }

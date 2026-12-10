@@ -1,4 +1,7 @@
-import type { ANetAutomationRunOutcome, ANetAutomationTrigger } from "@anet/shared";
+import type {
+  ANetOneAutomationRunOutcome,
+  ANetOneAutomationTrigger,
+} from "@anet-one/shared";
 
 export interface CronRunLifecycleRepo {
   ensureRunClaimed(params: {
@@ -6,9 +9,13 @@ export interface CronRunLifecycleRepo {
     automationId: string;
     workspaceKey: string;
     scheduledAt: number | null;
-    trigger: ANetAutomationTrigger;
+    trigger: ANetOneAutomationTrigger;
   }): Promise<void>;
-  markRunOutcome(runId: string, outcome: ANetAutomationRunOutcome, error?: string): Promise<void>;
+  markRunOutcome(
+    runId: string,
+    outcome: ANetOneAutomationRunOutcome,
+    error?: string,
+  ): Promise<void>;
   markRunDispatch(params: {
     runId: string;
     dispatchStatus: "failed_to_dispatch";
@@ -23,7 +30,7 @@ export interface CronRunLifecycleIdentity {
   automationId: string;
   workspaceKey: string;
   scheduledAt: number | null;
-  trigger: ANetAutomationTrigger;
+  trigger: ANetOneAutomationTrigger;
 }
 
 type LogWarn = (message: string, error: unknown) => void;
@@ -53,7 +60,7 @@ export function startManualClaimHeartbeat(
 export async function recordCronRunOutcomeBestEffort(
   params: CronRunLifecycleIdentity & {
     repo: CronRunLifecycleRepo;
-    outcome: ANetAutomationRunOutcome;
+    outcome: ANetOneAutomationRunOutcome;
     error?: string;
     logWarn: LogWarn;
   },
@@ -116,7 +123,7 @@ export async function settleManualDispatchFailureBestEffort(
 export async function settleCronRunTerminalOutcome(
   params: CronRunLifecycleIdentity & {
     repo: CronRunLifecycleRepo;
-    outcome: Exclude<ANetAutomationRunOutcome, "running">;
+    outcome: Exclude<ANetOneAutomationRunOutcome, "running">;
     error?: string;
     logWarn: LogWarn;
   },

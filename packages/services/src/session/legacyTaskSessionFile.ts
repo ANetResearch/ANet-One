@@ -1,15 +1,15 @@
-import type { ANetSessionFile, ANetTaskMeta } from "@anet/shared";
-import { anetSessionFileSchema, anetTaskMetaSchema, anetTaskModeSchema } from "@anet/shared";
+import type { ANetOneSessionFile, ANetOneTaskMeta } from "@anet-one/shared";
+import { anetOneSessionFileSchema, anetOneTaskMetaSchema, anetOneTaskModeSchema } from "@anet-one/shared";
 
-export type LegacyTaskSessionFile = Omit<ANetSessionFile, "meta"> & {
-  meta: Omit<ANetTaskMeta, "mode"> & { mode?: ANetTaskMeta["mode"] };
+export type LegacyTaskSessionFile = Omit<ANetOneSessionFile, "meta"> & {
+  meta: Omit<ANetOneTaskMeta, "mode"> & { mode?: ANetOneTaskMeta["mode"] };
 };
 
-const legacyTaskSessionFileSchema = anetSessionFileSchema.extend({
+const legacyTaskSessionFileSchema = anetOneSessionFileSchema.extend({
   // Claude 原生迁移会按清洗路径删除 meta.mode。
   // legacy snapshot 读取/写入仍要校验其它必需字段，但不能再强制把被过滤字段补回文件。
-  meta: anetTaskMetaSchema.extend({
-    mode: anetTaskModeSchema.optional(),
+  meta: anetOneTaskMetaSchema.extend({
+    mode: anetOneTaskModeSchema.optional(),
   }),
 });
 

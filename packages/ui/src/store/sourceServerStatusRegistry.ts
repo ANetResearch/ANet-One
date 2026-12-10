@@ -1,4 +1,4 @@
-import type { ISourceServerManagementService } from "@anet/services";
+import type { ISourceServerManagementService } from "@anet-one/services";
 import {
   buildAggregatedSourceStatusMap,
   type AggregatedSourceStatus,

@@ -1,10 +1,10 @@
 import { pendingTopicPreparations } from "@/v4/topicPreparationRenderUnits.js";
 import { useContext, useMemo } from "react";
-import { LoaderCircleIcon } from "lucide-react";
-import type { BotTopicPreparation as Preparation, FeishuBotProvider } from "@anet/shared";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import { LoaderCircle } from "lucide-react";
+import type { BotTopicPreparation as Preparation, FeishuBotProvider } from "@anet-one/shared";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { DeliveryContext } from "@/v4/botGroupDeliveryContext.js";
 import { ConversationUserInputBubble } from "@/v4/ConversationUserInputBubble.js";
 
@@ -27,7 +27,7 @@ export function BotTopicPreparationList({
   acceptedRows?: readonly ConversationRow[];
   provider?: FeishuBotProvider;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const pending = useMemo(
     () => pendingTopicPreparations(items, acceptedRows),
     [items, acceptedRows],
@@ -61,7 +61,7 @@ export function BotTopicPreparationList({
                     data-topic-preparation-loading="true"
                     className="inline-flex size-4 shrink-0 items-center justify-center rounded-sm focus-visible:outline focus-visible:outline-ring"
                   >
-                    <LoaderCircleIcon
+                    <LoaderCircle
                       aria-hidden="true"
                       className="size-3 animate-spin motion-reduce:animate-none"
                     />

@@ -1,14 +1,14 @@
 import { useEffect, useRef, useState } from "react";
-import { CircleHelp, Loader2 } from "lucide-react";
-import { ANET_AGENT_PROVIDER, type ANetConfigOption } from "@anet/shared";
+import { CircleHelp, LoaderCircle } from "lucide-react";
+import { ANET_ONE_AGENT_PROVIDER, type ANetOneConfigOption } from "@anet-one/shared";
 import { ThoughtLevelCycleControl } from "@/chat-input-toolbar/ThoughtLevelCycleControl.js";
-import type { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 export type SubagentReasoningFieldState =
   | { kind: "not-applicable" }
   | { kind: "unknown"; status: "loading" | "unavailable" }
   | { kind: "unsupported" }
-  | { kind: "supported"; option: ANetConfigOption };
+  | { kind: "supported"; option: ANetOneConfigOption };
 
 export function SubagentReasoningField({
   disabled,
@@ -18,7 +18,7 @@ export function SubagentReasoningField({
   state,
 }: {
   disabled: boolean;
-  intl: ReturnType<typeof useANetIntl>["intl"];
+  intl: ReturnType<typeof useANetOneIntl>["intl"];
   labelVisibilityClassName: string;
   onValueCommit: (value: string) => void;
   state: SubagentReasoningFieldState;
@@ -53,7 +53,7 @@ export function SubagentReasoningField({
         className="inline-flex h-8 items-center gap-1 rounded-lg border border-input-border bg-input px-2 py-1.5 text-ui-base text-foreground-subtle"
       >
         {loading ? (
-          <Loader2 className="size-4 animate-spin" aria-hidden="true" />
+          <LoaderCircle className="size-4 animate-spin" aria-hidden="true" />
         ) : (
           <CircleHelp className="size-4" aria-hidden="true" />
         )}
@@ -66,7 +66,7 @@ export function SubagentReasoningField({
     <ThoughtLevelCycleControl
       intl={intl}
       option={state.option}
-      provider={ANET_AGENT_PROVIDER}
+      provider={ANET_ONE_AGENT_PROVIDER}
       onCurrentValueCommit={onValueCommit}
       showInvalidCurrentValue
       disabled={!interactive}

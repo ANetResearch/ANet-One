@@ -1,13 +1,19 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { afterEach, describe, expect, it } from "vitest";
+import { REMOTE_RELEASE_DIR_ENV } from "./e2e/helpers/e2e-remote-release-requirement.js";
 import { readSingleSSHWorkspaceRuntimeConfig } from "./e2e/helpers/ssh-remote-p0.js";
 
 const ENV_KEYS = [
-  "ANET_E2E_SSH_HOST",
-  "ANET_E2E_SSH_PORT",
-  "ANET_E2E_SSH_USERNAME",
-  "ANET_E2E_SSH_PASSWORD",
-  "ANET_E2E_SSH_WORKSPACE_PATH",
-  "ANET_E2E_SSH_SHARED_WORKSPACE_PATH",
+  "ANET_ONE_E2E_SSH_HOST",
+  "ANET_ONE_E2E_SSH_PORT",
+  "ANET_ONE_E2E_SSH_USERNAME",
+  "ANET_ONE_E2E_SSH_PASSWORD",
+  "ANET_ONE_E2E_SSH_WORKSPACE_PATH",
+  "ANET_ONE_E2E_SSH_SHARED_WORKSPACE_PATH",
+  REMOTE_RELEASE_DIR_ENV,
+  "ANET_ONE_E2E_PACKAGED_APP_PATH",
 ] as const;
 
 const originalEnv = Object.fromEntries(ENV_KEYS.map((key) => [key, process.env[key]]));
@@ -22,18 +28,32 @@ afterEach(() => {
 
 describe("SSH remote E2E config helpers", () => {
   it("reads a single target without requiring a second SSH identity", () => {
-    process.env.ANET_E2E_SSH_HOST = "e2e.example.test";
-    process.env.ANET_E2E_SSH_USERNAME = "e2e-user";
-    process.env.ANET_E2E_SSH_PASSWORD = "e2e-password";
-    process.env.ANET_E2E_SSH_PORT = "2222";
-    process.env.ANET_E2E_SSH_WORKSPACE_PATH = "/root/workspace";
+    process.env.ANET_ONE_E2E_SSH_HOST = "e2e.example.test";
+    process.env.ANET_ONE_E2E_SSH_USERNAME = "e2e-user";
+    process.env.ANET_ONE_E2E_SSH_PASSWORD = "e2e-password";
+    process.env.ANET_ONE_E2E_SSH_PORT = "2222";
+    process.env.ANET_ONE_E2E_SSH_WORKSPACE_PATH = "/root/workspace";
+    delete process.env.ANET_ONE_E2E_PACKAGED_APP_PATH;
+    const releaseDir = mkdtempSync(join(tmpdir(), "anet-one-ssh-release-"));
+    writeFileSync(join(releaseDir, "source-server-release.json"), "{}");
 
-    expect(readSingleSSHWorkspaceRuntimeConfig("E2E_SSH_SINGLE")).toEqual({
-      host: "e2e.example.test",
-      password: "e2e-password",
-      port: 2222,
-      username: "e2e-user",
-      workspacePath: "/root/workspace",
-    });
+    // onPrepare 没有 stage remote release 时，SSH 配置入口直接失败。
+    delete process.env[REMOTE_RELEASE_DIR_ENV];
+    expect(() => readSingleSSHWorkspaceRuntimeConfig("E2E_SSH_SINGLE")).toThrow(
+      /onPrepare 没有准备/u,
+    );
+
+    process.env[REMOTE_RELEASE_DIR_ENV] = releaseDir;
+    try {
+      expect(readSingleSSHWorkspaceRuntimeConfig("E2E_SSH_SINGLE")).toEqual({
+        host: "e2e.example.test",
+        password: "e2e-password",
+        port: 2222,
+        username: "e2e-user",
+        workspacePath: "/root/workspace",
+      });
+    } finally {
+      rmSync(releaseDir, { force: true, recursive: true });
+    }
   });
 });

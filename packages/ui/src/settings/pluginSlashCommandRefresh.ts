@@ -1,4 +1,4 @@
-import type { ANetCommand, ANetSlashCommand } from "@anet/shared";
+import type { ANetOneCommand, ANetOneSlashCommand } from "@anet-one/shared";
 
 function normalizeSlashCommandName(name: string): string {
   return name.trim().replace(/^\/+/, "");
@@ -8,7 +8,7 @@ function slashCommandKey(name: string): string {
   return normalizeSlashCommandName(name).toLowerCase();
 }
 
-function commandToSlashCommand(command: ANetCommand): ANetSlashCommand | null {
+function commandToSlashCommand(command: ANetOneCommand): ANetOneSlashCommand | null {
   if (!command.enabled) {
     return null;
   }
@@ -27,14 +27,14 @@ function commandToSlashCommand(command: ANetCommand): ANetSlashCommand | null {
 }
 
 export function mergeSlashCommandsAfterCommandRefresh(
-  currentSlashCommands: readonly ANetSlashCommand[],
-  refreshedCommands: readonly ANetCommand[],
-): ANetSlashCommand[] {
+  currentSlashCommands: readonly ANetOneSlashCommand[],
+  refreshedCommands: readonly ANetOneCommand[],
+): ANetOneSlashCommand[] {
   const preservedCommands = currentSlashCommands.filter((command) => command.source !== "custom");
   const preservedNames = new Set(
     preservedCommands.map((command) => slashCommandKey(command.name)).filter(Boolean),
   );
-  const customCommands: ANetSlashCommand[] = [];
+  const customCommands: ANetOneSlashCommand[] = [];
   const seenCustomNames = new Set<string>();
 
   for (const command of refreshedCommands) {

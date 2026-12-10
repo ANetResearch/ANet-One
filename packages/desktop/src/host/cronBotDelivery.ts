@@ -1,15 +1,15 @@
-import type { ANetAutomationBotDeliveryTarget } from "@anet/shared";
+import type { ANetOneAutomationBotDeliveryTarget } from "@anet-one/shared";
 
 interface CronBotDeliveryRepo {
   getBotDeliveryTarget(
     automationId: string,
     workspaceKey?: string,
-  ): Promise<ANetAutomationBotDeliveryTarget | undefined>;
+  ): Promise<ANetOneAutomationBotDeliveryTarget | undefined>;
 }
 
 interface CronBotDeliveryService {
   watchAutomationRun(params: {
-    target: ANetAutomationBotDeliveryTarget;
+    target: ANetOneAutomationBotDeliveryTarget;
     runId?: string;
     taskId: string;
     workspacePath: string;

@@ -22,5 +22,5 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "anet-android"
+rootProject.name = "anet-one-android"
 include(":app")

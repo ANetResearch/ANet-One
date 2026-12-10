@@ -1,14 +1,13 @@
-import type { McpServerStatus, ANetMcpServer, ANetMcpServerStatusSnapshot } from "@anet/shared";
+import type { McpServerStatus, ANetOneMcpServer, ANetOneMcpServerStatusSnapshot } from "@anet-one/shared";
 
 type MappedMcpServerStatus = {
-  authorization?: ANetMcpServerStatusSnapshot["authorization"];
+  authorization?: ANetOneMcpServerStatusSnapshot["authorization"];
   error?: string;
-  failureKind?: ANetMcpServerStatusSnapshot["failureKind"];
-  serverRequestId?: string;
+  failureKind?: ANetOneMcpServerStatusSnapshot["failureKind"];
   status: McpServerStatus;
 };
 
-function mapRuntimeStatusToUi(snapshot: ANetMcpServerStatusSnapshot): MappedMcpServerStatus {
+function mapRuntimeStatusToUi(snapshot: ANetOneMcpServerStatusSnapshot): MappedMcpServerStatus {
   switch (snapshot.status) {
     case "connected":
     case "connecting":
@@ -22,14 +21,12 @@ function mapRuntimeStatusToUi(snapshot: ANetMcpServerStatusSnapshot): MappedMcpS
         status: snapshot.status,
         error: snapshot.error,
         failureKind: snapshot.failureKind,
-        serverRequestId: snapshot.serverRequestId,
       };
     case "failed":
       return {
         status: "error",
         error: snapshot.error,
         failureKind: snapshot.failureKind ?? "connection_failed",
-        serverRequestId: snapshot.serverRequestId,
       };
     case "disabled":
       return { status: "unknown", error: snapshot.error };
@@ -40,13 +37,13 @@ function mapRuntimeStatusToUi(snapshot: ANetMcpServerStatusSnapshot): MappedMcpS
 }
 
 export function mergeMcpServerStatusSnapshots(
-  servers: ANetMcpServer[],
-  statuses: Record<string, ANetMcpServerStatusSnapshot>,
+  servers: ANetOneMcpServer[],
+  statuses: Record<string, ANetOneMcpServerStatusSnapshot>,
   options: { markMissingConnectingAsError?: boolean } = {},
-): ANetMcpServer[] {
+): ANetOneMcpServer[] {
   const markMissingConnectingAsError = options.markMissingConnectingAsError ?? true;
   return servers.map((server) => {
-    if (server.source !== "anetagentmcp") {
+    if (server.source !== "anetoneagentmcp") {
       return server;
     }
     const snapshot = statuses[server.name];
@@ -69,7 +66,6 @@ export function mergeMcpServerStatusSnapshots(
       authorization: mapped.authorization,
       error: mapped.error,
       failureKind: mapped.failureKind,
-      serverRequestId: mapped.serverRequestId,
       toolCount: snapshot.toolCount,
       workspaceTrust: server.scope === "workspace" ? snapshot.workspaceTrust : undefined,
       changed: false,

@@ -1,10 +1,10 @@
 import { useEffect, useState } from "react";
 import { Check, Copy, LoaderCircle } from "lucide-react";
-import { buildRemoteHostWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet/shared";
+import { buildRemoteHostWorkspaceIdentity, parseRemoteWorkspaceIdentity } from "@anet-one/shared";
 import type { RemoteProjectHost } from "@/project-sidebar/contract.js";
 import { cn } from "@/components/lib/utils.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { useRemoteDevicePresentationInput } from "@/hooks/useSourceServerStatuses.js";
@@ -48,7 +48,7 @@ export function RemoteConnectionProgressSection({
   status: RemoteConnectionStatus;
   error?: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const management = useBaseWorkspaceServices().sourceServerManagementService;
   const sourceServerId = sourceServerIdForHost(host);
   const device = useRemoteDevicePresentationInput(sourceServerId);
@@ -149,6 +149,9 @@ export function RemoteConnectionProgressSection({
     errorCode: device?.errorCode,
     error,
     target: host.target ?? undefined,
+    // 失败卡片曾只传错误码，格式化时次数变成问号。终态次数与错误码来自同一快照。
+    recoveryAttempt: device?.recoveryAttempt,
+    recoveryLimit: device?.recoveryLimit,
   });
   return (
     <div

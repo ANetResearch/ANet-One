@@ -1,7 +1,7 @@
 import { randomUUID } from "node:crypto";
 import { posix, win32 } from "node:path";
 import type { DatabaseSync } from "node:sqlite";
-import { buildRemoteWorkspaceIdentity, buildServerRemoteWorkspaceIdentity } from "@anet/shared";
+import { buildRemoteWorkspaceIdentity, buildServerRemoteWorkspaceIdentity } from "@anet-one/shared";
 import type { ProjectMigrationContext } from "#src/project-storage/contract.js";
 import {
   ensureHost,

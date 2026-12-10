@@ -4,11 +4,11 @@ import type {
   PluginSandboxHandle,
   PluginSandboxPlatformPort,
   PluginSandboxRegisterInput,
-} from "@anet/shared/mcp-apps";
+} from "@anet-one/shared/mcp-apps";
 import { createHash } from "node:crypto";
 
 /** privileged scheme 与 URL / partition 派生规则。 */
-export const PLUGIN_SANDBOX_SCHEME = "anet-sandbox";
+export const PLUGIN_SANDBOX_SCHEME = "anet-one-sandbox";
 export const PLUGIN_SANDBOX_SHELL_HOST_PREFIX = "shell-";
 export const PLUGIN_SANDBOX_PLUGIN_HOST_PREFIX = "plugin-";
 /**
@@ -29,14 +29,15 @@ export function buildPluginSandboxPartition(input: { appIdentity: string }): str
   return `${PLUGIN_SANDBOX_PARTITION_PREFIX}${hash}`;
 }
 
-export type { PluginSandboxRegisterInput } from "@anet/shared/mcp-apps";
+export type { PluginSandboxRegisterInput } from "@anet-one/shared/mcp-apps";
 
 export interface PluginSandboxRecord extends PluginSandboxHandle {
   workspacePath?: string;
   workspaceIdentity?: string;
   ownerWebContentsId: number;
-  sessionId: string;
-  contentKind?: "gen-ui";
+  /** 扩展视图没有会话（contentKind "extension"）；其他类型都有。 */
+  sessionId?: string;
+  contentKind?: "gen-ui" | "extension";
   pluginId?: string;
   serverName?: string;
   scopeId: string;

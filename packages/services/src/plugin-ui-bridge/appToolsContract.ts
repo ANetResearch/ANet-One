@@ -1,5 +1,5 @@
-import { ServiceChannels } from "@anet/shared";
-import type { McpAppsAppToolCallResult, McpAppsAppToolDescriptor } from "@anet/shared/mcp-apps";
+import { ServiceChannels } from "@anet-one/shared";
+import type { McpAppsAppToolCallResult, McpAppsAppToolDescriptor } from "@anet-one/shared/mcp-apps";
 import { createServiceDescriptor } from "../descriptors.js";
 import type { PluginUiPluginScope } from "./contract.js";
 

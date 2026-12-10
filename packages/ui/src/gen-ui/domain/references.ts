@@ -1,4 +1,4 @@
-import { genUiReferenceSchema, type GenUiReference } from "@anet/shared/gen-ui";
+import { genUiReferenceSchema, type GenUiReference } from "@anet-one/shared/gen-ui";
 import {
   extractAssistantDirectives,
   findAssistantDirectivePrefixStart,

@@ -2,7 +2,7 @@ import React, { useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { ImagePreviewContent, SvgPreviewContent } from "@/previewPaneImageContent.js";
 import { resolvePreviewPaneImageFileReference } from "@/PreviewPane.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import {
   WORKSPACE_FILE_ADD_TO_CHAT_EVENT,
   createWorkspaceFileComposerMention,
@@ -11,9 +11,9 @@ import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const locale = params.get("locale") === "en-US" ? "en-US" : "zh-CN";
-localStorage.setItem("anet-locale-preference", locale);
+localStorage.setItem("anet-one-locale-preference", locale);
 document.documentElement.className =
-  params.get("theme") === "light" ? "theme-anet-light" : "theme-anet-dark dark";
+  params.get("theme") === "light" ? "theme-zai-light" : "theme-zai-dark dark";
 const svg =
   '<svg xmlns="http://www.w3.org/2000/svg" width="480" height="300"><rect width="480" height="300" fill="white"/><circle cx="140" cy="150" r="70" fill="#d1fae5" stroke="#059669" stroke-width="3"/><path d="M300 80l70 40v80l-70 40-70-40v-80z" fill="#e0e7ff" stroke="#6366f1" stroke-width="3"/></svg>';
 const canvas = document.createElement("canvas");
@@ -41,7 +41,7 @@ function Fixture() {
     return () => window.removeEventListener(WORKSPACE_FILE_ADD_TO_CHAT_EVENT, onAdd);
   }, []);
   return (
-    <ANetIntlProvider initialLocale={locale}>
+    <ANetOneIntlProvider initialLocale={locale}>
       <div style={{ height: "calc(100% - 52px)" }}>
         {kind === "svg" ? (
           <SvgPreviewContent title={ref.name} svgContent={svg} fileReference={ref} />
@@ -54,7 +54,7 @@ function Fixture() {
         )}
       </div>
       <textarea aria-label="Draft" readOnly value={draft} style={{ width: "100%", height: 52 }} />
-    </ANetIntlProvider>
+    </ANetOneIntlProvider>
   );
 }
 createRoot(document.getElementById("root")!).render(<Fixture />);

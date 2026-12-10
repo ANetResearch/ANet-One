@@ -2,7 +2,7 @@ import type {
   ConversationSharePreflightResult,
   ConversationShareTurnPreflightResult,
 } from "@/conversation-share-interaction/contract.js";
-import type { ConversationRow } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow } from "@anet-one/shared/anet-one-protocol-v4";
 import { logger } from "@/logger.js";
 import {
   getConversationShareErrorDetails,
@@ -11,11 +11,11 @@ import {
 import {
   buildConversationSharePreflightCacheEntries,
   conversationShareTurnFingerprint,
-} from "@/v4/conversationSharePreflightCache.js";
+} from "@/conversation-share-interaction/conversationSharePreflightCache.js";
 
 type PreflightMeta = Pick<
   ConversationSharePreflightResult,
-  "revision" | "logEpoch" | "capabilitiesFingerprint" | "supportedArtifactTypes"
+  "revision" | "logEpoch" | "capabilitiesFingerprint" | "supportedArtifactTypes" | "ttlOptions"
 >;
 
 /** 响应只提交到 SessionPane 持有的缓存；请求代际仍由 scheduler 和 isCurrent 共同约束。 */
@@ -82,6 +82,7 @@ export function createConversationSharePreflightResponseHandlers({
         logEpoch: result.logEpoch,
         capabilitiesFingerprint: result.capabilitiesFingerprint,
         supportedArtifactTypes: result.supportedArtifactTypes,
+        ...(result.ttlOptions ? { ttlOptions: result.ttlOptions } : {}),
       };
       for (const entry of entries) {
         sharePreflightCacheRef.current.set(sharePreflightCacheKey(entry.productTurnId), entry);

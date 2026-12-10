@@ -5,8 +5,8 @@ import type {
   SaveProjectInput,
   VirtualProject,
 } from "#src/project-storage/contract.js";
-import { ServiceChannels } from "@anet/shared";
-import type { FileEntry } from "@anet/shared";
+import { ServiceChannels } from "@anet-one/shared";
+import type { FileEntry } from "@anet-one/shared";
 import { createServiceDescriptor } from "#src/descriptors.js";
 import type { ProjectDataDeleteResult, ProjectDataMeasure } from "#src/project/data/contract.js";
 export type {

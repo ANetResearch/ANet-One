@@ -42,17 +42,17 @@ if (parsed.values.verify !== undefined) {
 
 const workspacePath = parsed.values.target
   ? resolve(parsed.values.target)
-  : await mkdtemp(join(tmpdir(), "anet-workspace-hook-trust-uat-"));
+  : await mkdtemp(join(tmpdir(), "anet-one-workspace-hook-trust-uat-"));
 
 if (parsed.values.target) {
   await mkdir(workspacePath);
 }
 
-const anetDirectory = join(workspacePath, ".anet-one");
-const recorderPath = join(anetDirectory, "workspace-hook-trust-uat-recorder.mjs");
-const configPath = join(anetDirectory, "config.json");
+const anetOneDirectory = join(workspacePath, ".anet-one");
+const recorderPath = join(anetOneDirectory, "workspace-hook-trust-uat-recorder.mjs");
+const configPath = join(anetOneDirectory, "config.json");
 const evidencePath = join(workspacePath, ".workspace-hook-trust-uat", "executions.jsonl");
-await mkdir(anetDirectory, { recursive: true });
+await mkdir(anetOneDirectory, { recursive: true });
 
 const recorder = `import { appendFile, mkdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -164,7 +164,7 @@ if (parsed.values.json) {
       `config:    ${configPath}`,
       `evidence:  ${evidencePath}`,
       "",
-      "Open the workspace in ANet Desktop, then follow:",
+      "Open the workspace in ANet One Desktop, then follow:",
       "docs/testing/workspace-hook-trust-manual-acceptance.md",
       "",
     ].join("\n"),

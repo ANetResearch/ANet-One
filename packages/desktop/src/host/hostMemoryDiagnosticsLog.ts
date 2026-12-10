@@ -4,7 +4,7 @@ import {
   MEMORY_SAMPLE_INTERVAL_MS,
   memoryUsageToSampleFields,
   type MemorySample,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 interface HostMemoryDiagnosticsLogger {
   info(...args: unknown[]): void;

@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-model-provider-restart-recovery",
-  "spec": "./test/e2e/conversation-session/conversation-session-model-provider-restart-recovery.test.ts",
+  "spec": "./test/e2e/conversation-session/models/conversation-session-model-provider-restart-recovery.test.ts",
   "fixtures": [
     {
       "id": "model-provider-restart-title",
@@ -99,56 +99,6 @@
           "outputTokens": 8,
           "text": "upstream-e2e-ok"
         }
-      }
-    },
-    {
-      "id": "model-provider-restart-r02",
-      "description": "I26 重启保留 Plan Highspeed。",
-      "metadata": {
-        "kind": "main",
-        "timingPolicy": "fast-text",
-        "source": "synthetic",
-        "syntheticReason": "核心断言是请求模型，响应仅用于稳定收口。"
-      },
-      "maxMatches": 1,
-      "match": {
-        "method": "POST",
-        "pathIncludes": "/chat/completions",
-        "lastUserMessageIncludes": ["E2E_MODEL_PROVIDER_RESTART_R02"],
-        "bodyExcludes": ["Generate a concise title"]
-      },
-      "response": {
-        "statusCode": 200,
-        "statusMessage": "OK",
-        "headers": {
-          "content-type": "text/event-stream; charset=utf-8"
-        },
-        "body": "data: {\"id\":\"model-provider-restart-r02\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c-highspeed-e2e\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"model-provider-restart-r02\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"model-c-highspeed-e2e\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
-      }
-    },
-    {
-      "id": "model-provider-restart-r03",
-      "description": "I27 的旧 Start Plan 选择失效后回退 Configured Default。",
-      "metadata": {
-        "kind": "main",
-        "timingPolicy": "fast-text",
-        "source": "synthetic",
-        "syntheticReason": "核心断言是失效 Recent 回退后的真实请求模型，响应仅用于稳定收口。"
-      },
-      "maxMatches": 1,
-      "match": {
-        "method": "POST",
-        "pathIncludes": "/chat/completions",
-        "lastUserMessageIncludes": ["E2E_MODEL_PROVIDER_RESTART_R03"],
-        "bodyExcludes": ["Generate a concise title"]
-      },
-      "response": {
-        "statusCode": 200,
-        "statusMessage": "OK",
-        "headers": {
-          "content-type": "text/event-stream; charset=utf-8"
-        },
-        "body": "data: {\"id\":\"model-provider-restart-r03\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"deepseek-v4-flash\",\"choices\":[{\"index\":0,\"delta\":{\"content\":\"upstream-e2e-ok\"},\"finish_reason\":null}]}\n\ndata: {\"id\":\"model-provider-restart-r03\",\"object\":\"chat.completion.chunk\",\"created\":0,\"model\":\"deepseek-v4-flash\",\"choices\":[{\"index\":0,\"delta\":{},\"finish_reason\":\"stop\"}]}\n\ndata: [DONE]\n\n"
       }
     },
     {

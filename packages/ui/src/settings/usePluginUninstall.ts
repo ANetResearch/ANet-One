@@ -1,20 +1,20 @@
 import { useCallback, useMemo, useState } from "react";
-import type { ANetInstalledPluginSummary, ANetPluginInfo } from "@anet/shared";
-import type { IPluginManagementService } from "@anet/services";
+import type { ANetOneInstalledPluginSummary, ANetOnePluginInfo } from "@anet-one/shared";
+import type { IPluginManagementService } from "@anet-one/services";
 import { usePluginManagementStore } from "@/store/pluginManagementStore.js";
 
 interface UsePluginUninstallInput {
   store?: typeof usePluginManagementStore;
   pluginService: IPluginManagementService;
-  installedPlugins: ANetInstalledPluginSummary[];
-  plugins: ANetPluginInfo[];
+  installedPlugins: ANetOneInstalledPluginSummary[];
+  plugins: ANetOnePluginInfo[];
   activeOperations: ReadonlyArray<{ id: string }>;
   // 卸载会让插件提供的技能/命令失效，调用方传入统一的「能力变更后刷新」收尾逻辑。
   onAfterUninstall: () => Promise<void>;
 }
 
 export interface PluginUninstallController {
-  pendingPlugin: ANetPluginInfo | ANetInstalledPluginSummary | null;
+  pendingPlugin: ANetOnePluginInfo | ANetOneInstalledPluginSummary | null;
   uninstalling: boolean;
   requestUninstall: (pluginId: string) => void;
   cancelUninstall: () => void;

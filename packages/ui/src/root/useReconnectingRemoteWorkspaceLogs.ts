@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import type { IPlatformService } from "@anet/shared";
+import type { IPlatformService } from "@anet-one/shared";
 import {
   appendRemoteConnectionRuntimeLog,
   normalizeRemoteConnectionLogMessage,
@@ -19,7 +19,7 @@ export function useReconnectingRemoteWorkspaceLogs({
   reconnectingWorkspaceKeys: string[];
   resolveWorkspaceTargetByKey: (
     workspaceKey: string,
-  ) => import("@anet/shared").RemoteWorkspaceSessionEntry["target"] | null;
+  ) => import("@anet-one/shared").RemoteWorkspaceSessionEntry["target"] | null;
   resolveWorkspaceRequestIdByKey?: (workspaceKey: string) => string | null;
 }) {
   const reconnectingWorkspaceKeysRef = useRef<string[]>([]);

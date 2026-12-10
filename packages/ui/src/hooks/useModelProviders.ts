@@ -1,7 +1,7 @@
 import { useState, useCallback, useMemo, useRef } from "react";
 import type { ProviderSettingsFormProvider } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@anet/shared";
-import type { ProviderSettingsView } from "@anet/services";
+import type { ModelConnectivityResult } from "@anet-one/shared";
+import type { ProviderSettingsView } from "@anet-one/services";
 import { useServices } from "@/hooks/useServices.js";
 import { logger } from "@/logger.js";
 import { useProviderSettingsServiceView } from "@/hooks/useProviderSettingsView.js";

@@ -6,14 +6,14 @@ import { expect, it } from "vitest";
 import { startE2ENetworkCaptureProxy } from "./e2e/helpers/network-capture-proxy.js";
 import { startUpstreamReplayServer } from "#e2e/helpers/upstream-replay-server";
 
-it("model-c 的标题夹具接纳明确关闭思考的实际请求字段", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "model-c-title-replay-"));
+it("思考档位用例的标题夹具接纳明确关闭思考的实际请求字段", async () => {
+  const dir = await mkdtemp(join(tmpdir(), "reasoning-title-replay-"));
   const upstream = await startUpstreamReplayServer({
     artifactPath: join(dir, "capture.json"),
     fixturePaths: [
       join(
         import.meta.dirname,
-        "e2e/fixtures/upstream/conversation-session/conversation-session-model-c-reasoning-request-shape.json",
+        "e2e/fixtures/upstream/conversation-session/conversation-session-model52-reasoning-request-shape.json",
       ),
     ],
   });
@@ -22,13 +22,13 @@ it("model-c 的标题夹具接纳明确关闭思考的实际请求字段", async
       method: "POST",
       headers: { "content-type": "application/json" },
       body: JSON.stringify({
-        model: "model-c",
+        model: "Model-5.2",
         thinking: { type: "disabled" },
         enable_thinking: false,
         reasoning_effort: "none",
         messages: [
           { role: "system", content: "Generate a concise title for this coding session." },
-          { role: "user", content: "E2E_MODEL_C_REASONING_MAX" },
+          { role: "user", content: "E2E_MODEL52_REASONING_MAX" },
         ],
       }),
     });
@@ -132,90 +132,8 @@ it("模型回归目录的标题不得命中包含同一 E2E marker 的正文 fix
   }
 });
 
-it("SR87 账号请求通过 case-local matcher，R95C 首发与标题分别返回 SSE 和 JSON", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "anet-sr87-replay-"));
-  const upstream = await startUpstreamReplayServer({
-    artifactPath: join(dir, "upstream.json"),
-    fixturePaths: [
-      join(
-        import.meta.dirname,
-        "e2e/fixtures/upstream/conversation-session/conversation-session-model-provider-effective-selection.json",
-      ),
-    ],
-  });
-  let proxy: Awaited<ReturnType<typeof startE2ENetworkCaptureProxy>> | undefined;
-  try {
-    proxy = await startE2ENetworkCaptureProxy({
-      artifactPath: join(dir, "proxy.json"),
-      caDir: join(dir, "ca"),
-      requestRedirects: [
-        {
-          host: "model.example.test",
-          path: "/api/anthropic/v1/messages",
-          targetUrl: `${upstream.baseUrl}/messages`,
-        },
-      ],
-      responseMocks: [
-        {
-          host: "model.example.test",
-          path: "/api/anthropic/v1/messages",
-          body: "wrong-static-response",
-        },
-      ],
-    });
-    const address = new URL(proxy.proxyUrl);
-    const replies = await Promise.all(
-      [true, false].map(async (stream) => {
-        const response = await new Promise<import("node:http").IncomingMessage>(
-          (resolve, reject) => {
-            const req = request(
-              {
-                hostname: address.hostname,
-                port: address.port,
-                path: "http://model.example.test/api/anthropic/v1/messages",
-                method: "POST",
-                headers: { host: "model.example.test", "content-type": "application/json" },
-              },
-              resolve,
-            );
-            req.on("error", reject);
-            req.end(
-              JSON.stringify({
-                model: "model-c",
-                stream,
-                messages: [
-                  {
-                    role: "user",
-                    content: stream
-                      ? "E2E_R95C_SEND: Reply briefly."
-                      : "Generate a concise title for E2E_R95C_SEND",
-                  },
-                ],
-              }),
-            );
-          },
-        );
-        let body = "";
-        for await (const chunk of response) body += String(chunk);
-        return { status: response.statusCode, type: response.headers["content-type"], body };
-      }),
-    );
-    expect(replies.map((response) => response.status)).toEqual([200, 200]);
-    expect(replies[0]!.type).toContain("text/event-stream");
-    expect(replies[0]!.body).toContain("coding-plan-e2e-ok");
-    expect(replies[1]!.type).toContain("application/json");
-    const title = JSON.parse(replies[1]!.body);
-    expect(title.type).toBe("message");
-    expect(JSON.parse(title.content[0].text).title).toBeTruthy();
-  } finally {
-    await proxy?.stop();
-    await upstream.stop();
-    await rm(dir, { recursive: true, force: true });
-  }
-});
-
 it("同一模型端点区分普通 JSON 标题与流式正文，并保存真实响应类型", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "anet-response-type-"));
+  const dir = await mkdtemp(join(tmpdir(), "anet-one-response-type-"));
   const artifactPath = join(dir, "capture.json");
   const proxy = await startE2ENetworkCaptureProxy({
     artifactPath,
@@ -274,7 +192,7 @@ it("同一模型端点区分普通 JSON 标题与流式正文，并保存真实�
 });
 
 it("账号数据面转发到受控回放时保留首块、请求体和原地址证据", async () => {
-  const dir = await mkdtemp(join(tmpdir(), "anet-account-replay-"));
+  const dir = await mkdtemp(join(tmpdir(), "anet-one-account-replay-"));
   let release = () => {};
   const gate = new Promise<void>((resolve) => {
     release = resolve;

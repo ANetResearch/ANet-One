@@ -1,16 +1,15 @@
 import { useCallback, useRef, useState } from "react";
 import type { ProviderSettingsFormModel } from "@/lib/providerSettingsFormTypes.js";
-import type { ModelConnectivityResult } from "@anet/shared";
-import { Loader2Icon, Trash2, Unplug } from "lucide-react";
+import type { ModelConnectivityResult } from "@anet-one/shared";
+import { LoaderCircle, Trash2, Unplug } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { ModelInputCapabilityBadge } from "@/components/ModelInputCapabilityBadge.js";
 import { Switch } from "@/components/ui/switch.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useProviderModelDraft } from "@/settings/model-provider-section/useProviderModelDraft.js";
 import { ProviderModelMetadataDialog } from "@/settings/model-provider-section/ProviderModelMetadataDialog.js";
 import { formatModelContextWindowLabel } from "@/lib/tokenNumberFormat.js";
-import type { ModelConfigResolution, ProviderConfigObject } from "@anet/provider";
-import { shouldShowModelVisionBadge } from "@/lib/modelVisionBadge.js";
+import type { ModelConfigResolution } from "@anet-one/provider";
 import { useProviderDetailFeedback } from "@/settings/model-provider-section/ProviderDetailFeedback.js";
 
 export function ModelRowInput({
@@ -18,7 +17,6 @@ export function ModelRowInput({
   providerId,
   providerName = providerId,
   providerEnabled = true,
-  providerAccess,
   inputTestId,
   deleteTestId,
   onCommit,
@@ -32,7 +30,6 @@ export function ModelRowInput({
   providerId: string;
   providerName?: string;
   providerEnabled?: boolean;
-  providerAccess?: ProviderConfigObject["access"];
   inputTestId?: string;
   deleteTestId?: string;
   onCommit: (model: ProviderSettingsFormModel, basedOnRevision: number) => void | Promise<void>;
@@ -45,7 +42,7 @@ export function ModelRowInput({
   onEnabledChange?: (enabled: boolean) => void;
   onTest?: (model: string) => Promise<ModelConnectivityResult>;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const { showFeedback } = useProviderDetailFeedback();
   const [isTesting, setIsTesting] = useState(false);
   const [metadataDialogOpen, setMetadataDialogOpen] = useState(false);
@@ -220,7 +217,7 @@ export function ModelRowInput({
   ]);
 
   const testIcon = isTesting ? (
-    <Loader2Icon className="size-3.5 text-foreground-subtle animate-spin" />
+    <LoaderCircle className="size-3.5 text-foreground-subtle animate-spin" />
   ) : (
     <Unplug className="size-3.5 text-foreground-subtle" />
   );
@@ -259,11 +256,7 @@ export function ModelRowInput({
           >
             {contextWindowLabel}
           </span>
-          {shouldShowModelVisionBadge(
-            model.modelId,
-            model.config.properties?.inputFormat?.supportsImage,
-            providerAccess,
-          ) ? (
+          {model.config.properties?.inputFormat?.supportsImage === true ? (
             <ModelInputCapabilityBadge />
           ) : null}
         </div>

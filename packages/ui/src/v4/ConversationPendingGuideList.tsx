@@ -1,6 +1,6 @@
 import { memo, useMemo } from "react";
-import type { QueueItem, UserInputRow } from "@anet/shared/anet-protocol-v4";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import type { QueueItem, UserInputRow } from "@anet-one/shared/anet-one-protocol-v4";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { ConversationTurnRow } from "@/v4/ConversationTurnRow.js";
 import type { ConversationRowRenderContext } from "@/v4/conversationRowContext.js";
 
@@ -32,14 +32,17 @@ function ConversationPendingGuideListImpl({
   items,
   turnId,
 }: ConversationPendingGuideListProps) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const rows = useMemo(() => items.map((item) => pendingGuideRow(item, turnId)), [items, turnId]);
   const status = intl.formatMessage({ id: "chat.message.turnSteer.pending" });
 
   if (rows.length === 0) return null;
   return (
-    // 待引导消息直接渲染行，绕过了普通轮容器；补齐输入框 dock 的水平留白，避免气泡和状态贴边。
-    <div data-v4-pending-guide-list="true" className="flex flex-col gap-5 px-4 pt-5">
+    // 待引导消息绕过普通轮容器，也需复用正文留白，避免气泡与输入框边缘不齐。
+    <div
+      data-v4-pending-guide-list="true"
+      className="flex flex-col gap-5 px-[var(--v4-message-inline-padding,8px)] pt-5"
+    >
       {rows.map((row) => (
         <ConversationTurnRow
           key={row.sourceCommandId}

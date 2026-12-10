@@ -1,17 +1,17 @@
 // 每个 RPC service proxy 对应一个 attachment；hello/clientHello 只做一次，所有
 // conversation/sessions-index transport 共享该 Promise，避免并发首订阅重复握手。
-import type { IANetAgentService } from "@anet/services";
+import type { IANetOneAgentService } from "@anet-one/services";
 import {
   V4_WIRE_PROTOCOL_VERSION,
   helloMessageSchema,
   hostSupportsWorkflowRunDeltas,
   type ClientHello,
   type HelloMessage,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import { getV4ClientId } from "@/v4/commandFactory.js";
 
 type AgentV4HandshakeService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   "helloConversationV4" | "initializeConversationV4"
 >;
 
@@ -30,6 +30,7 @@ export function ensureAgentV4ConnectionHandshake(
     // clientHello 解析失败、连接握不上手——这不是降级，是整个会话面板打不开。
     const capabilities: NonNullable<ClientHello["capabilities"]> = {
       workspaceHookReviewUi: true,
+      ...(hello.capabilities.pluginDiscovery === true ? { pluginDiscoveryUi: true } : {}),
       ...(hello.capabilities.historyFirst === true ? { historyFirst: true } : {}),
       ...(hostSupportsWorkflowRunDeltas(hello.capabilities) ? { workflowRunDeltas: true } : {}),
     };

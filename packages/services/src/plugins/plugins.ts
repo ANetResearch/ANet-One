@@ -1,9 +1,9 @@
 import type {
   PluginScope,
   PluginsOverviewResult,
-  ANetPluginsMarketplaceMutationResult,
-} from "@anet/shared";
-import { ServiceChannels } from "@anet/shared";
+  ANetOnePluginsMarketplaceMutationResult,
+} from "@anet-one/shared";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 export interface IPluginsService {
@@ -25,7 +25,7 @@ export interface IPluginsService {
     workspacePath: string;
     workspaceIdentity?: string;
     marketplace?: string;
-  }): Promise<ANetPluginsMarketplaceMutationResult | void>;
+  }): Promise<ANetOnePluginsMarketplaceMutationResult | void>;
   installPlugin(params: {
     workspacePath: string;
     workspaceIdentity?: string;

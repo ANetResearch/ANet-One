@@ -1,4 +1,4 @@
-import type { ModelSwitchStage } from "@/store/anetSessionStoreTypes.js";
+import type { ModelSwitchStage } from "@/store/anetOneSessionStoreTypes.js";
 
 export function shouldBlockTaskSelectionDuringModelRestart(
   modelSwitchPending: boolean,

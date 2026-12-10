@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/file-tree.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -46,31 +46,31 @@ See `scripts/file-tree-expanded.tsx` for this example.
 
 ### `<FileTree />`
 
-| Prop               | Type                              | Default     | Description                              |
-| ------------------ | --------------------------------- | ----------- | ---------------------------------------- |
-| `expanded`         | `Set<string>`                     | -           | Controlled expanded paths.               |
-| `defaultExpanded`  | `Set<string>`                     | `new Set()` | Default expanded paths.                  |
-| `selectedPath`     | `string`                          | -           | Currently selected file/folder path.     |
-| `onSelect`         | `(path: string) => void`          | -           | Callback when a file/folder is selected. |
-| `onExpandedChange` | `(expanded: Set<string>) => void` | -           | Callback when expanded paths change.     |
-| `className`        | `string`                          | -           | Additional CSS classes.                  |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `expanded` | `Set<string>` | - | Controlled expanded paths. |
+| `defaultExpanded` | `Set<string>` | `new Set()` | Default expanded paths. |
+| `selectedPath` | `string` | - | Currently selected file/folder path. |
+| `onSelect` | `(path: string) => void` | - | Callback when a file/folder is selected. |
+| `onExpandedChange` | `(expanded: Set<string>) => void` | - | Callback when expanded paths change. |
+| `className` | `string` | - | Additional CSS classes. |
 
 ### `<FileTreeFolder />`
 
-| Prop        | Type     | Default | Description             |
-| ----------- | -------- | ------- | ----------------------- |
-| `path`      | `string` | -       | Unique folder path.     |
-| `name`      | `string` | -       | Display name.           |
-| `className` | `string` | -       | Additional CSS classes. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `path` | `string` | - | Unique folder path. |
+| `name` | `string` | - | Display name. |
+| `className` | `string` | - | Additional CSS classes. |
 
 ### `<FileTreeFile />`
 
-| Prop        | Type        | Default | Description             |
-| ----------- | ----------- | ------- | ----------------------- |
-| `path`      | `string`    | -       | Unique file path.       |
-| `name`      | `string`    | -       | Display name.           |
-| `icon`      | `ReactNode` | -       | Custom file icon.       |
-| `className` | `string`    | -       | Additional CSS classes. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `path` | `string` | - | Unique file path. |
+| `name` | `string` | - | Display name. |
+| `icon` | `ReactNode` | - | Custom file icon. |
+| `className` | `string` | - | Additional CSS classes. |
 
 ### Subcomponents
 

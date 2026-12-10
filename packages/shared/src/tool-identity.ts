@@ -1,4 +1,4 @@
-export const ANET_KNOWN_TOOL_NAMES = [
+export const ANET_ONE_KNOWN_TOOL_NAMES = [
   "Read",
   "Write",
   "Edit",
@@ -39,9 +39,9 @@ export const ANET_KNOWN_TOOL_NAMES = [
   "submit_result",
 ] as const;
 
-export type ANetKnownToolName = (typeof ANET_KNOWN_TOOL_NAMES)[number];
+export type ANetOneKnownToolName = (typeof ANET_ONE_KNOWN_TOOL_NAMES)[number];
 
-export type ANetToolFamily =
+export type ANetOneToolFamily =
   | "file-read"
   | "file-write"
   | "shell"
@@ -58,7 +58,7 @@ export type ANetToolFamily =
   | "node-repl"
   | "workflow";
 
-const TOOL_FAMILY_BY_NAME: Record<ANetKnownToolName, ANetToolFamily> = {
+const TOOL_FAMILY_BY_NAME: Record<ANetOneKnownToolName, ANetOneToolFamily> = {
   Read: "file-read",
   Write: "file-write",
   Edit: "file-write",
@@ -96,11 +96,13 @@ const TOOL_FAMILY_BY_NAME: Record<ANetKnownToolName, ANetToolFamily> = {
   submit_result: "workflow",
 };
 
-const TOOL_NAME_BY_LOWER = new Map<string, ANetKnownToolName>(
-  ANET_KNOWN_TOOL_NAMES.map((toolName) => [toolName.toLowerCase(), toolName]),
+const TOOL_NAME_BY_LOWER = new Map<string, ANetOneKnownToolName>(
+  ANET_ONE_KNOWN_TOOL_NAMES.map((toolName) => [toolName.toLowerCase(), toolName]),
 );
 
-export function normalizeANetToolName(value: string | null | undefined): ANetKnownToolName | null {
+export function normalizeANetOneToolName(
+  value: string | null | undefined,
+): ANetOneKnownToolName | null {
   const normalized = value?.trim();
   if (!normalized) {
     return null;
@@ -109,18 +111,20 @@ export function normalizeANetToolName(value: string | null | undefined): ANetKno
   return TOOL_NAME_BY_LOWER.get(normalized.toLowerCase()) ?? null;
 }
 
-export function getANetToolFamilyForName(value: string | null | undefined): ANetToolFamily | null {
-  const toolName = normalizeANetToolName(value);
+export function getANetOneToolFamilyForName(
+  value: string | null | undefined,
+): ANetOneToolFamily | null {
+  const toolName = normalizeANetOneToolName(value);
   return toolName ? TOOL_FAMILY_BY_NAME[toolName] : null;
 }
 
-export function isANetToolFamily(
+export function isANetOneToolFamily(
   value: string | null | undefined,
-  family: ANetToolFamily,
+  family: ANetOneToolFamily,
 ): boolean {
-  return getANetToolFamilyForName(value) === family;
+  return getANetOneToolFamilyForName(value) === family;
 }
 
-export function isANetFileContentWriteToolName(value: string | null | undefined): boolean {
-  return normalizeANetToolName(value) === "Write";
+export function isANetOneFileContentWriteToolName(value: string | null | undefined): boolean {
+  return normalizeANetOneToolName(value) === "Write";
 }

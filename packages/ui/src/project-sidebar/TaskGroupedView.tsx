@@ -17,7 +17,6 @@ import { createPortal } from "react-dom";
 import { useShallow } from "zustand/react/shallow";
 import { DndContext, DragOverlay } from "@dnd-kit/core";
 import { Hash, Maximize2, Minimize2 } from "lucide-react";
-import { OFF_PEAK_DEFAULT_GROUP_ID } from "@anet/shared";
 import { Button } from "@/components/ui/button.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { TaskRenameDialog } from "@/TaskRenameDialog.js";
@@ -29,7 +28,7 @@ import type {
   MoveGroupNode,
   TaskGroupColor,
 } from "@/project-sidebar/contract.js";
-import { groupTaskRef } from "@/project-sidebar/grouped-view.js";
+import { groupTaskRef, taskGroupKey } from "@/project-sidebar/grouped-view.js";
 import {
   readGroupedTaskCollapsedGroupIds,
   persistGroupedTaskCollapsedGroupIds,
@@ -58,13 +57,13 @@ import { mutateProjectTask, type ProjectTaskMutation } from "@/project-sidebar/t
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { resolveRemoteWorkspaceSessionIdForTarget } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useRemoteWorkspaceSessionStore } from "@/store/remoteWorkspaceSessionStore.js";
-import { useANetSessionStore } from "@/store/anetSessionStore.js";
+import { useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
 import {
   clearV4ComposerDraftTaskGroup,
   readV4ComposerDraft,
   V4_DRAFT_SCOPE_ROOT,
 } from "@/v4/composer/composerDraftStore.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { toast } from "@/components/ui/toast.js";
 import { logger } from "@/logger.js";
 
@@ -76,7 +75,6 @@ export function TaskGroupedView({
   onCreate,
   workspacePath,
   workspaceIdentity,
-  onOpenAutomations,
   toolbarTarget,
   stickyTarget,
   scrollRef,
@@ -87,15 +85,14 @@ export function TaskGroupedView({
   onCreate(groupId: string | null): void;
   workspacePath: string;
   workspaceIdentity?: string;
-  onOpenAutomations?: () => void;
   toolbarTarget: HTMLElement | null;
   stickyTarget: HTMLElement | null;
   scrollRef: RefObject<HTMLDivElement | null>;
 }) {
   const { groups: organization, loading } = useProjectDirectory();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const presentation = useContext(ProjectTaskListContext);
-  const { anetTaskService: service, windowControllerService: controller } =
+  const { anetOneTaskService: service, windowControllerService: controller } =
     useBaseWorkspaceServices();
   const workspaceKey = workspaceIdentity?.trim() || workspacePath;
   const composerClientNamespace = useComposerClientNamespace();
@@ -104,14 +101,14 @@ export function TaskGroupedView({
     workspaceIdentity,
     composerClientNamespace,
   );
-  const activeTaskId = useANetSessionStore(
+  const activeTaskId = useANetOneSessionStore(
     (state) => state.workspaces[workspaceKey]?.activeTaskId ?? null,
   );
-  const draftFocusVersion = useANetSessionStore(
+  const draftFocusVersion = useANetOneSessionStore(
     (state) => state.workspaces[workspaceKey]?.draftFocusVersion,
   );
   // 空正文不再持久化；分组行订阅现有内存草稿，不能靠 localStorage 或手动重绘维持归属。
-  const currentDraftGroupId = useANetSessionStore(
+  const currentDraftGroupId = useANetOneSessionStore(
     (state) => state.workspaces[workspaceKey]?.draftTaskGroupId,
   );
   // 查看会话时仅显示尚未提交的文字草稿；首发已移除保存记录，不能复活旧的内存 placement。
@@ -120,6 +117,17 @@ export function TaskGroupedView({
         ?.taskGroupId
     : currentDraftGroupId;
   const [collapsed, setCollapsed] = useState(readGroupedTaskCollapsedGroupIds);
+  const reveal = presentation.revealTask;
+  const revealGroupId =
+    reveal && !reveal.pinned ? organization.parents.get(taskGroupKey(reveal)) : undefined;
+  useLayoutEffect(() => {
+    if (!revealGroupId || !collapsed.has(revealGroupId)) return;
+    setCollapsed((current) => {
+      const next = new Set(current);
+      next.delete(revealGroupId);
+      return next;
+    });
+  }, [revealGroupId, collapsed]);
   const changeCollapsed = useCallback<Dispatch<SetStateAction<Set<string>>>>((update) => {
     setCollapsed((current) => (typeof update === "function" ? update(current) : update));
   }, []);
@@ -192,10 +200,6 @@ export function TaskGroupedView({
       return next;
     });
   const createTask = (groupId: string | null) => {
-    if (groupId === OFF_PEAK_DEFAULT_GROUP_ID) {
-      onOpenAutomations?.();
-      return;
-    }
     if (groupId)
       changeCollapsed((current) => {
         const next = new Set(current);
@@ -206,7 +210,7 @@ export function TaskGroupedView({
   };
   const closeDraft = () => {
     clearV4ComposerDraftTaskGroup(workspacePath, workspaceIdentity, draftScope);
-    useANetSessionStore.getState().clearDraftTaskGroup(workspacePath, workspaceIdentity);
+    useANetOneSessionStore.getState().clearDraftTaskGroup(workspacePath, workspaceIdentity);
   };
   useEffect(() => {
     if (draftGroupId !== null || !drag.root.current) return;
@@ -224,7 +228,7 @@ export function TaskGroupedView({
       getTaskRemoteSessionId(task),
     );
     if (mutation.kind === "archive" && mutation.archived)
-      useANetSessionStore
+      useANetOneSessionStore
         .getState()
         .removeTaskState(task.workspacePath, task.taskId, task.workspaceIdentity);
     await refresh();

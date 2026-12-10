@@ -1,5 +1,5 @@
-export const ANET_E2E_FS_FAULTS_ENV = "ANET_E2E_FS_FAULTS";
-export const ANET_E2E_FS_FAULTS_ALLOW_ENV = "ANET_E2E_FS_FAULTS_ALLOW";
+export const ANET_ONE_E2E_FS_FAULTS_ENV = "ANET_ONE_E2E_FS_FAULTS";
+export const ANET_ONE_E2E_FS_FAULTS_ALLOW_ENV = "ANET_ONE_E2E_FS_FAULTS_ALLOW";
 
 export type FsFaultOperation =
   | "any"
@@ -42,7 +42,7 @@ export interface FsFaultHit {
 }
 
 export interface InjectedFsFaultError extends NodeJS.ErrnoException {
-  anetFsFaultId: string;
+  anetOneFsFaultId: string;
 }
 
 export interface FsFaultInjector {
@@ -90,9 +90,7 @@ function normalizePathPattern(pattern: string | undefined): string | undefined {
 
 function assertNonEmptyString(value: unknown, field: string, ruleIndex: number): string {
   if (typeof value !== "string" || value.trim().length === 0) {
-    throw new Error(
-      `Invalid fs fault rule at index ${ruleIndex}: ${field} must be a non-empty string`,
-    );
+    throw new Error(`Invalid fs fault rule at index ${ruleIndex}: ${field} must be a non-empty string`);
   }
   return value.trim();
 }
@@ -102,9 +100,7 @@ function parseOperations(value: unknown, ruleIndex: number): readonly FsFaultOpe
     return ["any"];
   }
   if (!Array.isArray(value) || value.length === 0) {
-    throw new Error(
-      `Invalid fs fault rule at index ${ruleIndex}: operations must be a non-empty array`,
-    );
+    throw new Error(`Invalid fs fault rule at index ${ruleIndex}: operations must be a non-empty array`);
   }
   return value.map((operation) => {
     if (typeof operation !== "string" || !SUPPORTED_OPERATIONS.has(operation as FsFaultOperation)) {
@@ -121,9 +117,7 @@ function parseMaxMatches(value: unknown, ruleIndex: number): number {
     return 1;
   }
   if (typeof value !== "number" || !Number.isInteger(value) || value < 0) {
-    throw new Error(
-      `Invalid fs fault rule at index ${ruleIndex}: maxMatches must be a non-negative integer`,
-    );
+    throw new Error(`Invalid fs fault rule at index ${ruleIndex}: maxMatches must be a non-negative integer`);
   }
   return value;
 }
@@ -144,12 +138,8 @@ function normalizeRule(input: FsFaultRuleConfig, ruleIndex: number): NormalizedF
   const code = assertNonEmptyString(record.code, "code", ruleIndex);
   const operations = new Set(parseOperations(record.operations, ruleIndex));
   const maxMatches = parseMaxMatches(record.maxMatches, ruleIndex);
-  const pathIncludes = normalizePathPattern(
-    parseOptionalString(record.pathIncludes, "pathIncludes", ruleIndex),
-  );
-  const pathEndsWith = normalizePathPattern(
-    parseOptionalString(record.pathEndsWith, "pathEndsWith", ruleIndex),
-  );
+  const pathIncludes = normalizePathPattern(parseOptionalString(record.pathIncludes, "pathIncludes", ruleIndex));
+  const pathEndsWith = normalizePathPattern(parseOptionalString(record.pathEndsWith, "pathEndsWith", ruleIndex));
   const pathRegexRaw = parseOptionalString(record.pathRegex, "pathRegex", ruleIndex);
   const message = parseOptionalString(record.message, "message", ruleIndex);
 
@@ -214,7 +204,7 @@ export function createInjectedFsFaultError(input: {
   error.code = input.code;
   error.path = input.path;
   error.syscall = input.operation;
-  error.anetFsFaultId = input.id;
+  error.anetOneFsFaultId = input.id;
   return error;
 }
 
@@ -222,8 +212,8 @@ export function isInjectedFsFaultError(error: unknown): error is InjectedFsFault
   return (
     typeof error === "object" &&
     error !== null &&
-    "anetFsFaultId" in error &&
-    typeof (error as { anetFsFaultId?: unknown }).anetFsFaultId === "string"
+    "anetOneFsFaultId" in error &&
+    typeof (error as { anetOneFsFaultId?: unknown }).anetOneFsFaultId === "string"
   );
 }
 
@@ -284,14 +274,14 @@ export function parseFsFaultRulesFromEnvValue(rawValue: string): FsFaultRuleConf
     parsed = JSON.parse(rawValue);
   } catch (error) {
     throw new Error(
-      `Invalid ${ANET_E2E_FS_FAULTS_ENV}: ${
+      `Invalid ${ANET_ONE_E2E_FS_FAULTS_ENV}: ${
         error instanceof Error ? error.message : String(error)
       }`,
     );
   }
 
   if (!Array.isArray(parsed)) {
-    throw new Error(`Invalid ${ANET_E2E_FS_FAULTS_ENV}: expected a JSON array`);
+    throw new Error(`Invalid ${ANET_ONE_E2E_FS_FAULTS_ENV}: expected a JSON array`);
   }
   return parsed.map((value, index) => {
     if (typeof value !== "object" || value === null || Array.isArray(value)) {
@@ -304,13 +294,13 @@ export function parseFsFaultRulesFromEnvValue(rawValue: string): FsFaultRuleConf
 export function createFsFaultInjectorFromEnv(
   env: Record<string, string | undefined> = process.env,
 ): FsFaultInjector {
-  const rawValue = env[ANET_E2E_FS_FAULTS_ENV]?.trim();
+  const rawValue = env[ANET_ONE_E2E_FS_FAULTS_ENV]?.trim();
   if (!rawValue) {
     return createFsFaultInjector();
   }
 
   // 测试故障注入必须默认被生产环境隔离，避免用户机器残留环境变量后误伤真实配置和会话落盘。
-  if (env.ANET_ENV !== "test" && env[ANET_E2E_FS_FAULTS_ALLOW_ENV] !== "1") {
+  if (env.ANET_ONE_ENV !== "test" && env[ANET_ONE_E2E_FS_FAULTS_ALLOW_ENV] !== "1") {
     return createFsFaultInjector();
   }
 

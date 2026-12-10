@@ -1,4 +1,5 @@
 import { TaskGroupRepository } from "#src/task-groups/index.js";
+import { pauseAutomationsForArchivedTask } from "#src/session/automationRepo.js";
 import {
   isTasksStorageMigrated,
   isTasksStoragePrepared,
@@ -9,20 +10,20 @@ import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
 import {
   isRemoteWorkspaceIdentity,
-  normalizeAgentProviderToANetAgent,
-  anetTaskMetaSchema,
+  normalizeAgentProviderToANetOneAgent,
+  anetOneTaskMetaSchema,
   resolveWorkspaceKey,
-  type ANetProvider,
-  type ANetTaskMeta,
-} from "@anet/shared";
+  type ANetOneProvider,
+  type ANetOneTaskMeta,
+} from "@anet-one/shared";
 import type {
-  ANetTaskListQuery,
-  ANetTaskListResult,
-  ANetTaskListItem,
-} from "#src/session/anetTaskListTypes.js";
+  ANetOneTaskListQuery,
+  ANetOneTaskListResult,
+  ANetOneTaskListItem,
+} from "#src/session/anetOneTaskListTypes.js";
 
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import { getTasksIndexDatabasePath, getANetDataRootDir } from "#src/paths.js";
+import { getTasksIndexDatabasePath, getANetOneDataRootDir } from "#src/paths.js";
 import {
   createProjectDataRepository,
   projectStorage,
@@ -33,13 +34,13 @@ import { runTasksDatabaseMigrations } from "#src/session/tasksDatabase/migration
 const require = createRequire(import.meta.url);
 const { DatabaseSync } = require("node:sqlite") as typeof import("node:sqlite");
 
-function appendANetAgentIndexedProviderFilter(
+function appendANetOneAgentIndexedProviderFilter(
   where: string[],
   args: Array<string | number>,
-  provider: ANetProvider,
+  provider: ANetOneProvider,
 ): void {
-  // Bugfix: ANet Agent 列表入口只展示当前 anet runtime 产生的 task。
-  // 旧 Claude Code 导入也不再例外，否则非 anet 历史数据仍会混入项目树与任务区。
+  // Bugfix: ANet One Agent 列表入口只展示当前 Agent 运行时产生的 task。
+  // 旧 Claude Code 导入也不再例外，否则其他运行时的历史数据仍会混入项目树与任务区。
   where.push("provider = ?");
   args.push(provider);
 }
@@ -67,7 +68,6 @@ interface TaskIndexRow {
   migration_source: string | null;
   forked_from_task_id: string | null;
   cron_automation_id: string | null;
-  off_peak_task_id: string | null;
   created_at: number;
   updated_at: number;
   unread_at: number | null;
@@ -78,6 +78,10 @@ interface TaskIndexRow {
   title_overridden: number;
   searchable_text: string;
   meta_json: string;
+  /** 任务 cwd；本地普通任务与 workspace_path 相同，worktree 任务指向 worktree 内。 */
+  root_path?: string | null;
+  /** 受管 worktree 根目录（docs/git/worktree.md §6.6.1）；不是 worktree 任务时为 NULL。 */
+  worktree_root?: string | null;
 }
 
 interface LegacyAcpTaskIndexRow extends TaskIndexRow {
@@ -85,7 +89,7 @@ interface LegacyAcpTaskIndexRow extends TaskIndexRow {
 }
 
 interface TaskIndexWriteRecord {
-  meta: ANetTaskMeta;
+  meta: ANetOneTaskMeta;
   pinned: boolean;
   archived: boolean;
   deleted: boolean;
@@ -125,10 +129,21 @@ function resolveTaskIndexRowWorkspaceIdentity(row: TaskIndexRow): string | undef
   return undefined;
 }
 
-function rowToMeta(row: TaskIndexRow): ANetTaskMeta {
+/** worktree 任务的 cwd 与根目录只来自列（唯一数据源），不写进 meta_json。 */
+function readWorktreePlacement(row: TaskIndexRow): Pick<ANetOneTaskMeta, "worktreeRoot" | "cwd"> {
+  const worktreeRoot = row.worktree_root ?? undefined;
+  const cwd = row.root_path && row.root_path !== row.workspace_path ? row.root_path : undefined;
+  return {
+    ...(worktreeRoot ? { worktreeRoot } : {}),
+    ...(cwd ? { cwd } : {}),
+  };
+}
+
+function rowToMeta(row: TaskIndexRow): ANetOneTaskMeta {
   const meta = readPresentation(row);
   return {
     ...meta,
+    ...readWorktreePlacement(row),
     title: row.title_overridden === 1 ? row.title : (row.cli_title ?? ""),
     titleOverridden: row.title_overridden === 1 || row.cli_title_source === "custom",
     createdAt: row.cli_created_at ?? 0,
@@ -138,13 +153,13 @@ function rowToMeta(row: TaskIndexRow): ANetTaskMeta {
   };
 }
 
-function readPresentation(row: TaskIndexRow): ANetTaskMeta {
+function readPresentation(row: TaskIndexRow): ANetOneTaskMeta {
   const workspaceIdentity = resolveTaskIndexRowWorkspaceIdentity(row);
   try {
-    const parsed = anetTaskMetaSchema.safeParse(JSON.parse(row.meta_json));
+    const parsed = anetOneTaskMetaSchema.safeParse(JSON.parse(row.meta_json));
     if (parsed.success) {
       return {
-        ...(parsed.data as ANetTaskMeta),
+        ...(parsed.data as ANetOneTaskMeta),
         // SQLite 使用这些字段查询并隔离实体，旧 meta_json 里的 identity
         // 可能缺失或属于旧远端。读取时必须与行主键投影一致，sessions-index 才能
         // 按 workspaceKey + taskId 附加 running activity。
@@ -156,8 +171,6 @@ function readPresentation(row: TaskIndexRow): ANetTaskMeta {
         // cron 身份以 meta_json 为准；cron_automation_id 列是索引投影，仅作兜底：
         // 历史行 meta_json 里可能还没有该字段，回退读列，下次写入会自动回填进 meta_json。
         cronAutomationId: parsed.data.cronAutomationId ?? row.cron_automation_id ?? undefined,
-        // off-peak 身份同款策略：meta_json 为准、列兜底——存量迁移只写列即可生效。
-        offPeakTaskId: parsed.data.offPeakTaskId ?? row.off_peak_task_id ?? undefined,
         titleOverridden: row.title_overridden === 1,
       };
     }
@@ -172,30 +185,31 @@ function readPresentation(row: TaskIndexRow): ANetTaskMeta {
 
   return {
     taskId: row.task_id,
-    traceId: `anet-${row.task_id}`,
+    traceId: `anet-one-${row.task_id}`,
     title: "",
     titleOverridden: row.title_overridden === 1,
     workspacePath: row.workspace_path,
     workspaceIdentity,
     createdAt: 0,
     updatedAt: 0,
-    mode: row.mode as ANetTaskMeta["mode"],
+    mode: row.mode as ANetOneTaskMeta["mode"],
     model: row.model ?? undefined,
-    // 旧行 provider 列可能残留三方 CLI 值；meta 回退投影时统一归一为 anet。
+    // 旧行 provider 列可能残留三方 CLI 值；meta 回退投影时统一归一为当前 Agent 运行时 provider。
     provider: row.provider
-      ? normalizeAgentProviderToANetAgent(row.provider as ANetTaskMeta["provider"])
+      ? normalizeAgentProviderToANetOneAgent(row.provider as ANetOneTaskMeta["provider"])
       : undefined,
-    migrationSource: (row.migration_source as ANetTaskMeta["migrationSource"]) ?? undefined,
+    migrationSource: (row.migration_source as ANetOneTaskMeta["migrationSource"]) ?? undefined,
     forkedFromTaskId: row.forked_from_task_id ?? undefined,
     cronAutomationId: row.cron_automation_id ?? undefined,
-    offPeakTaskId: row.off_peak_task_id ?? undefined,
     unreadAt: row.unread_at ?? undefined,
   };
 }
 
 /** 序列化 meta 到 meta_json。cron 身份随 meta 一起写入（单一来源），另在 writeRecord 投影到 cron_automation_id 索引列。 */
-function serializeMetaJson(meta: ANetTaskMeta): string {
-  return JSON.stringify(meta);
+function serializeMetaJson(meta: ANetOneTaskMeta): string {
+  // worktreeRoot / cwd 是列投影，写回 meta_json 会形成第二份数据源。
+  const { worktreeRoot: _worktreeRoot, cwd: _cwd, ...persisted } = meta;
+  return JSON.stringify(persisted);
 }
 
 function normalizeLimit(limit: number | undefined): number | null {
@@ -266,7 +280,7 @@ function buildSearchSnippets(searchableText: string, search: string | null): str
   return snippets;
 }
 
-function rowToTaskListItem(row: TaskIndexRow, search: string | null): ANetTaskListItem {
+function rowToTaskListItem(row: TaskIndexRow, search: string | null): ANetOneTaskListItem {
   const meta = rowToMeta(row);
   const snippets = buildSearchSnippets(row.searchable_text, search);
   if (snippets.length === 0) {
@@ -287,9 +301,9 @@ function migrateLegacyTaskMetaJson(
     mode: string;
     provider?: string;
     model?: string;
-    status?: ANetTaskMeta["status"];
+    status?: ANetOneTaskMeta["status"];
   },
-): ANetTaskMeta {
+): ANetOneTaskMeta {
   let parsed: Record<string, unknown> = {};
   try {
     const raw = JSON.parse(rawMetaJson) as unknown;
@@ -305,7 +319,7 @@ function migrateLegacyTaskMetaJson(
     traceId:
       typeof parsed.traceId === "string" && parsed.traceId
         ? parsed.traceId
-        : `anet-${fallback.taskId}`,
+        : `anet-one-${fallback.taskId}`,
     title: fallback.title,
     workspacePath: fallback.workspacePath,
     workspaceIdentity: fallback.workspaceIdentity,
@@ -317,7 +331,7 @@ function migrateLegacyTaskMetaJson(
     status: typeof parsed.status === "string" ? parsed.status : fallback.status,
     migrationSource: undefined,
   };
-  return anetTaskMetaSchema.parse(meta) as ANetTaskMeta;
+  return anetOneTaskMetaSchema.parse(meta) as ANetOneTaskMeta;
 }
 
 export class TaskIndexRepo {
@@ -336,7 +350,7 @@ export class TaskIndexRepo {
   ) {}
 
   /** Host 装配层共用迁移后的组织库；UI 只能通过 project/remote-projects 服务访问。 */
-  private admitTaskGroup(meta: ANetTaskMeta, archived: boolean, deleted: boolean) {
+  private admitTaskGroup(meta: ANetOneTaskMeta, archived: boolean, deleted: boolean) {
     if (this.storageHostId && this.storageHostId !== "local") return;
     // 本机只登记本机事实；远程成员由控制端服务验证远端投影后写入。
     if (meta.workspaceIdentity?.trim()) return;
@@ -405,12 +419,11 @@ export class TaskIndexRepo {
     const migration = await projectStorage.migrate(this.getDatabase(), {
       settings: this.migrationSettings,
       hostId: this.storageHostId,
-      backupDirectories: [join(getANetDataRootDir(), "backup")],
+      backupDirectories: [join(getANetOneDataRootDir(), "backup")],
       warn: (message, details) => createServiceLogger("project-migration").warn(message, details),
     });
     this.migrationBackupSkipped = taskMigration.backupSkipped || migration.backupSkipped;
-    this.backfillOffPeakTaskMarkers();
-    // Bugfix: 上游二代早期列表 task_id 是 wrapper id，真实 ANet session id 在旧列
+    // Bugfix: z-code-2 早期列表 task_id 是 wrapper id，真实 ANet One session id 在旧列
     // acp_session_id。直接运行时映射会让 read/send/subscribe 到处变成双 ID 兜底；
     // 初始化时把索引行迁到真实 session id，后续统一走新协议正常路径。
     this.migrateLegacyAcpTaskIds();
@@ -421,35 +434,6 @@ export class TaskIndexRepo {
       name: string;
     }>;
     return columns.some((item) => item.name === column);
-  }
-
-  /**
-   * 存量回填（幂等，每次 bootstrap 自愈）：打点上线前产生的 off-peak 会话行没有
-   * offPeakTaskId。off_peak_tasks 与 tasks 同库（tasks-index.sqlite），按 session 绑定
-   * join 只补投影列——rowToMeta 以列兜底即可生效，下次展示更新会回填 meta_json。
-   * 全新安装时 off_peak_tasks 可能尚未由 OffPeakTaskRepo 建表，需 guard。
-   */
-  private backfillOffPeakTaskMarkers(): void {
-    const database = this.getDatabase();
-    const hasOffPeakTable = database
-      .prepare(`SELECT 1 FROM sqlite_master WHERE type = 'table' AND name = 'off_peak_tasks'`)
-      .get();
-    if (!hasOffPeakTable) {
-      return;
-    }
-    database
-      .prepare(
-        `UPDATE tasks SET off_peak_task_id = (
-          SELECT o.off_peak_task_id FROM off_peak_tasks o
-          WHERE o.session_id = tasks.task_id AND o.workspace_key = tasks.workspace_key
-        )
-        WHERE off_peak_task_id IS NULL
-          AND EXISTS (
-            SELECT 1 FROM off_peak_tasks o
-            WHERE o.session_id = tasks.task_id AND o.workspace_key = tasks.workspace_key
-          )`,
-      )
-      .run();
   }
 
   private migrateLegacyAcpTaskIds(): void {
@@ -474,7 +458,6 @@ export class TaskIndexRepo {
           migration_source,
           forked_from_task_id,
           cron_automation_id,
-          off_peak_task_id,
           created_at,
           updated_at,
           unread_at,
@@ -517,7 +500,7 @@ export class TaskIndexRepo {
         deleted,
         title_overridden,
         searchable_text,
-        meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending
+        meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, root_path, worktree_root
       FROM tasks
       WHERE workspace_key = ? AND task_id = ?`,
     );
@@ -587,7 +570,7 @@ export class TaskIndexRepo {
       }
       db.exec("COMMIT");
       if (migrated > 0) {
-        logger.info(undefined, `已迁移 legacy ACP task_id 到 ANet session id 数量=${migrated}`);
+        logger.info(undefined, `已迁移 legacy ACP task_id 到 ANet One session id 数量=${migrated}`);
       }
     } catch (error) {
       db.exec("ROLLBACK");
@@ -610,7 +593,7 @@ export class TaskIndexRepo {
       mode: source.mode,
       provider: source.provider ?? undefined,
       model: source.model ?? undefined,
-      status: source.task_status ? (source.task_status as ANetTaskMeta["status"]) : undefined,
+      status: source.task_status ? (source.task_status as ANetOneTaskMeta["status"]) : undefined,
     });
     if (!target) {
       return {
@@ -648,9 +631,9 @@ export class TaskIndexRepo {
       provider: target.provider ?? source.provider ?? undefined,
       model: target.model ?? source.model ?? undefined,
       status: target.task_status
-        ? (target.task_status as ANetTaskMeta["status"])
+        ? (target.task_status as ANetOneTaskMeta["status"])
         : source.task_status
-          ? (source.task_status as ANetTaskMeta["status"])
+          ? (source.task_status as ANetOneTaskMeta["status"])
           : undefined,
     });
     const title = source.title_overridden === 1 ? source.title : target.title || source.title;
@@ -743,7 +726,6 @@ export class TaskIndexRepo {
           migration_source,
           forked_from_task_id,
           cron_automation_id,
-          off_peak_task_id,
           created_at,
           updated_at,
           unread_at,
@@ -753,7 +735,7 @@ export class TaskIndexRepo {
           deleted,
           title_overridden,
           searchable_text,
-          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending
+          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, root_path, worktree_root
         FROM tasks
         WHERE workspace_key = ? AND task_id = ?`,
       )
@@ -761,7 +743,7 @@ export class TaskIndexRepo {
     return row ?? null;
   }
 
-  private writeRecord(record: TaskIndexWriteRecord): ANetTaskMeta {
+  private writeRecord(record: TaskIndexWriteRecord): ANetOneTaskMeta {
     const database = this.getDatabase();
     const ownTransaction = !database.isTransaction;
     if (ownTransaction) database.exec("BEGIN IMMEDIATE");
@@ -789,7 +771,6 @@ export class TaskIndexRepo {
           migration_source,
           forked_from_task_id,
           cron_automation_id,
-          off_peak_task_id,
           created_at,
           updated_at,
           unread_at,
@@ -813,7 +794,6 @@ export class TaskIndexRepo {
           @migration_source,
           @forked_from_task_id,
           @cron_automation_id,
-          @off_peak_task_id,
           @created_at,
           @updated_at,
           @unread_at,
@@ -836,7 +816,6 @@ export class TaskIndexRepo {
           migration_source = excluded.migration_source,
           forked_from_task_id = excluded.forked_from_task_id,
           cron_automation_id = excluded.cron_automation_id,
-          off_peak_task_id = excluded.off_peak_task_id,
           created_at = excluded.created_at,
           updated_at = excluded.updated_at,
           unread_at = tasks.unread_at,
@@ -862,8 +841,6 @@ export class TaskIndexRepo {
           forked_from_task_id: record.meta.forkedFromTaskId ?? null,
           // cron automation 身份从 meta 投影到索引列（meta_json 里也保留一份，见 serializeMetaJson）。
           cron_automation_id: record.meta.cronAutomationId ?? null,
-          // off-peak 身份（D48）同款投影。
-          off_peak_task_id: record.meta.offPeakTaskId ?? null,
           created_at: record.meta.createdAt,
           updated_at: record.meta.updatedAt,
           unread_at: record.meta.unreadAt ?? null,
@@ -899,7 +876,7 @@ export class TaskIndexRepo {
   async listReconciliationRows(target: {
     workspacePath: string;
     workspaceIdentity?: string;
-  }): Promise<Array<{ meta: ANetTaskMeta; handoffPending: number }>> {
+  }): Promise<Array<{ meta: ANetOneTaskMeta; handoffPending: number }>> {
     await this.ensureReady();
     const rows = this.getDatabase()
       .prepare("SELECT * FROM tasks WHERE workspace_key=?")
@@ -962,11 +939,11 @@ export class TaskIndexRepo {
 
   /** 仅 syncer 调用：CLI 事实是唯一来源，组织态写者不得合成这些值。 */
   async applyCliFacts(params: {
-    meta: ANetTaskMeta;
+    meta: ANetOneTaskMeta;
     titleSource?: string;
     lastOutcome?: "completed" | "interrupted" | "error";
     deleted?: boolean;
-  }): Promise<ANetTaskMeta> {
+  }): Promise<ANetOneTaskMeta> {
     await this.ensureReady();
     return this.enqueueWrite(params.meta, () => {
       const db = this.getDatabase();
@@ -1017,6 +994,10 @@ export class TaskIndexRepo {
           workspaceKey(params.meta),
           params.meta.taskId,
         );
+        db.prepare(
+          "UPDATE tasks SET forked_from_task_id=coalesce(forked_from_task_id,?) WHERE workspace_key=? AND task_id=?",
+        ).run(params.meta.forkedFromTaskId ?? null, workspaceKey(params.meta), params.meta.taskId);
+        projectStorage.admitTaskIdentity(db, params.meta, this.storageHostId);
         const persisted = this.getTaskRow(params.meta)!;
         this.admitTaskGroup(
           rowToMeta(persisted),
@@ -1037,7 +1018,7 @@ export class TaskIndexRepo {
     workspaceIdentity?: string;
     taskId: string;
     expectedUnreadAt: number;
-  }): Promise<{ meta: ANetTaskMeta; cleared: boolean }> {
+  }): Promise<{ meta: ANetOneTaskMeta; cleared: boolean }> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const db = this.getDatabase();
@@ -1065,7 +1046,7 @@ export class TaskIndexRepo {
     workspacePath: string;
     workspaceIdentity?: string;
     taskId: string;
-  }): Promise<ANetTaskMeta | null> {
+  }): Promise<ANetOneTaskMeta | null> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const database = this.getDatabase();
@@ -1105,7 +1086,7 @@ export class TaskIndexRepo {
     workspaceIdentity?: string;
     taskId: string;
     patch: TaskIndexStatePatch;
-  }): Promise<ANetTaskMeta> {
+  }): Promise<ANetOneTaskMeta> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const db = this.getDatabase();
@@ -1131,7 +1112,19 @@ export class TaskIndexRepo {
           workspaceKey(params),
           params.taskId,
         );
+        // Bug 根因：自动归档判据只看 CLI 最后活动时间，取消归档不改它（I6），超期任务被手动
+        // 取消归档后，下一轮扫描（5 分钟 / 设置补扫 / 重启）立刻又写回 archived=1。
+        // 修法：把真实的 1→0 取消归档记为一次用户活动，自动归档同时要求它早于保留期。
+        if (params.patch.archived === false && row.archived === 1)
+          db.prepare("UPDATE tasks SET unarchived_at=? WHERE workspace_key=? AND task_id=?").run(
+            Date.now(),
+            workspaceKey(params),
+            params.taskId,
+          );
         const result = rowToMeta(this.getTaskRow(params)!);
+        // 归档是一次性暂停事件；重复请求不能覆盖用户在归档后手动开启的选择。
+        if (params.patch.archived === true && row.archived !== 1)
+          pauseAutomationsForArchivedTask(db, row.workspace_key, row.task_id);
         this.admitTaskGroup(result, row.archived === 1, row.deleted === 1);
         db.exec("COMMIT");
         return result;
@@ -1149,7 +1142,7 @@ export class TaskIndexRepo {
     taskId: string;
     presentation: Partial<
       Pick<
-        ANetTaskMeta,
+        ANetOneTaskMeta,
         | "mode"
         | "model"
         | "thoughtLevel"
@@ -1157,11 +1150,10 @@ export class TaskIndexRepo {
         | "target"
         | "migrationSource"
         | "cronAutomationId"
-        | "offPeakTaskId"
       >
     >;
     searchableText?: string;
-  }): Promise<ANetTaskMeta | null> {
+  }): Promise<ANetOneTaskMeta | null> {
     await this.ensureReady();
     return this.enqueueWrite(params, () => {
       const db = this.getDatabase();
@@ -1175,14 +1167,13 @@ export class TaskIndexRepo {
         const meta = { ...rowToMeta(row), ...params.presentation };
         this.getDatabase()
           .prepare(
-            `UPDATE tasks SET mode=?,model=?,migration_source=?,cron_automation_id=?,off_peak_task_id=?,meta_json=?,searchable_text=coalesce(?,searchable_text) WHERE workspace_key=? AND task_id=?`,
+            `UPDATE tasks SET mode=?,model=?,migration_source=?,cron_automation_id=?,meta_json=?,searchable_text=coalesce(?,searchable_text) WHERE workspace_key=? AND task_id=?`,
           )
           .run(
             meta.mode,
             meta.model ?? null,
             meta.migrationSource ?? null,
             meta.cronAutomationId ?? null,
-            meta.offPeakTaskId ?? null,
             serializeMetaJson(meta),
             params.searchableText ?? null,
             workspaceKey(params),
@@ -1202,11 +1193,11 @@ export class TaskIndexRepo {
   async listTaskMetas(params: {
     workspacePath?: string;
     workspaceIdentity?: string;
-    provider?: ANetProvider;
+    provider?: ANetOneProvider;
     pinned?: boolean;
     archived?: boolean;
     includeDeleted?: boolean;
-  }): Promise<ANetTaskMeta[]> {
+  }): Promise<ANetOneTaskMeta[]> {
     await this.ensureReady();
     // listTaskMetas 支持不传 workspacePath 查询全部任务，但 workspaceKey 只接受必填路径。
     // 先把可选入参收窄成明确的 workspace target，避免类型层把全量查询和 workspace 查询混在一起。
@@ -1231,7 +1222,6 @@ export class TaskIndexRepo {
           migration_source,
           forked_from_task_id,
           cron_automation_id,
-          off_peak_task_id,
           created_at,
           updated_at,
           unread_at,
@@ -1240,12 +1230,12 @@ export class TaskIndexRepo {
           deleted,
           title_overridden,
           searchable_text,
-          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending
+          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, root_path, worktree_root
         FROM tasks
         WHERE (@workspace_key IS NULL OR workspace_key = @workspace_key)
           AND cli_created_at IS NOT NULL
           AND (@include_deleted = 1 OR (deleted = 0 AND coalesce(cli_deleted,0) = 0))
-          -- Bugfix: ANet Agent 列表只接受当前 anet provider；Claude Code 导入也属于非 anet 历史数据。
+          -- Bugfix: ANet One Agent 列表只接受当前 Agent 运行时 provider；Claude Code 导入也属于其他运行时的历史数据。
           AND (@provider IS NULL OR provider = @provider)
           AND (@pinned IS NULL OR pinned = @pinned)
           AND (@archived IS NULL OR archived = @archived)
@@ -1270,7 +1260,7 @@ export class TaskIndexRepo {
   async listDeletedTaskIds(params: {
     workspacePath: string;
     workspaceIdentity?: string;
-    provider?: ANetProvider;
+    provider?: ANetOneProvider;
   }): Promise<string[]> {
     await this.ensureReady();
     const workspaceKeyValue = workspaceKey({
@@ -1284,6 +1274,7 @@ export class TaskIndexRepo {
         WHERE workspace_key = @workspace_key
           AND deleted = 1
           AND (@provider IS NULL OR provider = @provider)
+        UNION SELECT task_id FROM task_purge WHERE workspace_key=@workspace_key AND state='deleted'
         ORDER BY task_id`,
       )
       .all({
@@ -1294,8 +1285,8 @@ export class TaskIndexRepo {
   }
 
   async queryTaskList(
-    params: ANetTaskListQuery & { provider?: ANetProvider },
-  ): Promise<ANetTaskListResult> {
+    params: ANetOneTaskListQuery & { provider?: ANetOneProvider },
+  ): Promise<ANetOneTaskListResult> {
     await this.ensureReady();
     const scopes = params.workspaceScopes === "host" ? [] : params.workspaceScopes;
     const workspaceKeys = normalizeWorkspaceKeys(scopes);
@@ -1318,7 +1309,12 @@ export class TaskIndexRepo {
       args.push(...workspaceKeys);
     }
     if (params.provider) {
-      appendANetAgentIndexedProviderFilter(where, args, params.provider);
+      appendANetOneAgentIndexedProviderFilter(where, args, params.provider);
+    }
+    if (params.taskIds) {
+      if (params.taskIds.length === 0) return { items: [], total: 0, hasMore: false };
+      where.push(`task_id IN (${params.taskIds.map(() => "?").join(", ")})`);
+      args.push(...params.taskIds);
     }
     if (params.kind === "pinned") {
       where.push("pinned = 1", "archived = 0");
@@ -1368,7 +1364,6 @@ export class TaskIndexRepo {
           migration_source,
           forked_from_task_id,
           cron_automation_id,
-          off_peak_task_id,
           created_at,
           updated_at,
           unread_at,
@@ -1377,7 +1372,7 @@ export class TaskIndexRepo {
           deleted,
           title_overridden,
           searchable_text,
-          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending
+          meta_json, cli_title, cli_title_source, cli_created_at, cli_updated_at, cli_last_outcome, cli_deleted, handoff_pending, root_path, worktree_root
         FROM tasks
         WHERE ${whereClause}
         ORDER BY ${orderBy}${limit === null ? "" : " LIMIT ?"}`,
@@ -1400,11 +1395,100 @@ export class TaskIndexRepo {
     };
   }
 
+  async isTaskArchived(target: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+  }): Promise<boolean> {
+    await this.ensureReady();
+    const row = this.getTaskRow(target);
+    return row?.archived === 1 && row.deleted === 0;
+  }
+
+  async listPermanentlyDeletedTaskIds(target: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+  }): Promise<string[]> {
+    await this.ensureReady();
+    const rows = this.getDatabase()
+      .prepare("SELECT task_id FROM task_purge WHERE workspace_key=? AND state='deleted'")
+      .all(workspaceKey(target)) as Array<{ task_id: string }>;
+    return rows.map((row) => row.task_id);
+  }
+
+  /** 组织态准入在同一事务内检查归档；跨窗口取消归档不能越过已确认的删除。 */
+  async reservePermanentDeletion(target: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+  }): Promise<boolean> {
+    await this.ensureReady();
+    return this.enqueueWrite(target, () => {
+      const db = this.getDatabase();
+      db.exec("BEGIN IMMEDIATE");
+      try {
+        const key = workspaceKey(target);
+        const receipt = db
+          .prepare("SELECT state FROM task_purge WHERE workspace_key=? AND task_id=?")
+          .get(key, target.taskId);
+        const row = this.getTaskRow(target);
+        if (!receipt && (!row || row.archived !== 1 || row.deleted === 1)) {
+          db.exec("COMMIT");
+          return false;
+        }
+        db.prepare("INSERT OR IGNORE INTO task_purge VALUES(?,?,'pending')").run(
+          key,
+          target.taskId,
+        );
+        db.exec("COMMIT");
+        return true;
+      } catch (error) {
+        if (db.isTransaction) db.exec("ROLLBACK");
+        throw error;
+      }
+    });
+  }
+
+  async releasePermanentDeletion(target: {
+    workspacePath: string;
+    workspaceIdentity?: string;
+    taskId: string;
+  }): Promise<void> {
+    await this.ensureReady();
+    this.getDatabase()
+      .prepare("DELETE FROM task_purge WHERE workspace_key=? AND task_id=? AND state='pending'")
+      .run(workspaceKey(target), target.taskId);
+  }
+
+  async completePermanentDeletion(
+    target: { workspacePath: string; workspaceIdentity?: string; taskId: string },
+    sessionIds: string[],
+  ): Promise<void> {
+    await this.ensureReady();
+    const db = this.getDatabase();
+    db.exec("BEGIN IMMEDIATE");
+    try {
+      for (const id of sessionIds) {
+        const key = workspaceKey(target);
+        // 只保留身份屏障；标题、正文搜索缓存与组织记录必须随会话物理移除。
+        db.prepare(
+          "INSERT INTO task_purge VALUES(?,?,'deleted') ON CONFLICT(workspace_key,task_id) DO UPDATE SET state='deleted'",
+        ).run(key, id);
+        for (const table of ["tasks", "task_group_members", "task_group_admissions"])
+          db.prepare(`DELETE FROM ${table} WHERE workspace_key=? AND task_id=?`).run(key, id);
+      }
+      db.exec("COMMIT");
+    } catch (error) {
+      if (db.isTransaction) db.exec("ROLLBACK");
+      throw error;
+    }
+  }
+
   async getTaskMeta(params: {
     workspacePath: string;
     workspaceIdentity?: string;
     taskId: string;
-  }): Promise<ANetTaskMeta | null> {
+  }): Promise<ANetOneTaskMeta | null> {
     await this.ensureReady();
     const row = this.getTaskRow(params);
     if (!row || row.deleted === 1) {

@@ -1,5 +1,5 @@
-import type { IServiceAccessor } from "@anet/services";
-import { Event, ProxyChannel, type IChannel } from "@anet/rpc";
+import type { IServiceAccessor } from "@anet-one/services";
+import { Event, ProxyChannel, type IChannel } from "@anet-one/rpc";
 import { useMemo } from "react";
 import { useOptionalServices, useServices } from "@/hooks/useServices.js";
 import {

@@ -1,4 +1,4 @@
-import type { RemoteTarget } from "@anet/shared";
+import type { RemoteTarget } from "@anet-one/shared";
 
 export function formatRemoteLinkRailTarget(target: RemoteTarget): string {
   switch (target.kind) {

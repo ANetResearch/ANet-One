@@ -1,4 +1,4 @@
-import { sanitizeRemoteConnectionLog } from "@anet/shared";
+import { sanitizeRemoteConnectionLog } from "@anet-one/shared";
 import { AsyncLocalStorage } from "node:async_hooks";
 
 export type RemoteConnectionProgressLevel = "info" | "warn" | "error";

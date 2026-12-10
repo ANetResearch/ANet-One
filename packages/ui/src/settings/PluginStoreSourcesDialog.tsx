@@ -1,9 +1,9 @@
-import { AlertTriangle, Loader2, RefreshCw, Trash2 } from "lucide-react";
-import type { ANetPluginMarketplaceSummary } from "@anet/shared";
-import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet/shared";
+import { AlertTriangle, LoaderCircle, RefreshCw, Trash2 } from "lucide-react";
+import type { ANetOnePluginMarketplaceSummary } from "@anet-one/shared";
+import { CLAUDE_OFFICIAL_PLUGIN_MARKETPLACE_ID } from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import { Dialog, DialogContent, DialogTitle } from "@/components/ui/dialog.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { resolveMarketplaceDisplayName } from "@/settings/pluginSourceLabel.js";
 import {
   isPublicStoreMarketplaceId,
@@ -12,7 +12,7 @@ import {
 import { DEFAULT_MARKETPLACE_ID } from "@/settings/recommendedPlugins.js";
 
 // 官方市场不可移除：移除后启动时会被重新补种，只会造成「删了又回来」的困惑。
-function isRemovableMarketplace(marketplace: ANetPluginMarketplaceSummary): boolean {
+function isRemovableMarketplace(marketplace: ANetOnePluginMarketplaceSummary): boolean {
   if (isPublicStoreMarketplaceId(marketplace.id)) return false;
   if (marketplace.id === DEFAULT_MARKETPLACE_ID) return false;
   return true;
@@ -21,9 +21,9 @@ function isRemovableMarketplace(marketplace: ANetPluginMarketplaceSummary): bool
 export function PluginStoreSourceRefreshFailure({
   failure,
 }: {
-  failure: NonNullable<ANetPluginMarketplaceSummary["refreshFailure"]>;
+  failure: NonNullable<ANetOnePluginMarketplaceSummary["refreshFailure"]>;
 }) {
-  const { intl } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   return (
     <div
       className="mt-1 flex min-w-0 items-start gap-1 text-ui-base text-destructive"
@@ -33,7 +33,7 @@ export function PluginStoreSourceRefreshFailure({
       <span className="min-w-0 break-words">
         {intl.formatMessage(
           { id: "settings.plugins.store.sources.refreshFailed" },
-          { time: formatSourceTime(failure.failedAt) },
+          { time: formatSourceTime(failure.failedAt, locale) },
         )}
         {`: ${failure.message}`}
       </span>
@@ -52,12 +52,12 @@ export function PluginStoreSourcesDialog({
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
-  marketplaces: ANetPluginMarketplaceSummary[];
+  marketplaces: ANetOnePluginMarketplaceSummary[];
   onUpdateMarketplace: (marketplace: string) => void;
   onRemoveMarketplace: (marketplace: string) => void;
   activeOperations: ReadonlyArray<{ id: string }>;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const claudeCodePlugins = intl.formatMessage({
     id: "settings.plugins.marketplace.claudeCodePlugins",
   });
@@ -109,7 +109,7 @@ export function PluginStoreSourcesDialog({
                       {marketplace.lastUpdated
                         ? ` · ${intl.formatMessage(
                             { id: "settings.plugins.store.sources.lastUpdated" },
-                            { time: formatSourceTime(marketplace.lastUpdated) },
+                            { time: formatSourceTime(marketplace.lastUpdated, locale) },
                           )}`
                         : ""}
                     </div>
@@ -151,7 +151,7 @@ export function PluginStoreSourcesDialog({
                       onClick={() => onRemoveMarketplace(marketplace.id)}
                     >
                       {removing ? (
-                        <Loader2 className="size-3.5 animate-spin" aria-hidden="true" />
+                        <LoaderCircle className="size-3.5 animate-spin" aria-hidden="true" />
                       ) : (
                         <Trash2 className="size-3.5" aria-hidden="true" />
                       )}
@@ -167,8 +167,9 @@ export function PluginStoreSourcesDialog({
   );
 }
 
-function formatSourceTime(value: string): string {
+// 按界面语言格式化时间（不跟系统语言）
+function formatSourceTime(value: string, locale: string): string {
   const time = new Date(value);
   if (Number.isNaN(time.getTime())) return value;
-  return time.toLocaleString();
+  return time.toLocaleString(locale);
 }

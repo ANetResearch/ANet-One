@@ -1,11 +1,11 @@
-import type { TaskNotificationPayload } from "@anet/shared";
+import type { TaskNotificationPayload } from "@anet-one/shared";
 import type {
   ConversationSnapshot,
   PendingInteraction,
   SessionPhase,
   SessionSummary,
   UserInputRequestPayload,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import type { IntlInstance } from "@/i18n/index.js";
 
 type FormatMessage = IntlInstance["formatMessage"];
@@ -107,6 +107,15 @@ function pendingInteractionPayload(params: {
   // permission/elicitation 系统通知。
   if (interaction.payload.kind === "workspaceHookReview") {
     return null;
+  }
+  if (interaction.payload.kind === "pluginInstall") {
+    return {
+      taskId,
+      status: "elicitation_request",
+      requestId,
+      title: formatMessage({ id: "plugin.discovery.confirmTitle" }),
+      body: interaction.payload.reason,
+    };
   }
 
   if (interaction.payload.kind === "permission") {

@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/environment-variables.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -31,79 +31,79 @@ npx ai-elements@latest add environment-variables
 
 ### `<EnvironmentVariables />`
 
-| Prop                 | Type                                   | Default | Description                       |
-| -------------------- | -------------------------------------- | ------- | --------------------------------- |
-| `showValues`         | `boolean`                              | -       | Controlled visibility state.      |
-| `defaultShowValues`  | `boolean`                              | `false` | Default visibility state.         |
-| `onShowValuesChange` | `(show: boolean) => void`              | -       | Callback when visibility changes. |
-| `...props`           | `React.HTMLAttributes<HTMLDivElement>` | -       | Spread to the container div.      |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `showValues` | `boolean` | - | Controlled visibility state. |
+| `defaultShowValues` | `boolean` | `false` | Default visibility state. |
+| `onShowValuesChange` | `(show: boolean) => void` | - | Callback when visibility changes. |
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Spread to the container div. |
 
 ### `<EnvironmentVariablesHeader />`
 
-| Prop       | Type                                   | Default | Description               |
-| ---------- | -------------------------------------- | ------- | ------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Spread to the header div. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Spread to the header div. |
 
 ### `<EnvironmentVariablesTitle />`
 
-| Prop       | Type                                       | Default | Description               |
-| ---------- | ------------------------------------------ | ------- | ------------------------- |
-| `children` | `React.ReactNode`                          | -       | Custom title text.        |
-| `...props` | `React.HTMLAttributes<HTMLHeadingElement>` | -       | Spread to the h3 element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `React.ReactNode` | - | Custom title text. |
+| `...props` | `React.HTMLAttributes<HTMLHeadingElement>` | - | Spread to the h3 element. |
 
 ### `<EnvironmentVariablesToggle />`
 
-| Prop       | Type                                  | Default | Description                     |
-| ---------- | ------------------------------------- | ------- | ------------------------------- |
-| `...props` | `React.ComponentProps<typeof Switch>` | -       | Spread to the Switch component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.ComponentProps<typeof Switch>` | - | Spread to the Switch component. |
 
 ### `<EnvironmentVariablesContent />`
 
-| Prop       | Type                                   | Default | Description                |
-| ---------- | -------------------------------------- | ------- | -------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Spread to the content div. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Spread to the content div. |
 
 ### `<EnvironmentVariable />`
 
-| Prop       | Type                                   | Default  | Description            |
-| ---------- | -------------------------------------- | -------- | ---------------------- |
-| `name`     | `string`                               | Required | Variable name.         |
-| `value`    | `string`                               | Required | Variable value.        |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -        | Spread to the row div. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `name` | `string` | Required | Variable name. |
+| `value` | `string` | Required | Variable value. |
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Spread to the row div. |
 
 ### `<EnvironmentVariableGroup />`
 
-| Prop       | Type                                   | Default | Description              |
-| ---------- | -------------------------------------- | ------- | ------------------------ |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Spread to the group div. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Spread to the group div. |
 
 ### `<EnvironmentVariableName />`
 
-| Prop       | Type                                    | Default | Description                                             |
-| ---------- | --------------------------------------- | ------- | ------------------------------------------------------- |
-| `children` | `React.ReactNode`                       | -       | Custom name content. Defaults to the name from context. |
-| `...props` | `React.HTMLAttributes<HTMLSpanElement>` | -       | Spread to the span element.                             |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `React.ReactNode` | - | Custom name content. Defaults to the name from context. |
+| `...props` | `React.HTMLAttributes<HTMLSpanElement>` | - | Spread to the span element. |
 
 ### `<EnvironmentVariableValue />`
 
-| Prop       | Type                                    | Default | Description                                                               |
-| ---------- | --------------------------------------- | ------- | ------------------------------------------------------------------------- |
-| `children` | `React.ReactNode`                       | -       | Custom value content. Defaults to the masked/unmasked value from context. |
-| `...props` | `React.HTMLAttributes<HTMLSpanElement>` | -       | Spread to the span element.                                               |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `React.ReactNode` | - | Custom value content. Defaults to the masked/unmasked value from context. |
+| `...props` | `React.HTMLAttributes<HTMLSpanElement>` | - | Spread to the span element. |
 
 ### `<EnvironmentVariableCopyButton />`
 
-| Prop         | Type                                  | Default | Description                         |
-| ------------ | ------------------------------------- | ------- | ----------------------------------- |
-| `copyFormat` | `unknown`                             | -       | Format to copy.                     |
-| `onCopy`     | `() => void`                          | -       | Callback after successful copy.     |
-| `onError`    | `(error: Error) => void`              | -       | Callback if copying fails.          |
-| `timeout`    | `number`                              | `2000`  | Duration to show copied state (ms). |
-| `...props`   | `React.ComponentProps<typeof Button>` | -       | Spread to the Button component.     |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `copyFormat` | `unknown` | - | Format to copy. |
+| `onCopy` | `() => void` | - | Callback after successful copy. |
+| `onError` | `(error: Error) => void` | - | Callback if copying fails. |
+| `timeout` | `number` | `2000` | Duration to show copied state (ms). |
+| `...props` | `React.ComponentProps<typeof Button>` | - | Spread to the Button component. |
 
 ### `<EnvironmentVariableRequired />`
 
-| Prop       | Type                                 | Default | Description                    |
-| ---------- | ------------------------------------ | ------- | ------------------------------ |
-| `children` | `React.ReactNode`                    | -       | Custom badge text.             |
-| `...props` | `React.ComponentProps<typeof Badge>` | -       | Spread to the Badge component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `children` | `React.ReactNode` | - | Custom badge text. |
+| `...props` | `React.ComponentProps<typeof Badge>` | - | Spread to the Badge component. |

@@ -1,0 +1,1721 @@
+Subject: Read client configuration only from the product config service
+
+Every consumer of /api/v1/client/configs and /api/v1/client/scenes now
+takes its base from the product configServiceUrl
+(ANET_ONE_CONFIG_SERVICE_URL), which is empty by default, instead of the
+vendor endpoint origin. A base path in the address is kept. No request
+carries the vendor session token, and the desktop rollout request no
+longer sends the device identifier or vendor source headers.
+
+With the address empty no request is made:
+- Desktop rollouts (context prompt, renderer action trace) keep their
+  default snapshots.
+- The force-update guard does not block; the architecture guard is a
+  local check and links to the product releases page, as does manual
+  update.
+- Client config returns the default snapshot (no plugin store order or
+  recommendations, no vulnerability link); scenes are empty.
+- Off-peak config resolves to disabled; dynamic workflow is offered on
+  demand, as when the configuration cannot be read.
+- The built-in model catalogue uses the bundled copy in a fixed
+  unconfigured cache bucket and never refreshes (desktop, CLI bootstrap
+  and CLI provider runtime env); nothing throws on the empty address.
+
+Added buildConfigServiceUrl and resolveConfigServiceUrl to the product
+module. Ported the legacy tests endpoint-scoped-unconfigured (engineering
+project) and builtinRemoteRefreshGate (CLI bootstrap), and added a Host
+consumer test. E2E mock env helpers that serve these paths set the new
+variable; help-menu-about no longer needs its config fixture.
+
+Files: 27 modified, 3 added
+---
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/app/process-provider-registry-runtime.ts b/apps/anet-one-cli/packages/bootstrap/src/app/process-provider-registry-runtime.ts
+index 1492a4d8..94a2efbe 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/app/process-provider-registry-runtime.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/app/process-provider-registry-runtime.ts
+@@ -7,7 +7,7 @@ import {
+ } from "@anet-one/provider";
+ import {
+   isBuiltinModelProviderId,
+-  resolveRuntimeANetOneEndpointOrigin,
++  resolveConfigServiceUrl,
+   ANET_ONE_VERSION,
+ } from "@anet-one/shared";
+ import { dirname, join } from "node:path";
+@@ -59,30 +59,35 @@ export async function startProcessProviderRegistryRuntime(
+   const bundledFile = options.standalone
+     ? env[ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE_ENV]?.trim()
+     : undefined;
++  // 内置模型目录只从产品配置服务刷新；未配置时只用随包目录，不建立刷新。
++  const remoteRefresh = isBuiltinRemoteRefreshEnabled(env);
+   const runtime = new NodeProviderRegistryRuntime({
+     ...paths,
+     ...(bundledFile
+       ? {
+           anetOneBuiltinFilePath: bundledFile,
+           anetOneBuiltinActiveFilePath: paths.anetOneBuiltinFilePath,
+-          anetOneBuiltinRemote: {
+-            controlFilePath: join(
+-              dirname(paths.anetOneBuiltinFilePath),
+-              "anet-one-builtin-refresh.json",
+-            ),
+-            resolveEndpointKey: () => resolveRuntimeANetOneEndpointOrigin(env),
+-            fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
+-              downloadANetOneBuiltinRelease({
+-                endpointOrigin,
+-                signal,
+-                appVersion: ANET_ONE_VERSION,
+-                platform: resolveANetOneBuiltinClientPlatform(),
+-                request: options.standalone?.request ?? globalThis.fetch,
+-                resolveAnetOneJwtToken: () => credentialStore?.load("anetonejwttoken"),
+-                ...(reuseUrl ? { reuseUrl } : {}),
+-              }),
+-            onRefreshResult: options.standalone?.onBuiltinRefreshResult,
+-          },
++          ...(remoteRefresh
++            ? {
++                anetOneBuiltinRemote: {
++                  controlFilePath: join(
++                    dirname(paths.anetOneBuiltinFilePath),
++                    "anet-one-builtin-refresh.json",
++                  ),
++                  resolveEndpointKey: () => resolveConfigServiceUrl(env),
++                  fetchRelease: (configServiceUrl, signal, { reuseUrl }) =>
++                    downloadANetOneBuiltinRelease({
++                      configServiceUrl,
++                      signal,
++                      appVersion: ANET_ONE_VERSION,
++                      platform: resolveANetOneBuiltinClientPlatform(),
++                      request: options.standalone?.request ?? globalThis.fetch,
++                      ...(reuseUrl ? { reuseUrl } : {}),
++                    }),
++                  onRefreshResult: options.standalone?.onBuiltinRefreshResult,
++                },
++              }
++            : {}),
+         }
+       : {}),
+     onANetOneBuiltinRefreshError: options.standalone?.onBuiltinRefreshError,
+@@ -233,3 +238,13 @@ export function parseProcessAccountProviderConfigSnapshot(input: {
+     ...(input.states ? { states: input.states } : {}),
+   });
+ }
++
++/**
++ * 是否从产品配置服务刷新内置模型目录：只有 ANET_ONE_CONFIG_SERVICE_URL 是 http(s) 地址时才刷新。
++ * 目录与随包配置取 revision 较高者生效；未配置时不发请求，随包目录即最终目录。
++ */
++export function isBuiltinRemoteRefreshEnabled(
++  env: Readonly<Record<string, string | undefined>>,
++): boolean {
++  return resolveConfigServiceUrl(env) !== "";
++}
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/builtinRemoteRefreshGate.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/builtinRemoteRefreshGate.test.ts
+new file mode 100644
+index 00000000..1fb0d4a0
+--- /dev/null
++++ b/apps/anet-one-cli/packages/bootstrap/tests/builtinRemoteRefreshGate.test.ts
+@@ -0,0 +1,109 @@
++import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import {
++  ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV,
++  ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV,
++} from "@anet-one/provider-node";
++import { createSharedANetOneCredentialStore } from "@anet-one/adapters/auth";
++import {
++  isBuiltinRemoteRefreshEnabled,
++  startProcessProviderRegistryRuntime,
++} from "../src/app/process-provider-registry-runtime.js";
++
++const temporaryDirectories: string[] = [];
++
++afterEach(async () => {
++  await Promise.all(
++    temporaryDirectories
++      .splice(0)
++      .map((directory) => rm(directory, { force: true, recursive: true })),
++  );
++});
++
++// 内置模型目录与随包配置取 revision 较高者生效。只有配置了产品配置服务
++// （ANET_ONE_CONFIG_SERVICE_URL）才从远端刷新；未配置时不发请求，随包目录即最终目录。
++describe("内置模型目录的远端刷新", () => {
++  it("默认关闭", () => {
++    expect(isBuiltinRemoteRefreshEnabled({})).toBe(false);
++    expect(isBuiltinRemoteRefreshEnabled({ ANET_ONE_CONFIG_SERVICE_URL: undefined })).toBe(false);
++  });
++
++  it("只有 http(s) 的配置服务地址才开启", () => {
++    expect(
++      isBuiltinRemoteRefreshEnabled({ ANET_ONE_CONFIG_SERVICE_URL: "https://control.example.test" }),
++    ).toBe(true);
++    expect(
++      isBuiltinRemoteRefreshEnabled({ ANET_ONE_CONFIG_SERVICE_URL: " http://127.0.0.1:8080/base " }),
++    ).toBe(true);
++  });
++
++  it("其他取值都不开启", () => {
++    for (const value of [
++      "",
++      "   ",
++      "1",
++      "true",
++      "control.example.test",
++      "ftp://control.example.test",
++      "wss://relay.example.test",
++      "https://user:secret@control.example.test",
++    ]) {
++      expect(
++        isBuiltinRemoteRefreshEnabled({ ANET_ONE_CONFIG_SERVICE_URL: value }),
++        `${JSON.stringify(value)} 不应开启远端刷新`,
++      ).toBe(false);
++    }
++  });
++
++  it("厂商控制面地址不会开启刷新", () => {
++    expect(
++      isBuiltinRemoteRefreshEnabled({
++        ANET_ONE_BASE_URL: "https://vendor.example.test",
++        ANET_ONE_ENDPOINT_ORIGIN: "https://vendor.example.test",
++      }),
++    ).toBe(false);
++  });
++
++  it("未配置时 Standalone 运行时只用随包目录，不发出任何请求", async () => {
++    const root = await mkdtemp(join(tmpdir(), "anet-one-builtin-refresh-gate-"));
++    temporaryDirectories.push(root);
++    const builtin = await readFile(
++      new URL("../../../../../config/provider/anet-one-builtin.json", import.meta.url),
++      "utf8",
++    );
++    const bundled = join(root, "bundled.json");
++    const active = join(root, "active.json");
++    await writeFile(bundled, builtin);
++    await writeFile(active, builtin);
++    const request = vi.fn(async () => new Response("{}"));
++    const onBuiltinRefreshError = vi.fn();
++    const runtime = await startProcessProviderRegistryRuntime(
++      {
++        [ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: active,
++        [ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(root, "personal.json"),
++        ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE: bundled,
++      },
++      {
++        standalone: {
++          credentialStore: createSharedANetOneCredentialStore({
++            env: { ANET_ONE_DATA_BASE_DIR: root },
++          }),
++          request,
++          onBuiltinRefreshError,
++          legacyCliUserConfigFilePath: join(root, "absent.json"),
++        },
++      },
++    );
++    try {
++      expect(runtime.snapshot.config.anetOneBuiltinRevision).toMatch(/^anet-one-builtin:/);
++      // 给后台检查一个调度周期；未配置时既没有请求，也没有刷新错误。
++      await new Promise((resolve) => setTimeout(resolve, 200));
++      expect(request).not.toHaveBeenCalled();
++      expect(onBuiltinRefreshError).not.toHaveBeenCalled();
++    } finally {
++      runtime.dispose();
++    }
++  });
++});
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/process-provider-builtin-refresh-cadence.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/process-provider-builtin-refresh-cadence.test.ts
+index 4c09bed1..2a4dacf4 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/process-provider-builtin-refresh-cadence.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/process-provider-builtin-refresh-cadence.test.ts
+@@ -124,9 +124,9 @@ describe("Built-in 远端刷新节奏", () => {
+       controlFilePath: remote.controlFile,
+       resolveEndpointKey: () => ENDPOINT,
+       now: () => clock.now,
+-      fetchRelease: (endpointOrigin, signal, options) =>
++      fetchRelease: (configServiceUrl, signal, options) =>
+         downloadANetOneBuiltinRelease({
+-          endpointOrigin,
++          configServiceUrl,
+           signal,
+           appVersion: "0.0.0-test",
+           platform: "test",
+@@ -317,6 +317,8 @@ describe("Built-in 远端刷新节奏", () => {
+       [ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: remote.active,
+       [ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(remote.root, "personal.json"),
+       [ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE_ENV]: remote.bundled,
++      // 只有配置了产品配置服务，独立 CLI 运行时才建立刷新。
++      ANET_ONE_CONFIG_SERVICE_URL: ENDPOINT,
+     };
+     const start = () =>
+       startProcessProviderRegistryRuntime(env, {
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/process-provider-registry-runtime.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/process-provider-registry-runtime.test.ts
+index 9dd5df94..98050692 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/process-provider-registry-runtime.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/process-provider-registry-runtime.test.ts
+@@ -59,16 +59,17 @@ describe("process provider registry runtime", () => {
+       releaseDownload = resolve;
+     });
+     const request = vi.fn(async (url: string | URL | Request, init?: RequestInit) => {
+-      expect(new Headers(init?.headers).get("authorization")).toBe(
+-        String(url).includes("/api/v1/client/configs?") ? "Bearer fixture-cli-config" : null,
+-      );
+-      if (String(url).includes("/api/v1/client/configs?"))
++      // 配置服务与 CDN 请求都不带登录凭据。
++      expect(new Headers(init?.headers).get("authorization")).toBeNull();
++      if (String(url).includes("/api/v1/client/configs?")) {
++        expect(String(url)).toMatch(/^https:\/\/control\.example\.test\/base\/api\/v1\/client\/configs\?/);
+         return new Response(
+           JSON.stringify({
+             code: 0,
+             data: { configs: { builtin_provider_config_json: "https://cdn.example.com/new.json" } },
+           }),
+         );
++      }
+       await wait;
+       return new Response(JSON.stringify(builtin));
+     });
+@@ -80,6 +81,7 @@ describe("process provider registry runtime", () => {
+       [ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE_ENV]: active,
+       [ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV]: join(root, "personal.json"),
+       ANET_ONE_BUILTIN_PROVIDER_BUNDLED_CONFIG_FILE: bundled,
++      ANET_ONE_CONFIG_SERVICE_URL: "https://control.example.test/base/",
+     };
+     const runtime = await startProcessProviderRegistryRuntime(env, {
+       standalone: {
+diff --git a/apps/anet-one-cli/packages/cli/src/provider-runtime-env.ts b/apps/anet-one-cli/packages/cli/src/provider-runtime-env.ts
+index 76b60a90..8686e138 100644
+--- a/apps/anet-one-cli/packages/cli/src/provider-runtime-env.ts
++++ b/apps/anet-one-cli/packages/cli/src/provider-runtime-env.ts
+@@ -12,7 +12,7 @@ import {
+   ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE_ENV,
+   type ANetOneBuiltinRefreshEvent,
+ } from "@anet-one/provider-node";
+-import { resolveRuntimeANetOneEndpointOrigin, ANET_ONE_VERSION } from "@anet-one/shared";
++import { resolveConfigServiceUrl, ANET_ONE_VERSION } from "@anet-one/shared";
+ import type { CliEnv } from "./env.js";
+ 
+ export const SEA_ANET_ONE_BUILTIN_PROVIDER_CONFIG_ASSET_KEY = "anet-one-provider/anet-one-builtin.json";
+@@ -76,12 +76,13 @@ export async function prepareCliProviderRuntimeEnv(
+     explicitPersonal ?? join(dataBaseDir, ".anet-one", "v2", PERSONAL_PROVIDER_CONFIG_FILE_NAME);
+   const appVersion = options.appVersion ?? ANET_ONE_VERSION;
+   const platform = options.platform ?? resolveANetOneBuiltinClientPlatform();
+-  const anetOneEndpointOrigin = resolveRuntimeANetOneEndpointOrigin(options.env);
++  // 缓存段按产品配置服务地址划分；未配置时落在固定的未配置段，不抛出。
++  const configServiceUrl = resolveConfigServiceUrl(options.env);
+   const cachePaths = resolveANetOneBuiltinCachePaths({
+     environmentConfigRoot: join(dataBaseDir, ".anet-one", "v2"),
+     platform,
+     appVersion,
+-    anetOneEndpointOrigin,
++    configServiceUrl,
+   });
+   const source = new NodeANetOneBuiltinProviderConfigSource({
+     bundledFilePath: anetOneBuiltinFilePath,
+diff --git a/packages/desktop/src/main/desktopArchitectureGuard.ts b/packages/desktop/src/main/desktopArchitectureGuard.ts
+index 12b97252..46e58bea 100644
+--- a/packages/desktop/src/main/desktopArchitectureGuard.ts
++++ b/packages/desktop/src/main/desktopArchitectureGuard.ts
+@@ -1,9 +1,5 @@
+ import type { BrowserWindow, NativeImage } from "electron";
+-import {
+-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-  buildANetOneEndpointUrls,
+-  type Locale,
+-} from "@anet-one/shared";
++import { ANET_ONE_PRODUCT, type Locale } from "@anet-one/shared";
+ 
+ export interface ArchitectureMismatch {
+   /** 当前运行的二进制架构，例如 x64。 */
+@@ -48,13 +44,9 @@ export function detectArchitectureMismatch(
+   return { binaryArch, nativeArch: "arm64" };
+ }
+ 
+-export function resolveArchitectureDownloadUrl(
+-  locale: Locale,
+-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-): string {
+-  // 与 changelog 等外链保持一致，按应用语言分流到官网下载页。
+-  const origin = buildANetOneEndpointUrls(endpointOrigin).origin;
+-  return locale === "zh-CN" ? `${origin}/cn` : `${origin}/en`;
++/** 本机检测，不读取远端配置；下载入口是产品的发布页。 */
++export function resolveArchitectureDownloadUrl(): string {
++  return ANET_ONE_PRODUCT.releasesUrl;
+ }
+ 
+ interface ArchitectureMismatchDialogText {
+@@ -77,7 +69,7 @@ export function formatArchitectureMismatchDialogText(
+       detail:
+         `你正在运行 ${mismatch.binaryArch} 版本，但本机是 ${mismatch.nativeArch}（Apple 芯片）架构，` +
+         `当前通过系统转译运行，会更慢、更耗电。\n\n` +
+-        `建议前往官网下载并安装 ${mismatch.nativeArch} 原生版本以获得最佳性能。`,
++        `建议前往发布页下载并安装 ${mismatch.nativeArch} 原生版本以获得最佳性能。`,
+       downloadButton: "前往下载",
+       dismissButton: "暂不处理",
+     };
+@@ -141,7 +133,7 @@ export async function maybeWarnArchitectureMismatch(options: {
+       : await dialog.showMessageBox(dialogOptions);
+ 
+   if (response === 0) {
+-    const url = resolveArchitectureDownloadUrl(options.locale);
++    const url = resolveArchitectureDownloadUrl();
+     options.logger.info(`[architecture] 用户选择前往下载：${url}`);
+     await shell.openExternal(url);
+   }
+diff --git a/packages/desktop/src/main/desktopContextPromptRollout.ts b/packages/desktop/src/main/desktopContextPromptRollout.ts
+index 752c1f29..4215ca89 100644
+--- a/packages/desktop/src/main/desktopContextPromptRollout.ts
++++ b/packages/desktop/src/main/desktopContextPromptRollout.ts
+@@ -1,9 +1,5 @@
+ import {
+-  buildANetOneEndpointUrls,
+-  buildANetOneSourceHeadersFromContext,
+-  resolveOptionalANetOneAuthorization,
+-  type ANetOneJwtTokenResolver,
+-  ANET_ONE_ENV,
++  buildConfigServiceUrl,
+   ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+ } from "@anet-one/shared";
+ import {
+@@ -66,7 +62,7 @@ export function resolveDesktopContextPromptConfig(
+ }
+ 
+ export function createDesktopContextPromptRollout(options: {
+-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
++  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
+   logger: DesktopContextPromptRolloutLogger;
+   timeoutMs?: number;
+   cacheTtlMs?: number;
+@@ -82,28 +78,30 @@ export function createDesktopContextPromptRollout(options: {
+   });
+ }
+ 
++/**
++ * 读取产品配置服务的 /api/v1/client/configs。配置服务未配置时返回 null，灰度沿用默认值、不发请求。
++ * 请求不带登录凭据与设备标识，只带版本、平台与界面语言。
++ */
+ export function createElectronDesktopContextPromptConfigFetcher(options: {
+   appVersion: string;
+-  deviceMid: string;
+-  resolveEndpointOrigin: () => Promise<string>;
+-  /** 当前界面语言；以前不传，X-Client-Language 固定为 unknown。 */
++  configServiceUrl: string;
++  /** 当前界面语言，写入 X-Client-Language。 */
+   getClientLanguage: () => string;
+-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+-}): (signal: AbortSignal) => Promise<unknown> {
++}): ((signal: AbortSignal) => Promise<unknown>) | null {
++  const baseUrl = buildConfigServiceUrl("/api/v1/client/configs", options.configServiceUrl);
++  if (!baseUrl) return null;
+   return async (signal) => {
+     const { net } = await import("electron");
+-    const endpointOrigin = await options.resolveEndpointOrigin();
+-    const authorization = await resolveOptionalANetOneAuthorization(options.resolveAnetOneJwtToken);
+     signal.throwIfAborted();
+-    const url = new URL(`${buildANetOneEndpointUrls(endpointOrigin).origin}/api/v1/client/configs`);
++    const url = new URL(baseUrl);
+     url.searchParams.set("app_version", options.appVersion);
+     url.searchParams.set("platform", `${process.platform}-${process.arch}`);
+ 
+     return await new Promise<unknown>((resolve, reject) => {
+       const request = net.request(url.toString());
+-      // Chromium 可能复用匿名请求的公开 HTTP 缓存，导致登录后不发请求；要求每次向服务端校验。
++      // 不复用 Chromium 的 HTTP 缓存，每次向配置服务取最新灰度。
+       request.setHeader("Cache-Control", "no-cache");
+-      if (authorization) request.setHeader("Authorization", authorization);
++      request.setHeader("X-Client-Language", options.getClientLanguage() || "unknown");
+       let responseBytes = 0;
+       let body = "";
+       let settled = false;
+@@ -123,19 +121,6 @@ export function createElectronDesktopContextPromptConfigFetcher(options: {
+       };
+       signal.addEventListener("abort", onAbort, { once: true });
+ 
+-      const sourceHeaders = buildANetOneSourceHeadersFromContext({
+-        appVersion: options.appVersion,
+-        arch: process.arch,
+-        clientLanguage: options.getClientLanguage(),
+-        deviceMid: options.deviceMid,
+-        endpointOrigin,
+-        platform: process.platform,
+-        releaseChannel: ANET_ONE_ENV,
+-        sourceTitle: "electron",
+-      });
+-      for (const [name, value] of Object.entries(sourceHeaders)) {
+-        request.setHeader(name, value);
+-      }
+       request.on("redirect", () => {
+         settle(() => reject(new Error("desktop context prompt config redirect rejected")));
+         request.abort();
+diff --git a/packages/desktop/src/main/forceUpdateGuard.ts b/packages/desktop/src/main/forceUpdateGuard.ts
+index 3c9b1677..460a368b 100644
+--- a/packages/desktop/src/main/forceUpdateGuard.ts
++++ b/packages/desktop/src/main/forceUpdateGuard.ts
+@@ -1,13 +1,11 @@
+ import {
+-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
++  ANET_ONE_PRODUCT,
+   ANET_ONE_VERSION,
+-  buildANetOneEndpointUrls,
++  buildConfigServiceUrl,
+   getForceUpdateMinimalVersionFromConfig,
+   resolveForceUpdateRequirement,
+-  resolveOptionalANetOneAuthorization,
+   type ForceUpdateRequirement,
+   type Locale,
+-  type ANetOneJwtTokenResolver,
+ } from "@anet-one/shared";
+ import { requestForceAutoUpdate, type ForceAutoUpdateState } from "./autoUpdater.js";
+ import { showForceUpdatePrompt } from "./forceUpdatePrompt.js";
+@@ -38,21 +36,21 @@ export interface ForceUpdateGuardResult {
+ export interface ForceUpdateGuardOptions {
+   locale: Locale;
+   logger: ForceUpdateGuardLogger;
+-  endpointOrigin?: string;
++  /** 产品配置服务基址；为空时不读取远端配置，也不拦截启动。 */
++  configServiceUrl?: string;
+   fetchRemoteConfig?: () => Promise<unknown>;
+-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+   requestAutoUpdate?: (
+     onStateChange?: (state: ForceAutoUpdateState) => void,
+   ) => (() => void) | void;
+   onBlocked?: (requirement: ForceUpdateRequirement) => void;
+ }
+ 
+-export function resolveForceUpdateClientConfigUrl(
+-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-): string {
+-  const url = new URL(
+-    `${buildANetOneEndpointUrls(endpointOrigin).origin}${ANET_ONE_CLIENT_CONFIG_API_PATH}`,
+-  );
++/** 配置服务下的 client/configs 地址；配置服务未配置时返回 null。 */
++export function resolveForceUpdateClientConfigUrl(configServiceUrl: string | undefined): string | null {
++  const url = buildConfigServiceUrl(ANET_ONE_CLIENT_CONFIG_API_PATH, configServiceUrl);
++  if (!url) {
++    return null;
++  }
+   url.searchParams.set("app_version", ANET_ONE_VERSION);
+   url.searchParams.set("platform", `${process.platform}-${process.arch}`);
+   return url.toString();
+@@ -76,17 +74,8 @@ function getForceUpdateMinimalVersionFromClientConfig(config: unknown): string |
+   return getForceUpdateMinimalVersionFromConfig(envelope.data?.configs);
+ }
+ 
+-async function fetchRemoteForceUpdateConfig(
+-  endpointOrigin?: string,
+-  fetchRemoteConfig?: () => Promise<unknown>,
+-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver,
+-): Promise<unknown> {
+-  if (fetchRemoteConfig) {
+-    return fetchRemoteConfig();
+-  }
+-
++async function fetchRemoteForceUpdateConfig(configUrl: string): Promise<unknown> {
+   const { net } = await import("electron");
+-  const authorization = await resolveOptionalANetOneAuthorization(resolveAnetOneJwtToken);
+   return new Promise<unknown>((resolve, reject) => {
+     let request: ReturnType<typeof net.request>;
+     let timer: ReturnType<typeof setTimeout>;
+@@ -118,10 +107,9 @@ async function fetchRemoteForceUpdateConfig(
+     }, FORCE_UPDATE_CONFIG_REQUEST_TIMEOUT_MS);
+     timer.unref?.();
+ 
+-    request = net.request(resolveForceUpdateClientConfigUrl(endpointOrigin));
+-    // 同一 URL 可返回不同身份的配置，不能由 Chromium 的匿名 HTTP 缓存绕过本次登录头。
++    request = net.request(configUrl);
++    // 启动前的强更判断必须拿到配置服务的最新结果，不复用 Chromium 的 HTTP 缓存。
+     request.setHeader("Cache-Control", "no-cache");
+-    if (authorization) request.setHeader("Authorization", authorization);
+     request.on("redirect", () => fail(new Error("force update config redirect rejected")));
+     request.on("response", (response) => {
+       const statusCode = response.statusCode ?? 0;
+@@ -160,9 +148,8 @@ async function fetchRemoteForceUpdateConfig(
+ 
+ export async function resolveDesktopForceUpdateRequirement(options: {
+   logger: ForceUpdateGuardLogger;
+-  endpointOrigin?: string;
++  configServiceUrl?: string;
+   fetchRemoteConfig?: () => Promise<unknown>;
+-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+ }): Promise<ForceUpdateRequirement | null> {
+   const resolveFromConfig = (config: unknown) =>
+     resolveForceUpdateRequirement({
+@@ -175,12 +162,17 @@ export async function resolveDesktopForceUpdateRequirement(options: {
+       },
+     });
+ 
++  const configUrl = resolveForceUpdateClientConfigUrl(options.configServiceUrl);
++  const fetchRemoteConfig =
++    options.fetchRemoteConfig ??
++    (configUrl ? () => fetchRemoteForceUpdateConfig(configUrl) : undefined);
++  if (!fetchRemoteConfig) {
++    options.logger.info("[force-update] 未配置配置服务，跳过强制升级校验");
++    return null;
++  }
++
+   try {
+-    const remoteConfig = await fetchRemoteForceUpdateConfig(
+-      options.endpointOrigin,
+-      options.fetchRemoteConfig,
+-      options.resolveAnetOneJwtToken,
+-    );
++    const remoteConfig = await fetchRemoteConfig();
+     const remoteRequirement = resolveFromConfig(remoteConfig);
+     if (remoteRequirement) {
+       return remoteRequirement;
+@@ -194,12 +186,9 @@ export async function resolveDesktopForceUpdateRequirement(options: {
+   return null;
+ }
+ 
+-export function resolveForceUpdateDownloadUrl(
+-  locale: Locale,
+-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
+-): string {
+-  const origin = buildANetOneEndpointUrls(endpointOrigin).origin;
+-  return locale === "zh-CN" ? `${origin}/cn` : `${origin}/en`;
++/** 手动升级打开产品的发布页。 */
++export function resolveForceUpdateDownloadUrl(): string {
++  return ANET_ONE_PRODUCT.releasesUrl;
+ }
+ 
+ export function formatForceUpdateDialogText(
+@@ -230,10 +219,7 @@ export function formatForceUpdateDialogText(
+ export async function maybeBlockStartupForForceUpdate(
+   options: ForceUpdateGuardOptions,
+ ): Promise<ForceUpdateGuardResult> {
+-  const requirement = await resolveDesktopForceUpdateRequirement({
+-    ...options,
+-    endpointOrigin: options.endpointOrigin,
+-  });
++  const requirement = await resolveDesktopForceUpdateRequirement(options);
+   if (!requirement) {
+     return { blocked: false };
+   }
+@@ -256,7 +242,7 @@ export async function maybeBlockStartupForForceUpdate(
+   }
+ 
+   if (action === "manual") {
+-    const url = resolveForceUpdateDownloadUrl(options.locale, options.endpointOrigin);
++    const url = resolveForceUpdateDownloadUrl();
+     options.logger.info(`[force-update] 用户选择手动升级：${url}`);
+     await shell.openExternal(url);
+   }
+diff --git a/packages/desktop/src/main/index.ts b/packages/desktop/src/main/index.ts
+index 4dc13a5b..fd6bcfa0 100644
+--- a/packages/desktop/src/main/index.ts
++++ b/packages/desktop/src/main/index.ts
+@@ -100,6 +100,7 @@ import {
+   buildANetOneEndpointUrls,
+   resolveWebRemoteControlRelayWsUrl,
+   resolveANetOneEndpointOrigin,
++  resolveConfigServiceUrl,
+   type UpdateStatePayload,
+   HostMessageTypes,
+   InternalChannels,
+@@ -951,7 +952,6 @@ const UPDATE_STATUS_WINDOW_READY_HEIGHT = UPDATE_STATUS_WINDOW_PROGRESS_HEIGHT -
+ const UPDATE_STATUS_WINDOW_TRAFFIC_LIGHT_POSITION = { x: 10, y: 10 } as const;
+ const mainSettingService = createSettingService();
+ const webRemoteControlCredentialService = createCredentialService();
+-const autoUpdateCredentialService = createCredentialService();
+ async function resolveCurrentANetOneEndpointOrigin() {
+   return resolveANetOneEndpointOrigin({
+     env: ANET_ONE_ENV,
+@@ -1039,14 +1039,14 @@ const webRemoteControlSharedHostAttachments = createWebRemoteControlSharedHostAt
+   logger,
+ });
+ const deviceMid = ensureDesktopDeviceMidSync();
+-// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数与鉴权完全一致，
++// 同一个 /api/v1/client/configs fetcher 供两个灰度 rollout 共用（请求参数一致，
+ // 各自独立缓存/去重，服务端按 data.configs.<key> 区分功能）。
++// 配置服务地址（ANET_ONE_CONFIG_SERVICE_URL）与 Host 读同一组环境；为空时 fetcher 为 null，灰度用默认值。
++const configServiceUrl = resolveConfigServiceUrl({ ...hostProcessLocalEnv, ...process.env });
+ const electronClientConfigsFetcher = createElectronDesktopContextPromptConfigFetcher({
+-  resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
+   appVersion: ANET_ONE_VERSION || app.getVersion(),
+-  deviceMid,
++  configServiceUrl,
+   getClientLanguage: () => currentApplicationLocale,
+-  resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
+ });
+ desktopContextPromptRollout = createDesktopContextPromptRollout({
+   fetchConfig: electronClientConfigsFetcher,
+@@ -2934,10 +2934,9 @@ app.whenReady().then(async () => {
+   const forceUpdateGuardResult =
+     ANET_ONE_PRODUCT_FLAVOR === "production" && !skipForceUpdateForLocalDevRuntime
+       ? await maybeBlockStartupForForceUpdate({
+-          resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
+           locale: currentApplicationLocale,
+           logger,
+-          endpointOrigin: await resolveCurrentANetOneEndpointOrigin(),
++          configServiceUrl,
+           onBlocked: () => {
+             forceUpdateMainWindowCreationBlocked = true;
+           },
+diff --git a/packages/desktop/src/main/rendererActionTraceRollout.ts b/packages/desktop/src/main/rendererActionTraceRollout.ts
+index 2a45d0a7..c222dc41 100644
+--- a/packages/desktop/src/main/rendererActionTraceRollout.ts
++++ b/packages/desktop/src/main/rendererActionTraceRollout.ts
+@@ -60,7 +60,7 @@ export function resolveRendererActionTraceConfig(
+ }
+ 
+ export function createRendererActionTraceRollout(options: {
+-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
++  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
+   logger: SingleFeatureRolloutLogger;
+   timeoutMs?: number;
+   cacheTtlMs?: number;
+diff --git a/packages/desktop/src/main/singleFeatureRollout.ts b/packages/desktop/src/main/singleFeatureRollout.ts
+index 47359480..659f70b5 100644
+--- a/packages/desktop/src/main/singleFeatureRollout.ts
++++ b/packages/desktop/src/main/singleFeatureRollout.ts
+@@ -45,7 +45,8 @@ export interface CreateSingleFeatureRolloutOptions<T extends SingleFeatureRollou
+   defaultValue: T;
+   /** 日志前缀，如 "desktop-context-prompt" / "renderer-action-trace"。 */
+   logTag: string;
+-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
++  /** 配置服务未配置时为 null：不发请求，快照始终是 defaultValue。 */
++  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
+   logger: SingleFeatureRolloutLogger;
+   timeoutMs?: number;
+   cacheTtlMs?: number;
+@@ -60,8 +61,9 @@ export function createSingleFeatureRollout<T extends SingleFeatureRolloutConfig>
+   const timeoutMs = Math.max(options.timeoutMs ?? SINGLE_FEATURE_REQUEST_TIMEOUT_MS, 1);
+   const cacheTtlMs = Math.max(options.cacheTtlMs ?? SINGLE_FEATURE_CACHE_TTL_MS, 1);
+ 
++  const fetchConfig = options.fetchConfig;
+   const refresh = (): Promise<T> => {
+-    if (Date.now() < snapshotExpiresAt) {
++    if (!fetchConfig || Date.now() < snapshotExpiresAt) {
+       return Promise.resolve(snapshot);
+     }
+     if (inFlight) {
+@@ -79,7 +81,7 @@ export function createSingleFeatureRollout<T extends SingleFeatureRolloutConfig>
+           timeout.unref?.();
+         });
+         const payload = await Promise.race([
+-          options.fetchConfig(controller.signal),
++          fetchConfig(controller.signal),
+           timeoutPromise,
+         ]);
+         const next = options.resolveConfig(payload);
+diff --git a/packages/desktop/test/codingPlanE2EMockEnv.test.ts b/packages/desktop/test/codingPlanE2EMockEnv.test.ts
+index da932ce3..bfd38cc0 100644
+--- a/packages/desktop/test/codingPlanE2EMockEnv.test.ts
++++ b/packages/desktop/test/codingPlanE2EMockEnv.test.ts
+@@ -175,6 +175,7 @@ describe("Coding Plan E2E mock env", () => {
+     expect(environment.ANET_ONE_BASE_URL).toBe(teamBaseUrl);
+     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(teamBaseUrl);
+     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(teamBaseUrl);
++    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(teamBaseUrl);
+   });
+ 
+   it("does not clear an active upgrade mock when a non-team worker drops the prepared team mock", () => {
+@@ -189,6 +190,7 @@ describe("Coding Plan E2E mock env", () => {
+     expect(environment.ANET_ONE_BASE_URL).toBe(upgradeBaseUrl);
+     expect(environment.ANET_ONE_ENDPOINT_ORIGIN).toBe(upgradeBaseUrl);
+     expect(environment.ANET_ONE_E2E_CODING_PLAN_MOCK_URL).toBe(upgradeBaseUrl);
++    expect(environment.ANET_ONE_CONFIG_SERVICE_URL).toBe(upgradeBaseUrl);
+   });
+ 
+   it("prepares the team mock for targeted login, provider transition, and off-peak cases", () => {
+diff --git a/packages/desktop/test/e2e/feedback/help/help-menu-about.test.ts b/packages/desktop/test/e2e/feedback/help/help-menu-about.test.ts
+index 74112344..50ab4bb1 100644
+--- a/packages/desktop/test/e2e/feedback/help/help-menu-about.test.ts
++++ b/packages/desktop/test/e2e/feedback/help/help-menu-about.test.ts
+@@ -19,7 +19,6 @@ import {
+   seedSettings,
+   readSettings,
+ } from "#e2e/helpers/desktop-app";
+-import { startHelpConfigFixture } from "#e2e/helpers/help-client-config-fixture";
+ 
+ // Node 侧 shared 常量没有 renderer 的编译 define，不能据此跳过 production 分支。
+ // 默认正式套件构建 Preview；production 用显式参数独立验证，不能静默跳过。
+@@ -154,16 +153,13 @@ async function assertAboutWindow() {
+ 
+ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
+   let originalSettings: Awaited<ReturnType<typeof readSettings>>;
+-  let helpConfig: Awaited<ReturnType<typeof startHelpConfigFixture>>;
+   before(async () => {
+     await enterWorkspace();
+     originalSettings = await readSettings();
+-    // 动态漏洞入口由配置决定；固定本地配置，避免远端配置或加载占位影响菜单顺序断言。
+-    helpConfig = await startHelpConfigFixture({});
++    // 漏洞入口来自配置服务；E2E 不配置配置服务，该入口不出现，菜单顺序固定。
+     await seedSettings({
+       locale: "en-US",
+       localePreference: "en-US",
+-      anetOneEndpointOrigin: helpConfig.origin,
+     });
+     await browser.refresh();
+     await enterWorkspace();
+@@ -175,11 +171,7 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
+     await publishState({ kind: "idle", enabled: true });
+   });
+   after(async () => {
+-    try {
+-      await seedSettings(originalSettings);
+-    } finally {
+-      await helpConfig?.close();
+-    }
++    await seedSettings(originalSettings);
+   });
+ 
+   it("HM-01 英文草稿菜单顺序、导出日志和关于窗口", async function () {
+diff --git a/packages/desktop/test/e2e/helpers/client-scenes-mock-server.ts b/packages/desktop/test/e2e/helpers/client-scenes-mock-server.ts
+index 2f7c9995..1ea41bf2 100644
+--- a/packages/desktop/test/e2e/helpers/client-scenes-mock-server.ts
++++ b/packages/desktop/test/e2e/helpers/client-scenes-mock-server.ts
+@@ -155,13 +155,20 @@ export function applyClientScenesMockEnv(
+   environment.ANET_ONE_BASE_URL = baseUrl;
+   environment.ANET_ONE_TEST_BASE_URL = baseUrl;
+   environment.ANET_ONE_ENDPOINT_ORIGIN = baseUrl;
++  // client/configs 与 client/scenes 只从产品配置服务读取。
++  environment.ANET_ONE_CONFIG_SERVICE_URL = baseUrl;
+ }
+ 
+ export function clearClientScenesMockEnv(
+   environment: Record<string, string | undefined>,
+   baseUrl: string,
+ ): void {
+-  for (const key of ["ANET_ONE_BASE_URL", "ANET_ONE_TEST_BASE_URL", "ANET_ONE_ENDPOINT_ORIGIN"] as const) {
++  for (const key of [
++    "ANET_ONE_BASE_URL",
++    "ANET_ONE_TEST_BASE_URL",
++    "ANET_ONE_ENDPOINT_ORIGIN",
++    "ANET_ONE_CONFIG_SERVICE_URL",
++  ] as const) {
+     if (environment[key] === baseUrl) {
+       delete environment[key];
+     }
+diff --git a/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts b/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
+index 1c99f064..b13ba928 100644
+--- a/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
++++ b/packages/desktop/test/e2e/helpers/coding-plan-mock-env.ts
+@@ -11,6 +11,8 @@ const CODING_PLAN_COMMON_ENV_KEYS = [
+   "ANET_ONE_BASE_URL",
+   "ANET_ONE_ENDPOINT_ORIGIN",
+   "ANET_ONE_TEST_BASE_URL",
++  // mock 同时提供 /api/v1/client/configs；该接口只从产品配置服务读取。
++  "ANET_ONE_CONFIG_SERVICE_URL",
+   "BIGMODEL_API_BASE_URL",
+   "ANET_ONE_E2E_CODING_PLAN_MOCK_URL",
+ ] as const;
+diff --git a/packages/desktop/test/e2e/helpers/dynamic-workflow-config-mock-server.ts b/packages/desktop/test/e2e/helpers/dynamic-workflow-config-mock-server.ts
+index 470b804b..bc136581 100644
+--- a/packages/desktop/test/e2e/helpers/dynamic-workflow-config-mock-server.ts
++++ b/packages/desktop/test/e2e/helpers/dynamic-workflow-config-mock-server.ts
+@@ -75,6 +75,8 @@ export function applyDynamicWorkflowConfigMockEnv(
+   environment.ANET_ONE_BASE_URL = baseUrl;
+   environment.ANET_ONE_TEST_BASE_URL = baseUrl;
+   environment.ANET_ONE_ENDPOINT_ORIGIN = baseUrl;
++  // client/configs 与 client/scenes 只从产品配置服务读取。
++  environment.ANET_ONE_CONFIG_SERVICE_URL = baseUrl;
+   // 未打包 dev 档位下 Main 会把开发者 shell 里的合法 ANET_ONE_DYNAMIC_WORKFLOW_MODE 透传给 Host
+   // （docs/dynamic-workflow/launch.md「The local override」），那会盖掉本用例的服务端判定。
+   // worker 进程一轮只跑一个 spec 文件，这里直接删掉即可，不需要回填。
+@@ -85,7 +87,12 @@ export function clearDynamicWorkflowConfigMockEnv(
+   environment: Record<string, string | undefined>,
+   baseUrl: string,
+ ): void {
+-  for (const key of ["ANET_ONE_BASE_URL", "ANET_ONE_TEST_BASE_URL", "ANET_ONE_ENDPOINT_ORIGIN"] as const) {
++  for (const key of [
++    "ANET_ONE_BASE_URL",
++    "ANET_ONE_TEST_BASE_URL",
++    "ANET_ONE_ENDPOINT_ORIGIN",
++    "ANET_ONE_CONFIG_SERVICE_URL",
++  ] as const) {
+     if (environment[key] === baseUrl) {
+       delete environment[key];
+     }
+diff --git a/packages/provider-node/src/anet-one-builtin-cache-paths.ts b/packages/provider-node/src/anet-one-builtin-cache-paths.ts
+index ec6e04f2..0ca0b531 100644
+--- a/packages/provider-node/src/anet-one-builtin-cache-paths.ts
++++ b/packages/provider-node/src/anet-one-builtin-cache-paths.ts
+@@ -12,7 +12,8 @@ export interface ANetOneBuiltinCachePathOptions {
+   readonly environmentConfigRoot: string;
+   readonly platform: string;
+   readonly appVersion: string;
+-  readonly anetOneEndpointOrigin: string;
++  /** 产品配置服务基址；为空表示未配置，落在固定的未配置缓存段。 */
++  readonly configServiceUrl: string;
+ }
+ 
+ export interface ANetOneBuiltinCachePaths {
+@@ -26,7 +27,7 @@ export function resolveANetOneBuiltinCachePaths(
+ ): ANetOneBuiltinCachePaths {
+   const platform = normalizeSegment(options.platform, "platform");
+   const appVersion = normalizeSegment(options.appVersion, "appVersion");
+-  const endpointKey = createANetOneBuiltinEndpointKey(options.anetOneEndpointOrigin);
++  const endpointKey = createANetOneBuiltinEndpointKey(options.configServiceUrl);
+   const directory = join(
+     options.environmentConfigRoot,
+     "runtime",
+@@ -41,21 +42,32 @@ export function resolveANetOneBuiltinCachePaths(
+   };
+ }
+ 
+-/** 将 ANet One 控制面 Origin 规范化后映射为安全、稳定且碰撞风险可忽略的缓存路径段。 */
+-export function createANetOneBuiltinEndpointKey(anetOneEndpointOrigin: string): string {
+-  const normalized = normalizeANetOneBuiltinEndpointOrigin(anetOneEndpointOrigin);
+-  const digest = createHash("sha256").update(normalized).digest("hex").slice(0, 32);
++function endpointDigestKey(normalizedUrl: string): string {
++  const digest = createHash("sha256").update(normalizedUrl).digest("hex").slice(0, 32);
+   return `endpoint-${digest}`;
+ }
+ 
+-export function normalizeANetOneBuiltinEndpointOrigin(value: string): string {
++/**
++ * 未配置配置服务时的缓存段。取空串的摘要而不是可读字面量，保持 `endpoint-<32 位十六进制>`
++ * 的既有形状；合法地址规范化后必带协议，不会与空串相撞。
++ */
++export const UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY = endpointDigestKey("");
++
++/** 将配置服务基址规范化后映射为安全、稳定且碰撞风险可忽略的缓存路径段；空值落在未配置段。 */
++export function createANetOneBuiltinEndpointKey(configServiceUrl: string): string {
++  if (!configServiceUrl.trim()) return UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY;
++  return endpointDigestKey(normalizeANetOneBuiltinConfigServiceUrl(configServiceUrl));
++}
++
++/** 规范化配置服务基址：保留协议、主机与路径前缀，去掉查询、片段和末尾斜杠。 */
++export function normalizeANetOneBuiltinConfigServiceUrl(value: string): string {
+   const normalized = value.trim();
+-  if (!normalized) throw new Error("ANet One Built-in Endpoint Origin 不能为空");
++  if (!normalized) throw new Error("ANet One Built-in 配置服务地址不能为空");
+   const url = new URL(normalized);
+   if (url.protocol !== "http:" && url.protocol !== "https:") {
+-    throw new Error("ANet One Built-in Endpoint Origin 只支持 HTTP(S)");
++    throw new Error("ANet One Built-in 配置服务地址只支持 HTTP(S)");
+   }
+-  return url.origin;
++  return `${url.origin}${url.pathname.replace(/\/+$/, "")}`;
+ }
+ 
+ function normalizeSegment(value: string, name: string): string {
+diff --git a/packages/provider-node/src/anet-one-builtin-download.ts b/packages/provider-node/src/anet-one-builtin-download.ts
+index 5c602369..fee49adc 100644
+--- a/packages/provider-node/src/anet-one-builtin-download.ts
++++ b/packages/provider-node/src/anet-one-builtin-download.ts
+@@ -1,9 +1,5 @@
+ import { z } from "zod";
+-import {
+-  resolveClientConfigRefreshIntervalMs,
+-  resolveOptionalANetOneAuthorization,
+-  type ANetOneJwtTokenResolver,
+-} from "@anet-one/shared";
++import { buildConfigServiceUrl, resolveClientConfigRefreshIntervalMs } from "@anet-one/shared";
+ import { decodeANetOneBuiltinRelease, type ANetOneBuiltinRelease } from "./anet-one-builtin-release.js";
+ 
+ const clientConfigSchema = z
+@@ -34,12 +30,12 @@ const clientConfigSchema = z
+   .passthrough();
+ 
+ export interface ANetOneBuiltinDownloadOptions {
+-  readonly endpointOrigin: string;
++  /** 产品配置服务基址；调用方只在已配置时下载。 */
++  readonly configServiceUrl: string;
+   readonly appVersion: string;
+   readonly platform: string;
+   readonly request: (url: string | URL, init: RequestInit) => Promise<Response>;
+   readonly signal?: AbortSignal;
+-  readonly resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+   /** 第一跳下发的地址与它相同时不请求 CDN；何时需要兜底重下由调用方决定。 */
+   readonly reuseUrl?: string;
+ }
+@@ -55,7 +51,7 @@ export type ANetOneBuiltinDownloadResult =
+   | { readonly kind: "not-modified"; readonly url: string; readonly refreshIntervalMs: number }
+   | { readonly kind: "missing"; readonly refreshIntervalMs: number };
+ 
+-/** App/CLI 共用下载边界。总预算包含两次请求正文，不依赖 ApiClient 的响应头超时。 */
++/** App/CLI 共用下载边界。总预算包含两次请求正文，不依赖 ApiClient 的响应头超时。两次请求都不带登录凭据。 */
+ export async function downloadANetOneBuiltinRelease(
+   options: ANetOneBuiltinDownloadOptions,
+ ): Promise<ANetOneBuiltinDownloadResult> {
+@@ -71,11 +67,11 @@ export async function downloadANetOneBuiltinRelease(
+     : controller.signal;
+   let stage = "client-config";
+   try {
+-    const url = new URL("/api/v1/client/configs", options.endpointOrigin);
++    const url = buildConfigServiceUrl("/api/v1/client/configs", options.configServiceUrl);
++    if (!url) throw new DownloadBoundaryError("config service not configured");
+     url.searchParams.set("app_version", options.appVersion);
+     url.searchParams.set("platform", options.platform);
+-    const authorization = await resolveOptionalANetOneAuthorization(options.resolveAnetOneJwtToken);
+-    const payload = clientConfigSchema.parse(await readJson(url, authorization));
++    const payload = clientConfigSchema.parse(await readJson(url));
+     // 间隔与地址各自校验：间隔写错只回落默认值，不能让整次 Built-in 刷新失败。
+     const refreshIntervalMs = resolveClientConfigRefreshIntervalMs(payload.data.configs);
+     const downloadUrl = payload.data.configs.builtin_provider_config_json;
+@@ -102,9 +98,8 @@ export async function downloadANetOneBuiltinRelease(
+     clearTimeout(timer);
+   }
+ 
+-  async function readJson(url: URL, authorization?: string | null): Promise<unknown> {
++  async function readJson(url: URL): Promise<unknown> {
+     signal.throwIfAborted();
+-    // 只有第一跳配置请求接收可选登录头；CDN 调用不传入，避免向资源源站泄露 JWT。
+     const response = await abortable(
+       options
+         .request(url, {
+@@ -112,7 +107,6 @@ export async function downloadANetOneBuiltinRelease(
+           signal,
+           credentials: "omit",
+           redirect: "error",
+-          ...(authorization ? { headers: { Authorization: authorization } } : {}),
+         })
+         .then((value) => {
+           if (signal.aborted) {
+diff --git a/packages/provider-node/src/endpoint-scoped-anet-one-builtin-source.ts b/packages/provider-node/src/endpoint-scoped-anet-one-builtin-source.ts
+index 19dcb03d..69c4f2ee 100644
+--- a/packages/provider-node/src/endpoint-scoped-anet-one-builtin-source.ts
++++ b/packages/provider-node/src/endpoint-scoped-anet-one-builtin-source.ts
+@@ -1,6 +1,7 @@
+ import type { ProviderConfigLayerSnapshot, ProviderSource } from "@anet-one/provider";
++import { buildConfigServiceUrl } from "@anet-one/shared";
+ import {
+-  normalizeANetOneBuiltinEndpointOrigin,
++  normalizeANetOneBuiltinConfigServiceUrl,
+   resolveANetOneBuiltinCachePaths,
+ } from "./anet-one-builtin-cache-paths.js";
+ import { NodeANetOneBuiltinProviderConfigSource } from "./anet-one-builtin-provider-config-source.js";
+@@ -15,15 +16,17 @@ export interface EndpointScopedANetOneBuiltinSourceOptions {
+   readonly environmentConfigRoot: string;
+   readonly platform: string;
+   readonly appVersion: string;
+-  readonly resolveEndpointOrigin: () => string | Promise<string>;
++  /** 产品配置服务基址；为空（或不是 http(s) 地址）时只用随包目录，不刷新。 */
++  readonly resolveConfigServiceUrl: () => string | Promise<string>;
+   readonly fetchRelease: ANetOneBuiltinRemoteSynchronizerOptions["fetchRelease"];
+   readonly onRefreshResult?: ANetOneBuiltinRemoteSynchronizerOptions["onRefreshResult"];
+   readonly watch?: boolean;
+ }
+ 
+ /**
+- * 让 Environment 的 ANet One 控制面 Endpoint 同时决定 Active/LKG 与刷新控制路径。
+- * Endpoint 切换只替换当前 Source，不读取上一 Endpoint 的缓存。
++ * 让产品配置服务地址同时决定 Active/LKG 与刷新控制路径。
++ * 地址切换只替换当前 Source，不读取上一地址的缓存。未配置时落在固定的未配置缓存段，
++ * 只读随包目录，不建立刷新。
+  */
+ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<ProviderConfigLayerSnapshot> {
+   readonly #options: EndpointScopedANetOneBuiltinSourceOptions;
+@@ -47,7 +50,8 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
+   }
+ 
+   async refresh(options?: { readonly force?: boolean }): Promise<ANetOneBuiltinRefreshResult> {
+-    return (await this.#ensureCurrent()).synchronizer.refresh(options);
++    const { synchronizer } = await this.#ensureCurrent();
++    return synchronizer ? synchronizer.refresh(options) : "skipped";
+   }
+ 
+   /** 返回当前 Environment Endpoint 对应、已完成物化的 Active Config 路径。 */
+@@ -73,15 +77,19 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
+     return ensure;
+   }
+ 
++  /** 规范化后的配置服务基址；未配置或不可用时为空串，不抛出。 */
++  async #resolveConfigServiceUrl(): Promise<string> {
++    const raw = await this.#options.resolveConfigServiceUrl();
++    return buildConfigServiceUrl("/", raw) ? normalizeANetOneBuiltinConfigServiceUrl(raw) : "";
++  }
++
+   async #resolveCurrent(): Promise<CurrentEndpointSource> {
+-    const endpointOrigin = normalizeANetOneBuiltinEndpointOrigin(
+-      await this.#options.resolveEndpointOrigin(),
+-    );
++    const configServiceUrl = await this.#resolveConfigServiceUrl();
+     const paths = resolveANetOneBuiltinCachePaths({
+       environmentConfigRoot: this.#options.environmentConfigRoot,
+       platform: this.#options.platform,
+       appVersion: this.#options.appVersion,
+-      anetOneEndpointOrigin: endpointOrigin,
++      configServiceUrl,
+     });
+     if (this.#current?.activeFilePath === paths.activeFilePath) return this.#current;
+ 
+@@ -91,20 +99,21 @@ export class EndpointScopedANetOneBuiltinSource implements ProviderSource<Provid
+       watch: this.#options.watch,
+     });
+     const sourceDispose = source.onDidChange((reason) => this.#emit(reason));
+-    const synchronizer = new ANetOneBuiltinRemoteSynchronizer({
+-      source,
+-      controlFilePath: paths.controlFilePath,
+-      resolveEndpointKey: async () =>
+-        normalizeANetOneBuiltinEndpointOrigin(await this.#options.resolveEndpointOrigin()),
+-      fetchRelease: this.#options.fetchRelease,
+-      onRefreshResult: this.#options.onRefreshResult,
+-    });
++    const synchronizer = configServiceUrl
++      ? new ANetOneBuiltinRemoteSynchronizer({
++          source,
++          controlFilePath: paths.controlFilePath,
++          resolveEndpointKey: () => this.#resolveConfigServiceUrl(),
++          fetchRelease: this.#options.fetchRelease,
++          onRefreshResult: this.#options.onRefreshResult,
++        })
++      : null;
+     try {
+       await source.read();
+       this.#assertNotDisposed();
+     } catch (error) {
+       sourceDispose();
+-      synchronizer.dispose();
++      synchronizer?.dispose();
+       source.dispose();
+       throw error;
+     }
+@@ -136,13 +145,13 @@ class CurrentEndpointSource {
+   constructor(
+     readonly activeFilePath: string,
+     readonly source: NodeANetOneBuiltinProviderConfigSource,
+-    readonly synchronizer: ANetOneBuiltinRemoteSynchronizer,
++    readonly synchronizer: ANetOneBuiltinRemoteSynchronizer | null,
+     readonly sourceDispose: () => void,
+   ) {}
+ 
+   dispose(): void {
+     this.sourceDispose();
+-    this.synchronizer.dispose();
++    this.synchronizer?.dispose();
+     this.source.dispose();
+   }
+ }
+diff --git a/packages/provider-node/test/endpoint-scoped-unconfigured.test.ts b/packages/provider-node/test/endpoint-scoped-unconfigured.test.ts
+new file mode 100644
+index 00000000..d92809f4
+--- /dev/null
++++ b/packages/provider-node/test/endpoint-scoped-unconfigured.test.ts
+@@ -0,0 +1,125 @@
++import { mkdtemp, rm } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import {
++  EndpointScopedANetOneBuiltinSource,
++  type EndpointScopedANetOneBuiltinSourceOptions,
++} from "../src/endpoint-scoped-anet-one-builtin-source.js";
++import {
++  UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY,
++  createANetOneBuiltinEndpointKey,
++} from "../src/anet-one-builtin-cache-paths.js";
++
++/* 桌面端（packages/services/src/node.ts）用的就是这个 Source，而本分发缺省不配置
++   配置服务，`resolveConfigServiceUrl()` 返回空串。空串若走严格规范化会直接抛出，
++   桌面端在装配 Provider 配置运行时就起不来，而不只是“刷新不可用”。 */
++let roots: string[] = [];
++afterEach(async () => {
++  await Promise.all(roots.map((dir) => rm(dir, { force: true, recursive: true })));
++  roots = [];
++});
++
++/* 用仓库里真实的随包目录，而不是手写 fixture：手写的 schema 一旦不对，read() 会因解析失败
++   而抛出，看起来像修法没生效，实际是 fixture 的问题。 */
++const BUNDLED_FILE_PATH = fileURLToPath(
++  new URL("../../../config/provider/anet-one-builtin.json", import.meta.url),
++);
++
++type FetchRelease = EndpointScopedANetOneBuiltinSourceOptions["fetchRelease"];
++
++async function createRoot() {
++  const dir = await mkdtemp(join(tmpdir(), "anet-one-endpoint-scoped-"));
++  roots.push(dir);
++  return dir;
++}
++
++function createSource(
++  dir: string,
++  resolveConfigServiceUrl: () => string,
++  fetchRelease = vi.fn<FetchRelease>(async () => {
++    throw new Error("本用例不应触发远端刷新");
++  }),
++) {
++  const source = new EndpointScopedANetOneBuiltinSource({
++    bundledFilePath: BUNDLED_FILE_PATH,
++    environmentConfigRoot: join(dir, "config"),
++    platform: "linux-x86_64",
++    appVersion: "4.2.0",
++    resolveConfigServiceUrl,
++    fetchRelease,
++  });
++  return { source, fetchRelease };
++}
++
++describe("EndpointScopedANetOneBuiltinSource 在未配置配置服务时", () => {
++  it("read() 与 resolveActiveFilePath() 都不抛，落在固定的未配置缓存段", async () => {
++    const dir = await createRoot();
++    const { source } = createSource(dir, () => "");
++    try {
++      await expect(source.read()).resolves.toBeTruthy();
++      const active = await source.resolveActiveFilePath();
++      expect(active).toContain(join("4.2.0", UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY));
++    } finally {
++      source.dispose();
++    }
++  });
++
++  it("refresh() 返回 skipped，不发起任何远端请求", async () => {
++    const dir = await createRoot();
++    const { source, fetchRelease } = createSource(dir, () => "");
++    try {
++      await expect(source.refresh()).resolves.toBe("skipped");
++      await expect(source.refresh({ force: true })).resolves.toBe("skipped");
++      expect(fetchRelease).not.toHaveBeenCalled();
++    } finally {
++      source.dispose();
++    }
++  });
++
++  it("不是 http(s) 的地址按未配置处理，不抛", async () => {
++    const dir = await createRoot();
++    const { source, fetchRelease } = createSource(dir, () => "ftp://control.example.test");
++    try {
++      const active = await source.resolveActiveFilePath();
++      expect(active).toContain(UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY);
++      await expect(source.refresh()).resolves.toBe("skipped");
++      expect(fetchRelease).not.toHaveBeenCalled();
++    } finally {
++      source.dispose();
++    }
++  });
++
++  it("配置了地址时按规范化后的地址（含路径前缀）分段", async () => {
++    const dir = await createRoot();
++    const { source } = createSource(dir, () => "https://cp.example.test/base/");
++    try {
++      const active = await source.resolveActiveFilePath();
++      expect(active).toMatch(/endpoint-[0-9a-f]{32}/);
++      expect(active).not.toContain(UNCONFIGURED_ANET_ONE_BUILTIN_ENDPOINT_KEY);
++      expect(active).toContain(createANetOneBuiltinEndpointKey("https://cp.example.test/base"));
++      expect(createANetOneBuiltinEndpointKey("https://cp.example.test/base")).not.toBe(
++        createANetOneBuiltinEndpointKey("https://cp.example.test"),
++      );
++    } finally {
++      source.dispose();
++    }
++  });
++
++  it("配置了地址时刷新把规范化后的地址交给下载器", async () => {
++    const dir = await createRoot();
++    const fetchRelease = vi.fn<FetchRelease>(async () => ({
++      kind: "missing",
++      refreshIntervalMs: 60_000,
++    }));
++    const { source } = createSource(dir, () => " https://cp.example.test/base/ ", fetchRelease);
++    try {
++      await expect(source.refresh({ force: true })).resolves.toBe("missing");
++      expect(fetchRelease).toHaveBeenCalledTimes(1);
++      expect(fetchRelease.mock.calls[0]?.[0]).toBe("https://cp.example.test/base");
++    } finally {
++      source.dispose();
++    }
++  });
++});
+diff --git a/packages/services/src/client-config/clientConfigService.ts b/packages/services/src/client-config/clientConfigService.ts
+index fd56ef04..28b0394f 100644
+--- a/packages/services/src/client-config/clientConfigService.ts
++++ b/packages/services/src/client-config/clientConfigService.ts
+@@ -1,12 +1,10 @@
+ import {
+-  buildANetOneEndpointUrls,
++  buildConfigServiceUrl,
+   clientConfigReadOptionsSchema,
+   parseClientConfigResponse,
+-  resolveOptionalANetOneAuthorization,
+   type ApiClient,
+   type ClientConfigResponse,
+   type ClientConfigSnapshot,
+-  type ANetOneJwtTokenResolver,
+ } from "@anet-one/shared";
+ import { createServiceLogger } from "#src/logger/serviceLogger.js";
+ import type { IClientConfigService } from "./clientConfig.js";
+@@ -20,7 +18,8 @@ const FAILURE_RETRY_MS = 60_000;
+ const log = createServiceLogger("client-config");
+ 
+ interface RequestContext {
+-  endpointOrigin: string;
++  /** 产品配置服务基址；为空时不发请求，返回默认快照。 */
++  configServiceUrl: string;
+   appVersion: string;
+   platform: string;
+ }
+@@ -36,18 +35,19 @@ interface CacheEntry {
+   failing: boolean;
+ }
+ 
+-/** 只返回已裁剪的配置；不同请求身份不共用快照或在飞请求。 */
++/** 配置服务未配置时的快照：与服务端未下发任何配置项时相同。 */
++function createDefaultClientConfigSnapshot(): ClientConfigSnapshot {
++  return parseClientConfigResponse({ code: 0, data: null }).snapshot;
++}
++
++/** 只返回已裁剪的配置；不同配置服务地址不共用快照或在飞请求。请求不带登录凭据。 */
+ export function createClientConfigService(dependencies: {
+   apiClient: ApiClient;
+   resolveRequestContext: () => RequestContext | Promise<RequestContext>;
+-  resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+ }): IClientConfigService {
+   const entries = new Map<string, CacheEntry>();
+ 
+-  async function fetchResponse(
+-    url: URL,
+-    authorization: string | null,
+-  ): Promise<ClientConfigResponse> {
++  async function fetchResponse(url: URL): Promise<ClientConfigResponse> {
+     const controller = new AbortController();
+     let timer: ReturnType<typeof setTimeout> | undefined;
+     const timedOut = new Promise<never>((_, reject) => {
+@@ -62,13 +62,12 @@ export function createClientConfigService(dependencies: {
+         (async () => {
+           const response = await dependencies.apiClient.request(url, {
+             method: "GET",
+-            ...(authorization ? { headers: { Authorization: authorization } } : {}),
+             credentials: "omit",
+             redirect: "error",
+             signal: controller.signal,
+           });
+           if (!response.ok) throw new Error(`Public client config HTTP ${response.status}`);
+-          // 设置中的 endpoint 可能在两次 await 之间变化；不能把新地址的响应缓存到旧地址。
++          // 重定向后的响应不属于本次请求地址，不能缓存到该地址名下。
+           if (response.url && response.url !== url.toString()) {
+             throw new Error("Public client config request context changed");
+           }
+@@ -81,12 +80,8 @@ export function createClientConfigService(dependencies: {
+     }
+   }
+ 
+-  function refresh(
+-    entry: CacheEntry,
+-    url: URL,
+-    authorization: string | null,
+-  ): Promise<ClientConfigSnapshot> {
+-    const pending = fetchResponse(url, authorization)
++  function refresh(entry: CacheEntry, url: URL): Promise<ClientConfigSnapshot> {
++    const pending = fetchResponse(url)
+       .then(
+         ({ snapshot, refreshIntervalMs }) => {
+           entry.snapshot = snapshot;
+@@ -123,19 +118,13 @@ export function createClientConfigService(dependencies: {
+     async getSnapshot(options = {}) {
+       const { forceRefresh } = clientConfigReadOptionsSchema.parse(options);
+       const context = await dependencies.resolveRequestContext();
+-      const authorization = await resolveOptionalANetOneAuthorization(
+-        dependencies.resolveAnetOneJwtToken,
+-      );
+-      const url = new URL(
+-        "/api/v1/client/configs",
+-        buildANetOneEndpointUrls(context.endpointOrigin).origin,
+-      );
++      const url = buildConfigServiceUrl("/api/v1/client/configs", context.configServiceUrl);
++      if (!url) return createDefaultClientConfigSnapshot();
+       url.searchParams.set("app_version", context.appVersion);
+       url.searchParams.set("platform", context.platform);
+-      // 登录、换号或退出后不能继续复用上一身份的配置响应。
+-      const key = JSON.stringify([url.toString(), authorization]);
++      const key = url.toString();
+       const now = Date.now();
+-      // 身份切换会增加缓存项；清理其他上下文的过期项，避免旧 JWT 和快照长期驻留。
++      // 清理其他上下文的过期项，避免旧快照长期驻留。
+       // 当前上下文的旧快照保留作失败兜底；在飞项保留，避免同身份并发读取重复请求。
+       for (const [cacheKey, cached] of entries) {
+         if (cacheKey !== key && !cached.pending && cached.freshUntil <= now)
+@@ -147,7 +136,7 @@ export function createClientConfigService(dependencies: {
+       if (!forceRefresh && stale && (entry.freshUntil > now || entry.retryAfter > now)) {
+         return structuredClone(stale);
+       }
+-      const request = entry.pending ?? refresh(entry, url, authorization);
++      const request = entry.pending ?? refresh(entry, url);
+       if (forceRefresh || !stale) return structuredClone(await request);
+       // Bug 原因：旧实现过期即删除快照，接口一挂所有读取都拒绝，业务只能退回默认值。
+       // 过期快照只等待刷新片刻；超时或失败返回旧快照，请求在后台继续并写回所属上下文。
+diff --git a/packages/services/src/client-scenes/clientScenesService.ts b/packages/services/src/client-scenes/clientScenesService.ts
+index 066a2d08..a69d9948 100644
+--- a/packages/services/src/client-scenes/clientScenesService.ts
++++ b/packages/services/src/client-scenes/clientScenesService.ts
+@@ -1,15 +1,21 @@
+-import type { ApiClient } from "@anet-one/shared";
++import { buildConfigServiceUrl, resolveConfigServiceUrl, type ApiClient } from "@anet-one/shared";
+ import { readApiJson } from "../providers/api/apiJson.js";
+-import { ANET_ONE_CLIENT_SCENES_URL } from "../providers/api/apiEndpoints.js";
+ import type { ClientScenesResponse, IClientScenesService } from "./clientScenes.js";
+ 
++/** 场景模板来自产品配置服务；配置服务未配置时返回空列表，不发请求。 */
+ export function createClientScenesService(dependencies: {
+   apiClient: ApiClient;
+ }): IClientScenesService {
+   return {
+-    list: () =>
+-      readApiJson<ClientScenesResponse>(dependencies.apiClient, ANET_ONE_CLIENT_SCENES_URL, {
+-        method: "GET",
+-      }),
++    list: async () => {
++      const url = buildConfigServiceUrl(
++        "/api/v1/client/scenes",
++        resolveConfigServiceUrl(process.env),
++      );
++      if (!url) {
++        return { code: 0, msg: "", data: [] };
++      }
++      return readApiJson<ClientScenesResponse>(dependencies.apiClient, url, { method: "GET" });
++    },
+   };
+ }
+diff --git a/packages/services/src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts b/packages/services/src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts
+index f331da52..2a6e45d0 100644
+--- a/packages/services/src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts
++++ b/packages/services/src/coding-plan-subscription/bigmodelCodingPlanSubscriptionProvider.ts
+@@ -4,7 +4,8 @@ import {
+ } from "#src/oauth/repo/oauthCredentialRepo.js";
+ import {
+   ApiError,
+-  resolveOptionalANetOneAuthorization,
++  buildConfigServiceUrl,
++  resolveConfigServiceUrl,
+   readValidatedRequestVerificationConfig,
+   requestVerificationClaimHeaders,
+   isRequestVerificationMessage,
+@@ -446,6 +447,10 @@ export class BigModelCodingPlanSubscriptionProvider {
+     if (normalizeDynamicWorkflowMode(process.env[ANET_ONE_DYNAMIC_WORKFLOW_MODE_ENV])) {
+       return resolveDynamicWorkflowClientConfig({ remote: undefined, env: process.env });
+     }
++    // 配置服务未配置时没有服务端判定，与读取失败相同按需加载提供，工作流入口保留。
++    if (!resolveCodingPlanClientConfigUrl(process.env)) {
++      return createDynamicWorkflowClientConfig(DYNAMIC_WORKFLOW_MODE_ON_FETCH_FAILURE, "default");
++    }
+     if (options?.forceRefresh) {
+       this.clientConfigSnapshot = null;
+       this.clientConfigSnapshotExpiresAt = 0;
+@@ -839,14 +844,13 @@ export class BigModelCodingPlanSubscriptionProvider {
+   }
+ 
+   private async getClientConfigs(): Promise<ANetOneClientConfigEnvelope> {
+-    const authorization = await resolveOptionalANetOneAuthorization(() =>
+-      this.credentialService.load(ANET_ONE_JWT_TOKEN_KEY),
+-    );
+     const url = resolveCodingPlanClientConfigUrl(process.env);
++    // 配置服务未配置：等同服务端未下发任何配置项，不发请求。
++    if (!url) return { code: 0, data: { configs: {} } };
+     url.searchParams.set("app_version", ANET_ONE_VERSION);
+     url.searchParams.set("platform", resolveClientPlatformKey());
+-    const key = JSON.stringify([url.toString(), authorization]);
+-    // 登录、换号、退出或切换 endpoint 后不能沿用上一上下文的套餐配置。
++    const key = url.toString();
++    // 切换配置服务地址后不能沿用上一地址的配置。请求不带登录凭据。
+     if (this.clientConfigKey !== key) {
+       this.clientConfigKey = key;
+       this.clientConfigSnapshot = null;
+@@ -862,7 +866,6 @@ export class BigModelCodingPlanSubscriptionProvider {
+       method: "GET",
+       redirect: "error",
+       timeoutMs: REQUEST_TIMEOUT_MS,
+-      ...(authorization ? { headers: { Authorization: authorization } } : {}),
+     });
+     this.clientConfigRequest = request;
+     try {
+@@ -1063,8 +1066,9 @@ export class BigModelCodingPlanSubscriptionProvider {
+   }
+ }
+ 
+-export function resolveCodingPlanClientConfigUrl(env: NodeJS.ProcessEnv): URL {
+-  return new URL(buildRuntimeANetOneApiUrl(env, ANET_ONE_CLIENT_CONFIG_API_PREFIX));
++/** 产品配置服务下的 client/configs 地址；配置服务未配置时返回 null。 */
++export function resolveCodingPlanClientConfigUrl(env: NodeJS.ProcessEnv): URL | null {
++  return buildConfigServiceUrl(ANET_ONE_CLIENT_CONFIG_API_PREFIX, resolveConfigServiceUrl(env));
+ }
+ 
+ function resolveFallbackEnterpriseTeamPlanProduct(
+diff --git a/packages/services/src/model-provider/anetOneBuiltinRemoteConfig.ts b/packages/services/src/model-provider/anetOneBuiltinRemoteConfig.ts
+index 73a5e0a8..5377f106 100644
+--- a/packages/services/src/model-provider/anetOneBuiltinRemoteConfig.ts
++++ b/packages/services/src/model-provider/anetOneBuiltinRemoteConfig.ts
+@@ -1,13 +1,13 @@
+ import { downloadANetOneBuiltinRelease, type ANetOneBuiltinDownloadResult } from "@anet-one/provider-node";
+-import type { ApiClient, ANetOneJwtTokenResolver } from "@anet-one/shared";
++import type { ApiClient } from "@anet-one/shared";
+ 
+ export interface FetchANetOneBuiltinRemoteReleaseOptions {
+   readonly apiClient: ApiClient;
+-  readonly endpointOrigin: string;
++  /** 产品配置服务基址（已配置时才会调用）。 */
++  readonly configServiceUrl: string;
+   readonly appVersion: string;
+   readonly platform: string;
+   readonly signal?: AbortSignal;
+-  readonly resolveAnetOneJwtToken?: ANetOneJwtTokenResolver;
+   readonly reuseUrl?: string;
+ }
+ 
+@@ -16,11 +16,10 @@ export async function fetchANetOneBuiltinRemoteRelease(
+   options: FetchANetOneBuiltinRemoteReleaseOptions,
+ ): Promise<ANetOneBuiltinDownloadResult> {
+   return downloadANetOneBuiltinRelease({
+-    endpointOrigin: options.endpointOrigin,
++    configServiceUrl: options.configServiceUrl,
+     appVersion: options.appVersion,
+     platform: options.platform,
+     signal: options.signal,
+-    resolveAnetOneJwtToken: options.resolveAnetOneJwtToken,
+     request: (url, init) => options.apiClient.request(url, init),
+     ...(options.reuseUrl ? { reuseUrl: options.reuseUrl } : {}),
+   });
+diff --git a/packages/services/src/node.ts b/packages/services/src/node.ts
+index 0ab1f5bc..9153673d 100644
+--- a/packages/services/src/node.ts
++++ b/packages/services/src/node.ts
+@@ -537,6 +537,7 @@ import { createUsageStatsService } from "./usage-stats/usageStatsService.js";
+ import { createCodingPlanSubscriptionService } from "./coding-plan-subscription/codingPlanSubscriptionService.js";
+ import { createClientConfigService } from "./client-config/clientConfigService.js";
+ import { IClientConfigService } from "./client-config/clientConfig.js";
++import { resolveConfigServiceUrl } from "@anet-one/shared";
+ import { createClientScenesService } from "./client-scenes/clientScenesService.js";
+ import { createSkillsService } from "./skills/skillsService.js";
+ import { createSkillSyncService } from "./skill-sync/skillSyncService.js";
+@@ -1626,17 +1627,16 @@ export function createLocalServices(options: {
+       environmentConfigRoot: resolveAppConfigDir(),
+       platform: clientConfigPlatform,
+       appVersion: ANET_ONE_VERSION,
+-      resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
++      resolveConfigServiceUrl: () => resolveConfigServiceUrl(process.env),
+       onRefreshResult: (event) => {
+         if (event.result === "updated")
+           providerConfigLog.info(undefined, "ANet One Built-in CDN 配置已更新", event);
+         else providerConfigLog.debug(undefined, "ANet One Built-in 刷新检查", event);
+       },
+-      fetchRelease: (endpointOrigin, signal, { reuseUrl }) =>
++      fetchRelease: (configServiceUrl, signal, { reuseUrl }) =>
+         fetchANetOneBuiltinRemoteRelease({
+           apiClient,
+-          resolveAnetOneJwtToken: () => credentialService.load("anetonejwttoken"),
+-          endpointOrigin,
++          configServiceUrl,
+           signal,
+           appVersion: ANET_ONE_VERSION,
+           platform: clientConfigPlatform,
+@@ -2990,9 +2990,8 @@ export function createLocalServices(options: {
+       IClientConfigService,
+       createClientConfigService({
+         apiClient,
+-        resolveAnetOneJwtToken: () => credentialService.load("anetonejwttoken"),
+-        resolveRequestContext: async () => ({
+-          endpointOrigin: await resolveCurrentANetOneEndpointOrigin(),
++        resolveRequestContext: () => ({
++          configServiceUrl: resolveConfigServiceUrl(process.env),
+           appVersion: ANET_ONE_VERSION,
+           platform: `${process.platform}-${process.arch}`,
+         }),
+diff --git a/packages/services/src/providers/api/apiEndpoints.ts b/packages/services/src/providers/api/apiEndpoints.ts
+index b81d105a..9b5d6e66 100644
+--- a/packages/services/src/providers/api/apiEndpoints.ts
++++ b/packages/services/src/providers/api/apiEndpoints.ts
+@@ -1,8 +1,3 @@
+-import { buildRuntimeANetOneApiUrl, resolveZaiBusinessBaseUrl } from "@anet-one/shared";
+-
+-export const ANET_ONE_CLIENT_SCENES_URL = buildRuntimeANetOneApiUrl(
+-  process.env,
+-  "/api/v1/client/scenes",
+-);
++import { resolveZaiBusinessBaseUrl } from "@anet-one/shared";
+ 
+ export const ZAI_API_HOST = resolveZaiBusinessBaseUrl(process.env);
+diff --git a/packages/services/test/configServiceConsumers.test.ts b/packages/services/test/configServiceConsumers.test.ts
+new file mode 100644
+index 00000000..3f775196
+--- /dev/null
++++ b/packages/services/test/configServiceConsumers.test.ts
+@@ -0,0 +1,91 @@
++import { parseClientConfigSnapshot, type ApiClient } from "@anet-one/shared";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { createClientConfigService } from "../src/client-config/clientConfigService.js";
++import { createClientScenesService } from "../src/client-scenes/clientScenesService.js";
++
++function createApiClient(body: unknown) {
++  const request = vi.fn(
++    async (_input: string | URL, _init?: RequestInit) =>
++      new Response(JSON.stringify(body), { status: 200 }),
++  );
++  return { apiClient: { request } as unknown as ApiClient, request };
++}
++
++afterEach(() => {
++  vi.unstubAllEnvs();
++});
++
++describe("配置服务的 Host 侧消费者", () => {
++  it("client/configs：未配置时返回默认快照，不发请求", async () => {
++    const { apiClient, request } = createApiClient({ code: 0, data: null });
++    const service = createClientConfigService({
++      apiClient,
++      resolveRequestContext: () => ({
++        configServiceUrl: "",
++        appVersion: "4.2.0",
++        platform: "linux-x64",
++      }),
++    });
++    const snapshot = await service.getSnapshot();
++    expect(snapshot).toEqual(parseClientConfigSnapshot({ code: 0, data: null }));
++    expect(snapshot).toMatchObject({
++      pluginStoreOrder: null,
++      uiPluginRecommendations: [],
++      zsrcUrl: null,
++      draftModelMigration: null,
++    });
++    await expect(service.getSnapshot({ forceRefresh: true })).resolves.toMatchObject({
++      zsrcUrl: null,
++    });
++    expect(request).not.toHaveBeenCalled();
++  });
++
++  it("client/configs：配置后请求基址下的同一路径，不带登录凭据", async () => {
++    const { apiClient, request } = createApiClient({
++      code: 0,
++      data: { configs: { zsrc: { url: "https://security.example.test/report" } } },
++    });
++    const service = createClientConfigService({
++      apiClient,
++      resolveRequestContext: () => ({
++        configServiceUrl: "https://control.example.test/base/",
++        appVersion: "4.2.0",
++        platform: "linux-x64",
++      }),
++    });
++    await expect(service.getSnapshot()).resolves.toMatchObject({
++      zsrcUrl: "https://security.example.test/report",
++    });
++    expect(request).toHaveBeenCalledTimes(1);
++    const [input, init] = request.mock.calls[0]!;
++    expect(String(input)).toBe(
++      "https://control.example.test/base/api/v1/client/configs?app_version=4.2.0&platform=linux-x64",
++    );
++    expect(new Headers(init?.headers).get("authorization")).toBeNull();
++  });
++
++  it("client/scenes：未配置时返回空列表，不发请求", async () => {
++    vi.stubEnv("ANET_ONE_CONFIG_SERVICE_URL", "");
++    const { apiClient, request } = createApiClient({ code: 0, msg: "", data: [{ scene: "x" }] });
++    await expect(createClientScenesService({ apiClient }).list()).resolves.toEqual({
++      code: 0,
++      msg: "",
++      data: [],
++    });
++    expect(request).not.toHaveBeenCalled();
++  });
++
++  it("client/scenes：配置后请求基址下的同一路径", async () => {
++    vi.stubEnv("ANET_ONE_CONFIG_SERVICE_URL", "https://control.example.test");
++    const { apiClient, request } = createApiClient({ code: 0, msg: "", data: [] });
++    await expect(createClientScenesService({ apiClient }).list()).resolves.toEqual({
++      code: 0,
++      msg: "",
++      data: [],
++    });
++    expect(request).toHaveBeenCalledTimes(1);
++    expect(String(request.mock.calls[0]![0])).toBe(
++      "https://control.example.test/api/v1/client/scenes",
++    );
++  });
++});
+diff --git a/packages/shared/src/anetOneProduct.ts b/packages/shared/src/anetOneProduct.ts
+index fcdba198..13849521 100644
+--- a/packages/shared/src/anetOneProduct.ts
++++ b/packages/shared/src/anetOneProduct.ts
+@@ -130,6 +130,34 @@ export function resolveANetOneProductServices(
+   });
+ }
+ 
++/**
++ * 配置服务（configServiceUrl）下某个接口的地址。基址可以带路径前缀，接口路径接在其后。
++ * 基址为空、不是 http(s) 绝对地址或带用户信息时返回 null，调用方据此不发请求。
++ */
++export function buildConfigServiceUrl(
++  path: string,
++  configServiceUrl: string | null | undefined,
++): URL | null {
++  const base = configServiceUrl?.trim();
++  if (!base || !isEndpointConfigured(base)) {
++    return null;
++  }
++  const url = new URL(base);
++  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
++    return null;
++  }
++  url.pathname = `${url.pathname.replace(/\/+$/, "")}/${path.replace(/^\/+/, "")}`;
++  url.search = "";
++  url.hash = "";
++  return url;
++}
++
++/** 进程环境中可用的配置服务基址；未配置或不可用时返回空字符串。 */
++export function resolveConfigServiceUrl(env: Record<string, string | undefined> = {}): string {
++  const { configServiceUrl } = resolveANetOneProductServices(env);
++  return buildConfigServiceUrl("/", configServiceUrl) ? configServiceUrl.trim() : "";
++}
++
+ /**
+  * 插件图标地址。图标基址未配置时返回 undefined，调用方按“没有图标”处理，
+  * 不拼出指向第三方 CDN 的地址。
+diff --git a/packages/shared/test/anetOneProduct.test.ts b/packages/shared/test/anetOneProduct.test.ts
+index c703afa6..df9a2261 100644
+--- a/packages/shared/test/anetOneProduct.test.ts
++++ b/packages/shared/test/anetOneProduct.test.ts
+@@ -5,10 +5,12 @@ import {
+   ANET_ONE_PRODUCT,
+   ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
+   ANET_ONE_PRODUCT_SERVICE_ENV,
++  buildConfigServiceUrl,
+   buildPluginAssetUrl,
+   isEndpointConfigured,
+   requireConfiguredEndpoint,
+   resolveANetOneProductServices,
++  resolveConfigServiceUrl,
+ } from "../src/anetOneProduct";
+ 
+ describe("ANet One product module", () => {
+@@ -53,6 +55,33 @@ describe("ANet One product module", () => {
+     );
+   });
+ 
++  it("builds no config service address unless an http(s) base is configured", () => {
++    expect(buildConfigServiceUrl("/api/v1/client/configs", "")).toBeNull();
++    expect(buildConfigServiceUrl("/api/v1/client/configs", "   ")).toBeNull();
++    expect(buildConfigServiceUrl("/api/v1/client/configs", undefined)).toBeNull();
++    expect(buildConfigServiceUrl("/api/v1/client/configs", "control.example.com")).toBeNull();
++    expect(buildConfigServiceUrl("/api/v1/client/configs", "wss://relay.example.com")).toBeNull();
++    expect(
++      buildConfigServiceUrl("/api/v1/client/configs", "https://user:secret@control.example.com"),
++    ).toBeNull();
++    expect(resolveConfigServiceUrl({})).toBe("");
++    expect(resolveConfigServiceUrl({ ANET_ONE_CONFIG_SERVICE_URL: "ftp://control.example.com" })).toBe(
++      "",
++    );
++  });
++
++  it("keeps the configured base path and drops its query", () => {
++    expect(
++      buildConfigServiceUrl("/api/v1/client/configs", "https://control.example.com")?.toString(),
++    ).toBe("https://control.example.com/api/v1/client/configs");
++    expect(
++      buildConfigServiceUrl("api/v1/client/scenes", " https://example.com/anet/?x=1#y ")?.toString(),
++    ).toBe("https://example.com/anet/api/v1/client/scenes");
++    expect(
++      resolveConfigServiceUrl({ ANET_ONE_CONFIG_SERVICE_URL: " http://127.0.0.1:8080/base " }),
++    ).toBe("http://127.0.0.1:8080/base");
++  });
++
+   it("builds no plugin icon address without an asset host", () => {
+     expect(buildPluginAssetUrl("icons/a.png")).toBeUndefined();
+     expect(
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 7322e46b..7e4bdb76 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -166,8 +166,10 @@
+   "packages/desktop/test/windowsInstallerNshSmoke.test.ts",
+   "packages/desktop/test/windowsInstallerPreserveFiles.test.ts",
+   "packages/plugin-api/test/version.test.ts",
++  "packages/provider-node/test/endpoint-scoped-unconfigured.test.ts",
+   "packages/server/test/remoteOfficialPluginAssets.test.ts",
+   "packages/server/test/tsupConfig.test.ts",
++  "packages/services/test/configServiceConsumers.test.ts",
+   "packages/shared/test/anetOneProduct.test.ts",
+   "packages/web/test/viteConfigLoad.test.ts",
+   "packages/anet-one-server-cli/test/packaging.test.ts",

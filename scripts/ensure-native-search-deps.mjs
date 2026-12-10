@@ -58,7 +58,7 @@ function artifactPaths(plan, depsRoot) {
 export function canPublishNativeSearchDeps(env = process.env) {
   return (
     env.CI_COMMIT_REF_PROTECTED?.trim().toLowerCase() === "true" ||
-    env.ANET_NATIVE_SEARCH_ALLOW_PUBLISH?.trim() === "1"
+    env.ANET_ONE_NATIVE_SEARCH_ALLOW_PUBLISH?.trim() === "1"
   );
 }
 
@@ -96,18 +96,18 @@ export function publishNativeSearchArchive({ sourcePath, destinationPath, expect
 }
 
 export async function ensureNativeSearchDeps({
-  platform = process.env.ANET_TARGET_OS || process.platform,
-  arch = process.env.ANET_TARGET_ARCH || process.arch,
-  depsRoot = process.env.ANET_NATIVE_SEARCH_DEPS_ROOT,
+  platform = process.env.ANET_ONE_TARGET_OS || process.platform,
+  arch = process.env.ANET_ONE_TARGET_ARCH || process.arch,
+  depsRoot = process.env.ANET_ONE_NATIVE_SEARCH_DEPS_ROOT,
   env = process.env,
   allowPublish = canPublishNativeSearchDeps(env),
-  tempBaseDir = env.ANET_CI_TMPDIR || tmpdir(),
+  tempBaseDir = env.ANET_ONE_CI_TMPDIR || tmpdir(),
   packageTools = packageNativeSearchTools,
   log = console.log,
   prebuiltPlan,
 } = {}) {
   if (!depsRoot?.trim()) {
-    throw new Error("ANET_NATIVE_SEARCH_DEPS_ROOT is required");
+    throw new Error("ANET_ONE_NATIVE_SEARCH_DEPS_ROOT is required");
   }
 
   const resolvedDepsRoot = resolve(depsRoot);
@@ -148,13 +148,13 @@ export async function ensureNativeSearchDeps({
         .map(({ artifact }) => artifact.releaseFileName)
         .join(
           ", ",
-        )}. Run a protected pipeline or set ANET_NATIVE_SEARCH_ALLOW_PUBLISH=1 in a trusted pipeline`,
+        )}. Run a protected pipeline or set ANET_ONE_NATIVE_SEARCH_ALLOW_PUBLISH=1 in a trusted pipeline`,
     );
   }
 
   mkdirSync(resolve(tempBaseDir), { recursive: true });
   const workDir = mkdtempSync(
-    join(resolve(tempBaseDir), `anet-native-search-deps-${plan.platformKey}-`),
+    join(resolve(tempBaseDir), `anet-one-native-search-deps-${plan.platformKey}-`),
   );
   const stagingDepsRoot = join(workDir, "deps");
   const buildOutputDir = join(workDir, "binaries");
@@ -217,9 +217,9 @@ function readOption(name) {
 
 async function main() {
   await ensureNativeSearchDeps({
-    platform: readOption("platform") ?? process.env.ANET_TARGET_OS ?? process.platform,
-    arch: readOption("arch") ?? process.env.ANET_TARGET_ARCH ?? process.arch,
-    depsRoot: readOption("deps-root") ?? process.env.ANET_NATIVE_SEARCH_DEPS_ROOT,
+    platform: readOption("platform") ?? process.env.ANET_ONE_TARGET_OS ?? process.platform,
+    arch: readOption("arch") ?? process.env.ANET_ONE_TARGET_ARCH ?? process.arch,
+    depsRoot: readOption("deps-root") ?? process.env.ANET_ONE_NATIVE_SEARCH_DEPS_ROOT,
   });
 }
 

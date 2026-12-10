@@ -43,7 +43,7 @@ const subscribe = (name: string, handler: (value: any) => void) => {
 window.addEventListener("message", (event) => {
   if (event.data?.type === "fixture-notification")
     emit(event.data.payload.kind, event.data.payload.value);
-  if (event.data?.type === "anet:plugin-sandbox-ports")
+  if (event.data?.type === "anet-one:plugin-sandbox-ports")
     emit("ports", { ...event.data, port: event.ports[0] });
 });
 const proxy = (send: (method: string, p: unknown) => Promise<unknown>) =>
@@ -56,24 +56,26 @@ const agent = {
       "subscribeConversationV4",
       "unsubscribeConversationV4",
       "resyncConversationV4",
+      "getSessionLifecycle",
     ].map((method) => [method, (p: unknown) => harness.v4(method, p)]),
   ),
   onDynamicPluginUiToolResult: () => (handler: any) => subscribe("ui-result", handler),
   onDynamicConversationFrame: () => (handler: any) => subscribe("frame", handler),
+  onDynamicSessionLifecycle: () => (handler: any) => subscribe("session-lifecycle", handler),
   onDynamicLocalTtftFacts: () => (handler: any) => subscribe("ttft", handler),
   onAgentRuntimeRestarted: (handler: any) => subscribe("restart", handler),
   onAgentRuntimeLifecycle: (handler: any) => subscribe("lifecycle", handler),
 };
 const services = {
-  anetAgentService: agent,
-  anetTaskService: { onDynamicWorkspaceEvent: () => (handler: any) => subscribe("task", handler) },
+  anetOneAgentService: agent,
+  anetOneTaskService: { onDynamicWorkspaceEvent: () => (handler: any) => subscribe("task", handler) },
   pluginUiBridgeService: proxy(harness.bridge),
   pluginUiSamplingService: proxy(harness.bridge),
   pluginUiAppToolsService: proxy(harness.appTools),
 };
 const platform = {
   pluginSandbox: {
-    setExecutionActive: window.anetPluginSandbox?.setExecutionActive,
+    setExecutionActive: window.anetOnePluginSandbox?.setExecutionActive,
     getOwnerWebContentsId: () => harness.owner(),
     disposeSandbox: (id: string, init: number) => harness.dispose(id, init),
     consumeUserGesture: async () => false,

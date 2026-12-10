@@ -1,5 +1,5 @@
 import { WebSocket, type RawData } from "ws";
-import { RemoteServiceAccess } from "@anet/client";
+import { RemoteServiceAccess } from "@anet-one/client";
 import {
   ChannelClient,
   ChannelServer,
@@ -8,16 +8,16 @@ import {
   VSBuffer,
   type ISocket,
   type IServerChannel,
-} from "@anet/rpc";
-import type { IServiceAccessor } from "@anet/services";
+} from "@anet-one/rpc";
+import type { IServiceAccessor } from "@anet-one/services";
 import {
-  ANET_RPC_HOST_CAPABILITY_HEADER,
+  ANET_ONE_RPC_HOST_CAPABILITY_HEADER,
   TOPIC_RESOURCE_RELAY_CHANNEL,
   serverRemoteHostCapabilitySchema,
   serverRemoteInfoSchema,
   type ServerConnectOptions,
   type ServerRemoteInfo,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   connectWebSocketOverDuplex,
   createReusableDuplexHttpAgent,
@@ -182,6 +182,7 @@ function wrapNodeWebSocket(
 
 function createNodeWebSocketServiceConnection(
   socket: WebSocket,
+  serverInfo: ServerRemoteInfo,
   onClose?: ServerRemoteConnectionOptions["onClose"],
   topicResourceChannel?: IServerChannel,
 ): { services: IServiceAccessor; dispose(): void } {
@@ -204,7 +205,16 @@ function createNodeWebSocketServiceConnection(
   };
   socket.once("close", dispose);
   socket.once("error", dispose);
-  return { services: new RemoteServiceAccess(client), dispose };
+  // 受管 worktree 代理只在 Core 握手声明能力时创建（docs/git/worktree.md §6.1）：代理对象不能证明远端
+  // 注册了频道，旧版本 Core 上订阅会打到不存在的频道。
+  const managedWorktrees = serverInfo.capabilities.managedWorktrees === true;
+  return {
+    services: new RemoteServiceAccess(client, {
+      managedWorktreeService: managedWorktrees,
+      managedWorktreeInventoryService: managedWorktrees,
+    }),
+    dispose,
+  };
 }
 
 async function fetchServerInfo(
@@ -253,6 +263,7 @@ function connectNodeWebSocket(
   wsUrl: string,
   target: ServerConnectOptions,
   capability: string,
+  serverInfo: ServerRemoteInfo,
   options: ServerRemoteConnectionOptions,
 ): Promise<{
   socket: WebSocket;
@@ -264,7 +275,7 @@ function connectNodeWebSocket(
     const socket = new WebSocket(authenticatedUrl(wsUrl, target), {
       headers: {
         ...(token ? { authorization: `Bearer ${token}` } : {}),
-        [ANET_RPC_HOST_CAPABILITY_HEADER]: capability,
+        [ANET_ONE_RPC_HOST_CAPABILITY_HEADER]: capability,
       },
     });
     let settled = false;
@@ -300,6 +311,7 @@ function connectNodeWebSocket(
         socket,
         rpc: createNodeWebSocketServiceConnection(
           socket,
+          serverInfo,
           options.onClose,
           options.topicResourceChannel,
         ),
@@ -330,6 +342,7 @@ export async function connectServerRemote(
     endpoints.hostWsUrl,
     target,
     capability,
+    serverInfo,
     options,
   );
 
@@ -393,13 +406,14 @@ export async function connectServerRemoteOverDuplex(
       url: endpoints.hostWsUrl,
       headers: {
         ...authorization,
-        [ANET_RPC_HOST_CAPABILITY_HEADER]: capability.data.capability,
+        [ANET_ONE_RPC_HOST_CAPABILITY_HEADER]: capability.data.capability,
       },
       createConnection: options.createConnection,
       agent,
       onSocketCreated: (webSocket) => {
         rpc = createNodeWebSocketServiceConnection(
           webSocket,
+          serverInfo.data,
           options.onClose,
           options.topicResourceChannel,
         );

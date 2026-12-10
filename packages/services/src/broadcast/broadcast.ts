@@ -1,5 +1,5 @@
-import type { Event } from "@anet/rpc";
-import { ServiceChannels } from "@anet/shared";
+import type { Event } from "@anet-one/rpc";
+import { ServiceChannels } from "@anet-one/shared";
 import { createServiceDescriptor } from "../descriptors.js";
 
 /**

@@ -1,16 +1,16 @@
 import { useEffect } from "react";
-import type { CuaAccessibilitySettingsResult, CuaPermissionKind } from "@anet/shared";
-import { requiredCuaPermissionsForRequestAccessStatus } from "@anet/shared/anet-protocol-v4";
+import type { CuaAccessibilitySettingsResult, CuaPermissionKind } from "@anet-one/shared";
+import { requiredCuaPermissionsForRequestAccessStatus } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   isCuaPermissionStatusAvailable,
   type CuaPermissionRestartOptions,
   type CuaPermissionStatusResult,
-  type ANetAgentCuaPermissionObservation,
-} from "@anet/services";
+  type ANetOneAgentCuaPermissionObservation,
+} from "@anet-one/services";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useServices } from "@/hooks/useServices.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { shouldRestartHelperAfterCuaPermissionReturn } from "@/lib/cuaPermissionAction.js";
 import { createCuaPermissionOnboardingOperationId } from "@/lib/cuaPermissionOnboardingOperation.js";
 import { fetchCuaPermissionStatus } from "@/lib/cuaPermissionStatusStore.js";
@@ -54,7 +54,7 @@ async function runWithOneRetry<T>(
 }
 
 export function cuaPermissionObservationKey(
-  observation: ANetAgentCuaPermissionObservation,
+  observation: ANetOneAgentCuaPermissionObservation,
 ): string {
   const workspaceKey = observation.workspaceIdentity?.trim() || observation.workspacePath;
   const missing = requiredCuaPermissionsForRequestAccessStatus(observation.permissionStatus);
@@ -115,14 +115,14 @@ export function CuaPermissionObservationAttachment() {
   const services = useServices();
   const platform = usePlatform();
   const confirmDialog = useConfirmDialog();
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   useEffect(() => {
     const permissionService = services.cuaPermissionService;
     if (
       !permissionService ||
       !platform.openCuaPermissionOnboarding ||
-      typeof services.anetAgentService.onDynamicCuaPermissionObservation !== "function"
+      typeof services.anetOneAgentService.onDynamicCuaPermissionObservation !== "function"
     ) {
       return;
     }
@@ -132,7 +132,7 @@ export function CuaPermissionObservationAttachment() {
     let chain = Promise.resolve();
     let activeOperationId: string | null = null;
     let disposed = false;
-    const subscription = services.anetAgentService.onDynamicCuaPermissionObservation()(
+    const subscription = services.anetOneAgentService.onDynamicCuaPermissionObservation()(
       (observation) => {
         const missing = requiredCuaPermissionsForRequestAccessStatus(observation.permissionStatus);
         const key = cuaPermissionObservationKey(observation);

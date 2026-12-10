@@ -19,15 +19,15 @@ describe("dev desktop remote production-like script", () => {
     );
   });
 
-  it("macOS 默认应复用正式版 ANet remote cache", () => {
+  it("macOS 默认应复用正式版 ANet One remote cache", () => {
     expect(resolveProductionRemoteAssetCacheDir({}, "darwin", "/Users/alice")).toBe(
-      "/Users/alice/Library/Application Support/ANet/remote-assets-cache",
+      "/Users/alice/Library/Application Support/ANet One/remote-assets-cache",
     );
   });
 
-  it("Linux 默认应复用正式版 ANet remote cache", () => {
+  it("Linux 默认应复用正式版 ANet One remote cache", () => {
     expect(resolveProductionRemoteAssetCacheDir({}, "linux", "/home/alice")).toBe(
-      "/home/alice/.config/ANet/remote-assets-cache",
+      "/home/alice/.config/ANet One/remote-assets-cache",
     );
     expect(
       resolveProductionRemoteAssetCacheDir(
@@ -35,33 +35,33 @@ describe("dev desktop remote production-like script", () => {
         "linux",
         "/home/alice",
       ),
-    ).toBe("/home/alice/.config-custom/ANet/remote-assets-cache");
+    ).toBe("/home/alice/.config-custom/ANet One/remote-assets-cache");
   });
 
-  it("Windows 默认应复用正式版 ANet remote cache", () => {
+  it("Windows 默认应复用正式版 ANet One remote cache", () => {
     expect(
       resolveProductionRemoteAssetCacheDir(
         { APPDATA: "C:\\Users\\Alice\\AppData\\Roaming" },
         "win32",
         "C:\\Users\\Alice",
       ),
-    ).toBe("C:\\Users\\Alice\\AppData\\Roaming\\ANet\\remote-assets-cache");
+    ).toBe("C:\\Users\\Alice\\AppData\\Roaming\\ANet One\\remote-assets-cache");
   });
 
   it("启动 env 应强制走 CDN，并允许显式 cache 覆盖", () => {
     const env = buildDesktopRemoteProdEnv(
       {
-        ANET_ENV: "test",
-        ANET_DEV_REMOTE_ASSET_USE_CDN: "0",
-        ANET_REMOTE_ASSET_CACHE_DIR: "/tmp/custom-cache",
+        ANET_ONE_ENV: "test",
+        ANET_ONE_DEV_REMOTE_ASSET_USE_CDN: "0",
+        ANET_ONE_REMOTE_ASSET_CACHE_DIR: "/tmp/custom-cache",
       },
       "darwin",
       "/Users/alice",
     );
 
-    expect(env.ANET_ENV).toBe("production");
-    expect(env.ANET_DEV_REMOTE_ASSET_USE_CDN).toBe("1");
-    expect(env.ANET_REMOTE_ASSET_CACHE_DIR).toBe("/tmp/custom-cache");
+    expect(env.ANET_ONE_ENV).toBe("production");
+    expect(env.ANET_ONE_DEV_REMOTE_ASSET_USE_CDN).toBe("1");
+    expect(env.ANET_ONE_REMOTE_ASSET_CACHE_DIR).toBe("/tmp/custom-cache");
   });
 
   it("Windows 下应使用 pnpm.cmd 启动", () => {

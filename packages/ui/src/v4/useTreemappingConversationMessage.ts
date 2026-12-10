@@ -1,13 +1,13 @@
 // TreemappingPane 的数据源是 v4 conversation 投影 rows。
 // Treemapping 只消费「一轮 assistant 输出的 toolCalls + 是否仍在流式」，这里把
 // snapshot rows 里最后一个 assistant 轮的 ToolCallRow 适配回旧 TaskChatMessage 形态，
-// 复用 treemappingActivity 的既有解析规则，不复活 anetChatMessages。
+// 复用 treemappingActivity 的既有解析规则，不复活 anetOneChatMessages。
 //
 // TreemappingPane 挂在 side pane（V4ConversationProvider 之外），因此自持一条
 // SessionDataLayer；pane 当前默认从侧边栏隐藏（workspaceSidePane sanitize 过滤
 // treemapping tab），该订阅只在 pane 真实挂载时才会建立。
 import { useEffect, useMemo, useState } from "react";
-import type { ConversationRow, ToolCallRow } from "@anet/shared/anet-protocol-v4";
+import type { ConversationRow, ToolCallRow } from "@anet-one/shared/anet-one-protocol-v4";
 import type { TaskChatMessage } from "@/lib/taskChatMessageTypes.js";
 import { useServices } from "@/hooks/useServices.js";
 import { createAgentConversationTransport } from "@/v4/agentConversationTransport.js";
@@ -39,11 +39,15 @@ export function buildTreemappingMessageFromRows(
   }
 
   const turnRows = rows.filter((row) => row.turnId === lastAssistantTurnId);
-  const toolCallRows = turnRows.filter((row): row is ToolCallRow => row.kind === "toolCall");
+  const toolCallRows = turnRows.filter(
+    (row): row is ToolCallRow => row.kind === "toolCall",
+  );
   const streaming = turnRows.some(
     (row) =>
-      ((row.kind === "assistantText" || row.kind === "reasoning") && row.state === "streaming") ||
-      (row.kind === "toolCall" && (row.status === "inputStreaming" || row.status === "running")),
+      ((row.kind === "assistantText" || row.kind === "reasoning") &&
+        row.state === "streaming") ||
+      (row.kind === "toolCall" &&
+        (row.status === "inputStreaming" || row.status === "running")),
   );
 
   return {
@@ -66,16 +70,16 @@ export function useTreemappingConversationMessage(params: {
   workspaceIdentity?: string;
 }): TaskChatMessage | null {
   const { sessionId, workspacePath, workspaceIdentity } = params;
-  const { anetAgentService } = useServices();
+  const { anetOneAgentService } = useServices();
   const layer = useMemo(
     () =>
       new SessionDataLayer({
-        transport: createAgentConversationTransport(anetAgentService, {
+        transport: createAgentConversationTransport(anetOneAgentService, {
           workspacePath,
           workspaceIdentity,
         }),
       }),
-    [anetAgentService, workspacePath, workspaceIdentity],
+    [anetOneAgentService, workspacePath, workspaceIdentity],
   );
   useEffect(() => {
     return () => layer.dispose();
@@ -96,5 +100,8 @@ export function useTreemappingConversationMessage(params: {
 
   const state = useConversationProjection(lease);
   const rows = state.snapshot?.rows.window;
-  return useMemo(() => (rows ? buildTreemappingMessageFromRows(rows) : null), [rows]);
+  return useMemo(
+    () => (rows ? buildTreemappingMessageFromRows(rows) : null),
+    [rows],
+  );
 }

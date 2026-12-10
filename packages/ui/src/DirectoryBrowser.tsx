@@ -1,10 +1,10 @@
 import { useEffect, useState, useRef, useEffectEvent } from "react";
-import type { IServiceAccessor } from "@anet/services";
-import type { FileEntry } from "@anet/shared";
-import { FolderIcon, FolderSymlinkIcon, LoaderIcon } from "lucide-react";
+import type { IServiceAccessor } from "@anet-one/services";
+import type { FileEntry } from "@anet-one/shared";
+import { FolderIcon, FolderSymlinkIcon, LoaderCircle } from "lucide-react";
 import { Button } from "@/components/ui/button.js";
 import { Input } from "@/components/ui/input.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { cn } from "@/components/lib/utils.js";
 
@@ -87,7 +87,7 @@ export function DirectoryBrowser({
   const listRef = useRef<HTMLDivElement>(null);
   const showHiddenDirectoriesRef = useRef(false);
   const requestGuardRef = useRef(createDirectoryBrowserRequestGuard());
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   // 同一向导收起后会重建浏览器实例；卸载必须撤销旧请求，不能让迟到结果改写恢复后的目录。
   useEffect(() => {
@@ -369,7 +369,7 @@ export function DirectoryBrowser({
               role={selecting ? "status" : undefined}
               aria-hidden={!selecting}
             >
-              <LoaderIcon
+              <LoaderCircle
                 aria-hidden="true"
                 className="size-4 animate-spin motion-reduce:animate-none"
               />

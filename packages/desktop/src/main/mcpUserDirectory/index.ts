@@ -14,8 +14,8 @@ import type {
   SettingsDirectorySource,
   NativeMcpServerRecord,
   SaveCliMcpToUserDirectoryRequest,
-} from "@anet/shared";
-import { readJsonObjectFileForUpdate, updateJsonObjectFile } from "@anet/services/node";
+} from "@anet-one/shared";
+import { readJsonObjectFileForUpdate, updateJsonObjectFile } from "@anet-one/services/node";
 import type { McpConfigKeyName } from "./types.js";
 import { isRecord } from "./utils.js";
 import { migrateLegacyCommonMcp } from "./legacy.js";
@@ -36,9 +36,9 @@ interface DirectoryMcpDescriptor {
   configKeyName: McpConfigKeyName;
 }
 
-const ANET_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "anetagentmcp",
-  directorySource: "anet",
+const ANET_ONE_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
+  source: "anetoneagentmcp",
+  directorySource: "anetone",
   userConfigDirSegments: [".anet-one", "cli"],
   workspaceConfigDirSegments: [".anet-one"],
   fileName: "config.json",
@@ -52,7 +52,7 @@ const ENABLED_KEY = "enabled";
 const LEGACY_ENABLE_KEY = "enable";
 
 const AGENTS_MCP_DESCRIPTOR: DirectoryMcpDescriptor = {
-  source: "anetagentmcp",
+  source: "anetoneagentmcp",
   directorySource: "agents",
   userConfigDirSegments: [".agents"],
   workspaceConfigDirSegments: [".agents"],
@@ -67,7 +67,7 @@ function resolveUserHomeDir(): string {
 }
 
 const DIRECTORY_MCP_DESCRIPTORS: readonly DirectoryMcpDescriptor[] = [
-  ANET_MCP_DESCRIPTOR,
+  ANET_ONE_MCP_DESCRIPTOR,
   AGENTS_MCP_DESCRIPTOR,
 ];
 
@@ -88,7 +88,7 @@ function buildDirectoryConfigPath(
 }
 
 function getUserCliConfigPath(): string {
-  return buildDirectoryConfigPath(ANET_MCP_DESCRIPTOR, "user");
+  return buildDirectoryConfigPath(ANET_ONE_MCP_DESCRIPTOR, "user");
 }
 
 function buildDirectoryMcpLocation(
@@ -346,22 +346,26 @@ async function readDirectoryServersFromPreferredSources(
   scope: Exclude<McpScope, "common">,
   workspacePath?: string,
 ): Promise<NativeMcpServerRecord[]> {
-  const anetServers = await readDirectoryServersFromFile(ANET_MCP_DESCRIPTOR, scope, workspacePath);
+  const anetOneServers = await readDirectoryServersFromFile(
+    ANET_ONE_MCP_DESCRIPTOR,
+    scope,
+    workspacePath,
+  );
   // `.anet-one` 是强优先级来源；只要读到 MCP server，同 scope 的 `.agents` 就不再参与。
-  if (anetServers.length > 0) {
-    return anetServers;
+  if (anetOneServers.length > 0) {
+    return anetOneServers;
   }
   return readDirectoryServersFromFile(AGENTS_MCP_DESCRIPTOR, scope, workspacePath);
 }
 
 /** 写前重读 `.anet-one` 的 server map，只改 update 涉及的 server，其他字段原样保留。 */
-async function updateANetServersInFile(
+async function updateANetOneServersInFile(
   scope: Exclude<McpScope, "common">,
   workspacePath: string | undefined,
   update: (servers: Record<string, Record<string, unknown>>) => void,
 ): Promise<void> {
-  const filePath = buildDirectoryConfigPath(ANET_MCP_DESCRIPTOR, scope, workspacePath);
-  const key = ANET_MCP_DESCRIPTOR.configKeyName;
+  const filePath = buildDirectoryConfigPath(ANET_ONE_MCP_DESCRIPTOR, scope, workspacePath);
+  const key = ANET_ONE_MCP_DESCRIPTOR.configKeyName;
   await updateJsonObjectFile(filePath, (current) => {
     const servers = { ...migrateLegacyEnableFlag(readServerMapFromJson(current, key)).servers };
     update(servers);
@@ -374,7 +378,7 @@ export async function loadCliMcpFromUserDirectory(
 ): Promise<LoadCliMcpFromUserDirectoryResult> {
   const servers: NativeMcpServerRecord[] = [];
 
-  // 去掉其他 provider 后，ANet Agent 只按目录约定读取；先 workspace，再 user。
+  // 去掉其他 provider 后，ANet One Agent 只按目录约定读取；先 workspace，再 user。
   if (request?.workspacePath) {
     servers.push(
       ...(await readDirectoryServersFromPreferredSources("workspace", request.workspacePath)),
@@ -396,7 +400,7 @@ export async function saveCliMcpToUserDirectory(
     const scope: Exclude<McpScope, "common"> = payload.projectPath ? "workspace" : "user";
     const location =
       payload.location ??
-      buildDirectoryMcpLocation(ANET_MCP_DESCRIPTOR, scope, payload.projectPath);
+      buildDirectoryMcpLocation(ANET_ONE_MCP_DESCRIPTOR, scope, payload.projectPath);
     await writeServerEnabledToFile(
       findDescriptorByLocation(location),
       location,
@@ -412,7 +416,7 @@ export async function saveCliMcpToUserDirectory(
   if (payload.action === "upsert" && !config) {
     throw new Error("Missing MCP config for upsert action");
   }
-  await updateANetServersInFile(scope, payload.projectPath, (servers) => {
+  await updateANetOneServersInFile(scope, payload.projectPath, (servers) => {
     if (config) {
       servers[payload.name] = config as Record<string, unknown>;
     } else {

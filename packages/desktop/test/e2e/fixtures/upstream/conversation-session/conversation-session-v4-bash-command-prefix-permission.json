@@ -1,7 +1,7 @@
 {
   "version": 1,
   "caseName": "conversation-session-v4-bash-command-prefix-permission",
-  "spec": "./test/e2e/conversation-session/conversation-session-v4-bash-command-prefix-permission.test.ts",
+  "spec": "./test/e2e/conversation-session/permissions/conversation-session-v4-bash-command-prefix-permission.test.ts",
   "fixtures": [
     {
       "id": "bpr-prefix-title",
@@ -53,7 +53,7 @@
           "id": "toolu_bpr_prefix_first",
           "name": "Bash",
           "input": {
-            "command": "pnpm --dir .anet-e2e/conversation-session-v4-bash-command-prefix-permission run lint -- --first"
+            "command": "pnpm --dir .anet-one-e2e/conversation-session-v4-bash-command-prefix-permission run lint -- --first"
           }
         }
       }
@@ -109,7 +109,7 @@
           "id": "toolu_bpr_prefix_same",
           "name": "Bash",
           "input": {
-            "command": "pnpm --dir .anet-e2e/conversation-session-v4-bash-command-prefix-permission run lint -- --second"
+            "command": "pnpm --dir .anet-one-e2e/conversation-session-v4-bash-command-prefix-permission run lint -- --second"
           }
         }
       }
@@ -164,7 +164,7 @@
           "id": "toolu_bpr_prefix_sibling",
           "name": "Bash",
           "input": {
-            "command": "pnpm --dir .anet-e2e/conversation-session-v4-bash-command-prefix-permission run test -- --sibling"
+            "command": "pnpm --dir .anet-one-e2e/conversation-session-v4-bash-command-prefix-permission run test -- --sibling"
           }
         }
       }

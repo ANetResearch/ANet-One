@@ -1,9 +1,9 @@
 import {
-  type ANetPersistedToolCall,
-  type ANetSessionFile,
-  type ANetStreamEvent,
-  type ANetTaskMeta,
-} from "@anet/shared";
+  type ANetOnePersistedToolCall,
+  type ANetOneSessionFile,
+  type ANetOneStreamEvent,
+  type ANetOneTaskMeta,
+} from "@anet-one/shared";
 import { buildPerTurnChangeSummaries } from "../session/taskChangeSummary.js";
 
 const MS_IN_SECOND = 1_000;
@@ -11,7 +11,7 @@ const MS_IN_MINUTE = 60 * MS_IN_SECOND;
 const MS_IN_HOUR = 60 * MS_IN_MINUTE;
 const MS_IN_DAY = 24 * MS_IN_HOUR;
 
-export function taskStatus(task: ANetTaskMeta): string {
+export function taskStatus(task: ANetOneTaskMeta): string {
   return task.status ?? "running";
 }
 
@@ -39,14 +39,9 @@ export function formatTaskRunningDuration(durationMs: number): string {
   return parts.join(" ");
 }
 
-function readRunningTaskStartedAt(
-  snapshot: ANetSessionFile | null,
-  task: ANetTaskMeta,
-): number | null {
+function readRunningTaskStartedAt(snapshot: ANetOneSessionFile | null, task: ANetOneTaskMeta): number | null {
   const messages = snapshot?.messages ?? [];
-  const assistantStartedAt = messages.findLast(
-    (message) => message.role === "assistant",
-  )?.timestamp;
+  const assistantStartedAt = messages.findLast((message) => message.role === "assistant")?.timestamp;
   if (assistantStartedAt !== undefined) {
     return assistantStartedAt;
   }
@@ -57,14 +52,11 @@ function readRunningTaskStartedAt(
   return task.createdAt ?? task.updatedAt ?? null;
 }
 
-export function formatStatusTaskLine(task: ANetTaskMeta, label = "Task"): string {
+export function formatStatusTaskLine(task: ANetOneTaskMeta, label = "Task"): string {
   return `${label}: ${task.title} (${task.taskId})`;
 }
 
-export function readTaskWorkedDurationMs(
-  snapshot: ANetSessionFile | null,
-  task: ANetTaskMeta,
-): number | null {
+export function readTaskWorkedDurationMs(snapshot: ANetOneSessionFile | null, task: ANetOneTaskMeta): number | null {
   const status = taskStatus(task);
   if (status === "running") {
     const startedAt = readRunningTaskStartedAt(snapshot, task);
@@ -74,25 +66,17 @@ export function readTaskWorkedDurationMs(
     // Bugfix: 第三方 /status 之前把运行时长塞进 Task 行；这里按 UI 的已工作时长语义单独输出 Worked。
     return Math.max(Date.now() - startedAt, 0);
   }
-  const completedDurationMs = snapshot?.messages.findLast(
-    (message) => message.role === "assistant",
-  )?.durationMs;
+  const completedDurationMs = snapshot?.messages.findLast((message) => message.role === "assistant")?.durationMs;
   if (completedDurationMs !== undefined) {
     return completedDurationMs;
   }
-  if (
-    task.updatedAt !== undefined &&
-    task.createdAt !== undefined &&
-    task.updatedAt >= task.createdAt
-  ) {
+  if (task.updatedAt !== undefined && task.createdAt !== undefined && task.updatedAt >= task.createdAt) {
     return task.updatedAt - task.createdAt;
   }
   return null;
 }
 
-export function readLatestAssistantTurnChangeSummary(
-  snapshot: ANetSessionFile | null,
-): ANetTaskMeta["changeSummary"] | null {
+export function readLatestAssistantTurnChangeSummary(snapshot: ANetOneSessionFile | null): ANetOneTaskMeta["changeSummary"] | null {
   if (!snapshot?.fileChanges || snapshot.fileChanges.length === 0) {
     return null;
   }
@@ -105,8 +89,7 @@ export function readLatestAssistantTurnChangeSummary(
 
   // Bugfix: meta.changeSummary 是任务级聚合摘要，会把历史轮次合并进第三方消息。
   // 第三方完成回复只应该展示本轮 assistant 对应 turnIndex 的文件变更。
-  const summary =
-    buildPerTurnChangeSummaries(snapshot.fileChanges).get(latestAssistantTurnIndex) ?? null;
+  const summary = buildPerTurnChangeSummaries(snapshot.fileChanges).get(latestAssistantTurnIndex) ?? null;
   return summary && summary.fileCount > 0 && summary.files.length > 0 ? summary : null;
 }
 
@@ -143,7 +126,7 @@ function readStatusStringField(value: unknown, keys: readonly string[]): string 
   return null;
 }
 
-function formatStatusToolProgress(tool: ANetPersistedToolCall | undefined): string | null {
+function formatStatusToolProgress(tool: ANetOnePersistedToolCall | undefined): string | null {
   if (!tool) {
     return null;
   }
@@ -156,21 +139,17 @@ function formatStatusToolProgress(tool: ANetPersistedToolCall | undefined): stri
   return detail ? `${title}${status}: ${detail}` : `${title}${status}`;
 }
 
-export function formatStatusStreamToolProgress(
-  event: Extract<ANetStreamEvent, { type: "tool_call" | "tool_call_update" }>,
-): string | null {
+export function formatStatusStreamToolProgress(event: Extract<ANetOneStreamEvent, { type: "tool_call" | "tool_call_update" }>): string | null {
   const title = normalizeStatusProgressText(event.title ?? event.kind ?? "tool");
   const detail =
     readStatusStringField(event.input, ["command", "path", "file_path", "filePath", "prompt"]) ??
-    ("content" in event
-      ? readStatusStringField(event.content, ["command", "path", "file_path", "filePath", "prompt"])
-      : null) ??
+    ("content" in event ? readStatusStringField(event.content, ["command", "path", "file_path", "filePath", "prompt"]) : null) ??
     readStatusStringField(event.raw, ["command", "path", "file_path", "filePath", "prompt"]);
   const status = "status" in event && event.status ? ` [${event.status}]` : "";
   return detail ? `${title}${status}: ${detail}` : `${title}${status}`;
 }
 
-export function readLatestTaskProgress(snapshot: ANetSessionFile | null): string | null {
+export function readLatestTaskProgress(snapshot: ANetOneSessionFile | null): string | null {
   const messages = snapshot?.messages ?? [];
   for (const latestMessage of [...messages].reverse()) {
     if (latestMessage.role !== "assistant") {

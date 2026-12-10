@@ -13,7 +13,7 @@ import {
 import { Checkbox } from "@/components/ui/checkbox.js";
 import { Input } from "@/components/ui/input.js";
 import { cn } from "@/components/lib/utils.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
   formatCountMessage,
   summarizeProjectRemoval,
@@ -32,7 +32,7 @@ type DataState = ProjectDataTotals | "measuring" | null | undefined;
 
 /**
  * 确认时的行集合由调用方冻结；对话框只展示按设备拆分的后果。
- * 本机候选可勾选「同时删除 ANet 数据」：每次打开默认不勾选，勾选后改写标题、说明与按钮，并要求输入确认词。
+ * 本机候选可勾选「同时删除 ANet One 数据」：每次打开默认不勾选，勾选后改写标题、说明与按钮，并要求输入确认词。
  */
 export function ProjectRemovalDialog({
   rows,
@@ -45,7 +45,7 @@ export function ProjectRemovalDialog({
   onCancel(): void;
   onConfirm(rows: readonly ProjectManagementRow[], options?: ProjectRemovalOptions): void;
 }) {
-  const { intl, locale } = useANetIntl();
+  const { intl, locale } = useANetOneIntl();
   const msg = (id: string, values?: Record<string, string | number>) =>
     intl.formatMessage({ id: `projectManagement.${id}` }, values);
   const count = (id: string, n: number, values?: Record<string, string | number>) =>
@@ -113,7 +113,8 @@ export function ProjectRemovalDialog({
                   ? count("confirm.data.description", localCount, {
                       sessions: count("sessionsCount", totals.sessions),
                     })
-                  : msg("confirm.description", { sessions: summary.sessions })}
+                  : // 只移除 1 个项目时用单数句（俄语等语言的代词/动词随数变化，过去固定复数）。
+                    count("confirm.description", shown.length, { sessions: summary.sessions })}
               </AlertDialogDescription>
             </AlertDialogHeader>
             <div className="divide-y divide-border rounded-xl border border-border bg-surface px-3">

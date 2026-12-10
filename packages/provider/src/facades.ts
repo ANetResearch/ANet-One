@@ -30,7 +30,6 @@ import { resolveInitialModelSelection } from "./model-selection-config.js";
 import {
   resolveEffectiveModelSelection,
   type EffectiveModelSelectionResult,
-  type ModelSelectionProviderClassifier,
 } from "./effective-model-selection.js";
 import type { ModelSelection } from "./registry.js";
 import type {
@@ -151,7 +150,6 @@ export interface ProviderSettingsProviderView extends Pick<
   "providerName" | "templateId"
 > {
   readonly enabled: boolean;
-  readonly accountState?: import("./account-provider-state.js").AccountProviderState;
   readonly providerId: ProviderId;
   /** 当前 Effective Config 是否已经进入 Registry，可用于模型选择和创建。 */
   readonly executable: boolean;
@@ -218,12 +216,11 @@ export class ProviderSettingsFacade {
     const snapshot = requireSnapshot(this.#source);
     return createProviderSettingsView({
       revision: snapshot.registry.revision,
-      anetBuiltinProviders: snapshot.config.anetBuiltinProviders,
-      anetBuiltinProviderTemplates: snapshot.config.anetBuiltinProviderTemplates,
+      anetOneBuiltinProviders: snapshot.config.anetOneBuiltinProviders,
+      anetOneBuiltinProviderTemplates: snapshot.config.anetOneBuiltinProviderTemplates,
       personalProviders: snapshot.config.personalProviders,
       personalModels: snapshot.config.personalModels,
       resolution: snapshot.resolution,
-      accountStates: snapshot.account.states,
     });
   }
 
@@ -241,7 +238,7 @@ export class ProviderSettingsFacade {
     const provider = requireEffectiveProvider(snapshot, input.providerId);
     if (!("personalConfig" in input)) {
       const modelRules = ModelConfigRules.composeEffective(
-        snapshot.config.anetBuiltinModelRules,
+        snapshot.config.anetOneBuiltinModelRules,
         snapshot.config.personalModels,
       );
       const config = modelRules.resolve({
@@ -261,7 +258,7 @@ export class ProviderSettingsFacade {
     }
 
     const personalConfig = parseModelConfig(input.personalConfig);
-    const inheritedConfig = snapshot.config.anetBuiltinModelRules.resolve({
+    const inheritedConfig = snapshot.config.anetOneBuiltinModelRules.resolve({
       providerId: input.providerId,
       templateId: provider.templateId,
       modelId: input.modelId,
@@ -279,7 +276,7 @@ export class ProviderSettingsFacade {
     // 此入口预览智能配置草稿；固定模式不请求推荐，重新开启时不能沿用旧固定标记。
     personalRules = personalRules.setExact(input.providerId, input.modelId, personalConfig, true);
     const config = ModelConfigRules.composeEffective(
-      snapshot.config.anetBuiltinModelRules,
+      snapshot.config.anetOneBuiltinModelRules,
       personalRules,
     ).resolve({
       providerId: input.providerId,
@@ -497,7 +494,6 @@ export class ProviderSettingsFacade {
 
 export class ModelSelectionFacade {
   readonly #source: ProviderRegistryFacadeSource;
-  readonly #classifyProvider: ModelSelectionProviderClassifier;
   readonly #resolveLegacyReasoningLevel?: (
     snapshot: ProviderRegistryServiceSnapshot,
     selection: ModelSelection,
@@ -505,14 +501,12 @@ export class ModelSelectionFacade {
 
   constructor(
     source: ProviderRegistryFacadeSource,
-    classifyProvider: ModelSelectionProviderClassifier = () => "ordinary",
     resolveLegacyReasoningLevel?: (
       snapshot: ProviderRegistryServiceSnapshot,
       selection: ModelSelection,
     ) => string | undefined,
   ) {
     this.#source = source;
-    this.#classifyProvider = classifyProvider;
     this.#resolveLegacyReasoningLevel = resolveLegacyReasoningLevel;
   }
 
@@ -521,20 +515,19 @@ export class ModelSelectionFacade {
     revision?: number,
     input?: ModelSelectionViewInput,
   ): ModelSelectionView {
-    // 账号事实与候选从同一已应用快照读取；不把最新 Settings 配给旧 Registry。
+    // 有效选择与候选从同一已应用快照读取；不把最新 Settings 配给旧 Registry。
     const snapshot = input ? requireSnapshot(this.#source) : this.#source.getSnapshot();
     const registry = snapshot?.registry ?? this.#source.getView();
     const resolveLegacyReasoningLevel =
       snapshot && this.#resolveLegacyReasoningLevel
         ? (selection: ModelSelection) => this.#resolveLegacyReasoningLevel!(snapshot, selection)
         : undefined;
-    // 默认偏好只归一化档位，不借此改写账号身份或保存配置。
+    // 默认偏好只归一化档位，不借此改写 Provider 身份或保存配置。
     const normalizedDefault =
       configuredDefault && resolveLegacyReasoningLevel
         ? (resolveEffectiveModelSelection({
             selection: configuredDefault,
             registry,
-            classifyProvider: () => "ordinary",
             resolveLegacyReasoningLevel,
           }).effectiveSelection ?? undefined)
         : configuredDefault;
@@ -554,8 +547,6 @@ export class ModelSelectionFacade {
         ? resolveEffectiveModelSelection({
             selection: input.selection,
             registry,
-            accountStates: snapshot?.account.states,
-            classifyProvider: this.#classifyProvider,
             resolveLegacyReasoningLevel,
           })
         : {}),
@@ -604,12 +595,11 @@ function requireEffectiveProvider(
 
 function createProviderSettingsView(input: {
   revision: number;
-  anetBuiltinProviders: ProviderRegistryServiceSnapshot["config"]["anetBuiltinProviders"];
-  anetBuiltinProviderTemplates: ProviderRegistryServiceSnapshot["config"]["anetBuiltinProviderTemplates"];
+  anetOneBuiltinProviders: ProviderRegistryServiceSnapshot["config"]["anetOneBuiltinProviders"];
+  anetOneBuiltinProviderTemplates: ProviderRegistryServiceSnapshot["config"]["anetOneBuiltinProviderTemplates"];
   personalProviders: ProviderRegistryServiceSnapshot["config"]["personalProviders"];
   personalModels: ProviderRegistryServiceSnapshot["config"]["personalModels"];
   resolution: ProviderConfigResolution;
-  accountStates?: import("./account-provider-state.js").AccountProviderStates;
 }): ProviderSettingsView {
   const executableProviderIds = new Set(
     input.resolution.registryProviders.map((provider) => provider.providerId),
@@ -621,9 +611,6 @@ function createProviderSettingsView(input: {
       providerName: provider.providerName,
       templateId: provider.templateId,
       enabled: provider.enabled,
-      ...(input.accountStates?.[provider.providerId]
-        ? { accountState: input.accountStates[provider.providerId] }
-        : {}),
       executable: executableProviderIds.has(provider.providerId),
       ...(provider.templateConfig ? { templateConfig: provider.templateConfig.toJSON() } : {}),
       ...(provider.effectiveBuiltinConfig
@@ -668,7 +655,7 @@ function createProviderSettingsView(input: {
   return Object.freeze({
     revision: input.revision,
     providerTemplates: Object.freeze(
-      (input.anetBuiltinProviderTemplates ?? ProviderTemplateMap.empty())
+      (input.anetOneBuiltinProviderTemplates ?? ProviderTemplateMap.empty())
         .entries()
         .map(([templateId, template]) =>
           Object.freeze({

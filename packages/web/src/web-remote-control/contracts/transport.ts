@@ -1,4 +1,4 @@
-import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@anet/shared";
+import type { WebRemoteControlAppPayload, WebRemoteControlFailure } from "@anet-one/shared";
 
 export type WebRemoteControlTerminalTransportState =
   | "idle"
@@ -84,10 +84,8 @@ export interface WebRemoteControlTerminalTransportOptions {
   heartbeatIntervalMs?: number;
   heartbeatJitterMs?: number;
   heartbeatAckTimeoutMs?: number;
-  reconnectJitterMs?: number;
   healthCheckTimeoutMs?: number;
   desktopOfflineGraceMs?: number;
-  staleWaitingRecoveryMs?: number;
   waitingTimeoutMs?: number;
   onPayload(payload: WebRemoteControlAppPayload): void;
   onRawTransportPayload?(payload: unknown): boolean;

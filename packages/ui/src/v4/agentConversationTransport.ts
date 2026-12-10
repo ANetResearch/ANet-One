@@ -1,12 +1,12 @@
-import type { SessionLifecycleSnapshot } from "@anet/shared";
+import type { SessionLifecycleSnapshot } from "@anet-one/shared";
 import { sendWithConversationDelayE2E } from "@/v4/conversationTransportDelayE2E.js";
 import { getLocalTtftObserver } from "@/v4/telemetry/local-ttft/contract.js";
-import { calibrateLocalTtftClock, localTtftNow } from "@anet/shared";
+import { calibrateLocalTtftClock, localTtftNow } from "@anet-one/shared";
 /* oxlint-disable eslint(max-lines) -- transport 将上传、分块读取和 runtime 生命周期保持在同一 host 边界。 */
-// ConversationTransport 的 desktop/host 实现：桥到 IANetAgentService 的 v4 转发面
+// ConversationTransport 的 desktop/host 实现：桥到 IANetOneAgentService 的 v4 转发面
 // （依赖注入原则——数据层不感知 host 细节，
 // web 直连 ws relay 时换一个实现即可）。
-import type { IANetAgentService } from "@anet/services";
+import type { IANetOneAgentService } from "@anet-one/services";
 import {
   conversationTopicFrameSchema,
   PROTOCOL_V4_LIMITS,
@@ -33,7 +33,7 @@ import {
   type V4ConversationRowsRangeResult,
   type V4ConversationSubscribeResult,
   type V4ConversationResyncResult,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 import type { ConversationTransport } from "@/v4/transport.js";
 import { ensureAgentV4ConnectionHandshake } from "@/v4/agentV4ConnectionHandshake.js";
 import { createWorkflowRunTransportMethods } from "@/v4/agentConversationTransportWorkflowRuns.js";
@@ -53,7 +53,7 @@ export interface AgentConversationTransportTarget {
 }
 
 type ConversationV4AgentService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   | "subscribeConversationV4"
   | "resyncConversationV4"
   | "helloConversationV4"
@@ -84,7 +84,7 @@ type ConversationV4AgentService = Pick<
   | "onDynamicLocalTtftFacts"
   | "onAgentRuntimeRestarted"
 > &
-  Partial<Pick<IANetAgentService, "onAgentRuntimeLifecycle">>;
+  Partial<Pick<IANetOneAgentService, "onAgentRuntimeLifecycle">>;
 
 /**
  * 一条 host 连接（= 一个 workspace）上的 v4 conversation 传输面。
@@ -181,6 +181,78 @@ export function createAgentConversationTransport(
     ...(target.workspaceIdentity ? { workspaceIdentity: target.workspaceIdentity } : {}),
   };
 
+  // Bug 原因：上游回调若创建在 onX(listener) 内，会与退订闭包共享作用域，
+  // Set.delete 后仍保留首个 listener 及其已关闭 store。上游创建只捕获 transport 本身。
+  const attachSessionLifecycleUpstream = () => {
+    sessionLifecycleUpstream ??= agentService.onDynamicSessionLifecycle(workspace)((snapshot) => {
+      if (snapshot.state === "stopping") {
+        const topic = `conversation/${snapshot.sessionId}`;
+        sessionGenerations.set(topic, (sessionGenerations.get(topic) ?? 0) + 1);
+        for (const [id, subscriptionTopic] of topicBySubscriptionId) {
+          if (subscriptionTopic !== topic) continue;
+          barrier.forget(id);
+          decoder.discard(topic, id);
+          topicBySubscriptionId.delete(id);
+        }
+      }
+      for (const callback of sessionLifecycleListeners) callback(snapshot);
+    });
+  };
+  const attachFrameUpstream = () => {
+    if (!upstream) {
+      if (!target.workspaceIdentity?.trim())
+        ttftUpstream = agentService.onDynamicLocalTtftFacts?.(workspace)((facts) => {
+          try {
+            getLocalTtftObserver()?.checkpoint(target.workspacePath, facts);
+            // CLI 在 admitted/execution/各准备阶段都会发检查点：排队输入开始执行时
+            // 就能在首输出前拿到 60 秒内的新校准，不需要额外定时器或协议。
+            calibrate();
+          } catch (error) {
+            logger.debug("[local-ttft] checkpoint failed", { error });
+          }
+        });
+      upstream = agentService.onDynamicConversationFrame(workspace)((frame) =>
+        barrier.accept(frame),
+      );
+      logger.lifecycle.info("v4 conversation frame upstream attached", {
+        ...lifecycleContext,
+        event: "v4.conversation.frames.upstream_attached",
+        listenerCount: listeners.size,
+        module: "ui.v4.conversation_transport",
+        runtimeGeneration,
+        status: "completed",
+      });
+    }
+  };
+  const attachRuntimeRestartUpstream = () => {
+    runtimeRestartUpstream ??= agentService.onAgentRuntimeRestarted((event) => {
+      if (event.workspaceKey !== targetWorkspaceKey) return;
+      if (!target.workspaceIdentity?.trim())
+        getLocalTtftObserver()?.interrupt(target.workspacePath);
+      runtimeGeneration += 1;
+      // runtime generation 可复用 subId/ordinal；ownership 与 assembler 必须原子失效。
+      barrier.clear();
+      decoder.clear();
+      topicBySubscriptionId.clear();
+      for (const restartListener of runtimeRestartListeners) restartListener("runtimeRestart");
+    });
+  };
+  const attachRuntimeLifecycleUpstream = () => {
+    runtimeLifecycleUpstream ??=
+      agentService.onAgentRuntimeLifecycle?.((event) => {
+        if (event.workspaceKey !== targetWorkspaceKey) return;
+        if (event.state === "unavailable" && !target.workspaceIdentity?.trim())
+          getLocalTtftObserver()?.interrupt(target.workspacePath);
+        // 只转发、不动 runtimeGeneration/barrier/decoder/topicBySubscriptionId：那是
+        // onRuntimeRestart 的语义（新 runtime 已存在、可安全重订阅）。unavailable 时
+        // 旧 CLI 已死不会再有帧到达，而提前递增 generation 会让随后 restart 的
+        // ownership 判定错位。available 与 restart 同刻到达，清理由那一路完成。
+        for (const lifecycleListener of runtimeLifecycleListeners) {
+          lifecycleListener(event.state);
+        }
+      }) ?? null;
+  };
+
   const decodeBase64Chunk = (value: string): Uint8Array => {
     const decoded = atob(value);
     const bytes = new Uint8Array(decoded.length);
@@ -195,19 +267,7 @@ export function createAgentConversationTransport(
     },
     onSessionLifecycle(listener) {
       sessionLifecycleListeners.add(listener);
-      sessionLifecycleUpstream ??= agentService.onDynamicSessionLifecycle(workspace)((snapshot) => {
-        if (snapshot.state === "stopping") {
-          const topic = `conversation/${snapshot.sessionId}`;
-          sessionGenerations.set(topic, (sessionGenerations.get(topic) ?? 0) + 1);
-          for (const [id, subscriptionTopic] of topicBySubscriptionId) {
-            if (subscriptionTopic !== topic) continue;
-            barrier.forget(id);
-            decoder.discard(topic, id);
-            topicBySubscriptionId.delete(id);
-          }
-        }
-        for (const callback of sessionLifecycleListeners) callback(snapshot);
-      });
+      attachSessionLifecycleUpstream();
       return () => {
         sessionLifecycleListeners.delete(listener);
         if (sessionLifecycleListeners.size === 0) {
@@ -582,30 +642,7 @@ export function createAgentConversationTransport(
       ) => void,
     ): () => void {
       listeners.add(listener);
-      if (!upstream) {
-        if (!target.workspaceIdentity?.trim())
-          ttftUpstream = agentService.onDynamicLocalTtftFacts?.(workspace)((facts) => {
-            try {
-              getLocalTtftObserver()?.checkpoint(target.workspacePath, facts);
-              // CLI 在 admitted/execution/各准备阶段都会发检查点：排队输入开始执行时
-              // 就能在首输出前拿到 60 秒内的新校准，不需要额外定时器或协议。
-              calibrate();
-            } catch (error) {
-              logger.debug("[local-ttft] checkpoint failed", { error });
-            }
-          });
-        upstream = agentService.onDynamicConversationFrame(workspace)((frame) =>
-          barrier.accept(frame),
-        );
-        logger.lifecycle.info("v4 conversation frame upstream attached", {
-          ...lifecycleContext,
-          event: "v4.conversation.frames.upstream_attached",
-          listenerCount: listeners.size,
-          module: "ui.v4.conversation_transport",
-          runtimeGeneration,
-          status: "completed",
-        });
-      }
+      attachFrameUpstream();
       return () => {
         listeners.delete(listener);
         if (listeners.size === 0) {
@@ -630,17 +667,7 @@ export function createAgentConversationTransport(
     },
     onRuntimeRestart(listener) {
       runtimeRestartListeners.add(listener);
-      runtimeRestartUpstream ??= agentService.onAgentRuntimeRestarted((event) => {
-        if (event.workspaceKey !== targetWorkspaceKey) return;
-        if (!target.workspaceIdentity?.trim())
-          getLocalTtftObserver()?.interrupt(target.workspacePath);
-        runtimeGeneration += 1;
-        // runtime generation 可复用 subId/ordinal；ownership 与 assembler 必须原子失效。
-        barrier.clear();
-        decoder.clear();
-        topicBySubscriptionId.clear();
-        for (const restartListener of runtimeRestartListeners) restartListener("runtimeRestart");
-      });
+      attachRuntimeRestartUpstream();
       return () => {
         runtimeRestartListeners.delete(listener);
         if (runtimeRestartListeners.size === 0) {
@@ -653,19 +680,7 @@ export function createAgentConversationTransport(
       ? {
           onRuntimeLifecycle(listener: (state: "available" | "unavailable") => void) {
             runtimeLifecycleListeners.add(listener);
-            runtimeLifecycleUpstream ??=
-              agentService.onAgentRuntimeLifecycle?.((event) => {
-                if (event.workspaceKey !== targetWorkspaceKey) return;
-                if (event.state === "unavailable" && !target.workspaceIdentity?.trim())
-                  getLocalTtftObserver()?.interrupt(target.workspacePath);
-                // 只转发、不动 runtimeGeneration/barrier/decoder/topicBySubscriptionId：那是
-                // onRuntimeRestart 的语义（新 runtime 已存在、可安全重订阅）。unavailable 时
-                // 旧 CLI 已死不会再有帧到达，而提前递增 generation 会让随后 restart 的
-                // ownership 判定错位。available 与 restart 同刻到达，清理由那一路完成。
-                for (const lifecycleListener of runtimeLifecycleListeners) {
-                  lifecycleListener(event.state);
-                }
-              }) ?? null;
+            attachRuntimeLifecycleUpstream();
             return () => {
               runtimeLifecycleListeners.delete(listener);
               if (runtimeLifecycleListeners.size === 0) {

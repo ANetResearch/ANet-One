@@ -1,9 +1,9 @@
-import type { IDisposable } from "@anet/rpc";
-import type { IANetAgentService } from "@anet/services";
-import { HostResponseTypes, type ProcessResourceRuntimeSurface } from "@anet/shared";
+import type { IDisposable } from "@anet-one/rpc";
+import type { IANetOneAgentService } from "@anet-one/services";
+import { HostResponseTypes, type ProcessResourceRuntimeSurface } from "@anet-one/shared";
 
 export function registerHostToolExecResourceTelemetry(options: {
-  agentService: Pick<IANetAgentService, "onDynamicToolExecResource">;
+  agentService: Pick<IANetOneAgentService, "onDynamicToolExecResource">;
   postMessage(message: unknown): void;
   runtimeSurface: ProcessResourceRuntimeSurface;
 }): IDisposable {

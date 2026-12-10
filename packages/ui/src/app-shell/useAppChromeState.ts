@@ -1,8 +1,8 @@
 import { useEffect, useRef, useState } from "react";
-import type { DesktopWindowChromeState, IPlatformService, UpdateStatePayload } from "@anet/shared";
+import type { DesktopWindowChromeState, IPlatformService, UpdateStatePayload } from "@anet-one/shared";
 import { logger } from "@/logger.js";
 import { toast } from "@/components/ui/toast.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
 const MACOS_WINDOW_CONTROLS_DEFAULT_LEFT_PADDING_PX = 96;
 const WINDOWS_WINDOW_CONTROLS_DEFAULT_RIGHT_PADDING_PX = 136;
@@ -78,7 +78,7 @@ export function useAppChromeState({
   const sidebarContainerRef = useRef<HTMLElement | null>(null);
   const hasShownUpdateToastRef = useRef(false);
   const updateStateEventRevisionRef = useRef(0);
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
 
   useEffect(() => {
     if (!isDesktop || !isMacDesktop) {
@@ -138,6 +138,18 @@ export function useAppChromeState({
     );
     return () => rootElement.classList.remove("window-maximized");
   }, [desktopWindowChromeState?.isMaximized, isDesktop, isMacDesktop, isWindowsDesktop]);
+
+  useEffect(() => {
+    const isLinuxDesktop = isDesktop && !isMacDesktop && !isWindowsDesktop;
+    const rootElement = document.documentElement;
+    if (!rootElement) return;
+    // Linux 外壳只在拖动 / 缩放期间加 clip-path 兜底圆角，静止时不加（见 DesktopWindowFrame）。
+    rootElement.classList.toggle(
+      "window-transforming",
+      isLinuxDesktop && (desktopWindowChromeState?.isTransforming ?? false),
+    );
+    return () => rootElement.classList.remove("window-transforming");
+  }, [desktopWindowChromeState?.isTransforming, isDesktop, isMacDesktop, isWindowsDesktop]);
 
   useEffect(() => {
     if (

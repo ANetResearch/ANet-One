@@ -1,5 +1,5 @@
-export const ANET_AGENT_PROVIDER_NOT_READY_CODE = "ANET_AGENT_PROVIDER_NOT_READY" as const;
-export const ANET_AGENT_PROVIDER_NOT_READY_REASON = "provider_not_ready" as const;
+export const ANET_ONE_AGENT_PROVIDER_NOT_READY_CODE = "ANET_ONE_AGENT_PROVIDER_NOT_READY" as const;
+export const ANET_ONE_AGENT_PROVIDER_NOT_READY_REASON = "provider_not_ready" as const;
 
 export type ModelSelectionGhostReason =
   | "mismatch"

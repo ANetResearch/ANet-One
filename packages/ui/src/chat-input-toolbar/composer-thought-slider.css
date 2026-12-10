@@ -46,7 +46,7 @@
   );
 }
 
-/* 仅 Highspeed 模型使用蓝→紫；OKLab 直接插值，避免原绿色起点带来青色过渡。 */
+/* 仅 Highspeed 档模型使用蓝→紫；OKLab 直接插值，避免原绿色起点带来青色过渡。 */
 .composer-thought-slider-fill[data-highspeed="true"]::before {
   background: linear-gradient(
     90deg in oklab,

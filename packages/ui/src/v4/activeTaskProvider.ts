@@ -1,16 +1,16 @@
-import type { ANetProvider } from "@anet/shared";
-import { selectWorkspaceANetState, useANetSessionStore } from "@/store/anetSessionStore.js";
-import type { WorkspaceANetUIState } from "@/store/anetSessionStoreTypes.js";
+import type { ANetOneProvider } from "@anet-one/shared";
+import { selectWorkspaceANetOneState, useANetOneSessionStore } from "@/store/anetOneSessionStore.js";
+import type { WorkspaceANetOneUIState } from "@/store/anetOneSessionStoreTypes.js";
 import { useTabStore } from "@/store/TabStoreProvider.js";
 import { isWorkspaceTab } from "@/store/tabStore.js";
 
 export function resolveChatViewActiveTaskProvider(
   taskId: string | null,
   workspaceState: Pick<
-    WorkspaceANetUIState,
+    WorkspaceANetOneUIState,
     "selectedProvider" | "taskListCache" | "optimisticTaskListByTaskId"
   >,
-): ANetProvider {
+): ANetOneProvider {
   if (!taskId) {
     return workspaceState.selectedProvider;
   }
@@ -47,8 +47,8 @@ export function useChatViewActiveTaskProvider(
   });
   const resolvedWorkspaceIdentity = workspaceIdentity ?? activeTabWorkspaceIdentity;
 
-  return useANetSessionStore((state) => {
-    const workspaceState = selectWorkspaceANetState(
+  return useANetOneSessionStore((state) => {
+    const workspaceState = selectWorkspaceANetOneState(
       state,
       workspacePath,
       resolvedWorkspaceIdentity,

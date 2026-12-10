@@ -1,4 +1,4 @@
-import type { McpServerConfig, McpTestResult } from "@anet/shared";
+import type { McpServerConfig, McpTestResult } from "@anet-one/shared";
 
 const MCP_PROBE_TIMEOUT_MS = 5000;
 
@@ -35,7 +35,10 @@ function isReachableHttpStatus(status: number): boolean {
   return status >= 200 && status < 500;
 }
 
-async function testUrlServer(config: McpServerConfig, startTime: number): Promise<McpTestResult> {
+async function testUrlServer(
+  config: McpServerConfig,
+  startTime: number,
+): Promise<McpTestResult> {
   if (!config.url) {
     return {
       success: false,

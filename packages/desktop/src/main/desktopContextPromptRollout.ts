@@ -1,16 +1,14 @@
 import {
-  buildANetEndpointUrls,
-  buildANetSourceHeadersFromContext,
-  ANET_ENV,
-  ANET_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
-} from "@anet/shared";
+  buildConfigServiceUrl,
+  ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
+} from "@anet-one/shared";
 import {
   createSingleFeatureRollout,
   type SingleFeatureRollout,
   type SingleFeatureRolloutLogger,
 } from "./singleFeatureRollout.js";
 
-export { ANET_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV };
+export { ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV };
 
 export type DesktopContextPromptRolloutLogger = SingleFeatureRolloutLogger;
 export const DESKTOP_CONTEXT_PROMPT_REQUEST_TIMEOUT_MS = 3_000;
@@ -64,7 +62,7 @@ export function resolveDesktopContextPromptConfig(
 }
 
 export function createDesktopContextPromptRollout(options: {
-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
+  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
   logger: DesktopContextPromptRolloutLogger;
   timeoutMs?: number;
   cacheTtlMs?: number;
@@ -80,22 +78,30 @@ export function createDesktopContextPromptRollout(options: {
   });
 }
 
+/**
+ * 读取产品配置服务的 /api/v1/client/configs。配置服务未配置时返回 null，灰度沿用默认值、不发请求。
+ * 请求不带登录凭据与设备标识，只带版本、平台与界面语言。
+ */
 export function createElectronDesktopContextPromptConfigFetcher(options: {
   appVersion: string;
-  deviceMid: string;
-  resolveEndpointOrigin: () => Promise<string>;
-  /** 当前界面语言；以前不传，X-Client-Language 固定为 unknown。 */
+  configServiceUrl: string;
+  /** 当前界面语言，写入 X-Client-Language。 */
   getClientLanguage: () => string;
-}): (signal: AbortSignal) => Promise<unknown> {
+}): ((signal: AbortSignal) => Promise<unknown>) | null {
+  const baseUrl = buildConfigServiceUrl("/api/v1/client/configs", options.configServiceUrl);
+  if (!baseUrl) return null;
   return async (signal) => {
     const { net } = await import("electron");
-    const endpointOrigin = await options.resolveEndpointOrigin();
-    const url = new URL(`${buildANetEndpointUrls(endpointOrigin).origin}/api/v1/client/configs`);
+    signal.throwIfAborted();
+    const url = new URL(baseUrl);
     url.searchParams.set("app_version", options.appVersion);
     url.searchParams.set("platform", `${process.platform}-${process.arch}`);
 
     return await new Promise<unknown>((resolve, reject) => {
       const request = net.request(url.toString());
+      // 不复用 Chromium 的 HTTP 缓存，每次向配置服务取最新灰度。
+      request.setHeader("Cache-Control", "no-cache");
+      request.setHeader("X-Client-Language", options.getClientLanguage() || "unknown");
       let responseBytes = 0;
       let body = "";
       let settled = false;
@@ -115,19 +121,10 @@ export function createElectronDesktopContextPromptConfigFetcher(options: {
       };
       signal.addEventListener("abort", onAbort, { once: true });
 
-      const sourceHeaders = buildANetSourceHeadersFromContext({
-        appVersion: options.appVersion,
-        arch: process.arch,
-        clientLanguage: options.getClientLanguage(),
-        deviceMid: options.deviceMid,
-        endpointOrigin,
-        platform: process.platform,
-        releaseChannel: ANET_ENV,
-        sourceTitle: "electron",
+      request.on("redirect", () => {
+        settle(() => reject(new Error("desktop context prompt config redirect rejected")));
+        request.abort();
       });
-      for (const [name, value] of Object.entries(sourceHeaders)) {
-        request.setHeader(name, value);
-      }
       request.on("response", (response) => {
         const statusCode = response.statusCode ?? 0;
         if (statusCode < 200 || statusCode >= 300) {

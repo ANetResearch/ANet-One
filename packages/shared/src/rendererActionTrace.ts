@@ -1,6 +1,6 @@
 import { z } from "zod";
 
-export const RENDERER_ACTION_TRACE_SERVICE_NAME = "anet-desktop-renderer";
+export const RENDERER_ACTION_TRACE_SERVICE_NAME = "anet-one-desktop-renderer";
 export const RENDERER_ACTION_TRACE_MAX_SAMPLE_RATIO = 0.2;
 export const RENDERER_ACTION_TRACE_MAX_BATCH_SPANS = 32;
 export const RENDERER_ACTION_TRACE_MAX_BATCH_BYTES = 256 * 1024;
@@ -74,7 +74,7 @@ export const rendererActionTraceAttributesSchema = z
     admission_result: z
       .enum(["accepted", "rejected", "stale", "duplicate", "noop", "not_applicable"])
       .optional(),
-    automation_kind: z.enum(["scheduled", "off_peak"]).optional(),
+    automation_kind: z.enum(["scheduled"]).optional(),
     action_id: z.string().uuid(),
   })
   .strict();

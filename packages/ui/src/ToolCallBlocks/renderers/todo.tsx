@@ -1,23 +1,23 @@
 import { ArrowRightIcon, CircleCheckIcon, CircleIcon, ListTodoIcon } from "lucide-react";
 import { useCallback, useMemo } from "react";
-import { extractPlanStepsFromToolInput, extractPlanStepsFromToolOutput } from "@anet/shared";
-import type { ANetPlanStep } from "@anet/shared";
+import { extractPlanStepsFromToolInput, extractPlanStepsFromToolOutput } from "@anet-one/shared";
+import type { ANetOnePlanStep } from "@anet-one/shared";
 import { ToolCallBody } from "@/ToolCallBlocks/ToolCallBody.js";
 import { ToolSnapshotFieldNotice } from "@/ToolCallBlocks/ToolSnapshotFieldNotice.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { cn } from "@/components/lib/utils.js";
 import { ToolLayout } from "../ToolLayout.js";
 import type { ToolCallBlockRenderContext } from "../shared.js";
 
 const TODO_TOOL_ICON = <ListTodoIcon className="size-4 shrink-0 text-foreground-subtle" />;
 
-const todoTextClasses: Record<ANetPlanStep["status"], string> = {
+const todoTextClasses: Record<ANetOnePlanStep["status"], string> = {
   pending: "text-foreground-subtle",
   in_progress: "text-foreground",
   completed: "text-foreground-subtlest line-through",
 };
 
-function readTodoPlan(context: ToolCallBlockRenderContext): ANetPlanStep[] | null {
+function readTodoPlan(context: ToolCallBlockRenderContext): ANetOnePlanStep[] | null {
   const { toolCall } = context.toolCallNode;
   return (
     extractPlanStepsFromToolOutput({
@@ -33,7 +33,7 @@ function readTodoPlan(context: ToolCallBlockRenderContext): ANetPlanStep[] | nul
   );
 }
 
-function TodoStatusIcon({ status }: { status: ANetPlanStep["status"] }) {
+function TodoStatusIcon({ status }: { status: ANetOnePlanStep["status"] }) {
   if (status === "completed") {
     return <CircleCheckIcon className="size-3.5 shrink-0 text-success" />;
   }
@@ -46,7 +46,7 @@ function TodoStatusIcon({ status }: { status: ANetPlanStep["status"] }) {
 }
 
 export function TodoToolCallBlock(context: ToolCallBlockRenderContext) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { toolCall } = context.toolCallNode;
   const plan = readTodoPlan(context);
   const completedCount = plan?.filter((step) => step.status === "completed").length ?? 0;

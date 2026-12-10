@@ -3,7 +3,7 @@ import { readFile, readdir, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
 import { parse as parseYaml } from "yaml";
-import { SKILL_DATA_SYNC_MAX_ITEM_BYTES } from "@anet/shared";
+import { SKILL_DATA_SYNC_MAX_ITEM_BYTES } from "@anet-one/shared";
 import type { ISkillSyncService } from "./skillSync.js";
 import {
   MAX_SKILL_SCAN_DEPTH,
@@ -33,7 +33,7 @@ export function resolveUserHomeDir(): string {
   return process.env.HOME?.trim() || process.env.USERPROFILE?.trim() || homedir();
 }
 
-export function getUserAnetSkillRoot(): string {
+export function getUserAnetOneSkillRoot(): string {
   return join(resolveUserHomeDir(), ".anet-one", "skills");
 }
 
@@ -47,26 +47,26 @@ function getUserAgentsSkillRoot(): string {
  */
 export async function collectUserSkillCandidates(): Promise<UserSkillCandidate[]> {
   const seenSkillRealpaths = new Set<string>();
-  const userAnetSkillRoot = getUserAnetSkillRoot();
-  const rawAnetCandidates = await collectUserSkillCandidatesInRoot(userAnetSkillRoot);
-  const anetDirectoryNames = await collectCoveredSkillDirectoryNamesInRoot(userAnetSkillRoot);
-  const anetSkillNameKeys = new Set(
-    rawAnetCandidates.map((candidate) => normalizeSkillNameKey(candidate.name)),
+  const userAnetOneSkillRoot = getUserAnetOneSkillRoot();
+  const rawAnetOneCandidates = await collectUserSkillCandidatesInRoot(userAnetOneSkillRoot);
+  const anetOneDirectoryNames = await collectCoveredSkillDirectoryNamesInRoot(userAnetOneSkillRoot);
+  const anetOneSkillNameKeys = new Set(
+    rawAnetOneCandidates.map((candidate) => normalizeSkillNameKey(candidate.name)),
   );
-  const anetCandidates = await dedupeCandidatesByCanonicalSkillPath(
-    rawAnetCandidates,
+  const anetOneCandidates = await dedupeCandidatesByCanonicalSkillPath(
+    rawAnetOneCandidates,
     seenSkillRealpaths,
   );
   const agentsCandidates = await dedupeCandidatesByCanonicalSkillPath(
     (await collectUserSkillCandidatesInRoot(getUserAgentsSkillRoot())).filter(
       (candidate) =>
-        !anetDirectoryNames.has(candidate.directoryName) &&
-        !anetSkillNameKeys.has(normalizeSkillNameKey(candidate.name)),
+        !anetOneDirectoryNames.has(candidate.directoryName) &&
+        !anetOneSkillNameKeys.has(normalizeSkillNameKey(candidate.name)),
     ),
     seenSkillRealpaths,
   );
 
-  return [...anetCandidates, ...agentsCandidates].sort((left, right) =>
+  return [...anetOneCandidates, ...agentsCandidates].sort((left, right) =>
     left.directoryName.localeCompare(right.directoryName),
   );
 }

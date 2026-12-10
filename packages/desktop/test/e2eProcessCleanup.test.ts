@@ -44,7 +44,7 @@ describe("desktop e2e process cleanup", () => {
   it("passes both run and HOME identity markers through Electron appArgs", () => {
     const wdioSource = readFileSync(new URL("../wdio.conf.ts", import.meta.url), "utf8");
 
-    expect(CURRENT_HOME_MARKER).toBe(`--anet-e2e-home=${CURRENT_HOME}`);
+    expect(CURRENT_HOME_MARKER).toBe(`--anet-one-e2e-home=${CURRENT_HOME}`);
     expect(wdioSource).toMatch(
       /appArgs:\s*\[[\s\S]*?buildE2ERunIdArg\(E2E_RUN_ID\)[\s\S]*?createWindowsE2EHomeMarkerArg\(E2E_HOME_DIR\)[\s\S]*?\]/u,
     );
@@ -74,7 +74,7 @@ describe("desktop e2e process cleanup", () => {
       /const exitAfterLastWindowClosed[\s\S]*?exitPreparedApp\("all-windows-closed-after-preparation"\)/u,
     );
     expect(mainSource).toMatch(
-      /process\.env\.ANET_E2E_RUN_ID\?\.trim\(\)[\s\S]*?spawn\("taskkill"[\s\S]*?spawn\("kill", \["-9", String\(process\.pid\)\]/u,
+      /process\.env\.ANET_ONE_E2E_RUN_ID\?\.trim\(\)[\s\S]*?spawn\("taskkill"[\s\S]*?spawn\("kill", \["-9", String\(process\.pid\)\]/u,
     );
   });
 
@@ -85,9 +85,6 @@ describe("desktop e2e process cleanup", () => {
     // windowHostProcessMap 中唯一 Host 的 shutdown barrier 完成。
     expect(mainSource).toMatch(
       /async function prepareAppQuit[\s\S]*?remoteSessionManager\.disposeAllAndWaitForAppShutdown\(reason\)/u,
-    );
-    expect(mainSource).toMatch(
-      /async function prepareAppQuit[\s\S]*?stopRemoteUsageArmsPeriodicSampling\(\)[\s\S]*?remoteSessionManager\.disposeAllAndWaitForAppShutdown\(reason\)/u,
     );
     expect(mainSource).toMatch(
       /async function prepareAppQuit[\s\S]*?stopDesktopResourceTelemetry\(\{ flushPendingWindows: true \}\)/u,
@@ -111,10 +108,6 @@ describe("desktop e2e process cleanup", () => {
     // 窗口尺寸只在 resize/maximize/unmaximize 阶段保存，退出屏障不得新建该写入。
     expect(mainSource).not.toMatch(
       /appQuitPreparationInFlight = Promise\.all\(\[[\s\S]*?desktopWindowSizePersistence\?\.flush\(\)/u,
-    );
-    // /event/report 的内存内投递必须与 Host/Cron 清理并行进入同一个退出屏障，且等待有界。
-    expect(mainSource).toMatch(
-      /appQuitPreparationInFlight = Promise\.all\(\[[\s\S]*?appTelemetryCore\.flushPendingReports\(\{ timeoutMs: 2_000 \}\)/u,
     );
     // Bug 根因：Browser tab 已改为进程内 stateless residency，完整退出不再恢复 tab。
     // 退出屏障只等待真实的 Host/Cron owner；继续要求 recovery idle 会让测试绑定已删除的恢复链路。
@@ -150,7 +143,7 @@ describe("desktop e2e process cleanup", () => {
         ppid: 1,
       },
       { command: "node host-process", pid: 11, ppid: 10 },
-      { command: "node anet-agent", pid: 12, ppid: 11 },
+      { command: "node anet-one-agent", pid: 12, ppid: 11 },
       {
         command: `Electron --app=${sharedEntryPoint} --no-sandbox ${buildE2ERunIdArg("run-b")}`,
         pid: 20,
@@ -162,7 +155,7 @@ describe("desktop e2e process cleanup", () => {
     expect(
       collectE2EProcessTreePids(processes, {
         currentPid: 999,
-        homeDir: "/tmp/anet-e2e-run-a",
+        homeDir: "/tmp/anet-one-e2e-run-a",
         runId: "run-a",
       }),
     ).toEqual([12, 11, 10]);
@@ -173,13 +166,13 @@ describe("desktop e2e process cleanup", () => {
       { command: "Electron", pid: 10, ppid: 1 },
       { command: "Electron Helper (Renderer)", pid: 11, ppid: 10 },
       { command: "node host-process", pid: 12, ppid: 10 },
-      { command: "node anet-agent", pid: 13, ppid: 12 },
+      { command: "node anet-one-agent", pid: 13, ppid: 12 },
     ];
 
     expect(
       collectE2EProcessTreePids(processes, {
         currentPid: 999,
-        homeDir: "/tmp/anet-e2e-run-a",
+        homeDir: "/tmp/anet-one-e2e-run-a",
         rootPids: [10],
         runId: "run-a",
       }),
@@ -187,11 +180,11 @@ describe("desktop e2e process cleanup", () => {
   });
 
   it("recovers markerless ChromeDriver and Electron ancestors from a marked renderer", () => {
-    const currentHome = "/tmp/anet-e2e-run-a";
+    const currentHome = "/tmp/anet-one-e2e-run-a";
     const processes = [
       { command: "node wdio.conf.ts", pid: 9, ppid: 1 },
       { command: "chromedriver --port=55089", pid: 10, ppid: 9 },
-      { command: "ANet E2E", pid: 11, ppid: 10 },
+      { command: "ANet One E2E", pid: 11, ppid: 10 },
       {
         command: `Electron Helper (Renderer) --user-data-dir=/repo/.e2e-cache/run-a/chromium-profiles/0-51 --config=${currentHome}/.anet-one/config.json`,
         pid: 12,
@@ -203,7 +196,7 @@ describe("desktop e2e process cleanup", () => {
         pid: 22,
         ppid: 21,
       },
-      { command: "ANet E2E", pid: 21, ppid: 20 },
+      { command: "ANet One E2E", pid: 21, ppid: 20 },
     ];
 
     expect(
@@ -216,11 +209,11 @@ describe("desktop e2e process cleanup", () => {
   });
 
   it("keeps ChromeDriver out of the per-session reload exit barrier", () => {
-    const currentHome = "/tmp/anet-e2e-run-a";
+    const currentHome = "/tmp/anet-one-e2e-run-a";
     const processes = [
       { command: "node wdio.conf.ts", pid: 9, ppid: 1 },
       { command: "chromedriver --port=55089", pid: 10, ppid: 9 },
-      { command: "ANet E2E", pid: 11, ppid: 10 },
+      { command: "ANet One E2E", pid: 11, ppid: 10 },
       {
         command: `Electron Helper (Renderer) --config=${currentHome}/.anet-one/config.json`,
         pid: 12,
@@ -244,21 +237,21 @@ describe("desktop e2e process cleanup", () => {
     const processes = [
       { command: "node wdio.conf.ts", pid: 9, ppid: 1 },
       { command: "chromedriver --port=55089", pid: 10, ppid: 9 },
-      { command: "ANet E2E", pid: 11, ppid: 10 },
+      { command: "ANet One E2E", pid: 11, ppid: 10 },
       {
         command: `Electron Helper --type=gpu-process --user-data-dir=${chromiumProfileRootDir}/0-2`,
         pid: 12,
         ppid: 11,
       },
       { command: "Electron Helper", pid: 13, ppid: 11 },
-      { command: "node anet-agent", pid: 14, ppid: 13 },
+      { command: "node anet-one-agent", pid: 14, ppid: 13 },
       {
-        command: "chrome_crashpad_handler --database=/tmp/anet-e2e-run-a/.anet-one/crash",
+        command: "chrome_crashpad_handler --database=/tmp/anet-one-e2e-run-a/.anet-one/crash",
         pid: 15,
         ppid: 1,
       },
       { command: "chromedriver --port=55090", pid: 20, ppid: 9 },
-      { command: "ANet E2E", pid: 21, ppid: 20 },
+      { command: "ANet One E2E", pid: 21, ppid: 20 },
       {
         command:
           "Electron Helper --user-data-dir=/repo/.e2e-cache/run-a-other/chromium-profiles/0-2",
@@ -274,7 +267,7 @@ describe("desktop e2e process cleanup", () => {
     const identity = {
       chromiumProfileRootDir,
       currentPid: 9,
-      homeDir: "/tmp/anet-e2e-run-a",
+      homeDir: "/tmp/anet-one-e2e-run-a",
       runId: "run-a",
     };
 
@@ -325,10 +318,10 @@ describe("desktop e2e process cleanup", () => {
       { command: "zsh", pid: 6, ppid: 5 },
       { command: "node old-wdio-worker.js", pid: 7, ppid: 6 },
       { command: "chromedriver --port=55089", pid: 10, ppid: 7 },
-      { command: "ANet E2E", pid: 11, ppid: 10 },
+      { command: "ANet One E2E", pid: 11, ppid: 10 },
       {
         command:
-          "Electron Helper --user-data-dir=/repo/.e2e-cache/run-a/chromium-profiles/0-51 --config=/tmp/anet-e2e-run-a/.anet-one/config.json",
+          "Electron Helper --user-data-dir=/repo/.e2e-cache/run-a/chromium-profiles/0-51 --config=/tmp/anet-one-e2e-run-a/.anet-one/config.json",
         pid: 12,
         ppid: 11,
       },
@@ -337,7 +330,7 @@ describe("desktop e2e process cleanup", () => {
     expect(
       collectE2EProcessTreePids(processes, {
         currentPid: 99,
-        homeDir: "/tmp/anet-e2e-run-a",
+        homeDir: "/tmp/anet-one-e2e-run-a",
         runId: "run-a",
       }),
     ).toEqual([12, 11, 10]);
@@ -348,13 +341,13 @@ describe("desktop e2e process cleanup", () => {
       [
         `10 1 Electron ${buildE2ERunIdArg("run-a")}`,
         "11 10 node host-process",
-        "12 11 node anet-agent",
+        "12 11 node anet-one-agent",
       ].join("\n"),
     );
 
     expect(
       listE2EProcessTreePids(
-        { currentPid: 999, homeDir: "/tmp/anet-e2e-run-a", runId: "run-a" },
+        { currentPid: 999, homeDir: "/tmp/anet-one-e2e-run-a", runId: "run-a" },
         { platform: "linux", runCommand },
       ),
     ).toEqual([12, 11, 10]);
@@ -364,10 +357,10 @@ describe("desktop e2e process cleanup", () => {
   it("lists and scopes a read-only system process snapshot by explicit roots", async () => {
     const runCommand = vi.fn(async () =>
       [
-        "10 1 ANet E2E",
-        "11 10 anet-host-local-1",
-        "12 11 anet-cli",
-        "13 12 anet-browser-use-mcp",
+        "10 1 ANet One E2E",
+        "11 10 anet-one-host-local-1",
+        "12 11 anet-one-cli",
+        "13 12 anet-one-browser-use-mcp",
         "20 1 unrelated",
       ].join("\n"),
     );
@@ -378,10 +371,10 @@ describe("desktop e2e process cleanup", () => {
     });
 
     expect(collectProcessTreeByRootPids(processes, [10])).toEqual([
-      { command: "ANet E2E", pid: 10, ppid: 1 },
-      { command: "anet-host-local-1", pid: 11, ppid: 10 },
-      { command: "anet-cli", pid: 12, ppid: 11 },
-      { command: "anet-browser-use-mcp", pid: 13, ppid: 12 },
+      { command: "ANet One E2E", pid: 10, ppid: 1 },
+      { command: "anet-one-host-local-1", pid: 11, ppid: 10 },
+      { command: "anet-one-cli", pid: 12, ppid: 11 },
+      { command: "anet-one-browser-use-mcp", pid: 13, ppid: 12 },
     ]);
   });
 
@@ -416,7 +409,7 @@ describe("desktop e2e process cleanup", () => {
     const sharedMainDir = "/repo/packages/desktop/out/main";
     const processes = [
       {
-        command: `Electron "ANet E2E" --app=${sharedEntryPoint} --inspect=${sharedMainDir}`,
+        command: `Electron "ANet One E2E" --app=${sharedEntryPoint} --inspect=${sharedMainDir}`,
         pid: 10,
         ppid: 1,
       },
@@ -426,7 +419,7 @@ describe("desktop e2e process cleanup", () => {
     expect(
       collectE2EProcessTreePids(processes, {
         currentPid: 999,
-        homeDir: "/tmp/anet-e2e-run-a",
+        homeDir: "/tmp/anet-one-e2e-run-a",
         runId: "run-a",
       }),
     ).toEqual([]);
@@ -458,17 +451,17 @@ describe("desktop e2e process cleanup", () => {
     const sharedApp = "C:\\repo\\packages\\desktop\\out\\main\\index.js";
     const output = toProcessJson([
       {
-        command: `electron.exe --app=${sharedApp} --name="ANet E2E" ${CURRENT_HOME_MARKER}`,
+        command: `electron.exe --app=${sharedApp} --name="ANet One E2E" ${CURRENT_HOME_MARKER}`,
         parentPid: 1,
         pid: 201,
       },
       {
-        command: `electron.exe --app=${sharedApp} --name="ANet E2E" ${createWindowsE2EHomeMarkerArg("C:\\e2e\\shards\\other")}`,
+        command: `electron.exe --app=${sharedApp} --name="ANet One E2E" ${createWindowsE2EHomeMarkerArg("C:\\e2e\\shards\\other")}`,
         parentPid: 1,
         pid: 202,
       },
       {
-        command: `electron.exe --app=${sharedApp} --name="ANet E2E" ${createWindowsE2EHomeMarkerArg(`${CURRENT_HOME}-copy`)}`,
+        command: `electron.exe --app=${sharedApp} --name="ANet One E2E" ${createWindowsE2EHomeMarkerArg(`${CURRENT_HOME}-copy`)}`,
         parentPid: 1,
         pid: 203,
       },
@@ -516,7 +509,7 @@ describe("desktop e2e process cleanup", () => {
     expect(
       collectE2EProcessTreePids(processes, {
         currentPid: 999,
-        homeDir: "/tmp/anet-e2e-run-1",
+        homeDir: "/tmp/anet-one-e2e-run-1",
         runId: "run-1",
       }),
     ).toEqual([20]);

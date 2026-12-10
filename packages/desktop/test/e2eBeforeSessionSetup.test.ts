@@ -33,17 +33,14 @@ describe("desktop e2e beforeSession setup", () => {
       startCodingPlanDataPlaneProxyIfNeeded: async () => {
         events.push("coding-plan-data-plane");
       },
-      startCodingPlanUpgradeMockIfNeeded: async () => {
-        events.push("coding-plan-upgrade");
+      restoreProviderEndpointEnv: () => {
+        events.push("provider-endpoint-env");
       },
       startUpstreamHttpIfNeeded: async () => {
         events.push("upstream-http");
       },
       startPluginCdnZipFixtureIfNeeded: async () => {
         events.push("plugin-cdn");
-      },
-      startOffPeakMockIfNeeded: async () => {
-        events.push("off-peak-mock");
       },
     }).then(() => {
       events.push("setup-resolved");
@@ -58,9 +55,8 @@ describe("desktop e2e beforeSession setup", () => {
       "coding-plan-case-mode",
       "upstream-http",
       "coding-plan-data-plane",
-      "coding-plan-upgrade",
+      "provider-endpoint-env",
       "plugin-cdn",
-      "off-peak-mock",
       "reset-started",
     ]);
     expect(configureCodingPlanTeamMockForSpecs).toHaveBeenCalledWith([

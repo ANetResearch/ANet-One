@@ -4,7 +4,7 @@ import {
   type BotProvider,
   type BotProviderCallbackResult,
   type BotsConfigFile,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import type { ICredentialService } from "../credential/credential.js";
 import { startFeishuBotWebSocket, type FeishuWebSocketClient } from "./providers/feishuProvider.js";
 import {
@@ -88,7 +88,7 @@ export function createFeishuChannelRuntime(deps: FeishuChannelRuntimeDeps) {
           botId: bot.id,
           provider: bot.provider,
           status: "idle",
-          message: "Feishu WebSocket is handled by another ANet window.",
+          message: "Feishu WebSocket is handled by another ANet One window.",
         });
         await waitFor(BOT_RUNTIME_LOCK_RETRY_MS, signal);
         continue;

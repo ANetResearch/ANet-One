@@ -45,7 +45,8 @@ export interface CreateSingleFeatureRolloutOptions<T extends SingleFeatureRollou
   defaultValue: T;
   /** 日志前缀，如 "desktop-context-prompt" / "renderer-action-trace"。 */
   logTag: string;
-  fetchConfig: (signal: AbortSignal) => Promise<unknown>;
+  /** 配置服务未配置时为 null：不发请求，快照始终是 defaultValue。 */
+  fetchConfig: ((signal: AbortSignal) => Promise<unknown>) | null;
   logger: SingleFeatureRolloutLogger;
   timeoutMs?: number;
   cacheTtlMs?: number;
@@ -60,8 +61,9 @@ export function createSingleFeatureRollout<T extends SingleFeatureRolloutConfig>
   const timeoutMs = Math.max(options.timeoutMs ?? SINGLE_FEATURE_REQUEST_TIMEOUT_MS, 1);
   const cacheTtlMs = Math.max(options.cacheTtlMs ?? SINGLE_FEATURE_CACHE_TTL_MS, 1);
 
+  const fetchConfig = options.fetchConfig;
   const refresh = (): Promise<T> => {
-    if (Date.now() < snapshotExpiresAt) {
+    if (!fetchConfig || Date.now() < snapshotExpiresAt) {
       return Promise.resolve(snapshot);
     }
     if (inFlight) {
@@ -79,7 +81,7 @@ export function createSingleFeatureRollout<T extends SingleFeatureRolloutConfig>
           timeout.unref?.();
         });
         const payload = await Promise.race([
-          options.fetchConfig(controller.signal),
+          fetchConfig(controller.signal),
           timeoutPromise,
         ]);
         const next = options.resolveConfig(payload);

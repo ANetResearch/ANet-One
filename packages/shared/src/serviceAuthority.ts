@@ -1,4 +1,4 @@
-export const SERVICE_AUTHORITY_MODE_ENV = "ANET_SERVICE_AUTHORITY_MODE";
+export const SERVICE_AUTHORITY_MODE_ENV = "ANET_ONE_SERVICE_AUTHORITY_MODE";
 
 export const serviceAuthorityModes = [
   "desktop-local",

@@ -2,8 +2,8 @@
  * useSettingService —— 设置服务 hooks
  */
 import { useState, useEffect, useCallback } from "react";
-import { APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL, type AppSettings } from "@anet/shared";
-import type { IServiceAccessor, ISettingService } from "@anet/services";
+import { APP_RUNTIME_PREFERENCES_CHANGED_BROADCAST_CHANNEL, type AppSettings } from "@anet-one/shared";
+import type { IServiceAccessor, ISettingService } from "@anet-one/services";
 import { useServices } from "./useServices.js";
 import { usePlatform } from "./usePlatform.js";
 
@@ -108,7 +108,7 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
   // Bug 原因：SettingsPage 可在远端 workspace 的 ServiceProvider 下渲染；若继续隐式取当前
   // context，“记住 Source 选择”会写入远端 setting，Controller 本地快照随后把选择重置为本机。
   const settingsServices = options.services ?? contextualServices;
-  const { botsService, broadcastService, settingService, anetAgentService } = settingsServices;
+  const { botsService, broadcastService, settingService, anetOneAgentService } = settingsServices;
   const platform = usePlatform();
   const cacheKey = resolveSettingsCacheKey(options.cacheKey, settingService);
   const [snapshot, setSnapshot] = useState<SettingsSnapshot>(() => getSettingsSnapshot(cacheKey));
@@ -143,26 +143,20 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
   }, [platform, refresh]);
 
   const update = useCallback(
-    async (
-      patch: Partial<AppSettings>,
-      expectedAccountSettings?: Parameters<ISettingService["update"]>[1],
-    ) => {
-      try {
-        if (expectedAccountSettings) await settingService.update(patch, expectedAccountSettings);
-        else await settingService.update(patch);
-      } catch (error) {
-        // 原因：CAS 失败后页面仍持有旧快照；重读事实后报告失败，下一次用户重试才有新预期。
-        if (expectedAccountSettings) await refresh();
-        throw error;
-      }
+    async (patch: Partial<AppSettings>) => {
+      await settingService.update(patch);
       platform.syncAppSettings?.(patch);
       await refresh();
       if (
         typeof patch.askUserQuestionAutoResolutionEnabled === "boolean" ||
-        typeof patch.modelIoFullRetentionEnabled === "boolean"
+        typeof patch.modelIoFullRetentionEnabled === "boolean" ||
+        typeof patch.pluginAutoRecommendationEnabled === "boolean"
       ) {
         const currentSettings = getSettingsSnapshot(cacheKey).settings;
         const preferences = {
+          pluginAutoRecommendationEnabled:
+            patch.pluginAutoRecommendationEnabled ??
+            currentSettings?.pluginAutoRecommendationEnabled === true,
           askUserQuestionAutoResolutionEnabled:
             patch.askUserQuestionAutoResolutionEnabled ??
             currentSettings?.askUserQuestionAutoResolutionEnabled !== false,
@@ -171,7 +165,7 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
             currentSettings?.modelIoFullRetentionEnabled === true,
         };
         const syncResults = await Promise.allSettled([
-          anetAgentService.syncAppRuntimePreferences(preferences),
+          anetOneAgentService.syncAppRuntimePreferences(preferences),
           botsService.syncAppRuntimePreferences(preferences),
         ]);
         const syncError = syncResults.find(
@@ -186,7 +180,7 @@ export function useSettings(options: { cacheKey?: string; services?: IServiceAcc
         }
       }
     },
-    [botsService, broadcastService, cacheKey, settingService, anetAgentService, platform, refresh],
+    [botsService, broadcastService, cacheKey, settingService, anetOneAgentService, platform, refresh],
   );
 
   return {

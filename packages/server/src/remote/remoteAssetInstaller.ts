@@ -3,8 +3,8 @@ import { createHash, randomUUID } from "node:crypto";
 import { readFileSync, unlinkSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { basename, join, posix } from "node:path";
-import type { RemoteAssetInstallMode } from "@anet/shared";
-import type { IRemoteBackend, StdioStream } from "@anet/server/remote/backend.js";
+import type { RemoteAssetInstallMode } from "@anet-one/shared";
+import type { IRemoteBackend, StdioStream } from "@anet-one/server/remote/backend.js";
 import {
   REMOTE_BASE,
   buildRemoteExecutableReplaceCommand,
@@ -14,14 +14,14 @@ import {
   type DeployLoggers,
   type RemoteAssetDeployOptions,
   waitForClose,
-} from "@anet/server/remote/deployShared.js";
-import { quotePosixPathArg, quotePosixShellArg } from "@anet/server/remote/posixShell.js";
+} from "@anet-one/server/remote/deployShared.js";
+import { quotePosixPathArg, quotePosixShellArg } from "@anet-one/server/remote/posixShell.js";
 import {
   buildComponentArtifactUrlCandidates,
   buildReleaseAssetUrlCandidates,
   buildReleaseBaseCandidates,
   resolveRemoteCdnBaseUrls,
-} from "@anet/server/remote/remoteAssetCdn.js";
+} from "@anet-one/server/remote/remoteAssetCdn.js";
 import {
   ensureRemoteReleaseDirFromCdn,
   buildRemoteAssetManifestFileCandidates,
@@ -33,17 +33,17 @@ import {
   type RemoteAssetManifest,
   type RemoteAssetManifestComponent,
   type RemoteAssetManifestRef,
-} from "@anet/server/remote/remoteAssetCache.js";
-import { createTarGzArchive } from "@anet/server/remote/localTarGz.js";
+} from "@anet-one/server/remote/remoteAssetCache.js";
+import { createTarGzArchive } from "@anet-one/server/remote/localTarGz.js";
 import type {
   RemoteAssetTools,
   RemoteDownloadTool,
   RemoteSha256Tool,
-} from "@anet/server/remote/remoteAssetPreflight.js";
+} from "@anet-one/server/remote/remoteAssetPreflight.js";
 import {
   resolveRemoteAssetFetch,
   type RemoteAssetNetworkPort,
-} from "@anet/server/remote/remoteAssetNetwork.js";
+} from "@anet-one/server/remote/remoteAssetNetwork.js";
 
 export interface RemoteAssetInstaller {
   readonly mode: RemoteAssetInstallMode;
@@ -87,7 +87,7 @@ function buildStaleRemoteStagingCleanupCommand(parentDir: string, patterns: stri
     `for candidate in ${candidateExpressions.join(" ")}; do`,
     'test -e "$candidate" || continue',
     // SSH 取消会先释放旧 backend，不能再用旧凭据立即 cleanup。
-    // 新连接只回收超过 24 小时的 ANet owner staging，避免误删当前 owner 或正常时长内的活跃部署。
+    // 新连接只回收超过 24 小时的 ANet One owner staging，避免误删当前 owner 或正常时长内的活跃部署。
     'find "$candidate" -prune -mtime +0 -exec rm -rf {} + 2>/dev/null || true',
     "done",
   ].join("\n");
@@ -433,7 +433,7 @@ export class LocalUploadAssetInstaller implements RemoteAssetInstaller {
     );
     const localTarPath = join(
       tmpdir(),
-      `anet-remote-${params.componentId}-${Date.now()}-${randomUUID()}.tar.gz`,
+      `anet-one-remote-${params.componentId}-${Date.now()}-${randomUUID()}.tar.gz`,
     );
     await createTarGzArchive(localTarPath, [
       { sourcePath: localPath, archivePath: basename(localPath) },
@@ -556,7 +556,7 @@ export class LocalUploadAssetInstaller implements RemoteAssetInstaller {
       this.loggers.logWarn(
         `[remote-assets] local upload CDN fallback failed for ${componentIds.join(",")}: ${String(error)}`,
       );
-      // App 版本变化时必须重新获取当前 manifest 对应的 agent 制品。
+      // App 版本变化时必须重新获取当前 manifest 对应的 Agent 运行时制品。
       // 强制刷新失败后若继续回退旧 cache，会让上传和部署表面成功但远端仍运行旧资源。
       if (forceRefresh) {
         throw error;
@@ -722,7 +722,7 @@ export class RemoteDownloadAssetInstaller implements RemoteAssetInstaller {
     requiredRelativePaths: readonly string[] = [],
     forceRefresh = false,
   ): Promise<RemoteComponentRef> {
-    // agent bundle 与官方插件来自同一个 component，但会依次调用两次安装。
+    // Agent 运行时 bundle 与官方插件来自同一个 component，但会依次调用两次安装。
     // 强制刷新若每次都绕过进程内 task，会连续删除并下载两次同一制品；同一次 installer
     // 生命周期内只强刷一次，并让后续 mount 复用这份已校验组件。
     const existing = forceRefresh
@@ -808,7 +808,7 @@ export class RemoteDownloadAssetInstaller implements RemoteAssetInstaller {
       throw new Error(`[remote-assets] manifest is missing requested component: ${componentId}`);
     }
 
-    // server-bundle 和 anet-agent 都允许语义版本不变但制品内容更新，cache
+    // server-bundle 和 Agent 运行时组件都允许语义版本不变但制品内容更新，cache
     // 必须直接按 manifest SHA 隔离；其它资源包继续沿用原有语义版本 key。
     const componentCacheSegment = usesRemoteAssetContentAddressedCacheIdentity(component.id)
       ? component.sha256

@@ -10,7 +10,7 @@ import type {
   TaskRunLeaseTarget,
   TaskStreamMirrorPublishOp,
   TaskStreamMirrorTarget,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export interface SessionRealtimePort {
   readonly hostId: string;

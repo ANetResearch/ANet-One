@@ -127,3 +127,19 @@
     --share-rail-max-width: 72rem;
   }
 }
+
+/* 品牌：ANet 对话气泡标志（自带颜色）与产品名，产品名继承主题前景色。 */
+[data-share-brand-icon="true"] {
+  display: flex;
+  width: 28px;
+  height: 28px;
+  flex-shrink: 0;
+  align-items: center;
+  justify-content: center;
+}
+[data-share-brand-wordmark="true"] {
+  flex-shrink: 0;
+  font-size: 14px;
+  font-weight: 600;
+  line-height: 1;
+}

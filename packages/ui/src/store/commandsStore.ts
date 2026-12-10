@@ -5,9 +5,9 @@ import type {
   CommandSetEnabledParams,
   CommandUpdateParams,
   UserCommand,
-  ANetCommand,
-} from "@anet/shared";
-import type { ICommandsService } from "@anet/services";
+  ANetOneCommand,
+} from "@anet-one/shared";
+import type { ICommandsService } from "@anet-one/services";
 
 interface CommandsStoreState {
   workspacePath: string | null;
@@ -17,9 +17,9 @@ interface CommandsStoreState {
   loadedWorkspacePath: string | null;
   loadedWorkspaceIdentity: string | null;
   loadedAuthorityKey: string | null;
-  commands: ANetCommand[];
+  commands: ANetOneCommand[];
   userCommands: UserCommand[];
-  pluginCommands: ANetCommand[];
+  pluginCommands: ANetOneCommand[];
   capability: { userScopeAvailable: boolean };
   loading: boolean;
   error: string | null;

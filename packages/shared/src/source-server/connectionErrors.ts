@@ -1,13 +1,13 @@
 import { sanitizeRemoteConnectionLog } from "./connectionLog.js";
-import { isPublicANetErrorCode, type PublicANetErrorCode } from "./errorCodes.js";
+import { isPublicANetOneErrorCode, type PublicANetOneErrorCode } from "./errorCodes.js";
 
 export interface RemoteConnectionFailure {
-  code: PublicANetErrorCode;
+  code: PublicANetOneErrorCode;
   message: string;
   retryable?: boolean;
 }
 
-const systemCodes: Record<string, PublicANetErrorCode> = {
+const systemCodes: Record<string, PublicANetOneErrorCode> = {
   ECONNREFUSED: "remote-host-unreachable",
   EHOSTUNREACH: "remote-host-unreachable",
   ENETUNREACH: "remote-host-unreachable",
@@ -23,7 +23,7 @@ const systemCodes: Record<string, PublicANetErrorCode> = {
   ABORT_ERR: "remote-connection-canceled",
   ERR_SSH_HOST_KEY_MISMATCH: "remote-host-key-changed",
 };
-const phaseCodes: Record<string, PublicANetErrorCode> = {
+const phaseCodes: Record<string, PublicANetOneErrorCode> = {
   download: "remote-download-failed",
   upload: "remote-upload-failed",
   preflight: "remote-preflight-failed",
@@ -52,7 +52,7 @@ export function normalizeRemoteConnectionError(
           ? value.trim()
           : "";
     const rawCode = typeof record.code === "string" ? record.code : "";
-    const explicitCode = isPublicANetErrorCode(rawCode) ? rawCode : undefined;
+    const explicitCode = isPublicANetOneErrorCode(rawCode) ? rawCode : undefined;
     // 适配器已确认的领域原因优先于 cause 的文本猜测；阶段包装仍继续寻找更具体的内层原因。
     if (
       explicitCode &&
@@ -91,7 +91,17 @@ export function normalizeRemoteConnectionError(
       )
     )
       code = "remote-host-unreachable";
-    if (!code && /\bETIMEDOUT\b|timed? out|timeout/i.test(message))
+    // Bug 原因（ZCT-2128112285624803328）：远端升级在 restart 阶段报
+    // “Timed out waiting for Server Core ready”，这是远端服务启动超时，SSH 通道正常；
+    // 旧规则只看文本里的 timed out，判成连接超时，向导提示“请检查网络”，掩盖了安装失败。
+    // 修复：安装阶段（阶段兜底为安装失败）里的超时文本交给阶段兜底；ETIMEDOUT 仍是传输超时。
+    const installPhaseFailure =
+      applyPhaseFallback && phase !== undefined && phaseCodes[phase] === "remote-install-failed";
+    if (
+      !code &&
+      (/\bETIMEDOUT\b/i.test(message) ||
+        (!installPhaseFailure && /timed? out|timeout/i.test(message)))
+    )
       code = "remote-connection-timeout";
     if (!code && /\b(?:ENOTFOUND|EAI_AGAIN)\b|could not resolve hostname/i.test(message))
       code = "remote-host-not-found";

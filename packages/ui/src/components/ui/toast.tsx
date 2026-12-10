@@ -86,7 +86,7 @@ function ensureHost() {
   }
 
   const host = document.createElement("div");
-  host.id = "anet-toast-host";
+  host.id = "anet-one-toast-host";
   document.body.appendChild(host);
   const root = createRoot(host);
   root.render(<ToastContainer />);

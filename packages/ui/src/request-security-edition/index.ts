@@ -1,4 +1,4 @@
-import type { IPlatformService } from "@anet/shared";
+import type { IPlatformService } from "@anet-one/shared";
 import type { RequestSecurityWorkspaceTab } from "@/request-security.js";
 export function RequestSecurityHost() {
   return null;

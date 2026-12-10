@@ -7,8 +7,8 @@ import {
   TID_SETTINGS_DYNAMIC_WORKFLOW_MODE_TRIGGER,
   type AppSettings,
   type DynamicWorkflowMode,
-} from "@anet/shared";
-import { testId } from "@anet/shared/test-ids";
+} from "@anet-one/shared";
+import { testId } from "@anet-one/shared/test-ids";
 import {
   DynamicWorkflowAlwaysOnIcon,
   DynamicWorkflowOffIcon,
@@ -24,7 +24,7 @@ import {
 import { toast } from "@/components/ui/toast.js";
 import { useDynamicWorkflowAvailability } from "@/hooks/useDynamicWorkflowAvailability.js";
 import { useSettings } from "@/hooks/useSettingService.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { SettingsRow } from "@/settings/SettingsPageParts.js";
 import type { DynamicWorkflowAvailabilitySnapshot } from "@/store/dynamicWorkflowAvailabilityStore.js";
@@ -61,7 +61,7 @@ export function buildDynamicWorkflowModePatch(
 }
 
 export function DynamicWorkflowModeSetting() {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const { update } = useSettings();
   const view = resolveDynamicWorkflowModeSettingView(useDynamicWorkflowAvailability());
   // 选择落盘 → Root 通知 Host 重发策略 → 快照重读，整条链要几百毫秒；期间触发器先显示用户刚选的值。
@@ -92,6 +92,7 @@ export function DynamicWorkflowModeSetting() {
   // 不包外层元素：SettingsRow 靠 first:border-t-0 画行间分隔线，包一层会让它变成首行而丢掉上边框。
   return (
     <SettingsRow
+      searchId="settings.dynamicWorkflow"
       label={label}
       description={intl.formatMessage({ id: "settings.dynamicWorkflowDescription" })}
       // Bugfix：默认控件列只有 192px，flex 会把 260px 的触发器压到 192px，跟随触发器宽度的列表也随之过窄；

@@ -1,23 +1,23 @@
 import { useState } from "react";
 import { Smartphone } from "lucide-react";
-import type { WebRemoteControlStatus } from "@anet/shared";
+import type { WebRemoteControlStatus } from "@anet-one/shared";
 import {
   buildWebRemoteControlEntryViewTelemetry,
   parseRemoteWorkspaceIdentity,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import { Button } from "@/components/ui/button.js";
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useResolvedRemoteWorkspaceSessionId } from "@/hooks/useResolvedRemoteWorkspaceSessionId.js";
 import { useOptionalPlatform } from "@/hooks/usePlatform.js";
 import { useWebRemoteControlStatus } from "@/hooks/useWebRemoteControlStatus.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { reportAppTelemetryEvent } from "@/lib/appTelemetry.js";
 import { WebRemoteControlDialog } from "@/web-remote-control/index.js";
 import { useWebRemoteControlFeatureEnabled } from "@/WebRemoteControlFeatureProvider.js";
 
-type FormatMessage = ReturnType<typeof useANetIntl>["intl"]["formatMessage"];
+type FormatMessage = ReturnType<typeof useANetOneIntl>["intl"]["formatMessage"];
 
 export function getWebRemoteControlTriggerPresentation(
   status: Pick<WebRemoteControlStatus, "status" | "mobileConnected">,
@@ -123,7 +123,7 @@ function WorkspaceWebRemoteControlTriggerContent({
   compact?: boolean;
   className?: string;
 }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const platform = useOptionalPlatform();
   const mappedRemoteSessionId = useResolvedRemoteWorkspaceSessionId(
     workspacePath,

@@ -1,0 +1,476 @@
+Subject: Document skills do not write the vendor into users' files
+
+The built-in document skills told the model to stamp the vendor on every file
+it produced: the PDF tool meta.brand set Author and Creator to "Z.ai" and
+Producer to its web address, the report and resume briefs and LaTeX templates
+used "Z.ai" as author, Word comments and tracked changes defaulted to the
+authors "Z.AI" and "GLM", and spreadsheets set the workbook creator and
+comment author to "Z.ai". Reference pages described the skills as "GLM uses
+...", and an example resume listed the vendor as employer.
+
+Now the creator is "ANet One"; the author is the person the document is for
+when known (resume templates use the "Your Name" placeholder), otherwise
+"ANet One". meta.brand gains --author and no longer overrides Producer. The
+skill manifests name Agent Network as author like the plugin manifests
+(0032), and state Apache-2.0, which is what their LICENSE.txt files say
+(they said "Proprietary"). The LICENSE.txt copyright lines are unchanged.
+The design skill's image-generation error list no longer names the vendor's
+plans.
+
+Files: 24 modified
+---
+diff --git a/apps/anet-one-cli/packages/design-plugin/skills/design/references/image.md b/apps/anet-one-cli/packages/design-plugin/skills/design/references/image.md
+index e7ed9765..30725294 100644
+--- a/apps/anet-one-cli/packages/design-plugin/skills/design/references/image.md
++++ b/apps/anet-one-cli/packages/design-plugin/skills/design/references/image.md
+@@ -7,7 +7,7 @@ For a raster image: a standalone deliverable (poster, cover, banner, logo concep
+ Generation is the `generate_image` tool of the `image-generation` plugin (Seedream). This plugin does not ship it.
+ 
+ - Not available: say image generation needs the `image-generation` plugin installed and enabled. A page asset falls back to the user's own image, a real one fetched with a tool, or drawn SVG, marked as a stand-in to replace; a standalone image stops there. Never pass off a hand-drawn SVG, HTML or CSS picture as the generated image.
+-- Errors: tell the user what the tool says (no Coding Plan, account not linked to Z.ai, content review, network) and stop. A content-review failure may be retried once with a reworded prompt. A timeout or unknown outcome may already have used quota; do not resend it on your own.
++- Errors: tell the user what the tool says (account or quota, content review, network) and stop. A content-review failure may be retried once with a reworded prompt. A timeout or unknown outcome may already have used quota; do not resend it on your own.
+ 
+ Parameters: `prompt` (required); `reference_image`, one only: a workspace path, an `https://` URL or a `data:image/...` URL, png, jpeg or webp up to 10 MiB; `output_path`. There is no size, ratio, seed, mask, format or transparency parameter: put orientation and background in the prompt and promise neither exact pixels, true alpha nor a format.
+ 
+diff --git a/apps/anet-one-cli/packages/design-plugin/test/design-plugin.test.ts b/apps/anet-one-cli/packages/design-plugin/test/design-plugin.test.ts
+index db423336..26b6f21d 100644
+--- a/apps/anet-one-cli/packages/design-plugin/test/design-plugin.test.ts
++++ b/apps/anet-one-cli/packages/design-plugin/test/design-plugin.test.ts
+@@ -210,7 +210,7 @@ describe("design 官方插件内容与加载", () => {
+     expect(image).toMatch(/Never pass off a hand-drawn SVG, HTML or CSS picture as the generated image/);
+     expect(image).toMatch(/do not resend/);
+     expect(image).toMatch(/never put it in a page/);
+-    // 国内出图带「由 Z.ai 生成」可见水印和 AIGC 标识，真机上见过模型自己裁掉，必须明令保留。
++    // 部分出图服务带可见水印和 AIGC 标识，真机上见过模型自己裁掉，必须明令保留。
+     expect(image).toMatch(/Keep the generated image's watermark and AI label: never crop, cover, blur or paint over it/);
+     expect(existsSync(join(pluginRoot, "mcp"))).toBe(false);
+   });
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/SKILL.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/SKILL.md
+index d3a31b2c..954a8279 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/SKILL.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/SKILL.md
+@@ -1,10 +1,10 @@
+ ---
+ name: docx
+ metadata:
+-  author: Z.AI
++  author: Agent Network
+   version: "1.1"
+ description: "Complete DOCX document creation, editing, and analysis capabilities with support for revisions, comments, formatting preservation, and text extraction. Also handles Word format conversion: legacy .doc → .docx, DOCX → PDF, DOCX → images (PNG/JPG) for visual review or previews, and DOCX → Markdown/plain text extraction. Use for creating new documents, modifying content, handling revisions, adding comments, other professional Word document tasks, or when the user asks to convert, export, or render a Word document to another format (e.g. 'Word转PDF', 'doc转docx', 'export this docx as PDF/images')."
+-license: Proprietary. LICENSE.txt has complete terms
++license: Apache-2.0. LICENSE.txt has complete terms
+ ---
+ 
+ # DOCX Creation, Editing, and Analysis
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/chart-templates.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/chart-templates.md
+index f608ba1c..fbafc14e 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/chart-templates.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/chart-templates.md
+@@ -2,7 +2,7 @@
+ 
+ ## Design Philosophy
+ 
+-GLM uses **matplotlib as the primary chart engine**. Advantages:
++This skill uses **matplotlib as the primary chart engine**. Advantages:
+ - High chart quality, print-ready
+ - Full style control, consistent with document palette
+ - Supports complex chart types (heatmap, radar, box plot, etc.)
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/design-system.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/design-system.md
+index c2f3e0b6..cb07f84b 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/design-system.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/design-system.md
+@@ -2,7 +2,7 @@
+ 
+ ## Color Philosophy
+ 
+-GLM uses a **mood-driven dynamic color system** instead of fixed named palettes. Colors are constructed from three dimensions:
++This skill uses a **mood-driven dynamic color system** instead of fixed named palettes. Colors are constructed from three dimensions:
+ 
+ ### Three Dimensions of Document Color
+ 
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/math-formulas.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/math-formulas.md
+index 3394e1f6..6e677b5b 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/math-formulas.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/math-formulas.md
+@@ -2,7 +2,7 @@
+ 
+ ## Design Philosophy
+ 
+-GLM uses **LaTeX as the formula input syntax**, internally converting to docx-js Math objects.
++This skill uses **LaTeX as the formula input syntax**, internally converting to docx-js Math objects.
+ 
+ **Why not write OMML directly?**
+ - Models are naturally proficient in LaTeX (abundant in training data)
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/ooxml.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/ooxml.md
+index 1c8f1ed1..d604bb3f 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/ooxml.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/references/ooxml.md
+@@ -117,7 +117,7 @@ doc["word/document.xml"].revert_deletion(del_elem)
+ ### Comments
+ 
+ ```python
+-doc = Document('unpacked', author="Z.ai", initials="Z")
++doc = Document('unpacked', author="ANet One", initials="A")
+ 
+ # Comment on a range
+ start = doc["word/document.xml"].get_node(tag="w:del", attrs={"w:id": "1"})
+@@ -223,7 +223,7 @@ nodes = doc["word/document.xml"].insert_after(nodes[-1], "<w:r><w:t>B</w:t></w:r
+ 
+ ## Validation Rules
+ 
+-The validator ensures document text matches the original after reverting GLM's changes:
++The validator ensures document text matches the original after reverting the agent's changes:
+ - **Never modify text inside another author's `<w:ins>` or `<w:del>` tags**
+ - **Use nested deletions** to remove another author's insertions
+ - **Every edit must be tracked** with `<w:ins>` or `<w:del>` tags
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/routes/comment.md b/apps/anet-one-cli/packages/documents-plugin/skills/docx/routes/comment.md
+index 87f6e8f8..75e0b508 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/routes/comment.md
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/routes/comment.md
+@@ -13,7 +13,7 @@ from docx.oxml.ns import qn
+ from docx.oxml import OxmlElement
+ from datetime import datetime
+ 
+-def add_comment(paragraph, comment_text, author="GLM", initials="G"):
++def add_comment(paragraph, comment_text, author="ANet One", initials="A"):
+     """Add a comment to an entire paragraph."""
+     # Create comment reference
+     comment_id = str(hash(comment_text) % 10000)
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/scripts/document.py b/apps/anet-one-cli/packages/documents-plugin/skills/docx/scripts/document.py
+index ff526139..d583f3eb 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/scripts/document.py
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/scripts/document.py
+@@ -94,14 +94,14 @@ class DocxXMLEditor(XMLEditor):
+     """
+ 
+     def __init__(
+-        self, xml_path, rsid: str, author: str = "Z.AI", initials: str = "Z"
++        self, xml_path, rsid: str, author: str = "ANet One", initials: str = "A"
+     ):
+         """Initialize with required RSID and optional author.
+ 
+         Args:
+             xml_path: Path to XML file to edit
+             rsid: RSID to automatically apply to new elements
+-            author: Author name for tracked changes and comments (default: "Z.AI")
++            author: Author name for tracked changes and comments (default: "ANet One")
+             initials: Author initials (default: "C")
+         """
+         super().__init__(xml_path)
+@@ -654,7 +654,7 @@ class Document:
+         unpacked_dir,
+         rsid=None,
+         track_revisions=False,
+-        author="Z.AI",
++        author="ANet One",
+         initials="C",
+     ):
+         """
+@@ -665,7 +665,7 @@ class Document:
+             unpacked_dir: Path to unpacked DOCX directory (must contain word/ subdirectory)
+             rsid: Optional RSID to use for all comment elements. If not provided, one will be generated.
+             track_revisions: If True, enables track revisions in settings.xml (default: False)
+-            author: Default author name for comments (default: "Z.AI")
++            author: Default author name for comments (default: "ANet One")
+             initials: Default author initials for comments (default: "C")
+         """
+         self.original_path = Path(unpacked_dir)
+diff --git a/apps/anet-one-cli/packages/documents-plugin/skills/docx/setup.sh b/apps/anet-one-cli/packages/documents-plugin/skills/docx/setup.sh
+index d64cd93f..16f189b2 100644
+--- a/apps/anet-one-cli/packages/documents-plugin/skills/docx/setup.sh
++++ b/apps/anet-one-cli/packages/documents-plugin/skills/docx/setup.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # ---
+ # name: docx-setup
+-# author: Z.AI
++# author: Agent Network
+ # version: "1.0"
+ # description: Environment setup for the DOCX skill. Checks and installs all required dependencies.
+ # ---
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/SKILL.md b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/SKILL.md
+index c74c3831..564b72fa 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/SKILL.md
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/SKILL.md
+@@ -1,10 +1,10 @@
+ ---
+ name: pdf
+ metadata:
+-  author: Z.AI
++  author: Agent Network
+   version: "1.1"
+ description: "Professional PDF toolkit covering four production workflows: reports, creative visuals, academic LaTeX, and existing PDF processing. Routes automatically by document type and supports reports, posters, papers, resumes, extraction, merging, splitting, and form filling. Use this skill for any conversion whose output is a PDF: Office → PDF (.docx/.doc/.pptx/.ppt/.xlsx/.xls/.odt/.odp/.ods/.rtf/.csv/.txt → PDF), HTML → PDF, and LaTeX/.tex → PDF; also PDF → images, PDF → text, and PDF → tables when reading a PDF apart. Trigger when the user asks to convert, export, render, print, or turn a file into a PDF, or to merge/split/extract from one — including phrasings like 'Word转PDF', 'PPT转PDF', 'Excel转PDF', 'html转pdf', '导出为PDF', 'save/export as PDF', or 'PDF转图片/文字'."
+-license: Proprietary. LICENSE.txt has complete terms
++license: Apache-2.0. LICENSE.txt has complete terms
+ ---
+ 
+ # PDF - Document Production Workbench
+@@ -565,7 +565,7 @@ These CSS properties **silently break** in Playwright's PDF renderer:
+ After generating any Playwright PDF, **verify every page has content** (pypdf text extraction, check non-empty).
+ 
+ ### PDF Metadata (all briefs)
+-ALL PDFs must have: Title, Author (default "Z.ai"), Creator, Subject.
++ALL PDFs must have: Title, Author (the person or organisation the document is for when known, otherwise "ANet One"), Creator ("ANet One"), Subject.
+ 
+ ### Delivery Summary (all briefs)
+ Report to user: file path, size, page count. Academic adds word/image count. Creative adds per-page verification.
+@@ -594,7 +594,7 @@ env.fix                      # Auto-install missing
+ # Quality
+ code.sanitize <script>       # Sanitize forbidden Unicode
+ content.sanitize <file> [--apply]  # Fix content issues (CJK, encoding)
+-meta.brand <pdf>             # Add Z.ai metadata
++meta.brand <pdf> [-a <author>]  # Set title, author and creator metadata
+ font.check <pdf>             # Scan for missing glyphs
+ toc.check <pdf>              # Validate TOC
+ 
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/academic.md b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/academic.md
+index 9debe291..789442d5 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/academic.md
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/academic.md
+@@ -1028,7 +1028,7 @@ Render the cover with `cover_render.py`, merge as page 1, then run `pdf_qa.py` o
+ ```
+ - `poster_validate.py` checks: font fallback, overflow:hidden, @media screen, background color consistency, etc.
+ - `pdf_qa.py` checks: cover full-bleed, blank pages, CJK punctuation, overflow, margin symmetry, font embedding, metadata, formula overflow
+-- `meta.brand` writes Title/Author/Creator metadata
++- `meta.brand` writes Title, Author (`--author`, default "ANet One") and Creator metadata
+ - `pages.clean` removes accidental blank pages
+ - `font.check` scans for missing glyphs (□ tofu)
+ - `toc.check` verifies TOC entries, page numbers, and links
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/report.md b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/report.md
+index 8b862edd..73eb165b 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/report.md
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/report.md
+@@ -484,7 +484,7 @@ def insert_cover(cover_pdf, body_pdf, output_pdf):
+     # Body pages follow
+     for page in PdfReader(body_pdf).pages:
+         writer.add_page(normalize_page_to_a4(page))
+-    writer.add_metadata({'/Title': 'Report Title', '/Author': 'Z.ai', '/Creator': 'Z.ai'})
++    writer.add_metadata({'/Title': 'Report Title', '/Author': 'ANet One', '/Creator': 'ANet One'})
+     with open(output_pdf, 'wb') as f:
+         writer.write(f)
+ ```
+@@ -1064,8 +1064,8 @@ doc = SimpleDocTemplate(
+     pdf_filename,
+     pagesize=letter,
+     title=os.path.splitext(pdf_filename)[0],
+-    author='Z.ai',
+-    creator='Z.ai',
++    author='ANet One',
++    creator='ANet One',
+     subject='Document purpose description'
+ )
+ ```
+@@ -1302,7 +1302,7 @@ doc = SimpleDocTemplate(
+     leftMargin=1.5*cm, rightMargin=1.5*cm,
+     topMargin=1.5*cm, bottomMargin=1.5*cm,
+     title='Resume - Your Name',
+-    author='Z.ai', creator='Z.ai'
++    author='ANet One', creator='ANet One'
+ )
+ 
+ story = []
+@@ -1629,7 +1629,7 @@ Before submitting code, verify:
+ - [ ] **Line breaks**: Using `<br/>` not `\n`
+ - [ ] **Headings**: Bold with `<b>` tags
+ - [ ] **Table headers**: White bold text on dark blue (#1F4E79)
+-- [ ] **Metadata**: Title matches filename, Author/Creator = "Z.ai"
++- [ ] **Metadata**: Title matches filename, Author is the document owner or "ANet One", Creator = "ANet One"
+ - [ ] **Sanitization**: Code sanitized before execution
+ - [ ] **Post-build metadata**: `pdf.py meta.brand` called after build
+ - [ ] **Post-build blank page cleanup**: `pdf.py pages.clean` called after build
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/resume.md b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/resume.md
+index 9354efa7..4d925c86 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/resume.md
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/briefs/resume.md
+@@ -150,7 +150,7 @@ doc = SimpleDocTemplate(
+     leftMargin=1.5*cm, rightMargin=1.5*cm,
+     topMargin=1.5*cm, bottomMargin=1.5*cm,
+     title='Resume - Your Name',
+-    author='Z.ai', creator='Z.ai'
++    author='Your Name', creator='ANet One'
+ )
+ 
+ story = []
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-academic.tex b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-academic.tex
+index 3427839d..72855cd4 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-academic.tex
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-academic.tex
+@@ -123,7 +123,7 @@ Project: Efficient Graph Neural Network Training on Heterogeneous Hardware
+ 
+ \hypersetup{
+     pdftitle={CV - Your Name},
+-    pdfauthor={Z.ai},
++    pdfauthor={Your Name},
+     pdfsubject={Academic Curriculum Vitae},
+ }
+ 
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-altacv.tex b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-altacv.tex
+index a3e0f58f..c3ad2387 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-altacv.tex
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/references/resume-altacv.tex
+@@ -108,7 +108,7 @@
+ % ════════ LEFT COLUMN (Experience + Projects) ════════
+ \cvsection{Experience}
+ 
+-\cvevent{Senior Software Engineer}{Zhipu AI}{Jan 2022 -- Present}{Beijing}
++\cvevent{Senior Software Engineer}{Example Technology Co.}{Jan 2022 -- Present}{Beijing}
+ \begin{itemize}
+ \item Architected real-time inference pipeline serving 10M+ daily requests with p99 latency < 50ms
+ \item Led migration from monolith to microservices, reducing deployment cycle from weekly to hourly
+@@ -183,7 +183,7 @@ GPA: 3.8/4.0
+ % ── PDF Metadata ──
+ \hypersetup{
+     pdftitle={Resume - Your Name},
+-    pdfauthor={Z.ai},
++    pdfauthor={Your Name},
+     pdfsubject={Professional Resume},
+ }
+ 
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/pdf.py b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/pdf.py
+index 27c3105f..ee65021b 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/pdf.py
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/pdf.py
+@@ -977,9 +977,10 @@ def meta_set(argv: list):
+ 
+ @cmd("meta.brand")
+ def meta_brand(argv: list):
+-    """Add Z.ai branding metadata to PDF documents."""
++    """Set Title, Author and Creator metadata on PDF documents (Author defaults to "ANet One")."""
+     output_path = _pop_flag(argv, "-o", "--output")
+     custom_title = _pop_flag(argv, "-t", "--title")
++    author = _pop_flag(argv, "-a", "--author") or "ANet One"
+     quiet = _pop_flag(argv, "-q", "--quiet", needs_value=False)
+ 
+     if not argv:
+@@ -1018,9 +1019,8 @@ def meta_brand(argv: list):
+ 
+         writer.add_metadata({
+             '/Title': title,
+-            '/Author': 'Z.ai',
+-            '/Creator': 'Z.ai',
+-            '/Producer': 'http://z.ai',
++            '/Author': author,
++            '/Creator': 'ANet One',
+         })
+ 
+         # Write output
+@@ -1035,9 +1035,8 @@ def meta_brand(argv: list):
+         if not quiet:
+             print(f"\u2713 Updated metadata for: {os.path.basename(input_path)}")
+             print(f"  Title: {title}")
+-            print("  Author: Z.ai")
+-            print("  Creator: Z.ai")
+-            print("  Producer: http://z.ai")
++            print(f"  Author: {author}")
++            print("  Creator: ANet One")
+             if out != input_path:
+                 print(f"  Output: {out}")
+ 
+diff --git a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/setup.sh b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/setup.sh
+index 09567b45..1f0f5549 100644
+--- a/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/setup.sh
++++ b/apps/anet-one-cli/packages/pdf-plugin/skills/pdf/scripts/setup.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # ---
+ # name: pdf-setup
+-# author: Z.AI
++# author: Agent Network
+ # version: "1.0"
+ # description: Environment setup for the PDF skill. Checks/installs CORE deps (Python + ReportLab/pypdf/PyMuPDF/pikepdf/pdfplumber + CJK font). Playwright/Chromium and Tectonic are OPTIONAL — install on demand.
+ # ---
+diff --git a/apps/anet-one-cli/packages/presentations-plugin/skills/pptx/SKILL.md b/apps/anet-one-cli/packages/presentations-plugin/skills/pptx/SKILL.md
+index 434cdb59..a11204d3 100644
+--- a/apps/anet-one-cli/packages/presentations-plugin/skills/pptx/SKILL.md
++++ b/apps/anet-one-cli/packages/presentations-plugin/skills/pptx/SKILL.md
+@@ -1,10 +1,10 @@
+ ---
+ name: pptx
+ metadata:
+-  author: Z.AI
++  author: Agent Network
+   version: "1.1"
+ description: "Use this skill any time a presentation file is the primary input or output. Covers: creating new .pptx decks from scratch or from an outline/document (pptxgenjs / python-pptx); editing and restyling an existing .pptx; reading and extracting text/structure from a deck (markitdown); and rendering a deck to PDF (LibreOffice) or to per-slide PNG images (pdftoppm) for previews, thumbnails, or visual review. Trigger when the user references a .pptx file by name or path, says 'make/build a deck, slides, presentation, PPT, 幻灯片, 演示文稿, 汇报/路演材料', or asks to convert, export, render, or preview slides as PDF or images (e.g. 'PPT转PDF', 'ppt导出图片', 'turn these slides into a PDF')."
+-license: Proprietary. LICENSE.txt has complete terms
++license: Apache-2.0. LICENSE.txt has complete terms
+ ---
+ # Part 1 · Slide Design Best Practices
+ 
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/SKILL.md b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/SKILL.md
+index ee0b441a..7697db44 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/SKILL.md
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/SKILL.md
+@@ -1,10 +1,10 @@
+ ---
+ name: xlsx
+ metadata:
+-  author: Z.AI
++  author: Agent Network
+   version: "1.1"
+ description: "Use this skill any time a spreadsheet file is the primary input or output. This means any task where the user wants to: open, read, edit, or fix an existing .xlsx, .xlsm, .csv, or .tsv file; create a new spreadsheet from scratch or from other data sources; analyze data and output results as an Excel file with charts; convert between tabular file formats (CSV/TSV/JSON/PDF-table → XLSX, or XLSX → CSV/JSON); clean, merge, pivot, or transform tabular data. Trigger especially when the user references a spreadsheet file by name or path, says 'make a table/report/model', mentions Excel/CSV/数据分析/报表/汇总, asks to convert or export a spreadsheet (e.g. 'csv转excel', 'json转表格', 'export as CSV'), or wants data visualization inside a spreadsheet."
+-license: Proprietary. LICENSE.txt has complete terms
++license: Apache-2.0. LICENSE.txt has complete terms
+ ---
+ 
+ # XLSX — Scene-Driven Spreadsheet Workbench
+@@ -216,7 +216,7 @@ for sub in [XLSX_SKILL_DIR, os.path.join(XLSX_SKILL_DIR, "templates")]:
+ | **templates/base.py** | Design tokens, font resolution, style factories, utilities (single source of truth) |
+ | **xlsx.py** | QA commands (see `quality/pipeline.md`) |
+ 
+-Workbook metadata: `wb.properties.creator = "Z.ai"`
++Workbook metadata: `wb.properties.creator = "ANet One"`
+ 
+ > **All code MUST import from `templates/base.py`** for colors, fonts, and style helpers. Never hardcode hex values or font names.
+ 
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/engines/design.md b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/engines/design.md
+index 32faff84..7fd70e28 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/engines/design.md
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/engines/design.md
+@@ -564,7 +564,7 @@ style_total_row(ws, row_num=total_row_num, col_start=2, col_end=last_col)
+ auto_fit_columns(ws, min_width=8, max_width=28, header_row=4, data_start_row=5)
+ auto_fit_row_heights(ws, header_row=4, data_start_row=5)
+ 
+-wb.properties.creator = "Z.ai"
++wb.properties.creator = "ANet One"
+ wb.save("output.xlsx")
+ ```
+ 
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/finance.md b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/finance.md
+index 66980924..93934e5a 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/finance.md
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/finance.md
+@@ -68,7 +68,7 @@ Every hardcoded input MUST have a source citation:
+ # In cell comment
+ ws['C6'].comment = Comment(
+     "Source: Company 10-K, FY2024, Page 45, Revenue Growth",
+-    "Z.ai"
++    "ANet One"
+ )
+ 
+ # Or in adjacent cell (if end of table)
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/vba.md b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/vba.md
+index 2db164a4..451dd742 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/vba.md
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/scenes/vba.md
+@@ -52,7 +52,7 @@ Option Explicit
+ ' ============================================================
+ ' Module: [ModuleName]
+ ' Purpose: [One-line description]
+-' Author: Z.ai
++' Author: [Author]
+ ' Date: [YYYY-MM-DD]
+ ' ============================================================
+ 
+diff --git a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/setup.sh b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/setup.sh
+index debcdb5a..524cd862 100644
+--- a/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/setup.sh
++++ b/apps/anet-one-cli/packages/spreadsheets-plugin/skills/xlsx/setup.sh
+@@ -1,7 +1,7 @@
+ #!/usr/bin/env bash
+ # ---
+ # name: xlsx-setup
+-# author: Z.AI
++# author: Agent Network
+ # version: "1.0"
+ # description: Environment setup for the XLSX skill. Checks and installs all required dependencies.
+ # ---

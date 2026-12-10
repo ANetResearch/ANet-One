@@ -1,6 +1,6 @@
 node_modules/
 dist/
-# anet-server-cli 发行包 staging 输出（spec §7.1），本地组装产物不入库。
+# anet-one-server-cli 发行包 staging 输出（spec §7.1），本地组装产物不入库。
 dist-release/
 # Bugfix: macOS CI 按架构隔离 electron-builder 输出目录，这些仍是构建产物。
 packages/desktop/dist-*/
@@ -75,8 +75,6 @@ packages/desktop/resources/macos-window-bounds/
 __pycache__/
 *.pyc
 .anet-one-runtime
-# 终端 Agent 的会话库备份目录(跑测试时由 backup 流程落盘,内容是 sqlite 快照)。
-# 位置取决于测试的工作目录,所以按名字匹配而不是钉一个路径。
-# 必须写 `**/` 前缀:含斜杠的 pattern 会被锚定到本文件所在目录,`backup/cli-*/`
-# 只能匹配仓库根下那一个,匹配不到 apps/anet-cli/packages/*/backup/cli-*/。
-**/backup/cli-*/
+
+# CR-01：afterPack 生成的 NSIS helper define，按架构命名，不得入库
+packages/desktop/build/generated/

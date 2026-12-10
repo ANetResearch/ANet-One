@@ -42,6 +42,7 @@ import {
   KEY_BACKSPACE_COMMAND,
   COMMAND_PRIORITY_HIGH,
   COMMAND_PRIORITY_LOW,
+  CLEAR_HISTORY_COMMAND,
   COMPOSITION_END_COMMAND,
   COMPOSITION_START_COMMAND,
   KEY_ENTER_COMMAND,
@@ -62,7 +63,7 @@ import { recordInputLag } from "./lib/uiPerfArmsTelemetry.js";
 import { navigatePromptHistory } from "./lib/promptHistory.js";
 import { resolveMobileInputTextSizeClassName } from "@/lib/mobileTextInput.js";
 import type { MentionItemData } from "@/mentions/mentionTypes.js";
-import type { ComposerMentionPrefill } from "@/store/anetSessionStoreTypes.js";
+import type { ComposerMentionPrefill } from "@/store/anetOneSessionStoreTypes.js";
 
 /** 旧 useChatComposer 已删；粘贴事件收口为最小结构类型（ClipboardEvent 结构兼容）。 */
 export interface ChatComposerPasteEvent {
@@ -78,6 +79,7 @@ export interface UserInputPresence {
 
 export interface LexicalChatInputHandle {
   clear: () => void;
+  clearHistory: () => void;
   focus: () => void;
   getEditorState: () => EditorState;
   getMarkdown: () => string;
@@ -1047,9 +1049,9 @@ function E2ELexicalInputBridgePlugin({ inputTestId }: { inputTestId?: string }) 
     const detachBridge = (input: HTMLElement | null) => {
       if (
         input &&
-        (input as { __anetLexicalInputE2E?: typeof bridge }).__anetLexicalInputE2E === bridge
+        (input as { __anetOneLexicalInputE2E?: typeof bridge }).__anetOneLexicalInputE2E === bridge
       ) {
-        delete (input as { __anetLexicalInputE2E?: typeof bridge }).__anetLexicalInputE2E;
+        delete (input as { __anetOneLexicalInputE2E?: typeof bridge }).__anetOneLexicalInputE2E;
       }
       input?.removeAttribute("data-e2e-lexical-bridge");
     };
@@ -1064,7 +1066,7 @@ function E2ELexicalInputBridgePlugin({ inputTestId }: { inputTestId?: string }) 
 
       // E2E 需要驱动真实 Lexical state；只改 DOM contenteditable 会绕过 editor update，
       // 容易把文本误打到主输入框，导致测试结论和产品行为脱节。
-      Object.defineProperty(input, "__anetLexicalInputE2E", {
+      Object.defineProperty(input, "__anetOneLexicalInputE2E", {
         configurable: true,
         value: bridge,
       });
@@ -1400,6 +1402,9 @@ function EditorApiPlugin({
 
     editorApiRef.current = {
       clear: () => resetEditor(editor),
+      clearHistory: () => {
+        editor.dispatchCommand(CLEAR_HISTORY_COMMAND, undefined);
+      },
       focus: () => editor.focus(),
       getEditorState: () => editor.getEditorState(),
       getMarkdown: () => getEditorMarkdown(editor.getEditorState()),
@@ -1470,6 +1475,8 @@ interface LexicalChatInputProps {
   appSlashCommands?: readonly AppSlashCommand[];
   /** mention（@/#）面板开关。v4 数据面未就绪时显式关闭，入口保留。 */
   enableMentionPanel?: boolean;
+  /** 调用方额外挂在同一个 LexicalComposer 里的插件（如设计模式元素 token 同步） */
+  extraPlugins?: React.ReactNode;
 }
 
 const EDITOR_THEME = {
@@ -1503,6 +1510,7 @@ export function LexicalChatInput({
   onPaste,
   excludedSlashCommandNames,
   appSlashCommands,
+  extraPlugins,
   enableMentionPanel = true,
 }: LexicalChatInputProps) {
   const inputMountedAtRef = useRef(Date.now());
@@ -1671,6 +1679,7 @@ export function LexicalChatInput({
             onWhiteboardMentionSelected={onWhiteboardMentionSelected}
           />
         ) : null}
+        {extraPlugins}
       </LexicalComposer>
     </div>
   );

@@ -1,4 +1,4 @@
-import type { Locale } from "@anet/shared";
+import { toZhOrEnLocale, type Locale } from "@anet-one/shared";
 
 export type BotMessageLocale = Extract<Locale, "zh-CN" | "en-US">;
 
@@ -16,15 +16,15 @@ const messages = {
     groupDisabled: "群聊已停用。已接收的任务保留在 Desktop。",
     privateChatOnly: "Bots 暂不支持群聊，请在私聊中使用。",
     bindPrivateOnly: "Bots 只允许在私聊中绑定。",
-    userNotBound: "当前 bot 未绑定。请先在 anet UI 生成绑定码，然后发送 **/bind <code>**。",
+    userNotBound: "当前 bot 未绑定。请先在 anet-one UI 生成绑定码，然后发送 **/bind <code>**。",
     commandNotAllowed: "当前 bot 未启用这个命令。",
     noWorkspaceAllowed: "没有可用 workspace，请先在 Bots 设置里允许 workspace。",
     workspaceOutOfScope: "当前聊天上下文的 workspace 已不在授权范围内，请重新选择 **/项目**。",
-    bindCodeInvalid: "绑定码无效或已过期，请在 anet UI 重新生成。",
+    bindCodeInvalid: "绑定码无效或已过期，请在 anet-one UI 重新生成。",
     bindBotMissing: "绑定失败：bot 不存在。",
     bindSuccess: "绑定成功。发送 **/帮助** 查看可用命令。",
     weixinActivatedWelcome: "微信 Bot 已激活。发送 **/帮助** 查看命令，或直接描述你要做的事。",
-    helpTitle: "ANet 机器人命令：",
+    helpTitle: "ANet One 机器人命令：",
     helpHelp: "**/帮助** — 查看这份说明",
     helpBind: "**/bind <code>** — 绑定当前聊天",
     helpStatus: "**/状态** — 查看工作区、模型和任务状态",
@@ -46,7 +46,6 @@ const messages = {
     attachmentRejected: "附件处理失败：{message}",
     attachmentDownloadUnavailable:
       "无法下载附件。文件可能已过期、已撤回，或机器人没有读取权限。请重新发送附件后再试。",
-    attachmentTooLarge: "附件超过 5MB，请压缩后重新发送。",
     selectionCancelled: "已取消。",
     selectionCancelOption: "取消",
     selectionTextHint: "回复数字选择，0 取消。",
@@ -58,6 +57,8 @@ const messages = {
     modelProviderSelectTitle: "当前模型 {model}\n选择模型供应商",
     modelModelSelectTitle: "当前模型 {model}\n选择模型",
     modelMissing: "未找到 model。",
+    modelSelectionBasisUnsupported:
+      "目标 CLI 版本过旧，无法安全接纳本次输入。请升级目标 CLI 后手动重试；本次输入未执行。",
     sessionModelUnavailable: "当前会话的模型选择不可用，请使用 /model 重新选择。原选择已保留。",
     modeSelectTitle: "当前模式 {mode}\n选择模式",
     modeMissing: "未找到模式。",
@@ -71,11 +72,11 @@ const messages = {
     taskMissing: "未找到任务。",
     taskChanged: "已切换到任务：{title}",
     noActiveTask: "当前没有 active task。",
-    permissionExpired: "权限请求已过期，请在 anet UI 中处理。",
+    permissionExpired: "权限请求已过期，请在 anet-one UI 中处理。",
     permissionHandled: "权限请求已处理。",
     permissionDenied: "已拒绝权限请求。",
     permissionSubmitted: "已提交权限响应。",
-    elicitationExpired: "问答请求已过期，请在 anet UI 中处理。",
+    elicitationExpired: "问答请求已过期，请在 anet-one UI 中处理。",
     elicitationHandled: "问答请求已处理。",
     elicitationSubmitted: "已提交问答响应。",
     elicitationCancelled: "已取消问答请求。",
@@ -86,7 +87,7 @@ const messages = {
     planApprovalHeader: "实施计划",
     planApprovalApprove: "批准",
     planApprovalApproveDescription: "退出计划模式并开始实施。",
-    elicitationCancelledCard: "✅ 问答已取消",
+    elicitationCancelledCard: "问答已取消",
     elicitationSubmitOption: "完成",
     elicitationSkipOption: "跳过",
     elicitationMultiSelectHint: "可多选；再次选择会取消，选择“完成”提交。",
@@ -101,8 +102,8 @@ const messages = {
     statusRemoteDisconnected: "远端未连接",
     statusCancelled: "已取消",
     statusStopped: "已停止",
-    streamingStatusRunning: "⏳ 运行中",
-    streamingStatusCompleted: "✅ 已完成",
+    streamingStatusRunning: "运行中",
+    streamingStatusCompleted: "已完成",
     streamingStatusFailed: "失败",
     streamingWorking: "正在处理...",
     streamingToolSummaries: "工具摘要",
@@ -124,7 +125,7 @@ const messages = {
     remoteReconnectStarting: "当前远端项目 {workspacePath} 未连接，正在为你重连...",
     remoteReconnectFailed: "当前远端项目 {workspacePath} 重连失败：{message}\n上一条请求没有执行。",
     remoteReconnectUnavailable:
-      "当前远端项目 {workspacePath} 未连接，但机器人无法访问远端重连服务。请先在 ANet 打开该远端项目后重试。",
+      "当前远端项目 {workspacePath} 未连接，但机器人无法访问远端重连服务。请先在 ANet One 打开该远端项目后重试。",
     remoteReconnectLocal: "当前 workspace 是本地项目，不需要重连。发送 **/项目** 可切换远端项目。",
     remoteReconnectAlreadyConnected: "当前远端项目 {workspacePath} 已连接。",
     replySelectTitle: "当前第三方回复颗粒度 {mode}\n选择第三方回复颗粒度",
@@ -142,17 +143,17 @@ const messages = {
     privateChatOnly: "Bots do not support group chats yet. Please use a private chat.",
     bindPrivateOnly: "Bots can only bind in a private chat.",
     userNotBound:
-      "This bot is not bound. Generate a bind code in the anet UI, then send **/bind <code>**.",
+      "This bot is not bound. Generate a bind code in the anet-one UI, then send **/bind <code>**.",
     commandNotAllowed: "This command is disabled for the current bot.",
     noWorkspaceAllowed: "No workspace is available. Allow a workspace in Bots settings first.",
     workspaceOutOfScope:
       "The workspace in this chat is no longer authorized. Please select **/workspace** again.",
-    bindCodeInvalid: "The bind code is invalid or expired. Generate a new one in the anet UI.",
+    bindCodeInvalid: "The bind code is invalid or expired. Generate a new one in the anet-one UI.",
     bindBotMissing: "Bind failed: bot does not exist.",
     bindSuccess: "Bound successfully. Send **/help** to see available commands.",
     weixinActivatedWelcome:
       "Weixin bot is active. Send **/help** to see commands, or describe what you want to do.",
-    helpTitle: "ANet bot commands:",
+    helpTitle: "ANet One bot commands:",
     helpHelp: "**/help** — Show this guide",
     helpBind: "**/bind <code>** — Bind this chat",
     helpStatus: "**/status** — Show workspace, model, and task status",
@@ -173,7 +174,6 @@ const messages = {
     attachmentRejected: "Failed to process attachment: {message}",
     attachmentDownloadUnavailable:
       "Could not download the attachment. The file may have expired, been removed, or the bot may not have permission to read it. Please send the attachment again and try once more.",
-    attachmentTooLarge: "The attachment exceeds 5MB. Compress it and send it again.",
     selectionCancelled: "Cancelled.",
     selectionCancelOption: "Cancel",
     selectionTextHint: "Reply with a number to choose, or 0 to cancel.",
@@ -185,6 +185,8 @@ const messages = {
     modelProviderSelectTitle: "Current model {model}\nSelect model provider",
     modelModelSelectTitle: "Current model {model}\nSelect model",
     modelMissing: "Model not found.",
+    modelSelectionBasisUnsupported:
+      "The target CLI is too old to safely accept this input. Upgrade the target CLI, then retry manually. This input was not executed.",
     sessionModelUnavailable:
       "The session's model selection is unavailable. Use /model to choose again. Your saved selection has been preserved.",
     modeSelectTitle: "Current mode {mode}\nSelect mode",
@@ -199,11 +201,11 @@ const messages = {
     taskMissing: "Task not found.",
     taskChanged: "Switched to task: {title}",
     noActiveTask: "There is no active task.",
-    permissionExpired: "This permission request has expired. Please handle it in the anet UI.",
+    permissionExpired: "This permission request has expired. Please handle it in the anet-one UI.",
     permissionHandled: "Permission request has already been handled.",
     permissionDenied: "Permission request denied.",
     permissionSubmitted: "Permission response submitted.",
-    elicitationExpired: "This question request has expired. Please handle it in the anet UI.",
+    elicitationExpired: "This question request has expired. Please handle it in the anet-one UI.",
     elicitationHandled: "Question request has already been handled.",
     elicitationSubmitted: "Question response submitted.",
     elicitationCancelled: "Question request cancelled.",
@@ -214,7 +216,7 @@ const messages = {
     planApprovalHeader: "Implementation plan",
     planApprovalApprove: "Approve",
     planApprovalApproveDescription: "Exit plan mode and start implementation.",
-    elicitationCancelledCard: "✅ Questions cancelled",
+    elicitationCancelledCard: "Questions cancelled",
     elicitationSubmitOption: "Done",
     elicitationSkipOption: "Skip",
     elicitationMultiSelectHint:
@@ -259,7 +261,7 @@ const messages = {
     remoteReconnectFailed:
       "Remote workspace {workspacePath} reconnect failed: {message}\nThe previous request was not executed.",
     remoteReconnectUnavailable:
-      "The remote workspace {workspacePath} is not connected, but the bot cannot access the remote reconnect service. Open this remote project in ANet and try again.",
+      "The remote workspace {workspacePath} is not connected, but the bot cannot access the remote reconnect service. Open this remote project in ANet One and try again.",
     remoteReconnectLocal:
       "The current workspace is local and does not need reconnecting. Send **/workspace** to switch to a remote project.",
     remoteReconnectAlreadyConnected: "The remote workspace {workspacePath} is connected.",
@@ -272,7 +274,8 @@ const messages = {
 export type BotMessageId = keyof (typeof messages)[BotMessageLocale];
 
 export function normalizeBotMessageLocale(locale: Locale | undefined): BotMessageLocale {
-  return locale === "en-US" ? "en-US" : DEFAULT_BOT_MESSAGE_LOCALE;
+  // 未知语言保持中文默认；ja-JP 等其它已知界面语言用英文。
+  return locale === undefined ? DEFAULT_BOT_MESSAGE_LOCALE : toZhOrEnLocale(locale);
 }
 
 export function formatBotMessage(

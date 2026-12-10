@@ -3,7 +3,7 @@ import type {
   ProviderProvisioningLaneStatus,
   ProviderProvisioningSourceTrigger,
   ProviderProvisioningTrigger,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 type ExecuteSync = (trigger: ProviderProvisioningTrigger) => Promise<void>;
 

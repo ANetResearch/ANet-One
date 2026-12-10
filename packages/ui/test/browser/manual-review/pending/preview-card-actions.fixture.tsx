@@ -1,19 +1,27 @@
 import { useCallback, useState } from "react";
 import { createRoot } from "react-dom/client";
-import type { IServiceAccessor } from "@anet/services";
-import type { IPlatformService } from "@anet/shared";
+import type { IServiceAccessor } from "@anet-one/services";
+import type { IPlatformService } from "@anet-one/shared";
 import { AssistantPreviewCards } from "@/AssistantPreviewCards.js";
+import { MessageChangeSummaryPanel } from "@/MessageChangeSummaryPanel.js";
 import { PlatformProvider } from "@/hooks/usePlatform.js";
 import { ServiceProvider } from "@/hooks/useServices.js";
 import { TabStoreProvider } from "@/store/TabStoreProvider.js";
-import { ANetIntlProvider } from "@/i18n/IntlProvider.js";
+import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
 import "@/styles.css";
 
 const params = new URLSearchParams(location.search);
 const locale = params.get("locale") === "en-US" ? "en-US" : "zh-CN";
-localStorage.setItem("anet-locale-preference", locale);
+localStorage.setItem("anet-one-locale-preference", locale);
+const theme = params.get("theme");
 document.documentElement.className =
-  params.get("theme") === "light" ? "theme-anet-light" : "theme-anet-dark dark";
+  theme === "light"
+    ? ""
+    : theme === "dark"
+      ? "dark"
+      : theme === "zai-light"
+        ? "theme-zai-light"
+        : "theme-zai-dark dark";
 
 // 浏览器夹具没有桌面宿主：整卡点击契约只关心回调是否恰好触发一次，
 // 平台能力按 Web 形态关闭本地文件通道，fileService 固定回显存在。
@@ -57,6 +65,17 @@ function Fixture() {
           onOpenCodeViewer={(source) => record(`codeViewer:${source.title}`)}
           onOpenBrowserUrl={(url) => record(`browserUrl:${url}`)}
         />
+        <div data-testid="hover-summary">
+          <MessageChangeSummaryPanel
+            workspacePath="/workspace"
+            summary={{
+              fileCount: 1,
+              added: 3,
+              removed: 0,
+              files: [],
+            }}
+          />
+        </div>
       </div>
       <ol data-testid="preview-events" aria-label="preview events">
         {events.map((event, index) => (
@@ -68,7 +87,7 @@ function Fixture() {
 }
 
 createRoot(document.getElementById("root")!).render(
-  <ANetIntlProvider initialLocale={locale}>
+  <ANetOneIntlProvider initialLocale={locale}>
     <ServiceProvider services={services}>
       <PlatformProvider platform={platform}>
         <TabStoreProvider>
@@ -76,5 +95,5 @@ createRoot(document.getElementById("root")!).render(
         </TabStoreProvider>
       </PlatformProvider>
     </ServiceProvider>
-  </ANetIntlProvider>,
+  </ANetOneIntlProvider>,
 );

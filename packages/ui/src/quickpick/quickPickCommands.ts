@@ -1,14 +1,14 @@
 export type QuickPickCommandIcon =
   | "book"
   | "browser"
-  | "community"
   | "diff"
   | "feedback"
+  | "feedbackForm"
   | "folder"
-  | "login"
-  | "logout"
   | "message"
   | "mcp"
+  | "reload"
+  | "logs"
   | "settings"
   | "sidebarClose"
   | "sidebarOpen"
@@ -52,24 +52,26 @@ interface QuickPickCommandHandlers {
   openSkillsSettings: () => void;
   openMcpSettings: () => void;
   switchTheme: () => void;
-  openFeedback: () => void | Promise<void>;
-  openCommunity: () => void | Promise<void>;
+  openIssueReport: () => void;
+  openFeedbackForm: () => void;
   openProductDocs: () => void | Promise<void>;
-  login?: () => void | Promise<void>;
-  logout?: () => void | Promise<void>;
   toggleSidebar: () => void;
   toggleTerminal: () => void;
   togglePreview: () => void;
   openTerminalTab: () => void;
   openBrowserTab: () => void;
   openReviewTab: () => void;
+  /** 只有桌面本机 Host 提供扩展门面时才有（docs/plugins/extension-host.md §12.1）。 */
+  reloadExtensions?: () => void;
+  /** 打开扩展日志标签（§16.8）：与 reloadExtensions 同一条件。 */
+  openExtensionLogs?: () => void;
 }
 
 interface CreateQuickPickCommandsOptions {
   allowOpenWorkspace: boolean;
-  canOpenCommunity: boolean;
+  /** 产品配置了反馈表单地址时才显示「反馈表单」命令。 */
+  canOpenFeedbackForm: boolean;
   isSidebarVisible: boolean;
-  isLoggedIn: boolean;
   supportsEmbeddedBrowser?: boolean;
   supportsTerminal?: boolean;
   supportsReview?: boolean;
@@ -85,9 +87,8 @@ interface CreateQuickPickCommandsOptions {
 
 export function createQuickPickCommands({
   allowOpenWorkspace,
-  canOpenCommunity,
+  canOpenFeedbackForm,
   isSidebarVisible,
-  isLoggedIn,
   supportsEmbeddedBrowser = true,
   supportsTerminal = true,
   supportsReview = true,
@@ -230,32 +231,44 @@ export function createQuickPickCommands({
   ];
 
   commands.push({
-    id: "feedback",
+    id: "report-issue",
     sectionId: "app",
-    titleId: "quickPick.command.feedback",
+    titleId: "workspaceHeader.help.issueReport",
     icon: "feedback",
-    keywords: [
-      "feedback",
-      "issue",
-      "support",
-      "tickets",
-      "问题上报",
-      "问题反馈",
-      "反馈",
-      "我的反馈",
-      "工单",
-    ],
-    run: handlers.openFeedback,
+    keywords: ["report", "issue", "bug", "support", "问题上报", "问题反馈", "问题"],
+    run: handlers.openIssueReport,
   });
 
-  if (canOpenCommunity) {
+  if (canOpenFeedbackForm) {
     commands.push({
-      id: "community",
+      id: "feedback-form",
       sectionId: "app",
-      titleId: "quickPick.command.community",
-      icon: "community",
-      keywords: ["community", "users", "chat", "用户社群", "社群"],
-      run: handlers.openCommunity,
+      titleId: "workspaceHeader.help.feedbackForm",
+      icon: "feedbackForm",
+      keywords: ["feedback", "form", "survey", "反馈", "反馈表单"],
+      run: handlers.openFeedbackForm,
+    });
+  }
+
+  if (handlers.reloadExtensions) {
+    commands.push({
+      id: "reload-extensions",
+      sectionId: "app",
+      titleId: "quickPick.command.reloadExtensions",
+      icon: "reload",
+      keywords: ["extension", "extensions", "reload", "plugin", "扩展", "重新加载", "插件"],
+      run: handlers.reloadExtensions,
+    });
+  }
+
+  if (handlers.openExtensionLogs) {
+    commands.push({
+      id: "open-extension-logs",
+      sectionId: "app",
+      titleId: "quickPick.command.openExtensionLogs",
+      icon: "logs",
+      keywords: ["extension", "extensions", "logs", "console", "plugin", "扩展", "日志", "插件"],
+      run: handlers.openExtensionLogs,
     });
   }
 
@@ -267,27 +280,6 @@ export function createQuickPickCommands({
     keywords: ["docs", "documentation", "product docs", "文档", "产品文档"],
     run: handlers.openProductDocs,
   });
-
-  if (isLoggedIn && handlers.logout) {
-    commands.push({
-      id: "logout",
-      sectionId: "app",
-      titleId: "quickPick.command.logout",
-      icon: "logout",
-      keywords: ["disconnect", "logout", "sign out", "断开连接", "登出"],
-      run: handlers.logout,
-    });
-  } else if (!isLoggedIn && handlers.login) {
-    commands.push({
-      id: "login",
-      sectionId: "app",
-      titleId: "quickPick.command.login",
-      icon: "login",
-      // 命令面板的账号动作对用户表达为“连接/断开连接”，搜索词也要同步。
-      keywords: ["connect", "login", "sign in", "连接", "登录"],
-      run: handlers.login,
-    });
-  }
 
   return commands.filter(
     (command) =>

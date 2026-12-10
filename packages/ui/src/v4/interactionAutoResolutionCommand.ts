@@ -1,4 +1,4 @@
-import type { CommandAck, CommandEnvelope } from "@anet/shared/anet-protocol-v4";
+import type { CommandAck, CommandEnvelope } from "@anet-one/shared/anet-one-protocol-v4";
 import { logger } from "@/logger.js";
 import { createCommandEnvelope } from "@/v4/commandFactory.js";
 import { pendingCommandRegistry } from "@/v4/pendingCommandRegistry.js";
@@ -42,4 +42,30 @@ export async function sendInteractionAutoResolutionSnooze(params: {
   } finally {
     params.onCommandSettled?.(envelope.commandId);
   }
+}
+
+export interface InteractionAutoResolutionIntentTracker {
+  markInteracted(interactionId: string): void;
+  consumeSnooze(interactionId: string, autoResolutionReady: boolean): boolean;
+  releaseSnooze(interactionId: string): void;
+}
+
+export function createInteractionAutoResolutionIntentTracker(): InteractionAutoResolutionIntentTracker {
+  const interactedIds = new Set<string>();
+  const sentIds = new Set<string>();
+  return {
+    markInteracted(interactionId) {
+      interactedIds.add(interactionId);
+    },
+    consumeSnooze(interactionId, autoResolutionReady) {
+      if (!autoResolutionReady || !interactedIds.has(interactionId) || sentIds.has(interactionId)) {
+        return false;
+      }
+      sentIds.add(interactionId);
+      return true;
+    },
+    releaseSnooze(interactionId) {
+      sentIds.delete(interactionId);
+    },
+  };
 }

@@ -2,31 +2,32 @@
 
 set -euo pipefail
 
-APP_PATH="${1:-${ANET_MACOS_RELEASE_APP_PATH:-/Applications/ANet.app}}"
-ANET_HOME_DIR="${ANET_HOME:-${HOME:+$HOME/.anet}}"
-CUA_HELPER_INSTALL_VARIANT="${ANET_CUA_HELPER_INSTALL_VARIANT:-}"
-# 安装包身份与后端环境分轴：ANET_PREVIEW_IDENTITY=1 让生产后端的构建仍是 ANet Preview。
-# 只认 "1"，与 CI workflow / release 门的精确比较同一套语义（其它拼写由 resolve_anet_env 拒绝）。
+SCRIPT_DIR="$(cd "$(dirname "$0")" && pwd)"
+APP_PATH="${1:-${ANET_ONE_MACOS_RELEASE_APP_PATH:-/Applications/ANet One.app}}"
+ANET_ONE_HOME_DIR="${ANET_ONE_HOME:-${HOME:+$HOME/.anet-one}}"
+CUA_HELPER_INSTALL_VARIANT="${ANET_ONE_CUA_HELPER_INSTALL_VARIANT:-}"
+# 安装包身份与后端环境分轴：ANET_ONE_PREVIEW_IDENTITY=1 让生产后端的构建仍是 ANet One Preview。
+# 只认 "1"，与 CI workflow / release 门的精确比较同一套语义（其它拼写由 resolve_anet_one_env 拒绝）。
 is_preview_identity_requested() {
-  [[ "${ANET_PREVIEW_IDENTITY:-}" = "1" ]]
+  [[ "${ANET_ONE_PREVIEW_IDENTITY:-}" = "1" ]]
 }
-if [ -z "$CUA_HELPER_INSTALL_VARIANT" ] && { [ "${ANET_ENV:-production}" = "test" ] || is_preview_identity_requested; }; then
+if [ -z "$CUA_HELPER_INSTALL_VARIANT" ] && { [ "${ANET_ONE_ENV:-production}" = "test" ] || is_preview_identity_requested; }; then
   CUA_HELPER_INSTALL_VARIANT="preview"
 fi
 if [ -n "$CUA_HELPER_INSTALL_VARIANT" ] && [[ ! "$CUA_HELPER_INSTALL_VARIANT" =~ ^[A-Za-z0-9_-]+$ ]]; then
-  echo "[macos-release-doctor] invalid ANET_CUA_HELPER_INSTALL_VARIANT: $CUA_HELPER_INSTALL_VARIANT" >&2
+  echo "[macos-release-doctor] invalid ANET_ONE_CUA_HELPER_INSTALL_VARIANT: $CUA_HELPER_INSTALL_VARIANT" >&2
   exit 1
 fi
 CUA_HELPER_INSTALL_SUBDIR="${CUA_HELPER_INSTALL_VARIANT:+$CUA_HELPER_INSTALL_VARIANT/}"
 # Shell cannot import producer TS constants. macosReleaseAppDoctor.test.ts locks these literals to
-# @anet/anet-cua/broker/helperConstants so a future producer rename fails loudly.
-ANET_HOME_HELPER_APP_PATH="${ANET_HOME_DIR:+$ANET_HOME_DIR/computer-use/${CUA_HELPER_INSTALL_SUBDIR}ANet Computer Use.app}"
-HELPER_APP_PATH="${ANET_CUA_HELPER_APP_PATH:-$ANET_HOME_HELPER_APP_PATH}"
+# @anet-one/anet-one-cua/broker/helperConstants so a future producer rename fails loudly.
+ANET_ONE_HOME_HELPER_APP_PATH="${ANET_ONE_HOME_DIR:+$ANET_ONE_HOME_DIR/computer-use/${CUA_HELPER_INSTALL_SUBDIR}ANet One Computer Use.app}"
+HELPER_APP_PATH="${ANET_ONE_CUA_HELPER_APP_PATH:-$ANET_ONE_HOME_HELPER_APP_PATH}"
 APP_BUNDLE_NAME="$(basename "$APP_PATH")"
 APP_DISPLAY_NAME="${APP_BUNDLE_NAME%.app}"
-APP_EXECUTABLE_NAME="${ANET_APP_EXECUTABLE_NAME:-$APP_DISPLAY_NAME}"
-HELPER_EXECUTABLE_NAME="${ANET_CUA_HELPER_EXECUTABLE_NAME:-ANet Computer Use}"
-REQUIRE_CUA_HELPER="${ANET_CUA_REQUIRE_HELPER:-0}"
+APP_EXECUTABLE_NAME="${ANET_ONE_APP_EXECUTABLE_NAME:-$APP_DISPLAY_NAME}"
+HELPER_EXECUTABLE_NAME="${ANET_ONE_CUA_HELPER_EXECUTABLE_NAME:-ANet One Computer Use}"
+REQUIRE_CUA_HELPER="${ANET_ONE_CUA_REQUIRE_HELPER:-0}"
 REQUIRE_CUA_HELPER_STAPLE=0
 if [[ "$REQUIRE_CUA_HELPER" =~ ^(1|true|on)$ ]]; then
   REQUIRE_CUA_HELPER_STAPLE=1
@@ -35,25 +36,25 @@ fi
 if [ "${APP_PATH:-}" = "--help" ] || [ "${APP_PATH:-}" = "-h" ]; then
   cat <<'USAGE'
 Usage:
-  bash scripts/doctor-macos-release-app.sh /Applications/ANet.app
-  ANET_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/ANet.app
-  ANET_CUA_HELPER_APP_PATH=/path/to/ANet\ Computer\ Use.app ANET_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/ANet.app
-  ANET_MACOS_RELEASE_APP_PATH=/Applications/ANet.app pnpm run doctor:macos-release
+  bash scripts/doctor-macos-release-app.sh /Applications/ANet One.app
+  ANET_ONE_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/ANet One.app
+  ANET_ONE_CUA_HELPER_APP_PATH=/path/to/ANet One\ Computer\ Use.app ANET_ONE_CUA_REQUIRE_HELPER=1 bash scripts/doctor-macos-release-app.sh /Applications/ANet One.app
+  ANET_ONE_MACOS_RELEASE_APP_PATH=/Applications/ANet One.app pnpm run doctor:macos-release
 
 Always validates the installed macOS release app with:
   codesign --verify --deep --strict <app>
   spctl -a -vv -t exec <app>
 
-Set ANET_CUA_REQUIRE_HELPER=1 for CUA/Helper release gates. In that mode this
+Set ANET_ONE_CUA_REQUIRE_HELPER=1 for CUA/Helper release gates. In that mode this
 also validates the independently signed Helper bundle selected below with the
 same codesign/spctl checks and a local notarization staple check.
 
 Helper lookup order:
-  1. ANET_CUA_HELPER_APP_PATH (CI passes the Helper bundled inside ANet.app)
-  2. ${ANET_HOME:-$HOME/.anet}/computer-use/<optional variant>/ANet Computer Use.app
+  1. ANET_ONE_CUA_HELPER_APP_PATH (CI passes the Helper bundled inside ANet One.app)
+  2. ${ANET_ONE_HOME:-$HOME/.anet-one}/computer-use/<optional variant>/ANet One Computer Use.app
 
 CI release acceptance validates the copy actually shipped at
-ANet.app/Contents/Resources/cua-helper/ANet Computer Use.app. Post-install checks
+ANet One.app/Contents/Resources/cua-helper/ANet One Computer Use.app. Post-install checks
 may omit the override to validate the user-level installed copy. A missing selected
 Helper.app fails closed.
 USAGE
@@ -72,7 +73,7 @@ assert_bundle_dir() {
   local label="$1"
   local bundle_path="$2"
   if [ -z "$bundle_path" ]; then
-    echo "[macos-release-doctor] ${label} missing: <no product helper path; set ANET_HOME or HOME>" >&2
+    echo "[macos-release-doctor] ${label} missing: <no product helper path; set ANET_ONE_HOME or HOME>" >&2
     exit 1
   fi
   if [ ! -d "$bundle_path" ]; then
@@ -108,7 +109,7 @@ run_quiet_validation() {
   local label="$1"
   shift
   local output_file
-  output_file="$(mktemp "${TMPDIR:-/tmp}/anet-macos-release-doctor.XXXXXX")"
+  output_file="$(mktemp "${TMPDIR:-/tmp}/anet-one-macos-release-doctor.XXXXXX")"
   if "$@" >"$output_file" 2>&1; then
     rm -f "$output_file"
     return 0
@@ -133,7 +134,7 @@ validate_release_bundle() {
     # 否则 Linux 单测和真实故障都会先被“缺少 xcrun”掩盖，无法报告 Helper 缺失或签名错误。
     require_command xcrun
     # 仅检查 spctl 会被联网取票或缓存掩盖，必须验证最终 Helper 的本地 staple。
-    run_quiet_validation "${label} notarization staple" xcrun stapler validate "$bundle_path"
+    run_quiet_validation "${label} notarization staple" bash "$SCRIPT_DIR/run-macos-stapler.sh" validate "$bundle_path"
   fi
 }
 
@@ -143,7 +144,7 @@ require_command spctl
 # Bugfix: 过去 release/notarization 成功只说明 DMG 通过了 gate，不能证明安装后的主 app
 # 和 Computer Use Helper.app 都能被 Gatekeeper 以 exec 类型放行。这里先 fail-closed 检查 bundle
 # 结构，再分别跑 codesign/spctl，避免 helper 缺失或未独立签名时误报发布成功。
-# CI 显式传入最终 ANet.app 内的 Helper；安装后验收则默认检查用户级复制品。
+# CI 显式传入最终 ANet One.app 内的 Helper；安装后验收则默认检查用户级复制品。
 assert_bundle_dir "$APP_BUNDLE_NAME" "$APP_PATH"
 assert_executable "$APP_BUNDLE_NAME" "$APP_PATH/Contents/MacOS/$APP_EXECUTABLE_NAME"
 validate_release_bundle "$APP_BUNDLE_NAME" "$APP_PATH"
@@ -152,7 +153,7 @@ if [ "$REQUIRE_CUA_HELPER" != "1" ] && [ "$REQUIRE_CUA_HELPER" != "true" ] && [ 
   if [ -d "$HELPER_APP_PATH" ]; then
     echo "[macos-release-doctor] standalone Computer Use Helper.app present; validating optional helper: $HELPER_APP_PATH"
   else
-    echo "[macos-release-doctor] standalone Computer Use Helper.app not required; set ANET_CUA_REQUIRE_HELPER=1 for CUA release gates"
+    echo "[macos-release-doctor] standalone Computer Use Helper.app not required; set ANET_ONE_CUA_REQUIRE_HELPER=1 for CUA release gates"
     echo "[macos-release-doctor] done"
     exit 0
   fi

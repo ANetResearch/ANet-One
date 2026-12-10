@@ -1,17 +1,12 @@
+import { PanelLeftExpanded, PanelLeftCollapsed } from "@/components/icons/windowIcons.js";
 import { SidebarTooltipProvider } from "@/ControlHintTooltip.js";
-import type { IPlatformService, UpdateStatePayload } from "@anet/shared";
+import type { IPlatformService, UpdateStatePayload } from "@anet-one/shared";
 import { cn } from "@/components/lib/utils.js";
-import {
-  ArrowLeftIcon,
-  ArrowRightIcon,
-  MessageCirclePlus,
-  PanelLeftClose,
-  PanelLeftOpen,
-} from "lucide-react";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { ArrowLeftIcon, ArrowRightIcon, MessageCirclePlus } from "lucide-react";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { UpdateStatusButton } from "@/UpdateStatusButton.js";
 import { DesktopTopOverlayActionButton } from "@/DesktopTopOverlayActionButton.js";
-import { ANetStartupLogoBadge } from "@/root/RootStartupLoading.js";
+import { ANetOneStartupLogoBadge } from "@/root/RootStartupLoading.js";
 import {
   createWindowsCaptionControlsStyle,
   WINDOWS_CAPTION_CONTROLS_RIGHT_INSET_VAR,
@@ -76,8 +71,8 @@ export function DesktopTopOverlay({
   hideTaskNavigationButtons = false,
   newTaskDisabledReason,
 }: DesktopTopOverlayProps) {
-  const { intl } = useANetIntl();
-  const SidebarToggleIcon = isSidebarVisible ? PanelLeftClose : PanelLeftOpen;
+  const { intl } = useANetOneIntl();
+  const SidebarToggleIcon = isSidebarVisible ? PanelLeftExpanded : PanelLeftCollapsed;
   const isLinuxDesktop = Boolean(isDesktop && !isMacDesktop && !isWindowsDesktop);
   const usesCustomCaptionArea = isWindowsDesktop || isLinuxDesktop;
   const toggleSidebarTitle = intl.formatMessage({
@@ -149,7 +144,7 @@ export function DesktopTopOverlay({
                   data-desktop-logo-visual
                   className="flex size-5 items-center justify-center transition-opacity duration-150 group-hover:opacity-0 group-focus-visible:opacity-0"
                 >
-                  <ANetStartupLogoBadge size="titlebar" animated={false} />
+                  <ANetOneStartupLogoBadge size="titlebar" animated={false} />
                 </span>
                 <SidebarToggleIcon className="absolute inset-0 m-auto size-4 opacity-0 transition-opacity duration-150 group-hover:opacity-100 group-focus-visible:opacity-100" />
               </DesktopTopOverlayActionButton>
@@ -194,7 +189,8 @@ export function DesktopTopOverlay({
             <div
               aria-hidden={!isNewTaskButtonVisible}
               className={cn(
-                "inline-flex overflow-hidden transition-[opacity,width] duration-300 ease-out",
+                // 宽度动画会在侧栏已收敛后继续触发布局，完整视图也受影响；这里只淡入淡出。
+                "inline-flex overflow-hidden transition-opacity duration-300 ease-out",
                 isNewTaskButtonVisible ? "w-7 opacity-100" : "pointer-events-none w-0 opacity-0",
               )}
             >

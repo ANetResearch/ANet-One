@@ -6,13 +6,13 @@ import type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSection
 import { WorkspaceHelpMenuButton } from "@/WorkspaceHelpMenuButton.js";
 import { ConversationShareMenu } from "@/ConversationShareMenu.js";
 import { DesktopWindowControls } from "@/DesktopWindowControls.js";
+import { usePlatform } from "@/hooks/usePlatform.js";
 
 export type { WorkspaceHeaderActionSectionProps } from "@/WorkspaceHeaderSections/shared.js";
 
 export function WorkspaceHeaderActionSection({
   variant = "task",
   activeTaskId,
-  user,
   readOnlyReason,
   workspaceAbsPath,
   workspaceIdentity,
@@ -30,6 +30,7 @@ export function WorkspaceHeaderActionSection({
   showWindowControls = false,
   useWindowsCaptionSpacing = false,
 }: WorkspaceHeaderActionSectionProps) {
+  const platform = usePlatform();
   return (
     <div
       className={cn(
@@ -48,9 +49,9 @@ export function WorkspaceHeaderActionSection({
           onSelectedEditorChange={onSelectedEditorChange}
         />
       ) : null}
-      {/* 分享发布接口依赖登录态；未登录时隐藏入口，避免用户打开后只能得到鉴权失败。 */}
+      {/* 分享入口只在本分发配置了分享服务时出现；未配置时不提供入口，也不发出请求。 */}
       {activeTaskId &&
-      user &&
+      platform.conversationShareAvailable === true &&
       isDesktop !== false &&
       !isWebRemoteControl &&
       remoteTarget?.kind !== "server" ? (

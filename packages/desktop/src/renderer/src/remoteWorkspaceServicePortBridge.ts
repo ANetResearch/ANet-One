@@ -2,7 +2,7 @@ import {
   InternalChannels,
   scopedServicePortPayloadSchema,
   type ScopedServicePortPayload,
-} from "@anet/shared";
+} from "@anet-one/shared";
 
 export type RemoteWorkspaceServicePortRegistration = ScopedServicePortPayload & {
   port: MessagePort;
@@ -27,6 +27,25 @@ export function parseRemoteWorkspaceServicePortMessage(
     ...parsed.data,
     port,
   };
+}
+
+export function parseRemoteWorkspaceServicePortReleasedMessage(
+  event: MessageEvent,
+): Pick<RemoteWorkspaceServicePortRegistration, "attachmentId" | "sessionId"> | null {
+  if (event.source !== window) return null;
+  const data = event.data as {
+    type?: unknown;
+    attachmentId?: unknown;
+    sessionId?: unknown;
+  } | null;
+  if (
+    data?.type !== InternalChannels.ScopedServicePortReleased ||
+    typeof data.attachmentId !== "string" ||
+    typeof data.sessionId !== "string"
+  ) {
+    return null;
+  }
+  return { attachmentId: data.attachmentId, sessionId: data.sessionId };
 }
 
 export function notifyRemoteWorkspaceServicePortReady(

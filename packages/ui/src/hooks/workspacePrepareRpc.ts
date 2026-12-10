@@ -4,33 +4,33 @@
  * 拆出原因：useWorkspacePrepare.ts 只保留可单测的轻量判定入口；
  * 这里只读取 workspace presentation（mode/slash commands）；模型选择事实由目标 Host View 提供。
  */
-import type { IANetSessionService } from "@anet/services";
-import { type ANetProvider, type ANetWorkspacePrepareResult } from "@anet/shared";
+import type { IANetOneSessionService } from "@anet-one/services";
+import { type ANetOneProvider, type ANetOneWorkspacePrepareResult } from "@anet-one/shared";
 import { getChatErrorMessage } from "@/lib/chatPrepareError.js";
 import { logger } from "@/logger.js";
-import { anetWorkspacePresentationToConfigOptions } from "@/lib/anetSessionProjection.js";
+import { anetOneWorkspacePresentationToConfigOptions } from "@/lib/anetOneSessionProjection.js";
 
-export async function prepareWorkspaceWithANetSessionService(params: {
+export async function prepareWorkspaceWithANetOneSessionService(params: {
   workspacePath: string;
   workspaceIdentity?: string;
-  provider: ANetProvider;
-  anetSessionService: Pick<IANetSessionService, "readWorkspacePresentation">;
-}): Promise<ANetWorkspacePrepareResult> {
+  provider: ANetOneProvider;
+  anetOneSessionService: Pick<IANetOneSessionService, "readWorkspacePresentation">;
+}): Promise<ANetOneWorkspacePrepareResult> {
   const startedAt = Date.now();
-  logger.info("[anet-workspace-presentation] workspace prepare start", {
+  logger.info("[anet-one-workspace-presentation] workspace prepare start", {
     workspacePath: params.workspacePath,
     workspaceIdentity: params.workspaceIdentity ?? null,
     provider: params.provider,
   });
 
-  let presentation: Awaited<ReturnType<IANetSessionService["readWorkspacePresentation"]>>;
+  let presentation: Awaited<ReturnType<IANetOneSessionService["readWorkspacePresentation"]>>;
   try {
-    presentation = await params.anetSessionService.readWorkspacePresentation({
+    presentation = await params.anetOneSessionService.readWorkspacePresentation({
       workspacePath: params.workspacePath,
       workspaceIdentity: params.workspaceIdentity,
     });
   } catch (error) {
-    logger.warn("[anet-workspace-presentation] readWorkspacePresentation failed", {
+    logger.warn("[anet-one-workspace-presentation] readWorkspacePresentation failed", {
       workspacePath: params.workspacePath,
       workspaceIdentity: params.workspaceIdentity ?? null,
       provider: params.provider,
@@ -41,9 +41,9 @@ export async function prepareWorkspaceWithANetSessionService(params: {
   }
 
   const readPresentationDurationMs = Date.now() - startedAt;
-  const configOptions = anetWorkspacePresentationToConfigOptions(presentation.mode);
+  const configOptions = anetOneWorkspacePresentationToConfigOptions(presentation.mode);
   const totalDurationMs = Date.now() - startedAt;
-  logger.info("[anet-workspace-presentation] readWorkspacePresentation done", {
+  logger.info("[anet-one-workspace-presentation] readWorkspacePresentation done", {
     workspacePath: params.workspacePath,
     workspaceIdentity: params.workspaceIdentity ?? null,
     provider: params.provider,
@@ -56,7 +56,7 @@ export async function prepareWorkspaceWithANetSessionService(params: {
   return {
     workspacePath: params.workspacePath,
     preparedSessionId: "",
-    version: "ANet Protocol/1",
+    version: "ANet One Protocol/1",
     provider: params.provider,
     configOptions,
     slashCommands: presentation.slashCommands,

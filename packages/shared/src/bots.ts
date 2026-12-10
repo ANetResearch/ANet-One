@@ -1,27 +1,30 @@
-import { anetProtocolTraceSchema, type ANetProtocolTrace } from "./anet-protocol/trace.js";
+import {
+  anetOneProtocolTraceSchema,
+  type ANetOneProtocolTrace,
+} from "./anet-one-protocol/trace.js";
 import { channelContentPartsSchema, type ChannelContentPart } from "./channel-mention.js";
 /* oxlint-disable eslint(max-lines) -- Bot 共享合约集中维护 provider、状态和 schema，保持类型与校验就近。 */
 import { z } from "zod";
 import { modelSelectionSchema, type ModelSelection } from "./model-selection.js";
 import { conversationQuotesSchema } from "./conversationSelection.js";
-import { ANET_AGENT_PROVIDER, ANET_AGENT_PROVIDER_LABEL } from "./anet-agent-policy.js";
+import { ANET_ONE_AGENT_PROVIDER, ANET_ONE_AGENT_PROVIDER_LABEL } from "./anet-one-agent-policy.js";
 import type {
-  ANetConfigOption,
-  ANetElicitationRequest,
-  ANetElicitationQuestion,
-  ANetPermissionRequest,
-  ANetPromptAttachment,
-  ANetProvider,
-  ANetStreamEvent,
-  ANetTaskMeta,
-  ANetTaskRuntimeStatus,
-} from "./anet-task-types-core.js";
+  ANetOneConfigOption,
+  ANetOneElicitationRequest,
+  ANetOneElicitationQuestion,
+  ANetOnePermissionRequest,
+  ANetOnePromptAttachment,
+  ANetOneProvider,
+  ANetOneStreamEvent,
+  ANetOneTaskMeta,
+  ANetOneTaskRuntimeStatus,
+} from "./anet-one-task-types-core.js";
 import {
-  anetInteractionRequestOriginSchema,
-  anetPermissionResponseSchema,
-  type ANetInteractionRequestOrigin,
-  type ANetPermissionResponse,
-} from "./anet-protocol-legacy-types.js";
+  anetOneInteractionRequestOriginSchema,
+  anetOnePermissionResponseSchema,
+  type ANetOneInteractionRequestOrigin,
+  type ANetOnePermissionResponse,
+} from "./anet-one-protocol-legacy-types.js";
 import type { Locale } from "./protocol.js";
 
 export const botProviders = [
@@ -41,7 +44,7 @@ export type FeishuBotProvider = Extract<BotProvider, "feishu" | "lark">;
  * 定时任务完成后的 Bot 回推目标。只保留未来仍稳定的会话地址；当前消息 id/context token
  * 属于一次入站交互，不能持久化后复用。该字段由 Host 注入，模型工具参数不直接暴露。
  */
-export const anetAutomationBotDeliveryTargetSchema = z
+export const anetOneAutomationBotDeliveryTargetSchema = z
   .object({
     provider: z.enum(["feishu", "lark", "weixin"]),
     botId: z.string().trim().min(1),
@@ -52,7 +55,9 @@ export const anetAutomationBotDeliveryTargetSchema = z
   })
   .strict();
 
-export type ANetAutomationBotDeliveryTarget = z.infer<typeof anetAutomationBotDeliveryTargetSchema>;
+export type ANetOneAutomationBotDeliveryTarget = z.infer<
+  typeof anetOneAutomationBotDeliveryTargetSchema
+>;
 
 export function isFeishuBotProvider(provider: BotProvider): provider is FeishuBotProvider {
   return provider === "feishu" || provider === "lark";
@@ -131,7 +136,7 @@ export interface BotPendingPermissionOption {
   optionId: string;
   command: "approve" | "deny";
   label: string;
-  response: ANetPermissionResponse;
+  response: ANetOnePermissionResponse;
   handledAt?: number;
 }
 
@@ -139,10 +144,10 @@ export interface BotPendingElicitation {
   taskId: string;
   requestId: string;
   runId: string;
-  origin?: ANetInteractionRequestOrigin;
+  origin?: ANetOneInteractionRequestOrigin;
   actorKey?: string;
   currentQuestionIndex: number;
-  questions: ANetElicitationQuestion[];
+  questions: ANetOneElicitationQuestion[];
   answers: Record<string, string[]>;
   renderContext?: {
     kind: "plan_approval";
@@ -163,7 +168,7 @@ export interface BotOutboundElicitationRequest {
   taskId: string;
   runId: string;
   currentQuestionIndex: number;
-  questions: ANetElicitationQuestion[];
+  questions: ANetOneElicitationQuestion[];
   answers?: Record<string, string[]>;
   status?: "pending" | "completed" | "cancelled";
   expandedCustomAnswerQuestionIndexes?: number[];
@@ -171,7 +176,7 @@ export interface BotOutboundElicitationRequest {
 }
 
 export interface BotDraftOptions {
-  provider: ANetProvider;
+  provider: ANetOneProvider;
   modelSelection?: ModelSelection;
   mode?: string;
 }
@@ -216,7 +221,7 @@ export const botGroupDeliverySchema = z
       .regex(/^[a-f0-9]{64}$/u)
       .optional(),
     appId: z.string().optional(),
-    trace: anetProtocolTraceSchema.optional(),
+    trace: anetOneProtocolTraceSchema.optional(),
     authorizationId: z.string().optional(),
     id: z.string().min(1),
     taskId: z.string().min(1),
@@ -475,6 +480,24 @@ export interface BotRuntimeInfo {
   offset?: number;
 }
 
+/**
+ * Host 给 Bot 输入（飞书 / Lark / 微信 / Telegram / Discord / 企业微信，私聊与群聊）的 v4 命令信封 clientId。
+ * 跨端契约：services 的 Bot 私聊与群聊入口按它生成，CLI 按前缀识别 Bot 输入（例如不对 IM 用户声明桌面设计模式）。
+ */
+export const BOT_INPUT_CLIENT_ID_PREFIX = "bot:";
+
+export function formatBotInputClientId(input: {
+  botId: string;
+  chatId: string;
+  senderId: string;
+}): string {
+  return `${BOT_INPUT_CLIENT_ID_PREFIX}${input.botId}:${input.chatId}:${input.senderId}`;
+}
+
+export function isBotInputClientId(clientId: string | null | undefined): boolean {
+  return clientId?.startsWith(BOT_INPUT_CLIENT_ID_PREFIX) === true;
+}
+
 export interface BotActor {
   /** 本次可信输入是否明确提及机器人；用于话题回复提醒。 */
   mentionedBot?: boolean;
@@ -595,7 +618,7 @@ export interface BotInboundMessage {
 }
 
 export interface BotOutboundMessage {
-  trace?: ANetProtocolTrace;
+  trace?: ANetOneProtocolTrace;
   contentParts?: ChannelContentPart[];
   groupCard?: BotGroupCard;
   threadId?: string;
@@ -626,10 +649,10 @@ export interface BotOutboundMessage {
 export interface BotTaskSummary {
   taskId: string;
   title: string;
-  status: ANetTaskRuntimeStatus | "persisted-completed" | "persisted-error" | "unknown";
+  status: ANetOneTaskRuntimeStatus | "persisted-completed" | "persisted-error" | "unknown";
   workspacePath: string;
   workspaceIdentity?: string;
-  provider?: ANetProvider;
+  provider?: ANetOneProvider;
   model?: string;
 }
 
@@ -655,17 +678,17 @@ export interface BotTaskBroadcastPayload {
   taskId: string;
   event: BotTaskBroadcastEvent;
   updatedAt: number;
-  task?: ANetTaskMeta;
-  provider?: ANetProvider;
-  configOptions?: ANetConfigOption[];
+  task?: ANetOneTaskMeta;
+  provider?: ANetOneProvider;
+  configOptions?: ANetOneConfigOption[];
   prompt?: {
     content: string;
-    attachments?: ANetPromptAttachment[];
+    attachments?: ANetOnePromptAttachment[];
     messageId: string;
     sentAt: number;
   };
-  permissionRequest?: ANetPermissionRequest;
-  elicitationRequest?: ANetElicitationRequest;
+  permissionRequest?: ANetOnePermissionRequest;
+  elicitationRequest?: ANetOneElicitationRequest;
   requestId?: string;
   error?: string;
 }
@@ -674,7 +697,7 @@ export interface BotTaskStreamBroadcastPayload {
   workspacePath: string;
   workspaceIdentity?: string;
   taskId: string;
-  event: ANetStreamEvent;
+  event: ANetOneStreamEvent;
   updatedAt: number;
 }
 
@@ -710,13 +733,13 @@ export const botAllowedCommandsSchema = z
 
 export const botCommandPolicySchema = botAllowedCommandsSchema;
 
-// 修复原因：第三方 CLI provider 已移除，ANetProvider 只剩 anet；"glm" 是改名前的取值，已写入用户磁盘，仅在读取侧接受。
-// 旧 bot 配置与状态文件里也可能仍存有
-// 已移除 provider 的历史值。改成严格 literal 会让整份文件 parse 失败、Bot 全部不可用；
+// 修复原因：第三方 CLI provider 已移除，ANetOneProvider 只剩内置 Agent 运行时，
+// 但旧 bot 配置与状态文件里可能仍存有已移除 provider 的历史值。改成严格 literal 会让整份文件
+// parse 失败、Bot 全部不可用；
 // 因此解析时继续接受这些历史值，并统一归一到当前唯一的 agent provider。
 const legacyBotAgentProviderSchema = z
-  .enum(["codex", "claude", "opencode", "gemini", "glm", "anet"])
-  .transform((): typeof ANET_AGENT_PROVIDER => ANET_AGENT_PROVIDER);
+  .enum(["codex", "claude", "opencode", "gemini", "glm"])
+  .transform((): typeof ANET_ONE_AGENT_PROVIDER => ANET_ONE_AGENT_PROVIDER);
 
 export const botCurrentOptionsSchema = z
   .object({
@@ -724,7 +747,7 @@ export const botCurrentOptionsSchema = z
     mode: z.string().min(1).optional(),
     sandboxMode: z.string().min(1).optional(),
     approvalPolicy: z.string().min(1).optional(),
-    // 兼容旧 bot-config.json；CLI provider 现在统一由 ANet Protocol 侧配置决定。
+    // 兼容旧 bot-config.json；CLI provider 现在统一由 ANet One Protocol 侧配置决定。
     cli: legacyBotAgentProviderSchema.optional(),
   })
   .strict();
@@ -759,7 +782,7 @@ const botPendingElicitationSchema = z
     taskId: z.string().min(1),
     requestId: z.string().min(1),
     runId: z.string().min(1),
-    origin: anetInteractionRequestOriginSchema.optional(),
+    origin: anetOneInteractionRequestOriginSchema.optional(),
     actorKey: z.string().min(1).optional(),
     currentQuestionIndex: z.number().int().min(0),
     questions: z.array(botElicitationQuestionSchema),
@@ -885,7 +908,7 @@ export const botsStateFileSchema = z
               optionId: z.string().min(1),
               command: z.enum(["approve", "deny"]),
               label: z.string().min(1),
-              response: anetPermissionResponseSchema,
+              response: anetOnePermissionResponseSchema,
               handledAt: z.number().optional(),
             }),
           )
@@ -934,7 +957,7 @@ export function normalizeBotReplyGranularity(
   return supported.includes(candidate) ? candidate : supported[0]!;
 }
 
-export const BOT_ANET_PROVIDER_OPTIONS: Array<{
-  id: ANetProvider;
+export const BOT_ANET_ONE_PROVIDER_OPTIONS: Array<{
+  id: ANetOneProvider;
   label: string;
-}> = [{ id: ANET_AGENT_PROVIDER, label: ANET_AGENT_PROVIDER_LABEL }];
+}> = [{ id: ANET_ONE_AGENT_PROVIDER, label: ANET_ONE_AGENT_PROVIDER_LABEL }];

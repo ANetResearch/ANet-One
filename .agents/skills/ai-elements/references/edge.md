@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/edge.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -10,6 +10,8 @@ See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 Customizable edge components for React Flow canvases with animated and temporary states.
 
 The `Edge` component provides two pre-styled edge types for React Flow canvases: `Temporary` for dashed temporary connections and `Animated` for connections with animated indicators.
+
+
 
 ## Installation
 
@@ -42,16 +44,16 @@ A solid edge with an animated circle that moves along the path. The animation re
 
 Both edge types accept standard React Flow `EdgeProps`:
 
-| Prop             | Type                  | Default | Description                                               |
-| ---------------- | --------------------- | ------- | --------------------------------------------------------- |
-| `id`             | `string`              | -       | Unique identifier for the edge.                           |
-| `source`         | `string`              | -       | ID of the source node.                                    |
-| `target`         | `string`              | -       | ID of the target node.                                    |
-| `sourceX`        | `number`              | -       | X coordinate of the source handle (Temporary only).       |
-| `sourceY`        | `number`              | -       | Y coordinate of the source handle (Temporary only).       |
-| `targetX`        | `number`              | -       | X coordinate of the target handle (Temporary only).       |
-| `targetY`        | `number`              | -       | Y coordinate of the target handle (Temporary only).       |
-| `sourcePosition` | `Position`            | -       | Position of the source handle (Left, Right, Top, Bottom). |
-| `targetPosition` | `Position`            | -       | Position of the target handle (Left, Right, Top, Bottom). |
-| `markerEnd`      | `string`              | -       | SVG marker ID for the edge end (Animated only).           |
-| `style`          | `React.CSSProperties` | -       | Custom styles for the edge (Animated only).               |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `id` | `string` | - | Unique identifier for the edge. |
+| `source` | `string` | - | ID of the source node. |
+| `target` | `string` | - | ID of the target node. |
+| `sourceX` | `number` | - | X coordinate of the source handle (Temporary only). |
+| `sourceY` | `number` | - | Y coordinate of the source handle (Temporary only). |
+| `targetX` | `number` | - | X coordinate of the target handle (Temporary only). |
+| `targetY` | `number` | - | Y coordinate of the target handle (Temporary only). |
+| `sourcePosition` | `Position` | - | Position of the source handle (Left, Right, Top, Bottom). |
+| `targetPosition` | `Position` | - | Position of the target handle (Left, Right, Top, Bottom). |
+| `markerEnd` | `string` | - | SVG marker ID for the edge end (Animated only). |
+| `style` | `React.CSSProperties` | - | Custom styles for the edge (Animated only). |

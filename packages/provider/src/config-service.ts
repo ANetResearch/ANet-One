@@ -17,7 +17,7 @@ import {
   resolveProviderTemplateName,
 } from "./config/index.js";
 import { resolveOwnedOrder } from "./owned-order.js";
-import type { ModelSelection } from "@anet/shared/model-selection";
+import type { ModelSelection } from "@anet-one/shared/model-selection";
 import type { ProviderConfigSnapshot, ProviderSource } from "./sources.js";
 
 export interface ProviderConfigLayerSnapshot {
@@ -44,7 +44,7 @@ export interface PersonalProviderConfigRepository extends ProviderSource<Provide
 }
 
 export interface ProviderConfigServiceDependencies {
-  readonly anetBuiltinSource: ProviderSource<ProviderConfigLayerSnapshot>;
+  readonly anetOneBuiltinSource: ProviderSource<ProviderConfigLayerSnapshot>;
   readonly personalRepository: PersonalProviderConfigRepository;
 }
 
@@ -94,35 +94,35 @@ function writableProviderOverlay(
 }
 
 export class ProviderConfigService implements ProviderSource<ProviderConfigSnapshot> {
-  readonly #anetBuiltinSource: ProviderSource<ProviderConfigLayerSnapshot>;
+  readonly #anetOneBuiltinSource: ProviderSource<ProviderConfigLayerSnapshot>;
   readonly #personalRepository: PersonalProviderConfigRepository;
   readonly #listeners = new Set<(reason: string) => void>();
   readonly #sourceDisposers: Array<() => void>;
   #disposed = false;
 
   constructor(dependencies: ProviderConfigServiceDependencies) {
-    this.#anetBuiltinSource = dependencies.anetBuiltinSource;
+    this.#anetOneBuiltinSource = dependencies.anetOneBuiltinSource;
     this.#personalRepository = dependencies.personalRepository;
     this.#sourceDisposers = [
-      this.#anetBuiltinSource.onDidChange((reason) => this.#emit(`anetBuiltin:${reason}`)),
+      this.#anetOneBuiltinSource.onDidChange((reason) => this.#emit(`anetOneBuiltin:${reason}`)),
       this.#personalRepository.onDidChange((reason) => this.#emit(`personal:${reason}`)),
     ];
   }
 
   async read(): Promise<ProviderConfigSnapshot> {
     this.#assertNotDisposed();
-    const [anetBuiltin, personal] = await Promise.all([
-      this.#anetBuiltinSource.read(),
+    const [anetOneBuiltin, personal] = await Promise.all([
+      this.#anetOneBuiltinSource.read(),
       this.#personalRepository.read(),
     ]);
     return Object.freeze({
-      revision: JSON.stringify([anetBuiltin.revision, personal.revision]),
-      anetBuiltinRevision: anetBuiltin.revision,
+      revision: JSON.stringify([anetOneBuiltin.revision, personal.revision]),
+      anetOneBuiltinRevision: anetOneBuiltin.revision,
       personalRevision: personal.revision,
-      anetBuiltinProviders: anetBuiltin.providers,
-      anetBuiltinProviderTemplates: anetBuiltin.providerTemplates ?? ProviderTemplateMap.empty(),
+      anetOneBuiltinProviders: anetOneBuiltin.providers,
+      anetOneBuiltinProviderTemplates: anetOneBuiltin.providerTemplates ?? ProviderTemplateMap.empty(),
       personalProviders: personal.providers,
-      anetBuiltinModelRules: anetBuiltin.models,
+      anetOneBuiltinModelRules: anetOneBuiltin.models,
       personalModels: personal.models,
       personalProviderOrder: personal.providerOrder ?? [],
     });
@@ -148,23 +148,12 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     metadata?: Pick<ProviderConfigRule, "providerName" | "templateId" | "enabled">,
   ): Promise<ProviderConfigLayerSnapshot> {
     assertNonEmptyId("providerId", providerId);
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, providerId, current);
-      const builtin = anetBuiltin.providers.get(providerId);
+      const builtin = anetOneBuiltin.providers.get(providerId);
       const currentPersonal = current.providers.get(providerId);
-      const currentEffectiveProviders = anetBuiltin.providers.overlay(current.providers);
-      // 账号总禁用已撤销；在公共写入边界拒绝新操作，避免隐藏 UI 后仍能写出无效状态。
-      if (builtin?.access?.type === "provider-account" && metadata?.enabled === false) {
-        throw new Error(`Account Provider 不允许禁用: ${providerId}`);
-      }
-      if (builtin?.access?.type === "provider-account" && config.access !== undefined) {
-        // 通用保存入口只解析 ProviderConfig，曾绕过 Personal Source Schema，
-        // 允许固定 Account Provider 的 access 被写盘，直到下次读取才整份拒绝。
-        throw new Error(
-          `固定 Account Provider 的 Access 只能由 ANet Built-in Config 声明: ${providerId}`,
-        );
-      }
+      const currentEffectiveProviders = anetOneBuiltin.providers.overlay(current.providers);
       // 普通保存曾同时承担创建语义，删除后的迟到保存可以凭空复活 Overlay。
       // 创建已经是明确的领域操作，普通保存只更新现有配置，不存在即拒绝。
       if (!currentPersonal && !builtin) {
@@ -184,7 +173,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
         normalized = normalized.overlay(new ProviderConfigValue({ group }));
       }
       const membershipBaseline =
-        builtin ?? resolveTemplateBaseline(anetBuiltin, current.providers, providerId);
+        builtin ?? resolveTemplateBaseline(anetOneBuiltin, current.providers, providerId);
       const next = normalized.withModelMembershipFrom(
         // 普通 Provider 保存也保留动态成员顺序；不能改名称时又按静态名单删掉已保存的调序。
         normalizePersonalProviderMembership(
@@ -204,7 +193,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
           : { providerName: metadata.providerName?.trim() || null }),
         config: next,
       });
-      const nextEffectiveProviders = anetBuiltin.providers.overlay(providers);
+      const nextEffectiveProviders = anetOneBuiltin.providers.overlay(providers);
       // 旧版本可能已经留下重名 Provider。全量校验会让这些历史问题阻断
       // 任意无关 Provider 的保存；这里仅禁止本次名称变更新引入重名。
       assertProviderLabelMutationIsUnique(
@@ -223,9 +212,9 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
   async createPersonalProvider(
     input: CreatePersonalProviderInput = {},
   ): Promise<PersonalProviderCreation> {
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     const templateId = input.templateId?.trim();
-    const template = templateId ? anetBuiltin.providerTemplates?.get(templateId) : undefined;
+    const template = templateId ? anetOneBuiltin.providerTemplates?.get(templateId) : undefined;
     if (templateId && !template) throw new Error(`Provider Template 不存在: ${templateId}`);
     if (input.initialConfig?.group !== undefined) {
       throw new Error("initialConfig 不能包含 group");
@@ -235,10 +224,10 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     }
     let createdProviderId: ProviderId | undefined;
     await this.#updatePersonal((current) => {
-      const occupied = new Set([...anetBuiltin.providers.keys(), ...current.providers.keys()]);
+      const occupied = new Set([...anetOneBuiltin.providers.keys(), ...current.providers.keys()]);
       const providerId = nextPersonalProviderId(occupied, templateId);
       createdProviderId = providerId;
-      const effectiveProviders = resolvePersonalProviderBaselines(anetBuiltin, current.providers);
+      const effectiveProviders = resolvePersonalProviderBaselines(anetOneBuiltin, current.providers);
       const label = nextPersonalProviderLabel(
         input.providerName ??
           (template && templateId
@@ -262,7 +251,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
         providers,
         models: current.models,
         providerOrder: appendCurrentProviderOrder(
-          anetBuiltin.providers,
+          anetOneBuiltin.providers,
           providers,
           current.providerOrder,
           providerId,
@@ -285,11 +274,11 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
   async reorderPersonalProviders(
     providerIds: readonly ProviderId[],
   ): Promise<ProviderConfigLayerSnapshot> {
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => ({
       providers: current.providers,
       models: current.models,
-      providerOrder: normalizeProviderOrder(anetBuiltin.providers, current.providers, providerIds),
+      providerOrder: normalizeProviderOrder(anetOneBuiltin.providers, current.providers, providerIds),
     }));
   }
 
@@ -299,13 +288,13 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     membership?: ProviderModelMembership,
   ): Promise<ProviderConfigLayerSnapshot> {
     assertNonEmptyId("providerId", providerId);
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, providerId, current);
       const builtinProvider =
-        anetBuiltin.providers.get(providerId) ??
-        resolveTemplateBaseline(anetBuiltin, current.providers, providerId);
-      const provider = writableProviderOverlay(anetBuiltin, current, providerId);
+        anetOneBuiltin.providers.get(providerId) ??
+        resolveTemplateBaseline(anetOneBuiltin, current.providers, providerId);
+      const provider = writableProviderOverlay(anetOneBuiltin, current, providerId);
       const modelOrder = normalizeModelOrder(
         membership?.inheritedModelIds ?? builtinProvider?.builtinModelIds ?? [],
         provider.personalModelIds ?? [],
@@ -328,13 +317,13 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
   ): Promise<ProviderConfigLayerSnapshot> {
     const normalizedProviderId = normalizeId("providerId", providerId);
     const normalizedModelId = normalizeId("modelId", modelId);
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, normalizedProviderId, current);
-      const provider = writableProviderOverlay(anetBuiltin, current, normalizedProviderId);
+      const provider = writableProviderOverlay(anetOneBuiltin, current, normalizedProviderId);
       const builtinModelIds =
         membership?.inheritedModelIds ??
-        resolveProviderBuiltinModelIds(anetBuiltin, current.providers, normalizedProviderId);
+        resolveProviderBuiltinModelIds(anetOneBuiltin, current.providers, normalizedProviderId);
       if (builtinModelIds.includes(normalizedModelId)) {
         throw new Error(`Model 已存在: ${normalizedProviderId}/${normalizedModelId}`);
       }
@@ -375,13 +364,13 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     const currentId = normalizeId("modelId", currentModelId);
     const nextId = normalizeId("modelId", nextModelId);
     if (currentId === nextId) return this.#personalRepository.read();
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, normalizedProviderId, current);
       const provider = current.providers.get(normalizedProviderId);
       const builtinModelIds =
         membership?.inheritedModelIds ??
-        resolveProviderBuiltinModelIds(anetBuiltin, current.providers, normalizedProviderId);
+        resolveProviderBuiltinModelIds(anetOneBuiltin, current.providers, normalizedProviderId);
       // 继承归属保护适用于 Facade 和底层直接调用，不能只在有动态上下文时检查。
       if (builtinModelIds.includes(currentId))
         throw new Error(`Built-in Model 不能重命名: ${normalizedProviderId}/${currentId}`);
@@ -422,7 +411,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     const id = normalizeId("providerId", providerId);
     const model = normalizeId("modelId", modelId);
     if (typeof enabled !== "boolean") throw new Error("Model enabled 必须是 boolean");
-    const builtin = await this.#anetBuiltinSource.read();
+    const builtin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, id, current);
       const provider = current.providers.get(id);
@@ -458,7 +447,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
     const normalizedProviderId = normalizeId("providerId", providerId);
     const originalId = normalizeId("modelId", originalModelId);
     const nextId = normalizeId("modelId", nextModelId);
-    const anetBuiltin = await this.#anetBuiltinSource.read();
+    const anetOneBuiltin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, normalizedProviderId, current);
       if (current.revision !== expectedPersonalRevision) {
@@ -473,7 +462,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
       const provider = current.providers.get(normalizedProviderId);
       const builtinModelIds =
         membership?.inheritedModelIds ??
-        resolveProviderBuiltinModelIds(anetBuiltin, current.providers, normalizedProviderId);
+        resolveProviderBuiltinModelIds(anetOneBuiltin, current.providers, normalizedProviderId);
       const builtinSet = new Set(builtinModelIds);
       if (originalId !== nextId && builtinSet.has(originalId)) {
         throw new Error(`Built-in Model 不能重命名: ${normalizedProviderId}/${originalId}`);
@@ -525,7 +514,7 @@ export class ProviderConfigService implements ProviderSource<ProviderConfigSnaps
   ): Promise<ProviderConfigLayerSnapshot> {
     const normalizedProviderId = normalizeId("providerId", providerId);
     const normalizedModelId = normalizeId("modelId", modelId);
-    const builtin = await this.#anetBuiltinSource.read();
+    const builtin = await this.#anetOneBuiltinSource.read();
     return this.#updatePersonal((current) => {
       assertMembershipCurrent(membership, normalizedProviderId, current);
       const provider = current.providers.get(normalizedProviderId);
@@ -649,7 +638,7 @@ function uniqueInOrder<T extends string>(values: readonly T[]): T[] {
 }
 
 function normalizeProviderOrder(
-  _anetBuiltinProviders: ProviderConfigMap,
+  _anetOneBuiltinProviders: ProviderConfigMap,
   personalProviders: ProviderConfigMap,
   requested: readonly ProviderId[],
 ): ProviderId[] {
@@ -661,17 +650,17 @@ function normalizeProviderOrder(
 }
 
 function appendCurrentProviderOrder(
-  anetBuiltinProviders: ProviderConfigMap,
+  anetOneBuiltinProviders: ProviderConfigMap,
   personalProviders: ProviderConfigMap,
   currentOrder: readonly ProviderId[] | undefined,
   addedProviderId: ProviderId,
 ): ProviderId[] {
   const current = normalizeProviderOrder(
-    anetBuiltinProviders,
+    anetOneBuiltinProviders,
     personalProviders,
     currentOrder ?? [],
   );
-  return normalizeProviderOrder(anetBuiltinProviders, personalProviders, [
+  return normalizeProviderOrder(anetOneBuiltinProviders, personalProviders, [
     ...current.filter((providerId) => providerId !== addedProviderId),
     addedProviderId,
   ]);
@@ -708,16 +697,16 @@ function normalizeProviderIdSeed(value: string): string {
 }
 
 function resolvePersonalProviderBaselines(
-  anetBuiltin: ProviderConfigLayerSnapshot,
+  anetOneBuiltin: ProviderConfigLayerSnapshot,
   personalProviders: ProviderConfigMap,
 ): ProviderConfigMap {
   const personal = personalProviders.mapConfigs((config, _id, rule) => {
     const template = rule.templateId
-      ? anetBuiltin.providerTemplates?.get(rule.templateId)
+      ? anetOneBuiltin.providerTemplates?.get(rule.templateId)
       : undefined;
     return template ? template.config.overlay(config) : config;
   });
-  return anetBuiltin.providers.overlay(personal);
+  return anetOneBuiltin.providers.overlay(personal);
 }
 
 function resolveTemplateBaseline(

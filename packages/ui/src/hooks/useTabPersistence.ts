@@ -6,8 +6,8 @@
  */
 import { useEffect, useRef } from "react";
 import { useState } from "react";
-import type { AppSettings } from "@anet/shared";
-import type { ISettingService } from "@anet/services";
+import type { AppSettings } from "@anet-one/shared";
+import type { ISettingService } from "@anet-one/services";
 import { readPersistedWorkspaceSessionEntries } from "@/lib/remoteWorkspaceHistory.js";
 import { useTabStoreApi } from "../store/TabStoreProvider.js";
 import { isWorkspaceTab, type TabStoreState } from "../store/tabStore.js";

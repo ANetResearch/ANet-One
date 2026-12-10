@@ -7,20 +7,20 @@ import {
   ModelPropertiesConfig,
   ProviderApiConfig,
   ProviderConfig,
-} from "@anet/provider";
+} from "@anet-one/provider";
 import {
   NodePersonalProviderConfigRepository,
   NodeProviderRegistryRuntime,
   createNodeModelSelectionFacade,
-} from "@anet/provider-node";
+} from "@anet-one/provider-node";
 import {
-  createANetAgentService,
-  createANetTaskServiceAdapter,
+  createANetOneAgentService,
+  createANetOneTaskServiceAdapter,
   getDataBaseDir,
   setDataBaseDir,
-} from "@anet/services/node";
+} from "@anet-one/services/node";
 import { TaskIndexRepo } from "../../../../services/src/session/taskIndexRepo.js";
-import { createANetTaskIndexSyncer } from "../../../../services/src/anet-agent/anetTaskIndexSyncer.js";
+import { createANetOneTaskIndexSyncer } from "../../../../services/src/anet-one-agent/anetOneTaskIndexSyncer.js";
 import { getE2EAppDataPaths } from "./desktop-app.js";
 import {
   createBotsServiceHarness,
@@ -86,10 +86,10 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
       ),
     }));
     personal.dispose();
-    const builtin = resolve("../../config/provider/anet-builtin.json");
+    const builtin = resolve("../../config/provider/anet-one-builtin.json");
     const runtime = new NodeProviderRegistryRuntime({
       personalFilePath,
-      anetBuiltinFilePath: builtin,
+      anetOneBuiltinFilePath: builtin,
       watch: false,
       personalPollingIntervalMs: false,
     });
@@ -129,7 +129,7 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
             workspacePath,
             mode: "draft",
             activeTaskId: null,
-            draftOptions: { provider: "anet", modelSelection },
+            draftOptions: { provider: "glm", modelSelection },
             updatedAt: Date.now(),
           },
         },
@@ -138,7 +138,7 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
     });
     const reverseReplies: unknown[] = [];
     const reverseResources: unknown[] = [];
-    const agent = createANetAgentService({
+    const agent = createANetOneAgentService({
       // 项目化创建要求先预留 task 归属；旧夹具漏接此 Host 端口，在调用 CLI 前即失败。
       prepareSessionCreation: async (target) => {
         const prepared = projects.reserveCreatedTask({
@@ -154,14 +154,18 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
       },
       commandResolver: () => ({
         command: process.execPath,
-        args: [resolve("../../apps/anet-cli/packages/cli/dist/anet.cjs"), "app-server", "--stdio"],
+        args: [
+          resolve("../../apps/anet-one-cli/packages/cli/dist/anet-one.cjs"),
+          "app-server",
+          "--stdio",
+        ],
         env: {
           HOME: home,
           USERPROFILE: home,
-          ANET_DATA_BASE_DIR: home,
-          ANET_RUNTIME_ENV: "development",
-          ANET_BUILTIN_PROVIDER_CONFIG_FILE: builtin,
-          ANET_PERSONAL_PROVIDER_CONFIG_FILE: personalFilePath,
+          ANET_ONE_DATA_BASE_DIR: home,
+          ANET_ONE_RUNTIME_ENV: "development",
+          ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE: builtin,
+          ANET_ONE_PERSONAL_PROVIDER_CONFIG_FILE: personalFilePath,
         },
       }),
       modelSelectionReadinessSource: modelSelectionService,
@@ -212,15 +216,15 @@ export async function createBotWorkerIntegration(baseUrl: string, dropTextContai
             ...rest,
           );
     }
-    const syncer = createANetTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
+    const syncer = createANetOneTaskIndexSyncer({ agentService: agent, taskIndexRepo: repo });
     cleanup.push(() => syncer.disposeAll());
     cleanup.push(() => bot.service.disposeAllAndWait());
-    const task = createANetTaskServiceAdapter({
-      anetAgentService: agent,
+    const task = createANetOneTaskServiceAdapter({
+      anetOneAgentService: agent,
       taskIndexRepo: repo,
       taskIndexSyncer: syncer,
     });
-    Object.assign(bot.anetTaskService, task);
+    Object.assign(bot.anetOneTaskService, task);
     return {
       home,
       workspacePath,

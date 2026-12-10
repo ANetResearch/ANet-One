@@ -1,12 +1,12 @@
 /**
- * 数据根解析：R1 = 家目录下的 .anet（永远存在），R2 = 自定义数据存储路径下的 .anet（仅当设置了且 ≠ 家目录）。
+ * 数据根解析：R1 = 家目录下的 .anet-one（永远存在），R2 = 自定义数据存储路径下的 .anet-one（仅当设置了且 ≠ 家目录）。
  * 路径来源由调用方注入（desktop host 传 homedir 与 getDataBaseDir），模块内不读环境变量。
  */
 import { join, resolve } from "node:path";
 import type { RootsResolverPort } from "../app/ports.js";
-import type { StorageRootSpec } from "@anet/shared";
+import type { StorageRootSpec } from "@anet-one/shared";
 
-export const ANET_DATA_DIR_NAME = ".anet-one";
+export const ANET_ONE_DATA_DIR_NAME = ".anet-one";
 
 export function resolveStorageRoots(params: {
   homeDir: string;
@@ -16,12 +16,12 @@ export function resolveStorageRoots(params: {
   const dataBase = resolve(params.dataBaseDir);
   const hasCustomDataBaseDir = dataBase !== home;
   const roots: StorageRootSpec[] = [
-    { id: "home", path: join(home, ANET_DATA_DIR_NAME), hasCustomDataBaseDir },
+    { id: "home", path: join(home, ANET_ONE_DATA_DIR_NAME), hasCustomDataBaseDir },
   ];
   if (hasCustomDataBaseDir) {
     roots.push({
       id: "dataBaseDir",
-      path: join(dataBase, ANET_DATA_DIR_NAME),
+      path: join(dataBase, ANET_ONE_DATA_DIR_NAME),
       hasCustomDataBaseDir,
     });
   }

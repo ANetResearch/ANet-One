@@ -1,10 +1,10 @@
 import {
   generateTraceId,
   resolveWorkspaceKey,
-  ANET_AGENT_PROVIDER,
-  type ANetTaskMeta,
-} from "@anet/shared";
-import type { SessionsIndexReconcileResult } from "@anet/shared/anet-protocol-v4";
+  ANET_ONE_AGENT_PROVIDER,
+  type ANetOneTaskMeta,
+} from "@anet-one/shared";
+import type { SessionsIndexReconcileResult } from "@anet-one/shared/anet-one-protocol-v4";
 import type {
   TaskFactChange,
   TaskFactSource,
@@ -58,7 +58,9 @@ export function createTaskFacts(options: {
           createdAt: fact.createdAt,
           updatedAt: fact.updatedAt,
           mode: "default",
-          provider: ANET_AGENT_PROVIDER,
+          provider: ANET_ONE_AGENT_PROVIDER,
+          // 对账可能先于摘要完成首次入库；两条路径必须保留相同的父子关系。
+          ...(fact.parentSessionId ? { forkedFromTaskId: fact.parentSessionId } : {}),
         },
         titleSource: fact.titleSource,
         lastOutcome: fact.lastOutcome,
@@ -84,7 +86,7 @@ export function createTaskFacts(options: {
     async ingest(target, summary) {
       refreshes.delete(key({ ...target, taskId: summary.sessionId }));
       const lastOutcome = summary.lastOutcome;
-      const meta: ANetTaskMeta = {
+      const meta: ANetOneTaskMeta = {
         taskId: summary.sessionId,
         traceId: generateTraceId(summary.sessionId),
         title: summary.title,
@@ -93,7 +95,7 @@ export function createTaskFacts(options: {
         createdAt: summary.createdAt,
         updatedAt: summary.lastActivityAt,
         mode: "default",
-        provider: ANET_AGENT_PROVIDER,
+        provider: ANET_ONE_AGENT_PROVIDER,
         ...(summary.parentSessionId ? { forkedFromTaskId: summary.parentSessionId } : {}),
         ...(lastOutcome ? { status: lastOutcome === "error" ? "error" : "completed" } : {}),
       };

@@ -5,7 +5,7 @@ import type {
   HookEvent,
   SettingsDirectoryLocation,
   WorkspaceHookDiscoveryState,
-} from "@anet/shared";
+} from "@anet-one/shared";
 import {
   resolveWorkspaceHookEntries,
   type CanonicalWorkspaceHookEntryData,
@@ -14,7 +14,7 @@ import {
   type WorkspaceHookRuntimeRoot,
   type WorkspaceHookSourceInput,
   type WorkspaceHooksConfig,
-} from "@anet/shared/workspace-hook-discovery";
+} from "@anet-one/shared/workspace-hook-discovery";
 
 export interface LegacyHookDefinition {
   type?: "command" | "process" | string;
@@ -175,7 +175,7 @@ export function fromProjectSnapshot(input: {
       source,
       id: entry.reviewItemId,
       location: {
-        source: "anet",
+        source: "anetone",
         scope: "project",
         directoryPath: dirname(source.canonicalPath),
         projectPath: input.workspacePath,
@@ -184,15 +184,23 @@ export function fromProjectSnapshot(input: {
         workspaceIdentity: input.workspaceIdentity,
         bundleDigest: snapshot.bundleDigest,
         hookDeclarationDigest: entry.hookDeclarationDigest,
-        trustState: input.persistentTrustedDigests?.has(entry.hookDeclarationDigest)
-          ? "trusted_persistent"
-          : "pending_trust",
+        // 入口脚本不存在或无法读取时没有可审核的内容（D24），与 Runtime 评估同为 blocked_untrusted。
+        ...(entry.scriptEntry && entry.scriptEntry.state.kind !== "file"
+          ? { trustState: "blocked_untrusted" as const, scriptUnavailable: true as const }
+          : {
+              trustState: input.persistentTrustedDigests?.has(entry.hookDeclarationDigest)
+                ? ("trusted_persistent" as const)
+                : ("pending_trust" as const),
+            }),
+        // ZP-20261110-06 复测：识别不到入口（如 Windows 上的 command 写法）时信任只覆盖声明文本，
+        // 脚本被替换不会要求重新信任。识别规则不能靠补规则放宽（spec §12.9 维护约束），所以把差异告诉用户。
+        ...(entry.scriptEntry ? {} : { scriptUnbound: true as const }),
       },
     });
   });
 }
 
-export function fromUserANetSource(input: {
+export function fromUserANetOneSource(input: {
   source: WorkspaceHookSourceInput | undefined;
   runtimeRoot: WorkspaceHookRuntimeRoot;
   workspacePath: string;
@@ -207,7 +215,7 @@ export function fromUserANetSource(input: {
     toHook({
       entry,
       source: input.source!,
-      id: `hook-anet-user-${index}`,
+      id: `hook-anet-one-user-${index}`,
       location: input.location,
     }),
   );
@@ -248,7 +256,7 @@ export function fromLegacyHooksConfig(input: {
   return hooks;
 }
 
-export function toANetHooksEvents(hooks: Hook[]): WorkspaceHooksConfig["events"] {
+export function toANetOneHooksEvents(hooks: Hook[]): WorkspaceHooksConfig["events"] {
   const events: WorkspaceHooksConfig["events"] = {};
   for (const hook of hooks) {
     const eventMatchers = events[hook.event] ?? [];

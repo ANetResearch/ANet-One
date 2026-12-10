@@ -1,9 +1,9 @@
 import { useMemo, type ReactNode } from "react";
-import type { ToolCallCreateWorkflowDisplay } from "@anet/shared/anet-protocol-v4";
+import type { ToolCallCreateWorkflowDisplay } from "@anet-one/shared/anet-one-protocol-v4";
 import { CodeBlock, CodeBlockHeader } from "@/components/ai-elements/code-block.js";
 import { cn } from "@/components/lib/utils.js";
 import { DRAFT_FEEDBACK_DOT } from "@/components/workflow-graph/run-status-presentation.js";
-import { useANetIntl } from "@/i18n/IntlProvider.js";
+import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { WorkflowDraftPosition } from "@/ToolCallBlocks/shared.js";
 import {
   formatWorkflowFeedbackTooltip,
@@ -24,7 +24,7 @@ import {
 interface WorkflowDraftRowSlots {
   /** 细节槽：「第 n 稿」。 */
   secondaryText: ReactNode | undefined;
-  /** 状态词「n 处待修正 · 未运行」，编不过时才有。 */
+  /** 状态词「n 处待修正 未运行」，编不过时才有。 */
   statusLabel: ReactNode | undefined;
   /** 状态词前的空环灯，编不过时才有。 */
   statusIndicator: ReactNode | undefined;
@@ -52,7 +52,7 @@ export function useWorkflowDraftRowSlots({
   diagnostics,
   saved,
 }: WorkflowDraftRowInput): WorkflowDraftRowSlots {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   const ordinal = workflowDraftOrdinalShown(draft, { compileErrors, inFlight });
   const inFlightOrdinal = workflowDraftOrdinalShown(draft, { compileErrors: false, inFlight });
   const inFlightOrdinalText =
@@ -65,8 +65,9 @@ export function useWorkflowDraftRowSlots({
   const superseded = draft?.superseded === true;
   const lede = intl.formatMessage({ id: workflowFeedbackLedeMessageId(saved) });
   const words = compileErrors
-    ? `${intl.formatMessage({ id: "chat.toolCall.workflow.toFix" }, { count: errorCount })} · ${intl.formatMessage({ id: "chat.toolCall.workflow.notRun" })}`
+    ? intl.formatMessage({ id: "chat.toolCall.workflow.toFix" }, { count: errorCount })
     : undefined;
+  const notRun = intl.formatMessage({ id: "chat.toolCall.workflow.notRun" });
 
   // ToolLayout 是 memo 组件：交给它的节点必须按值记忆，否则每次父级渲染都会整行重渲染。
   const secondaryText = useMemo(
@@ -75,8 +76,13 @@ export function useWorkflowDraftRowSlots({
   );
   const statusLabel = useMemo(
     () =>
-      words === undefined ? undefined : <span data-testid="workflow-draft-status">{words}</span>,
-    [words],
+      words === undefined ? undefined : (
+        <span data-testid="workflow-draft-status" className="inline-flex items-center gap-2">
+          <span>{words}</span>
+          <span>{notRun}</span>
+        </span>
+      ),
+    [words, notRun],
   );
   const statusIndicator = useMemo(
     () => (compileErrors ? <WorkflowDraftLamp superseded={superseded} /> : undefined),
@@ -156,7 +162,7 @@ export function workflowDraftOrdinalShown(
 }
 
 export function WorkflowDraftOrdinal({ ordinal }: { ordinal: number }) {
-  const { intl } = useANetIntl();
+  const { intl } = useANetOneIntl();
   return (
     <span className="shrink-0 whitespace-nowrap tabular-nums" data-testid="workflow-draft-ordinal">
       {intl.formatMessage(

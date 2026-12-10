@@ -1,5 +1,5 @@
 import type { SettingsDirectoryLocation } from "./settings-source.js";
-import type { WorkspaceHookReviewTrustState } from "./anet-protocol-v4/workspace-hook-review.js";
+import type { WorkspaceHookReviewTrustState } from "./anet-one-protocol-v4/workspace-hook-review.js";
 
 export type HookEvent =
   | "SessionStart"
@@ -28,6 +28,10 @@ export interface WorkspaceHookDiscoveryState extends HookConfiguredState {
   sourceFileIndex: number;
   /** Read-only Settings evaluation; a live Runtime review projection overrides this value. */
   trustState?: WorkspaceHookReviewTrustState;
+  /** 入口脚本不存在或无法读取（D24）：不能信任，行内展示原因而不是信任按钮。 */
+  scriptUnavailable?: true;
+  /** 识别不到入口脚本（没有 scriptEntry）：信任只覆盖声明文本，行内提示脚本内容不受检查（ZP-20261110-06）。 */
+  scriptUnbound?: true;
 }
 
 export interface Hook {
@@ -81,7 +85,7 @@ export interface ToolCallHookMeta {
   hookFeedback?: string;
   hookStderr?: string;
   /** Skill-related metadata */
-  "anet/isSkill"?: boolean;
-  "anet/skillName"?: string;
+  "anet-one/isSkill"?: boolean;
+  "anet-one/skillName"?: string;
   [key: string]: unknown;
 }

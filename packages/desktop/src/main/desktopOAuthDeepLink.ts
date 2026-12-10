@@ -1,18 +1,13 @@
 /* oxlint-disable eslint(max-lines) -- Deep Link 路由必须在同一模块内保持协议校验和投递原子性。 */
 import { statSync } from "node:fs";
-import { isAbsolute, resolve } from "node:path";
+import { stat } from "node:fs/promises";
+import { extname, isAbsolute, resolve } from "node:path";
 import { app, BrowserWindow, dialog } from "electron";
 import type { WebContents } from "electron";
-import {
-  type Locale,
-  type OAuthProviderId,
-  type OAuthStateRegistration,
-  PlatformChannels,
-} from "@anet/shared";
+import { type Locale, PlatformChannels } from "@anet-one/shared";
 import {
   extractWorkspaceOpenPath,
   extractShareImportCode,
-  isOAuthCallbackUrl,
   isPaymentCallbackUrl,
   isWorkspaceOpenUrl,
   isShareImportUrl,
@@ -34,19 +29,15 @@ export interface ExternalWorkspaceOpenDialogCopy {
   detail: (path: string) => string;
 }
 
-interface OAuthRouteTarget {
-  windowId: number;
-  provider?: OAuthProviderId;
-}
-
-const oauthStateToWindow = new Map<string, OAuthRouteTarget>();
 const rendererReadyWebContentsIds = new Set<number>();
-let pendingDeepLinkUrl: string | null = null;
 let pendingPaymentDeepLinkUrl: string | null = null;
 let pendingOpenWorkspaceRequest: {
   path: string;
   targetWebContentsId?: number;
 } | null = null;
+// 「用 ANet One 打开」的附件：目标窗口 renderer 未就绪时先存着，ready 后投递。
+// 按目标窗口分开存：多个打开请求各自绑定事件到达时的窗口，不能合并成一个目标。
+const pendingOpenAttachmentRequests: { paths: string[]; targetWebContentsId?: number }[] = [];
 const pendingShareImports: { shareCode: string; targetWebContentsId?: number }[] = [];
 const MAX_PENDING_SHARE_IMPORTS = 8;
 
@@ -70,33 +61,9 @@ function enqueuePendingShareImport(
   }
 }
 
-export function parseOAuthStateRegistration(payload: unknown): OAuthStateRegistration | null {
-  if (!payload || typeof payload !== "object") {
-    return null;
-  }
-
-  const candidate = payload as {
-    state?: unknown;
-    provider?: unknown;
-  };
-
-  if (typeof candidate.state !== "string" || candidate.state.trim() === "") {
-    return null;
-  }
-
-  if (candidate.provider != null && typeof candidate.provider !== "string") {
-    return null;
-  }
-
-  return {
-    state: candidate.state.trim(),
-    ...(typeof candidate.provider === "string" ? { provider: candidate.provider } : {}),
-  };
-}
-
 function focusDeepLinkTargetWindow(targetWindow: BrowserWindow): void {
   // macOS 的 open-url 回调只会把 URL 投递给当前实例，不会自动把窗口带回前台。
-  // 之前这里只做了 IPC 转发，用户完成 OAuth 或从系统服务打开目录后仍停留在外部应用。
+  // 之前这里只做了 IPC 转发，用户完成支付或从系统服务打开目录后仍停留在外部应用。
   // 这里在路由成功后显式激活并聚焦目标窗口，统一多平台回跳体验。
   if (targetWindow.isMinimized()) {
     targetWindow.restore();
@@ -111,10 +78,6 @@ function focusDeepLinkTargetWindow(targetWindow: BrowserWindow): void {
   }
 
   targetWindow.focus();
-}
-
-function hasOAuthAuthorizationCode(parsedUrl: URL): boolean {
-  return parsedUrl.searchParams.has("code") || parsedUrl.searchParams.has("authCode");
 }
 
 export function isValidLocalWorkspaceDirectory(path: string): boolean {
@@ -144,16 +107,16 @@ export function resolveExternalWorkspaceOpenDialogCopy(
   if (locale === "zh-CN") {
     return {
       buttons: ["打开文件夹", "取消"],
-      title: "打开外部 ANet 链接？",
-      message: "是否在 ANet 中打开此文件夹？",
-      detail: (path) => `${path}\n\n只打开你信任来源的文件夹。项目设置可能影响 agent runtime。`,
+      title: "打开外部 ANet One 链接？",
+      message: "是否在 ANet One 中打开此文件夹？",
+      detail: (path) => `${path}\n\n只打开您信任来源的文件夹。项目设置可能影响 agent runtime。`,
     };
   }
 
   return {
     buttons: ["Open folder", "Cancel"],
-    title: "Open external ANet link?",
-    message: "Open this folder in ANet?",
+    title: "Open external ANet One link?",
+    message: "Open this folder in ANet One?",
     detail: (path) =>
       `${path}\n\nOnly open folders from sources you trust. Project settings may affect the agent runtime.`,
   };
@@ -238,6 +201,74 @@ export function handleOpenWorkspacePath(
   return false;
 }
 
+function queueOpenAttachmentPaths(paths: string[], targetWebContentsId?: number): void {
+  const existing = pendingOpenAttachmentRequests.find(
+    (request) => request.targetWebContentsId === targetWebContentsId,
+  );
+  if (!existing) {
+    pendingOpenAttachmentRequests.push({ paths: [...paths], targetWebContentsId });
+    return;
+  }
+  for (const path of paths) {
+    if (!existing.paths.includes(path)) existing.paths.push(path);
+  }
+}
+
+/**
+ * 系统「用 ANet One 打开」传来的文件：校验是本机普通文件后交给 renderer，
+ * 由当前聚焦会话的输入框按本地路径加成附件（不发送）。见 docs/desktop/open-file-with-anet-one.md。
+ */
+export async function handleOpenAttachmentPaths(
+  paths: readonly string[],
+  logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void },
+  options: {
+    resolveApplicationWindow: () => BrowserWindow | null;
+    /** 授权本地预览协议读这个文件，返回规范路径（realpath）。 */
+    authorizePreviewPath: (path: string) => Promise<string>;
+  },
+): Promise<void> {
+  // 评审 CR-01（第三轮）：目标窗口必须在事件到达时就定下来。原来等异步 stat / 授权完成后才取，
+  // 期间用户切换了 ANet One 窗口或又打开一个文件，附件会进到后来聚焦的窗口。
+  const targetWindow = options.resolveApplicationWindow();
+  const files: string[] = [];
+  for (const path of paths) {
+    if (!path || path.includes("\0") || isNetworkWorkspacePath(path) || !isAbsolute(path)) {
+      logger.warn("[open-file] 附件路径无效，已忽略", { ext: extname(path) });
+      continue;
+    }
+    const isFile = await stat(path).then(
+      (info) => info.isFile(),
+      () => false,
+    );
+    if (isFile) {
+      // 只按路径加的附件没有预览地址，图片没有缩略图、点开预览失败；这里先授权本地预览协议，
+      // 界面用返回的规范路径生成预览地址（和编辑态本地视频同一个协议）。
+      const previewPath = await options.authorizePreviewPath(path).catch(() => null);
+      if (previewPath) files.push(previewPath);
+      else logger.warn("[open-file] 附件预览授权失败，已忽略", { ext: extname(path) });
+    } else {
+      logger.warn("[open-file] 附件不是可读的本机文件，已忽略", { ext: extname(path) });
+    }
+  }
+  if (files.length === 0) return;
+
+  // 校验期间目标窗口被关掉时，交给下一个 ready 的窗口，不丢用户打开的文件。
+  const liveTarget = targetWindow && !targetWindow.isDestroyed() ? targetWindow : null;
+  if (!liveTarget || !rendererReadyWebContentsIds.has(liveTarget.webContents.id)) {
+    // 冷启动时文件比窗口先到（macOS open-file 甚至早于 ready）；直接 send 会丢，等 renderer ready 再投递。
+    queueOpenAttachmentPaths(files, liveTarget?.webContents.id);
+    if (liveTarget) focusDeepLinkTargetWindow(liveTarget);
+    logger.info("[open-file] 窗口未就绪，附件先缓存", { count: files.length });
+    return;
+  }
+  liveTarget.webContents.send(PlatformChannels.OpenAttachmentPaths, files);
+  focusDeepLinkTargetWindow(liveTarget);
+  logger.info("[open-file] 附件已投递到窗口", {
+    windowId: liveTarget.webContents.id,
+    count: files.length,
+  });
+}
+
 export function handleDeepLink(
   url: string,
   logger: { info: (...args: unknown[]) => void; warn: (...args: unknown[]) => void },
@@ -278,8 +309,8 @@ export function handleDeepLink(
     const targetWindow = options.resolveApplicationWindow
       ? options.resolveApplicationWindow()
       : (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null);
-    // anet://workspace/open 来自浏览器/IM 等外部应用，不能等同于用户在
-    // ANet 内部选择目录；确认必须发生在 statSync 之前，避免项目配置被静默信任。
+    // anet-one://workspace/open 来自浏览器/IM 等外部应用，不能等同于用户在
+    // ANet One 内部选择目录；确认必须发生在 statSync 之前，避免项目配置被静默信任。
     if (
       !confirmExternalWorkspaceOpen(workspacePath, logger, targetWindow, options.confirmationCopy)
     ) {
@@ -327,7 +358,7 @@ export function handleDeepLink(
     const payload = { shareCode };
     // share 分支也必须走 resolveApplicationWindow——聚焦兜底
     // getAllWindows()[0] 会命中 CUA indicator 等辅助窗口；且 pending 队列必须绑定目标窗口，
-    // 否则多窗口时导入会投递给先 ready 的 renderer，写入错误 workspace 的 .anet-share。
+    // 否则多窗口时导入会投递给先 ready 的 renderer，写入错误 workspace 的 .anet-one-share。
     const targetWindow = options.resolveApplicationWindow
       ? options.resolveApplicationWindow()
       : (BrowserWindow.getFocusedWindow() ?? BrowserWindow.getAllWindows()[0] ?? null);
@@ -352,45 +383,10 @@ export function handleDeepLink(
     return false;
   }
 
-  if (!isOAuthCallbackUrl(parsedUrl)) {
-    return false;
-  }
-
-  const state = parsedUrl.searchParams.get("state");
-  if (!state) {
-    logger.warn("[deep-link] OAuth 回调缺少 state，忽略此次回调", {
-      protocol: parsedUrl.protocol,
-      host: parsedUrl.hostname,
-      path: parsedUrl.pathname,
-    });
-    return false;
-  }
-
-  const routeTarget = oauthStateToWindow.get(state);
-  const targetWindow = routeTarget
-    ? BrowserWindow.getAllWindows().find((window) => window.webContents.id === routeTarget.windowId)
-    : null;
-  const shouldCompleteOAuthRoute = hasOAuthAuthorizationCode(parsedUrl);
-
-  if (targetWindow) {
-    targetWindow.webContents.send(PlatformChannels.OAuthCallback, url);
-    if (shouldCompleteOAuthRoute) {
-      oauthStateToWindow.delete(state);
-    }
-    focusDeepLinkTargetWindow(targetWindow);
-    logger.info("[deep-link] OAuth 回调路由成功", {
-      state,
-      windowId: targetWindow.webContents.id,
-      provider: routeTarget?.provider,
-      completed: shouldCompleteOAuthRoute,
-    });
-    return true;
-  }
-
-  pendingDeepLinkUrl = url;
-  logger.warn("[deep-link] OAuth 回调未命中目标窗口，先缓存等待 renderer ready", {
-    state,
-    hasRouteTarget: Boolean(routeTarget),
+  // ANet One 不提供厂商账号登录：旧版本的 anet-one://oauth/callback 链接不再被路由，按未知链接忽略。
+  logger.warn("[deep-link] 未识别的链接，已忽略", {
+    host: parsedUrl.hostname,
+    path: parsedUrl.pathname,
   });
   return false;
 }
@@ -402,7 +398,7 @@ export function registerDeepLinkProtocol(
   },
   options: { iconPath?: string } = {},
 ) {
-  const scheme = "anet";
+  const scheme = "anet-one";
 
   // 外部 URL 必须位于 -- 后；否则 Windows 引号拆分可把 URL 内容变成 Electron 启动参数。
   // Inspector 早于应用 JS 和单实例锁启动，不能依赖后续 handleDeepLink 校验拦截。
@@ -449,19 +445,9 @@ export function registerDeepLinkProtocol(
   }
 }
 
-export function registerOAuthState(windowId: number, registration: OAuthStateRegistration): void {
-  oauthStateToWindow.set(registration.state, {
-    windowId,
-    provider: registration.provider,
-  });
-
-  setTimeout(() => oauthStateToWindow.delete(registration.state), 5 * 60 * 1000);
-}
-
-export function deliverPendingDeepLink(webContents: WebContents): boolean {
+export function deliverPendingDeepLink(webContents: WebContents): void {
   rendererReadyWebContentsIds.add(webContents.id);
 
-  const hasPendingOAuthCallback = pendingDeepLinkUrl != null;
   // pending share import 绑定目标窗口后，只投递给目标窗口（或冷启动时未绑定目标的
   // 条目）；非目标窗口 ready 时保留条目，否则导入会写进错误窗口的 workspace。
   const undeliveredShareImports: typeof pendingShareImports = [];
@@ -473,10 +459,6 @@ export function deliverPendingDeepLink(webContents: WebContents): boolean {
     }
   }
   pendingShareImports.push(...undeliveredShareImports);
-  if (hasPendingOAuthCallback) {
-    webContents.send(PlatformChannels.OAuthCallback, pendingDeepLinkUrl);
-    pendingDeepLinkUrl = null;
-  }
   if (pendingPaymentDeepLinkUrl) {
     webContents.send(PlatformChannels.PaymentCallback, pendingPaymentDeepLinkUrl);
     pendingPaymentDeepLinkUrl = null;
@@ -489,25 +471,31 @@ export function deliverPendingDeepLink(webContents: WebContents): boolean {
     webContents.send(PlatformChannels.OpenWorkspacePath, pendingOpenWorkspaceRequest.path);
     pendingOpenWorkspaceRequest = null;
   }
-  return hasPendingOAuthCallback;
+  for (let index = 0; index < pendingOpenAttachmentRequests.length; ) {
+    const request = pendingOpenAttachmentRequests[index]!;
+    if (request.targetWebContentsId == null || request.targetWebContentsId === webContents.id) {
+      webContents.send(PlatformChannels.OpenAttachmentPaths, request.paths);
+      pendingOpenAttachmentRequests.splice(index, 1);
+    } else {
+      index += 1;
+    }
+  }
 }
 
-export function clearOAuthRoutesForWindow(windowId: number): void {
+export function clearDeepLinkRoutesForWindow(windowId: number): void {
   rendererReadyWebContentsIds.delete(windowId);
   if (pendingOpenWorkspaceRequest?.targetWebContentsId === windowId) {
     pendingOpenWorkspaceRequest = null;
+  }
+  for (const request of pendingOpenAttachmentRequests) {
+    // 目标窗口关了，改由下一个 ready 的窗口接收，不丢用户打开的文件。
+    if (request.targetWebContentsId === windowId) delete request.targetWebContentsId;
   }
   // pending share import 绑定目标窗口后，目标窗口关闭必须同步清理，
   // 否则队列条目永不过期，可能投递给后续 ready 的其他窗口（错误 workspace）。
   for (let index = pendingShareImports.length - 1; index >= 0; index -= 1) {
     if (pendingShareImports[index]!.targetWebContentsId === windowId) {
       pendingShareImports.splice(index, 1);
-    }
-  }
-
-  for (const [state, routeTarget] of oauthStateToWindow) {
-    if (routeTarget.windowId === windowId) {
-      oauthStateToWindow.delete(state);
     }
   }
 }

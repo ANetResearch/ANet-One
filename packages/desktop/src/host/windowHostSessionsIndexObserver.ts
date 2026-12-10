@@ -1,8 +1,12 @@
-import { createServiceLogger } from "@anet/services/node";
+import { createServiceLogger } from "@anet-one/services/node";
 import { createHash } from "node:crypto";
-import { collectMobilePushEvents, type MobilePushEvent } from "@anet/shared/web-remote-relay";
-import type { IDisposable } from "@anet/rpc";
-import { ANET_AGENT_RUNTIME_UNAVAILABLE_CODE, type IANetAgentService } from "@anet/services";
+import {
+  collectMobilePushEvents,
+  isZBotDispatchClientId,
+  type MobilePushEvent,
+} from "@anet-one/shared/web-remote-relay";
+import type { IDisposable } from "@anet-one/rpc";
+import { ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE, type IANetOneAgentService } from "@anet-one/services";
 import {
   PROTOCOL_V4_LIMITS,
   sessionsIndexTopic,
@@ -11,7 +15,7 @@ import {
   type SessionsIndexTopicFrame,
   type SessionsIndexTopicWireCandidate,
   type SessionSummary,
-} from "@anet/shared/anet-protocol-v4";
+} from "@anet-one/shared/anet-one-protocol-v4";
 
 const notificationLogger = createServiceLogger("mobile-push");
 
@@ -20,14 +24,14 @@ const MAX_STAGED_WIRES = 1_024;
 const MAX_STAGED_BYTES = 32 * 1024 * 1024;
 
 type SessionsIndexAgentService = Pick<
-  IANetAgentService,
+  IANetOneAgentService,
   | "subscribeSessionsIndexV4"
   | "resyncSessionsIndexV4"
   | "unsubscribeSessionsIndexV4"
   | "onDynamicSessionsIndexFrame"
   | "onAgentRuntimeRestarted"
 > &
-  Partial<Pick<IANetAgentService, "onAgentRuntimeLifecycle">>;
+  Partial<Pick<IANetOneAgentService, "onAgentRuntimeLifecycle">>;
 
 export interface WindowHostSessionsIndexObserver {
   start(): Promise<void>;
@@ -38,7 +42,7 @@ function isRuntimeUnavailableError(error: unknown): boolean {
   return (
     typeof error === "object" &&
     error !== null &&
-    (error as { code?: unknown }).code === ANET_AGENT_RUNTIME_UNAVAILABLE_CODE
+    (error as { code?: unknown }).code === ANET_ONE_AGENT_RUNTIME_UNAVAILABLE_CODE
   );
 }
 
@@ -54,7 +58,7 @@ export function createWindowHostSessionsIndexObserver(options: {
   agentService: SessionsIndexAgentService;
   target: { workspacePath: string; workspaceIdentity?: string };
   onSessionsChange: (sessions: SessionSummary[]) => void;
-  onRunStarted?: (run: import("@anet/shared/web-remote-relay").MobilePushRun) => void;
+  onRunStarted?: (run: import("@anet-one/shared/web-remote-relay").MobilePushRun) => void;
   onNotification?: (event: MobilePushEvent) => void;
   onError?: (error: unknown) => void;
 }): WindowHostSessionsIndexObserver {
@@ -67,7 +71,8 @@ export function createWindowHostSessionsIndexObserver(options: {
   const workspaceKey = options.target.workspaceIdentity?.trim() || options.target.workspacePath;
   const topic = sessionsIndexTopic(workspaceKey);
   const summaries = new Map<string, SessionSummary>();
-  const notificationRuns = new Map<string, string>();
+  // 执行标记：runId + 启动该执行的输入 clientId（mobile-event-push.md §3.3）。
+  const notificationRuns = new Map<string, { runId: string; clientId?: string }>();
   const assembler = new TopicWireFrameAssembler(sessionsIndexTopicFrameSchema);
   let activeSubscriptionId: string | null = null;
   let cursor: { logEpoch: string; seq: number } | null = null;
@@ -121,8 +126,11 @@ export function createWindowHostSessionsIndexObserver(options: {
       const running = new Set<string>();
       for (const session of frame.payload.snapshot.sessions) {
         summaries.set(session.sessionId, session);
-        if (session.phase === "running" || session.phase === "prewarming")
+        if (session.phase === "running" || session.phase === "prewarming") {
           running.add(session.sessionId);
+          const run = notificationRuns.get(session.sessionId);
+          if (run && session.activeInputClientId) run.clientId = session.activeInputClientId;
+        }
       }
       for (const sessionId of notificationRuns.keys())
         if (!running.has(sessionId)) notificationRuns.delete(sessionId);
@@ -148,14 +156,18 @@ export function createWindowHostSessionsIndexObserver(options: {
             previous?.phase !== "prewarming"
           ) {
             const runId = String(next.lastActivityAt);
-            notificationRuns.set(next.sessionId, runId);
+            notificationRuns.set(next.sessionId, { runId });
             options.onRunStarted?.({
               workspace_id: workspaceId,
               session_id: next.sessionId,
               run_id: runId,
             });
           }
-          const runId = notificationRuns.get(next.sessionId);
+          const run = notificationRuns.get(next.sessionId);
+          // prewarming 时 activeWorks 可能还没有输入，终态帧又已清空 activeWorks；
+          // 所以执行中出现发起方就更新，缺失时沿用已知值，不能只在开始那一帧读一次。
+          if (run && next.activeInputClientId) run.clientId = next.activeInputClientId;
+          const runId = run?.runId;
           for (const event of collectMobilePushEvents(workspaceId, previous, next)) {
             const fields = {
               event_id: event.event_id,
@@ -167,6 +179,14 @@ export function createWindowHostSessionsIndexObserver(options: {
               notificationLogger.info(undefined, "event skipped", {
                 ...fields,
                 reason: "run_not_observed",
+              });
+              continue;
+            }
+            // ZBot 派发的执行已在 ZBot 对话里报告进度，手机再推会重复（§3.3）。
+            if (isZBotDispatchClientId(run.clientId)) {
+              notificationLogger.info(undefined, "event skipped", {
+                ...fields,
+                reason: "zbot_dispatch",
               });
               continue;
             }

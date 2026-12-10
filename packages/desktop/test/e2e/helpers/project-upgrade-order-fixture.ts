@@ -31,7 +31,7 @@ export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string)
     workspacePath,
     CURRENT_IMPORTED_TASK_ID,
     "E2E_CURRENT_IMPORTED",
-    "anet",
+    "glm",
     "claudeCode",
     now,
     now,
@@ -40,8 +40,8 @@ export function seedLegacyProviderTasks(db: DatabaseSync, workspacePath: string)
 
 /** 先写旧版数据，再让真实建窗前迁移建立 position；不能在启动后伪造迁移结果。 */
 export async function seedProjectUpgradeOrderFixture(home: string, settingsFile: string) {
-  const workspace = join(home, "ANetProject");
-  const root = join(workspace, ".anet-e2e", "project-upgrade-order");
+  const workspace = join(home, "ANetOneProject");
+  const root = join(workspace, ".anet-one-e2e", "project-upgrade-order");
   const defaultPath = join(home, ".anet-one", "workspace", "default");
   await mkdir(defaultPath, { recursive: true });
   const paths = [
@@ -96,7 +96,7 @@ export async function seedProjectUpgradeOrderFixture(home: string, settingsFile:
       PRIMARY KEY(workspace_key,task_id));`);
     const insert = db.prepare(`INSERT INTO tasks
       (workspace_key,workspace_path,task_id,title,task_status,provider,created_at,updated_at,archived)
-      VALUES(?,?,?,?,'completed','anet',?,?,1)`);
+      VALUES(?,?,?,?,'completed','glm',?,?,1)`);
     const now = Date.now();
     insert.run(defaultPath, defaultPath, "e2e-system-default", "E2E_SYSTEM_DEFAULT", now, now);
     db.exec("UPDATE tasks SET archived=0 WHERE task_id='e2e-system-default'");

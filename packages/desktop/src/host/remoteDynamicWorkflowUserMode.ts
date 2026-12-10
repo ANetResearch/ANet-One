@@ -1,5 +1,5 @@
-import type { DynamicWorkflowMode, RemoteTarget } from "@anet/shared";
-import type { IANetAgentService } from "@anet/services";
+import type { DynamicWorkflowMode, RemoteTarget } from "@anet-one/shared";
+import type { IANetOneAgentService } from "@anet-one/services";
 
 /**
  * 把动态工作流的用户选择推给远程 Host（docs/dynamic-workflow/launch.md「The user's choice」）。
@@ -12,7 +12,7 @@ import type { IANetAgentService } from "@anet/services";
 export async function pushDynamicWorkflowUserModeToRemoteHosts(
   connections: ReadonlyArray<{
     target: RemoteTarget;
-    anetAgentService: Pick<IANetAgentService, "syncDynamicWorkflowUserMode">;
+    anetOneAgentService: Pick<IANetOneAgentService, "syncDynamicWorkflowUserMode">;
   }>,
   mode: DynamicWorkflowMode | undefined,
   onError: (error: unknown) => void,
@@ -22,7 +22,7 @@ export async function pushDynamicWorkflowUserModeToRemoteHosts(
       .filter((connection) => connection.target.kind !== "server")
       .map(async (connection) => {
         try {
-          await connection.anetAgentService.syncDynamicWorkflowUserMode(mode ? { mode } : {});
+          await connection.anetOneAgentService.syncDynamicWorkflowUserMode(mode ? { mode } : {});
         } catch (error) {
           onError(error);
         }

@@ -1,14 +1,14 @@
 {
   "version": 1,
   "caseName": "conversation-session-output-limit-continue-markdown-boundaries",
-  "spec": "./test/e2e/conversation-session/conversation-session-output-limit-continue-markdown-boundaries.test.ts",
+  "spec": "./test/e2e/conversation-session/presentation/conversation-session-output-limit-continue-markdown-boundaries.test.ts",
   "providerFixtures": [
     "./test/e2e/fixtures/upstream/common.json",
     "./test/e2e/fixtures/upstream/conversation-session/conversation-session-output-limit-continue-markdown-boundaries.json"
   ],
   "fileFixtures": [
     {
-      "path": ".anet-e2e/continue-markdown/cross-seam.svg",
+      "path": ".anet-one-e2e/continue-markdown/cross-seam.svg",
       "source": "created-by-spec",
       "description": "OTC09 写入固定 SVG，验证在 Markdown token 中间跨 Continue 的 workspace-relative 图片最终仍由 fileService 加载。"
     }

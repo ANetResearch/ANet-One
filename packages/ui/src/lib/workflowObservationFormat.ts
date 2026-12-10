@@ -16,17 +16,24 @@ function trimTrailingZero(value: string): string {
   return value.endsWith(".0") ? value.slice(0, -2) : value;
 }
 
-const SHORT_TIMESTAMP_FORMAT = new Intl.DateTimeFormat(undefined, {
+// 按界面语言格式化；同一语言复用 formatter（以前固定用系统语言）。
+const SHORT_TIMESTAMP_OPTIONS: Intl.DateTimeFormatOptions = {
   month: "2-digit",
   day: "2-digit",
   hour: "2-digit",
   minute: "2-digit",
-});
+};
+const shortTimestampFormats = new Map<string, Intl.DateTimeFormat>();
 
-/** 列表行的短时间戳：密排行里只保留月日 + 时分。 */
-export function formatWorkflowTimestamp(epochMs: number): string {
+export function formatWorkflowTimestamp(epochMs: number, locale?: string): string {
+  const key = locale ?? "";
+  let format = shortTimestampFormats.get(key);
+  if (!format) {
+    format = new Intl.DateTimeFormat(locale, SHORT_TIMESTAMP_OPTIONS);
+    shortTimestampFormats.set(key, format);
+  }
   if (!Number.isFinite(epochMs)) return String(epochMs);
-  return SHORT_TIMESTAMP_FORMAT.format(new Date(epochMs));
+  return format.format(new Date(epochMs));
 }
 
 const DURATION_MS = {
@@ -44,7 +51,7 @@ function padTwo(value: number): string {
  * `40s` / `5m 10s` / `2h 15m` / `3d 2h`：情势截面里每一段时长与年龄的写法。
  *
  * 刻意与 GetWorkflowRun 模型面的 `formatWorkflowRunDuration`
- * （apps/anet-cli/packages/core/src/tool/handlers/workflow-run-introspection.ts）逐字同款：
+ * （apps/anet-one-cli/packages/core/src/tool/handlers/workflow-run-introspection.ts）逐字同款：
  * 同一份快照的同一个数，模型读到的和卡上画的不能长得不一样。
  */
 export function formatWorkflowDuration(ms: number): string {

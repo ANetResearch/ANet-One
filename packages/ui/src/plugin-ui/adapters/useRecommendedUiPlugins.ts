@@ -1,4 +1,4 @@
-import { withPluginTelemetry } from "@anet/services";
+import { withPluginTelemetry } from "@anet-one/services";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useServices } from "@/hooks/useServices.js";
 import { useScopedPluginManagementStore } from "@/store/pluginManagementStore.js";
@@ -8,7 +8,7 @@ import {
   type StorePluginItem,
 } from "@/settings/pluginStoreListing.js";
 import { useUiPluginRecommendations } from "@/plugin-ui/adapters/useUiPluginRecommendations.js";
-import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetDraftSkillInvalidation.js";
+import { invalidateDeferredDraftSessionForSkillChange } from "@/lib/anetOneDraftSkillInvalidation.js";
 import { refreshSharedSkillStoreForWorkspace } from "@/lib/skillStoreRefresh.js";
 import { logger } from "@/logger.js";
 
@@ -17,6 +17,7 @@ export function useRecommendedUiPlugins(target: {
   workspacePath: string;
   workspaceIdentity?: string;
   sessionId: string | null;
+  paneId?: string;
   remoteSessionId?: string | null;
 }) {
   const {
@@ -33,6 +34,7 @@ export function useRecommendedUiPlugins(target: {
     target.workspacePath,
     target.workspaceIdentity,
     target.sessionId,
+    target.paneId,
     target.remoteSessionId,
   ]);
   const context = useMemo(() => ({ key, service }), [key, service]);

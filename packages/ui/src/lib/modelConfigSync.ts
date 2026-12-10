@@ -3,24 +3,24 @@ import {
   GHOST_SUPPLIER_KEY_PREFIX,
   buildNativeSupplierKey,
   resolveSupplierKeyFromModelDisplayValue,
-  type ANetConfigOption,
-  type ANetProvider,
-  type ANetTaskMeta,
-} from "@anet/shared";
-import { decodeCustomModelValue } from "@/lib/anetCustomModelValue.js";
+  type ANetOneConfigOption,
+  type ANetOneProvider,
+  type ANetOneTaskMeta,
+} from "@anet-one/shared";
+import { decodeCustomModelValue } from "@/lib/anetOneCustomModelValue.js";
 
 interface ModelConfigSyncScope {
-  provider: ANetProvider;
+  provider: ANetOneProvider;
   supplierKey: string;
 }
 
 export interface ModelConfigSyncWorkspaceSnapshot {
   activeTaskId: string | null;
-  selectedProvider: ANetProvider;
+  selectedProvider: ANetOneProvider;
   selectedSupplierKey: string;
-  configOptions: ANetConfigOption[] | null;
-  optimisticTaskListByTaskId: Record<string, Pick<ANetTaskMeta, "provider">>;
-  taskListCache: ANetTaskMeta[] | null;
+  configOptions: ANetOneConfigOption[] | null;
+  optimisticTaskListByTaskId: Record<string, Pick<ANetOneTaskMeta, "provider">>;
+  taskListCache: ANetOneTaskMeta[] | null;
 }
 
 export function parseCustomProviderIdFromSupplierKey(supplierKey: string): string | null {
@@ -50,7 +50,7 @@ export function parseCustomProviderIdFromSupplierKey(supplierKey: string): strin
   }
 
   // custom provider 配置被修改后，当前模型可能处在 ghost
-  // supplier 状态，key 形如 ghost:<provider>:no-preference:provider=provider-demo...
+  // supplier 状态，key 形如 ghost:<agent provider>:no-preference:provider=provider-demo...
   // 只识别 custom:* 会导致后续 provider registry 刷新无法定位自定义 provider。
   // 这里从 ghost identity 中恢复 provider 元数据，确保保存配置后能刷新对应配置。
   const providerSegment = identity
@@ -70,8 +70,8 @@ function isCustomSupplierKey(supplierKey: string): boolean {
 }
 
 function resolveModelSupplierKeyFromConfigOptions(
-  configOptions: ANetConfigOption[] | null,
-  provider: ANetProvider,
+  configOptions: ANetOneConfigOption[] | null,
+  provider: ANetOneProvider,
 ): string | null {
   const modelValue = resolveModelValueFromConfigOptions(configOptions);
   if (!modelValue) {
@@ -83,7 +83,7 @@ function resolveModelSupplierKeyFromConfigOptions(
 
 function resolveActiveTaskProvider(
   snapshot: ModelConfigSyncWorkspaceSnapshot,
-): ANetProvider | null {
+): ANetOneProvider | null {
   const activeTaskId = snapshot.activeTaskId?.trim();
   if (!activeTaskId) {
     return null;
@@ -120,7 +120,7 @@ export function resolveWorkspaceModelConfigSyncScope(
   }
 
   if (activeTaskProvider === snapshot.selectedProvider) {
-    // Bugfix: 自定义供应商运行中的 ANet Agent 回包经常只带纯模型名（如 model-5.1），
+    // Bugfix: 自定义供应商运行中的 ANet One Agent 回包经常只带纯模型名（如 model-a），
     // 直接按模型值推导会误判成 native supplier，导致设置页保存后刷新到错误的 scope。
     // 当前 provider 与 selectedProvider 一致时，纯模型名不能证明 supplier 已变化，所以继续沿用 selectedSupplierKey。
     return {
@@ -143,7 +143,7 @@ export function resolveWorkspaceModelConfigSyncScope(
 }
 
 function resolveModelValueFromConfigOptions(
-  configOptions: ANetConfigOption[] | null,
+  configOptions: ANetOneConfigOption[] | null,
 ): string | null {
   const modelOption = configOptions?.find(
     (option) => option.category === "model" && option.type === "select",
@@ -161,8 +161,8 @@ function resolveModelValueFromConfigOptions(
 }
 
 export function resolveModelNameForConfigSync(params: {
-  configOptions: ANetConfigOption[] | null;
-  selectedProvider: ANetProvider;
+  configOptions: ANetOneConfigOption[] | null;
+  selectedProvider: ANetOneProvider;
   providerId: string;
   providerModels: string[];
 }): string | undefined {

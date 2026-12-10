@@ -1,4 +1,4 @@
-import { ProxyChannel, type IDisposable, type IChannelServer } from "@anet/rpc";
+import { ProxyChannel, type IDisposable, type IChannelServer } from "@anet-one/rpc";
 import {
   ServiceCollection,
   type ITerminalService,
@@ -9,13 +9,12 @@ import {
   IWindowRemoteProjectService,
   IWindowProjectChangesService,
   IMcpSyncService,
-  IFeedbackService,
   IGenUiService,
   createWindowProjectChangesService,
   type ServiceExposurePolicy,
-  type ANetAgentV4ClientMode,
-} from "@anet/services";
-import { ServiceChannels } from "@anet/shared";
+  type ANetOneAgentV4ClientMode,
+} from "@anet-one/services";
+import { ServiceChannels } from "@anet-one/shared";
 
 const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.File,
@@ -32,10 +31,10 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.CuaPermission,
   ServiceChannels.CuaPipSession,
   ServiceChannels.Broadcast,
-  ServiceChannels.ANetTask,
+  ServiceChannels.ANetOneTask,
   ServiceChannels.WindowController,
-  ServiceChannels.ANetAgent,
-  ServiceChannels.ANetSession,
+  ServiceChannels.ANetOneAgent,
+  ServiceChannels.ANetOneSession,
   ServiceChannels.Project,
   ServiceChannels.TaskGroups,
   ServiceChannels.RemoteProjects,
@@ -52,8 +51,10 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   // ProviderProvisioningTarget 携带跨 Environment 凭据写入，只允许受信 Desktop Host 调用，绝不进手机 allowlist。
   ServiceChannels.SourceServerWorkspace,
   ServiceChannels.UsageStats,
-  ServiceChannels.CodingPlanSubscription,
   ServiceChannels.ClientScenes,
+  // 手机此前被白名单挡住，插件推荐、草稿模型迁移规则都读不到公开配置。
+  // 服务只返回裁剪后的公开字段，JWT 留在桌面 Host 注入，手机不接触凭据。
+  ServiceChannels.ClientConfig,
   ServiceChannels.Skills,
   // 手机端没有同步 UI，只在 UI 层隐藏不足以阻止写入：导入方法在 RPC 层仍可调用。
   // 因此 SkillSync、PluginSync 及后续新增的同步通道一律不进手机 allowlist。
@@ -68,9 +69,7 @@ const WEB_REMOTE_REPLAYABLE_ALLOWED_CHANNELS = new Set<string>([
   ServiceChannels.OutputStyle,
   ServiceChannels.SettingsSync,
   ServiceChannels.Bots,
-  ServiceChannels.Feedback,
   ServiceChannels.PromptAttachmentTransfer,
-  ServiceChannels.OffPeakTask,
 ]);
 
 const WEB_REMOTE_REPLAYABLE_EXPOSURE_POLICY: ServiceExposurePolicy = {
@@ -78,7 +77,7 @@ const WEB_REMOTE_REPLAYABLE_EXPOSURE_POLICY: ServiceExposurePolicy = {
 };
 
 export function resolveWindowHostServiceExposurePolicy(
-  clientMode: ANetAgentV4ClientMode,
+  clientMode: ANetOneAgentV4ClientMode,
 ): ServiceExposurePolicy | undefined {
   // Host 只向手机暴露明确允许的频道，避免新注册的高权限服务自动开放。
   // mobile 必须使用显式 allowlist，让未审阅 channel 默认 fail-closed；桌面继续保持完整服务面。
@@ -114,7 +113,7 @@ function scopeMcpSyncServiceForMobile(service: IMcpSyncService): IMcpSyncService
 
 function resolveAttachmentOverrides(
   services: ServiceCollection,
-  clientMode: ANetAgentV4ClientMode,
+  clientMode: ANetOneAgentV4ClientMode,
   overrides: ReadonlyMap<string, unknown> | undefined,
 ): ReadonlyMap<string, unknown> | undefined {
   if (clientMode !== "web-remote-replayable") return overrides;
@@ -122,13 +121,15 @@ function resolveAttachmentOverrides(
     (overrides?.get(IMcpSyncService.channelName) as IMcpSyncService | undefined) ??
     services.getOptional(IMcpSyncService);
   if (!mcpSync) return overrides;
-  return new Map(overrides).set(IMcpSyncService.channelName, scopeMcpSyncServiceForMobile(mcpSync));
+  const scoped = new Map(overrides);
+  if (mcpSync) scoped.set(IMcpSyncService.channelName, scopeMcpSyncServiceForMobile(mcpSync));
+  return scoped;
 }
 
 export function exposeWindowHostAttachmentServices(params: {
   server: IChannelServer;
   services: ServiceCollection;
-  clientMode: ANetAgentV4ClientMode;
+  clientMode: ANetOneAgentV4ClientMode;
   overrides?: ReadonlyMap<string, unknown>;
   attachmentScope?: { kind: "local" | "remote" | "source-settings" };
   windowServices?: ServiceCollection;
@@ -160,18 +161,17 @@ export function exposeWindowHostAttachmentServices(params: {
   params.services.exposeOnChannelServer(
     params.server,
     resolveAttachmentOverrides(params.services, params.clientMode, params.overrides),
-    resolveWindowHostServiceExposurePolicy(params.clientMode),
+    {
+      ...resolveWindowHostServiceExposurePolicy(params.clientMode),
+      // 只有本机桌面 MessagePort 具备恢复权限；远端、手机和未知 scope 均默认拒绝。
+      ...(params.clientMode === "desktop-continuous" && params.attachmentScope?.kind === "local"
+        ? { credentialStoreRecovery: "local-desktop" as const }
+        : {}),
+    },
   );
   if (params.clientMode === "web-remote-replayable") {
     const controllerServices =
       params.attachmentScope?.kind === "remote" ? params.windowServices! : params.services;
-    if (params.attachmentScope?.kind === "remote") {
-      // Source 集合不拥有反馈服务；手机切到远端后仍须复用控制端账号、设备和诊断日志。
-      params.server.registerChannel(
-        IFeedbackService.channelName,
-        ProxyChannel.fromService(controllerServices.get(IFeedbackService)),
-      );
-    }
     const genUi = controllerServices.getOptional(IGenUiService);
     if (genUi) {
       // 发送前 listState 曾因整频道被拒而固定等待超时。只发布控制端的只读上下文接口，
@@ -253,6 +253,11 @@ export function createTerminalScope(
     async dispose({ id }) {
       if (!active || !terminals.has(id)) return;
       await release(id);
+    },
+    async listTerminalIdsUnderPath(params) {
+      assertActive();
+      // attachment 只能看到自己创建的终端，不能借查询枚举 Host 上其他 owner 的终端。
+      return (await base.listTerminalIdsUnderPath(params)).filter((id) => terminals.has(id));
     },
     onDynamicData(id) {
       assertActive(id);

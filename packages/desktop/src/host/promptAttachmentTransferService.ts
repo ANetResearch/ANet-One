@@ -1,12 +1,12 @@
-import { Emitter } from "@anet/rpc";
-import type { IRemoteBackend } from "@anet/server/remote";
+import { Emitter } from "@anet-one/rpc";
+import type { IRemoteBackend } from "@anet-one/server/remote";
 import type {
   IPromptAttachmentTransferService,
   PromptAttachmentStageParams,
   PromptAttachmentStageResult,
   PromptAttachmentTransferProgress,
-} from "@anet/services";
-import type { ANetPromptAttachment } from "@anet/shared";
+} from "@anet-one/services";
+import type { ANetOnePromptAttachment } from "@anet-one/shared";
 import {
   cleanupRemotePromptAttachment,
   cleanupStaleRemotePromptAttachments,
@@ -103,13 +103,13 @@ export function createRemotePromptAttachmentTransferService(
       try {
         if (previous) await cleanupRecord(params.operationId, previous);
         if (!isCurrent()) throw canceled();
-        const attachment: ANetPromptAttachment = {
+        const attachment: ANetOnePromptAttachment = {
           kind: params.mime.startsWith("image/") ? "image" : "file",
           filename: params.fileName,
           localPath: params.localPath,
           mimeType: params.mime,
           sizeBytes: params.sizeBytes ?? 0,
-        } as ANetPromptAttachment;
+        } as ANetOnePromptAttachment;
         const workspaceKey = params.workspaceIdentity?.trim() || params.workspacePath;
         const materialized = await materializeRemotePromptAttachments(
           {

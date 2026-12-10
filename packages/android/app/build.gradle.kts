@@ -3,6 +3,24 @@ plugins {
     alias(libs.plugins.kotlin.compose)
 }
 
+// 远程控制手机网页地址（对应产品配置 remoteWebUrl），由 Gradle 属性 remoteControlDefaultUrl 提供，缺省为空。
+// 为空时发布包不接受任何远程地址；设置后只接受 https 且主机与该地址相同的链接。
+// 例：./gradlew assembleRelease -PremoteControlDefaultUrl=https://remote.example.com/remote
+val remoteControlDefaultUrl: String =
+    providers.gradleProperty("remoteControlDefaultUrl").orNull?.trim().orEmpty()
+val remoteControlDefaultUri: java.net.URI? =
+    remoteControlDefaultUrl.takeIf { it.isNotEmpty() }?.let { raw ->
+        val uri = runCatching { java.net.URI(raw) }.getOrNull()
+        require(uri != null && uri.scheme == "https" && !uri.host.isNullOrEmpty()) {
+            "remoteControlDefaultUrl must be an absolute https URL"
+        }
+        uri
+    }
+// App Link 过滤器只能在清单中静态声明；未配置时使用保留域名 .invalid（RFC 2606），不会匹配任何真实链接。
+val remoteControlLinkHost: String = remoteControlDefaultUri?.host?.lowercase() ?: "remote-control.invalid"
+val remoteControlLinkPathPrefix: String =
+    remoteControlDefaultUri?.path?.takeIf { it.isNotEmpty() } ?: "/"
+
 android {
     namespace = "chat.anet.one.mobile"
     buildToolsVersion = "36.1.0"
@@ -21,21 +39,15 @@ android {
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         manifestPlaceholders["usesCleartextTraffic"] = "false"
-        // 远控中转地址不内置厂商服务端。构建时传 -PremoteControlDefaultUrl=https://your-host/remote
-        // (或设 ANET_REMOTE_CONTROL_URL)指向自建服务端;不传则为空,远控壳不放行任何远端地址。
-        buildConfigField(
-            "String",
-            "REMOTE_CONTROL_DEFAULT_URL",
-            "\"${(project.findProperty("remoteControlDefaultUrl") as String?)
-                ?: System.getenv("ANET_REMOTE_CONTROL_URL")
-                ?: ""}\"",
-        )
+        manifestPlaceholders["remoteControlLinkHost"] = remoteControlLinkHost
+        manifestPlaceholders["remoteControlLinkPathPrefix"] = remoteControlLinkPathPrefix
+        // 已校验为合法 URI，不含引号与反斜杠，可直接写入 Java 字符串字面量。
+        buildConfigField("String", "REMOTE_CONTROL_DEFAULT_URL", "\"$remoteControlDefaultUrl\"")
     }
 
     buildTypes {
         debug {
             manifestPlaceholders["usesCleartextTraffic"] = "true"
-            // debug 包沿用 defaultConfig 的值,不另外写死地址。
         }
         release {
             isMinifyEnabled = false

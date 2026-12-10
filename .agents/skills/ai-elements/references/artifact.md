@@ -1,7 +1,7 @@
 <!--
 Derived from vercel/ai-elements (skills/ai-elements/references/artifact.md).
 Copyright 2023 Vercel, Inc. Licensed under Apache-2.0.
-Modified by ANet: local integration, formatting and adaptations.
+Modified by ZCode and ANet One: local integration, formatting and adaptations.
 See THIRD-PARTY-NOTICES.md in the repository root for license and provenance.
 -->
 
@@ -41,51 +41,51 @@ See `scripts/artifact.tsx` for this example.
 
 ### `<Artifact />`
 
-| Prop       | Type                                   | Default | Description                                               |
-| ---------- | -------------------------------------- | ------- | --------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Any other props are spread to the underlying div element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Any other props are spread to the underlying div element. |
 
 ### `<ArtifactHeader />`
 
-| Prop       | Type                                   | Default | Description                                               |
-| ---------- | -------------------------------------- | ------- | --------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Any other props are spread to the underlying div element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Any other props are spread to the underlying div element. |
 
 ### `<ArtifactTitle />`
 
-| Prop       | Type                                         | Default | Description                                                     |
-| ---------- | -------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLParagraphElement>` | -       | Any other props are spread to the underlying paragraph element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLParagraphElement>` | - | Any other props are spread to the underlying paragraph element. |
 
 ### `<ArtifactDescription />`
 
-| Prop       | Type                                         | Default | Description                                                     |
-| ---------- | -------------------------------------------- | ------- | --------------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLParagraphElement>` | -       | Any other props are spread to the underlying paragraph element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLParagraphElement>` | - | Any other props are spread to the underlying paragraph element. |
 
 ### `<ArtifactActions />`
 
-| Prop       | Type                                   | Default | Description                                               |
-| ---------- | -------------------------------------- | ------- | --------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Any other props are spread to the underlying div element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Any other props are spread to the underlying div element. |
 
 ### `<ArtifactAction />`
 
-| Prop       | Type                                  | Default | Description                                                              |
-| ---------- | ------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `tooltip`  | `string`                              | -       | Tooltip text to display on hover.                                        |
-| `label`    | `string`                              | -       | Screen reader label for the action button.                               |
-| `icon`     | `LucideIcon`                          | -       | Lucide icon component to display in the button.                          |
-| `...props` | `React.ComponentProps<typeof Button>` | -       | Any other props are spread to the underlying shadcn/ui Button component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `tooltip` | `string` | - | Tooltip text to display on hover. |
+| `label` | `string` | - | Screen reader label for the action button. |
+| `icon` | `LucideIcon` | - | Lucide icon component to display in the button. |
+| `...props` | `React.ComponentProps<typeof Button>` | - | Any other props are spread to the underlying shadcn/ui Button component. |
 
 ### `<ArtifactClose />`
 
-| Prop       | Type                                  | Default | Description                                                              |
-| ---------- | ------------------------------------- | ------- | ------------------------------------------------------------------------ |
-| `...props` | `React.ComponentProps<typeof Button>` | -       | Any other props are spread to the underlying shadcn/ui Button component. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.ComponentProps<typeof Button>` | - | Any other props are spread to the underlying shadcn/ui Button component. |
 
 ### `<ArtifactContent />`
 
-| Prop       | Type                                   | Default | Description                                               |
-| ---------- | -------------------------------------- | ------- | --------------------------------------------------------- |
-| `...props` | `React.HTMLAttributes<HTMLDivElement>` | -       | Any other props are spread to the underlying div element. |
+| Prop | Type | Default | Description |
+|------|------|---------|-------------|
+| `...props` | `React.HTMLAttributes<HTMLDivElement>` | - | Any other props are spread to the underlying div element. |
