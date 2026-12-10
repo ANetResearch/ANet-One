@@ -17,6 +17,7 @@ import {
   ANET_ONE_VERSION,
   buildANetOneToolEnvPassthroughEnv,
   resolveRuntimeANetOneEndpointOrigin,
+  resolveRuntimeANetOneProductServices,
   resolveZaiBusinessBaseUrl,
   resolveZaiOAuthClientId,
   resolveZaiOAuthOrigin,
@@ -262,6 +263,9 @@ function resolveRemoteCdnBaseUrls(
     ...options,
     env: ANET_ONE_ENV,
     overrideBaseUrl: raw,
+    // 本地 env 文件与进程环境都可提供产品配置的发布根，进程环境优先。
+    productReleaseRoots: resolveRuntimeANetOneProductServices({ ...localEnv, ...process.env })
+      .remoteAssetReleaseRoots,
     version: ANET_ONE_VERSION,
   });
 }

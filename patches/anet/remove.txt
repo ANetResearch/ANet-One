@@ -331,3 +331,9 @@ packages/web/test/e2e/remote-control/authentication/manual-review/pending/remote
 # 0032-plugin-marketplace-configured: Plugin marketplace and plugin icons from the configured addresses
 packages/ui/src/onboarding/assets/feishu.png
 packages/ui/src/v4/officeSuggestedPrompts.ts
+
+# 0033-download-sources-configured: Download sources and examples without vendor hosts
+apps/anet-one-cli/packages/adapters/test-model.mjs
+apps/anet-one-cli/test-model.mjs
+packages/desktop/test/cdnPreloadScript.test.ts
+scripts/cdn-preload.sh

@@ -5,7 +5,8 @@ import { pathToFileURL } from "node:url";
 import { renderMarkerPng } from "./multimodal-marker-png.mjs";
 
 const MODEL = process.env.ANET_ONE_MODEL?.trim() || "glm-x-preview-f";
-const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() || "https://open.bigmodel.cn/api/anthropic")
+// Anthropic 兼容端点须显式给出；没有默认地址。
+const BASE_URL = (process.env.ANET_ONE_BASE_URL?.trim() ?? "")
   .replace(/\/+$/u, "")
   .replace(/\/v1$/u, "");
 const ENDPOINT = `${BASE_URL}/v1/messages`;
@@ -35,6 +36,9 @@ if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) 
 }
 
 async function main() {
+  if (!BASE_URL) {
+    throw new Error("ANET_ONE_BASE_URL is required: an Anthropic-compatible endpoint.");
+  }
   if (!API_KEY) {
     throw new Error("ANTHROPIC_API_KEY is required; it is intentionally not read from a file.");
   }

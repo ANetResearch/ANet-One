@@ -127,19 +127,19 @@ describe("desktop tsup chunk isolation", () => {
   it("remote runtime CDN 根应可由 CI 的 CDN_DOMAIN/OSS_PATH_PREFIX 多值注入", () => {
     expect(
       resolveBuildRemoteCdnReleaseRoots({
-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.zcode-ai.com",
+        CDN_DOMAIN: "cdn-a.example.com,cdn-b.example.com",
         OSS_PATH_PREFIX: "anet-one/electron/releases",
       }),
     ).toEqual([
-      "https://cdn-zcode.z.ai/anet-one/electron/releases",
-      "https://cdn.zcode-ai.com/anet-one/electron/releases",
+      "https://cdn-a.example.com/anet-one/electron/releases",
+      "https://cdn-b.example.com/anet-one/electron/releases",
     ]);
   });
 
   it("remote runtime CDN 根的路径前缀数量不匹配时应失败", () => {
     expect(() =>
       resolveBuildRemoteCdnReleaseRoots({
-        CDN_DOMAIN: "cdn-zcode.z.ai,cdn.zcode-ai.com",
+        CDN_DOMAIN: "cdn-a.example.com,cdn-b.example.com",
         OSS_PATH_PREFIX: "new-prefix,old-prefix,extra-prefix",
       }),
     ).toThrow("OSS_PATH_PREFIX must contain one value or match CDN_DOMAIN count");

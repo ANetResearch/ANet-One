@@ -26,7 +26,9 @@ const state = () =>
   });
 
 describe("内置预装资源真实 CDN（待审核）", () => {
-  it("按平台从默认 CDN 安装，并通过公开入口运行资源检查", async function () {
+  it("按平台从产品配置的下载基址安装，并通过公开入口运行资源检查", async function () {
+    // 下载基址只来自产品配置 ANET_ONE_PREINSTALLED_TOOLS_BASE_URL；未配置时没有可下载的资源。
+    if (!process.env.ANET_ONE_PREINSTALLED_TOOLS_BASE_URL?.trim()) this.skip();
     // 真实 CDN 的五个大包在低带宽链路上可能需要数十分钟；失败状态仍立即结束等待。
     this.timeout(3600000);
     await prepareV4ConversationE2E();

@@ -192,3 +192,7 @@ Current patches
      - The official plugin marketplace and plugin icons use the configured
        addresses and hold only the bundled plugins without them; built-in
        plugins name Agent Network as author (:doc:`services`, :doc:`brand`).
+   * - ``0033-download-sources-configured.patch``
+     - SSH remote server packages and preinstalled tools download only from
+       configured addresses; the vendor host leaves the generated-page content
+       policy, examples and scripts (:doc:`services`).
