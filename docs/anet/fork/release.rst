@@ -35,7 +35,8 @@ Steps
    keychain, imports the identity and the Developer ID G2 intermediate, and
    sets the key partition list. ``status --check-notary`` checks the
    notarisation credentials.
-2. ``scripts/mac-build.sh --notarize`` builds the desktop application,
+2. ``ANET_ONE_ENV=production scripts/mac-build.sh --notarize`` builds the
+   desktop application,
    pre-signs the executables and libraries that electron-builder does not sign
    (derived from the electron-builder configuration by
    ``scripts/mac-signing-plan.mjs``), signs the application with hardened
@@ -45,6 +46,14 @@ Steps
    ``latest-mac.yml``.
 3. ``scripts/mac-sign-cli.sh --notarize`` signs and notarises the command-line
    executable.
+
+Without ``ANET_ONE_ENV=production`` the build carries the preview identity
+(``chat.anet.one.preview``, product name "ANet One Preview") and its files end
+in ``_TEST``; release builds always set it.
+
+The release assets are the disk image, the ZIP archive and ``latest-mac.yml``
+from ``packages/desktop/dist``. They are uploaded from the build Mac to the
+GitHub release of the version tag.
 
 ``scripts/mac-build.sh --ad-hoc`` produces an unsigned (ad-hoc) build that runs
 only on the Mac that built it and needs no Apple credentials. Every script

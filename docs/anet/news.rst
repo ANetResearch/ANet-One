@@ -2,7 +2,7 @@
 Release notes
 =============
 
-4.2.0 (unreleased)
+4.2.0 (2026-12-10)
 ==================
 
 The ANet One tree is derived again, from upstream release 4.2.0, by script.
@@ -39,6 +39,24 @@ The ANet One tree is derived again, from upstream release 4.2.0, by script.
   service; all are empty by default, and an empty address turns the feature
   off. Model requests are no longer rerouted to the vendor's gateway and no
   longer carry device, system, language or time zone information.
+* No vendor services: telemetry, rewards, voice input, the vendor-hosted
+  plugins, usage quotas, the highspeed card, the off-peak plan, feedback,
+  sign-in, coding plans and account providers are removed (patches 0015 to
+  0047, listed in :doc:`fork/patches`). ANet One starts
+  without an account and opens the model settings while no provider is
+  usable. Provider configuration files move to schema version 2.
+* Model providers: a gravitex preset (API key only) and an optional ANet model
+  service that appears when ``ANET_ONE_MODEL_SERVICE_URL`` is set.
+* The names of the upstream product, its vendor and its model family are
+  removed from comments, copy, documentation, tests and model request headers
+  (patch 0048). Two internal identifiers that need a stored-data migration
+  remain: the runtime identifier ``glm`` and the theme ids ``zai-light`` and
+  ``zai-dark``.
+* macOS: the Apple silicon build is signed with a Developer ID certificate,
+  notarised and stapled on a build Mac (:doc:`fork/release`). There is no
+  Intel build.
+* The README is written in English and Chinese, and the developer guide is in
+  ``docs/development.md``.
 * ``patches/anet/remove.txt`` lists the upstream files that the fork does not
   carry: upstream's internal engineering documents (``docs/`` except
   ``docs/testing/`` and the conversation case catalog, and

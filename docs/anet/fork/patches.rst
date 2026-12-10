@@ -250,3 +250,6 @@ Current patches
      - The names of the upstream product, its vendor and the vendor's model
        family removed from comments, copy, documentation, tests, the built-in
        catalogue and model request headers (:doc:`checks`).
+   * - ``0049-release-4.2.0.patch``
+     - Third-party notices regenerated for the current dependency graph, and
+       the release notes and release procedure for 4.2.0 (:doc:`release`).

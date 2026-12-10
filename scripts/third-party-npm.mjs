@@ -3,6 +3,7 @@ import { createHash } from "node:crypto";
 import { readFile, readdir, realpath } from "node:fs/promises";
 import { join, relative } from "node:path";
 import { promisify } from "node:util";
+import { parse as parseYaml } from "yaml";
 import { resolveSpawnRuntimeOptions } from "./spawn-command.mjs";
 
 const exec = promisify(execFile);
@@ -142,12 +143,25 @@ export function productionPackages(projects, isInstallable = () => true) {
   return required;
 }
 
+function canonicalLockfile(text) {
+  const sortKeys = (value) =>
+    Array.isArray(value)
+      ? value.map(sortKeys)
+      : value && typeof value === "object"
+        ? Object.fromEntries(
+            Object.keys(value)
+              .sort()
+              .map((key) => [key, sortKeys(value[key])]),
+          )
+        : value;
+  return JSON.stringify(sortKeys(parseYaml(text)));
+}
+
 export function assertInstalledLockfileSnapshot(rootLockfile, installedLockfile) {
-  // Windows autocrlf 工作区的根 lockfile 可能是 CRLF，而 pnpm 安装快照始终写 LF；
-  // 换行风格不改变依赖图，归一化后比较（评审 CR-03：原始字符串比较会把
-  // 依赖图一致的 CRLF 工作区误判为安装快照过期，且重装无法消除差异）。
-  const normalize = (value) => value.replaceAll("\r\n", "\n");
-  if (normalize(rootLockfile) !== normalize(installedLockfile)) {
+  // 比较解析后的依赖图而不是原始文本：换行风格（Windows autocrlf 的 CRLF）与键的先后顺序
+  // 都不改变依赖图。按名称改写后的根 lockfile 保留上游的键顺序，而 pnpm 安装快照按规范顺序写出；
+  // 原始字符串比较会把依赖图一致的工作区误判为安装快照过期，且重装无法消除差异。
+  if (canonicalLockfile(rootLockfile) !== canonicalLockfile(installedLockfile)) {
     throw new Error(
       "Installed dependency snapshot differs from pnpm-lock.yaml. Run pnpm install --frozen-lockfile.",
     );
