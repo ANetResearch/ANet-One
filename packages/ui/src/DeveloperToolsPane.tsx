@@ -3,6 +3,14 @@ import { ActivityIcon, BugIcon, NetworkIcon } from "lucide-react";
 import type { SessionDebugNetworkEntry } from "@anet-one/shared";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { useSessionDebug } from "@/hooks/useSessionDebug.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+} from "@/lieflat/index.js";
 
 interface DeveloperToolsPaneProps {
   workspacePath: string;
@@ -141,90 +149,95 @@ export function DeveloperToolsPane({
             </span>
           </div>
           <div className="overflow-auto rounded-md border border-border">
-            <table className="w-full min-w-[38rem] border-collapse text-ui-xs">
-              <thead className="sticky top-0 bg-background text-foreground-subtle">
-                <tr className="border-b border-border">
-                  <th className="px-2 py-1.5 text-left font-medium">
+            <LedgerTable className="min-w-[38rem] text-ui-xs">
+              <LedgerHeader className="sticky top-0 bg-background">
+                <tr>
+                  <LedgerHead className="px-2 py-1.5">
                     {intl.formatMessage({ id: "tokenDebug.column.round" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.input" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.output" })}
-                  </th>
-                  <th
-                    className="px-2 py-1.5 text-right font-medium"
+                  </LedgerHead>
+                  <LedgerHead
+                    className="px-2 py-1.5"
+                    numeric
                     title={intl.formatMessage({ id: "tokenDebug.tpsDescription" })}
                   >
                     {intl.formatMessage({ id: "tokenDebug.column.tps" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.total" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.reasoning" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.cacheRead" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.cacheWrite" })}
-                  </th>
-                  <th className="px-2 py-1.5 text-right font-medium">
+                  </LedgerHead>
+                  <LedgerHead className="px-2 py-1.5" numeric>
                     {intl.formatMessage({ id: "tokenDebug.column.hitRate" })}
-                  </th>
+                  </LedgerHead>
                 </tr>
-              </thead>
-              <tbody>
+              </LedgerHeader>
+              <LedgerBody>
                 {debugState.rounds.length === 0 ? (
                   <tr>
-                    <td className="px-2 py-3 text-center text-foreground-subtle" colSpan={9}>
+                    <LedgerCell
+                      className="px-2 py-3 text-center text-foreground-subtle"
+                      colSpan={9}
+                    >
                       {intl.formatMessage({ id: "tokenDebug.empty" })}
-                    </td>
+                    </LedgerCell>
                   </tr>
                 ) : (
                   debugState.rounds.map((round) => (
-                    <tr key={round.eventKey} className="border-b border-border last:border-b-0">
-                      <td className="px-2 py-1.5 font-mono text-foreground">
+                    <LedgerRow key={round.eventKey}>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground tabular-nums">
                         {formatNumber(locale, round.requestIndex)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.inputTokens)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.outputTokens)}
-                      </td>
-                      <td
-                        className="px-2 py-1.5 text-right font-mono text-foreground"
+                      </LedgerCell>
+                      <LedgerCell
+                        className="px-2 py-1.5 font-mono text-foreground"
                         data-testid="token-debug-tps"
+                        numeric
                       >
                         {round.tokensPerSecond === null
                           ? "—"
                           : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
                               round.tokensPerSecond,
                             )}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.totalTokens)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.reasoningTokens)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.cachedInputTokens)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatNumber(locale, round.usage.cachedWriteInputTokens)}
-                      </td>
-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
+                      </LedgerCell>
+                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
                         {formatPercent(locale, round.hitRate)}
-                      </td>
-                    </tr>
+                      </LedgerCell>
+                    </LedgerRow>
                   ))
                 )}
-              </tbody>
-            </table>
+              </LedgerBody>
+            </LedgerTable>
           </div>
         </section>
 

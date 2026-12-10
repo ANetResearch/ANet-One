@@ -1,73 +1,63 @@
-import { useCallback, useMemo } from "react";
-import { Cell, Pie, PieChart } from "recharts";
+import { useMemo } from "react";
 import type { AppUsageSnapshot } from "@anet-one/shared";
-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import {
-  buildAppUsageModelPieChartViewModel,
-  type AppUsageModelPieSlice,
-} from "@/settings/usage-stats/appUsageModelPieChartViewModel.js";
+import { SeriesSwatch, TickDonut, type TickDonutSlice } from "@/lieflat/index.js";
+import { buildAppUsageModelPieChartViewModel } from "@/settings/usage-stats/appUsageModelPieChartViewModel.js";
 import {
   UsageEmptyState,
   formatCompactTokenUsage,
   formatPercent,
 } from "@/settings/usage-stats/usageStatsUiParts.js";
 
-const APP_USAGE_MODEL_PIE_CHART_MARGIN = {
-  top: 4,
-  right: 4,
-  bottom: 4,
-  left: 4,
-} as const;
-
+/**
+ * 模型用量的构成：lieflat 刻度环（一刻 = 1%），领先的单个模型用品牌红，副标题写明它是谁；
+ * 右侧列表给出每一项的名称、占比与用量。
+ */
 export function AppUsageModelUsagePieChart({ snapshot }: { snapshot: AppUsageSnapshot }) {
   const { intl, locale } = useANetOneIntl();
-  const { chartConfig, chartData, totalModelTokens } = useMemo(
-    // Recharts 会镜像 data/config props 到内部 store；稳定饼图数据可避免设置页刷新时重复派发。
+  const { chartData, totalModelTokens } = useMemo(
     () => buildAppUsageModelPieChartViewModel({ intl, snapshot }),
     [intl, snapshot],
   );
   const tokenUnit = intl.formatMessage({ id: "settings.usage.tokenUnit" });
-  const formatTooltipItem = useCallback(
-    (value: unknown, _name: unknown, item: { color?: string; payload?: unknown }) => {
-      const slice = item.payload as AppUsageModelPieSlice | undefined;
-      const totalTokens = typeof value === "number" ? value : (slice?.totalTokens ?? 0);
-      const share = slice?.share ?? 0;
-      return (
-        <>
-          <span
-            className="size-2 shrink-0 self-center rounded-full"
-            style={{ backgroundColor: item.color ?? slice?.color }}
-          />
-          <div className="grid min-w-0 flex-1 gap-1">
-            <div className="truncate text-foreground-subtle">{slice?.label ?? String(_name)}</div>
-            <div className="flex items-center justify-between gap-3">
-              <span className="flex items-baseline gap-1 text-foreground">
-                <span className="font-mono font-medium tabular-nums">
-                  {formatCompactTokenUsage(locale, totalTokens)}
-                </span>
-                <span className="text-foreground-subtle">{tokenUnit}</span>
-              </span>
-              <span className="font-mono text-foreground-subtle tabular-nums">
-                {formatPercent(locale, share)}
-              </span>
-            </div>
-          </div>
-        </>
-      );
-    },
-    [locale, tokenUnit],
+  // 主角：用量最高的单个模型（「其他模型」是合并项，不参与）。
+  const leader = useMemo(
+    () =>
+      chartData
+        .filter((slice) => !slice.other)
+        .reduce<(typeof chartData)[number] | undefined>(
+          (best, slice) => (!best || slice.totalTokens > best.totalTokens ? slice : best),
+          undefined,
+        ),
+    [chartData],
   );
-  const tooltipContent = useMemo(
-    () => <ChartTooltipContent hideLabel indicator="line" formatter={formatTooltipItem} />,
-    [formatTooltipItem],
+  const slices = useMemo<TickDonutSlice[]>(
+    () =>
+      chartData.map((slice) => ({
+        key: slice.key,
+        label: slice.label,
+        share: slice.share,
+        tone: slice.tone,
+        ...(slice.key === leader?.key ? { emphasis: true } : {}),
+        detail: `${formatCompactTokenUsage(locale, slice.totalTokens)} ${tokenUnit}`,
+      })),
+    [chartData, leader, locale, tokenUnit],
   );
+  const title = intl.formatMessage({ id: "settings.usage.modelChartTitle" });
 
   return (
     <section className="space-y-3 rounded-xl bg-surface p-4">
-      <h3 className="text-ui-base font-medium text-foreground">
-        {intl.formatMessage({ id: "settings.usage.modelChartTitle" })}
-      </h3>
+      <div className="space-y-1">
+        <h3 className="text-ui-base font-medium text-foreground">{title}</h3>
+        {totalModelTokens > 0 && leader ? (
+          <p className="text-ui-sm text-foreground-subtle">
+            {intl.formatMessage(
+              { id: "settings.usage.modelChartDescription" },
+              { model: leader.label, share: formatPercent(locale, leader.share) },
+            )}
+          </p>
+        ) : null}
+      </div>
       {totalModelTokens <= 0 ? (
         <UsageEmptyState
           title={intl.formatMessage({ id: "settings.usage.emptyTitle" })}
@@ -77,45 +67,28 @@ export function AppUsageModelUsagePieChart({ snapshot }: { snapshot: AppUsageSna
         />
       ) : (
         <div className="grid gap-4 px-3 py-3 md:grid-cols-2">
-          <div className="relative mx-auto h-56 w-full max-w-64 self-center md:h-64 md:max-w-72">
-            <ChartContainer config={chartConfig} className="relative z-20 h-56 w-full md:h-64">
-              <PieChart accessibilityLayer margin={APP_USAGE_MODEL_PIE_CHART_MARGIN}>
-                <ChartTooltip cursor={false} content={tooltipContent} />
-                <Pie
-                  data={chartData}
-                  dataKey="totalTokens"
-                  nameKey="key"
-                  innerRadius="56%"
-                  outerRadius="86%"
-                  paddingAngle={chartData.length > 1 ? 2 : 0}
-                  stroke="var(--color-surface)"
-                  strokeWidth={2}
-                >
-                  {chartData.map((slice) => (
-                    <Cell key={slice.key} fill={`var(--color-${slice.key})`} />
-                  ))}
-                </Pie>
-              </PieChart>
-            </ChartContainer>
-            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
-              <div className="max-w-full truncate text-ui-sm font-semibold text-foreground">
-                {formatCompactTokenUsage(locale, totalModelTokens)}
-              </div>
-              <div className="max-w-full truncate text-ui-sm text-foreground-subtle">
-                {tokenUnit}
-              </div>
+          <TickDonut
+            ariaLabel={title}
+            className="mx-auto h-56 w-full max-w-64 self-center md:h-64 md:max-w-72"
+            formatShare={(share) => formatPercent(locale, share)}
+            slices={slices}
+          >
+            <div className="max-w-full truncate text-ui-sm font-semibold text-foreground">
+              {formatCompactTokenUsage(locale, totalModelTokens)}
             </div>
-          </div>
+            <div className="max-w-full truncate text-ui-sm text-foreground-subtle">{tokenUnit}</div>
+          </TickDonut>
           <div className="min-w-0 self-center" role="list">
             {chartData.map((slice) => (
               <div
                 key={slice.key}
-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-border/70 py-2 last:border-b-0"
+                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-dotted border-border py-2 last:border-b-0"
                 role="listitem"
               >
-                <span
-                  className="size-2.5 shrink-0 rounded-sm"
-                  style={{ backgroundColor: slice.color }}
+                <SeriesSwatch
+                  tone={slice.tone}
+                  variant="block"
+                  {...(slice.key === leader?.key ? { emphasis: true } : {})}
                 />
                 <span className="min-w-0 truncate font-mono text-ui-sm text-foreground">
                   {slice.label}

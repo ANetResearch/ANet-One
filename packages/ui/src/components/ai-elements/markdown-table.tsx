@@ -21,6 +21,7 @@ import { toast } from "@/components/ui/toast.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { MorphIcon } from "@/components/ui/morph-icon.js";
+import { LEDGER_CLASS } from "@/lieflat/index.js";
 
 type MarkdownTableNodeProp = {
   node?: unknown;
@@ -1393,6 +1394,7 @@ function MarkdownTableActionButton({
   );
 }
 
+// 单元格用 lieflat 账本表的规则（表头实线、行间点线）；滚动、复制与预览等行为不变。
 export type MarkdownTableHeaderProps = ComponentProps<"thead"> & MarkdownTableNodeProp;
 
 export function MarkdownTableHeader({
@@ -1426,7 +1428,8 @@ export function MarkdownTableHead({ className, node: _node, ...props }: Markdown
   return (
     <th
       className={cn(
-        "border-border border-b px-3 py-2 text-left font-normal text-foreground-subtlest min-w-16 max-w-md whitespace-normal break-words",
+        LEDGER_CLASS.head,
+        "px-3 py-2 text-left min-w-16 max-w-md whitespace-normal break-words",
         className,
       )}
       {...props}
@@ -1440,7 +1443,8 @@ export function MarkdownTableCell({ className, node: _node, ...props }: Markdown
   return (
     <td
       className={cn(
-        "border-border border-b px-3 py-2 text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
+        LEDGER_CLASS.cell,
+        "px-3 py-2 text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
         className,
       )}
       {...props}

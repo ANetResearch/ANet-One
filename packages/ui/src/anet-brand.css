@@ -63,6 +63,9 @@ html:root {
     "Microsoft YaHei", system-ui, sans-serif;
   --tracking-label: 0.09em;
 
+  /* 品牌红：只用于一个强调主角（如图表的峰值、领先项），从不表示状态。 */
+  --anet-emphasis: #e60000;
+
   /* 卡片 10 像素圆角。 */
   --radius-xl: 10px;
   --radius-2xl: 14px;

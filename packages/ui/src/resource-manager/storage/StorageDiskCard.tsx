@@ -7,6 +7,7 @@ import {
 } from "@anet-one/shared/test-ids";
 import { cn } from "@/components/lib/utils.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+import { SeriesSwatch, TickBar } from "@/lieflat/index.js";
 import { formatBytes } from "@/resource-manager/resourceUsageView.js";
 import { storageCategoryTitleId, type StorageLegendItem } from "./storageCategoryPresentation.js";
 
@@ -36,20 +37,19 @@ export function StorageDiskCard({
           {label}
         </span>
       </div>
-      <div
-        className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-surface"
-        aria-hidden="true"
-      >
-        {legend.map((item) =>
-          group.bytes > 0 ? (
-            <div
-              key={item.id}
-              className="h-full"
-              style={{ width: `${(item.bytes / group.bytes) * 100}%`, backgroundColor: item.color }}
-            />
-          ) : null,
-        )}
-      </div>
+      {/* 构成条（lieflat 刻度条）：一刻 = 本盘 ANet One 占用的 1%，各类别按灰阶依次着墨。 */}
+      <TickBar
+        className="mt-4"
+        segments={
+          group.bytes > 0
+            ? legend.map((item) => ({
+                key: item.id,
+                share: item.bytes / group.bytes,
+                tone: item.tone,
+              }))
+            : []
+        }
+      />
       <div className="mt-2 text-ui-caption text-foreground-subtle">
         {intl.formatMessage(
           { id: "resourceManager.storage.diskUsage" },
@@ -69,11 +69,7 @@ export function StorageDiskCard({
       <ul className="mt-3 space-y-1.5">
         {legend.map((item) => (
           <li key={item.id} className="flex items-center gap-2 text-ui-base">
-            <span
-              className="size-2 shrink-0 rounded-full"
-              style={{ backgroundColor: item.color }}
-              aria-hidden="true"
-            />
+            <SeriesSwatch tone={item.tone} variant="block" />
             <span className="min-w-0 flex-1 truncate text-foreground-subtle">
               {item.id === "rest"
                 ? intl.formatMessage(

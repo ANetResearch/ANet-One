@@ -300,3 +300,10 @@ Current patches
      - The internal identifier of the built-in agent runtime is
        ``anet-one-agent`` in code, resource directories and stored data; values
        written by earlier versions are migrated and still read.
+   * - ``0064-charts-and-tables.patch``
+     - Charts and data tables drawn with one in-tree module
+       (``packages/ui/src/lieflat``): hairline charts, tick donut and bars,
+       heat dots and ledger tables, in neutral shades with at most one
+       emphasised value.
+   * - ``0065-no-recharts.patch``
+     - The ``recharts`` dependency and the packages only it used are removed.

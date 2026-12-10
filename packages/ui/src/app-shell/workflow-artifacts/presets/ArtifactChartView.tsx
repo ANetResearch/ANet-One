@@ -1,38 +1,19 @@
 /**
- * `chart` 预置渲染器的**实现**（recharts 在这个模块里，且只在这里）。
+ * `chart` 预置渲染器的**实现**：lieflat-charts 的发丝坐标图（`@/lieflat`）。
  *
- * 不要直接从 index 静态导入它：recharts 在模块初始化阶段会触发 decimal.js-light 的 LN10 校验，
- * 在 Electron Linux 容器里能阻断整个 renderer 启动（同 `AppUsagePanel.tsx` 里记下的那次修复）。
- * 对外的入口是 `ArtifactChart.tsx`，它用 `lazy()` 把这个模块推到首屏之外。
+ * 入口仍是 `ArtifactChart.tsx` 的 `lazy()` 封装（spec「预置渲染器」行的硬要求），图表代码因此留在首屏之外。
  *
  * 两种形态：
- * - `compact`：run 侧板卡片里的**无轴 sparkline + 最新值**；
- * - 全尺寸：`workflow-artifact` tab 里的带轴图 + 图例 + 参考线 + tooltip。
+ * - `compact`：run 侧板卡片里的**无轴迷你图 + 最新值**；
+ * - 全尺寸：`workflow-artifact` tab 里的带轴图 + 图例 + 参考线 + 逐点读数（指针或键盘）。
  */
 
 import { memo, useMemo } from "react";
-import {
-  Bar,
-  CartesianGrid,
-  ComposedChart,
-  Line,
-  ReferenceLine,
-  Scatter,
-  XAxis,
-  YAxis,
-  type DotItemDotProps,
-} from "recharts";
 import {
   applyArtifactItems,
   type ArtifactItem,
   type ChartModel,
 } from "@/app-shell/workflow-artifacts/presets/apply.js";
-import {
-  artifactSeriesColorVar,
-  artifactSeriesDash,
-  artifactSeriesSymbol,
-  ARTIFACT_CHART_MAX_SERIES,
-} from "@/app-shell/workflow-artifacts/presets/palette.js";
 import {
   fieldHeading,
   PresetEmpty,
@@ -43,104 +24,35 @@ import {
 import type { ChartSpec } from "@/app-shell/workflow-artifacts/presets/spec.js";
 import { cn } from "@/components/lib/utils.js";
 import {
-  ChartContainer,
-  ChartTooltip,
-  ChartTooltipContent,
-  type ChartConfig,
-} from "@/components/ui/chart.js";
+  HairlineChart,
+  LIEFLAT_TONE_COUNT,
+  SeriesSwatch,
+  type HairlinePoint,
+  type HairlineSeries,
+} from "@/lieflat/index.js";
 
-/** 点多到这个数以上就不画点了：一条挤满圆点的线比没有点更难读。 */
+/** 一张图最多画几条序列 = 灰阶级数；超出的 y 字段不画（宁可少画也不让两条序列长得一样）。 */
+const ARTIFACT_CHART_MAX_SERIES = LIEFLAT_TONE_COUNT;
+/** 点多到这个数以上就不逐点画点形了：一条挤满点的线比没有点更难读。 */
 const MAX_VISIBLE_DOTS = 60;
-const FULL_MARGIN = { top: 8, right: 16, bottom: 0, left: 0 } as const;
-const COMPACT_MARGIN = { top: 4, right: 4, bottom: 4, left: 4 } as const;
-
-/**
- * 新点的揭示：React key 用条目的 `sequence`（稳定），所以只有**这一帧新挂载**的点会播动画，
- * 既有的点保持同一个 DOM 节点、不重播。
- * `motion-reduce` 下类名里的 `animate-none` 直接关掉。
- */
-function renderRevealDot(props: DotItemDotProps) {
-  const { cx, cy, payload, stroke, index } = props;
-  if (typeof cx !== "number" || typeof cy !== "number") {
-    return null;
-  }
-  const sequence =
-    payload && typeof payload === "object" && typeof payload.sequence === "number"
-      ? payload.sequence
-      : index;
-  return (
-    <circle
-      className={REVEAL_ANIMATION_CLASS}
-      cx={cx}
-      cy={cy}
-      fill={stroke}
-      key={`reveal-${sequence}`}
-      r={4}
-    />
-  );
-}
-
-function buildChartConfig(model: ChartModel): ChartConfig {
-  return model.series.reduce<ChartConfig>((config, series) => {
-    config[series.key] = {
-      label: series.label,
-      color: artifactSeriesColorVar(series.colorIndex),
-    };
-    return config;
-  }, {});
-}
-
-function seriesMarks(model: ChartModel, showDots: boolean) {
-  return model.series.map((series) => {
-    const color = `var(--color-${series.key})`;
-    if (model.type === "bar") {
-      return <Bar dataKey={series.key} fill={color} key={series.key} isAnimationActive={false} />;
-    }
-    if (model.type === "scatter") {
-      return (
-        <Scatter
-          dataKey={series.key}
-          fill={color}
-          isAnimationActive={false}
-          key={series.key}
-          // 点形是散点图上的次级编码（颜色之外的第二条身份线索），同折线的线型。
-          shape={artifactSeriesSymbol(series.colorIndex)}
-        />
-      );
-    }
-    return (
-      <Line
-        connectNulls={false}
-        dataKey={series.key}
-        dot={showDots ? renderRevealDot : false}
-        // recharts 自己的入场动画会在每次数据变化时把**整条线**重画一遍；实时增长的图里
-        // 那就是每来一个点全线闪一次。这里关掉它，揭示动画只由新点的 CSS 负责。
-        isAnimationActive={false}
-        key={series.key}
-        stroke={color}
-        strokeDasharray={artifactSeriesDash(series.colorIndex)}
-        strokeWidth={2}
-        type="monotone"
-      />
-    );
-  });
-}
+const MAX_COMPACT_DOTS = 24;
+/** 与原 h-56 / h-14 容器同高。 */
+const FULL_HEIGHT = 224;
+const COMPACT_HEIGHT = 56;
 
 /**
  * 真正的绘图体，`memo` 且带自定义比较：**只在点数 / 定义域 / 序列构成变化时重渲染**。
- *
- * 理由是 portfolio 修过的第一帧冻结——recharts 会在 effect 里把 props 镜像进内部 store，
- * 父组件每次 render 都换一份 data 引用时，这条镜像链会被放大成成百上千次无意义更新。
- * 条目只追加，所以「点数 + 首尾 sequence + 定义域」足以判定数据是否真的变了。
+ * 条目只追加，所以「点数 + 首尾 sequence + 定义域」足以判定数据是否真的变了；父组件每次 render
+ * 都换一份 data 引用时，图不跟着重画。
  */
-type PlotProps = { model: ChartModel; compact: boolean };
+type PlotProps = { model: ChartModel; compact: boolean; ariaLabel: string };
 
 /**
  * `memo` 的比较谓词（`true` = 跳过重渲染）。单独导出是为了能直接测——「什么时候不重画」
  * 是这张图的性能契约本身，把它藏在 memo 的第二实参里就没法钉住了。
  */
 export function chartPlotPropsEqual(previous: PlotProps, next: PlotProps): boolean {
-  if (previous.compact !== next.compact) {
+  if (previous.compact !== next.compact || previous.ariaLabel !== next.ariaLabel) {
     return false;
   }
   const a = previous.model;
@@ -175,83 +87,83 @@ export function chartPlotPropsEqual(previous: PlotProps, next: PlotProps): boole
   );
 }
 
-const ArtifactChartPlot = memo(function ArtifactChartPlot({ model, compact }: PlotProps) {
-  const config = useMemo(() => buildChartConfig(model), [model]);
-  const showDots = model.points.length <= MAX_VISIBLE_DOTS;
-  // 数值 x 才配数值轴；bar 天然是分类比较，一律走分类轴（band scale 才有正确的柱宽）。
-  const categoricalX = model.type === "bar" || !model.x.numeric;
-  const logDomain: [number, number] | undefined =
-    model.scale === "log" && model.domain ? [model.domain.yMin, model.domain.yMax] : undefined;
+/** 视图模型 → 发丝图的序列与点（纯函数，供测试直接校验）。 */
+export function toHairlineData(model: ChartModel): {
+  series: HairlineSeries[];
+  points: HairlinePoint[];
+} {
+  const series = model.series.map((entry) => ({
+    key: entry.key,
+    label: entry.label,
+    ...(entry.unit ? { unit: entry.unit } : {}),
+    tone: entry.colorIndex,
+  }));
+  const points = model.points.map((point) => {
+    const values: Record<string, number | null> = {};
+    for (const entry of model.series) {
+      const value = point[entry.key];
+      values[entry.key] = typeof value === "number" ? value : null;
+    }
+    return { id: point.sequence, x: point.x, label: point.xLabel, values };
+  });
+  return { series, points };
+}
 
-  if (compact) {
-    return (
-      <ChartContainer className="h-14 w-full" config={config}>
-        <ComposedChart data={model.points} margin={COMPACT_MARGIN}>
-          <XAxis
-            dataKey={categoricalX ? "xLabel" : "x"}
-            hide
-            type={categoricalX ? "category" : "number"}
-          />
-          <YAxis hide {...(logDomain ? { domain: logDomain, scale: "log" as const } : {})} />
-          {seriesMarks(model, showDots && model.points.length <= 24)}
-        </ComposedChart>
-      </ChartContainer>
-    );
-  }
+const formatPlainValue = (value: number) => value.toLocaleString();
+
+const ArtifactChartPlot = memo(function ArtifactChartPlot({
+  model,
+  compact,
+  ariaLabel,
+}: PlotProps) {
+  const { series, points } = useMemo(() => toHairlineData(model), [model]);
+  // 数值 x 才配数值轴；bar 天然是分类比较，一律走分类轴。
+  const categoricalX = model.type === "bar" || !model.x.numeric;
+  const yDomain = useMemo<[number, number] | undefined>(
+    () =>
+      model.scale === "log" && model.domain ? [model.domain.yMin, model.domain.yMax] : undefined,
+    [model.scale, model.domain],
+  );
+  const peak = useMemo(
+    () => ({
+      tone: "ink" as const,
+      label: (value: number, entry: HairlineSeries) =>
+        entry.unit ? `${value.toLocaleString()} ${entry.unit}` : value.toLocaleString(),
+    }),
+    [],
+  );
+  const readoutTitle = useMemo(
+    () => (point: HairlinePoint) => fieldHeading(point.label, model.x.unit),
+    [model.x.unit],
+  );
 
   return (
-    <ChartContainer className="h-56 w-full" config={config}>
-      <ComposedChart data={model.points} margin={FULL_MARGIN}>
-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
-        <XAxis
-          axisLine={false}
-          dataKey={categoricalX ? "xLabel" : "x"}
-          minTickGap={16}
-          tickLine={false}
-          tickMargin={8}
-          type={categoricalX ? "category" : "number"}
-          {...(categoricalX ? {} : { domain: ["dataMin", "dataMax"] as [string, string] })}
-        />
-        <YAxis
-          axisLine={false}
-          tickLine={false}
-          tickMargin={4}
-          width={44}
-          {...(logDomain ? { domain: logDomain, scale: "log" as const } : {})}
-        />
-        {model.baseline ? (
-          <ReferenceLine
-            label={{
-              fill: "var(--color-foreground-subtle)",
-              fontSize: 10,
-              position: "insideTopRight",
-              value: model.baseline.label,
-            }}
-            stroke="var(--color-foreground-subtlest)"
-            strokeDasharray="4 4"
-            y={model.baseline.value}
-          />
-        ) : null}
-        <ChartTooltip
-          content={
-            <ChartTooltipContent
-              labelFormatter={(_label, payload) => {
-                const point = payload?.[0]?.payload as { xLabel?: string } | undefined;
-                return fieldHeading(point?.xLabel ?? "", model.x.unit);
-              }}
-            />
-          }
-          cursor={false}
-        />
-        {seriesMarks(model, showDots)}
-      </ComposedChart>
-    </ChartContainer>
+    <HairlineChart
+      ariaLabel={ariaLabel}
+      compact={compact}
+      dots={points.length <= (compact ? MAX_COMPACT_DOTS : MAX_VISIBLE_DOTS)}
+      formatValue={formatPlainValue}
+      height={compact ? COMPACT_HEIGHT : FULL_HEIGHT}
+      kind={model.type}
+      points={points}
+      // 与原先的横轴一致：放不下时跳过中间刻度，最后一个刻度始终保留（这里首尾都保留）。
+      preserveEnds
+      readoutTitle={readoutTitle}
+      series={series}
+      xType={categoricalX ? "category" : "number"}
+      yScale={model.scale}
+      {...(yDomain ? { yDomain } : {})}
+      {...(model.baseline && !compact
+        ? { baseline: { value: model.baseline.value, label: model.baseline.label } }
+        : {})}
+      {...(compact ? {} : { peak })}
+    />
   );
 }, chartPlotPropsEqual);
 
 /**
- * 图例。**永远在场（≥1 条序列）**，且每条除了颜色还带自己的线型与最新值——
- * 身份从不只由颜色承担（见 palette.ts 里关于色槽在色觉障碍下不两两可分的那段）。
+ * 图例。**永远在场（≥1 条序列）**，且每条除了灰阶还带自己的线型、点形与最新值——
+ * 身份从不只由颜色承担（灰阶在色觉差异下不两两可分，见 `@/lieflat` 的令牌说明）。
  */
 function ChartLegendRow({ model }: { model: ChartModel }) {
   const latest = model.points.at(-1);
@@ -266,17 +178,7 @@ function ChartLegendRow({ model }: { model: ChartModel }) {
             key={series.key}
             role="listitem"
           >
-            <svg aria-hidden="true" className="shrink-0" height={8} width={16}>
-              <line
-                stroke={artifactSeriesColorVar(series.colorIndex)}
-                strokeDasharray={artifactSeriesDash(series.colorIndex)}
-                strokeWidth={2}
-                x1={0}
-                x2={16}
-                y1={4}
-                y2={4}
-              />
-            </svg>
+            <SeriesSwatch tone={series.colorIndex} />
             <span className="truncate text-foreground-subtle">{series.label}</span>
             {typeof value === "number" ? (
               // 直接标注最新值：图例不只是一块色块 + 名字，它同时是这条序列此刻的读数。
@@ -338,6 +240,10 @@ export function ArtifactChartView({
       : built;
   }, [spec, items]);
 
+  // 图的无障碍名称：作者写的标题；没有标题时用序列名（都是作者在 spec 里给的文字）。
+  const ariaLabel =
+    spec.title ?? `${model.series.map((series) => series.label).join(", ")} / ${model.x.label}`;
+
   if (model.points.length === 0) {
     return (
       <div className={className}>
@@ -356,7 +262,7 @@ export function ArtifactChartView({
         data-testid="artifact-chart-compact"
       >
         <div className="min-w-0 flex-1">
-          <ArtifactChartPlot compact model={model} />
+          <ArtifactChartPlot ariaLabel={ariaLabel} compact model={model} />
         </div>
         <CompactLatestValue model={model} />
       </div>
@@ -369,7 +275,7 @@ export function ArtifactChartView({
       <div className="mb-2">
         <ChartLegendRow model={model} />
       </div>
-      <ArtifactChartPlot compact={false} model={model} />
+      <ArtifactChartPlot ariaLabel={ariaLabel} compact={false} model={model} />
       <div className="mt-1 text-center text-ui-xs text-foreground-subtlest">
         {fieldHeading(model.x.label, model.x.unit)}
       </div>

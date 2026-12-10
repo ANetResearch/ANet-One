@@ -99,6 +99,14 @@ import {
 } from "@/components/ui/dialog.js";
 import { ScrollArea } from "@/components/ui/scroll-area.js";
 import { cn } from "@/components/lib/utils.js";
+import {
+  LedgerBody,
+  LedgerCell,
+  LedgerHead,
+  LedgerHeader,
+  LedgerRow,
+  LedgerTable,
+} from "@/lieflat/index.js";
 import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
 import { resolveLocalizedAutomationCreateTitle } from "@/settings/automationEditLocalizedTitle.js";
 import { ModelConfigSelect } from "@/ModelConfigSelect.js";
@@ -2705,33 +2713,33 @@ export function AutomationEditView({
             ) : (
               <div className="overflow-x-auto rounded-[8px]">
                 {/* 修复原因：运行历史使用可缩放字号，不能继续绑定固定 18px 行高。 */}
-                <table className="w-full text-left text-ui-base font-normal leading-normal tracking-[-0.08px]">
-                  <thead className="bg-surface text-foreground-subtle">
-                    <tr className="h-[30px] border-b border-border">
-                      <th className="px-4 font-normal">
+                <LedgerTable className="text-ui-base font-normal leading-normal tracking-[-0.08px]">
+                  <LedgerHeader className="bg-surface">
+                    <tr className="h-[30px]">
+                      <LedgerHead className="px-4">
                         {intl.formatMessage({
                           id: "automations.runs.col.triggered",
                         })}
-                      </th>
-                      <th className="px-4 font-normal">
+                      </LedgerHead>
+                      <LedgerHead className="px-4">
                         {intl.formatMessage({
                           id: "automations.runs.col.trigger",
                         })}
-                      </th>
-                      <th className="px-4 font-normal">
+                      </LedgerHead>
+                      <LedgerHead className="px-4">
                         {intl.formatMessage({
                           id: "automations.runs.col.status",
                         })}
-                      </th>
-                      <th className="px-4 font-normal">
+                      </LedgerHead>
+                      <LedgerHead className="px-4">
                         {intl.formatMessage({
                           id: "automations.runs.col.duration",
                         })}
-                      </th>
-                      <th className="px-4 font-normal" />
+                      </LedgerHead>
+                      <LedgerHead className="px-4" />
                     </tr>
-                  </thead>
-                  <tbody>
+                  </LedgerHeader>
+                  <LedgerBody>
                     {pagedRuns.map((run) => {
                       const status = resolveRunStatus(run);
                       const statusLabel = intl.formatMessage({
@@ -2753,19 +2761,19 @@ export function AutomationEditView({
                       const canOpenSession = Boolean(run.sessionId && onOpenSession);
                       const hasActions = canOpenSession || Boolean(onDeleteRun);
                       return (
-                        <tr
+                        <LedgerRow
                           key={run.runId}
-                          className="h-[46px] border-b border-border transition-colors last:border-b-0 hover:bg-surface-hover"
+                          className="h-[46px] transition-colors hover:bg-surface-hover"
                         >
-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
+                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
                             {formatDateTime(run.scheduledAt ?? run.createdAt)}
-                          </td>
-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
+                          </LedgerCell>
+                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
                             {intl.formatMessage({
                               id: `automations.trigger.${run.trigger}`,
                             })}
-                          </td>
-                          <td className="px-4">
+                          </LedgerCell>
+                          <LedgerCell className="px-4">
                             {status === "failed" ? (
                               <TooltipProvider>
                                 <Tooltip>
@@ -2786,11 +2794,11 @@ export function AutomationEditView({
                             ) : (
                               statusBadge
                             )}
-                          </td>
-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
+                          </LedgerCell>
+                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
                             {formatDuration(run.createdAt, run.updatedAt)}
-                          </td>
-                          <td className="px-4">
+                          </LedgerCell>
+                          <LedgerCell className="px-4">
                             <div className="flex items-center justify-end">
                               {hasActions ? (
                                 <DropdownMenu>
@@ -2844,12 +2852,12 @@ export function AutomationEditView({
                                 </DropdownMenu>
                               ) : null}
                             </div>
-                          </td>
-                        </tr>
+                          </LedgerCell>
+                        </LedgerRow>
                       );
                     })}
-                  </tbody>
-                </table>
+                  </LedgerBody>
+                </LedgerTable>
               </div>
             )}
             {runs.length > 0 && runsTotalPages > 1 ? (

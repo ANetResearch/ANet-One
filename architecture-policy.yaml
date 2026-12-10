@@ -1263,6 +1263,22 @@ modules:
     layers:
       adapters: .
     owner: anet
+  # lieflat：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）
+  - id: lieflat
+    roots:
+      - packages/ui/src/lieflat
+    managed: true
+    requires:
+      - ui
+    publicEntrypoints:
+      - packages/ui/src/lieflat/index.ts
+      - packages/ui/src/lieflat/contract.ts
+    layers:
+      contract: contract.ts
+      domain: domain
+      ui: .
+    layerOrder: [contract, domain, ui]
+    owner: ui
   # anet-link：主导航「ANet」页——连接、设备、待决请求与会话（specs/anet-inbox-link.md）
   - id: anet-link
     roots:
@@ -1862,7 +1878,7 @@ modules:
       - packages/ui/src/resource-manager
       - packages/services/src/process/processResourceSampler.ts
     managed: true
-    requires: [shared, ui]
+    requires: [shared, ui, lieflat]
     publicEntrypoints:
       - packages/ui/src/resource-manager/ResourceManagerApp.tsx
       - packages/ui/src/resource-manager/contract.ts

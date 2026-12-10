@@ -1,0 +1,5013 @@
+Subject: Charts and data tables drawn by one in-tree module
+
+All charts and data tables of the interface are drawn by one module,
+packages/ui/src/lieflat, built from the lieflat-charts templates as
+React and SVG components kept in the tree.
+
+Converted
+- Workflow artifact charts (line, bar, scatter, compact) and tables.
+- Usage statistics: daily token trend, model usage donut, token heatmap.
+- Resource manager: CPU and memory meters, storage composition, process
+  and network tables.
+- Developer token, automation run and workflow argument tables, the CSV
+  preview, and the header and row rules of Markdown tables.
+
+Rules
+- Series are told apart by shade, dash pattern and marker shape. The
+  emphasis colour marks at most one value per chart and the caption
+  names it. Red and green are never status colours.
+- Charts lay out at their measured width; the hover and keyboard readout
+  shows plain locale numbers; arrow keys, Home, End and Escape move or
+  clear it, with a screen-reader announcement.
+
+Left as they are: tables inside the user's own documents, progress
+indicators, the image annotation tool and an internal documentation
+tool.
+
+Removed: components/ui/chart.tsx and two palette files.
+
+Tests: 21 tests (scales, layout, rendering of each converted component,
+data preparation). Checked in a headless browser in both themes at 900
+and 360 pixels.
+
+Files: 24 modified, 19 added; 3 removed files are listed in remove.txt
+---
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 092c6359..8d81f6ad 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -1263,6 +1263,22 @@ modules:
+     layers:
+       adapters: .
+     owner: anet
++  # lieflat：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）
++  - id: lieflat
++    roots:
++      - packages/ui/src/lieflat
++    managed: true
++    requires:
++      - ui
++    publicEntrypoints:
++      - packages/ui/src/lieflat/index.ts
++      - packages/ui/src/lieflat/contract.ts
++    layers:
++      contract: contract.ts
++      domain: domain
++      ui: .
++    layerOrder: [contract, domain, ui]
++    owner: ui
+   # anet-link：主导航「ANet」页——连接、设备、待决请求与会话（specs/anet-inbox-link.md）
+   - id: anet-link
+     roots:
+@@ -1862,7 +1878,7 @@ modules:
+       - packages/ui/src/resource-manager
+       - packages/services/src/process/processResourceSampler.ts
+     managed: true
+-    requires: [shared, ui]
++    requires: [shared, ui, lieflat]
+     publicEntrypoints:
+       - packages/ui/src/resource-manager/ResourceManagerApp.tsx
+       - packages/ui/src/resource-manager/contract.ts
+diff --git a/packages/ui/src/DeveloperToolsPane.tsx b/packages/ui/src/DeveloperToolsPane.tsx
+index 3cfb89f2..60f1a4cb 100644
+--- a/packages/ui/src/DeveloperToolsPane.tsx
++++ b/packages/ui/src/DeveloperToolsPane.tsx
+@@ -3,6 +3,14 @@ import { ActivityIcon, BugIcon, NetworkIcon } from "lucide-react";
+ import type { SessionDebugNetworkEntry } from "@anet-one/shared";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { useSessionDebug } from "@/hooks/useSessionDebug.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/index.js";
+ 
+ interface DeveloperToolsPaneProps {
+   workspacePath: string;
+@@ -141,90 +149,95 @@ export function DeveloperToolsPane({
+             </span>
+           </div>
+           <div className="overflow-auto rounded-md border border-border">
+-            <table className="w-full min-w-[38rem] border-collapse text-ui-xs">
+-              <thead className="sticky top-0 bg-background text-foreground-subtle">
+-                <tr className="border-b border-border">
+-                  <th className="px-2 py-1.5 text-left font-medium">
++            <LedgerTable className="min-w-[38rem] text-ui-xs">
++              <LedgerHeader className="sticky top-0 bg-background">
++                <tr>
++                  <LedgerHead className="px-2 py-1.5">
+                     {intl.formatMessage({ id: "tokenDebug.column.round" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.input" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.output" })}
+-                  </th>
+-                  <th
+-                    className="px-2 py-1.5 text-right font-medium"
++                  </LedgerHead>
++                  <LedgerHead
++                    className="px-2 py-1.5"
++                    numeric
+                     title={intl.formatMessage({ id: "tokenDebug.tpsDescription" })}
+                   >
+                     {intl.formatMessage({ id: "tokenDebug.column.tps" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.total" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.reasoning" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.cacheRead" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.cacheWrite" })}
+-                  </th>
+-                  <th className="px-2 py-1.5 text-right font-medium">
++                  </LedgerHead>
++                  <LedgerHead className="px-2 py-1.5" numeric>
+                     {intl.formatMessage({ id: "tokenDebug.column.hitRate" })}
+-                  </th>
++                  </LedgerHead>
+                 </tr>
+-              </thead>
+-              <tbody>
++              </LedgerHeader>
++              <LedgerBody>
+                 {debugState.rounds.length === 0 ? (
+                   <tr>
+-                    <td className="px-2 py-3 text-center text-foreground-subtle" colSpan={9}>
++                    <LedgerCell
++                      className="px-2 py-3 text-center text-foreground-subtle"
++                      colSpan={9}
++                    >
+                       {intl.formatMessage({ id: "tokenDebug.empty" })}
+-                    </td>
++                    </LedgerCell>
+                   </tr>
+                 ) : (
+                   debugState.rounds.map((round) => (
+-                    <tr key={round.eventKey} className="border-b border-border last:border-b-0">
+-                      <td className="px-2 py-1.5 font-mono text-foreground">
++                    <LedgerRow key={round.eventKey}>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground tabular-nums">
+                         {formatNumber(locale, round.requestIndex)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.inputTokens)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.outputTokens)}
+-                      </td>
+-                      <td
+-                        className="px-2 py-1.5 text-right font-mono text-foreground"
++                      </LedgerCell>
++                      <LedgerCell
++                        className="px-2 py-1.5 font-mono text-foreground"
+                         data-testid="token-debug-tps"
++                        numeric
+                       >
+                         {round.tokensPerSecond === null
+                           ? "—"
+                           : new Intl.NumberFormat(locale, { maximumFractionDigits: 1 }).format(
+                               round.tokensPerSecond,
+                             )}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.totalTokens)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.reasoningTokens)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.cachedInputTokens)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatNumber(locale, round.usage.cachedWriteInputTokens)}
+-                      </td>
+-                      <td className="px-2 py-1.5 text-right font-mono text-foreground">
++                      </LedgerCell>
++                      <LedgerCell className="px-2 py-1.5 font-mono text-foreground" numeric>
+                         {formatPercent(locale, round.hitRate)}
+-                      </td>
+-                    </tr>
++                      </LedgerCell>
++                    </LedgerRow>
+                   ))
+                 )}
+-              </tbody>
+-            </table>
++              </LedgerBody>
++            </LedgerTable>
+           </div>
+         </section>
+ 
+diff --git a/packages/ui/src/SaveWorkflowPermissionBlock.tsx b/packages/ui/src/SaveWorkflowPermissionBlock.tsx
+index c2b8f417..b64ffa6e 100644
+--- a/packages/ui/src/SaveWorkflowPermissionBlock.tsx
++++ b/packages/ui/src/SaveWorkflowPermissionBlock.tsx
+@@ -15,6 +15,14 @@ import {
+   type WorkflowArgDeclaration,
+ } from "@/ToolCallBlocks/renderers/save-workflow.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/index.js";
+ 
+ const NO_VALUE_PLACEHOLDER = "—";
+ // 实参表折叠时显示的行数：8 行在笔记本高度的窗口里还能让脚本开关留在第一屏。
+@@ -134,54 +142,69 @@ function WorkflowArgsTable({ args }: { args: readonly WorkflowArgDeclaration[] }
+   });
+ 
+   return (
+-    <table
+-      className="w-full border-separate border-spacing-0 text-left"
+-      data-workflow-save-args="true"
+-    >
+-      <thead>
++    <LedgerTable className="border-separate border-spacing-0" data-workflow-save-args="true">
++      <LedgerHeader>
+         <tr>
+           {headers.map((header) => (
+-            <th
++            <LedgerHead
+               key={header}
+-              scope="col"
+-              className="sticky top-0 border-b border-border bg-popover pb-1 pr-3 text-ui-xs font-medium text-foreground-subtlest [@media(min-height:36rem)]:-top-3"
++              className="sticky top-0 bg-popover pb-1 pr-3 text-ui-xs [@media(min-height:36rem)]:-top-3"
+             >
+               {header}
+-            </th>
++            </LedgerHead>
+           ))}
+         </tr>
+-      </thead>
+-      <tbody>
+-        {args.map((arg) => (
+-          <Fragment key={arg.name}>
+-            <tr data-workflow-save-arg={arg.name}>
+-              <td className="pr-3 pt-1.5 align-top font-mono text-ui-sm text-foreground-subtle [overflow-wrap:anywhere]">
+-                {arg.name}
+-              </td>
+-              <td className="pr-3 pt-1.5 align-top font-mono text-ui-sm text-foreground-subtlest">
+-                {arg.type ?? NO_VALUE_PLACEHOLDER}
+-              </td>
+-              <td className="pr-3 pt-1.5 align-top text-ui-sm text-foreground-subtlest">
+-                {arg.required ? requiredLabel : optionalLabel}
+-              </td>
+-              <td className="pt-1.5 align-top font-mono text-ui-sm text-foreground-subtlest [overflow-wrap:anywhere]">
+-                {arg.hasDefault ? formatWorkflowArgValue(arg.defaultValue) : NO_VALUE_PLACEHOLDER}
+-              </td>
+-            </tr>
+-            {arg.description === undefined ? null : (
+-              <tr>
+-                <td
+-                  colSpan={headers.length}
+-                  className="whitespace-pre-wrap break-words pb-1 pt-0.5 text-ui-sm text-foreground-subtlest"
++      </LedgerHeader>
++      <LedgerBody>
++        {args.map((arg) => {
++          // 有说明的实参：说明行与实参行是同一条记录，点线画在说明行下方。
++          const rowCell = cn(
++            "pr-3 py-1.5 align-top",
++            arg.description !== undefined && "border-b-0 pb-0",
++          );
++          return (
++            <Fragment key={arg.name}>
++              <LedgerRow data-workflow-save-arg={arg.name}>
++                <LedgerCell
++                  className={cn(
++                    rowCell,
++                    "font-mono text-ui-sm text-foreground-subtle [overflow-wrap:anywhere]",
++                  )}
++                >
++                  {arg.name}
++                </LedgerCell>
++                <LedgerCell
++                  className={cn(rowCell, "font-mono text-ui-sm text-foreground-subtlest")}
++                >
++                  {arg.type ?? NO_VALUE_PLACEHOLDER}
++                </LedgerCell>
++                <LedgerCell className={cn(rowCell, "text-ui-sm text-foreground-subtlest")}>
++                  {arg.required ? requiredLabel : optionalLabel}
++                </LedgerCell>
++                <LedgerCell
++                  className={cn(
++                    rowCell,
++                    "pr-0 font-mono text-ui-sm text-foreground-subtlest [overflow-wrap:anywhere]",
++                  )}
+                 >
+-                  {arg.description}
+-                </td>
+-              </tr>
+-            )}
+-          </Fragment>
+-        ))}
+-      </tbody>
+-    </table>
++                  {arg.hasDefault ? formatWorkflowArgValue(arg.defaultValue) : NO_VALUE_PLACEHOLDER}
++                </LedgerCell>
++              </LedgerRow>
++              {arg.description === undefined ? null : (
++                <LedgerRow>
++                  <LedgerCell
++                    colSpan={headers.length}
++                    className="whitespace-pre-wrap break-words pb-1.5 pt-0.5 text-ui-sm text-foreground-subtlest"
++                  >
++                    {arg.description}
++                  </LedgerCell>
++                </LedgerRow>
++              )}
++            </Fragment>
++          );
++        })}
++      </LedgerBody>
++    </LedgerTable>
+   );
+ }
+ 
+diff --git a/packages/ui/src/anet-brand.css b/packages/ui/src/anet-brand.css
+index a226b65a..4b14026c 100644
+--- a/packages/ui/src/anet-brand.css
++++ b/packages/ui/src/anet-brand.css
+@@ -63,6 +63,9 @@ html:root {
+     "Microsoft YaHei", system-ui, sans-serif;
+   --tracking-label: 0.09em;
+ 
++  /* 品牌红：只用于一个强调主角（如图表的峰值、领先项），从不表示状态。 */
++  --anet-emphasis: #e60000;
++
+   /* 卡片 10 像素圆角。 */
+   --radius-xl: 10px;
+   --radius-2xl: 14px;
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.tsx b/packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.tsx
+index e6450948..51da4e8a 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.tsx
++++ b/packages/ui/src/app-shell/workflow-artifacts/WorkflowArtifactTilePreview.tsx
+@@ -7,7 +7,7 @@ import {
+ } from "@/app-shell/workflow-artifacts/artifactPresentation.js";
+ import { ArtifactPresetBody } from "@/app-shell/workflow-artifacts/ArtifactPresetBody.js";
+ import { artifactPresetFieldPaths } from "@/app-shell/workflow-artifacts/presets/spec.js";
+-import { cn } from "@/components/lib/utils.js";
++import { LedgerBody, LedgerCell, LedgerHead, LedgerTable } from "@/lieflat/index.js";
+ import {
+   ArtifactSheetGlyph,
+   type WorkflowCompletionArtifact,
+@@ -221,27 +221,32 @@ export function WorkflowArtifactTilePreview({
+           data-preview-mode="csv"
+           data-testid="workflow-artifact-preview-body"
+         >
+-          <table className="w-full border-collapse font-mono text-ui-caption tabular-nums">
+-            <tbody>
++          {/* 账本表（lieflat）：首行是表头，下方一条实线；其余行点线分隔。 */}
++          <LedgerTable className="font-mono text-ui-caption tabular-nums">
++            <LedgerBody>
+               {rows.map((row, rowIndex) => (
+                 <tr key={rowIndex}>
+-                  {row.map((cell, cellIndex) => (
+-                    <td
+-                      className={cn(
+-                        "whitespace-nowrap border-b py-1.5 pr-3 text-foreground",
+-                        rowIndex === 0
+-                          ? "border-border font-sans text-ui-sm font-medium uppercase tracking-wide text-foreground-subtlest"
+-                          : "border-[var(--color-workflow-rule)]",
+-                      )}
+-                      key={cellIndex}
+-                    >
+-                      {cell}
+-                    </td>
+-                  ))}
++                  {row.map((cell, cellIndex) =>
++                    rowIndex === 0 ? (
++                      <LedgerHead
++                        className="whitespace-nowrap py-1.5 pr-3 font-sans text-ui-sm font-medium uppercase tracking-wide text-foreground-subtlest"
++                        key={cellIndex}
++                      >
++                        {cell}
++                      </LedgerHead>
++                    ) : (
++                      <LedgerCell
++                        className="whitespace-nowrap border-[var(--color-workflow-rule)] py-1.5 pr-3 text-foreground"
++                        key={cellIndex}
++                      >
++                        {cell}
++                      </LedgerCell>
++                    ),
++                  )}
+                 </tr>
+               ))}
+-            </tbody>
+-          </table>
++            </LedgerBody>
++          </LedgerTable>
+         </div>
+         <Fade />
+       </>
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChart.tsx b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChart.tsx
+index 8a2d46c7..62af4476 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChart.tsx
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChart.tsx
+@@ -1,11 +1,10 @@
+ /**
+- * `chart` 预置渲染器的**入口**：懒加载 + 局部故障隔离，本模块自己不碰 recharts。
++ * `chart` 预置渲染器的**入口**：懒加载 + 局部故障隔离，本模块自己不含绘图代码。
+  *
+- * 为什么必须懒：recharts 在模块初始化阶段会触发 decimal.js-light 的 LN10 校验，在 Electron
+- * Linux 容器里会阻断整个 renderer 启动（`AppUsagePanel.tsx` 里记着的那次修复；spec 的
+- * 「预置渲染器」行也把 `lazy()` 写成硬要求）。所以：
+- * - 绘图体在 `ArtifactChartView.tsx`，只经 `lazy()` 的动态 import 抵达；
+- * - 这个文件与 `index.ts` 的静态依赖里没有 recharts，谁 import 它们都不会把图表打进首屏。
++ * 为什么懒：spec 的「预置渲染器」行把 `lazy()` 写成硬要求——图表只在产物出现时才需要，
++ * 绘图体（`ArtifactChartView.tsx`，lieflat 发丝图）不应进入首屏：
++ * - 绘图体只经 `lazy()` 的动态 import 抵达；
++ * - 这个文件与 `index.ts` 的静态依赖里没有绘图体，谁 import 它们都不会把图表打进首屏。
+  *
+  * 调用方也可以绕过这层，自己 `lazy(() => import(".../ArtifactChartView.js"))` 并接管
+  * Suspense / 错误边界——本文件只是那套接法的默认封装。
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChartView.tsx b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChartView.tsx
+index ef7071c5..669eaff0 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChartView.tsx
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactChartView.tsx
+@@ -1,38 +1,19 @@
+ /**
+- * `chart` 预置渲染器的**实现**（recharts 在这个模块里，且只在这里）。
++ * `chart` 预置渲染器的**实现**：lieflat-charts 的发丝坐标图（`@/lieflat`）。
+  *
+- * 不要直接从 index 静态导入它：recharts 在模块初始化阶段会触发 decimal.js-light 的 LN10 校验，
+- * 在 Electron Linux 容器里能阻断整个 renderer 启动（同 `AppUsagePanel.tsx` 里记下的那次修复）。
+- * 对外的入口是 `ArtifactChart.tsx`，它用 `lazy()` 把这个模块推到首屏之外。
++ * 入口仍是 `ArtifactChart.tsx` 的 `lazy()` 封装（spec「预置渲染器」行的硬要求），图表代码因此留在首屏之外。
+  *
+  * 两种形态：
+- * - `compact`：run 侧板卡片里的**无轴 sparkline + 最新值**；
+- * - 全尺寸：`workflow-artifact` tab 里的带轴图 + 图例 + 参考线 + tooltip。
++ * - `compact`：run 侧板卡片里的**无轴迷你图 + 最新值**；
++ * - 全尺寸：`workflow-artifact` tab 里的带轴图 + 图例 + 参考线 + 逐点读数（指针或键盘）。
+  */
+ 
+ import { memo, useMemo } from "react";
+-import {
+-  Bar,
+-  CartesianGrid,
+-  ComposedChart,
+-  Line,
+-  ReferenceLine,
+-  Scatter,
+-  XAxis,
+-  YAxis,
+-  type DotItemDotProps,
+-} from "recharts";
+ import {
+   applyArtifactItems,
+   type ArtifactItem,
+   type ChartModel,
+ } from "@/app-shell/workflow-artifacts/presets/apply.js";
+-import {
+-  artifactSeriesColorVar,
+-  artifactSeriesDash,
+-  artifactSeriesSymbol,
+-  ARTIFACT_CHART_MAX_SERIES,
+-} from "@/app-shell/workflow-artifacts/presets/palette.js";
+ import {
+   fieldHeading,
+   PresetEmpty,
+@@ -43,104 +24,35 @@ import {
+ import type { ChartSpec } from "@/app-shell/workflow-artifacts/presets/spec.js";
+ import { cn } from "@/components/lib/utils.js";
+ import {
+-  ChartContainer,
+-  ChartTooltip,
+-  ChartTooltipContent,
+-  type ChartConfig,
+-} from "@/components/ui/chart.js";
++  HairlineChart,
++  LIEFLAT_TONE_COUNT,
++  SeriesSwatch,
++  type HairlinePoint,
++  type HairlineSeries,
++} from "@/lieflat/index.js";
+ 
+-/** 点多到这个数以上就不画点了：一条挤满圆点的线比没有点更难读。 */
++/** 一张图最多画几条序列 = 灰阶级数；超出的 y 字段不画（宁可少画也不让两条序列长得一样）。 */
++const ARTIFACT_CHART_MAX_SERIES = LIEFLAT_TONE_COUNT;
++/** 点多到这个数以上就不逐点画点形了：一条挤满点的线比没有点更难读。 */
+ const MAX_VISIBLE_DOTS = 60;
+-const FULL_MARGIN = { top: 8, right: 16, bottom: 0, left: 0 } as const;
+-const COMPACT_MARGIN = { top: 4, right: 4, bottom: 4, left: 4 } as const;
+-
+-/**
+- * 新点的揭示：React key 用条目的 `sequence`（稳定），所以只有**这一帧新挂载**的点会播动画，
+- * 既有的点保持同一个 DOM 节点、不重播。
+- * `motion-reduce` 下类名里的 `animate-none` 直接关掉。
+- */
+-function renderRevealDot(props: DotItemDotProps) {
+-  const { cx, cy, payload, stroke, index } = props;
+-  if (typeof cx !== "number" || typeof cy !== "number") {
+-    return null;
+-  }
+-  const sequence =
+-    payload && typeof payload === "object" && typeof payload.sequence === "number"
+-      ? payload.sequence
+-      : index;
+-  return (
+-    <circle
+-      className={REVEAL_ANIMATION_CLASS}
+-      cx={cx}
+-      cy={cy}
+-      fill={stroke}
+-      key={`reveal-${sequence}`}
+-      r={4}
+-    />
+-  );
+-}
+-
+-function buildChartConfig(model: ChartModel): ChartConfig {
+-  return model.series.reduce<ChartConfig>((config, series) => {
+-    config[series.key] = {
+-      label: series.label,
+-      color: artifactSeriesColorVar(series.colorIndex),
+-    };
+-    return config;
+-  }, {});
+-}
+-
+-function seriesMarks(model: ChartModel, showDots: boolean) {
+-  return model.series.map((series) => {
+-    const color = `var(--color-${series.key})`;
+-    if (model.type === "bar") {
+-      return <Bar dataKey={series.key} fill={color} key={series.key} isAnimationActive={false} />;
+-    }
+-    if (model.type === "scatter") {
+-      return (
+-        <Scatter
+-          dataKey={series.key}
+-          fill={color}
+-          isAnimationActive={false}
+-          key={series.key}
+-          // 点形是散点图上的次级编码（颜色之外的第二条身份线索），同折线的线型。
+-          shape={artifactSeriesSymbol(series.colorIndex)}
+-        />
+-      );
+-    }
+-    return (
+-      <Line
+-        connectNulls={false}
+-        dataKey={series.key}
+-        dot={showDots ? renderRevealDot : false}
+-        // recharts 自己的入场动画会在每次数据变化时把**整条线**重画一遍；实时增长的图里
+-        // 那就是每来一个点全线闪一次。这里关掉它，揭示动画只由新点的 CSS 负责。
+-        isAnimationActive={false}
+-        key={series.key}
+-        stroke={color}
+-        strokeDasharray={artifactSeriesDash(series.colorIndex)}
+-        strokeWidth={2}
+-        type="monotone"
+-      />
+-    );
+-  });
+-}
++const MAX_COMPACT_DOTS = 24;
++/** 与原 h-56 / h-14 容器同高。 */
++const FULL_HEIGHT = 224;
++const COMPACT_HEIGHT = 56;
+ 
+ /**
+  * 真正的绘图体，`memo` 且带自定义比较：**只在点数 / 定义域 / 序列构成变化时重渲染**。
+- *
+- * 理由是 portfolio 修过的第一帧冻结——recharts 会在 effect 里把 props 镜像进内部 store，
+- * 父组件每次 render 都换一份 data 引用时，这条镜像链会被放大成成百上千次无意义更新。
+- * 条目只追加，所以「点数 + 首尾 sequence + 定义域」足以判定数据是否真的变了。
++ * 条目只追加，所以「点数 + 首尾 sequence + 定义域」足以判定数据是否真的变了；父组件每次 render
++ * 都换一份 data 引用时，图不跟着重画。
+  */
+-type PlotProps = { model: ChartModel; compact: boolean };
++type PlotProps = { model: ChartModel; compact: boolean; ariaLabel: string };
+ 
+ /**
+  * `memo` 的比较谓词（`true` = 跳过重渲染）。单独导出是为了能直接测——「什么时候不重画」
+  * 是这张图的性能契约本身，把它藏在 memo 的第二实参里就没法钉住了。
+  */
+ export function chartPlotPropsEqual(previous: PlotProps, next: PlotProps): boolean {
+-  if (previous.compact !== next.compact) {
++  if (previous.compact !== next.compact || previous.ariaLabel !== next.ariaLabel) {
+     return false;
+   }
+   const a = previous.model;
+@@ -175,83 +87,83 @@ export function chartPlotPropsEqual(previous: PlotProps, next: PlotProps): boole
+   );
+ }
+ 
+-const ArtifactChartPlot = memo(function ArtifactChartPlot({ model, compact }: PlotProps) {
+-  const config = useMemo(() => buildChartConfig(model), [model]);
+-  const showDots = model.points.length <= MAX_VISIBLE_DOTS;
+-  // 数值 x 才配数值轴；bar 天然是分类比较，一律走分类轴（band scale 才有正确的柱宽）。
+-  const categoricalX = model.type === "bar" || !model.x.numeric;
+-  const logDomain: [number, number] | undefined =
+-    model.scale === "log" && model.domain ? [model.domain.yMin, model.domain.yMax] : undefined;
++/** 视图模型 → 发丝图的序列与点（纯函数，供测试直接校验）。 */
++export function toHairlineData(model: ChartModel): {
++  series: HairlineSeries[];
++  points: HairlinePoint[];
++} {
++  const series = model.series.map((entry) => ({
++    key: entry.key,
++    label: entry.label,
++    ...(entry.unit ? { unit: entry.unit } : {}),
++    tone: entry.colorIndex,
++  }));
++  const points = model.points.map((point) => {
++    const values: Record<string, number | null> = {};
++    for (const entry of model.series) {
++      const value = point[entry.key];
++      values[entry.key] = typeof value === "number" ? value : null;
++    }
++    return { id: point.sequence, x: point.x, label: point.xLabel, values };
++  });
++  return { series, points };
++}
+ 
+-  if (compact) {
+-    return (
+-      <ChartContainer className="h-14 w-full" config={config}>
+-        <ComposedChart data={model.points} margin={COMPACT_MARGIN}>
+-          <XAxis
+-            dataKey={categoricalX ? "xLabel" : "x"}
+-            hide
+-            type={categoricalX ? "category" : "number"}
+-          />
+-          <YAxis hide {...(logDomain ? { domain: logDomain, scale: "log" as const } : {})} />
+-          {seriesMarks(model, showDots && model.points.length <= 24)}
+-        </ComposedChart>
+-      </ChartContainer>
+-    );
+-  }
++const formatPlainValue = (value: number) => value.toLocaleString();
++
++const ArtifactChartPlot = memo(function ArtifactChartPlot({
++  model,
++  compact,
++  ariaLabel,
++}: PlotProps) {
++  const { series, points } = useMemo(() => toHairlineData(model), [model]);
++  // 数值 x 才配数值轴；bar 天然是分类比较，一律走分类轴。
++  const categoricalX = model.type === "bar" || !model.x.numeric;
++  const yDomain = useMemo<[number, number] | undefined>(
++    () =>
++      model.scale === "log" && model.domain ? [model.domain.yMin, model.domain.yMax] : undefined,
++    [model.scale, model.domain],
++  );
++  const peak = useMemo(
++    () => ({
++      tone: "ink" as const,
++      label: (value: number, entry: HairlineSeries) =>
++        entry.unit ? `${value.toLocaleString()} ${entry.unit}` : value.toLocaleString(),
++    }),
++    [],
++  );
++  const readoutTitle = useMemo(
++    () => (point: HairlinePoint) => fieldHeading(point.label, model.x.unit),
++    [model.x.unit],
++  );
+ 
+   return (
+-    <ChartContainer className="h-56 w-full" config={config}>
+-      <ComposedChart data={model.points} margin={FULL_MARGIN}>
+-        <CartesianGrid strokeDasharray="3 3" vertical={false} />
+-        <XAxis
+-          axisLine={false}
+-          dataKey={categoricalX ? "xLabel" : "x"}
+-          minTickGap={16}
+-          tickLine={false}
+-          tickMargin={8}
+-          type={categoricalX ? "category" : "number"}
+-          {...(categoricalX ? {} : { domain: ["dataMin", "dataMax"] as [string, string] })}
+-        />
+-        <YAxis
+-          axisLine={false}
+-          tickLine={false}
+-          tickMargin={4}
+-          width={44}
+-          {...(logDomain ? { domain: logDomain, scale: "log" as const } : {})}
+-        />
+-        {model.baseline ? (
+-          <ReferenceLine
+-            label={{
+-              fill: "var(--color-foreground-subtle)",
+-              fontSize: 10,
+-              position: "insideTopRight",
+-              value: model.baseline.label,
+-            }}
+-            stroke="var(--color-foreground-subtlest)"
+-            strokeDasharray="4 4"
+-            y={model.baseline.value}
+-          />
+-        ) : null}
+-        <ChartTooltip
+-          content={
+-            <ChartTooltipContent
+-              labelFormatter={(_label, payload) => {
+-                const point = payload?.[0]?.payload as { xLabel?: string } | undefined;
+-                return fieldHeading(point?.xLabel ?? "", model.x.unit);
+-              }}
+-            />
+-          }
+-          cursor={false}
+-        />
+-        {seriesMarks(model, showDots)}
+-      </ComposedChart>
+-    </ChartContainer>
++    <HairlineChart
++      ariaLabel={ariaLabel}
++      compact={compact}
++      dots={points.length <= (compact ? MAX_COMPACT_DOTS : MAX_VISIBLE_DOTS)}
++      formatValue={formatPlainValue}
++      height={compact ? COMPACT_HEIGHT : FULL_HEIGHT}
++      kind={model.type}
++      points={points}
++      // 与原先的横轴一致：放不下时跳过中间刻度，最后一个刻度始终保留（这里首尾都保留）。
++      preserveEnds
++      readoutTitle={readoutTitle}
++      series={series}
++      xType={categoricalX ? "category" : "number"}
++      yScale={model.scale}
++      {...(yDomain ? { yDomain } : {})}
++      {...(model.baseline && !compact
++        ? { baseline: { value: model.baseline.value, label: model.baseline.label } }
++        : {})}
++      {...(compact ? {} : { peak })}
++    />
+   );
+ }, chartPlotPropsEqual);
+ 
+ /**
+- * 图例。**永远在场（≥1 条序列）**，且每条除了颜色还带自己的线型与最新值——
+- * 身份从不只由颜色承担（见 palette.ts 里关于色槽在色觉障碍下不两两可分的那段）。
++ * 图例。**永远在场（≥1 条序列）**，且每条除了灰阶还带自己的线型、点形与最新值——
++ * 身份从不只由颜色承担（灰阶在色觉差异下不两两可分，见 `@/lieflat` 的令牌说明）。
+  */
+ function ChartLegendRow({ model }: { model: ChartModel }) {
+   const latest = model.points.at(-1);
+@@ -266,17 +178,7 @@ function ChartLegendRow({ model }: { model: ChartModel }) {
+             key={series.key}
+             role="listitem"
+           >
+-            <svg aria-hidden="true" className="shrink-0" height={8} width={16}>
+-              <line
+-                stroke={artifactSeriesColorVar(series.colorIndex)}
+-                strokeDasharray={artifactSeriesDash(series.colorIndex)}
+-                strokeWidth={2}
+-                x1={0}
+-                x2={16}
+-                y1={4}
+-                y2={4}
+-              />
+-            </svg>
++            <SeriesSwatch tone={series.colorIndex} />
+             <span className="truncate text-foreground-subtle">{series.label}</span>
+             {typeof value === "number" ? (
+               // 直接标注最新值：图例不只是一块色块 + 名字，它同时是这条序列此刻的读数。
+@@ -338,6 +240,10 @@ export function ArtifactChartView({
+       : built;
+   }, [spec, items]);
+ 
++  // 图的无障碍名称：作者写的标题；没有标题时用序列名（都是作者在 spec 里给的文字）。
++  const ariaLabel =
++    spec.title ?? `${model.series.map((series) => series.label).join(", ")} / ${model.x.label}`;
++
+   if (model.points.length === 0) {
+     return (
+       <div className={className}>
+@@ -356,7 +262,7 @@ export function ArtifactChartView({
+         data-testid="artifact-chart-compact"
+       >
+         <div className="min-w-0 flex-1">
+-          <ArtifactChartPlot compact model={model} />
++          <ArtifactChartPlot ariaLabel={ariaLabel} compact model={model} />
+         </div>
+         <CompactLatestValue model={model} />
+       </div>
+@@ -369,7 +275,7 @@ export function ArtifactChartView({
+       <div className="mb-2">
+         <ChartLegendRow model={model} />
+       </div>
+-      <ArtifactChartPlot compact={false} model={model} />
++      <ArtifactChartPlot ariaLabel={ariaLabel} compact={false} model={model} />
+       <div className="mt-1 text-center text-ui-xs text-foreground-subtlest">
+         {fieldHeading(model.x.label, model.x.unit)}
+       </div>
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactTable.tsx b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactTable.tsx
+index 355c7269..265b854d 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactTable.tsx
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/ArtifactTable.tsx
+@@ -5,6 +5,8 @@
+  * - `compact`：run 侧板卡片里的行数 + 前 3 行；
+  * - 全尺寸：`workflow-artifact` tab 里的完整表格，表头吸顶、自带纵横滚动。
+  *
++ * 画法是 lieflat-charts 的账本表（`@/lieflat` 的 LedgerTable）：表头实线、行间点线、数字列右对齐。
++ *
+  * 刻意**不复用** `MarkdownTable`：那是一份 1400 行、带排序 / 选区 / 复制 / 虚拟化的富组件，
+  * 为一张只读投影表把它整棵拖进来不划算（spec 允许「或轻量表格，实现期定」）。行数用一个
+  * 固定上限兜住 DOM 规模，超出的部分在表头的计数里如实呈现——这比装一个虚拟器便宜得多，
+@@ -25,12 +27,43 @@ import {
+ } from "@/app-shell/workflow-artifacts/presets/parts.js";
+ import type { TableSpec } from "@/app-shell/workflow-artifacts/presets/spec.js";
+ import { cn } from "@/components/lib/utils.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/index.js";
+ 
+ /** 小卡片里只露前几行——它是一个「有东西了」的信号，不是阅读面。 */
+ const COMPACT_ROWS = 3;
+ /** 全尺寸下真正挂进 DOM 的行数上限；再多也读不过来，且 DOM 规模必须有界。 */
+ const ARTIFACT_TABLE_MAX_ROWS = 200;
+ 
++/** 纯数字的单元格（作者报上来的数值原样显示，只决定对齐）。 */
++const NUMERIC_CELL = /^[-+]?(?:\d+\.?\d*|\.\d+)(?:[eE][-+]?\d+)?$/u;
++
++/**
++ * 账本表的数字列：一列里每个非空单元格都是数字时右对齐、等宽（lieflat `table.log`）。
++ * 只看已挂进 DOM 的行，判定随数据到达而稳定下来；文字本身不改。
++ */
++export function numericColumnFlags(
++  columnCount: number,
++  rows: readonly { cells: readonly string[] }[],
++): boolean[] {
++  return Array.from({ length: columnCount }, (_, index) => {
++    let seen = false;
++    for (const row of rows) {
++      const cell = row.cells[index]?.trim() ?? "";
++      if (cell.length === 0) continue;
++      if (!NUMERIC_CELL.test(cell)) return false;
++      seen = true;
++    }
++    return seen;
++  });
++}
++
+ export const ArtifactTable = memo(function ArtifactTable({
+   spec,
+   items,
+@@ -49,6 +82,7 @@ export const ArtifactTable = memo(function ArtifactTable({
+   const visible = compact
+     ? model.rows.slice(0, COMPACT_ROWS)
+     : model.rows.slice(0, ARTIFACT_TABLE_MAX_ROWS);
++  const numericColumns = numericColumnFlags(model.columns.length, visible);
+ 
+   if (total === 0) {
+     return (
+@@ -89,45 +123,43 @@ export const ArtifactTable = memo(function ArtifactTable({
+           compact ? "" : "max-h-128",
+         )}
+       >
+-        <table className="w-full border-collapse text-left">
+-          <thead className="sticky top-0 z-10 bg-surface">
++        <LedgerTable>
++          <LedgerHeader className="sticky top-0 z-10 bg-surface">
+             <tr>
+-              {model.columns.map((column) => (
+-                <th
+-                  className="whitespace-nowrap border-b border-border px-2 py-1.5 text-ui-xs font-medium text-foreground-subtle"
++              {model.columns.map((column, index) => (
++                <LedgerHead
++                  className="whitespace-nowrap px-2 py-1.5 text-ui-xs"
+                   key={column.field}
+-                  scope="col"
++                  numeric={numericColumns[index]}
+                 >
+                   {fieldHeading(column.label, column.unit)}
+-                </th>
++                </LedgerHead>
+               ))}
+             </tr>
+-          </thead>
+-          <tbody>
++          </LedgerHeader>
++          <LedgerBody>
+             {visible.map((row) => (
+               // 身份是行 id（spec 的 key 值，或 journal 的 siteId@ordinal）——它稳定，
+               // 于是只有**新行**会播揭示动画，既有行原地更新不闪。
+-              <tr
+-                className={cn(
+-                  "border-b border-border/60 last:border-b-0 hover:bg-hover",
+-                  REVEAL_ANIMATION_CLASS,
+-                )}
++              <LedgerRow
++                className={cn("hover:bg-hover", REVEAL_ANIMATION_CLASS)}
+                 data-testid="artifact-table-row"
+                 key={row.id}
+               >
+                 {row.cells.map((cell, index) => (
+-                  <td
++                  <LedgerCell
+                     className="max-w-56 truncate px-2 py-1 font-mono text-ui-xs text-foreground"
+                     key={model.columns[index]?.field ?? index}
++                    numeric={numericColumns[index]}
+                     title={cell}
+                   >
+                     {cell}
+-                  </td>
++                  </LedgerCell>
+                 ))}
+-              </tr>
++              </LedgerRow>
+             ))}
+-          </tbody>
+-        </table>
++          </LedgerBody>
++        </LedgerTable>
+       </div>
+     </div>
+   );
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/apply.ts b/packages/ui/src/app-shell/workflow-artifacts/presets/apply.ts
+index 09c837dc..db059f16 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/apply.ts
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/apply.ts
+@@ -42,7 +42,7 @@ export type ArtifactItem = {
+ };
+ 
+ export type ChartSeriesModel = {
+-  /** recharts 的 dataKey；用序号而不是字段路径，点路径里的 "." 会被 recharts 当嵌套读法。 */
++  /** 点上的数据键；用序号而不是字段路径，点路径里的 "." 不必在渲染层再转义。 */
+   key: string;
+   field: string;
+   label: string;
+diff --git a/packages/ui/src/app-shell/workflow-artifacts/presets/index.ts b/packages/ui/src/app-shell/workflow-artifacts/presets/index.ts
+index ec72a520..dc419eb7 100644
+--- a/packages/ui/src/app-shell/workflow-artifacts/presets/index.ts
++++ b/packages/ui/src/app-shell/workflow-artifacts/presets/index.ts
+@@ -6,8 +6,8 @@
+  * - `applyArtifactItems(kind, spec, items)` 把 `report(item, id)` 的条目流折成视图模型；
+  * - `<ArtifactChart|Table|Metrics|Board>` 渲染它，`compact` 是 run 侧板卡片里的小尺寸形态。
+  *
+- * **这个 barrel 的静态依赖里没有 recharts**：`ArtifactChart` 是一层 `lazy()` 封装
+- * （见 `ArtifactChart.tsx`），所以 import 本模块不会把图表库拖进首屏。
++ * **这个 barrel 的静态依赖里没有绘图体**：`ArtifactChart` 是一层 `lazy()` 封装
++ * （见 `ArtifactChart.tsx`），所以 import 本模块不会把图表代码拖进首屏。
+  */
+ 
+ export { type ArtifactItem } from "@/app-shell/workflow-artifacts/presets/apply.js";
+diff --git a/packages/ui/src/components/ai-elements/markdown-table.tsx b/packages/ui/src/components/ai-elements/markdown-table.tsx
+index 289af27d..d9db0cc9 100644
+--- a/packages/ui/src/components/ai-elements/markdown-table.tsx
++++ b/packages/ui/src/components/ai-elements/markdown-table.tsx
+@@ -21,6 +21,7 @@ import { toast } from "@/components/ui/toast.js";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { MorphIcon } from "@/components/ui/morph-icon.js";
++import { LEDGER_CLASS } from "@/lieflat/index.js";
+ 
+ type MarkdownTableNodeProp = {
+   node?: unknown;
+@@ -1393,6 +1394,7 @@ function MarkdownTableActionButton({
+   );
+ }
+ 
++// 单元格用 lieflat 账本表的规则（表头实线、行间点线）；滚动、复制与预览等行为不变。
+ export type MarkdownTableHeaderProps = ComponentProps<"thead"> & MarkdownTableNodeProp;
+ 
+ export function MarkdownTableHeader({
+@@ -1426,7 +1428,8 @@ export function MarkdownTableHead({ className, node: _node, ...props }: Markdown
+   return (
+     <th
+       className={cn(
+-        "border-border border-b px-3 py-2 text-left font-normal text-foreground-subtlest min-w-16 max-w-md whitespace-normal break-words",
++        LEDGER_CLASS.head,
++        "px-3 py-2 text-left min-w-16 max-w-md whitespace-normal break-words",
+         className,
+       )}
+       {...props}
+@@ -1440,7 +1443,8 @@ export function MarkdownTableCell({ className, node: _node, ...props }: Markdown
+   return (
+     <td
+       className={cn(
+-        "border-border border-b px-3 py-2 text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
++        LEDGER_CLASS.cell,
++        "px-3 py-2 text-foreground align-top min-w-16 max-w-md whitespace-normal break-words",
+         className,
+       )}
+       {...props}
+diff --git a/packages/ui/src/lieflat/CONTRACT.md b/packages/ui/src/lieflat/CONTRACT.md
+new file mode 100644
+index 00000000..65df9bc9
+--- /dev/null
++++ b/packages/ui/src/lieflat/CONTRACT.md
+@@ -0,0 +1,28 @@
++# lieflat
++
++ANet One 的图表与数据表一律按 lieflat-charts（https://github.com/larashero3-dotcom/lieflat-charts）的视觉语法绘制。
++lieflat-charts 以模板与令牌分发（`mono-tokens.js`、`templates/*-gallery.html`），不是 npm 包；本模块把其中用到的
++模板按 React + SVG 重写，令牌映射到 ANet One 的主题变量，不引入任何图表运行时依赖。
++
++| 组件 | lieflat 模板 | 用途 |
++|---|---|---|
++| `HairlineChart` | F2 Hairline Line、F1 Rung Bars（极窄时为 L3 发丝棒）、F8 Plumb Scatter | 折线、柱、散点；分类轴或数值轴；线性或对数 |
++| `TickDonut` | F4 Tick Donut | 100% 构成（一刻 = 1%） |
++| `TickBar` | F5 Tick Rows / F11 Tick Gauge 的横向形态 | 读数条与构成条 |
++| `HeatDot` | L17 Calendar Heat / F10 Dot Heat | 日历热力的单元 |
++| `LedgerTable` 等 | 报告模板的 `table.log` | 数据表的规则与排版 |
++| `SeriesSwatch` | 图例色标 | 与图中画法一致的线型、点形或刻度 |
++
++令牌（`domain/tokens.ts`）：墨 `--color-foreground`、次级 `--color-foreground-subtle`、辅助 `--color-foreground-subtlest`、
++网格 `--color-border`、6 级灰阶 `--color-usage-chart-1..6`、强调色 `--anet-emphasis`（缺省 `#E60000`）。
++
++不变量：
++
++- 颜色只取主题变量；序列按灰阶区分，并同时带线型与点形（或刻度），身份从不只靠颜色。
++- 品牌红每张图至多一个主角（峰值、领先项），且旁边有文字说明它是什么；从不表示状态。
++- 数值与视觉成正比：柱从 0（对数轴从下限）起画、不断轴；点面积按平方根换算；份额按最大余数法分成整数刻。
++- 抖动只用确定性的 `lieflatJitter`，同一份数据每次渲染完全相同（实时追加时不闪）。
++- 动效：新出现的单位淡入 250 毫秒、悬停过渡 150 毫秒，曲线 `cubic-bezier(0.22, 1, 0.36, 1)`，减少动态效果时关闭。
++- 组件不读 i18n、不格式化日期：文字、数值格式与无障碍名称都由调用方传入。
++- 非迷你形态的图可聚焦：左右键逐点（环为逐段）读数，Home / End 到两端，Esc 收起；读数进入礼貌播报区。
++- 账本表只加规则与排版（表头实线、行间点线、数字右对齐），不改各表的行高、滚动与交互。
+diff --git a/packages/ui/src/lieflat/contract.example.ts b/packages/ui/src/lieflat/contract.example.ts
+new file mode 100644
+index 00000000..0c10e22c
+--- /dev/null
++++ b/packages/ui/src/lieflat/contract.example.ts
+@@ -0,0 +1,25 @@
++/**
++ * lieflat 标准用法：调用方准备好已翻译的文字与已格式化的数值，组件只负责画。
++ */
++import { createElement, type ReactElement } from "react";
++import type { HairlineChartProps, HairlineSeries } from "@/lieflat/contract.js";
++import { HairlineChart } from "@/lieflat/index.js";
++
++const series: HairlineSeries[] = [{ key: "tokens", label: "Tokens", tone: 0 }];
++
++export function ExampleDailyTrend(): ReactElement {
++  const props: HairlineChartProps = {
++    kind: "line",
++    series,
++    points: [
++      { id: "2026-12-08", x: 0, label: "Dec 8", values: { tokens: 1200 } },
++      { id: "2026-12-09", x: 1, label: "Dec 9", values: { tokens: 3400 } },
++    ],
++    height: 240,
++    showYAxis: false,
++    yDomain: [0, 3400],
++    peak: { tone: "emphasis", label: (value) => `Peak day · ${value.toLocaleString()}` },
++    ariaLabel: "Daily token trend chart",
++  };
++  return createElement(HairlineChart, props);
++}
+diff --git a/packages/ui/src/lieflat/contract.ts b/packages/ui/src/lieflat/contract.ts
+new file mode 100644
+index 00000000..fa3aff2a
+--- /dev/null
++++ b/packages/ui/src/lieflat/contract.ts
+@@ -0,0 +1,133 @@
++import type { ReactNode } from "react";
++
++/**
++ * lieflat 模块合同：ANet One 的图表与数据表一律按 lieflat-charts 的视觉语法绘制
++ * （发丝线、可数单位、灰阶 ladder、一个强调主角；见 CONTRACT.md）。
++ *
++ * 组件不读 i18n：所有文字（标签、读数格式、无障碍名称）由调用方翻译好再传入，
++ * 因此同一组件可在设置页、侧板与产物页复用。
++ */
++
++/**
++ * 着墨：灰阶级（0 = 最重，5 = 最轻）、唯一主角的品牌红，或「其余」合并项用的辅助灰。
++ */
++export type LieflatTone = number | "emphasis" | "faint";
++
++/** line = 发丝折线（F2）；bar = 横档柱（F1，极窄时退化为发丝棒）；scatter = 铅垂散点（F8）。 */
++export type HairlineChartKind = "line" | "bar" | "scatter";
++
++export type HairlineSeries = {
++  /** 数据键：`HairlinePoint.values` 里的键。 */
++  readonly key: string;
++  readonly label: string;
++  readonly unit?: string;
++  /** 灰阶级（0 = 最重），同时决定线型与点形。 */
++  readonly tone: number;
++};
++
++export type HairlinePoint = {
++  /** 稳定身份：只有新挂载的点播一次揭示动画。 */
++  readonly id: string | number;
++  /** 数值轴上的位置；分类轴上忽略。 */
++  readonly x: number;
++  /** 分类轴刻度与读数标题的默认文字。 */
++  readonly label: string;
++  readonly values: Readonly<Record<string, number | null | undefined>>;
++};
++
++export interface HairlineChartProps {
++  readonly kind: HairlineChartKind;
++  readonly series: readonly HairlineSeries[];
++  readonly points: readonly HairlinePoint[];
++  /** 柱图一律按分类轴排列。默认 "category"。 */
++  readonly xType?: "category" | "number";
++  readonly yScale?: "linear" | "log";
++  /** 给定纵轴上下限（不再取整）。 */
++  readonly yDomain?: readonly [number, number];
++  /** 像素高度；宽度随容器。 */
++  readonly height: number;
++  /** 迷你形态：无轴、无读数、不可聚焦（数值由调用方在旁边用文字交代）。 */
++  readonly compact?: boolean;
++  readonly showYAxis?: boolean;
++  /** 横向刻度标签之间的最小间距（像素）。 */
++  readonly minLabelGap?: number;
++  /** 刻度避让时保留首尾。 */
++  readonly preserveEnds?: boolean;
++  /** 逐点画点形；点太多时由调用方关掉。 */
++  readonly dots?: boolean;
++  /** 水平参考线（虚线）与它的标注。 */
++  readonly baseline?: { readonly value: number; readonly label: string };
++  /**
++   * 峰值：放大最高的一个读数并标注。`emphasis` 用品牌红（每张图至多一个主角），`ink` 用墨色。
++   */
++  readonly peak?: {
++    readonly tone: "emphasis" | "ink";
++    readonly label: (value: number, series: HairlineSeries) => string;
++  };
++  readonly formatValue?: (value: number, series: HairlineSeries) => string;
++  readonly formatXTick?: (value: number) => string;
++  readonly formatYTick?: (value: number) => string;
++  readonly readoutTitle?: (point: HairlinePoint) => string;
++  /** 读数里列出哪些值（例如不列 0）。 */
++  readonly readoutFilter?: (value: number, series: HairlineSeries) => boolean;
++  /** 图的无障碍名称；键盘左右键逐点朗读读数。 */
++  readonly ariaLabel: string;
++  readonly className?: string;
++}
++
++export type TickDonutSlice = {
++  readonly key: string;
++  readonly label: string;
++  /** 占总量的份额（0–1）。 */
++  readonly share: number;
++  readonly tone: number;
++  /** 唯一主角用品牌红。 */
++  readonly emphasis?: boolean;
++  /** 读数第二行（已格式化的数量）。 */
++  readonly detail?: string;
++};
++
++export interface TickDonutProps {
++  readonly slices: readonly TickDonutSlice[];
++  readonly ariaLabel: string;
++  readonly formatShare: (share: number) => string;
++  /** 环心内容（总量与单位）。 */
++  readonly children?: ReactNode;
++  readonly className?: string;
++}
++
++export type TickBarSegment = {
++  readonly key: string;
++  /** 占整条的份额（0–1）；各段之和不足 1 的部分画成未着墨的短刻度。 */
++  readonly share: number;
++  readonly tone: LieflatTone;
++};
++
++export interface TickBarProps {
++  readonly segments: readonly TickBarSegment[];
++  /** 刻度数，默认 100（一刻 = 1%）。 */
++  readonly units?: number;
++  /** 像素高度，默认 12。 */
++  readonly height?: number;
++  /** 给出时整条作为一张图朗读；缺席时视为装饰（数值由旁边的文字交代）。 */
++  readonly ariaLabel?: string;
++  readonly className?: string;
++}
++
++export type HeatLevel = 0 | 1 | 2 | 3 | 4;
++
++export interface HeatDotProps {
++  /** 0 = 静默的一天（一粒小点），1–4 = 点面积递增。 */
++  readonly level: HeatLevel;
++  /** 品牌红虚线圈：整张图唯一的峰值。 */
++  readonly emphasis?: boolean;
++  readonly className?: string;
++}
++
++export interface SeriesSwatchProps {
++  readonly tone: LieflatTone;
++  /** line = 线型 + 点形（折线、散点）；block = 实心短档（环、条）。 */
++  readonly variant?: "line" | "block";
++  readonly emphasis?: boolean;
++  readonly className?: string;
++}
+diff --git a/packages/ui/src/lieflat/domain/hairlineLayout.ts b/packages/ui/src/lieflat/domain/hairlineLayout.ts
+new file mode 100644
+index 00000000..a47c6864
+--- /dev/null
++++ b/packages/ui/src/lieflat/domain/hairlineLayout.ts
+@@ -0,0 +1,201 @@
++/**
++ * 发丝坐标图（lieflat Basics：F2 Hairline Line、F1 Rung Bars、F8 Plumb Scatter）的版面计算。
++ * 纯函数：输入数据与尺寸，输出每个点的像素位置、刻度与峰值；渲染层只照着画。
++ */
++
++import type { HairlineChartKind, HairlinePoint, HairlineSeries } from "@/lieflat/contract.js";
++import {
++  estimateTextWidth,
++  linearAxis,
++  linearTicksWithin,
++  logAxis,
++  pickVisibleLabels,
++  scaleValue,
++} from "@/lieflat/domain/scale.js";
++
++export type HairlineLayoutInput = {
++  width: number;
++  height: number;
++  kind: HairlineChartKind;
++  series: readonly HairlineSeries[];
++  points: readonly HairlinePoint[];
++  xType: "category" | "number";
++  yScale: "linear" | "log";
++  /** 调用方给定的纵轴上下限（不再取整）；缺席时按数据自动取整。 */
++  yDomain?: readonly [number, number] | undefined;
++  showXAxis: boolean;
++  showYAxis: boolean;
++  yAxisWidth: number;
++  fontPx: number;
++  minLabelGap: number;
++  preserveEnds: boolean;
++  formatXTick: (value: number) => string;
++  formatYTick: (value: number) => string;
++  padding: { top: number; right: number; bottom: number; left: number };
++};
++
++export type HairlineTick = { value: number; y: number; label: string };
++export type HairlineXLabel = { x: number; label: string };
++export type HairlinePeak = { pointIndex: number; seriesKey: string; value: number };
++
++export type HairlineLayout = {
++  plot: { left: number; right: number; top: number; bottom: number };
++  /** 每个点的横坐标（与 points 同序）。 */
++  xs: number[];
++  /** 分类轴的槽宽；数值轴为相邻点的平均间距。 */
++  band: number;
++  yDomain: [number, number];
++  yTicks: HairlineTick[];
++  xLabels: HairlineXLabel[];
++  /** 柱的起点：线性轴的 0，对数轴的下限。 */
++  floorY: number;
++  peak?: HairlinePeak;
++  y: (value: number) => number;
++};
++
++export const HAIRLINE_X_LABEL_HEIGHT = 20;
++
++export function seriesValue(point: HairlinePoint, key: string): number | null {
++  const value = point.values[key];
++  return typeof value === "number" && Number.isFinite(value) ? value : null;
++}
++
++/** 最高的一个读数（并列时取较晚的点）：lieflat 只放大一个峰值并标数。 */
++export function findPeak(
++  series: readonly HairlineSeries[],
++  points: readonly HairlinePoint[],
++): HairlinePeak | undefined {
++  let peak: HairlinePeak | undefined;
++  points.forEach((point, pointIndex) => {
++    for (const entry of series) {
++      const value = seriesValue(point, entry.key);
++      if (value === null) continue;
++      if (!peak || value >= peak.value) peak = { pointIndex, seriesKey: entry.key, value };
++    }
++  });
++  return peak;
++}
++
++function dataRange(
++  series: readonly HairlineSeries[],
++  points: readonly HairlinePoint[],
++): [number, number] | undefined {
++  let min = Number.POSITIVE_INFINITY;
++  let max = Number.NEGATIVE_INFINITY;
++  for (const point of points) {
++    for (const entry of series) {
++      const value = seriesValue(point, entry.key);
++      if (value === null) continue;
++      min = Math.min(min, value);
++      max = Math.max(max, value);
++    }
++  }
++  return min <= max ? [min, max] : undefined;
++}
++
++function resolveYAxis(input: HairlineLayoutInput): { domain: [number, number]; ticks: number[] } {
++  const range = dataRange(input.series, input.points) ?? [0, 1];
++  if (input.yScale === "log") {
++    const [min, max] = input.yDomain ?? range;
++    const axis = logAxis(min, max);
++    return input.yDomain && input.yDomain[0] > 0 && input.yDomain[1] > input.yDomain[0]
++      ? { domain: [input.yDomain[0], input.yDomain[1]], ticks: axis.ticks }
++      : axis;
++  }
++  if (input.yDomain && input.yDomain[1] > input.yDomain[0]) {
++    return {
++      domain: [input.yDomain[0], input.yDomain[1]],
++      ticks: linearTicksWithin(input.yDomain[0], input.yDomain[1]),
++    };
++  }
++  return linearAxis(range[0], range[1]);
++}
++
++export function computeHairlineLayout(input: HairlineLayoutInput): HairlineLayout {
++  const { width, height, points, padding } = input;
++  const yAxis = resolveYAxis(input);
++  const plot = {
++    left: padding.left + (input.showYAxis ? input.yAxisWidth : 0),
++    right: Math.max(padding.left + 1, width - padding.right),
++    top: padding.top,
++    bottom: Math.max(
++      padding.top + 1,
++      height - padding.bottom - (input.showXAxis ? HAIRLINE_X_LABEL_HEIGHT : 0),
++    ),
++  };
++  const plotWidth = plot.right - plot.left;
++  const categorical = input.kind === "bar" || input.xType === "category";
++  const count = points.length;
++
++  let xs: number[];
++  let band: number;
++  if (categorical || count === 0) {
++    band = count > 0 ? plotWidth / count : plotWidth;
++    xs = points.map((_, index) => plot.left + band * (index + 0.5));
++  } else {
++    const xMin = Math.min(...points.map((point) => point.x));
++    const xMax = Math.max(...points.map((point) => point.x));
++    xs = points.map((point) => scaleValue(point.x, [xMin, xMax], [plot.left, plot.right]));
++    band = count > 1 ? plotWidth / (count - 1) : plotWidth;
++  }
++
++  const y = (value: number) =>
++    scaleValue(value, yAxis.domain, [plot.bottom, plot.top], input.yScale);
++  const yTicks: HairlineTick[] = yAxis.ticks
++    .filter((value) => value >= yAxis.domain[0] && value <= yAxis.domain[1] * (1 + 1e-9))
++    .map((value) => ({ value, y: y(value), label: input.formatYTick(value) }));
++
++  let xLabels: HairlineXLabel[] = [];
++  if (input.showXAxis && count > 0) {
++    let candidates: { x: number; label: string }[];
++    if (categorical) {
++      candidates = points.map((point, index) => ({ x: xs[index]!, label: point.label }));
++    } else {
++      const xMin = Math.min(...points.map((point) => point.x));
++      const xMax = Math.max(...points.map((point) => point.x));
++      candidates = (xMax > xMin ? linearTicksWithin(xMin, xMax) : [xMin]).map((value) => ({
++        x: scaleValue(value, [xMin, xMax], [plot.left, plot.right]),
++        label: input.formatXTick(value),
++      }));
++    }
++    const widths = candidates.map((entry) => estimateTextWidth(entry.label, input.fontPx));
++    // 首尾标签先收进画布（居中锚点不变，只把中心挪到不越界的位置，文字不会被 SVG 边界裁掉），
++    // 再按收进后的位置挑选可见标签，挪动过的首尾标签因此不会压到相邻标签。
++    const positions = candidates.map((entry, index) => {
++      const half = widths[index]! / 2;
++      return Math.min(Math.max(entry.x, half), width - half);
++    });
++    const visible = pickVisibleLabels(positions, widths, input.minLabelGap, input.preserveEnds);
++    xLabels = visible.map((index) => ({ x: positions[index]!, label: candidates[index]!.label }));
++  }
++
++  const floorValue =
++    input.yScale === "log"
++      ? yAxis.domain[0]
++      : Math.min(Math.max(0, yAxis.domain[0]), yAxis.domain[1]);
++  const peak = findPeak(input.series, points);
++  return {
++    plot,
++    xs,
++    band,
++    yDomain: yAxis.domain,
++    yTicks,
++    xLabels,
++    floorY: y(floorValue),
++    ...(peak ? { peak } : {}),
++    y,
++  };
++}
++
++/** 指针或键盘落点：离横坐标最近的点序号。xs 按从左到右排列。 */
++export function nearestPointIndex(xs: readonly number[], x: number): number | null {
++  if (xs.length === 0) return null;
++  let low = 0;
++  let high = xs.length - 1;
++  while (high - low > 1) {
++    const middle = (low + high) >> 1;
++    if (xs[middle]! < x) low = middle;
++    else high = middle;
++  }
++  return Math.abs(xs[low]! - x) <= Math.abs(xs[high]! - x) ? low : high;
++}
+diff --git a/packages/ui/src/lieflat/domain/markers.ts b/packages/ui/src/lieflat/domain/markers.ts
+new file mode 100644
+index 00000000..3794a1b4
+--- /dev/null
++++ b/packages/ui/src/lieflat/domain/markers.ts
+@@ -0,0 +1,61 @@
++import type { LieflatMarker } from "@/lieflat/domain/tokens.js";
++
++/** 点形路径（以 cx, cy 为中心、半径约 r）。cross 只有描边，其余实心。 */
++export function markerPath(shape: LieflatMarker, cx: number, cy: number, r: number): string {
++  const f = (value: number) => Number(value.toFixed(2));
++  switch (shape) {
++    case "circle":
++      return `M${f(cx - r)} ${f(cy)}a${f(r)} ${f(r)} 0 1 0 ${f(2 * r)} 0a${f(r)} ${f(r)} 0 1 0 ${f(-2 * r)} 0Z`;
++    case "cross":
++      return `M${f(cx - r)} ${f(cy - r)}L${f(cx + r)} ${f(cy + r)}M${f(cx + r)} ${f(cy - r)}L${f(cx - r)} ${f(cy + r)}`;
++    case "diamond": {
++      const d = r * 1.25;
++      return `M${f(cx)} ${f(cy - d)}L${f(cx + d)} ${f(cy)}L${f(cx)} ${f(cy + d)}L${f(cx - d)} ${f(cy)}Z`;
++    }
++    case "square": {
++      const d = r * 0.9;
++      return `M${f(cx - d)} ${f(cy - d)}H${f(cx + d)}V${f(cy + d)}H${f(cx - d)}Z`;
++    }
++    case "triangle": {
++      const d = r * 1.2;
++      return `M${f(cx)} ${f(cy - d)}L${f(cx + d)} ${f(cy + d * 0.8)}H${f(cx - d)}Z`;
++    }
++    case "star": {
++      const points: string[] = [];
++      for (let index = 0; index < 10; index += 1) {
++        const radius = index % 2 === 0 ? r * 1.3 : r * 0.55;
++        const angle = -Math.PI / 2 + (index * Math.PI) / 5;
++        points.push(`${f(cx + radius * Math.cos(angle))} ${f(cy + radius * Math.sin(angle))}`);
++      }
++      return `M${points.join("L")}Z`;
++    }
++  }
++}
++
++/** 环形刻度的端点（lieflat `pol`）：角度以度计，0° 指向三点钟，顺时针。 */
++export function polar(cx: number, cy: number, radius: number, degrees: number): [number, number] {
++  const radians = (degrees * Math.PI) / 180;
++  return [cx + radius * Math.cos(radians), cy + radius * Math.sin(radians)];
++}
++
++/** 扇形热区（lieflat `sect`）：只用作指针命中，不可见。 */
++export function sectorPath(
++  cx: number,
++  cy: number,
++  inner: number,
++  outer: number,
++  startDeg: number,
++  endDeg: number,
++): string {
++  if (endDeg - startDeg >= 359.99) {
++    // 整圈：拆成两个半环，否则起止点重合，弧线退化为零长度。
++    const middle = startDeg + 180;
++    return `${sectorPath(cx, cy, inner, outer, startDeg, middle)}${sectorPath(cx, cy, inner, outer, middle, startDeg + 359.98)}`;
++  }
++  const large = endDeg - startDeg > 180 ? 1 : 0;
++  const [xa, ya] = polar(cx, cy, outer, startDeg);
++  const [xb, yb] = polar(cx, cy, outer, endDeg);
++  const [xc, yc] = polar(cx, cy, inner, endDeg);
++  const [xd, yd] = polar(cx, cy, inner, startDeg);
++  return `M${xa} ${ya}A${outer} ${outer} 0 ${large} 1 ${xb} ${yb}L${xc} ${yc}A${inner} ${inner} 0 ${large} 0 ${xd} ${yd}Z`;
++}
+diff --git a/packages/ui/src/lieflat/domain/scale.ts b/packages/ui/src/lieflat/domain/scale.ts
+new file mode 100644
+index 00000000..af98ddc5
+--- /dev/null
++++ b/packages/ui/src/lieflat/domain/scale.ts
+@@ -0,0 +1,184 @@
++/**
++ * 坐标、刻度与单位分配的纯函数。不含 React、DOM 或计时器：同一份输入永远得到同一张图。
++ */
++
++/** 1、2、5 × 10^n 的「好看」步长，与常见图表库的刻度一致。 */
++export function niceStep(rawStep: number): number {
++  if (!Number.isFinite(rawStep) || rawStep <= 0) return 1;
++  const power = 10 ** Math.floor(Math.log10(rawStep));
++  const fraction = rawStep / power;
++  // 取最接近的好看步长（阈值为相邻两档的几何中点），刻度数因此贴近所求。
++  const nice =
++    fraction >= Math.sqrt(50) ? 10 : fraction >= Math.sqrt(10) ? 5 : fraction >= Math.SQRT2 ? 2 : 1;
++  return nice * power;
++}
++
++/** 步长的小数位数：刻度值按它取整，避免 0.30000000000000004 这类浮点尾巴。 */
++function stepDecimals(step: number): number {
++  if (step >= 1) return 0;
++  return Math.min(12, Math.ceil(-Math.log10(step) - 1e-9));
++}
++
++function roundTo(value: number, decimals: number): number {
++  const factor = 10 ** decimals;
++  return Math.round(value * factor) / factor;
++}
++
++export type LinearAxis = { domain: [number, number]; ticks: number[] };
++
++/**
++ * 线性轴：把 [min, max] 扩到整步长，刻度约 `count` 个。
++ * `includeZero` 对应柱的契约（长度 ∝ 数值，柱不断轴）与常见库的默认定义域 [0, auto]。
++ */
++export function linearAxis(
++  min: number,
++  max: number,
++  { count = 5, includeZero = true }: { count?: number; includeZero?: boolean } = {},
++): LinearAxis {
++  let lo = includeZero ? Math.min(0, min) : min;
++  let hi = includeZero ? Math.max(0, max) : max;
++  if (!Number.isFinite(lo) || !Number.isFinite(hi)) {
++    lo = 0;
++    hi = 1;
++  }
++  if (lo === hi) {
++    const pad = lo === 0 ? 1 : Math.abs(lo) * 0.5;
++    lo = includeZero && lo >= 0 ? 0 : lo - pad;
++    hi = hi + pad;
++  }
++  const step = niceStep((hi - lo) / Math.max(1, count - 1));
++  const decimals = stepDecimals(step);
++  const start = roundTo(Math.floor(lo / step + 1e-9) * step, decimals);
++  const end = roundTo(Math.ceil(hi / step - 1e-9) * step, decimals);
++  const ticks: number[] = [];
++  for (let value = start, guard = 0; value <= end + step / 2 && guard < 100; guard += 1) {
++    ticks.push(roundTo(value, decimals));
++    value = start + (guard + 1) * step;
++  }
++  return { domain: [start, end], ticks };
++}
++
++/** 固定定义域的线性刻度（不扩展定义域）：用于调用方已经给出上下限的图。 */
++export function linearTicksWithin(min: number, max: number, count = 5): number[] {
++  if (!(max > min)) return [min];
++  const step = niceStep((max - min) / Math.max(1, count - 1));
++  const decimals = stepDecimals(step);
++  const ticks: number[] = [];
++  const first = Math.ceil(min / step - 1e-9) * step;
++  for (let index = 0; index < 100; index += 1) {
++    const value = roundTo(first + index * step, decimals);
++    if (value > max + step * 1e-6) break;
++    ticks.push(value);
++  }
++  return ticks;
++}
++
++/** 对数轴：10 的整数次幂作刻度；一个都落不进定义域时退回两端。 */
++export function logAxis(min: number, max: number): LinearAxis {
++  let lo = min > 0 && Number.isFinite(min) ? min : 1;
++  let hi = max > 0 && Number.isFinite(max) ? max : lo * 10;
++  if (hi < lo) [lo, hi] = [hi, lo];
++  if (lo === hi) {
++    lo /= Math.SQRT2 * 2;
++    hi *= Math.SQRT2 * 2;
++  }
++  const ticks: number[] = [];
++  for (let power = Math.ceil(Math.log10(lo) - 1e-9); 10 ** power <= hi * (1 + 1e-9); power += 1) {
++    ticks.push(Number((10 ** power).toPrecision(12)));
++    if (ticks.length > 30) break;
++  }
++  return { domain: [lo, hi], ticks: ticks.length > 0 ? ticks : [lo, hi] };
++}
++
++/** 把定义域映射到像素区间；对数轴按 log10 映射。退化定义域落在区间中点。 */
++export function scaleValue(
++  value: number,
++  domain: readonly [number, number],
++  range: readonly [number, number],
++  type: "linear" | "log" = "linear",
++): number {
++  const [d0, d1] = type === "log" ? [Math.log10(domain[0]), Math.log10(domain[1])] : domain;
++  const v = type === "log" ? Math.log10(value) : value;
++  if (!Number.isFinite(v) || d1 === d0) return (range[0] + range[1]) / 2;
++  return range[0] + ((v - d0) / (d1 - d0)) * (range[1] - range[0]);
++}
++
++/** 文本宽度估算：CJK 与全角字符按 1 em，其余按 0.6 em。只用于刻度避让，不用于排版。 */
++export function estimateTextWidth(text: string, fontPx: number): number {
++  let width = 0;
++  for (const char of text) {
++    const code = char.codePointAt(0) ?? 0;
++    width += code >= 0x2e80 ? fontPx : fontPx * 0.6;
++  }
++  return width;
++}
++
++/**
++ * 刻度避让：按位置从左到右选出互不重叠（且留出 `minGap`）的标签序号。
++ * `preserveEnds` 时首尾必在，中间的让位——与常见库的 preserveStartEnd 一致。
++ */
++export function pickVisibleLabels(
++  positions: readonly number[],
++  widths: readonly number[],
++  minGap: number,
++  preserveEnds: boolean,
++): number[] {
++  const count = positions.length;
++  if (count === 0) return [];
++  const fits = (left: number, right: number) => {
++    const a = positions[left]! + widths[left]! / 2;
++    const b = positions[right]! - widths[right]! / 2;
++    return b - a >= minGap;
++  };
++  const chosen: number[] = [0];
++  const last = count - 1;
++  for (let index = 1; index < count; index += 1) {
++    if (!fits(chosen.at(-1)!, index)) continue;
++    if (preserveEnds && index !== last && last > index && !fits(index, last)) continue;
++    chosen.push(index);
++  }
++  if (preserveEnds && last > 0 && chosen.at(-1) !== last) {
++    // 末项不在时让出最后一个中间项，保证首尾都可读。
++    while (chosen.length > 1 && !fits(chosen.at(-1)!, last)) chosen.pop();
++    if (chosen.length === 0 || fits(chosen.at(-1)!, last)) chosen.push(last);
++  }
++  return chosen;
++}
++
++/**
++ * 单位分解（lieflat「只摊诚实单位」）：把份额按最大余数法分成 `total` 个单位，
++ * 合计恰好等于 `total`；份额为 0 的项不得单位，极小的正份额可能落到 0 个单位（图例仍列出原值），
++ * `atLeastOne` 时改为至少一个单位。
++ */
++export function allocateUnits(
++  shares: readonly number[],
++  total: number,
++  { atLeastOne = false }: { atLeastOne?: boolean } = {},
++): number[] {
++  const safe = shares.map((share) => (Number.isFinite(share) && share > 0 ? share : 0));
++  const sum = safe.reduce((acc, share) => acc + share, 0);
++  if (sum <= 0 || total <= 0) return safe.map(() => 0);
++  const exact = safe.map((share) => (share / sum) * total);
++  const units = exact.map(Math.floor);
++  let rest = total - units.reduce((acc, value) => acc + value, 0);
++  const order = exact
++    .map((value, index) => ({ index, remainder: value - Math.floor(value) }))
++    .filter((entry) => safe[entry.index]! > 0)
++    .sort((a, b) => b.remainder - a.remainder || a.index - b.index);
++  for (const entry of order) {
++    if (rest <= 0) break;
++    units[entry.index]! += 1;
++    rest -= 1;
++  }
++  if (atLeastOne) {
++    // 读数条（如 CPU 0.3%）：有值的段至少一刻，从当前最多的段借，合计不变。
++    for (let index = 0; index < units.length; index += 1) {
++      if (safe[index]! <= 0 || units[index]! > 0) continue;
++      const donor = units.reduce((best, value, at) => (value > units[best]! ? at : best), 0);
++      if (units[donor]! <= 1) break;
++      units[donor]! -= 1;
++      units[index] = 1;
++    }
++  }
++  return units;
++}
+diff --git a/packages/ui/src/lieflat/domain/tokens.ts b/packages/ui/src/lieflat/domain/tokens.ts
+new file mode 100644
+index 00000000..3c14b3ae
+--- /dev/null
++++ b/packages/ui/src/lieflat/domain/tokens.ts
+@@ -0,0 +1,93 @@
++/**
++ * lieflat-charts 的 Mono 令牌在 ANet One 里的取值。
++ *
++ * 结构与 lieflat-charts 的 `mono-tokens.js` 一一对应：墨（主数据）、次级文字、来源行、网格发丝、
++ * 纸（标签光晕）与 6 级灰阶 ladder；颜色全部取自主题令牌（`anet-brand.css`），因此深浅两套主题
++ * 不需要任何分支。品牌红 `#E60000` 只作为**一个**主角的强调色，从不表示状态。
++ *
++ * 动效按 ANet 规则取 150 / 250 毫秒与同一条曲线，替换 lieflat 原有的 900 毫秒入场。
++ */
++
++import type { LieflatTone } from "@/lieflat/contract.js";
++
++/** 灰阶 ladder 的级数 = 一张图最多可区分的序列数。 */
++export const LIEFLAT_TONE_COUNT = 6;
++
++export const LIEFLAT_COLOR = {
++  /** 墨：主数据、图内数值。 */
++  ink: "var(--color-foreground)",
++  /** 次级文字：轴标签、图例名。 */
++  muted: "var(--color-foreground-subtle)",
++  /** 来源行、辅助刻度、静默单位。 */
++  faint: "var(--color-foreground-subtlest)",
++  /** 网格发丝、地板、点线分隔。 */
++  grid: "var(--color-border)",
++  /** 纸：图内数字的光晕底色；容器可用 `--lieflat-paper` 改成自己的底色。 */
++  paper: "var(--lieflat-paper, var(--color-background))",
++  /** 唯一的强调色（品牌红），只给一个主角。 */
++  emphasis: "var(--anet-emphasis, #e60000)",
++} as const;
++
++/** 第 tone 级灰阶（0 = 最重）。超出级数时循环，调用方负责不让两条序列落在同一级。 */
++export function lieflatToneColor(tone: number): string {
++  const index = ((Math.trunc(tone) % LIEFLAT_TONE_COUNT) + LIEFLAT_TONE_COUNT) % LIEFLAT_TONE_COUNT;
++  return `var(--color-usage-chart-${index + 1})`;
++}
++
++/** 任一着墨的颜色：灰阶级、品牌红或辅助灰。 */
++export function lieflatColor(tone: LieflatTone): string {
++  if (tone === "emphasis") return LIEFLAT_COLOR.emphasis;
++  if (tone === "faint") return LIEFLAT_COLOR.faint;
++  return lieflatToneColor(tone);
++}
++
++/**
++ * 每级的线型：颜色之外的第二条身份线索。6 级灰阶在色觉差异下不两两可分，
++ * 所以线型、点形与图例文字始终同时在场（DESIGN.md：状态与身份不只靠颜色）。
++ */
++const TONE_DASH: readonly (string | undefined)[] = [
++  undefined,
++  "6 3",
++  "2 3",
++  "9 3 2 3",
++  "1 3",
++  "12 4",
++];
++
++export function lieflatToneDash(tone: number): string | undefined {
++  return TONE_DASH[Math.abs(Math.trunc(tone)) % TONE_DASH.length];
++}
++
++export const LIEFLAT_MARKERS = [
++  "circle",
++  "cross",
++  "diamond",
++  "square",
++  "triangle",
++  "star",
++] as const;
++export type LieflatMarker = (typeof LIEFLAT_MARKERS)[number];
++
++/** 每级的点形：散点、折线逐点与柱顶都用它，第三条身份线索。 */
++export function lieflatToneMarker(tone: number): LieflatMarker {
++  return LIEFLAT_MARKERS[Math.abs(Math.trunc(tone)) % LIEFLAT_MARKERS.length]!;
++}
++
++/** 动效：ANet 的两档时长与同一条曲线；减少动态效果时整段关闭（由组件的类名负责）。 */
++export const LIEFLAT_MOTION = {
++  fastMs: 150,
++  baseMs: 250,
++  ease: "cubic-bezier(0.22, 1, 0.36, 1)",
++} as const;
++
++/** 新出现的单位（点、档、刻度）淡入一次；稳定 key 保证老单位不重播。 */
++export const LIEFLAT_REVEAL_CLASS =
++  "animate-in fade-in duration-250 ease-out motion-reduce:animate-none";
++
++/**
++ * 确定性伪随机（lieflat `rnd`）：刻度长短与透明度的抖动必须每次渲染都一样，
++ * 否则实时追加数据时整张图会跟着闪。
++ */
++export function lieflatJitter(i: number, k: number): number {
++  return Math.abs(((i * 73856093) ^ (k * 19349663)) % 1000) / 1000;
++}
+diff --git a/packages/ui/src/lieflat/index.ts b/packages/ui/src/lieflat/index.ts
+new file mode 100644
+index 00000000..f636b1ea
+--- /dev/null
++++ b/packages/ui/src/lieflat/index.ts
+@@ -0,0 +1,37 @@
++export type {
++  HairlineChartKind,
++  HairlineChartProps,
++  HairlinePoint,
++  HairlineSeries,
++  HeatDotProps,
++  HeatLevel,
++  LieflatTone,
++  SeriesSwatchProps,
++  TickBarProps,
++  TickBarSegment,
++  TickDonutProps,
++  TickDonutSlice,
++} from "@/lieflat/contract.js";
++export {
++  LIEFLAT_COLOR,
++  LIEFLAT_TONE_COUNT,
++  lieflatColor,
++  lieflatToneColor,
++  lieflatToneDash,
++  lieflatToneMarker,
++} from "@/lieflat/domain/tokens.js";
++export { allocateUnits } from "@/lieflat/domain/scale.js";
++export { HairlineChart } from "@/lieflat/ui/HairlineChart.js";
++export { HeatDot } from "@/lieflat/ui/HeatDot.js";
++export {
++  LEDGER_CLASS,
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/ui/LedgerTable.js";
++export { SeriesSwatch } from "@/lieflat/ui/SeriesSwatch.js";
++export { TickBar } from "@/lieflat/ui/TickBar.js";
++export { TickDonut } from "@/lieflat/ui/TickDonut.js";
+diff --git a/packages/ui/src/lieflat/module.ts b/packages/ui/src/lieflat/module.ts
+new file mode 100644
+index 00000000..67100cdb
+--- /dev/null
++++ b/packages/ui/src/lieflat/module.ts
+@@ -0,0 +1,11 @@
++/**
++ * lieflat 模块清单（architecture-governance managed 模块）。
++ * Renderer：图表与数据表的统一画法（lieflat-charts 的 Mono 语法映射到 ANet One 令牌）。
++ * 层序 contract → domain（令牌、刻度与版面的纯函数）→ ui（组件、index）。
++ */
++export const lieflatModule = {
++  id: "lieflat",
++  requires: ["ui"],
++  provides: ["lieflat-charts", "lieflat-ledger-table"],
++  publicEntrypoints: ["index.ts", "contract.ts"],
++} as const;
+diff --git a/packages/ui/src/lieflat/ui/ChartReadout.tsx b/packages/ui/src/lieflat/ui/ChartReadout.tsx
+new file mode 100644
+index 00000000..d6f768af
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/ChartReadout.tsx
+@@ -0,0 +1,75 @@
++import type { ReactNode } from "react";
++import { cn } from "@/components/lib/utils.js";
++
++export type ChartReadoutRow = {
++  key: string;
++  swatch: ReactNode;
++  label: string;
++  value: string;
++  detail?: string;
++};
++
++/**
++ * 指针或键盘落点的读数框：沿用原图表提示框的表面（画布底色、细边、圆角），色标在两套主题里都可见；
++ * 贴着落点一侧摆放，靠近右缘时翻到左侧。不接收指针事件，不遮挡命中。
++ */
++export function ChartReadout({
++  title,
++  rows,
++  anchorX,
++  containerWidth,
++  className,
++}: {
++  title?: string;
++  rows: readonly ChartReadoutRow[];
++  anchorX: number;
++  containerWidth: number;
++  className?: string;
++}) {
++  if (!title && rows.length === 0) return null;
++  const flip = anchorX > containerWidth / 2;
++  return (
++    <div
++      aria-hidden="true"
++      className={cn(
++        "pointer-events-none absolute top-1 z-20 grid min-w-32 max-w-64 gap-1.5 rounded-lg border border-border/50 bg-background px-2.5 py-1.5 text-ui-sm/relaxed text-foreground shadow-xl",
++        "animate-in fade-in duration-150 ease-out motion-reduce:animate-none",
++        className,
++      )}
++      data-testid="lieflat-readout"
++      style={flip ? { right: containerWidth - anchorX + 12 } : { left: anchorX + 12 }}
++    >
++      {title ? <div className="truncate font-medium">{title}</div> : null}
++      {rows.map((row) => (
++        <div className="flex min-w-0 items-center gap-2" key={row.key}>
++          {row.swatch}
++          <div className="grid min-w-0 flex-1 gap-0.5">
++            <div className="flex min-w-0 items-baseline justify-between gap-3">
++              <span className="truncate text-foreground-subtle">{row.label}</span>
++              <span className="shrink-0 font-mono font-medium tabular-nums">{row.value}</span>
++            </div>
++            {row.detail ? (
++              <span className="font-mono text-foreground-subtle tabular-nums">{row.detail}</span>
++            ) : null}
++          </div>
++        </div>
++      ))}
++    </div>
++  );
++}
++
++/** 读数的朗读文本：键盘逐点移动时由屏幕阅读器礼貌播报。 */
++export function ChartLiveText({ text }: { text: string }) {
++  return (
++    <div aria-atomic="true" aria-live="polite" className="sr-only">
++      {text}
++    </div>
++  );
++}
++
++export function readoutSpeech(title: string | undefined, rows: readonly ChartReadoutRow[]): string {
++  const parts = rows.map((row) =>
++    [row.label, row.value, row.detail].filter((part) => part && part.length > 0).join(" "),
++  );
++  return [title, ...parts].filter((part) => part && part.length > 0).join(", ");
++}
+diff --git a/packages/ui/src/lieflat/ui/HairlineChart.tsx b/packages/ui/src/lieflat/ui/HairlineChart.tsx
+new file mode 100644
+index 00000000..911d695a
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/HairlineChart.tsx
+@@ -0,0 +1,277 @@
++/**
++ * 发丝坐标图：折线（F2 Hairline Line）、横档柱（F1 Rung Bars）、铅垂散点（F8 Plumb Scatter）。
++ *
++ * - 按容器真实像素排版（不缩放 viewBox），窄侧板里刻度字号不变；
++ * - 序列身份同时由灰阶、线型与点形给出，品牌红只给一个峰值；
++ * - 指针悬停或键盘左右键（Home / End 到两端，Esc 收起）逐点读数，读数同时进入礼貌播报区；
++ * - 只有新挂载的点淡入一次（250 毫秒，减少动态效果时关闭），已有的点与折线不重画动画。
++ */
++
++import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
++import type { HairlineChartProps, HairlineSeries } from "@/lieflat/contract.js";
++import {
++  computeHairlineLayout,
++  nearestPointIndex,
++  seriesValue,
++} from "@/lieflat/domain/hairlineLayout.js";
++import {
++  ActiveMark,
++  BaselineMark,
++  CalendarFloor,
++  LedgerGrid,
++  LineMarks,
++  PeakMark,
++  PlumbMarks,
++  RungMarks,
++  XAxisLabels,
++} from "@/lieflat/ui/HairlineMarks.js";
++import {
++  ChartLiveText,
++  ChartReadout,
++  readoutSpeech,
++  type ChartReadoutRow,
++} from "@/lieflat/ui/ChartReadout.js";
++import { SeriesSwatch } from "@/lieflat/ui/SeriesSwatch.js";
++import { useMeasuredWidth } from "@/lieflat/ui/useMeasuredWidth.js";
++import { cn } from "@/components/lib/utils.js";
++
++/** 首帧与测试环境的宽度（与原图表容器的初始尺寸一致）。 */
++const FALLBACK_WIDTH = 320;
++/** 刻度标签字号（text-ui-sm）：只用于避让估算。 */
++const TICK_FONT_PX = 12;
++const Y_AXIS_WIDTH = 44;
++
++const defaultFormatValue = (value: number) => value.toLocaleString();
++const defaultFormatTick = (value: number) => String(value);
++
++/**
++ * 量宽的盒子：`contain: inline-size` 让按像素画出的 SVG 不再撑大网格或弹性布局里的父级，
++ * 否则父级会按上一次的图宽排版，图在窄布局里永远缩不回去。
++ */
++const MEASURED_BOX_CLASS = "relative w-full min-w-0 [contain:inline-size]";
++
++export function HairlineChart({
++  kind,
++  series,
++  points,
++  xType = "category",
++  yScale = "linear",
++  yDomain,
++  height,
++  compact = false,
++  showYAxis = !compact,
++  minLabelGap = 16,
++  preserveEnds = false,
++  dots = true,
++  baseline,
++  peak,
++  formatValue = defaultFormatValue,
++  formatXTick = defaultFormatTick,
++  formatYTick = defaultFormatTick,
++  readoutTitle,
++  readoutFilter,
++  ariaLabel,
++  className,
++}: HairlineChartProps) {
++  const [containerRef, width] = useMeasuredWidth<HTMLDivElement>(FALLBACK_WIDTH);
++  const [activeIndex, setActiveIndex] = useState<number | null>(null);
++
++  const layout = useMemo(
++    () =>
++      computeHairlineLayout({
++        width,
++        height,
++        kind,
++        series,
++        points,
++        xType,
++        yScale,
++        yDomain,
++        showXAxis: !compact,
++        showYAxis: !compact && showYAxis,
++        yAxisWidth: Y_AXIS_WIDTH,
++        fontPx: TICK_FONT_PX,
++        minLabelGap,
++        preserveEnds,
++        formatXTick,
++        formatYTick,
++        padding: compact
++          ? { top: 4, right: 4, bottom: 4, left: 4 }
++          : { top: peak ? 18 : 8, right: 8, bottom: 0, left: 0 },
++      }),
++    [
++      width,
++      height,
++      kind,
++      series,
++      points,
++      xType,
++      yScale,
++      yDomain,
++      compact,
++      showYAxis,
++      minLabelGap,
++      preserveEnds,
++      formatXTick,
++      formatYTick,
++      peak,
++    ],
++  );
++
++  const activePoint = activeIndex === null ? undefined : points[activeIndex];
++  const readoutRows = useMemo<ChartReadoutRow[]>(() => {
++    if (!activePoint) return [];
++    const rows: ChartReadoutRow[] = [];
++    for (const entry of series) {
++      const value = seriesValue(activePoint, entry.key);
++      if (value === null || (readoutFilter && !readoutFilter(value, entry))) continue;
++      rows.push({
++        key: entry.key,
++        swatch: <SeriesSwatch tone={entry.tone} />,
++        label: entry.label,
++        value: formatValue(value, entry),
++      });
++    }
++    return rows;
++  }, [activePoint, series, readoutFilter, formatValue]);
++  const readoutHeading = activePoint
++    ? (readoutTitle?.(activePoint) ?? activePoint.label)
++    : undefined;
++
++  const moveTo = useCallback(
++    (index: number | null) => {
++      if (index === null || points.length === 0) {
++        setActiveIndex(null);
++        return;
++      }
++      setActiveIndex(Math.min(points.length - 1, Math.max(0, index)));
++    },
++    [points.length],
++  );
++
++  const onPointerMove = useCallback(
++    (event: PointerEvent<HTMLDivElement>) => {
++      const rect = event.currentTarget.getBoundingClientRect();
++      moveTo(nearestPointIndex(layout.xs, event.clientX - rect.left));
++    },
++    [layout.xs, moveTo],
++  );
++
++  const onKeyDown = useCallback(
++    (event: KeyboardEvent<HTMLDivElement>) => {
++      const last = points.length - 1;
++      if (last < 0) return;
++      let next: number | null | undefined;
++      switch (event.key) {
++        case "ArrowRight":
++        case "ArrowUp":
++          next = activeIndex === null ? 0 : activeIndex + 1;
++          break;
++        case "ArrowLeft":
++        case "ArrowDown":
++          next = activeIndex === null ? last : activeIndex - 1;
++          break;
++        case "Home":
++          next = 0;
++          break;
++        case "End":
++          next = last;
++          break;
++        case "Escape":
++          next = null;
++          break;
++        default:
++          return;
++      }
++      event.preventDefault();
++      moveTo(next);
++    },
++    [activeIndex, moveTo, points.length],
++  );
++
++  const peakSeries: HairlineSeries | undefined = layout.peak
++    ? series.find((entry) => entry.key === layout.peak!.seriesKey)
++    : undefined;
++
++  const svg = (
++    <svg
++      aria-hidden="true"
++      className="block overflow-visible"
++      focusable="false"
++      height={height}
++      width={width}
++    >
++      <LedgerGrid compact={compact} layout={layout} showYAxis={!compact && showYAxis} />
++      {!compact && kind !== "bar" ? <CalendarFloor layout={layout} /> : null}
++      {baseline && !compact ? (
++        <BaselineMark label={baseline.label} layout={layout} value={baseline.value} />
++      ) : null}
++      {kind === "bar" ? <RungMarks layout={layout} points={points} series={series} /> : null}
++      {kind === "line" ? (
++        <LineMarks compact={compact} dots={dots} layout={layout} points={points} series={series} />
++      ) : null}
++      {kind === "scatter" ? (
++        <PlumbMarks compact={compact} layout={layout} points={points} series={series} />
++      ) : null}
++      {peak && peakSeries && !compact ? (
++        <PeakMark
++          emphasis={peak.tone === "emphasis"}
++          label={peak.label(layout.peak!.value, peakSeries)}
++          layout={layout}
++          series={peakSeries}
++          width={width}
++        />
++      ) : null}
++      {activePoint && activeIndex !== null ? (
++        <ActiveMark index={activeIndex} layout={layout} point={activePoint} series={series} />
++      ) : null}
++      {!compact ? <XAxisLabels height={height} layout={layout} /> : null}
++    </svg>
++  );
++
++  if (compact) {
++    return (
++      <div
++        aria-hidden="true"
++        className={cn(MEASURED_BOX_CLASS, className)}
++        data-slot="lieflat-chart"
++        ref={containerRef}
++        style={{ height }}
++      >
++        {svg}
++      </div>
++    );
++  }
++
++  const anchorX = activeIndex === null ? 0 : (layout.xs[activeIndex] ?? 0);
++  return (
++    <div
++      aria-label={ariaLabel}
++      className={cn(
++        MEASURED_BOX_CLASS,
++        "rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
++        className,
++      )}
++      data-slot="lieflat-chart"
++      onBlur={() => moveTo(null)}
++      onKeyDown={onKeyDown}
++      onPointerLeave={() => moveTo(null)}
++      onPointerMove={onPointerMove}
++      ref={containerRef}
++      role="group"
++      style={{ height }}
++      tabIndex={0}
++    >
++      {svg}
++      {activePoint && readoutRows.length > 0 ? (
++        <ChartReadout
++          anchorX={anchorX}
++          containerWidth={width}
++          rows={readoutRows}
++          {...(readoutHeading ? { title: readoutHeading } : {})}
++        />
++      ) : null}
++      <ChartLiveText text={activePoint ? readoutSpeech(readoutHeading, readoutRows) : ""} />
++    </div>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/HairlineMarks.tsx b/packages/ui/src/lieflat/ui/HairlineMarks.tsx
+new file mode 100644
+index 00000000..1460c621
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/HairlineMarks.tsx
+@@ -0,0 +1,480 @@
++/**
++ * 发丝坐标图的各层 SVG：账本横线与刻度、日历地板、折线、横档柱、铅垂散点、参考线、峰值与落点。
++ * 画法取自 lieflat-charts Basics（F1 Rung Bars、F2 Hairline Line、F8 Plumb Scatter）。
++ */
++
++import type { HairlinePoint, HairlineSeries } from "@/lieflat/contract.js";
++import { type HairlineLayout, seriesValue } from "@/lieflat/domain/hairlineLayout.js";
++import { markerPath } from "@/lieflat/domain/markers.js";
++import { estimateTextWidth } from "@/lieflat/domain/scale.js";
++import {
++  LIEFLAT_COLOR,
++  LIEFLAT_REVEAL_CLASS,
++  lieflatJitter,
++  lieflatToneColor,
++  lieflatToneDash,
++  lieflatToneMarker,
++} from "@/lieflat/domain/tokens.js";
++
++/** 日历地板（一点一刻）最多画这么多刻；再多就只剩一条地板线。 */
++const MAX_FLOOR_TICKS = 120;
++/** 横档间距（像素）：柱身是一格格横档，远看是柱，近看是梯。 */
++const RUNG_PITCH = 3;
++/** 每档宽度低于这个值时退化为一根发丝棒（lieflat L3 Barcode Lollipop）。 */
++const MIN_RUNG_WIDTH = 5;
++/** 铅垂线只在点不多时画：成百上千根垂线只是噪声。 */
++const MAX_PLUMB_POINTS = 60;
++/** 峰值标注的字号（text-ui-xs）：只用于把标注收进画布。 */
++const PEAK_FONT_PX = 11;
++
++const HALO_STYLE = {
++  paintOrder: "stroke",
++  stroke: LIEFLAT_COLOR.paper,
++  strokeWidth: 3,
++  strokeLinejoin: "round",
++} as const;
++
++export function LedgerGrid({
++  layout,
++  showYAxis,
++  compact,
++}: {
++  layout: HairlineLayout;
++  showYAxis: boolean;
++  compact: boolean;
++}) {
++  if (compact) return null;
++  const { plot } = layout;
++  return (
++    <g>
++      {layout.yTicks.map((tick) =>
++        Math.abs(tick.y - plot.bottom) < 0.5 ? null : (
++          <line
++            key={`grid-${tick.value}`}
++            stroke={LIEFLAT_COLOR.grid}
++            strokeDasharray="1 3"
++            strokeWidth={1}
++            x1={plot.left}
++            x2={plot.right}
++            y1={tick.y}
++            y2={tick.y}
++          />
++        ),
++      )}
++      {showYAxis
++        ? layout.yTicks.map((tick) => (
++            <text
++              className="text-ui-sm tabular-nums"
++              dominantBaseline="middle"
++              fill={LIEFLAT_COLOR.muted}
++              key={`ytick-${tick.value}`}
++              textAnchor="end"
++              x={plot.left - 6}
++              y={tick.y}
++            >
++              {tick.label}
++            </text>
++          ))
++        : null}
++      <line
++        stroke={LIEFLAT_COLOR.grid}
++        strokeWidth={1}
++        x1={plot.left}
++        x2={plot.right}
++        y1={plot.bottom + 0.5}
++        y2={plot.bottom + 0.5}
++      />
++    </g>
++  );
++}
++
++/** 日历地板：每个读数在地板上一根短刻，有数没数都在场（lieflat「日历诚实」）。 */
++export function CalendarFloor({ layout }: { layout: HairlineLayout }) {
++  if (layout.xs.length > MAX_FLOOR_TICKS) return null;
++  const y = layout.plot.bottom;
++  const d = layout.xs.map((x) => `M${x.toFixed(2)} ${y}v-5`).join("");
++  return <path d={d} stroke={LIEFLAT_COLOR.grid} strokeWidth={1} />;
++}
++
++export function XAxisLabels({ layout, height }: { layout: HairlineLayout; height: number }) {
++  return (
++    <g>
++      {layout.xLabels.map((label, index) => (
++        <text
++          className="text-ui-sm"
++          fill={LIEFLAT_COLOR.muted}
++          key={`x-${index}-${label.label}`}
++          textAnchor="middle"
++          x={label.x}
++          y={height - 5}
++        >
++          {label.label}
++        </text>
++      ))}
++    </g>
++  );
++}
++
++function Marker({
++  tone,
++  x,
++  y,
++  r,
++  color,
++  className,
++}: {
++  tone: number;
++  x: number;
++  y: number;
++  r: number;
++  color: string;
++  className?: string;
++}) {
++  const shape = lieflatToneMarker(tone);
++  return (
++    <path
++      className={className}
++      d={markerPath(shape, x, y, r)}
++      fill={shape === "cross" ? "none" : color}
++      stroke={shape === "cross" ? color : "none"}
++      strokeWidth={shape === "cross" ? 1.3 : 0}
++    />
++  );
++}
++
++export function LineMarks({
++  layout,
++  series,
++  points,
++  dots,
++  compact,
++}: {
++  layout: HairlineLayout;
++  series: readonly HairlineSeries[];
++  points: readonly HairlinePoint[];
++  dots: boolean;
++  compact: boolean;
++}) {
++  return (
++    <g>
++      {series.map((entry) => {
++        const color = lieflatToneColor(entry.tone);
++        const segments: string[] = [];
++        const lonely: { id: string | number; x: number; y: number }[] = [];
++        // 空值断开折线（不跨空连线）；只有一个点的段画成单点，否则它在图上不可见。
++        let d = "";
++        let first: { id: string | number; x: number; y: number } | null = null;
++        let count = 0;
++        const close = () => {
++          if (count === 1 && first) lonely.push(first);
++          else if (count > 1) segments.push(d);
++          d = "";
++          first = null;
++          count = 0;
++        };
++        for (let index = 0; index < points.length; index += 1) {
++          const point = points[index]!;
++          const value = seriesValue(point, entry.key);
++          if (value === null) {
++            close();
++            continue;
++          }
++          const x = layout.xs[index]!;
++          const y = layout.y(value);
++          const command = `${x.toFixed(2)} ${y.toFixed(2)}`;
++          if (count === 0) first = { id: point.id, x, y };
++          d = count === 0 ? `M${command}` : `${d}L${command}`;
++          count += 1;
++        }
++        close();
++        return (
++          <g key={entry.key}>
++            {segments.map((d, index) => (
++              <path
++                d={d}
++                fill="none"
++                key={`seg-${index}`}
++                stroke={color}
++                strokeDasharray={lieflatToneDash(entry.tone)}
++                strokeLinejoin="round"
++                strokeWidth={compact ? 1.5 : 1.25}
++              />
++            ))}
++            {(dots ? points : []).map((point, index) => {
++              const value = seriesValue(point, entry.key);
++              if (value === null) return null;
++              return (
++                <Marker
++                  className={LIEFLAT_REVEAL_CLASS}
++                  color={color}
++                  key={`dot-${point.id}`}
++                  r={compact ? 1.8 : 2.2}
++                  tone={entry.tone}
++                  x={layout.xs[index]!}
++                  y={layout.y(value)}
++                />
++              );
++            })}
++            {dots
++              ? null
++              : lonely.map((dot) => (
++                  <Marker
++                    color={color}
++                    key={`lonely-${dot.id}`}
++                    r={1.8}
++                    tone={entry.tone}
++                    x={dot.x}
++                    y={dot.y}
++                  />
++                ))}
++          </g>
++        );
++      })}
++    </g>
++  );
++}
++
++export function RungMarks({
++  layout,
++  series,
++  points,
++}: {
++  layout: HairlineLayout;
++  series: readonly HairlineSeries[];
++  points: readonly HairlinePoint[];
++}) {
++  const count = Math.max(1, series.length);
++  const inner = layout.band * 0.72;
++  const barWidth = Math.min(28, inner / count);
++  const zeroY = layout.floorY;
++  return (
++    <g>
++      {points.map((point, pointIndex) => {
++        const center = layout.xs[pointIndex]!;
++        const start = center - (barWidth * count) / 2;
++        return (
++          <g className={LIEFLAT_REVEAL_CLASS} key={`bar-${point.id}`}>
++            {series.map((entry, seriesIndex) => {
++              const value = seriesValue(point, entry.key);
++              if (value === null) return null;
++              const color = lieflatToneColor(entry.tone);
++              const x = start + barWidth * (seriesIndex + 0.5);
++              const top = layout.y(value);
++              if (barWidth < MIN_RUNG_WIDTH) {
++                return (
++                  <line
++                    key={entry.key}
++                    stroke={color}
++                    strokeWidth={Math.max(0.8, Math.min(1.2, barWidth - 0.4))}
++                    x1={x}
++                    x2={x}
++                    y1={zeroY}
++                    y2={top}
++                  />
++                );
++              }
++              const half = barWidth / 2 - 0.75;
++              const direction = top <= zeroY ? -1 : 1;
++              const span = Math.abs(zeroY - top);
++              const rungCount = Math.floor(span / RUNG_PITCH);
++              let d = "";
++              for (let k = 1; k <= rungCount; k += 1) {
++                const y = zeroY + direction * k * RUNG_PITCH;
++                const length =
++                  half * (0.8 + lieflatJitter(k + 1, pointIndex * 7 + seriesIndex + 2) * 0.2);
++                d += `M${(x - length).toFixed(2)} ${y.toFixed(2)}h${(length * 2).toFixed(2)}`;
++              }
++              return (
++                <g key={entry.key}>
++                  {d ? (
++                    <path
++                      d={d}
++                      opacity={0.75}
++                      stroke={color}
++                      strokeDasharray={lieflatToneDash(entry.tone)}
++                      strokeWidth={1}
++                    />
++                  ) : null}
++                  {/* 顶档：长度契约的终点，画在精确数值处，满宽、略粗。 */}
++                  <line
++                    stroke={color}
++                    strokeWidth={1.5}
++                    x1={x - half}
++                    x2={x + half}
++                    y1={top}
++                    y2={top}
++                  />
++                </g>
++              );
++            })}
++          </g>
++        );
++      })}
++    </g>
++  );
++}
++
++export function PlumbMarks({
++  layout,
++  series,
++  points,
++  compact,
++}: {
++  layout: HairlineLayout;
++  series: readonly HairlineSeries[];
++  points: readonly HairlinePoint[];
++  compact: boolean;
++}) {
++  const plumb = !compact && points.length * series.length <= MAX_PLUMB_POINTS;
++  return (
++    <g>
++      {series.map((entry) => {
++        const color = lieflatToneColor(entry.tone);
++        return (
++          <g key={entry.key}>
++            {points.map((point, index) => {
++              const value = seriesValue(point, entry.key);
++              if (value === null) return null;
++              const x = layout.xs[index]!;
++              const y = layout.y(value);
++              return (
++                <g className={LIEFLAT_REVEAL_CLASS} key={`pt-${point.id}`}>
++                  {plumb ? (
++                    <line
++                      opacity={0.6}
++                      stroke={LIEFLAT_COLOR.faint}
++                      strokeWidth={0.6}
++                      x1={x}
++                      x2={x}
++                      y1={layout.plot.bottom}
++                      y2={y}
++                    />
++                  ) : null}
++                  <Marker color={color} r={compact ? 2 : 2.8} tone={entry.tone} x={x} y={y} />
++                </g>
++              );
++            })}
++          </g>
++        );
++      })}
++    </g>
++  );
++}
++
++export function BaselineMark({
++  layout,
++  value,
++  label,
++}: {
++  layout: HairlineLayout;
++  value: number;
++  label: string;
++}) {
++  const y = layout.y(value);
++  if (!Number.isFinite(y) || y < layout.plot.top - 0.5 || y > layout.plot.bottom + 0.5) return null;
++  return (
++    <g>
++      <line
++        stroke={LIEFLAT_COLOR.faint}
++        strokeDasharray="4 4"
++        strokeWidth={1}
++        x1={layout.plot.left}
++        x2={layout.plot.right}
++        y1={y}
++        y2={y}
++      />
++      <text
++        className="text-ui-xs"
++        fill={LIEFLAT_COLOR.muted}
++        style={HALO_STYLE}
++        textAnchor="end"
++        x={layout.plot.right - 2}
++        y={y - 4}
++      >
++        {label}
++      </text>
++    </g>
++  );
++}
++
++/** 峰值：放大的点与一行数值。整张图只有这一个主角。 */
++export function PeakMark({
++  layout,
++  series,
++  label,
++  emphasis,
++  width,
++}: {
++  layout: HairlineLayout;
++  series: HairlineSeries;
++  label: string;
++  emphasis: boolean;
++  width: number;
++}) {
++  const peak = layout.peak;
++  if (!peak) return null;
++  const x = layout.xs[peak.pointIndex]!;
++  const y = layout.y(peak.value);
++  const color = emphasis ? LIEFLAT_COLOR.emphasis : LIEFLAT_COLOR.ink;
++  const halfLabel = Math.min(width / 2, estimateTextWidth(label, PEAK_FONT_PX) / 2 + 2);
++  const labelX = Math.min(Math.max(x, halfLabel), width - halfLabel);
++  return (
++    <g data-testid="lieflat-peak">
++      <circle cx={x} cy={y} fill={color} r={4} />
++      <text
++        className="text-ui-xs font-semibold tabular-nums"
++        fill={color}
++        style={HALO_STYLE}
++        textAnchor="middle"
++        x={labelX}
++        y={Math.max(10, y - 9)}
++      >
++        {label}
++      </text>
++      <title>{`${series.label} ${label}`}</title>
++    </g>
++  );
++}
++
++/** 落点：一根竖向发丝与每条序列上的空心圈。 */
++export function ActiveMark({
++  layout,
++  series,
++  point,
++  index,
++}: {
++  layout: HairlineLayout;
++  series: readonly HairlineSeries[];
++  point: HairlinePoint;
++  index: number;
++}) {
++  const x = layout.xs[index]!;
++  return (
++    <g pointerEvents="none">
++      <line
++        stroke={LIEFLAT_COLOR.faint}
++        strokeDasharray="2 3"
++        strokeWidth={1}
++        x1={x}
++        x2={x}
++        y1={layout.plot.top}
++        y2={layout.plot.bottom}
++      />
++      {series.map((entry) => {
++        const value = seriesValue(point, entry.key);
++        if (value === null) return null;
++        return (
++          <circle
++            cx={x}
++            cy={layout.y(value)}
++            fill="none"
++            key={entry.key}
++            r={5}
++            stroke={LIEFLAT_COLOR.ink}
++            strokeWidth={1}
++          />
++        );
++      })}
++    </g>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/HeatDot.tsx b/packages/ui/src/lieflat/ui/HeatDot.tsx
+new file mode 100644
+index 00000000..760f5a9f
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/HeatDot.tsx
+@@ -0,0 +1,49 @@
++/**
++ * 日历热力的单元（lieflat L17 Calendar Heat / F10 Dot Heat）：一格一天，点面积随档位递增
++ * （半径按平方根换算，面积才与档位成正比），静默的一天留一粒小点；峰值加品牌红虚线圈。
++ * 单元自身是正方形的 SVG，网格与提示由调用方排布。
++ */
++
++import type { HeatDotProps, HeatLevel } from "@/lieflat/contract.js";
++import { LIEFLAT_COLOR, lieflatToneColor } from "@/lieflat/domain/tokens.js";
++import { cn } from "@/components/lib/utils.js";
++
++/** 档位 → 灰阶：越忙越重（lieflat：最重要 = 最黑，深色主题里反转为最亮）。 */
++const LEVEL_TONE: Record<Exclude<HeatLevel, 0>, number> = { 1: 4, 2: 2, 3: 1, 4: 0 };
++
++/** 档位 → 半径（viewBox 10×10）：r = 1.2 + 1.75·√level，最大 4.7，留出峰值圈的位置。 */
++export function heatDotRadius(level: HeatLevel): number {
++  return level === 0 ? 0.8 : 1.2 + Math.sqrt(level) * 1.75;
++}
++
++export function HeatDot({ level, emphasis = false, className }: HeatDotProps) {
++  const radius = heatDotRadius(level);
++  return (
++    <svg
++      aria-hidden="true"
++      className={cn("block size-full overflow-visible", className)}
++      data-level={level}
++      focusable="false"
++      viewBox="0 0 10 10"
++    >
++      <circle
++        cx={5}
++        cy={5}
++        fill={level === 0 ? LIEFLAT_COLOR.grid : lieflatToneColor(LEVEL_TONE[level])}
++        r={radius}
++      />
++      {emphasis ? (
++        <circle
++          cx={5}
++          cy={5}
++          data-testid="lieflat-heat-peak"
++          fill="none"
++          r={radius + 1.4}
++          stroke={LIEFLAT_COLOR.emphasis}
++          strokeDasharray="1.3 1"
++          strokeWidth={0.9}
++        />
++      ) : null}
++    </svg>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/LedgerTable.tsx b/packages/ui/src/lieflat/ui/LedgerTable.tsx
+new file mode 100644
+index 00000000..85e62595
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/LedgerTable.tsx
+@@ -0,0 +1,79 @@
++/**
++ * 账本表（lieflat-charts 报告模板里的 `table.log`）：表头一条实线，行间点线，数字右对齐且等宽，
++ * 合计行上方再一条实线。只给规则与排版，行高、字号与滚动容器由各表自己决定，
++ * 因此现有的窄布局、吸顶表头与虚拟滚动不受影响。
++ *
++ * 规则写在单元格上（而不是行上），`border-collapse` 与 `border-separate` 两种表都适用。
++ */
++
++import type { ComponentProps } from "react";
++import { cn } from "@/components/lib/utils.js";
++
++export const LEDGER_CLASS = {
++  table: "w-full border-collapse text-left",
++  /** 表头：次级文字、半粗、轻字距，下方一条实线。 */
++  head: "border-b border-solid border-foreground-subtle font-semibold tracking-[0.02em] text-foreground-subtle",
++  /** 正文单元格：下方一条点线。 */
++  cell: "border-b border-dotted border-border",
++  /** 最后一行不画分隔线（外框或留白已经收边）。 */
++  body: "[&>tr:last-child>td]:border-b-0",
++  /** 数字列：右对齐、等宽数字。 */
++  numeric: "text-right tabular-nums",
++  /** 合计行：上方一条实线、半粗。 */
++  total:
++    "[&>td]:border-t [&>td]:border-solid [&>td]:border-t-foreground-subtle [&>td]:font-semibold",
++} as const;
++
++export function LedgerTable({ className, ...props }: ComponentProps<"table">) {
++  return (
++    <table className={cn(LEDGER_CLASS.table, className)} data-slot="ledger-table" {...props} />
++  );
++}
++
++export function LedgerHeader({ className, ...props }: ComponentProps<"thead">) {
++  return <thead className={className} data-slot="ledger-header" {...props} />;
++}
++
++export function LedgerBody({ className, ...props }: ComponentProps<"tbody">) {
++  return <tbody className={cn(LEDGER_CLASS.body, className)} data-slot="ledger-body" {...props} />;
++}
++
++export function LedgerRow({
++  total = false,
++  className,
++  ...props
++}: ComponentProps<"tr"> & { total?: boolean }) {
++  return (
++    <tr className={cn(total && LEDGER_CLASS.total, className)} data-slot="ledger-row" {...props} />
++  );
++}
++
++export function LedgerHead({
++  numeric = false,
++  className,
++  scope = "col",
++  ...props
++}: ComponentProps<"th"> & { numeric?: boolean }) {
++  return (
++    <th
++      className={cn(LEDGER_CLASS.head, numeric && LEDGER_CLASS.numeric, className)}
++      data-slot="ledger-head"
++      scope={scope}
++      {...props}
++    />
++  );
++}
++
++export function LedgerCell({
++  numeric = false,
++  className,
++  ...props
++}: ComponentProps<"td"> & { numeric?: boolean }) {
++  return (
++    <td
++      className={cn(LEDGER_CLASS.cell, numeric && LEDGER_CLASS.numeric, className)}
++      data-slot="ledger-cell"
++      {...props}
++    />
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/SeriesSwatch.tsx b/packages/ui/src/lieflat/ui/SeriesSwatch.tsx
+new file mode 100644
+index 00000000..915857e1
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/SeriesSwatch.tsx
+@@ -0,0 +1,59 @@
++import type { SeriesSwatchProps } from "@/lieflat/contract.js";
++import { markerPath } from "@/lieflat/domain/markers.js";
++import {
++  LIEFLAT_COLOR,
++  lieflatColor,
++  lieflatToneDash,
++  lieflatToneMarker,
++} from "@/lieflat/domain/tokens.js";
++import { cn } from "@/components/lib/utils.js";
++
++/**
++ * 图例色标：与图里的画法一致。line = 该级的线型与点形；block = 三根刻度（环与条的单位）。
++ * 纯装饰（aria-hidden），身份由旁边的文字给出。
++ */
++export function SeriesSwatch({ tone, variant = "line", emphasis, className }: SeriesSwatchProps) {
++  const color = lieflatColor(emphasis ? "emphasis" : tone);
++  if (variant === "block") {
++    return (
++      <svg
++        aria-hidden="true"
++        className={cn("shrink-0", className)}
++        height={10}
++        viewBox="0 0 8 10"
++        width={8}
++      >
++        {[1, 4, 7].map((x) => (
++          <line key={x} stroke={color} strokeWidth={1.4} x1={x} x2={x} y1={0.5} y2={9.5} />
++        ))}
++      </svg>
++    );
++  }
++  const shapeTone = typeof tone === "number" ? tone : 0;
++  const marker = lieflatToneMarker(shapeTone);
++  return (
++    <svg
++      aria-hidden="true"
++      className={cn("shrink-0", className)}
++      height={10}
++      viewBox="0 0 18 10"
++      width={18}
++    >
++      <line
++        stroke={color}
++        strokeDasharray={lieflatToneDash(shapeTone)}
++        strokeWidth={1.5}
++        x1={0}
++        x2={18}
++        y1={5}
++        y2={5}
++      />
++      <path
++        d={markerPath(marker, 9, 5, 2.6)}
++        fill={marker === "cross" ? "none" : color}
++        stroke={marker === "cross" ? color : LIEFLAT_COLOR.paper}
++        strokeWidth={marker === "cross" ? 1.3 : 0.8}
++      />
++    </svg>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/TickBar.tsx b/packages/ui/src/lieflat/ui/TickBar.tsx
+new file mode 100644
+index 00000000..de4c7c1c
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/TickBar.tsx
+@@ -0,0 +1,86 @@
++/**
++ * 刻度条（lieflat Basics F5 Tick Rows 与 F11 Tick Gauge 的横向形态）：一刻 = 一个单位（默认 1%），
++ * 着墨的刻度按段取灰阶、长而实；余下的刻度短而淡，每第十刻略高，读作刻度尺。
++ * 份额按最大余数法分成整数刻，合计不超过总刻数；有值的段至少一刻，读数不会被取整吃掉。
++ */
++
++import { useMemo } from "react";
++import type { TickBarProps } from "@/lieflat/contract.js";
++import { allocateUnits } from "@/lieflat/domain/scale.js";
++import { LIEFLAT_COLOR, lieflatColor } from "@/lieflat/domain/tokens.js";
++import { cn } from "@/components/lib/utils.js";
++
++export function TickBar({
++  segments,
++  units = 100,
++  height = 12,
++  ariaLabel,
++  className,
++}: TickBarProps) {
++  const ticks = useMemo(() => {
++    const positive = segments.filter((segment) => segment.share > 0).length;
++    const inked = Math.min(
++      units,
++      Math.max(
++        positive,
++        Math.round(segments.reduce((sum, segment) => sum + Math.max(0, segment.share), 0) * units),
++      ),
++    );
++    const counts = allocateUnits(
++      segments.map((segment) => segment.share),
++      inked,
++      { atLeastOne: true },
++    );
++    const colors: string[] = [];
++    segments.forEach((segment, index) => {
++      const color = lieflatColor(segment.tone);
++      for (let k = 0; k < (counts[index] ?? 0); k += 1) colors.push(color);
++    });
++    return Array.from({ length: units }, (_, index) => colors[index] ?? null);
++  }, [segments, units]);
++
++  return (
++    <svg
++      aria-hidden={ariaLabel ? undefined : "true"}
++      aria-label={ariaLabel}
++      className={cn("block w-full", className)}
++      data-slot="lieflat-tick-bar"
++      focusable="false"
++      height={height}
++      preserveAspectRatio="none"
++      role={ariaLabel ? "img" : undefined}
++      viewBox={`0 0 ${units} ${height}`}
++    >
++      {ticks.map((color, index) => {
++        const x = index + 0.5;
++        if (color) {
++          return (
++            <line
++              key={index}
++              stroke={color}
++              strokeWidth={1}
++              vectorEffect="non-scaling-stroke"
++              x1={x}
++              x2={x}
++              y1={0}
++              y2={height}
++            />
++          );
++        }
++        const tall = (index + 1) % 10 === 0;
++        return (
++          <line
++            key={index}
++            stroke={tall ? LIEFLAT_COLOR.faint : LIEFLAT_COLOR.grid}
++            strokeWidth={1}
++            vectorEffect="non-scaling-stroke"
++            x1={x}
++            x2={x}
++            y1={height * (tall ? 0.35 : 0.6)}
++            y2={height}
++          />
++        );
++      })}
++    </svg>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/TickDonut.tsx b/packages/ui/src/lieflat/ui/TickDonut.tsx
+new file mode 100644
+index 00000000..c6b27a30
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/TickDonut.tsx
+@@ -0,0 +1,186 @@
++/**
++ * 刻度环（lieflat Basics F4 Tick Donut）：百个刻度绕成一圈，一刻 = 1%，十二点钟为零、顺时针读；
++ * 各段按灰阶 ladder 着墨，唯一主角用品牌红；每第十刻在内圈留一粒点作刻度尺。
++ * 份额按最大余数法分成恰好 100 刻，极小份额可能不得刻（图例仍列出原值）。
++ */
++
++import { useCallback, useMemo, useState, type KeyboardEvent, type PointerEvent } from "react";
++import type { TickDonutProps, TickDonutSlice } from "@/lieflat/contract.js";
++import { polar, sectorPath } from "@/lieflat/domain/markers.js";
++import { allocateUnits } from "@/lieflat/domain/scale.js";
++import { LIEFLAT_COLOR, lieflatJitter, lieflatToneColor } from "@/lieflat/domain/tokens.js";
++import { ChartLiveText, ChartReadout, readoutSpeech } from "@/lieflat/ui/ChartReadout.js";
++import { SeriesSwatch } from "@/lieflat/ui/SeriesSwatch.js";
++import { useMeasuredWidth } from "@/lieflat/ui/useMeasuredWidth.js";
++import { cn } from "@/components/lib/utils.js";
++
++const UNITS = 100;
++const SIZE = 200;
++const CENTER = SIZE / 2;
++const INNER = 62;
++const DEGREES_PER_UNIT = 360 / UNITS;
++
++type SliceGeometry = { slice: TickDonutSlice; start: number; units: number };
++
++export function TickDonut({ slices, ariaLabel, formatShare, children, className }: TickDonutProps) {
++  const [containerRef, width] = useMeasuredWidth<HTMLDivElement>(SIZE);
++  const [active, setActive] = useState<{ index: number; x: number } | null>(null);
++
++  const geometry = useMemo<SliceGeometry[]>(() => {
++    const units = allocateUnits(
++      slices.map((slice) => slice.share),
++      UNITS,
++    );
++    let start = 0;
++    return slices.map((slice, index) => {
++      const entry = { slice, start, units: units[index] ?? 0 };
++      start += entry.units;
++      return entry;
++    });
++  }, [slices]);
++
++  const ticks = useMemo(
++    () =>
++      geometry.flatMap(({ slice, start, units }, sliceIndex) =>
++        Array.from({ length: units }, (_, offset) => {
++          const unit = start + offset;
++          const angle = unit * DEGREES_PER_UNIT - 90;
++          const length = 16 + lieflatJitter(unit + 1, sliceIndex + 2) * 8;
++          const [x1, y1] = polar(CENTER, CENTER, INNER, angle);
++          const [x2, y2] = polar(CENTER, CENTER, INNER + length, angle);
++          return { unit, sliceIndex, x1, y1, x2, y2, slice };
++        }),
++      ),
++    [geometry],
++  );
++
++  const activeSlice = active === null ? undefined : slices[active.index];
++  const rows = activeSlice
++    ? [
++        {
++          key: activeSlice.key,
++          swatch: (
++            <SeriesSwatch
++              tone={activeSlice.tone}
++              variant="block"
++              {...(activeSlice.emphasis ? { emphasis: true } : {})}
++            />
++          ),
++          label: activeSlice.label,
++          value: formatShare(activeSlice.share),
++          ...(activeSlice.detail ? { detail: activeSlice.detail } : {}),
++        },
++      ]
++    : [];
++
++  const onPointerMove = useCallback((event: PointerEvent<SVGPathElement>, index: number) => {
++    const rect = (
++      event.currentTarget.ownerSVGElement ?? event.currentTarget
++    ).getBoundingClientRect();
++    setActive({ index, x: event.clientX - rect.left });
++  }, []);
++
++  const onKeyDown = useCallback(
++    (event: KeyboardEvent<HTMLDivElement>) => {
++      const count = slices.length;
++      if (count === 0) return;
++      const current = active?.index;
++      let next: number | null;
++      switch (event.key) {
++        case "ArrowRight":
++        case "ArrowDown":
++          next = current === undefined ? 0 : (current + 1) % count;
++          break;
++        case "ArrowLeft":
++        case "ArrowUp":
++          next = current === undefined ? count - 1 : (current - 1 + count) % count;
++          break;
++        case "Home":
++          next = 0;
++          break;
++        case "End":
++          next = count - 1;
++          break;
++        case "Escape":
++          next = null;
++          break;
++        default:
++          return;
++      }
++      event.preventDefault();
++      setActive(next === null ? null : { index: next, x: width / 2 });
++    },
++    [active, slices.length, width],
++  );
++
++  return (
++    <div
++      aria-label={ariaLabel}
++      className={cn(
++        "relative rounded-md outline-none focus-visible:ring-[3px] focus-visible:ring-ring/50",
++        className,
++      )}
++      data-slot="lieflat-tick-donut"
++      onBlur={() => setActive(null)}
++      onKeyDown={onKeyDown}
++      ref={containerRef}
++      role="group"
++      tabIndex={0}
++    >
++      <svg
++        aria-hidden="true"
++        className="relative z-20 size-full"
++        focusable="false"
++        onPointerLeave={() => setActive(null)}
++        viewBox={`0 0 ${SIZE} ${SIZE}`}
++      >
++        {ticks.map((tick) => (
++          <line
++            className="transition-opacity duration-150 ease-out motion-reduce:transition-none"
++            key={tick.unit}
++            opacity={active === null || active.index === tick.sliceIndex ? 1 : 0.3}
++            stroke={
++              tick.slice.emphasis ? LIEFLAT_COLOR.emphasis : lieflatToneColor(tick.slice.tone)
++            }
++            strokeWidth={1.6}
++            x1={tick.x1}
++            x2={tick.x2}
++            y1={tick.y1}
++            y2={tick.y2}
++          />
++        ))}
++        {Array.from({ length: UNITS / 10 }, (_, index) => {
++          const [x, y] = polar(CENTER, CENTER, INNER - 6, index * 10 * DEGREES_PER_UNIT - 90);
++          return <circle cx={x} cy={y} fill={LIEFLAT_COLOR.faint} key={`rule-${index}`} r={0.9} />;
++        })}
++        {geometry.map(({ slice, start, units }, index) =>
++          units > 0 ? (
++            <path
++              d={sectorPath(
++                CENTER,
++                CENTER,
++                INNER - 10,
++                SIZE / 2 - 2,
++                start * DEGREES_PER_UNIT - 90 - DEGREES_PER_UNIT / 2,
++                (start + units) * DEGREES_PER_UNIT - 90 - DEGREES_PER_UNIT / 2,
++              )}
++              data-slice={slice.key}
++              fill="transparent"
++              key={`hit-${slice.key}`}
++              onPointerMove={(event) => onPointerMove(event, index)}
++            />
++          ) : null,
++        )}
++      </svg>
++      {children ? (
++        <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
++          {children}
++        </div>
++      ) : null}
++      {activeSlice && active ? (
++        <ChartReadout anchorX={active.x} containerWidth={width} rows={rows} />
++      ) : null}
++      <ChartLiveText text={activeSlice ? readoutSpeech(undefined, rows) : ""} />
++    </div>
++  );
++}
+diff --git a/packages/ui/src/lieflat/ui/useMeasuredWidth.ts b/packages/ui/src/lieflat/ui/useMeasuredWidth.ts
+new file mode 100644
+index 00000000..192f22ea
+--- /dev/null
++++ b/packages/ui/src/lieflat/ui/useMeasuredWidth.ts
+@@ -0,0 +1,32 @@
++import { useLayoutEffect, useRef, useState, type RefObject } from "react";
++
++/**
++ * 容器宽度（像素）。图按真实像素排版而不是整体缩放 viewBox：窄侧板里文字保持原字号。
++ * 首帧与无 ResizeObserver 的环境（服务端渲染、测试）用 `fallback`。
++ */
++export function useMeasuredWidth<T extends HTMLElement>(
++  fallback: number,
++): [RefObject<T | null>, number] {
++  const ref = useRef<T | null>(null);
++  const [width, setWidth] = useState(fallback);
++
++  useLayoutEffect(() => {
++    const element = ref.current;
++    if (!element) return;
++    const measure = (next: number) => {
++      // 取整避免亚像素抖动触发无意义的重排。
++      const rounded = Math.round(next);
++      if (rounded > 0) setWidth((current) => (current === rounded ? current : rounded));
++    };
++    measure(element.getBoundingClientRect().width);
++    if (typeof ResizeObserver === "undefined") return;
++    const observer = new ResizeObserver((entries) => {
++      const entry = entries[0];
++      if (entry) measure(entry.contentRect.width);
++    });
++    observer.observe(element);
++    return () => observer.disconnect();
++  }, []);
++
++  return [ref, width];
++}
+diff --git a/packages/ui/src/resource-manager/NetworkSection.tsx b/packages/ui/src/resource-manager/NetworkSection.tsx
+index 0ef8b350..71d6946e 100644
+--- a/packages/ui/src/resource-manager/NetworkSection.tsx
++++ b/packages/ui/src/resource-manager/NetworkSection.tsx
+@@ -3,6 +3,14 @@ import type { NetworkCaptureBridge, NetworkCaptureSnapshot } from "@anet-one/sha
+ import { Button } from "@/components/ui/button.js";
+ import { Input } from "@/components/ui/input.js";
+ import { useANetOneIntl } from "@/i18n/index.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/index.js";
+ 
+ const PAGE_SIZE = 100;
+ 
+@@ -138,33 +146,33 @@ export function NetworkSection({ bridge }: { bridge?: NetworkCaptureBridge }) {
+         data-testid="resource-network-list"
+         className="overflow-x-auto rounded-xl border border-border bg-background"
+       >
+-        <table className="w-full table-fixed text-left text-ui-sm">
+-          <thead className="text-muted-foreground">
+-            <tr className="border-b border-border">
+-              <th className="w-24 px-3 py-2 font-medium">{label("time")}</th>
+-              <th className="w-28 px-3 py-2 font-medium">{label("process")}</th>
+-              <th className="w-20 px-3 py-2 font-medium">{label("method")}</th>
+-              <th className="px-3 py-2 font-medium">URL</th>
++        <LedgerTable className="table-fixed text-ui-sm">
++          <LedgerHeader>
++            <tr>
++              <LedgerHead className="w-24 px-3 py-2">{label("time")}</LedgerHead>
++              <LedgerHead className="w-28 px-3 py-2">{label("process")}</LedgerHead>
++              <LedgerHead className="w-20 px-3 py-2">{label("method")}</LedgerHead>
++              <LedgerHead className="px-3 py-2">URL</LedgerHead>
+             </tr>
+-          </thead>
+-          <tbody>
++          </LedgerHeader>
++          <LedgerBody>
+             {records.slice(currentPage * PAGE_SIZE, (currentPage + 1) * PAGE_SIZE).map((record) => (
+-              <tr key={record.id} className="border-b border-border last:border-0 hover:bg-hover">
+-                <td className="whitespace-nowrap px-3 py-2 tabular-nums">
++              <LedgerRow key={record.id} className="hover:bg-hover">
++                <LedgerCell className="whitespace-nowrap px-3 py-2 tabular-nums">
+                   {timeFormat.format(record.timestamp)}
+-                </td>
+-                <td className="px-3 py-2">
++                </LedgerCell>
++                <LedgerCell className="px-3 py-2">
+                   <div>{record.processType}</div>
+                   <div className="text-muted-foreground tabular-nums">{record.pid}</div>
+-                </td>
+-                <td className="px-3 py-2 font-mono">{record.method}</td>
+-                <td className="break-all px-3 py-2 select-text" title={record.url}>
++                </LedgerCell>
++                <LedgerCell className="px-3 py-2 font-mono">{record.method}</LedgerCell>
++                <LedgerCell className="break-all px-3 py-2 select-text" title={record.url}>
+                   {record.url}
+-                </td>
+-              </tr>
++                </LedgerCell>
++              </LedgerRow>
+             ))}
+-          </tbody>
+-        </table>
++          </LedgerBody>
++        </LedgerTable>
+         {records.length === 0 ? (
+           <p className="p-6 text-center text-ui-sm text-muted-foreground">
+             {label(filter ? "noMatches" : "empty")}
+diff --git a/packages/ui/src/resource-manager/module.ts b/packages/ui/src/resource-manager/module.ts
+index 869c1a70..adfa0187 100644
+--- a/packages/ui/src/resource-manager/module.ts
++++ b/packages/ui/src/resource-manager/module.ts
+@@ -1,7 +1,7 @@
+ /** 资源管理器现有 Host 采样与 UI 展示边界；不创建新的运行时 owner。 */
+ export const resourceManagerModule = {
+   id: "resource-manager",
+-  requires: ["shared", "ui"],
++  requires: ["shared", "ui", "lieflat"],
+   provides: ["resource-manager"],
+   publicEntrypoints: ["ResourceManagerApp.tsx", "contract.ts", "resourceUsageView.ts"],
+ } as const;
+diff --git a/packages/ui/src/resource-manager/resourceUsageParts.tsx b/packages/ui/src/resource-manager/resourceUsageParts.tsx
+index ed6fe04b..e11b1e50 100644
+--- a/packages/ui/src/resource-manager/resourceUsageParts.tsx
++++ b/packages/ui/src/resource-manager/resourceUsageParts.tsx
+@@ -1,10 +1,20 @@
+ /**
+- * 资源管理器 CPU / 内存 tab 的展示零件：双层指标卡、分组列表、进程行。
++ * 资源管理器 CPU / 内存 tab 的展示零件：读数条（lieflat 刻度条）、分组列表、进程账本表。
+  * 只做格式化与布局，不持有任何指标状态。
+  */
+ import { ChevronRight } from "lucide-react";
+ import type { ResourceUsageProcess } from "@anet-one/shared";
+ import { cn } from "@/components/lib/utils.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++  SeriesSwatch,
++  TickBar,
++} from "@/lieflat/index.js";
+ import { formatBytes, formatPercent, type ResourceUsageGroupView } from "./resourceUsageView.js";
+ 
+ export const UNSAMPLED_PLACEHOLDER = "—";
+@@ -22,7 +32,18 @@ interface UsageMeterProps {
+   systemLabel: string;
+ }
+ 
+-/** 双层进度条：灰色 = 整机总占用，brand = ANet One 自身占用；图例文字做颜色之外的第二编码 */
++/** 应用自身的刻度用最重的灰阶，整机其余占用用中灰，空闲为短而淡的刻度（lieflat 刻度条）。 */
++const APP_TONE = 0;
++const SYSTEM_TONE = 3;
++
++function clampShare(percent: number): number {
++  return Number.isFinite(percent) ? Math.min(1, Math.max(0, percent / 100)) : 0;
++}
++
++/**
++ * 读数条：lieflat 刻度条，一刻 = 1%；重灰 = ANet One 自身占用，中灰 = 整机其余占用，
++ * 图例文字做灰阶之外的第二编码。
++ */
+ export function UsageMeter({
+   testId,
+   label,
+@@ -42,27 +63,25 @@ export function UsageMeter({
+         </span>
+         <span className="text-ui-xs text-foreground-subtlest">{appLabel}</span>
+       </div>
+-      <div
+-        className="relative mt-3 h-2 overflow-hidden rounded-sm bg-surface-hover"
+-        role="img"
+-        aria-label={`${appLabel} ${appValue}, ${systemLabel} ${systemValue}`}
+-      >
+-        <div
+-          className="absolute inset-y-0 left-0 rounded-sm bg-foreground-subtlest/40"
+-          style={{ width: `${systemPercent}%` }}
+-        />
+-        <div
+-          className="absolute inset-y-0 left-0 rounded-sm bg-brand"
+-          style={{ width: `${appPercent}%` }}
+-        />
+-      </div>
++      <TickBar
++        ariaLabel={`${appLabel} ${appValue}, ${systemLabel} ${systemValue}`}
++        className="mt-3"
++        segments={[
++          { key: "app", share: clampShare(appPercent), tone: APP_TONE },
++          {
++            key: "system",
++            share: Math.max(0, clampShare(systemPercent) - clampShare(appPercent)),
++            tone: SYSTEM_TONE,
++          },
++        ]}
++      />
+       <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1 text-ui-xs text-foreground-subtle">
+         <span className="inline-flex items-center gap-1">
+-          <span className="size-2 rounded-sm bg-brand" aria-hidden="true" />
++          <SeriesSwatch tone={APP_TONE} variant="block" />
+           {appLabel}
+         </span>
+         <span className="inline-flex items-center gap-1">
+-          <span className="size-2 rounded-sm bg-foreground-subtlest/40" aria-hidden="true" />
++          <SeriesSwatch tone={SYSTEM_TONE} variant="block" />
+           {systemLabel}
+           <span className="font-mono text-foreground" data-testid={`${testId}-system`}>
+             {systemValue}
+@@ -84,8 +103,6 @@ interface UsageGroupProps {
+   columns: { process: string; pid: string; cpu: string; memory: string };
+ }
+ 
+-const ROW_GRID_CLASS = "grid grid-cols-[minmax(0,1fr)_72px_96px] items-center gap-2";
+-
+ export function UsageGroup({
+   group,
+   metric,
+@@ -128,25 +145,34 @@ export function UsageGroup({
+             {emptyText}
+           </div>
+         ) : (
+-          <div className="border-t border-border">
+-            <div
+-              className={cn(
+-                ROW_GRID_CLASS,
+-                "h-7 border-b border-border px-3 text-ui-xs font-medium text-foreground-subtle",
+-              )}
+-            >
+-              <div>{columns.process}</div>
+-              <div className="text-right">{columns.pid}</div>
+-              <div className="text-right">{metric === "cpu" ? columns.cpu : columns.memory}</div>
+-            </div>
+-            {group.processes.map((process) => (
+-              <ProcessRow
+-                key={process.pid}
+-                process={process}
+-                metric={metric}
+-                samplingText={samplingText}
+-              />
+-            ))}
++          <div className="border-t border-border px-3 pb-1">
++            {/* 进程明细是一张账本表（lieflat）：表头实线、行间点线、数字列右对齐。 */}
++            <LedgerTable className="table-fixed">
++              <colgroup>
++                <col />
++                <col className="w-[72px]" />
++                <col className="w-[104px]" />
++              </colgroup>
++              <LedgerHeader>
++                <tr className="h-7 text-ui-xs">
++                  <LedgerHead>{columns.process}</LedgerHead>
++                  <LedgerHead numeric>{columns.pid}</LedgerHead>
++                  <LedgerHead className="pl-2" numeric>
++                    {metric === "cpu" ? columns.cpu : columns.memory}
++                  </LedgerHead>
++                </tr>
++              </LedgerHeader>
++              <LedgerBody>
++                {group.processes.map((process) => (
++                  <ProcessRow
++                    key={process.pid}
++                    process={process}
++                    metric={metric}
++                    samplingText={samplingText}
++                  />
++                ))}
++              </LedgerBody>
++            </LedgerTable>
+           </div>
+         )
+       ) : null}
+@@ -164,15 +190,12 @@ function ProcessRow({
+   samplingText: string;
+ }) {
+   return (
+-    <div
+-      className={cn(
+-        ROW_GRID_CLASS,
+-        "min-h-8 border-b border-border px-3 text-ui-sm last:border-b-0",
+-      )}
++    <LedgerRow
++      className="h-8 text-ui-sm"
+       data-testid="resource-manager-process-row"
+       data-process-name={process.name}
+     >
+-      <div className="min-w-0">
++      <LedgerCell className="py-1">
+         <div className="truncate font-medium text-foreground" title={process.name}>
+           {process.name}
+         </div>
+@@ -181,10 +204,13 @@ function ProcessRow({
+             {process.groupLabel}
+           </div>
+         ) : null}
+-      </div>
+-      <div className="text-right font-mono text-foreground-subtle">{process.pid}</div>
+-      <div
+-        className="text-right font-mono text-foreground-subtle"
++      </LedgerCell>
++      <LedgerCell className="font-mono text-foreground-subtle" numeric>
++        {process.pid}
++      </LedgerCell>
++      <LedgerCell
++        className="pl-2 font-mono text-foreground-subtle"
++        numeric
+         title={process.sampled ? undefined : samplingText}
+       >
+         {!process.sampled
+@@ -192,7 +218,7 @@ function ProcessRow({
+           : metric === "cpu"
+             ? formatPercent(process.cpuPercent)
+             : formatBytes(process.memoryBytes)}
+-      </div>
+-    </div>
++      </LedgerCell>
++    </LedgerRow>
+   );
+ }
+diff --git a/packages/ui/src/resource-manager/storage/StorageDiskCard.tsx b/packages/ui/src/resource-manager/storage/StorageDiskCard.tsx
+index 10eec4b9..2ad25517 100644
+--- a/packages/ui/src/resource-manager/storage/StorageDiskCard.tsx
++++ b/packages/ui/src/resource-manager/storage/StorageDiskCard.tsx
+@@ -7,6 +7,7 @@ import {
+ } from "@anet-one/shared/test-ids";
+ import { cn } from "@/components/lib/utils.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { SeriesSwatch, TickBar } from "@/lieflat/index.js";
+ import { formatBytes } from "@/resource-manager/resourceUsageView.js";
+ import { storageCategoryTitleId, type StorageLegendItem } from "./storageCategoryPresentation.js";
+ 
+@@ -36,20 +37,19 @@ export function StorageDiskCard({
+           {label}
+         </span>
+       </div>
+-      <div
+-        className="mt-4 flex h-2 w-full overflow-hidden rounded-full bg-surface"
+-        aria-hidden="true"
+-      >
+-        {legend.map((item) =>
+-          group.bytes > 0 ? (
+-            <div
+-              key={item.id}
+-              className="h-full"
+-              style={{ width: `${(item.bytes / group.bytes) * 100}%`, backgroundColor: item.color }}
+-            />
+-          ) : null,
+-        )}
+-      </div>
++      {/* 构成条（lieflat 刻度条）：一刻 = 本盘 ANet One 占用的 1%，各类别按灰阶依次着墨。 */}
++      <TickBar
++        className="mt-4"
++        segments={
++          group.bytes > 0
++            ? legend.map((item) => ({
++                key: item.id,
++                share: item.bytes / group.bytes,
++                tone: item.tone,
++              }))
++            : []
++        }
++      />
+       <div className="mt-2 text-ui-caption text-foreground-subtle">
+         {intl.formatMessage(
+           { id: "resourceManager.storage.diskUsage" },
+@@ -69,11 +69,7 @@ export function StorageDiskCard({
+       <ul className="mt-3 space-y-1.5">
+         {legend.map((item) => (
+           <li key={item.id} className="flex items-center gap-2 text-ui-base">
+-            <span
+-              className="size-2 shrink-0 rounded-full"
+-              style={{ backgroundColor: item.color }}
+-              aria-hidden="true"
+-            />
++            <SeriesSwatch tone={item.tone} variant="block" />
+             <span className="min-w-0 flex-1 truncate text-foreground-subtle">
+               {item.id === "rest"
+                 ? intl.formatMessage(
+diff --git a/packages/ui/src/resource-manager/storage/storageCategoryPresentation.ts b/packages/ui/src/resource-manager/storage/storageCategoryPresentation.ts
+index aa0601e4..629c9379 100644
+--- a/packages/ui/src/resource-manager/storage/storageCategoryPresentation.ts
++++ b/packages/ui/src/resource-manager/storage/storageCategoryPresentation.ts
+@@ -12,7 +12,7 @@ import {
+   Route,
+ } from "lucide-react";
+ import type { StorageCategoryId, StorageCategoryUsage, StorageRootUsage } from "@anet-one/shared";
+-import { APP_USAGE_MODEL_CHART_COLORS } from "@/settings/usage-stats/appUsageChartPalette.js";
++import { LIEFLAT_TONE_COUNT, type LieflatTone } from "@/lieflat/index.js";
+ 
+ export const STORAGE_CATEGORY_ICONS: Record<StorageCategoryId, typeof Folder> = {
+   sessionStore: Database,
+@@ -29,8 +29,7 @@ export const STORAGE_CATEGORY_ICONS: Record<StorageCategoryId, typeof Folder> =
+   other: Folder,
+ };
+ 
+-export const STORAGE_LEGEND_MAX_ITEMS = APP_USAGE_MODEL_CHART_COLORS.length;
+-export const STORAGE_LEGEND_REST_COLOR = "var(--color-foreground-subtlest)";
++export const STORAGE_LEGEND_MAX_ITEMS = LIEFLAT_TONE_COUNT;
+ 
+ export function storageCategoryTitleId(id: StorageCategoryId): string {
+   return `resourceManager.storage.category.${id}`;
+@@ -72,11 +71,12 @@ export function sumCategoriesAcrossRoots(roots: StorageRootUsage[]): StorageCate
+ export interface StorageLegendItem {
+   id: StorageCategoryId | "rest";
+   bytes: number;
+-  color: string;
++  /** 灰阶级（按占用从重到轻）；「其余」用辅助灰。 */
++  tone: LieflatTone;
+   restCount?: number;
+ }
+ 
+-/** 图例与进度条：最多 N 个彩色类别，其余非零类别折叠成一个灰色「其余」项。 */
++/** 图例与刻度条：最多 N 个类别各占一级灰阶，其余非零类别折叠成一个辅助灰的「其余」项。 */
+ export function buildStorageLegend(totals: StorageCategoryTotal[]): StorageLegendItem[] {
+   const nonZero = totals.filter((item) => item.bytes > 0);
+   const head = nonZero.slice(0, STORAGE_LEGEND_MAX_ITEMS);
+@@ -84,13 +84,13 @@ export function buildStorageLegend(totals: StorageCategoryTotal[]): StorageLegen
+   const legend: StorageLegendItem[] = head.map((item, index) => ({
+     id: item.id,
+     bytes: item.bytes,
+-    color: APP_USAGE_MODEL_CHART_COLORS[index] ?? STORAGE_LEGEND_REST_COLOR,
++    tone: index,
+   }));
+   if (rest.length > 0) {
+     legend.push({
+       id: "rest",
+       bytes: rest.reduce((sum, item) => sum + item.bytes, 0),
+-      color: STORAGE_LEGEND_REST_COLOR,
++      tone: "faint",
+       restCount: rest.length,
+     });
+   }
+diff --git a/packages/ui/src/settings/AutomationEditView.tsx b/packages/ui/src/settings/AutomationEditView.tsx
+index 08ea392e..fac8ba20 100644
+--- a/packages/ui/src/settings/AutomationEditView.tsx
++++ b/packages/ui/src/settings/AutomationEditView.tsx
+@@ -99,6 +99,14 @@ import {
+ } from "@/components/ui/dialog.js";
+ import { ScrollArea } from "@/components/ui/scroll-area.js";
+ import { cn } from "@/components/lib/utils.js";
++import {
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++} from "@/lieflat/index.js";
+ import { SETTINGS_FRAME_CONTENT_CLASSNAME } from "@/settings/SettingsPageParts.js";
+ import { resolveLocalizedAutomationCreateTitle } from "@/settings/automationEditLocalizedTitle.js";
+ import { ModelConfigSelect } from "@/ModelConfigSelect.js";
+@@ -2705,33 +2713,33 @@ export function AutomationEditView({
+             ) : (
+               <div className="overflow-x-auto rounded-[8px]">
+                 {/* 修复原因：运行历史使用可缩放字号，不能继续绑定固定 18px 行高。 */}
+-                <table className="w-full text-left text-ui-base font-normal leading-normal tracking-[-0.08px]">
+-                  <thead className="bg-surface text-foreground-subtle">
+-                    <tr className="h-[30px] border-b border-border">
+-                      <th className="px-4 font-normal">
++                <LedgerTable className="text-ui-base font-normal leading-normal tracking-[-0.08px]">
++                  <LedgerHeader className="bg-surface">
++                    <tr className="h-[30px]">
++                      <LedgerHead className="px-4">
+                         {intl.formatMessage({
+                           id: "automations.runs.col.triggered",
+                         })}
+-                      </th>
+-                      <th className="px-4 font-normal">
++                      </LedgerHead>
++                      <LedgerHead className="px-4">
+                         {intl.formatMessage({
+                           id: "automations.runs.col.trigger",
+                         })}
+-                      </th>
+-                      <th className="px-4 font-normal">
++                      </LedgerHead>
++                      <LedgerHead className="px-4">
+                         {intl.formatMessage({
+                           id: "automations.runs.col.status",
+                         })}
+-                      </th>
+-                      <th className="px-4 font-normal">
++                      </LedgerHead>
++                      <LedgerHead className="px-4">
+                         {intl.formatMessage({
+                           id: "automations.runs.col.duration",
+                         })}
+-                      </th>
+-                      <th className="px-4 font-normal" />
++                      </LedgerHead>
++                      <LedgerHead className="px-4" />
+                     </tr>
+-                  </thead>
+-                  <tbody>
++                  </LedgerHeader>
++                  <LedgerBody>
+                     {pagedRuns.map((run) => {
+                       const status = resolveRunStatus(run);
+                       const statusLabel = intl.formatMessage({
+@@ -2753,19 +2761,19 @@ export function AutomationEditView({
+                       const canOpenSession = Boolean(run.sessionId && onOpenSession);
+                       const hasActions = canOpenSession || Boolean(onDeleteRun);
+                       return (
+-                        <tr
++                        <LedgerRow
+                           key={run.runId}
+-                          className="h-[46px] border-b border-border transition-colors last:border-b-0 hover:bg-surface-hover"
++                          className="h-[46px] transition-colors hover:bg-surface-hover"
+                         >
+-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
++                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
+                             {formatDateTime(run.scheduledAt ?? run.createdAt)}
+-                          </td>
+-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
++                          </LedgerCell>
++                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
+                             {intl.formatMessage({
+                               id: `automations.trigger.${run.trigger}`,
+                             })}
+-                          </td>
+-                          <td className="px-4">
++                          </LedgerCell>
++                          <LedgerCell className="px-4">
+                             {status === "failed" ? (
+                               <TooltipProvider>
+                                 <Tooltip>
+@@ -2786,11 +2794,11 @@ export function AutomationEditView({
+                             ) : (
+                               statusBadge
+                             )}
+-                          </td>
+-                          <td className="whitespace-nowrap px-4 text-foreground-subtle">
++                          </LedgerCell>
++                          <LedgerCell className="whitespace-nowrap px-4 text-foreground-subtle">
+                             {formatDuration(run.createdAt, run.updatedAt)}
+-                          </td>
+-                          <td className="px-4">
++                          </LedgerCell>
++                          <LedgerCell className="px-4">
+                             <div className="flex items-center justify-end">
+                               {hasActions ? (
+                                 <DropdownMenu>
+@@ -2844,12 +2852,12 @@ export function AutomationEditView({
+                                 </DropdownMenu>
+                               ) : null}
+                             </div>
+-                          </td>
+-                        </tr>
++                          </LedgerCell>
++                        </LedgerRow>
+                       );
+                     })}
+-                  </tbody>
+-                </table>
++                  </LedgerBody>
++                </LedgerTable>
+               </div>
+             )}
+             {runs.length > 0 && runsTotalPages > 1 ? (
+diff --git a/packages/ui/src/settings/usage-stats/AppUsageDailyModelTrendChart.tsx b/packages/ui/src/settings/usage-stats/AppUsageDailyModelTrendChart.tsx
+index c473aac9..ce3d5700 100644
+--- a/packages/ui/src/settings/usage-stats/AppUsageDailyModelTrendChart.tsx
++++ b/packages/ui/src/settings/usage-stats/AppUsageDailyModelTrendChart.tsx
+@@ -1,30 +1,26 @@
+-import { type ComponentProps, useCallback, useMemo } from "react";
+-import { CartesianGrid, Line, LineChart, XAxis, YAxis } from "recharts";
++import { useCallback, useMemo } from "react";
+ import type { AppUsageSnapshot } from "@anet-one/shared";
+-import {
+-  ChartContainer,
+-  ChartTooltip,
+-  ChartTooltipContent,
+-  type ChartConfig,
+-} from "@/components/ui/chart.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import {
++  HairlineChart,
++  SeriesSwatch,
++  type HairlinePoint,
++  type HairlineSeries,
++} from "@/lieflat/index.js";
+ import {
+   UsageEmptyState,
+   formatCompactTokenUsage,
+   formatDay,
+   resolveModelLabel,
+ } from "@/settings/usage-stats/usageStatsUiParts.js";
+-import { getAppUsageModelChartColor } from "@/settings/usage-stats/appUsageChartPalette.js";
+ 
+-// XAxis 首尾刻度以绘图区边界为中心向两侧延伸，原 8px margin 小于日期文本半宽，
+-// SVG 会裁掉首尾文字；左右保留 24px 安全区，让桌面端与手机 Web 端都能完整显示短日期。
+-export const APP_USAGE_TREND_CHART_MARGIN = {
+-  top: 8,
+-  right: 24,
+-  left: 24,
+-} as const;
++/** 图高（与原 h-60 容器一致）。 */
++const TREND_CHART_HEIGHT = 240;
++/** 最多画几个模型：与灰阶级数一致，多出的模型只计入每日总量。 */
++const MAX_TREND_MODELS = 6;
+ 
+ type DailyModelChartRow = {
++  dateKey: string;
+   label: string;
+   tooltipLabel: string;
+   total: number;
+@@ -33,22 +29,10 @@ type DailyModelChartRow = {
+ type ModelChartKey = {
+   modelId: string | null;
+   key: string;
+-  color: string;
++  tone: number;
+   label: string;
+ };
+ type UsageIntl = ReturnType<typeof useANetOneIntl>["intl"];
+-type ChartTooltipContentProps = ComponentProps<typeof ChartTooltipContent>;
+-
+-export function filterDailyModelTooltipPayload<T extends { value?: unknown }>(
+-  payload: readonly T[] | undefined,
+-): T[] {
+-  // Recharts 的多序列 tooltip payload 会包含当天所有模型；
+-  // 0 用量模型没有可见趋势点，继续展示会误导用户以为 hover 到了有效用量。
+-  return (payload ?? []).filter((item) => {
+-    const value = typeof item.value === "number" ? item.value : Number(item.value);
+-    return Number.isFinite(value) && value > 0;
+-  });
+-}
+ 
+ export function resolveDailyModelTooltipTokenParts(
+   locale: string,
+@@ -65,8 +49,14 @@ export function resolveDailyModelTooltipTokenParts(
+   };
+ }
+ 
+-function createEmptyChartRow(label: string, tooltipLabel: string, modelKeys: ModelChartKey[]) {
++function createEmptyChartRow(
++  dateKey: string,
++  label: string,
++  tooltipLabel: string,
++  modelKeys: ModelChartKey[],
++) {
+   const row: DailyModelChartRow = {
++    dateKey,
+     label,
+     tooltipLabel,
+     total: 0,
+@@ -96,7 +86,7 @@ function buildDailyModelChartData({
+   // 30 天按周聚合成约 5 个点，导致“最近 30 天”没有连续每日趋势。
+   for (const day of snapshot.dailyModelUsage) {
+     const label = formatDay(locale, day.date);
+-    const row = rows.get(day.date) ?? createEmptyChartRow(label, label, modelKeys);
++    const row = rows.get(day.date) ?? createEmptyChartRow(day.date, label, label, modelKeys);
+ 
+     for (const model of day.models) {
+       const key = modelKeyById.get(model.modelId ?? "__unknown__");
+@@ -123,23 +113,16 @@ export function buildAppUsageDailyModelChartViewModel({
+   locale: string;
+   snapshot: AppUsageSnapshot;
+ }) {
+-  const topModels = snapshot.models.slice(0, 6);
++  const topModels = snapshot.models.slice(0, MAX_TREND_MODELS);
+   const modelKeys = topModels.map((model, index) => ({
+     modelId: model.modelId,
+     key: `model${index}`,
+-    color: getAppUsageModelChartColor(index),
++    tone: index,
+     label: resolveModelLabel(intl, model.modelId),
+   }));
+   const modelKeyById = new Map(
+     modelKeys.map((model) => [model.modelId ?? "__unknown__", model.key]),
+   );
+-  const chartConfig = modelKeys.reduce<ChartConfig>((config, model) => {
+-    config[model.key] = {
+-      label: model.label,
+-      color: model.color,
+-    };
+-    return config;
+-  }, {});
+   const chartData = buildDailyModelChartData({
+     snapshot,
+     locale,
+@@ -154,92 +137,79 @@ export function buildAppUsageDailyModelChartViewModel({
+       maxTokens = Math.max(maxTokens, Number(row[model.key] ?? 0));
+     }
+   }
++  const series: HairlineSeries[] = modelKeys.map((model) => ({
++    key: model.key,
++    label: model.label,
++    tone: model.tone,
++  }));
++  // 一点 = 一天（lieflat F2）：分类轴上逐日排开，点的身份是日期。
++  const points: HairlinePoint[] = chartData.map((row, index) => {
++    const values: Record<string, number> = {};
++    for (const model of modelKeys) {
++      values[model.key] = Number(row[model.key] ?? 0);
++    }
++    return { id: row.dateKey, x: index, label: row.label, values };
++  });
+ 
+   return {
+     topModels,
+     modelKeys,
+-    chartConfig,
+     chartData,
++    series,
++    points,
+     maxTokens,
+   };
+ }
+ 
+-function DailyModelChartTooltipContent(props: ChartTooltipContentProps) {
+-  const filteredPayload = useMemo(
+-    () => filterDailyModelTooltipPayload(props.payload),
+-    [props.payload],
+-  );
+-
+-  if (!props.active || filteredPayload.length === 0) {
+-    return null;
+-  }
+-
+-  return <ChartTooltipContent {...props} payload={filteredPayload} />;
+-}
+-
+ export function AppUsageDailyModelTrendChart({ snapshot }: { snapshot: AppUsageSnapshot }) {
+   const { intl, locale } = useANetOneIntl();
+-  const { topModels, modelKeys, chartConfig, chartData, maxTokens } = useMemo(
+-    // Recharts 3.8 会把 data / legend / graphical item props 写入内部 store。
+-    // 这里稳定派生数组和配置对象，避免父组件重渲染时因引用变化反复触发内部 dispatch。
++  const { modelKeys, chartData, series, points, maxTokens } = useMemo(
+     () => buildAppUsageDailyModelChartViewModel({ intl, locale, snapshot }),
+     [intl, locale, snapshot],
+   );
+-  const formatTooltipLabel = useCallback(
+-    (_: unknown, payload: readonly { payload?: unknown }[]) => {
+-      const row = payload[0]?.payload as DailyModelChartRow | undefined;
++  const tokenUnit = intl.formatMessage({ id: "settings.usage.tokenUnit" });
++  const rowById = useMemo(() => new Map(chartData.map((row) => [row.dateKey, row])), [chartData]);
++  const readoutTitle = useCallback(
++    (point: HairlinePoint) => {
++      const row = rowById.get(String(point.id));
+       const total = typeof row?.total === "number" ? row.total : 0;
+-      return `${row?.tooltipLabel ?? ""} - ${formatCompactTokenUsage(locale, total)} ${intl.formatMessage(
+-        {
+-          id: "settings.usage.tokenUnit",
+-        },
+-      )}`;
++      return `${row?.tooltipLabel ?? point.label} - ${formatCompactTokenUsage(locale, total)} ${tokenUnit}`;
+     },
+-    [intl, locale],
++    [locale, rowById, tokenUnit],
+   );
+-  const tokenUnit = intl.formatMessage({ id: "settings.usage.tokenUnit" });
+-  const formatTooltipItem = useCallback(
+-    (value: unknown, name: unknown, item: { color?: string }) => {
+-      const itemName = String(name);
+-      const label = chartConfig[itemName]?.label ?? itemName;
+-      const color = item.color ?? `var(--color-${itemName})`;
+-      const tokenValue = resolveDailyModelTooltipTokenParts(locale, value, tokenUnit);
+-      return (
+-        <>
+-          <span
+-            className="size-2 shrink-0 self-center rounded-full"
+-            style={{ backgroundColor: color }}
+-          />
+-          <div className="flex flex-1 items-center justify-between gap-3">
+-            <span className="text-foreground-subtle">{label}</span>
+-            <span className="flex items-baseline gap-1 text-foreground">
+-              <span className="font-mono font-medium tabular-nums">{tokenValue.number}</span>
+-              {tokenValue.unit ? (
+-                <span className="text-foreground-subtle">{tokenValue.unit}</span>
+-              ) : null}
+-            </span>
+-          </div>
+-        </>
+-      );
++  const formatValue = useCallback(
++    (value: number) => {
++      const parts = resolveDailyModelTooltipTokenParts(locale, value, tokenUnit);
++      return parts.unit ? `${parts.number} ${parts.unit}` : parts.number;
+     },
+-    [chartConfig, locale, tokenUnit],
++    [locale, tokenUnit],
+   );
+-  const tooltipContent = useMemo(
+-    () => (
+-      <DailyModelChartTooltipContent
+-        indicator="line"
+-        labelFormatter={formatTooltipLabel}
+-        formatter={formatTooltipItem}
+-      />
+-    ),
+-    [formatTooltipItem, formatTooltipLabel],
++  // 0 用量的模型没有可见的趋势点，读数里列出来会误导为悬停到了有效用量。
++  const readoutFilter = useCallback((value: number) => value > 0, []);
++  const maxLabel = intl.formatMessage({ id: "settings.usage.dailyChart.max" });
++  const peak = useMemo(
++    () => ({
++      tone: "emphasis" as const,
++      label: (value: number) => `${maxLabel} · ${formatCompactTokenUsage(locale, value)}`,
++    }),
++    [locale, maxLabel],
+   );
++  const yDomain = useMemo<[number, number]>(() => [0, maxTokens], [maxTokens]);
++  const title = intl.formatMessage({ id: "settings.usage.dailyChartTitle" });
+ 
+   return (
+     <section className="space-y-3 rounded-xl bg-surface p-4">
+-      <h3 className="text-ui-base font-medium text-foreground">
+-        {intl.formatMessage({ id: "settings.usage.dailyChartTitle" })}
+-      </h3>
++      <div className="space-y-1">
++        <h3 className="text-ui-base font-medium text-foreground">{title}</h3>
++        {maxTokens > 0 ? (
++          <p className="text-ui-sm text-foreground-subtle">
++            {intl.formatMessage(
++              { id: "settings.usage.dailyChartDescription" },
++              { days: chartData.length },
++            )}
++          </p>
++        ) : null}
++      </div>
+       {maxTokens <= 0 ? (
+         <UsageEmptyState
+           title={intl.formatMessage({ id: "settings.usage.emptyTitle" })}
+@@ -250,53 +220,33 @@ export function AppUsageDailyModelTrendChart({ snapshot }: { snapshot: AppUsageS
+       ) : (
+         <div className="px-3 py-3">
+           <div className="mb-3 flex flex-wrap items-center gap-x-3 gap-y-2" role="list">
+-            {topModels.map((model, index) => (
++            {modelKeys.map((model) => (
+               <div
+                 key={model.modelId ?? "__unknown__"}
+                 className="flex min-w-0 items-center gap-2 text-ui-sm"
+                 role="listitem"
+               >
+-                <span
+-                  className="size-2.5 shrink-0 rounded-sm"
+-                  style={{
+-                    backgroundColor: getAppUsageModelChartColor(index),
+-                  }}
+-                />
+-                <span className="truncate text-foreground-subtle">
+-                  {resolveModelLabel(intl, model.modelId)}
+-                </span>
++                <SeriesSwatch tone={model.tone} />
++                <span className="truncate text-foreground-subtle">{model.label}</span>
+               </div>
+             ))}
+           </div>
+-          <ChartContainer config={chartConfig} className="h-60 w-full">
+-            <LineChart accessibilityLayer data={chartData} margin={APP_USAGE_TREND_CHART_MARGIN}>
+-              <CartesianGrid vertical={false} strokeDasharray="3 3" />
+-              <XAxis
+-                dataKey="label"
+-                tickLine={false}
+-                axisLine={false}
+-                // Bug 原因：interval=0 强制渲染每个日期，再用按天数固定步长的 formatter 清空部分文字，
+-                // 刻度是否放得下与实际宽度无关，手机宽度和桌面 480px 窄窗口下 7 个日期都会叠字。
+-                // 改为所有平台统一交给 recharts 按实际绘图宽度跳过会重叠的刻度，并保留首尾日期。
+-                interval="preserveStartEnd"
+-                minTickGap={8}
+-                tickMargin={8}
+-              />
+-              <YAxis hide domain={[0, maxTokens]} />
+-              <ChartTooltip cursor={false} content={tooltipContent} />
+-              {modelKeys.map((model) => (
+-                <Line
+-                  key={model.key}
+-                  dataKey={model.key}
+-                  type="monotone"
+-                  stroke={`var(--color-${model.key})`}
+-                  strokeWidth={2}
+-                  dot={false}
+-                  activeDot={{ r: 4 }}
+-                />
+-              ))}
+-            </LineChart>
+-          </ChartContainer>
++          <HairlineChart
++            ariaLabel={title}
++            dots={points.length <= 31}
++            formatValue={formatValue}
++            height={TREND_CHART_HEIGHT}
++            kind="line"
++            minLabelGap={8}
++            peak={peak}
++            points={points}
++            preserveEnds
++            readoutFilter={readoutFilter}
++            readoutTitle={readoutTitle}
++            series={series}
++            showYAxis={false}
++            yDomain={yDomain}
++          />
+         </div>
+       )}
+     </section>
+diff --git a/packages/ui/src/settings/usage-stats/AppUsageModelUsagePieChart.tsx b/packages/ui/src/settings/usage-stats/AppUsageModelUsagePieChart.tsx
+index 2f0b80af..ece3e7f8 100644
+--- a/packages/ui/src/settings/usage-stats/AppUsageModelUsagePieChart.tsx
++++ b/packages/ui/src/settings/usage-stats/AppUsageModelUsagePieChart.tsx
+@@ -1,73 +1,63 @@
+-import { useCallback, useMemo } from "react";
+-import { Cell, Pie, PieChart } from "recharts";
++import { useMemo } from "react";
+ import type { AppUsageSnapshot } from "@anet-one/shared";
+-import { ChartContainer, ChartTooltip, ChartTooltipContent } from "@/components/ui/chart.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+-import {
+-  buildAppUsageModelPieChartViewModel,
+-  type AppUsageModelPieSlice,
+-} from "@/settings/usage-stats/appUsageModelPieChartViewModel.js";
++import { SeriesSwatch, TickDonut, type TickDonutSlice } from "@/lieflat/index.js";
++import { buildAppUsageModelPieChartViewModel } from "@/settings/usage-stats/appUsageModelPieChartViewModel.js";
+ import {
+   UsageEmptyState,
+   formatCompactTokenUsage,
+   formatPercent,
+ } from "@/settings/usage-stats/usageStatsUiParts.js";
+ 
+-const APP_USAGE_MODEL_PIE_CHART_MARGIN = {
+-  top: 4,
+-  right: 4,
+-  bottom: 4,
+-  left: 4,
+-} as const;
+-
++/**
++ * 模型用量的构成：lieflat 刻度环（一刻 = 1%），领先的单个模型用品牌红，副标题写明它是谁；
++ * 右侧列表给出每一项的名称、占比与用量。
++ */
+ export function AppUsageModelUsagePieChart({ snapshot }: { snapshot: AppUsageSnapshot }) {
+   const { intl, locale } = useANetOneIntl();
+-  const { chartConfig, chartData, totalModelTokens } = useMemo(
+-    // Recharts 会镜像 data/config props 到内部 store；稳定饼图数据可避免设置页刷新时重复派发。
++  const { chartData, totalModelTokens } = useMemo(
+     () => buildAppUsageModelPieChartViewModel({ intl, snapshot }),
+     [intl, snapshot],
+   );
+   const tokenUnit = intl.formatMessage({ id: "settings.usage.tokenUnit" });
+-  const formatTooltipItem = useCallback(
+-    (value: unknown, _name: unknown, item: { color?: string; payload?: unknown }) => {
+-      const slice = item.payload as AppUsageModelPieSlice | undefined;
+-      const totalTokens = typeof value === "number" ? value : (slice?.totalTokens ?? 0);
+-      const share = slice?.share ?? 0;
+-      return (
+-        <>
+-          <span
+-            className="size-2 shrink-0 self-center rounded-full"
+-            style={{ backgroundColor: item.color ?? slice?.color }}
+-          />
+-          <div className="grid min-w-0 flex-1 gap-1">
+-            <div className="truncate text-foreground-subtle">{slice?.label ?? String(_name)}</div>
+-            <div className="flex items-center justify-between gap-3">
+-              <span className="flex items-baseline gap-1 text-foreground">
+-                <span className="font-mono font-medium tabular-nums">
+-                  {formatCompactTokenUsage(locale, totalTokens)}
+-                </span>
+-                <span className="text-foreground-subtle">{tokenUnit}</span>
+-              </span>
+-              <span className="font-mono text-foreground-subtle tabular-nums">
+-                {formatPercent(locale, share)}
+-              </span>
+-            </div>
+-          </div>
+-        </>
+-      );
+-    },
+-    [locale, tokenUnit],
++  // 主角：用量最高的单个模型（「其他模型」是合并项，不参与）。
++  const leader = useMemo(
++    () =>
++      chartData
++        .filter((slice) => !slice.other)
++        .reduce<(typeof chartData)[number] | undefined>(
++          (best, slice) => (!best || slice.totalTokens > best.totalTokens ? slice : best),
++          undefined,
++        ),
++    [chartData],
+   );
+-  const tooltipContent = useMemo(
+-    () => <ChartTooltipContent hideLabel indicator="line" formatter={formatTooltipItem} />,
+-    [formatTooltipItem],
++  const slices = useMemo<TickDonutSlice[]>(
++    () =>
++      chartData.map((slice) => ({
++        key: slice.key,
++        label: slice.label,
++        share: slice.share,
++        tone: slice.tone,
++        ...(slice.key === leader?.key ? { emphasis: true } : {}),
++        detail: `${formatCompactTokenUsage(locale, slice.totalTokens)} ${tokenUnit}`,
++      })),
++    [chartData, leader, locale, tokenUnit],
+   );
++  const title = intl.formatMessage({ id: "settings.usage.modelChartTitle" });
+ 
+   return (
+     <section className="space-y-3 rounded-xl bg-surface p-4">
+-      <h3 className="text-ui-base font-medium text-foreground">
+-        {intl.formatMessage({ id: "settings.usage.modelChartTitle" })}
+-      </h3>
++      <div className="space-y-1">
++        <h3 className="text-ui-base font-medium text-foreground">{title}</h3>
++        {totalModelTokens > 0 && leader ? (
++          <p className="text-ui-sm text-foreground-subtle">
++            {intl.formatMessage(
++              { id: "settings.usage.modelChartDescription" },
++              { model: leader.label, share: formatPercent(locale, leader.share) },
++            )}
++          </p>
++        ) : null}
++      </div>
+       {totalModelTokens <= 0 ? (
+         <UsageEmptyState
+           title={intl.formatMessage({ id: "settings.usage.emptyTitle" })}
+@@ -77,45 +67,28 @@ export function AppUsageModelUsagePieChart({ snapshot }: { snapshot: AppUsageSna
+         />
+       ) : (
+         <div className="grid gap-4 px-3 py-3 md:grid-cols-2">
+-          <div className="relative mx-auto h-56 w-full max-w-64 self-center md:h-64 md:max-w-72">
+-            <ChartContainer config={chartConfig} className="relative z-20 h-56 w-full md:h-64">
+-              <PieChart accessibilityLayer margin={APP_USAGE_MODEL_PIE_CHART_MARGIN}>
+-                <ChartTooltip cursor={false} content={tooltipContent} />
+-                <Pie
+-                  data={chartData}
+-                  dataKey="totalTokens"
+-                  nameKey="key"
+-                  innerRadius="56%"
+-                  outerRadius="86%"
+-                  paddingAngle={chartData.length > 1 ? 2 : 0}
+-                  stroke="var(--color-surface)"
+-                  strokeWidth={2}
+-                >
+-                  {chartData.map((slice) => (
+-                    <Cell key={slice.key} fill={`var(--color-${slice.key})`} />
+-                  ))}
+-                </Pie>
+-              </PieChart>
+-            </ChartContainer>
+-            <div className="pointer-events-none absolute inset-0 z-10 flex flex-col items-center justify-center px-8 text-center">
+-              <div className="max-w-full truncate text-ui-sm font-semibold text-foreground">
+-                {formatCompactTokenUsage(locale, totalModelTokens)}
+-              </div>
+-              <div className="max-w-full truncate text-ui-sm text-foreground-subtle">
+-                {tokenUnit}
+-              </div>
++          <TickDonut
++            ariaLabel={title}
++            className="mx-auto h-56 w-full max-w-64 self-center md:h-64 md:max-w-72"
++            formatShare={(share) => formatPercent(locale, share)}
++            slices={slices}
++          >
++            <div className="max-w-full truncate text-ui-sm font-semibold text-foreground">
++              {formatCompactTokenUsage(locale, totalModelTokens)}
+             </div>
+-          </div>
++            <div className="max-w-full truncate text-ui-sm text-foreground-subtle">{tokenUnit}</div>
++          </TickDonut>
+           <div className="min-w-0 self-center" role="list">
+             {chartData.map((slice) => (
+               <div
+                 key={slice.key}
+-                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-border/70 py-2 last:border-b-0"
++                className="grid grid-cols-[auto_minmax(0,1fr)_auto] items-center gap-x-2 gap-y-1 border-b border-dotted border-border py-2 last:border-b-0"
+                 role="listitem"
+               >
+-                <span
+-                  className="size-2.5 shrink-0 rounded-sm"
+-                  style={{ backgroundColor: slice.color }}
++                <SeriesSwatch
++                  tone={slice.tone}
++                  variant="block"
++                  {...(slice.key === leader?.key ? { emphasis: true } : {})}
+                 />
+                 <span className="min-w-0 truncate font-mono text-ui-sm text-foreground">
+                   {slice.label}
+diff --git a/packages/ui/src/settings/usage-stats/AppUsagePanel.tsx b/packages/ui/src/settings/usage-stats/AppUsagePanel.tsx
+index bfeb3661..80a2be0f 100644
+--- a/packages/ui/src/settings/usage-stats/AppUsagePanel.tsx
++++ b/packages/ui/src/settings/usage-stats/AppUsagePanel.tsx
+@@ -17,9 +17,8 @@ import {
+   formatSummaryCompactTokenUsage,
+ } from "@/settings/usage-stats/usageStatsUiParts.js";
+ 
+-// Recharts 会在模块初始化阶段触发 decimal.js-light 的 LN10 校验，
+-// 在 Electron Linux 容器里会阻断整个 renderer 启动。图表按需加载后，
+-// 普通启动和 e2e 首页不会被 Usage 页图表依赖影响，打开 Usage 时也由局部边界隔离。
++// 图表按需加载：普通启动和 e2e 首页不加载 Usage 页的图表代码，
++// 打开 Usage 时图表各自由局部错误边界隔离，一张图出错不影响整页。
+ const AppUsageDailyModelTrendChart = lazy(() =>
+   import("@/settings/usage-stats/AppUsageDailyModelTrendChart.js").then((module) => ({
+     default: module.AppUsageDailyModelTrendChart,
+@@ -135,9 +134,7 @@ export function AppUsageLifetimeSummaryStrip({ snapshot }: { snapshot: AppUsageS
+   const items = [
+     {
+       label: intl.formatMessage({ id: "settings.usage.lifetimeTotalTokens" }),
+-      value: snapshot
+-        ? formatSummaryCompactTokenUsage(locale, snapshot.summary.totalTokens)
+-        : "--",
++      value: snapshot ? formatSummaryCompactTokenUsage(locale, snapshot.summary.totalTokens) : "--",
+     },
+     {
+       label: intl.formatMessage({ id: "settings.usage.lifetimePeakTokens" }),
+diff --git a/packages/ui/src/settings/usage-stats/UsageHeatmap.tsx b/packages/ui/src/settings/usage-stats/UsageHeatmap.tsx
+index cc3daf97..fe80704f 100644
+--- a/packages/ui/src/settings/usage-stats/UsageHeatmap.tsx
++++ b/packages/ui/src/settings/usage-stats/UsageHeatmap.tsx
+@@ -3,6 +3,7 @@ import { useState } from "react";
+ import type { AppUsageHeatmapCell, AppUsageHeatmapWeek } from "@anet-one/shared";
+ import { Tabs, TabsList, TabsTrigger } from "@/components/ui/tabs.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
++import { HeatDot, type HeatLevel } from "@/lieflat/index.js";
+ import {
+   HeatmapColumn,
+   type HeatmapDisplayColumn,
+@@ -185,11 +186,25 @@ function resolveHeatmapColumnMonthDate(week: AppUsageHeatmapWeek): string {
+   return firstDayOfMonth?.date ?? week.days[0]?.date ?? week.days.find(Boolean)?.date ?? "";
+ }
+ 
++/** 最忙的一天（用量最高，并列取较早的一天）；没有用量时为 null。 */
++export function findBusiestHeatmapDay(weeks: AppUsageHeatmapWeek[]): AppUsageHeatmapCell | null {
++  let busiest: AppUsageHeatmapCell | null = null;
++  for (const week of weeks) {
++    for (const cell of week.days) {
++      if (cell && cell.totalTokens > 0 && (!busiest || cell.totalTokens > busiest.totalTokens)) {
++        busiest = cell;
++      }
++    }
++  }
++  return busiest;
++}
++
+ function buildDailyHeatmapColumns(
+   locale: string,
+   intl: ReturnType<typeof useANetOneIntl>["intl"],
+   weeks: AppUsageHeatmapWeek[],
+   countMetric: HeatmapCountMetric,
++  peakDate: string | null,
+ ): HeatmapDisplayColumn[] {
+   return weeks.map((week) => ({
+     key: `daily-${week.weekIndex}`,
+@@ -203,6 +218,7 @@ function buildDailyHeatmapColumns(
+         level: displayCell.level,
+         hasUsage: displayCell.totalTokens > 0,
+         columnHover: false,
++        ...(cell !== null && displayCell.date === peakDate ? { peak: true } : {}),
+         tooltipTitle: renderHeatmapTooltipTitle(locale, intl, displayCell, countMetric),
+       };
+     }),
+@@ -279,9 +295,10 @@ function buildHeatmapDisplayColumns(
+   weeks: AppUsageHeatmapWeek[],
+   mode: TokenActivityMode,
+   countMetric: HeatmapCountMetric,
++  peakDate: string | null,
+ ): HeatmapDisplayColumn[] {
+   if (mode === "daily") {
+-    return buildDailyHeatmapColumns(locale, intl, weeks, countMetric);
++    return buildDailyHeatmapColumns(locale, intl, weeks, countMetric, peakDate);
+   }
+   return buildWeeklyLikeHeatmapColumns(locale, intl, weeks, mode, countMetric);
+ }
+@@ -333,16 +350,38 @@ export function UsageHeatmap({
+ }) {
+   const [mode, setMode] = useState<TokenActivityMode>("daily");
+   const displayWeeks = buildDisplayHeatmapWeeks(weeks);
+-  const displayColumns = buildHeatmapDisplayColumns(locale, intl, displayWeeks, mode, countMetric);
++  const busiest = findBusiestHeatmapDay(displayWeeks);
++  const displayColumns = buildHeatmapDisplayColumns(
++    locale,
++    intl,
++    displayWeeks,
++    mode,
++    countMetric,
++    busiest?.date ?? null,
++  );
+   const monthLabels = buildHeatmapMonthLabels(locale, displayColumns);
+ 
+   return (
+     <div className="space-y-4">
+       <div className="rounded-xl bg-surface px-3 py-3">
+-        <div className="mb-3 flex items-center justify-between gap-3">
+-          <h3 className="min-w-0 truncate text-ui-base font-medium text-foreground">
+-            {intl.formatMessage({ id: "settings.usage.heatmapTitle" })}
+-          </h3>
++        <div className="mb-3 flex items-start justify-between gap-3">
++          <div className="min-w-0 space-y-1">
++            <h3 className="min-w-0 truncate text-ui-base font-medium text-foreground">
++              {intl.formatMessage({ id: "settings.usage.heatmapTitle" })}
++            </h3>
++            {busiest ? (
++              // 品牌红虚线圈的说明：它标的是这一天（lieflat：强调色必须有文字交代）。
++              <p className="text-ui-sm text-foreground-subtle">
++                {intl.formatMessage(
++                  { id: "settings.usage.heatmapDescription" },
++                  {
++                    day: formatFullDay(locale, busiest.date),
++                    tokens: formatCompactTokenUsage(locale, busiest.totalTokens),
++                  },
++                )}
++              </p>
++            ) : null}
++          </div>
+           <Tabs
+             value={mode}
+             onValueChange={(value) => setMode(value as TokenActivityMode)}
+@@ -383,8 +422,32 @@ export function UsageHeatmap({
+               </div>
+             ))}
+           </div>
++          <HeatmapSizeLegend
++            less={intl.formatMessage({ id: "settings.usage.heatmap.less" })}
++            more={intl.formatMessage({ id: "settings.usage.heatmap.more" })}
++          />
+         </div>
+       </div>
+     </div>
+   );
+ }
++
++const HEATMAP_LEGEND_LEVELS: readonly HeatLevel[] = [0, 1, 2, 3, 4];
++
++/** 点面积图例：较少 → 较多，五个档位与格子里的画法相同。 */
++function HeatmapSizeLegend({ less, more }: { less: string; more: string }) {
++  return (
++    <div
++      aria-hidden="true"
++      className="mt-2 flex items-center justify-end gap-1.5 text-ui-sm text-foreground-subtle"
++    >
++      <span>{less}</span>
++      {HEATMAP_LEGEND_LEVELS.map((level) => (
++        <span className="size-3 shrink-0" key={level}>
++          <HeatDot level={level} />
++        </span>
++      ))}
++      <span>{more}</span>
++    </div>
++  );
++}
+diff --git a/packages/ui/src/settings/usage-stats/UsageHeatmapCells.tsx b/packages/ui/src/settings/usage-stats/UsageHeatmapCells.tsx
+index f5679dd4..78d867fc 100644
+--- a/packages/ui/src/settings/usage-stats/UsageHeatmapCells.tsx
++++ b/packages/ui/src/settings/usage-stats/UsageHeatmapCells.tsx
+@@ -1,15 +1,7 @@
+-import type { CSSProperties } from "react";
+ import type { AppUsageHeatmapCell } from "@anet-one/shared";
+ import { ControlHintTooltip } from "@/ControlHintTooltip.js";
+ import { cn } from "@/components/lib/utils.js";
+-
+-const HEATMAP_LEVEL_STYLES = [
+-  "var(--color-usage-heatmap-0)",
+-  "var(--color-usage-heatmap-1)",
+-  "var(--color-usage-heatmap-2)",
+-  "var(--color-usage-heatmap-3)",
+-  "var(--color-usage-heatmap-4)",
+-];
++import { HeatDot } from "@/lieflat/index.js";
+ 
+ export type TokenActivityMode = "daily" | "weekly" | "cumulative";
+ 
+@@ -19,6 +11,8 @@ export interface HeatmapDisplayCell {
+   level: AppUsageHeatmapCell["level"];
+   hasUsage: boolean;
+   columnHover: boolean;
++  /** 整张热力图唯一的峰值（最忙的一天），以品牌红虚线圈标出。 */
++  peak?: boolean;
+ }
+ 
+ export interface HeatmapDisplayColumn {
+@@ -28,12 +22,6 @@ export interface HeatmapDisplayColumn {
+   cells: HeatmapDisplayCell[];
+ }
+ 
+-function getHeatmapCellStyle(level: number): CSSProperties {
+-  return {
+-    backgroundColor: HEATMAP_LEVEL_STYLES[level] ?? HEATMAP_LEVEL_STYLES[0],
+-  };
+-}
+-
+ export function HeatmapColumn({
+   column,
+   mode,
+@@ -61,16 +49,21 @@ export function HeatmapColumn({
+   return <ControlHintTooltip title={column.tooltipTitle}>{node}</ControlHintTooltip>;
+ }
+ 
++/**
++ * 一格一天（lieflat L17 Calendar Heat）：点面积随档位递增，静默的一天留一粒小点，
++ * 峰值加品牌红虚线圈；格子本身仍是网格里的正方形，提示与悬停照旧。
++ */
+ function HeatmapCell({ cell }: { cell: HeatmapDisplayCell }) {
+   const node = (
+     <div
+       className={cn(
+-        "aspect-square w-full min-w-0 rounded-[4px] border transition-transform hover:scale-110 hover:border-border-hover",
+-        cell.hasUsage ? "border-border" : "border-transparent",
+-        cell.columnHover && "group-hover/usage-heatmap-column:border-border-hover",
++        "aspect-square w-full min-w-0 rounded-full p-px transition-transform hover:scale-110 hover:bg-surface-hover",
++        cell.columnHover && "group-hover/usage-heatmap-column:bg-surface-hover",
+       )}
+-      style={getHeatmapCellStyle(cell.level)}
+-    />
++      data-usage-heatmap-cell={cell.hasUsage ? "used" : "quiet"}
++    >
++      <HeatDot level={cell.level} {...(cell.peak ? { emphasis: true } : {})} />
++    </div>
+   );
+ 
+   if (cell.tooltipTitle) {
+diff --git a/packages/ui/src/settings/usage-stats/appUsageModelPieChartViewModel.ts b/packages/ui/src/settings/usage-stats/appUsageModelPieChartViewModel.ts
+index 063dd1b3..d1493015 100644
+--- a/packages/ui/src/settings/usage-stats/appUsageModelPieChartViewModel.ts
++++ b/packages/ui/src/settings/usage-stats/appUsageModelPieChartViewModel.ts
+@@ -1,6 +1,4 @@
+ import type { AppUsageSnapshot } from "@anet-one/shared";
+-import type { ChartConfig } from "@/components/ui/chart.js";
+-import { getAppUsageModelChartColor } from "@/settings/usage-stats/appUsageChartPalette.js";
+ 
+ const MAX_APP_USAGE_MODEL_PIE_SLICES = 6;
+ 
+@@ -11,7 +9,10 @@ interface UsageIntl {
+ export interface AppUsageModelPieSlice {
+   key: string;
+   label: string;
+-  color: string;
++  /** 灰阶级（0 = 最重）：按用量排序的位置，「其他模型」排在最后。 */
++  tone: number;
++  /** 「其他模型」合并项。 */
++  other: boolean;
+   totalTokens: number;
+   share: number;
+ }
+@@ -36,7 +37,8 @@ export function buildAppUsageModelPieChartViewModel({
+   const modelSlices = positiveModels.slice(0, modelSliceLimit).map((model, index) => ({
+     key: `model${index}`,
+     label: resolvePieModelLabel(intl, model.modelId),
+-    color: getAppUsageModelChartColor(index),
++    tone: index,
++    other: false,
+     totalTokens: model.totalTokens,
+     share: totalModelTokens > 0 ? model.totalTokens / totalModelTokens : 0,
+   }));
+@@ -49,23 +51,16 @@ export function buildAppUsageModelPieChartViewModel({
+           {
+             key: `model${modelSliceLimit}`,
+             label: intl.formatMessage({ id: "settings.usage.modelChart.other" }),
+-            color: getAppUsageModelChartColor(modelSliceLimit),
++            tone: modelSliceLimit,
++            other: true,
+             totalTokens: otherTotalTokens,
+             share: totalModelTokens > 0 ? otherTotalTokens / totalModelTokens : 0,
+           },
+         ]
+       : [];
+   const chartData: AppUsageModelPieSlice[] = [...modelSlices, ...otherSlice];
+-  const chartConfig = chartData.reduce<ChartConfig>((config, slice) => {
+-    config[slice.key] = {
+-      label: slice.label,
+-      color: slice.color,
+-    };
+-    return config;
+-  }, {});
+ 
+   return {
+-    chartConfig,
+     chartData,
+     totalModelTokens,
+   };
+diff --git a/packages/ui/test/lieflatCharts.test.ts b/packages/ui/test/lieflatCharts.test.ts
+new file mode 100644
+index 00000000..fd1bc737
+--- /dev/null
++++ b/packages/ui/test/lieflatCharts.test.ts
+@@ -0,0 +1,430 @@
++import { createElement, type ReactElement } from "react";
++import { renderToStaticMarkup } from "react-dom/server";
++import { describe, expect, it } from "vitest";
++import type { AppUsageSnapshot } from "@anet-one/shared";
++import type { ArtifactItem } from "@/app-shell/workflow-artifacts/presets/apply.js";
++import { applyArtifactItems } from "@/app-shell/workflow-artifacts/presets/apply.js";
++import {
++  ArtifactChartView,
++  chartPlotPropsEqual,
++  toHairlineData,
++} from "@/app-shell/workflow-artifacts/presets/ArtifactChartView.js";
++import {
++  ArtifactTable,
++  numericColumnFlags,
++} from "@/app-shell/workflow-artifacts/presets/ArtifactTable.js";
++import type { PresetLabels } from "@/app-shell/workflow-artifacts/presets/parts.js";
++import { ANetOneIntlProvider } from "@/i18n/IntlProvider.js";
++import { computeHairlineLayout, findPeak } from "@/lieflat/domain/hairlineLayout.js";
++import { allocateUnits, linearAxis, logAxis, pickVisibleLabels } from "@/lieflat/domain/scale.js";
++import {
++  HairlineChart,
++  HeatDot,
++  LedgerBody,
++  LedgerCell,
++  LedgerHead,
++  LedgerHeader,
++  LedgerRow,
++  LedgerTable,
++  TickBar,
++  TickDonut,
++  type HairlinePoint,
++  type HairlineSeries,
++} from "@/lieflat/index.js";
++import { UsageMeter } from "@/resource-manager/resourceUsageParts.js";
++import {
++  AppUsageDailyModelTrendChart,
++  buildAppUsageDailyModelChartViewModel,
++} from "@/settings/usage-stats/AppUsageDailyModelTrendChart.js";
++import { AppUsageModelUsagePieChart } from "@/settings/usage-stats/AppUsageModelUsagePieChart.js";
++import { buildAppUsageModelPieChartViewModel } from "@/settings/usage-stats/appUsageModelPieChartViewModel.js";
++import { UsageHeatmap } from "@/settings/usage-stats/UsageHeatmap.js";
++
++/*
++ * 图表与数据表按 lieflat-charts 绘制（packages/ui/src/lieflat/CONTRACT.md）：
++ * 刻度与单位分配的纯函数、版面计算，以及每个改画过的组件的静态渲染。
++ */
++
++const EMPHASIS = "var(--anet-emphasis, #e60000)";
++const count = (html: string, pattern: RegExp) => html.match(pattern)?.length ?? 0;
++
++function withIntl(element: ReactElement): string {
++  return renderToStaticMarkup(
++    createElement(ANetOneIntlProvider, { initialLocale: "en-US" }, element),
++  );
++}
++
++const labels: PresetLabels = {
++  otherColumn: "Other",
++  empty: "No data yet",
++  itemsCount: (n) => `${n} items`,
++};
++
++function items(rows: Record<string, unknown>[]): ArtifactItem[] {
++  return rows.map((item, index) => ({ sequence: index + 1, siteId: "s", ordinal: index, item }));
++}
++
++const usageSnapshot = {
++  range: "7d",
++  generatedAt: 1,
++  models: [
++    { modelId: "alpha", totalTokens: 9000 },
++    { modelId: "beta", totalTokens: 3000 },
++  ],
++  dailyModelUsage: [
++    { date: "2026-12-08", models: [{ modelId: "alpha", totalTokens: 4000 }] },
++    {
++      date: "2026-12-09",
++      models: [
++        { modelId: "alpha", totalTokens: 5000 },
++        { modelId: "beta", totalTokens: 3000 },
++      ],
++    },
++  ],
++} as unknown as AppUsageSnapshot;
++
++describe("lieflat scales and units", () => {
++  it("extends a linear axis to whole steps and includes zero", () => {
++    expect(linearAxis(3, 97)).toEqual({ domain: [0, 100], ticks: [0, 20, 40, 60, 80, 100] });
++    expect(linearAxis(-4, 6).domain[0]).toBeLessThanOrEqual(-4);
++    expect(linearAxis(0.1, 0.3).ticks.every((tick) => String(tick).length <= 4)).toBe(true);
++  });
++
++  it("puts log ticks on powers of ten", () => {
++    expect(logAxis(3, 4000).ticks).toEqual([10, 100, 1000]);
++  });
++
++  it("allocates exactly the requested units by largest remainder", () => {
++    const units = allocateUnits([0.37, 0.28, 0.21, 0.14], 100);
++    expect(units).toEqual([37, 28, 21, 14]);
++    expect(allocateUnits([1, 1, 1], 100).reduce((a, b) => a + b, 0)).toBe(100);
++    expect(allocateUnits([0.999, 0.001], 100)).toEqual([100, 0]);
++    expect(allocateUnits([0.999, 0.001], 100, { atLeastOne: true })).toEqual([99, 1]);
++  });
++
++  it("keeps the first and last tick label when labels would overlap", () => {
++    const positions = Array.from({ length: 30 }, (_, index) => index * 10);
++    const widths = positions.map(() => 36);
++    const visible = pickVisibleLabels(positions, widths, 8, true);
++    expect(visible[0]).toBe(0);
++    expect(visible.at(-1)).toBe(29);
++    for (let index = 1; index < visible.length; index += 1) {
++      expect(positions[visible[index]!]! - positions[visible[index - 1]!]!).toBeGreaterThanOrEqual(
++        44,
++      );
++    }
++  });
++});
++
++describe("lieflat hairline layout", () => {
++  const series: HairlineSeries[] = [
++    { key: "a", label: "A", tone: 0 },
++    { key: "b", label: "B", tone: 1 },
++  ];
++  const points: HairlinePoint[] = [
++    { id: 1, x: 0, label: "Mon", values: { a: 2, b: 5 } },
++    { id: 2, x: 1, label: "Tue", values: { a: 9, b: null } },
++    { id: 3, x: 2, label: "Wed", values: { a: 9, b: 1 } },
++  ];
++  const base = {
++    width: 300,
++    height: 200,
++    kind: "line" as const,
++    series,
++    points,
++    xType: "category" as const,
++    yScale: "linear" as const,
++    showXAxis: true,
++    showYAxis: true,
++    yAxisWidth: 44,
++    fontPx: 12,
++    minLabelGap: 16,
++    preserveEnds: false,
++    formatXTick: String,
++    formatYTick: String,
++    padding: { top: 8, right: 8, bottom: 0, left: 0 },
++  };
++
++  it("places one band per category and maps values onto the plot", () => {
++    const layout = computeHairlineLayout(base);
++    expect(layout.xs).toHaveLength(3);
++    expect(layout.xs[0]).toBeGreaterThan(layout.plot.left);
++    expect(layout.y(layout.yDomain[0])).toBeCloseTo(layout.plot.bottom);
++    expect(layout.y(layout.yDomain[1])).toBeCloseTo(layout.plot.top);
++    expect(layout.xLabels.map((label) => label.label)).toEqual(["Mon", "Tue", "Wed"]);
++  });
++
++  it("marks the single highest reading, preferring the later point on ties", () => {
++    expect(findPeak(series, points)).toEqual({ pointIndex: 2, seriesKey: "a", value: 9 });
++  });
++
++  it("keeps a given domain on log axes", () => {
++    const layout = computeHairlineLayout({ ...base, yScale: "log", yDomain: [1, 1000] });
++    expect(layout.yDomain).toEqual([1, 1000]);
++    expect(layout.yTicks.map((tick) => tick.value)).toEqual([1, 10, 100, 1000]);
++  });
++});
++
++describe("lieflat components render", () => {
++  const series: HairlineSeries[] = [{ key: "a", label: "Latency", unit: "ms", tone: 0 }];
++  const points: HairlinePoint[] = [1, 4, 2].map((value, index) => ({
++    id: index,
++    x: index,
++    label: `P${index}`,
++    values: { a: value },
++  }));
++
++  it("draws a focusable hairline line chart with one emphasised peak", () => {
++    const html = renderToStaticMarkup(
++      createElement(HairlineChart, {
++        kind: "line",
++        series,
++        points,
++        height: 200,
++        ariaLabel: "Latency trend",
++        peak: { tone: "emphasis", label: (value) => `Max · ${value}` },
++      }),
++    );
++    expect(html).toContain('role="group"');
++    expect(html).toContain('aria-label="Latency trend"');
++    expect(html).toContain('tabindex="0"');
++    expect(html).toContain("Max · 4");
++    expect(count(html, new RegExp(EMPHASIS.replace(/[()]/g, "\\$&"), "g"))).toBe(2);
++    expect(html).toContain('aria-live="polite"');
++  });
++
++  it("draws rung bars and plumb scatter marks, and hides the compact form from assistive technology", () => {
++    const bars = renderToStaticMarkup(
++      createElement(HairlineChart, { kind: "bar", series, points, height: 200, ariaLabel: "Bars" }),
++    );
++    expect(count(bars, /<path d="M[^"]*h/g)).toBeGreaterThanOrEqual(3);
++    const scatter = renderToStaticMarkup(
++      createElement(HairlineChart, {
++        kind: "scatter",
++        series,
++        points,
++        height: 200,
++        ariaLabel: "S",
++      }),
++    );
++    expect(count(scatter, /opacity="0.6"/g)).toBe(3);
++    const compact = renderToStaticMarkup(
++      createElement(HairlineChart, {
++        kind: "line",
++        series,
++        points,
++        height: 56,
++        compact: true,
++        ariaLabel: "C",
++      }),
++    );
++    expect(compact).toContain('aria-hidden="true"');
++    expect(compact).not.toContain("tabindex");
++  });
++
++  it("draws a tick donut of exactly one hundred ticks with one emphasised slice", () => {
++    const html = renderToStaticMarkup(
++      createElement(TickDonut, {
++        ariaLabel: "Model usage",
++        formatShare: (share: number) => `${Math.round(share * 100)}%`,
++        slices: [
++          { key: "a", label: "A", share: 0.75, tone: 0, emphasis: true },
++          { key: "b", label: "B", share: 0.25, tone: 1 },
++        ],
++      }),
++    );
++    expect(count(html, /<line /g)).toBe(100);
++    expect(count(html, /stroke="var\(--anet-emphasis, #e60000\)"/g)).toBe(75);
++  });
++
++  it("draws a tick bar of one hundred units and never rounds a non-zero reading away", () => {
++    const html = renderToStaticMarkup(
++      createElement(TickBar, {
++        ariaLabel: "CPU",
++        segments: [
++          { key: "app", share: 0.003, tone: 0 },
++          { key: "rest", share: 0.4, tone: 3 },
++        ],
++      }),
++    );
++    expect(html).toContain('role="img"');
++    expect(count(html, /<line /g)).toBe(100);
++    expect(count(html, /stroke="var\(--color-usage-chart-1\)"/g)).toBe(1);
++    expect(count(html, /stroke="var\(--color-usage-chart-4\)"/g)).toBe(39);
++  });
++
++  it("sizes heat dots by level and rings the peak", () => {
++    const quiet = renderToStaticMarkup(createElement(HeatDot, { level: 0 }));
++    const busy = renderToStaticMarkup(createElement(HeatDot, { level: 4, emphasis: true }));
++    expect(quiet).toContain('r="0.8"');
++    expect(busy).toContain('r="4.7"');
++    expect(busy).toContain('data-testid="lieflat-heat-peak"');
++  });
++
++  it("renders ledger table rules on cells", () => {
++    const html = renderToStaticMarkup(
++      createElement(
++        LedgerTable,
++        null,
++        createElement(
++          LedgerHeader,
++          null,
++          createElement("tr", null, createElement(LedgerHead, { numeric: true }, "Tokens")),
++        ),
++        createElement(
++          LedgerBody,
++          null,
++          createElement(LedgerRow, null, createElement(LedgerCell, { numeric: true }, "12")),
++        ),
++      ),
++    );
++    expect(html).toContain('scope="col"');
++    expect(html).toContain("border-dotted");
++    expect(html).toContain("text-right tabular-nums");
++  });
++});
++
++describe("converted components", () => {
++  const spec = {
++    title: "Latency",
++    type: "line" as const,
++    x: { field: "round" },
++    y: [
++      { field: "ms", label: "Latency", unit: "ms" },
++      { field: "mb", label: "Memory" },
++    ],
++  };
++  const rows = items([
++    { round: 1, ms: 120, mb: 30 },
++    { round: 2, ms: 95, mb: 32 },
++  ]);
++
++  it("maps the artifact chart model to hairline data without changing values", () => {
++    const model = applyArtifactItems("chart", spec, rows);
++    const data = toHairlineData(model);
++    expect(data.series.map((entry) => [entry.key, entry.tone, entry.unit])).toEqual([
++      ["y0", 0, "ms"],
++      ["y1", 1, undefined],
++    ]);
++    expect(data.points.map((point) => point.values)).toEqual([
++      { y0: 120, y1: 30 },
++      { y0: 95, y1: 32 },
++    ]);
++    expect(
++      chartPlotPropsEqual(
++        { model, compact: false, ariaLabel: "a" },
++        { model: { ...model }, compact: false, ariaLabel: "a" },
++      ),
++    ).toBe(true);
++    expect(
++      chartPlotPropsEqual(
++        { model, compact: false, ariaLabel: "a" },
++        { model, compact: true, ariaLabel: "a" },
++      ),
++    ).toBe(false);
++  });
++
++  it("renders the artifact chart with its legend, latest values and a hairline plot", () => {
++    const html = renderToStaticMarkup(
++      createElement(ArtifactChartView, { spec, items: rows, labels }),
++    );
++    expect(count(html, /data-testid="artifact-chart-legend-item"/g)).toBe(2);
++    expect(html).toContain("95 ms");
++    expect(html).toContain('data-slot="lieflat-chart"');
++    expect(html).toContain('aria-label="Latency"');
++    expect(html).not.toContain("recharts");
++  });
++
++  it("renders the artifact table as a ledger table with numeric columns right-aligned", () => {
++    expect(numericColumnFlags(2, [{ cells: ["alpha", "110"] }, { cells: ["beta", ""] }])).toEqual([
++      false,
++      true,
++    ]);
++    const html = renderToStaticMarkup(
++      createElement(ArtifactTable, {
++        spec: { columns: [{ field: "name" }, { field: "ms", unit: "ms" }] },
++        items: items([{ name: "alpha", ms: 110 }]),
++        labels,
++      }),
++    );
++    expect(html).toContain('data-slot="ledger-table"');
++    expect(count(html, /data-testid="artifact-table-row"/g)).toBe(1);
++    expect(html).toContain("text-right tabular-nums");
++  });
++
++  it("renders the daily usage trend with a captioned maximum", () => {
++    const html = withIntl(createElement(AppUsageDailyModelTrendChart, { snapshot: usageSnapshot }));
++    expect(html).toContain("Token usage trend by day across 2 days.");
++    expect(html).toContain("Max · ");
++    expect(html).toContain('data-slot="lieflat-chart"');
++  });
++
++  it("keeps the daily usage view model: per-model values and the visible peak", () => {
++    const intl = { formatMessage: ({ id }: { id: string }) => id } as never;
++    const model = buildAppUsageDailyModelChartViewModel({
++      intl,
++      locale: "en-US",
++      snapshot: usageSnapshot,
++    });
++    expect(model.maxTokens).toBe(5000);
++    expect(model.points.map((point) => point.values)).toEqual([
++      { model0: 4000, model1: 0 },
++      { model0: 5000, model1: 3000 },
++    ]);
++  });
++
++  it("renders model usage as a tick donut that names its leader", () => {
++    const intl = { formatMessage: ({ id }: { id: string }) => id };
++    const { chartData } = buildAppUsageModelPieChartViewModel({ intl, snapshot: usageSnapshot });
++    expect(chartData.map((slice) => [slice.tone, slice.other, slice.share])).toEqual([
++      [0, false, 0.75],
++      [1, false, 0.25],
++    ]);
++    const html = withIntl(createElement(AppUsageModelUsagePieChart, { snapshot: usageSnapshot }));
++    expect(html).toContain("alpha currently has the highest share at about 75%.");
++    expect(html).toContain('data-slot="lieflat-tick-donut"');
++  });
++
++  it("renders the token heatmap as dots with the busiest day ringed and captioned", () => {
++    const weeks = [
++      {
++        weekIndex: 0,
++        days: [
++          { date: "2026-12-06", level: 0, totalTokens: 0, turnCount: 0, toolCallCount: 0 },
++          { date: "2026-12-07", level: 4, totalTokens: 8000, turnCount: 3, toolCallCount: 0 },
++          { date: "2026-12-08", level: 2, totalTokens: 3000, turnCount: 1, toolCallCount: 0 },
++          null,
++          null,
++          null,
++          null,
++        ],
++      },
++    ] as unknown as Parameters<typeof UsageHeatmap>[0]["weeks"];
++    const html = withIntl(
++      createElement(UsageHeatmap, {
++        locale: "en-US",
++        intl: { formatMessage: () => "" } as never,
++        weeks,
++      }),
++    );
++    expect(count(html, /data-testid="lieflat-heat-peak"/g)).toBe(1);
++    expect(count(html, /data-usage-heatmap-cell=/g)).toBe(52 * 7);
++  });
++
++  it("renders the resource meter as a labelled tick bar", () => {
++    const html = renderToStaticMarkup(
++      createElement(UsageMeter, {
++        testId: "cpu",
++        label: "CPU",
++        appValue: "3%",
++        systemValue: "40%",
++        appPercent: 3,
++        systemPercent: 40,
++        appLabel: "ANet One",
++        systemLabel: "System",
++      }),
++    );
++    expect(html).toContain('aria-label="ANet One 3%, System 40%"');
++    expect(html).toContain('data-slot="lieflat-tick-bar"');
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index 0f4ea484..30878053 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -196,6 +196,7 @@
+   "packages/ui/test/interfaceGlyphs.test.ts",
+   "packages/ui/test/morphIcon.test.ts",
+   "packages/ui/test/motionTokens.test.ts",
++  "packages/ui/test/lieflatCharts.test.ts",
+   "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/ui/test/themePreferenceMigration.test.ts",

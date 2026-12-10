@@ -1,6 +1,4 @@
 import type { AppUsageSnapshot } from "@anet-one/shared";
-import type { ChartConfig } from "@/components/ui/chart.js";
-import { getAppUsageModelChartColor } from "@/settings/usage-stats/appUsageChartPalette.js";
 
 const MAX_APP_USAGE_MODEL_PIE_SLICES = 6;
 
@@ -11,7 +9,10 @@ interface UsageIntl {
 export interface AppUsageModelPieSlice {
   key: string;
   label: string;
-  color: string;
+  /** 灰阶级（0 = 最重）：按用量排序的位置，「其他模型」排在最后。 */
+  tone: number;
+  /** 「其他模型」合并项。 */
+  other: boolean;
   totalTokens: number;
   share: number;
 }
@@ -36,7 +37,8 @@ export function buildAppUsageModelPieChartViewModel({
   const modelSlices = positiveModels.slice(0, modelSliceLimit).map((model, index) => ({
     key: `model${index}`,
     label: resolvePieModelLabel(intl, model.modelId),
-    color: getAppUsageModelChartColor(index),
+    tone: index,
+    other: false,
     totalTokens: model.totalTokens,
     share: totalModelTokens > 0 ? model.totalTokens / totalModelTokens : 0,
   }));
@@ -49,23 +51,16 @@ export function buildAppUsageModelPieChartViewModel({
           {
             key: `model${modelSliceLimit}`,
             label: intl.formatMessage({ id: "settings.usage.modelChart.other" }),
-            color: getAppUsageModelChartColor(modelSliceLimit),
+            tone: modelSliceLimit,
+            other: true,
             totalTokens: otherTotalTokens,
             share: totalModelTokens > 0 ? otherTotalTokens / totalModelTokens : 0,
           },
         ]
       : [];
   const chartData: AppUsageModelPieSlice[] = [...modelSlices, ...otherSlice];
-  const chartConfig = chartData.reduce<ChartConfig>((config, slice) => {
-    config[slice.key] = {
-      label: slice.label,
-      color: slice.color,
-    };
-    return config;
-  }, {});
 
   return {
-    chartConfig,
     chartData,
     totalModelTokens,
   };

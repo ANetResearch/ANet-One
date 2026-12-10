@@ -12,7 +12,7 @@ import {
   Route,
 } from "lucide-react";
 import type { StorageCategoryId, StorageCategoryUsage, StorageRootUsage } from "@anet-one/shared";
-import { APP_USAGE_MODEL_CHART_COLORS } from "@/settings/usage-stats/appUsageChartPalette.js";
+import { LIEFLAT_TONE_COUNT, type LieflatTone } from "@/lieflat/index.js";
 
 export const STORAGE_CATEGORY_ICONS: Record<StorageCategoryId, typeof Folder> = {
   sessionStore: Database,
@@ -29,8 +29,7 @@ export const STORAGE_CATEGORY_ICONS: Record<StorageCategoryId, typeof Folder> = 
   other: Folder,
 };
 
-export const STORAGE_LEGEND_MAX_ITEMS = APP_USAGE_MODEL_CHART_COLORS.length;
-export const STORAGE_LEGEND_REST_COLOR = "var(--color-foreground-subtlest)";
+export const STORAGE_LEGEND_MAX_ITEMS = LIEFLAT_TONE_COUNT;
 
 export function storageCategoryTitleId(id: StorageCategoryId): string {
   return `resourceManager.storage.category.${id}`;
@@ -72,11 +71,12 @@ export function sumCategoriesAcrossRoots(roots: StorageRootUsage[]): StorageCate
 export interface StorageLegendItem {
   id: StorageCategoryId | "rest";
   bytes: number;
-  color: string;
+  /** 灰阶级（按占用从重到轻）；「其余」用辅助灰。 */
+  tone: LieflatTone;
   restCount?: number;
 }
 
-/** 图例与进度条：最多 N 个彩色类别，其余非零类别折叠成一个灰色「其余」项。 */
+/** 图例与刻度条：最多 N 个类别各占一级灰阶，其余非零类别折叠成一个辅助灰的「其余」项。 */
 export function buildStorageLegend(totals: StorageCategoryTotal[]): StorageLegendItem[] {
   const nonZero = totals.filter((item) => item.bytes > 0);
   const head = nonZero.slice(0, STORAGE_LEGEND_MAX_ITEMS);
@@ -84,13 +84,13 @@ export function buildStorageLegend(totals: StorageCategoryTotal[]): StorageLegen
   const legend: StorageLegendItem[] = head.map((item, index) => ({
     id: item.id,
     bytes: item.bytes,
-    color: APP_USAGE_MODEL_CHART_COLORS[index] ?? STORAGE_LEGEND_REST_COLOR,
+    tone: index,
   }));
   if (rest.length > 0) {
     legend.push({
       id: "rest",
       bytes: rest.reduce((sum, item) => sum + item.bytes, 0),
-      color: STORAGE_LEGEND_REST_COLOR,
+      tone: "faint",
       restCount: rest.length,
     });
   }
