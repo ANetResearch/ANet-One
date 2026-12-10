@@ -1,6 +1,5 @@
 import { recordArmsCustomEventForE2E } from "@anet-one/ui";
 import {
-  DesktopCommandIds,
   buildLocalMediaPreviewUrl,
   resolveLocaleFromLanguageTag,
   unwrapRemoteWorkspaceBindResult,
@@ -78,9 +77,7 @@ export function createDesktopPlatform(options: {
     saveMcpToUserDirectory: (payload) => window.anetone.saveMcpToUserDirectory(payload),
     migrateLegacyCommonMcp: (payload) => window.anetone.migrateLegacyCommonMcp(payload),
     openExternal: (url) => window.anetone.openExternal(url),
-    openFeedback: () => window.anetone.executeDesktopCommand(DesktopCommandIds.OpenFeedback),
-    openCommunity: () => window.anetone.executeDesktopCommand(DesktopCommandIds.OpenCommunity),
-    canOpenCommunity: (locale) => window.anetone.canOpenCommunity(locale),
+    getFeedbackFormUrl: () => window.anetone.getFeedbackFormUrl(),
     openInFileManager: (path) => window.anetone.openInFileManager(path),
     openExternalFile: (path) => window.anetone.openExternalFile(path),
     openCuaPermissionOnboarding: window.anetone.openCuaPermissionOnboarding
@@ -174,8 +171,6 @@ export function createDesktopPlatform(options: {
     },
     onOpenWorkspacePath: (handler) => window.anetone.onOpenWorkspacePath?.(handler) ?? (() => {}),
     onOpenAttachmentPaths: (handler) => window.anetone.onOpenAttachmentPaths?.(handler) ?? (() => {}),
-    onOpenFeedbackDialog: (handler) => window.anetone.onOpenFeedbackDialog?.(handler) ?? (() => {}),
-    onOpenTicketsPanel: (handler) => window.anetone.onOpenTicketsPanel?.(handler) ?? (() => {}),
     onWindowFullscreenChanged: (handler) => window.anetone.onWindowFullscreenChanged(handler),
     getDesktopWindowChromeState: window.anetone.getDesktopWindowChromeState
       ? () => window.anetone.getDesktopWindowChromeState!()

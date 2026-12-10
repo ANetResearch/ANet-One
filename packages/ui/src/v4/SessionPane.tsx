@@ -25,7 +25,6 @@ import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import {
   useCallback,
   useEffect,
-  useId,
   useLayoutEffect,
   useMemo,
   useRef,
@@ -119,11 +118,6 @@ import {
   composerScopeKey,
 } from "@/v4/composer/composerDraftStore.js";
 import { resolveProviderLabel } from "@/lib/registryProviderView.js";
-import {
-  publishFeedbackSessionModel,
-  resolveSessionConfigModelId,
-  toFeedbackModelRef,
-} from "@/feedback/feedbackSubmitModelContext.js";
 import {
   buildDraftCreateConfigPayload,
   useDraftConfigControl,
@@ -381,12 +375,6 @@ export interface SessionPaneProps {
   /** 右侧面板关闭时，主区 focused pane 可接收对话外的 Esc。 */
   allowEscapeStopOutsidePane?: boolean;
   /**
-   * 主区会话窗格：没有指明会话的反馈单取它的模型（见 feedbackSubmitModelContext.ts）。
-   * 子智能体、划词副屏等侧栏观察视图不传：它们的模型只在反馈指明了该会话时才被读取，
-   * 否则从帮助菜单提交的反馈会带上子会话的模型而不是用户所在主会话的。
-   */
-  feedbackModelSource?: boolean;
-  /**
    * pane 是否真实可见。分屏的非 focused pane 仍传 true；forceMount 的隐藏侧栏 tab 传 false。
    * 只影响 foreground UI telemetry，不影响 live subscription 或后台 /event/report。
    */
@@ -617,7 +605,6 @@ export function SessionPane({
   onSelectionSideChatUnavailable,
   focused = true,
   allowEscapeStopOutsidePane = false,
-  feedbackModelSource = false,
   telemetryVisible = true,
   onClosePane,
   workspaceBadge,
@@ -1496,64 +1483,6 @@ export function SessionPane({
   const modelSelectionDisplayView =
     modelSelectionView ??
     (modelSelectionRead.state.status === "loading" ? modelSelectionRead.state.catalog : null);
-  // 反馈单的「当前模型」来源。Bug 根因见 feedbackSubmitModelContext.ts：模型选择已不在
-  // workspace configOptions 里，只有会话窗格知道会话生效配置（快照 config）和输入框选择。
-  const feedbackModelPaneKey = useId();
-  const feedbackSessionConfig =
-    sessionId !== null && snapshot?.sessionId === sessionId ? snapshot.config : null;
-  const feedbackSessionProviderId = feedbackSessionConfig?.provider ?? "";
-  const feedbackSessionModelId = feedbackSessionConfig
-    ? resolveSessionConfigModelId(feedbackSessionConfig)
-    : "";
-  const feedbackSessionThought = feedbackSessionConfig?.thought ?? "";
-  const feedbackComposerProviderId = draftConfig.modelSelection?.providerId ?? "";
-  const feedbackComposerModelId = draftConfig.modelSelection?.modelId ?? "";
-  const feedbackComposerThought = draftConfig.modelSelection?.options?.reasoningLevel ?? "";
-  const feedbackProviderCatalog = modelSelectionDisplayView ?? null;
-  const feedbackSessionProviderName = resolveProviderLabel(
-    feedbackSessionProviderId,
-    feedbackProviderCatalog,
-  );
-  const feedbackComposerProviderName = resolveProviderLabel(
-    feedbackComposerProviderId,
-    feedbackProviderCatalog,
-  );
-  useEffect(() => {
-    publishFeedbackSessionModel(feedbackModelPaneKey, {
-      sessionId,
-      primary: feedbackModelSource,
-      focused,
-      sessionModel: toFeedbackModelRef({
-        providerId: feedbackSessionProviderId,
-        modelId: feedbackSessionModelId,
-        reasoningLevel: feedbackSessionThought,
-        providerName: feedbackSessionProviderName,
-      }),
-      composerModel: toFeedbackModelRef({
-        providerId: feedbackComposerProviderId,
-        modelId: feedbackComposerModelId,
-        reasoningLevel: feedbackComposerThought,
-        providerName: feedbackComposerProviderName,
-      }),
-    });
-  }, [
-    feedbackComposerModelId,
-    feedbackComposerProviderId,
-    feedbackComposerProviderName,
-    feedbackComposerThought,
-    feedbackModelPaneKey,
-    feedbackModelSource,
-    feedbackSessionModelId,
-    feedbackSessionProviderId,
-    feedbackSessionProviderName,
-    feedbackSessionThought,
-    focused,
-    sessionId,
-  ]);
-  useEffect(
-    () => () => publishFeedbackSessionModel(feedbackModelPaneKey, null),
-    [feedbackModelPaneKey],
-  );
   const draftModelSelectionRevisionRef = useRef<number | null>(null);
   useEffect(() => {
     if (sessionId !== null) {
@@ -6221,8 +6150,6 @@ export function SessionPane({
                     ? formatConversationSubscriptionError(intl, state.lastError)
                     : intl.formatMessage({ id: "chat.error.connectionLost" })
                 }
-                sessionId={sessionId}
-                workspacePath={workspacePath}
                 onReconnect={handleRetrySubscribe}
                 reconnectLabel={
                   state.lifecycle?.state === "faulted"

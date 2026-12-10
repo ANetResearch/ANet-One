@@ -1,9 +1,9 @@
 export type QuickPickCommandIcon =
   | "book"
   | "browser"
-  | "community"
   | "diff"
   | "feedback"
+  | "feedbackForm"
   | "folder"
   | "login"
   | "logout"
@@ -54,8 +54,8 @@ interface QuickPickCommandHandlers {
   openSkillsSettings: () => void;
   openMcpSettings: () => void;
   switchTheme: () => void;
-  openFeedback: () => void | Promise<void>;
-  openCommunity: () => void | Promise<void>;
+  openIssueReport: () => void;
+  openFeedbackForm: () => void;
   openProductDocs: () => void | Promise<void>;
   login?: () => void | Promise<void>;
   logout?: () => void | Promise<void>;
@@ -73,7 +73,8 @@ interface QuickPickCommandHandlers {
 
 interface CreateQuickPickCommandsOptions {
   allowOpenWorkspace: boolean;
-  canOpenCommunity: boolean;
+  /** 产品配置了反馈表单地址时才显示「反馈表单」命令。 */
+  canOpenFeedbackForm: boolean;
   isSidebarVisible: boolean;
   isLoggedIn: boolean;
   supportsEmbeddedBrowser?: boolean;
@@ -91,7 +92,7 @@ interface CreateQuickPickCommandsOptions {
 
 export function createQuickPickCommands({
   allowOpenWorkspace,
-  canOpenCommunity,
+  canOpenFeedbackForm,
   isSidebarVisible,
   isLoggedIn,
   supportsEmbeddedBrowser = true,
@@ -236,32 +237,22 @@ export function createQuickPickCommands({
   ];
 
   commands.push({
-    id: "feedback",
+    id: "report-issue",
     sectionId: "app",
-    titleId: "quickPick.command.feedback",
+    titleId: "workspaceHeader.help.issueReport",
     icon: "feedback",
-    keywords: [
-      "feedback",
-      "issue",
-      "support",
-      "tickets",
-      "问题上报",
-      "问题反馈",
-      "反馈",
-      "我的反馈",
-      "工单",
-    ],
-    run: handlers.openFeedback,
+    keywords: ["report", "issue", "bug", "support", "问题上报", "问题反馈", "问题"],
+    run: handlers.openIssueReport,
   });
 
-  if (canOpenCommunity) {
+  if (canOpenFeedbackForm) {
     commands.push({
-      id: "community",
+      id: "feedback-form",
       sectionId: "app",
-      titleId: "quickPick.command.community",
-      icon: "community",
-      keywords: ["community", "users", "chat", "用户社群", "社群"],
-      run: handlers.openCommunity,
+      titleId: "workspaceHeader.help.feedbackForm",
+      icon: "feedbackForm",
+      keywords: ["feedback", "form", "survey", "反馈", "反馈表单"],
+      run: handlers.openFeedbackForm,
     });
   }
 

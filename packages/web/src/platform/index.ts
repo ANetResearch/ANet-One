@@ -1,21 +1,15 @@
 import {
+  isEndpointConfigured,
   mobilePluginDiscoveryTelemetrySchema,
-  resolveLocaleFromLanguageTag,
-  toZhOrEnLocale,
   sessionCreateTelemetrySchema,
   type IPlatformService,
   type RemoteTarget,
   type WebRemoteControlStatus,
 } from "@anet-one/shared";
 import { playTaskNotificationSound } from "@anet-one/ui";
-import { resolveWebCommunityUrl, resolveWebHelpConfig } from "#src/communityUrl.js";
 import type { WebRemoteControlPlatformProxy } from "#src/platform/contract.js";
 import { saveBrowserFile } from "#src/platform/saveBrowserFile.js";
 export type { WebRemoteControlPlatformProxy } from "#src/platform/contract.js";
-
-async function resolveFeedbackUrl(): Promise<string | undefined> {
-  return (await resolveWebHelpConfig()).feedback_url;
-}
 
 export function createWebPlatform(options?: {
   externalWebRemoteControlProxy?: WebRemoteControlPlatformProxy;
@@ -114,27 +108,9 @@ export function createWebPlatform(options?: {
     openExternal: (url) => {
       window.open(url, "_blank", "noopener,noreferrer");
     },
-    openFeedback: async () => {
-      const feedbackUrl = await resolveFeedbackUrl();
-      if (!feedbackUrl) {
-        return;
-      }
-      window.open(feedbackUrl, "_blank", "noopener,noreferrer");
-    },
-    openCommunity: async () => {
-      // openCommunity() 不带参数；ANetOneIntlProvider 会把当前界面语言同步到 <html lang>，
-      // 这里按界面语言解析，再收敛成中/英（社群链接只配了中英）。以前要求 lang 精确等于 "en-US"，
-      // Web+Server 的 index.html 是 lang="en"，英/日/俄/韩都会被当成中文。
-      const locale = toZhOrEnLocale(resolveLocaleFromLanguageTag(document.documentElement.lang));
-      const communityUrl = await resolveWebCommunityUrl(locale);
-      if (!communityUrl) {
-        return;
-      }
-      window.open(communityUrl, "_blank", "noopener,noreferrer");
-    },
-    canOpenCommunity: async (locale) => {
-      const communityUrl = await resolveWebCommunityUrl(locale);
-      return typeof communityUrl === "string" && communityUrl.length > 0;
+    getFeedbackFormUrl: async () => {
+      const feedbackFormUrl = import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL;
+      return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
     },
     openInFileManager: () =>
       Promise.resolve({ success: false, error: "Not supported in web mode" }),

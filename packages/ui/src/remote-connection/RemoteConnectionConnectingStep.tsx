@@ -1,4 +1,3 @@
-import { redactFeedbackText } from "@anet-one/shared";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { RemotePasswordInput } from "@/remote-connection/RemotePasswordInput.js";
 import {
@@ -32,7 +31,7 @@ import { cn } from "@/components/lib/utils.js";
 import { Button } from "@/components/ui/button.js";
 import type { RemoteConnectionLogEntry } from "@/hooks/useRemoteConnectionLogs.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { openIssueReport } from "@/lib/helpMenuActions.js";
 import {
   formatRemoteLinkRailTarget,
   formatRemoteLinkRailDevice,
@@ -330,7 +329,6 @@ export function RemoteConnectionConnectingStep({
   const { intl } = useANetOneIntl();
   const credentialInputId = useId();
   const platform = usePlatform();
-  const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
   const logContainerRef = useRef<HTMLDivElement | null>(null);
   const shouldFollowLatestLogRef = useRef(true);
   const latestLogId = logs.at(-1)?.id;
@@ -440,30 +438,6 @@ export function RemoteConnectionConnectingStep({
       shouldFollowLatestLogRef.current = true;
     }
   }, [logs.length, latestLogId, latestLogTimestamp]);
-
-  const handleOpenFeedback = async () => {
-    // Bug 原因（ZCT-2128076327787577344）：更新进行中 errorMessage 仍是上次连接的“需要升级”，
-    // 面板标题已改为更新中，反馈却直接用 errorMessage，上传中提交的摘要成了“需要先升级”。
-    // 修复：更新进行中按面板当前展示的状态填写标题与摘要（规格：更新中优先于需升级错误）。
-    const feedbackSummary = upgradeLoading
-      ? intl.formatMessage({ id: "remote.connectingSubtitleUpdating" })
-      : errorMessage;
-    // 入口草稿曾显式关闭日志，覆盖表单默认值，导致连接反馈只有正文而没有诊断附件。
-    // 新反馈统一默认开启，用户仍可在表单中取消勾选；正文保留脱敏连接日志。
-    openFeedbackSubmit({
-      title:
-        feedbackSummary.slice(0, 80) ||
-        intl.formatMessage({ id: "feedback.submit.template.section.remoteConnectFailed" }),
-      type: "bug",
-      module: kind === "ssh" ? "SSH连接失败" : kind === "wsl" ? "WSL连接失败" : "Agent任务执行失败",
-      severity: "P2-中",
-      includeLogs: true,
-      description: buildRemoteConnectionFeedbackDescription(feedbackSummary, logs, (id, values) =>
-        intl.formatMessage({ id }, values),
-      ),
-      screenshots: [],
-    });
-  };
 
   const installPanel = installConfirmation ? (
     // 安装确认是阶段内的中性信息面板，圆角比所属阶段行低一级。
@@ -687,10 +661,10 @@ export function RemoteConnectionConnectingStep({
             variant="ghost"
             size="sm"
             onClick={() => {
-              void handleOpenFeedback();
+              openIssueReport(platform);
             }}
           >
-            {intl.formatMessage({ id: "remoteConnection.feedback" })}
+            {intl.formatMessage({ id: "chat.error.feedback" })}
           </Button>
         </div>
       </div>
@@ -1084,27 +1058,3 @@ function formatInstallTarget(target: RemoteTarget): string {
   return target.url;
 }
 
-function buildRemoteConnectionFeedbackDescription(
-  errorMessage: string,
-  logs: RemoteConnectionLogEntry[],
-  formatMessage: (id: string, values?: Record<string, string>) => string,
-) {
-  const logText = logs
-    .slice(-30)
-    .map((entry) => `${entry.timestamp} [${entry.level.toUpperCase()}] ${entry.message}`)
-    .join("\n");
-  return redactFeedbackText(
-    [
-      formatMessage("feedback.submit.template.section.remoteHeading"),
-      "",
-      formatMessage("feedback.submit.template.section.errorSummary"),
-      errorMessage || formatMessage("feedback.submit.template.section.notProvided"),
-      "",
-      formatMessage("feedback.submit.template.section.remoteLog"),
-      logText || formatMessage("feedback.submit.template.section.remoteLogEmpty"),
-      "",
-      formatMessage("feedback.submit.template.section.remoteEnvironment"),
-      formatMessage("feedback.submit.template.section.supplement"),
-    ].join("\n"),
-  );
-}

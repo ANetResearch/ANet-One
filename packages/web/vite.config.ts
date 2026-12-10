@@ -15,6 +15,7 @@ import {
   resolveZaiOAuthClientId,
   resolveZaiOAuthOrigin,
 } from "@anet-one/shared/anetOneEndpoint";
+import { resolveANetOneProductServices } from "@anet-one/shared/anetOneProduct";
 
 const HERE = fileURLToPath(new URL(".", import.meta.url));
 const REPO_ROOT = resolve(HERE, "../..");
@@ -123,6 +124,10 @@ export default defineConfig(({ mode }) => {
       "import.meta.env.VITE_ZAI_OAUTH_CLIENT_ID": JSON.stringify(zaiOAuthClientId),
       "import.meta.env.VITE_ZAI_OAUTH_ORIGIN": JSON.stringify(zaiOAuthOrigin),
       "import.meta.env.VITE_BIGMODEL_OAUTH_ORIGIN": JSON.stringify(bigmodelOAuthOrigin),
+      // 反馈表单（产品配置 feedbackFormUrl，ANET_ONE_FEEDBACK_FORM_URL）；为空时不显示入口。
+      "import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL": JSON.stringify(
+        resolveANetOneProductServices(env).feedbackFormUrl,
+      ),
     },
     build: {
       // 生产不在浏览器产物暴露 sourceMappingURL，避免客户端侧还原业务源码。

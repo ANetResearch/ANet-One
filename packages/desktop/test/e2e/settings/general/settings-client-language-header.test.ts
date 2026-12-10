@@ -30,7 +30,7 @@ const HELP_MENU_TRIGGER = 'button[data-testid="workspace-help-menu-trigger"]';
 // 与 Main 启动默认语言（DEFAULT_LOCALE = en-US）不同，预热请求带它就说明拿到的是持久化语言。
 const PERSISTED: Locale = "zh-CN";
 const SWITCHED: Locale = "en-US";
-// 中英以外的语言没有专属社群渠道，统一走英文渠道；逐个验证请求头带真实语言。
+// 中英以外的语言逐个验证请求头带真实语言。
 const NON_ZH_EN_LOCALES = SUPPORTED_LOCALES.filter(
   (locale) => locale !== "zh-CN" && locale !== "en-US",
 );
@@ -80,11 +80,10 @@ async function expectPersistedLocale(locale: Locale) {
 }
 
 describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
-  let external: Awaited<ReturnType<typeof browser.electron.mock>>;
   const servers: HelpServer[] = [];
 
   async function mockExternal() {
-    external = await browser.electron.mock("shell", "openExternal");
+    const external = await browser.electron.mock("shell", "openExternal");
     await external.mockResolvedValue(undefined);
   }
   afterEach(async () => {
@@ -97,12 +96,7 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
   });
 
   async function startServer() {
-    const server = await startHelpConfigFixture({
-      community_urls: {
-        "zh-CN": "https://example.com/E2E_CLIENT_LANGUAGE_ZH",
-        "en-US": "https://example.com/E2E_CLIENT_LANGUAGE_EN",
-      },
-    });
+    const server = await startHelpConfigFixture();
     servers.push(server);
     return server;
   }
@@ -117,20 +111,6 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
     });
     await browser.keys("Escape");
     return server.requests.filter(isHost).slice(before);
-  }
-
-  async function openCommunityForMainRequests(server: HelpServer) {
-    const before = server.requests.filter((request) => !isHost(request)).length;
-    await browser.execute(async () => {
-      await (
-        window as unknown as { anetone: { executeDesktopCommand(command: string): Promise<void> } }
-      ).anetone.executeDesktopCommand("openCommunity");
-    });
-    await browser.waitUntil(
-      async () => server.requests.filter((request) => !isHost(request)).length > before,
-      { timeout: 15000, timeoutMsg: "openCommunity 后 Main 没有请求帮助配置" },
-    );
-    return server.requests.filter((request) => !isHost(request)).slice(before);
   }
 
   async function selectLocaleInSettings(locale: Locale) {
@@ -177,7 +157,7 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
     await mockExternal();
 
     // 用户操作前到达的 Main 请求只有 client/configs 灰度预热（可能有多个灰度项）；
-    // 结果进入 1 小时缓存，之后 Main 的帮助配置也复用它，所以本例的 Main 链路只看预热。
+    // 本例的 Main 链路只看预热。
     // 注意：把预热挪回读取持久化语言之前，本例仍通过（已实测）——预热读语言前还有两次 await，
     // 正常时序下启动读取先完成。该顺序只能靠代码保证，E2E 无法稳定复现这个竞态。
     await browser.waitUntil(async () => server.requests.some((request) => !isHost(request)), {
@@ -194,7 +174,7 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
     expectLanguage(await openHelpMenuForHostRequests(server), PERSISTED);
   });
 
-  it("CLH-02: 语言写入失败时，切换仍实时到达 Main 与每个窗口的 Host", async function () {
+  it("CLH-02: 语言写入失败时，切换仍实时到达每个窗口的 Host", async function () {
     this.timeout(150000);
     await mockExternal();
     const firstHandle = await browser.getWindowHandle();
@@ -224,7 +204,6 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
       expectLanguage(await openHelpMenuForHostRequests(server), SWITCHED);
       await browser.switchToWindow(firstHandle);
       expectLanguage(await openHelpMenuForHostRequests(server), SWITCHED);
-      expectLanguage(await openCommunityForMainRequests(server), SWITCHED);
       // 磁盘仍是旧语言：上面的请求只可能来自内存中的实时语言。
       expect((await readSettings()).locale).toBe(PERSISTED);
     } finally {
@@ -236,9 +215,8 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
     }
   });
 
-  it("CLH-03: 切到中英以外的每种界面语言后，Host 与 Main 的新请求立即带对应 BCP-47 语言", async function () {
+  it("CLH-03: 切到中英以外的每种界面语言后，Host 的新请求立即带对应 BCP-47 语言", async function () {
     this.timeout(480000);
-    await mockExternal();
     await waitForWorkspaceApp(DEFAULT_WORKSPACE, 30000);
     for (const locale of NON_ZH_EN_LOCALES) {
       await selectLocaleInSettings(locale);
@@ -248,21 +226,6 @@ describe("ANet One endpoint X-Client-Language 跟随界面语言", () => {
       const server = await startServer();
       await seedSettings({ anetOneEndpointOrigin: server.origin });
       expectLanguage(await openHelpMenuForHostRequests(server), locale);
-      // mock 的 calls 跨轮累加：以本轮打开前的调用数为基准，只断言本轮新打开的链接。
-      await external.update();
-      const callsBefore = external.mock.calls.length;
-      expectLanguage(await openCommunityForMainRequests(server), locale);
-      // 社群渠道只配中英；非中文界面语言打开英文渠道。
-      await browser.waitUntil(
-        async () => {
-          await external.update();
-          return external.mock.calls.length > callsBefore;
-        },
-        { timeout: 15000, timeoutMsg: `${locale} 下 openCommunity 没有打开外部链接` },
-      );
-      expect(external.mock.calls[callsBefore]?.[0]).toBe(
-        "https://example.com/E2E_CLIENT_LANGUAGE_EN",
-      );
     }
   });
   async function restartWithSeed(seed: Record<string, unknown>) {

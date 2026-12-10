@@ -290,3 +290,26 @@ packages/ui/src/v4/OffPeakNewTaskEntry.tsx
 packages/ui/test/browser/manual-review/pending/offpeak-eligibility-cases.mjs
 packages/ui/test/browser/manual-review/pending/offpeak-eligibility.fixture.tsx
 packages/ui/test/browser/manual-review/pending/offpeak-team-entry.fixture.tsx
+
+# 0028-no-vendor-feedback: Remove the vendor feedback upload and tickets; keep local log export
+config/default.json
+packages/desktop/src/main/desktopHelpConfig.ts
+packages/desktop/test/e2e/conversation-session/models/manual-review/pending/conversation-session-feedback-current-model.test.ts
+packages/desktop/test/e2e/feedback/help/help-client-config.test.ts
+packages/desktop/test/e2e/feedback/upload/
+packages/desktop/test/e2e/fixtures/cases/auth-config/help-client-config.json
+packages/desktop/test/e2e/fixtures/cases/conversation-session/conversation-session-feedback-current-model.json
+packages/desktop/test/e2e/fixtures/fs/settings/
+packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-feedback-current-model.json
+packages/desktop/test/e2e/helpers/feedback-api-mock-server.ts
+packages/desktop/test/e2e/helpers/feedback-submit-fixture.js
+packages/services/src/feedback/feedback.ts
+packages/services/src/feedback/feedbackHttpClient.ts
+packages/services/src/feedback/feedbackService.ts
+packages/shared/src/feedback.ts
+packages/shared/src/helpAppConfig.ts
+packages/shared/src/remoteAppConfig.ts
+packages/ui/src/feedback/
+packages/ui/src/lib/errorFeedbackDraft.ts
+packages/ui/src/lib/taskFeedbackDraft.ts
+packages/web/src/communityUrl.ts

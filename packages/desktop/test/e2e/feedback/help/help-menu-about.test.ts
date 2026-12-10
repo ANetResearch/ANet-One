@@ -189,9 +189,7 @@ describe(`问号菜单应用入口（${expectedFlavor}）`, () => {
     const labels = await menuLabels();
     expect(labels).toEqual([
       "Product docs",
-      "User community",
       "Report an issue",
-      "Request a feature",
       "Export logs",
       "Copy device MID",
       "Resource manager",

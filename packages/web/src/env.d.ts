@@ -17,6 +17,8 @@ interface ImportMetaEnv {
   readonly VITE_ANET_ONE_BASE_URL?: string;
   readonly VITE_ANET_ONE_ENDPOINT_ORIGIN?: string;
   readonly VITE_ANET_ONE_WEB_REMOTE_CONTROL_RELAY_WS_URL?: string;
+  /** 产品配置的反馈表单地址（feedbackFormUrl），构建期注入；为空时不显示入口。 */
+  readonly VITE_ANET_ONE_FEEDBACK_FORM_URL?: string;
 }
 
 interface ImportMeta {

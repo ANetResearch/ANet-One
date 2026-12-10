@@ -243,10 +243,6 @@ export function getFeedbackRootDir(): string {
   return join(getANetOneDataRootDir(), "feedback");
 }
 
-export function getFeedbackAttachmentDir(): string {
-  return join(getFeedbackRootDir(), "attachments");
-}
-
 export function getFeedbackLogArchiveDir(): string {
   return join(getFeedbackRootDir(), "logs");
 }

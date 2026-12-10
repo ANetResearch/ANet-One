@@ -114,8 +114,8 @@ named in each entry lists what it deletes.
        available for users who configure their own collector.
    * - Marketing messages, published content bundles and the rewards website
        (``0016-no-marketing-rewards.patch``)
-     - Nothing. The sidebar slot that showed marketing banners shows the
-       application's own notices.
+     - Nothing. The sidebar slot that showed marketing banners is removed
+       (``0026-no-highspeed-card-services.patch``).
    * - Voice input in the composer, which streamed microphone audio to the
        vendor's speech recognition service (``0017-no-voice-input.patch``)
      - Nothing. Websites in the embedded browser and plugins may still request
@@ -136,3 +136,9 @@ named in each entry lists what it deletes.
      - Turns use the selected model provider. Stored conversations that contain
        accelerated turns load as ordinary turns; a stored model selection that
        names a removed card provider falls back to the session's selection.
+   * - Feedback upload, support tickets and the vendor's community links
+       (``0028-no-vendor-feedback.patch``)
+     - Help > Export logs still writes the logs to a local archive. Help >
+       Report an issue opens the issues page of the repository; a feedback
+       form entry appears only when ``ANET_ONE_FEEDBACK_FORM_URL`` is set.
+       Error banners link to the issues page.

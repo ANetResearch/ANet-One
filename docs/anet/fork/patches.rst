@@ -174,3 +174,6 @@ Current patches
    * - ``0027-no-off-peak-ui.patch``
      - The vendor's off-peak plan is removed from the interface; Automations
        holds scheduled tasks only (:doc:`services`).
+   * - ``0028-no-vendor-feedback.patch``
+     - Feedback upload and support tickets are removed; Help offers "Report an
+       issue" and the local log export (:doc:`services`).

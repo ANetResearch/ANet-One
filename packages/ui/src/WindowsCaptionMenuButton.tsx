@@ -1,7 +1,7 @@
 import { DesktopCommandIds } from "@anet-one/shared";
 import type { UpdateStatePayload } from "@anet-one/shared";
 import { useCallback, useEffect, useState } from "react";
-import { useFeedbackStore } from "@/feedback/feedbackStore.js";
+import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { createHelpMenuActionHandlers } from "@/lib/helpMenuActions.js";
@@ -55,22 +55,16 @@ export function WindowsCaptionMenuButton({
   useWindowsCaptionSpacing?: boolean;
 }) {
   const platform = usePlatform();
-  const { intl, locale } = useANetOneIntl();
+  const { intl } = useANetOneIntl();
   const newTaskShortcutLabel = useShortcutCommandLabel("newTask");
   const openWorkspaceShortcutLabel = useShortcutCommandLabel("openWorkspace");
-  const openFeedbackSubmit = useFeedbackStore((state) => state.openSubmit);
-  const openFeatureRequest = useFeedbackStore((state) => state.openFeatureRequest);
-  const helpMenuActions = createHelpMenuActionHandlers({
-    platform,
-    intl,
-    openSubmit: openFeedbackSubmit,
-  });
+  const feedbackFormUrl = useFeedbackFormUrl();
+  const helpMenuActions = createHelpMenuActionHandlers({ platform, intl });
   const [updateState, setUpdateState] = useState<UpdateStatePayload | null>(null);
   const [stdioTapDevState, setStdioTapDevState] = useState({
     enabled: false,
     visible: false,
   });
-  const [showCommunityMenuItem, setShowCommunityMenuItem] = useState(false);
   const showDesktopUpdateEntry = shouldShowDesktopUpdateEntry();
 
   const syncUpdateState = useCallback(async () => {
@@ -112,27 +106,6 @@ export function WindowsCaptionMenuButton({
         }) ?? (() => {}))
       : undefined;
   }, [platform, showDesktopUpdateEntry, syncStdioTapDevState, syncUpdateState]);
-
-  useEffect(() => {
-    let isCancelled = false;
-
-    void platform.canOpenCommunity(locale).then(
-      (visible) => {
-        if (!isCancelled) {
-          setShowCommunityMenuItem(visible);
-        }
-      },
-      () => {
-        if (!isCancelled) {
-          setShowCommunityMenuItem(false);
-        }
-      },
-    );
-
-    return () => {
-      isCancelled = true;
-    };
-  }, [locale, platform]);
 
   const handleOpenWorkspaceInFileManager = async () => {
     if (readOnlyReason) {
@@ -263,16 +236,11 @@ export function WindowsCaptionMenuButton({
         </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem onSelect={helpMenuActions.openIssueReport}>
-          {intl.formatMessage({ id: "titleBar.menu.help.feedback" })}
+          {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
         </DropdownMenuItem>
-        <DropdownMenuItem onSelect={openFeatureRequest}>
-          {intl.formatMessage({ id: "workspaceHeader.help.productRequest" })}
-        </DropdownMenuItem>
-        {showCommunityMenuItem ? (
-          <DropdownMenuItem
-            onSelect={() => handleExecuteDesktopCommand(DesktopCommandIds.OpenCommunity)}
-          >
-            {intl.formatMessage({ id: "sidebar.menu.community" })}
+        {feedbackFormUrl ? (
+          <DropdownMenuItem onSelect={() => platform.openExternal(feedbackFormUrl)}>
+            {intl.formatMessage({ id: "workspaceHeader.help.feedbackForm" })}
           </DropdownMenuItem>
         ) : null}
         <DropdownMenuItem onSelect={helpMenuActions.openProductDocs}>
