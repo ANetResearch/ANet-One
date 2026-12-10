@@ -3,11 +3,33 @@
 Portable design system for AI-assisted UI work in this repository.
 
 This document is the single source of truth for design rules and token intent.
-Theme values are defined in [styles.css](packages/ui/src/styles.css), including the
-fallback themes and active Zai Light / Zai Dark overrides; do not maintain a separate
-copy of their numeric color values in documentation.
+Theme values are defined in [styles.css](packages/ui/src/styles.css); the ANet One brand
+tokens in [anet-brand.css](packages/ui/src/anet-brand.css) override the active light and dark
+themes (theme ids `zai-light` and `zai-dark`, kept from upstream). Do not maintain a separate
+copy of their numeric color values in documentation. The brand rules are explained in
+[docs/anet/fork/brand.rst](docs/anet/fork/brand.rst).
 
 This file is meant for coding agents. When generating or editing UI in this repo, follow this file before inventing new visual rules.
+
+## ANet One brand
+
+These rules take precedence over the upstream guidance below where the two differ.
+
+- Typeface: Inter, bundled with the application, for all Latin text; Chinese uses the
+  system font. Body text weight 500, headings 600.
+- Colour: neutral surfaces from the theme tokens. The brand red `#E60000` is reserved for
+  emphasis and is never a status colour. States are told apart by shape, icon and text:
+  a solid dot for a normal or unread state, a secondary colour for pending or warning, a
+  hollow ring for an error. Content keeps its own colours (terminal, diffs, diagrams) and
+  colours chosen by the user (subagent and task-group colours) are kept.
+- Shape and motion: cards have a 10 px radius (14 px for large panels); transitions take
+  150 or 250 ms with `cubic-bezier(0.22, 1, 0.36, 1)`; respect reduced motion.
+- Icons: Lucide, stroke 1.75. No emoji in the interface or in bot replies.
+- Showcase surfaces (onboarding, sign-in, plugin detail headers) use the dot grid
+  (`anet-dot-grid`), not gradients or animated backgrounds.
+- Logo: use the components in `packages/ui/src/components/ui/ANetMark.tsx`; never redraw
+  or recolour the mark.
+- Copy: formal and restrained, English by default; no exclamation marks.
 
 ## Highest-priority UI constraint
 
@@ -36,7 +58,7 @@ Design for:
 - desktop and web parity
 - macOS, Windows, and Linux compatibility
 - internationalization and variable text length
-- light and dark themes, plus Zai variants already supported by the codebase
+- light and dark themes
 
 Avoid:
 
@@ -49,22 +71,22 @@ Avoid:
 
 ### Full-page desktop overlays
 
-Login, Coding Plan upgrade, and Rewards surfaces must keep minimize, maximize/restore,
+Full-page surfaces such as Login must keep minimize, maximize/restore,
 and close-window controls reachable at the top right on Windows and Linux. Reuse
 `DesktopWindowControls` and the existing platform CSS variants. Keep the controls
 outside scrolling content and above page decoration, with a non-draggable hit area.
 The embedded website's close-page action remains separate from close-window.
 macOS keeps native traffic lights; ordinary Web and mobile Web hide desktop controls.
-Verify all three surfaces in both themes, including narrow windows, maximize/restore,
+Verify these surfaces in both themes, including narrow windows, maximize/restore,
 minimize, and close-page versus close-window behavior.
 
 User-facing theme choices are:
 
 - System
-- Light Theme, backed by Zai Light
-- Dark Theme, backed by Zai Dark
+- Light Theme (theme id `zai-light`, with the ANet brand tokens)
+- Dark Theme (theme id `zai-dark`, with the ANet brand tokens)
 
-Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against Zai Light and Zai Dark as the active light/dark experiences.
+Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against the active light and dark themes.
 
 ## Color Palette
 
@@ -256,7 +278,7 @@ currently mapped to `--color-tag`.
 - 颜色 utility 的 hover、group-hover、focus、disabled 和 data 状态应同步图标层级；子元素显式使用其他颜色时清除继承的弱化层级。已有 `opacity-*` 继续独立叠加，`opacity-0` 仍隐藏图标。
 - 本次适配范围为 Tailwind 颜色 utility；自定义 CSS / inline 的颜色与滤镜不作为层级入口，不全局改写非 Lucide SVG。标准 Lucide 的 `stroke="currentColor"` 是适配入口。
 - 支持普通百分比颜色修饰符（如 `/50`）以及 `fill-current` 的实心图标。不支持相对颜色语法的浏览器保留原始绘制方式。
-- 验收：390px / 1200px、Zai Light / Zai Dark，分别检查页面、面板和彩色背景上的直接/继承颜色、交点与非交点像素一致、文字颜色不变、交互颜色覆盖和额外透明度。
+- 验收：390px / 1200px、浅色与深色主题，分别检查页面、面板和彩色背景上的直接/继承颜色、交点与非交点像素一致、文字颜色不变、交互颜色覆盖和额外透明度。
 
 ## Typography
 
@@ -567,7 +589,7 @@ Extension slots are shell-owned positions where extensions supply data only (spe
 - **`composer.mention`**: one group per entry in the composer `@` panel, after the built-in groups. The group header (the entry title) is always shown, even when it is the only visible group. Candidate rows use the skills row density: a `size-3.5` whitelisted icon, the label in `text-ui-base font-medium` (truncated at half the row), the description in `text-ui-xs text-foreground-subtlest`. Loading reuses the panel's skeleton rows; a denied or failed query and "Extensions stopped" reuse the panel's error status row, one line inside the group, so other groups stay usable. A chosen candidate becomes a mention chip in the plugin colour (`text-plugin-node-foreground`) with the generic plugin icon; it serializes to the candidate's `insertText`.
 - **Extension permissions** (spec §17.7): the launcher "Extensions" section shows one "Needs permission" row per plugin whose declared session tiers are not granted yet, right after the "Extensions stopped" row: a `SidePaneLauncherRow` with `KeyRoundIcon`, the plugin name, a `bg-tag` "Needs permission" label, the requested tiers as the description, and a "Grant" capsule that opens the consent dialog. The consent dialog and the enable confirmation reuse the shared `ConfirmDialog` (title names the plugin, the spec text is the description, default confirm button, no keyboard hints); no custom dialog chrome. The plugin details page shows a "Permissions" section after "Information" when the plugin declares or holds tiers: the same `border-b` heading as "Information", a `bg-tag` status label with the tiers, a primary "Grant" or an outline "Revoke" button at `size="sm"`, a one-line `text-ui-sm text-foreground-subtle` note, a "System notifications" row when the notifications tier is granted (spec §18.1 H8: `text-ui-base` label, `text-ui-sm text-foreground-subtle` note under it, the shared default-size `Switch` at the row end, on by default), and "Recent actions" rows in the information grid (`grid-cols-[8rem_minmax(0,1fr)]`, time in `tabular-nums text-foreground-subtle`). No destructive or warning fills. Desktop only.
 - **Icons**: only Lucide names in the extension icon whitelist render (`packages/ui/src/extension-slots/components/extensionIcons.ts`); any other name falls back to `PuzzleIcon`. The whitelist: `activity`, `bell`, `bot`, `chart-bar`, `chart-pie` (alias `pie-chart`), `clock`, `cpu`, `database`, `eye`, `file-text`, `gauge`, `git-branch`, `git-merge`, `git-pull-request`, `globe`, `info`, `layers`, `list`, `log-in`, `log-out`, `message-square`, `puzzle`, `sparkles`, `terminal`, `timer`, `zap`. Add a name in both places; a whitelisted icon uses the same size and `currentColor` as the built-in icons of that slot.
-- **Scope**: desktop only. Web and phone remote control render no slot. Verify in Zai Light and Zai Dark, zh-CN and en-US, at narrow toolbar widths where the composer slot collapses first, and with long navigation titles that must truncate.
+- **Scope**: desktop only. Web and phone remote control render no slot. Verify in the light and dark themes, zh-CN and en-US, at narrow toolbar widths where the composer slot collapses first, and with long navigation titles that must truncate.
 
 ## Elevation and Depth
 
@@ -632,7 +654,7 @@ adding breakpoint overrides.
 
 - Support keyboard navigation as a first-class interaction path.
 - Preserve the repo's established component focus styling. Do not add a shared `!important` outline to dialog descendants, remote controls, or settings navigation. Composite inputs use their existing outer border or ring without an additional inner outline. This also applies in forced-colors mode; test IDs are not styling contracts.
-- Ensure contrast remains safe in light, dark, and Zai modes.
+- Ensure contrast remains safe in the light and dark themes.
 - Write layouts that tolerate longer translations.
 - Avoid icon-only meaning when a text label is practical.
 - Use semantic status colors together with readable text, never by color alone.
@@ -672,4 +694,4 @@ adding breakpoint overrides.
 
 Remote state mapping: connected → success (neutral cloud in project rows); connecting/updating → progress; disconnected → neutral surface/subtle foreground; needs attention → warning; failed → destructive. SSH/WSL/Docker tokens are reserved for connection type labels, never connection status. Always include visible status text outside the connected state; recovery attempts are visible text. See the remote device UX specification for the authoritative mapping and glossary.
 
-远程可读辅助文字：`--color-remote-foreground-muted` / `text-remote-foreground-muted` 用于远程向导、设备卡和日志辅助文字、侧栏设备标签与设置导航；侧栏共享的任务/项目视图切换、分组操作及搜索快捷键也沿用此可读辅助文字等级，浅色 `#595959`、深色 `#b3b3b3`，在 sidebar / popover / surface / card / selected / background 上保持至少 4.5:1。Zai Light SSH 类型标签前景为 `#0867ce`，保持与 `#ebf4ff` 底色至少 4.5:1。
+远程可读辅助文字：`--color-remote-foreground-muted` / `text-remote-foreground-muted` 用于远程向导、设备卡和日志辅助文字、侧栏设备标签与设置导航；侧栏共享的任务/项目视图切换、分组操作及搜索快捷键也沿用此可读辅助文字等级，浅色 `#595959`、深色 `#b3b3b3`，在 sidebar / popover / surface / card / selected / background 上保持至少 4.5:1。浅色主题 SSH 类型标签前景为 `#0867ce`，保持与 `#ebf4ff` 底色至少 4.5:1。

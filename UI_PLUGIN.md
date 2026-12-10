@@ -191,8 +191,8 @@ flowchart LR
 
 | 仓库地址                                                          | 分支             | 修改范围                                       | 运行位置                                                |
 | ----------------------------------------------------------------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------- |
-| [zai-org/ANet One](https://github.com/zai-org/ANet One)                 | `feat/ui-plugin` | 宿主协议、侧栏和内联展示、沙箱、审批与生命周期 | `pnpm dev:desktop`                                      |
-| [zai-org/anet-one-plugins](https://github.com/zai-org/anet-one-plugins) | `feat/ui-plugin` | 插件清单、MCP 服务、页面、业务数据与资源打包   | `ui-plugins/<name>` 为源码；`plugins/<name>` 为安装产物 |
+| [ANetResearch/ANet-One](https://github.com/ANetResearch/ANet-One)       | `feat/ui-plugin` | 宿主协议、侧栏和内联展示、沙箱、审批与生命周期 | `pnpm dev:desktop`                                      |
+| 上游插件仓库（未公开）                                            | `feat/ui-plugin` | 插件清单、MCP 服务、页面、业务数据与资源打包   | `ui-plugins/<name>` 为源码；`plugins/<name>` 为安装产物 |
 
 本文的开发与调试步骤对应两个仓库各自的 `feat/ui-plugin` 分支。**ANet One 公开仓库的该分支目前尚未建好**，待分支准备就绪后再从上述仓库检出并联调。
 

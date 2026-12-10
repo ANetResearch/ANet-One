@@ -1,0 +1,172 @@
+Subject: Root documents: ANet One design rules, repository links
+
+DESIGN.md is the guide coding agents follow when they write interface code.
+It now opens with the ANet One brand rules (typeface and weights, neutral
+colour with the brand red for emphasis only, status by shape and text, card
+radius, motion curve and durations, Lucide stroke, dot grid, logo components,
+copy tone) and states that they take precedence over the upstream guidance.
+The themes are named "light" and "dark" (their ids zai-light and zai-dark are
+kept), and the full-page overlay rule no longer names the removed Coding Plan
+upgrade and Rewards surfaces.
+
+UI_PLUGIN.md and UI_PLUGIN.en.md link to ANetResearch/ANet-One; the upstream
+plugin repository is described as not public. One reason line in
+architecture-policy.yaml no longer names the vendor's phone app.
+
+Files: 4 modified
+---
+diff --git a/DESIGN.md b/DESIGN.md
+index d61473ca..32297708 100644
+--- a/DESIGN.md
++++ b/DESIGN.md
+@@ -3,12 +3,34 @@
+ Portable design system for AI-assisted UI work in this repository.
+ 
+ This document is the single source of truth for design rules and token intent.
+-Theme values are defined in [styles.css](packages/ui/src/styles.css), including the
+-fallback themes and active Zai Light / Zai Dark overrides; do not maintain a separate
+-copy of their numeric color values in documentation.
++Theme values are defined in [styles.css](packages/ui/src/styles.css); the ANet One brand
++tokens in [anet-brand.css](packages/ui/src/anet-brand.css) override the active light and dark
++themes (theme ids `zai-light` and `zai-dark`, kept from upstream). Do not maintain a separate
++copy of their numeric color values in documentation. The brand rules are explained in
++[docs/anet/fork/brand.rst](docs/anet/fork/brand.rst).
+ 
+ This file is meant for coding agents. When generating or editing UI in this repo, follow this file before inventing new visual rules.
+ 
++## ANet One brand
++
++These rules take precedence over the upstream guidance below where the two differ.
++
++- Typeface: Inter, bundled with the application, for all Latin text; Chinese uses the
++  system font. Body text weight 500, headings 600.
++- Colour: neutral surfaces from the theme tokens. The brand red `#E60000` is reserved for
++  emphasis and is never a status colour. States are told apart by shape, icon and text:
++  a solid dot for a normal or unread state, a secondary colour for pending or warning, a
++  hollow ring for an error. Content keeps its own colours (terminal, diffs, diagrams) and
++  colours chosen by the user (subagent and task-group colours) are kept.
++- Shape and motion: cards have a 10 px radius (14 px for large panels); transitions take
++  150 or 250 ms with `cubic-bezier(0.22, 1, 0.36, 1)`; respect reduced motion.
++- Icons: Lucide, stroke 1.75. No emoji in the interface or in bot replies.
++- Showcase surfaces (onboarding, sign-in, plugin detail headers) use the dot grid
++  (`anet-dot-grid`), not gradients or animated backgrounds.
++- Logo: use the components in `packages/ui/src/components/ui/ANetMark.tsx`; never redraw
++  or recolour the mark.
++- Copy: formal and restrained, English by default; no exclamation marks.
++
+ ## Highest-priority UI constraint
+ 
+ The dedicated `text-ui-*` scale is a mandatory repository-wide constraint for application interface typography:
+@@ -36,7 +58,7 @@ Design for:
+ - desktop and web parity
+ - macOS, Windows, and Linux compatibility
+ - internationalization and variable text length
+-- light and dark themes, plus Zai variants already supported by the codebase
++- light and dark themes
+ 
+ Avoid:
+ 
+@@ -49,22 +71,22 @@ Avoid:
+ 
+ ### Full-page desktop overlays
+ 
+-Login, Coding Plan upgrade, and Rewards surfaces must keep minimize, maximize/restore,
++Full-page surfaces such as Login must keep minimize, maximize/restore,
+ and close-window controls reachable at the top right on Windows and Linux. Reuse
+ `DesktopWindowControls` and the existing platform CSS variants. Keep the controls
+ outside scrolling content and above page decoration, with a non-draggable hit area.
+ The embedded website's close-page action remains separate from close-window.
+ macOS keeps native traffic lights; ordinary Web and mobile Web hide desktop controls.
+-Verify all three surfaces in both themes, including narrow windows, maximize/restore,
++Verify these surfaces in both themes, including narrow windows, maximize/restore,
+ minimize, and close-page versus close-window behavior.
+ 
+ User-facing theme choices are:
+ 
+ - System
+-- Light Theme, backed by Zai Light
+-- Dark Theme, backed by Zai Dark
++- Light Theme (theme id `zai-light`, with the ANet brand tokens)
++- Dark Theme (theme id `zai-dark`, with the ANet brand tokens)
+ 
+-Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against Zai Light and Zai Dark as the active light/dark experiences.
++Default light and dark CSS variables still exist as fallback foundations, but new UI should be validated against the active light and dark themes.
+ 
+ ## Color Palette
+ 
+@@ -256,7 +278,7 @@ currently mapped to `--color-tag`.
+ - 颜色 utility 的 hover、group-hover、focus、disabled 和 data 状态应同步图标层级；子元素显式使用其他颜色时清除继承的弱化层级。已有 `opacity-*` 继续独立叠加，`opacity-0` 仍隐藏图标。
+ - 本次适配范围为 Tailwind 颜色 utility；自定义 CSS / inline 的颜色与滤镜不作为层级入口，不全局改写非 Lucide SVG。标准 Lucide 的 `stroke="currentColor"` 是适配入口。
+ - 支持普通百分比颜色修饰符（如 `/50`）以及 `fill-current` 的实心图标。不支持相对颜色语法的浏览器保留原始绘制方式。
+-- 验收：390px / 1200px、Zai Light / Zai Dark，分别检查页面、面板和彩色背景上的直接/继承颜色、交点与非交点像素一致、文字颜色不变、交互颜色覆盖和额外透明度。
++- 验收：390px / 1200px、浅色与深色主题，分别检查页面、面板和彩色背景上的直接/继承颜色、交点与非交点像素一致、文字颜色不变、交互颜色覆盖和额外透明度。
+ 
+ ## Typography
+ 
+@@ -567,7 +589,7 @@ Extension slots are shell-owned positions where extensions supply data only (spe
+ - **`composer.mention`**: one group per entry in the composer `@` panel, after the built-in groups. The group header (the entry title) is always shown, even when it is the only visible group. Candidate rows use the skills row density: a `size-3.5` whitelisted icon, the label in `text-ui-base font-medium` (truncated at half the row), the description in `text-ui-xs text-foreground-subtlest`. Loading reuses the panel's skeleton rows; a denied or failed query and "Extensions stopped" reuse the panel's error status row, one line inside the group, so other groups stay usable. A chosen candidate becomes a mention chip in the plugin colour (`text-plugin-node-foreground`) with the generic plugin icon; it serializes to the candidate's `insertText`.
+ - **Extension permissions** (spec §17.7): the launcher "Extensions" section shows one "Needs permission" row per plugin whose declared session tiers are not granted yet, right after the "Extensions stopped" row: a `SidePaneLauncherRow` with `KeyRoundIcon`, the plugin name, a `bg-tag` "Needs permission" label, the requested tiers as the description, and a "Grant" capsule that opens the consent dialog. The consent dialog and the enable confirmation reuse the shared `ConfirmDialog` (title names the plugin, the spec text is the description, default confirm button, no keyboard hints); no custom dialog chrome. The plugin details page shows a "Permissions" section after "Information" when the plugin declares or holds tiers: the same `border-b` heading as "Information", a `bg-tag` status label with the tiers, a primary "Grant" or an outline "Revoke" button at `size="sm"`, a one-line `text-ui-sm text-foreground-subtle` note, a "System notifications" row when the notifications tier is granted (spec §18.1 H8: `text-ui-base` label, `text-ui-sm text-foreground-subtle` note under it, the shared default-size `Switch` at the row end, on by default), and "Recent actions" rows in the information grid (`grid-cols-[8rem_minmax(0,1fr)]`, time in `tabular-nums text-foreground-subtle`). No destructive or warning fills. Desktop only.
+ - **Icons**: only Lucide names in the extension icon whitelist render (`packages/ui/src/extension-slots/components/extensionIcons.ts`); any other name falls back to `PuzzleIcon`. The whitelist: `activity`, `bell`, `bot`, `chart-bar`, `chart-pie` (alias `pie-chart`), `clock`, `cpu`, `database`, `eye`, `file-text`, `gauge`, `git-branch`, `git-merge`, `git-pull-request`, `globe`, `info`, `layers`, `list`, `log-in`, `log-out`, `message-square`, `puzzle`, `sparkles`, `terminal`, `timer`, `zap`. Add a name in both places; a whitelisted icon uses the same size and `currentColor` as the built-in icons of that slot.
+-- **Scope**: desktop only. Web and phone remote control render no slot. Verify in Zai Light and Zai Dark, zh-CN and en-US, at narrow toolbar widths where the composer slot collapses first, and with long navigation titles that must truncate.
++- **Scope**: desktop only. Web and phone remote control render no slot. Verify in the light and dark themes, zh-CN and en-US, at narrow toolbar widths where the composer slot collapses first, and with long navigation titles that must truncate.
+ 
+ ## Elevation and Depth
+ 
+@@ -632,7 +654,7 @@ adding breakpoint overrides.
+ 
+ - Support keyboard navigation as a first-class interaction path.
+ - Preserve the repo's established component focus styling. Do not add a shared `!important` outline to dialog descendants, remote controls, or settings navigation. Composite inputs use their existing outer border or ring without an additional inner outline. This also applies in forced-colors mode; test IDs are not styling contracts.
+-- Ensure contrast remains safe in light, dark, and Zai modes.
++- Ensure contrast remains safe in the light and dark themes.
+ - Write layouts that tolerate longer translations.
+ - Avoid icon-only meaning when a text label is practical.
+ - Use semantic status colors together with readable text, never by color alone.
+@@ -672,4 +694,4 @@ adding breakpoint overrides.
+ 
+ Remote state mapping: connected → success (neutral cloud in project rows); connecting/updating → progress; disconnected → neutral surface/subtle foreground; needs attention → warning; failed → destructive. SSH/WSL/Docker tokens are reserved for connection type labels, never connection status. Always include visible status text outside the connected state; recovery attempts are visible text. See the remote device UX specification for the authoritative mapping and glossary.
+ 
+-远程可读辅助文字：`--color-remote-foreground-muted` / `text-remote-foreground-muted` 用于远程向导、设备卡和日志辅助文字、侧栏设备标签与设置导航；侧栏共享的任务/项目视图切换、分组操作及搜索快捷键也沿用此可读辅助文字等级，浅色 `#595959`、深色 `#b3b3b3`，在 sidebar / popover / surface / card / selected / background 上保持至少 4.5:1。Zai Light SSH 类型标签前景为 `#0867ce`，保持与 `#ebf4ff` 底色至少 4.5:1。
++远程可读辅助文字：`--color-remote-foreground-muted` / `text-remote-foreground-muted` 用于远程向导、设备卡和日志辅助文字、侧栏设备标签与设置导航；侧栏共享的任务/项目视图切换、分组操作及搜索快捷键也沿用此可读辅助文字等级，浅色 `#595959`、深色 `#b3b3b3`，在 sidebar / popover / surface / card / selected / background 上保持至少 4.5:1。浅色主题 SSH 类型标签前景为 `#0867ce`，保持与 `#ebf4ff` 底色至少 4.5:1。
+diff --git a/UI_PLUGIN.en.md b/UI_PLUGIN.en.md
+index 0eddf491..5185e5fc 100644
+--- a/UI_PLUGIN.en.md
++++ b/UI_PLUGIN.en.md
+@@ -191,8 +191,8 @@ Implementation and page examples: [Gen UI contract](packages/ui/src/gen-ui/CONTR
+ 
+ | Repository                                                        | Branch           | What to change                                                                 | Where to run or find it                                                   |
+ | ----------------------------------------------------------------- | ---------------- | ------------------------------------------------------------------------------ | ------------------------------------------------------------------------- |
+-| [zai-org/ANet One](https://github.com/zai-org/ANet One)                 | `feat/ui-plugin` | Host protocol, side panels and inline views, sandbox, approvals, and lifecycle | `pnpm dev:desktop`                                                        |
+-| [zai-org/anet-one-plugins](https://github.com/zai-org/anet-one-plugins) | `feat/ui-plugin` | Plugin manifests, MCP servers, pages, application data, and resource packaging | Sources in `ui-plugins/<name>`; installable artifacts in `plugins/<name>` |
++| [ANetResearch/ANet-One](https://github.com/ANetResearch/ANet-One)       | `feat/ui-plugin` | Host protocol, side panels and inline views, sandbox, approvals, and lifecycle | `pnpm dev:desktop`                                                        |
++| The upstream plugin repository (not public)                       | `feat/ui-plugin` | Plugin manifests, MCP servers, pages, application data, and resource packaging | Sources in `ui-plugins/<name>`; installable artifacts in `plugins/<name>` |
+ 
+ The development and debugging steps in this guide target the `feat/ui-plugin` branch in each repository. **This branch is not yet available in the public ANet One repository.** Once it is ready, check it out from the repository above to test plugins with the host.
+ 
+diff --git a/UI_PLUGIN.md b/UI_PLUGIN.md
+index 70047367..52e3ee05 100644
+--- a/UI_PLUGIN.md
++++ b/UI_PLUGIN.md
+@@ -191,8 +191,8 @@ flowchart LR
+ 
+ | 仓库地址                                                          | 分支             | 修改范围                                       | 运行位置                                                |
+ | ----------------------------------------------------------------- | ---------------- | ---------------------------------------------- | ------------------------------------------------------- |
+-| [zai-org/ANet One](https://github.com/zai-org/ANet One)                 | `feat/ui-plugin` | 宿主协议、侧栏和内联展示、沙箱、审批与生命周期 | `pnpm dev:desktop`                                      |
+-| [zai-org/anet-one-plugins](https://github.com/zai-org/anet-one-plugins) | `feat/ui-plugin` | 插件清单、MCP 服务、页面、业务数据与资源打包   | `ui-plugins/<name>` 为源码；`plugins/<name>` 为安装产物 |
++| [ANetResearch/ANet-One](https://github.com/ANetResearch/ANet-One)       | `feat/ui-plugin` | 宿主协议、侧栏和内联展示、沙箱、审批与生命周期 | `pnpm dev:desktop`                                      |
++| 上游插件仓库（未公开）                                            | `feat/ui-plugin` | 插件清单、MCP 服务、页面、业务数据与资源打包   | `ui-plugins/<name>` 为源码；`plugins/<name>` 为安装产物 |
+ 
+ 本文的开发与调试步骤对应两个仓库各自的 `feat/ui-plugin` 分支。**ANet One 公开仓库的该分支目前尚未建好**，待分支准备就绪后再从上述仓库检出并联调。
+ 
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 40b3d593..5d72deb1 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -2440,7 +2440,7 @@ exceptions:
+       - packages/ui/src/i18n/locales/id-ID.ts
+       - packages/ui/src/i18n/locales/hi-IN.ts
+       - packages/ui/src/i18n/locales/tr-TR.ts
+-    reason: 新增中英以外的界面语言（日/俄/韩，以及与 Z.ai 手机 App 对齐的西/巴葡/印尼/印地/土耳其语，docs/i18n/ui-locales.md）。locale.ts 是语言解析与回退的唯一事实源；Main 冷启动只读 setting.json 取界面语言；localeMessages 只装配各语言文案表；各文案表与 en-US/zh-CN 同构，单文件远超 800 行上限，登记 managed 模块也须另加行数例外。接管整个 ui/shared/desktop 目录不在本次范围内。
++    reason: 新增中英以外的界面语言（日/俄/韩，以及与上游手机应用对齐的西/巴葡/印尼/印地/土耳其语，docs/i18n/ui-locales.md）。locale.ts 是语言解析与回退的唯一事实源；Main 冷启动只读 setting.json 取界面语言；localeMessages 只装配各语言文案表；各文案表与 en-US/zh-CN 同构，单文件远超 800 行上限，登记 managed 模块也须另加行数例外。接管整个 ui/shared/desktop 目录不在本次范围内。
+   - id: visualize-plugin-icon-existing-edit
+     rule: unmanaged-new-file
+     paths: [packages/ui/src/lib/pluginIconSource.ts]

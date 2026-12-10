@@ -196,3 +196,7 @@ Current patches
      - SSH remote server packages and preinstalled tools download only from
        configured addresses; the vendor host leaves the generated-page content
        policy, examples and scripts (:doc:`services`).
+   * - ``0034-root-docs-brand.patch``
+     - The design guide states the ANet One brand rules and names the themes
+       neutrally; the UI plugin guide links to this repository
+       (:doc:`brand`).

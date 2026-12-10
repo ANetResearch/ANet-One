@@ -2440,7 +2440,7 @@ exceptions:
       - packages/ui/src/i18n/locales/id-ID.ts
       - packages/ui/src/i18n/locales/hi-IN.ts
       - packages/ui/src/i18n/locales/tr-TR.ts
-    reason: 新增中英以外的界面语言（日/俄/韩，以及与 Z.ai 手机 App 对齐的西/巴葡/印尼/印地/土耳其语，docs/i18n/ui-locales.md）。locale.ts 是语言解析与回退的唯一事实源；Main 冷启动只读 setting.json 取界面语言；localeMessages 只装配各语言文案表；各文案表与 en-US/zh-CN 同构，单文件远超 800 行上限，登记 managed 模块也须另加行数例外。接管整个 ui/shared/desktop 目录不在本次范围内。
+    reason: 新增中英以外的界面语言（日/俄/韩，以及与上游手机应用对齐的西/巴葡/印尼/印地/土耳其语，docs/i18n/ui-locales.md）。locale.ts 是语言解析与回退的唯一事实源；Main 冷启动只读 setting.json 取界面语言；localeMessages 只装配各语言文案表；各文案表与 en-US/zh-CN 同构，单文件远超 800 行上限，登记 managed 模块也须另加行数例外。接管整个 ui/shared/desktop 目录不在本次范围内。
   - id: visualize-plugin-icon-existing-edit
     rule: unmanaged-new-file
     paths: [packages/ui/src/lib/pluginIconSource.ts]
