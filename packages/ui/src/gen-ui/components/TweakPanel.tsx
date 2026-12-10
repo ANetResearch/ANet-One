@@ -1,6 +1,7 @@
 import { useState } from "react";
 
 import { Button } from "@/components/ui/button.js";
+import { Checkbox } from "@/components/ui/checkbox.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import type { GenUiPage, GenUiPageSnapshot } from "../contract.js";
 export function TweakPanel({ snapshot, page }: { snapshot: GenUiPageSnapshot; page: GenUiPage }) {
@@ -44,11 +45,10 @@ export function TweakPanel({ snapshot, page }: { snapshot: GenUiPageSnapshot; pa
                     ))}
                   </select>
                 ) : control.type === "toggle" ? (
-                  <input
+                  <Checkbox
                     aria-label={control.label}
-                    type="checkbox"
                     checked={Boolean(values[control.id])}
-                    onChange={(event) => change(control.id, event.target.checked)}
+                    onCheckedChange={(checked) => change(control.id, checked === true)}
                   />
                 ) : (
                   <input

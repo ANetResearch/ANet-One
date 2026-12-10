@@ -1,6 +1,7 @@
 import { memo, useCallback, useEffect, useState } from "react";
 import type { ANetOneAgentRuntimeExitedEvent } from "@anet-one/services";
 import { resolveWorkspaceKey } from "@anet-one/shared";
+import { Button } from "@/components/ui/button.js";
 import { useServices } from "@/hooks/useServices.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 
@@ -59,13 +60,9 @@ export const AgentRuntimeExitBanner = memo(function AgentRuntimeExitBanner({
               : "chat.runtimeExit.generic",
         })}
       </p>
-      <button
-        type="button"
-        className="shrink-0 rounded-md px-2 py-1 text-foreground-subtle hover:bg-hover"
-        onClick={onDismiss}
-      >
+      <Button type="button" variant="ghost" className="text-foreground-subtle" onClick={onDismiss}>
         {intl.formatMessage({ id: "chat.runtimeExit.dismiss" })}
-      </button>
+      </Button>
     </div>
   );
 });

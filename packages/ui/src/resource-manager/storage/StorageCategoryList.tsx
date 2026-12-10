@@ -82,14 +82,16 @@ export function StorageCategoryList({
                 })}
               </Button>
             ) : null}
-            <button
+            <Button
               type="button"
-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-foreground-subtlest hover:bg-surface-hover"
+              variant="ghost"
+              size="icon-lg"
+              className="rounded-md text-foreground-subtlest hover:bg-surface-hover"
               aria-label={intl.formatMessage({ id: storageCategoryTitleId(category.id) })}
               onClick={() => onOpen(category.id)}
             >
               <ChevronRight className="size-4" aria-hidden="true" />
-            </button>
+            </Button>
           </div>
         );
       })}

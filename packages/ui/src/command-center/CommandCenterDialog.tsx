@@ -27,6 +27,7 @@ import {
   CommandShortcut,
 } from "@/components/ui/command.js";
 import { cn } from "@/components/lib/utils.js";
+import { Button } from "@/components/ui/button.js";
 import { toast } from "@/components/ui/toast.js";
 import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
 import { useServices } from "@/hooks/useServices.js";
@@ -349,14 +350,16 @@ export function CommandCenterSearchHistory({
     <>
       <div className="flex items-center gap-2 px-3 pt-2 text-ui-sm font-medium text-foreground-subtle">
         <span>{historyLabel}</span>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-sm"
           aria-label={clearLabel}
-          className="ml-auto inline-grid size-6 place-items-center rounded-md text-foreground-subtlest hover:bg-surface-hover hover:text-foreground"
+          className="ml-auto text-foreground-subtlest hover:bg-surface-hover"
           onClick={onClear}
         >
           <Trash2Icon className="size-3.5" />
-        </button>
+        </Button>
       </div>
       <div
         className={cn(
@@ -383,16 +386,18 @@ export function CommandCenterSearchHistory({
           );
         })}
         {canExpand ? (
-          <button
+          <Button
             type="button"
+            variant="ghost"
+            size="icon-sm"
             aria-label={expanded ? collapseLabel : expandLabel}
-            className="absolute top-1 right-3 inline-grid size-6 place-items-center rounded-md text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
+            className="absolute top-1 right-3 text-foreground-subtle hover:bg-surface-hover"
             onClick={onToggleExpanded}
           >
             <ChevronDownIcon
               className={cn("size-3.5 transition-transform", expanded ? "rotate-180" : "")}
             />
-          </button>
+          </Button>
         ) : null}
       </div>
     </>

@@ -1,0 +1,230 @@
+Subject: Hand-made buttons and checkbox use shadcn primitives
+
+Six hand-made buttons use the shadcn Button and one toggle uses the
+shadcn Checkbox, with unchanged behaviour. Primitives that were left
+(native range and colour inputs, custom tabs, anchored dialogs, measured
+tooltips, bespoke row and card buttons) differ in behaviour or layout
+from the shadcn components.
+
+Files: 7 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/packages/ui/src/command-center/CommandCenterDialog.tsx b/packages/ui/src/command-center/CommandCenterDialog.tsx
+index e880c619..4eb2c21c 100644
+--- a/packages/ui/src/command-center/CommandCenterDialog.tsx
++++ b/packages/ui/src/command-center/CommandCenterDialog.tsx
+@@ -27,6 +27,7 @@ import {
+   CommandShortcut,
+ } from "@/components/ui/command.js";
+ import { cn } from "@/components/lib/utils.js";
++import { Button } from "@/components/ui/button.js";
+ import { toast } from "@/components/ui/toast.js";
+ import { useGlobalTaskList } from "@/hooks/useGlobalTaskList.js";
+ import { useServices } from "@/hooks/useServices.js";
+@@ -349,14 +350,16 @@ export function CommandCenterSearchHistory({
+     <>
+       <div className="flex items-center gap-2 px-3 pt-2 text-ui-sm font-medium text-foreground-subtle">
+         <span>{historyLabel}</span>
+-        <button
++        <Button
+           type="button"
++          variant="ghost"
++          size="icon-sm"
+           aria-label={clearLabel}
+-          className="ml-auto inline-grid size-6 place-items-center rounded-md text-foreground-subtlest hover:bg-surface-hover hover:text-foreground"
++          className="ml-auto text-foreground-subtlest hover:bg-surface-hover"
+           onClick={onClear}
+         >
+           <Trash2Icon className="size-3.5" />
+-        </button>
++        </Button>
+       </div>
+       <div
+         className={cn(
+@@ -383,16 +386,18 @@ export function CommandCenterSearchHistory({
+           );
+         })}
+         {canExpand ? (
+-          <button
++          <Button
+             type="button"
++            variant="ghost"
++            size="icon-sm"
+             aria-label={expanded ? collapseLabel : expandLabel}
+-            className="absolute top-1 right-3 inline-grid size-6 place-items-center rounded-md text-foreground-subtle hover:bg-surface-hover hover:text-foreground"
++            className="absolute top-1 right-3 text-foreground-subtle hover:bg-surface-hover"
+             onClick={onToggleExpanded}
+           >
+             <ChevronDownIcon
+               className={cn("size-3.5 transition-transform", expanded ? "rotate-180" : "")}
+             />
+-          </button>
++          </Button>
+         ) : null}
+       </div>
+     </>
+diff --git a/packages/ui/src/gen-ui/components/TweakPanel.tsx b/packages/ui/src/gen-ui/components/TweakPanel.tsx
+index 119e6cb8..9f0095d7 100644
+--- a/packages/ui/src/gen-ui/components/TweakPanel.tsx
++++ b/packages/ui/src/gen-ui/components/TweakPanel.tsx
+@@ -1,6 +1,7 @@
+ import { useState } from "react";
+ 
+ import { Button } from "@/components/ui/button.js";
++import { Checkbox } from "@/components/ui/checkbox.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import type { GenUiPage, GenUiPageSnapshot } from "../contract.js";
+ export function TweakPanel({ snapshot, page }: { snapshot: GenUiPageSnapshot; page: GenUiPage }) {
+@@ -44,11 +45,10 @@ export function TweakPanel({ snapshot, page }: { snapshot: GenUiPageSnapshot; pa
+                     ))}
+                   </select>
+                 ) : control.type === "toggle" ? (
+-                  <input
++                  <Checkbox
+                     aria-label={control.label}
+-                    type="checkbox"
+                     checked={Boolean(values[control.id])}
+-                    onChange={(event) => change(control.id, event.target.checked)}
++                    onCheckedChange={(checked) => change(control.id, checked === true)}
+                   />
+                 ) : (
+                   <input
+diff --git a/packages/ui/src/resource-manager/storage/StorageCategoryDetail.tsx b/packages/ui/src/resource-manager/storage/StorageCategoryDetail.tsx
+index da645bc1..2949ba3c 100644
+--- a/packages/ui/src/resource-manager/storage/StorageCategoryDetail.tsx
++++ b/packages/ui/src/resource-manager/storage/StorageCategoryDetail.tsx
+@@ -131,15 +131,17 @@ export function StorageCategoryDetail({
+                   {formatBytes(entry.bytes)}
+                 </span>
+                 {isMore ? null : (
+-                  <button
++                  <Button
+                     type="button"
+-                    className="flex size-8 shrink-0 items-center justify-center rounded-md text-foreground-subtlest hover:bg-surface-hover"
++                    variant="ghost"
++                    size="icon-lg"
++                    className="rounded-md text-foreground-subtlest hover:bg-surface-hover"
+                     title={intl.formatMessage({ id: "resourceManager.storage.reveal" })}
+                     aria-label={intl.formatMessage({ id: "resourceManager.storage.reveal" })}
+                     onClick={() => void onReveal(joinStoragePath(root.path, entry.relativePath))}
+                   >
+                     <FolderOpen className="size-4" aria-hidden="true" />
+-                  </button>
++                  </Button>
+                 )}
+               </div>
+             );
+diff --git a/packages/ui/src/resource-manager/storage/StorageCategoryList.tsx b/packages/ui/src/resource-manager/storage/StorageCategoryList.tsx
+index 1a5e4e29..a2b85d3b 100644
+--- a/packages/ui/src/resource-manager/storage/StorageCategoryList.tsx
++++ b/packages/ui/src/resource-manager/storage/StorageCategoryList.tsx
+@@ -82,14 +82,16 @@ export function StorageCategoryList({
+                 })}
+               </Button>
+             ) : null}
+-            <button
++            <Button
+               type="button"
+-              className="flex size-8 shrink-0 items-center justify-center rounded-md text-foreground-subtlest hover:bg-surface-hover"
++              variant="ghost"
++              size="icon-lg"
++              className="rounded-md text-foreground-subtlest hover:bg-surface-hover"
+               aria-label={intl.formatMessage({ id: storageCategoryTitleId(category.id) })}
+               onClick={() => onOpen(category.id)}
+             >
+               <ChevronRight className="size-4" aria-hidden="true" />
+-            </button>
++            </Button>
+           </div>
+         );
+       })}
+diff --git a/packages/ui/src/v4/AgentRuntimeExitBanner.tsx b/packages/ui/src/v4/AgentRuntimeExitBanner.tsx
+index d4a634fa..241831d6 100644
+--- a/packages/ui/src/v4/AgentRuntimeExitBanner.tsx
++++ b/packages/ui/src/v4/AgentRuntimeExitBanner.tsx
+@@ -1,6 +1,7 @@
+ import { memo, useCallback, useEffect, useState } from "react";
+ import type { ANetOneAgentRuntimeExitedEvent } from "@anet-one/services";
+ import { resolveWorkspaceKey } from "@anet-one/shared";
++import { Button } from "@/components/ui/button.js";
+ import { useServices } from "@/hooks/useServices.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ 
+@@ -59,13 +60,9 @@ export const AgentRuntimeExitBanner = memo(function AgentRuntimeExitBanner({
+               : "chat.runtimeExit.generic",
+         })}
+       </p>
+-      <button
+-        type="button"
+-        className="shrink-0 rounded-md px-2 py-1 text-foreground-subtle hover:bg-hover"
+-        onClick={onDismiss}
+-      >
++      <Button type="button" variant="ghost" className="text-foreground-subtle" onClick={onDismiss}>
+         {intl.formatMessage({ id: "chat.runtimeExit.dismiss" })}
+-      </button>
++      </Button>
+     </div>
+   );
+ });
+diff --git a/packages/ui/src/v4/ConversationShareSuccessDock.tsx b/packages/ui/src/v4/ConversationShareSuccessDock.tsx
+index 974c5022..2a8a1a76 100644
+--- a/packages/ui/src/v4/ConversationShareSuccessDock.tsx
++++ b/packages/ui/src/v4/ConversationShareSuccessDock.tsx
+@@ -60,17 +60,19 @@ export function ConversationShareSuccessDock({
+             {null}
+           </div>
+         </div>
+-        <button
++        <Button
+           type="button"
++          variant="ghost"
++          size="icon-md"
+           data-testid="conversation-share-success-dismiss"
+           aria-label={intl.formatMessage({
+             id: "conversationShare.result.dismiss",
+           })}
+           onClick={onDismiss}
+-          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground-subtle outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-input-border-focused"
++          className="text-foreground-subtle focus-visible:ring-2 focus-visible:ring-input-border-focused"
+         >
+           <X className="size-4" aria-hidden="true" />
+-        </button>
++        </Button>
+       </div>
+ 
+       <div className={"grid gap-1"}>
+diff --git a/packages/ui/src/v4/PendingCommandRecoveryBanner.tsx b/packages/ui/src/v4/PendingCommandRecoveryBanner.tsx
+index bd921052..e8c15ac2 100644
+--- a/packages/ui/src/v4/PendingCommandRecoveryBanner.tsx
++++ b/packages/ui/src/v4/PendingCommandRecoveryBanner.tsx
+@@ -1,4 +1,5 @@
+ import { memo } from "react";
++import { Button } from "@/components/ui/button.js";
+ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import type { PendingCommandEntry } from "@/v4/pendingCommandRegistry.js";
+ 
+@@ -27,21 +28,13 @@ export const PendingCommandRecoveryBanner = memo(function PendingCommandRecovery
+         {intl.formatMessage({ id: "chat.pendingCommand.discarded" })}
+       </p>
+       {hasReplayPayload && onResend ? (
+-        <button
+-          type="button"
+-          className="shrink-0 rounded-md bg-primary px-2.5 py-1 text-primary-foreground hover:bg-primary/80"
+-          onClick={onResend}
+-        >
++        <Button type="button" className="px-2.5" onClick={onResend}>
+           {intl.formatMessage({ id: "chat.pendingCommand.resend" })}
+-        </button>
++        </Button>
+       ) : null}
+-      <button
+-        type="button"
+-        className="shrink-0 rounded-md px-2 py-1 text-foreground-subtle hover:bg-hover"
+-        onClick={onDismiss}
+-      >
++      <Button type="button" variant="ghost" className="text-foreground-subtle" onClick={onDismiss}>
+         {intl.formatMessage({ id: "chat.pendingCommand.dismiss" })}
+-      </button>
++      </Button>
+     </div>
+   );
+ });

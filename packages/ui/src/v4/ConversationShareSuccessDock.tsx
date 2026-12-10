@@ -60,17 +60,19 @@ export function ConversationShareSuccessDock({
             {null}
           </div>
         </div>
-        <button
+        <Button
           type="button"
+          variant="ghost"
+          size="icon-md"
           data-testid="conversation-share-success-dismiss"
           aria-label={intl.formatMessage({
             id: "conversationShare.result.dismiss",
           })}
           onClick={onDismiss}
-          className="flex size-7 shrink-0 items-center justify-center rounded-lg text-foreground-subtle outline-none transition-colors hover:bg-hover hover:text-foreground focus-visible:ring-2 focus-visible:ring-input-border-focused"
+          className="text-foreground-subtle focus-visible:ring-2 focus-visible:ring-input-border-focused"
         >
           <X className="size-4" aria-hidden="true" />
-        </button>
+        </Button>
       </div>
 
       <div className={"grid gap-1"}>
