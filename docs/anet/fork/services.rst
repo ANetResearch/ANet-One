@@ -54,6 +54,31 @@ The product module
 ``http``, ``https``, ``ws`` or ``wss`` address); code that may only run with a
 configured service calls ``requireConfiguredEndpoint``.
 
+Updates
+=======
+
+The desktop application checks for updates only when three conditions hold:
+the build is the production identity, updates were enabled at build time
+(``ANET_ONE_AUTO_UPDATE=1``), and a release feed was given at build time
+(``ANET_ONE_RELEASE_FEED_URL``). Otherwise the updater does not start and the
+Help menu has no "Check for Updates" entry. A packaged build reads no other
+source: command-line arguments, environment variables and the backend address
+cannot change where an installer is downloaded from. An unpackaged development
+build may override the feed with ``--anet-one-update-feed-url`` or
+``ANET_ONE_UPDATE_FEED_URL``.
+
+The feed is the address of an electron-builder manifest (``latest.yml``,
+``latest-mac.yml``, ``latest-linux.yml``). ``{platform}`` (for example
+``darwin-aarch64``) and ``{channel}`` (``stable`` or ``preview``) in the
+address are replaced, and both are also sent as query parameters, so the
+manifests can be served as static files, for example
+``https://updates.example.com/{channel}/{platform}/latest.yml``. Files named in
+a manifest are resolved relative to it. The request carries no credential and
+no device identifier. Installers are still verified as before: the hash in the
+manifest, and the code signature on Windows and macOS.
+
+Help > Changelog opens the releases page of the repository.
+
 Model requests
 ==============
 

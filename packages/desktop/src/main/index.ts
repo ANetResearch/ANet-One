@@ -91,6 +91,7 @@ import {
   ANET_ONE_ENV,
   ANET_ONE_PRODUCT_FLAVOR,
   ANET_ONE_AUTO_UPDATE_ENABLED,
+  ANET_ONE_RELEASE_FEED_URL,
   DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
   DEFAULT_LOCALE,
   toZhOrEnLocale,
@@ -2683,9 +2684,7 @@ app.whenReady().then(async () => {
     },
     settingService: mainSettingService,
     locale: currentApplicationLocale,
-    deviceMid,
-    resolveEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
-    resolveAnetOneJwtToken: () => autoUpdateCredentialService.load("anetonejwttoken"),
+    releaseFeedUrl: ANET_ONE_RELEASE_FEED_URL,
     updateFeedSource: resolveUpdateFeedSourceFromStartupConfig({
       argv: process.argv,
       env: process.env,

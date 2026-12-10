@@ -13,6 +13,7 @@ import {
   resolveHelpAppConfig,
   resolveANetOneEndpointOrigin,
   ANET_ONE_ENV,
+  ANET_ONE_PRODUCT,
   ANET_ONE_PRODUCT_FLAVOR,
   type AppSettings,
   type DesktopCommandId,
@@ -582,21 +583,9 @@ function toggleANetOneStdioTapDevProxy(options: {
   });
 }
 
-function resolveChangelogUrl(
-  locale: Locale,
-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-): string {
-  // 帮助菜单里的外链以前只有固定英文地址，切到中文界面后仍会落到英文 changelog。
-  // 这里统一收口到主进程按当前应用语言分流，避免菜单模板里手写分支后续再出现多处不一致。
-  const origin = buildANetOneEndpointUrls(endpointOrigin).origin;
-  return locale === "zh-CN" ? `${origin}/cn/changelog` : `${origin}/en/changelog`;
-}
-
-export async function openChangelog(
-  locale: Locale,
-  endpointOrigin = DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-) {
-  await shell.openExternal(resolveChangelogUrl(locale, endpointOrigin));
+/** 更新日志：产品配置中的发布页（GitHub Releases），各语言共用。 */
+export async function openChangelog() {
+  await shell.openExternal(ANET_ONE_PRODUCT.releasesUrl);
 }
 
 async function resolveCurrentANetOneEndpointOrigin(settingService: {
@@ -720,13 +709,7 @@ export async function executeDesktopCommand(options: {
       await showAboutDialog(targetWindow ?? undefined, options.currentApplicationLocale);
       return;
     case DesktopCommandIds.OpenChangelog:
-      await openChangelog(
-        options.currentApplicationLocale,
-        await resolveCurrentANetOneEndpointOrigin({
-          ...options.settingService,
-          envBaseOrigin: options.anetOneEndpointEnvBaseOrigin,
-        }),
-      );
+      await openChangelog();
       return;
     case DesktopCommandIds.CheckForUpdates:
       // 按产品身份而不是后端环境放行：生产后端的 Preview 同样没有更新器。

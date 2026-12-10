@@ -6,12 +6,15 @@ import {
   isValidShortcutBinding,
   resolveLocaleFromLanguageTag,
   ANET_ONE_ENV,
-  ANET_ONE_PRODUCT_FLAVOR,
   type DesktopCommandId,
   type Locale,
 } from "@anet-one/shared";
 import { readANetOneStdioTapDevState } from "@anet-one/services/node";
-import { CHECK_FOR_UPDATE_MENU_ID, setAutoUpdaterMenuLocale } from "./autoUpdater.js";
+import {
+  CHECK_FOR_UPDATE_MENU_ID,
+  isAutoUpdateAvailable,
+  setAutoUpdaterMenuLocale,
+} from "./autoUpdater.js";
 import {
   DESKTOP_ZOOM_MAX_LEVEL,
   DESKTOP_ZOOM_MIN_LEVEL,
@@ -120,8 +123,8 @@ function buildApplicationMenuTemplate(options: {
                 label: getLabel(desktopMenuMessageIds.helpAbout),
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
-              // 更新入口跟随产品身份：Preview 禁用更新器，生产后端的 Preview 也不例外。
-              ...(ANET_ONE_PRODUCT_FLAVOR === "production"
+              // 更新入口与更新器同一判断：正式版身份、构建期启用更新且配置了发布源。
+              ...(isAutoUpdateAvailable()
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,
@@ -262,7 +265,7 @@ function buildApplicationMenuTemplate(options: {
                 label: getLabel(desktopMenuMessageIds.helpAbout),
                 click: () => void options.executeDesktopCommand(DesktopCommandIds.ShowAbout),
               },
-              ...(ANET_ONE_PRODUCT_FLAVOR === "production"
+              ...(isAutoUpdateAvailable()
                 ? [
                     {
                       id: CHECK_FOR_UPDATE_MENU_ID,

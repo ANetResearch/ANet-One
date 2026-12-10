@@ -142,3 +142,7 @@ Current patches
    * - ``0017-no-voice-input.patch``
      - Voice input in the composer, which streamed microphone audio to the
        vendor's speech recognition service, is removed (:doc:`services`).
+   * - ``0018-release-feed.patch``
+     - Updates come only from the product's release feed, set at build time,
+       without credentials or device identifiers; no feed, no updater and no
+       menu entry (:doc:`services`).

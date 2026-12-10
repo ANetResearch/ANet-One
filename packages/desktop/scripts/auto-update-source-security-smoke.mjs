@@ -89,25 +89,20 @@ async function listen(label) {
   const originalHandle = ipcMain.handle.bind(ipcMain);
   ipcMain.handle = (channel, handler) => { handlers.set(channel, handler); originalHandle(channel, handler); };
   const installOrder = [];
-  let loginToken = null;
-  let failCredentialRead = false;
   // 分开模拟打包版 Windows 与原生查询。这个夹具也会在 macOS 运行。
   const realPlatform = Object.getOwnPropertyDescriptor(process, 'platform');
   if (scenario.packaged && autoUpdater instanceof pkg.NsisUpdater) {
     Object.defineProperty(process, 'platform', {value: 'win32'});
   }
-  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, deviceMid: '00000000-0000-4000-8000-000000000000', resolveAnetOneJwtToken: async () => {
-    if (failCredentialRead) throw new Error('sensitive-fixture-credential-error');
-    return loginToken;
-  }, resolveEndpointOrigin: () => scenario.input === "backend" ? override.url : trusted.url });
+  // 打包态只用构建期发布源（releaseFeedUrl）；开发态可用启动参数或环境变量覆盖。
+  // "backend" 场景：后端地址与发布源无关，更换后端不改变更新来源。
+  await initAutoUpdater({ onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); }, updateFeedSource, releaseFeedUrl: trusted.url });
   await completed;
-  // 等待启动检查的 Promise 收口，再在同一更新器上验证登录、换账号和退出。
+  // 等待启动检查的 Promise 收口，再在同一更新器上重复检查，每次都必须回到同一发布源。
   await autoUpdater.checkForUpdates();
-  for (const token of [' fixture-account-a ', 'fixture-account-b', '   ', 'bad' + String.fromCharCode(10) + 'token', '非ascii', null, 'fixture-recovered']) {
-    loginToken = token;
-    failCredentialRead = token === null;
+  for (let round = 0; round < 7; round++) {
     await autoUpdater.checkForUpdates();
-    if (token?.trim() === 'fixture-account-a') {
+    if (round === 0) {
       const provider = await autoUpdater.clientPromise;
       await autoUpdater.httpExecutor.download(new URL('/package.bin', trusted.url), resolve(root, 'package.bin'), {
         cancellationToken: new pkg.CancellationToken(),
@@ -297,27 +292,12 @@ for (const scenario of cases) {
       Array(8).fill(scenario.expected),
       scenario.name,
     );
-    assert.deepEqual(
-      result.requests
-        .filter((item) => item.url !== "/package.bin")
-        .map((item) => item.headers.authorization ?? null),
-      [
-        null,
-        "Bearer fixture-account-a",
-        "Bearer fixture-account-b",
-        null,
-        null,
-        null,
-        null,
-        "Bearer fixture-recovered",
-      ],
-      `${scenario.name}: current login token must be read for each manifest request`,
-    );
-    assert.match(output, /credential read failed; checking manifest without authorization/);
-    assert.ok(
-      !output.includes("sensitive-fixture-credential-error"),
-      "credential errors must not leak into logs",
-    );
+    // 发布源请求不携带登录凭据与设备标识。
+    for (const item of result.requests) {
+      assert.equal(item.headers.authorization, undefined, `${scenario.name}: no credential`);
+      assert.equal(item.headers["x-device-mid"], undefined, `${scenario.name}: no device id`);
+      assert.ok(!item.url.includes("device_mid"), `${scenario.name}: no device id in the query`);
+    }
     const downloadRequests = result.requests.filter((item) => item.url === "/package.bin");
     assert.equal(downloadRequests.length, 1);
     assert.equal(

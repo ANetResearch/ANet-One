@@ -121,6 +121,8 @@ await build({
 
       await app.whenReady();
       await initAutoUpdater({
+        // 更新器只在配置了发布源时初始化；本夹具手动触发事件，发布源指向不可达的本机端口。
+        releaseFeedUrl: "http://127.0.0.1:9/latest-mac.yml",
         onBeforeQuitAndInstall: async () => {
           prepareCalls++;
           order.push("prepare");

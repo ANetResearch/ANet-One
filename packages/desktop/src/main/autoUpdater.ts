@@ -11,14 +11,15 @@ const execFileAsync = promisify(execFile);
 const LINUX_SUDO_PROBE_TIMEOUT_MS = 3_000;
 import {
   DEFAULT_LOCALE,
-  DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-  TEST_ANET_ONE_ENDPOINT_ORIGIN,
   PlatformChannels,
+  ANET_ONE_AUTO_UPDATE_ENABLED,
+  ANET_ONE_PRODUCT_FLAVOR,
+  ANET_ONE_RELEASE_FEED_URL,
   ANET_ONE_VERSION,
   desktopMenuMessageIds,
   formatDesktopMenuMessage,
   getDesktopMenuMessage,
-  resolveRuntimeANetOneEndpointOrigin,
+  isEndpointConfigured,
   type ElectronReleaseChannel,
   type Locale,
   type PostUpdateReleaseNotesPayload,
@@ -125,9 +126,8 @@ interface InitAutoUpdaterOptions {
   settingService?: SettingServiceLike;
   locale?: Locale;
   updateFeedSource?: RuntimeUpdateFeedSource;
-  deviceMid?: string;
-  resolveEndpointOrigin?: () => string | Promise<string>;
-  resolveAnetOneJwtToken?: () => Promise<string | null | undefined>;
+  /** 构建期写入的发布源（产品配置 releaseFeedUrl）；为空表示本构建不检查更新。 */
+  releaseFeedUrl?: string;
 }
 
 let quitAndInstallState: "idle" | "preparing" | "installing" | "recovering" = "idle";
@@ -1067,31 +1067,41 @@ async function syncAutoUpdateCheckChannelFromSettings(
   activeAutoUpdateCheckChannel = nextChannel;
 }
 
-function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
-  // 在更新器装配边界再次约束，避免内部调用绕过启动配置解析。
-  const manifestUrl = app.isPackaged ? undefined : options.updateFeedSource?.url.trim();
+/**
+ * 发布源：正式包只用构建期写入的地址，启动参数与环境变量不能改变安装包的下载来源；
+ * 未打包的开发构建可用 --anet-one-update-feed-url 或 ANET_ONE_UPDATE_FEED_URL 覆盖。
+ * 返回空字符串表示没有可用的发布源。
+ */
+export function resolveReleaseFeedUrl(
+  options: Pick<InitAutoUpdaterOptions, "releaseFeedUrl" | "updateFeedSource">,
+): string {
+  const devFeedUrl = app.isPackaged ? "" : (options.updateFeedSource?.url.trim() ?? "");
+  const feedUrl = devFeedUrl || options.releaseFeedUrl?.trim() || "";
+  return isEndpointConfigured(feedUrl) ? feedUrl : "";
+}
+
+/**
+ * 本构建是否提供更新：仅正式版身份、构建期启用自动更新，且配置了发布源。
+ * 菜单中的“检查更新”入口与更新器初始化使用同一判断。
+ */
+export function isAutoUpdateAvailable(
+  options: Pick<InitAutoUpdaterOptions, "updateFeedSource"> = {
+    updateFeedSource: resolveUpdateFeedSourceFromStartupConfig(),
+  },
+): boolean {
+  return (
+    ANET_ONE_PRODUCT_FLAVOR === "production" &&
+    ANET_ONE_AUTO_UPDATE_ENABLED &&
+    resolveReleaseFeedUrl({ ...options, releaseFeedUrl: ANET_ONE_RELEASE_FEED_URL }) !== ""
+  );
+}
+
+function applyManifestUpdateProvider(options: InitAutoUpdaterOptions, manifestUrl: string): void {
   autoUpdater.setFeedURL({
     provider: "custom",
     updateProvider: ManifestUpdateProvider,
-    endpointOrigin: DEFAULT_ANET_ONE_ENDPOINT_ORIGIN,
-    ...(manifestUrl ? { manifestUrl } : {}),
+    manifestUrl,
     releasePlatform: getElectronReleasePlatform(),
-    deviceMid: options.deviceMid,
-    resolveAnetOneJwtToken: options.resolveAnetOneJwtToken,
-    resolveEndpointOrigin: async () => {
-      const origin = await (
-        options.resolveEndpointOrigin ?? (() => resolveRuntimeANetOneEndpointOrigin(process.env))
-      )();
-      // 通用后端覆盖不是更新发布授权；正式包只允许既有官方 HTTPS 入口。
-      if (
-        app.isPackaged &&
-        origin !== DEFAULT_ANET_ONE_ENDPOINT_ORIGIN &&
-        origin !== TEST_ANET_ONE_ENDPOINT_ORIGIN
-      ) {
-        return DEFAULT_ANET_ONE_ENDPOINT_ORIGIN;
-      }
-      return origin;
-    },
     resolveReleaseChannel: async () => {
       const channel = await resolveUpdateReleaseChannel(options.settingService);
       if (!isUpdateTargetLocked()) availableUpdateChannel = channel;
@@ -1099,9 +1109,7 @@ function applyManifestUpdateProvider(options: InitAutoUpdaterOptions): void {
     },
   });
   logger.info(
-    manifestUrl
-      ? `[auto-update] service manifest provider applied platform=${getElectronReleasePlatform()} manifestUrl=${redactUpdateFeedUrlForLog(manifestUrl)}`
-      : `[auto-update] service manifest provider applied platform=${getElectronReleasePlatform()}`,
+    `[auto-update] manifest provider applied platform=${getElectronReleasePlatform()} manifestUrl=${redactUpdateFeedUrlForLog(manifestUrl)}`,
   );
 }
 
@@ -1873,13 +1881,18 @@ export async function acknowledgePostUpdateReleaseNotes(
 }
 
 export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Promise<void> {
-  if (options.enabled === false) {
+  const manifestUrl = resolveReleaseFeedUrl(options);
+  if (options.enabled === false || !manifestUrl) {
     autoUpdaterDisabledForProductFlavor = true;
     if (autoUpdatePollTimer) {
       clearInterval(autoUpdatePollTimer);
       autoUpdatePollTimer = null;
     }
-    logger.info("[auto-update] disabled for this desktop product flavor");
+    logger.info(
+      options.enabled === false
+        ? "[auto-update] disabled for this desktop product flavor"
+        : "[auto-update] disabled: no release feed is configured",
+    );
     return;
   }
   autoUpdaterDisabledForProductFlavor = false;
@@ -1922,7 +1935,7 @@ export async function initAutoUpdater(options: InitAutoUpdaterOptions = {}): Pro
     // 保留上游的哈希校验；下载回调不再验签，唯一验签关口是退出前的 quitAndInstallUpdate。
     autoUpdater.verifyUpdateCodeSignature = async () => null;
   }
-  applyManifestUpdateProvider(options);
+  applyManifestUpdateProvider(options, manifestUrl);
 
   const triggerCheckForUpdates = (reason: string) => {
     if (quitAndInstallState !== "idle") return;

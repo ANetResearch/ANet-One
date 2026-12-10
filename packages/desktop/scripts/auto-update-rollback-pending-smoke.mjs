@@ -162,9 +162,7 @@ async function clickInstall() {
     settingService,
     onBeforeQuitAndInstall: async () => { installOrder.push('prepare'); },
     updateFeedSource: { url: feed.url },
-    deviceMid: '00000000-0000-4000-8000-000000000000',
-    resolveAnetOneJwtToken: async () => null,
-    resolveEndpointOrigin: () => feed.url,
+    releaseFeedUrl: feed.url,
   });
   let result = {};
   if (phase === 'A') {

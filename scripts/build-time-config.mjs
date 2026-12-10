@@ -42,11 +42,14 @@ export async function resolveBuildTimeConfig(
     autoUpdateEnabled: ENABLED_VALUES.has(
       pickValue(env, defaults, "ANET_ONE_AUTO_UPDATE").toLowerCase(),
     ),
+    // 发布源（产品配置 releaseFeedUrl）；为空时打包后的应用不检查更新。
+    releaseFeedUrl: pickValue(env, defaults, "ANET_ONE_RELEASE_FEED_URL"),
   };
 }
 
 export function createBuildTimeConfigDefines(config) {
   return {
     __ANET_ONE_AUTO_UPDATE_ENABLED__: JSON.stringify(config.autoUpdateEnabled),
+    __ANET_ONE_RELEASE_FEED_URL__: JSON.stringify(config.releaseFeedUrl),
   };
 }

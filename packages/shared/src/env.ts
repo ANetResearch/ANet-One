@@ -9,6 +9,7 @@ export type ArmsRumEnv = "local" | "prod";
 declare const __ANET_ONE_ENV__: string;
 declare const __ANET_ONE_PRODUCT_FLAVOR__: string;
 declare const __ANET_ONE_AUTO_UPDATE_ENABLED__: boolean;
+declare const __ANET_ONE_RELEASE_FEED_URL__: string;
 
 export function normalizeANetOneEnv(value: string | undefined): ANetOneEnv {
   return value?.trim().toLowerCase() === "production" ? "production" : "test";
@@ -56,6 +57,9 @@ export const RUNTIME_ANET_ONE_DEBUG =
 /** 桌面自动更新是否启用。 */
 export const ANET_ONE_AUTO_UPDATE_ENABLED: boolean =
   typeof __ANET_ONE_AUTO_UPDATE_ENABLED__ !== "undefined" ? __ANET_ONE_AUTO_UPDATE_ENABLED__ : false;
+/** 桌面更新的发布源（产品配置 releaseFeedUrl，构建期写入）；为空时不检查更新。 */
+export const ANET_ONE_RELEASE_FEED_URL: string =
+  typeof __ANET_ONE_RELEASE_FEED_URL__ !== "undefined" ? __ANET_ONE_RELEASE_FEED_URL__ : "";
 
 /** 将本地运行态与编译期 ANET_ONE_ENV 映射为 ARMS 控制台识别的上报环境标签 */
 export function mapANetOneEnvToArmsRumEnv(runtimeEnv: ANetOneRuntimeEnv): ArmsRumEnv {

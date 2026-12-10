@@ -15,22 +15,29 @@ async function writeDefaults(name, content) {
   return path;
 }
 
-test("没有私有默认配置也没有环境变量时自动更新关闭", async () => {
+test("没有私有默认配置也没有环境变量时自动更新关闭，发布源为空", async () => {
   const config = await resolveBuildTimeConfig({}, { defaultsPath: join(dir, "missing.json") });
-  assert.deepEqual(config, { autoUpdateEnabled: false });
+  assert.deepEqual(config, { autoUpdateEnabled: false, releaseFeedUrl: "" });
 });
 
 test("私有默认配置启用自动更新", async () => {
   const defaultsPath = await writeDefaults("defaults.json", { ANET_ONE_AUTO_UPDATE: "1" });
   assert.deepEqual(await resolveBuildTimeConfig({}, { defaultsPath }), {
     autoUpdateEnabled: true,
+    releaseFeedUrl: "",
   });
 });
 
 test("环境变量优先于私有默认配置", async () => {
   const defaultsPath = await writeDefaults("override.json", { ANET_ONE_AUTO_UPDATE: "true" });
-  const config = await resolveBuildTimeConfig({ ANET_ONE_AUTO_UPDATE: "0" }, { defaultsPath });
-  assert.deepEqual(config, { autoUpdateEnabled: false });
+  const config = await resolveBuildTimeConfig(
+    { ANET_ONE_AUTO_UPDATE: "0", ANET_ONE_RELEASE_FEED_URL: " https://updates.example.com/{channel}/latest.yml " },
+    { defaultsPath },
+  );
+  assert.deepEqual(config, {
+    autoUpdateEnabled: false,
+    releaseFeedUrl: "https://updates.example.com/{channel}/latest.yml",
+  });
 });
 
 test("私有默认配置格式错误时直接报错，不静默关闭", async () => {
@@ -40,7 +47,13 @@ test("私有默认配置格式错误时直接报错，不静默关闭", async ()
 
 test("define 以 JSON 字面量注入", () => {
   assert.deepEqual(
-    createBuildTimeConfigDefines({ autoUpdateEnabled: true }),
-    { __ANET_ONE_AUTO_UPDATE_ENABLED__: "true" },
+    createBuildTimeConfigDefines({
+      autoUpdateEnabled: true,
+      releaseFeedUrl: "https://updates.example.com/latest.yml",
+    }),
+    {
+      __ANET_ONE_AUTO_UPDATE_ENABLED__: "true",
+      __ANET_ONE_RELEASE_FEED_URL__: '"https://updates.example.com/latest.yml"',
+    },
   );
 });
