@@ -1,0 +1,25 @@
+Subject: Lockfile version follows the release version
+
+package-lock.json recorded version 4.2.0 while the build version moved on; a test compares the two. Both fields now say 4.4.0. pnpm does not read this file.
+
+Files: 1 modified, 0 added; 0 removed files are listed in remove.txt
+---
+diff --git a/package-lock.json b/package-lock.json
+index cc3f985f..d6da17fd 100644
+--- a/package-lock.json
++++ b/package-lock.json
+@@ -1,12 +1,12 @@
+ {
+   "name": "anet-one",
+-  "version": "4.2.0",
++  "version": "4.4.0",
+   "lockfileVersion": 3,
+   "requires": true,
+   "packages": {
+     "": {
+       "name": "anet-one",
+-      "version": "4.2.0",
++      "version": "4.4.0",
+       "devDependencies": {
+         "@vitest/coverage-v8": "^4.1.1",
+         "concurrently": "^9.1.2",

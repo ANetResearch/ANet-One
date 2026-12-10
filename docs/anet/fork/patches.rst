@@ -317,3 +317,6 @@ Current patches
        for the new version.
    * - ``0068-chart-motion-tokens.patch``
      - The chart module uses the motion token utilities.
+   * - ``0069-lockfile-version.patch``
+     - The version recorded in ``package-lock.json`` follows the release
+       version.
