@@ -3,11 +3,17 @@ import { SidebarNativeTooltip, ControlHintTooltip } from "@/ControlHintTooltip.j
 /* oxlint-disable eslint(max-lines) -- footer 聚合账户、主题、模式和快捷键菜单。 */
 import type { Locale, UserInfo } from "@anet-one/shared";
 import { memo, useCallback, useEffect, useState, type ReactNode } from "react";
-import { DesktopCommandIds, LOCALE_NATIVE_NAMES, SUPPORTED_LOCALES } from "@anet-one/shared";
+import {
+  DesktopCommandIds,
+  LOCALE_NATIVE_NAMES,
+  SUPPORTED_LOCALES,
+  normalizeProviderFamilyDomain,
+} from "@anet-one/shared";
 import {
   TID_LOGIN_MENU_ITEM,
   TID_LOGIN_TRIGGER,
   TID_LOGOUT_BUTTON,
+  TID_SIDEBAR_CODING_PLAN_USAGE_BUTTON,
   TID_TASK_SETTINGS_BUTTON,
 } from "@anet-one/shared/test-ids";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar.js";
@@ -28,6 +34,7 @@ import {
   DropdownMenuTrigger,
 } from "@/components/ui/dropdown-menu.js";
 import {
+  BarChart3Icon,
   Copy,
   PencilRuler,
   Globe,
@@ -36,6 +43,7 @@ import {
   LogOut,
   Maximize,
   Palette,
+  RocketIcon,
   Settings,
   User,
   ZoomIn,
@@ -48,11 +56,83 @@ import { useANetOneStore } from "@/store/StoreProvider.js";
 import { normalizeInterfaceMode } from "@/lib/interfaceMode.js";
 import type { Theme } from "@/useTheme.js";
 import { WorkspaceWebRemoteControlTrigger } from "@/WorkspaceWebRemoteControlTrigger.js";
+import { useSettings } from "@/hooks/useSettingService.js";
+import { setPendingSettingsSectionIntent } from "@/lib/settingsNavigation.js";
+import { useCodingPlanEntryGate } from "@/settings/CodingPlanEntryButton.js";
 import {
-  WorkspaceSidebarFooterPlanBadge,
-  WorkspaceSidebarFooterUsageSummaryContent,
-  useWorkspaceSidebarFooterUsageSummaryState,
-} from "@/WorkspaceSidebarFooterUsageSummary.js";
+  createCodingPlanFunnelContext,
+  resolveCodingPlanEntryPlanState,
+  type CodingPlanFunnelContext,
+} from "@/lib/codingPlanFunnelTelemetry.js";
+import {
+  resolveSidebarCodingPlanUpgradeFallbackProviderId,
+  type SidebarCodingPlanUpgradeProviderId,
+} from "@/lib/sidebarCodingPlanUpgrade.js";
+
+const TID_SIDEBAR_CODING_PLAN_UPGRADE_BUTTON = "sidebar-coding-plan-upgrade-button";
+
+type SidebarCodingPlanUpgradeClick = (
+  providerId: SidebarCodingPlanUpgradeProviderId,
+  funnelContext: CodingPlanFunnelContext,
+) => void;
+
+/** 头像菜单的使用统计与套餐升级入口；使用统计只展示本机记录的应用用量。 */
+function WorkspaceSidebarFooterUsageMenuItems({
+  onUsageClick,
+  onUpgradeClick,
+}: {
+  onUsageClick?: () => void;
+  onUpgradeClick?: SidebarCodingPlanUpgradeClick;
+}) {
+  const { intl } = useANetOneIntl();
+  const entryGate = useCodingPlanEntryGate();
+  const { settings } = useSettings();
+  // 套餐权益不再查询，升级入口按当前 provider 家族回退到对应品牌。
+  const upgradeTargetProviderId = resolveSidebarCodingPlanUpgradeFallbackProviderId(
+    normalizeProviderFamilyDomain(settings?.providerFamilyDomain),
+  );
+
+  return (
+    <>
+      <DropdownMenuSeparator />
+      <DropdownMenuItem
+        data-testid={TID_SIDEBAR_CODING_PLAN_USAGE_BUTTON}
+        onSelect={() => {
+          setPendingSettingsSectionIntent("usage");
+          onUsageClick?.();
+        }}
+      >
+        <BarChart3Icon className="size-4" />
+        {intl.formatMessage({ id: "sidebar.usage.plan.openStats" })}
+      </DropdownMenuItem>
+      {/* 产品要求：升级入口始终显示，品牌由当前 provider family 决定。 */}
+      <DropdownMenuItem
+        data-testid={TID_SIDEBAR_CODING_PLAN_UPGRADE_BUTTON}
+        disabled={entryGate.status === "loading"}
+        aria-busy={entryGate.status === "loading"}
+        onSelect={() => {
+          if (entryGate.status !== "ready") {
+            entryGate.retry?.();
+            return;
+          }
+          onUpgradeClick?.(
+            upgradeTargetProviderId,
+            createCodingPlanFunnelContext({
+              providerId: upgradeTargetProviderId,
+              upgradeSource: "profile_menu",
+              eventRegion: "app.profile",
+              eventText: intl.formatMessage({ id: "sidebar.usage.plan.upgrade" }),
+              entryPlanState: resolveCodingPlanEntryPlanState({}),
+            }),
+          );
+        }}
+      >
+        <RocketIcon className="size-4" />
+        {entryGate.label ?? intl.formatMessage({ id: "sidebar.usage.plan.upgrade" })}
+      </DropdownMenuItem>
+    </>
+  );
+}
 
 const DESKTOP_ZOOM_MIN_LEVEL = -3;
 const DESKTOP_ZOOM_MAX_LEVEL = 5;
@@ -113,9 +193,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   onThemeChange: (value: string) => void;
   onSettingsButtonClick?: () => void;
   onUsageClick?: () => void;
-  onUpgradeClick?: Parameters<
-    typeof WorkspaceSidebarFooterUsageSummaryContent
-  >[0]["onUpgradeClick"];
+  onUpgradeClick?: SidebarCodingPlanUpgradeClick;
   onLogin?: () => void;
   onLogout?: () => void;
   settingsButtonMode?: "settings" | "back";
@@ -140,11 +218,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
   const avatarFallbackText = getAvatarFallbackText(user);
   const avatarKey = user?.avatarUrl ?? user?.id ?? "guest";
   const showAuthRestoreLoading = !user && isRestoringOAuthSession;
-  const usageSummaryState = useWorkspaceSidebarFooterUsageSummaryState({
-    enabled: true,
-    workspaceIdentity,
-    workspacePath,
-  });
   const copyUserId = async () => {
     if (!user?.id) return;
     try {
@@ -275,12 +348,6 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
                         className="truncate text-ui-base font-medium"
                       >
                         {profileBadge}
-                      </span>
-                      <span
-                        data-testid="profile-menu-plan"
-                        className="flex shrink-0 [&>span]:border-border/50 [&>span]:bg-transparent [&>span]:font-normal"
-                      >
-                        <WorkspaceSidebarFooterPlanBadge state={usageSummaryState} />
                       </span>
                     </div>
                     {user.id ? (
@@ -422,9 +489,7 @@ export const WorkspaceSidebarFooter = memo(function WorkspaceSidebarFooterCompon
                 </DropdownMenuSubContent>
               </DropdownMenuSub>
             ) : null}
-            {/* Bugfix: 升级入口状态不再以菜单开关为生命周期边界。 */}
-            <WorkspaceSidebarFooterUsageSummaryContent
-              state={usageSummaryState}
+            <WorkspaceSidebarFooterUsageMenuItems
               onUsageClick={usageButtonClick}
               onUpgradeClick={onUpgradeClick}
             />

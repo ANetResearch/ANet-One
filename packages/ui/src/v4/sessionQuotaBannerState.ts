@@ -1,33 +1,10 @@
-import {
-  BUILTIN_MODEL_PROVIDER_IDS,
-  isStartPlanModelProviderId,
-  isIndividualCodingPlanModelProviderId,
-  type CodingPlanCreditsSnapshot,
-  type UsageEntitlementSnapshot,
-} from "@anet-one/shared";
+import { BUILTIN_MODEL_PROVIDER_IDS, isStartPlanModelProviderId } from "@anet-one/shared";
 import type {
   GlmQuotaBannerBusinessCode,
   StartPlanConcurrentLimitBannerReason,
 } from "@/lib/providerBusinessError.js";
-import { findCodingPlanQuotaLimit } from "@/lib/codingPlanQuotaPresentation.js";
 
-import {
-  allBucketsExhausted,
-  bucketMatchesModel,
-  bucketRemainingRatio,
-  bucketReminderKey,
-  getActiveModelBuckets,
-} from "@/v4/startPlanQuotaBuckets.js";
-
-export type SessionQuotaBannerKind =
-  | "personal-low"
-  | "personal-exhausted"
-  | "personal-credits"
-  | "model-very-low"
-  | "model-exhausted"
-  | "daily-exhausted"
-  | "concurrent-limit"
-  | "provider-limited";
+export type SessionQuotaBannerKind = "daily-exhausted" | "concurrent-limit" | "provider-limited";
 
 export interface SessionQuotaBannerState {
   visible: boolean;
@@ -37,17 +14,6 @@ export interface SessionQuotaBannerState {
   providerLimitedBusinessCode: GlmQuotaBannerBusinessCode | null;
   providerLimitedMessage: string | null;
   modelName: string | null;
-  /** 仅低额度提醒携带稳定桶周期键；不影响其他业务错误关闭。 */
-  reminderKey?: string;
-  /** 个人额度提醒仅会话内去重，不复用 Start 的持久化提醒。 */
-  personalPeriodKey?: string;
-  showCreditsCopy?: boolean;
-  reminderExpiresAt?: number;
-  /** 与桶有效性一致的快照时间，不能换算为设备时钟。 */
-  reminderReferenceTime?: number;
-  quotaPeriod?: string;
-  remainingTokens: number | null;
-  remainingPercent: number | null;
   dismissible: boolean;
   blocksSubmit: boolean;
   priority: number;
@@ -61,8 +27,6 @@ export const HIDDEN_SESSION_QUOTA_BANNER_STATE: SessionQuotaBannerState = {
   providerLimitedBusinessCode: null,
   providerLimitedMessage: null,
   modelName: null,
-  remainingTokens: null,
-  remainingPercent: null,
   dismissible: false,
   blocksSubmit: false,
   priority: 0,
@@ -89,44 +53,18 @@ export function normalizeProviderLimitedBannerMessage(
 }
 
 /**
- * 额度业务错误保持原优先级；Start Plan 低额度按桶提醒，耗尽按全部有效桶判断。
+ * 只由会话里的服务端业务错误驱动：并发上限、Start Plan 当日额度耗尽与套餐额度受限。
  */
 export function buildSessionQuotaBannerState(params: {
   activeProviderId: string | null;
-  snapshot: UsageEntitlementSnapshot | null;
   modelId: string | null;
-  credits?: CodingPlanCreditsSnapshot | null;
-  creditsRolloutEnabled?: boolean;
-  creditsScope?: string;
   serverQuotaExhausted?: boolean;
-  isReminderHidden?: (key: string, referenceTime: number) => boolean;
   serverConcurrentLimited?: boolean;
-  personalConcurrentLimited?: boolean;
   serverConcurrentLimitBusinessCode?: "3008" | "3009" | "3010";
   serverConcurrentLimitReason?: StartPlanConcurrentLimitBannerReason;
   serverProviderLimitedBusinessCode?: GlmQuotaBannerBusinessCode;
   serverProviderLimitedMessage?: string | null;
 }): SessionQuotaBannerState {
-  const personal = params.snapshot;
-  const activePersonal = Boolean(
-    params.activeProviderId &&
-    isIndividualCodingPlanModelProviderId(params.activeProviderId) &&
-    personal?.provider?.id === params.activeProviderId &&
-    personal.authenticated &&
-    !personal.unavailableReason &&
-    personal.context?.scope !== "team" &&
-    personal.subscription?.details.length,
-  );
-  const balance = params.creditsRolloutEnabled === true ? params.credits?.balance : null;
-  const balanceKnown = Boolean(
-    balance && (balance.packageCount === 0 || balance.remainingPercent !== null),
-  );
-  // 只在余额已知时接管模型额度错误。关停或余额未知时保留平台原文和重置时间。
-  const personalQuotaError =
-    activePersonal &&
-    balanceKnown &&
-    (params.serverProviderLimitedBusinessCode === "1308" ||
-      params.serverProviderLimitedBusinessCode === "1310");
   if (
     params.serverConcurrentLimited === true &&
     params.activeProviderId &&
@@ -140,8 +78,6 @@ export function buildSessionQuotaBannerState(params: {
       providerLimitedBusinessCode: null,
       providerLimitedMessage: null,
       modelName: params.modelId,
-      remainingTokens: null,
-      remainingPercent: null,
       dismissible: true,
       blocksSubmit: false,
       priority: 60,
@@ -161,8 +97,6 @@ export function buildSessionQuotaBannerState(params: {
       providerLimitedBusinessCode: null,
       providerLimitedMessage: null,
       modelName: null,
-      remainingTokens: null,
-      remainingPercent: 0,
       dismissible: false,
       blocksSubmit: false,
       priority: 50,
@@ -171,7 +105,6 @@ export function buildSessionQuotaBannerState(params: {
 
   if (
     params.serverProviderLimitedBusinessCode &&
-    !personalQuotaError &&
     params.activeProviderId &&
     isGlmQuotaBannerProviderId(params.activeProviderId)
   ) {
@@ -185,124 +118,12 @@ export function buildSessionQuotaBannerState(params: {
         params.serverProviderLimitedMessage,
       ),
       modelName: params.modelId,
-      remainingTokens: null,
-      remainingPercent: null,
       dismissible: true,
       blocksSubmit: false,
       priority: 45,
     };
   }
 
-  // 并发上限只压住个人套餐的额度引导。
-  if (activePersonal && personal && !params.personalConcurrentLimited) {
-    const limits = [
-      findCodingPlanQuotaLimit(personal.quota?.limits, "TOKENS_LIMIT", 3, 5),
-      findCodingPlanQuotaLimit(personal.quota?.limits, "TOKENS_LIMIT", 6),
-    ];
-    const candidates = limits
-      .flatMap((limit) => {
-        if (!limit || !Number.isFinite(limit.percentage)) return [];
-        const remaining = Math.max(0, Math.min(100, 100 - limit.percentage!));
-        return remaining <= 10 ? [{ limit, remaining }] : [];
-      })
-      .sort((a, b) => a.remaining - b.remaining);
-    const candidate = personalQuotaError
-      ? {
-          limit: params.serverProviderLimitedBusinessCode === "1308" ? limits[0] : limits[1],
-          remaining: 0,
-        }
-      : candidates[0];
-    if (candidate) {
-      const hasCredits = Boolean(
-        balance && balance.packageCount > 0 && (balance.remainingPercent ?? 0) > 0,
-      );
-      return {
-        ...HIDDEN_SESSION_QUOTA_BANNER_STATE,
-        visible: true,
-        kind:
-          candidate.remaining === 0
-            ? hasCredits
-              ? "personal-credits"
-              : "personal-exhausted"
-            : "personal-low",
-        remainingPercent: candidate.remaining,
-        showCreditsCopy: balanceKnown,
-        dismissible: true,
-        priority: 30,
-        personalPeriodKey: JSON.stringify([
-          params.creditsScope,
-          candidate.limit?.unit,
-          candidate.limit?.nextResetTime ?? "current",
-          candidate.remaining === 0 ? (hasCredits ? "credits" : "empty") : "low",
-        ]),
-      };
-    }
-  }
-
-  if (
-    !params.activeProviderId ||
-    !isStartPlanModelProviderId(params.activeProviderId) ||
-    params.snapshot?.provider?.id !== params.activeProviderId
-  ) {
-    return HIDDEN_SESSION_QUOTA_BANNER_STATE;
-  }
-
-  const referenceTime = params.snapshot.serverTime ?? params.snapshot.generatedAt;
-  const buckets = getActiveModelBuckets(params.snapshot);
-  if (allBucketsExhausted(buckets)) {
-    return {
-      ...HIDDEN_SESSION_QUOTA_BANNER_STATE,
-      visible: true,
-      kind: "daily-exhausted",
-      remainingTokens: 0,
-      remainingPercent: 0,
-      priority: 50,
-    };
-  }
-  const modelId = params.modelId?.trim() ?? "";
-  const modelBuckets = modelId
-    ? buckets.filter((bucket) => bucketMatchesModel(bucket, modelId))
-    : [];
-  const modelName =
-    modelBuckets.flatMap((bucket) => bucket.usageDetails).find((detail) => detail.displayName)
-      ?.displayName ?? modelId;
-  if (allBucketsExhausted(modelBuckets)) {
-    return {
-      ...HIDDEN_SESSION_QUOTA_BANNER_STATE,
-      visible: true,
-      kind: "model-exhausted",
-      modelName,
-      remainingTokens: 0,
-      remainingPercent: 0,
-      priority: 40,
-    };
-  }
-  for (const bucket of modelBuckets) {
-    const ratio = bucketRemainingRatio(bucket);
-    const key = bucketReminderKey(bucket);
-    if (
-      ratio === null ||
-      ratio <= 0 ||
-      ratio > 0.1 ||
-      !key ||
-      params.isReminderHidden?.(key, referenceTime)
-    )
-      continue;
-    return {
-      ...HIDDEN_SESSION_QUOTA_BANNER_STATE,
-      visible: true,
-      kind: "model-very-low",
-      modelName,
-      remainingTokens: bucket.remaining ?? null,
-      remainingPercent: ratio * 100,
-      reminderKey: key,
-      reminderReferenceTime: referenceTime,
-      reminderExpiresAt: Math.min(bucket.periodEnd!, bucket.nextResetTime ?? Infinity),
-      quotaPeriod: bucket.period,
-      dismissible: true,
-      priority: 30,
-    };
-  }
   return HIDDEN_SESSION_QUOTA_BANNER_STATE;
 }
 
@@ -311,8 +132,6 @@ export function buildSessionQuotaBannerDismissKey(
   serverErrorKey?: string | null,
 ): string | null {
   if (!state.visible || !state.kind) return null;
-  if (state.reminderKey) return state.reminderKey;
-  if (state.personalPeriodKey) return state.personalPeriodKey;
   return [
     state.kind,
     state.concurrentLimitBusinessCode ?? "",
@@ -320,8 +139,6 @@ export function buildSessionQuotaBannerDismissKey(
     state.providerLimitedBusinessCode ?? "",
     state.providerLimitedMessage ?? "",
     state.modelName ?? "",
-    state.remainingTokens ?? "",
-    state.remainingPercent ?? "",
     state.blocksSubmit ? "blocked" : "unblocked",
     serverErrorKey ?? "",
   ].join(":");

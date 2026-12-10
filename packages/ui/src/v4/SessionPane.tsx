@@ -153,7 +153,6 @@ import {
   type WorkflowRunSettingsChange,
 } from "@/components/workflow-timeline/workflowRunSettings.js";
 import { useWorkflowRunJournalSummaries } from "@/hooks/useWorkflowRunJournalSummaries.js";
-import { usePlanIdentitySnapshot } from "@/hooks/usePlanIdentitySnapshot.js";
 import { useBaseWorkspaceServices } from "@/hooks/useWorkspaceServices.js";
 import { selectGenUiModelContext } from "@anet-one/shared/gen-ui";
 import { useWorkspaceHomePath } from "@/hooks/useWorkspaceHomePath.js";
@@ -2277,13 +2276,6 @@ export function SessionPane({
     ],
   );
   const { settings: sharedSettings } = useSettings();
-  const readPlanIdentitySnapshot = usePlanIdentitySnapshot(
-    sharedSettings?.providerFamilyDomain,
-    sharedSettings?.providerFamilyDomain
-      ? sharedSettings.providerFamilyConnectionSelections?.[sharedSettings.providerFamilyDomain]
-      : undefined,
-    baseWorkspaceServices.usageStatsService,
-  );
   const appFollowupMode = resolveAppFollowupMode(sharedSettings);
   const messageStreamShowReasoning = sharedSettings?.messageStreamShowReasoning ?? true;
   const messageStreamShowTodos = sharedSettings?.messageStreamShowTodos ?? false;
@@ -5986,7 +5978,6 @@ export function SessionPane({
     sessionId: snapshot?.sessionId ?? sessionId,
     error: controlLastError,
     errorKey: controlLastErrorKey,
-    phase: snapshot?.control.phase ?? null,
     // 草稿的模型选择尚未提交到会话快照；旧初始快照不能覆盖当前输入框所选供应商。
     providerId: isDraft
       ? (draftConfig.modelSelection?.providerId ?? null)
@@ -5994,7 +5985,6 @@ export function SessionPane({
     modelId: isDraft
       ? (draftConfig.modelSelection?.modelId ?? null)
       : (snapshot?.config.model ?? null),
-    usageStatsService: baseWorkspaceServices.usageStatsService,
   });
   // Bug 根因：当前显示哪条错误与「关闭」归谁曾在两处分别判断——渲染按「未关闭」状态取横幅，关闭处理却按
   // 原始状态分支；用户关掉模型失效横幅后，后续投影错误横幅的关闭按钮会一直落到已关闭的那条上而失效。
@@ -6101,9 +6091,7 @@ export function SessionPane({
   const handleOpenQuotaUpgrade = useCallback(() => {
     const providerId = quotaBanner.upgradeProviderId;
     if (!providerId || !codingPlanUpgradeDialog) return;
-    const eventText = intl.formatMessage({
-      id: quotaBanner.upgradeActionLabelId,
-    });
+    const eventText = intl.formatMessage({ id: "chat.quota.action.upgrade" });
     // 横幅只建立漏斗上下文；coding_plan_upgrade_ck 仍由真实购买面板打开后统一上报。
     codingPlanUpgradeDialog.openCodingPlanUpgrade({
       providerId,
@@ -6119,12 +6107,7 @@ export function SessionPane({
         }),
       }),
     });
-  }, [
-    codingPlanUpgradeDialog,
-    intl,
-    quotaBanner.upgradeActionLabelId,
-    quotaBanner.upgradeProviderId,
-  ]);
+  }, [codingPlanUpgradeDialog, intl, quotaBanner.upgradeProviderId]);
 
   const handleConfirmShareDisclosure = useCallback(async () => {
     if (!sessionId || !shareDraft || sharePublishing) return;
@@ -6660,7 +6643,6 @@ export function SessionPane({
       onRuntimeLifecycle={onRuntimeLifecycle}
       provider={provider}
       telemetryVisible={telemetryVisible && conversationTelemetryForegroundEnabled}
-      readPlanIdentitySnapshot={readPlanIdentitySnapshot}
       onSendText={handleSendText}
       highspeedCard={activeHighspeedCard}
       highspeedActivationCardId={highspeedActivationCardId}
@@ -6801,20 +6783,11 @@ export function SessionPane({
     </>
   ) : (
     <>
-      {/* 购买完成刷新会令额度横幅消失；容器需继续挂载，避免连带销毁用户正在查看的支付结果。 */}
       <ConversationQuotaBanner
         visible={showQuotaBanner}
         state={quotaBanner.state}
-        onShown={quotaBanner.markShown}
-        creditsProviderId={quotaBanner.creditsProviderId}
-        creditsScope={quotaBanner.creditsScope}
-        creditsRolloutEnabled={quotaBanner.creditsRolloutEnabled}
-        canOpenCreditsPurchase={quotaBanner.canOpenCreditsPurchase}
-        creditsPurchaseEligibility={quotaBanner.creditsPurchaseEligibility}
-        onCreditsRefresh={quotaBanner.refreshCredits}
         billingDiscountActive={billingDiscount.active}
         billingDiscountConfig={billingDiscount.config}
-        upgradeActionLabelId={quotaBanner.upgradeActionLabelId}
         onUpgrade={
           quotaBanner.upgradeProviderId && codingPlanUpgradeDialog
             ? handleOpenQuotaUpgrade

@@ -3,42 +3,20 @@ import { CodingPlanEntryButton } from "@/settings/CodingPlanEntryButton.js";
 import {
   BIGMODEL_PROVIDER_ID,
   isStartPlanModelProviderId,
-  isIndividualCodingPlanModelProviderId,
   resolveModelProviderFamilySpecByProviderId,
   type UsageEntitlementSubscriptionDetail,
   type UsageQuotaLimit,
-  type ANetOneAccountAccess,
-  type ANetOneProviderAccountAccess,
 } from "@anet-one/shared";
-import { InfoIcon, LoaderCircle, RefreshCwIcon } from "lucide-react";
-import { useCallback, useState, type ReactNode } from "react";
-import { useANetOneStoreWithDefault } from "@/store/StoreProvider.js";
-import { CodingPlanEmbeddedWebviewDialog } from "@/settings/CodingPlanEmbeddedWebviewDialog.js";
+import { InfoIcon, LoaderCircle } from "lucide-react";
+import { useState, type ReactNode } from "react";
 import { Button } from "@/components/ui/button.js";
-import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { logger } from "@/logger.js";
-import { LocalizedCodingPlanQuotaResetAction } from "@/components/coding-plan-quota-reset/CodingPlanQuotaResetAction.js";
-import { CodingPlanQuotaResetOpportunity } from "@/components/coding-plan-quota-reset/CodingPlanQuotaResetOpportunity.js";
-import { buildCodingPlanQuotaResetDialogConfig } from "@/components/coding-plan-quota-reset/buildCodingPlanQuotaResetDialogConfig.js";
 import {
   CodingPlanBillingDiscountBadge,
   useCodingPlanBillingDiscount,
 } from "@/CodingPlanBillingDiscount.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
-import { useCodingPlanQuotaResetUi } from "@/hooks/useCodingPlanQuotaResetUi.js";
-import { useCodingPlanCredits } from "@/hooks/useUsageEntitlement.js";
-import {
-  Tooltip,
-  TooltipContent,
-  TooltipProvider,
-  TooltipTrigger,
-} from "@/components/ui/tooltip.js";
 import { formatQuotaResetTime, isSameLimitCategory } from "@/lib/codingPlanQuotaPresentation.js";
-import {
-  mergeCodingPlanQuotaResetOpportunityBadges,
-  resolveCodingPlanQuotaResetActionCompletedAt,
-  resolveCodingPlanQuotaResetLimit,
-} from "@/lib/codingPlanQuotaResetUi.js";
 import {
   createCodingPlanFunnelContext,
   resolveCodingPlanEntryPlanState,
@@ -158,7 +136,6 @@ export function CodingPlanStatusPanel({
   subscriptionExpireTime,
   subscriptionDetails,
   quotaLimits = [],
-  mcpQuotaLimit = null,
   authError,
   onOpenRegistration,
   onLogin,
@@ -178,8 +155,6 @@ export function CodingPlanStatusPanel({
   statusLabelId,
   statusMessage,
   teamPlanAvailabilityReason,
-  quotaResetSourceKey,
-  quotaResetAccountAccess,
   onQuotaResetEntitlementRefresh,
 }: {
   providerId: CodingPlanProviderId;
@@ -195,8 +170,6 @@ export function CodingPlanStatusPanel({
   subscriptionExpireTime?: string | null;
   subscriptionDetails?: UsageEntitlementSubscriptionDetail[];
   quotaLimits?: UsageQuotaLimit[];
-  /** 官方 Server MCP 额度（服务端下发的总额度）。不在 quota.limits[] 里，由 nav item 单独透传。 */
-  mcpQuotaLimit?: UsageQuotaLimit | null;
   authError?: string | null;
   onOpenRegistration?: () => void;
   onLogin?: (options?: CodingPlanLoginOptions) => number | void | Promise<void>;
@@ -222,9 +195,6 @@ export function CodingPlanStatusPanel({
   statusLabelId?: string;
   statusMessage?: string | null;
   teamPlanAvailabilityReason?: TeamPlanAvailabilityReason;
-  /** Team Plan 必须传完整连接 key，避免与同 provider 的个人套餐共享重置状态。 */
-  quotaResetSourceKey?: string;
-  quotaResetAccountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   onQuotaResetEntitlementRefresh?: () => void | Promise<void>;
 }) {
   const { intl } = useANetOneIntl();
@@ -644,14 +614,7 @@ export function CodingPlanStatusPanel({
                     />
                   ) : undefined
                 ) : (
-                  <CodingPlanUsageSummaryCards
-                    limits={quotaLimits}
-                    mcpQuotaLimit={mcpQuotaLimit}
-                    sourceKey={quotaResetSourceKey ?? providerId}
-                    preferredProviderId={providerId}
-                    accountAccess={quotaResetAccountAccess}
-                    onEntitlementRefresh={onQuotaResetEntitlementRefresh}
-                  />
+                  <CodingPlanUsageSummaryCards limits={quotaLimits} />
                 )
               ) : undefined
             }
@@ -662,228 +625,10 @@ export function CodingPlanStatusPanel({
     <div className="space-y-3">
       {planCards}
 
-      {usageDetailsVisible &&
-      isIndividualCodingPlanModelProviderId(providerId) &&
-      !isDisconnected &&
-      !isChecking &&
-      !isUnsupported ? (
-        <CodingPlanCreditsCard
-          providerId={providerId}
-          accountAccess={quotaResetAccountAccess}
-          active={isPurchased}
-          onOpenExternal={onOpenPurchase}
-        />
-      ) : null}
-
       {startPlanCardVisible && !startPlanPreview.loading && startPlanPreview.preview ? (
         <StartPlanCard preview={startPlanPreview.preview} />
       ) : null}
     </div>
-  );
-}
-
-function CodingPlanCreditsCard({
-  providerId,
-  accountAccess,
-  active,
-  onOpenExternal,
-}: {
-  providerId: CodingPlanProviderId;
-  accountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
-  active: boolean;
-  onOpenExternal?: (url: string) => void;
-}) {
-  const { intl, locale } = useANetOneIntl();
-  const credits = useCodingPlanCredits({
-    preferredProviderId: providerId,
-    accountAccess,
-    enabled: active,
-  });
-  const authScope = useANetOneStoreWithDefault(
-    (store) => `${store.user?.id}:${store.authSessionSeq}`,
-    "unscoped",
-  );
-  const [page, setPage] = useState<{ tab: "purchase" | "history"; scope: string } | null>(null);
-  const refreshCredits = credits.refresh;
-  const purchased = useCallback(() => {
-    void refreshCredits();
-  }, [refreshCredits]);
-  const [hintOpen, setHintOpen] = useState(false);
-  const [hintPinned, setHintPinned] = useState(false);
-  const message = (id: string) => intl.formatMessage({ id: `codingPlan.credits.${id}` });
-  const balance = credits.snapshot?.balance;
-  const { canPurchase, unavailableReason } = credits.purchaseEligibility;
-  const used =
-    balance && balance.packageCount > 0 && balance.remainingPercent !== null
-      ? Math.min(100, Math.max(0, 100 - balance.remainingPercent))
-      : null;
-  // 平台返回剩余百分比。转换后不足 1% 的真实消耗显示 1%，不能冒充完全未使用。
-  const displayedUsed = used !== null ? (used > 0 && used < 1 ? 1 : Math.round(used)) : null;
-  const rulesUrl = providerId.includes("zai")
-    ? "https://docs.z.ai/devpack/overview"
-    : "https://docs.bigmodel.cn/cn/coding-plan/credits-pack";
-  const closeHint = () => {
-    setHintOpen(false);
-    setHintPinned(false);
-  };
-
-  return (
-    <>
-      <section
-        data-testid="coding-plan-credits-card"
-        hidden={!credits.rolloutEnabled}
-        className="rounded-xl border border-border p-4"
-      >
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="flex items-center gap-1">
-            <h3 className="text-ui-lg font-semibold">{message("title")}</h3>
-            <TooltipProvider>
-              <Tooltip open={hintOpen || hintPinned} onOpenChange={setHintOpen}>
-                <TooltipTrigger asChild>
-                  <button
-                    type="button"
-                    data-testid="credits-info"
-                    aria-label={message("info")}
-                    className="inline-flex size-5 items-center justify-center rounded-full text-foreground-subtle"
-                    onClick={() => {
-                      setHintPinned(!hintPinned);
-                      setHintOpen(!hintPinned);
-                    }}
-                  >
-                    <InfoIcon className="size-3.5" />
-                  </button>
-                </TooltipTrigger>
-                {/* 规则是段落；覆盖通用 Tooltip 的横排，避免链接被挤成独立窄列。 */}
-                <TooltipContent
-                  side="top"
-                  align="start"
-                  collisionPadding={8}
-                  className="block max-w-[min(22rem,calc(100vw-2rem))] text-ui-sm leading-relaxed"
-                  onEscapeKeyDown={closeHint}
-                  onPointerDownOutside={closeHint}
-                >
-                  <span>{message("rules")} </span>
-                  <a
-                    href={rulesUrl}
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    data-testid="credits-rules"
-                    className="text-usage-chart-1 underline underline-offset-2"
-                    onClick={(event) => {
-                      if (onOpenExternal) {
-                        event.preventDefault();
-                        onOpenExternal(rulesUrl);
-                      }
-                    }}
-                  >
-                    {message("rulesLink")}
-                  </a>
-                </TooltipContent>
-              </Tooltip>
-            </TooltipProvider>
-          </div>
-          <div className="flex flex-wrap items-center gap-1">
-            <Button
-              variant="ghost"
-              size="icon-sm"
-              data-testid="credits-refresh"
-              aria-label={intl.formatMessage({ id: "common.refresh" })}
-              disabled={!active || credits.loading}
-              onClick={() => {
-                void credits.refresh();
-              }}
-            >
-              <RefreshCwIcon className={credits.loading ? "size-3.5 animate-spin" : "size-3.5"} />
-            </Button>
-            <Button
-              variant="ghost"
-              data-testid="credits-history"
-              disabled={!accountAccess}
-              onClick={() => setPage({ tab: "history", scope: authScope })}
-            >
-              {message("history")}
-            </Button>
-            <Button
-              variant="outline"
-              data-testid="credits-buy"
-              disabled={!canPurchase || !accountAccess}
-              onClick={() => {
-                void credits.canOpenPurchase().then((open) => {
-                  if (open) setPage({ tab: "purchase", scope: authScope });
-                });
-              }}
-            >
-              {message("buy")}
-            </Button>
-          </div>
-        </div>
-        {!active ? (
-          <p className="mt-3 text-ui-sm text-foreground-subtle">{message("planRequired")}</p>
-        ) : credits.loading && !credits.snapshot ? (
-          <p className="mt-3 text-ui-sm text-foreground-subtle">
-            {intl.formatMessage({ id: "common.loading" })}
-          </p>
-        ) : !balance ? (
-          <p role="status" className="mt-3 text-ui-sm text-foreground-subtle">
-            {message("loadFailed")}
-          </p>
-        ) : balance.packageCount === 0 ? (
-          <p className="mt-3 text-ui-sm text-foreground-subtle">{message("empty")}</p>
-        ) : (
-          <>
-            <div className="mt-4 flex items-baseline gap-2">
-              <span className="text-ui-xl font-semibold tabular-nums">
-                {displayedUsed === null
-                  ? "—"
-                  : `${new Intl.NumberFormat(locale).format(displayedUsed)}%`}
-              </span>
-              <span className="text-ui-sm text-foreground-subtle">{message("used")}</span>
-            </div>
-            {displayedUsed !== null ? (
-              <div
-                role="progressbar"
-                aria-label={message("used")}
-                aria-valuenow={displayedUsed}
-                aria-valuemin={0}
-                aria-valuemax={100}
-                className="mt-2 h-1.5 overflow-hidden rounded-full bg-secondary"
-              >
-                <div
-                  className="h-full rounded-full bg-usage-chart-3"
-                  style={{ width: `${displayedUsed}%` }}
-                />
-              </div>
-            ) : null}
-            {balance.nearestExpireTime ? (
-              <p className="mt-3 text-ui-sm text-foreground-subtle">
-                {intl.formatMessage(
-                  { id: "codingPlan.credits.expires" },
-                  { time: balance.nearestExpireTime },
-                )}
-              </p>
-            ) : null}
-          </>
-        )}
-        {unavailableReason ? (
-          <p className="mt-2 text-ui-sm text-foreground-subtle">{message(unavailableReason)}</p>
-        ) : null}
-      </section>
-      {page && page.scope === authScope && (
-        <CodingPlanEmbeddedWebviewDialog
-          key={`${authScope}:${providerId}`}
-          open
-          providerId={providerId}
-          creditsTab={page.tab}
-          onOpenChange={(open) => {
-            if (!open) {
-              setPage(null);
-              void refreshCredits();
-            }
-          }}
-          onPurchaseComplete={purchased}
-        />
-      )}
-    </>
   );
 }
 
@@ -947,44 +692,15 @@ function isMaxCodingPlanLevel(planLevel: string): boolean {
   return /(^|[\s_-])MAX($|[\s_-])/i.test(planLevel);
 }
 
-function CodingPlanUsageSummaryCards({
-  limits,
-  mcpQuotaLimit,
-  sourceKey,
-  preferredProviderId,
-  accountAccess,
-  onEntitlementRefresh,
-}: {
-  limits: UsageQuotaLimit[];
-  mcpQuotaLimit: UsageQuotaLimit | null;
-  sourceKey: string;
-  preferredProviderId: string;
-  accountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
-  onEntitlementRefresh?: () => void | Promise<void>;
-}) {
-  const { intl, locale } = useANetOneIntl();
-  const [quotaResetDialogOpen, setQuotaResetDialogOpen] = useState(false);
-  const resetUi = useCodingPlanQuotaResetUi({
-    sourceKey,
-    preferredProviderId,
-    accountAccess,
-    onEntitlementRefresh,
-  });
-  const fiveHourLimit = resolveCodingPlanQuotaResetLimit(
-    findUsageLimit(limits, "TOKENS_LIMIT", 3, 5),
-    resetUi.entry,
-  );
-  const weeklyLimit = resolveCodingPlanQuotaResetLimit(
-    findUsageLimit(limits, "TOKENS_LIMIT", 6),
-    resetUi.week.entry,
-  );
+function CodingPlanUsageSummaryCards({ limits }: { limits: UsageQuotaLimit[] }) {
+  const { intl } = useANetOneIntl();
   const standardCards = [
     createCodingPlanUsageSummaryCard({
       key: "fiveHour",
       label: intl.formatMessage({
         id: "settings.usage.entitlementFiveHourUsage",
       }),
-      limit: fiveHourLimit ?? undefined,
+      limit: findUsageLimit(limits, "TOKENS_LIMIT", 3, 5),
       progressColor: CODING_PLAN_USAGE_SUMMARY_COLORS[0],
       resetTimeFormat: "dateTime",
     }),
@@ -993,7 +709,7 @@ function CodingPlanUsageSummaryCards({
       label: intl.formatMessage({
         id: "settings.usage.entitlementWeeklyUsage",
       }),
-      limit: weeklyLimit ?? undefined,
+      limit: findUsageLimit(limits, "TOKENS_LIMIT", 6),
       progressColor: CODING_PLAN_USAGE_SUMMARY_COLORS[1],
       resetTimeFormat: "date",
     }),
@@ -1004,16 +720,6 @@ function CodingPlanUsageSummaryCards({
       }),
       limit: findUsageLimit(limits, "TIME_LIMIT", 5, 1),
       progressColor: CODING_PLAN_USAGE_SUMMARY_COLORS[2],
-      resetTimeFormat: "date",
-    }),
-    createCodingPlanUsageSummaryCard({
-      key: "serverMcp",
-      label: intl.formatMessage({
-        id: "settings.usage.entitlementServerMcpUsage",
-      }),
-      limit: mcpQuotaLimit ?? undefined,
-      progressColor: "var(--color-usage-chart-5)",
-      // 官方 Server MCP 额度按自然日重置，重置时刻恒为 00:00，与其它额度卡统一用日期口径。
       resetTimeFormat: "date",
     }),
   ].filter((card): card is CodingPlanUsageSummaryCard => card !== null);
@@ -1033,104 +739,17 @@ function CodingPlanUsageSummaryCards({
             resetTimeFormat: "date" as const,
           }));
 
-  const fiveHourCardVisible = cards.some((card) => card.key === "fiveHour");
-  const weeklyCardVisible = cards.some((card) => card.key === "weekly");
-  // 五小时与周机会合并为一个徽标,次数累加,倒计时取最早到期的一档。
-  // Bugfix：曾用「剩余 100% 则重置无收益」隐藏徽标与按钮。核销会把剩余改写成 100%，
-  // 同类型余下的机会随即被藏掉，用户以为卡丢了。只要额度卡在且有可用机会就展示。
-  const opportunityBadge = mergeCodingPlanQuotaResetOpportunityBadges([
-    {
-      count: resetUi.entry?.opportunityCount ?? 0,
-      expiresAt: resetUi.entry?.opportunityExpiresAt ?? null,
-      visible: fiveHourCardVisible && resetUi.opportunityVisible,
-    },
-    {
-      count: resetUi.week.entry?.opportunityCount ?? 0,
-      expiresAt: resetUi.week.entry?.opportunityExpiresAt ?? null,
-      visible: weeklyCardVisible && resetUi.week.opportunityVisible,
-    },
-  ]);
-  const quotaResetDialog = buildCodingPlanQuotaResetDialogConfig({
-    fiveHourEnabled: Boolean(fiveHourLimit),
-    resetUi,
-    usageItems: cards.map((card) => {
-      const percentage = resolveLimitRemainingPercentage(card.limit);
-      return {
-        color: card.progressColor,
-        id: card.key,
-        label: card.label,
-        percentage,
-        resetTime: formatQuotaResetTime({
-          locale,
-          value: card.limit.nextResetTime,
-          format: card.resetTimeFormat,
-          compactToday: card.resetTimeFormat === "dateTime",
-        }),
-        value: formatRemainingPercentage(locale, percentage),
-      };
-    }),
-    weekEnabled: Boolean(weeklyLimit),
-  });
-
   return (
     <div className="space-y-2">
-      <div className="flex min-w-0 flex-wrap items-center gap-1">
-        <h4 className="text-ui-base font-medium text-foreground">
-          {intl.formatMessage({ id: "settings.usage.quotaTitle" })}
-        </h4>
-        {(fiveHourCardVisible && resetUi.entry) || (weeklyCardVisible && resetUi.week.entry) ? (
-          <CodingPlanQuotaResetOpportunity
-            count={opportunityBadge.count}
-            dialog={quotaResetDialog}
-            dialogOpen={quotaResetDialogOpen}
-            expiresAt={opportunityBadge.expiresAt}
-            placement="inline"
-            visible={opportunityBadge.visible}
-            onDialogOpenChange={setQuotaResetDialogOpen}
-          />
-        ) : null}
-      </div>
+      <h4 className="text-ui-base font-medium text-foreground">
+        {intl.formatMessage({ id: "settings.usage.quotaTitle" })}
+      </h4>
       <div className="flex w-full gap-2 max-sm:flex-col">
         {cards.map((card) => (
           <PlanUsageMetricCard
             key={card.key}
-            action={
-              // 额度标题旁入口只打开统一弹窗；真正核销由弹窗内对应类型按钮触发。
-              // Bugfix：这里曾额外要求 opportunityBadge.count <= 1，多张机会时反而把
-              // 卡上的重置入口藏掉（Usage 页已修，此处遗漏）。与 Usage 页口径对齐：
-              // 有可用机会就展示，不因满额或多张隐藏。
-              card.key === "fiveHour" &&
-              resetUi.entry &&
-              (resetUi.opportunityVisible ||
-                resetUi.processing ||
-                resetUi.entry.status === "completed") ? (
-                <LocalizedCodingPlanQuotaResetAction
-                  completedAt={resolveCodingPlanQuotaResetActionCompletedAt(resetUi)}
-                  processing={resetUi.processing}
-                  onOpenDialog={() => setQuotaResetDialogOpen(true)}
-                />
-              ) : card.key === "weekly" &&
-                resetUi.week.entry &&
-                (resetUi.week.opportunityVisible ||
-                  resetUi.week.processing ||
-                  resetUi.week.entry.status === "completed") ? (
-                <LocalizedCodingPlanQuotaResetAction
-                  completedAt={resolveCodingPlanQuotaResetActionCompletedAt(resetUi.week)}
-                  processing={resetUi.week.processing}
-                  resetType="WEEK"
-                  onOpenDialog={() => setQuotaResetDialogOpen(true)}
-                />
-              ) : undefined
-            }
             label={card.label}
             limit={card.limit}
-            infoDescription={
-              card.key === "serverMcp"
-                ? intl.formatMessage({
-                    id: "sidebar.usage.plan.anetOneMcpDescription",
-                  })
-                : undefined
-            }
             progressColor={card.progressColor}
             resetTimeFormat={card.resetTimeFormat}
           />
@@ -1204,15 +823,11 @@ function resolveGenericUsageLimitLabel(
 }
 
 function PlanUsageMetricCard({
-  action,
-  infoDescription,
   label,
   limit,
   progressColor,
   resetTimeFormat,
 }: {
-  action?: ReactNode;
-  infoDescription?: string;
   label?: string;
   limit?: UsageQuotaLimit;
   progressColor: string;
@@ -1235,19 +850,6 @@ function PlanUsageMetricCard({
         // 固定 24px 会让 20px 界面字号的 30px 行盒溢出；最小高度既保持默认对齐，也允许大字号撑高。
         <div className="flex min-h-6 min-w-0 items-center gap-1">
           <span className="min-w-0 truncate text-ui-base font-medium text-foreground">{label}</span>
-          {infoDescription ? (
-            <ControlHintTooltip title={infoDescription} standalone>
-              <button
-                type="button"
-                aria-label={infoDescription}
-                className="inline-flex size-4 shrink-0 items-center justify-center rounded-full text-foreground-subtle transition-colors hover:text-foreground"
-                data-anet-one-mcp-info="model-settings"
-              >
-                <InfoIcon className="size-3.5" aria-hidden="true" />
-              </button>
-            </ControlHintTooltip>
-          ) : null}
-          {action ? <span className="shrink-0">{action}</span> : null}
         </div>
       ) : null}
       {modelLabel ? (

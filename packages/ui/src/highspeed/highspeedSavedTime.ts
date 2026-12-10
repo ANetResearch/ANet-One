@@ -1,5 +1,5 @@
-import type { CodingPlanRegularTpsRequest } from "@anet-one/shared";
 import type { IUsageStatsService } from "@anet-one/services";
+import type { ANetOneAccountAccess, ANetOneProviderAccountAccess } from "@anet-one/shared";
 
 export interface HighspeedTimingMetricsForSavedTime {
   outputTokens: number;
@@ -71,21 +71,15 @@ export function calculateHighspeedSavedDurationFromMetrics(
   });
 }
 
-export async function readHighspeedRegularTpsFromHealth(params: {
+/**
+ * 普通 Decode TPS 原取自厂商 Coding Plan 用量健康接口（计费监控）。该监控已移除，基准 TPS
+ * 未知；调用方据此按“本轮不展示节省时间”处理。
+ */
+export async function readHighspeedRegularTpsFromHealth(_params: {
   usageStatsService: IUsageStatsService;
   preferredProviderId: string;
-  /**
-   * 当前 Coding Plan 的账号访问上下文。Provider 重构后请求期鉴权只能由它解析，
-   * 缺失时 host 无法确定用哪个账号/团队项目查询，必定抛错。
-   */
-  accountAccess: CodingPlanRegularTpsRequest["accountAccess"];
+  accountAccess: ANetOneProviderAccountAccess | ANetOneAccountAccess;
   timeZone?: string;
 }): Promise<number | undefined> {
-  const getRegularTps = params.usageStatsService.getCodingPlanRegularTps;
-  if (!getRegularTps) return undefined;
-  return getRegularTps.call(params.usageStatsService, {
-    preferredProviderId: params.preferredProviderId,
-    accountAccess: params.accountAccess,
-    ...(params.timeZone ? { timeZone: params.timeZone } : {}),
-  });
+  return undefined;
 }

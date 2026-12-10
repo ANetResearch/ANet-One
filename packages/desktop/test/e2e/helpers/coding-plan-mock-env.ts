@@ -40,7 +40,6 @@ const CODING_PLAN_TEAM_SPEC_MARKERS = [
   "conversation-session-share-popover.test.ts",
   "conversation-session-start-plan-independent.test.ts",
   "conversation-session-automation-run-title-stable.test.ts",
-  "coding-plan-team-usage.test.ts",
   "coding-plan-entitlement-presentation.test.ts",
   "provider-family-responsive.test.ts",
   "provider-builtin-refresh-failure.test.ts",

@@ -1,16 +1,8 @@
 import type { IServiceAccessor } from "@anet-one/services";
 import type { AccountProviderState } from "@anet-one/provider";
-import type {
-  AppSettings,
-  OAuthAccountAvailability,
-  OAuthProviderId,
-  UsageEntitlementSnapshot,
-  ANetOneAccountAccess,
-  ANetOneProviderAccountAccess,
-} from "@anet-one/shared";
+import type { AppSettings, OAuthAccountAvailability, OAuthProviderId } from "@anet-one/shared";
 import { getModelProviderFamilySpec, resolveStartPlanFamilyFromOAuthProvider } from "@anet-one/shared";
 import { logger } from "@/logger.js";
-import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import {
   type ModelProviderFamilyConnectionSelection,
   resolveAutomaticModelProviderFamilyConnectionSelection,
@@ -71,35 +63,11 @@ async function correctUnusableProviderFamilyDomain(
   return services.settingService.get();
 }
 
-async function getUsageEntitlementSnapshotOrNull(params: {
-  services: IServiceAccessor;
-  providerId: string;
-  accountAccess?: ANetOneProviderAccountAccess | ANetOneAccountAccess;
-}): Promise<UsageEntitlementSnapshot | null> {
-  try {
-    return await params.services.usageStatsService.getEntitlementSnapshot({
-      includeSubscription: true,
-      preferredProviderId: params.providerId,
-      accountAccess: params.accountAccess,
-      allowDisabledPreferredProvider: true,
-      requirePreferredProvider: true,
-      allowEnvApiKey: false,
-    });
-  } catch (error) {
-    logger.warn("[Root] 刷新登录后权益快照失败", {
-      providerId: params.providerId,
-      error,
-    });
-    return null;
-  }
-}
-
 async function refreshAccountProviderAccesses(params: {
   services: IServiceAccessor;
   providerIds: readonly string[];
   reason: string;
 }): Promise<{
-  accesses: ReadonlyMap<string, ANetOneProviderAccountAccess | ANetOneAccountAccess>;
   states: ReadonlyMap<string, AccountProviderState>;
   refreshed: boolean;
   error?: unknown;
@@ -108,23 +76,8 @@ async function refreshAccountProviderAccesses(params: {
 
   try {
     const view = await providerSettingsService.refresh(params.reason);
-    const accesses = new Map(
-      params.providerIds.flatMap((providerId) => {
-        const resolved = resolveAccountProviderInspectionAccess(view, providerId);
-        if (!resolved) return [];
-        const access = resolved.access;
-        // 登录/启动检查属于套餐只读查询。静态 mode 会经执行期 current 解析，
-        // 把未选中或 pending 的 Start 当作当前 Coding 查询；此处必须明确查询套餐自身。
-        const query: ANetOneProviderAccountAccess | ANetOneAccountAccess =
-          access.mode === "start-plan" || access.mode === "individual-coding-plan"
-            ? { type: "zhipu-account", family: access.accountType, planKind: access.mode }
-            : access;
-        return [[providerId, query] as const];
-      }),
-    );
     return {
       refreshed: true,
-      accesses,
       states: new Map(
         view.providers.flatMap((provider) =>
           provider.accountState ? [[provider.providerId, provider.accountState] as const] : [],
@@ -136,7 +89,7 @@ async function refreshAccountProviderAccesses(params: {
       providerIds: params.providerIds,
       error,
     });
-    return { refreshed: false, accesses: new Map(), states: new Map(), error };
+    return { refreshed: false, states: new Map(), error };
   }
 }
 
@@ -187,7 +140,7 @@ export async function refreshLatestModelProviderFamilySelectionAfterLogin(params
     familySpec.startPlanProviderId,
     familySpec.teamCodingPlanProviderId,
   ];
-  const { accesses, states, refreshed } = await refreshAccountProviderAccesses({
+  const { states, refreshed } = await refreshAccountProviderAccesses({
     services: params.services,
     providerIds: codingPlanProviderIds,
     reason: "oauth-login-entitlement",
@@ -200,24 +153,13 @@ export async function refreshLatestModelProviderFamilySelectionAfterLogin(params
   )
     return null;
 
-  const [codingPlanEntitlement, startPlanEntitlement, teamProducts] = await Promise.all([
-    getUsageEntitlementSnapshotOrNull({
-      services: params.services,
-      providerId: codingPlanProviderId,
-      accountAccess: accesses.get(codingPlanProviderId),
-    }),
-    getUsageEntitlementSnapshotOrNull({
-      services: params.services,
-      providerId: startPlanProviderId,
-      accountAccess: accesses.get(startPlanProviderId),
-    }),
-    getEnterprisePricingProductsOrEmpty(params.services, domain),
-  ]);
+  const teamProducts = await getEnterprisePricingProductsOrEmpty(params.services, domain);
   // 旧 Start 连接只保留读取，不以权益失效为由删除或自动替换成付费连接。
+  // 套餐权益不再查询（厂商计费监控已移除），按“权益未知”只依据账号可用性与团队产品选择。
   const selection = resolveAutomaticModelProviderFamilyConnectionSelection({
     providerFamilyDomain: domain,
-    codingPlanEntitlement,
-    startPlanEntitlement,
+    codingPlanEntitlement: null,
+    startPlanEntitlement: null,
     teamProducts,
     codingPlanAvailable: states.has(codingPlanProviderId)
       ? states.get(codingPlanProviderId)!.availability === "available"

@@ -31,7 +31,7 @@ describe("desktop e2e startup credentials", () => {
     const fixture = Object.freeze({ ...restoredOAuthCredentials });
     expect(
       createE2EStartupCredentialSeed({
-        specs: ["coding-plan-team-usage.test.ts"],
+        specs: ["coding-plan-entitlement-presentation.test.ts"],
         accountMock: true,
         legacyAuthToken: "fake-auth-token",
         restoredOAuthCredentials: fixture,

@@ -1,17 +1,6 @@
-import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
-import { buildStartPlanEntitlementOptions } from "@/lib/startPlanEntitlementOptions.js";
-import { useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react";
-import {
-  BUILTIN_MODEL_PROVIDER_IDS,
-  isIndividualCodingPlanModelProviderId,
-  isStartPlanModelProviderId,
-} from "@anet-one/shared";
-import type { IUsageStatsService } from "@anet-one/services";
-import type { SessionErrorInfo, SessionPhase } from "@anet-one/shared/anet-one-protocol-v4";
-import {
-  useCodingPlanCredits,
-  useUsageEntitlementWithService,
-} from "@/hooks/useUsageEntitlement.js";
+import { useCallback, useEffect, useRef, useSyncExternalStore } from "react";
+import { BUILTIN_MODEL_PROVIDER_IDS, isStartPlanModelProviderId } from "@anet-one/shared";
+import type { SessionErrorInfo } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   resolveGlmQuotaBannerBusinessCode,
   resolveStartPlanConcurrentLimitBannerReason,
@@ -19,18 +8,12 @@ import {
   resolveStartPlanQuotaExhaustedBusinessCode,
 } from "@/lib/providerBusinessError.js";
 import {
-  isMaxCodingPlanSnapshot,
-  isTerminalCodingPlanSnapshot,
-} from "@/lib/sidebarCodingPlanUpgrade.js";
-import {
   buildSessionQuotaBannerDismissKey,
   buildSessionQuotaBannerState,
   resolveQuotaBannerUpgradeProviderId,
 } from "@/v4/sessionQuotaBannerState.js";
 import { logger } from "@/logger.js";
-import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import { sessionQuotaBannerDismissalStore } from "@/v4/sessionQuotaBannerDismissalStore.js";
-import { startPlanQuotaReminderStore } from "@/v4/startPlanQuotaReminderStore.js";
 
 function isGlmQuotaBannerProviderId(providerId: string | null): boolean {
   return (
@@ -41,22 +24,16 @@ function isGlmQuotaBannerProviderId(providerId: string | null): boolean {
   );
 }
 
-function isRunningPhase(phase: SessionPhase | null): boolean {
-  return phase === "prewarming" || phase === "running";
-}
-
 /**
- * V4 quota 业务状态：conversation snapshot 只提供当前 provider/model/错误，额度仍由
- * entitlement 服务读取。两者在 renderer 合并，不把购买或额度状态写回 conversation。
+ * V4 quota 业务状态：conversation snapshot 提供当前 provider/model/错误，横幅只由服务端
+ * 业务错误驱动，不查询额度，也不把购买或额度状态写回 conversation。
  */
 export function useV4SessionQuotaBanner(params: {
   sessionId: string | null;
   error: SessionErrorInfo | null;
   errorKey: string | null;
-  phase: SessionPhase | null;
   providerId: string | null;
   modelId: string | null;
-  usageStatsService?: IUsageStatsService;
 }) {
   const activeProviderId = params.providerId?.trim() || null;
   const modelId = params.modelId?.trim() || null;
@@ -79,78 +56,11 @@ export function useV4SessionQuotaBanner(params: {
   );
   const takesOverError = serverQuotaExhausted || serverConcurrentLimited || serverProviderLimited;
 
-  const settings = useProviderSettingsView();
-  const view = settings.state.status === "ready" ? settings.state.view : null;
-  const personalProvider = Boolean(
-    activeProviderId && isIndividualCodingPlanModelProviderId(activeProviderId),
-  );
-  const inspection = resolveAccountProviderInspectionAccess(view, activeProviderId ?? "");
-  const creditsScope = JSON.stringify([
-    activeProviderId,
-    inspection,
-    view?.providers.find((p) => p.providerId === activeProviderId)?.accountState?.connectionKey,
-  ]);
-  const entitlement = useUsageEntitlementWithService(
-    params.usageStatsService,
-    personalProvider
-      ? {
-          enabled: Boolean(inspection),
-          accountAccess: inspection?.access,
-          preferredProviderId: activeProviderId!,
-          includeSubscription: true,
-          requirePreferredProvider: true,
-          allowDisabledPreferredProvider: true,
-          allowEnvApiKey: false,
-          refreshOnMount: true,
-          requestScopeKey: creditsScope,
-        }
-      : buildStartPlanEntitlementOptions(view, isStartPlanProvider ? activeProviderId! : ""),
-  );
-  const personalSnapshot =
-    personalProvider && entitlement.snapshot?.provider?.id === activeProviderId
-      ? entitlement.snapshot
-      : null;
-  const credits = useCodingPlanCredits({
-    preferredProviderId: activeProviderId ?? "",
-    scopeKey: creditsScope,
-    accountAccess: inspection?.access,
-    enabled: Boolean(
-      personalSnapshot?.authenticated &&
-      !personalSnapshot.unavailableReason &&
-      personalSnapshot.context?.scope !== "team" &&
-      personalSnapshot.subscription?.details.length,
-    ),
-  });
-  const refreshCredits = credits.refresh;
-  const refreshEntitlement = entitlement.refresh;
-  const refresh = useCallback(async () => {
-    await Promise.all([
-      refreshCredits(),
-      refreshEntitlement({ force: true, silent: true, reason: "manual" }),
-    ]);
-  }, [refreshCredits, refreshEntitlement]);
-  useSyncExternalStore(
-    startPlanQuotaReminderStore.subscribe,
-    startPlanQuotaReminderStore.getSnapshot,
-    startPlanQuotaReminderStore.getSnapshot,
-  );
-  // 展示实例随任务/模型切换而更新；余额刷新不能生成新实例，否则会立即收起当前提醒。
-  const reminderOwner = useMemo(
-    () => ({ sessionId: params.sessionId, activeProviderId, modelId }),
-    [params.sessionId, activeProviderId, modelId],
-  );
   const state = buildSessionQuotaBannerState({
     activeProviderId,
-    snapshot: entitlement.snapshot,
     modelId,
-    credits: credits.snapshot,
-    creditsRolloutEnabled: credits.rolloutEnabled,
-    creditsScope,
-    isReminderHidden: (key, referenceTime) =>
-      startPlanQuotaReminderStore.isHidden(key, reminderOwner, referenceTime),
     serverQuotaExhausted,
     serverConcurrentLimited,
-    personalConcurrentLimited: personalProvider && Boolean(concurrentLimitCode),
     ...(concurrentLimitCode ? { serverConcurrentLimitBusinessCode: concurrentLimitCode } : {}),
     ...(concurrentLimitCode
       ? {
@@ -169,21 +79,12 @@ export function useV4SessionQuotaBanner(params: {
     state,
     takesOverError ? params.errorKey : null,
   );
-  const previousReminderKeyRef = useRef<string | undefined>(undefined);
-  useEffect(() => {
-    const previousKey = previousReminderKeyRef.current;
-    previousReminderKeyRef.current = state.reminderKey;
-    // 已展示的提醒退出后结束展示实例，避免余额回升再降低时在同一周期重复弹出。
-    if (previousKey && previousKey !== state.reminderKey) {
-      startPlanQuotaReminderStore.dismiss(previousKey);
-    }
-  }, [state.reminderKey]);
   useSyncExternalStore(
     sessionQuotaBannerDismissalStore.subscribe,
     sessionQuotaBannerDismissalStore.getSnapshot,
     sessionQuotaBannerDismissalStore.getSnapshot,
   );
-  const dismissalOwner = params.sessionId ?? `draft:${creditsScope}`;
+  const dismissalOwner = params.sessionId ?? `draft:${activeProviderId ?? ""}`;
   const dismissed = Boolean(
     dismissalOwner &&
     dismissKey &&
@@ -201,121 +102,16 @@ export function useV4SessionQuotaBanner(params: {
     });
   }, [dismissKey, dismissed, params.sessionId]);
 
-  const upgradeProviderId = resolveQuotaBannerUpgradeProviderId(activeProviderId);
-  const upgradeEntitlement = useUsageEntitlementWithService(params.usageStatsService, {
-    enabled:
-      !personalProvider &&
-      !isStartPlanProvider &&
-      state.visible,
-    accountAccess: inspection?.access,
-    includeSubscription: true,
-    preferredProviderId: upgradeProviderId ?? undefined,
-    allowDisabledPreferredProvider: true,
-    requirePreferredProvider: true,
-    allowEnvApiKey: false,
-    refreshOnMount: true,
-  });
-  const terminalSnapshot =
-    entitlement.snapshot?.provider?.id === upgradeProviderId
-      ? entitlement.snapshot
-      : upgradeEntitlement.snapshot?.provider?.id === upgradeProviderId
-        ? upgradeEntitlement.snapshot
-        : null;
-  const terminalPlan = terminalSnapshot !== null && isTerminalCodingPlanSnapshot(terminalSnapshot);
-  const maxPlan = terminalSnapshot !== null && isMaxCodingPlanSnapshot(terminalSnapshot);
-
-  useEffect(() => {
-    if (!personalProvider) return;
-    const onFocus = () => {
-      void refreshEntitlement({ force: true, silent: true, reason: "manual" });
-    };
-    window.addEventListener("focus", onFocus);
-    return () => window.removeEventListener("focus", onFocus);
-  }, [personalProvider, refreshEntitlement]);
-
-  const previousPhaseRef = useRef<SessionPhase | null>(params.phase);
-  useEffect(() => {
-    const previousPhase = previousPhaseRef.current;
-    previousPhaseRef.current = params.phase;
-    if ((!isStartPlanProvider && !personalProvider) || previousPhase === params.phase) return;
-    if (isRunningPhase(previousPhase) !== isRunningPhase(params.phase)) {
-      // 任务开始会预占额度，终止会扣减或释放；必须绕过普通 freshness 校正一次。
-      void refresh();
-    }
-  }, [refresh, isStartPlanProvider, personalProvider, params.phase]);
-
-  const modelRefreshInitializedRef = useRef(false);
-  const previousModelKeyRef = useRef<string | null>(null);
-  useEffect(() => {
-    const nextKey =
-      (isStartPlanProvider || personalProvider) && modelId
-        ? `${activeProviderId}:${modelId}`
-        : null;
-    const previousKey = previousModelKeyRef.current;
-    previousModelKeyRef.current = nextKey;
-    if (!modelRefreshInitializedRef.current) {
-      modelRefreshInitializedRef.current = true;
-      return;
-    }
-    if (nextKey && nextKey !== previousKey) {
-      void refreshEntitlement({ reason: "initial" });
-    }
-  }, [activeProviderId, refreshEntitlement, isStartPlanProvider, personalProvider, modelId]);
-
   const dismiss = useCallback(() => {
-    if (state.reminderKey) {
-      // 点击关闭本身证明用户已看到提示，避免可见性回调尚未执行时关闭无效。
-      if (state.reminderExpiresAt !== undefined && state.reminderReferenceTime !== undefined) {
-        startPlanQuotaReminderStore.markShown(
-          state.reminderKey,
-          state.reminderExpiresAt,
-          reminderOwner,
-          state.reminderReferenceTime,
-        );
-      }
-      startPlanQuotaReminderStore.dismiss(state.reminderKey);
-      return;
-    }
     if (!dismissKey) return;
     sessionQuotaBannerDismissalStore.dismiss(dismissalOwner, dismissKey);
-  }, [
-    dismissKey,
-    dismissalOwner,
-    reminderOwner,
-    state.reminderKey,
-    state.reminderExpiresAt,
-    state.reminderReferenceTime,
-  ]);
-
-  const markShown = useCallback(() => {
-    if (
-      state.reminderKey &&
-      state.reminderExpiresAt !== undefined &&
-      state.reminderReferenceTime !== undefined
-    ) {
-      startPlanQuotaReminderStore.markShown(
-        state.reminderKey,
-        state.reminderExpiresAt,
-        reminderOwner,
-        state.reminderReferenceTime,
-      );
-    }
-  }, [reminderOwner, state.reminderExpiresAt, state.reminderKey, state.reminderReferenceTime]);
+  }, [dismissKey, dismissalOwner]);
 
   return {
     state,
-    creditsScope,
-    creditsProviderId: personalProvider ? activeProviderId : null,
-    creditsRolloutEnabled: credits.rolloutEnabled,
-    canOpenCreditsPurchase: credits.canOpenPurchase,
-    creditsPurchaseEligibility: credits.purchaseEligibility,
-    refreshCredits: refresh,
-    dismissKey,
     dismissed,
     dismiss,
-    markShown,
     takesOverError,
-    upgradeProviderId: terminalPlan ? null : upgradeProviderId,
-    upgradeActionLabelId: maxPlan ? "chat.quota.action.renew" : "chat.quota.action.upgrade",
+    upgradeProviderId: resolveQuotaBannerUpgradeProviderId(activeProviderId),
   } as const;
 }

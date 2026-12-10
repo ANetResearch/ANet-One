@@ -155,10 +155,6 @@ describe("AUTH-CN-START: 国内登录未关联 BigModel 时使用 Start Plan", (
       ),
     ).toEqual([]);
 
-    // 运行时鉴权：与模型调用相同，按 Provider 的静态 Start 访问约束解析当前凭据。
-    const usage = await readStartUsageSnapshot(ids.bigmodelStartPlan);
-    expect(usage.unavailableReason ?? null).toBeNull();
-
     // 设置页：智谱分组只出现一个 Start Plan（BigModel），不再要求登录。
     await clickTestIdByDom(TID_TASK_SETTINGS_BUTTON);
     await clickTestIdByDom(testId(TID_SETTINGS_SECTION_NAV, "modelProvider"));
@@ -258,37 +254,6 @@ async function readAccountState(providerId: string): Promise<{
         fiber = fiber.return;
       }
       return null;
-    },
-    TID_LOGIN_TRIGGER,
-    providerId,
-  );
-}
-
-async function readStartUsageSnapshot(providerId: string): Promise<{
-  unavailableReason?: string | null;
-}> {
-  return browser.execute(
-    async (id, targetProviderId) => {
-      const element = document.querySelector(`[data-testid="${id}"]`)!;
-      let fiber = (element as any)[
-        Object.keys(element).find((key) => key.startsWith("__reactFiber"))!
-      ];
-      while (fiber) {
-        const value = fiber.memoizedProps?.value;
-        const services = value?.usageStatsService ? value : fiber.memoizedProps?.services;
-        if (services?.usageStatsService) {
-          const snapshot = await services.usageStatsService.getEntitlementSnapshot({
-            preferredProviderId: targetProviderId,
-            // 与 Provider 配置相同的静态约束；Host 必须按当前登录解析 Start 访问身份。
-            accountAccess: { type: "zhipu-account", accountType: "bigmodel", mode: "start-plan" },
-            includeSubscription: true,
-            requirePreferredProvider: true,
-          });
-          return { unavailableReason: snapshot?.unavailableReason ?? null };
-        }
-        fiber = fiber.return;
-      }
-      throw new Error("Missing usage services");
     },
     TID_LOGIN_TRIGGER,
     providerId,

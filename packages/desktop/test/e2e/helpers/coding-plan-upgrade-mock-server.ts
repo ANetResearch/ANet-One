@@ -79,7 +79,6 @@ export function resolveCodingPlanUpgradeMockScenario(
           spec,
         ) ||
         spec.includes("coding-plan-upgrade-webview-refresh-provider") ||
-        spec.includes("account-key-usage-scene") ||
         spec.includes("highspeed-owner-ui-race.test.ts"),
     )
   ) {

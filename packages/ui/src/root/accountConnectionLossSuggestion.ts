@@ -5,7 +5,6 @@ import {
   resolveFirstSubscribedTeamPlanConnectionWithContext,
   resolveModelProviderFamilyConnectionProviderId,
 } from "@/lib/modelProviderFamilyConnectionSelection.js";
-import { hasActiveUsageEntitlementSnapshot } from "@/lib/codingPlanProvider.js";
 import { getEnterprisePricingProducts } from "@/root/oauthTeamPricing.js";
 import { logger } from "@/logger.js";
 
@@ -55,18 +54,9 @@ export async function prepareAccountConnectionSwitch(
         snapshot.providers.find((p) => p.providerId === providerId)?.accountState?.availability ===
         "available"
       );
-    // 未选中的 Team 没有可复用的 current 事实。按按钮的具体组织/项目查询，
-    // 不能把团队名单存在或另一个 Team 的权益当成目标可用。
-    const { kind: planKind, ...identity } = selection;
-    const entitlement = await services.usageStatsService.getEntitlementSnapshot({
-      preferredProviderId: providerId,
-      includeSubscription: true,
-      accountAccess: { type: "zhipu-account", family, planKind, ...identity },
-      allowDisabledPreferredProvider: true,
-      requirePreferredProvider: true,
-      allowEnvApiKey: false,
-    });
-    return hasActiveUsageEntitlementSnapshot(entitlement, providerId);
+    // 未选中的 Team 没有可复用的 current 事实，原先按组织/项目查询团队权益确认。
+    // 权益查询（厂商计费监控）已移除，无法确认目标可用，不把团队名单存在当成可用。
+    return false;
   };
   let selection: ProviderFamilyConnectionSelection | undefined;
   let label: string | undefined;

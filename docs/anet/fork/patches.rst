@@ -161,3 +161,7 @@ Current patches
      - The vendor's MCP sign-in and the vendor-hosted plugins (image search,
        site publishing) are removed; plugins may not declare MCP sign-in
        (:doc:`services`).
+   * - ``0024-no-vendor-usage-quota.patch``
+     - The vendor's usage quota, quota resets, credit purchases and balance
+       reminders are removed; usage statistics cover local use only
+       (:doc:`services`).

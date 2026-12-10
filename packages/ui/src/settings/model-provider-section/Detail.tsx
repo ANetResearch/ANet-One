@@ -19,9 +19,10 @@ import {
   type ProviderSettingsFormProvider,
 } from "@/lib/providerSettingsFormTypes.js";
 import { ArrowRightIcon, AstroidIcon, UsersIcon } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import {
+  type CodingPlanEntitlementState,
   type CodingPlanStatus,
   type CodingPlanProviderId,
   type ModelProviderNavItem,
@@ -54,7 +55,6 @@ import {
 import { resolveStartPlanEntitlementSummary } from "./StartPlanCard.js";
 import { useCodingPlanProducts } from "./useCodingPlanProducts.js";
 import { useEnterpriseCodingPlanProducts } from "./useEnterpriseCodingPlanProducts.js";
-import { useUsageEntitlement } from "@/hooks/useUsageEntitlement.js";
 import {
   createCodingPlanFunnelContext,
   resolveCodingPlanEntryPlanState,
@@ -63,7 +63,6 @@ import { useCodingPlanUpgradeDialog } from "@/settings/CodingPlanUpgradeDialogPr
 import { useProviderSettingsView } from "@/hooks/useProviderSettingsView.js";
 import type { ProviderSettingsView } from "@anet-one/services";
 import type { SavePersonalModelDraftInput } from "@anet-one/provider";
-import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import { projectProviderSettingsViewToFormProviders } from "@/lib/providerSettingsFormProjection.js";
 
 const START_PLAN_ENTRY_BANNER_CLASS =
@@ -95,9 +94,16 @@ function hasTeamPlanContext(item: ModelProviderNavItem | null): item is Extract<
   );
 }
 
+/** Team 套餐额度原由厂商计费监控按组织 / 项目查询；该监控已移除，权益状态恒为未知。 */
+const TEAM_PLAN_ENTITLEMENT_UNKNOWN: CodingPlanEntitlementState = {
+  snapshot: null,
+  loading: false,
+  error: null,
+};
+
 export function resolveTeamScopedPlanNavItem(
   item: Extract<ModelProviderNavItem, { type: "codingPlan" | "teamPlan" }>,
-  entitlement: ReturnType<typeof useUsageEntitlement>,
+  entitlement: CodingPlanEntitlementState,
 ): Extract<ModelProviderNavItem, { type: "codingPlan" | "teamPlan" }> {
   if (item.type !== "teamPlan" || !hasTeamPlanContext(item)) {
     return item;
@@ -186,25 +192,6 @@ export function resolveTeamScopedPlanNavItem(
     availabilityReason:
       !hasTeamSubscription && noPlan ? (expired ? "expired" : "not-allocated") : undefined,
     statusActive: hasTeamSubscription,
-  };
-}
-
-export function resolveTeamPlanInspectionAccess(
-  item: Extract<ModelProviderNavItem, { type: "teamPlan" }>,
-) {
-  // 不可用套餐仍需查询失效原因；组织/项目身份来自团队导航，不能被执行可用性门禁清空。
-  const family = resolveModelProviderFamilySpecByProviderId(item.presetId)?.id;
-  const productId = item.currentProductId?.trim();
-  const organizationId = item.organizationId?.trim();
-  const projectId = item.projectId?.trim();
-  if (!family || !productId || !organizationId || !projectId) return undefined;
-  return {
-    type: "zhipu-account" as const,
-    family,
-    planKind: "team-coding-plan" as const,
-    productId,
-    organizationId,
-    projectId,
   };
 }
 
@@ -325,60 +312,8 @@ export function ModelProviderSectionDetail({
     onDeletePersonalModel,
     settingsRevision: providerSettingsView?.revision,
   };
-  const selectedPlanAccess = useMemo(() => {
-    if (!isPlanNavItem(selectedNavItem)) return undefined;
-    if (selectedNavItem.type === "teamPlan")
-      return resolveTeamPlanInspectionAccess(selectedNavItem);
-    const access = resolveAccountProviderInspectionAccess(
-      providerSettingsView,
-      selectedNavItem.presetId,
-    );
-    if (
-      !access ||
-      (access.access.mode !== "start-plan" && access.access.mode !== "individual-coding-plan")
-    )
-      return undefined;
-    return {
-      type: "zhipu-account" as const,
-      family: access.access.accountType,
-      planKind: access.access.mode,
-    };
-  }, [providerSettingsView, selectedNavItem]);
-  const selectedTeamPlanContext = useMemo(
-    () =>
-      hasTeamPlanContext(selectedNavItem)
-        ? {
-            organizationId: selectedNavItem.organizationId.trim(),
-            projectId: selectedNavItem.projectId.trim(),
-          }
-        : null,
-    [selectedNavItem],
-  );
-  const selectedTeamPlanEntitlement = useUsageEntitlement({
-    enabled: Boolean(selectedTeamPlanContext),
-    includeSubscription: true,
-    preferredProviderId:
-      selectedNavItem?.type === "teamPlan" ? selectedNavItem.presetId : undefined,
-    accountAccess: selectedPlanAccess,
-    // 已购 Team Plan 时，个人 Coding Plan provider 可能因个人权益不可用被标记 disabled。
-    // Team 额度查询仍复用 Coding Plan quota 链路，并追加组织 / 项目上下文，不能在服务选择阶段被过滤。
-    allowDisabledPreferredProvider: selectedNavItem?.type === "teamPlan",
-    requirePreferredProvider: true,
-    allowEnvApiKey: false,
-    cacheKey: selectedNavItem?.key ?? undefined,
-    refreshOnMount: false,
-  });
-  useEffect(() => {
-    if (!selectedTeamPlanContext) {
-      return;
-    }
-    void selectedTeamPlanEntitlement.refresh({
-      silent: true,
-      reason: "access",
-    });
-  }, [selectedTeamPlanContext, selectedTeamPlanEntitlement.refresh]);
   const effectiveSelectedPlanNavItem = isPlanNavItem(selectedNavItem)
-    ? resolveTeamScopedPlanNavItem(selectedNavItem, selectedTeamPlanEntitlement)
+    ? resolveTeamScopedPlanNavItem(selectedNavItem, TEAM_PLAN_ENTITLEMENT_UNKNOWN)
     : null;
   const planModeSwitch = (
     <ProviderFamilyPlanModeSwitch
@@ -499,7 +434,6 @@ export function ModelProviderSectionDetail({
       onRetryCodingPlan
         ? async () => {
             await onRetryCodingPlan();
-            await selectedTeamPlanEntitlement.refresh({ force: true, reason: "manual" });
           }
         : undefined;
     const accessBanner =
@@ -607,7 +541,6 @@ export function ModelProviderSectionDetail({
           subscriptionExpireTime={selectedNavItem.subscriptionExpireTime}
           subscriptionDetails={selectedNavItem.subscriptionDetails}
           quotaLimits={selectedNavItem.quotaLimits}
-          mcpQuotaLimit={selectedNavItem.mcpQuotaLimit ?? null}
           authError={codingPlanAuthError}
           onOpenRegistration={onOpenBigModelRegistration}
           purchaseUrl={selectedNavItem.purchaseUrl}
@@ -617,18 +550,8 @@ export function ModelProviderSectionDetail({
           teamPlanAvailabilityReason={
             selectedNavItem.type === "teamPlan" ? selectedNavItem.availabilityReason : undefined
           }
-          quotaResetSourceKey={
-            selectedNavItem.type === "teamPlan" ? selectedNavItem.key : selectedNavItem.presetId
-          }
-          quotaResetAccountAccess={selectedPlanAccess}
           onQuotaResetEntitlementRefresh={
-            selectedNavItem.type === "teamPlan"
-              ? () =>
-                  selectedTeamPlanEntitlement.refresh({
-                    force: true,
-                    reason: "manual",
-                  })
-              : onCodingPlanPurchaseComplete
+            selectedNavItem.type === "teamPlan" ? undefined : onCodingPlanPurchaseComplete
           }
           onOpenPurchase={onOpenApiKeyUrl}
           onDisconnect={
@@ -734,24 +657,13 @@ export function ModelProviderSectionDetail({
             teamPlanAvailabilityReason={
               selectedNavItem.type === "teamPlan" ? selectedNavItem.availabilityReason : undefined
             }
-            quotaResetSourceKey={
-              selectedNavItem.type === "teamPlan" ? selectedNavItem.key : selectedNavItem.presetId
-            }
-            quotaResetAccountAccess={selectedPlanAccess}
             onQuotaResetEntitlementRefresh={
-              selectedNavItem.type === "teamPlan"
-                ? () =>
-                    selectedTeamPlanEntitlement.refresh({
-                      force: true,
-                      reason: "manual",
-                    })
-                : onCodingPlanPurchaseComplete
+              selectedNavItem.type === "teamPlan" ? undefined : onCodingPlanPurchaseComplete
             }
             subscriptionRenewTime={selectedNavItem.subscriptionRenewTime}
             subscriptionExpireTime={selectedNavItem.subscriptionExpireTime}
             subscriptionDetails={selectedNavItem.subscriptionDetails}
             quotaLimits={selectedNavItem.quotaLimits}
-            mcpQuotaLimit={selectedNavItem.mcpQuotaLimit ?? null}
             authError={codingPlanAuthError}
             onOpenRegistration={onOpenBigModelRegistration}
             onLogin={(options) => {

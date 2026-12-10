@@ -1,4 +1,4 @@
-import type { UsageEntitlementSnapshot, UsageQuotaLimit } from "@anet-one/shared";
+import type { UsageQuotaLimit } from "@anet-one/shared";
 
 export type CodingPlanQuotaResetFormat = "date" | "dateTime" | "adaptive";
 
@@ -34,65 +34,6 @@ export function isSameLimitCategory(
     return TOOL_LIMIT_TYPES.has(limitType);
   }
   return false;
-}
-
-export function findCodingPlanQuotaLimit(
-  limits: UsageQuotaLimit[] | undefined,
-  type: UsageQuotaLimit["type"],
-  unit: number,
-  number?: number,
-): UsageQuotaLimit | null {
-  return (
-    limits?.find(
-      (limit) =>
-        isSameLimitCategory(limit.type, type) &&
-        limit.unit === unit &&
-        (number == null || limit.number === number),
-    ) ?? null
-  );
-}
-
-/**
- * 官方 Server MCP 额度（服务端下发的总额度）。
- *
- * 服务端把它放在 entitlement 快照的独立字段而不是 quota.limits[]，因此不能用
- * findCodingPlanQuotaLimit 查询；这里收口成唯一取数入口，避免各展示位各写一遍 `?.` 链路。
- */
-export function resolveMcpQuotaLimit(
-  snapshot: UsageEntitlementSnapshot | null | undefined,
-): UsageQuotaLimit | null {
-  return snapshot?.mcpQuota?.aggregate ?? null;
-}
-
-export function normalizeQuotaPercentage(value: number | undefined): number {
-  if (value == null || !Number.isFinite(value)) {
-    return 0;
-  }
-  return Math.max(0, Math.min(100, value));
-}
-
-export function getQuotaRemainingPercentage(limit: UsageQuotaLimit | null): number | null {
-  if (typeof limit?.percentage !== "number" || !Number.isFinite(limit.percentage)) {
-    return null;
-  }
-
-  // quota 接口的 percentage 表示已使用占比，而 Usage Remaining 与
-  // 使用统计的额度卡都表达“还剩多少”。这里统一反转，避免两处显示口径不一致。
-  return Math.max(0, Math.min(100, 100 - limit.percentage));
-}
-
-export function formatQuotaRemainingPercentage(
-  locale: string,
-  limit: UsageQuotaLimit | null,
-): string {
-  const remainingPercentage = getQuotaRemainingPercentage(limit);
-  if (remainingPercentage == null) {
-    return "--";
-  }
-
-  return `${new Intl.NumberFormat(locale, {
-    maximumFractionDigits: remainingPercentage >= 10 ? 0 : 1,
-  }).format(remainingPercentage)}%`;
 }
 
 /**

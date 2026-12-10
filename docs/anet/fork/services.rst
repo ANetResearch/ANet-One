@@ -126,3 +126,7 @@ named in each entry lists what it deletes.
        sign-in, or fixed MCP protocol headers, has that server disabled; a
        test checks that no built-in plugin defaults to a vendor-hosted
        service.
+   * - Usage quota, quota resets, credit purchases and balance reminders of
+       the vendor's plans (``0024-no-vendor-usage-quota.patch``)
+     - Usage statistics show the application's local use only. A chat shows a
+       quota notice only when the model provider returns a quota error.

@@ -3003,12 +3003,7 @@ export function createLocalServices(options: {
     .register(ISourceServerWorkspaceService, sourceServerWorkspaceService)
     .register(
       IUsageStatsService,
-      createUsageStatsService({
-        apiClient,
-        loadOAuthAccountMaterial,
-        accountRequestAuthService,
-        anetOneAgentService,
-      }),
+      createUsageStatsService({ anetOneAgentService }),
     )
     .register(ICodingPlanSubscriptionService, codingPlanSubscriptionService)
     .register(
