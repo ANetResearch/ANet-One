@@ -146,3 +146,6 @@ Current patches
      - Updates come only from the product's release feed, set at build time,
        without credentials or device identifiers; no feed, no updater and no
        menu entry (:doc:`services`).
+   * - ``0019-android-launcher-icon.patch``
+     - The Android launcher icon (adaptive layers and older bitmaps) drawn
+       from the mark (:doc:`brand`).

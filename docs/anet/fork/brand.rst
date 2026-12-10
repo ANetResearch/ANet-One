@@ -53,6 +53,13 @@ the masters:
        neutral arrow between the application and the Applications folder.
        Finder draws the icon labels in a dark colour, so this window stays
        light.
+   * - Android ``drawable/ic_launcher_*.xml``,
+       ``mipmap-anydpi-v26/ic_launcher*.xml``, ``mipmap-*/ic_launcher*.webp``
+     - The Android launcher icon. Adaptive icon: a background layer in the
+       canvas colour, the mark as a vector drawable 48 dp tall in the middle
+       of the 108 dp canvas (inside the safe zone that every mask keeps), and
+       the outline of the mark as the monochrome layer for themed icons. Older
+       launchers get the mark on a rounded plate or a disc.
 
 The script needs Node.js with the ``sharp`` package:
 
