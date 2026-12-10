@@ -1,0 +1,1120 @@
+Subject: Model provider presets: gravitex and the ANet model service
+
+gravitex provider preset in the built-in catalogue:
+
+The built-in provider catalogue (config/provider/anet-one-builtin.json and
+its test counterpart) gains a "gravitex" template, appended after the
+existing templates: API-key access with no key in the file, the
+OpenAI-compatible Chat Completions API at https://api.gravitex.ai/v1 (the
+adapter appends /chat/completions), the gravitex console as the key
+management address, a short list of chat models suited to coding agents
+(claude-sonnet-5-5, claude-opus-5-5, gpt-5.6-terra, gpt-5.6-sol,
+deepseek-v4.1-flash, qwen3.8-max, kimi-k3; each was checked against the
+gateway's model list and with a tool call, with and without the reasoning
+fields the generic rules send) and the logo key "gravitex".
+Model capabilities come from the catalogue's generic model rules; no
+template-specific model rules are added. The catalogue revision moves
+from 54 to 55 in both files so that installations whose cached active
+release is older pick up the new template.
+
+Existing templates, account providers and model rules are unchanged.
+Providers stored by earlier versions keep resolving as before; the new
+template is only offered when a user creates a provider.
+
+Tests: scripts/test/builtin-provider-gravitex-config.test.mjs checks, for
+both catalogue files, that the template parses, uses the OpenAI-compatible
+API at the expected base URL with API-key access and no key, lists the
+expected model IDs, that every listed model resolves enabled with tool
+calls, and that both files carry the same revision.
+
+
+
+ANet model service slot:
+
+The product module (packages/shared/src/anetOneProduct.ts) gains a model
+service entry resolved like the other service addresses: modelServiceUrl
+from ANET_ONE_MODEL_SERVICE_URL and modelServiceModelIds from
+ANET_ONE_MODEL_SERVICE_MODELS (comma-separated, duplicates removed). Both
+are empty by default. resolveANetModelService() returns the normalised
+base URL (trailing slashes, query and fragment removed) only for an
+absolute http(s) address without user information, and null otherwise.
+The module also names the preset template IDs ("anet", "gravitex") and
+their display order.
+
+When the service is configured, the built-in provider source
+(NodeANetOneBuiltinProviderConfigSource) inserts an "ANet" template in
+first position of the template catalogue it publishes: API-key access,
+the OpenAI-compatible Chat Completions API at the configured base URL,
+the configured model IDs and the logo key "anet". The template is built
+by withANetModelServiceTemplate() in @anet-one/provider and validated by
+the same schema as catalogue templates. It is added to the published
+snapshot only, never to the cached active release, so each process
+decides from its own environment, and the snapshot revision carries a
+digest of the service so that differently configured processes do not
+share a revision. With the variable empty the template does not exist
+and no address is contacted. A remote catalogue that already carries an
+"anet" template is overridden by the configured one.
+
+.env.example documents both variables next to the other product service
+variables. The variables are read at run time only; they are not yet
+part of the build-time product service keys.
+
+Data from earlier versions: nothing is migrated. A provider created
+from the ANet preset keeps its template reference; if the variable is
+later removed, that provider reports a missing template and is not
+executed until the variable is set again or the provider is deleted.
+
+Tests: packages/shared/test/anetOneProduct.test.ts covers the slot being
+off when empty or invalid, normalisation of the base URL and model list,
+and the preset order. The new engineering test
+packages/provider-node/test/anet-one-provider-presets.test.ts covers the
+gravitex template in both catalogue files, the absence of the ANet
+preset when unconfigured, its first position and content when
+configured, and creation of a working provider from it with only an API
+key through NodeProviderConfigRuntime and the process environment.
+
+
+
+Provider presets in the settings interface:
+
+The provider template picker in Settings > Model providers opens with a
+"Presets" group that lists the ANet preset (present only when the
+model service is configured) followed by gravitex; other templates keep
+catalogue order in the existing groups. Groups without members are no
+longer rendered, except the "Other" group, which always holds the entry
+for a custom provider (an OpenAI- or Anthropic-compatible base URL with
+an API key); that entry is unchanged and stays reachable without any
+template. The ordering is computed by splitRecommendedProviderTemplates()
+in providerTemplateGroups.ts. The group label is translated for every
+interface language.
+
+Logos: the "gravitex" logo key maps to a neutral monochrome glyph drawn
+for ANet One (light and dark variants), not to a mark of the provider;
+the "anet" key maps to the existing ANet One application mark. Both are
+recorded in model-provider-logo-sources.json. Unknown logo keys still
+fall back to the generic icon.
+
+No stored data is affected.
+
+Tests: the new engineering test packages/ui/test/providerTemplateGroups.test.ts
+covers the preset order, the absence of the ANet preset when the service
+is not configured, and the unchanged order of the other templates.
+
+Files: 21 modified, 7 added
+---
+diff --git a/.env.example b/.env.example
+index d1aabe39..39228e57 100644
+--- a/.env.example
++++ b/.env.example
+@@ -30,6 +30,11 @@ ANET_ONE_PREINSTALLED_TOOLS_BASE_URL=
+ ANET_ONE_PLUGIN_MARKETPLACE_URL=
+ ANET_ONE_PLUGIN_ASSETS_BASE_URL=
+ 
++# ANet 模型服务（OpenAI 兼容，缺省为空：不显示“ANet”预设，不发出请求）。基址含版本路径，
++# 例如 https://models.example.com/v1；模型列表以逗号分隔，作为该预设的内置模型。
++ANET_ONE_MODEL_SERVICE_URL=
++ANET_ONE_MODEL_SERVICE_MODELS=
++
+ # 可选本地 Provider 配置文件路径；留空使用内置线上配置。
+ ANET_ONE_BUILTIN_PROVIDER_CONFIG_FILE=
+ 
+diff --git a/config/provider/anet-one-builtin.json b/config/provider/anet-one-builtin.json
+index 26e41622..c92b2bee 100644
+--- a/config/provider/anet-one-builtin.json
++++ b/config/provider/anet-one-builtin.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 1,
+-  "revision": 54,
++  "revision": 55,
+   "config": {
+     "providerConfigRules": {
+       "templateRules": [
+@@ -1164,6 +1164,36 @@
+               "key": "opencode"
+             }
+           }
++        },
++        {
++          "templateId": "gravitex",
++          "templateNameMap": {
++            "zh-CN": "gravitex",
++            "en-US": "gravitex"
++          },
++          "config": {
++            "access": {
++              "type": "api-key",
++              "apiKeyManagementUrl": "https://maas.gravitex.ai"
++            },
++            "api": {
++              "type": "openai-chat-completions",
++              "baseUrl": "https://api.gravitex.ai/v1"
++            },
++            "builtinModelIds": [
++              "claude-sonnet-5-5",
++              "claude-opus-5-5",
++              "gpt-5.6-terra",
++              "gpt-5.6-sol",
++              "deepseek-v4.1-flash",
++              "qwen3.8-max",
++              "kimi-k3"
++            ],
++            "logo": {
++              "type": "builtin",
++              "key": "gravitex"
++            }
++          }
+         }
+       ],
+       "providerRules": [
+diff --git a/config/provider/anet-one-builtin.test.json b/config/provider/anet-one-builtin.test.json
+index f75ee691..565a0344 100644
+--- a/config/provider/anet-one-builtin.test.json
++++ b/config/provider/anet-one-builtin.test.json
+@@ -1,6 +1,6 @@
+ {
+   "schemaVersion": 1,
+-  "revision": 54,
++  "revision": 55,
+   "config": {
+     "providerConfigRules": {
+       "templateRules": [
+@@ -1164,6 +1164,36 @@
+               "key": "opencode"
+             }
+           }
++        },
++        {
++          "templateId": "gravitex",
++          "templateNameMap": {
++            "zh-CN": "gravitex",
++            "en-US": "gravitex"
++          },
++          "config": {
++            "access": {
++              "type": "api-key",
++              "apiKeyManagementUrl": "https://maas.gravitex.ai"
++            },
++            "api": {
++              "type": "openai-chat-completions",
++              "baseUrl": "https://api.gravitex.ai/v1"
++            },
++            "builtinModelIds": [
++              "claude-sonnet-5-5",
++              "claude-opus-5-5",
++              "gpt-5.6-terra",
++              "gpt-5.6-sol",
++              "deepseek-v4.1-flash",
++              "qwen3.8-max",
++              "kimi-k3"
++            ],
++            "logo": {
++              "type": "builtin",
++              "key": "gravitex"
++            }
++          }
+         }
+       ],
+       "providerRules": [
+diff --git a/packages/provider-node/src/anet-one-builtin-provider-config-source.ts b/packages/provider-node/src/anet-one-builtin-provider-config-source.ts
+index 2e7fb24c..e849f301 100644
+--- a/packages/provider-node/src/anet-one-builtin-provider-config-source.ts
++++ b/packages/provider-node/src/anet-one-builtin-provider-config-source.ts
+@@ -2,7 +2,16 @@ import { watch, type FSWatcher } from "node:fs";
+ import { createHash } from "node:crypto";
+ import { mkdir, readFile } from "node:fs/promises";
+ import { basename, dirname, resolve } from "node:path";
+-import type { ProviderConfigLayerSnapshot, ProviderSource } from "@anet-one/provider";
++import {
++  withANetModelServiceTemplate,
++  type ProviderConfigLayerSnapshot,
++  type ProviderSource,
++} from "@anet-one/provider";
++import {
++  resolveANetModelService,
++  resolveRuntimeANetOneProductServices,
++  type ANetModelService,
++} from "@anet-one/shared";
+ import { atomicWritePrivateTextFile, withFileLock } from "@anet-one/shared/node";
+ import {
+   decodeANetOneBuiltinRelease,
+@@ -15,6 +24,11 @@ export interface NodeANetOneBuiltinProviderConfigSourceOptions {
+   readonly bundledFilePath: string;
+   readonly activeFilePath?: string;
+   readonly watch?: boolean;
++  /**
++   * ANet 模型服务预设。省略时按本进程环境（ANET_ONE_MODEL_SERVICE_URL）解析；null 表示不提供。
++   * 预设只在发布快照时插入，不写入 Active 缓存，因此不同进程各按自己的产品配置决定是否出现。
++   */
++  readonly anetModelService?: ANetModelService | null;
+ }
+ 
+ export type ApplyANetOneBuiltinReleaseResult = "updated" | "unchanged" | "stale";
+@@ -25,6 +39,7 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
+   readonly #activeFilePath: string;
+   readonly #sourceKey: string;
+   readonly #watchEnabled: boolean;
++  readonly #anetModelService: ANetModelService | null;
+   readonly #listeners = new Set<(reason: string) => void>();
+   #watcher: FSWatcher | null = null;
+   #observedSignature: string | null = null;
+@@ -40,6 +55,10 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
+     // Active 路径已含规范化 Endpoint 隔离范围；Worker 收到同一路径，不另拼账号事实。
+     this.#sourceKey = createHash("sha256").update(resolve(this.#activeFilePath)).digest("hex");
+     this.#watchEnabled = options.watch !== false;
++    this.#anetModelService =
++      options.anetModelService !== undefined
++        ? options.anetModelService
++        : resolveANetModelService(resolveRuntimeANetOneProductServices(process.env));
+   }
+ 
+   get activeFilePath(): string {
+@@ -61,7 +80,7 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
+       );
+     }
+     this.#observedSignature ??= signatureOf(release);
+-    return snapshotFromRelease(release, this.#sourceKey);
++    return snapshotFromRelease(release, this.#sourceKey, this.#anetModelService);
+   }
+ 
+   async applyRemoteRelease(release: ANetOneBuiltinRelease): Promise<ApplyANetOneBuiltinReleaseResult> {
+@@ -236,11 +255,19 @@ function selectReleaseCandidate(
+ function snapshotFromRelease(
+   release: ANetOneBuiltinRelease,
+   sourceKey: string,
++  anetModelService: ANetModelService | null,
+ ): ProviderConfigLayerSnapshot {
++  // 预设内容参与快照标识：同一目录 revision 在不同产品配置下不能被视为同一份配置。
++  const serviceKey = anetModelService
++    ? `:anet-${createHash("sha256").update(JSON.stringify(anetModelService)).digest("hex").slice(0, 16)}`
++    : "";
+   return Object.freeze({
+-    revision: `anet-one-builtin:${release.revision}:${sourceKey}`,
++    revision: `anet-one-builtin:${release.revision}:${sourceKey}${serviceKey}`,
+     providers: release.config.providers,
+-    providerTemplates: release.config.providerTemplates,
++    providerTemplates: withANetModelServiceTemplate(
++      release.config.providerTemplates,
++      anetModelService,
++    ),
+     models: release.config.modelConfigRules,
+   });
+ }
+diff --git a/packages/provider-node/test/anet-one-provider-presets.test.ts b/packages/provider-node/test/anet-one-provider-presets.test.ts
+new file mode 100644
+index 00000000..e6c2669f
+--- /dev/null
++++ b/packages/provider-node/test/anet-one-provider-presets.test.ts
+@@ -0,0 +1,177 @@
++import { mkdtemp, rm } from "node:fs/promises";
++import { tmpdir } from "node:os";
++import { join } from "node:path";
++import { fileURLToPath } from "node:url";
++import { afterEach, describe, expect, it, vi } from "vitest";
++import { ProviderConfigMap, ProviderConfigResolver, parseProviderConfig } from "@anet-one/provider";
++import {
++  ANET_MODEL_SERVICE_TEMPLATE_ID,
++  GRAVITEX_PROVIDER_TEMPLATE_ID,
++  type ANetModelService,
++} from "@anet-one/shared";
++import { NodeANetOneBuiltinProviderConfigSource } from "../src/anet-one-builtin-provider-config-source.js";
++import { NodeProviderConfigRuntime } from "../src/provider-config-runtime.js";
++
++/* 模型供应商预设：随包目录中的 gravitex 模板，以及只在产品配置了
++   ANET_ONE_MODEL_SERVICE_URL 时才出现、并排在首位的 ANet 模型服务模板。
++   用仓库里真实的随包目录，避免手写 fixture 与真实 schema 脱节。 */
++const BUNDLED_FILES = ["anet-one-builtin.json", "anet-one-builtin.test.json"].map((name) =>
++  fileURLToPath(new URL(`../../../config/provider/${name}`, import.meta.url)),
++);
++const ANET_SERVICE: ANetModelService = {
++  baseUrl: "https://models.example.com/v1",
++  modelIds: ["model-a", "model-b"],
++};
++
++let roots: string[] = [];
++afterEach(async () => {
++  vi.unstubAllEnvs();
++  await Promise.all(roots.map((dir) => rm(dir, { force: true, recursive: true })));
++  roots = [];
++});
++
++async function readTemplates(bundledFilePath: string, anetModelService?: ANetModelService | null) {
++  const source = new NodeANetOneBuiltinProviderConfigSource({
++    bundledFilePath,
++    watch: false,
++    ...(anetModelService === undefined ? {} : { anetModelService }),
++  });
++  try {
++    return await source.read();
++  } finally {
++    source.dispose();
++  }
++}
++
++describe.each(BUNDLED_FILES)("provider presets in %s", (bundledFilePath) => {
++  it("ships a gravitex template that needs only an API key", async () => {
++    const snapshot = await readTemplates(bundledFilePath, null);
++    const template = snapshot.providerTemplates?.get(GRAVITEX_PROVIDER_TEMPLATE_ID);
++    expect(template?.toJSON()).toEqual({
++      templateId: "gravitex",
++      templateNameMap: { "zh-CN": "gravitex", "en-US": "gravitex" },
++      config: {
++        access: { type: "api-key", apiKeyManagementUrl: "https://maas.gravitex.ai" },
++        api: { type: "openai-chat-completions", baseUrl: "https://api.gravitex.ai/v1" },
++        builtinModelIds: [
++          "claude-sonnet-5-5",
++          "claude-opus-5-5",
++          "gpt-5.6-terra",
++          "gpt-5.6-sol",
++          "deepseek-v4.1-flash",
++          "qwen3.8-max",
++          "kimi-k3",
++        ],
++        logo: { type: "builtin", key: "gravitex" },
++      },
++    });
++    // 模板不携带任何密钥。
++    expect(JSON.stringify(template?.toJSON())).not.toMatch(/"apiKey"/);
++  });
++
++  it("resolves every gravitex model as enabled and able to call tools", async () => {
++    const snapshot = await readTemplates(bundledFilePath, null);
++    const template = snapshot.providerTemplates!.get(GRAVITEX_PROVIDER_TEMPLATE_ID)!;
++    for (const modelId of template.config.builtinModelIds ?? []) {
++      const resolved = snapshot.models
++        .resolve({
++          providerId: "custom",
++          templateId: GRAVITEX_PROVIDER_TEMPLATE_ID,
++          apiType: "openai-chat-completions",
++          baseUrl: "https://api.gravitex.ai/v1",
++          modelId,
++        })
++        .toJSON();
++      expect(resolved.enabled, modelId).toBe(true);
++      expect(resolved.properties.supportsToolCall, modelId).toBe(true);
++      expect(resolved.properties.contextWindow, modelId).toBeGreaterThanOrEqual(200_000);
++    }
++  });
++
++  it("has no ANet preset when the model service is not configured", async () => {
++    const snapshot = await readTemplates(bundledFilePath, null);
++    expect(snapshot.providerTemplates?.has(ANET_MODEL_SERVICE_TEMPLATE_ID)).toBe(false);
++  });
++
++  it("lists the ANet preset first when the model service is configured", async () => {
++    const without = await readTemplates(bundledFilePath, null);
++    const snapshot = await readTemplates(bundledFilePath, ANET_SERVICE);
++    const keys = snapshot.providerTemplates!.keys();
++    expect(keys[0]).toBe(ANET_MODEL_SERVICE_TEMPLATE_ID);
++    expect(keys.slice(1)).toEqual(without.providerTemplates!.keys());
++    expect(snapshot.providerTemplates!.get(ANET_MODEL_SERVICE_TEMPLATE_ID)!.toJSON()).toEqual({
++      templateId: "anet",
++      templateNameMap: { "zh-CN": "ANet", "en-US": "ANet" },
++      config: {
++        access: { type: "api-key" },
++        api: { type: "openai-chat-completions", baseUrl: "https://models.example.com/v1" },
++        builtinModelIds: ["model-a", "model-b"],
++        logo: { type: "builtin", key: "anet" },
++      },
++    });
++    // 同一目录 revision 在不同产品配置下不能共用快照标识。
++    expect(snapshot.revision).not.toBe(without.revision);
++  });
++});
++
++describe("ANet preset from the process environment", () => {
++  async function createRuntime() {
++    const dir = await mkdtemp(join(tmpdir(), "anet-one-provider-presets-"));
++    roots.push(dir);
++    return new NodeProviderConfigRuntime({
++      anetOneBuiltinFilePath: BUNDLED_FILES[0]!,
++      personalFilePath: join(dir, "providers.json"),
++      personalPollingIntervalMs: false,
++      watch: false,
++    });
++  }
++
++  it("stays absent when ANET_ONE_MODEL_SERVICE_URL is empty", async () => {
++    vi.stubEnv("ANET_ONE_MODEL_SERVICE_URL", "");
++    const runtime = await createRuntime();
++    try {
++      const snapshot = await runtime.configService.read();
++      expect(snapshot.anetOneBuiltinProviderTemplates.has(ANET_MODEL_SERVICE_TEMPLATE_ID)).toBe(
++        false,
++      );
++    } finally {
++      runtime.dispose();
++    }
++  });
++
++  it("creates a working provider from the ANet preset with only an API key", async () => {
++    vi.stubEnv("ANET_ONE_MODEL_SERVICE_URL", "https://models.example.com/v1/");
++    vi.stubEnv("ANET_ONE_MODEL_SERVICE_MODELS", "model-a,model-b");
++    const runtime = await createRuntime();
++    try {
++      const created = await runtime.configService.createPersonalProvider({
++        templateId: ANET_MODEL_SERVICE_TEMPLATE_ID,
++        locale: "en-US",
++        initialConfig: parseProviderConfig({ access: { type: "api-key", apiKey: "test-key" } }),
++      });
++      const snapshot = await runtime.configService.read();
++      expect(snapshot.anetOneBuiltinProviderTemplates.keys()[0]).toBe(
++        ANET_MODEL_SERVICE_TEMPLATE_ID,
++      );
++      const resolution = new ProviderConfigResolver().resolve({
++        ...snapshot,
++        accountProviders: new ProviderConfigMap(),
++      });
++      const provider = resolution.resolvedProviders.find(
++        (candidate) => candidate.providerId === created.providerId,
++      );
++      expect(provider?.providerName).toBe("ANet");
++      expect(provider?.providerIssues).toEqual([]);
++      expect(provider?.config.api?.toJSON()).toEqual({
++        type: "openai-chat-completions",
++        baseUrl: "https://models.example.com/v1",
++      });
++      expect(provider?.models.map((model) => [model.modelId, model.executable])).toEqual([
++        ["model-a", true],
++        ["model-b", true],
++      ]);
++    } finally {
++      runtime.dispose();
++    }
++  });
++});
+diff --git a/packages/provider/src/anet-model-service-template.ts b/packages/provider/src/anet-model-service-template.ts
+new file mode 100644
+index 00000000..a990e0a8
+--- /dev/null
++++ b/packages/provider/src/anet-model-service-template.ts
+@@ -0,0 +1,40 @@
++import {
++  ANET_MODEL_SERVICE_TEMPLATE_ID,
++  type ANetModelService,
++} from "@anet-one/shared/anetOneProduct";
++import { ProviderTemplateMap } from "./config/provider-config.js";
++import { parseProviderTemplateMap } from "./config/schema.js";
++
++/**
++ * ANet 模型服务预设。服务地址来自产品配置（ANET_ONE_MODEL_SERVICE_URL），不写入随包目录：
++ * 未配置时不存在这个预设，也不会访问任何地址；配置后它排在预设列表首位，
++ * 与其他预设一样走 API Key 接入，接口为 OpenAI 兼容的 Chat Completions。
++ */
++export function createANetModelServiceTemplateData(service: ANetModelService): object {
++  return {
++    templateId: ANET_MODEL_SERVICE_TEMPLATE_ID,
++    templateNameMap: { "zh-CN": "ANet", "en-US": "ANet" },
++    config: {
++      access: { type: "api-key" },
++      api: { type: "openai-chat-completions", baseUrl: service.baseUrl },
++      builtinModelIds: [...service.modelIds],
++      logo: { type: "builtin", key: "anet" },
++    },
++  };
++}
++
++/**
++ * 在模板目录前插入 ANet 模型服务预设；服务未配置时原样返回。
++ * 目录中已有同 ID 的模板时以产品配置为准，避免同一预设出现两次。
++ */
++export function withANetModelServiceTemplate(
++  templates: ProviderTemplateMap,
++  service: ANetModelService | null,
++): ProviderTemplateMap {
++  if (!service) return templates;
++  const anet = parseProviderTemplateMap([createANetModelServiceTemplateData(service)]);
++  return new ProviderTemplateMap([
++    ...anet.entries(),
++    ...templates.entries().filter(([templateId]) => templateId !== ANET_MODEL_SERVICE_TEMPLATE_ID),
++  ]);
++}
+diff --git a/packages/provider/src/index.ts b/packages/provider/src/index.ts
+index 1df2c301..a82086fe 100644
+--- a/packages/provider/src/index.ts
++++ b/packages/provider/src/index.ts
+@@ -1,6 +1,7 @@
+ export * from "./account-provider-resolution.js";
+ export * from "./account-provider-service.js";
+ export * from "./account-provider-state.js";
++export * from "./anet-model-service-template.js";
+ export * from "./config-overlay.js";
+ export * from "./config-service.js";
+ export * from "./config/index.js";
+diff --git a/packages/shared/src/anetOneProduct.ts b/packages/shared/src/anetOneProduct.ts
+index 13849521..1611f2a4 100644
+--- a/packages/shared/src/anetOneProduct.ts
++++ b/packages/shared/src/anetOneProduct.ts
+@@ -41,6 +41,13 @@ export interface ANetOneProductServices {
+   readonly remoteAssetReleaseRoots: readonly string[];
+   /** 外部反馈表单。 */
+   readonly feedbackFormUrl: string;
++  /**
++   * ANet 运营的模型服务（OpenAI 兼容，Chat Completions）的基址，例如 `https://models.example.com/v1`。
++   * 配置后模型供应商预设列表的第一项为“ANet”，用户只需填写 API Key。
++   */
++  readonly modelServiceUrl: string;
++  /** ANet 模型服务预设内置的模型 ID，按顺序展示；列表型取值以逗号分隔。 */
++  readonly modelServiceModelIds: readonly string[];
+ }
+ 
+ export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.freeze({
+@@ -55,6 +62,8 @@ export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.
+   preinstalledToolsBaseUrl: "",
+   remoteAssetReleaseRoots: Object.freeze([]) as readonly string[],
+   feedbackFormUrl: "",
++  modelServiceUrl: "",
++  modelServiceModelIds: Object.freeze([]) as readonly string[],
+ });
+ 
+ /** 各服务地址对应的环境变量；列表型取值以逗号分隔。 */
+@@ -71,6 +80,8 @@ export const ANET_ONE_PRODUCT_SERVICE_ENV: Readonly<Record<keyof ANetOneProductS
+     preinstalledToolsBaseUrl: "ANET_ONE_PREINSTALLED_TOOLS_BASE_URL",
+     remoteAssetReleaseRoots: "ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS",
+     feedbackFormUrl: "ANET_ONE_FEEDBACK_FORM_URL",
++    modelServiceUrl: "ANET_ONE_MODEL_SERVICE_URL",
++    modelServiceModelIds: "ANET_ONE_MODEL_SERVICE_MODELS",
+   });
+ 
+ /** 地址是否已配置：非空，且是 http(s) 或 ws(s) 的绝对地址。 */
+@@ -104,6 +115,7 @@ export function resolveANetOneProductServices(
+     return value ? value : undefined;
+   };
+   const roots = read("remoteAssetReleaseRoots");
++  const modelIds = read("modelServiceModelIds");
+   return Object.freeze({
+     configServiceUrl: read("configServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.configServiceUrl,
+     releaseFeedUrl: read("releaseFeedUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.releaseFeedUrl,
+@@ -127,6 +139,17 @@ export function resolveANetOneProductServices(
+         )
+       : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteAssetReleaseRoots,
+     feedbackFormUrl: read("feedbackFormUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.feedbackFormUrl,
++    modelServiceUrl: read("modelServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.modelServiceUrl,
++    modelServiceModelIds: modelIds
++      ? Object.freeze([
++          ...new Set(
++            modelIds
++              .split(",")
++              .map((modelId) => modelId.trim())
++              .filter(Boolean),
++          ),
++        ])
++      : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.modelServiceModelIds,
+   });
+ }
+ 
+@@ -172,3 +195,42 @@ export function buildPluginAssetUrl(
+   }
+   return `${base.replace(/\/+$/, "")}/${relativePath.replace(/^\/+/, "")}`;
+ }
++
++/** 模型供应商预设：ANet 模型服务（仅在配置后出现）与 gravitex（随包内置目录提供）。 */
++export const ANET_MODEL_SERVICE_TEMPLATE_ID = "anet" as const;
++export const GRAVITEX_PROVIDER_TEMPLATE_ID = "gravitex" as const;
++
++/** 模型供应商选择页首组的预设顺序；未出现在当前目录中的项不展示。 */
++export const ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS: readonly string[] = Object.freeze([
++  ANET_MODEL_SERVICE_TEMPLATE_ID,
++  GRAVITEX_PROVIDER_TEMPLATE_ID,
++]);
++
++/** 已配置的 ANet 模型服务：规范化后的基址与内置模型 ID。 */
++export interface ANetModelService {
++  readonly baseUrl: string;
++  readonly modelIds: readonly string[];
++}
++
++/**
++ * ANet 模型服务是否开启，开启时返回规范化的基址（去掉末尾斜杠、查询与片段）。
++ * 基址为空、不是 http(s) 绝对地址或带用户信息时返回 null：预设不出现，也不发出任何请求。
++ */
++export function resolveANetModelService(
++  services: Pick<ANetOneProductServices, "modelServiceUrl" | "modelServiceModelIds">,
++): ANetModelService | null {
++  const base = services.modelServiceUrl.trim();
++  if (!base || !isEndpointConfigured(base)) {
++    return null;
++  }
++  const url = new URL(base);
++  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
++    return null;
++  }
++  url.search = "";
++  url.hash = "";
++  return Object.freeze({
++    baseUrl: url.toString().replace(/\/+$/, ""),
++    modelIds: services.modelServiceModelIds,
++  });
++}
+diff --git a/packages/shared/test/anetOneProduct.test.ts b/packages/shared/test/anetOneProduct.test.ts
+index df9a2261..77657761 100644
+--- a/packages/shared/test/anetOneProduct.test.ts
++++ b/packages/shared/test/anetOneProduct.test.ts
+@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
+ import { resolve } from "node:path";
+ import { describe, expect, it } from "vitest";
+ import {
++  ANET_MODEL_SERVICE_TEMPLATE_ID,
++  ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS,
+   ANET_ONE_PRODUCT,
+   ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
+   ANET_ONE_PRODUCT_SERVICE_ENV,
+@@ -9,6 +11,8 @@ import {
+   buildPluginAssetUrl,
+   isEndpointConfigured,
+   requireConfiguredEndpoint,
++  GRAVITEX_PROVIDER_TEMPLATE_ID,
++  resolveANetModelService,
+   resolveANetOneProductServices,
+   resolveConfigServiceUrl,
+ } from "../src/anetOneProduct";
+@@ -89,6 +93,51 @@ describe("ANet One product module", () => {
+     ).toBe("https://assets.example.com/icons/a.png");
+   });
+ 
++  it("leaves the ANet model service off unless an http(s) base is configured", () => {
++    expect(resolveANetModelService(resolveANetOneProductServices({}))).toBeNull();
++    for (const value of [
++      "   ",
++      "models.example.com/v1",
++      "wss://models.example.com/v1",
++      "https://user:secret@models.example.com/v1",
++    ]) {
++      expect(
++        resolveANetModelService(resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_URL: value })),
++        value,
++      ).toBeNull();
++    }
++    // 只有模型列表、没有基址时同样关闭。
++    expect(
++      resolveANetModelService(
++        resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_MODELS: "model-a" }),
++      ),
++    ).toBeNull();
++  });
++
++  it("normalises the configured ANet model service and its model list", () => {
++    const services = resolveANetOneProductServices({
++      ANET_ONE_MODEL_SERVICE_URL: " https://models.example.com/v1/?x=1#y ",
++      ANET_ONE_MODEL_SERVICE_MODELS: "model-a, ,model-b,model-a",
++    });
++    expect(services.modelServiceModelIds).toEqual(["model-a", "model-b"]);
++    expect(resolveANetModelService(services)).toEqual({
++      baseUrl: "https://models.example.com/v1",
++      modelIds: ["model-a", "model-b"],
++    });
++    expect(
++      resolveANetModelService(
++        resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_URL: "http://127.0.0.1:8080" }),
++      ),
++    ).toEqual({ baseUrl: "http://127.0.0.1:8080", modelIds: [] });
++  });
++
++  it("lists the ANet preset before gravitex", () => {
++    expect(ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS).toEqual([
++      ANET_MODEL_SERVICE_TEMPLATE_ID,
++      GRAVITEX_PROVIDER_TEMPLATE_ID,
++    ]);
++  });
++
+   it("keeps config/product.json equal to the product identity", () => {
+     const json = JSON.parse(
+       readFileSync(resolve(import.meta.dirname, "../../../config/product.json"), "utf8"),
+diff --git a/packages/ui/src/assets/provider-icons/model-provider-gravitex-dark.svg b/packages/ui/src/assets/provider-icons/model-provider-gravitex-dark.svg
+new file mode 100644
+index 00000000..eef4b423
+--- /dev/null
++++ b/packages/ui/src/assets/provider-icons/model-provider-gravitex-dark.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="4" width="56" height="56" rx="14" stroke="#E5E5E5" stroke-width="4"/><circle cx="32" cy="32" r="12" stroke="#E5E5E5" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#E5E5E5"/></svg>
+diff --git a/packages/ui/src/assets/provider-icons/model-provider-gravitex-light.svg b/packages/ui/src/assets/provider-icons/model-provider-gravitex-light.svg
+new file mode 100644
+index 00000000..dcea10a3
+--- /dev/null
++++ b/packages/ui/src/assets/provider-icons/model-provider-gravitex-light.svg
+@@ -0,0 +1 @@
++<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" fill="none"><rect x="4" y="4" width="56" height="56" rx="14" stroke="#262626" stroke-width="4"/><circle cx="32" cy="32" r="12" stroke="#262626" stroke-width="4"/><circle cx="32" cy="32" r="4" fill="#262626"/></svg>
+diff --git a/packages/ui/src/assets/provider-icons/model-provider-logo-sources.json b/packages/ui/src/assets/provider-icons/model-provider-logo-sources.json
+index 4cbd199e..4ea3b1e1 100644
+--- a/packages/ui/src/assets/provider-icons/model-provider-logo-sources.json
++++ b/packages/ui/src/assets/provider-icons/model-provider-logo-sources.json
+@@ -166,6 +166,23 @@
+       "sourcePage": "https://github.com/siliconflow",
+       "sourceOwner": "siliconflow",
+       "normalization": "Official 80x80 GitHub organization avatar. PNG unchanged. Retrieved 2026-10-15; shared by both themes."
++    },
++    {
++      "brand": "gravitex",
++      "file": "model-provider-gravitex-light.svg",
++      "darkFile": "model-provider-gravitex-dark.svg",
++      "providerIds": ["gravitex"],
++      "sourceUrl": "original:anet-one",
++      "sourceOwner": "ANet One",
++      "normalization": "Neutral monochrome glyph drawn for ANet One on 2026-12-10; not a brand mark of the provider. Light and dark variants differ only in colour."
++    },
++    {
++      "brand": "ANet",
++      "file": "../brand/anet-smiley-dark.svg",
++      "providerIds": ["anet"],
++      "sourceUrl": "repository:packages/ui/src/assets/brand/anet-smiley-dark.svg",
++      "sourceOwner": "Agent Network",
++      "normalization": "The ANet One application mark, reused unchanged for the ANet model service preset in both themes."
+     }
+   ]
+ }
+diff --git a/packages/ui/src/i18n/locales/en-US.ts b/packages/ui/src/i18n/locales/en-US.ts
+index f708aaed..484df42e 100644
+--- a/packages/ui/src/i18n/locales/en-US.ts
++++ b/packages/ui/src/i18n/locales/en-US.ts
+@@ -4696,6 +4696,7 @@ const enUS: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Add provider",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Other",
++  "settings.modelProvider.templateGroup.recommended": "Presets",
+   "settings.modelProvider.templatePickerBack": "Back to provider details",
+   "settings.modelProvider.addProviderModelReminder":
+     "Add at least one model before adding the provider.",
+diff --git a/packages/ui/src/i18n/locales/es-ES.ts b/packages/ui/src/i18n/locales/es-ES.ts
+index da01246f..bb7e430b 100644
+--- a/packages/ui/src/i18n/locales/es-ES.ts
++++ b/packages/ui/src/i18n/locales/es-ES.ts
+@@ -4778,6 +4778,7 @@ const esES: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Añadir proveedor",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Otros",
++  "settings.modelProvider.templateGroup.recommended": "Preajustes",
+   "settings.modelProvider.templatePickerBack": "Volver a los detalles del proveedor",
+   "settings.modelProvider.addProviderModelReminder":
+     "Añade al menos un modelo antes de añadir el proveedor.",
+diff --git a/packages/ui/src/i18n/locales/hi-IN.ts b/packages/ui/src/i18n/locales/hi-IN.ts
+index 0b17d82d..25208c94 100644
+--- a/packages/ui/src/i18n/locales/hi-IN.ts
++++ b/packages/ui/src/i18n/locales/hi-IN.ts
+@@ -4546,6 +4546,7 @@ const hiIN: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "अन्य",
++  "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
+   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",
+   "settings.modelProvider.addProviderModelReminder": "प्रोवाइडर जोड़ने से पहले कम से कम एक मॉडल जोड़ें।",
+   "settings.modelProvider.baseUrl": "बेस URL",
+diff --git a/packages/ui/src/i18n/locales/id-ID.ts b/packages/ui/src/i18n/locales/id-ID.ts
+index a57426b9..71683f11 100644
+--- a/packages/ui/src/i18n/locales/id-ID.ts
++++ b/packages/ui/src/i18n/locales/id-ID.ts
+@@ -4690,6 +4690,7 @@ const idID: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Lainnya",
++  "settings.modelProvider.templateGroup.recommended": "Prasetel",
+   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",
+   "settings.modelProvider.addProviderModelReminder":
+     "Tambahkan setidaknya satu model sebelum menambahkan penyedia.",
+diff --git a/packages/ui/src/i18n/locales/ja-JP.ts b/packages/ui/src/i18n/locales/ja-JP.ts
+index 79cd5bcf..c0b269ee 100644
+--- a/packages/ui/src/i18n/locales/ja-JP.ts
++++ b/packages/ui/src/i18n/locales/ja-JP.ts
+@@ -4290,6 +4290,7 @@ const jaJP: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "その他",
++  "settings.modelProvider.templateGroup.recommended": "プリセット",
+   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
+   "settings.modelProvider.addProviderModelReminder":
+     "プロバイダーを追加する前に、モデルを少なくとも 1 つ追加してください。",
+diff --git a/packages/ui/src/i18n/locales/ko-KR.ts b/packages/ui/src/i18n/locales/ko-KR.ts
+index 7dbca233..0d682166 100644
+--- a/packages/ui/src/i18n/locales/ko-KR.ts
++++ b/packages/ui/src/i18n/locales/ko-KR.ts
+@@ -4180,6 +4180,7 @@ const koKR: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "공급자 추가",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "기타",
++  "settings.modelProvider.templateGroup.recommended": "사전 설정",
+   "settings.modelProvider.templatePickerBack": "공급자 세부 정보로 돌아가기",
+   "settings.modelProvider.addProviderModelReminder":
+     "공급자를 추가하기 전에 모델을 하나 이상 추가하세요.",
+diff --git a/packages/ui/src/i18n/locales/pt-BR.ts b/packages/ui/src/i18n/locales/pt-BR.ts
+index a45f2363..6a4ec067 100644
+--- a/packages/ui/src/i18n/locales/pt-BR.ts
++++ b/packages/ui/src/i18n/locales/pt-BR.ts
+@@ -4735,6 +4735,7 @@ const ptBR: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Adicionar provedor",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Outros",
++  "settings.modelProvider.templateGroup.recommended": "Predefinições",
+   "settings.modelProvider.templatePickerBack": "Voltar aos detalhes do provedor",
+   "settings.modelProvider.addProviderModelReminder":
+     "Adicione pelo menos um modelo antes de adicionar o provedor.",
+diff --git a/packages/ui/src/i18n/locales/ru-RU.ts b/packages/ui/src/i18n/locales/ru-RU.ts
+index acecf6fc..4e952f64 100644
+--- a/packages/ui/src/i18n/locales/ru-RU.ts
++++ b/packages/ui/src/i18n/locales/ru-RU.ts
+@@ -4270,6 +4270,7 @@ const ruRU: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Добавить провайдера",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Другие",
++  "settings.modelProvider.templateGroup.recommended": "Предустановки",
+   "settings.modelProvider.templatePickerBack": "Назад к сведениям о провайдере",
+   "settings.modelProvider.addProviderModelReminder":
+     "Добавьте хотя бы одну модель, прежде чем добавлять провайдера.",
+diff --git a/packages/ui/src/i18n/locales/tr-TR.ts b/packages/ui/src/i18n/locales/tr-TR.ts
+index c84b51f9..8737579c 100644
+--- a/packages/ui/src/i18n/locales/tr-TR.ts
++++ b/packages/ui/src/i18n/locales/tr-TR.ts
+@@ -4706,6 +4706,7 @@ const trTR: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
+   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
+   "settings.modelProvider.templateGroup.other": "Diğer",
++  "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
+   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",
+   "settings.modelProvider.addProviderModelReminder":
+     "Sağlayıcıyı eklemeden önce en az bir model ekleyin.",
+diff --git a/packages/ui/src/i18n/locales/zh-CN.ts b/packages/ui/src/i18n/locales/zh-CN.ts
+index 6e4e641f..0d5d744f 100644
+--- a/packages/ui/src/i18n/locales/zh-CN.ts
++++ b/packages/ui/src/i18n/locales/zh-CN.ts
+@@ -4369,6 +4369,7 @@ const zhCN: Record<string, string> = {
+   "settings.modelProvider.templatePickerTitle": "添加供应商",
+   "settings.modelProvider.templateGroup.zhipu": "智谱",
+   "settings.modelProvider.templateGroup.other": "其他",
++  "settings.modelProvider.templateGroup.recommended": "预设",
+   "settings.modelProvider.templatePickerBack": "返回供应商详情",
+   "settings.modelProvider.addProviderModelReminder": "添加供应商前，请至少添加一个模型。",
+   "settings.modelProvider.baseUrl": "Base URL",
+diff --git a/packages/ui/src/settings/model-provider-section/ProviderLogo.tsx b/packages/ui/src/settings/model-provider-section/ProviderLogo.tsx
+index 6ea06d7e..0b7492f6 100644
+--- a/packages/ui/src/settings/model-provider-section/ProviderLogo.tsx
++++ b/packages/ui/src/settings/model-provider-section/ProviderLogo.tsx
+@@ -24,6 +24,9 @@ import volcengineLogo from "@/assets/provider-icons/model-provider-volcengine.pn
+ import stepfunLogo from "@/assets/provider-icons/model-provider-stepfun.png";
+ import siliconflowLogo from "@/assets/provider-icons/model-provider-siliconflow.png";
+ import tencentCloudLogo from "@/assets/provider-icons/model-provider-tencent-cloud.png";
++import gravitexLight from "@/assets/provider-icons/model-provider-gravitex-light.svg";
++import gravitexDark from "@/assets/provider-icons/model-provider-gravitex-dark.svg";
++import anetLogo from "@/assets/brand/anet-smiley-dark.svg";
+ 
+ type ProviderLogoRef = NonNullable<ProviderConfigObject["logo"]>;
+ 
+@@ -53,6 +56,8 @@ const BUILTIN_PROVIDER_LOGO_ASSETS: Readonly<Record<string, BuiltinProviderLogoA
+   volcengine: { light: volcengineLogo },
+   stepfun: { light: stepfunLogo },
+   siliconflow: { light: siliconflowLogo },
++  gravitex: { light: gravitexLight, dark: gravitexDark },
++  anet: { light: anetLogo },
+ };
+ 
+ export function resolveBuiltinProviderLogoAsset(
+diff --git a/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx b/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
+index 856260a9..1db3d66e 100644
+--- a/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
++++ b/packages/ui/src/settings/model-provider-section/ProviderTemplatePicker.tsx
+@@ -15,6 +15,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
+ import { logger } from "@/logger.js";
+ import { ProviderLogo } from "./ProviderLogo.js";
+ import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
++import { splitRecommendedProviderTemplates } from "./providerTemplateGroups.js";
+ 
+ type ProviderTemplateCreate = (templateId: string) => Promise<void>;
+ type CustomProviderCreate = (label: string) => Promise<void>;
+@@ -35,20 +36,26 @@ export function ProviderTemplatePicker({
+   const { intl, locale } = useANetOneIntl();
+   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
+   const customLabel = intl.formatMessage({ id: "settings.modelProvider.newProviderName" });
+-  const groups = [
+-    {
+-      id: "zhipu",
+-      templates: OFFICIAL_PROVIDER_TEMPLATE_IDS.flatMap((id) =>
+-        templates.filter((template) => template.templateId === id),
+-      ),
+-    },
+-    {
+-      id: "other",
+-      templates: templates.filter(
+-        (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
+-      ),
+-    },
+-  ] as const;
++  const { recommended, rest } = splitRecommendedProviderTemplates(templates);
++  // 没有成员的分组不显示；“其他”组始终保留，其中的自定义入口
++  // （OpenAI 或 Anthropic 兼容的基址加 API Key）不依赖任何模板。
++  const groups = (
++    [
++      { id: "recommended", templates: recommended },
++      {
++        id: "zhipu",
++        templates: OFFICIAL_PROVIDER_TEMPLATE_IDS.flatMap((id) =>
++          rest.filter((template) => template.templateId === id),
++        ),
++      },
++      {
++        id: "other",
++        templates: rest.filter(
++          (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
++        ),
++      },
++    ] as const
++  ).filter((group) => group.id === "other" || group.templates.length > 0);
+   const createWithFeedback = async (create: () => Promise<void>) => {
+     const feedbackKey = "provider-template-create";
+     dismissFeedback(feedbackKey);
+diff --git a/packages/ui/src/settings/model-provider-section/providerTemplateGroups.ts b/packages/ui/src/settings/model-provider-section/providerTemplateGroups.ts
+new file mode 100644
+index 00000000..2a766355
+--- /dev/null
++++ b/packages/ui/src/settings/model-provider-section/providerTemplateGroups.ts
+@@ -0,0 +1,18 @@
++import { ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS } from "@anet-one/shared";
++
++/**
++ * 模板选择页的推荐组：ANet 模型服务（仅在产品配置了服务地址时存在）与 gravitex，
++ * 按预设顺序排在最前；目录中不存在的预设不展示。其余模板保持目录顺序，交给后续分组。
++ */
++export function splitRecommendedProviderTemplates<T extends { readonly templateId: string }>(
++  templates: readonly T[],
++): { readonly recommended: readonly T[]; readonly rest: readonly T[] } {
++  return {
++    recommended: ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS.flatMap((id) =>
++      templates.filter((template) => template.templateId === id),
++    ),
++    rest: templates.filter(
++      (template) => !ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS.includes(template.templateId),
++    ),
++  };
++}
+diff --git a/packages/ui/test/providerTemplateGroups.test.ts b/packages/ui/test/providerTemplateGroups.test.ts
+new file mode 100644
+index 00000000..5a14f9b0
+--- /dev/null
++++ b/packages/ui/test/providerTemplateGroups.test.ts
+@@ -0,0 +1,35 @@
++import { describe, expect, it } from "vitest";
++import { splitRecommendedProviderTemplates } from "@/settings/model-provider-section/providerTemplateGroups.js";
++
++const split = (templateIds: string[]) => {
++  const { recommended, rest } = splitRecommendedProviderTemplates(
++    templateIds.map((templateId) => ({ templateId })),
++  );
++  return {
++    recommended: recommended.map((template) => template.templateId),
++    rest: rest.map((template) => template.templateId),
++  };
++};
++
++describe("Settings > Model providers > recommended presets", () => {
++  it("lists the ANet preset first and gravitex second", () => {
++    expect(split(["openai", "gravitex", "anthropic", "anet"])).toEqual({
++      recommended: ["anet", "gravitex"],
++      rest: ["openai", "anthropic"],
++    });
++  });
++
++  it("omits the ANet preset when the model service is not configured", () => {
++    expect(split(["openai", "gravitex"])).toEqual({
++      recommended: ["gravitex"],
++      rest: ["openai"],
++    });
++  });
++
++  it("leaves the catalogue order of the other templates unchanged", () => {
++    expect(split(["deepseek", "openai"])).toEqual({
++      recommended: [],
++      rest: ["deepseek", "openai"],
++    });
++  });
++});
+diff --git a/scripts/engineering-test-files.json b/scripts/engineering-test-files.json
+index ece0b8e6..b965bef6 100644
+--- a/scripts/engineering-test-files.json
++++ b/scripts/engineering-test-files.json
+@@ -166,6 +166,7 @@
+   "packages/desktop/test/windowsInstallerNshSmoke.test.ts",
+   "packages/desktop/test/windowsInstallerPreserveFiles.test.ts",
+   "packages/plugin-api/test/version.test.ts",
++  "packages/provider-node/test/anet-one-provider-presets.test.ts",
+   "packages/provider-node/test/endpoint-scoped-unconfigured.test.ts",
+   "packages/provider-node/test/retired-off-peak-provider-config.test.ts",
+   "packages/server/test/remoteOfficialPluginAssets.test.ts",
+@@ -175,6 +176,7 @@
+   "packages/shared/test/anetOneProduct.test.ts",
+   "packages/shared/test/conversationShareEndpoints.test.ts",
+   "packages/shared/test/webRemoteControlEndpoints.test.ts",
++  "packages/ui/test/providerTemplateGroups.test.ts",
+   "packages/ui/test/settingsPageConfigShares.test.ts",
+   "packages/web/test/viteConfigLoad.test.ts",
+   "packages/anet-one-server-cli/test/packaging.test.ts",
+diff --git a/scripts/test/builtin-provider-gravitex-config.test.mjs b/scripts/test/builtin-provider-gravitex-config.test.mjs
+new file mode 100644
+index 00000000..3d8c9019
+--- /dev/null
++++ b/scripts/test/builtin-provider-gravitex-config.test.mjs
+@@ -0,0 +1,69 @@
++import assert from "node:assert/strict";
++import { readFile } from "node:fs/promises";
++import { resolve } from "node:path";
++import { pathToFileURL } from "node:url";
++import test from "node:test";
++import { tsImport } from "tsx/esm/api";
++
++const root = resolve(import.meta.dirname, "../..");
++const { decodeANetOneBuiltinRelease } = await tsImport(
++  pathToFileURL(resolve(root, "packages/provider-node/src/anet-one-builtin-release.ts")).href,
++  import.meta.url,
++);
++// revision 55：gravitex 预设（OpenAI 兼容的 Chat Completions，基址含 /v1）。
++// 用户只填写 API Key；模板本身不含密钥，模型能力按通用规则解析。
++
++const BASE_URL = "https://api.gravitex.ai/v1";
++const MODEL_IDS = [
++  "claude-sonnet-5-5",
++  "claude-opus-5-5",
++  "gpt-5.6-terra",
++  "gpt-5.6-sol",
++  "deepseek-v4.1-flash",
++  "qwen3.8-max",
++  "kimi-k3",
++];
++
++for (const filename of ["anet-one-builtin.json", "anet-one-builtin.test.json"]) {
++  const data = JSON.parse(await readFile(resolve(root, "config/provider", filename), "utf8"));
++  const release = decodeANetOneBuiltinRelease(data);
++
++  test(`${filename}: the gravitex template parses with the OpenAI-compatible API and no key`, () => {
++    const template = release.config.providerTemplates.get("gravitex");
++    assert.ok(template, "gravitex template missing");
++    const json = template.toJSON();
++    assert.deepEqual(json.templateNameMap, { "zh-CN": "gravitex", "en-US": "gravitex" });
++    assert.equal(json.config.access.type, "api-key");
++    assert.equal(json.config.access.apiKey, undefined);
++    assert.equal(json.config.api.type, "openai-chat-completions");
++    assert.equal(json.config.api.baseUrl, BASE_URL);
++    assert.deepEqual(json.config.builtinModelIds, MODEL_IDS);
++    assert.deepEqual(json.config.logo, { type: "builtin", key: "gravitex" });
++  });
++
++  test(`${filename}: every gravitex model resolves enabled with tool calls`, () => {
++    for (const modelId of MODEL_IDS) {
++      const resolved = release.config.modelConfigRules
++        .resolve({
++          providerId: "custom",
++          templateId: "gravitex",
++          apiType: "openai-chat-completions",
++          baseUrl: BASE_URL,
++          modelId,
++        })
++        .toJSON();
++      assert.equal(resolved.enabled, true, modelId);
++      assert.equal(resolved.properties.supportsToolCall, true, modelId);
++    }
++  });
++}
++
++test("both built-in files carry the same revision", async () => {
++  const revisions = await Promise.all(
++    ["anet-one-builtin.json", "anet-one-builtin.test.json"].map(
++      async (filename) =>
++        JSON.parse(await readFile(resolve(root, "config/provider", filename), "utf8")).revision,
++    ),
++  );
++  assert.equal(revisions[0], revisions[1]);
++});

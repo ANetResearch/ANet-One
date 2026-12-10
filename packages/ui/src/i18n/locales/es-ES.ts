@@ -4778,6 +4778,7 @@ const esES: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "Añadir proveedor",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Otros",
+  "settings.modelProvider.templateGroup.recommended": "Preajustes",
   "settings.modelProvider.templatePickerBack": "Volver a los detalles del proveedor",
   "settings.modelProvider.addProviderModelReminder":
     "Añade al menos un modelo antes de añadir el proveedor.",

@@ -2,6 +2,8 @@ import { readFileSync } from "node:fs";
 import { resolve } from "node:path";
 import { describe, expect, it } from "vitest";
 import {
+  ANET_MODEL_SERVICE_TEMPLATE_ID,
+  ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS,
   ANET_ONE_PRODUCT,
   ANET_ONE_PRODUCT_SERVICE_DEFAULTS,
   ANET_ONE_PRODUCT_SERVICE_ENV,
@@ -9,6 +11,8 @@ import {
   buildPluginAssetUrl,
   isEndpointConfigured,
   requireConfiguredEndpoint,
+  GRAVITEX_PROVIDER_TEMPLATE_ID,
+  resolveANetModelService,
   resolveANetOneProductServices,
   resolveConfigServiceUrl,
 } from "../src/anetOneProduct";
@@ -87,6 +91,51 @@ describe("ANet One product module", () => {
     expect(
       buildPluginAssetUrl("/icons/a.png", { pluginAssetsBaseUrl: "https://assets.example.com/" }),
     ).toBe("https://assets.example.com/icons/a.png");
+  });
+
+  it("leaves the ANet model service off unless an http(s) base is configured", () => {
+    expect(resolveANetModelService(resolveANetOneProductServices({}))).toBeNull();
+    for (const value of [
+      "   ",
+      "models.example.com/v1",
+      "wss://models.example.com/v1",
+      "https://user:secret@models.example.com/v1",
+    ]) {
+      expect(
+        resolveANetModelService(resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_URL: value })),
+        value,
+      ).toBeNull();
+    }
+    // 只有模型列表、没有基址时同样关闭。
+    expect(
+      resolveANetModelService(
+        resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_MODELS: "model-a" }),
+      ),
+    ).toBeNull();
+  });
+
+  it("normalises the configured ANet model service and its model list", () => {
+    const services = resolveANetOneProductServices({
+      ANET_ONE_MODEL_SERVICE_URL: " https://models.example.com/v1/?x=1#y ",
+      ANET_ONE_MODEL_SERVICE_MODELS: "model-a, ,model-b,model-a",
+    });
+    expect(services.modelServiceModelIds).toEqual(["model-a", "model-b"]);
+    expect(resolveANetModelService(services)).toEqual({
+      baseUrl: "https://models.example.com/v1",
+      modelIds: ["model-a", "model-b"],
+    });
+    expect(
+      resolveANetModelService(
+        resolveANetOneProductServices({ ANET_ONE_MODEL_SERVICE_URL: "http://127.0.0.1:8080" }),
+      ),
+    ).toEqual({ baseUrl: "http://127.0.0.1:8080", modelIds: [] });
+  });
+
+  it("lists the ANet preset before gravitex", () => {
+    expect(ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS).toEqual([
+      ANET_MODEL_SERVICE_TEMPLATE_ID,
+      GRAVITEX_PROVIDER_TEMPLATE_ID,
+    ]);
   });
 
   it("keeps config/product.json equal to the product identity", () => {

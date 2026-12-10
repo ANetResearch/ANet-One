@@ -4290,6 +4290,7 @@ const jaJP: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "プロバイダーを追加",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "その他",
+  "settings.modelProvider.templateGroup.recommended": "プリセット",
   "settings.modelProvider.templatePickerBack": "プロバイダーの詳細に戻る",
   "settings.modelProvider.addProviderModelReminder":
     "プロバイダーを追加する前に、モデルを少なくとも 1 つ追加してください。",

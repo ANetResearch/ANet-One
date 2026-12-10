@@ -2,7 +2,16 @@ import { watch, type FSWatcher } from "node:fs";
 import { createHash } from "node:crypto";
 import { mkdir, readFile } from "node:fs/promises";
 import { basename, dirname, resolve } from "node:path";
-import type { ProviderConfigLayerSnapshot, ProviderSource } from "@anet-one/provider";
+import {
+  withANetModelServiceTemplate,
+  type ProviderConfigLayerSnapshot,
+  type ProviderSource,
+} from "@anet-one/provider";
+import {
+  resolveANetModelService,
+  resolveRuntimeANetOneProductServices,
+  type ANetModelService,
+} from "@anet-one/shared";
 import { atomicWritePrivateTextFile, withFileLock } from "@anet-one/shared/node";
 import {
   decodeANetOneBuiltinRelease,
@@ -15,6 +24,11 @@ export interface NodeANetOneBuiltinProviderConfigSourceOptions {
   readonly bundledFilePath: string;
   readonly activeFilePath?: string;
   readonly watch?: boolean;
+  /**
+   * ANet 模型服务预设。省略时按本进程环境（ANET_ONE_MODEL_SERVICE_URL）解析；null 表示不提供。
+   * 预设只在发布快照时插入，不写入 Active 缓存，因此不同进程各按自己的产品配置决定是否出现。
+   */
+  readonly anetModelService?: ANetModelService | null;
 }
 
 export type ApplyANetOneBuiltinReleaseResult = "updated" | "unchanged" | "stale";
@@ -25,6 +39,7 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
   readonly #activeFilePath: string;
   readonly #sourceKey: string;
   readonly #watchEnabled: boolean;
+  readonly #anetModelService: ANetModelService | null;
   readonly #listeners = new Set<(reason: string) => void>();
   #watcher: FSWatcher | null = null;
   #observedSignature: string | null = null;
@@ -40,6 +55,10 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
     // Active 路径已含规范化 Endpoint 隔离范围；Worker 收到同一路径，不另拼账号事实。
     this.#sourceKey = createHash("sha256").update(resolve(this.#activeFilePath)).digest("hex");
     this.#watchEnabled = options.watch !== false;
+    this.#anetModelService =
+      options.anetModelService !== undefined
+        ? options.anetModelService
+        : resolveANetModelService(resolveRuntimeANetOneProductServices(process.env));
   }
 
   get activeFilePath(): string {
@@ -61,7 +80,7 @@ export class NodeANetOneBuiltinProviderConfigSource implements ProviderSource<Pr
       );
     }
     this.#observedSignature ??= signatureOf(release);
-    return snapshotFromRelease(release, this.#sourceKey);
+    return snapshotFromRelease(release, this.#sourceKey, this.#anetModelService);
   }
 
   async applyRemoteRelease(release: ANetOneBuiltinRelease): Promise<ApplyANetOneBuiltinReleaseResult> {
@@ -236,11 +255,19 @@ function selectReleaseCandidate(
 function snapshotFromRelease(
   release: ANetOneBuiltinRelease,
   sourceKey: string,
+  anetModelService: ANetModelService | null,
 ): ProviderConfigLayerSnapshot {
+  // 预设内容参与快照标识：同一目录 revision 在不同产品配置下不能被视为同一份配置。
+  const serviceKey = anetModelService
+    ? `:anet-${createHash("sha256").update(JSON.stringify(anetModelService)).digest("hex").slice(0, 16)}`
+    : "";
   return Object.freeze({
-    revision: `anet-one-builtin:${release.revision}:${sourceKey}`,
+    revision: `anet-one-builtin:${release.revision}:${sourceKey}${serviceKey}`,
     providers: release.config.providers,
-    providerTemplates: release.config.providerTemplates,
+    providerTemplates: withANetModelServiceTemplate(
+      release.config.providerTemplates,
+      anetModelService,
+    ),
     models: release.config.modelConfigRules,
   });
 }

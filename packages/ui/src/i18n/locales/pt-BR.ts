@@ -4735,6 +4735,7 @@ const ptBR: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "Adicionar provedor",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Outros",
+  "settings.modelProvider.templateGroup.recommended": "Predefinições",
   "settings.modelProvider.templatePickerBack": "Voltar aos detalhes do provedor",
   "settings.modelProvider.addProviderModelReminder":
     "Adicione pelo menos um modelo antes de adicionar o provedor.",

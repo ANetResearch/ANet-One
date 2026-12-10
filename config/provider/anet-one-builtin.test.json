@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "revision": 54,
+  "revision": 55,
   "config": {
     "providerConfigRules": {
       "templateRules": [
@@ -1162,6 +1162,36 @@
             "logo": {
               "type": "builtin",
               "key": "opencode"
+            }
+          }
+        },
+        {
+          "templateId": "gravitex",
+          "templateNameMap": {
+            "zh-CN": "gravitex",
+            "en-US": "gravitex"
+          },
+          "config": {
+            "access": {
+              "type": "api-key",
+              "apiKeyManagementUrl": "https://maas.gravitex.ai"
+            },
+            "api": {
+              "type": "openai-chat-completions",
+              "baseUrl": "https://api.gravitex.ai/v1"
+            },
+            "builtinModelIds": [
+              "claude-sonnet-5-5",
+              "claude-opus-5-5",
+              "gpt-5.6-terra",
+              "gpt-5.6-sol",
+              "deepseek-v4.1-flash",
+              "qwen3.8-max",
+              "kimi-k3"
+            ],
+            "logo": {
+              "type": "builtin",
+              "key": "gravitex"
             }
           }
         }

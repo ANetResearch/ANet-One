@@ -4690,6 +4690,7 @@ const idID: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "Tambahkan penyedia",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Lainnya",
+  "settings.modelProvider.templateGroup.recommended": "Prasetel",
   "settings.modelProvider.templatePickerBack": "Kembali ke detail penyedia",
   "settings.modelProvider.addProviderModelReminder":
     "Tambahkan setidaknya satu model sebelum menambahkan penyedia.",

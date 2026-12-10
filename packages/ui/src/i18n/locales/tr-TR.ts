@@ -4706,6 +4706,7 @@ const trTR: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "Sağlayıcı ekle",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "Diğer",
+  "settings.modelProvider.templateGroup.recommended": "Hazır ayarlar",
   "settings.modelProvider.templatePickerBack": "Sağlayıcı ayrıntılarına dön",
   "settings.modelProvider.addProviderModelReminder":
     "Sağlayıcıyı eklemeden önce en az bir model ekleyin.",

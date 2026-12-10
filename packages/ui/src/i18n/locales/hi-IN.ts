@@ -4546,6 +4546,7 @@ const hiIN: Record<string, string> = {
   "settings.modelProvider.templatePickerTitle": "प्रोवाइडर जोड़ें",
   "settings.modelProvider.templateGroup.zhipu": "Zhipu",
   "settings.modelProvider.templateGroup.other": "अन्य",
+  "settings.modelProvider.templateGroup.recommended": "प्रीसेट",
   "settings.modelProvider.templatePickerBack": "प्रोवाइडर के विवरण पर लौटें",
   "settings.modelProvider.addProviderModelReminder": "प्रोवाइडर जोड़ने से पहले कम से कम एक मॉडल जोड़ें।",
   "settings.modelProvider.baseUrl": "बेस URL",

@@ -24,6 +24,9 @@ import volcengineLogo from "@/assets/provider-icons/model-provider-volcengine.pn
 import stepfunLogo from "@/assets/provider-icons/model-provider-stepfun.png";
 import siliconflowLogo from "@/assets/provider-icons/model-provider-siliconflow.png";
 import tencentCloudLogo from "@/assets/provider-icons/model-provider-tencent-cloud.png";
+import gravitexLight from "@/assets/provider-icons/model-provider-gravitex-light.svg";
+import gravitexDark from "@/assets/provider-icons/model-provider-gravitex-dark.svg";
+import anetLogo from "@/assets/brand/anet-smiley-dark.svg";
 
 type ProviderLogoRef = NonNullable<ProviderConfigObject["logo"]>;
 
@@ -53,6 +56,8 @@ const BUILTIN_PROVIDER_LOGO_ASSETS: Readonly<Record<string, BuiltinProviderLogoA
   volcengine: { light: volcengineLogo },
   stepfun: { light: stepfunLogo },
   siliconflow: { light: siliconflowLogo },
+  gravitex: { light: gravitexLight, dark: gravitexDark },
+  anet: { light: anetLogo },
 };
 
 export function resolveBuiltinProviderLogoAsset(

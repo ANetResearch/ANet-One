@@ -222,3 +222,6 @@ Current patches
    * - ``0040-macos-signing.patch``
      - Scripts that sign, notarise and staple the macOS build on a build Mac,
        and the camera and Apple Events entitlements (:doc:`release`).
+   * - ``0041-provider-presets.patch``
+     - Model provider presets: gravitex, and an ANet model service that
+       appears when configured (:doc:`services`).

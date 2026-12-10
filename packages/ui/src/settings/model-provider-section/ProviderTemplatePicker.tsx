@@ -15,6 +15,7 @@ import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { logger } from "@/logger.js";
 import { ProviderLogo } from "./ProviderLogo.js";
 import { useProviderDetailFeedback } from "./ProviderDetailFeedback.js";
+import { splitRecommendedProviderTemplates } from "./providerTemplateGroups.js";
 
 type ProviderTemplateCreate = (templateId: string) => Promise<void>;
 type CustomProviderCreate = (label: string) => Promise<void>;
@@ -35,20 +36,26 @@ export function ProviderTemplatePicker({
   const { intl, locale } = useANetOneIntl();
   const { dismissFeedback, showFeedback } = useProviderDetailFeedback();
   const customLabel = intl.formatMessage({ id: "settings.modelProvider.newProviderName" });
-  const groups = [
-    {
-      id: "zhipu",
-      templates: OFFICIAL_PROVIDER_TEMPLATE_IDS.flatMap((id) =>
-        templates.filter((template) => template.templateId === id),
-      ),
-    },
-    {
-      id: "other",
-      templates: templates.filter(
-        (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
-      ),
-    },
-  ] as const;
+  const { recommended, rest } = splitRecommendedProviderTemplates(templates);
+  // 没有成员的分组不显示；“其他”组始终保留，其中的自定义入口
+  // （OpenAI 或 Anthropic 兼容的基址加 API Key）不依赖任何模板。
+  const groups = (
+    [
+      { id: "recommended", templates: recommended },
+      {
+        id: "zhipu",
+        templates: OFFICIAL_PROVIDER_TEMPLATE_IDS.flatMap((id) =>
+          rest.filter((template) => template.templateId === id),
+        ),
+      },
+      {
+        id: "other",
+        templates: rest.filter(
+          (template) => !OFFICIAL_PROVIDER_TEMPLATE_IDS.includes(template.templateId),
+        ),
+      },
+    ] as const
+  ).filter((group) => group.id === "other" || group.templates.length > 0);
   const createWithFeedback = async (create: () => Promise<void>) => {
     const feedbackKey = "provider-template-create";
     dismissFeedback(feedbackKey);

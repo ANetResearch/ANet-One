@@ -41,6 +41,13 @@ export interface ANetOneProductServices {
   readonly remoteAssetReleaseRoots: readonly string[];
   /** 外部反馈表单。 */
   readonly feedbackFormUrl: string;
+  /**
+   * ANet 运营的模型服务（OpenAI 兼容，Chat Completions）的基址，例如 `https://models.example.com/v1`。
+   * 配置后模型供应商预设列表的第一项为“ANet”，用户只需填写 API Key。
+   */
+  readonly modelServiceUrl: string;
+  /** ANet 模型服务预设内置的模型 ID，按顺序展示；列表型取值以逗号分隔。 */
+  readonly modelServiceModelIds: readonly string[];
 }
 
 export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.freeze({
@@ -55,6 +62,8 @@ export const ANET_ONE_PRODUCT_SERVICE_DEFAULTS: ANetOneProductServices = Object.
   preinstalledToolsBaseUrl: "",
   remoteAssetReleaseRoots: Object.freeze([]) as readonly string[],
   feedbackFormUrl: "",
+  modelServiceUrl: "",
+  modelServiceModelIds: Object.freeze([]) as readonly string[],
 });
 
 /** 各服务地址对应的环境变量；列表型取值以逗号分隔。 */
@@ -71,6 +80,8 @@ export const ANET_ONE_PRODUCT_SERVICE_ENV: Readonly<Record<keyof ANetOneProductS
     preinstalledToolsBaseUrl: "ANET_ONE_PREINSTALLED_TOOLS_BASE_URL",
     remoteAssetReleaseRoots: "ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS",
     feedbackFormUrl: "ANET_ONE_FEEDBACK_FORM_URL",
+    modelServiceUrl: "ANET_ONE_MODEL_SERVICE_URL",
+    modelServiceModelIds: "ANET_ONE_MODEL_SERVICE_MODELS",
   });
 
 /** 地址是否已配置：非空，且是 http(s) 或 ws(s) 的绝对地址。 */
@@ -104,6 +115,7 @@ export function resolveANetOneProductServices(
     return value ? value : undefined;
   };
   const roots = read("remoteAssetReleaseRoots");
+  const modelIds = read("modelServiceModelIds");
   return Object.freeze({
     configServiceUrl: read("configServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.configServiceUrl,
     releaseFeedUrl: read("releaseFeedUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.releaseFeedUrl,
@@ -127,6 +139,17 @@ export function resolveANetOneProductServices(
         )
       : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.remoteAssetReleaseRoots,
     feedbackFormUrl: read("feedbackFormUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.feedbackFormUrl,
+    modelServiceUrl: read("modelServiceUrl") ?? ANET_ONE_PRODUCT_SERVICE_DEFAULTS.modelServiceUrl,
+    modelServiceModelIds: modelIds
+      ? Object.freeze([
+          ...new Set(
+            modelIds
+              .split(",")
+              .map((modelId) => modelId.trim())
+              .filter(Boolean),
+          ),
+        ])
+      : ANET_ONE_PRODUCT_SERVICE_DEFAULTS.modelServiceModelIds,
   });
 }
 
@@ -171,4 +194,43 @@ export function buildPluginAssetUrl(
     return undefined;
   }
   return `${base.replace(/\/+$/, "")}/${relativePath.replace(/^\/+/, "")}`;
+}
+
+/** 模型供应商预设：ANet 模型服务（仅在配置后出现）与 gravitex（随包内置目录提供）。 */
+export const ANET_MODEL_SERVICE_TEMPLATE_ID = "anet" as const;
+export const GRAVITEX_PROVIDER_TEMPLATE_ID = "gravitex" as const;
+
+/** 模型供应商选择页首组的预设顺序；未出现在当前目录中的项不展示。 */
+export const ANET_ONE_PROVIDER_PRESET_TEMPLATE_IDS: readonly string[] = Object.freeze([
+  ANET_MODEL_SERVICE_TEMPLATE_ID,
+  GRAVITEX_PROVIDER_TEMPLATE_ID,
+]);
+
+/** 已配置的 ANet 模型服务：规范化后的基址与内置模型 ID。 */
+export interface ANetModelService {
+  readonly baseUrl: string;
+  readonly modelIds: readonly string[];
+}
+
+/**
+ * ANet 模型服务是否开启，开启时返回规范化的基址（去掉末尾斜杠、查询与片段）。
+ * 基址为空、不是 http(s) 绝对地址或带用户信息时返回 null：预设不出现，也不发出任何请求。
+ */
+export function resolveANetModelService(
+  services: Pick<ANetOneProductServices, "modelServiceUrl" | "modelServiceModelIds">,
+): ANetModelService | null {
+  const base = services.modelServiceUrl.trim();
+  if (!base || !isEndpointConfigured(base)) {
+    return null;
+  }
+  const url = new URL(base);
+  if ((url.protocol !== "https:" && url.protocol !== "http:") || url.username || url.password) {
+    return null;
+  }
+  url.search = "";
+  url.hash = "";
+  return Object.freeze({
+    baseUrl: url.toString().replace(/\/+$/, ""),
+    modelIds: services.modelServiceModelIds,
+  });
 }

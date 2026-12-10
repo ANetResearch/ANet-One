@@ -166,6 +166,23 @@
       "sourcePage": "https://github.com/siliconflow",
       "sourceOwner": "siliconflow",
       "normalization": "Official 80x80 GitHub organization avatar. PNG unchanged. Retrieved 2026-10-15; shared by both themes."
+    },
+    {
+      "brand": "gravitex",
+      "file": "model-provider-gravitex-light.svg",
+      "darkFile": "model-provider-gravitex-dark.svg",
+      "providerIds": ["gravitex"],
+      "sourceUrl": "original:anet-one",
+      "sourceOwner": "ANet One",
+      "normalization": "Neutral monochrome glyph drawn for ANet One on 2026-12-10; not a brand mark of the provider. Light and dark variants differ only in colour."
+    },
+    {
+      "brand": "ANet",
+      "file": "../brand/anet-smiley-dark.svg",
+      "providerIds": ["anet"],
+      "sourceUrl": "repository:packages/ui/src/assets/brand/anet-smiley-dark.svg",
+      "sourceOwner": "Agent Network",
+      "normalization": "The ANet One application mark, reused unchanged for the ANet model service preset in both themes."
     }
   ]
 }
