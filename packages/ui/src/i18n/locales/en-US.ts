@@ -2283,7 +2283,6 @@ const enUS: Record<string, string> = {
   "sidePane.subagent": "Subagent",
   "sidePane.subagentDirectory": "Subagents",
   "sidePane.selectionChat": "Side conversation",
-  "sidePane.sites": "Sites",
   "sidePane.workflowRun": "Workflow run",
   "sidePane.workflowDirectory": "Workflow runs",
   "sidePane.workflowActor": "Workflow subagent",
@@ -2342,7 +2341,6 @@ const enUS: Record<string, string> = {
   "chat.selections.limit.single": "An annotation can quote at most 8,000 characters.",
   "chat.selections.limit.total": "Annotations can quote at most 16,000 characters in total.",
   "sidePane.launcher.selection-side-conversation": "Continue a conversation in the side pane.",
-  "sidePane.launcher.sites": "View sites, deployments, and usage.",
   "sidePane.launcher.review": "Review code changes and diffs.",
   "sidePane.launcher.terminal": "Run commands and view output.",
   "sidePane.launcher.browser": "Browse websites and preview apps.",
@@ -4590,21 +4588,6 @@ const enUS: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "The MCP connection was closed unexpectedly.",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP authorization was not completed or timed out. Authorize again.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "The MCP server URL failed the security check. The connection was blocked.",
-  "settings.mcp.failure.not_authenticated":
-    "You are not signed in. Sign in to ANet One to use this MCP server.",
-  "settings.mcp.failure.coding_plan_required":
-    "This account has no Coding Plan. Purchase or configure a Coding Plan to use this MCP server.",
-  "settings.mcp.failure.server_not_found":
-    "The MCP server was not found. Check the plugin or server configuration.",
-  "settings.mcp.failure.server_unavailable":
-    "The MCP service is temporarily unavailable. Try again later.",
-  "settings.mcp.failure.rate_limited": "Too many MCP requests. Try again later.",
-  "settings.mcp.failure.server_internal_error":
-    "The MCP service encountered an internal error. Try again later.",
-  "settings.mcp.failure.protocol_error":
-    "The MCP protocol request failed. The client and server may be incompatible.",
   "settings.mcp.failure.status_unavailable":
     "Unable to retrieve MCP status. Refresh or restart the Agent.",
   "settings.mcp.failure.connection_failed": "Failed to connect to the MCP server. Try again later.",
@@ -4626,22 +4609,6 @@ const enUS: Record<string, string> = {
     "Review the error below and server logs. Check whether the process exited, a dependency is missing, or the connection was interrupted, then refresh the status.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Open this MCP server’s authorization link again. Complete browser authorization, then return to ANet One and refresh the status.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "Check that the plugin and server address come from trusted configuration. Do not disable security checks or enter login credentials for an unknown address.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "Sign in to ANet One, then refresh the MCP status. If the account still appears signed in, sign in again and retry.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "In model settings, check the account’s Coding Plan and selected team or project. Refresh after confirming access is active.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "Check the server address, path, and plugin version. If the address comes from a plugin, check for updates or contact the plugin provider.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "Refresh the status later. If the problem continues, share the error below and its request ID, if present, with the service provider.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "Pause repeated retries. Refresh after the rate limit clears and check the account’s request limits.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "Try again later. If the problem continues, share the error below and its request ID, if present, with the service provider.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "Check the client and server MCP versions and review protocol errors in server logs. Update the plugin or server if needed.",
   "settings.mcp.failureAdvice.status_unavailable":
     "Refresh the status. If it remains unavailable, restart the Agent and check logs on the corresponding device.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -8070,10 +8037,6 @@ const enUS: Record<string, string> = {
     "The system is busy, and automatic retries have reached the maximum count. Please try again later or switch to a Coding Plan subscription.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "The current model request concurrency limit has been reached. Switch models to continue your current task.",
-  "chat.quota.mcp.quotaExhausted":
-    'ANet One MCP "{server}" has used up today\'s quota. It resets tomorrow.',
-  "chat.quota.mcp.codingPlanRequired":
-    'No ANet One MCP "{server}" quota. Sign in or get a Coding Plan to use it.',
   "chat.quota.providerLimited":
     "The current account quota or plan limit has been reached. Upgrade or adjust the plan to continue.",
   "chat.quota.action.upgrade": "Upgrade",

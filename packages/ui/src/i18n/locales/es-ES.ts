@@ -2299,7 +2299,6 @@ const esES: Record<string, string> = {
   "sidePane.subagent": "Subagente",
   "sidePane.subagentDirectory": "Subagentes",
   "sidePane.selectionChat": "Conversación lateral",
-  "sidePane.sites": "Sitios",
   "sidePane.workflowRun": "Ejecución de flujo de trabajo",
   "sidePane.workflowDirectory": "Ejecuciones de flujos de trabajo",
   "sidePane.workflowActor": "Subagente del flujo de trabajo",
@@ -2360,7 +2359,6 @@ const esES: Record<string, string> = {
   "chat.selections.limit.total":
     "Las anotaciones pueden citar como máximo 16 000 caracteres en total.",
   "sidePane.launcher.selection-side-conversation": "Continúa una conversación en el panel lateral.",
-  "sidePane.launcher.sites": "Consulta sitios, despliegues y uso.",
   "sidePane.launcher.review": "Revisa cambios de código y diffs.",
   "sidePane.launcher.terminal": "Ejecuta comandos y consulta la salida.",
   "sidePane.launcher.browser": "Navega por sitios web y previsualiza apps.",
@@ -4656,21 +4654,6 @@ const esES: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "La conexión MCP se cerró de forma inesperada.",
   "settings.mcp.failure.oauth_authorization_failed":
     "La autorización de MCP no se completó o se agotó el tiempo. Vuelve a autorizar.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "La URL del servidor MCP no superó la comprobación de seguridad. Se bloqueó la conexión.",
-  "settings.mcp.failure.not_authenticated":
-    "No has iniciado sesión. Inicia sesión en ANet One para usar este servidor MCP.",
-  "settings.mcp.failure.coding_plan_required":
-    "Esta cuenta no tiene un Coding Plan. Compra o configura un Coding Plan para usar este servidor MCP.",
-  "settings.mcp.failure.server_not_found":
-    "No se encontró el servidor MCP. Revisa la configuración del plugin o del servidor.",
-  "settings.mcp.failure.server_unavailable":
-    "El servicio MCP no está disponible temporalmente. Inténtalo de nuevo más tarde.",
-  "settings.mcp.failure.rate_limited": "Demasiadas solicitudes MCP. Inténtalo de nuevo más tarde.",
-  "settings.mcp.failure.server_internal_error":
-    "El servicio MCP encontró un error interno. Inténtalo de nuevo más tarde.",
-  "settings.mcp.failure.protocol_error":
-    "Falló la solicitud del protocolo MCP. Es posible que el cliente y el servidor no sean compatibles.",
   "settings.mcp.failure.status_unavailable":
     "No se puede obtener el estado de MCP. Actualiza o reinicia el agente.",
   "settings.mcp.failure.connection_failed":
@@ -4693,22 +4676,6 @@ const esES: Record<string, string> = {
     "Revisa el error que aparece abajo y los registros del servidor. Comprueba si el proceso terminó, si falta una dependencia o si se interrumpió la conexión; luego actualiza el estado.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Vuelve a abrir el enlace de autorización de este servidor MCP. Completa la autorización en el navegador, vuelve a ANet One y actualiza el estado.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "Comprueba que el plugin y la dirección del servidor procedan de una configuración de confianza. No desactives las comprobaciones de seguridad ni introduzcas credenciales de inicio de sesión en una dirección desconocida.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "Inicia sesión en ANet One y luego actualiza el estado de MCP. Si la cuenta sigue apareciendo con la sesión iniciada, vuelve a iniciar sesión e inténtalo de nuevo.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "En la configuración del modelo, revisa el Coding Plan de la cuenta y el equipo o proyecto seleccionado. Actualiza el estado tras confirmar que el acceso está activo.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "Revisa la dirección del servidor, la ruta y la versión del plugin. Si la dirección procede de un plugin, busca actualizaciones o contacta con el proveedor del plugin.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "Actualiza el estado más tarde. Si el problema persiste, comparte con el proveedor del servicio el error que aparece abajo y su ID de solicitud, si lo hay.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "Deja de reintentar repetidamente. Actualiza el estado cuando se levante el límite de frecuencia y revisa los límites de solicitudes de la cuenta.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "Inténtalo de nuevo más tarde. Si el problema persiste, comparte con el proveedor del servicio el error que aparece abajo y su ID de solicitud, si lo hay.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "Comprueba las versiones de MCP del cliente y del servidor, y revisa los errores de protocolo en los registros del servidor. Actualiza el plugin o el servidor si es necesario.",
   "settings.mcp.failureAdvice.status_unavailable":
     "Actualiza el estado. Si sigue sin estar disponible, reinicia el agente y revisa los registros en el dispositivo correspondiente.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -8193,10 +8160,6 @@ const esES: Record<string, string> = {
     "El sistema está ocupado y los reintentos automáticos alcanzaron el número máximo. Inténtalo más tarde o cambia a una suscripción de Coding Plan.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "Se alcanzó el límite de solicitudes simultáneas del modelo actual. Cambia de modelo para continuar con la tarea actual.",
-  "chat.quota.mcp.quotaExhausted":
-    "ANet One MCP «{server}» agotó la cuota de hoy. Se restablecerá mañana.",
-  "chat.quota.mcp.codingPlanRequired":
-    "No tienes cuota de ANet One MCP «{server}». Inicia sesión o consigue un Coding Plan para usarlo.",
   "chat.quota.providerLimited":
     "Se alcanzó el límite de cuota o del plan de la cuenta actual. Mejora o ajusta el plan para continuar.",
   "chat.quota.action.upgrade": "Mejorar",

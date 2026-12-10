@@ -120,3 +120,9 @@ named in each entry lists what it deletes.
        vendor's speech recognition service (``0017-no-voice-input.patch``)
      - Nothing. Websites in the embedded browser and plugins may still request
        the microphone; the macOS permission text says so.
+   * - Vendor-hosted plugins (image search, site publishing) and the vendor's
+       sign-in for MCP servers (``0023-no-official-mcp-vendor-plugins.patch``)
+     - Built-in plugins run locally. A plugin whose MCP server declares a
+       sign-in, or fixed MCP protocol headers, has that server disabled; a
+       test checks that no built-in plugin defaults to a vendor-hosted
+       service.

@@ -4,7 +4,6 @@ type MappedMcpServerStatus = {
   authorization?: ANetOneMcpServerStatusSnapshot["authorization"];
   error?: string;
   failureKind?: ANetOneMcpServerStatusSnapshot["failureKind"];
-  serverRequestId?: string;
   status: McpServerStatus;
 };
 
@@ -22,14 +21,12 @@ function mapRuntimeStatusToUi(snapshot: ANetOneMcpServerStatusSnapshot): MappedM
         status: snapshot.status,
         error: snapshot.error,
         failureKind: snapshot.failureKind,
-        serverRequestId: snapshot.serverRequestId,
       };
     case "failed":
       return {
         status: "error",
         error: snapshot.error,
         failureKind: snapshot.failureKind ?? "connection_failed",
-        serverRequestId: snapshot.serverRequestId,
       };
     case "disabled":
       return { status: "unknown", error: snapshot.error };
@@ -69,7 +66,6 @@ export function mergeMcpServerStatusSnapshots(
       authorization: mapped.authorization,
       error: mapped.error,
       failureKind: mapped.failureKind,
-      serverRequestId: mapped.serverRequestId,
       toolCount: snapshot.toolCount,
       workspaceTrust: server.scope === "workspace" ? snapshot.workspaceTrust : undefined,
       changed: false,

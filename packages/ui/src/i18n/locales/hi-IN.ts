@@ -2175,7 +2175,6 @@ const hiIN: Record<string, string> = {
   "sidePane.subagent": "सबएजेंट",
   "sidePane.subagentDirectory": "सबएजेंट",
   "sidePane.selectionChat": "साइड चैट",
-  "sidePane.sites": "साइटें",
   "sidePane.workflowRun": "वर्कफ़्लो रन",
   "sidePane.workflowDirectory": "वर्कफ़्लो रन",
   "sidePane.workflowActor": "वर्कफ़्लो सबएजेंट",
@@ -2232,7 +2231,6 @@ const hiIN: Record<string, string> = {
   "chat.selections.limit.single": "एक एनोटेशन में अधिकतम 8,000 अक्षर उद्धृत किए जा सकते हैं।",
   "chat.selections.limit.total": "सभी एनोटेशन मिलाकर अधिकतम 16,000 अक्षर उद्धृत किए जा सकते हैं।",
   "sidePane.launcher.selection-side-conversation": "साइड पैनल में बातचीत जारी रखें।",
-  "sidePane.launcher.sites": "साइटें, डिप्लॉयमेंट और उपयोग देखें।",
   "sidePane.launcher.review": "कोड के बदलावों और उनके Diff की समीक्षा करें।",
   "sidePane.launcher.terminal": "कमांड रन करें और आउटपुट देखें।",
   "sidePane.launcher.browser": "वेबसाइटें ब्राउज़ करें और ऐप का प्रीव्यू देखें।",
@@ -4430,18 +4428,6 @@ const hiIN: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "MCP कनेक्शन अचानक बंद हो गया।",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP की अनुमति प्रक्रिया पूरी नहीं हुई या उसकी समय सीमा समाप्त हो गई। दोबारा अनुमति दें।",
-  "settings.mcp.failure.official_origin_untrusted":
-    "MCP सर्वर का URL सुरक्षा जाँच में विफल रहा। कनेक्शन रोक दिया गया।",
-  "settings.mcp.failure.not_authenticated":
-    "आपने लॉगिन नहीं किया है। इस MCP सर्वर का इस्तेमाल करने के लिए ANet One में लॉगिन करें।",
-  "settings.mcp.failure.coding_plan_required":
-    "इस खाते में कोई Coding Plan नहीं है। इस MCP सर्वर का इस्तेमाल करने के लिए Coding Plan खरीदें या कॉन्फ़िगर करें।",
-  "settings.mcp.failure.server_not_found": "MCP सर्वर नहीं मिला। प्लगइन या सर्वर का कॉन्फ़िगरेशन जाँचें।",
-  "settings.mcp.failure.server_unavailable": "MCP सेवा फ़िलहाल उपलब्ध नहीं है। बाद में फिर कोशिश करें।",
-  "settings.mcp.failure.rate_limited": "बहुत ज़्यादा MCP अनुरोध भेजे गए हैं। बाद में फिर कोशिश करें।",
-  "settings.mcp.failure.server_internal_error": "MCP सेवा में आंतरिक त्रुटि हुई। बाद में फिर कोशिश करें।",
-  "settings.mcp.failure.protocol_error":
-    "MCP प्रोटोकॉल अनुरोध विफल रहा। क्लाइंट और सर्वर असंगत हो सकते हैं।",
   "settings.mcp.failure.status_unavailable":
     "MCP की स्थिति नहीं मिल सकी। रीफ़्रेश करें या एजेंट रीस्टार्ट करें।",
   "settings.mcp.failure.connection_failed": "MCP सर्वर से कनेक्ट नहीं हो सका। बाद में फिर कोशिश करें।",
@@ -4463,22 +4449,6 @@ const hiIN: Record<string, string> = {
     "नीचे दी गई त्रुटि और सर्वर लॉग देखें। जाँचें कि कहीं प्रोसेस बंद तो नहीं हुआ, कोई डिपेंडेंसी गायब तो नहीं है या कनेक्शन बीच में टूटा तो नहीं। फिर स्थिति रीफ़्रेश करें।",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "इस MCP सर्वर का अनुमति लिंक दोबारा खोलें। ब्राउज़र में अनुमति प्रक्रिया पूरी करें, फिर ANet One पर लौटकर स्थिति रीफ़्रेश करें।",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "जाँचें कि प्लगइन और सर्वर का पता भरोसेमंद कॉन्फ़िगरेशन से मिले हैं। सुरक्षा जाँच बंद न करें और किसी अनजान पते पर लॉगिन क्रेडेंशियल दर्ज न करें।",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "ANet One में लॉगिन करें, फिर MCP की स्थिति रीफ़्रेश करें। अगर खाता अब भी लॉगिन दिखता है, तो दोबारा लॉगिन करके फिर कोशिश करें।",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "मॉडल सेटिंग्स में खाते का Coding Plan और चुनी गई टीम या प्रोजेक्ट जाँचें। पहुँच सक्रिय होने की पुष्टि करके रीफ़्रेश करें।",
-  "settings.mcp.failureAdvice.server_not_found":
-    "सर्वर का पता, पाथ और प्लगइन वर्शन जाँचें। अगर पता किसी प्लगइन से मिला है, तो प्लगइन के अपडेट जाँचें या प्लगइन प्रोवाइडर से संपर्क करें।",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "बाद में स्थिति रीफ़्रेश करें। अगर समस्या बनी रहती है, तो सर्विस प्रोवाइडर को नीचे दी गई त्रुटि भेजें। अनुरोध ID मौजूद हो तो उसे भी भेजें।",
-  "settings.mcp.failureAdvice.rate_limited":
-    "अभी बार-बार कोशिश न करें। अनुरोधों पर लगी रोक हटने के बाद रीफ़्रेश करें और खाते की अनुरोध सीमाएँ जाँचें।",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "बाद में फिर कोशिश करें। अगर समस्या बनी रहती है, तो सर्विस प्रोवाइडर को नीचे दी गई त्रुटि भेजें। अनुरोध ID मौजूद हो तो उसे भी भेजें।",
-  "settings.mcp.failureAdvice.protocol_error":
-    "क्लाइंट और सर्वर के MCP वर्शन जाँचें और सर्वर लॉग में प्रोटोकॉल से जुड़ी त्रुटियाँ देखें। ज़रूरत हो तो प्लगइन या सर्वर अपडेट करें।",
   "settings.mcp.failureAdvice.status_unavailable":
     "स्थिति रीफ़्रेश करें। अगर फिर भी स्थिति उपलब्ध नहीं है, तो एजेंट रीस्टार्ट करें और संबंधित डिवाइस पर लॉग जाँचें।",
   "settings.mcp.failureAdvice.connection_failed":
@@ -7811,10 +7781,6 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है और अपने आप दोबारा कोशिश करने की सीमा पूरी हो गई है। बाद में फिर कोशिश करें या Coding Plan सब्सक्रिप्शन पर स्विच करें।",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "मौजूदा मॉडल के लिए एक साथ अनुरोध भेजने की सीमा पूरी हो गई है। अपना मौजूदा टास्क जारी रखने के लिए मॉडल बदलें।",
-  "chat.quota.mcp.quotaExhausted":
-    'ANet One MCP "{server}" का आज का कोटा इस्तेमाल हो गया है। यह कल रीसेट होगा।',
-  "chat.quota.mcp.codingPlanRequired":
-    'ANet One MCP "{server}" के लिए कोई कोटा उपलब्ध नहीं है। इसका इस्तेमाल करने के लिए लॉगिन करें या Coding Plan लें।',
   "chat.quota.providerLimited":
     "मौजूदा खाते का कोटा या प्लान की सीमा पूरी हो गई है। जारी रखने के लिए प्लान अपग्रेड करें या उसमें बदलाव करें।",
   "chat.quota.action.upgrade": "अपग्रेड करें",

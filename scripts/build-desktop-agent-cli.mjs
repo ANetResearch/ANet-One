@@ -82,8 +82,6 @@ const requiredDevPluginRuntimeBuilds = [
     packageName: `@anet-one/${name}-plugin`,
     artifactPath: `${name}-plugin/dist/server.mjs`,
   })),
-  // Sites 面板的 MCP server 由插件自己构建；不构建时面板入口可见但 MCP 启动失败。
-  { packageName: "@anet-one/anet-one-site-plugin", artifactPath: "anet-one-site-plugin/dist/server.mjs" },
 ];
 const defaultBuildFilters = [
   ...cliWorkspaceBuilds.map(({ packageName }) => packageName),

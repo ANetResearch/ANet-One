@@ -164,9 +164,6 @@ import {
   anetOneProviderRuntimeHeadersRequestParamsSchema,
   anetOneProviderRefreshRegistryResultSchema,
   anetOneProviderTestModelConnectivityResultSchema,
-  anetOneOfficialMcpAuthHeadersRequestParamsSchema,
-  type OfficialAuthConsumerKind,
-  summarizeOfficialMcpIdentityHeaders,
   anetOneProtocolEmptyResultSchema,
   anetOneProtocolMethods,
   anetOneProtocolNotifications,
@@ -220,7 +217,6 @@ import {
   type ANetOneTaskMode,
 } from "@anet-one/shared";
 import { createServiceLogger } from "#src/logger/serviceLogger.js";
-import { createOfficialMcpIssuanceAudit } from "#src/official-mcp/officialMcpIssuanceAudit.js";
 import type {
   AccountRequestAuthMaterial,
   IAccountRequestAuthService,
@@ -1245,43 +1241,6 @@ interface CreateANetOneAgentServiceBaseOptions extends Omit<
       ANetOneAgentWorkspaceTarget & { trace?: ANetOneProtocolTrace },
     signal: AbortSignal,
   ) => Promise<void>;
-  /**
-   * 官方 Server MCP 身份头解析器。Agent 进程不持有用户身份权威，
-   * 经 interaction/requestOfficialMcpAuthHeaders 向 host 索取本次请求的身份头。
-   *
-   * 缺省时该请求一律返回 official_auth_unavailable，绝不降级为匿名请求——
-   * 例如 standalone CLI 没有 host auth port 的场景。
-   */
-  officialMcpAuthHeadersResolver?: {
-    resolveHeaders(request: {
-      /** plugin-command 按「套餐可选」解析：没有套餐时只返回 ANet One 登录身份。 */
-      consumer: OfficialAuthConsumerKind;
-      mcpKey: string;
-      pluginId: string;
-      targetOrigin: string;
-      workspace: { workspaceIdentity?: string; workspaceKey: string; workspacePath: string };
-    }): Promise<
-      | { ok: true; headers: Record<string, string> }
-      | { ok: false; reason: "official_auth_unavailable" | "official_auth_plan_required" }
-    >;
-  };
-  /**
-   * 官方 MCP 可信 Origin 校验器。**host 是身份权威边界**，因此
-   * targetOrigin 的校验必须在这里执行，不能只依赖 agent adapter 的 fetch wrapper——那等于让
-   * 被审查方自己当审查者。desktop-attached remote 场景下 agent 跑在远端而 host 持有本地用户身份。
-   *
-   * 此校验约束凭据请求的目标 origin，不提供逐插件权限控制。
-   * HTTP 鉴权由宿主 fetch wrapper 注入，stdio 鉴权会将凭据交给插件进程；后者
-   * 必须按受信任的可执行代码管理。服务端仍须校验每次调用的身份、权限和配额。
-   *
-   * 缺省时一律拒绝（fail closed），不退化为"只做 schema 校验就发凭据"。
-   */
-  officialMcpTrustedOrigins?: {
-    isTrusted(input: { pluginId: string; mcpKey: string; origin: string }): Promise<{
-      detail?: string;
-      trusted: boolean;
-    }>;
-  };
   /** 已连接的内置 CLI 复用宿主加解密，不直接访问桌面系统钥匙串。 */
   credentialCipherProvider?: CredentialCipher;
   /** desktop-local Host 注入；只消费已校验、已去重的 live session event。 */
@@ -1461,15 +1420,6 @@ export function createANetOneAgentService(
     idleTimeoutMs: options?.mcpStatusIdleTimeoutMs ?? MCP_STATUS_LANE_IDLE_TIMEOUT_MS,
   });
   const sessionEmitters = new Map<string, Emitter<ANetOneAgentServiceEvent>>();
-  /**
-   * 已经记过"首次发放官方身份头"审计日志的 (pluginId, mcpKey, workspaceKey)。
-   *
-   * 存在理由：成功路径不能只记 debug——生产构建的最低级别是 Info，事后无法回答
-   * "凭据被哪个插件取走过"。但每次 initialize / tools\_list / tools\_call 都会触发一次发放，
-   * 全量记 info 就是消息量级的日志膨胀。折中：每个三元组只在本进程内首次发放时记一条 info，
-   * 之后仍走 debug。审计线索到"哪个插件、哪个 workspace、什么时候第一次拿"这个粒度。
-   */
-  const officialMcpIssuanceAudit = createOfficialMcpIssuanceAudit();
   const providerRuntimeHeadersWorkspaceEmitters = new Map<
     string,
     Emitter<ANetOneAgentProviderRuntimeHeadersRequest>
@@ -3020,18 +2970,7 @@ export function createANetOneAgentService(
         // App 控制反向请求不带 sessionId/workspace 顶层字段；共享 CLI 的路由守卫会误拒它。
         // 它在 bind 中按调用者 session 单独路由，因此必须先于守卫处理。
         if (appControl.handle(request)) return;
-        const mcpStatusAuth =
-          lane === "mcp-status" &&
-          request.method === anetOneProtocolMethods.interactionRequestOfficialMcpAuthHeaders
-            ? anetOneOfficialMcpAuthHeadersRequestParamsSchema.safeParse(request.params)
-            : undefined;
-        // 设置探测有独立 CLI，不是项目的聊天 owner。只允许合法 MCP 授权回调使用
-        // Host 出站前登记的目标；不能因存在聊天 runtime 而拒绝，也不能由回调自建归属。
-        const routed = mcpStatusAuth
-          ? mcpStatusAuth.success && (mcpStatusAuth.data.consumer ?? "mcp-server") === "mcp-server"
-            ? clientWorkspaces.get(client)?.get(resolveWorkspaceKey(mcpStatusAuth.data.workspace))
-            : undefined
-          : routeClientMessage(client, request.params);
+        const routed = routeClientMessage(client, request.params);
         const data = request.params as {
           sessionId?: unknown;
           taskId?: unknown;
@@ -3039,21 +2978,11 @@ export function createANetOneAgentService(
         } | null;
         if (
           !routed &&
-          (mcpStatusAuth ||
-            (clientWorkspaces.get(client)?.size ?? 0) > 1 ||
+          ((clientWorkspaces.get(client)?.size ?? 0) > 1 ||
             data?.sessionId ||
             data?.taskId ||
             data?.workspace)
         ) {
-          if (request.method === anetOneProtocolMethods.interactionRequestOfficialMcpAuthHeaders) {
-            logger.warn(request.trace?.traceId, "官方 MCP 身份头请求未通过工作区路由", {
-              lane,
-              stage: "workspace-routing",
-              code: -32602,
-              protocolRequestId: request.id,
-              registeredWorkspaceCount: clientWorkspaces.get(client)?.size ?? 0,
-            });
-          }
           void client.respondError(request.id, {
             code: -32602,
             message: "Request workspace is not owned by this CLI",
@@ -3331,127 +3260,6 @@ export function createANetOneAgentService(
               });
             },
           );
-          return;
-        }
-
-        // 官方 Server MCP 身份头：纯 RPC 中继，host 自动解析并响应。
-        // 不 emitSessionEvent、不进 pending map——该请求没有 UI 语义，renderer 不参与。
-        if (request.method === anetOneProtocolMethods.interactionRequestOfficialMcpAuthHeaders) {
-          const parsed =
-            mcpStatusAuth ??
-            anetOneOfficialMcpAuthHeadersRequestParamsSchema.safeParse(request.params);
-          if (!parsed.success) {
-            void client.respondError(request.id, {
-              code: -32602,
-              message: "Invalid interaction/requestOfficialMcpAuthHeaders params",
-              data: parsed.error.flatten(),
-            });
-            return;
-          }
-          const authWorkspace = mcpStatusAuth
-            ? buildWorkspaceRef(workspace)
-            : parsed.data.workspace;
-          // 命令进程（plugin-command）没有 MCP：mcpKey 留空，只用 pluginId 归属；
-          // 可信判定不看这两个字段，只看 targetOrigin。
-          const consumer = parsed.data.consumer ?? "mcp-server";
-          const mcpKey = parsed.data.mcpKey ?? "";
-          // host 侧二次校验必须发生在**读取凭据之前**：未命中即返回，resolveHeaders 不被调用，
-          // 因此不会有任何凭据被读入内存。
-          void (async () => {
-            const trustedOrigins = options?.officialMcpTrustedOrigins;
-            const trust = trustedOrigins
-              ? await trustedOrigins
-                  .isTrusted({
-                    mcpKey,
-                    origin: parsed.data.targetOrigin,
-                    pluginId: parsed.data.pluginId,
-                  })
-                  // 判定自身异常也按不可信处理，绝不因为校验失败就放行。
-                  .catch(() => ({ detail: "validator_error", trusted: false }))
-              : { detail: "validator_missing", trusted: false };
-            if (!trust.trusted) {
-              // 只记录非敏感的请求上下文；凭据未被读取，自然也无从泄露。
-              logger.warn(request.trace?.traceId, "官方 MCP 身份头请求未通过 host 侧可信校验", {
-                detail: trust.detail ?? "unknown",
-                mcpKey,
-                consumer,
-                pluginId: parsed.data.pluginId,
-                requestId: parsed.data.requestId,
-                targetOrigin: parsed.data.targetOrigin,
-                workspaceKey: authWorkspace.workspaceKey,
-              });
-              void client.respond(request.id, {
-                ok: false,
-                reason: "official_mcp_origin_untrusted",
-              });
-              return;
-            }
-            const resolver = options?.officialMcpAuthHeadersResolver;
-            if (!resolver) {
-              void client.respond(request.id, {
-                ok: false,
-                reason: "official_auth_unavailable",
-              });
-              return;
-            }
-            try {
-              const resolveStartedAt = Date.now();
-              const result = await resolver.resolveHeaders({
-                mcpKey,
-                consumer,
-                pluginId: parsed.data.pluginId,
-                targetOrigin: parsed.data.targetOrigin,
-                workspace: authWorkspace,
-              });
-              // host 侧不能只在失败时留日志，成功路径完全静默会无法回答"到底发了哪几个头"。
-              // 只记 header 名与套餐维度：凭证值绝不入日志（日志留存周期不受控）。
-              if (result.ok) {
-                const firstIssuance = officialMcpIssuanceAudit.markFirst(
-                  parsed.data.pluginId,
-                  mcpKey,
-                  authWorkspace.workspaceKey,
-                );
-                const logIssuance = firstIssuance ? logger.info : logger.debug;
-                logIssuance(request.trace?.traceId, "官方 MCP 身份头已解析", {
-                  lane,
-                  firstIssuance,
-                  ...summarizeOfficialMcpIdentityHeaders(result.headers),
-                  mcpKey,
-                  consumer,
-                  pluginId: parsed.data.pluginId,
-                  requestId: parsed.data.requestId,
-                  resolveDurationMs: Date.now() - resolveStartedAt,
-                  targetOrigin: parsed.data.targetOrigin,
-                });
-              } else {
-                logger.info(request.trace?.traceId, "官方 MCP 身份头不可用", {
-                  mcpKey,
-                  consumer,
-                  pluginId: parsed.data.pluginId,
-                  reason: result.reason,
-                  requestId: parsed.data.requestId,
-                  resolveDurationMs: Date.now() - resolveStartedAt,
-                  targetOrigin: parsed.data.targetOrigin,
-                });
-              }
-              void client.respond(request.id, result);
-            } catch (error: unknown) {
-              // 解析异常按不可用返回而非 respondError：adapter 只按可枚举 reason 分流，
-              // 且此处绝不能让 MCP 退化成匿名请求。凭证原文不进日志。
-              logger.warn(request.trace?.traceId, "官方 MCP 身份头解析失败", {
-                error: error instanceof Error ? error.message : String(error),
-                mcpKey,
-                consumer,
-                pluginId: parsed.data.pluginId,
-                requestId: parsed.data.requestId,
-                targetOrigin: parsed.data.targetOrigin,
-              });
-              void client.respond(request.id, {
-                ok: false,
-                reason: "official_auth_unavailable",
-              });
-            }
-          })();
           return;
         }
 

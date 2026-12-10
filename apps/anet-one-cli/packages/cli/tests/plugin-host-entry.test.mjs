@@ -99,7 +99,7 @@ export async function main() {
 
       for (const [pluginId, expectedTitle] of [
         ["documents@anet-one-plugins-official", "anet-one-mcp-documents"],
-        [" ANet-One-Site@example-marketplace ", "anet-one-mcp-anet-one-site"],
+        [" ANet-One-Guide@example-marketplace ", "anet-one-mcp-anet-one-guide"],
         ["invalid/name@example-marketplace", "anet-one-mcp"],
       ]) {
         const named = await execFileAsync(

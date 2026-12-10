@@ -1364,35 +1364,6 @@ modules:
       - apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/local-ttft/contract.ts
     layers:
       adapters: .
-  # cli-official-command-endpoint：由 architecture:adopt 登记
-  - id: cli-official-command-endpoint
-    roots:
-      - apps/anet-one-cli/packages/bootstrap/src/official-command-endpoint
-      - apps/anet-one-cli/packages/bootstrap/tests/official-command-endpoint
-    managed: true
-    requires:
-      - shared
-      - anet-one-cli
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/bootstrap/src/official-command-endpoint/index.ts
-      - apps/anet-one-cli/packages/bootstrap/src/official-command-endpoint/contract.ts
-    layers:
-      adapters: .
-    owner: identity
-  # anet-one-site-panel：anet-one-site 插件自带的 Sites 面板（MCP server + 页面），由 architecture:adopt 登记
-  - id: anet-one-site-panel
-    roots:
-      - apps/anet-one-cli/packages/anet-one-site-plugin/src
-    managed: true
-    requires:
-      - shared
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/anet-one-site-plugin/src/index.ts
-      - apps/anet-one-cli/packages/anet-one-site-plugin/src/contract.ts
-    layers:
-      app: .
-    owner: plugin
-
   # file-open-apps：由 architecture:adopt 登记
   - id: file-open-apps
     roots:
@@ -2117,10 +2088,6 @@ exceptions:
     paths:
       - packages/ui/src/store/browserRecentVisitsStore.ts
     reason: Session 最近访问仅为 renderer 内存态展示数据，复用既有 UI store 与浏览器 owner，不改变 UI 模块边界或跨层契约。
-  - id: anet-one-site-deploy-runtime-template
-    rule: unmanaged-new-file
-    paths: [apps/anet-one-cli/packages/anet-one-site-plugin/skills/site-deploy/templates/static-server.mjs]
-    reason: site-deploy 技能复制进用户部署包的静态站服务器模板，只在 Sites runner 的容器里由 start.sh 执行；仓库代码不 import 它，也不属于任何运行时模块。同目录的 start.sh 模板是 shell，不受本规则约束。
   - id: opensource-cua-broker-placeholder
     rule: unmanaged-new-file
     paths: [packages/anet-one-cua/broker-in-process.js]

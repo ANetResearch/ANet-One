@@ -1830,7 +1830,6 @@ const jaJP: Record<string, string> = {
   "sidePane.subagent": "サブエージェント",
   "sidePane.subagentDirectory": "サブエージェント",
   "sidePane.selectionChat": "サイド会話",
-  "sidePane.sites": "サイト",
   "sidePane.workflowRun": "ワークフローの実行",
   "sidePane.workflowDirectory": "ワークフローの実行履歴",
   "sidePane.workflowActor": "ワークフローのサブエージェント",
@@ -1889,7 +1888,6 @@ const jaJP: Record<string, string> = {
   "chat.selections.limit.single": "1 件の注釈で引用できるのは 8,000 文字までです。",
   "chat.selections.limit.total": "注釈で引用できるのは合計 16,000 文字までです。",
   "sidePane.launcher.selection-side-conversation": "サイドペインで会話を続けます。",
-  "sidePane.launcher.sites": "サイト、デプロイ、使用状況を表示します。",
   "sidePane.launcher.review": "コードの変更と差分をレビューします。",
   "sidePane.launcher.terminal": "コマンドを実行して出力を確認します。",
   "sidePane.launcher.browser": "Web サイトを閲覧し、アプリをプレビューします。",
@@ -4166,22 +4164,6 @@ const jaJP: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "MCP 接続が予期せず閉じられました。",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP の認可が完了しなかったか、タイムアウトしました。もう一度認可してください。",
-  "settings.mcp.failure.official_origin_untrusted":
-    "MCP サーバーの URL がセキュリティチェックを通過しなかったため、接続をブロックしました。",
-  "settings.mcp.failure.not_authenticated":
-    "サインインしていません。この MCP サーバーを使用するには ANet One にサインインしてください。",
-  "settings.mcp.failure.coding_plan_required":
-    "このアカウントには Coding Plan がありません。この MCP サーバーを使用するには Coding Plan を購入または構成してください。",
-  "settings.mcp.failure.server_not_found":
-    "MCP サーバーが見つかりません。プラグインまたはサーバーの構成を確認してください。",
-  "settings.mcp.failure.server_unavailable":
-    "MCP サービスは一時的に利用できません。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.rate_limited":
-    "MCP へのリクエストが多すぎます。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.server_internal_error":
-    "MCP サービスで内部エラーが発生しました。しばらくしてからもう一度お試しください。",
-  "settings.mcp.failure.protocol_error":
-    "MCP プロトコルのリクエストに失敗しました。クライアントとサーバーに互換性がない可能性があります。",
   "settings.mcp.failure.status_unavailable":
     "MCP の状態を取得できません。更新するかエージェントを再起動してください。",
   "settings.mcp.failure.connection_failed":
@@ -4204,22 +4186,6 @@ const jaJP: Record<string, string> = {
     "下のエラーとサーバーログを確認してください。プロセスの終了、依存関係の不足、接続の中断がないか確認してから、状態を更新してください。",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "この MCP サーバーの認可リンクをもう一度開き、ブラウザーで認可を完了してから ANet One に戻り、状態を更新してください。",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "プラグインとサーバーアドレスが信頼できる設定に由来するか確認してください。セキュリティチェックを無効にしたり、不明なアドレスにログイン情報を入力したりしないでください。",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "ANet One にサインインしてから MCP の状態を更新してください。アカウントがサインイン済みに見える場合は、サインインし直してください。",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "モデル設定で、アカウントの Coding Plan と選択中のチームまたはプロジェクトを確認してください。利用可能になったことを確認してから更新してください。",
-  "settings.mcp.failureAdvice.server_not_found":
-    "サーバーアドレス、パス、プラグインのバージョンを確認してください。アドレスがプラグイン由来の場合は、更新を確認するかプラグイン提供元に連絡してください。",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "しばらくしてから状態を更新してください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
-  "settings.mcp.failureAdvice.rate_limited":
-    "再試行を繰り返さないでください。レート制限が解除されてから更新し、アカウントのリクエスト上限を確認してください。",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "しばらくしてからもう一度お試しください。問題が続く場合は、下のエラーとリクエスト ID（ある場合）をサービス提供元に共有してください。",
-  "settings.mcp.failureAdvice.protocol_error":
-    "クライアントとサーバーの MCP バージョンを確認し、サーバーログのプロトコルエラーを確認してください。必要に応じてプラグインまたはサーバーを更新してください。",
   "settings.mcp.failureAdvice.status_unavailable":
     "状態を更新してください。それでも取得できない場合は、Agent を再起動し、該当デバイスのログを確認してください。",
   "settings.mcp.failureAdvice.connection_failed":
@@ -7640,10 +7606,6 @@ const jaJP: Record<string, string> = {
     "システムが混雑しており、自動再試行が上限回数に達しました。しばらくしてからもう一度お試しいただくか、Coding Plan サブスクリプションに切り替えてください。",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "現在のモデルのリクエスト同時実行数の上限に達しました。モデルを切り替えて現在のタスクを続行してください。",
-  "chat.quota.mcp.quotaExhausted":
-    "ANet One MCP「{server}」の本日のクォータを使い切りました。明日リセットされます。",
-  "chat.quota.mcp.codingPlanRequired":
-    "ANet One MCP「{server}」のクォータがありません。使用するにはサインインするか、Coding Plan を入手してください。",
   "chat.quota.providerLimited":
     "現在のアカウントのクォータまたはプランの上限に達しました。続行するにはアップグレードするか、プランを調整してください。",
   "chat.quota.action.upgrade": "アップグレード",

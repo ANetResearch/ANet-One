@@ -193,6 +193,9 @@ export interface ANetOneProtocolAgentServerContext {
   ): Promise<T>;
 }
 
+/** 只需向 client 发反向请求的调用方所用的最小上下文。 */
+export type ProtocolRequestClientContext = Pick<ANetOneProtocolAgentServerContext, "requestClient">;
+
 /** server → client 请求失败的协议错误码；server.ts 抛出，适配层按码翻译，不在业务逻辑中散落字面量。 */
 export const PROTOCOL_CLIENT_REQUEST_ERROR_CODES = {
   /** 没有 ANet One Protocol client 挂载，无法投递请求。 */

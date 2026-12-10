@@ -1,7 +1,6 @@
 import type { McpConfigSourceRegistry } from "@anet-one/adapters/mcp";
 import type { SkillCatalogSourceRegistry } from "@anet-one/adapters/skills/catalog";
 import type { OfficialPluginPreparation } from "./bundled-plugins.js";
-import type { OfficialCommandSessionObserver } from "../official-command-endpoint/index.js";
 import type { AiSdkModelAdapter } from "@anet-one/adapters/model";
 import type { SessionControlBinding } from "@anet-one/core/session-control";
 import type {
@@ -204,16 +203,6 @@ export interface ANetOneAppOptions {
   pluginPreparation?: OfficialPluginPreparation;
   pluginDiscovery?: PluginPort;
   executionPort?: ExecutionPort;
-  /**
-   * 官方命令端点（技术方案 5.8）：返回本 session 的 Bash/tool 子进程要带的端点地址与 token。
-   * workspace 是本 session 的工作区，端点取身份头时据此让 host 路由；observer 接收端点为本 session 观察到的事实。
-   * 由协议宿主注入；缺省时官方插件的 CLI 拿不到身份。
-   */
-  officialCommandEnv?: (
-    sessionId: string,
-    workspace: { workspacePath: string; workspaceIdentity?: string },
-    observer?: OfficialCommandSessionObserver,
-  ) => Promise<Record<string, string>>;
   /** 资源遥测旁路；由协议宿主注入，主任务和 workflow 的执行适配器共用。 */
   onToolExecResource?: (sample: ANetOneToolExecResource) => void;
   /** browser-use 控制端口；注入后 node_repl 的 agent.browsers.* 可用。缺省则不可用。 */

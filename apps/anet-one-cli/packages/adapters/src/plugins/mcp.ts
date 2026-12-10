@@ -1,6 +1,5 @@
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { findOfficialMcpReservedHeaders } from "@anet-one/shared";
 import type {
   McpOAuthConfig,
   McpServerConfig,
@@ -19,9 +18,16 @@ import {
   resolveInside,
   rethrowPluginMaterialInterrupt,
 } from "./helpers.js";
-import { buildOfficialProvenance, parseANetOneOfficialAuth } from "./mcp-official-auth.js";
 
 const SUPPORTED_MCP_TYPES = new Set(["stdio", "http", "sse"]);
+/**
+ * 静态 Plugin `headers` 中禁止出现的 MCP 协议头（小写，比较时大小写不敏感）。
+ * SDK 组装请求头时 `requestInit.headers` 优先级高于协议头，静态配置能覆盖 session id，故禁止。
+ */
+const RESERVED_STATIC_HEADER_NAMES: ReadonlySet<string> = new Set([
+  "mcp-session-id",
+  "mcp-protocol-version",
+]);
 const TEMPLATE_PATTERN = /\$\{([^}]+)\}/g;
 const ENVIRONMENT_VARIABLE_NAME_PATTERN = /^[A-Za-z_][A-Za-z0-9_]*$/;
 
@@ -54,10 +60,11 @@ export function resolvePluginMcpServers(input: {
 
   for (const [name, server] of Object.entries(merged)) {
     try {
-      result[toNamespacedServerName(input.loaded, name)] = resolveMcpServerConfig(server, context, {
-        mcpKey: name,
-        pluginId: input.loaded.id,
-      });
+      result[toNamespacedServerName(input.loaded, name)] = resolveMcpServerConfig(
+        server,
+        context,
+        name,
+      );
     } catch (error) {
       input.diagnostics.push({
         code:
@@ -204,7 +211,7 @@ function getUserConfigDefaults(manifest: PluginManifest): PluginOptionValues {
 function resolveMcpServerConfig(
   server: unknown,
   context: VariableContext,
-  identity: { mcpKey: string; pluginId: string },
+  mcpKey: string,
 ): McpServerConfig {
   if (!isRecord(server)) throw new Error("MCP server config must be an object");
   const type = typeof server.type === "string" ? server.type : inferMcpType(server);
@@ -225,25 +232,15 @@ function resolveMcpServerConfig(
     source: { kind: official ? "builtin" : "plugin" },
   };
 
-  // anet_one_official 允许 http 与 stdio，sse 出现即禁用该 MCP，不静默忽略——静默会让配置作者以为鉴权已生效。
-  //
-  // stdio 之所以能放开：请求由插件进程自己发出，身份头随每条出站协议消息的 _meta 下发
-  // （见 adapters/src/mcp/index.ts）。sse 没有对应通道，继续拒绝。
-  const officialAuth = parseANetOneOfficialAuth(server.auth, identity.mcpKey);
-  if (officialAuth && type !== "http" && type !== "stdio") {
-    throw new Error(
-      `MCP server ${identity.mcpKey}: ${officialAuth.type} auth requires type "http" or "stdio", got "${type}"`,
-    );
+  // `auth` 只承载过已移除的厂商托管鉴权（anet_one_official）。任何声明都禁用该 MCP，
+  // 不静默忽略——静默会让配置作者以为鉴权已生效。
+  if (server.auth !== undefined) {
+    const authType = isRecord(server.auth) ? server.auth.type : server.auth;
+    throw new Error(`MCP server ${mcpKey}: unsupported auth type: ${String(authType)}`);
   }
 
   if (type === "stdio") {
     const command = requireString(server.command, "stdio MCP server requires command");
-    // stdio 不走 OAuth 分支，声明 oauth 属无效配置；与 http 一样不做优先级裁决，直接禁用。
-    if (officialAuth && server.oauth !== undefined) {
-      throw new Error(
-        `MCP server ${identity.mcpKey}: ${officialAuth.type} auth cannot be combined with oauth`,
-      );
-    }
     const env = resolveStringRecord(
       {
         CLAUDE_PROJECT_DIR: context.workingDirectory,
@@ -275,13 +272,6 @@ function resolveMcpServerConfig(
           ? resolveTemplate(server.cwd, context, { allowSensitive: false })
           : undefined,
       env,
-      ...(officialAuth
-        ? {
-            auth: officialAuth,
-            // provenance 由宿主生成；即便 .mcp.json 里写了 official 字段也会被此处覆盖。
-            official: buildOfficialProvenance(identity),
-          }
-        : {}),
     };
   }
 
@@ -291,30 +281,17 @@ function resolveMcpServerConfig(
     : undefined;
   const oauth = resolveMcpOAuthConfig(server.oauth, context);
 
-  if (officialAuth) {
-    // 第一阶段不做优先级裁决：两种鉴权同时声明属于配置错误，直接禁用。
-    if (oauth) {
-      throw new Error(
-        `MCP server ${identity.mcpKey}: ${officialAuth.type} auth cannot be combined with oauth`,
-      );
-    }
-    // 保留头只在官方鉴权路径下拦截。普通/第三方 MCP 静态携带 authorization 是既有合法用法，
-    // 全局拦截会造成回归。
-    const reserved = findOfficialMcpReservedHeaders(headers);
-    if (reserved.length > 0) {
-      throw new Error(
-        `MCP server ${identity.mcpKey}: static headers must not contain reserved header(s): ${reserved.join(", ")}`,
-      );
-    }
-    return {
-      ...baseConfig,
-      type: "http",
-      url: resolveTemplate(url, context, { allowSensitive: false }),
-      headers,
-      auth: officialAuth,
-      // provenance 由宿主生成；即便 .mcp.json 里写了 official 字段也会被此处覆盖。
-      official: buildOfficialProvenance(identity),
-    };
+  const reserved = [
+    ...new Set(
+      Object.keys(headers ?? {})
+        .map((name) => name.trim().toLowerCase())
+        .filter((name) => RESERVED_STATIC_HEADER_NAMES.has(name)),
+    ),
+  ].sort();
+  if (reserved.length > 0) {
+    throw new Error(
+      `MCP server ${mcpKey}: static headers must not contain reserved header(s): ${reserved.join(", ")}`,
+    );
   }
 
   return {
@@ -326,9 +303,6 @@ function resolveMcpServerConfig(
   } as McpServerConfig;
 }
 
-/**
- * 严格解析 `auth` 的实现已移到 mcp-official-auth.ts（mcp.ts 已到 max-lines 上限）。
- */
 function resolveMcpOAuthConfig(
   value: unknown,
   context: VariableContext,

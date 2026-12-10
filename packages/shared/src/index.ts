@@ -109,8 +109,6 @@ export * from "./remote-workspace-identity.js";
 export * from "./anet-one-api-retry-status.js";
 export * from "./anet-one-network-debug-status.js";
 export * from "./anet-one-session-visible-content.js";
-export * from "./official-mcp-auth.js";
-export * from "./official-mcp-tool-error.js";
 export * from "./conversation-message-projection-policy.js";
 export * from "./conversation-share.js";
 export * from "./conversation-share-content.js";

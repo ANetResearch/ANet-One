@@ -134,7 +134,6 @@ import {
   loadANetOneAgentProfiles,
 } from "../subagents.js";
 import { createRuntimeAiSdkModelExecutionConfig } from "../model-config.js";
-import { withOfficialCommandEnv } from "../official-command-endpoint/index.js";
 import { ApiProviderModelRuntime } from "./provider-registry-model-runtime.js";
 import {
   completeAppStartup,
@@ -467,8 +466,8 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       runtimeConfig.genUiOutputRoot = undefined;
     }
     if (projectDirectory) runtimeConfig.projectDirectory = projectDirectory;
-    // 协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；MCP 工具调用与官方 MCP
-    // 授权头以它为身份，不按工作目录重算（docs/git/worktree.md §9.3）。
+    // 协议入口给出会话所属 workspace 的 key（受管 worktree 会话 = 项目）；MCP 工具调用以它为
+    // 身份，不按工作目录重算（docs/git/worktree.md §9.3）。
     if (options.workspaceKey) runtimeConfig.workspaceKey = options.workspaceKey;
     startupTimer.mark("ANet One runtime configuration resolved", {
       context: runtimeConfigLogContext(runtimeConfig, workingDirectory),
@@ -602,7 +601,7 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       },
     }).guard(rawMcpPort);
     const ownsMcpPort = options.mcpPort === undefined && mcpPort !== undefined;
-    const baseExecutionPort =
+    const executionPort =
       options.executionPort ??
       createNodeExecutionAdapter({
         onToolExecResource: options.onToolExecResource,
@@ -615,25 +614,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         bashOutputTempDir: tmpdir(),
         processEnv: options.env ?? process.env,
       });
-    // 本 app 只服务一个 session：它的子进程统一带上这个 session 的官方命令端点 env。
-    const officialCommandEnv = options.officialCommandEnv;
-    const officialCommandIdentity = options.runtimeConfig?.memory?.workspaceIdentity;
-    const officialCommandWorkspace = {
-      workspacePath: workingDirectory,
-      ...(officialCommandIdentity ? { workspaceIdentity: officialCommandIdentity } : {}),
-    };
-    const executionPort = officialCommandEnv
-      ? withOfficialCommandEnv(
-          baseExecutionPort,
-          () =>
-            officialCommandEnv(sessionId, officialCommandWorkspace, {
-              onSiteDeploymentRequested: () => {
-                runtime?.recordSessionFeature({ feature: ModelRequestSessionFeature.SiteDeploy });
-              },
-            }),
-          logger,
-        )
-      : baseExecutionPort;
     const ownsExecutionPort = options.executionPort === undefined;
     const pdfDocumentPort =
       options.pdfDocumentPort ?? createPopplerPdfDocumentAdapter({ executionPort });

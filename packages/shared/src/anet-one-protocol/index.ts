@@ -94,10 +94,6 @@ import {
 } from "../validationAppSettings.js";
 import { anetOneTaskModeSchema } from "../anet-one-task-mode-schema.js";
 import {
-  OFFICIAL_AUTH_CONSUMER_KINDS,
-  OFFICIAL_MCP_AUTH_PORT_FAILURE_REASONS,
-} from "../official-mcp-auth.js";
-import {
   anetOneSyntheticUserMessageSourceSchema as legacyAnetOneSyntheticUserMessageSourceSchema,
   anetOneDeliveryKindSchema,
   anetOneInteractionRequestOriginSchema,
@@ -855,14 +851,6 @@ export const MCP_SERVER_FAILURE_KINDS = [
   "tool_list_failed",
   "unexpected_disconnect",
   "oauth_authorization_failed",
-  "official_origin_untrusted",
-  "not_authenticated",
-  "coding_plan_required",
-  "server_not_found",
-  "server_unavailable",
-  "rate_limited",
-  "server_internal_error",
-  "protocol_error",
   "status_unavailable",
   "connection_failed",
 ] as const;
@@ -905,7 +893,6 @@ export const anetOneMcpServerStatusSnapshotSchema = z
     updatedAt: nonEmptyString,
     error: z.string().optional(),
     failureKind: mcpServerFailureKindSchema.optional(),
-    serverRequestId: nonEmptyString.optional(),
     protocolEra: z.enum(["legacy", "modern"]).optional(),
     authorization: z
       .object({
@@ -3009,74 +2996,6 @@ export type ANetOneProviderRuntimeHeadersResponse = z.infer<
   typeof anetOneProviderRuntimeHeadersResponseSchema
 >;
 
-// ── 官方 Server MCP 鉴权──
-// Agent 进程不是用户身份权威：它把 (pluginId, mcpKey, targetOrigin) 报给 host，由 host
-// 解析当前 Coding Plan 凭证并回传本次请求的身份头。请求侧不含任何秘密。
-// 与 interaction/requestProviderRuntimeHeaders 同类：Agent 发起、host 自动响应、零 UI。
-//
-// `consumer` 缺省为 `mcp-server`（旧版 agent 不带该字段），此时必须带 `mcpKey`；
-// `plugin-command` 是官方插件命令进程经 agent 代理端点发起的请求，没有 MCP，不带 `mcpKey`，
-// host 按「套餐可选」解析：没有套餐时只给 ANet One 登录身份（技术方案 5.8）。
-export const anetOneOfficialMcpAuthHeadersRequestParamsSchema = z
-  .object({
-    requestId: nonEmptyString,
-    workspace: anetOneWorkspaceRefSchema,
-    pluginId: nonEmptyString,
-    consumer: z.enum(OFFICIAL_AUTH_CONSUMER_KINDS).optional(),
-    mcpKey: nonEmptyString.optional(),
-    targetOrigin: nonEmptyString,
-  })
-  .strict()
-  .superRefine((params, ctx) => {
-    const isCommand = params.consumer === "plugin-command";
-    if (isCommand && params.mcpKey !== undefined) {
-      ctx.addIssue({
-        code: "custom",
-        message: "plugin-command must not carry mcpKey",
-        path: ["mcpKey"],
-      });
-    }
-    if (!isCommand && params.mcpKey === undefined) {
-      ctx.addIssue({
-        code: "custom",
-        message: "mcpKey is required for mcp-server",
-        path: ["mcpKey"],
-      });
-    }
-  });
-export type ANetOneOfficialMcpAuthHeadersRequestParams = z.infer<
-  typeof anetOneOfficialMcpAuthHeadersRequestParamsSchema
->;
-
-/**
- * 失败原因必须可枚举，避免调用方按文本分流；因此响应不含 errorMessage。
- *
- * `official_mcp_origin_untrusted` 是 host 侧二次校验的拒绝原因：`targetOrigin` 不等于当前
- * ANet One API origin。判定只看 origin，`pluginId` / `mcpKey` 仅用于日志归属。与"未登录/无凭据"
- * 分开，才能在排查时区分"被拒绝"和"没身份"。
- */
-export const anetOneOfficialMcpAuthFailureReasonSchema = z.enum(
-  OFFICIAL_MCP_AUTH_PORT_FAILURE_REASONS,
-);
-
-export const anetOneOfficialMcpAuthHeadersResponseSchema = z.discriminatedUnion("ok", [
-  z
-    .object({
-      ok: z.literal(true),
-      headers: z.record(z.string(), z.string()),
-    })
-    .strict(),
-  z
-    .object({
-      ok: z.literal(false),
-      reason: anetOneOfficialMcpAuthFailureReasonSchema,
-    })
-    .strict(),
-]);
-export type ANetOneOfficialMcpAuthHeadersResponse = z.infer<
-  typeof anetOneOfficialMcpAuthHeadersResponseSchema
->;
-
 // ── Plugin management (list + enable/disable) ──
 // 镜像 @anet-one/contracts 的 PluginMetadata, 仅保留 UI 需要的可序列化字段。
 export const anetOnePluginOptionValueSchema = z.union([z.string(), z.number(), z.boolean()]);
@@ -4565,7 +4484,6 @@ export const anetOneProtocolMethods = {
   interactionRequestPermission: "interaction/requestPermission",
   interactionRequestUserInput: "interaction/requestUserInput",
   interactionRequestProviderRuntimeHeaders: "interaction/requestProviderRuntimeHeaders",
-  interactionRequestOfficialMcpAuthHeaders: "interaction/requestOfficialMcpAuthHeaders",
   interactionRequestCredentialCipher: "interaction/requestCredentialCipher",
   // browser-use 反向请求由 agent 发起，host 转给 main 中的 CDP executor。
   interactionBrowserList: "interaction/browserList",

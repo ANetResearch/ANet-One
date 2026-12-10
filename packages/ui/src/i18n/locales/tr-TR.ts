@@ -2271,7 +2271,6 @@ const trTR: Record<string, string> = {
   "sidePane.subagent": "Alt ajan",
   "sidePane.subagentDirectory": "Alt ajanlar",
   "sidePane.selectionChat": "Yan sohbet",
-  "sidePane.sites": "Siteler",
   "sidePane.workflowRun": "İş akışı çalıştırması",
   "sidePane.workflowDirectory": "İş akışı çalıştırmaları",
   "sidePane.workflowActor": "İş akışı alt ajanı",
@@ -2330,7 +2329,6 @@ const trTR: Record<string, string> = {
   "chat.selections.limit.single": "Bir açıklamada en fazla 8.000 karakter alıntılanabilir.",
   "chat.selections.limit.total": "Açıklamalarda toplam en fazla 16.000 karakter alıntılanabilir.",
   "sidePane.launcher.selection-side-conversation": "Sohbete yan panelde devam edin.",
-  "sidePane.launcher.sites": "Siteleri, dağıtımları ve kullanımı görüntüleyin.",
   "sidePane.launcher.review": "Kod değişikliklerini ve farkları inceleyin.",
   "sidePane.launcher.terminal": "Komutları çalıştırın ve çıktıyı görüntüleyin.",
   "sidePane.launcher.browser": "Web sitelerinde gezinin ve uygulamaları önizleyin.",
@@ -4583,22 +4581,6 @@ const trTR: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "MCP bağlantısı beklenmedik şekilde kapandı.",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP yetkilendirmesi tamamlanmadı veya zaman aşımına uğradı. Yeniden yetkilendirin.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "MCP sunucusunun URL'si güvenlik denetiminden geçemedi. Bağlantı engellendi.",
-  "settings.mcp.failure.not_authenticated":
-    "Oturum açmadınız. Bu MCP sunucusunu kullanmak için ANet One'da oturum açın.",
-  "settings.mcp.failure.coding_plan_required":
-    "Bu hesapta Coding Plan yok. Bu MCP sunucusunu kullanmak için bir Coding Plan satın alın veya yapılandırın.",
-  "settings.mcp.failure.server_not_found":
-    "MCP sunucusu bulunamadı. Eklentiyi veya sunucu yapılandırmasını kontrol edin.",
-  "settings.mcp.failure.server_unavailable":
-    "MCP hizmeti geçici olarak kullanılamıyor. Daha sonra tekrar deneyin.",
-  "settings.mcp.failure.rate_limited":
-    "Çok fazla MCP isteği gönderildi. Daha sonra tekrar deneyin.",
-  "settings.mcp.failure.server_internal_error":
-    "MCP hizmetinde bir iç hata oluştu. Daha sonra tekrar deneyin.",
-  "settings.mcp.failure.protocol_error":
-    "MCP protokol isteği başarısız oldu. İstemci ve sunucu uyumsuz olabilir.",
   "settings.mcp.failure.status_unavailable":
     "MCP durumu alınamıyor. Durumu yenileyin veya ajanı yeniden başlatın.",
   "settings.mcp.failure.connection_failed":
@@ -4621,22 +4603,6 @@ const trTR: Record<string, string> = {
     "Aşağıdaki hatayı ve sunucu günlüklerini inceleyin. İşlemin sonlanıp sonlanmadığını, eksik bağımlılık olup olmadığını ve bağlantının kesilip kesilmediğini kontrol edip durumu yenileyin.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Bu MCP sunucusunun yetkilendirme bağlantısını yeniden açın. Tarayıcıda yetkilendirmeyi tamamlayıp ANet One'a dönün ve durumu yenileyin.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "Eklentinin ve sunucu adresinin güvenilir bir yapılandırmadan geldiğini doğrulayın. Güvenlik denetimlerini devre dışı bırakmayın ve bilinmeyen bir adrese oturum açma bilgilerinizi girmeyin.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "ANet One'da oturum açıp MCP durumunu yenileyin. Hesapta hâlâ oturum açık görünüyorsa yeniden oturum açıp tekrar deneyin.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "Model ayarlarında hesabın Coding Plan bilgilerini ve seçili ekibi veya projeyi kontrol edin. Erişimin etkin olduğunu doğruladıktan sonra durumu yenileyin.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "Sunucu adresini, yolu ve eklenti sürümünü kontrol edin. Adresi bir eklenti sağlıyorsa güncellemeleri kontrol edin veya eklenti sağlayıcısıyla iletişime geçin.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "Durumu daha sonra yenileyin. Sorun sürerse aşağıdaki hatayı ve varsa istek kimliğini hizmet sağlayıcısıyla paylaşın.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "Art arda denemelere ara verin. İstek sıklığı kısıtlaması kalkınca durumu yenileyin ve hesabın istek sınırlarını kontrol edin.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "Daha sonra tekrar deneyin. Sorun sürerse aşağıdaki hatayı ve varsa istek kimliğini hizmet sağlayıcısıyla paylaşın.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "İstemcinin ve sunucunun MCP sürümlerini kontrol edin. Sunucu günlüklerindeki protokol hatalarını inceleyin. Gerekirse eklentiyi veya sunucuyu güncelleyin.",
   "settings.mcp.failureAdvice.status_unavailable":
     "Durumu yenileyin. Durum hâlâ alınamıyorsa ajanı yeniden başlatın ve ilgili cihazdaki günlükleri kontrol edin.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -8099,10 +8065,6 @@ const trTR: Record<string, string> = {
     "Sistem meşgul ve otomatik yeniden deneme sınırına ulaşıldı. Daha sonra yeniden deneyin veya Coding Plan aboneliğine geçin.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "Geçerli model için eşzamanlı istek sınırına ulaşıldı. Geçerli göreve devam etmek için modeli değiştirin.",
-  "chat.quota.mcp.quotaExhausted":
-    'ANet One MCP "{server}" için bugünkü kota tükendi. Kota yarın sıfırlanacak.',
-  "chat.quota.mcp.codingPlanRequired":
-    'ANet One MCP "{server}" için kota yok. Kullanmak için oturum açın veya Coding Plan aboneliği edinin.',
   "chat.quota.providerLimited":
     "Geçerli hesabın kotasına veya plan sınırına ulaşıldı. Devam etmek için planı yükseltin veya düzenleyin.",
   "chat.quota.action.upgrade": "Yükselt",

@@ -104,16 +104,6 @@ export const officialSeaPlugins = [
   },
   {
     marketplace: "anet-one-plugins-official",
-    name: "image-search",
-    packageName: "@anet-one/image-search-plugin",
-    requiresRuntime: false,
-    requiredSeedPaths: [".mcp.json"],
-    rootPath: join("packages", "image-search-plugin"),
-    // 修复原因：SEA manifest 必须与 package、plugin manifest 和官方 definition 同步，避免发布产物嵌入旧版本。
-    version: "0.1.1",
-  },
-  {
-    marketplace: "anet-one-plugins-official",
     name: "pdf",
     packageName: "@anet-one/pdf-plugin",
     // 0.2.0 起带查看面板：SEA 必须在嵌入前校验 office-runtime 构建出的 server 与面板资源。
@@ -220,24 +210,6 @@ export const officialSeaPlugins = [
     requiredSeedPaths: ["skills/anet-one-configuration-guide/SKILL.md"],
     rootPath: join("packages", "anet-one-guide-plugin"),
     version: "0.3.0",
-  },
-  {
-    // skill + start.sh 模板 + 零依赖的 anet-one-site CLI，加上 Sites 面板（dist/ 下的 MCP server 与页面，
-    // 由插件自己的 build 脚本构建）。版本与 package.json / plugin.json / official-plugin-definitions.ts 同步 bump。
-    marketplace: "anet-one-plugins-official",
-    name: "anet-one-site",
-    packageName: "@anet-one/anet-one-site-plugin",
-    requiresRuntime: true,
-    requiredRuntimePaths: ["dist/server.mjs", "dist/ui/panel.html"],
-    requiredSeedPaths: [
-      "skills/site-deploy/scripts/anet-one-site.mjs",
-      "skills/site-deploy/scripts/stage.mjs",
-      "skills/site-deploy/scripts/errors.mjs",
-      "skills/site-deploy/SKILL.md",
-    ],
-    rootPath: join("packages", "anet-one-site-plugin"),
-    // package/manifest 已升到 0.5.1；SEA 仍用旧版本会使打包校验失败并沿用旧缓存身份。
-    version: "0.5.1",
   },
   {
     // design：纯内容型（技能 + 设计资源 + SessionStart hook），requiresRuntime:false。

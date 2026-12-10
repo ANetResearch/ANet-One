@@ -22,11 +22,6 @@ export const ModelRequestSessionFeature = {
   BrowserUse: "browser_use",
   /** 模型代码经 node_repl 调用了 Computer Use 运行时，或调用了旧版 computer-use MCP 工具，不论成败。 */
   ComputerUse: "computer_use",
-  /**
-   * 官方命令端点收到本会话创建 Sites 部署的请求（`POST /api/v1/sites/{siteId}/deployments`），
-   * 不看结果。
-   */
-  SiteDeploy: "site_deploy",
   /** 模型调用 ToolSearch（local 模式下名为 LocalToolSearch）且执行成功。 */
   ToolSearchCalled: "tool_search_called",
   /** 主循环请求的 ToolSearch 实际生效模式为 local。 */

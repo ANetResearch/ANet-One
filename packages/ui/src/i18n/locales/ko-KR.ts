@@ -1773,7 +1773,6 @@ const koKR: Record<string, string> = {
   "sidePane.subagent": "하위 에이전트",
   "sidePane.subagentDirectory": "하위 에이전트",
   "sidePane.selectionChat": "사이드 대화",
-  "sidePane.sites": "사이트",
   "sidePane.workflowRun": "워크플로 실행",
   "sidePane.workflowDirectory": "워크플로 실행",
   "sidePane.workflowActor": "워크플로 하위 에이전트",
@@ -1830,7 +1829,6 @@ const koKR: Record<string, string> = {
   "chat.selections.limit.single": "주석 하나에 인용할 수 있는 원문은 최대 8,000자입니다.",
   "chat.selections.limit.total": "주석 원문은 합계 최대 16,000자까지 인용할 수 있습니다.",
   "sidePane.launcher.selection-side-conversation": "사이드 패널에서 대화를 이어 갑니다.",
-  "sidePane.launcher.sites": "사이트, 배포, 사용량을 확인합니다.",
   "sidePane.launcher.review": "코드 변경 사항과 Diff를 리뷰합니다.",
   "sidePane.launcher.terminal": "명령을 실행하고 출력을 확인합니다.",
   "sidePane.launcher.browser": "웹사이트를 탐색하고 앱을 미리 봅니다.",
@@ -4057,21 +4055,6 @@ const koKR: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "MCP 연결이 예기치 않게 닫혔습니다.",
   "settings.mcp.failure.oauth_authorization_failed":
     "MCP 권한 부여가 완료되지 않았거나 시간이 초과되었습니다. 다시 권한을 부여하세요.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "MCP 서버 URL이 보안 검사를 통과하지 못해 연결이 차단되었습니다.",
-  "settings.mcp.failure.not_authenticated":
-    "로그인하지 않았습니다. 이 MCP 서버를 사용하려면 ANet One에 로그인하세요.",
-  "settings.mcp.failure.coding_plan_required":
-    "이 계정에는 Coding Plan이 없습니다. 이 MCP 서버를 사용하려면 Coding Plan을 구매하거나 구성하세요.",
-  "settings.mcp.failure.server_not_found":
-    "MCP 서버를 찾을 수 없습니다. 플러그인 또는 서버 구성을 확인하세요.",
-  "settings.mcp.failure.server_unavailable":
-    "MCP 서비스를 일시적으로 사용할 수 없습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.rate_limited": "MCP 요청이 너무 많습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.server_internal_error":
-    "MCP 서비스에 내부 오류가 발생했습니다. 나중에 다시 시도하세요.",
-  "settings.mcp.failure.protocol_error":
-    "MCP 프로토콜 요청에 실패했습니다. 클라이언트와 서버가 호환되지 않을 수 있습니다.",
   "settings.mcp.failure.status_unavailable":
     "MCP 상태를 가져올 수 없습니다. 새로고침하거나 에이전트를 다시 시작하세요.",
   "settings.mcp.failure.connection_failed":
@@ -4094,22 +4077,6 @@ const koKR: Record<string, string> = {
     "아래 오류와 서버 로그를 확인하세요. 프로세스 종료, 종속성 누락, 연결 중단 여부를 점검한 뒤 상태를 새로고침하세요.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "이 MCP 서버의 인증 링크를 다시 여세요. 브라우저에서 인증을 완료한 뒤 ANet One로 돌아와 상태를 새로고침하세요.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "플러그인과 서버 주소가 신뢰할 수 있는 설정에서 왔는지 확인하세요. 보안 검사를 끄거나 알 수 없는 주소에 로그인 정보를 입력하지 마세요.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "ANet One에 로그인한 뒤 MCP 상태를 새로고침하세요. 계정이 로그인된 것으로 보이면 다시 로그인하고 재시도하세요.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "모델 설정에서 계정의 Coding Plan과 선택한 팀 또는 프로젝트를 확인하세요. 사용 가능한 상태임을 확인한 뒤 새로고침하세요.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "서버 주소, 경로, 플러그인 버전을 확인하세요. 주소가 플러그인에서 온 경우 업데이트를 확인하거나 플러그인 제공자에게 문의하세요.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "잠시 후 상태를 새로고침하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "반복 재시도를 멈추세요. 요청 제한이 해제된 뒤 새로고침하고 계정의 요청 한도를 확인하세요.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "잠시 후 다시 시도하세요. 문제가 계속되면 아래 오류와 요청 ID(있는 경우)를 서비스 제공자에게 전달하세요.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "클라이언트와 서버의 MCP 버전을 확인하고 서버 로그의 프로토콜 오류를 점검하세요. 필요하면 플러그인 또는 서버를 업데이트하세요.",
   "settings.mcp.failureAdvice.status_unavailable":
     "상태를 새로고침하세요. 계속 확인할 수 없으면 Agent를 다시 시작하고 해당 기기의 로그를 확인하세요.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -7456,10 +7423,6 @@ const koKR: Record<string, string> = {
     "시스템이 혼잡하며 자동 재시도가 최대 횟수에 도달했습니다. 잠시 후 다시 시도하거나 Coding Plan 구독으로 전환하세요.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "현재 모델의 요청 동시 실행 한도에 도달했습니다. 현재 작업을 계속하려면 모델을 전환하세요.",
-  "chat.quota.mcp.quotaExhausted":
-    'ANet One MCP "{server}"의 오늘 할당량을 모두 사용했습니다. 내일 초기화됩니다.',
-  "chat.quota.mcp.codingPlanRequired":
-    'ANet One MCP "{server}" 할당량이 없습니다. 사용하려면 로그인하거나 Coding Plan을 구독하세요.',
   "chat.quota.providerLimited":
     "현재 계정 할당량 또는 플랜 한도에 도달했습니다. 계속하려면 업그레이드하거나 플랜을 조정하세요.",
   "chat.quota.action.upgrade": "업그레이드",

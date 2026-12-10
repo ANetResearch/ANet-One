@@ -157,3 +157,7 @@ Current patches
    * - ``0022-status-without-colour.patch``
      - Status dots, badges, warnings, tool states and links outside the theme
        tokens no longer use colour to carry meaning (:doc:`brand`).
+   * - ``0023-no-official-mcp-vendor-plugins.patch``
+     - The vendor's MCP sign-in and the vendor-hosted plugins (image search,
+       site publishing) are removed; plugins may not declare MCP sign-in
+       (:doc:`services`).

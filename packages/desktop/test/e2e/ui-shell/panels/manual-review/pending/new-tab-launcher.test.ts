@@ -128,7 +128,6 @@ describe("New tab launcher", () => {
     await browser.keys([process.platform === "darwin" ? "Meta" : "Control", "Shift", "u"]);
     await browser.waitUntil(async () => (await ids()).length === 4);
     expect(await $('[data-testid="new-tab-tools-menu"]').isExisting()).toBe(false);
-    expect(await $(`${active} [data-side-pane-open-tab-item="sites"]`).isExisting()).toBe(false);
     expect(
       await $(
         `${active} [data-side-pane-open-tab-item="selection-side-conversation"]`,

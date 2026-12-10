@@ -462,10 +462,9 @@ describe("MCP connection pool isolation", () => {
   });
 });
 
-// 受管 worktree（docs/git/worktree.md §7.2 / §9.3）：连接分组按工作目录，会话 key 只透传给 adapter
-// 用于发往 Host 的官方 MCP 授权头。
+// 受管 worktree（docs/git/worktree.md §7.2 / §9.3）：连接分组按工作目录，会话 key 不进入 adapter。
 describe("MCP connection pool session workspace key", () => {
-  it("passes the session workspace key to the adapter without changing the pool scope", async () => {
+  it("keeps the connection context on the working directory", async () => {
     const createAdapter = vi.fn(({ serverName }: { serverName: string }) =>
       createFakeAdapter(serverName),
     );
@@ -484,9 +483,9 @@ describe("MCP connection pool session workspace key", () => {
           workspaceKey: "/data/.anet-one/worktrees/3f2a/repo",
         }),
         workingDirectory: "/data/.anet-one/worktrees/3f2a/repo",
-        workspaceKey: "/projects/repo",
       }),
     );
+    expect(createAdapter.mock.calls[0]?.[0]).not.toHaveProperty("workspaceKey");
     await session.close();
     await pool.close();
   });
@@ -509,14 +508,14 @@ describe("MCP connection pool session workspace key", () => {
       workspaceKey: "/projects/repo",
     });
     await leases[1]!.connectServer("shared", config, { workingDirectory: cwd, workspaceKey: cwd });
+    // 同一 cwd 下 key 不同：b 不复用 a 的连接。
+    expect(createAdapter).toHaveBeenCalledTimes(2);
     await leases[2]!.connectServer("shared", config, {
       workingDirectory: cwd,
       workspaceKey: "/projects/repo",
     });
-
-    expect(
-      createAdapter.mock.calls.map(([input]) => (input as { workspaceKey?: string }).workspaceKey),
-    ).toEqual(["/projects/repo", cwd]);
+    // key 与 a 相同：c 复用 a 的连接。
+    expect(createAdapter).toHaveBeenCalledTimes(2);
     for (const lease of leases) await lease.close();
     await pool.close();
   });

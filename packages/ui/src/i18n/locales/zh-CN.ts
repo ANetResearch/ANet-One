@@ -2088,7 +2088,6 @@ const zhCN: Record<string, string> = {
   "sidePane.subagent": "子智能体",
   "sidePane.subagentDirectory": "子智能体目录",
   "sidePane.selectionChat": "辅助对话",
-  "sidePane.sites": "部署",
   "sidePane.workflowRun": "工作流实例",
   "sidePane.workflowDirectory": "工作流目录",
   "sidePane.workflowActor": "工作流子代理",
@@ -2150,7 +2149,6 @@ const zhCN: Record<string, string> = {
   "chat.selections.limit.single": "单条注释原文最多 8,000 个字符。",
   "chat.selections.limit.total": "注释原文总计最多 16,000 个字符。",
   "sidePane.launcher.selection-side-conversation": "在侧边面板中继续对话。",
-  "sidePane.launcher.sites": "查看站点、部署记录和用量。",
   "sidePane.launcher.review": "查看代码变更与差异。",
   "sidePane.launcher.terminal": "运行命令和查看输出。",
   "sidePane.launcher.browser": "浏览网页和预览应用。",
@@ -4272,15 +4270,6 @@ const zhCN: Record<string, string> = {
   "settings.mcp.failure.tool_list_failed": "已连接 MCP 服务器，但获取工具列表失败。",
   "settings.mcp.failure.unexpected_disconnect": "MCP 连接已意外断开。",
   "settings.mcp.failure.oauth_authorization_failed": "MCP 授权未完成或已超时，请重新授权。",
-  "settings.mcp.failure.official_origin_untrusted": "MCP 服务器地址未通过安全校验，连接已阻止。",
-  "settings.mcp.failure.not_authenticated": "当前未登录，请先登录 ANet One。",
-  "settings.mcp.failure.coding_plan_required":
-    "当前账号没有 Coding Plan，请先购买或配置 Coding Plan。",
-  "settings.mcp.failure.server_not_found": "找不到该 MCP 服务器，请检查插件或服务器配置。",
-  "settings.mcp.failure.server_unavailable": "MCP 服务暂时不可用，请稍后重试。",
-  "settings.mcp.failure.rate_limited": "MCP 请求过于频繁，请稍后重试。",
-  "settings.mcp.failure.server_internal_error": "MCP 服务发生内部错误，请稍后重试。",
-  "settings.mcp.failure.protocol_error": "MCP 协议请求失败，客户端与服务器可能不兼容。",
   "settings.mcp.failure.status_unavailable": "暂时无法获取 MCP 状态，请刷新或重启 Agent。",
   "settings.mcp.failure.connection_failed": "MCP 服务器连接失败，请稍后重试。",
   "settings.mcp.failureAdvice.config_invalid":
@@ -4301,22 +4290,6 @@ const zhCN: Record<string, string> = {
     "请查看下方错误和服务器日志，检查进程是否退出、依赖是否缺失或连接是否中断，然后刷新状态。",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "请重新打开该 MCP 的授权入口，完成浏览器授权后返回 ANet One 刷新状态。",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "请核对插件和服务器地址是否来自可信配置。不要关闭安全校验或将登录凭证填入未知地址。",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "请先登录 ANet One，再刷新 MCP 状态。若账号仍显示已登录，请重新登录后重试。",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "请在模型设置中核对当前账号的 Coding Plan 及所选团队或项目，确认权益有效后刷新状态。",
-  "settings.mcp.failureAdvice.server_not_found":
-    "请核对服务器地址、路径和插件版本。若地址来自插件，请检查插件更新或向插件提供方反馈。",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "请稍后刷新状态。若持续失败，请向服务提供方反馈下方错误及其中的请求 ID（如有）。",
-  "settings.mcp.failureAdvice.rate_limited":
-    "请暂停连续重试，等待服务限流解除后再刷新状态，并核对账号的调用限制。",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "请稍后重试。若持续失败，请将下方错误及请求 ID（如有）提供给服务提供方。",
-  "settings.mcp.failureAdvice.protocol_error":
-    "请核对客户端与服务器的 MCP 版本，并查看服务器日志中的协议错误。必要时更新插件或服务器。",
   "settings.mcp.failureAdvice.status_unavailable":
     "请刷新状态；若仍不可用，可重启 Agent 后再试，并检查对应设备的运行日志。",
   "settings.mcp.failureAdvice.connection_failed":
@@ -7625,9 +7598,6 @@ const zhCN: Record<string, string> = {
     "当前系统繁忙，当前自动重试已达到最大次数，请稍后再试或切换到 Coding Plan 订阅。",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "当前模型请求已达到并发上限，请切换模型继续当前任务",
-  "chat.quota.mcp.quotaExhausted": "ANet One MCP「{server}」今日额度已用完，明天自动恢复。",
-  "chat.quota.mcp.codingPlanRequired":
-    "当前无 ANet One MCP「{server}」额度，请登录或开通 Coding Plan 使用。",
   "chat.quota.providerLimited": "当前账户额度或套餐已达到使用限制。请升级或调整套餐后继续。",
   "chat.quota.action.upgrade": "升级",
   "chat.quota.action.renew": "续期",

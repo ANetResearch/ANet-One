@@ -27,7 +27,7 @@ const MCP_EXECUTION_WAIT_MS = 30_000;
 
 /**
  * 单个 server 对本会话的可用性。absent 表示没有连接记录（租约已释放或尚未启动），不报告给模型。
- * untrusted 与 official_origin_untrusted 作为连接失败报告，不撤销已交付的定义。
+ * untrusted 作为连接失败报告，不撤销已交付的定义。
  */
 export type McpServerClass =
   | "not_configured"

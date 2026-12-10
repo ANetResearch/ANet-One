@@ -1808,7 +1808,6 @@ const ruRU: Record<string, string> = {
   "sidePane.subagent": "Субагент",
   "sidePane.subagentDirectory": "Субагенты",
   "sidePane.selectionChat": "Побочный диалог",
-  "sidePane.sites": "Сайты",
   "sidePane.workflowRun": "Запуск рабочего процесса",
   "sidePane.workflowDirectory": "Запуски рабочих процессов",
   "sidePane.workflowActor": "Субагент рабочего процесса",
@@ -1868,7 +1867,6 @@ const ruRU: Record<string, string> = {
   "chat.selections.limit.single": "Аннотация может цитировать не более 8 000 символов.",
   "chat.selections.limit.total": "Аннотации могут цитировать не более 16 000 символов в сумме.",
   "sidePane.launcher.selection-side-conversation": "Продолжить диалог в боковой панели.",
-  "sidePane.launcher.sites": "Сайты, развёртывания и использование.",
   "sidePane.launcher.review": "Ревью изменений кода и diff.",
   "sidePane.launcher.terminal": "Выполнять команды и смотреть вывод.",
   "sidePane.launcher.browser": "Просматривать сайты и приложения.",
@@ -4144,19 +4142,6 @@ const ruRU: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "Подключение MCP неожиданно закрыто.",
   "settings.mcp.failure.oauth_authorization_failed":
     "Авторизация MCP не завершена или истекло время. Авторизуйтесь снова.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "URL MCP-сервера не прошёл проверку безопасности. Подключение заблокировано.",
-  "settings.mcp.failure.not_authenticated":
-    "Вы не вошли. Войдите в ANet One, чтобы использовать этот MCP-сервер.",
-  "settings.mcp.failure.coding_plan_required":
-    "У этого аккаунта нет Coding Plan. Купите или настройте Coding Plan, чтобы использовать этот MCP-сервер.",
-  "settings.mcp.failure.server_not_found":
-    "MCP-сервер не найден. Проверьте конфигурацию плагина или сервера.",
-  "settings.mcp.failure.server_unavailable": "Сервис MCP временно недоступен. Повторите позже.",
-  "settings.mcp.failure.rate_limited": "Слишком много запросов MCP. Повторите позже.",
-  "settings.mcp.failure.server_internal_error": "Внутренняя ошибка сервиса MCP. Повторите позже.",
-  "settings.mcp.failure.protocol_error":
-    "Ошибка запроса протокола MCP. Клиент и сервер могут быть несовместимы.",
   "settings.mcp.failure.status_unavailable":
     "Не удалось получить статус MCP. Обновите или перезапустите агент.",
   "settings.mcp.failure.connection_failed":
@@ -4179,22 +4164,6 @@ const ruRU: Record<string, string> = {
     "Изучите ошибку ниже и журналы сервера. Проверьте, не завершился ли процесс, не отсутствует ли зависимость и не прервалось ли соединение, затем обновите статус.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Снова откройте ссылку авторизации этого сервера MCP. Завершите авторизацию в браузере, вернитесь в ANet One и обновите статус.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "Убедитесь, что плагин и адрес сервера получены из доверенной конфигурации. Не отключайте проверки безопасности и не вводите учётные данные для неизвестного адреса.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "Войдите в ANet One и обновите статус MCP. Если учётная запись кажется выполнившей вход, войдите снова и повторите попытку.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "В настройках модели проверьте Coding Plan учётной записи и выбранную команду или проект. Убедившись, что доступ активен, обновите статус.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "Проверьте адрес сервера, путь и версию плагина. Если адрес задан плагином, проверьте обновления или обратитесь к поставщику плагина.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "Обновите статус позже. Если проблема сохраняется, передайте поставщику сервиса ошибку ниже и ID запроса, если он есть.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "Прекратите повторные попытки. Обновите статус после снятия ограничения и проверьте лимиты запросов учётной записи.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "Повторите попытку позже. Если проблема сохраняется, передайте поставщику сервиса ошибку ниже и ID запроса, если он есть.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "Проверьте версии MCP на клиенте и сервере и просмотрите ошибки протокола в журналах сервера. При необходимости обновите плагин или сервер.",
   "settings.mcp.failureAdvice.status_unavailable":
     "Обновите статус. Если он по-прежнему недоступен, перезапустите Agent и проверьте журналы на соответствующем устройстве.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -7611,10 +7580,6 @@ const ruRU: Record<string, string> = {
     "Система занята, а автоматические повторы достигли максимума. Повторите попытку позже или перейдите на подписку Coding Plan.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "Достигнут лимит параллельных запросов к текущей модели. Смените модель, чтобы продолжить текущую задачу.",
-  "chat.quota.mcp.quotaExhausted":
-    "ANet One MCP «{server}» израсходовал квоту на сегодня. Сброс — завтра.",
-  "chat.quota.mcp.codingPlanRequired":
-    "Нет квоты ANet One MCP «{server}». Войдите или оформите Coding Plan, чтобы пользоваться им.",
   "chat.quota.providerLimited":
     "Достигнут лимит квоты или тарифа текущего аккаунта. Повысьте или измените тариф, чтобы продолжить.",
   "chat.quota.action.upgrade": "Повысить",

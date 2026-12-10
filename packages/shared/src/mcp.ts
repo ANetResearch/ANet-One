@@ -137,7 +137,6 @@ export interface ANetOneMcpServer {
   lastConnected?: Date;
   error?: string;
   failureKind?: McpServerFailureKind;
-  serverRequestId?: string;
   toolCount?: number;
   workspaceTrust?: WorkspaceMcpTrustReview;
   authorization?: {

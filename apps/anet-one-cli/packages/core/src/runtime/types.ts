@@ -287,7 +287,7 @@ export interface AgentRuntimeConfig {
   /** 仅用于持久化隔离；文件与命令执行仍使用 workingDirectory。 */
   workspaceIdentity?: WorkspaceId;
   /**
-   * 会话所属 workspace 的 key：MCP 工具调用的 `workspace_key`、官方 MCP 授权头等发往 Host 的
+   * 会话所属 workspace 的 key：MCP 工具调用的 `workspace_key` 等发往 Host 的
    * 请求都以它为身份。受管 worktree 会话 = 项目，不等于工作目录（docs/git/worktree.md §9.3）；
    * 缺省按 workspaceIdentity || 工作目录。
    */

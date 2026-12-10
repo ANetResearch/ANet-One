@@ -8,16 +8,14 @@ export const ANET_ONE_REMOTE_HTTP_PROXY_ENV_KEY = "ANET_ONE_REMOTE_HTTP_PROXY";
 export const ANET_ONE_REMOTE_NO_PROXY_ENV_KEY = "ANET_ONE_REMOTE_NO_PROXY";
 export const ANET_ONE_AGENT_CA_CERT_ENV_KEY = "ANET_ONE_AGENT_CA_CERT";
 export const ANET_ONE_TOOL_ENV_PASSTHROUGH_ENV_KEY = "ANET_ONE_TOOL_ENV_PASSTHROUGH_JSON";
+/** Host 在 spawn 时注入的真实 workspace identity；只用于隔离/审计，不用于文件执行。 */
+export const ANET_ONE_WORKSPACE_IDENTITY_ENV = "ANET_ONE_WORKSPACE_IDENTITY";
 /** Desktop Main 将服务端裁决的单功能灰度结果传给 Local/Remote Host。 */
 export const ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV = "ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED";
 export const ANET_ONE_CUA_PRODUCT_HELPER_ENV_KEY = "ANET_ONE_CUA_PRODUCT_HELPER";
 export const ANET_ONE_CUA_BROKER_SOCKET_ENV_KEY = "ANET_ONE_CUA_PERMISSION_BROKER_SOCKET";
 /** 独立 CLI 自签凭据组时的 socket 哨兵值：node_repl 见到它就在本进程内运行 broker。 */
 export const ANET_ONE_CUA_IN_PROCESS_BROKER_SOCKET = "in-process";
-// 官方命令端点（agent 侧代理，技术方案 5.8）：地址与 session token 只由 agent 按 session 注入
-// Bash/tool 子进程，不随 agent 全局 env 继承。
-export const ANET_ONE_OFFICIAL_ENDPOINT_ENV_KEY = "ANET_ONE_OFFICIAL_ENDPOINT";
-export const ANET_ONE_OFFICIAL_ENDPOINT_TOKEN_ENV_KEY = "ANET_ONE_OFFICIAL_ENDPOINT_TOKEN";
 /** Shared node_repl host marker; unlike the broker bearer values it is not a secret. */
 export const ANET_ONE_CUA_NODE_REPL_HOST_ENV_KEY = "ANET_ONE_CUA_NODE_REPL_HOST";
 // One-knob local-development bundle. Setting ANET_ONE_CUA_DEV_MODE implies the internal feature
@@ -76,10 +74,6 @@ const SANITIZED_RUNTIME_ENV_KEYS = [
   "ANET_ONE_CUA_PERMISSION_BROKER_TOKEN",
   "ANET_ONE_CUA_PERMISSION_BROKER_REFRESH_MARKER",
   "ANET_ONE_CUA_PLUGIN_AUTHORITY",
-  // 官方命令端点的地址与 token 属于某一个 session，由 agent 定向注入；从父进程继承来的
-  // 值（例如嵌套运行的 agent）一律剔除，避免一个 session 拿着另一个 session 的 token。
-  ANET_ONE_OFFICIAL_ENDPOINT_ENV_KEY,
-  ANET_ONE_OFFICIAL_ENDPOINT_TOKEN_ENV_KEY,
   // Agent OTLP Endpoint/Auth/Identity 只属于 CLI telemetry bootstrap，不能继续泄漏给
   // Bash、MCP 或模型工具子进程。sanitize 前会捕获到本进程私有 Map，供 Agent 启动边界读取。
   "OTEL_EXPORTER_OTLP_ENDPOINT",
@@ -111,8 +105,6 @@ const NON_TOOL_PASSTHROUGH_RUNTIME_ENV_KEYS = [
   ANET_ONE_CUA_BROKER_SOCKET_ENV_KEY,
   "ANET_ONE_CUA_PERMISSION_BROKER_REFRESH_MARKER",
   "ANET_ONE_CUA_PLUGIN_AUTHORITY",
-  ANET_ONE_OFFICIAL_ENDPOINT_ENV_KEY,
-  ANET_ONE_OFFICIAL_ENDPOINT_TOKEN_ENV_KEY,
   ANET_ONE_REMOTE_RUNTIME_NETWORK_AUTHORITY_ENV_KEY,
   ANET_ONE_REMOTE_HTTP_PROXY_ENV_KEY,
   ANET_ONE_REMOTE_NO_PROXY_ENV_KEY,

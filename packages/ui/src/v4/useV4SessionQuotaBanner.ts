@@ -26,9 +26,7 @@ import {
   buildSessionQuotaBannerDismissKey,
   buildSessionQuotaBannerState,
   resolveQuotaBannerUpgradeProviderId,
-  shouldOfferQuotaBannerUpgrade,
 } from "@/v4/sessionQuotaBannerState.js";
-import type { McpUnavailableNotice } from "@/v4/mcpUnavailableBannerNotice.js";
 import { logger } from "@/logger.js";
 import { resolveAccountProviderInspectionAccess } from "@/lib/accountProviderAccess.js";
 import { sessionQuotaBannerDismissalStore } from "@/v4/sessionQuotaBannerDismissalStore.js";
@@ -59,11 +57,6 @@ export function useV4SessionQuotaBanner(params: {
   providerId: string | null;
   modelId: string | null;
   usageStatsService?: IUsageStatsService;
-  /**
-   * 官方 Server MCP 不可用的事实。由调用方从 conversation rows 解析——它是会话事件的投影，
-   * 与 entitlement 服务无关，不放进这个 hook 里取。
-   */
-  mcpUnavailableNotice?: McpUnavailableNotice | null;
 }) {
   const activeProviderId = params.providerId?.trim() || null;
   const modelId = params.modelId?.trim() || null;
@@ -170,7 +163,6 @@ export function useV4SessionQuotaBanner(params: {
     ...(serverProviderLimited
       ? { serverProviderLimitedMessage: params.error?.message ?? null }
       : {}),
-    ...(params.mcpUnavailableNotice ? { mcpUnavailableNotice: params.mcpUnavailableNotice } : {}),
   });
 
   const dismissKey = buildSessionQuotaBannerDismissKey(
@@ -214,8 +206,7 @@ export function useV4SessionQuotaBanner(params: {
     enabled:
       !personalProvider &&
       !isStartPlanProvider &&
-      state.visible &&
-      shouldOfferQuotaBannerUpgrade(state.kind),
+      state.visible,
     accountAccess: inspection?.access,
     includeSubscription: true,
     preferredProviderId: upgradeProviderId ?? undefined,
@@ -324,8 +315,7 @@ export function useV4SessionQuotaBanner(params: {
     dismiss,
     markShown,
     takesOverError,
-    upgradeProviderId:
-      terminalPlan || !shouldOfferQuotaBannerUpgrade(state.kind) ? null : upgradeProviderId,
+    upgradeProviderId: terminalPlan ? null : upgradeProviderId,
     upgradeActionLabelId: maxPlan ? "chat.quota.action.renew" : "chat.quota.action.upgrade",
   } as const;
 }

@@ -233,7 +233,7 @@ it("consumes ready MCP after a text response followed by guide", async () => {
   runtime.beginShutdown();
 });
 
-it("reports an origin-denied server as failed without retracting delivered definitions", async () => {
+it("reports a failed server without retracting delivered definitions", async () => {
   const snapshot: Record<string, McpServerToolSnapshot> = {
     local: { status: mcpStatus("connected"), tools: [tool("local", "ping")], toolsVersion: "1" },
   };
@@ -259,9 +259,9 @@ it("reports an origin-denied server as failed without retracting delivered defin
   });
   try {
     await runtime.executeTurn("setup");
-    snapshot.local = { status: mcpStatus("failed", { failureKind: "official_origin_untrusted" }) };
+    snapshot.local = { status: mcpStatus("failed", { failureKind: "connection_failed" }) };
     await runtime.executeTurn("blocked");
-    // 来源校验失败与连接失败同样处理：工具离开目录、server 列入失败段，已交付定义不撤回。
+    // 连接失败时工具离开目录、server 列入失败段，已交付定义不撤回。
     expect(messagesText(requests.at(-1))).not.toContain("Disregard those definitions");
     expect(messagesText(requests.at(-1))).not.toContain("blocked by the organization");
     expect(messagesText(requests.at(-1))).toContain(

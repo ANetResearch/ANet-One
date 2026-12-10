@@ -2247,7 +2247,6 @@ const idID: Record<string, string> = {
   "sidePane.subagent": "Subagen",
   "sidePane.subagentDirectory": "Daftar subagen",
   "sidePane.selectionChat": "Percakapan sampingan",
-  "sidePane.sites": "Situs",
   "sidePane.workflowRun": "Eksekusi alur kerja",
   "sidePane.workflowDirectory": "Daftar eksekusi alur kerja",
   "sidePane.workflowActor": "Subagen alur kerja",
@@ -2307,7 +2306,6 @@ const idID: Record<string, string> = {
   "chat.selections.limit.single": "Satu anotasi dapat mengutip maksimal 8.000 karakter.",
   "chat.selections.limit.total": "Total kutipan dalam semua anotasi maksimal 16.000 karakter.",
   "sidePane.launcher.selection-side-conversation": "Lanjutkan percakapan di panel samping.",
-  "sidePane.launcher.sites": "Lihat situs, riwayat deployment, dan penggunaan.",
   "sidePane.launcher.review": "Tinjau perubahan kode dan diff.",
   "sidePane.launcher.terminal": "Jalankan perintah dan lihat output-nya.",
   "sidePane.launcher.browser": "Jelajahi situs web dan lihat pratinjau aplikasi.",
@@ -4570,21 +4568,6 @@ const idID: Record<string, string> = {
   "settings.mcp.failure.unexpected_disconnect": "Koneksi MCP terputus secara tak terduga.",
   "settings.mcp.failure.oauth_authorization_failed":
     "Otorisasi MCP belum selesai atau waktunya habis. Lakukan otorisasi ulang.",
-  "settings.mcp.failure.official_origin_untrusted":
-    "URL server MCP tidak lolos pemeriksaan keamanan. Koneksi diblokir.",
-  "settings.mcp.failure.not_authenticated":
-    "Anda belum masuk. Masuk ke ANet One untuk menggunakan server MCP ini.",
-  "settings.mcp.failure.coding_plan_required":
-    "Akun ini belum memiliki Coding Plan. Beli atau konfigurasikan Coding Plan untuk menggunakan server MCP ini.",
-  "settings.mcp.failure.server_not_found":
-    "Server MCP tidak ditemukan. Periksa konfigurasi plugin atau server.",
-  "settings.mcp.failure.server_unavailable":
-    "Layanan MCP untuk sementara tidak tersedia. Coba lagi nanti.",
-  "settings.mcp.failure.rate_limited": "Terlalu banyak permintaan MCP. Coba lagi nanti.",
-  "settings.mcp.failure.server_internal_error":
-    "Terjadi kesalahan internal pada layanan MCP. Coba lagi nanti.",
-  "settings.mcp.failure.protocol_error":
-    "Permintaan protokol MCP gagal. Klien dan server mungkin tidak kompatibel.",
   "settings.mcp.failure.status_unavailable":
     "Tidak dapat mengambil status MCP. Segarkan status atau mulai ulang Agent.",
   "settings.mcp.failure.connection_failed": "Gagal terhubung ke server MCP. Coba lagi nanti.",
@@ -4606,22 +4589,6 @@ const idID: Record<string, string> = {
     "Tinjau kesalahan di bawah dan log server. Periksa apakah proses berhenti, ada dependensi yang hilang, atau koneksi terputus, lalu segarkan status.",
   "settings.mcp.failureAdvice.oauth_authorization_failed":
     "Buka kembali tautan otorisasi server MCP ini. Selesaikan otorisasi di browser, lalu kembali ke ANet One dan segarkan status.",
-  "settings.mcp.failureAdvice.official_origin_untrusted":
-    "Pastikan plugin dan alamat server berasal dari konfigurasi tepercaya. Jangan nonaktifkan pemeriksaan keamanan atau masukkan kredensial login pada alamat yang tidak dikenal.",
-  "settings.mcp.failureAdvice.not_authenticated":
-    "Masuk ke ANet One, lalu segarkan status MCP. Jika akun masih terlihat sudah masuk, masuk kembali dan coba lagi.",
-  "settings.mcp.failureAdvice.coding_plan_required":
-    "Di pengaturan model, periksa Coding Plan akun serta tim atau proyek yang dipilih. Pastikan akses sudah aktif, lalu segarkan status.",
-  "settings.mcp.failureAdvice.server_not_found":
-    "Periksa alamat server, jalur, dan versi plugin. Jika alamat berasal dari plugin, periksa pembaruan atau hubungi penyedia plugin.",
-  "settings.mcp.failureAdvice.server_unavailable":
-    "Segarkan status nanti. Jika masalah berlanjut, sampaikan kesalahan di bawah kepada penyedia layanan. Sertakan ID permintaan jika ada.",
-  "settings.mcp.failureAdvice.rate_limited":
-    "Hentikan sementara percobaan berulang. Setelah pembatasan berakhir, segarkan status dan periksa batas permintaan akun.",
-  "settings.mcp.failureAdvice.server_internal_error":
-    "Coba lagi nanti. Jika masalah berlanjut, sampaikan kesalahan di bawah kepada penyedia layanan. Sertakan ID permintaan jika ada.",
-  "settings.mcp.failureAdvice.protocol_error":
-    "Periksa versi MCP pada klien dan server, lalu tinjau kesalahan protokol di log server. Perbarui plugin atau server jika perlu.",
   "settings.mcp.failureAdvice.status_unavailable":
     "Segarkan status. Jika status tetap tidak tersedia, mulai ulang Agent dan periksa log pada perangkat terkait.",
   "settings.mcp.failureAdvice.connection_failed":
@@ -8069,10 +8036,6 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk dan jumlah percobaan ulang otomatis telah mencapai batas. Coba lagi nanti atau beralihlah ke langganan Coding Plan.",
   "chat.quota.startPlan.concurrentLimit.switchModel":
     "Jumlah permintaan bersamaan untuk model ini telah mencapai batas. Ganti model untuk melanjutkan tugas ini.",
-  "chat.quota.mcp.quotaExhausted":
-    'Kuota ANet One MCP "{server}" untuk hari ini telah habis. Kuota akan direset besok.',
-  "chat.quota.mcp.codingPlanRequired":
-    'Tidak ada kuota untuk ANet One MCP "{server}". Masuk atau berlangganan Coding Plan untuk menggunakannya.',
   "chat.quota.providerLimited":
     "Kuota akun ini telah habis atau batas paket telah tercapai. Tingkatkan atau sesuaikan paket untuk melanjutkan.",
   "chat.quota.action.upgrade": "Tingkatkan paket",

@@ -96,7 +96,6 @@ it("renders exact retraction and resident restoration only for delivered definit
         serverName: "demo",
         toolName: "ping",
         description: "Ping service",
-        official: true,
         pluginId: "demo-plugin",
       },
     },
