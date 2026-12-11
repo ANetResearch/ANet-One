@@ -3657,17 +3657,6 @@ export const config: WebdriverIO.Config = {
     ANET_ONE_E2E_DEFER_APP_DATA_CLEANUP: "1",
     ANET_ONE_E2E_RUN_ID: E2E_RUN_ID,
     ANET_ONE_ENV: "test",
-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
-      ? {
-          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH:
-            process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
-        }
-      : {}),
-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT?.trim()
-      ? {
-          ANET_ONE_TELEMETRY_PARITY_VARIANT: process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT,
-        }
-      : {}),
   },
   framework: "mocha",
   reporters: ["spec"],

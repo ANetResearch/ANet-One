@@ -33,7 +33,6 @@ function fixture() {
   const runtime = {
     config: { mode: "plan", taskType: "interactive" },
     sessionId: "task",
-    sessionFeatures: new Set(),
     rootTraceContext: { traceId: "trace", spanId: "parent" },
     modelFactory: vi.fn(() => model),
     getSessionModelSelection: vi.fn(() => ({ providerId: "fixture", modelId: "math" })),

@@ -5683,30 +5683,15 @@ export function createANetOneAgentService(
     },
 
     async subscribeConversationV4(params: ANetOneAgentConversationSubscribeParams) {
-      const subscribeStartedAt = performance.now();
-      const existingClient = processManager.getExistingClient(params);
-      const cliProcessState: "reused" | "spawned" =
-        existingClient && !existingClient.isDisposed ? "reused" : "spawned";
-      const cliBootstrapStartedAt = performance.now();
       // 历史 topic 是任务列表点击后的只读事实源。provider/model 未配置时若复用
       // 模型执行门禁，列表虽然能出现但点击后仍无法打开；订阅只启动 CLI，不提升写能力。
       const client = await getReadOnlyClient(params);
-      const cliBootstrapMs =
-        cliProcessState === "spawned"
-          ? Math.max(0, Math.round(performance.now() - cliBootstrapStartedAt))
-          : undefined;
       // conversation 冷订阅会在 CLI 内部直接恢复历史 Session 并立即发布首帧；先让 Worker
       // 重读 Provider Config，不提升模型执行权限。ANet One Built-in / Personal 仍由 Worker 维护。
-      const providerRegistryStartedAt = performance.now();
       await refreshProviderRegistry(client, "conversation_subscribe");
-      const providerRegistrySyncMs = Math.max(
-        0,
-        Math.round(performance.now() - providerRegistryStartedAt),
-      );
       const connection = resolveV4Connection(params);
       const historyFirst = connection.historyFirst === true && (await supportsHistoryFirst(client));
       const topic = conversationTopic(params.sessionId);
-      const taskMetaStartedAt = performance.now();
       const resumeThoughtLevel = await automationTaskIndexRepo
         .getTaskMeta({
           workspacePath: params.workspacePath,
@@ -5728,8 +5713,6 @@ export function createANetOneAgentService(
           return undefined;
         });
       const additionalDirectories = await readSessionDirectories(client, params);
-      const taskMetaReadMs = Math.max(0, Math.round(performance.now() - taskMetaStartedAt));
-      const cliRequestStartedAt = performance.now();
       const result = await client.request(
         V4_METHODS.conversationSubscribe,
         {
@@ -5761,31 +5744,13 @@ export function createANetOneAgentService(
         },
         v4ConversationSubscribeResultSchema,
       );
-      const cliRequestMs = Math.max(0, Math.round(performance.now() - cliRequestStartedAt));
-      const hostPrepareMs = Math.max(0, Math.round(cliRequestStartedAt - subscribeStartedAt));
-      const openTiming = {
-        ...(result.ack.openTiming ? result.ack.openTiming : {}),
-        version: 1 as const,
-        hostPrepareMs,
-        ...(cliBootstrapMs !== undefined ? { cliBootstrapMs } : {}),
-        cliProcessState,
-        providerRegistrySyncMs,
-        taskMetaReadMs,
-        cliRequestMs,
-      };
       rememberV4SubscriptionRoute(
         params,
         topic,
         result.ack.subscriptionId,
         connection.connectionId,
       );
-      return {
-        ...result,
-        ack: {
-          ...result.ack,
-          openTiming,
-        },
-      };
+      return result;
     },
 
     async unsubscribeConversationV4(params: ANetOneAgentConversationUnsubscribeParams) {

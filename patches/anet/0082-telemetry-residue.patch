@@ -1,0 +1,1892 @@
+Subject: Telemetry residue removed; network use documented
+
+Remove telemetry residue left after the topic removals
+------------------------------------------------------
+
+A sweep of the whole tree after merging the plugin topics found code,
+tests, scripts and records that still carried removed telemetry fields or
+described removed services.
+
+Behaviour changes:
+- The conversation subscribe acknowledgement no longer carries
+  openTiming. The agent gateway and the host service stop measuring
+  restore and encode times; subscribeAckSchema is non-strict, so an
+  acknowledgement from an older agent is still accepted.
+- AskUserQuestion no longer accepts the metadata input that was
+  described as being for analytics tracking.
+- Task types drop skillMetadata and errorCode, which had no producer or
+  reader and were documented as telemetry-only.
+- The MCP Apps host fixture scripts wait for the v4/session/activity
+  turn.ended notification instead of v4/telemetry/event, and the e2e
+  build list and wdio configuration drop the telemetry package and the
+  ANET_ONE_TELEMETRY_PARITY_* variables.
+
+Records and configuration:
+- Feature boundary graph: telemetry, device identifier, request metadata,
+  session-type attribution and provider endpoint routing nodes and their
+  edges are removed; data observability now covers local logs and
+  runtime diagnostics. The capability map replaces the feedback node with
+  local log export and drops the performance node.
+- Testing documents and planner references no longer describe telemetry
+  assertions or removed services.
+- architecture-policy.yaml drops the entry for the removed provider
+  endpoint routing files and renames the session header entry.
+- third-party: the ARMS sentence, the Rive npm overrides, two orphaned
+  upstream licence copies and the removed persona component are dropped,
+  so the notices generator no longer reports stale entries.
+- Comments that justified code by telemetry are reworded or removed.
+
+Testing: pnpm typecheck; e2e typecheck; CLI build and per-package
+typecheck for apps/anet-one-cli/packages/*; pnpm architecture:check
+(new: 0); scripts/anet-checks.mjs (86 and 4, unchanged); engineering
+vitest (only the three known failures); CLI vitest for v4-cold-resume,
+anet-one-protocol, session-mapper-turn-payload, v4-gateway, sample-model,
+async-migration-startup, ask-user-question and related files (only the
+four baseline failures); dev-docs tests.
+
+Document network use and local data as they now stand
+-----------------------------------------------------
+
+docs/anet/fork/services.rst is rewritten around the current tree instead
+of the list of removals:
+
+- Principles: no tracking, no telemetry transport, no device or
+  installation identifier, no service of its own, no content restriction
+  of its own, logs stay local.
+- Every request the application makes and when: the configured model
+  provider, the GitHub Releases update check of the released macOS build
+  (startup, then every 15 minutes), configured services, MCP servers,
+  web fetch and search on request, browsing, plugin sources, remote hosts
+  and bots, the Tectonic bundle on the first PDF compile, remote images
+  on selection and links.
+- Corrections: configuration requests carry the app_version and platform
+  query parameters; the update check sends User-Agent electron-builder;
+  identifiers that protocols need are listed with their scope.
+- Local logs and records: desktop and agent logs with their retention,
+  usage records, the opt-in model I/O record, what Export logs contains
+  and that it uploads nothing, and the one-time cleanup of data left by
+  earlier versions.
+- The removed services table is kept and updated.
+
+README.md and README.zh-CN.md state no telemetry (not "no telemetry
+upload"), and their privacy sections describe the requests, local logs,
+Export logs and the opt-in model I/O record. The documentation index
+summary follows the new page.
+
+Testing: sphinx-build -W for docs/anet; claims checked against
+autoUpdater.ts, manifestUpdateProvider.ts, exportLogs.ts, logger.ts,
+logRetention.ts, retiredLocalDataCleanup.ts, runner-debug.ts,
+clientConfigService.ts and electron-updater 6.8.10.
+
+Files: 49 modified, 2 added; 2 removed files are listed in remove.txt
+---
+diff --git a/.agents/skills/feature-boundary-planner/SKILL.md b/.agents/skills/feature-boundary-planner/SKILL.md
+index 155afc0d..d4851a31 100644
+--- a/.agents/skills/feature-boundary-planner/SKILL.md
++++ b/.agents/skills/feature-boundary-planner/SKILL.md
+@@ -174,4 +174,4 @@ For planning modes, append the sections in `references/case-planning-template.md
+ - Keep desktop `desktop-continuous` and mobile `web-remote-replayable` semantics separate.
+ - Preserve workspace isolation with `workspaceIdentity?.trim() || workspacePath`; use `workspacePath` for execution and display.
+ - Treat task sqlite index, session snapshots, runtime snapshots, localStorage, settings files, provider registry, and backend APIs as distinct sources until synchronization is proven.
+-- Split environment faults, remote/replayable semantics, performance, telemetry, persistence migrations, and tool cross-products into specialized docs when they would obscure the main feature path.
++- Split environment faults, remote/replayable semantics, performance, persistence migrations, and tool cross-products into specialized docs when they would obscure the main feature path.
+diff --git a/.agents/skills/feature-boundary-planner/references/anet-one-domain-cross-products.md b/.agents/skills/feature-boundary-planner/references/anet-one-domain-cross-products.md
+index 892fd1d0..c9fe693a 100644
+--- a/.agents/skills/feature-boundary-planner/references/anet-one-domain-cross-products.md
++++ b/.agents/skills/feature-boundary-planner/references/anet-one-domain-cross-products.md
+@@ -26,7 +26,7 @@ Use this reference after `anet-one-feature-graph.yaml` when scanning or planning
+ | Workspace identity/remote runtime | workspace identity, SSH, WSL, Docker, remote session, reconnect, app global state | `workspaceIdentity`, `workspacePath`, `workspaceKey`, `remoteSessionId`, service authority, local app-global vs remote execution facts, provider registry sync | `docs/remote-workspace-session-unified-settings.md`, `docs/ssh-remote-app-global-state-authority.md`, `docs/remote/*.md`, `docs/web-remote-control/*.md` | `packages/ui/src/store/tabWorkspaceIdentity.ts`, `packages/ui/src/lib/remoteWorkspaceProviderSync.ts`, `packages/shared/src/remoteTarget.ts`, `packages/services/src/model-provider` |
+ | Persistence/index/snapshot | persisted data, sqlite, task list, settings, localStorage, restore, snapshot, migration | session JSON authority, task sqlite index metadata, runtime snapshot fields, settings schema, localStorage preference, remote history, migration and fallback | `docs/task/task-sqlite-index.md`, `docs/task/task-snapshot-on-demand.md`, `docs/remote-workspace-session-unified-settings.md`, `docs/superpowers/specs/2026-06-02-app-usage-db-migration-design.md` | `packages/services/src/session/taskIndexRepo.ts`, `packages/services/src/session/legacyTaskSessionFile.ts`, `packages/shared/src/workspaceSessionRestore.ts`, `packages/ui/src/root/remoteWorkspaceSessionPersistence.ts` |
+ | Rendering/performance | render perf, streaming, large tool input, markdown, Mermaid, background task, logs, CPU | active vs background task, delta size/count, parser/materialization budget, React store writes, snapshot payload size, production logging level | `docs/chat/message-render-performance.md`, `docs/performance/streaming-tool-input-backpressure.md`, `docs/performance/renderer-production-logging.md`, `docs/chat/mermaid-rendering.md` | `packages/ui/src/hooks/taskStreamEventHandlers.ts`, `packages/ui/src/lib/anetOneSessionProjection.ts`, `packages/shared/src/streaming-tool-input-preview.ts`, `packages/ui/src/logger.ts`, `packages/services/src/session/continuousStreamCoalescer.ts` |
+-| Monitoring/telemetry/usage | telemetry, monitor, usage stats, data tracking, trace | channel (local product events, local usage DB, logs), event volume, privacy, model/task ids, retry/error attribution, range | `docs/monitoring/performance-telemetry-catalog.md`, `docs/monitoring/business-monitoring.md` | `packages/ui/src/lib/appTelemetry.ts`, `packages/ui/src/lib/messageTelemetry.ts`, `packages/ui/src/lib/uiPerfArmsTelemetry.ts`, `packages/services/src/telemetry`, `packages/services/src/usage-stats` |
++| Logs/usage | logs, usage stats, diagnostics | channel (local usage DB, local logs), log volume, privacy, model/task ids, retry/error attribution, range | `docs/anet/fork/services.rst` | `packages/ui/src/logger.ts`, `packages/services/src/usage-stats` |
+ | Permission/tool/MCP/subagents | approve, permission, elicitation, tool card, MCP, subagent, background agent | option response passthrough, `permissionUpdates`, pending snapshot recovery, tool lifecycle, read/write/destructive classification, MCP platform boundary, nested tool rendering | `docs/permission-project-approval.md`, `docs/mcp-platform-boundary.md`, `docs/agent-tool-call-renderer.md`, `docs/mcp-*.md` | `packages/shared/src/anet-one-protocol/index.ts`, `packages/shared/src/mcp.ts`, `packages/ui/src/ToolCallBlocks*`, `packages/ui/src/store/mcpStore*` |
+ | UI shell/theme/locale/responsive | theme, locale, language, mobile shell, settings UI, command center, sidebar | desktop vs mobile viewport, light/dark/system theme, persisted `anet-one-theme`, locale preference, i18n keys, DESIGN.md constraints, screenshot text | `docs/ui/default-theme.md`, `docs/web-remote-control/mobile-theme-control.md`, `docs/ui/*.md` | `packages/ui/src/i18n`, `packages/ui/src/useTheme.ts`, `packages/ui/src/SettingsPage.tsx`, `packages/ui/src/WebRemoteControlMobileShell.tsx` |
+ | Desktop lifecycle/logging/release | crash, ANR, update, log export, data directory, bundle, zoom | process role, renderer/main/host log path, crash source, update lifecycle, data dir override, OS-specific behavior | `docs/desktop/*.md`, `docs/desktop-bundle-size-architecture.md` | `packages/desktop/src/main`, `packages/desktop/src/preload`, `packages/services/src/logger/serviceLogger.ts` |
+@@ -45,7 +45,6 @@ Use this reference after `anet-one-feature-graph.yaml` when scanning or planning
+ | Provider registry for remote workspace | Remote Environment Config, Account Source and Registry | remote Host/Worker Registry instances | target store/Registry revision, remote session id, Model creation; Local-to-Remote Provisioning writes formal stores rather than injecting Registry snapshots |
+ | Workspace isolation key | `workspaceIdentity?.trim() || workspacePath` | tab/task/plugin/skill/cache keys | state bucket key, remote identity, path execution target |
+ | Theme and locale | Renderer local preference plus broadcast for app windows | DOM classes, settings UI, mobile localStorage | settings value, DOM class, i18n text |
+-| Telemetry | Declared event channel owner | transport queue/backend | event payload shape, sampling/aggregation rule, privacy filter |
+ 
+ ## High-Risk Cross-Products
+ 
+@@ -61,7 +60,7 @@ Use these as prompts for pairwise coverage. Do not explode every axis; prune wit
+ | mobile remote x permission/elicitation | If a phone reconnects after a gap, should pending blockers render from snapshot, stream replay, or both? |
+ | replayable mirror x snapshot payload limit | Does a truncated snapshot cover the required watermark, or must UI wait for a fresher snapshot? |
+ | rendering performance x large streaming tool input | Which client gets live preview, summary-only state, or final-only materialization? |
+-| telemetry x streaming step volume | Is the event per chunk, per step, per message, or aggregated; and which local channel records it? |
++| logs x streaming step volume | Is the log line per chunk, per step, per message, or aggregated, and at which level is it written? |
+ | persistence x stale task index | When index and session snapshot disagree, which source wins and what UI should show before repair? |
+ | theme/locale x mobile remote | Are desktop and phone preferences intentionally independent, and how should screenshots assert copy? |
+ | MCP/platform x web/mobile | Does the path call `IPlatformService`, shared-host attachment, or unsupported fallback? |
+@@ -74,7 +73,7 @@ Use these as prompts for pairwise coverage. Do not explode every axis; prune wit
+ - Task sqlite index is not the authority for session content or runtime settings.
+ - Queue items are future user intent; compact/edit/fork should not rewrite them unless product explicitly says so.
+ - Runtime snapshot fields such as pending permissions, elicitations, stream watermark, and pending commands are response-time recovery state, not persisted session JSON.
+-- UI telemetry and logs must respect volume and privacy; high-frequency stream details default to debug or aggregated telemetry.
++- Logs must respect volume and privacy; high-frequency stream details default to debug level.
+ - UI code should go through hooks/services/platform injection, not direct Repo/Runtime/window bridge calls.
+ 
+ ## Useful Codegraph And Text Seeds
+@@ -99,6 +98,5 @@ rg -n "clientMode|deliveryKind|desktop-continuous|web-remote-replayable" docs
+ rg -n "workspaceIdentity|workspaceKey|remoteSessionId" docs .agents
+ rg -n "modelSwitch|defaultModelRef|providerRegistry" docs
+ rg -n "pendingCommands|streamWatermark|owner command|enqueueTaskCommand" docs
+-rg -n "reportAppTelemetryEvent|uiPerf|agent_step|message_completion" docs
+ rg -n "anet-one-theme|localePreference|IntlProvider|useTheme" docs
+ ```
+diff --git a/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml b/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
+index 24c2c2dd..02580efc 100644
+--- a/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
++++ b/.agents/skills/feature-boundary-planner/references/anet-one-feature-graph.yaml
+@@ -722,7 +722,7 @@ nodes:
+ 
+   - id: "capability.app-usage"
+     kind: "capability"
+-    label: "App Usage analytics from ANet One CLI usage facts"
++    label: "App Usage statistics from ANet One CLI usage records"
+     aliases:
+       - "App Usage"
+       - "usage stats"
+@@ -734,70 +734,20 @@ nodes:
+ 
+   - id: "capability.data-observability"
+     kind: "capability"
+-    label: "Product telemetry, runtime observability, and monitoring"
++    label: "Local logs and runtime diagnostics"
+     aliases:
+-      - "telemetry"
+-      - "monitoring"
+-      - "埋点"
+-      - "监控"
++      - "logs"
++      - "diagnostics"
++      - "日志"
+       - "可观测性"
+     docs:
+       - "docs/product-capability-map.md"
+-      - "docs/monitoring/performance-telemetry-catalog.md"
+-      - "docs/monitoring/business-monitoring.md"
+-      - "docs/monitoring/event-report-delivery-reliability.md"
+-      - "docs/monitoring/remote-usage-telemetry-v1.md"
+-      - "docs/trace/model-attempt-error-diagnostics.md"
+     codeSeeds:
+       - symbol: "TerminalStreamChunkError"
+         file: "apps/anet-one-cli/packages/adapters/src/model/runner-retry.ts"
+       - symbol: "createANetOneAgentService"
+         file: "packages/services/src/anet-one-agent/anetOneAgentService.ts"
+ 
+-  - id: "capability.renderer-user-action-trace"
+-    kind: "capability"
+-    label: "Desktop Renderer semantic user action trace"
+-    aliases:
+-      - "renderer action trace"
+-      - "ui_action"
+-      - "Renderer 用户操作 Trace"
+-    docs:
+-      - "docs/trace/desktop-renderer-user-action-trace.md"
+-    codeSeeds:
+-      - symbol: "USER_ACTION_CATALOG"
+-        file: "packages/ui/src/lib/userActionTraceCatalog.ts"
+-      - symbol: "RendererUserActionTelemetry"
+-        file: "packages/ui/src/lib/userActionTelemetry.ts"
+-    invariants:
+-      - "Only Electron Desktop Renderer creates ui_action spans; Web/mobile remain no-op."
+-      - "Host, CLI, RPC and ANet One Protocol receive no trace changes."
+-
+-  - id: "capability.anet-one-data-size-telemetry"
+-    kind: "capability"
+-    label: "ANet One local data directory size telemetry"
+-    aliases:
+-      - "ANet One data size"
+-      - "disk usage telemetry"
+-      - "ANet One 数据目录占用"
+-      - "磁盘占用埋点"
+-    docs:
+-      - "docs/monitoring/performance-monitoring.md"
+-    codeSeeds:
+-      - symbol: "createANetOneDataSizeTelemetryScheduler"
+-        file: "packages/desktop/src/main/desktopANetOneDataSizeTelemetry.ts"
+-      - symbol: "scanANetOneDataDirectory"
+-        file: "packages/desktop/src/main/anetOneDataSizeScanner.ts"
+-      - symbol: "scanANetOneDataDirectoryInWorker"
+-        file: "packages/desktop/src/main/anetOneDataSizeWorkerClient.ts"
+-      - symbol: "writeANetOneDataSizeTelemetryState"
+-        file: "packages/desktop/src/main/anetOneDataSizeTelemetryState.ts"
+-      - symbol: "getANetOneDataRootDir"
+-        file: "packages/services/src/paths.ts"
+-    invariants:
+-      - "Measure only the local getANetOneDataRootDir logical byte size; never report paths, file names, workspace ids or remote targets."
+-      - "Directory traversal runs in a Worker and stays outside conversation continuous/replayable delivery."
+-      - "A running ANet One task always blocks collection; successful reports are limited to one per device per 24 hours."
+-
+   - id: "capability.resource-manager"
+     kind: "capability"
+     label: "Resource Manager window (CPU / memory by base services, built-in plugins, community plugins)"
+@@ -846,7 +796,7 @@ nodes:
+       - "Electron main never spawns an external process for sampling; external process CPU/RSS is sampled inside the window Host only while a snapshot request is in flight."
+       - "Plugin attribution comes from the CLI process/childProcesses request (pid + mcpSource + pluginName); official marketplace MCP trees and browser-use guest renderers are built-in plugins, every other MCP tree is a community plugin."
+       - "CPU is machine-normalized (100% = all logical cores) for every row so group subtotals and the app total are additive."
+-      - "The window is desktop-only and outside conversation continuous/replayable delivery; it must not change the 60s CLI resource telemetry cadence or MCP memory telemetry."
++      - "The window is desktop-only and outside conversation continuous/replayable delivery."
+       - "Network capture runs only for the resource-manager window lifetime, records bounded metadata from local Main/Host/App Renderer/CLI, and excludes MCP, subprocesses, remote CLI and external browser sessions without changing proxy routing."
+ 
+   - id: "capability.engineering-infrastructure"
+@@ -1362,7 +1312,7 @@ nodes:
+       - "AppSettings is the only Host app-managed proxy, No Proxy, and custom CA authority; ambient shell proxy and CA variables remain sanitized."
+       - "The first phase injects a request-scoped transport into NodeApiClient and never installs a process-global dispatcher."
+       - "Desktop-attached remote app-global services use the desktop Host policy; server remote services retain server authority."
+-      - "Conversation delivery, workspace identity, Agent/CLI, Electron Session, Bot, telemetry, object-upload, WebSocket, SSH, and RPC behavior remain unchanged."
++      - "Conversation delivery, workspace identity, Agent/CLI, Electron Session, Bot, object-upload, WebSocket, SSH, and RPC behavior remain unchanged."
+ 
+   - id: "capability.embedded-browser-responsive-viewport"
+     kind: "capability"
+@@ -1679,51 +1629,6 @@ nodes:
+       - "Model identity does not carry reasoning options; do not introduce a general ModelIdentity while ModelSelection, Model, or local event fields already express the required semantics."
+       - "reasoningLevel.values is ordered from the lowest to the highest public level; default remains the ordinary request default, while explicitly low-cost auxiliary calls, including Provider connectivity, uniformly select values[0] without guessing disabled aliases."
+ 
+-  - id: "capability.provider-endpoint-routing"
+-    kind: "capability"
+-    label: "ANet One CLI provider endpoint routing"
+-    aliases:
+-      - "provider endpoint routing"
+-      - "proxy endpoint mapping"
+-      - "agent configs proxy"
+-      - "模型流量转发"
+-      - "动态端点转发"
+-      - "静态网关"
+-    docs:
+-      - "apps/anet-one-cli/docs/design/v2/model/provider-endpoint-routing.md"
+-      - "apps/anet-one-cli/docs/design/v2/model/http-proxy.md"
+-
+-  - id: "capability.model-request-session-type-attribution"
+-    kind: "capability"
+-    label: "Model request session type attribution header"
+-    aliases:
+-      - "x-anet-one-session-type"
+-      - "model request session type"
+-      - "模型请求 session 分类"
+-      - "主会话子代理请求归因"
+-    docs:
+-      - "docs/superpowers/specs/2026-06-09-agent-model-request-session-header-design.md"
+-      - "apps/anet-one-cli/docs/design/v2/model/README.md"
+-    codeSeeds:
+-      - symbol: "ModelRequestSessionType"
+-        file: "apps/anet-one-cli/packages/contracts/src/model/index.ts"
+-      - symbol: "resolveModelRequestSessionTypeFromTaskType"
+-        file: "apps/anet-one-cli/packages/core/src/runtime/methods/model-request-session-type.ts"
+-      - symbol: "createModelRequestAttributionHeaders"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/runner-status.ts"
+-
+-  - id: "capability.anthropic-request-metadata"
+-    kind: "capability"
+-    label: "Anthropic request attribution metadata"
+-    aliases:
+-      - "Anthropic metadata"
+-      - "metadata.user_id"
+-      - "Anthropic device id"
+-      - "Anthropic 请求归因"
+-      - "模型请求设备 ID"
+-    docs:
+-      - "docs/anthropic-request-metadata.md"
+-
+   - id: "capability.anthropic-reasoning-history-replay"
+     kind: "capability"
+     label: "Anthropic reasoning history replay and signature repair"
+@@ -1967,7 +1872,7 @@ nodes:
+         file: "apps/anet-one-cli/packages/adapters/src/storage/session-store/errors.ts"
+     invariants:
+       - "Todo145 planned: global database preparation precedes business Root and background admission; includes Host tasks-index initialization and session storage, preserves frozen migration SQL/checksums and SQLite authority. Current workspace-driven loading does not satisfy the planned contract."
+-      - "Todo145 planned: structured storage-full errors drive UI and telemetry; periodic statfs aggregates observed available-space decline, never claims exclusive migration disk usage. Telemetry failure must not gate application readiness."
++      - "Todo145 planned: structured storage-full errors drive the UI; periodic statfs aggregates observed available-space decline and never claims exclusive migration disk usage."
+ 
+   - id: "state.desktop-runtime-process-env"
+     kind: "state-owner"
+@@ -2989,13 +2894,6 @@ nodes:
+       - symbol: "useModelSelectionView"
+         file: "packages/ui/src/hooks/useModelSelectionView.ts"
+ 
+-  - id: "state.provider-endpoint-routing-snapshot"
+-    kind: "state-owner"
+-    label: "Process-local routing registry; dynamic implementations own their snapshot"
+-    codeSeeds:
+-      - symbol: "resolveProcessProviderEndpointRoutingPort"
+-        file: "apps/anet-one-cli/packages/bootstrap/src/provider-endpoint-routing.ts"
+-
+   - id: "service.model-provider"
+     kind: "service"
+     label: "Model provider service and registry"
+@@ -3034,15 +2932,6 @@ nodes:
+       - symbol: "createFileService"
+         file: "packages/services/src/file/fileService.ts"
+ 
+-  - id: "service.provider-endpoint-routing"
+-    kind: "service"
+-    label: "ANet One CLI provider endpoint routing service"
+-    codeSeeds:
+-      - symbol: "createProviderEndpointRoutingPort"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts"
+-      - symbol: "createProviderEndpointRoutingFetch"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-fetch.ts"
+-
+   - id: "service.active-session-model-limits"
+     kind: "service"
+     label: "Active session model limit synchronization"
+@@ -3208,42 +3097,6 @@ nodes:
+       - symbol: "createMcpConnectionPool"
+         file: "apps/anet-one-cli/packages/adapters/src/mcp/pool.ts"
+ 
+-  - id: "service.telemetry-core"
+-    kind: "service"
+-    label: "Telemetry core report pipeline"
+-    codeSeeds:
+-      - symbol: "createTelemetryCore"
+-        file: "packages/services/src/telemetry/telemetryCore.ts"
+-
+-  - id: "service.cli-device-mid"
+-    kind: "service"
+-    label: "ANet One CLI deviceMid ensure"
+-    codeSeeds:
+-      - symbol: "ensureCliDeviceMid"
+-        file: "apps/anet-one-cli/packages/adapters/src/device/cli-device-mid.ts"
+-
+-  - id: "service.anthropic-request-options"
+-    kind: "service"
+-    label: "Anthropic model request metadata options"
+-    codeSeeds:
+-      - symbol: "createAnthropicRequestMetadataUserId"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/anthropic-request-metadata.ts"
+-      - symbol: "createGenerateTextOptions"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/runner-options.ts"
+-      - symbol: "createStreamTextOptions"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/runner-options.ts"
+-
+-  - id: "service.model-request-session-type-attribution"
+-    kind: "service"
+-    label: "Runtime model request session type attribution"
+-    codeSeeds:
+-      - symbol: "resolveModelRequestSessionTypeFromTaskType"
+-        file: "apps/anet-one-cli/packages/core/src/runtime/methods/model-request-session-type.ts"
+-      - symbol: "resolveModelRequestSessionType"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/runner-status.ts"
+-      - symbol: "createModelRequestAttributionHeaders"
+-        file: "apps/anet-one-cli/packages/adapters/src/model/runner-status.ts"
+-
+   - id: "service.anthropic-reasoning-history-projection"
+     kind: "service"
+     label: "Anthropic request-local reasoning history projection"
+@@ -3630,17 +3483,6 @@ nodes:
+       - symbol: "createMemoryService"
+         file: "packages/services/src/memory/memoryService.ts"
+ 
+-  - id: "persistence.telemetry-device-mid"
+-    kind: "persistence"
+-    label: "Host telemetry state deviceMid"
+-    codeSeeds:
+-      - symbol: "ensureDesktopDeviceMidSync"
+-        file: "packages/desktop/src/main/desktopDeviceMid.ts"
+-      - symbol: "createTelemetryCore"
+-        file: "packages/services/src/telemetry/telemetryCore.ts"
+-      - symbol: "ensureCliDeviceMid"
+-        file: "apps/anet-one-cli/packages/adapters/src/device/cli-device-mid.ts"
+-
+   - id: "persistence.native-search-shared-deps"
+     kind: "persistence"
+     label: "Immutable native search prebuilt archives"
+@@ -4231,14 +4073,6 @@ nodes:
+       - file: "apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol.test.ts"
+       - file: "apps/anet-one-cli/packages/adapters/tests/runner.test.ts"
+ 
+-  - id: "evidence.model-request-session-type-tests"
+-    kind: "evidence"
+-    label: "Model request session type classification and transport tests"
+-    codeSeeds:
+-      - file: "apps/anet-one-cli/packages/core/tests/model-request-session-type.test.ts"
+-      - file: "apps/anet-one-cli/packages/adapters/tests/runner-options.test.ts"
+-      - file: "apps/anet-one-cli/packages/adapters/tests/runner.test.ts"
+-
+   - id: "evidence.mcp-runtime-tests"
+     kind: "evidence"
+     label: "MCP runtime, tool bridge, and lifecycle tests"
+@@ -5969,25 +5803,6 @@ edges:
+     type: "clears-on-process-restart-in"
+     rank: "must-inspect"
+ 
+-  - from: "capability.provider-endpoint-routing"
+-    to: "service.provider-endpoint-routing"
+-    type: "implemented-by"
+-    rank: "must-inspect"
+-  - from: "service.provider-endpoint-routing"
+-    to: "state.provider-endpoint-routing-snapshot"
+-    type: "owns-lazy-cache"
+-    rank: "must-inspect"
+-    condition: "The registry shares a port by endpoint and network policy. Dynamic implementations refresh stale snapshots with coalesced GETs; static implementations do no configuration IO. Neither persists routing state."
+-  - from: "service.provider-endpoint-routing"
+-    to: "boundary.anet-one-cli-provider-transport"
+-    type: "rewrites-endpoint-for"
+-    rank: "must-inspect"
+-    condition: "Only default AI SDK provider fetches are rewritten before proxy/no-proxy resolution."
+-  - from: "boundary.anet-one-cli-provider-transport"
+-    to: "service.provider-endpoint-routing"
+-    type: "supplies-x-api-key-id-on-stale-refresh"
+-    rank: "must-inspect"
+-    condition: "For dynamic implementations, only account requestAuth.apiKeyId may cross into a stale agent/configs GET as x-api-key-id; manual keys, PAT, Authorization and model headers remain isolated. Static implementations do not request configuration. The ID is not logged or persisted by routing."
+   - from: "capability.provider-registry"
+     to: "boundary.anet-one-cli-provider-transport"
+     type: "creates"
+@@ -6035,9 +5850,6 @@ edges:
+     type: "must-not-change-recovery-semantics"
+     rank: "invariant-only"
+ 
+-
+-
+-
+   - from: "capability.app-usage"
+     to: "persistence.usage-observability-db"
+     type: "reads-authoritative-facts-from"
+@@ -6061,67 +5873,13 @@ edges:
+     to: "capability.data-observability"
+     type: "must-remain-separate-from"
+     rank: "invariant-only"
+-    condition: "Shares the main-process Host/Agent pid registry and CLI MCP tracker, but never alters telemetry sampling cadence or event payloads."
++    condition: "Shares the main-process Host/Agent pid registry and the CLI MCP process registry; snapshots are taken only while the window requests them."
+   - from: "capability.resource-manager"
+     to: "capability.computer-use"
+     type: "conditional-attribution-of"
+     rank: "conditional"
+     condition: "Official computer-use MCP subtree is attributed to built-in plugins; the macOS CUA Helper launched via LaunchServices is not a Host descendant and is not attributed yet."
+ 
+-  - from: "capability.data-observability"
+-    to: "service.telemetry-core"
+-    type: "reports-product-events-through"
+-    rank: "must-inspect"
+-    condition: "Product events, conversation telemetry, logging, and local App Usage remain distinct channels; product events end locally and are not sent."
+-  - from: "capability.renderer-user-action-trace"
+-    to: "capability.data-observability"
+-    type: "specializes-renderer-observability-within"
+-    rank: "must-inspect"
+-    condition: "Renderer ui_action uses a compiled catalog and bounded Desktop-only export; it does not reuse or mutate product events."
+-  - from: "capability.data-observability"
+-    to: "capability.anet-one-data-size-telemetry"
+-    type: "contains"
+-    rank: "must-inspect"
+-    condition: "Desktop main schedules and reports one bounded local data-size snapshot while a Worker owns directory traversal."
+-  - from: "capability.anet-one-data-size-telemetry"
+-    to: "capability.development-storage-isolation"
+-    type: "resolves-local-root-through"
+-    rank: "must-inspect"
+-    condition: "Default and custom data roots use getANetOneDataRootDir after dataBaseDir bootstrap."
+-  - from: "capability.anet-one-data-size-telemetry"
+-    to: "boundary.desktop-continuous"
+-    type: "reports-outside-conversation-delivery"
+-    rank: "invariant-only"
+-  - from: "capability.anet-one-data-size-telemetry"
+-    to: "boundary.web-remote-replayable"
+-    type: "must-not-report-through"
+-    rank: "invariant-only"
+-  - from: "capability.data-observability"
+-    to: "service.mcp-session-runtime"
+-    type: "observes-process-lifecycle-and-resource-of"
+-    rank: "must-inspect"
+-    condition: "Only successful stdio runtime instances, unexpected exits, first session startup counts and five-minute memory samples are reported; raw MCP names, commands, paths, credentials, stderr and PIDs remain local. A tracked process is only suspected orphaned after it has no pool owner for strictly more than 60 seconds and is still observed by the OS sampler."
+-  - from: "service.mcp-session-runtime"
+-    to: "boundary.desktop-continuous"
+-    type: "reports-outside-conversation-delivery"
+-    rank: "invariant-only"
+-    condition: "MCP telemetry uses a strict process notification and trusted Host relay; it does not enter conversation frames, snapshots, queues or replay state."
+-  - from: "service.mcp-session-runtime"
+-    to: "boundary.web-remote-replayable"
+-    type: "must-not-report-through"
+-    rank: "invariant-only"
+-    condition: "Mobile attachments reuse the existing Agent/MCP runtime and never subscribe to, cache or replay MCP telemetry."
+-  - from: "capability.workspace-identity"
+-    to: "service.telemetry-core"
+-    type: "reports-remote-workspace-lifecycle-through"
+-    rank: "must-inspect"
+-    condition: "Only terminal remote connect outcomes and low-cardinality remote_kind/connect_trigger/error_category are reported; paths, identities, session ids, and remote target details must never enter telemetry."
+-  - from: "capability.remote-delivery"
+-    to: "service.telemetry-core"
+-    type: "reports-adoption-lifecycle-through"
+-    rank: "must-inspect"
+-    condition: "Desktop reports entry/start/pair/bridge lifecycle events best effort; Web and relay add no reporter or rpc-frame inspection, and desktop-continuous remains isolated from web-remote-replayable."
+-
+   - from: "capability.engineering-infrastructure"
+     to: "capability.build-release-engineering"
+     type: "contains"
+@@ -6234,7 +5992,7 @@ edges:
+     to: "capability.data-observability"
+     type: "must-remain-separate-from"
+     rank: "invariant-only"
+-    condition: "Test results, coverage, failure artifacts, and engineering trends must not be reported as product telemetry, Conversation telemetry, or App Usage."
++    condition: "Test results, coverage, failure artifacts, and engineering trends stay out of application logs and App Usage."
+ 
+   - from: "capability.office-computer-use-incubation"
+     to: "capability.office-suite"
+@@ -6725,59 +6483,6 @@ edges:
+     rank: "must-inspect"
+     condition: "Built-in Subagent overrides edited in Settings belong to Local Environment only; remote overrides remain owned by the Remote Environment."
+ 
+-  - from: "capability.anthropic-request-metadata"
+-    to: "service.anthropic-request-options"
+-    type: "implemented-by"
+-    rank: "must-inspect"
+-  - from: "service.anthropic-request-options"
+-    to: "capability.provider-registry"
+-    type: "applies-to-provider-kind"
+-    rank: "must-inspect"
+-    condition: "Only providerKind=anthropic receives metadata.user_id."
+-  - from: "service.anthropic-request-options"
+-    to: "service.cli-device-mid"
+-    type: "reads-device-identity-through"
+-    rank: "must-inspect"
+-  - from: "service.cli-device-mid"
+-    to: "persistence.telemetry-device-mid"
+-    type: "reads-creates"
+-    rank: "must-inspect"
+-    condition: "The actual local or remote Agent runtime uses its own ANET_ONE_DATA_BASE_DIR and shares the deviceMid field with Desktop/telemetry when colocated."
+-  - from: "service.telemetry-core"
+-    to: "persistence.telemetry-device-mid"
+-    type: "shares-device-identity-with"
+-    rank: "must-inspect"
+-  - from: "service.anthropic-request-options"
+-    to: "boundary.desktop-continuous"
+-    type: "must-not-change-delivery-semantics"
+-    rank: "invariant-only"
+-  - from: "service.anthropic-request-options"
+-    to: "boundary.web-remote-replayable"
+-    type: "must-not-change-recovery-semantics"
+-    rank: "invariant-only"
+-
+-  - from: "capability.model-request-session-type-attribution"
+-    to: "service.model-request-session-type-attribution"
+-    type: "implemented-by"
+-    rank: "must-inspect"
+-  - from: "service.model-request-session-type-attribution"
+-    to: "boundary.anet-one-cli-provider-transport"
+-    type: "injects-managed-request-header-at"
+-    rank: "must-inspect"
+-    condition: "Every generateText, streamText, retry, and recovery request sends exactly one x-anet-one-session-type value; managed attribution overrides a conflicting provider static header."
+-  - from: "service.model-request-session-type-attribution"
+-    to: "boundary.desktop-continuous"
+-    type: "must-not-change-delivery-semantics"
+-    rank: "invariant-only"
+-  - from: "service.model-request-session-type-attribution"
+-    to: "boundary.web-remote-replayable"
+-    type: "must-not-change-recovery-semantics"
+-    rank: "invariant-only"
+-  - from: "capability.model-request-session-type-attribution"
+-    to: "evidence.model-request-session-type-tests"
+-    type: "covered-by"
+-    rank: "evidence-only"
+-
+   - from: "capability.anthropic-reasoning-history-replay"
+     to: "service.anthropic-reasoning-history-projection"
+     type: "implemented-by"
+diff --git a/README.md b/README.md
+index 54385349..23be771d 100644
+--- a/README.md
++++ b/README.md
+@@ -34,7 +34,7 @@ English | [简体中文](README.zh-CN.md)
+ 
+ Most AI coding tools are a chat box attached to an editor. ANet One is a workbench for work that takes more than one turn: it keeps projects, tasks, agents, tools and results in one place and lets several agents work on a goal while you stay in control of every step.
+ 
+-- **Yours to run.** Everything runs on your machine or on servers you reach over SSH. There is no sign-in, no telemetry upload and no vendor service behind the product.
++- **Yours to run.** Everything runs on your machine or on servers you reach over SSH. There is no sign-in, no telemetry and no vendor service behind the product.
+ - **Bring your own model.** Use the gravitex preset, any OpenAI-compatible or Anthropic-compatible endpoint, or a model service that your organisation operates.
+ - **One runtime, three surfaces.** The desktop application, the web interface and the terminal interface share the same agent runtime, the same projects and the same history.
+ 
+@@ -110,7 +110,9 @@ The gravitex preset lists claude-sonnet-5-5, claude-opus-5-5, gpt-5.6-terra, gpt
+ 
+ ## Privacy and online services
+ 
+-With nothing configured, ANet One contacts no service of its own: no account, no analytics, no crash upload. Features that need a server (update feed, conversation sharing, remote control, plugin marketplace catalogue, downloads for remote hosts and preinstalled tools) stay off until a distribution configures their address: the update feed at build time, the others in the environment. The variables are listed in [`.env.example`](.env.example) and explained in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
++ANet One has no tracking and no telemetry: it records no usage events, contains no analytics, crash reporting or metrics client, and neither creates nor sends a device or installation identifier. It contacts no service of its own. Requests go only to the configured model provider, to services configured by a distribution or the user, to MCP servers the user adds, and to sites fetched, searched or opened on request; the released macOS build also checks GitHub Releases for updates. Features that need a server (update feed, conversation sharing, remote control, plugin marketplace catalogue, downloads for remote hosts and preinstalled tools) stay off until their address is configured: the update feed at build time, the others in the environment. The variables are listed in [`.env.example`](.env.example).
++
++Logs are written only on the computer and leave it only through Help > Export logs, which writes a local archive of the application and agent logs and configuration with secrets redacted. Recording of model requests and responses is off by default and is turned on in Settings. Every request, what it carries and what is logged are described in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
+ 
+ ## Architecture
+ 
+diff --git a/README.zh-CN.md b/README.zh-CN.md
+index 1a2756fd..c2c18eb1 100644
+--- a/README.zh-CN.md
++++ b/README.zh-CN.md
+@@ -34,7 +34,7 @@
+ 
+ 多数 AI 编程工具是挂在编辑器旁的对话框。ANet One 是为多轮次工作设计的工作台：项目、任务、智能体、工具与结果集中在一处，多个智能体围绕同一目标协作，每一步都在您的掌控之中。
+ 
+-- **完全自主运行。** 一切都在您的电脑或您通过 SSH 连接的服务器上运行；没有登录，没有遥测上传，产品背后没有任何厂商服务。
++- **完全自主运行。** 一切都在您的电脑或您通过 SSH 连接的服务器上运行；没有登录，没有遥测，产品背后没有任何厂商服务。
+ - **自选模型。** 可使用 gravitex 预设、任意 OpenAI 兼容或 Anthropic 兼容接口，或贵机构自行运营的模型服务。
+ - **一个运行时，三种界面。** 桌面应用、网页界面和终端界面共用同一个智能体运行时、同一批项目和同一份历史记录。
+ 
+@@ -110,7 +110,9 @@ gravitex 预设包含 claude-sonnet-5-5、claude-opus-5-5、gpt-5.6-terra、gpt-
+ 
+ ## 隐私与在线服务
+ 
+-在未做任何配置时，ANet One 不连接任何自有服务：没有账号、没有分析统计、不上传崩溃报告。需要服务器的功能（更新源、会话分享、远程控制、插件市场目录、远程主机与预装工具的下载）在发行方配置地址之前保持关闭：更新源在构建时配置，其余在运行环境中配置。相关变量列于 [`.env.example`](.env.example)，说明见 [docs/anet/fork/services.rst](docs/anet/fork/services.rst)。
++ANet One 不含任何埋点与遥测：不记录使用事件，不含分析统计、崩溃上报或指标采集组件，不创建也不发送任何设备或安装标识。ANet One 不连接任何自有服务。请求只发往已配置的模型服务商、由发行方或用户配置的服务、用户添加的 MCP 服务器，以及按请求抓取、搜索或打开的网站；正式发布的 macOS 版本另会向 GitHub Releases 检查更新。需要服务器的功能（更新源、会话分享、远程控制、插件市场目录、远程主机与预装工具的下载）在配置地址之前保持关闭：更新源在构建时配置，其余在运行环境中配置。相关变量列于 [`.env.example`](.env.example)。
++
++日志只写在本机，仅在用户选择「帮助 > 导出日志」时离开本机：该操作在本地生成应用与 Agent 日志及配置的归档，并对其中的密钥脱敏。模型请求与响应的记录默认关闭，可在设置中开启。每一类请求、所携带的内容以及本地记录的内容，详见 [docs/anet/fork/services.rst](docs/anet/fork/services.rst)。
+ 
+ ## 架构
+ 
+diff --git a/apps/anet-one-cli/backup/cli-1797013188760-1c6178df-001a-46da-b1c2-10390a3b4106/backup.json b/apps/anet-one-cli/backup/cli-1797013188760-1c6178df-001a-46da-b1c2-10390a3b4106/backup.json
+new file mode 100644
+index 00000000..6a207fba
+--- /dev/null
++++ b/apps/anet-one-cli/backup/cli-1797013188760-1c6178df-001a-46da-b1c2-10390a3b4106/backup.json
+@@ -0,0 +1,148 @@
++{
++  "version": 2,
++  "database": "cli",
++  "migrations": [
++    "0020_provider_model_selection",
++    "0021_official_glm_selection",
++    "0022_backfilled_session_reasoning",
++    "0023_session_soft_delete_outcome",
++    "0024_session_database_identity",
++    "0025_session_permanent_deletion",
++    "0026_dwf_run_parent_session_index",
++    "0027_session_owner_project_path"
++  ],
++  "tables": [
++    {
++      "name": "message",
++      "columns": [
++        "id",
++        "session_id",
++        "time_created",
++        "time_updated",
++        "data",
++        "sequence"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "part",
++      "columns": [
++        "id",
++        "message_id",
++        "session_id",
++        "time_created",
++        "time_updated",
++        "data",
++        "sequence"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "session_entry",
++      "columns": [
++        "id",
++        "session_id",
++        "type",
++        "time_created",
++        "time_updated",
++        "data"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "session",
++      "columns": [
++        "id",
++        "project_id",
++        "workspace_id",
++        "parent_id",
++        "slug",
++        "directory",
++        "path",
++        "title",
++        "version",
++        "share_url",
++        "summary_additions",
++        "summary_deletions",
++        "summary_files",
++        "summary_diffs",
++        "revert",
++        "permission",
++        "time_created",
++        "time_updated",
++        "time_compacting",
++        "time_archived",
++        "task_type",
++        "title_source",
++        "title_message_id",
++        "time_title_updated",
++        "trace_id",
++        "time_deleted",
++        "last_outcome",
++        "owner_project_path"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "anet_one_database_identity",
++      "columns": [
++        "scope",
++        "identity"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "session_purge",
++      "columns": [
++        "session_id",
++        "root_id",
++        "operation_id",
++        "retained_artifacts",
++        "workspace_path",
++        "workspace_identity",
++        "state",
++        "owner_project_path"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "session_runtime_presence",
++      "columns": [
++        "session_id",
++        "owner_id",
++        "process_id"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    },
++    {
++      "name": "dwf_run",
++      "columns": [
++        "id",
++        "parent_session_id",
++        "cwd",
++        "name",
++        "script_text",
++        "script_hash",
++        "args_json",
++        "tool_call_id",
++        "resumed_from",
++        "caps_max_concurrency",
++        "spent_tokens",
++        "status",
++        "result_json",
++        "failure_json",
++        "time_created",
++        "time_updated"
++      ],
++      "rows": 0,
++      "hash": "b01c50b2b2885e1708b06a5b98f5d351de92fe46c046a808d47b4fd06867d4fd"
++    }
++  ]
++}
+\ No newline at end of file
+diff --git a/apps/anet-one-cli/backup/cli-1797013188760-1c6178df-001a-46da-b1c2-10390a3b4106/tables.sqlite b/apps/anet-one-cli/backup/cli-1797013188760-1c6178df-001a-46da-b1c2-10390a3b4106/tables.sqlite
+new file mode 100644
+index 0000000000000000000000000000000000000000..394a93d2f92ac49443fe9bf1de1e7c9a4937e0c7
+GIT binary patch
+literal 36864
+zcmeI#O>fgM7zglXZ*AGwxJ*6lQuQ(_Aub#^O`=S@jRP>wmY2A#w<Hd>v#lqTP2%Oi
+zSL2)T0pP@AC+W!8#sP7u{*~Isc53_iJx?n6?dwBnMSrYx!fpRq>rpERS}*$jR;v}z
+zyG!r-)uD@(x<TJ={BN(I_4Mn{hjdq``@OaGWovWu^TxN0SL>f1{GblJAOHafKmY;|
+zfB*#kufS!u)9&r;1Xt4X<5)!JW2W=8`s(h#IT#%s^p8d_4-fi-s&~+TJdn}g$spre
+zq?Q?Bj8rM}ec`zqNqHjZ%Y<5HmRWIOuUk`YrqtqkV%UjMDP3EoVixi^F6Yp~<cWyb
+zSgV9aL!KFy@Cz2IG|V-v8P42vnOoedQ;{0iwA|+I!u>k7_0(f7<6MinX=Nf<s0Fve
+z?bA2&Eb`4^vEFX?_V$8e=q>8F$iv^4(af|qeU$Ou?C&(S?z+wK)nlGaou@*Vk!M=b
+z{Khqg#r|5mx4Ro$9yE57<$5yTf^W2MU)PWQv6xoMmTRd@Xm00;)53C@k~-H`j(KRE
+z<+;+QCgY)C8MiKL*Bvq<erbIsh~A~U41{7h5uq)AG5oOF?u|x4(e**_R9L1`!AP7R
+zb0cUg<urGXtTn^C`$ivYNMX@d>S+hVtLH1ez&|z^s|2hz=dOCM3%m-&r|I|5X@#oz
+z{g8?C33WwMQ{YNFlgf*PVz-|&q1`h=S7u624a;@xuJa_}dd7GZNtX#<$5me>VsW!?
+zEMw8QM~=s3$<zGq5u=nQ(pM)n?yL2BR3(&MD^s_9e?QmZRGyU&2REn8&b+6OgBg|U
+z(1lYr6Dn0caXGAiUG~=x6y2v??Oc!hp#0=9H&h9^4VC|=xUF=G<z@c>6phR=suw-0
+zA0XdYxiyRBjq_aAzbH3TM|JnV0i}~_bTFJPwR_v!LGjKPFlF7k_i}Sd*EL_M!O~pz
+zo`0WeJt_+EK6igJgJB-{$}L8I>1x{QYpJ<`s&~GJe_7U@&FRpO7X%;x0SG_<0uX=z
+z1Rwwb2tWV=3oL;1{{kl$p+Nuw5P$##AOHafKmY;|fB*z40i6F)3J`z*1Rwwb2tWV=
+z5P$##AOL~I7r^;{@pFs_ApijgKmY;|fB*y_009U<00KDwqXr-V0SG_<0uX=z1Rwwb
+z2tWV=i!Xrl|KjHu5kde05P$##AOHafKmY;|fB*z={znZ!00Izz00bZa0SG_<0uX=z
+h1QuTa=l{jeF(QNj1Rwwb2tWV=5P$##AOHaf`~vMxD<uE`
+
+diff --git a/apps/anet-one-cli/packages/adapters/tests/async-migration-startup.test.ts b/apps/anet-one-cli/packages/adapters/tests/async-migration-startup.test.ts
+index f3ca3a71..a411a293 100644
+--- a/apps/anet-one-cli/packages/adapters/tests/async-migration-startup.test.ts
++++ b/apps/anet-one-cli/packages/adapters/tests/async-migration-startup.test.ts
+@@ -289,7 +289,7 @@ it("publishes confirmed migration demand when lock contention recurs after prech
+   expect(waits.map((state) => state.migration?.kind)).toEqual([undefined, "initialize"]);
+ });
+ 
+-it("does not send malformed ledger IDs as telemetry or fail an otherwise prepared database", async () => {
++it("does not expose malformed ledger IDs in progress states or fail an otherwise prepared database", async () => {
+   const db = open();
+   await runSqliteSessionMigrations(db, ":memory:");
+   db.prepare("INSERT INTO schema_migration VALUES (?, 'external', NULL, 0)").run(
+diff --git a/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/v4-gateway.ts b/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/v4-gateway.ts
+index ebec4c00..a87704b3 100644
+--- a/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/v4-gateway.ts
++++ b/apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/v4-gateway.ts
+@@ -84,7 +84,6 @@ import type {
+   WorkspaceConfigTopicFrame,
+   CuaPermissionObservation,
+   SessionActivity,
+-  ConversationOpenTiming,
+ } from "@anet-one/shared/anet-one-protocol-v4";
+ import {
+   DELIVERY_PROFILES,
+@@ -543,7 +542,7 @@ class ProjectionEventCommitWaitError extends Error {
+  * 消费，公共 JSON-RPC result schema 始终严格为 `{ ack }`。
+  */
+ export interface V4SubscribeDispatchResult<TFrame> {
+-  ack: SubscribeAck & { openTiming?: ConversationOpenTiming };
++  ack: SubscribeAck;
+   initialFrame: TFrame | null;
+   initialWires: RoutedTopicWireFrame[];
+   commit(): boolean;
+@@ -1550,7 +1549,6 @@ export class ConversationV4Gateway {
+     // - 有 publisher 但事件日志覆盖不了 transcript（fork child：resume 的 ingest 抢先
+     //   建了个只含 fork 事件的 cold publisher）→ 用 transcript 合成**重建**。
+     // - 有 publisher 且事件日志完整（流式 live）→ 保留，重放会双计且打断流。
+-    const restoreStartedAt = performance.now();
+     const existingReady = this.readyFlights.get(sessionId);
+     const historyFirst = params.historyFirst === true && Boolean(this.host.loadPersistedMessages);
+     const initialState = this.publishers.get(sessionId)?.getSnapshot().runtimeInitialization;
+@@ -1583,15 +1581,9 @@ export class ConversationV4Gateway {
+                 params.additionalDirectories,
+               )
+             : await this.hydratePublisher(sessionId);
+-    const cliSessionRestoreMs = !isLiveConversation
+-      ? Math.max(0, Math.round(performance.now() - restoreStartedAt))
+-      : undefined;
+     // 旧入口允许 UI 自选 deliveryProfile，桌面调用遗漏时还会默认成
+     // replayable。现在只认 host attachment 注入的可信 clientMode。
+     const profileName = params.clientMode === "desktop-continuous" ? "continuous" : "replayable";
+-    // subscribeReserved 已构建 wire projection；若在它之后才开始计时，大会话的
+-    // 行过滤/窗口截断会落在 restore 与 encode 两段之外。起点必须覆盖构建与 physical encode。
+-    const initialFrameEncodeStartedAt = performance.now();
+     const result = publisher.subscribeReserved({
+       connectionId: params.connectionId,
+       base: params.base,
+@@ -1613,23 +1605,6 @@ export class ConversationV4Gateway {
+         if (state) this.scheduleFlush(routeKey, state, publisher);
+         this.historyOpenings.get(sessionId)?.start();
+       });
+-      dispatch.ack = {
+-        ...dispatch.ack,
+-        openTiming: {
+-          version: 1,
+-          ...(cliSessionRestoreMs !== undefined
+-            ? historyFirst
+-              ? { historyReadyMs: cliSessionRestoreMs }
+-              : { cliSessionRestoreMs }
+-            : {}),
+-          initialFrameEncodeMs: Math.max(
+-            0,
+-            Math.round(performance.now() - initialFrameEncodeStartedAt),
+-          ),
+-          sessionRuntimeState: isLiveConversation ? "warm" : "cold",
+-          snapshotRowCount: publisher.getSnapshot().rows.window.length,
+-        },
+-      };
+     } catch (error) {
+       // 重订 initial encode 失败时客户端仍持有旧 subId；replacement 必须
+       // 原子 rollback，旧 publisher subscription 与 flush timer 都继续有效。
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol.test.ts
+index 5f34e18d..baedd178 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/anet-one-protocol.test.ts
+@@ -1350,8 +1350,7 @@ describe("ANetOneProtocolAgentServer", () => {
+           clientMode: "desktop-continuous",
+         },
+       });
+-      // staging 已在 ACK 内加入可选 openTiming 诊断；这里守住 response 仍只承载 ACK，
+-      // 初始 frame 仍必须进入 request-scoped outbox，不把诊断字段误判成 initial payload。
++      // response 只承载 ACK；初始 frame 必须进入 request-scoped outbox。
+       expect(response).toMatchObject({
+         id,
+         result: {
+@@ -1359,9 +1358,6 @@ describe("ANetOneProtocolAgentServer", () => {
+             subscriptionId: expect.any(String),
+             mode: "snapshot",
+             logEpoch: expect.any(String),
+-            // 会话主题的 ACK 额外携带 session open 计时遥测（staging 的 ARMS 面）；
+-            // 列表/配置主题没有会话可计时，不带这个键。
+-            ...(index === 0 ? { openTiming: expect.any(Object) } : {}),
+           },
+         },
+       });
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/session-mapper-turn-payload.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/session-mapper-turn-payload.test.ts
+index 35fba29f..8166c6ce 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/session-mapper-turn-payload.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/session-mapper-turn-payload.test.ts
+@@ -47,9 +47,6 @@ describe("legacy turn payload 映射", () => {
+   // 见 session-mapper-legacy-strip.test.ts；App 对它的兼容由下一条直接解析线协议的用例覆盖。
+   it("turn.started 映射后的 CLI 全部字段都被 App strict schema 接受", () => {
+     const payload: Required<TurnStartedPayloadBase> = {
+-      isFirstMessage: true,
+-      inputOrigin: "desktop",
+-      executionStartedAt: 1_700_000_000_000.5,
+       turnNumber: 2,
+       input: "hello",
+       messageId: "message-1" as TurnStartedPayloadBase["messageId"] & string,
+diff --git a/apps/anet-one-cli/packages/bootstrap/tests/v4-cold-resume.test.ts b/apps/anet-one-cli/packages/bootstrap/tests/v4-cold-resume.test.ts
+index 045ee8a2..f0d60f99 100644
+--- a/apps/anet-one-cli/packages/bootstrap/tests/v4-cold-resume.test.ts
++++ b/apps/anet-one-cli/packages/bootstrap/tests/v4-cold-resume.test.ts
+@@ -254,13 +254,7 @@ describe("v4 冷恢复（gateway 单元）", () => {
+     const result = await gateway.subscribe(subscribeParams("sess-cold"));
+     expect(host.resumeCalls).toEqual(["sess-cold"]);
+     expect(result.ack.mode).toBe("snapshot");
+-    expect(result.ack.openTiming).toMatchObject({
+-      version: 1,
+-      sessionRuntimeState: "cold",
+-      cliSessionRestoreMs: expect.any(Number),
+-      initialFrameEncodeMs: expect.any(Number),
+-      snapshotRowCount: expect.any(Number),
+-    });
++    expect(result.ack).not.toHaveProperty("openTiming");
+     expect(result.initialFrame?.payload.kind).toBe("snapshot");
+     // 冷恢复完成是只能从 agent 侧观察的事实（E2E 的子会话冷恢复屏障依赖它）；
+     // 生命周期重构曾删掉这条诊断，E2E 因此等不到任何完成信号。
+@@ -330,40 +324,6 @@ describe("v4 冷恢复（gateway 单元）", () => {
+     }
+   });
+ 
+-  it("首帧编码耗时包含 wire projection 构建", async () => {
+-    const sessionId = "sess-live-initial-frame-timing";
+-    const host = makeColdHost();
+-    host.sessions.add(sessionId);
+-    let monotonicTime = 0;
+-    let simulateWireProjectionBuild = false;
+-    const gateway = makeColdGateway(host, {
+-      now: () => {
+-        // publisher 构建 initial frame 时会写 sentAt；借该公开时钟缝隙推进 monotonic clock，
+-        // 可确定性验证构建耗时是否包含在 initialFrameEncodeMs，而不依赖真实 CPU 速度。
+-        if (simulateWireProjectionBuild) monotonicTime += 25;
+-        return 1_700_000_999_000;
+-      },
+-    });
+-    gateway.ingest(
+-      sessionId,
+-      makeEvent(sessionId, 1, SessionEventType.SessionCreated, {
+-        mode: "default",
+-        contextWindow: 200_000,
+-      }),
+-    );
+-
+-    const nowSpy = vi.spyOn(performance, "now").mockImplementation(() => monotonicTime);
+-    simulateWireProjectionBuild = true;
+-
+-    try {
+-      const result = await gateway.subscribe(subscribeParams(sessionId));
+-      expect(result.ack.openTiming?.initialFrameEncodeMs).toBe(25);
+-    } finally {
+-      nowSpy.mockRestore();
+-      gateway.dispose();
+-    }
+-  });
+-
+   it("冷订阅只把 task-local thought hint 交给首次 resume", async () => {
+     const host = makeColdHost();
+     const gateway = makeColdGateway(host);
+diff --git a/apps/anet-one-cli/packages/contracts/src/events/event-reducer.ts b/apps/anet-one-cli/packages/contracts/src/events/event-reducer.ts
+index 71399235..2253ac0c 100644
+--- a/apps/anet-one-cli/packages/contracts/src/events/event-reducer.ts
++++ b/apps/anet-one-cli/packages/contracts/src/events/event-reducer.ts
+@@ -331,7 +331,7 @@ export class EventReducer {
+           message: payload.error.message,
+           ...(payload.error.detail ? { detail: payload.error.detail } : {}),
+           // TurnError 的 provider/network 归因是 live 与 cold projection 的共同事实；
+-          // 旧 reducer 只保留文案和 code，导致后续 task meta/telemetry 无法区分 provider 拒绝。
++          // 旧 reducer 只保留文案和 code，导致后续 task meta 无法区分 provider 拒绝。
+           ...(payload.error.attribution ? { attribution: payload.error.attribution } : {}),
+         },
+         updatedAt: e.timestamp,
+diff --git a/apps/anet-one-cli/packages/contracts/src/events/session.events.ts b/apps/anet-one-cli/packages/contracts/src/events/session.events.ts
+index c09cc15b..80a22c09 100644
+--- a/apps/anet-one-cli/packages/contracts/src/events/session.events.ts
++++ b/apps/anet-one-cli/packages/contracts/src/events/session.events.ts
+@@ -515,7 +515,6 @@ export interface TurnStartedPayloadBase {
+    */
+   messageId?: MessageId;
+   inputId?: string;
+-  /** 仅 admission 透传给无正文 telemetry fact；不能从 session 归属反推。 */
+   /** 同一 runtime command 内覆盖 primary turn → goal verify/continue 的稳定取消身份。 */
+   foregroundExecutionId?: string;
+   queryId?: QueryId;
+@@ -1199,7 +1198,7 @@ export interface TokenUsage {
+ export interface ErrorPayload {
+   code?: string;
+   detail?: string;
+-  /** 错误链中最深的非 wrapper frame 的原始 message，供客户端 telemetry 定位根因。 */
++  /** 错误链中最深的非 wrapper frame 的原始 message，记录错误根因。 */
+   underlyingErrorMessage?: string;
+   /** 同一底层 frame 的 detail/errorDetails/details 内容。 */
+   underlyingErrorDetail?: string;
+diff --git a/apps/anet-one-cli/packages/contracts/src/tools/ask-user-question.ts b/apps/anet-one-cli/packages/contracts/src/tools/ask-user-question.ts
+index ab56f8b8..82b5ef00 100644
+--- a/apps/anet-one-cli/packages/contracts/src/tools/ask-user-question.ts
++++ b/apps/anet-one-cli/packages/contracts/src/tools/ask-user-question.ts
+@@ -104,17 +104,6 @@ export const AskUserQuestionAnnotationSchema = z
+ 
+ export type AskUserQuestionAnnotation = z.infer<typeof AskUserQuestionAnnotationSchema>;
+ 
+-const AskUserQuestionMetadataSchema = z
+-  .object({
+-    source: z
+-      .string()
+-      .optional()
+-      .describe(
+-        'Optional identifier for the source of this question (e.g., "remember" for /remember command). Used for analytics tracking.',
+-      ),
+-  })
+-  .strict();
+-
+ export const AskUserQuestionInputSchema = z
+   .object({
+     questions: z
+@@ -132,9 +121,6 @@ export const AskUserQuestionInputSchema = z
+       .describe(
+         "Optional per-question annotations from the user (e.g., notes on preview selections). Keyed by question text.",
+       ),
+-    metadata: AskUserQuestionMetadataSchema.optional().describe(
+-      "Optional metadata for tracking and analytics purposes. Not displayed to user.",
+-    ),
+   })
+   .strict()
+   .superRefine((input, context) => {
+diff --git a/apps/anet-one-cli/packages/core/src/errors/error-payload.ts b/apps/anet-one-cli/packages/core/src/errors/error-payload.ts
+index 1b9ea6f8..541280a3 100644
+--- a/apps/anet-one-cli/packages/core/src/errors/error-payload.ts
++++ b/apps/anet-one-cli/packages/core/src/errors/error-payload.ts
+@@ -59,7 +59,7 @@ export function projectExecutionErrorPayload(
+   const message = primaryFrame?.message ?? sanitizeText(fallbackMessage) ?? fallbackMessage;
+   const code = selectErrorCode(primaryFrame, frames);
+   const detail = buildErrorDetail(frames, message);
+-  // 保留最深层非 wrapper frame 的原始 message/detail，供 UI telemetry 定位具体失败原因；
++  // 保留最深层非 wrapper frame 的原始 message/detail，记录具体失败原因；
+   // 不改变既有 detail 的拼接结果或错误处理行为。
+   const underlyingFrame =
+     [...frames].reverse().find((frame) => !frame.isWrapper) ?? frames[frames.length - 1];
+diff --git a/apps/anet-one-cli/packages/core/src/tool/handlers/read-pdf.ts b/apps/anet-one-cli/packages/core/src/tool/handlers/read-pdf.ts
+index fe4313f3..ef9a2d95 100644
+--- a/apps/anet-one-cli/packages/core/src/tool/handlers/read-pdf.ts
++++ b/apps/anet-one-cli/packages/core/src/tool/handlers/read-pdf.ts
+@@ -270,8 +270,8 @@ async function readPdfPages(
+     if (error instanceof PdfDocumentPortError) {
+       const errorCode = READ_ERROR_CODE_BY_PDF_DOCUMENT_ERROR[error.code];
+       if (errorCode === undefined) throw error;
+-      // 根因：adapter 已提供稳定错误类别，统一折叠成 PDF_INVALID 会让 executor、
+-      // telemetry 和调用方无法区分环境故障与输入错误；core 只做穷尽映射，不解析文案。
++      // 根因：adapter 已提供稳定错误类别，统一折叠成 PDF_INVALID 会让 executor
++      // 和调用方无法区分环境故障与输入错误；core 只做穷尽映射，不解析文案。
+       return failure(errorCode, error.message);
+     }
+     throw error;
+diff --git a/apps/anet-one-cli/packages/core/tests/sample-model.test.ts b/apps/anet-one-cli/packages/core/tests/sample-model.test.ts
+index dfed3c66..ed53ea5a 100644
+--- a/apps/anet-one-cli/packages/core/tests/sample-model.test.ts
++++ b/apps/anet-one-cli/packages/core/tests/sample-model.test.ts
+@@ -33,7 +33,6 @@ function fixture() {
+   const runtime = {
+     config: { mode: "plan", taskType: "interactive" },
+     sessionId: "task",
+-    sessionFeatures: new Set(),
+     rootTraceContext: { traceId: "trace", spanId: "parent" },
+     modelFactory: vi.fn(() => model),
+     getSessionModelSelection: vi.fn(() => ({ providerId: "fixture", modelId: "math" })),
+diff --git a/apps/dev-docs/src/data/productCapabilityMap.ts b/apps/dev-docs/src/data/productCapabilityMap.ts
+index 62b4ebd3..4086efd0 100644
+--- a/apps/dev-docs/src/data/productCapabilityMap.ts
++++ b/apps/dev-docs/src/data/productCapabilityMap.ts
+@@ -241,7 +241,7 @@ const groupDefinitions: readonly CapabilityGroupDefinition[] = [
+     "host",
+     "数据与可观测性（Data & Observability）",
+     "数据与可观测性负责人（Data & Observability Owner）",
+-    "负责 App Usage bridge、本地事件记录、Conversation telemetry、性能可靠性和日志。",
++    "负责 App Usage bridge、资源管理器和本地日志。",
+     9_300,
+     "medium",
+   ],
+@@ -410,9 +410,8 @@ const nodeDefinitions: readonly CapabilityNodeDefinition[] = [
+   ["channel-adapters", "automation-channel", "渠道适配器（Channel Adapters）", "Telegram、飞书/Lark、微信和 Webhook。", "Host provider adapters"],
+   ["electron-platform", "client-platform", "Electron 平台（Electron Platform）", "窗口、Main/Host、native dialog、deep link 和进程生命周期。", "Desktop Main"],
+   ["client-update-lifecycle", "client-platform", "客户端更新生命周期（Client Update Lifecycle）", "检查、下载、强更 guard、退出安装、更新完成与 release notes。", "Desktop autoUpdater"],
+-  ["diagnostics-bundle", "client-platform", "日志导出与诊断包（Log Export & Diagnostic Bundle）", "日志归档、脱敏和设备环境快照。", "Host diagnostic bundle"],
++  ["log-export", "client-platform", "日志导出（Log Export）", "用户手动导出本地应用与 Agent 日志及配置；脱敏，不上传。", "Desktop exportLogs"],
+   ["app-usage-bridge", "data-observability", "应用用量协议桥（App Usage Protocol Bridge）", "转发 usage/stats snapshot；不扫描 session JSON，不估算和不持久化事实。", "Host UsageStatsService"],
+-  ["performance-reliability", "data-observability", "性能与可靠性监控（Performance & Reliability）", "稳定性、资源、网络、UI perf、Agent crash 和告警口径。", "Host/Desktop telemetry aggregators"],
+   ["logging-infrastructure", "data-observability", "日志基础设施（Logging Infrastructure）", "UI/service/RPC/CLI logger、分级、轮转、脱敏和归档。", "Cross-layer logging sinks"],
+   ["resource-manager-runtime", "data-observability", "资源管理器运行时（Resource Manager Runtime）", "Electron 指标 + Host 侧进程树采样 + CLI MCP 子进程归属，合并为整机口径快照。", "Desktop resource manager"],
+   ["runtime-bootstrap", "agent-core", "运行时装配与配置（Runtime Bootstrap & Config）", "AgentRuntime 依赖注入、workspace config、shell/env 和 shutdown。", "CLI AgentRuntime"],
+@@ -571,9 +570,7 @@ const edgeDefinitions: readonly CapabilityEdgeDefinition[] = [
+   ["electron-platform", "local-host", "delivery", "监督 Host"],
+   ["electron-platform", "remote-host", "delivery", "监督 Host"],
+   ["client-update-lifecycle", "electron-platform", "runtime", "退出安装"],
+-  ["logging-infrastructure", "diagnostics-bundle", "state", "脱敏日志归档"],
+-  ["local-host", "performance-reliability", "shared", "Agent lifecycle"],
+-  ["remote-host", "performance-reliability", "shared", "远端 lifecycle"],
++  ["logging-infrastructure", "log-export", "state", "脱敏日志归档"],
+   ["electron-platform", "resource-manager-runtime", "shared", "进程拓扑"],
+   ["runtime-bootstrap", "session-lifecycle", "runtime", "装配会话 runtime"],
+   ["session-lifecycle", "session-store", "state", "首次持久化与恢复"],
+diff --git a/apps/dev-docs/test/featureBoundaryGraph.test.ts b/apps/dev-docs/test/featureBoundaryGraph.test.ts
+index feb14314..3ad28db7 100644
+--- a/apps/dev-docs/test/featureBoundaryGraph.test.ts
++++ b/apps/dev-docs/test/featureBoundaryGraph.test.ts
+@@ -112,8 +112,8 @@ describe("feature boundary graph helpers", () => {
+     const stats = getFeatureBoundaryGraphStats(graph);
+ 
+     expect(stats).toMatchObject({
+-      nodeCount: 392,
+-      edgeCount: 755,
++      nodeCount: 379,
++      edgeCount: 728,
+       unresolvedEndpointCount: 2,
+     });
+     expect(graph.nodes.filter((node) => node.kind === "unresolved").map((node) => node.id)).toEqual(
+diff --git a/architecture-policy.yaml b/architecture-policy.yaml
+index 99b4b0a7..306decdf 100644
+--- a/architecture-policy.yaml
++++ b/architecture-policy.yaml
+@@ -1978,7 +1978,7 @@ exceptions:
+     rule: unmanaged-new-file
+     paths: [apps/anet-one-cli/tools/prompt-trajectory/src/message-continuity.ts]
+     reason: 已准入的调试工具比较回复前折叠多个文字块，适配每个文字块单独回放（apps/anet-one-cli/docs/design/v2/model/assistant-block-order.md）；只读比较逻辑，不改变模块边界。
+-  - id: session-features-attribution-header-edit
++  - id: opencode-session-header-edit
+     rule: unmanaged-new-file
+     paths: [apps/anet-one-cli/packages/adapters/src/model/runner-attribution.ts]
+     reason: 已准入的请求上下文头构造器只保留 OpenCode Go 入口所需的 x-opencode-session；它是模型请求上下文头的唯一写入点，签名与模块边界不变，接管整个 adapters 包不在本次范围内。
+@@ -2270,12 +2270,6 @@ exceptions:
+     rule: unmanaged-new-file
+     paths: [packages/provider/src/config/provider-data-schema.ts]
+     reason: 已有 api.type 枚举仅追加 google-interactions 与 google-generative-ai 两个值（apps/anet-one-cli/docs/design/v2/model/google-gemini-protocols.md）；不改其他 Schema、依赖方向或模块边界，本次不接管整个 provider 未受管模块。
+-  - id: provider-endpoint-routing-unmanaged-edit
+-    rule: unmanaged-new-file
+-    paths:
+-      - apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
+-      - apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-options.ts
+-    reason: Existing upstream routing assembly files gain the endpoint origin and injected JWT reader; adopting the full CLI model adapter directory needs a separate module boundary refactor.
+   - id: workflow-mode-user-choice-unmanaged-edit
+     rule: unmanaged-new-file
+     paths:
+diff --git a/docs/conversation-session-case-catalog.md b/docs/conversation-session-case-catalog.md
+index 9a6a03ad..30b4432c 100644
+--- a/docs/conversation-session-case-catalog.md
++++ b/docs/conversation-session-case-catalog.md
+@@ -1877,8 +1877,6 @@ BDO07 按用户补充要求验证同一前台 Bash 的三段实时输出：每
+ 
+ 2026-09-09 BG14 展示修正：收起仅保留命令摘要和状态，展开显示最近 100 行，不显示行数/字节数；释放 barrier 后产生超过 30,000 bytes 的输出，终态清除预览，展开后显示部分输出提示和完整文件路径，验证完整文件尾部保留。TUI 不在本轮范围内。
+ 
+-BG13/BG18 的既有 background child tool 流程同时验证最终埋点：内部 Bash step 保持零 token，child 完成后只有一个 `Agent` step 汇总两个真实模型请求的 usage，仍归属原 launch message；独立 wake 的 main step/completion 使用新的 UUID v7，不复用 launch ID 或持久化 `msg_*`。不改变原用例操作、provider fixture 和 UI 断言。
+-
+ Background runtime task 是 agent runtime 内部的异步系统事件，不是用户 queue，也不是普通可见 user message。当前已确认的主路径只覆盖桌面端 `desktop-continuous`、本地 workspace、显式 background Agent/Bash、already-background task stop control、以及 active goal 的 verifier defer/wake。foreground-to-background controls、单一 output-file 收敛、Workflow 完整 output artifact 和手机 replayable 恢复不在本组内做产品承诺。
+ 
+ | ID   | 前置状态                                                                                                                                                                                                                                                                                                                                                                              | 用户/系统事件                                                                                                                                                                                                | 规则命中                                                                   | 期望结果                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                      | Review   |
+@@ -1928,7 +1926,7 @@ Background runtime task 是 agent runtime 内部的异步系统事件，不是
+ | BG43 | 本地桌面 `desktop-continuous`，queue `autoDrain=true` 且队首为普通 text；独立 model-only notification 正占用 Core foreground execution，但 Bootstrap session record 没有 `activeAbortController`                                                                                                                                                                                      | notification in-flight 期间，任一 ready/state-mutation 边界触发 queue auto-drain 重评                                                                                                                        | backgroundNotificationAutoDrainNonPreemptive                               | auto-drain 是“空闲后自动消费”而不是用户显式抢占：必须使用 Core foreground authority 判 busy；notification 活跃时不得调用 `sendQueuedNow`、不得 stop 当前 foreground、不得 reserve/promote/remove 队首。notification 与 runtime command drain 真正 idle 后再按 FIFO 消费一次                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   | accepted |
+ | BG44 | 本地桌面 `desktop-continuous`，notification A 正占用 Core foreground；text queue item 已被用户 `sendQueuedNow` reserve；notification B 已进入同 session runtime command queue，等待 A 结束                                                                                                                                                                                            | `sendQueuedNow` stop A，并在“观测 idle”之后、promoted prompt 取得 Core foreground authority 之前，runtime command drain 尝试启动 B                                                                           | queuePromotionForegroundLease + runtimeCommandOrdering                     | `reserve -> stop -> promoted prompt admission` 必须形成同一调度所有权边界；A 释放后 promoted prompt 先取得 foreground authority，B 仍留在 runtime command queue，不能插入空窗导致 prompt 被拒、排到 B 后或等待 5s 超时。promoted prompt 提交 `TurnStarted` 后，B 才按既有 runtime command FIFO 在后续合法边界执行                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                             | accepted |
+ 
+-| BG45 | 本地桌面 `desktop-continuous`，同一 main turn 同时启动一个 foreground Agent 和一个 background Agent；background child 先完成并进入 notification 队列，foreground child 被文件 barrier 保持运行 | background child provider response 完成后释放 foreground child，main active-loop 在同一 continuation request 消费 foreground tool result 与 background notification | backgroundAgentCompositionMixedTelemetry | `message_completion.agent_composition` 必须为 `main_plus_fg_bg`；provider-visible latest user message 同时包含 foreground tool result 与 background `<task-notification>`；只产生一条 main completion，不产生 background child 独立 completion；既有 foreground/background case 行为不变 | accepted |
++| BG45 | 本地桌面 `desktop-continuous`，同一 main turn 同时启动一个 foreground Agent 和一个 background Agent；background child 先完成并进入 notification 队列，foreground child 被文件 barrier 保持运行 | background child provider response 完成后释放 foreground child，main active-loop 在同一 continuation request 消费 foreground tool result 与 background notification | backgroundAgentCompositionMixed | provider-visible latest user message 同时包含 foreground tool result 与 background `<task-notification>`；main 在同一 continuation request 消费两份结果并收口回到 idle；既有 foreground/background case 行为不变 | accepted |
+ | BG48 | 本地桌面 `desktop-continuous`，background Agent 首轮结束时它自己的 background Bash 仍在运行，子代理已 parked，parent 已消费中间通知并回到 idle | 用户在统一 background control UI 点击这个 parked Agent 的 Stop | backgroundTaskUserStop + subagentParksOnOwnBackgroundWork | parked 的 Agent 行显示「等待后台任务」且 Stop 可用；Stop 后 parent 收到 `<status>killed</status>`、summary 为 `… was stopped by user` 的通知；child 自己的 background Bash 进程退出（POSIX 按 PID 核对）；child 不因这个 Bash 再开始新的一轮；Agent 行消失，main 回 idle | accepted |
+ 
+ BG25/BG36 来源提示补充（2026-09-12）：新轮 task notification 在 MCS/非 MCS 下均保持 user，每条通知是一个文本块，各自带完整前缀并包一对 `<system-reminder>`，除最后一块外末尾一个 `\n`，整批仍是一条 user 消息；peer 新轮继续使用裸 user。批处理轮数与隐藏合成 user 气泡的合同不变。
+@@ -2574,7 +2572,6 @@ ready/error/reopen、本地路径优先、分片 fallback、seek 与编辑态原
+ | V03 | 桌面本地工作区，用户在已有会话内调用 CronCreate，工具生成的 cron 无法由 UI 调度控件可靠回显                                                  | 工具创建 automation，整轮完成后在回复末尾渲染成功卡片；用户点击跳转，在详情中删除“自定义”调度并用 UI 重新设置 | conversationCronCreateCardNavigatesToAutomation   | 发给 provider 的 CronCreate 工具 contract 要求 `prompt` 直接描述最终工作，并禁止再次创建、配置 automation 或调用 CronCreate；CronCreate 使用当前 session 的 model/mode/thought 并绑定 targetTaskId。工具行仍按普通工具调用展示，成功卡片等待本轮结束后跟随最终 assistant 回复展示任务标题；点击后携带 `automationId` 直接打开同一任务详情。原会话 cron 以无图标、无下次运行时间的“自定义”只读行回显；删除后进入标准 UI 添加调度流程，重新选择并保存的新 cron / scheduleRule 替换旧会话调度                                                                           | accepted |
+ | V04 | 桌面本地工作区，automation 派发创建或恢复带 `automationId` 的执行 task；目标 session 可为 idle 或 active/routing busy                        | 执行会话内模型尝试调用 CronCreate/CronUpdate/CronDelete 管理 automation                                       | automationRunBlocksMutationTools                  | 新建/冷恢复执行 task 通过 `toolDenylist: ["CronCreate", "CronUpdate", "CronDelete"]` 隐藏写工具；active 绑定会话与 busy deferred queue 必须在 queue item、replay/reorder 和 drain 全程保留相同 `toolDisallowlist`，最终 provider tools 只保留 CronList 与只作用于本轮 automation 的 CronPauseSelf；即使可见性过滤被绕过，三个 mutation handler 也按本轮 automation 事实拒绝且不调用 `AutomationPort`；普通会话内管理 automation 不受影响，UI 立即执行仍可派发                                                                                                        | accepted |
+ | V05 | 桌面本地工作区，普通会话可通过 CronList 找到当前 workspace 的既有 automation；任务可能已绑定历史 session 并已有运行记录                      | 用户要求修改标题、cron、prompt、recurring 或 maxRuns，模型调用 CronUpdate                                     | conversationCronUpdatePreservesAutomationIdentity | CronUpdate 只接受 `id` 与至少一个定义字段，按 patch 语义更新当前 workspace 的同一条记录；`maxRuns: null` 可清除上限，省略字段保持不变。成功后 automationId、targetTaskId、workspace、模型配置、runCount 与运行历史不变，不调用 automation/delete 或 automation/create；本轮完成后展示更新后标题/调度的同款任务卡片并按原 automationId 进入详情，最终答复只做简短确认且不生成 `text` fenced code block；失败或运行中不展示卡片；空 patch、跨 workspace / 不存在 ID 明确失败。automation 执行轮隐藏 CronCreate/CronUpdate/CronDelete，只保留 CronList 与 CronPauseSelf | accepted |
+-| V06 | 桌面本地工作区，UI 手动创建且未绑定已有会话的 automation；该任务尚无历史执行 session                                                         | 用户点击立即运行，当前 host 新建执行会话并完成回复                                                            | newAutomationManualRunReportsSessionTelemetry     | 新建会话的建会话 trace 不得替代执行 `runId`；首条 prompt 的 `traceId=inputId=sourceCommandId=message_id=runId`，`turn.started` 建立 `scheduled_task + manual + automation_id` seed；同一 `talk_id + message_id` 至少上报一条 `agent_step` 和恰好一条 `message_completion`，且不伪造 `send_btn`                                                                                                                                                                                                                                                                       | accepted |
+ | V07 | 桌面本地工作区，UI 手动创建带有效日程且 `runCount=0` 的 automation                                                                           | 用户点击立即运行并等待执行会话完成，随后返回定时任务列表查看原 Card                                           | manualRunUpdatesCardWithoutConsumingSchedule      | manual run 首次派发成功后原 Card 展示“已运行 1 次”且不展示 maxRuns 分母；任务仍保持 active，并继续展示原计划的“下次运行”，不得因为累计展示次数增长而推进或耗尽定时调度生命周期。真实时钟 scheduler tick 不在本 Electron case 中等待，有限次数耗尽边界由 services 调度状态机集成测试覆盖                                                                                                                                                                                                                                                                              | accepted |
+ | V08 | 桌面本地工作区，UI 手动创建带有效日程的 automation，prompt 已写明停止条件；用户点击立即运行，当前 host 新建执行会话并注入本轮 `automationId` | 执行会话内模型判定停止条件满足，调用无参数的 `CronPauseSelf {}`                                               | automationRunPausesSelf                           | 发给 provider 的工具列表包含 CronList 与 CronPauseSelf，不包含 CronCreate/CronUpdate/CronDelete；`CronPauseSelf` 目标只来自 Host 准入注入的本轮 `automationId`，不接受模型输入；成功后 `tasks-index.sqlite` 中该任务 `enabled=0`、`lifecycle_status='paused'`，runCount 与 nextRunAt 保留，scheduler 回写不得把 paused 覆盖回 active；工具行按普通工具调用展示，不生成卡片；返回定时任务列表后原 Card 显示“已暂停”且不显示“下次运行”；普通用户轮不暴露 `CronPauseSelf`，缺少本轮 `automationId` 时 handler 拒绝且不调用 `AutomationPort`                             | accepted |
+ 
+@@ -2584,9 +2581,6 @@ ready/error/reopen、本地路径优先、分片 fallback、seek 与编辑态原
+ deferred queue 继续由 focused adapter/core case 代表；Electron 只取新建执行会话的 Run now 路径。
+ 其它功能按本轮用户范围明确 ignored。目标模型 metadata preview 失败属于可注入的 UI
+ 异步故障，保留 focused component/integration test，不扩成高成本 Electron E2E。
+-V06 只取“新建、未绑定会话、manual Run now”这一条曾失败的身份链路；历史任务/绑定会话路径已经能产生
+-session 埋点，不与 schedule tick、provider、模型、执行结果、远端和手机恢复做排列组合，卡片展示也不在
+-该 telemetry case 中重复验证。
+ 
+ ## W. Markdown 表格布局
+ 
+diff --git a/docs/testing/bots-e2e-coverage-matrix.md b/docs/testing/bots-e2e-coverage-matrix.md
+index 706d6c17..eccd5d02 100644
+--- a/docs/testing/bots-e2e-coverage-matrix.md
++++ b/docs/testing/bots-e2e-coverage-matrix.md
+@@ -79,7 +79,7 @@ BOT-E2E-DT-01 首轮正式回放在读取 fixture 时报告 `ENOENT`，尚未进
+ 包含查找更新：唯一包含候选或唯一完整名字匹配直接发送，所有未解决名字一起返回。
+ 本次 147 项单测通过；`desktop-e2e-20261008-093912-272` 的 Feishu/Lark × 群/话题
+ 4 项通过，验证简称、多目标原生 at 与多个失败项零发送。根/CLI typecheck、E2E typecheck、
+-根 lint、架构检查通过；CLI 全量 lint 被未改动 telemetry 文件 max-lines 阻断，
++根 lint、架构检查通过；CLI 全量 lint 被未改动文件的 max-lines 阻断，
+ 改动 CLI 文件单独 lint 通过。Bot pending spec 不受通用 fixture checker 支持，
+ 当时使用现有 Bot synthetic fixture 与显式 replay，尚未转正；现已转正，见本文顶部。
+ 英文全名与多人分隔已更新工具提示，真实模型自然语言解析及真实租户仍待实测。
+@@ -939,7 +939,7 @@ MN-01 正式用例覆盖 Feishu/Lark × 群/话题的活跃发送重放：平台
+ 验证：`desktop-e2e-20261009-072256-679` TP-04/05 共 2 passing；服务 112、
+ Provider 100、CLI 上下文 5 条测试通过。根 typecheck、CLI typecheck、desktop
+ typecheck:e2e、根 lint、改动 CLI 文件 lint、架构与 fixture 检查通过。
+-CLI 全量 lint 被既有 debug/cli/telemetry 文件的 max-lines 错误阻塞，未改动这些文件。
++CLI 全量 lint 被既有文件的 max-lines 错误阻塞，未改动这些文件。
+ 平台 HTTP 与模型使用合成夹具；不证明真实模型始终正确理解无 @ 分工，也不替代真实租户、
+ 手机远控和其他操作系统验证。本次只改变 Bot 入口与输入上下文，不修改 desktop continuous /
+ mobile replayable 的流恢复协议；未新增 Docker/CI 准入。
+diff --git a/docs/testing/conversation-session-decision-backlog.md b/docs/testing/conversation-session-decision-backlog.md
+index af6f07f5..76707618 100644
+--- a/docs/testing/conversation-session-decision-backlog.md
++++ b/docs/testing/conversation-session-decision-backlog.md
+@@ -150,7 +150,7 @@
+ 
+ | ID | 当前代码观察 | 证据入口 | 仍需产品确认 |
+ | --- | --- | --- | --- |
+-| L01 | 切到其他 app / blur / visibility hidden 时，当前能证明的是 composer 草稿会在 `blur`、`pagehide`、`freeze`、`visibilitychange(hidden)` 时保存；没有看到 desktop main 或 UI 对 running session 做 pause 的逻辑。应用交互态只用于 telemetry。 | `packages/ui/src/hooks/useChatComposer.ts`、`packages/desktop/src/main/index.ts` | 后台时 SSE/agent 是否必须继续；回到前台是否需要追流/补快照；后台通知和 unread 如何表现 |
++| L01 | 切到其他 app / blur / visibility hidden 时，当前能证明的是 composer 草稿会在 `blur`、`pagehide`、`freeze`、`visibilitychange(hidden)` 时保存；没有看到 desktop main 或 UI 对 running session 做 pause 的逻辑。 | `packages/ui/src/hooks/useChatComposer.ts`、`packages/desktop/src/main/index.ts` | 后台时 SSE/agent 是否必须继续；回到前台是否需要追流/补快照；后台通知和 unread 如何表现 |
+ | L02 | “关闭窗口”不是单一语义：macOS 点击关闭默认 hide；Windows 可配置 close-to-tray；真正 `closed` 时才 dispose 对应 host process 并清理 remote/web remote 绑定。非最后窗口关闭会真实关闭该窗口，最后窗口关闭可能触发 quit 确认。 | `packages/desktop/src/main/desktopDarwinCloseBehavior.ts`、`packages/desktop/src/main/desktopWindowLifecycle.ts`、`packages/desktop/src/main/index.ts` | 关闭当前窗口但 app 未退出时，运行中 task 是继续后台、stop，还是随 host dispose 中断；隐藏窗口是否等价继续运行 |
+ | L03 | app quit 会在 `before-quit` 拦截第一次退出，调用 `prepareAppQuit` 等待所有 host process 清理；host 会 `disposeServiceResourcesAndWait`，agent process manager 会等待每个 agent `disposeAndWait`，先 stdin EOF，再进程树兜底。当前代码更像“退出时主动回收运行中 agent”，不是“退出后继续运行”。 | `packages/desktop/src/main/index.ts`、`packages/desktop/src/host/index.ts`、`packages/services/src/node.ts`、`packages/services/src/anet-one-agent/anetOneAgentProcessManager.ts`、`packages/services/src/anet-one-agent/anetOneStdioTransport.ts` | 重启后 running turn 应恢复、标 interrupted、标 failed，还是保留 notReady；用户是否看到上次退出说明 |
+ | L04 | renderer `dom-ready` 会检查同一 webContents 旧 host，先 dispose 旧 host，再 spawn 新 host；历史 task 打开会走 `resumeSession` / `resumeTask` / snapshot restore。restore 失败当前 UI 会把 runtime 设为 `notReady`，workspace init 标 `failed`，避免把恢复失败混成模型生成失败。 | `packages/desktop/src/main/desktopWindowLifecycle.ts`、`packages/ui/src/hooks/useTaskRestore.ts`、`packages/ui/src/lib/anetOneSessionRestore.ts`、`packages/services/src/anet-one-agent/anetOneTaskServiceAdapter.ts` | renderer reload 期间本地 queue/activeInputId 是否必须保留；running continuous 是否靠 snapshot 恢复还是标 interrupted |
+diff --git a/docs/testing/conversation-session-e2e-coverage-matrix.md b/docs/testing/conversation-session-e2e-coverage-matrix.md
+index 7fccbb55..fdca75e6 100644
+--- a/docs/testing/conversation-session-e2e-coverage-matrix.md
++++ b/docs/testing/conversation-session-e2e-coverage-matrix.md
+@@ -741,7 +741,6 @@ provider 流，不用固定等待建立运行窗口。动态工作流留白的 `
+ 标题回写验证当前 Header 和侧栏，不能继续读取已退役的 `taskListCache` 镜像。
+ V4 rename/delete 候选改走现有侧栏右键重命名、归档及设置中的永久删除；不恢复已移除的
+ Header 按钮。文件搜索候选必须先从 fixture 所属项目建立草稿，再检查该项目的过滤结果。
+-埋点完整字段清单包含已定义的 `memory_enabled`，保留每轮隔离与完整 payload 断言。
+ 运行中 `/compact` 按 M04/M05 作为维护项入 FIFO；队列编辑按 B09/B09e 原位冻结并在 Composer 编辑态
+ 原地替换（旧“撤回 Composer、重发生成新身份”断言已退役）。暂停队列下普通发送按 B06 先确认；取消保留原队列和草稿。
+ 模型 Recent 按项目/未归类任务范围隔离，冷恢复配置须有非空正文草稿，依据当前项目与任务草稿生命周期规格。旧“拒绝 compact / 原地编辑”断言不得继续用于当前正式准入。
+@@ -2564,8 +2563,6 @@ BDO07 补充实时刷新合同：同一工具、同一会话不重新发送 prom
+ 
+ 2026-09-09 BG14 展示修正：收起仅保留命令摘要和状态，展开显示最近 100 行，不显示行数/字节数；释放 barrier 后产生超过 30,000 bytes 的输出，终态清除预览，展开后显示部分输出提示和完整文件路径，验证完整文件尾部保留。TUI 不在本轮范围内。
+ 
+-BG13/BG18 增量埋点断言：保留内部工具逐条上报及零 token 断言，新增独占累计 usage 的 background Agent step、原 launch message 归属和 child-local 顺序断言；普通主轮与独立 wake 主轮的最终 `message_id` 均为 UUID v7，彼此独立。复用既有 barrier/provider fixture，最终 HTTP 上报保存为 telemetry artifact；取消、失败、重复 usage/terminal、并行 child 的细分分支由 Supervisor 单测覆盖。
+-
+ 这些 case 对应 [conversation-session-case-catalog.md](../conversation-session-case-catalog.md) 的 `BG` 分组。`BG` 不是工具叉乘的快速失败态；formal spec 使用真实 runtime background 任务与 case-local DeepSeek replay，覆盖 provider-visible `<task-notification>`、active-loop 合流或 idle wake fallback、goal verifier defer/wake、already-background task stop control、child tool 隔离、session 切换恢复、queue send-now，以及 UI 隐藏 synthetic user message。2026-07-24 已完成 25 条 strict/default 双跑转正；范围只证明桌面端 `desktop-continuous`，手机 `web-remote-replayable` 的 accepted command 恢复、foreground-to-background controls、Workflow 完整 output-file artifact 后续单独立项。
+ 
+ 更完整的枚举矩阵见 [conversation-session-background-e2e-coverage-matrix.md](./conversation-session-background-e2e-coverage-matrix.md)。
+@@ -2597,7 +2594,7 @@ BG13/BG18 增量埋点断言：保留内部工具逐条上报及零 token 断言
+ | BG23       | covered  | BG         | BG 真实启动两个 background Bash，让右上角面板显示两个 running controls；第一个完成并触发 terminal notification/update 后，断言其 row 消失但第二个 running row 继续显示，避免右上角闪没                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                            |
+ | BG24       | covered  | BG         | 真实启动一个长跑 background Agent 和三个短跑 Agent；第二个 notification request 仍 in-flight 时切到其它 session/draft 再切回，观测 restore/live overlap；第三个 notification turn 先执行 TodoWrite 再延迟最终回复。断言仍 running 的 control row 全程可见，最后 stop 后消失并出现 killed/stopped 通知。2026-10-21 在 clean staging `cc73aab5d8` 曾被“background control row 没有显示”阻塞，历史根因及修复提交未定位。2026-10-29 macOS 隔离与默认 replay 各 1/1 通过；2026-10-30 staging 通用修复 `bf87c04a1f` 复验 1/1 通过（`desktop-e2e-20261030-024030-515`）。covered 表示这些运行通过，不将历史恢复归因于本次命名调整，也不代表手机或 Windows/Linux 已验证。                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                 |
+ | BG25       | covered  | BGR、RT    | 保留 BGR、RT 证据；TU 对应 App 单测已退役，其补充断言不再计入当前覆盖。退役前验证记录：独立 formal BG25 spec 验证 SendMessage -> RespondToCoordinator + continued child tool -> parent model-only `<subagent-message>` -> child completion；下钻 child 会话后断言专属卡片只展示 summary/“回复已排队”，不泄漏 message/response id，父 timeline 不恢复 mirrored row，且不混入 compact divider；RT/TU 覆盖 active/idle command intake、terminal race、FIFO ordering、单模型请求并发和其余 UI 状态；2026-10-21 整份 spec 7/7 通过 `desktop-e2e-20261021-103853-834`（重启后首发遇到草稿换代时测试侧按产品提示重发，产品修复另排期）                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                   |
+-| BG26       | covered  | BGE        | `conversation-session-background-subagent-rate-limit.test.ts` 使用 case-local 429 fixture 只匹配 child marker；断言 failed notification summary 直接追加 provider 原文、Agent 卡“执行失败” hover 同一原文，并在切换任务后的 snapshot/restore 保持 failed + error；合并用例让三条通知按失败、完成、失败同批回传，断言两张失败卡都为 failed 且 hover 只含自己的原因、完成卡为 completed，restore 后不变；HTTP telemetry 遵循隐私契约，断言 `error_msg=[redacted]` 与 `error_type=TOOL_EXEC_ERROR`，业务错误仍断言原文；不扩展主模型 429 或空 stop 语义；2026-10-21 卡片/hover/restore 断言首次运行，notification 块与 hover 原文逐字校验，`desktop-e2e-20261021-104629-641` 2/2 通过；2026-11-09 合并用例的第一个失败 child 先回正文和 TodoWrite 调用、下一次请求才 429，断言它的失败通知带 `<result>` 部分报告、最后一个失败通知不带，失败 hover 不含这段正文；`desktop-e2e-20261109-124522-808` 2/2 通过（最终工作区），关掉 App 解析守卫时 `desktop-e2e-20261109-112044-273` 合并用例失败（hover 显示部分报告）                                                                                                                                                                                                                                  |
++| BG26       | covered  | BGE        | `conversation-session-background-subagent-rate-limit.test.ts` 使用 case-local 429 fixture 只匹配 child marker；断言 failed notification summary 直接追加 provider 原文、Agent 卡“执行失败” hover 同一原文，并在切换任务后的 snapshot/restore 保持 failed + error；合并用例让三条通知按失败、完成、失败同批回传，断言两张失败卡都为 failed 且 hover 只含自己的原因、完成卡为 completed，restore 后不变；不扩展主模型 429 或空 stop 语义；2026-10-21 卡片/hover/restore 断言首次运行，notification 块与 hover 原文逐字校验，`desktop-e2e-20261021-104629-641` 2/2 通过；2026-11-09 合并用例的第一个失败 child 先回正文和 TodoWrite 调用、下一次请求才 429，断言它的失败通知带 `<result>` 部分报告、最后一个失败通知不带，失败 hover 不含这段正文；`desktop-e2e-20261109-124522-808` 2/2 通过（最终工作区），关掉 App 解析守卫时 `desktop-e2e-20261109-112044-273` 合并用例失败（hover 显示部分报告）                                                                                                                                                                                                                                  |
+ | BG27       | partial  | BG、RT     | 保留 BG、RT 证据；TU 对应 App 单测已退役，其补充断言不再计入当前覆盖。退役前验证记录：Agent idle wake 的结构化 title、持久化、product/cold 投影与 UI 静态全展开已有 focused tests；共享初始化 helper 已迁移 V4，pending runtime 仍待 Status panel 时序断言迁移后晋级                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                              |
+ | BG28       | partial  | BG、RT     | 保留 BG、RT 证据；TU 对应 App 单测已退役，其补充断言不再计入当前覆盖。退役前验证记录：Bash idle wake 的 title resolver、持久化、product/cold 投影、旧数据兼容与 UI 静态全展开已有 focused tests；共享初始化 helper 已迁移 V4，pending runtime 仍待 Status panel 时序断言迁移后晋级                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                |
+ | BG29       | pruned   | BG         | 已退役，仅保留历史证据，不计入当前覆盖。替代规则见 `docs/ui/chat-summary-panel.md`。保留 BG 证据；TU 对应 App 单测已退役，其补充断言不再计入当前覆盖。退役前验证记录：V4 formal BG 使用真实 `Bash(run_in_background=true)` 断言 Composer typed count，点击入口后直接展开 Status panel / Running；Subagent-only 与混合 typed count 由 focused UI tests 覆盖，避免重复启动昂贵 child runtime                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                                        |
+@@ -4767,7 +4764,7 @@ provider fixture 使用同名 canonical formal target。配置网关必须经过
+ | 场景            | 覆盖目标                                                          | 状态    |
+ | --------------- | ----------------------------------------------------------------- | ------- |
+ | GLOBALDB-01～18 | 新旧库、Host/会话准备顺序、事务恢复、路径、后台准入和跨端生命周期 | planned |
+-| GLOBALDB-19～22 | ARMS 耗时/错误同源、空间下降峰值、降级、进程退出与未知终态        | planned |
++| GLOBALDB-19～22 | 本地日志耗时/错误同源、空间下降峰值、降级、进程退出与未知终态    | planned |
+ | GLOBALDB-23～26 | FULL/ENOSPC/EDQUOT、一般 IO 不误报、清理保留首因、临时盘与重试    | planned |
+ 
+ Setup/action/assertions 见 TODO；E2E 使用隔离目录、真实进程和阶段屏障，进入 manual-review/pending 后取得证据再更新状态。
+@@ -5919,12 +5916,10 @@ WRL01（`pending-promotion-contract-release-state-1-1-20261016-02001f1247`）1/1
+ | conversation-session | `test/e2e/conversation-session/projects/conversation-session-workspace-file-search-filter.test.ts`                                            | PROMOTED                | `pending-resume-52cd-g-3-isolated-20261019` / `pending-resume-52cd-g-3-default-20261019`                                                                                                                                                                                                           |
+ | conversation-session | `test/e2e/conversation-session/projects/conversation-session-workspace-anetoneignore.test.ts`                                                   | PROMOTED                | `pending-resume-52cd-g-2-isolated-20261019` / `pending-resume-52cd-g-2-default-20261019`                                                                                                                                                                                                           |
+ | conversation-session | `test/e2e/conversation-session/remote/installation/conversation-session-wsl-required-update.test.ts`                                          | PROMOTED                | `pending-resume-52cd-g-1-isolated-20261019` / `pending-resume-52cd-g-1-default-20261019`                                                                                                                                                                                                           |
+-| feedback             | `test/e2e/feedback/upload/feedback-upload-privacy.test.ts`                                                                                    | PROMOTED                | `pending-resume-52cd-226-isolated-20261019` / `pending-resume-52cd-226-default-20261019`                                                                                                                                                                                                           |
+ | root                 | `test/e2e/feedback/help/help-report-vulnerability.test.ts`                                                                                    | PROMOTED                | `pending-resume-52cd-b-229-isolated-20261019` / `pending-resume-52cd-b-229-default-20261019`                                                                                                                                                                                                       |
+ | root                 | `test/e2e/auth-config/login/oauth-completion-race.test.ts`                                                                                    | PASSED                  | `pending-promotion-formal-isolated-232-20261019` / `pending-promotion-formal-default-232-20261019`                                                                                                                                                                                                 |
+ | plugins              | `test/e2e/plugins/installation/plugin-cdn-zip-marketplace-install.test.ts`                                                                    | PASSED                  | `pending-promotion-formal-isolated-239-20261019` / `pending-promotion-formal-default-239-20261019`                                                                                                                                                                                                 |
+ | plugins              | `test/e2e/plugins/installation/plugin-concurrent-install.test.ts`                                                                             | PASSED                  | `pending-promotion-formal-isolated-240-20261019` / `pending-promotion-formal-default-240-20261019`                                                                                                                                                                                                 |
+-| plugins              | `test/e2e/plugins/telemetry/plugin-lifecycle-telemetry.test.ts`                                                                               | PASSED                  | `pending-promotion-formal-isolated-241-20261019` / `pending-promotion-formal-default-241-20261019`                                                                                                                                                                                                 |
+ | plugins              | `test/e2e/plugins/marketplace/plugin-localization-creator.test.ts`                                                                            | PASSED                  | `pending-promotion-formal-isolated-242-20261019` / `pending-promotion-formal-default-242-20261019`                                                                                                                                                                                                 |
+ | plugins              | `test/e2e/plugins/installation/plugin-management-builtin-inline.test.ts`                                                                      | PROMOTED                | `pending-resume-52cd-b-243-isolated-20261019` / `pending-resume-52cd-b-243-default-20261019`                                                                                                                                                                                                       |
+ | plugins              | `test/e2e/plugins/marketplace/plugin-management-discovery-presentation.test.ts`                                                               | PASSED                  | `pending-promotion-formal-isolated-244-20261019` / `pending-promotion-formal-default-244-20261019`                                                                                                                                                                                                 |
+diff --git a/docs/testing/conversation-session-e2e-development-workflow.md b/docs/testing/conversation-session-e2e-development-workflow.md
+index ded4d096..389b2870 100644
+--- a/docs/testing/conversation-session-e2e-development-workflow.md
++++ b/docs/testing/conversation-session-e2e-development-workflow.md
+@@ -192,8 +192,6 @@ Subagent 保存后先关闭表单，再异步刷新列表。再次编辑须等
+ 
+ 正式设置用例以稳定身份匹配入口：I23/I24 从内置 Provider Template 新建 Personal Provider，并按新实例 ID 核对 API Key 与模型水合，不查询已退役的 Family API Key 连接项。Subagent 作用域按 `data-plugin-scope-key` 选择 `user` 或目标 workspace key；显示名包含设备信息，不能用裸项目名判断身份。MCP 正式用例复用 V4 初始化，保留真实 Agent 协商和 wire 断言。
+ 
+-后台任务的 telemetry 采集按 case 重置 HTTP mock 缓冲；不能复用跨 case 游标，否则未做 telemetry 断言的中间用例也会计入下一条的精确数量断言。
+-
+ 后台任务行的可见性使用浏览器原生 `checkVisibility`。V4 的 `display: contents` 祖先没有自己的布局盒，但不会隐藏子节点；不能逐层要求祖先拥有非零矩形，否则会把可见的 running/stop 控件误判为消失。
+ 
+ 正式用例的准备数据必须满足当前产品契约，不能用降低断言、跳过用例或修改业务逻辑消除失败：
+diff --git a/docs/testing/desktop-local-model-provider-p0-e2e-cases.md b/docs/testing/desktop-local-model-provider-p0-e2e-cases.md
+index a931ed66..c32bb511 100644
+--- a/docs/testing/desktop-local-model-provider-p0-e2e-cases.md
++++ b/docs/testing/desktop-local-model-provider-p0-e2e-cases.md
+@@ -1236,8 +1236,8 @@ queue、fork、重启、remote、主题或 locale 叉乘；I64 只跑 desktop lo
+ 
+ 2026-07-22 已完成 fixture check、E2E TypeScript 检查和真实 Electron replay。最终运行结果为 1 个 spec / 1
+ 个 case passed；artifact 位于
+-`packages/desktop/.e2e-artifacts/desktop-e2e-20260722-133804-806/summary.md`。实际请求与 Agent telemetry
+-的模型名均为 `nvidia/nemotron-3-ultra-550b-a55b:free`。当前等待人工 review，尚未 promotion。
++`packages/desktop/.e2e-artifacts/desktop-e2e-20260722-133804-806/summary.md`。实际请求
++的模型名为 `nvidia/nemotron-3-ultra-550b-a55b:free`。当前等待人工 review，尚未 promotion。
+ 
+ ## P0-18: 草稿预热等待 process provider registry 就绪
+ 
+diff --git a/docs/testing/e2e-business-scenarios.md b/docs/testing/e2e-business-scenarios.md
+index f447f2c0..6e8c5470 100644
+--- a/docs/testing/e2e-business-scenarios.md
++++ b/docs/testing/e2e-business-scenarios.md
+@@ -182,12 +182,10 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式
+ | [conversation-session/smoke](../../packages/desktop/test/e2e/conversation-session/smoke/)                               |         2 |         0 |          0 |
+ | [conversation-session/subagents](../../packages/desktop/test/e2e/conversation-session/subagents/)                       |        19 |         2 |          0 |
+ | [conversation-session/task-management](../../packages/desktop/test/e2e/conversation-session/task-management/)           |        20 |         4 |          0 |
+-| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         1 |         0 |          0 |
+ | [conversation-session/tools](../../packages/desktop/test/e2e/conversation-session/tools/)                               |        29 |         1 |          0 |
+ | [conversation-session/workflows](../../packages/desktop/test/e2e/conversation-session/workflows/)                       |        25 |         0 |          9 |
+ | [feedback/help](../../packages/desktop/test/e2e/feedback/help/)                                                         |         3 |         0 |          0 |
+ | [feedback/logs](../../packages/desktop/test/e2e/feedback/logs/)                                                         |         1 |         1 |          0 |
+-| [feedback/upload](../../packages/desktop/test/e2e/feedback/upload/)                                                     |         1 |         0 |          0 |
+ | [git/commit](../../packages/desktop/test/e2e/git/commit/)                                                               |         1 |         0 |          0 |
+ | [git/worktrees](../../packages/desktop/test/e2e/git/worktrees/)                                                         |         0 |         1 |          0 |
+ | [infrastructure/lifecycle](../../packages/desktop/test/e2e/infrastructure/lifecycle/)                                   |         1 |         0 |          0 |
+@@ -196,7 +194,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式
+ | [plugins/installation](../../packages/desktop/test/e2e/plugins/installation/)                                           |         6 |         4 |          0 |
+ | [plugins/marketplace](../../packages/desktop/test/e2e/plugins/marketplace/)                                             |         6 |         2 |          0 |
+ | [plugins/runtime](../../packages/desktop/test/e2e/plugins/runtime/)                                                     |         3 |         1 |          0 |
+-| [plugins/telemetry](../../packages/desktop/test/e2e/plugins/telemetry/)                                                 |         1 |         0 |          0 |
+ | [remote-control/authentication](../../packages/desktop/test/e2e/remote-control/authentication/)                         |         1 |         2 |          0 |
+ | [remote-control/connection](../../packages/desktop/test/e2e/remote-control/connection/)                                 |         0 |         1 |          1 |
+ | [resource-manager/network](../../packages/desktop/test/e2e/resource-manager/network/)                                   |         1 |         0 |          0 |
+diff --git a/docs/testing/feature-boundary-planner-anet-one-domain-map.md b/docs/testing/feature-boundary-planner-anet-one-domain-map.md
+index c1fd699b..e90ab704 100644
+--- a/docs/testing/feature-boundary-planner-anet-one-domain-map.md
++++ b/docs/testing/feature-boundary-planner-anet-one-domain-map.md
+@@ -10,7 +10,7 @@ formal-proof、case catalog 和用户剪枝方法，但核心是先问清功能
+ ## 目标
+ 
+ - 在 skill 内增加一份 ANet One 能力域和交叉轴参考，帮助使用者从自然语言需求定位相关文档、代码和状态所有者。
+-- 让矩阵枚举覆盖桌面端、Web 端、手机远控、远程 workspace、model/provider、queue、persistence、telemetry、
++- 让矩阵枚举覆盖桌面端、Web 端、手机远控、远程 workspace、model/provider、queue、persistence、logs、
+   rendering performance、permission/tool/MCP、theme/locale 等真实产品交叉点。
+ - 保持 `SKILL.md` 精简，把详细 domain map 放入 `references/`，按需加载。
+ - 保留用户剪枝机制：skill 只能提出候选语义和影响面，不能替用户静默决定产品行为。
+@@ -26,7 +26,7 @@ formal-proof、case catalog 和用户剪枝方法，但核心是先问清功能
+ | Queue / command                | `docs/ui/chat-message-queue.md`, `docs/anet-one-protocol.md`                                                                                             | `packages/shared/src/anet-one-protocol-v4/command.ts`, `packages/ui/src/v4/SessionPane.tsx`, `apps/anet-one-cli/packages/bootstrap/src/anet-one-protocol-v4/commands/handlers/queue.ts` |
+ | Persistence / identity         | `docs/task/task-sqlite-index.md`, `docs/task/task-snapshot-on-demand.md`, `docs/remote-workspace-session-unified-settings.md`                         | `packages/services/src/session/taskIndexRepo.ts`, `packages/ui/src/store/tabWorkspaceIdentity.ts`, `packages/shared/src/workspaceSessionRestore.ts`                            |
+ | Rendering performance          | `docs/chat/message-render-performance.md`, `docs/performance/streaming-tool-input-backpressure.md`, `docs/performance/renderer-production-logging.md` | `packages/ui/src/v4/ConversationTimeline.tsx`, `packages/ui/src/v4/ConversationRowView.tsx`, `packages/ui/src/v4/conversationProjectionStore.ts`                               |
+-| Monitoring / telemetry / usage | `docs/monitoring/performance-telemetry-catalog.md`, `docs/monitoring/business-monitoring.md`                                                                  | `packages/ui/src/lib/appTelemetry.ts`, `packages/ui/src/lib/uiPerfArmsTelemetry.ts`, `packages/services/src/telemetry`, `packages/services/src/usage-stats`                    |
++| Logs / usage                   | `docs/anet/fork/services.rst`                                                                                                                         | `packages/ui/src/logger.ts`, `packages/services/src/usage-stats`                                                                                                              |
+ | Permission / tool / MCP        | `docs/permission-project-approval.md`, `docs/mcp-platform-boundary.md`, `docs/agent-tool-call-renderer.md`                                            | `packages/shared/src/anet-one-protocol-v4/`, `packages/shared/src/mcp.ts`, `packages/ui/src/v4/V4InteractionDialogs.tsx`, `packages/ui/src/ToolCallBlocks*`                       |
+ | Theme / locale / mobile shell  | `docs/ui/default-theme.md`, `docs/web-remote-control/mobile-theme-control.md`                                                                         | `packages/ui/src/i18n`, `packages/ui/src/useTheme.ts`, `packages/ui/src/WebRemoteControlMobileShell.tsx`, `packages/shared/src/protocol.ts`                                    |
+ 
+@@ -51,7 +51,7 @@ formal-proof、case catalog 和用户剪枝方法，但核心是先问清功能
+ | replayable snapshot x 持久化数据                                        | `ANetOneTaskSnapshot.runtime` 是响应态运行时补充，不写回 session JSON；task index 只负责列表元数据。                               |
+ | queue x stop / compact / goal / edit / fork                             | queue 是未来用户意图，不能被 compact、edit、fork 隐式改写；stop 后 autoDrain 语义需要明确。                                      |
+ | rendering performance x streaming tool input / background task / replay | 大工具输入、Markdown、Mermaid、后台任务和 replayable gap 会放大 store 写入、解析和 React render 成本。                           |
+-| telemetry x message stream / tool step / privacy / volume               | 高频 step/chunk 级事件会放大事件或日志量；用户内容、credential、hash 和原始 payload 不能进入不该进入的通道。                   |
++| logs x message stream / tool step / privacy / volume                    | 高频 step/chunk 级日志会放大日志量；用户内容、credential、hash 和原始 payload 不能写入日志。                                     |
+ | theme / locale x desktop / mobile / persisted settings                  | 桌面和手机远控主题本地偏好互不耦合；locale 可能影响命令、菜单、toast、截图断言和测试文案。                                       |
+ | workspace identity x cache / task list / skill/plugin/MCP load          | 远程 workspace 不能只按 path 做隔离；缓存、队列、配置、任务列表和远程历史都要用 identity fallback 规则。                         |
+ | tool/MCP/permission x mobile remote                                     | MCP 平台能力通过 `IPlatformService` 和 shared-host attachment 走；permission options 必须透传 agent response，不能由 UI 猜。     |
+diff --git a/docs/testing/plugin-management-lifecycle-e2e-coverage-matrix.md b/docs/testing/plugin-management-lifecycle-e2e-coverage-matrix.md
+index 5bdd5739..954b16f2 100644
+--- a/docs/testing/plugin-management-lifecycle-e2e-coverage-matrix.md
++++ b/docs/testing/plugin-management-lifecycle-e2e-coverage-matrix.md
+@@ -264,14 +264,6 @@ case-local replay 验证 Agent 工具执行 -> 官方目录 -> 确认卡片 -> 
+ - 受控浏览器请求复现：配置尚未返回时旧实现已经显示“No recommended UI plugins yet”。
+ - 现在配置与完整目录任一仍在加载时显示骨架。浏览器用请求闸门分别释放配置和目录，断言中途不出现空态；另覆盖加号菜单从加载到空配置，以及失败结束加载。宽窄视口与双主题沿用同一组用例。
+ 
+-### 生命周期埋点（2026-10-15）
+-
+-| Case        | 场景                   | 用例                                                   | 验证                    | 状态               |
+-| ----------- | ---------------------- | ------------------------------------------------------ | ----------------------- | ------------------ |
+-| PLM-TEL-001 | 插件安装最终结果与隐私 | `plugins/telemetry/plugin-lifecycle-telemetry.test.ts` | macOS Electron 回放通过 | pending，未加入 CI |
+-
+-验证批次 `desktop-e2e-20261015031949530-p54859-5f1860f2585df3f1`：真实商店详情安装成功，最终 HTTP 出口仅一条 install 结果，含 event_id 和 duration_ms，无 operation_id 和路径。手机白名单、远端同步结果与 MCP 归属由定向单测验证；Windows/Linux 和真实远端安装未运行。
+-
+ ### 后台初始化与执行（2026-10-15）
+ 
+ `PLM-UI-DISPLAY-MODES`：2026-10-19 macOS Electron 44.7.0 的 `mcp-apps-host-e2e.mjs --rows-only` 12 组场景通过，覆盖注册展示模式、握手前隐藏、打开卡片及关闭/重挂；`--managed-only` 的鼠标交互、Web/remote 回退和页面保留回归通过。`plugin-ui-launcher.test.mjs` 8/8 通过（390/1200px × 深浅主题 × 中英文），含图标解码、长标题、键盘打开与截图。人工审核与 CI 晋升仍 pending；这些证据不等同 Windows/Linux 或真实手机验证。
+diff --git a/packages/desktop/scripts/mcp-apps-host-e2e.mjs b/packages/desktop/scripts/mcp-apps-host-e2e.mjs
+index 1c00f116..274dc26f 100644
+--- a/packages/desktop/scripts/mcp-apps-host-e2e.mjs
++++ b/packages/desktop/scripts/mcp-apps-host-e2e.mjs
+@@ -49,7 +49,6 @@ if (
+     "dynamic-workflow",
+     "contracts",
+     "i18n",
+-    "telemetry",
+     "dynamic-workflow-runtime",
+     "core",
+     "adapters",
+diff --git a/packages/desktop/scripts/mcp-apps-host-fixture/background-main.ts b/packages/desktop/scripts/mcp-apps-host-fixture/background-main.ts
+index a0ba67db..fad3a61b 100644
+--- a/packages/desktop/scripts/mcp-apps-host-fixture/background-main.ts
++++ b/packages/desktop/scripts/mcp-apps-host-fixture/background-main.ts
+@@ -188,8 +188,8 @@ app
+           await command("stop", {});
+           await env.agent.notifications.wait(
+             (e) =>
+-              e.method === "v4/telemetry/event" &&
+-              e.params.kind === "turn.terminal" &&
++              e.method === "v4/session/activity" &&
++              e.params.kind === "turn.ended" &&
+               e.params.sessionId === scope.sessionId,
+             after,
+           );
+diff --git a/packages/desktop/scripts/mcp-apps-host-fixture/managed-late-checks.ts b/packages/desktop/scripts/mcp-apps-host-fixture/managed-late-checks.ts
+index aa717000..8ba76594 100644
+--- a/packages/desktop/scripts/mcp-apps-host-fixture/managed-late-checks.ts
++++ b/packages/desktop/scripts/mcp-apps-host-fixture/managed-late-checks.ts
+@@ -27,14 +27,13 @@ export async function checkSessionReady(
+       issuedAt: Date.now(),
+     });
+     assert.equal(ack.status, "accepted");
+-    const terminal = await env.agent.notifications.wait(
++    await env.agent.notifications.wait(
+       (e) =>
+-        e.method === "v4/telemetry/event" &&
+-        e.params.kind === "turn.terminal" &&
++        e.method === "v4/session/activity" &&
++        e.params.kind === "turn.ended" &&
+         e.params.sessionId === scope.sessionId,
+       turnOffset,
+     );
+-    assert.equal(terminal.params.status, "success");
+     await env.agent.call("session/lifecycle/stop", { sessionId: scope.sessionId });
+     assert.equal(
+       (await env.agent.call("session/lifecycle/getState", { sessionId: scope.sessionId })).state,
+diff --git a/packages/desktop/scripts/mcp-apps-host-fixture/managed-model-checks.ts b/packages/desktop/scripts/mcp-apps-host-fixture/managed-model-checks.ts
+index 5bd18a75..cd1f666d 100644
+--- a/packages/desktop/scripts/mcp-apps-host-fixture/managed-model-checks.ts
++++ b/packages/desktop/scripts/mcp-apps-host-fixture/managed-model-checks.ts
+@@ -24,8 +24,8 @@ export async function checkModel(
+   const terminal = (after: number) =>
+     env.agent.notifications.wait(
+       (e) =>
+-        e.method === "v4/telemetry/event" &&
+-        e.params.kind === "turn.terminal" &&
++        e.method === "v4/session/activity" &&
++        e.params.kind === "turn.ended" &&
+         e.params.sessionId === scope.sessionId,
+       after,
+     );
+@@ -70,7 +70,7 @@ export async function checkModel(
+         env.events.history.slice(offset).filter((e) => e.type === "claimAppToolCall").length,
+         1,
+       );
+-      assert.equal((await terminal(after)).params.status, "success");
++      await terminal(after);
+     },
+   );
+   await check(
+diff --git a/packages/desktop/scripts/mcp-apps-host-fixture/sampling-extra-checks.ts b/packages/desktop/scripts/mcp-apps-host-fixture/sampling-extra-checks.ts
+index af2a7179..a0a59c3a 100644
+--- a/packages/desktop/scripts/mcp-apps-host-fixture/sampling-extra-checks.ts
++++ b/packages/desktop/scripts/mcp-apps-host-fixture/sampling-extra-checks.ts
+@@ -70,14 +70,13 @@ export async function checkSamplingExtras(
+         issuedAt: Date.now(),
+       });
+       assert.equal(ack.status, "accepted");
+-      const terminal = await env.agent.notifications.wait(
++      await env.agent.notifications.wait(
+         (e) =>
+-          e.method === "v4/telemetry/event" &&
+-          e.params.kind === "turn.terminal" &&
++          e.method === "v4/session/activity" &&
++          e.params.kind === "turn.ended" &&
+           e.params.sessionId === scope.sessionId,
+         offset,
+       );
+-      assert.equal(terminal.params.status, "success");
+       assert.equal((await ui("window.managedState()")).busy, true);
+       const before = await env.agent.call("session/read", { sessionId: scope.sessionId });
+       assert.ok(before.messages.length > 0);
+diff --git a/packages/desktop/scripts/mcp-apps-host-fixture/showcase-main.ts b/packages/desktop/scripts/mcp-apps-host-fixture/showcase-main.ts
+index e443b328..56ef3b2c 100644
+--- a/packages/desktop/scripts/mcp-apps-host-fixture/showcase-main.ts
++++ b/packages/desktop/scripts/mcp-apps-host-fixture/showcase-main.ts
+@@ -270,8 +270,8 @@ app
+             }
+             await env.agent.notifications.wait(
+               (event) =>
+-                event.method === "v4/telemetry/event" &&
+-                event.params.kind === "turn.terminal" &&
++                event.method === "v4/session/activity" &&
++                event.params.kind === "turn.ended" &&
+                 event.params.sessionId === scope.sessionId,
+               after,
+             );
+diff --git a/packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-background.json b/packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-background.json
+index b88cf9fd..823bba3e 100644
+--- a/packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-background.json
++++ b/packages/desktop/test/e2e/fixtures/upstream/conversation-session/conversation-session-background.json
+@@ -4328,7 +4328,7 @@
+     },
+     {
+       "id": "upstream-agent-composition-mixed-launch",
+-      "description": "Telemetry: main turn launches one foreground and one background Agent.",
++      "description": "Agent composition: main turn launches one foreground and one background Agent.",
+       "metadata": {
+         "kind": "main",
+         "timingPolicy": "fast-tool-use",
+@@ -4375,7 +4375,7 @@
+     },
+     {
+       "id": "upstream-agent-composition-mixed-foreground-child",
+-      "description": "Telemetry: foreground child completes after background result is ready.",
++      "description": "Agent composition: foreground child completes after background result is ready.",
+       "metadata": {
+         "kind": "subagent",
+         "timingPolicy": "delayed-tool-use",
+@@ -4408,7 +4408,7 @@
+     },
+     {
+       "id": "upstream-agent-composition-mixed-foreground-child-done",
+-      "description": "Telemetry: foreground child completes after background result is ready.",
++      "description": "Agent composition: foreground child completes after background result is ready.",
+       "metadata": {
+         "kind": "subagent",
+         "timingPolicy": "fast-text",
+@@ -4439,7 +4439,7 @@
+     },
+     {
+       "id": "upstream-agent-composition-mixed-background-child",
+-      "description": "Telemetry: background child completes before foreground child.",
++      "description": "Agent composition: background child completes before foreground child.",
+       "metadata": {
+         "kind": "subagent",
+         "timingPolicy": "fast-text",
+@@ -4468,7 +4468,7 @@
+     },
+     {
+       "id": "upstream-agent-composition-mixed-final",
+-      "description": "Telemetry: main consumes both subagent results in one continuation request.",
++      "description": "Agent composition: main consumes both subagent results in one continuation request.",
+       "metadata": {
+         "kind": "main",
+         "timingPolicy": "fast-text",
+diff --git a/packages/desktop/test/e2e/ui-shell/updates/manual-review/pending/update-window-background-download.test.mjs b/packages/desktop/test/e2e/ui-shell/updates/manual-review/pending/update-window-background-download.test.mjs
+index 73df4cee..b940994c 100644
+--- a/packages/desktop/test/e2e/ui-shell/updates/manual-review/pending/update-window-background-download.test.mjs
++++ b/packages/desktop/test/e2e/ui-shell/updates/manual-review/pending/update-window-background-download.test.mjs
+@@ -368,7 +368,7 @@ async function runUpdateFixture(windowsVerification = false) {
+       "const logger={info:console.log,warn:console.warn,error:console.error};",
+       "let listenerCount=0;function onAutoUpdaterStateChanged(fn){listenerCount++;const dispose=subscribeState(fn);return()=>{listenerCount--;dispose()}}",
+       "let updateStatusWindow=null;const forceQuitRef={current:false};const explicitQuitRef={current:false};",
+-      'const windowsCuaOperationIndicator={ownsWindow:()=>false};const iconPath=undefined;const deviceMid="update-fixture";',
++      "const windowsCuaOperationIndicator={ownsWindow:()=>false};const iconPath=undefined;",
+       'const preloadPath=PRELOAD_PATH;let currentApplicationLocale="zh-CN";let theme="anet-light";let offeredVersion="99.0.1";',
+       "const localMediaPreviewPathRegistry={clear(){}};let hasPreparedAppQuit=false;let preparationCalls=0;",
+       "function shouldConfirmAppQuit(){return false}function confirmAppQuit(){return true}",
+diff --git a/packages/desktop/wdio.conf.ts b/packages/desktop/wdio.conf.ts
+index 8eebc911..b33bdb29 100644
+--- a/packages/desktop/wdio.conf.ts
++++ b/packages/desktop/wdio.conf.ts
+@@ -3657,17 +3657,6 @@ export const config: WebdriverIO.Config = {
+     ANET_ONE_E2E_DEFER_APP_DATA_CLEANUP: "1",
+     ANET_ONE_E2E_RUN_ID: E2E_RUN_ID,
+     ANET_ONE_ENV: "test",
+-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH?.trim()
+-      ? {
+-          ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH:
+-            process.env.ANET_ONE_TELEMETRY_PARITY_CAPTURE_PATH,
+-        }
+-      : {}),
+-    ...(process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT?.trim()
+-      ? {
+-          ANET_ONE_TELEMETRY_PARITY_VARIANT: process.env.ANET_ONE_TELEMETRY_PARITY_VARIANT,
+-        }
+-      : {}),
+   },
+   framework: "mocha",
+   reporters: ["spec"],
+diff --git a/packages/services/src/anet-one-agent/anetOneAgentService.ts b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+index f06519bf..2462ada5 100644
+--- a/packages/services/src/anet-one-agent/anetOneAgentService.ts
++++ b/packages/services/src/anet-one-agent/anetOneAgentService.ts
+@@ -5683,30 +5683,15 @@ export function createANetOneAgentService(
+     },
+ 
+     async subscribeConversationV4(params: ANetOneAgentConversationSubscribeParams) {
+-      const subscribeStartedAt = performance.now();
+-      const existingClient = processManager.getExistingClient(params);
+-      const cliProcessState: "reused" | "spawned" =
+-        existingClient && !existingClient.isDisposed ? "reused" : "spawned";
+-      const cliBootstrapStartedAt = performance.now();
+       // 历史 topic 是任务列表点击后的只读事实源。provider/model 未配置时若复用
+       // 模型执行门禁，列表虽然能出现但点击后仍无法打开；订阅只启动 CLI，不提升写能力。
+       const client = await getReadOnlyClient(params);
+-      const cliBootstrapMs =
+-        cliProcessState === "spawned"
+-          ? Math.max(0, Math.round(performance.now() - cliBootstrapStartedAt))
+-          : undefined;
+       // conversation 冷订阅会在 CLI 内部直接恢复历史 Session 并立即发布首帧；先让 Worker
+       // 重读 Provider Config，不提升模型执行权限。ANet One Built-in / Personal 仍由 Worker 维护。
+-      const providerRegistryStartedAt = performance.now();
+       await refreshProviderRegistry(client, "conversation_subscribe");
+-      const providerRegistrySyncMs = Math.max(
+-        0,
+-        Math.round(performance.now() - providerRegistryStartedAt),
+-      );
+       const connection = resolveV4Connection(params);
+       const historyFirst = connection.historyFirst === true && (await supportsHistoryFirst(client));
+       const topic = conversationTopic(params.sessionId);
+-      const taskMetaStartedAt = performance.now();
+       const resumeThoughtLevel = await automationTaskIndexRepo
+         .getTaskMeta({
+           workspacePath: params.workspacePath,
+@@ -5728,8 +5713,6 @@ export function createANetOneAgentService(
+           return undefined;
+         });
+       const additionalDirectories = await readSessionDirectories(client, params);
+-      const taskMetaReadMs = Math.max(0, Math.round(performance.now() - taskMetaStartedAt));
+-      const cliRequestStartedAt = performance.now();
+       const result = await client.request(
+         V4_METHODS.conversationSubscribe,
+         {
+@@ -5761,31 +5744,13 @@ export function createANetOneAgentService(
+         },
+         v4ConversationSubscribeResultSchema,
+       );
+-      const cliRequestMs = Math.max(0, Math.round(performance.now() - cliRequestStartedAt));
+-      const hostPrepareMs = Math.max(0, Math.round(cliRequestStartedAt - subscribeStartedAt));
+-      const openTiming = {
+-        ...(result.ack.openTiming ? result.ack.openTiming : {}),
+-        version: 1 as const,
+-        hostPrepareMs,
+-        ...(cliBootstrapMs !== undefined ? { cliBootstrapMs } : {}),
+-        cliProcessState,
+-        providerRegistrySyncMs,
+-        taskMetaReadMs,
+-        cliRequestMs,
+-      };
+       rememberV4SubscriptionRoute(
+         params,
+         topic,
+         result.ack.subscriptionId,
+         connection.connectionId,
+       );
+-      return {
+-        ...result,
+-        ack: {
+-          ...result.ack,
+-          openTiming,
+-        },
+-      };
++      return result;
+     },
+ 
+     async unsubscribeConversationV4(params: ANetOneAgentConversationUnsubscribeParams) {
+diff --git a/packages/services/src/anet-one-agent/anetOneStdioTransport.ts b/packages/services/src/anet-one-agent/anetOneStdioTransport.ts
+index 9a7d7dd6..a81429c2 100644
+--- a/packages/services/src/anet-one-agent/anetOneStdioTransport.ts
++++ b/packages/services/src/anet-one-agent/anetOneStdioTransport.ts
+@@ -253,7 +253,7 @@ export class ANetOneStdioTransport implements ANetOneProtocolTransport {
+     }
+     try {
+       const parsed = anetOneProtocolMessageSchema.parse(JSON.parse(line));
+-      // 协议帧分发曾同步查询系统进程表，telemetry/streaming 高峰会阻塞
++      // 协议帧分发曾同步查询系统进程表，streaming 高峰会阻塞
+       // Host event loop 并让 subagent 面板无输出。运行期 data plane 只做解析和转发；
+       // 完整进程树查询严格留在 dispose cleanup 边界。
+       this.messageEmitter.fire(parsed);
+diff --git a/packages/services/src/providers/api/nodeApiNetwork.ts b/packages/services/src/providers/api/nodeApiNetwork.ts
+index 00f1340a..9caf89ea 100644
+--- a/packages/services/src/providers/api/nodeApiNetwork.ts
++++ b/packages/services/src/providers/api/nodeApiNetwork.ts
+@@ -97,7 +97,7 @@ export function createHostApiNetworkTransport(
+   dependencies: HostApiNetworkTransportDependencies = {},
+ ): HostApiNetworkTransport {
+   // Host 是独立 Node 进程，Electron Session.setProxy 不会影响它的 globalThis.fetch；
+-  // 在 NodeApiClient 出口按请求注入 dispatcher，避免把 telemetry 等其它裸 fetch 全局改道。
++  // 在 NodeApiClient 出口按请求注入 dispatcher，避免把其它裸 fetch 全局改道。
+   let optionsPromise: Promise<HostApiNetworkOptions> | undefined;
+   const dispatcherPromises = new Map<string, Promise<Dispatcher>>();
+   let disposed = false;
+diff --git a/packages/shared/src/anet-one-protocol-v4/transport.ts b/packages/shared/src/anet-one-protocol-v4/transport.ts
+index 726e4ea4..12a13e9a 100644
+--- a/packages/shared/src/anet-one-protocol-v4/transport.ts
++++ b/packages/shared/src/anet-one-protocol-v4/transport.ts
+@@ -136,36 +136,6 @@ export const subscribeAckSchema = z.object({
+ });
+ export type SubscribeAck = z.infer<typeof subscribeAckSchema>;
+ 
+-const openTimingMsSchema = z.number().int().nonnegative().optional();
+-const openTimingCountSchema = z.number().int().nonnegative().optional();
+-
+-/**
+- * Desktop session 首次打开的低频诊断 timing；只挂在 conversation subscribe ACK，
+- * 不进入 snapshot、delta、sessions-index 或 workspace-config。
+- */
+-export const conversationOpenTimingSchema = z
+-  .object({
+-    version: z.literal(1),
+-    hostPrepareMs: openTimingMsSchema,
+-    providerRegistrySyncMs: openTimingMsSchema,
+-    taskMetaReadMs: openTimingMsSchema,
+-    cliRequestMs: openTimingMsSchema,
+-    cliBootstrapMs: openTimingMsSchema,
+-    cliSessionRestoreMs: openTimingMsSchema,
+-    historyReadyMs: openTimingMsSchema,
+-    initialFrameEncodeMs: openTimingMsSchema,
+-    cliProcessState: z.enum(["spawned", "reused"]).optional(),
+-    sessionRuntimeState: z.enum(["cold", "warm"]).optional(),
+-    snapshotRowCount: openTimingCountSchema,
+-  })
+-  .strict();
+-export type ConversationOpenTiming = z.infer<typeof conversationOpenTimingSchema>;
+-
+-const conversationSubscribeAckSchema = subscribeAckSchema.extend({
+-  openTiming: conversationOpenTimingSchema.optional(),
+-});
+-export type ConversationSubscribeAck = z.infer<typeof conversationSubscribeAckSchema>;
+-
+ // ── 帧信封（泛型帧用工厂构造具体 topic 的 schema）──
+ export function createTopicFrameSchema<S extends z.ZodTypeAny, D extends z.ZodTypeAny>(
+   snapshotSchema: S,
+@@ -471,7 +441,7 @@ export type V4ConversationSubscribeParams = z.infer<typeof v4ConversationSubscri
+ // request-scoped post-response outbox 在 response line 之后作为 owned notification 发出。
+ export const v4ConversationSubscribeResultSchema = z
+   .object({
+-    ack: conversationSubscribeAckSchema,
++    ack: subscribeAckSchema,
+   })
+   .strict();
+ export type V4ConversationSubscribeResult = z.infer<typeof v4ConversationSubscribeResultSchema>;
+diff --git a/packages/shared/src/anet-one-protocol/index.ts b/packages/shared/src/anet-one-protocol/index.ts
+index 456965e1..35fb5e52 100644
+--- a/packages/shared/src/anet-one-protocol/index.ts
++++ b/packages/shared/src/anet-one-protocol/index.ts
+@@ -1352,7 +1352,8 @@ export const anetOneTurnStartedEventPayloadSchema = z
+     // 漏声明时 strict 校验丢弃整条事件（Bot 串轮、运行中会话摘要读取 ZodError）。当前 CLI 已在
+     // mapper 移除该字段；这里只为兼容旧发送方，App 不使用它（docs/anet-one-protocol.md「兼容回合开始事件」）。
+     isFirstMessage: z.boolean().optional(),
+-    // CLI 的高精度执行时间可含小数；漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
++    // 旧版本 CLI 会发送带小数的执行开始时间；当前 CLI 不再发送。这里只为兼容旧发送方，App 不使用它，
++    // 漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
+     executionStartedAt: z.number().nonnegative().optional(),
+     // Bugfix：CLI TurnStartedPayloadBase 新增的统计来源、工作流启动元数据与尾注下标漏声明时，
+     // strict 校验丢弃整条 turn.started，Bot 收不到 task_run_started，上一轮正文会串进下一轮投递。
+diff --git a/packages/shared/src/anet-one-task-types-core.ts b/packages/shared/src/anet-one-task-types-core.ts
+index fc665168..9a74b883 100644
+--- a/packages/shared/src/anet-one-task-types-core.ts
++++ b/packages/shared/src/anet-one-task-types-core.ts
+@@ -582,13 +582,6 @@ export interface ANetOneToolCall {
+   /** agent ToolCall 原始 payload，调试协议字段时以此为准 */
+   raw: unknown;
+   pluginMetadata?: { pluginId: string; component: "mcp" };
+-  /** Skill resolved metadata；只用于 telemetry attribution。 */
+-  skillMetadata?: {
+-    name?: string;
+-    qualifiedName?: string;
+-    pluginId?: string;
+-    source?: "agents" | "anetone" | "bundled" | "plugin" | "remote";
+-  };
+ }
+ export interface ANetOneToolCallUpdate {
+   type: "tool_call_update";
+@@ -610,18 +603,9 @@ export interface ANetOneToolCallUpdate {
+   input?: unknown;
+   content?: unknown;
+   error?: string;
+-  /** 工具终态的错误码（CLI ErrorPayload.code ?? type）；只用于 telemetry 归一，不展示。 */
+-  errorCode?: string;
+   /** agent ToolCallUpdate 原始 payload，调试协议字段时以此为准 */
+   raw: unknown;
+   pluginMetadata?: { pluginId: string; component: "mcp" };
+-  /** Skill resolved metadata；只用于 telemetry attribution。 */
+-  skillMetadata?: {
+-    name?: string;
+-    qualifiedName?: string;
+-    pluginId?: string;
+-    source?: "agents" | "anetone" | "bundled" | "plugin" | "remote";
+-  };
+ }
+ export interface ANetOnePlan {
+   type: "plan";
+diff --git a/packages/shared/src/automation-types.ts b/packages/shared/src/automation-types.ts
+index ec8410ba..82ee1191 100644
+--- a/packages/shared/src/automation-types.ts
++++ b/packages/shared/src/automation-types.ts
+@@ -113,8 +113,8 @@ export interface ANetOneAutomationRunIdParts {
+ }
+ 
+ /**
+- * runId 契约（见 ANetOneAutomationRun.runId）的唯一解析入口；desktop host/scheduler 与
+- * CLI telemetry 不各自按字符串猜格式。不符合两种声明格式的输入一律返回 null。
++ * runId 契约（见 ANetOneAutomationRun.runId）的唯一解析入口；desktop host 与 scheduler
++ * 不各自按字符串猜格式。不符合两种声明格式的输入一律返回 null。
+  */
+ export function parseAutomationRunId(runId: string): ANetOneAutomationRunIdParts | null {
+   const separatorIndex = runId.indexOf(":");
+diff --git a/packages/shared/src/log-redaction/tokenCountKey.ts b/packages/shared/src/log-redaction/tokenCountKey.ts
+index 6ce27a74..ea2df002 100644
+--- a/packages/shared/src/log-redaction/tokenCountKey.ts
++++ b/packages/shared/src/log-redaction/tokenCountKey.ts
+@@ -37,7 +37,7 @@ const TOKEN_COUNT_KEY_REGEX = new RegExp(
+ );
+ 
+ // ZCT-2124401327008817152：CLI 压缩、上下文用量和 AI SDK 用量明细里的计数键不符合上面的前缀，
+-// 诊断包里全被删掉，无法证明压缩为何连续触发。这里逐个列出（来自 CLI 源码和真实日志），
++// 导出的日志里全被删掉，无法证明压缩为何连续触发。这里逐个列出（来自 CLI 源码和真实日志），
+ // 按去掉 `_`、`-` 并转小写后的名字比较；CLI 新增计数键时加在这里。
+ const CLI_TOKEN_COUNT_KEY_NAMES = new Set(
+   [
+diff --git a/packages/shared/src/task-realtime-core.ts b/packages/shared/src/task-realtime-core.ts
+index 021f5b7c..d2a590a4 100644
+--- a/packages/shared/src/task-realtime-core.ts
++++ b/packages/shared/src/task-realtime-core.ts
+@@ -8,8 +8,6 @@ import { z } from "zod";
+ import type { ANetOneTaskMigrationSource, ANetOneTaskMode } from "./anet-one-task-types-core.js";
+ import { legacyANetOneProviderSchema } from "./anet-one-agent-policy.js";
+ import { anetOnePermissionResponseSchema } from "./anet-one-protocol-legacy-types.js";
+-// merge 冲突解决：两侧分别在相邻行新增独立 import（本分支 hook trust review
+-// 决策 schema、staging telemetry error attribution schema），二者无语义交集，均保留。
+ import { workspaceHookReviewDecisionSchema } from "./anet-one-protocol-v4/workspace-hook-review.js";
+ import { errorAttributionSchema } from "./anet-one-protocol-v4/snapshot.js";
+ 
+diff --git a/third-party/README.md b/third-party/README.md
+index 5fd65284..73ba6e81 100644
+--- a/third-party/README.md
++++ b/third-party/README.md
+@@ -48,7 +48,7 @@ ugrep 的 BSD-3-Clause 版权、条件和免责声明完整保留。ripgrep 保
+ 
+ ## 已明确的资料边界
+ 
+-- ARMS 按当前生产依赖图进入声明，部分原始材料仍待补齐；不沿用其他分支已移除它的结论。`@dukelib/sheets-wasm@0.1.21` 已取得 `wasm-v0.1.21` 对应 commit 的原始 LICENSE。
++- `@dukelib/sheets-wasm@0.1.21` 已取得 `wasm-v0.1.21` 对应 commit 的原始 LICENSE。
+ - 当前有 21 个包未取得对应版本的完整 LICENSE 文件，保留发布方许可标识、可取得的 README 许可段及标准条款，逐项记录在 `npm-overrides.json` 的 `evidenceKind` 字段。`reviewEvidence` 保存本次 npm 归档哈希及可取得的固定上游树证据。标准条款不能冒称上游原始版权声明；它们继续出现在清单的 `reviewRequired`，严格检查失败。其中 6 个是 sharp 预编译的 `@img/sharp-libvips-*`（只由真实 Computer Use 包引入）：发布方只声明 LGPL-3.0-or-later，并在 README 许可段列出 aom、cairo、glib 等约 28 个内置库，各内置库对应版本的原文尚未收集；标准条款取自 SPDX license-list-data v3.27.0（其 LGPL-3.0 文本已内含 GPL-3.0 全文）。
+ - `embedded-components.json` 记录 Canvas 0.1.100 的 Skia 子模块和 quickjs-wasi 2.2.0 的 QuickJS-NG 子模块固定 revision 及完整原文。现已补充固定 Skia DEPS 中的字体、图片、压缩库材料，以及 QuickJS 的 WASI libc、LLVM runtime、Mbed TLS、Project Everest 和 Ada URL parser 材料；`buildEvidence` 保存构建脚本和 SDK submodule 来源，按原文字节校验。Mbed TLS 采用 Apache-2.0 选项，FreeType 采用 FTL 选项。各平台最终二进制、Rust/C++ 运行库及全部嵌套依赖的对应关系仍未完成核验，两项 reviewRequired 保留。
+ - 原生来源清单中的 Rust 标准库 revision `6a6eaca656978778f7c1c750ee0c3db87f8bffb2` 尚无原文快照。本次从两个 Windows ripgrep 输入归档的 PE 文件重新提取出相同 revision，但公开 rust-lang/rust 无对应 commit；没有用其他 Rust 版本的材料替代。连同上述 npm 包、复制源码、内嵌组件与链接来源问题，`inventory.json` 的 `reviewRequired` 当前共 25 项。
+diff --git a/third-party/copied-components.json b/third-party/copied-components.json
+index 86abc657..c37e3fba 100644
+--- a/third-party/copied-components.json
++++ b/third-party/copied-components.json
+@@ -45,7 +45,6 @@
+       "packages/ui/src/components/ai-elements/message.tsx",
+       "packages/ui/src/components/ai-elements/node.tsx",
+       "packages/ui/src/components/ai-elements/panel.tsx",
+-      "packages/ui/src/components/ai-elements/persona.tsx",
+       "packages/ui/src/components/ai-elements/plan.tsx",
+       "packages/ui/src/components/ai-elements/prompt-input.tsx",
+       "packages/ui/src/components/ai-elements/queue.tsx",
+diff --git a/third-party/npm-overrides.json b/third-party/npm-overrides.json
+index 898f99c6..edd25c88 100644
+--- a/third-party/npm-overrides.json
++++ b/third-party/npm-overrides.json
+@@ -87,18 +87,6 @@
+     "sha256": "9b7a157a0079ef346f3215b964071fa460d0dd251ca93cbf581bcc91595066ca",
+     "source": "node_modules/node-fetch/node_modules/data-uri-to-buffer/README.md"
+   },
+-  {
+-    "package": "@rive-app/react-webgl2@4.28.0",
+-    "file": "third-party/upstream/cf81859d85e99ff2fad83d51d9dfd85ca5189b23c4442aacf1890c54665d92f4.txt",
+-    "sha256": "cf81859d85e99ff2fad83d51d9dfd85ca5189b23c4442aacf1890c54665d92f4",
+-    "source": "https://raw.githubusercontent.com/rive-app/rive-react/4161dedae00abdda48353dfc2698abfec242f465/LICENSE"
+-  },
+-  {
+-    "package": "@rive-app/webgl2@2.37.1",
+-    "file": "third-party/upstream/8a1efa755d19446b51a18e1c15f6308728da0b36283c4d38050698ad6954b69a.txt",
+-    "sha256": "8a1efa755d19446b51a18e1c15f6308728da0b36283c4d38050698ad6954b69a",
+-    "source": "https://raw.githubusercontent.com/rive-app/rive-wasm/f6a20c7a5cbdd00257cd147ab5be73f87c2388ac/LICENSE"
+-  },
+   {
+     "package": "embla-carousel@8.6.0",
+     "file": "third-party/upstream/992490064b90ec94c302fe5f29dcc14cb44145857064e46f9ffe6c8f511c1093.txt",

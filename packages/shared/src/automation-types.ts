@@ -113,8 +113,8 @@ export interface ANetOneAutomationRunIdParts {
 }
 
 /**
- * runId 契约（见 ANetOneAutomationRun.runId）的唯一解析入口；desktop host/scheduler 与
- * CLI telemetry 不各自按字符串猜格式。不符合两种声明格式的输入一律返回 null。
+ * runId 契约（见 ANetOneAutomationRun.runId）的唯一解析入口；desktop host 与 scheduler
+ * 不各自按字符串猜格式。不符合两种声明格式的输入一律返回 null。
  */
 export function parseAutomationRunId(runId: string): ANetOneAutomationRunIdParts | null {
   const separatorIndex = runId.indexOf(":");

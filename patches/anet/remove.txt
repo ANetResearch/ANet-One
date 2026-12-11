@@ -928,3 +928,7 @@ apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/d
 apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/design-review/licenses/
 apps/anet-one-cli/packages/design-plugin/skills/design/design-resources/skills/plan-design-review/
 third-party/upstream/e56fbb5b3d95756f3fa1cfefa24732ec79f18ece1ad08a4e79e00df57e8b198c.txt
+
+# 0082-telemetry-residue: Telemetry residue removed; network use documented
+third-party/upstream/8a1efa755d19446b51a18e1c15f6308728da0b36283c4d38050698ad6954b69a.txt
+third-party/upstream/cf81859d85e99ff2fad83d51d9dfd85ca5189b23c4442aacf1890c54665d92f4.txt

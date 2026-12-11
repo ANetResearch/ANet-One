@@ -84,7 +84,6 @@ import type {
   WorkspaceConfigTopicFrame,
   CuaPermissionObservation,
   SessionActivity,
-  ConversationOpenTiming,
 } from "@anet-one/shared/anet-one-protocol-v4";
 import {
   DELIVERY_PROFILES,
@@ -543,7 +542,7 @@ class ProjectionEventCommitWaitError extends Error {
  * 消费，公共 JSON-RPC result schema 始终严格为 `{ ack }`。
  */
 export interface V4SubscribeDispatchResult<TFrame> {
-  ack: SubscribeAck & { openTiming?: ConversationOpenTiming };
+  ack: SubscribeAck;
   initialFrame: TFrame | null;
   initialWires: RoutedTopicWireFrame[];
   commit(): boolean;
@@ -1550,7 +1549,6 @@ export class ConversationV4Gateway {
     // - 有 publisher 但事件日志覆盖不了 transcript（fork child：resume 的 ingest 抢先
     //   建了个只含 fork 事件的 cold publisher）→ 用 transcript 合成**重建**。
     // - 有 publisher 且事件日志完整（流式 live）→ 保留，重放会双计且打断流。
-    const restoreStartedAt = performance.now();
     const existingReady = this.readyFlights.get(sessionId);
     const historyFirst = params.historyFirst === true && Boolean(this.host.loadPersistedMessages);
     const initialState = this.publishers.get(sessionId)?.getSnapshot().runtimeInitialization;
@@ -1583,15 +1581,9 @@ export class ConversationV4Gateway {
                 params.additionalDirectories,
               )
             : await this.hydratePublisher(sessionId);
-    const cliSessionRestoreMs = !isLiveConversation
-      ? Math.max(0, Math.round(performance.now() - restoreStartedAt))
-      : undefined;
     // 旧入口允许 UI 自选 deliveryProfile，桌面调用遗漏时还会默认成
     // replayable。现在只认 host attachment 注入的可信 clientMode。
     const profileName = params.clientMode === "desktop-continuous" ? "continuous" : "replayable";
-    // subscribeReserved 已构建 wire projection；若在它之后才开始计时，大会话的
-    // 行过滤/窗口截断会落在 restore 与 encode 两段之外。起点必须覆盖构建与 physical encode。
-    const initialFrameEncodeStartedAt = performance.now();
     const result = publisher.subscribeReserved({
       connectionId: params.connectionId,
       base: params.base,
@@ -1613,23 +1605,6 @@ export class ConversationV4Gateway {
         if (state) this.scheduleFlush(routeKey, state, publisher);
         this.historyOpenings.get(sessionId)?.start();
       });
-      dispatch.ack = {
-        ...dispatch.ack,
-        openTiming: {
-          version: 1,
-          ...(cliSessionRestoreMs !== undefined
-            ? historyFirst
-              ? { historyReadyMs: cliSessionRestoreMs }
-              : { cliSessionRestoreMs }
-            : {}),
-          initialFrameEncodeMs: Math.max(
-            0,
-            Math.round(performance.now() - initialFrameEncodeStartedAt),
-          ),
-          sessionRuntimeState: isLiveConversation ? "warm" : "cold",
-          snapshotRowCount: publisher.getSnapshot().rows.window.length,
-        },
-      };
     } catch (error) {
       // 重订 initial encode 失败时客户端仍持有旧 subId；replacement 必须
       // 原子 rollback，旧 publisher subscription 与 flush timer 都继续有效。

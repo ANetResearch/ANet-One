@@ -24,8 +24,8 @@ export async function checkModel(
   const terminal = (after: number) =>
     env.agent.notifications.wait(
       (e) =>
-        e.method === "v4/telemetry/event" &&
-        e.params.kind === "turn.terminal" &&
+        e.method === "v4/session/activity" &&
+        e.params.kind === "turn.ended" &&
         e.params.sessionId === scope.sessionId,
       after,
     );
@@ -70,7 +70,7 @@ export async function checkModel(
         env.events.history.slice(offset).filter((e) => e.type === "claimAppToolCall").length,
         1,
       );
-      assert.equal((await terminal(after)).params.status, "success");
+      await terminal(after);
     },
   );
   await check(

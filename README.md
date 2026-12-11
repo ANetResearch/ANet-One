@@ -34,7 +34,7 @@ English | [简体中文](README.zh-CN.md)
 
 Most AI coding tools are a chat box attached to an editor. ANet One is a workbench for work that takes more than one turn: it keeps projects, tasks, agents, tools and results in one place and lets several agents work on a goal while you stay in control of every step.
 
-- **Yours to run.** Everything runs on your machine or on servers you reach over SSH. There is no sign-in, no telemetry upload and no vendor service behind the product.
+- **Yours to run.** Everything runs on your machine or on servers you reach over SSH. There is no sign-in, no telemetry and no vendor service behind the product.
 - **Bring your own model.** Use the gravitex preset, any OpenAI-compatible or Anthropic-compatible endpoint, or a model service that your organisation operates.
 - **One runtime, three surfaces.** The desktop application, the web interface and the terminal interface share the same agent runtime, the same projects and the same history.
 
@@ -110,7 +110,9 @@ The gravitex preset lists claude-sonnet-5-5, claude-opus-5-5, gpt-5.6-terra, gpt
 
 ## Privacy and online services
 
-With nothing configured, ANet One contacts no service of its own: no account, no analytics, no crash upload. Features that need a server (update feed, conversation sharing, remote control, plugin marketplace catalogue, downloads for remote hosts and preinstalled tools) stay off until a distribution configures their address: the update feed at build time, the others in the environment. The variables are listed in [`.env.example`](.env.example) and explained in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
+ANet One has no tracking and no telemetry: it records no usage events, contains no analytics, crash reporting or metrics client, and neither creates nor sends a device or installation identifier. It contacts no service of its own. Requests go only to the configured model provider, to services configured by a distribution or the user, to MCP servers the user adds, and to sites fetched, searched or opened on request; the released macOS build also checks GitHub Releases for updates. Features that need a server (update feed, conversation sharing, remote control, plugin marketplace catalogue, downloads for remote hosts and preinstalled tools) stay off until their address is configured: the update feed at build time, the others in the environment. The variables are listed in [`.env.example`](.env.example).
+
+Logs are written only on the computer and leave it only through Help > Export logs, which writes a local archive of the application and agent logs and configuration with secrets redacted. Recording of model requests and responses is off by default and is turned on in Settings. Every request, what it carries and what is logged are described in [docs/anet/fork/services.rst](docs/anet/fork/services.rst).
 
 ## Architecture
 

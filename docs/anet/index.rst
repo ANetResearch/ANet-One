@@ -52,7 +52,8 @@ The fork
     that produce the brand assets.
 
 :doc:`fork/services`
-    The online services, their addresses and what is sent with requests.
+    Network use and local data: every request the application makes, the
+    service addresses, what is logged locally and what Export logs contains.
 
 :doc:`fork/release`
     Signing, notarising and publishing the macOS build.

@@ -1352,7 +1352,8 @@ export const anetOneTurnStartedEventPayloadSchema = z
     // 漏声明时 strict 校验丢弃整条事件（Bot 串轮、运行中会话摘要读取 ZodError）。当前 CLI 已在
     // mapper 移除该字段；这里只为兼容旧发送方，App 不使用它（docs/anet-one-protocol.md「兼容回合开始事件」）。
     isFirstMessage: z.boolean().optional(),
-    // CLI 的高精度执行时间可含小数；漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
+    // 旧版本 CLI 会发送带小数的执行开始时间；当前 CLI 不再发送。这里只为兼容旧发送方，App 不使用它，
+    // 漏声明会使 strict 校验丢弃整条开始事件，Bot 因此无法清空上一轮回复。
     executionStartedAt: z.number().nonnegative().optional(),
     // Bugfix：CLI TurnStartedPayloadBase 新增的统计来源、工作流启动元数据与尾注下标漏声明时，
     // strict 校验丢弃整条 turn.started，Bot 收不到 task_run_started，上一轮正文会串进下一轮投递。

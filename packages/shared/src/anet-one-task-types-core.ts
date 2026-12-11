@@ -582,13 +582,6 @@ export interface ANetOneToolCall {
   /** agent ToolCall 原始 payload，调试协议字段时以此为准 */
   raw: unknown;
   pluginMetadata?: { pluginId: string; component: "mcp" };
-  /** Skill resolved metadata；只用于 telemetry attribution。 */
-  skillMetadata?: {
-    name?: string;
-    qualifiedName?: string;
-    pluginId?: string;
-    source?: "agents" | "anetone" | "bundled" | "plugin" | "remote";
-  };
 }
 export interface ANetOneToolCallUpdate {
   type: "tool_call_update";
@@ -610,18 +603,9 @@ export interface ANetOneToolCallUpdate {
   input?: unknown;
   content?: unknown;
   error?: string;
-  /** 工具终态的错误码（CLI ErrorPayload.code ?? type）；只用于 telemetry 归一，不展示。 */
-  errorCode?: string;
   /** agent ToolCallUpdate 原始 payload，调试协议字段时以此为准 */
   raw: unknown;
   pluginMetadata?: { pluginId: string; component: "mcp" };
-  /** Skill resolved metadata；只用于 telemetry attribution。 */
-  skillMetadata?: {
-    name?: string;
-    qualifiedName?: string;
-    pluginId?: string;
-    source?: "agents" | "anetone" | "bundled" | "plugin" | "remote";
-  };
 }
 export interface ANetOnePlan {
   type: "plan";

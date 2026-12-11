@@ -515,7 +515,6 @@ export interface TurnStartedPayloadBase {
    */
   messageId?: MessageId;
   inputId?: string;
-  /** 仅 admission 透传给无正文 telemetry fact；不能从 session 归属反推。 */
   /** 同一 runtime command 内覆盖 primary turn → goal verify/continue 的稳定取消身份。 */
   foregroundExecutionId?: string;
   queryId?: QueryId;
@@ -1199,7 +1198,7 @@ export interface TokenUsage {
 export interface ErrorPayload {
   code?: string;
   detail?: string;
-  /** 错误链中最深的非 wrapper frame 的原始 message，供客户端 telemetry 定位根因。 */
+  /** 错误链中最深的非 wrapper frame 的原始 message，记录错误根因。 */
   underlyingErrorMessage?: string;
   /** 同一底层 frame 的 detail/errorDetails/details 内容。 */
   underlyingErrorDetail?: string;

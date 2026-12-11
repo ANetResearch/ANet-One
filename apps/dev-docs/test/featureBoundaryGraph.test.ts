@@ -112,8 +112,8 @@ describe("feature boundary graph helpers", () => {
     const stats = getFeatureBoundaryGraphStats(graph);
 
     expect(stats).toMatchObject({
-      nodeCount: 392,
-      edgeCount: 755,
+      nodeCount: 379,
+      edgeCount: 728,
       unresolvedEndpointCount: 2,
     });
     expect(graph.nodes.filter((node) => node.kind === "unresolved").map((node) => node.id)).toEqual(

@@ -136,36 +136,6 @@ export const subscribeAckSchema = z.object({
 });
 export type SubscribeAck = z.infer<typeof subscribeAckSchema>;
 
-const openTimingMsSchema = z.number().int().nonnegative().optional();
-const openTimingCountSchema = z.number().int().nonnegative().optional();
-
-/**
- * Desktop session 首次打开的低频诊断 timing；只挂在 conversation subscribe ACK，
- * 不进入 snapshot、delta、sessions-index 或 workspace-config。
- */
-export const conversationOpenTimingSchema = z
-  .object({
-    version: z.literal(1),
-    hostPrepareMs: openTimingMsSchema,
-    providerRegistrySyncMs: openTimingMsSchema,
-    taskMetaReadMs: openTimingMsSchema,
-    cliRequestMs: openTimingMsSchema,
-    cliBootstrapMs: openTimingMsSchema,
-    cliSessionRestoreMs: openTimingMsSchema,
-    historyReadyMs: openTimingMsSchema,
-    initialFrameEncodeMs: openTimingMsSchema,
-    cliProcessState: z.enum(["spawned", "reused"]).optional(),
-    sessionRuntimeState: z.enum(["cold", "warm"]).optional(),
-    snapshotRowCount: openTimingCountSchema,
-  })
-  .strict();
-export type ConversationOpenTiming = z.infer<typeof conversationOpenTimingSchema>;
-
-const conversationSubscribeAckSchema = subscribeAckSchema.extend({
-  openTiming: conversationOpenTimingSchema.optional(),
-});
-export type ConversationSubscribeAck = z.infer<typeof conversationSubscribeAckSchema>;
-
 // ── 帧信封（泛型帧用工厂构造具体 topic 的 schema）──
 export function createTopicFrameSchema<S extends z.ZodTypeAny, D extends z.ZodTypeAny>(
   snapshotSchema: S,
@@ -471,7 +441,7 @@ export type V4ConversationSubscribeParams = z.infer<typeof v4ConversationSubscri
 // request-scoped post-response outbox 在 response line 之后作为 owned notification 发出。
 export const v4ConversationSubscribeResultSchema = z
   .object({
-    ack: conversationSubscribeAckSchema,
+    ack: subscribeAckSchema,
   })
   .strict();
 export type V4ConversationSubscribeResult = z.infer<typeof v4ConversationSubscribeResultSchema>;

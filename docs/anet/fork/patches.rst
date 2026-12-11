@@ -369,3 +369,7 @@ Current patches
        resources (map data and ``topojson-client`` are bundled), carry no
        watermark, disclaimer or brand rules, and do not install software or
        switch package mirrors unasked.
+   * - ``0082-telemetry-residue.patch``
+     - Residue of the removed mechanisms is cleared from protocols, tests,
+       scripts and records; :doc:`services` describes network use and local data
+       as they now stand.

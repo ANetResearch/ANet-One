@@ -188,8 +188,8 @@ app
           await command("stop", {});
           await env.agent.notifications.wait(
             (e) =>
-              e.method === "v4/telemetry/event" &&
-              e.params.kind === "turn.terminal" &&
+              e.method === "v4/session/activity" &&
+              e.params.kind === "turn.ended" &&
               e.params.sessionId === scope.sessionId,
             after,
           );

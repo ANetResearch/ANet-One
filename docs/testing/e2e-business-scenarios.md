@@ -182,12 +182,10 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [conversation-session/smoke](../../packages/desktop/test/e2e/conversation-session/smoke/)                               |         2 |         0 |          0 |
 | [conversation-session/subagents](../../packages/desktop/test/e2e/conversation-session/subagents/)                       |        19 |         2 |          0 |
 | [conversation-session/task-management](../../packages/desktop/test/e2e/conversation-session/task-management/)           |        20 |         4 |          0 |
-| [conversation-session/telemetry](../../packages/desktop/test/e2e/conversation-session/telemetry/)                       |         1 |         0 |          0 |
 | [conversation-session/tools](../../packages/desktop/test/e2e/conversation-session/tools/)                               |        29 |         1 |          0 |
 | [conversation-session/workflows](../../packages/desktop/test/e2e/conversation-session/workflows/)                       |        25 |         0 |          9 |
 | [feedback/help](../../packages/desktop/test/e2e/feedback/help/)                                                         |         3 |         0 |          0 |
 | [feedback/logs](../../packages/desktop/test/e2e/feedback/logs/)                                                         |         1 |         1 |          0 |
-| [feedback/upload](../../packages/desktop/test/e2e/feedback/upload/)                                                     |         1 |         0 |          0 |
 | [git/commit](../../packages/desktop/test/e2e/git/commit/)                                                               |         1 |         0 |          0 |
 | [git/worktrees](../../packages/desktop/test/e2e/git/worktrees/)                                                         |         0 |         1 |          0 |
 | [infrastructure/lifecycle](../../packages/desktop/test/e2e/infrastructure/lifecycle/)                                   |         1 |         0 |          0 |
@@ -196,7 +194,6 @@ Lint 的 671 条既有警告均不在本次改动文件。测试及 JSON 格式�
 | [plugins/installation](../../packages/desktop/test/e2e/plugins/installation/)                                           |         6 |         4 |          0 |
 | [plugins/marketplace](../../packages/desktop/test/e2e/plugins/marketplace/)                                             |         6 |         2 |          0 |
 | [plugins/runtime](../../packages/desktop/test/e2e/plugins/runtime/)                                                     |         3 |         1 |          0 |
-| [plugins/telemetry](../../packages/desktop/test/e2e/plugins/telemetry/)                                                 |         1 |         0 |          0 |
 | [remote-control/authentication](../../packages/desktop/test/e2e/remote-control/authentication/)                         |         1 |         2 |          0 |
 | [remote-control/connection](../../packages/desktop/test/e2e/remote-control/connection/)                                 |         0 |         1 |          1 |
 | [resource-manager/network](../../packages/desktop/test/e2e/resource-manager/network/)                                   |         1 |         0 |          0 |

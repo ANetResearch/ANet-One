@@ -1978,7 +1978,7 @@ exceptions:
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/tools/prompt-trajectory/src/message-continuity.ts]
     reason: 已准入的调试工具比较回复前折叠多个文字块，适配每个文字块单独回放（apps/anet-one-cli/docs/design/v2/model/assistant-block-order.md）；只读比较逻辑，不改变模块边界。
-  - id: session-features-attribution-header-edit
+  - id: opencode-session-header-edit
     rule: unmanaged-new-file
     paths: [apps/anet-one-cli/packages/adapters/src/model/runner-attribution.ts]
     reason: 已准入的请求上下文头构造器只保留 OpenCode Go 入口所需的 x-opencode-session；它是模型请求上下文头的唯一写入点，签名与模块边界不变，接管整个 adapters 包不在本次范围内。
@@ -2270,12 +2270,6 @@ exceptions:
     rule: unmanaged-new-file
     paths: [packages/provider/src/config/provider-data-schema.ts]
     reason: 已有 api.type 枚举仅追加 google-interactions 与 google-generative-ai 两个值（apps/anet-one-cli/docs/design/v2/model/google-gemini-protocols.md）；不改其他 Schema、依赖方向或模块边界，本次不接管整个 provider 未受管模块。
-  - id: provider-endpoint-routing-unmanaged-edit
-    rule: unmanaged-new-file
-    paths:
-      - apps/anet-one-cli/packages/adapters/src/model/endpoint-routing-edition/index.ts
-      - apps/anet-one-cli/packages/adapters/src/model/provider-endpoint-routing-options.ts
-    reason: Existing upstream routing assembly files gain the endpoint origin and injected JWT reader; adopting the full CLI model adapter directory needs a separate module boundary refactor.
   - id: workflow-mode-user-choice-unmanaged-edit
     rule: unmanaged-new-file
     paths:
