@@ -361,8 +361,8 @@ export interface AppSettings {
   askUserQuestionAutoResolutionEnabled?: boolean;
   /** 默认关闭，控制对话中的插件发现和推荐；设置页手动安装保持可用。 */
   pluginAutoRecommendationEnabled?: boolean;
-  /** 是否完整保留 Model I/O；开启后不轮转、不限额重置、不压缩或裁剪，鉴权信息仍会脱敏。 */
-  modelIoFullRetentionEnabled?: boolean;
+  /** 是否在本机记录模型请求与响应（供调用轨迹查看）；默认关闭，记录时鉴权信息仍会脱敏。 */
+  modelIoRecordingEnabled?: boolean;
   /**
    * 用户选的动态工作流模式（docs/dynamic-workflow/launch.md「The user's choice」）。缺席 = 跟随服务端
    * 提供的模式；只在功能已提供时生效。选回提供的模式时删除该字段，未改动的安装继续跟随服务端翻转。

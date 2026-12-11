@@ -1,7 +1,6 @@
 import { isTokenCountKeyName } from "./tokenCountKey.js";
 
-// 日志脱敏：桌面端手动导出（exportLogs.ts）与反馈上传包（feedbackLogArchive.ts）共用的纯函数实现。
-// 规则见 docs/feedback-log-export-alignment.md「上传包的日志脱敏」「本地手动导出的脱敏」。
+// 日志脱敏：桌面端手动导出（exportLogs.ts）使用的纯函数实现。
 
 // 私钥块：有 END 就删到 END（中间只允许 PEM 正文字符，可跨行，含 JSON 转义的 \n）；没有 END 只删到本行末尾。
 // ZCT-2127738000349102080：原规则 `[\s\S]*?(?:END|$)` 没有 m 标志，找不到 END 时 `$` 匹配整段文本末尾，
@@ -10,12 +9,12 @@ import { isTokenCountKeyName } from "./tokenCountKey.js";
 const PRIVATE_KEY_BLOCK_REGEX =
   /-----BEGIN [A-Z0-9 ]*PRIVATE KEY-----(?:[A-Za-z0-9+/=\s\\:,.-]*?-----END [A-Z0-9 ]*PRIVATE KEY-----|[^\r\n]*)/g;
 
-/** 删除私钥块，范围不越过缺 END 时的行尾；工单正文与日志脱敏共用。 */
+/** 删除私钥块，范围不越过缺 END 时的行尾。 */
 export function redactPrivateKeyBlocks(text: string, placeholder: string): string {
   return text.replace(PRIVATE_KEY_BLOCK_REGEX, placeholder);
 }
 
-/** 日志脱敏占位符；手动导出与反馈上传包共用。 */
+/** 日志脱敏占位符。 */
 export const LOG_REDACTED_PLACEHOLDER = "***REDACTED***";
 const REDACTED_PLACEHOLDER = LOG_REDACTED_PLACEHOLDER;
 // 敏感键名“族”：只要键名里包含这些子串就视为敏感（兜底通配），
@@ -41,7 +40,7 @@ const SENSITIVE_KEY_SUBSTRING_PATTERN = [
 const SENSITIVE_KEY_NAME_REGEX = new RegExp(`(?:${SENSITIVE_KEY_SUBSTRING_PATTERN})`, "i");
 // 白名单：命中敏感子串但实际并非密钥的常见键名，避免脱掉排障需要的上下文。
 // 不能把任意 "*_tokens" 都白名单化，否则 access_tokens/session_tokens 会被原样导出；
-// 敏感键下的数字也会被脱敏，所以模型用量和预算的计数键必须逐个列出。计数键白名单与反馈上传、
+// 敏感键下的数字也会被脱敏，所以模型用量和预算的计数键必须逐个列出。计数键白名单与
 // CLI 写盘共用 @anet-one/shared 的 isTokenCountKeyName，这里只列手动导出自己的普通词：
 // author/authority 含 "auth"，buildSnapshot 是快照耗时，误中了 "dsn" 子串。
 const NON_SENSITIVE_KEY_NAME_ALLOWLIST_REGEX = new RegExp(
@@ -208,7 +207,7 @@ function sanitizeSensitiveLogContent(rawContent: string): string {
     .replace(QUERY_TOKEN_REGEX, `$1${REDACTED_PLACEHOLDER}`);
 }
 
-/** 普通字符串和文本行的脱敏规则；手动导出用 sanitizeSensitiveLogContent，上传包在其后多做一步。 */
+/** 普通字符串和文本行的脱敏规则。 */
 type TextRule = (text: string) => string;
 
 interface JsonRedactionState {
@@ -406,38 +405,4 @@ function sanitizeLogLines(chunk: string, textRule: TextRule): string {
 /** 手动导出（帮助 → 导出日志）的逐块脱敏入口；chunk 须由完整行组成。 */
 export function sanitizeSensitiveLogChunk(chunk: string): string {
   return sanitizeLogLines(chunk, sanitizeSensitiveLogContent);
-}
-
-// 手动导出的赋值规则只认行首的 `key=value`（配置文件、env 行）；日志行里的赋值在行中间
-// （`[时间] [info] login password=hunter2`），反馈上传包按键名再删一次。裸值删到空白、`,;&` 为止，
-// `password=true}sk-…` 这类括号后的内容一并删除；值遇到引号、反斜杠就停，替换不会跨出 JSON 字符串。
-// 带引号的值整段替换，含 JSON 转义引号（\"…\"）的写法也算。
-// 带引号的值后面必须是分隔符，否则 `{"a":"password=","b":1}` 里的 `","` 会被当成值，改坏 JSON。
-const INLINE_ASSIGNMENT_REGEX =
-  /(?<![\w.-])([A-Za-z][\w.-]*)([ \t]*=[ \t]*)((?:"(?:[^"\\\r\n]|\\.)*"|'[^'\r\n]*')(?=[\s,;&)}\]]|$)|\\"(?:[^"\\\r\n]|\\[^"])*\\"|[^\s,;&"'\\]+)/g;
-// 用户目录：前面不能紧跟标识符字符，避免改写 URL 路径里的 /home/；Windows 路径兼容 JSON 转义的双反斜杠。
-// 末尾不吞反斜杠，避免把 JSON 字符串里的 \" 拆开。
-const USER_PATH_REGEX =
-  /(?<![\w.-])(?:\/(?:Users|home)\/|[a-z]:\\{1,2}Users\\{1,2})[^\s"'<>]*[^\s"'<>\\]/gi;
-
-function sanitizeDiagnosticTextValue(text: string): string {
-  return sanitizeSensitiveLogContent(text).replace(
-    INLINE_ASSIGNMENT_REGEX,
-    (match, keyName: string, separator: string, rawValue: string) =>
-      isSensitiveKeyName(keyName) ? `${keyName}${separator}${redactValue(rawValue)}` : match,
-  );
-}
-
-/**
- * 反馈上传包里 app 日志、CLI 日志与 CLI 配置投影的脱敏，与手动导出共用同一套规则。
- * ZCT-2127738000349102080：上传包原先用工单正文的 redactFeedbackText diagnostic 规则，私钥规则
- * 缺 END 时删到文件末尾、message/data/result 等正文字段整值删除、URL 路径一律删除，日志无法排障。
- * 现在只删敏感键值、Bearer、令牌 query、连接串口令和私钥块，保留日志行、正文字段与 URL 路径；
- * 上传侧在手动导出规则之外再删行中间的敏感赋值，并把用户目录换成 [USER_PATH]。
- */
-export function redactDiagnosticLogText(text: string): string {
-  return sanitizeLogLines(text, sanitizeDiagnosticTextValue).replace(
-    USER_PATH_REGEX,
-    "[USER_PATH]",
-  );
 }

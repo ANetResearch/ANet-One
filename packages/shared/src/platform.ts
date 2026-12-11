@@ -460,13 +460,6 @@ export interface ANetOneStdioTapDevState {
 
 export type DesktopTitleBarTheme = "light" | "dark" | "system";
 
-export interface WindowScreenshotResult {
-  dataBase64: string;
-  filename: string;
-  contentType: string;
-  size: number;
-}
-
 export type ChromeBrowserDataImportError =
   | "chrome_profile_not_found"
   | "chrome_profile_ambiguous"
@@ -773,7 +766,6 @@ export const DesktopCommandIds = {
   RestartAfterCrash: "restartAfterCrash",
   ReportIssue: "reportIssue",
   ExportLogs: "exportLogs",
-  PullMobileLogs: "pullMobileLogs",
   ToggleDevTools: "toggleDevTools",
   OpenResourceManager: "openResourceManager",
   ToggleANetOneStdioTapDevProxy: "toggleANetOneStdioTapDevProxy",
@@ -1200,11 +1192,8 @@ export interface IPlatformService {
   /** 显式 App 导航能力：只在桌面导航 owner 挂载时注册，返回真实导航提交结果。 */
   onAppControlNavigation?(handler: AppNavigationHandler): () => void;
 
-  /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在系统文件浏览器中显示 */
+  /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在系统文件浏览器中显示 */
   exportLogs(): Promise<{ success: boolean; path?: string; error?: string }>;
-
-  /** 截取当前窗口，用于错误反馈携带现场画面；Web fallback 可返回 null */
-  captureWindowScreenshot?(): Promise<WindowScreenshotResult | null>;
 
   /** 可信宿主导航自己承载的 guest；main 负责本地 HTML 的目录授权。 */
   browserViewLoadUrl?(payload: { webContentsId: number; url: string }): Promise<void>;

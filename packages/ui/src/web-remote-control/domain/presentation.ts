@@ -110,13 +110,6 @@ export function getWebRemoteControlStatusTagLabel(
   status: WebRemoteControlStatus,
   formatMessage: ReturnType<typeof useANetOneIntl>["intl"]["formatMessage"],
 ): string {
-  const deviceName =
-    status.mobileDeviceInfo?.browserPlatform?.trim() || status.mobileDeviceInfo?.name?.trim();
-
-  if (deviceName) {
-    return deviceName;
-  }
-
   if (status.mobileConnected) {
     return formatMessage({ id: "webRemoteControl.statusTag.phone" });
   }
@@ -143,10 +136,6 @@ export function isSameWebRemoteControlStatus(
     left.deviceToken === right.deviceToken &&
     left.expiresAt === right.expiresAt &&
     left.mobileConnected === right.mobileConnected &&
-    left.mobileDeviceInfo?.updatedAt === right.mobileDeviceInfo?.updatedAt &&
-    left.mobileDeviceInfo?.userAgent === right.mobileDeviceInfo?.userAgent &&
-    left.mobileDeviceInfo?.viewport?.width === right.mobileDeviceInfo?.viewport?.width &&
-    left.mobileDeviceInfo?.viewport?.height === right.mobileDeviceInfo?.viewport?.height &&
     left.qrUrl === right.qrUrl &&
     left.connectUrl === right.connectUrl &&
     left.workspacePath === right.workspacePath &&

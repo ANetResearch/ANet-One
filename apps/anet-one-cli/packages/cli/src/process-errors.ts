@@ -1,11 +1,4 @@
-import { randomUUID } from "node:crypto";
-import {
-  ANET_ONE_PROCESS_DIAGNOSTIC_PREFIX,
-  ANET_ONE_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS,
-  ANET_ONE_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS,
-  ANET_ONE_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS,
-  type ANetOneProcessDiagnostic,
-} from "@anet-one/shared/process-diagnostic";
+const PROCESS_ERROR_DETAIL_MAX_CHARS = 16_000;
 
 export interface CliProcessErrorBoundaryTarget {
   on(event: string, listener: (...args: unknown[]) => void): unknown;
@@ -28,7 +21,7 @@ interface MonitoredException {
 /**
  * 为协议型 CLI 安装最后一道进程级异常边界。
  *
- * 先保留一次诊断，再交给入口 lifecycle 有界关闭。未知异常不能继续保活接单，
+ * 先向 stderr 写一次可读的错误文本，再交给入口 lifecycle 有界关闭。未知异常不能继续保活接单，
  * 更不能把坏 stderr 的写入失败递归报告；调用方必须先安装 stderr 输出边界。
  */
 export function installCliProcessErrorBoundary(
@@ -45,7 +38,7 @@ export function installCliProcessErrorBoundary(
   ) => {
     if (fatal) return;
     fatal = true;
-    writeProcessErrorDiagnostic(stderr, kind, origin, reason);
+    writeProcessError(stderr, kind, origin, reason);
     options.onFatal(reason);
   };
 
@@ -60,7 +53,7 @@ export function installCliProcessErrorBoundary(
     const origin = matchingMonitor ? matchingMonitor.origin : "uncaughtException";
     monitoredException = undefined;
     // Node strict 模式先触发 uncaughtException，处理后再触发 unhandledRejection。
-    // 统一由 rejection listener 报告，避免同一 Promise 错误生成两个不同 errorId。
+    // 统一由 rejection listener 报告，避免同一 Promise 错误写出两次。
     if (origin === "unhandledRejection") return;
     reportFatal("uncaughtException", origin, error);
   };
@@ -81,37 +74,17 @@ export function installCliProcessErrorBoundary(
   };
 }
 
-function writeProcessErrorDiagnostic(
+function writeProcessError(
   stderr: { write(chunk: string): unknown },
   kind: "uncaughtException" | "unhandledRejection",
   origin: string,
   reason: unknown,
 ): void {
   try {
-    const detail = formatProcessError(reason).slice(0, ANET_ONE_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS);
-    const diagnostic: ANetOneProcessDiagnostic = {
-      version: 1,
-      errorId: randomUUID(),
-      kind,
-      origin: origin === "unhandledRejection" ? origin : "uncaughtException",
-      name: (reason instanceof Error ? reason.name || "Error" : "Error").slice(
-        0,
-        ANET_ONE_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS,
-      ),
-      message: (reason instanceof Error ? reason.message : detail).slice(
-        0,
-        ANET_ONE_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS,
-      ),
-      ...(reason instanceof Error && reason.stack ? { stack: detail } : {}),
-      occurredAt: Date.now(),
-    };
-    // 根因：进程存活时旧 stderr 只进 debug，Electron SDK 无法捕获子进程异常。
-    // 增加单行结构化事件供 Host 立即转发，保留可读文本兼容旧 Host 和 crash tail。
-    stderr.write(
-      `${ANET_ONE_PROCESS_DIAGNOSTIC_PREFIX}${JSON.stringify(diagnostic)}\n[anet-one] process error kind=${kind} origin=${origin}\n${detail}\n`,
-    );
+    const detail = formatProcessError(reason).slice(0, PROCESS_ERROR_DETAIL_MAX_CHARS);
+    stderr.write(`[anet-one] process error kind=${kind} origin=${origin}\n${detail}\n`);
   } catch {
-    // 诊断输出不能再次击穿进程级异常边界。
+    // 错误输出不能再次击穿进程级异常边界。
   }
 }
 

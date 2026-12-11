@@ -786,14 +786,12 @@ contextBridge.exposeInMainWorld("anetone", {
     payload: ExtensionNotificationPayload,
   ): Promise<NotificationsShowResult> =>
     ipcRenderer.invoke(PlatformChannels.ShowExtensionNotification, payload),
-  /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+  /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示 */
   exportLogs: (): Promise<{
     success: boolean;
     path?: string;
     error?: string;
   }> => ipcRenderer.invoke(PlatformChannels.ExportLogs),
-  /** 截取当前窗口，用于错误反馈携带现场画面 */
-  captureWindowScreenshot: () => ipcRenderer.invoke(PlatformChannels.CaptureWindowScreenshot),
   // CDP-on-guest pivot：`<webview>` guest dom-ready 后上报 webContentsId 给 main attach。
   browserViewLoadUrl: (payload: { webContentsId: number; url: string }): Promise<void> =>
     ipcRenderer.invoke(PlatformChannels.BrowserViewLoadUrl, payload),

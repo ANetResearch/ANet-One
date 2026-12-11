@@ -2028,7 +2028,7 @@ const jaJP: Record<string, string> = {
   "modelTrajectory.close": "閉じる",
   "modelTrajectory.loading": "軌跡を読み込み中…",
   "modelTrajectory.empty":
-    "モデル呼び出しの記録はありません（model-io を書き込むのは ANet One Agent のみです）",
+    "この会話にはモデル呼び出しの記録がありません。モデル呼び出しは、「設定 > 動作とツール」の「モデルの入出力を記録」がオンの間のみ記録されます。",
   "modelTrajectory.error": "軌跡を読み込めませんでした",
   "modelTrajectory.truncatedNotice": "記録が多すぎるため、最新の呼び出しのみ表示しています",
   "modelTrajectory.summaryCalls": "{count} 回の呼び出し",
@@ -3016,7 +3016,6 @@ const jaJP: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "リモート操作の QR を更新しました",
   "webRemoteControl.refreshQr.failed": "リモート操作の QR を更新できませんでした: {error}",
   "webRemoteControl.stop": "停止",
-  "webRemoteControl.pullMobileLogs": "モバイルのログを取得",
   "webRemoteControl.switchWorkspace": "ワークスペースを切り替え",
   "webRemoteControl.expandNavigation": "タスクとワークスペースを展開",
   "webRemoteControl.collapseNavigation": "タスクとワークスペースを折りたたむ",
@@ -3848,9 +3847,9 @@ const jaJP: Record<string, string> = {
     "/workflow と入力できるほか、リクエストに必要な場合はモデルが自らワークフローを開始することもできます。",
   "settings.dynamicWorkflow.defaultTag": "デフォルト",
   "settings.dynamicWorkflow.saveError": "動的ワークフローの設定を保存できませんでした",
-  "settings.modelIoFullRetention": "モデルの入出力を完全に保持",
-  "settings.modelIoFullRetentionDescription":
-    "圧縮、サイズ制限、自動削除なしで、モデルのリクエストと応答を完全に保持します。",
+  "settings.modelIoRecording": "モデルの入出力を記録",
+  "settings.modelIoRecordingDescription":
+    "モデルのリクエストと応答をこのコンピューターに保存し、呼び出し履歴で表示できるようにします。古い記録は自動的に削除され、認証情報はマスクされます。",
   "settings.performanceMode": "パフォーマンスモード",
   "settings.performanceModeDescription": "描画する出力を簡素化してパフォーマンスを向上させます。",
   "settings.taskAutoArchive": "古いセッションを自動アーカイブ",
@@ -3979,9 +3978,9 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "ツールの出力と一時キャッシュ",
   "resourceManager.storage.category.modelTrajectory": "モデル呼び出しの軌跡",
   "resourceManager.storage.category.devTraces": "開発用トレース",
-  "resourceManager.storage.category.logs": "ログとクラッシュレポート",
+  "resourceManager.storage.category.logs": "ログ",
   "resourceManager.storage.category.backups": "バックアップ",
-  "resourceManager.storage.category.exports": "エクスポートとフィードバックバンドル",
+  "resourceManager.storage.category.exports": "エクスポート",
   "resourceManager.storage.category.runtimes": "エージェントランタイムとプラグイン",
   "resourceManager.storage.category.config": "設定、認証情報、ワークスペース",
   "resourceManager.storage.category.other": "その他",
@@ -3996,11 +3995,10 @@ const jaJP: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "開発用のプロトコルキャプチャと廃止された診断ディレクトリ。",
   "resourceManager.storage.categoryDescription.logs":
-    "アプリとエージェントのログ、クラッシュレポート。当日のファイルは保持されます。",
+    "アプリとエージェントのログ。当日のファイルは保持されます。",
   "resourceManager.storage.categoryDescription.backups":
     "アップグレードや移行の前に作成されたデータベースと設定のコピー。",
-  "resourceManager.storage.categoryDescription.exports":
-    "エクスポートしたログバンドルとフィードバックの添付ファイル。",
+  "resourceManager.storage.categoryDescription.exports": "エクスポートしたログバンドル。",
   "resourceManager.storage.categoryDescription.runtimes":
     "同梱のエージェントランタイム、Computer Use コンポーネント、プラグイン。",
   "resourceManager.storage.categoryDescription.config":

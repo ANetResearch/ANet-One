@@ -69,7 +69,6 @@ import { anetOneProviderSchema } from "./providers.js";
 import { REMOTE_ASSET_INSTALL_MODES } from "./remoteAssetInstallMode.js";
 import { isKnownRemoteResourcePackageId } from "./remoteResourcePackages.js";
 import type { WebRemoteControlAppPayload } from "./web-remote-control.js";
-import { webRemoteControlMobileLogAppPayloadSchemas } from "#src/web-remote-relay/index.js";
 import { PROTOCOL_V4_LIMITS } from "./anet-one-protocol-v4/core.js";
 import { sourceServerArtifactPolicySchema } from "./source-server/release.js";
 import { sessionWorkflowActivitySchema } from "./anet-one-protocol-v4/sessions-index-workflow-activity.js";
@@ -213,32 +212,6 @@ export const webRemoteControlMobileTaskViewSchema = z
     taskId: nonEmptyStringSchema,
   })
   .strict();
-
-export const webRemoteControlMobileDeviceInfoSchema = z.object({
-  platform: nonEmptyStringSchema,
-  version: nonEmptyStringSchema,
-  name: nonEmptyStringSchema,
-  userAgent: z.string().optional(),
-  language: z.string().optional(),
-  languages: z.array(z.string()).optional(),
-  browserPlatform: z.string().optional(),
-  viewport: z
-    .object({
-      width: z.number().finite(),
-      height: z.number().finite(),
-      devicePixelRatio: z.number().finite(),
-    })
-    .optional(),
-  screen: z
-    .object({
-      width: z.number().finite(),
-      height: z.number().finite(),
-    })
-    .optional(),
-  timezone: z.string().optional(),
-  online: z.boolean().optional(),
-  updatedAt: z.number().finite(),
-});
 
 export const webRemoteControlWindowBootstrapResultSchema = z.object({
   windowControlSessionId: nonEmptyStringSchema,
@@ -467,7 +440,6 @@ const webRemoteControlAppPayloadSchemas = [
   z.object({
     anet_one_type: z.literal("mobile-view-state-update"),
     viewState: webRemoteControlMobileViewStateSchema,
-    deviceInfo: webRemoteControlMobileDeviceInfoSchema.optional(),
   }),
   z
     .object({
@@ -533,34 +505,7 @@ const webRemoteControlAppPayloadSchemas = [
     reason: webRemoteControlFailureReasonSchema,
     error: z.string(),
   }),
-  z.object({
-    anet_one_type: z.literal("mobile-diagnostic"),
-    event: z.enum([
-      "state-transition",
-      "socket-close",
-      "socket-error",
-      "recover-start",
-      "recover-scheduled",
-      "pair-status",
-      "failure",
-    ]),
-    timestamp: z.number().int().nonnegative(),
-    state: z.string().optional(),
-    previousState: z.string().optional(),
-    pairStatus: z.enum(["waiting", "matched"]).optional(),
-    closeCode: z.number().int().optional(),
-    closeReason: z.string().optional(),
-    wasClean: z.boolean().optional(),
-    wasPaired: z.boolean().optional(),
-    failureReason: webRemoteControlFailureReasonSchema.optional(),
-    failureMessage: z.string().optional(),
-    visibilityState: z.string().optional(),
-    online: z.boolean().optional(),
-    hiddenDurationMs: z.number().int().nonnegative().optional(),
-  }),
   ...webRemoteControlActionPayloadSchemas,
-  // 手机日志通道（推送 + 拉取），线格式见 docs/web-remote-control/mobile-log-channel.md。
-  ...webRemoteControlMobileLogAppPayloadSchemas,
 ] as const;
 
 // Bugfix: app payload 里多个消息共享 anet_one_type（例如 platform-response），
@@ -1289,11 +1234,7 @@ export const hostAgentProcessSpawnedResponseSchema = z.object({
   // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
   provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
-  command: z.string(),
-  args: z.array(z.string()),
   startedAt: z.number().int().nonnegative(),
-  runtimeGeneration: z.number().int().positive().optional(),
-  runtimeInstanceId: nonEmptyStringSchema.optional(),
 });
 export type HostAgentProcessSpawnedResponse = z.infer<typeof hostAgentProcessSpawnedResponseSchema>;
 
@@ -1305,18 +1246,6 @@ export const hostAgentProcessExitedResponseSchema = z.object({
   // 滚动升级期间旧 Host 仍可能上报 4.3.0 及更早的运行时 id，按当前 id 接受。
   provider: anetOneAgentProviderInputSchema,
   workspacePath: nonEmptyStringSchema,
-  exitCode: z.number().int().nullable(),
-  signal: z.string().nullable(),
-  endedAt: z.number().int().nonnegative(),
-  terminationKind: z.enum(["expected", "unexpected", "watchdog_recycle"]),
-  terminationReason: z.string().optional(),
-  /** rolling-upgrade 兼容：旧 Host 缺字段时 desktop 映射 crash_phase=unknown。 */
-  runtimeReady: z.boolean().optional(),
-  runtimeGeneration: z.number().int().positive(),
-  runtimeInstanceId: nonEmptyStringSchema.optional(),
-  uptimeMs: z.number().int().nonnegative(),
-  stderrLineCount: z.number().int().nonnegative(),
-  stderrTail: z.array(z.string().max(1_100)).max(20).optional(),
 });
 
 export type HostAgentProcessExitedResponse = z.infer<typeof hostAgentProcessExitedResponseSchema>;

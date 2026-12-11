@@ -1314,6 +1314,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1487,6 +1488,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1564,6 +1566,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1630,6 +1633,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: registry(),
       runtime,
     });
@@ -1658,13 +1662,13 @@ describe("AiSdkModelAdapter", () => {
     }
   });
 
-  it("keeps complete production ModelIO records and all session files when full retention is enabled", async () => {
-    const debugDir = await mkdtemp(join(tmpdir(), "anet-one-model-io-full-retention-"));
+  it("does not record production model-io while recording is turned off", async () => {
+    const debugDir = await mkdtemp(join(tmpdir(), "anet-one-model-io-recording-off-"));
     const runtime: AiSdkModelRuntime = {
       async generateText() {
         throw new Error("not used");
       },
-      streamText(options) {
+      streamText() {
         return {
           fullStream: stream([
             { type: "text-delta", id: "1", text: "ok" },
@@ -1683,65 +1687,40 @@ describe("AiSdkModelAdapter", () => {
           toolResults: Promise.resolve([]),
           sources: Promise.resolve([]),
           providerMetadata: Promise.resolve(undefined),
-          request: Promise.resolve({
-            body: { messages: options.messages, model: "model-a" },
-          }),
-          response: Promise.resolve({
-            body: { raw: "provider-response" },
-            headers: { authorization: "Bearer secret" },
-            id: "r",
-            modelId: "m",
-          }),
+          request: Promise.resolve({ body: { model: "model-a" } }),
+          response: Promise.resolve({ body: {}, headers: {}, id: "r", modelId: "m" }),
         } as never;
       },
     };
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
-      modelIoFullRetentionEnabled: true,
       registry: registry(),
       runtime,
     });
 
     try {
-      const writeSession = async (sessionId: string, messages: unknown[]) => {
+      const writeSession = async (sessionId: string) => {
         for await (const _event of executeAdapterStreamText(adapter, {
           metadata: { sessionId },
           providerId: "test" as never,
           modelId: "model-a" as never,
-          messages: messages as never,
+          messages: [{ role: "user", content: "ping" }],
         })) {
           // drain
         }
       };
 
-      await writeSession("sess_full", [{ role: "user", content: "first" }]);
-      await writeSession("sess_full", [
-        { role: "user", content: "first" },
-        { role: "assistant", content: "second" },
-        { role: "user", content: "third" },
-      ]);
-      for (let index = 0; index < 4; index += 1) {
-        await writeSession(`sess_extra_${index}`, [{ role: "user", content: "ping" }]);
-      }
+      await writeSession("sess_recording_off");
+      expect(await readdir(debugDir)).toEqual([]);
 
-      expect(await readdir(debugDir)).toHaveLength(5);
-      const records = (await readFile(join(debugDir, "model-io-sess_full.jsonl"), "utf8"))
-        .trim()
-        .split("\n")
-        .map((line) => JSON.parse(line) as any);
-      expect(records).toHaveLength(2);
-      expect(records[1].request.messages).toHaveLength(3);
-      expect(records[1].request.messagesKind).toBeUndefined();
-      expect(records[1].request.sdkMessages).toHaveLength(3);
-      expect(records[1].request.body.messages).toHaveLength(3);
-      expect(records[1].response.body).toEqual({ raw: "provider-response" });
-      expect(records[1].response.headers.authorization).toBe("[redacted]");
+      adapter.setModelIoRecordingEnabled(true);
+      await writeSession("sess_recording_on");
+      expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
 
-      const fullSessionPath = join(debugDir, "model-io-sess_full.jsonl");
-      await truncate(fullSessionPath, 65 * 1024 * 1024);
-      await writeSession("sess_full", [{ role: "user", content: "after-limit" }]);
-      expect((await stat(fullSessionPath)).size).toBeGreaterThan(65 * 1024 * 1024);
+      adapter.setModelIoRecordingEnabled(false);
+      await writeSession("sess_recording_off_again");
+      expect(await readdir(debugDir)).toEqual(["model-io-sess_recording_on.jsonl"]);
     } finally {
       await rm(debugDir, { recursive: true, force: true });
     }
@@ -1970,6 +1949,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,
@@ -3514,6 +3494,7 @@ describe("AiSdkModelAdapter", () => {
     const adapter = new AiSdkModelAdapter({
       debugDir,
       env: { ANET_ONE_RUNTIME_ENV: "production" },
+      modelIoRecordingEnabled: true,
       registry: providerRegistry("anthropic"),
       retry: { baseDelayMs: 0, jitter: false, maxAttempts: 1, maxDelayMs: 0 },
       runtime,

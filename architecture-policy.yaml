@@ -184,24 +184,14 @@ modules:
     roots: [apps/anet-one-cli]
     managed: false
   # sqlite-migrations：由 architecture:adopt 登记
-  # Agent runtime 退出诊断：desktop 稳定性上报与 Host 退出提示共用的纯函数判定。
-  - id: agent-crash-diagnostic
-    roots: [packages/shared/src/agent-crash-diagnostic]
+  # 日志脱敏：导出日志与 CLI 写盘共用的纯函数规则。
+  - id: log-redaction
+    roots: [packages/shared/src/log-redaction]
     managed: true
     requires: []
     publicEntrypoints:
-      - packages/shared/src/agent-crash-diagnostic/index.ts
-      - packages/shared/src/agent-crash-diagnostic/contract.ts
-    layers: {app: "."}
-    owner: desktop
-  # 反馈排障材料脱敏：工单正文与诊断 ZIP 共用的纯函数规则。
-  - id: feedback-privacy
-    roots: [packages/shared/src/feedback-privacy]
-    managed: true
-    requires: []
-    publicEntrypoints:
-      - packages/shared/src/feedback-privacy/index.ts
-      - packages/shared/src/feedback-privacy/contract.ts
+      - packages/shared/src/log-redaction/index.ts
+      - packages/shared/src/log-redaction/contract.ts
     layers: {app: "."}
     owner: desktop
   - id: sqlite-migrations
@@ -1846,24 +1836,6 @@ modules:
       ui: .
     owner: conversation
 
-  # cli-memory-diagnostics：由 architecture:adopt 登记
-  - id: cli-memory-diagnostics
-    roots:
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics
-      - apps/anet-one-cli/packages/adapters/tests/memory-diagnostics
-      - packages/services/src/feedback/feedbackLogArchive.ts
-      - packages/desktop/scripts/cli-diagnostic-evidence-smoke.mjs
-      - packages/services/src/anet-one-agent/agentStderrCollector.ts
-    managed: true
-    requires: [shared, anet-one-cli, agent-crash-diagnostic]
-    publicEntrypoints:
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/index.ts
-      - apps/anet-one-cli/packages/adapters/src/memory-diagnostics/contract.ts
-      - packages/services/src/feedback/feedbackLogArchive.ts
-      - packages/services/src/anet-one-agent/agentStderrCollector.ts
-    layers:
-      adapters: .
-    owner: agent
   # shortcuts：快捷键内核（docs/desktop/shortcut-settings-spec.md）。公开入口沿用登记前各处直接引用的文件
   - id: shortcuts
     roots:

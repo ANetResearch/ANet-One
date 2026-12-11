@@ -325,7 +325,7 @@ function RootInner({
       .syncAppRuntimePreferences({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
-        modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
+        modelIoRecordingEnabled: appSettings.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
@@ -335,7 +335,7 @@ function RootInner({
       .syncAppRuntimePreferences({
         askUserQuestionAutoResolutionEnabled:
           appSettings.askUserQuestionAutoResolutionEnabled !== false,
-        modelIoFullRetentionEnabled: appSettings.modelIoFullRetentionEnabled === true,
+        modelIoRecordingEnabled: appSettings.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: appSettings.pluginAutoRecommendationEnabled === true,
       })
       .catch((error) => {
@@ -343,7 +343,7 @@ function RootInner({
       });
   }, [
     appSettings?.askUserQuestionAutoResolutionEnabled,
-    appSettings?.modelIoFullRetentionEnabled,
+    appSettings?.modelIoRecordingEnabled,
     appSettings?.pluginAutoRecommendationEnabled,
     services.botsService,
     services.anetOneAgentService,

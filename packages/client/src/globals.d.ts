@@ -51,7 +51,6 @@ import type {
   RemoteTarget,
   SSHConfigAliasOption,
   TaskNotificationPayload,
-  WindowScreenshotResult,
   EmbeddedBrowserDataClearResult,
   WSLDistro,
   UpdateCheckResultPayload,
@@ -288,14 +287,13 @@ declare global {
       notifyRendererReady(): void;
       /** 触发任务状态对应的系统通知 */
       showTaskNotification(payload: TaskNotificationPayload): void;
-      /** 导出日志：打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示 */
+      /** 导出日志：把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示 */
       exportLogs(): Promise<{
         success: boolean;
         path?: string;
         error?: string;
       }>;
-      /** 截取当前窗口，用于错误反馈携带现场画面 */
-      captureWindowScreenshot?(): Promise<WindowScreenshotResult | null>;
+
       /** main 验签后把本地预览地址还原为源 HTML 的 file URL；不可信或非 HTML 为 null */
       resolveBrowserPreviewSource?(url: string): Promise<string | null>;
       browserViewAttachGuest?(payload: {

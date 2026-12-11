@@ -77,7 +77,7 @@ export async function runGenerateText(input: {
   retry: ResolvedAiSdkModelRetryOptions;
   runtime: AiSdkModelRuntime;
   statusSink?: ModelStatusSink;
-  modelIoFullRetentionEnabled: boolean;
+  modelIoRecordingEnabled: boolean;
 }): Promise<ModelTextResult> {
   // 重试预算档位：workflow actor 的请求带 unbounded，
   // 只放宽瞬态失败的放弃条件；状态事件里的 maxAttempts 以 0 表示无上限。
@@ -91,7 +91,7 @@ export async function runGenerateText(input: {
     transport: ModelTransportKindValue.Http,
   });
   const recordModelIO =
-    input.request.metadata?.skipTranscript !== true && shouldRecordModelIO(input.env);
+    input.request.metadata?.skipTranscript !== true && shouldRecordModelIO(input.env, input.modelIoRecordingEnabled);
   const isDev = isDevelopmentModelIOEnv(input.env);
   let requestMessages = input.request.messages;
   let signatureRepairAttempted = false;
@@ -286,7 +286,6 @@ export async function runGenerateText(input: {
       const completedAt = Date.now();
 
       recordGenerateTextDebug({
-        modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
         attempt,
         debugDir: input.debugDir,
         isDev,
@@ -385,7 +384,6 @@ export async function runGenerateText(input: {
 
       if (options) {
         recordGenerateTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           error,

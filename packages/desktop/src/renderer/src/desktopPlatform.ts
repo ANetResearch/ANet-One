@@ -170,8 +170,6 @@ export function createDesktopPlatform(options: {
       window.anetone.onDesktopZoomLevelChanged?.(handler) ?? (() => {}),
     onTaskNotificationClick: (handler) => window.anetone.onTaskNotificationClick(handler),
     exportLogs: () => window.anetone.exportLogs(),
-    captureWindowScreenshot: () =>
-      window.anetone.captureWindowScreenshot?.() ?? Promise.resolve(null),
     onUpdateReady: (callback) => window.anetone.onUpdateReady(callback),
     onUpdateCheckResult: (callback) => window.anetone.onUpdateCheckResult(callback),
     onUpdateStateChanged: (callback) =>

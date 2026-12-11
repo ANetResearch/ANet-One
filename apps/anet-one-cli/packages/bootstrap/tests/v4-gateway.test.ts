@@ -3822,10 +3822,10 @@ describe("config 种子（R-19 gateway 接线）", () => {
   });
 });
 
-describe("ConversationV4Gateway.collectMemoryDiagnostics", () => {
+describe("ConversationV4Gateway.countRetainedState", () => {
   it("返回 publisher / detached 子 session / raw seq 状态表的只读大小", () => {
     const gateway = makeGateway(makeHost());
-    expect(gateway.collectMemoryDiagnostics()).toEqual({
+    expect(gateway.countRetainedState()).toEqual({
       publishers: 0,
       detachedLive: 0,
       detachedTerminal: 0,
@@ -3854,11 +3854,11 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
     const childLog = new EventLog("child-1");
     gateway.ingestDetachedLiveSession("child-1", sessionCreated(childLog), "session-1");
     gateway.ingestDetachedLiveSession("child-1", textDelta(childLog, "x"), "session-1");
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 2, detachedLive: 1 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 2, detachedLive: 1 });
 
     gateway.disposeSession("session-1");
 
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({
+    expect(gateway.countRetainedState()).toMatchObject({
       publishers: 0,
       detachedLive: 0,
       detachedTerminal: 0,
@@ -3874,10 +3874,10 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
     host.sessions.add("child-2");
 
     gateway.disposeSession("session-1");
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 1, detachedLive: 1 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 1, detachedLive: 1 });
 
     gateway.disposeSession("child-2");
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 0, detachedLive: 0 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 0, detachedLive: 0 });
   });
 
   it("时间兜底：child 终态后无订阅者且超过 grace 才释放；有订阅者不释放", async () => {
@@ -3889,7 +3889,7 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
     gateway.ingestDetachedLiveSession("child-3", textDelta(childLog, "x"), "session-1");
     gateway.ingestDetachedLiveSession("child-3", childTurnComplete(childLog), "session-1");
     const terminalAt = Date.now();
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ detachedTerminal: 1 });
+    expect(gateway.countRetainedState()).toMatchObject({ detachedTerminal: 1 });
 
     // grace 内不释放。
     expect(gateway.pruneDetachedChildPublishers(terminalAt + 60_000)).toBe(0);
@@ -3897,7 +3897,7 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
     // 有订阅者时即使超过 grace 也不释放。
     const { ack } = await gateway.subscribe(subscribeParams({ topic: "conversation/child-3" }));
     expect(gateway.pruneDetachedChildPublishers(terminalAt + 3 * 60_000)).toBe(0);
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 2 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 2 });
 
     gateway.unsubscribe({
       topic: "conversation/child-3",
@@ -3905,14 +3905,14 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
       connectionId: "conn-1",
     });
     expect(gateway.pruneDetachedChildPublishers(terminalAt + 3 * 60_000)).toBe(1);
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({
+    expect(gateway.countRetainedState()).toMatchObject({
       publishers: 1,
       detachedLive: 0,
       detachedTerminal: 0,
     });
     // 父 record 后续释放不受影响（child 映射已摘除）。
     gateway.disposeSession("session-1");
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 0 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 0 });
   });
 
   it("child 再次 turn_started 撤销终态记录，时间兜底不再释放它", () => {
@@ -3930,8 +3930,8 @@ describe("detached subagent child publisher 生命周期（session-idle-deactiva
       ),
       "session-1",
     );
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ detachedTerminal: 0 });
+    expect(gateway.countRetainedState()).toMatchObject({ detachedTerminal: 0 });
     expect(gateway.pruneDetachedChildPublishers(Date.now() + 10 * 60_000)).toBe(0);
-    expect(gateway.collectMemoryDiagnostics()).toMatchObject({ publishers: 1, detachedLive: 1 });
+    expect(gateway.countRetainedState()).toMatchObject({ publishers: 1, detachedLive: 1 });
   });
 });

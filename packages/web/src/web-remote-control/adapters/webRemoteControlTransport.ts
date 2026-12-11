@@ -1,7 +1,5 @@
 import type {
   WebRemoteControlTerminalTransportState,
-  WebRemoteControlTerminalTransportDiagnostic,
-  WebRemoteControlTerminalTransportDiagnosticInput,
   WebRemoteControlTerminalTransportOptions,
 } from "#src/web-remote-control/contracts/transport.js";
 import {
@@ -54,8 +52,6 @@ export class WebRemoteControlTerminalTransport {
   private socketGeneration = 0;
   private lastPairedSocketGeneration = 0;
   private lastPairStatusAckAt = 0;
-  private hiddenStartedAt?: number;
-  private lastPairStatusDiagnostic?: string;
   private pairedWaiters = new Set<{
     resolve: () => void;
     reject: (error: Error) => void;
@@ -118,15 +114,6 @@ export class WebRemoteControlTerminalTransport {
         if (socket !== this.socket) {
           return;
         }
-        const negotiatedExtensions = typeof socket.extensions === "string" ? socket.extensions : "";
-        // Bugfix: 手机端运行在浏览器 WebSocket API 下，无法主动传 perMessageDeflate 配置。
-        // 只能通过标准 extensions 字段确认 relay 是否真的完成压缩协商，避免误以为业务代码可强制开启。
-        this.emitDiagnostic({
-          type: "socket-extensions",
-          state: this.state,
-          perMessageDeflate: negotiatedExtensions.includes("permessage-deflate"),
-          ...(negotiatedExtensions ? { extensions: negotiatedExtensions } : {}),
-        });
         this.setState("authenticating");
         this.send({
           type: "auth_init",
@@ -151,23 +138,13 @@ export class WebRemoteControlTerminalTransport {
         if (socket !== this.socket) {
           return;
         }
-        const error = new Error("External relay terminal socket error");
-        this.emitDiagnostic({ type: "socket-error", state: this.state });
-        this.options.onError(error);
+        this.options.onError(new Error("External relay terminal socket error"));
       });
 
-      socket.addEventListener("close", (event) => {
+      socket.addEventListener("close", () => {
         if (socket !== this.socket) {
           return;
         }
-        this.emitDiagnostic({
-          type: "socket-close",
-          code: event.code,
-          reason: event.reason,
-          wasClean: event.wasClean,
-          wasPaired: this.wasPaired,
-          state: this.state,
-        });
         this.stopHeartbeat();
         this.clearWaitingTimer();
         if (this.intentionallyClosed) {
@@ -232,7 +209,6 @@ export class WebRemoteControlTerminalTransport {
     }
     // 未认证连接没有可复用的会话，挂起时撤销它；迟到 open/ACK 不能在后台启动 bootstrap。
     if (!this.authenticated) this.closeSocket();
-    this.hiddenStartedAt = Date.now();
     this.tokenController?.abort();
     clearTimeout(this.handshakeTimer);
     this.clearReconnectTimer();
@@ -243,7 +219,6 @@ export class WebRemoteControlTerminalTransport {
 
   async recoverConnection(timeoutMs = 15_000): Promise<void> {
     if (this.intentionallyClosed) throw new Error("Web remote control transport stopped.");
-    this.emitDiagnostic({ type: "recover-start", state: this.state });
     this.clearReconnectTimer();
     this.stopHeartbeat();
     this.clearWaitingTimer();
@@ -353,7 +328,6 @@ export class WebRemoteControlTerminalTransport {
   private applyPairStatus(status: "waiting" | "matched"): void {
     this.pairedSocket = status === "matched" ? this.socket : undefined;
     this.lastPairStatusAckAt = Date.now();
-    this.emitDiagnostic({ type: "pair-status", pairStatus: status, state: this.state });
     if (webRemoteControlV2PairState(status) === "waiting_terminal") {
       if (this.wasPaired) {
         // Bugfix: anet-one-remote-hub 的 waiting 是合法配对状态，表示当前 device 不在 hub 里，
@@ -523,7 +497,6 @@ export class WebRemoteControlTerminalTransport {
     const delayMs = options?.delayMs ?? this.retry.nextDelay();
     this.closeSocket();
     this.setState("reconnecting");
-    this.emitDiagnostic({ type: "recover-scheduled", state: this.state });
     this.reconnectTimer = setTimeout(() => {
       this.reconnectTimer = undefined;
       if (this.intentionallyClosed || this.state === "suspended") {
@@ -653,13 +626,7 @@ export class WebRemoteControlTerminalTransport {
     if (this.state === state) {
       return;
     }
-    const previousState = this.state;
     this.state = state;
-    this.emitDiagnostic({
-      type: "state-transition",
-      previousState,
-      state,
-    });
     this.options.onStateChange(state);
     if (state === "paired") {
       this.resolvePairedWaiters();
@@ -705,30 +672,5 @@ export class WebRemoteControlTerminalTransport {
       direction,
       ...fields,
     });
-  }
-
-  private emitDiagnostic(diagnostic: WebRemoteControlTerminalTransportDiagnosticInput): void {
-    if (diagnostic.type === "pair-status") {
-      const nextPairStatusDiagnostic = `${diagnostic.state}:${diagnostic.pairStatus ?? "unknown"}`;
-      if (this.lastPairStatusDiagnostic === nextPairStatusDiagnostic) {
-        return;
-      }
-      this.lastPairStatusDiagnostic = nextPairStatusDiagnostic;
-    }
-    const visibilityState = typeof document === "undefined" ? "unknown" : document.visibilityState;
-    const hiddenDurationMs =
-      this.hiddenStartedAt && visibilityState !== "hidden"
-        ? Date.now() - this.hiddenStartedAt
-        : undefined;
-    if (hiddenDurationMs !== undefined) {
-      this.hiddenStartedAt = undefined;
-    }
-    this.options.onDiagnostic?.({
-      ...diagnostic,
-      timestamp: Date.now(),
-      visibilityState,
-      online: typeof navigator === "undefined" ? true : navigator.onLine,
-      ...(hiddenDurationMs !== undefined ? { hiddenDurationMs } : {}),
-    } as WebRemoteControlTerminalTransportDiagnostic);
   }
 }

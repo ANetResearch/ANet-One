@@ -409,10 +409,9 @@ export const PlatformChannels = {
   ShowExtensionNotification: "anet-one:show-extension-notification",
   /** Main → Preload：用户点了扩展通知，携带插件 id 与要打开的视图 */
   ExtensionNotificationClick: "anet-one:extension-notification-click",
-  /** Renderer → Main：导出日志（打包 ~/.anet-one/v2 及外部 agent 日志为 zip 并在 Finder 中显示） */
+  /** Renderer → Main：导出日志（把应用与 Agent 日志及配置打包为本地 zip 并在 Finder 中显示） */
   ExportLogs: "anet-one:export-logs",
-  /** Renderer → Main：截取当前窗口作为反馈附件 */
-  CaptureWindowScreenshot: "anet-one:capture-window-screenshot",
+
   /**
    * Renderer → Main：`<webview>` guest dom-ready 后上报 webContentsId，
    * main 用 BrowserGuestManager attach 该 guest（fire-and-forget）。CDP-on-guest pivot。
@@ -1133,15 +1132,6 @@ export interface PlatformChannelMap {
   [PlatformChannels.ExportLogs]: {
     request: void;
     response: { success: boolean; path?: string; error?: string };
-  };
-  [PlatformChannels.CaptureWindowScreenshot]: {
-    request: void;
-    response: {
-      dataBase64: string;
-      filename: string;
-      contentType: string;
-      size: number;
-    } | null;
   };
   // CDP-on-guest pivot：renderer `<webview>` 上报 guest webContentsId → main attach。
   [PlatformChannels.BrowserViewAttachGuest]: {

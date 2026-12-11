@@ -843,7 +843,6 @@ const runtimeProcessLifecycleReporter = {
     parentPort.postMessage({
       type: HostResponseTypes.AgentProcessExited,
       ...event,
-      signal: event.signal ?? null,
     });
   },
 } satisfies NonNullable<Parameters<typeof createLocalServices>[0]>["processLifecycleReporter"];

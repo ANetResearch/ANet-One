@@ -114,8 +114,6 @@ interface RegisteredAgentProcess {
   pid: number;
   provider: ANetOneProvider;
   workspacePath: string;
-  command: string;
-  args: string[];
   startedAt: number;
 }
 

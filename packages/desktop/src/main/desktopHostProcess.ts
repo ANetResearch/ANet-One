@@ -521,8 +521,6 @@ export function spawnHostProcess(
         pid: result.data.pid,
         provider: result.data.provider,
         workspacePath: result.data.workspacePath,
-        command: result.data.command,
-        args: result.data.args,
         startedAt: result.data.startedAt,
       });
       return;

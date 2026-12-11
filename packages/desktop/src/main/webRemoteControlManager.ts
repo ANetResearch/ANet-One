@@ -20,8 +20,6 @@ import {
   type WebRemoteControlExternalWorkspaceBridge,
   type WebRemoteControlFailure,
   type WebRemoteControlFailureReason,
-  type WebRemoteControlMobileDeviceInfo,
-  type WebRemoteControlMobileLogPayload,
   type WebRemoteControlMobileViewState,
   type WebRemoteControlMobileTaskViewUpdatePayload,
   type WebRemoteControlPlatformMethod,
@@ -47,12 +45,6 @@ import {
   createWebRemoteControlV2Http,
   reusableRelayDeviceIdentity,
   type WebRemoteControlLogin,
-  createMobileLogPullCoordinator,
-  MobileLogPullError,
-  type MobileLogPullQuery,
-  type MobileLogPullShard,
-  type MobileLogPullSummary,
-  type MobileLogSink,
 } from "#src/main/web-remote-relay/index.js";
 import type {
   WebRemoteControlDeviceStorage,
@@ -145,7 +137,6 @@ interface WindowControlRuntime {
   mobileTaskView?: NonNullable<WebRemoteControlStatus["mobileTaskView"]>;
   mobileTaskViewEpoch?: string;
   mobileTaskViewSeq?: number;
-  mobileDeviceInfo?: WebRemoteControlMobileDeviceInfo;
   currentBridge?: WorkspaceBridgeRuntime;
   bridgeOpen?: {
     bridgeSessionId: string;
@@ -182,9 +173,6 @@ interface WebRemoteControlManagerDependencies {
     warn: (...args: unknown[]) => void;
     error: (...args: unknown[]) => void;
   };
-  relayMessageLogger?: {
-    info: (...args: unknown[]) => void;
-  };
   platformHandlers: {
     [K in WebRemoteControlPlatformMethod]: (
       args: WebRemoteControlPlatformMethodArgsMap[K],
@@ -214,16 +202,6 @@ interface WebRemoteControlManagerDependencies {
   createDeviceTransport?: (
     options: WebRemoteControlDeviceTransportOptions,
   ) => WebRemoteControlDeviceTransportLike;
-  /** 手机实时日志（mobile-log）落盘；未注入时直接丢弃。 */
-  mobileLogSink?: Pick<MobileLogSink, "append">;
-  /** 手机日志拉取单片超时（单测注入）。 */
-  mobileLogPullShardTimeoutMs?: number;
-}
-
-/** 可拉取手机日志的目标连接。 */
-export interface WebRemoteControlMobileLogPullTarget {
-  windowId: number;
-  deviceLabel: string;
 }
 
 // Bugfix: 外部 relay 首次鉴权会受边缘层冷启动和网络抖动影响，实测可能略超 15s。
@@ -331,9 +309,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   let registrationQueue: Promise<unknown> = Promise.resolve();
   const startAuthorizations = new Map<string, WebRemoteControlStartAuthorization>();
   const availableWorkspacesByWindowId = new Map<number, WebRemoteControlWorkspaceTarget[]>();
-  const mobileLogPulls = createMobileLogPullCoordinator({
-    shardTimeoutMs: dependencies.mobileLogPullShardTimeoutMs,
-  });
 
   /**
    * Bugfix: 401 只否定发起请求时用的 JWT。旧实现直接把在途旧 JWT 的 401 当成当前登录失效，
@@ -600,7 +575,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       mobileConnected: runtime.mobileConnected,
       mobileViewState: runtime.mobileViewState,
       mobileTaskView: runtime.mobileTaskView ?? null,
-      mobileDeviceInfo: runtime.mobileDeviceInfo,
       qrUrl: runtime.qrUrl,
       connectUrl: runtime.connectUrl,
       workspacePath: target.workspacePath,
@@ -782,7 +756,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     clearMobileDisconnectGraceTimer(runtime);
     runtime.pendingOutboundPayloads.length = 0;
     runtime.transport.dispose();
-    mobileLogPulls.cancelOwner(runtime, `remote control closed: ${failure.reason}`);
     runtime.status = "error";
     runtime.mobileConnected = false;
     runtime.error = failure.message;
@@ -816,7 +789,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     clearMobileDisconnectGraceTimer(runtime);
     runtime.pendingOutboundPayloads.length = 0;
     runtime.transport.dispose();
-    mobileLogPulls.cancelOwner(runtime, `remote control stopped: ${reason}`);
     dependencies.disposeWorkspaceHostAttachmentsForWindow(windowId, reason);
 
     dependencies.logger.info(
@@ -1354,12 +1326,8 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   function applyMobileViewStateUpdate(
     runtime: WindowControlRuntime,
     viewState: WebRemoteControlMobileViewState,
-    deviceInfo?: WebRemoteControlMobileDeviceInfo,
   ): void {
     runtime.mobileViewState = viewState;
-    if (deviceInfo) {
-      runtime.mobileDeviceInfo = deviceInfo;
-    }
   }
 
   function applyMobileTaskViewUpdate(
@@ -1415,30 +1383,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     return bridge.relayProtocol?.acceptPayload(payload) ?? false;
   }
 
-  function logMobileDiagnostic(
-    runtime: WindowControlRuntime,
-    payload: Extract<WebRemoteControlAppPayload, { anet_one_type: "mobile-diagnostic" }>,
-  ): void {
-    dependencies.logger.info("[web-remote-control] mobile diagnostic", {
-      window: runtime.windowId,
-      session: runtime.deviceSid,
-      event: payload.event,
-      state: payload.state,
-      previousState: payload.previousState,
-      pairStatus: payload.pairStatus,
-      closeCode: payload.closeCode,
-      closeReason: payload.closeReason,
-      wasClean: payload.wasClean,
-      wasPaired: payload.wasPaired,
-      failureReason: payload.failureReason,
-      failureMessage: payload.failureMessage,
-      visibilityState: payload.visibilityState,
-      online: payload.online,
-      hiddenDurationMs: payload.hiddenDurationMs,
-      timestamp: payload.timestamp,
-    });
-  }
-
   function routePayload(runtime: WindowControlRuntime, payload: WebRemoteControlAppPayload): void {
     switch (payload.anet_one_type) {
       case "bootstrap-request":
@@ -1462,7 +1406,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         void respondToPlatformRequest(runtime, payload);
         break;
       case "mobile-view-state-update":
-        applyMobileViewStateUpdate(runtime, payload.viewState, payload.deviceInfo);
+        applyMobileViewStateUpdate(runtime, payload.viewState);
         break;
       case "mobile-task-view-update":
         applyMobileTaskViewUpdate(runtime, payload);
@@ -1477,73 +1421,16 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       case "rpc-frame-ack":
         routeRpcTransportPayload(runtime, payload);
         break;
-      case "mobile-diagnostic":
-        logMobileDiagnostic(runtime, payload);
-        break;
       case "task-pin-request":
       case "task-archive-request":
       case "workspace-create-request":
         void respondToActionRequest(runtime, payload);
-        break;
-      case "mobile-log":
-        appendMobileLog(runtime, payload);
-        break;
-      case "mobile-log-pull-response":
-        if (!mobileLogPulls.handleResponse(payload)) {
-          dependencies.logger.info("[web-remote-control] dropped stale mobile log pull response", {
-            requestId: payload.requestId,
-          });
-        }
-        break;
-      case "app-error":
-        // 手机对桌面请求的报错：目前只有日志拉取会按 requestId 认领（unsupported-action 降级）。
-        mobileLogPulls.handleAppError(payload);
         break;
       default:
         // 已能解析但本端不处理的请求型 payload 同样回 unsupported-action。
         respondToUnrecognizedPayload(runtime, payload);
         break;
     }
-  }
-
-  function resolveMobileLogDeviceLabel(runtime: WindowControlRuntime): string {
-    const info = runtime.mobileDeviceInfo;
-    return info ? [info.name, info.platform].filter(Boolean).join("-") : "";
-  }
-
-  function appendMobileLog(
-    runtime: WindowControlRuntime,
-    payload: WebRemoteControlMobileLogPayload,
-  ): void {
-    if (!dependencies.mobileLogSink) return;
-    const info = runtime.mobileDeviceInfo;
-    dependencies.mobileLogSink.append(
-      {
-        deviceKey: payload.device?.id ?? (resolveMobileLogDeviceLabel(runtime) || "unknown-device"),
-        sessionKey: payload.sessionId ?? runtime.deviceSid,
-        header: {
-          device:
-            payload.device ??
-            (info
-              ? { name: info.name, platform: info.platform, appVersion: info.version }
-              : undefined),
-          mobileSessionId: payload.sessionId,
-          desktopSession: runtime.deviceSid,
-          windowId: runtime.windowId,
-        },
-      },
-      payload.events,
-    );
-  }
-
-  function findMobileLogPullRuntime(
-    windowId: number | undefined,
-  ): WindowControlRuntime | undefined {
-    const isPaired = (runtime: WindowControlRuntime | undefined) =>
-      runtime?.transportState === "paired" && runtime.mobileConnected;
-    const preferred = windowId === undefined ? undefined : runtimes.get(windowId);
-    if (isPaired(preferred)) return preferred;
-    return [...runtimes.values()].find((runtime) => isPaired(runtime));
   }
 
   function mapTransportState(
@@ -2003,38 +1890,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         );
         return false;
       }
-    },
-
-    /** 找到可拉日志的已配对连接：优先指定窗口，否则任一已配对窗口。 */
-    findMobileLogPullTarget(
-      windowId: number | undefined,
-    ): WebRemoteControlMobileLogPullTarget | undefined {
-      const runtime = findMobileLogPullRuntime(windowId);
-      if (!runtime) return undefined;
-      return {
-        windowId: runtime.windowId,
-        deviceLabel: resolveMobileLogDeviceLabel(runtime) || "mobile",
-      };
-    },
-
-    /** 向已配对手机拉取日志；分片逐片交给 onShard 落盘，全部完成后返回汇总。 */
-    pullMobileLogs(
-      windowId: number,
-      query: MobileLogPullQuery,
-      onShard: (shard: MobileLogPullShard) => Promise<void>,
-    ): Promise<MobileLogPullSummary> {
-      const runtime = findMobileLogPullRuntime(windowId);
-      if (!runtime || runtime.windowId !== windowId) {
-        return Promise.reject(
-          new MobileLogPullError("not-paired", "no paired mobile for this window"),
-        );
-      }
-      return mobileLogPulls.start({
-        owner: runtime,
-        query,
-        send: (payload) => sendAppPayload(runtime, payload),
-        onShard,
-      });
     },
 
     getStatus(windowId: number): WebRemoteControlStatus {

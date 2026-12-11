@@ -2488,7 +2488,7 @@ const esES: Record<string, string> = {
   "modelTrajectory.close": "Cerrar",
   "modelTrajectory.loading": "Cargando trayectoria…",
   "modelTrajectory.empty":
-    "No hay llamadas al modelo registradas (solo ANet One Agent escribe model-io)",
+    "No hay llamadas al modelo registradas para esta conversación. Las llamadas al modelo solo se registran mientras Registrar la E/S del modelo está activado en Configuración > Comportamiento y herramientas.",
   "modelTrajectory.error": "No se pudo cargar la trayectoria",
   "modelTrajectory.truncatedNotice": "Demasiados registros; se muestran las llamadas más recientes",
   "modelTrajectory.summaryCalls": "{count} llamadas",
@@ -3479,7 +3479,6 @@ const esES: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "QR de control remoto actualizado",
   "webRemoteControl.refreshQr.failed": "No se pudo actualizar el QR de control remoto: {error}",
   "webRemoteControl.stop": "Detener",
-  "webRemoteControl.pullMobileLogs": "Obtener registros del móvil",
   "webRemoteControl.switchWorkspace": "Cambiar de espacio de trabajo",
   "webRemoteControl.expandNavigation": "Expandir tareas y espacios de trabajo",
   "webRemoteControl.collapseNavigation": "Contraer tareas y espacios de trabajo",
@@ -4315,9 +4314,9 @@ const esES: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "Predeterminado",
   "settings.dynamicWorkflow.saveError":
     "No se pudo guardar la configuración de flujos de trabajo dinámicos",
-  "settings.modelIoFullRetention": "Conservar la E/S completa del modelo",
-  "settings.modelIoFullRetentionDescription":
-    "Conserva las solicitudes y respuestas completas del modelo sin compresión, límites de tamaño ni eliminación automática.",
+  "settings.modelIoRecording": "Registrar la E/S del modelo",
+  "settings.modelIoRecordingDescription":
+    "Guarda en este equipo las solicitudes y respuestas del modelo para la vista de trayectoria. Los registros más antiguos se eliminan automáticamente y las credenciales se ocultan.",
   "settings.performanceMode": "Modo de rendimiento",
   "settings.performanceModeDescription":
     "Simplifica la salida renderizada para mejorar el rendimiento.",
@@ -4448,9 +4447,9 @@ const esES: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Salidas de herramientas y cachés temporales",
   "resourceManager.storage.category.modelTrajectory": "Trayectorias de llamadas al modelo",
   "resourceManager.storage.category.devTraces": "Trazas de desarrollo",
-  "resourceManager.storage.category.logs": "Registros e informes de fallos",
+  "resourceManager.storage.category.logs": "Registros",
   "resourceManager.storage.category.backups": "Copias de seguridad",
-  "resourceManager.storage.category.exports": "Exportaciones y paquetes de comentarios",
+  "resourceManager.storage.category.exports": "Exportaciones",
   "resourceManager.storage.category.runtimes": "Entornos de ejecución de agentes y plugins",
   "resourceManager.storage.category.config": "Configuración, credenciales y espacio de trabajo",
   "resourceManager.storage.category.other": "Otros",
@@ -4465,11 +4464,10 @@ const esES: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Capturas de protocolo de desarrollo y directorios de diagnóstico retirados.",
   "resourceManager.storage.categoryDescription.logs":
-    "Registros de la aplicación y del agente, e informes de fallos; se conservan los archivos del día actual.",
+    "Registros de la aplicación y del agente; se conservan los archivos del día actual.",
   "resourceManager.storage.categoryDescription.backups":
     "Copias de la base de datos y de la configuración creadas antes de actualizaciones o migraciones.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Paquetes de registros exportados y archivos adjuntos de comentarios.",
+  "resourceManager.storage.categoryDescription.exports": "Paquetes de registros exportados.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Entornos de ejecución de agentes incluidos, componentes de Computer Use y plugins.",
   "resourceManager.storage.categoryDescription.config":

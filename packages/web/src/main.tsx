@@ -78,14 +78,12 @@ import {
   resolveWebRemoteControlRecoveryTarget,
   getWebRemoteControlBridgeRecoveryRetryDelay,
   WebRemoteControlTerminalTransport,
-  type WebRemoteControlTerminalTransportDiagnostic,
   type WebRemoteControlTerminalTransportState,
   createWebRemoteControlAppPayloadRequester,
   createWebRemoteControlRelayRequestRecovery,
   createWebRemoteControlLifecycleRecovery,
   WEB_REMOTE_CONTROL_DEFAULT_THEME,
   resolveWebRemoteControlInitialTheme,
-  collectWebRemoteControlMobileDeviceInfo,
   createWebRemoteControlVersionGuard,
   resolveWebRemoteControlRoutePath,
   registerWebRemoteControlWorkspaceBridgeServices,
@@ -791,9 +789,7 @@ async function bootstrapExternalRelayWebRemoteControl(
   let activeBridgeServiceRegistration:
     | WebRemoteControlWorkspaceBridgeServiceRegistration
     | undefined;
-  let sendMobileDiagnosticPayload:
-    | ((payload: WebRemoteControlAppPayload & { anet_one_type: "mobile-diagnostic" }) => void)
-    | undefined;
+
   const workspaceListUpdateListeners = new Set<WebRemoteControlWorkspaceListUpdateListener>();
 
   const subscribeWorkspaceListUpdates = (listener: WebRemoteControlWorkspaceListUpdateListener) => {
@@ -816,40 +812,6 @@ async function bootstrapExternalRelayWebRemoteControl(
     for (const listener of workspaceListUpdateListeners) {
       listener(normalized);
     }
-  };
-
-  const sendMobileDiagnostic = (diagnostic: WebRemoteControlTerminalTransportDiagnostic) => {
-    if (diagnostic.type === "socket-extensions") {
-      return;
-    }
-    sendMobileDiagnosticPayload?.({
-      anet_one_type: "mobile-diagnostic",
-      event: diagnostic.type,
-      timestamp: diagnostic.timestamp,
-      state: diagnostic.state,
-      previousState: "previousState" in diagnostic ? diagnostic.previousState : undefined,
-      pairStatus: "pairStatus" in diagnostic ? diagnostic.pairStatus : undefined,
-      closeCode: "code" in diagnostic ? diagnostic.code : undefined,
-      closeReason: "reason" in diagnostic ? diagnostic.reason : undefined,
-      wasClean: "wasClean" in diagnostic ? diagnostic.wasClean : undefined,
-      wasPaired: "wasPaired" in diagnostic ? diagnostic.wasPaired : undefined,
-      visibilityState: diagnostic.visibilityState,
-      online: diagnostic.online,
-      hiddenDurationMs: diagnostic.hiddenDurationMs,
-    });
-  };
-
-  const sendMobileFailureDiagnostic = (failure: WebRemoteControlFailure) => {
-    sendMobileDiagnosticPayload?.({
-      anet_one_type: "mobile-diagnostic",
-      event: "failure",
-      timestamp: Date.now(),
-      state: terminalTransportState,
-      failureReason: failure.reason,
-      failureMessage: failure.message,
-      visibilityState: document.visibilityState,
-      online: navigator.onLine,
-    });
   };
 
   const mapBootstrapUnknownErrorToFailure = (error: unknown): WebRemoteControlFailure => {
@@ -900,7 +862,6 @@ async function bootstrapExternalRelayWebRemoteControl(
 
   const renderBootstrapFailure = (failure: WebRemoteControlFailure) => {
     if (terminated || versionGuard.isBlocked()) return;
-    sendMobileFailureDiagnostic(failure);
     disposeConnection();
     connection.onFailure(failure);
   };
@@ -1149,12 +1110,6 @@ async function bootstrapExternalRelayWebRemoteControl(
         console.warn("[web-remote-control] terminal transport error", error.message);
       }
     },
-    onDiagnostic: (diagnostic) => {
-      if (!import.meta.env.PROD) {
-        console.info("[web-remote-control] terminal diagnostic", diagnostic);
-      }
-      sendMobileDiagnostic(diagnostic);
-    },
     onSendReady: () => {
       if (versionGuard.isBlocked()) return;
       taskViewPublisher.flush();
@@ -1164,7 +1119,7 @@ async function bootstrapExternalRelayWebRemoteControl(
       window.location.reload();
     },
   });
-  sendMobileDiagnosticPayload = (payload) => transport.sendPayload(payload);
+
   const requester = createWebRemoteControlAppPayloadRequester({
     sendPayload: (payload) => !versionGuard.isBlocked() && transport.sendPayload(payload),
   });
@@ -1273,9 +1228,6 @@ async function bootstrapExternalRelayWebRemoteControl(
         ...(taskId ? { activeTaskId: taskId } : {}),
         updatedAt: Date.now(),
       },
-      deviceInfo: collectWebRemoteControlMobileDeviceInfo({
-        appVersion: relayParams.appVersion,
-      }),
     });
   };
 

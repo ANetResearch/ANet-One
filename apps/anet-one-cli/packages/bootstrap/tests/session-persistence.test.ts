@@ -1291,7 +1291,7 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoFullRetentionEnabled() {},
+          setModelIoRecordingEnabled() {},
           async generateText(
             _request: unknown,
             execution: { model: { modelId: string; providerId: string } },
@@ -1383,7 +1383,7 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoFullRetentionEnabled() {},
+          setModelIoRecordingEnabled() {},
           async generateText(request: { messages: Array<{ content: unknown }> }) {
             requestTexts.push(JSON.stringify(request.messages));
             return {
@@ -1472,7 +1472,7 @@ describe("session persistence", () => {
           ANET_ONE_STORAGE_DIR: tempRoot,
         },
         modelExecutor: {
-          setModelIoFullRetentionEnabled() {},
+          setModelIoRecordingEnabled() {},
           async generateText() {
             return {
               finishReason: "stop",

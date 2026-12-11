@@ -2264,7 +2264,8 @@ const zhCN: Record<string, string> = {
   "modelTrajectory.refresh": "刷新",
   "modelTrajectory.close": "关闭",
   "modelTrajectory.loading": "正在加载调用轨迹…",
-  "modelTrajectory.empty": "暂无模型调用记录（仅 ANet One Agent 会落盘 model-io）",
+  "modelTrajectory.empty":
+    "此对话没有模型调用记录。仅当“设置 > 行为与工具”中的“记录模型 I/O”开启时，才会记录模型调用。",
   "modelTrajectory.error": "读取调用轨迹失败",
   "modelTrajectory.truncatedNotice": "记录过多，仅展示最近的调用",
   "modelTrajectory.summaryCalls": "{count} 次调用",
@@ -3177,7 +3178,6 @@ const zhCN: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "已刷新远程控制二维码",
   "webRemoteControl.refreshQr.failed": "刷新远程控制二维码失败：{error}",
   "webRemoteControl.stop": "停止",
-  "webRemoteControl.pullMobileLogs": "拉取手机日志",
   "webRemoteControl.switchWorkspace": "切换工作区",
   "webRemoteControl.expandNavigation": "展开任务和工作区",
   "webRemoteControl.collapseNavigation": "收起任务和工作区",
@@ -3957,9 +3957,9 @@ const zhCN: Record<string, string> = {
     "除了 /workflow 命令，模型也会根据您的意图主动运行工作流。",
   "settings.dynamicWorkflow.defaultTag": "默认",
   "settings.dynamicWorkflow.saveError": "保存动态工作流设置失败",
-  "settings.modelIoFullRetention": "完整保留模型 I/O",
-  "settings.modelIoFullRetentionDescription":
-    "保留完整的模型请求和响应，不自动压缩、限制大小或删除旧记录。",
+  "settings.modelIoRecording": "记录模型 I/O",
+  "settings.modelIoRecordingDescription":
+    "在本机保存模型请求与响应，供调用轨迹查看。较早的记录会被自动删除，凭据会被脱敏。",
   "settings.performanceMode": "性能模式",
   "settings.performanceModeDescription": "精简渲染输出，提高性能。",
   "settings.taskAutoArchive": "自动归档旧会话",
@@ -4084,9 +4084,9 @@ const zhCN: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "工具输出与临时缓存",
   "resourceManager.storage.category.modelTrajectory": "模型调用轨迹",
   "resourceManager.storage.category.devTraces": "开发诊断抓包",
-  "resourceManager.storage.category.logs": "日志与崩溃报告",
+  "resourceManager.storage.category.logs": "日志",
   "resourceManager.storage.category.backups": "备份",
-  "resourceManager.storage.category.exports": "导出与反馈包",
+  "resourceManager.storage.category.exports": "导出",
   "resourceManager.storage.category.runtimes": "Agent 运行时与插件",
   "resourceManager.storage.category.config": "配置、凭据与工作区",
   "resourceManager.storage.category.other": "其他",
@@ -4099,10 +4099,9 @@ const zhCN: Record<string, string> = {
   "resourceManager.storage.categoryDescription.modelTrajectory":
     "模型请求与响应的完整记录，用于查看调用轨迹。",
   "resourceManager.storage.categoryDescription.devTraces": "开发态协议抓包与已退役的诊断目录。",
-  "resourceManager.storage.categoryDescription.logs":
-    "应用与 Agent 日志、崩溃报告；清理时保留当天。",
+  "resourceManager.storage.categoryDescription.logs": "应用与 Agent 日志；清理时保留当天。",
   "resourceManager.storage.categoryDescription.backups": "升级或迁移前自动留下的数据库与配置副本。",
-  "resourceManager.storage.categoryDescription.exports": "导出的日志包与反馈附件。",
+  "resourceManager.storage.categoryDescription.exports": "导出的日志包。",
   "resourceManager.storage.categoryDescription.runtimes":
     "内置 Agent 运行时、Computer Use 组件与插件。",
   "resourceManager.storage.categoryDescription.config": "设置、凭据、记忆与默认工作区文件。",

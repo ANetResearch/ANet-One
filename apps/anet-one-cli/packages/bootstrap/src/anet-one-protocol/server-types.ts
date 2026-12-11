@@ -148,7 +148,7 @@ export interface ANetOneProtocolAgentServerContext {
   logger?: Logger;
   appRuntimePreferences: {
     askUserQuestionAutoResolutionEnabled: boolean;
-    modelIoFullRetentionEnabled: boolean;
+    modelIoRecordingEnabled: boolean;
     /**
      * host 同步的动态工作流灰度门。
      * 缺省 false（fail-closed）：不认识该方法的旧 Host 或还没来得及同步的启动窗口里，

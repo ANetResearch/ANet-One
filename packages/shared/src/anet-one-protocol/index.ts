@@ -47,7 +47,6 @@ import { errorAttributionSchema } from "../anet-one-protocol-v4/snapshot.js";
 import { workflowLaunchMetaSchema } from "../anet-one-protocol-v4/workflow-row-meta.js";
 // 后台详情共享精简的只读响应 schema，不携带命令或计时元数据。
 export * from "../background-bash-output.js";
-export * from "../process-diagnostic.js";
 export { attachmentSourceKindSchema, type AttachmentSourceKind } from "../attachment-source.js";
 import { PROTOCOL_V4_LIMITS } from "../anet-one-protocol-v4/core.js";
 
@@ -2433,32 +2432,28 @@ export type ANetOneWorkspaceUpdateInteractionPreferencesResult = z.infer<
   typeof anetOneWorkspaceUpdateInteractionPreferencesResultSchema
 >;
 
-export const anetOneModelIoPreferencesSchema = z
-  .object({
-    fullRetentionEnabled: z.boolean(),
-  })
-  .strict();
-export type ANetOneModelIoPreferences = z.infer<typeof anetOneModelIoPreferencesSchema>;
-
-export const anetOneWorkspaceUpdateModelIoPreferencesParamsSchema = z
+// 模型 I/O 记录开关（App 设置，默认关闭）；旧版 workspace/updateModelIoPreferences 已退役，
+// 新旧两端互不认识对方方法时按 method-not-found 降级。
+export const anetOneWorkspaceUpdateModelIoRecordingParamsSchema = z
   .object({
     workspace: anetOneWorkspaceRefSchema,
-    preferences: anetOneModelIoPreferencesSchema,
+    recordingEnabled: z.boolean(),
   })
   .strict();
-export type ANetOneWorkspaceUpdateModelIoPreferencesParams = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoPreferencesParamsSchema
+
+export type ANetOneWorkspaceUpdateModelIoRecordingParams = z.infer<
+  typeof anetOneWorkspaceUpdateModelIoRecordingParamsSchema
 >;
 
-export const anetOneWorkspaceUpdateModelIoPreferencesResultSchema = z
+export const anetOneWorkspaceUpdateModelIoRecordingResultSchema = z
   .object({
     workspace: anetOneWorkspaceRefSchema,
-    fullRetentionEnabled: z.boolean(),
+    recordingEnabled: z.boolean(),
     updatedSessionCount: z.number().int().nonnegative(),
   })
   .strict();
-export type ANetOneWorkspaceUpdateModelIoPreferencesResult = z.infer<
-  typeof anetOneWorkspaceUpdateModelIoPreferencesResultSchema
+export type ANetOneWorkspaceUpdateModelIoRecordingResult = z.infer<
+  typeof anetOneWorkspaceUpdateModelIoRecordingResultSchema
 >;
 
 // 动态工作流灰度门禁：workspace 级事实，由 host→CLI 同步；旧 CLI method-not-found → host 降级忽略。
@@ -3908,7 +3903,7 @@ export const anetOneProtocolMethods = {
   workspaceHookTrustGrant: "workspace/hooks/trustGrant",
   providerRefreshRegistry: "provider/refreshRegistry",
   workspaceUpdateInteractionPreferences: "workspace/updateInteractionPreferences",
-  workspaceUpdateModelIoPreferences: "workspace/updateModelIoPreferences",
+  workspaceUpdateModelIoRecording: "workspace/updateModelIoRecording",
   // 动态工作流灰度门禁是 workspace 级事实，由 host 在 agent 就绪时同步；
   // CLI 对 legacy create/resume 与 v4 冷恢复统一读取。旧 CLI method-not-found → host 降级忽略。
   workspaceUpdateDynamicWorkflowPolicy: "workspace/updateDynamicWorkflowPolicy",

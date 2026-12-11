@@ -359,3 +359,8 @@ Current patches
        tools and the Android shell do not report usage, unused vendor
        dependencies are removed, and remote images and favicons load only on
        request.
+   * - ``0080-no-diagnostic-collection.patch``
+     - Crash capture, memory diagnostics and phone log collection are removed;
+       Help > Export logs exports application and agent logs and configuration
+       only; model input and output recording is off unless turned on in
+       Settings; files left by removed mechanisms are deleted once.

@@ -2960,10 +2960,10 @@ export class ConversationV4Gateway {
   }
 
   /**
-   * 内存诊断计数器。只读 size，不触碰状态。
-   * detachedLive 用于观察子 session publisher 是否随父 session 释放。
+   * 各内部表的大小，只读 size，不触碰状态。
+   * detachedLive 用于核对子 session publisher 是否随父 session 释放。
    */
-  collectMemoryDiagnostics(): Record<string, number> {
+  countRetainedState(): Record<string, number> {
     return {
       publishers: this.publishers.size,
       detachedLive: this.detachedLiveSessions.size,

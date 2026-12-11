@@ -19,10 +19,6 @@ function isSameWebRemoteControlStatus(
     left.mobileTaskView?.workspacePath === right.mobileTaskView?.workspacePath &&
     left.mobileTaskView?.workspaceIdentity === right.mobileTaskView?.workspaceIdentity &&
     left.mobileTaskView?.remoteSessionId === right.mobileTaskView?.remoteSessionId &&
-    left.mobileDeviceInfo?.updatedAt === right.mobileDeviceInfo?.updatedAt &&
-    left.mobileDeviceInfo?.userAgent === right.mobileDeviceInfo?.userAgent &&
-    left.mobileDeviceInfo?.viewport?.width === right.mobileDeviceInfo?.viewport?.width &&
-    left.mobileDeviceInfo?.viewport?.height === right.mobileDeviceInfo?.viewport?.height &&
     left.error === right.error &&
     left.failure?.reason === right.failure?.reason &&
     left.failure?.message === right.failure?.message

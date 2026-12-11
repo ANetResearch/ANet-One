@@ -11,7 +11,7 @@ interface CreateModelAdapterBaseOptions {
   env?: EnvRecord;
   logger?: Logger;
   modelIoDir?: string;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
   streamIdleTimeoutMs?: number;
   statusSink?: ModelStatusSink;
 }
@@ -29,7 +29,7 @@ export function createModelAdapter(options: CreateModelAdapterOptions): AiSdkMod
     debugDir: options.modelIoDir,
     env: options.env,
     logger: options.logger,
-    modelIoFullRetentionEnabled: options.modelIoFullRetentionEnabled,
+    modelIoRecordingEnabled: options.modelIoRecordingEnabled,
     streamIdleTimeoutMs: options.streamIdleTimeoutMs,
     statusSink: options.statusSink,
   });

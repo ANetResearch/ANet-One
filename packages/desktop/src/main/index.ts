@@ -12,7 +12,6 @@ import {
 import "./desktopEarlyDataBaseDirBootstrap.js";
 import "./desktopEarlyChromiumHardwareAccelerationBootstrap.js";
 import { powerSaveBlocker } from "electron";
-import { crashCapturePaths } from "./appCrashCaptureBootstrap.js";
 import {
   onLocalDatabaseStartupReady,
   configureDatabaseStartupQuit,
@@ -51,7 +50,6 @@ import {
   nativeImage,
   protocol,
   session,
-  shell,
   webContents,
 } from "electron";
 import { randomUUID } from "node:crypto";
@@ -64,9 +62,7 @@ import {
   createSettingService,
   buildRuntimeProcessEnvPatch,
   captureLoginShellEnvSnapshot,
-  getAppConfigDir,
   getConversationWorkspaceDir,
-  getExportLogDir,
   getANetOneDataRootDir,
   normalizeRuntimeProcessEnv,
   setDataBaseDir,
@@ -99,7 +95,7 @@ import {
   InternalChannels,
   ANET_ONE_AGENT_PROVIDER,
 } from "@anet-one/shared";
-import { logger, webRemoteControlRelayLogger } from "./logger.js";
+import { logger } from "./logger.js";
 import { createCuaPipFocusRouter, resolveCuaPipWindowKey } from "./cuaPipFocusRouter.js";
 import {
   acknowledgePostUpdateReleaseNotes,
@@ -132,11 +128,8 @@ import {
 import { createWebRemoteControlManager } from "./webRemoteControlManager.js";
 import { readBootstrapApplicationLocale } from "./desktopApplicationLocaleBootstrap.js";
 import {
-  createMobileLogSink,
   createWebRemoteControlDeviceStorage,
-  pullAndExportMobileLogs,
   runWebRemoteControlActionInRenderer,
-  type MobileLogSink,
 } from "#src/main/web-remote-relay/index.js";
 import { createWebRemoteControlFeatureGate } from "./webRemoteControlFeatureGate.js";
 import { reconnectWebRemoteControlWorkspaceInRenderer } from "./webRemoteControlRendererReconnect.js";
@@ -241,7 +234,8 @@ import {
   saveCliMcpToUserDirectory,
 } from "./mcpUserDirectory/index.js";
 import { registerRemoteIpcHandlers } from "./desktopMainIpcRemote.js";
-import { registerCrashEventMonitor } from "./desktopCrashCapture.js";
+import { registerProcessGoneLog } from "./desktopProcessGoneLog.js";
+import { cleanupRetiredLocalData } from "./retiredLocalDataCleanup.js";
 import { applyDesktopChromiumNetworkPolicies } from "./desktopNetworkPolicy.js";
 import { applyEmbeddedBrowserPermissionPolicy } from "./embeddedBrowserPermissionPolicy.js";
 import { createEmbeddedBrowserSitePermissionStore } from "./embeddedBrowserSitePermissionStore.js";
@@ -1023,19 +1017,7 @@ let startupOpenWorkspaceRequest: ExplicitStartupWorkspaceRequest | null =
       ? { path: startupDeepLinkWorkspacePath, source: "deep-link" }
       : null;
 
-// 手机实时日志落盘目录：放在 logs/ 下，「导出日志」打包时自动带上。
-function getMobileRealtimeLogDir(): string {
-  return join(getAppConfigDir(), "logs", "mobile");
-}
-let mobileLogSink: MobileLogSink | undefined;
-// 首次收到 mobile-log 时再创建：数据目录在启动后才最终确定，不能在模块加载时固化路径。
-function getMobileLogSink(): MobileLogSink {
-  mobileLogSink ??= createMobileLogSink({ rootDir: getMobileRealtimeLogDir(), logger });
-  return mobileLogSink;
-}
-
 const webRemoteControlManager = createWebRemoteControlManager({
-  mobileLogSink: { append: (target, events) => getMobileLogSink().append(target, events) },
   // 产品配置的中继与手机网页地址；未配置时功能门关闭，这两个值不会被使用。
   relayWsUrl: webRemoteControlEndpoints?.relayWsUrl ?? "",
   mobileRemoteControlUrl: webRemoteControlEndpoints?.remoteWebUrl ?? "",
@@ -1069,7 +1051,6 @@ const webRemoteControlManager = createWebRemoteControlManager({
   },
   featureGate: createWebRemoteControlFeatureGate(webRemoteControlEnabled),
   logger,
-  relayMessageLogger: webRemoteControlRelayLogger,
   platformHandlers: {
     isDockerAvailable: () => isDockerDaemonAvailable(),
     listWSLDistros: () => listAvailableWSLDistros(),
@@ -1773,23 +1754,6 @@ async function executeDesktopCommandForApp(
     },
     credentialsDir: getCredentialsDir(),
     currentApplicationLocale,
-    pullMobileLogs: (windowId) =>
-      pullAndExportMobileLogs(windowId, {
-        findTarget: (id) => webRemoteControlManager.findMobileLogPullTarget(id),
-        pull: (id, query, onShard) => webRemoteControlManager.pullMobileLogs(id, query, onShard),
-        exportDir: getExportLogDir(),
-        realtimeLogDir: getMobileRealtimeLogDir(),
-        locale: currentApplicationLocale,
-        showMessage: async (options) => {
-          const parent = senderWindow && !senderWindow.isDestroyed() ? senderWindow : undefined;
-          const result = parent
-            ? await dialog.showMessageBox(parent, options)
-            : await dialog.showMessageBox(options);
-          return result.response;
-        },
-        showItemInFolder: (path) => shell.showItemInFolder(path),
-        logger,
-      }),
   });
 }
 
@@ -2750,7 +2714,16 @@ app.whenReady().then(async () => {
     listSSHConfigAliases,
   });
 
-  registerCrashEventMonitor(logger, crashCapturePaths);
+  registerProcessGoneLog(logger);
+  void cleanupRetiredLocalData({
+    paths: {
+      dataRootDirs: [join(homedir(), ".anet-one"), getANetOneDataRootDir()],
+      userDataDir: app.getPath("userData"),
+    },
+    logger,
+  }).catch((error: unknown) => {
+    logger.warn("[retired-data-cleanup] failed", error);
+  });
 
   // 本地未打包 dev 构建（app.isPackaged === false）必须跳过远端强制升级 gate。
   // 原因：force-update gate 只看 ANET_ONE_ENV === "production"，但 dev 构建（如 dev:desktop:cua

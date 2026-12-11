@@ -45,8 +45,8 @@ export function applyEarlyDataBaseDirBootstrap(): string | null {
   delete process.env[ANET_ONE_CREDENTIALS_FILE_ENV];
   const dataBaseDir = readBootstrapDataBaseDirFromDisk();
   if (dataBaseDir) {
-    // 启动早期就把 dataBaseDir 注入进来，避免 logger / crashReporter 先按默认 HOME 建目录，
-    // 导致后续再切换到自定义目录时，日志和 crash dump 落在两套路径里。
+    // 启动早期就把 dataBaseDir 注入进来，避免 logger 先按默认 HOME 建目录，
+    // 导致后续再切换到自定义目录时，日志落在两套路径里。
     setDataBaseDir(dataBaseDir);
   }
   return dataBaseDir;

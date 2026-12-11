@@ -188,7 +188,7 @@ function makeContext(input: {
   const context = {
     appRuntimePreferences: {
       askUserQuestionAutoResolutionEnabled: false,
-      modelIoFullRetentionEnabled: false,
+      modelIoRecordingEnabled: false,
     },
     deps: { sessionStore: input.store },
     notify: () => {},

@@ -425,7 +425,7 @@ export function SettingsPage({
   const agentAlwaysBackgroundEnabled = sharedSettings?.agentAlwaysBackgroundEnabled !== false;
   const askUserQuestionAutoResolutionEnabled =
     sharedSettings?.askUserQuestionAutoResolutionEnabled !== false;
-  const modelIoFullRetentionEnabled = sharedSettings?.modelIoFullRetentionEnabled === true;
+  const modelIoRecordingEnabled = sharedSettings?.modelIoRecordingEnabled === true;
   const [dataBaseDir, setDataBaseDir] = useState("");
   const [terminalInheritSystemProfile, setTerminalInheritSystemProfile] = useState(true);
   const [terminalFontFamily, setTerminalFontFamily] = useState("");
@@ -609,9 +609,9 @@ export function SettingsPage({
     },
     [updateSharedSettings],
   );
-  const handleModelIoFullRetentionEnabledChange = useCallback(
+  const handleModelIoRecordingEnabledChange = useCallback(
     async (enabled: boolean) => {
-      await updateSharedSettings({ modelIoFullRetentionEnabled: enabled });
+      await updateSharedSettings({ modelIoRecordingEnabled: enabled });
     },
     [updateSharedSettings],
   );
@@ -1170,7 +1170,7 @@ export function SettingsPage({
                               askUserQuestionAutoResolutionEnabled={
                                 askUserQuestionAutoResolutionEnabled
                               }
-                              modelIoFullRetentionEnabled={modelIoFullRetentionEnabled}
+                              modelIoRecordingEnabled={modelIoRecordingEnabled}
                               onMessageStreamShowReasoningChange={
                                 handleMessageStreamShowReasoningChange
                               }
@@ -1181,9 +1181,7 @@ export function SettingsPage({
                               onAskUserQuestionAutoResolutionEnabledChange={
                                 handleAskUserQuestionAutoResolutionEnabledChange
                               }
-                              onModelIoFullRetentionEnabledChange={
-                                handleModelIoFullRetentionEnabledChange
-                              }
+                              onModelIoRecordingEnabledChange={handleModelIoRecordingEnabledChange}
                               replyLanguage={sharedSettings?.replyLanguage}
                             />
                           ) : activeSection === "dataSync" ? (

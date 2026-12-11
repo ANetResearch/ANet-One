@@ -60,7 +60,7 @@ describe("real ESM Server bundle", () => {
 
   it("loads the real ESM Server CLI bundle before handling a version probe", async () => {
     // Bug 原因：源码测试不会经过真实 ESM 打包，模拟发行包也不会加载真实 services。
-    // 必须执行实际 ESM 产物，才能捕获间接依赖 yazl 内的 require("fs") 启动崩溃。
+    // 必须执行实际 ESM 产物，才能捕获外置 CJS 依赖内的 require("fs") 这类启动崩溃。
     const { stdout } = await execFileAsync(
       process.execPath,
       [join(runtimeDir, "server-cli.js"), "--version", "--json"],

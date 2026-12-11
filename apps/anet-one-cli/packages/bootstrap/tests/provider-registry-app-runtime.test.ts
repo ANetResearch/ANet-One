@@ -274,7 +274,7 @@ describe("ANet One App Provider Registry runtime", () => {
       env: {},
       modelAdapter: {
         createModel: () => fakeModel(),
-        setModelIoFullRetentionEnabled() {},
+        setModelIoRecordingEnabled() {},
       } as never,
       providerRegistry: source,
       runtimeConfig: {
@@ -531,7 +531,7 @@ function fakeModel(): Model {
 function fakeModelAdapter(createModel: (input?: unknown) => Model = fakeModel) {
   return {
     createModel,
-    setModelIoFullRetentionEnabled() {},
+    setModelIoRecordingEnabled() {},
   } as never;
 }
 

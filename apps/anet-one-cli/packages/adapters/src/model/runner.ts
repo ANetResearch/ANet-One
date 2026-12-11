@@ -69,7 +69,7 @@ export interface AiSdkModelAdapterOptions {
   retry?: AiSdkModelRetryOptions;
   statusSink?: ModelStatusSink;
   streamIdleTimeoutMs?: number;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
 }
 
 export interface CreateAiSdkModelOptions {
@@ -90,7 +90,7 @@ export class AiSdkModelAdapter {
   private readonly retry: ResolvedAiSdkModelRetryOptions;
   private readonly statusSink?: ModelStatusSink;
   private readonly streamIdleTimeoutMs: number;
-  private modelIoFullRetentionEnabled: boolean;
+  private modelIoRecordingEnabled: boolean;
 
   constructor(options: AiSdkModelAdapterOptions) {
     this.execution = new AiSdkModelExecution(
@@ -111,11 +111,11 @@ export class AiSdkModelAdapter {
     this.retry = resolveAiSdkModelRetryOptions(options.retry, this.env);
     this.statusSink = options.statusSink;
     this.streamIdleTimeoutMs = options.streamIdleTimeoutMs ?? DEFAULT_MODEL_STREAM_IDLE_TIMEOUT_MS;
-    this.modelIoFullRetentionEnabled = options.modelIoFullRetentionEnabled ?? false;
+    this.modelIoRecordingEnabled = options.modelIoRecordingEnabled ?? false;
   }
 
-  setModelIoFullRetentionEnabled(enabled: boolean): void {
-    this.modelIoFullRetentionEnabled = enabled;
+  setModelIoRecordingEnabled(enabled: boolean): void {
+    this.modelIoRecordingEnabled = enabled;
   }
 
   createModel(options: CreateAiSdkModelOptions): Model {
@@ -206,7 +206,7 @@ export class AiSdkModelAdapter {
       retry: this.retry,
       runtime: this.runtime,
       statusSink: this.statusSink,
-      modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
+      modelIoRecordingEnabled: this.modelIoRecordingEnabled,
     });
   }
 
@@ -227,7 +227,7 @@ export class AiSdkModelAdapter {
       runtime: this.runtime,
       statusSink: this.statusSink,
       streamIdleTimeoutMs: this.streamIdleTimeoutMs,
-      modelIoFullRetentionEnabled: this.modelIoFullRetentionEnabled,
+      modelIoRecordingEnabled: this.modelIoRecordingEnabled,
     });
   }
 

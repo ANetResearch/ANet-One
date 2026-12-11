@@ -860,7 +860,7 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos,
   anetOneInteractionBehavior,
   askUserQuestionAutoResolutionEnabled = true,
-  modelIoFullRetentionEnabled = false,
+  modelIoRecordingEnabled = false,
   onNativeSearchEnhancementsEnabledChange,
   onTotalTokensReminderEnabledChange = async () => {},
   onAgentAlwaysBackgroundEnabledChange = async () => {},
@@ -868,7 +868,7 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange,
   onANetOneInteractionBehaviorChange,
   onAskUserQuestionAutoResolutionEnabledChange = async () => {},
-  onModelIoFullRetentionEnabledChange = async () => {},
+  onModelIoRecordingEnabledChange = async () => {},
   replyLanguage,
 }: {
   toolSearchMode?: AppToolSearchMode;
@@ -880,7 +880,7 @@ export function AgentBehaviorSectionContent({
   messageStreamShowTodos: boolean;
   anetOneInteractionBehavior: ANetOneInteractionBehavior;
   askUserQuestionAutoResolutionEnabled?: boolean;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
   onNativeSearchEnhancementsEnabledChange: (enabled: boolean) => Promise<void>;
   onTotalTokensReminderEnabledChange?: (enabled: boolean) => Promise<void>;
   onAgentAlwaysBackgroundEnabledChange?: (enabled: boolean) => Promise<void>;
@@ -888,7 +888,7 @@ export function AgentBehaviorSectionContent({
   onMessageStreamShowTodosChange: (enabled: boolean) => Promise<void>;
   onANetOneInteractionBehaviorChange: (behavior: ANetOneInteractionBehavior) => Promise<void>;
   onAskUserQuestionAutoResolutionEnabledChange?: (enabled: boolean) => Promise<void>;
-  onModelIoFullRetentionEnabledChange?: (enabled: boolean) => Promise<void>;
+  onModelIoRecordingEnabledChange?: (enabled: boolean) => Promise<void>;
   /** 本机设置快照里的 Agent 回复语言；写入走 Main（见 ReplyLanguageSetting）。 */
   replyLanguage?: string;
 }) {
@@ -1043,17 +1043,17 @@ export function AgentBehaviorSectionContent({
         {hasServices ? <PluginAutoRecommendationSetting /> : null}
         {hasServices ? <DynamicWorkflowModeSetting /> : null}
         <SettingsRow
-          searchId="settings.modelIoFullRetention"
-          label={intl.formatMessage({ id: "settings.modelIoFullRetention" })}
+          searchId="settings.modelIoRecording"
+          label={intl.formatMessage({ id: "settings.modelIoRecording" })}
           description={intl.formatMessage({
-            id: "settings.modelIoFullRetentionDescription",
+            id: "settings.modelIoRecordingDescription",
           })}
           control={
             <Switch
-              aria-label={intl.formatMessage({ id: "settings.modelIoFullRetention" })}
-              checked={modelIoFullRetentionEnabled}
+              aria-label={intl.formatMessage({ id: "settings.modelIoRecording" })}
+              checked={modelIoRecordingEnabled}
               onCheckedChange={(checked) => {
-                void onModelIoFullRetentionEnabledChange(checked);
+                void onModelIoRecordingEnabledChange(checked);
               }}
             />
           }

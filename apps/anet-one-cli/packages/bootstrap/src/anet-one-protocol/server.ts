@@ -126,7 +126,7 @@ import {
 import { listPluginUiSurfaces } from "./plugin-ui-surfaces.js";
 import { updateInteractionPreferences } from "./interaction-preferences.js";
 import { refreshProviderRegistry } from "./provider-registry-refresh.js";
-import { updateModelIoPreferences } from "./model-io-preferences.js";
+import { updateModelIoRecording } from "./model-io-recording.js";
 import { updateDynamicWorkflowPolicy } from "./dynamic-workflow-policy.js";
 import { grantWorkspaceHookTrustForProtocol } from "./workspace-hook-trust.js";
 import {
@@ -352,7 +352,7 @@ export class ANetOneProtocolAgentServer {
       logger: this.logger,
       appRuntimePreferences: {
         askUserQuestionAutoResolutionEnabled: true,
-        modelIoFullRetentionEnabled: false,
+        modelIoRecordingEnabled: false,
         // 动态工作流灰度门 fail-closed：Host 必须显式 workspace/updateDynamicWorkflowPolicy
         // 才开启。
         dynamicWorkflowEnabled: false,
@@ -409,34 +409,6 @@ export class ANetOneProtocolAgentServer {
   /** 同一 60s 节拍：释放已终态、无订阅者、无 record 的 detached subagent child publisher。 */
   pruneDetachedChildPublishers(nowMs: number = Date.now()): number {
     return this.context.v4Gateway?.pruneDetachedChildPublishers(nowMs) ?? 0;
-  }
-
-  /**
-   * 内存诊断计数器；完整事件统计沿用 60s 周期，不触碰 session 状态。
-   * getStats 会扫描历史事件，15s 分配诊断必须跳过，避免长对话因采集增加 CPU 开销。
-   */
-  collectMemoryDiagnostics(options?: { includeEventStats?: boolean }): Record<string, number> {
-    const counters: Record<string, number> = {
-      sessions: this.context.sessions.size,
-    };
-    if (options?.includeEventStats !== false) {
-      counters.eventRows = 0;
-      counters.eventEvicted = 0;
-      counters.eventTransientRetained = 0;
-      for (const record of this.context.sessions.values()) {
-        const stats = record.eventStore.getStats?.();
-        counters.eventRows += stats?.events ?? 0;
-        counters.eventEvicted += stats?.evictedEvents ?? 0;
-        counters.eventTransientRetained += stats?.retainedTransient ?? 0;
-      }
-    }
-    const v4 = this.context.v4Gateway?.collectMemoryDiagnostics();
-    if (v4) {
-      for (const [key, value] of Object.entries(v4)) {
-        counters[`v4.${key}`] = value;
-      }
-    }
-    return counters;
   }
 
   setNotificationSink(sink: (message: ANetOneProtocolOutboundMessage) => void): void {
@@ -848,8 +820,8 @@ export class ANetOneProtocolAgentServer {
         return await refreshProviderRegistry(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateInteractionPreferences:
         return await updateInteractionPreferences(this.context, request.params);
-      case anetOneProtocolMethods.workspaceUpdateModelIoPreferences:
-        return await updateModelIoPreferences(this.context, request.params);
+      case anetOneProtocolMethods.workspaceUpdateModelIoRecording:
+        return await updateModelIoRecording(this.context, request.params);
       case anetOneProtocolMethods.workspaceUpdateDynamicWorkflowPolicy:
         return await updateDynamicWorkflowPolicy(this.context, request.params);
       case anetOneProtocolMethods.workspaceGenerateText:

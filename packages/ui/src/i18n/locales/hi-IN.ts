@@ -2351,7 +2351,8 @@ const hiIN: Record<string, string> = {
   "modelTrajectory.refresh": "रीफ़्रेश करें",
   "modelTrajectory.close": "बंद करें",
   "modelTrajectory.loading": "कॉल ट्रेस लोड हो रहा है...",
-  "modelTrajectory.empty": "कोई मॉडल कॉल दर्ज नहीं है (सिर्फ़ ANet One Agent ही model-io लिखता है)",
+  "modelTrajectory.empty":
+    "इस बातचीत के लिए कोई मॉडल कॉल रिकॉर्ड नहीं है। मॉडल कॉल केवल तभी रिकॉर्ड होती हैं जब सेटिंग्स > व्यवहार और टूल में मॉडल I/O रिकॉर्ड करें चालू हो।",
   "modelTrajectory.error": "कॉल ट्रेस लोड नहीं हो सका",
   "modelTrajectory.truncatedNotice": "रिकॉर्ड बहुत ज़्यादा हैं। सबसे हाल के कॉल दिखाए जा रहे हैं",
   "modelTrajectory.summaryCalls": "{count} कॉल",
@@ -3301,7 +3302,6 @@ const hiIN: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "रिमोट कंट्रोल का QR कोड रीफ़्रेश हो गया",
   "webRemoteControl.refreshQr.failed": "रिमोट कंट्रोल का QR कोड रीफ़्रेश नहीं हो सका: {error}",
   "webRemoteControl.stop": "रोकें",
-  "webRemoteControl.pullMobileLogs": "फ़ोन से लॉग प्राप्त करें",
   "webRemoteControl.switchWorkspace": "वर्कस्पेस बदलें",
   "webRemoteControl.expandNavigation": "टास्क और वर्कस्पेस की सूची फैलाएँ",
   "webRemoteControl.collapseNavigation": "टास्क और वर्कस्पेस की सूची समेटें",
@@ -4107,9 +4107,9 @@ const hiIN: Record<string, string> = {
     "आप /workflow टाइप कर सकते हैं। आपके अनुरोध के लिए वर्कफ़्लो की ज़रूरत होने पर मॉडल उसे खुद भी शुरू कर सकता है।",
   "settings.dynamicWorkflow.defaultTag": "डिफ़ॉल्ट",
   "settings.dynamicWorkflow.saveError": "डायनेमिक वर्कफ़्लो सेटिंग सहेजी नहीं जा सकी",
-  "settings.modelIoFullRetention": "मॉडल का पूरा I/O रखें",
-  "settings.modelIoFullRetentionDescription":
-    "मॉडल के सभी अनुरोध और जवाब पूरे रखें। उन पर कम्प्रेशन या आकार की सीमा लागू नहीं होगी और वे अपने आप नहीं हटेंगे।",
+  "settings.modelIoRecording": "मॉडल I/O रिकॉर्ड करें",
+  "settings.modelIoRecordingDescription":
+    "मॉडल ट्रैजेक्टरी दृश्य के लिए मॉडल के अनुरोध और जवाब इस कंप्यूटर पर सहेजे जाते हैं। पुराने रिकॉर्ड अपने आप हटा दिए जाते हैं और क्रेडेंशियल छिपाए जाते हैं।",
   "settings.performanceMode": "परफ़ॉर्मेंस मोड",
   "settings.performanceModeDescription": "परफ़ॉर्मेंस बेहतर करने के लिए रेंडर किए गए आउटपुट को सरल बनाएँ।",
   "settings.taskAutoArchive": "पुराने सेशन अपने आप आर्काइव करें",
@@ -4233,9 +4233,9 @@ const hiIN: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "टूल आउटपुट और अस्थायी कैश",
   "resourceManager.storage.category.modelTrajectory": "मॉडल कॉल की ट्रैजेक्टरी",
   "resourceManager.storage.category.devTraces": "डेवलपमेंट ट्रेस",
-  "resourceManager.storage.category.logs": "लॉग और क्रैश रिपोर्ट",
+  "resourceManager.storage.category.logs": "लॉग",
   "resourceManager.storage.category.backups": "बैकअप",
-  "resourceManager.storage.category.exports": "एक्सपोर्ट और फ़ीडबैक बंडल",
+  "resourceManager.storage.category.exports": "एक्सपोर्ट",
   "resourceManager.storage.category.runtimes": "एजेंट रनटाइम और प्लगइन",
   "resourceManager.storage.category.config": "सेटिंग्स, क्रेडेंशियल और वर्कस्पेस",
   "resourceManager.storage.category.other": "अन्य",
@@ -4249,11 +4249,10 @@ const hiIN: Record<string, string> = {
     "मॉडल के अनुरोधों और जवाबों के पूरे रिकॉर्ड, जिनका इस्तेमाल मॉडल कॉल का क्रम दिखाने के लिए होता है।",
   "resourceManager.storage.categoryDescription.devTraces":
     "डेवलपमेंट के दौरान कैप्चर किया गया प्रोटोकॉल ट्रैफ़िक और अब इस्तेमाल न होने वाली डायग्नोस्टिक्स डायरेक्टरी।",
-  "resourceManager.storage.categoryDescription.logs":
-    "ऐप और एजेंट के लॉग और क्रैश रिपोर्ट। आज की फ़ाइलें रखी जाती हैं।",
+  "resourceManager.storage.categoryDescription.logs": "ऐप और एजेंट के लॉग। आज की फ़ाइलें रखी जाती हैं।",
   "resourceManager.storage.categoryDescription.backups":
     "अपग्रेड या माइग्रेशन से पहले बनाई गई डेटाबेस और सेटिंग्स की प्रतियाँ।",
-  "resourceManager.storage.categoryDescription.exports": "एक्सपोर्ट किए गए लॉग बंडल और फ़ीडबैक अटैचमेंट।",
+  "resourceManager.storage.categoryDescription.exports": "एक्सपोर्ट किए गए लॉग बंडल।",
   "resourceManager.storage.categoryDescription.runtimes":
     "ऐप के साथ आने वाले एजेंट रनटाइम, Computer Use घटक और प्लगइन।",
   "resourceManager.storage.categoryDescription.config":

@@ -312,7 +312,7 @@ named in each entry lists what it deletes.
        suggested prompt clicks, plugin operations, onboarding progress, remote
        control use, launch and typing timings, session opening or sending
        timings, or React errors; errors are still written to the local log.
-       Crash dumps are written locally and never uploaded. The desktop
+       The desktop
        application has no OpenTelemetry exporter and collects no process
        resource samples, heap samples, RPC timings or
        periodic memory log lines; the resource manager reads process data
@@ -418,6 +418,30 @@ named in each entry lists what it deletes.
        conversation loads.
    * - Feedback upload, support tickets and the vendor's community links
        (``0028-no-vendor-feedback.patch``)
-     - Help > Export logs still writes the logs to a local archive. Help >
-       Report an issue opens the issues page of the repository; there is no
-       feedback form entry. Error banners link to the issues page.
+     - Help > Report an issue opens the issues page of the repository; there
+       is no feedback form entry. Error banners link to the issues page.
+   * - Diagnostic collection: crash dump capture with crash annotations, the
+       agent's heap sampling and memory diagnostic records, the structured
+       process exception line of the agent, agent lifecycle diagnostics
+       (stderr tails, termination reasons, readiness and uptime), the
+       feedback diagnostic archive, window screenshots, the phone log channel
+       (push from the phone, pull and export on the desktop), the phone's
+       diagnostic and device information report, and the relay message log
+     - A renderer, child process or unresponsive window writes one line to the
+       local log, without page addresses. An unexpected agent exit is logged
+       locally with its exit code and a redacted stderr excerpt. Help > Export
+       logs is started by the user and writes a local archive of the
+       application logs, the agent logs, the Computer Use helper exit logs and
+       the application and agent configuration; credential files are skipped
+       and secrets in the text are redacted. In release builds, model requests
+       and responses are recorded only while Record model I/O is turned on in
+       Settings > Behavior and tools (off by default); the full-retention
+       setting of earlier versions is ignored, and the model trajectory view
+       shows an empty state that points to the switch. Model call records are
+       never part of the exported archive. On the first launch of this version,
+       the application removes once, on a best-effort basis, the files that
+       earlier versions left behind: crash dumps, the device identifier file,
+       the update identifier, model call records kept by default, agent memory
+       diagnostics, phone and relay logs and the feedback archive directory.
+       Phones and desktops of earlier versions that still send these messages
+       are ignored.

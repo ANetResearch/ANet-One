@@ -180,7 +180,7 @@ export interface ANetOneAppOptions {
   resolveEffectiveModelSelection?: EffectiveModelSelectionResolver;
   /** 新 Session 使用的 Environment 默认选择；仅在没有显式 runtime modelSelection 时参与初始化。 */
   configuredDefaultModelSelection?: ModelSelection;
-  modelIoFullRetentionEnabled?: boolean;
+  modelIoRecordingEnabled?: boolean;
   /** 回复语言来源：向 Host 读回复语言设置。只给主 runtime；没有 Host（TUI/headless）时缺省。 */
   readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   loggerFactory?: LoggerFactory;
@@ -740,7 +740,7 @@ export interface ANetOneApp {
     previousMode: CollaborationMode;
     traceId: TraceContext["traceId"];
   }>;
-  setModelIoFullRetentionEnabled?(enabled: boolean): void;
+  setModelIoRecordingEnabled?(enabled: boolean): void;
   setModel(modelId: string | ModelSelection): Promise<{
     model: string;
     previousModel: string;

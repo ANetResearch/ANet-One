@@ -1,5 +1,5 @@
 export const moduleDefinition = {
-  id: "feedback-privacy",
+  id: "log-redaction",
   requires: [],
-  provides: ["feedback-privacy"],
+  provides: ["log-redaction"],
 } as const;

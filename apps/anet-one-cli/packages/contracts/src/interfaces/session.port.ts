@@ -75,7 +75,7 @@ export type TurnSteerRejectReason =
 // Session Event Store Port
 // -----------------------------------------------
 
-/** 内存 event store 的驻留规模；只用于本地内存诊断日志。 */
+/** 内存 event store 的驻留规模：事件数、已淘汰与仍驻留的瞬态事件数。 */
 export interface SessionEventStoreStats {
   sessions: number;
   events: number;

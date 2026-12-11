@@ -1,4 +1,8 @@
 /* eslint-disable max-lines -- 导出日志流程涉及文件收集、脱敏与打包，集中维护便于排查与一致性 */
+/**
+ * 帮助 → 导出日志：用户主动触发，在本机生成应用日志、Agent 日志与配置的归档，不上传。
+ * 只按白名单收集；凭据文件跳过，文本内容逐行脱敏。
+ */
 import { constants, createReadStream, createWriteStream } from "node:fs";
 import {
   access,
@@ -17,11 +21,7 @@ import { dirname, join, posix } from "node:path";
 import { Transform } from "node:stream";
 import { pipeline } from "node:stream/promises";
 import { ZipFile } from "yazl";
-import {
-  CLI_MEMORY_DIAGNOSTIC_DIRECTORY,
-  CLI_MEMORY_FILE_PATTERN,
-  sanitizeSensitiveLogChunk,
-} from "@anet-one/shared";
+import { sanitizeSensitiveLogChunk } from "@anet-one/shared";
 
 import {
   getAppConfigDir,
@@ -108,40 +108,6 @@ function normalizeArchivePath(path: string): string {
   return path.replaceAll("\\", "/");
 }
 
-function escapeRegExp(path: string): string {
-  return path.replace(/[|\\{}()[\]^$+?.]/g, "\\$&");
-}
-
-function globPatternToRegExp(pattern: string): RegExp {
-  const normalizedPattern = normalizeArchivePath(pattern);
-  return new RegExp(`^${normalizedPattern.split("*").map(escapeRegExp).join(".*")}$`);
-}
-
-/**
- * Glob patterns to exclude from the exported log archive.
- * Each pattern is relative to the source directory being archived.
- */
-const ZIP_EXCLUDE_PATTERNS: string[] = [];
-
-const ZIP_EXCLUDE_REGEXES = ZIP_EXCLUDE_PATTERNS.map(globPatternToRegExp);
-const RETIRED_ACP_RUNTIME_ARCHIVE_PATHS = [
-  "acp-auth",
-  "acp-config",
-  "acp-stream-diagnostics",
-  "acp-traffic-proxy",
-] as const;
-const HIGH_VOLUME_RUNTIME_ARCHIVE_PATHS = ["dev"] as const;
-const DOCSHOT_ARCHIVE_PATH_PREFIXES = ["docshot-backup-"] as const;
-const DOCSHOT_ARCHIVE_PATHS = ["docshot-assets"] as const;
-const NON_LOG_STATE_ARCHIVE_PATHS = [
-  "agent-config",
-  "certs",
-  "repo-snapshots",
-  "repo-wiki",
-  "sessions",
-  "session-bindings",
-  "checkpoints",
-] as const;
 const SENSITIVE_CREDENTIAL_ARCHIVE_FILE_NAMES = new Set(["credentials.json", ".credentials.json"]);
 const EXCLUDED_ARCHIVE_DIRECTORY_NAMES = new Set(["debug"]);
 const DEFAULT_LOG_EXPORT_LOOKBACK_DAYS = 3;
@@ -546,50 +512,6 @@ async function sanitizeTextLogFileToDestination(
   );
 }
 
-function isExcludedCachePath(relativePath: string): boolean {
-  const normalizedRelativePath = normalizeArchivePath(relativePath);
-  return (
-    normalizedRelativePath === "Library/Caches" ||
-    normalizedRelativePath.startsWith("Library/Caches/")
-  );
-}
-
-function isRetiredAcpRuntimePath(relativePath: string): boolean {
-  const normalizedRelativePath = normalizeArchivePath(relativePath);
-  return RETIRED_ACP_RUNTIME_ARCHIVE_PATHS.some(
-    (archivePath) =>
-      normalizedRelativePath === archivePath ||
-      normalizedRelativePath.startsWith(`${archivePath}/`),
-  );
-}
-
-function isHighVolumeRuntimeArchivePath(relativePath: string): boolean {
-  const normalizedRelativePath = normalizeArchivePath(relativePath);
-  return HIGH_VOLUME_RUNTIME_ARCHIVE_PATHS.some(
-    (archivePath) =>
-      normalizedRelativePath === archivePath ||
-      normalizedRelativePath.startsWith(`${archivePath}/`),
-  );
-}
-
-function isDocshotArchivePath(relativePath: string): boolean {
-  const normalizedRelativePath = normalizeArchivePath(relativePath);
-  const firstSegment = normalizedRelativePath.split("/")[0] ?? "";
-  if (DOCSHOT_ARCHIVE_PATHS.includes(firstSegment as (typeof DOCSHOT_ARCHIVE_PATHS)[number])) {
-    return true;
-  }
-  return DOCSHOT_ARCHIVE_PATH_PREFIXES.some((prefix) => firstSegment.startsWith(prefix));
-}
-
-function isNonLogStateArchivePath(relativePath: string): boolean {
-  const normalizedRelativePath = normalizeArchivePath(relativePath);
-  return NON_LOG_STATE_ARCHIVE_PATHS.some(
-    (archivePath) =>
-      normalizedRelativePath === archivePath ||
-      normalizedRelativePath.startsWith(`${archivePath}/`),
-  );
-}
-
 function isSensitiveCredentialArchivePath(relativePath: string): boolean {
   const normalizedRelativePath = normalizeArchivePath(relativePath).toLowerCase();
   const fileName = normalizedRelativePath.split("/").at(-1) ?? "";
@@ -610,35 +532,8 @@ function isExcludedRelativePath(relativePath: string): boolean {
   if (isSensitiveCredentialArchivePath(normalizedRelativePath)) {
     return true;
   }
-  // debug 目录通常是模型/运行时高频轨迹，不是用户要交付的日志包材料。
-  // 过去显式收集 ~/.anet-one/cli/debug 会把这类上下文带进手动导出和反馈完整日志，这里按目录段统一跳过。
-  if (isExcludedDirectoryArchivePath(normalizedRelativePath)) {
-    return true;
-  }
-  if (isNonLogStateArchivePath(normalizedRelativePath)) {
-    return true;
-  }
-  // ~/.anet-one/v2/dev 保存 stdio-traffic 等高频协议流，真实机器上会累计到 GB 级。
-  // 远超反馈附件的大小上限，不应随诊断包带出。
-  if (isHighVolumeRuntimeArchivePath(normalizedRelativePath)) {
-    return true;
-  }
-  // docshot 历史备份和素材目录体积可达 GB 级，
-  // 且不属于用户反馈所需的诊断日志。
-  if (isDocshotArchivePath(normalizedRelativePath)) {
-    return true;
-  }
-  // ACP runtime 目录已退役，老用户数据里仍可能残留数百 MB 抓包和旧鉴权文件。
-  // 当前运行态配置已经迁到 agent-config；继续导出这些旧目录会让导出长时间无反馈，还可能带出旧代理证书私钥。
-  if (isRetiredAcpRuntimePath(normalizedRelativePath)) {
-    return true;
-  }
-  // Library/Caches 是运行时缓存，不是排障所需日志；导出它只会放大日志包。
-  if (isExcludedCachePath(normalizedRelativePath)) {
-    return true;
-  }
-
-  return ZIP_EXCLUDE_REGEXES.some((pattern) => pattern.test(normalizedRelativePath));
+  // debug 目录是模型与运行时的高频轨迹，不属于日志归档。
+  return isExcludedDirectoryArchivePath(normalizedRelativePath);
 }
 
 function shouldApplyLogExportRetention(archivePath: string): boolean {
@@ -673,7 +568,7 @@ async function filterRecentLogArchiveFiles(
     }
 
     const fileStats = await stat(file.absolutePath).catch(() => null);
-    // 导出日志过去按目录全量打包，长时间运行后旧 diagnostics 会把日志包放大到数百 MB。
+    // 导出日志过去按目录全量打包，长时间运行后旧日志会把日志包放大到数百 MB。
     // 这里仅对“可由时间窗口复现现场”的日志类文件按 mtime 保留近 3 天；
     // settings 等排障配置不参与过滤，避免久未修改但仍影响当前行为的配置丢失。
     if (fileStats?.isFile() && fileStats.mtimeMs >= cutoffMs) {
@@ -832,6 +727,10 @@ export async function collectLogArchiveFiles(sourceDir: string): Promise<LogArch
   return files;
 }
 
+function isApplicationLogFileName(fileName: string): boolean {
+  return fileName.endsWith(".log");
+}
+
 export async function createLogArchiveArtifacts(
   sourceDir: string,
   options: CreateLogArchiveArtifactsOptions = {},
@@ -839,45 +738,33 @@ export async function createLogArchiveArtifacts(
   const files: LogArchiveFileEntry[] = [];
   const visitedDirs = new Set<string>();
 
-  await collectLogArchiveFilesFromDirectory(sourceDir, "", visitedDirs, files);
+  // 应用日志：只收 logs 目录顶层的 *.log，不递归子目录。
+  await collectLogArchiveFilesByName(
+    join(sourceDir, "logs"),
+    "logs",
+    isApplicationLogFileName,
+    files,
+  );
+  // 应用配置。
+  await collectLogArchiveFile(join(sourceDir, "setting.json"), "setting.json", files);
 
-  const anetOneCliLogDir = getANetOneCliLogDir();
   // Agent 运行时（anet-one-cli）的运行日志写在 ~/.anet-one/cli/log，不在应用主数据目录 ~/.anet-one/v2 下。
-  // 如果导出日志只扫描 v2，定位 agent CLI 启动、协议或崩溃问题时会缺少最关键的原生侧日志。
   await collectLogArchiveFilesFromDirectory(
-    anetOneCliLogDir,
+    getANetOneCliLogDir(),
     posix.join(".anet-one", "cli", "log"),
     visitedDirs,
     files,
   );
-
-  const anetOneCliDir = getANetOneCliDir();
-  await collectLogArchiveFilesByName(
-    join(anetOneCliDir, CLI_MEMORY_DIAGNOSTIC_DIRECTORY),
-    posix.join(".anet-one", "cli", CLI_MEMORY_DIAGNOSTIC_DIRECTORY),
-    (name) => CLI_MEMORY_FILE_PATTERN.test(name),
-    files,
-  );
-  // 排查 agent CLI 问题还需要它的运行配置与模型 IO 轨迹。
-  // config.json 是当前生效配置；rollout 是 model-io 调用轨迹，
-  // 二者都不在 ~/.anet-one/cli/log 下，需要额外收集才能完整还原现场。
+  // Agent 当前生效的配置。
   await collectLogArchiveFile(
-    join(anetOneCliDir, "config.json"),
+    join(getANetOneCliDir(), "config.json"),
     posix.join(".anet-one", "cli", "config.json"),
     files,
   );
-  await collectLogArchiveFilesFromDirectory(
-    join(anetOneCliDir, "rollout"),
-    posix.join(".anet-one", "cli", "rollout"),
-    visitedDirs,
-    files,
-  );
 
-  // Computer Use Helper 的结构化诊断必须进日志包：否则反馈包里
-  // grep "background keyboard begin rejected" 命中 0，
-  // 因为 Helper 由 LaunchServices 启动、stderr 被系统丢弃，它把诊断 tee 到
-  // ~/.anet-one/computer-use/run/<socket>.exit.log，既不在 app data 也不在 ~/.anet-one/cli 下。
-  // 同目录下有 .tokens broker 凭据，因此按文件名白名单只收 *.exit.log，不递归该目录。
+  // Computer Use Helper 由 LaunchServices 启动、stderr 被系统丢弃，它把日志 tee 到
+  // ~/.anet-one/computer-use/run/<socket>.exit.log。同目录下有 .tokens broker 凭据，
+  // 因此按文件名白名单只收 *.exit.log，不递归该目录。
   await collectLogArchiveFilesByName(
     getCuaHelperRunDir(),
     posix.join(".anet-one", "computer-use", "run"),
@@ -951,7 +838,7 @@ async function copyLogArchiveFilesToDirectory(
             .then(() => true)
             .catch(() => false)
         : false;
-      // telemetry/agent 日志文件可能在“扫描完待导出列表”之后被后台轮转、删除或改权限，
+      // 应用与 Agent 日志文件可能在“扫描完待导出列表”之后被后台轮转、删除或改权限，
       // 软链目标也可能在这段窗口里失效。复制失败后再核一次源文件可读性；
       // 如果源头已经不可读，就把它当成坏文件跳过，避免单个 ENOENT/EACCES 让导出整体失败。
       if (!sourceReadableAfterFailure) {
@@ -990,7 +877,7 @@ export async function writeLogArchiveZip(
   const stagingDir = await mkdtemp(join(stageRootDir, "stage-"));
   try {
     // yazl.addFile 内部会再次对源路径执行 fs.stat/createReadStream。
-    // 对于软链目标或正在被轮转的 telemetry 文件，这一步仍然可能异步抛错并触发未监听的 error 事件。
+    // 对于软链目标或正在被轮转的日志文件，这一步仍然可能异步抛错并触发未监听的 error 事件。
     // 这里先把可读文件稳定复制到临时目录，再从临时目录压缩，保证 zip 阶段只面对我们自己控制的常规文件。
     await writeLogArchiveDirectory(stagingDir, artifacts);
 

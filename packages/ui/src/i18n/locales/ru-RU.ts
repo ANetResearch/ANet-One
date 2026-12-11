@@ -2002,7 +2002,8 @@ const ruRU: Record<string, string> = {
   "modelTrajectory.refresh": "Обновить",
   "modelTrajectory.close": "Закрыть",
   "modelTrajectory.loading": "Загрузка траектории…",
-  "modelTrajectory.empty": "Вызовы модели не записаны (model-io пишет только ANet One Agent)",
+  "modelTrajectory.empty":
+    "Для этого разговора вызовы модели не записаны. Вызовы модели записываются, только пока включён параметр «Записывать ввод-вывод модели» в разделе «Настройки > Поведение и инструменты».",
   "modelTrajectory.error": "Не удалось загрузить траекторию",
   "modelTrajectory.truncatedNotice": "Слишком много записей, показаны последние вызовы",
   "modelTrajectory.summaryCalls": "Вызовов: {count}",
@@ -2985,7 +2986,6 @@ const ruRU: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "QR-код удалённого управления обновлён",
   "webRemoteControl.refreshQr.failed": "Не удалось обновить QR-код удалённого управления: {error}",
   "webRemoteControl.stop": "Остановить",
-  "webRemoteControl.pullMobileLogs": "Получить мобильные логи",
   "webRemoteControl.switchWorkspace": "Сменить рабочее пространство",
   "webRemoteControl.expandNavigation": "Развернуть задачи и рабочие пространства",
   "webRemoteControl.collapseNavigation": "Свернуть задачи и рабочие пространства",
@@ -3821,9 +3821,9 @@ const ruRU: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "По умолчанию",
   "settings.dynamicWorkflow.saveError":
     "Не удалось сохранить настройку динамических рабочих процессов",
-  "settings.modelIoFullRetention": "Хранить полный ввод-вывод модели",
-  "settings.modelIoFullRetentionDescription":
-    "Хранить полные запросы и ответы модели без сжатия, лимитов размера и автоудаления.",
+  "settings.modelIoRecording": "Записывать ввод-вывод модели",
+  "settings.modelIoRecordingDescription":
+    "Сохранять запросы и ответы модели на этом компьютере для просмотра траектории. Старые записи удаляются автоматически, учётные данные скрываются.",
   "settings.performanceMode": "Режим производительности",
   "settings.performanceModeDescription":
     "Упростить отрисовку вывода для повышения производительности.",
@@ -3953,9 +3953,9 @@ const ruRU: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Вывод инструментов и временные кэши",
   "resourceManager.storage.category.modelTrajectory": "Траектории вызовов моделей",
   "resourceManager.storage.category.devTraces": "Отладочные трассировки",
-  "resourceManager.storage.category.logs": "Логи и отчёты о сбоях",
+  "resourceManager.storage.category.logs": "Логи",
   "resourceManager.storage.category.backups": "Резервные копии",
-  "resourceManager.storage.category.exports": "Экспорт и пакеты обратной связи",
+  "resourceManager.storage.category.exports": "Экспорт",
   "resourceManager.storage.category.runtimes": "Среды выполнения агентов и плагины",
   "resourceManager.storage.category.config": "Настройки, учётные данные и рабочее пространство",
   "resourceManager.storage.category.other": "Прочее",
@@ -3970,11 +3970,10 @@ const ruRU: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Захваты протоколов разработки и устаревшие папки диагностики.",
   "resourceManager.storage.categoryDescription.logs":
-    "Логи приложения и агента, а также отчёты о сбоях; сегодняшние файлы сохраняются.",
+    "Логи приложения и агента; сегодняшние файлы сохраняются.",
   "resourceManager.storage.categoryDescription.backups":
     "Копии баз данных и настроек, созданные перед обновлениями или миграциями.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Экспортированные пакеты логов и вложения обратной связи.",
+  "resourceManager.storage.categoryDescription.exports": "Экспортированные пакеты логов.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Встроенные среды выполнения агентов, компоненты Computer Use и плагины.",
   "resourceManager.storage.categoryDescription.config":

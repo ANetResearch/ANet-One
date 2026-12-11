@@ -761,7 +761,7 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         env: options.env,
         logger: modelLogger,
         modelIoDir,
-        modelIoFullRetentionEnabled: options.modelIoFullRetentionEnabled,
+        modelIoRecordingEnabled: options.modelIoRecordingEnabled,
         executionConfig: modelExecutionConfig,
         streamIdleTimeoutMs: configResult.config.modelStream.idleTimeoutMs,
       });
@@ -770,7 +770,7 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
     // 不排队、不看冷却，但计入在飞并喂信号。进程级单例——配额本就在账号上，不按会话分。
     // 治理器只经 ticket 喂信号：同一事件只能沿 ticket 喂一次。
     const workflowConcurrencyGovernor = getWorkflowConcurrencyGovernor();
-    modelAdapter.setModelIoFullRetentionEnabled(options.modelIoFullRetentionEnabled ?? false);
+    modelAdapter.setModelIoRecordingEnabled(options.modelIoRecordingEnabled ?? false);
     providerModelRuntime = new ApiProviderModelRuntime({
       registry: options.providerRegistry,
       modelAdapter,
@@ -1323,8 +1323,8 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         workspaceHookRuntimeSecurity?.reloadTrust() ?? Promise.resolve(),
       reloadWorkspaceMcpTrust: () =>
         mcpPort?.refreshWorkspaceTrustAdmission?.() ?? Promise.resolve(),
-      setModelIoFullRetentionEnabled: (enabled) =>
-        modelAdapter.setModelIoFullRetentionEnabled(enabled),
+      setModelIoRecordingEnabled: (enabled) =>
+        modelAdapter.setModelIoRecordingEnabled(enabled),
       readToolResultArtifact: (uri) =>
         artifactStore.readToolResultArtifact({ uri, trace: traceContext }),
       // wire/staging 全程是 decoded chunk；只有完整 checksum commit 后才在

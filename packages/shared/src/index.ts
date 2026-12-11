@@ -307,7 +307,6 @@ export {
   parseSubagentMarkdownSelection,
   formatSubagentMarkdownModel,
 } from "./subagent-markdown-selection.js";
-export * from "./memoryDiagnostics.js";
 export * from "./database-startup.js";
 export * from "./execution-state.js";
 
@@ -322,12 +321,7 @@ export * from "./pluginStoreOrder.js";
 export * from "./clientConfig.js";
 export * from "./pluginStoreOrdering.js";
 export * from "./session-debug.js";
-export {
-  isTokenCountKeyName,
-  redactDiagnosticLogText,
-  redactFeedbackText,
-  sanitizeSensitiveLogChunk,
-} from "./feedback-privacy/index.js";
+export { isTokenCountKeyName, sanitizeSensitiveLogChunk } from "./log-redaction/index.js";
 
 export * from "./conversationSelection.js";
 export * from "./attachment-source.js";

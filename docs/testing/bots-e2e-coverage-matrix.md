@@ -340,7 +340,7 @@ GR-02/04 runtime evidence will use the existing E2E-only `window.__testActions` 
   full cross-host restart behavior remain unverified. Synthetic fixtures and
   unit tests do not stand in for those checks.
 - Broader CLI `session-persistence.test.ts` did not pass in this environment:
-  its existing model adapter fixtures lack `setModelIoFullRetentionEnabled`;
+  its existing model adapter fixtures lack `setModelIoRecordingEnabled`;
   diagnostic isolation also exposed local plugin/hook dependencies and stale
   legacy queue/prompt event expectations. Those exploratory fixture edits were
   reverted, and this unrelated suite is not reported as passing. The new group

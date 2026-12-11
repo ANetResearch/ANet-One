@@ -7,24 +7,15 @@ import type { ANetOneAgentStorageStartupSnapshot } from "#src/anet-one-agent/ane
 /* eslint-disable max-lines -- anetOneAgentProcessManager 集中维护 agent 子进程启动、复用、超时回收和 runtime identity，拆分会扩大进程生命周期状态同步面 */
 import { spawn } from "node:child_process";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
-import { randomUUID } from "node:crypto";
 import { existsSync, mkdirSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, resolve } from "node:path";
 import { Emitter } from "@anet-one/rpc";
 import { GEN_UI_OUTPUT_DIRECTORY, GEN_UI_OUTPUT_ROOT_ENV } from "@anet-one/shared/node";
 import { getAppConfigDir, getANetOneDataRootDir } from "#src/paths.js";
 import {
-  parseANetOneProcessDiagnostic,
-  ANET_ONE_AGENT_LIFECYCLE_LOG_MARKER,
-  ANET_ONE_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS,
-  ANET_ONE_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS,
-  ANET_ONE_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS,
-} from "@anet-one/shared/process-diagnostic";
-import {
   classifyAgentProcessExitCause,
-  redactAgentDiagnosticSecrets,
   type AgentProcessExitCause,
-} from "@anet-one/shared/agent-crash-diagnostic";
+} from "#src/anet-one-agent/agentProcessExit.js";
 import {
   ANET_ONE_AGENT_RUNTIME,
   ANET_ONE_AGENT_PROVIDER,
@@ -134,10 +125,7 @@ interface ManagedANetOneAgentProcess {
   exited: boolean;
   firstCleanupReason?: AgentProcessCleanupReason;
   idleTimer?: ReturnType<typeof setTimeout>;
-  readyAt?: number;
-  readyReported: boolean;
   runtimeIdentity: ANetOneAgentRuntimeIdentity;
-  runtimeInstanceId: string;
   spawned: boolean;
   startedAt: number;
   terminationIntent?: AgentProcessTerminationIntent;
@@ -282,13 +270,6 @@ const serviceLog = createServiceLogger("anet-one-agent");
 const log = (...args: unknown[]) => serviceLog.info(undefined, ...args);
 const warnLog = (...args: unknown[]) => serviceLog.warn(undefined, ...args);
 const errorLog = (...args: unknown[]) => serviceLog.error(undefined, ...args);
-
-// 裸 key 和凭据必须在跨进程诊断和生产日志之前遮盖。规则与 desktop main 上报前共用一份：
-// 这里曾自带一套、先做赋值替换，把 `Authorization: Bearer <token>` 的 `Bearer` 换掉后，
-// main 再也认不出 token，token 随 errorStack 上报到 ARMS。
-function redactAgentDiagnostic(value: string): string {
-  return redactAgentDiagnosticSecrets(value);
-}
 
 const debugLog = (...args: unknown[]) => {
   if (!isEffectiveDevelopmentNodeEnv()) {
@@ -821,31 +802,6 @@ export class ANetOneAgentProcessManager {
     }
   }
 
-  private reportRuntimeReady(managed: ManagedANetOneAgentProcess): void {
-    if (
-      !managed.spawned ||
-      managed.exited ||
-      managed.readyReported ||
-      managed.readyAt == null ||
-      typeof managed.runtimePid !== "number"
-    ) {
-      return;
-    }
-    managed.readyReported = true;
-    this.reportProcessLifecycle((reporter) =>
-      reporter.onReady?.({
-        pid: managed.runtimePid!,
-        provider: ANET_ONE_AGENT_PROVIDER,
-        ...(this.lane ? { lane: this.lane } : {}),
-        workspacePath: managed.workspace.workspacePath,
-        readyAt: managed.readyAt!,
-        startupDurationMs: Math.max(0, managed.readyAt! - managed.startedAt),
-        runtimeGeneration: managed.runtimeIdentity.generation,
-        runtimeInstanceId: managed.runtimeInstanceId,
-      }),
-    );
-  }
-
   private cleanupManagedProcess(
     managed: ManagedANetOneAgentProcess,
     reason: AgentProcessCleanupReason,
@@ -1144,21 +1100,6 @@ export class ANetOneAgentProcessManager {
     return result;
   }
 
-  /** Agent service 首次通过 provider/model 门禁后调用；同一 runtime 只上报一次。 */
-  markReady(
-    params: { workspacePath: string; workspaceIdentity?: string },
-    client: ANetOneProtocolClient,
-  ): void {
-    const managed = this.processesByWorkspaceKey.get(this.processKey(params));
-    if (!managed || managed.client !== client || managed.readyAt != null || managed.exited) {
-      return;
-    }
-    managed.readyAt = Date.now();
-    // getClient 可能早于 ChildProcess 的异步 spawn 事件返回，也可能在 await 期间
-    // 被新 runtime 替换。只给返回该 entry 的进程标 ready，并由 spawn 回调保证 start → ready 顺序。
-    this.reportRuntimeReady(managed);
-  }
-
   private async startClient(
     params: {
       workspacePath: string;
@@ -1345,42 +1286,6 @@ export class ANetOneAgentProcessManager {
             // 诊断解析或日志失败不得中断原 stderr/tail 路径。
           }
         }
-        const diagnostic = parseANetOneProcessDiagnostic(line);
-        if (diagnostic && typeof runtimePid === "number") {
-          // 根因：只保存 exit tail 会漏掉存活 runtime 的异常；此旁路不依赖 debug 开关。
-          // 身份绑定创建时的 child，不能查当前 workspace，避免重启后的迟到事件串进程。
-          this.reportProcessLifecycle((reporter) =>
-            reporter.onException?.({
-              pid: runtimePid!,
-              provider: ANET_ONE_AGENT_PROVIDER,
-              ...(this.lane ? { lane: this.lane } : {}),
-              workspacePath: params.workspacePath,
-              runtimeGeneration,
-              runtimeInstanceId,
-              diagnostic: {
-                ...diagnostic,
-                // 脱敏占位符可能比原文长，必须再次限长，避免 IPC schema 拒绝合法异常。
-                name: redactAgentDiagnostic(diagnostic.name).slice(
-                  0,
-                  ANET_ONE_PROCESS_DIAGNOSTIC_NAME_MAX_CHARS,
-                ),
-                message: redactAgentDiagnostic(diagnostic.message).slice(
-                  0,
-                  ANET_ONE_PROCESS_DIAGNOSTIC_MESSAGE_MAX_CHARS,
-                ),
-                ...(diagnostic.stack !== undefined
-                  ? {
-                      stack: redactAgentDiagnostic(diagnostic.stack).slice(
-                        0,
-                        ANET_ONE_PROCESS_DIAGNOSTIC_STACK_MAX_CHARS,
-                      ),
-                    }
-                  : {}),
-              },
-            }),
-          );
-          return;
-        }
         stderrTail.append(line);
         debugLog(line);
       },
@@ -1404,8 +1309,7 @@ export class ANetOneAgentProcessManager {
     // Provider Registry 由新 Worker 从所属 Environment 的 Config 重建，不再由 UI 重新下发。
     const runtimeGeneration = (this.runtimeGenerationByWorkspaceKey.get(workspaceKey) ?? 0) + 1;
     this.runtimeGenerationByWorkspaceKey.set(workspaceKey, runtimeGeneration);
-    // 生命周期事件关联只需要本次 runtime 的不透明身份，不能复用包含 workspaceKey 的协议 identity。
-    const runtimeInstanceId = `agent-${randomUUID()}`;
+
     const runtimeIdentity: ANetOneAgentRuntimeIdentity = {
       generation: runtimeGeneration,
       identity: this.lane
@@ -1422,9 +1326,7 @@ export class ANetOneAgentProcessManager {
       client,
       exited: false,
       exitDiagnosticsCompleted: exitDiagnostics.promise,
-      readyReported: false,
       runtimeIdentity,
-      runtimeInstanceId,
       spawned: false,
       startedAt,
       workspace: {
@@ -1478,15 +1380,10 @@ export class ANetOneAgentProcessManager {
             provider: ANET_ONE_AGENT_PROVIDER,
             ...(this.lane ? { lane: this.lane } : {}),
             workspacePath: params.workspacePath,
-            command: effectiveCommand.command,
-            args: effectiveCommand.args ?? [],
             startedAt,
-            runtimeGeneration,
-            runtimeInstanceId,
           }),
         );
       }
-      this.reportRuntimeReady(managed);
       log("ANet One agent process started", {
         workspaceKey,
         command: effectiveCommand.command,
@@ -1498,37 +1395,16 @@ export class ANetOneAgentProcessManager {
     };
     if (!windowsRuntime) child.once("spawn", onSpawn);
     child.once("error", (error) => {
-      errorLog(
-        `ANet One agent process error${this.processLifecycleReporter?.onError ? ` ${ANET_ONE_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
-        {
-          workspaceKey,
-          pid: runtimePid,
-          runtimeHostPid: windowsRuntime?.child.pid,
-          runtimeIdentity: runtimeIdentity.identity,
-          errorName: error.name,
-          errorMessage: error.message,
-          errorStack: error.stack,
-          spawnPreflight,
-        },
-      );
-      const errno = error as NodeJS.ErrnoException;
-      this.reportProcessLifecycle((reporter) =>
-        reporter.onError?.({
-          pid: typeof runtimePid === "number" ? runtimePid : null,
-          provider: ANET_ONE_AGENT_PROVIDER,
-          ...(this.lane ? { lane: this.lane } : {}),
-          workspacePath: params.workspacePath,
-          command: effectiveCommand.command,
-          args: effectiveCommand.args ?? [],
-          errorName: error.name || "Error",
-          ...(typeof errno.code === "string" ? { errorCode: errno.code } : {}),
-          errorMessage: error.message,
-          ...(error.stack ? { errorStack: error.stack } : {}),
-          runtimeGeneration,
-          runtimeInstanceId,
-          occurredAt: Date.now(),
-        }),
-      );
+      errorLog("ANet One agent process error", {
+        workspaceKey,
+        pid: runtimePid,
+        runtimeHostPid: windowsRuntime?.child.pid,
+        runtimeIdentity: runtimeIdentity.identity,
+        errorName: error.name,
+        errorMessage: error.message,
+        errorStack: error.stack,
+        spawnPreflight,
+      });
       if (child.pid == null) {
         exitDiagnostics.resolve();
         this.ownedProcesses.delete(managed);
@@ -1564,14 +1440,10 @@ export class ANetOneAgentProcessManager {
           // Agent 顶层异常只写 stderr 并以非零 code 退出；stderr 过去仅走开发态
           // debug，生产日志只剩 code=1，无法还原异常。不能只按非零 code 判断：signal crash
           // 和长期运行的 Agent 自行 exit 0 同样是非预期退出。
-          // 已有独立生命周期事件，显式标记包装日志，避免 Electron 将其再计为 JS 异常。
-          errorLog(
-            `ANet One agent process exited unexpectedly${this.processLifecycleReporter ? ` ${ANET_ONE_AGENT_LIFECYCLE_LOG_MARKER}` : ""}`,
-            {
-              ...exitContext,
-              stderr,
-            },
-          );
+          errorLog("ANet One agent process exited unexpectedly", {
+            ...exitContext,
+            stderr,
+          });
         }
         if (terminationKind === "unexpected" && !this.lane) {
           this.reportRuntimeExited(managed, { code, signal, endedAt });
@@ -1583,19 +1455,6 @@ export class ANetOneAgentProcessManager {
               provider: ANET_ONE_AGENT_PROVIDER,
               ...(this.lane ? { lane: this.lane } : {}),
               workspacePath: params.workspacePath,
-              exitCode: code,
-              signal,
-              endedAt,
-              terminationKind,
-              runtimeReady: managed.readyAt != null,
-              ...(terminationReason ? { terminationReason } : {}),
-              runtimeGeneration,
-              runtimeInstanceId,
-              uptimeMs: Math.max(0, endedAt - startedAt),
-              stderrLineCount: stderr.lineCount,
-              ...(terminationKind === "unexpected" && stderr.tail.length > 0
-                ? { stderrTail: stderr.tail }
-                : {}),
             }),
           );
         }

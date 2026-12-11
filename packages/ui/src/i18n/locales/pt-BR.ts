@@ -2465,7 +2465,7 @@ const ptBR: Record<string, string> = {
   "modelTrajectory.close": "Fechar",
   "modelTrajectory.loading": "Carregando trajetória…",
   "modelTrajectory.empty":
-    "Nenhuma chamada de modelo registrada (somente o ANet One Agent grava model-io)",
+    "Nenhuma chamada de modelo foi registrada nesta conversa. As chamadas de modelo são registradas somente enquanto Registrar E/S do modelo estiver ativado em Configurações > Comportamento e ferramentas.",
   "modelTrajectory.error": "Falha ao carregar a trajetória",
   "modelTrajectory.truncatedNotice": "Registros demais; exibindo as chamadas mais recentes",
   "modelTrajectory.summaryCalls": "{count} chamadas",
@@ -3450,7 +3450,6 @@ const ptBR: Record<string, string> = {
   "webRemoteControl.refreshQr.failed":
     "Não foi possível atualizar o QR de controle remoto: {error}",
   "webRemoteControl.stop": "Parar",
-  "webRemoteControl.pullMobileLogs": "Obter logs do celular",
   "webRemoteControl.switchWorkspace": "Trocar espaço de trabalho",
   "webRemoteControl.expandNavigation": "Expandir tarefas e espaços de trabalho",
   "webRemoteControl.collapseNavigation": "Recolher tarefas e espaços de trabalho",
@@ -4277,9 +4276,9 @@ const ptBR: Record<string, string> = {
   "settings.dynamicWorkflow.defaultTag": "Padrão",
   "settings.dynamicWorkflow.saveError":
     "Não foi possível salvar a configuração de fluxo de trabalho dinâmico",
-  "settings.modelIoFullRetention": "Manter E/S completa do modelo",
-  "settings.modelIoFullRetentionDescription":
-    "Mantém as solicitações e respostas completas do modelo, sem compressão, limites de tamanho ou exclusão automática.",
+  "settings.modelIoRecording": "Registrar E/S do modelo",
+  "settings.modelIoRecordingDescription":
+    "Salva neste computador as solicitações e respostas do modelo para a visualização da trajetória. Os registros mais antigos são excluídos automaticamente, e as credenciais são ocultadas.",
   "settings.performanceMode": "Modo de desempenho",
   "settings.performanceModeDescription":
     "Simplifica a saída renderizada para melhorar o desempenho.",
@@ -4408,9 +4407,9 @@ const ptBR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Saídas de ferramentas e caches temporários",
   "resourceManager.storage.category.modelTrajectory": "Trajetórias de chamadas de modelo",
   "resourceManager.storage.category.devTraces": "Rastreamentos de desenvolvimento",
-  "resourceManager.storage.category.logs": "Logs e relatórios de falhas",
+  "resourceManager.storage.category.logs": "Logs",
   "resourceManager.storage.category.backups": "Backups",
-  "resourceManager.storage.category.exports": "Exportações e pacotes de feedback",
+  "resourceManager.storage.category.exports": "Exportações",
   "resourceManager.storage.category.runtimes": "Runtimes de agente e plugins",
   "resourceManager.storage.category.config": "Configurações, credenciais e espaço de trabalho",
   "resourceManager.storage.category.other": "Outros",
@@ -4425,11 +4424,10 @@ const ptBR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Capturas de protocolo de desenvolvimento e diretórios de diagnóstico desativados.",
   "resourceManager.storage.categoryDescription.logs":
-    "Logs do aplicativo e do agente, além de relatórios de falhas; os arquivos de hoje são mantidos.",
+    "Logs do aplicativo e do agente; os arquivos de hoje são mantidos.",
   "resourceManager.storage.categoryDescription.backups":
     "Cópias do banco de dados e das configurações feitas antes de atualizações ou migrações.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Pacotes de logs exportados e anexos de feedback.",
+  "resourceManager.storage.categoryDescription.exports": "Pacotes de logs exportados.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Runtimes de agente incluídos, componentes do Computer Use e plugins.",
   "resourceManager.storage.categoryDescription.config":

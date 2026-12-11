@@ -2447,7 +2447,8 @@ const enUS: Record<string, string> = {
   "modelTrajectory.refresh": "Refresh",
   "modelTrajectory.close": "Close",
   "modelTrajectory.loading": "Loading trajectory…",
-  "modelTrajectory.empty": "No model calls recorded (only ANet One Agent writes model-io)",
+  "modelTrajectory.empty":
+    "No model calls are recorded for this conversation. Model calls are recorded only while Record model I/O is turned on in Settings > Behavior and tools.",
   "modelTrajectory.error": "Failed to load trajectory",
   "modelTrajectory.truncatedNotice": "Too many records, showing the most recent calls",
   "modelTrajectory.summaryCalls": "{count} calls",
@@ -3421,7 +3422,6 @@ const enUS: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Remote control QR refreshed",
   "webRemoteControl.refreshQr.failed": "Could not refresh remote control QR: {error}",
   "webRemoteControl.stop": "Stop",
-  "webRemoteControl.pullMobileLogs": "Pull mobile logs",
   "webRemoteControl.switchWorkspace": "Switch workspace",
   "webRemoteControl.expandNavigation": "Expand tasks and workspaces",
   "webRemoteControl.collapseNavigation": "Collapse tasks and workspaces",
@@ -4240,9 +4240,9 @@ const enUS: Record<string, string> = {
     "You can type /workflow, and the model can also start a workflow on its own when your request calls for one.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Could not save the dynamic workflow setting",
-  "settings.modelIoFullRetention": "Keep complete model I/O",
-  "settings.modelIoFullRetentionDescription":
-    "Keep complete model requests and responses without compression, size limits, or automatic deletion.",
+  "settings.modelIoRecording": "Record model I/O",
+  "settings.modelIoRecordingDescription":
+    "Save model requests and responses on this computer for the model trajectory view. Older records are deleted automatically, and credentials are redacted.",
   "settings.performanceMode": "Performance mode",
   "settings.performanceModeDescription": "Simplify rendered output to improve performance.",
   "settings.taskAutoArchive": "Auto-archive old sessions",
@@ -4372,9 +4372,9 @@ const enUS: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Tool outputs & temporary caches",
   "resourceManager.storage.category.modelTrajectory": "Model call trajectories",
   "resourceManager.storage.category.devTraces": "Development traces",
-  "resourceManager.storage.category.logs": "Logs & crash reports",
+  "resourceManager.storage.category.logs": "Logs",
   "resourceManager.storage.category.backups": "Backups",
-  "resourceManager.storage.category.exports": "Exports & feedback bundles",
+  "resourceManager.storage.category.exports": "Exports",
   "resourceManager.storage.category.runtimes": "Agent runtimes & plugins",
   "resourceManager.storage.category.config": "Settings, credentials & workspace",
   "resourceManager.storage.category.other": "Other",
@@ -4388,12 +4388,10 @@ const enUS: Record<string, string> = {
     "Full model request/response records used by the trajectory viewer.",
   "resourceManager.storage.categoryDescription.devTraces":
     "Development protocol captures and retired diagnostics directories.",
-  "resourceManager.storage.categoryDescription.logs":
-    "App and agent logs plus crash reports; today's files are kept.",
+  "resourceManager.storage.categoryDescription.logs": "App and agent logs; today's files are kept.",
   "resourceManager.storage.categoryDescription.backups":
     "Database and settings copies made before upgrades or migrations.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Exported log bundles and feedback attachments.",
+  "resourceManager.storage.categoryDescription.exports": "Exported log archives.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Bundled agent runtimes, Computer Use components and plugins.",
   "resourceManager.storage.categoryDescription.config":

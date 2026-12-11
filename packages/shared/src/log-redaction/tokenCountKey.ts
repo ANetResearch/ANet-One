@@ -1,4 +1,4 @@
-// 计数键白名单：桌面端手动导出、反馈上传和 CLI 写盘脱敏共用这一份（docs/desktop/log-export-retention.md）。
+// 计数键白名单：桌面端手动导出和 CLI 写盘脱敏共用这一份。
 // 敏感键名按 `token` 子串匹配，模型用量的计数键也会命中；白名单必须逐个列出，不能放行任意 `*_tokens`，
 // 否则 access_tokens、session_tokens、refreshTokens 这类凭据会原样留下。
 

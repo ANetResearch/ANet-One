@@ -170,9 +170,9 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
-    id: "settings.modelIoFullRetention",
+    id: "settings.modelIoRecording",
     section: "agentBehavior",
-    description: "settings.modelIoFullRetentionDescription",
+    description: "settings.modelIoRecordingDescription",
     visibility: "all",
   },
   {

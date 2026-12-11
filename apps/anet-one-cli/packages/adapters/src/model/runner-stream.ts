@@ -106,7 +106,7 @@ export async function* runStreamText(input: {
   runtime: AiSdkModelRuntime;
   statusSink?: ModelStatusSink;
   streamIdleTimeoutMs: number;
-  modelIoFullRetentionEnabled: boolean;
+  modelIoRecordingEnabled: boolean;
 }): AsyncGenerator<ModelStreamEvent> {
   // 重试预算档位：只放宽瞬态失败的放弃条件；
   // `emittedRetryBoundaryEvent` 之后不重试的规则不变。状态事件 maxAttempts 以 0 表示无上限。
@@ -119,7 +119,7 @@ export async function* runStreamText(input: {
     resolved: input.resolved,
     transport: ModelTransportKindValue.Sse,
   });
-  const recordModelIO = shouldRecordModelIO(input.env);
+  const recordModelIO = shouldRecordModelIO(input.env, input.modelIoRecordingEnabled);
   const isDev = isDevelopmentModelIOEnv(input.env);
   let requestMessages = input.request.messages;
   let signatureRepairAttempted = false;
@@ -613,7 +613,6 @@ export async function* runStreamText(input: {
       }
       if (recordModelIO && options) {
         await recordStreamTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           isDev,
@@ -632,7 +631,6 @@ export async function* runStreamText(input: {
       attemptFailed = true;
       if (recordModelIO && options) {
         await recordStreamTextDebug({
-          modelIoFullRetentionEnabled: input.modelIoFullRetentionEnabled,
           attempt,
           debugDir: input.debugDir,
           error,

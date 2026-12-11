@@ -142,7 +142,7 @@ import {
   anetOneWorkspaceGenerateTextResultSchema,
   anetOneWorkspaceHookTrustGrantResultSchema,
   anetOneWorkspaceUpdateInteractionPreferencesResultSchema,
-  anetOneWorkspaceUpdateModelIoPreferencesResultSchema,
+  anetOneWorkspaceUpdateModelIoRecordingResultSchema,
   type ANetOneSessionStateSnapshot,
   type ANetOneAutomation,
   type ANetOneAutomationRun,
@@ -1525,14 +1525,12 @@ export function createANetOneAgentService(
         );
         try {
           await params.client.request(
-            anetOneProtocolMethods.workspaceUpdateModelIoPreferences,
+            anetOneProtocolMethods.workspaceUpdateModelIoRecording,
             {
               workspace: buildWorkspaceRef(params.workspace),
-              preferences: {
-                fullRetentionEnabled: params.preferences.modelIoFullRetentionEnabled === true,
-              },
+              recordingEnabled: params.preferences.modelIoRecordingEnabled === true,
             },
-            anetOneWorkspaceUpdateModelIoPreferencesResultSchema,
+            anetOneWorkspaceUpdateModelIoRecordingResultSchema,
           );
         } catch (error) {
           // 新 Host 兼容尚未升级的 CLI：只有 method-not-found 可降级，其他同步失败仍需上抛。
@@ -3159,7 +3157,6 @@ export function createANetOneAgentService(
       throw createRuntimeUnavailableError(params);
     }
     entry.modelExecutionEnabled = true;
-    processManager.markReady(params, entry.client);
     entry.workspace = params;
     waitingWorkspaceStartups.delete(workspaceKey);
     logger.info(undefined, "provider/model 就绪，允许 ANet One agent 模型执行", {
@@ -3614,7 +3611,7 @@ export function createANetOneAgentService(
     async syncAppRuntimePreferences(preferences: ANetOneAgentAppRuntimePreferences): Promise<void> {
       const normalizedPreferences: ANetOneAgentAppRuntimePreferences = {
         ...preferences,
-        modelIoFullRetentionEnabled: preferences.modelIoFullRetentionEnabled === true,
+        modelIoRecordingEnabled: preferences.modelIoRecordingEnabled === true,
         pluginAutoRecommendationEnabled: preferences.pluginAutoRecommendationEnabled === true,
       };
       latestAppRuntimePreferences = normalizedPreferences;

@@ -2428,7 +2428,7 @@ const idID: Record<string, string> = {
   "modelTrajectory.close": "Tutup",
   "modelTrajectory.loading": "Memuat jejak panggilan…",
   "modelTrajectory.empty":
-    "Belum ada panggilan model yang tercatat (hanya ANet One Agent yang menulis model-io)",
+    "Tidak ada panggilan model yang terekam untuk percakapan ini. Panggilan model hanya direkam saat Rekam I/O model diaktifkan di Pengaturan > Perilaku dan alat.",
   "modelTrajectory.error": "Gagal memuat jejak panggilan",
   "modelTrajectory.truncatedNotice":
     "Terlalu banyak catatan. Hanya panggilan terbaru yang ditampilkan",
@@ -3408,7 +3408,6 @@ const idID: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Kode QR kendali jarak jauh berhasil disegarkan",
   "webRemoteControl.refreshQr.failed": "Gagal menyegarkan kode QR kendali jarak jauh: {error}",
   "webRemoteControl.stop": "Hentikan",
-  "webRemoteControl.pullMobileLogs": "Ambil log ponsel",
   "webRemoteControl.switchWorkspace": "Ganti workspace",
   "webRemoteControl.expandNavigation": "Perluas daftar tugas dan workspace",
   "webRemoteControl.collapseNavigation": "Ciutkan daftar tugas dan workspace",
@@ -4234,9 +4233,9 @@ const idID: Record<string, string> = {
     "Anda dapat mengetik /workflow. Model juga dapat memulai alur kerja sendiri jika permintaan Anda memerlukannya.",
   "settings.dynamicWorkflow.defaultTag": "Default",
   "settings.dynamicWorkflow.saveError": "Gagal menyimpan pengaturan alur kerja dinamis",
-  "settings.modelIoFullRetention": "Simpan I/O model secara lengkap",
-  "settings.modelIoFullRetentionDescription":
-    "Simpan seluruh permintaan dan respons model tanpa kompresi, batas ukuran, atau penghapusan otomatis.",
+  "settings.modelIoRecording": "Rekam I/O model",
+  "settings.modelIoRecordingDescription":
+    "Simpan permintaan dan respons model di komputer ini untuk tampilan lintasan model. Catatan lama dihapus secara otomatis, dan kredensial disamarkan.",
   "settings.performanceMode": "Mode performa",
   "settings.performanceModeDescription":
     "Sederhanakan hasil perenderan untuk meningkatkan performa.",
@@ -4364,9 +4363,9 @@ const idID: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Keluaran alat dan cache sementara",
   "resourceManager.storage.category.modelTrajectory": "Jejak pemanggilan model",
   "resourceManager.storage.category.devTraces": "Jejak pengembangan",
-  "resourceManager.storage.category.logs": "Log dan laporan crash",
+  "resourceManager.storage.category.logs": "Log",
   "resourceManager.storage.category.backups": "Cadangan",
-  "resourceManager.storage.category.exports": "Hasil ekspor dan paket umpan balik",
+  "resourceManager.storage.category.exports": "Hasil ekspor",
   "resourceManager.storage.category.runtimes": "Runtime agen dan plugin",
   "resourceManager.storage.category.config": "Pengaturan, kredensial, dan workspace",
   "resourceManager.storage.category.other": "Lainnya",
@@ -4381,11 +4380,10 @@ const idID: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Rekaman lalu lintas protokol selama pengembangan dan direktori diagnostik yang sudah tidak digunakan.",
   "resourceManager.storage.categoryDescription.logs":
-    "Log aplikasi dan agen serta laporan crash. File hari ini tetap disimpan.",
+    "Log aplikasi dan agen. File hari ini tetap disimpan.",
   "resourceManager.storage.categoryDescription.backups":
     "Salinan basis data dan pengaturan yang dibuat sebelum peningkatan versi atau migrasi.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Paket log yang diekspor dan lampiran umpan balik.",
+  "resourceManager.storage.categoryDescription.exports": "Paket log yang diekspor.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Runtime agen bawaan, komponen Computer Use, dan plugin.",
   "resourceManager.storage.categoryDescription.config":

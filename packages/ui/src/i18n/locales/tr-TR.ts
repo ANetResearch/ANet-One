@@ -2449,7 +2449,7 @@ const trTR: Record<string, string> = {
   "modelTrajectory.close": "Kapat",
   "modelTrajectory.loading": "Çağrı geçmişi yükleniyor...",
   "modelTrajectory.empty":
-    "Kaydedilmiş model çağrısı yok (model-io verilerini yalnızca ANet One Agent yazar)",
+    "Bu konuşma için kaydedilmiş model çağrısı yok. Model çağrıları yalnızca Ayarlar > Davranış ve araçlar bölümündeki Model girdilerini ve çıktılarını kaydet seçeneği açıkken kaydedilir.",
   "modelTrajectory.error": "Çağrı geçmişi yüklenemedi",
   "modelTrajectory.truncatedNotice": "Çok fazla kayıt var. En son çağrılar gösteriliyor",
   "modelTrajectory.summaryCalls": "{count} çağrı",
@@ -3422,7 +3422,6 @@ const trTR: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "Uzaktan denetim QR kodu yenilendi",
   "webRemoteControl.refreshQr.failed": "Uzaktan denetim QR kodu yenilenemedi: {error}",
   "webRemoteControl.stop": "Durdur",
-  "webRemoteControl.pullMobileLogs": "Telefon günlüklerini al",
   "webRemoteControl.switchWorkspace": "Çalışma alanını değiştir",
   "webRemoteControl.expandNavigation": "Görevleri ve çalışma alanlarını genişlet",
   "webRemoteControl.collapseNavigation": "Görevleri ve çalışma alanlarını daralt",
@@ -4242,9 +4241,9 @@ const trTR: Record<string, string> = {
     "/workflow yazabilirsiniz. Model de isteğiniz gerektirdiğinde kendiliğinden bir iş akışı başlatabilir.",
   "settings.dynamicWorkflow.defaultTag": "Varsayılan",
   "settings.dynamicWorkflow.saveError": "Dinamik iş akışı ayarı kaydedilemedi",
-  "settings.modelIoFullRetention": "Model girdilerini ve çıktılarını eksiksiz sakla",
-  "settings.modelIoFullRetentionDescription":
-    "Model isteklerini ve yanıtlarını sıkıştırmadan, boyut sınırı uygulamadan veya otomatik olarak silmeden eksiksiz saklar.",
+  "settings.modelIoRecording": "Model girdilerini ve çıktılarını kaydet",
+  "settings.modelIoRecordingDescription":
+    "Model isteklerini ve yanıtlarını, model izleği görünümü için bu bilgisayarda saklar. Eski kayıtlar otomatik olarak silinir ve kimlik bilgileri gizlenir.",
   "settings.performanceMode": "Performans modu",
   "settings.performanceModeDescription":
     "Performansı artırmak için görüntülenen çıktıyı sadeleştirir.",
@@ -4373,9 +4372,9 @@ const trTR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "Araç çıktıları ve geçici önbellekler",
   "resourceManager.storage.category.modelTrajectory": "Model çağrı izleri",
   "resourceManager.storage.category.devTraces": "Geliştirme izleri",
-  "resourceManager.storage.category.logs": "Günlükler ve çökme raporları",
+  "resourceManager.storage.category.logs": "Günlükler",
   "resourceManager.storage.category.backups": "Yedekler",
-  "resourceManager.storage.category.exports": "Dışa aktarılanlar ve geri bildirim paketleri",
+  "resourceManager.storage.category.exports": "Dışa aktarılanlar",
   "resourceManager.storage.category.runtimes": "Ajan çalışma zamanları ve eklentiler",
   "resourceManager.storage.category.config": "Ayarlar, kimlik bilgileri ve çalışma alanı",
   "resourceManager.storage.category.other": "Diğer",
@@ -4390,11 +4389,10 @@ const trTR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "Geliştirme sırasında kaydedilen protokol trafiği ve artık kullanılmayan tanılama dizinleri.",
   "resourceManager.storage.categoryDescription.logs":
-    "Uygulama ve ajan günlükleriyle çökme raporları. Bugüne ait dosyalar korunur.",
+    "Uygulama ve ajan günlükleri. Bugüne ait dosyalar korunur.",
   "resourceManager.storage.categoryDescription.backups":
     "Yükseltme veya taşıma öncesinde oluşturulan veritabanı ve ayar kopyaları.",
-  "resourceManager.storage.categoryDescription.exports":
-    "Dışa aktarılan günlük paketleri ve geri bildirim ekleri.",
+  "resourceManager.storage.categoryDescription.exports": "Dışa aktarılan günlük paketleri.",
   "resourceManager.storage.categoryDescription.runtimes":
     "Uygulamayla birlikte gelen ajan çalışma zamanları, Computer Use bileşenleri ve eklentiler.",
   "resourceManager.storage.categoryDescription.config":

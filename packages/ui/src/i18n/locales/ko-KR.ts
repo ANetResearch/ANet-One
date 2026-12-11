@@ -1961,7 +1961,8 @@ const koKR: Record<string, string> = {
   "modelTrajectory.refresh": "새로고침",
   "modelTrajectory.close": "닫기",
   "modelTrajectory.loading": "호출 기록 로드 중…",
-  "modelTrajectory.empty": "기록된 모델 호출이 없습니다(ANet One Agent만 model-io를 기록합니다)",
+  "modelTrajectory.empty":
+    "이 대화에는 기록된 모델 호출이 없습니다. 모델 호출은 설정 > 동작 및 도구에서 모델 I/O 기록이 켜져 있는 동안에만 기록됩니다.",
   "modelTrajectory.error": "호출 기록을 불러오지 못했습니다",
   "modelTrajectory.truncatedNotice": "기록이 너무 많아 최근 호출만 표시합니다",
   "modelTrajectory.summaryCalls": "호출 {count}회",
@@ -2921,7 +2922,6 @@ const koKR: Record<string, string> = {
   "webRemoteControl.refreshQr.success": "원격 제어 QR을 새로고침했습니다",
   "webRemoteControl.refreshQr.failed": "원격 제어 QR을 새로고침할 수 없습니다: {error}",
   "webRemoteControl.stop": "중지",
-  "webRemoteControl.pullMobileLogs": "모바일 로그 가져오기",
   "webRemoteControl.switchWorkspace": "워크스페이스 전환",
   "webRemoteControl.expandNavigation": "작업 및 워크스페이스 펼치기",
   "webRemoteControl.collapseNavigation": "작업 및 워크스페이스 접기",
@@ -3739,9 +3739,9 @@ const koKR: Record<string, string> = {
     "/workflow를 입력할 수 있으며, 요청에 필요하면 모델이 스스로 워크플로를 시작할 수도 있습니다.",
   "settings.dynamicWorkflow.defaultTag": "기본값",
   "settings.dynamicWorkflow.saveError": "동적 워크플로 설정을 저장할 수 없습니다",
-  "settings.modelIoFullRetention": "전체 모델 I/O 보관",
-  "settings.modelIoFullRetentionDescription":
-    "압축, 크기 제한, 자동 삭제 없이 전체 모델 요청과 응답을 보관합니다.",
+  "settings.modelIoRecording": "모델 I/O 기록",
+  "settings.modelIoRecordingDescription":
+    "모델 요청과 응답을 이 컴퓨터에 저장하여 호출 기록 보기에 사용합니다. 오래된 기록은 자동으로 삭제되며 자격 증명은 가려집니다.",
   "settings.performanceMode": "성능 모드",
   "settings.performanceModeDescription": "렌더링 출력을 단순화하여 성능을 향상합니다.",
   "settings.taskAutoArchive": "오래된 세션 자동 보관",
@@ -3867,9 +3867,9 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.category.toolOutputs": "도구 출력 및 임시 캐시",
   "resourceManager.storage.category.modelTrajectory": "모델 호출 기록",
   "resourceManager.storage.category.devTraces": "개발 추적",
-  "resourceManager.storage.category.logs": "로그 및 충돌 보고서",
+  "resourceManager.storage.category.logs": "로그",
   "resourceManager.storage.category.backups": "백업",
-  "resourceManager.storage.category.exports": "내보내기 및 피드백 번들",
+  "resourceManager.storage.category.exports": "내보내기",
   "resourceManager.storage.category.runtimes": "에이전트 런타임 및 플러그인",
   "resourceManager.storage.category.config": "설정, 자격 증명 및 워크스페이스",
   "resourceManager.storage.category.other": "기타",
@@ -3884,11 +3884,10 @@ const koKR: Record<string, string> = {
   "resourceManager.storage.categoryDescription.devTraces":
     "개발 프로토콜 캡처 및 사용 중지된 진단 디렉터리입니다.",
   "resourceManager.storage.categoryDescription.logs":
-    "앱 및 에이전트 로그와 충돌 보고서입니다. 오늘 파일은 유지됩니다.",
+    "앱 및 에이전트 로그입니다. 오늘 파일은 유지됩니다.",
   "resourceManager.storage.categoryDescription.backups":
     "업그레이드 또는 마이그레이션 전에 만든 데이터베이스 및 설정 사본입니다.",
-  "resourceManager.storage.categoryDescription.exports":
-    "내보낸 로그 번들과 피드백 첨부 파일입니다.",
+  "resourceManager.storage.categoryDescription.exports": "내보낸 로그 번들입니다.",
   "resourceManager.storage.categoryDescription.runtimes":
     "번들된 에이전트 런타임, Computer Use 구성 요소, 플러그인입니다.",
   "resourceManager.storage.categoryDescription.config":

@@ -160,5 +160,26 @@ describe("存量数据读取：旧值进，结果与当前值相同", () => {
     expect(hostAgentProcessExitedResponseSchema.parse(exited(LEGACY)).provider).toBe(
       ANET_ONE_AGENT_RUNTIME_ID,
     );
+    // 旧 Host 附带的命令、退出码与 stderr 字段被忽略，只保留资源管理器需要的进程登记。
+    expect(
+      hostAgentProcessExitedResponseSchema.parse({
+        ...exited(ANET_ONE_AGENT_RUNTIME_ID),
+        stderrTail: ["Error: boom"],
+      }),
+    ).toEqual({
+      type: "agent-process-exited",
+      pid: 42,
+      provider: ANET_ONE_AGENT_RUNTIME_ID,
+      workspacePath: "/workspace",
+    });
+    expect(hostAgentProcessSpawnedResponseSchema.parse(spawned(ANET_ONE_AGENT_RUNTIME_ID))).toEqual(
+      {
+        type: "agent-process-spawned",
+        pid: 42,
+        provider: ANET_ONE_AGENT_RUNTIME_ID,
+        workspacePath: "/workspace",
+        startedAt: 1,
+      },
+    );
   });
 });
