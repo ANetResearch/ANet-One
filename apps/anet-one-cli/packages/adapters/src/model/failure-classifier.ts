@@ -35,7 +35,6 @@ import {
 } from "./failure-provider-business-codes.js";
 import { isModelStreamIdleTimeoutError } from "./stream-idle-timeout.js";
 import { findLocalProviderConfigurationError } from "./errors.js";
-import { RuntimeHeadersRefreshError } from "./runner-runtime-headers.js";
 
 const PROVIDER_BUSINESS_ERROR_WRAPPER_CODE = "PROVIDER_BUSINESS_ERROR";
 
@@ -90,19 +89,6 @@ export function classifyModelFailure(
   const code = getErrorCode(unwrapped);
   const headers = getResponseHeaders(unwrapped);
   const retryAfterMs = parseRetryAfterMs(headers);
-
-  if (unwrapped instanceof RuntimeHeadersRefreshError && unwrapped.retryable) {
-    return {
-      // 界面按该码选择“重新读取请求校验配置”文案；项目 Token 传输失败只用通用网络重连。
-      code: unwrapped.configNetwork
-        ? ModelErrorCode.ModelRequestVerificationConfigNetwork
-        : ModelErrorCode.ModelRequestFailed,
-      message: unwrapped.message,
-      reason: ModelFailureReasonValue.NetworkError,
-      retryReason: ModelRetryReasonValue.NetworkError,
-      retryable: true,
-    };
-  }
 
   if (code === ModelErrorCode.InvalidModelResponse) {
     return {

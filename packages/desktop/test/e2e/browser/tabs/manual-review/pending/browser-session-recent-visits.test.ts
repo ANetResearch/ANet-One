@@ -344,7 +344,7 @@ describe("Browser session recent visits (manual-review/pending)", () => {
         triggerLoaded: visits.length === 1,
         allFaviconsBounded: values
           .flat()
-          .every((visit) => visit.faviconUrl === null || visit.faviconUrl.length <= 2 * 1024),
+          .every((visit) => visit.faviconUrl === null || visit.faviconUrl.length <= 8 * 1024),
       };
     }, capSeed.triggerKey);
     expect(result.scopeCount).toBeLessThanOrEqual(50);
@@ -359,7 +359,7 @@ describe("Browser session recent visits (manual-review/pending)", () => {
     ).toBeNull();
   });
 
-  it("BRV-13: a data favicon stays visible but is not persisted", async function () {
+  it("BRV-13: a favicon is cached as a data URL and survives a restart", async function () {
     this.timeout(180_000);
     await prepareV4ConversationE2E({ skipProvider: true });
     const owner = `E2E_BROWSER_RECENT_FAVICON_${Date.now()}`;
@@ -368,93 +368,24 @@ describe("Browser session recent visits (manual-review/pending)", () => {
     const page = `${origin}/favicon`;
     await navigate(page);
     await waitForGuest(page, "Favicon Page");
-    const source = await activeBrowserTabId();
-    const observer = await openBlankBrowserTab();
+    await openBlankBrowserTab();
     await waitForRecentUrls([page]);
     await browser.waitUntil(async () => (await recentText(page)).includes("Favicon Page"), {
       timeout: 15_000,
       timeoutMsg: "页面标题没有进入最近访问记录",
     });
-    expect(await recentFaviconUrl(page)).toContain("data:image/svg+xml,");
+    await browser.waitUntil(
+      async () => (await recentFaviconUrl(page)).startsWith("data:image/png;base64,"),
+      { timeout: 15_000, timeoutMsg: "页面图标没有缓存为 PNG data URL" },
+    );
+    const cached = await recentFaviconUrl(page);
 
     const persistedKey = `anet-one-browser-recent-visits:${JSON.stringify([DEFAULT_WORKSPACE, ""])}`;
-    const storedDataFavicon =
-      "data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAIAAACQd1PeAAAADUlEQVR4nGP4z8AAAAMBAQDJ/pLvAAAAAElFTkSuQmCC";
-    await browser.execute((key) => {
-      const storage = window.localStorage;
-      const originalSetItem = storage.setItem.bind(storage);
-      (window as Window & { __recentVisitWrites?: number }).__recentVisitWrites = 0;
-      storage.setItem = (name, value) => {
-        if (name.startsWith("anet-one-browser-recent-visits:")) {
-          (window as Window & { __recentVisitWrites?: number }).__recentVisitWrites! += 1;
-        }
-        originalSetItem(name, value);
-      };
-      if (!storage.getItem(key)) throw new Error("最近访问记录缺少初始持久化数据");
-    }, persistedKey);
-
-    await activateTab(source);
-    const guestId = await browser.electron.execute((electron, targetUrl) => {
-      const guest = electron.webContents
-        .getAllWebContents()
-        .find((contents) => contents.getURL() === targetUrl);
-      return guest?.id ?? null;
-    }, page);
-    if (guestId === null) throw new Error("Favicon fixture guest is missing");
-    await browser.electron.execute(
-      async (electron, id, favicon) => {
-        const guest = electron.webContents.fromId(id);
-        if (!guest) throw new Error("Favicon fixture guest is missing");
-        await guest.executeJavaScript(`(() => {
-        const link = document.createElement("link");
-        link.rel = "icon";
-        link.href = ${JSON.stringify(favicon)};
-        document.head.append(link);
-      })()`);
-      },
-      guestId,
-      storedDataFavicon,
-    );
-    await activateTab(observer);
-    await browser.waitUntil(async () => (await recentFaviconUrl(page)) === storedDataFavicon, {
-      timeout: 15_000,
-      timeoutMsg: "真实页面 favicon 事件没有更新内存中的最近访问图标",
-    });
-    const storageResult = await browser.execute(
-      (key) => ({
-        record: JSON.parse(window.localStorage.getItem(key) ?? "null"),
-        writes: (window as Window & { __recentVisitWrites?: number }).__recentVisitWrites ?? -1,
-      }),
+    const stored = await browser.execute(
+      (key) => JSON.parse(window.localStorage.getItem(key) ?? "null"),
       persistedKey,
     );
-    expect(storageResult.record[0].faviconUrl).toBeNull();
-    expect(storageResult.writes).toBe(0);
-
-    await browser.electron.execute(
-      async (electron, id, favicon) => {
-        const guest = electron.webContents.fromId(id);
-        if (!guest) throw new Error("Favicon fixture guest is missing");
-        await guest.executeJavaScript(
-          `document.querySelector('link[rel="icon"]').href = ${JSON.stringify(favicon)}`,
-        );
-      },
-      guestId,
-      storedDataFavicon,
-    );
-    await activateTab(observer);
-    await browser.waitUntil(async () => (await recentFaviconUrl(page)) === storedDataFavicon, {
-      timeout: 15_000,
-      timeoutMsg: "相同 favicon 再次到达后不应改变内存展示值",
-    });
-    const repeatResult = await browser.execute(
-      (key) => ({
-        record: JSON.parse(window.localStorage.getItem(key) ?? "null"),
-        writes: (window as Window & { __recentVisitWrites?: number }).__recentVisitWrites ?? -1,
-      }),
-      persistedKey,
-    );
-    expect(repeatResult.writes).toBe(0);
-    expect(repeatResult.record[0].faviconUrl).toBeNull();
+    expect(stored[0].faviconUrl).toBe(cached);
 
     await reloadElectronSessionPreservingBrowserProfile(browser);
     await prepareV4ConversationE2E({ skipProvider: true });
@@ -463,7 +394,7 @@ describe("Browser session recent visits (manual-review/pending)", () => {
     const restartedObserver = await openBlankBrowserTab();
     await waitForRecentUrls([page]);
     await activateTab(restartedObserver);
-    expect(await recentFaviconUrl(page)).toBe("");
+    expect(await recentFaviconUrl(page)).toBe(cached);
   });
 
   it("BRV-06: automatic recovery does not reorder recent visits", async function () {

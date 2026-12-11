@@ -1,4 +1,4 @@
-import { modelDescriptorOf, type ModelRequestSessionType } from "@anet-one/contracts";
+import { modelDescriptorOf } from "@anet-one/contracts";
 import {
   CoreErrorType,
   createCoreError,
@@ -10,19 +10,14 @@ import {
 } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
 import type { RuntimeModelFactoryInput } from "../types.js";
-import {
-  resolveModelRequestSessionTypeFromTaskType,
-  resolveModelRetryBudgetFromTaskType,
-} from "./model-request-session-type.js";
+import { resolveModelRetryBudgetFromTaskType } from "./model-retry-budget.js";
 
 export function createRuntimeModel(
   runtime: AgentRuntimeInternal,
-  input: Omit<RuntimeModelFactoryInput, "selection"> & {
+  factoryInput: Omit<RuntimeModelFactoryInput, "selection"> & {
     selection: RuntimeModelFactoryInput["selection"] | undefined;
-    scope?: "session" | "workspace";
   },
 ): Model {
-  const { scope = "session", ...factoryInput } = input;
   // 未绑定 Session 可恢复历史；仅在执行入口拒绝缺失选择，Factory 契约仍严格。
   if (!factoryInput.selection) {
     throw createCoreError(CoreErrorType.ConfigurationError, "Select a model before continuing", {
@@ -32,9 +27,6 @@ export function createRuntimeModel(
   return withRuntimeInvocationLayer(
     runtime,
     runtime.modelFactory({ ...factoryInput, selection: factoryInput.selection }),
-    scope === "workspace"
-      ? "other"
-      : resolveModelRequestSessionTypeFromTaskType(runtime.config.taskType),
   );
 }
 
@@ -48,15 +40,8 @@ export function createRuntimeModel(
  * 工厂绑定一次；`withModelInvocationContext` 的合并顺序让本层压过调用层，没有逐调用退出口：
  * 想不受闸门约束的 runtime 本来就不带准入端口。
  */
-function withRuntimeInvocationLayer(
-  runtime: AgentRuntimeInternal,
-  model: Model,
-  sessionType: ModelRequestSessionType,
-): Model {
+function withRuntimeInvocationLayer(runtime: AgentRuntimeInternal, model: Model): Model {
   const layer: ModelInvocationContext = {
-    // 原因：标题、Memory、工具调用曾按用途覆写 other，丢失宿主分类。
-    // 会话类型统一绑定在句柄上；工作区独立请求即使借用会话 runtime 也保持 other。
-    modelRequestSessionType: sessionType,
     modelRetryBudget: resolveModelRetryBudgetFromTaskType(runtime.config.taskType),
     ...(runtime.modelRequestAdmission === undefined
       ? {}
@@ -70,8 +55,8 @@ function withRuntimeInvocationLayer(
  *
  * 修复原因：subagent 继承父模型时直接复用父 runtime 交出的句柄（`createInheritedSubagentModelFactory`），
  * 句柄上已绑着父的 runtime 层。子 runtime 再包一层后，按「本层压过调用层」的合并顺序，靠近 adapter
- * 的父层会盖掉子层——子 runtime 的准入端口、重试预算与会话类型全部失效：subagent 的请求拿着父的
- * observer（不排队、不看 Retry-After），会话类型也被标成 main。runtime 层之间因此改为**外层优先**：
+ * 的父层会盖掉子层——子 runtime 的准入端口与重试预算全部失效：subagent 的请求拿着父的
+ * observer（不排队、不看 Retry-After）。runtime 层之间因此改为**外层优先**：
  * 外层已生效时内层原样透传；runtime 层压过调用层这一条不变。
  *
  * 标记放在调用上下文本身里（模块私有 Symbol 键），而不是另一个 AsyncLocalStorage：内层可能被

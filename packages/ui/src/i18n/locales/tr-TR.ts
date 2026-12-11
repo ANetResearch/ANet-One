@@ -4190,9 +4190,6 @@ const trTR: Record<string, string> = {
   "settings.notificationSound": "Bildirim sesi",
   "settings.notificationSoundDescription":
     "Bildirimler açıkken görev bildirimlerinin sesini ayrıca kapatabilirsiniz.",
-  "settings.mobilePush": "Mobil anlık bildirimler",
-  "settings.mobilePushDescription":
-    "Bir görev tamamlandığında, başarısız olduğunda veya onayınızı beklediğinde, bu hesapla oturum açılmış mobil uygulamaya bildirim gönderilir.",
   "notification.taskWithTitle": "Görev: {title}",
   "notification.taskWaiting": "Görev onayınızı bekliyor",
   "notification.completed": "Görev tamamlandı",
@@ -7256,6 +7253,8 @@ const trTR: Record<string, string> = {
   "chat.attachments.clipboardText": "Yapıştırılan metin",
   "chat.attachments.clipboardText.description": "{lineCount} satır",
   "chat.attachments.preview.open": "Görsel önizlemesini aç",
+  "chat.image.remote.load": "{host} adresinden görseli yükle",
+  "chat.image.remote.blocked": "Uzak görsel yüklenmedi",
   "chat.attachments.preview.openVideo": "Video önizlemesini aç",
   "chat.attachments.preview.openText": "Metin ekini aç",
   "chat.attachments.topicHistory": "Konu geçmişi · {count} mesaj",
@@ -7601,6 +7600,7 @@ const trTR: Record<string, string> = {
     "Sistem meşgul. Lütfen başka bir modele veya Coding Plan aboneliğine geçin ya da daha sonra tekrar deneyin.",
   "anet-one.error.providerBusiness.2007":
     "Üst hizmet geçici olarak kullanılamıyor. Lütfen daha sonra tekrar deneyin.",
+  "anet-one.error.modelSuspiciousEmpty": "Model herhangi bir içerik döndürmedi.",
   "anet-one.error.providerBusiness.429":
     "Çok sık istek gönderiyorsunuz. Lütfen daha sonra tekrar deneyin.",
   "debugInfo.taskId": "Görev kimliği",

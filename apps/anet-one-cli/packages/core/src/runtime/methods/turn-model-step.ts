@@ -54,7 +54,6 @@ import {
   completeRepetitionGuardStep,
   createModelStepRepetitionGuard,
   recordRepetitionLoopFailure,
-  takePendingAnomalyGuardMarkers,
 } from "./turn-repetition-guard.js";
 import {
   captureAssistantPersistenceAnchor,
@@ -194,7 +193,6 @@ export async function runModelBackedTurnStep(
 
   // model-anomaly-fallbacks.md §5：按请求创建；重发预算用完时为空实现。
   const repetitionGuard = createModelStepRepetitionGuard(this, state);
-  const anomalyGuardMarkers = takePendingAnomalyGuardMarkers(state);
   let result: RuntimeModelTextResult;
   try {
     const baselineMaxOutputTokens = resolveNormalRequestMaxOutputTokens({
@@ -240,7 +238,6 @@ export async function runModelBackedTurnStep(
         streamingToolCoordinator.accept(toolCall);
       },
       streamRecovery: streamRecoveryRequest,
-      ...(anomalyGuardMarkers ? { anomalyGuardMarkers } : {}),
       tools: options.tools,
       toolSearchEnabled: options.toolSearch?.mode === "native",
       traceContext: modelTraceContext,

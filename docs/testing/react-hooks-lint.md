@@ -62,7 +62,7 @@ JSON
 pnpm exec oxlint -c "$audit_dir/hooks.json" \
   --no-ignore --disable-nested-config --format json \
   packages/ui/src packages/desktop/src packages/web/src packages/web-share/src \
-  packages/stream-animate/src packages/e2e-report/src apps/dev-docs/src \
+  packages/e2e-report/src apps/dev-docs/src \
   apps/anet-one-cli/packages/tui/src \
   apps/anet-one-cli/packages/office-runtime/ui \
   apps/anet-one-cli/packages/anet-one-site-plugin/src/ui > "$audit_dir/result.json"

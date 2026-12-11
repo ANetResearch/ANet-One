@@ -4261,9 +4261,6 @@ const esES: Record<string, string> = {
   "settings.notificationSound": "Sonido de notificación",
   "settings.notificationSoundDescription":
     "Con las notificaciones activadas, puedes silenciar por separado el sonido de las notificaciones de tareas.",
-  "settings.mobilePush": "Notificaciones push en el móvil",
-  "settings.mobilePushDescription":
-    "Cuando una tarea se complete, falle o necesite tu confirmación, se enviará una notificación a la app móvil con esta cuenta iniciada.",
   "notification.taskWithTitle": "Tarea: {title}",
   "notification.taskWaiting": "Tarea en espera de tu confirmación",
   "notification.completed": "Tarea completada",
@@ -7353,6 +7350,8 @@ const esES: Record<string, string> = {
   "chat.attachments.clipboardText": "Texto pegado",
   "chat.attachments.clipboardText.description": "{lineCount} líneas",
   "chat.attachments.preview.open": "Abrir vista previa de la imagen",
+  "chat.image.remote.load": "Cargar imagen de {host}",
+  "chat.image.remote.blocked": "Imagen remota no cargada",
   "chat.attachments.preview.openVideo": "Abrir vista previa del vídeo",
   "chat.attachments.preview.openText": "Abrir adjunto de texto",
   "chat.attachments.topicHistory": "Historial del tema · {count} mensajes",
@@ -7711,6 +7710,7 @@ const esES: Record<string, string> = {
     "El sistema está ocupado. Cambia de modelo, cambia a una suscripción Coding Plan o inténtalo de nuevo más tarde.",
   "anet-one.error.providerBusiness.2007":
     "El servicio de origen no está disponible temporalmente. Inténtalo de nuevo más tarde.",
+  "anet-one.error.modelSuspiciousEmpty": "El modelo no devolvió ningún contenido.",
   "anet-one.error.providerBusiness.429":
     "Estás enviando solicitudes demasiado rápido. Inténtalo de nuevo más tarde.",
   "debugInfo.taskId": "ID de tarea",

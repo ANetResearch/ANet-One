@@ -723,8 +723,6 @@ describe("AgentRuntime manual compact", () => {
     const fallbackRequest = compactCalls[1]?.request;
     expect(streamRequest).toBeDefined();
     expect(fallbackRequest).toBeDefined();
-    expect(compactCalls[0]?.invocationContext?.modelRequestSessionType).toBe("main");
-    expect(compactCalls[1]?.invocationContext?.modelRequestSessionType).toBe("main");
     expect(streamRequest).toEqual(fallbackRequest);
     const events = await eventStore.getEvents(sessionId);
     expect(

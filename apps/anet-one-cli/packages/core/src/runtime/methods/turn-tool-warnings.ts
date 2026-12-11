@@ -12,7 +12,6 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import type { RegularTurnLoopState } from "./turn-loop-state.js";
 import { systemReminderAttachmentEntry, toModelToolCall } from "../../agent/message-history.js";
 import { commitTurnRequestEntries } from "./turn-output-token-continuation.js";
-import { addPendingAnomalyGuardMarker } from "./turn-repetition-guard.js";
 
 export async function handleToolCallAnomalyWarnings(
   runtime: AgentRuntimeInternal,
@@ -94,8 +93,6 @@ function handleRepeatedToolResultWarnings(
           buildRepeatedToolResultReminderBody(warning.toolName),
         ),
       ]);
-      // 线上统计按 header 识别「本次请求携带了该提醒」（model/README.md x-anet-one-anomaly-guard）。
-      addPendingAnomalyGuardMarker(state, "repeated_tool_result_reminder");
     }
   }
 }

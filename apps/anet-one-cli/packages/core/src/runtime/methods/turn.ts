@@ -621,7 +621,7 @@ export async function executeTurnCommand(
             displayInput,
             userMessageId,
             turnTraceContext,
-            { deferIfProviderRuntimeHeadersRefresh: true },
+            { deferUntilReplyLanguageAnnounced: true },
           );
           shouldRetryTitleGenerationAfterTurn = !titleGenerationStarted;
         }
@@ -756,8 +756,7 @@ export async function executeTurnCommand(
           turnId,
         });
         if (shouldRetryTitleGenerationAfterTurn && userMessageId) {
-          // 需要请求前刷新 provider runtime headers 的模型
-          // 若在主 turn 前生成标题，会先占用鉴权刷新窗口，导致真正的用户消息失败。
+          // 首轮前推迟的标题在这里补生成，此时历史里已有回复语言公告。
           maybeStartDeferredSessionTitleGeneration.call(
             this,
             displayInput,

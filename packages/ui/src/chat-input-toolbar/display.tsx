@@ -7,7 +7,6 @@ import {
   type RefObject,
 } from "react";
 import {
-  anetOneProviderRuntimeHeadersErrorCode,
   type ANetOneApiRetryStatus,
   type ANetOneConfigOption,
   type ANetOneConfigSelectValue,
@@ -153,10 +152,7 @@ export function ChatApiRetryStatus({
     const formatter = new Intl.NumberFormat(locale);
     return intl.formatMessage(
       {
-        id:
-          apiRetry.error === anetOneProviderRuntimeHeadersErrorCode.configNetwork
-            ? "chat.configReadRetryStatus"
-            : "chat.apiRetryStatus",
+        id: "chat.apiRetryStatus",
       },
       {
         attempt: formatter.format(apiRetry.attempt),

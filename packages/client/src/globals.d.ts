@@ -267,8 +267,6 @@ declare global {
       onTaskNotificationClick(handler: (taskId: string) => void): () => void;
       /** 打开外部 URL */
       openExternal(url: string): void;
-      /** 读取产品配置的反馈表单地址；未配置时为 null */
-      getFeedbackFormUrl(): Promise<string | null>;
       /** 在系统文件管理器中打开指定路径 */
       openInFileManager(path: string): Promise<{ success: boolean; error?: string }>;
       /** 使用系统默认应用打开本地文件 */

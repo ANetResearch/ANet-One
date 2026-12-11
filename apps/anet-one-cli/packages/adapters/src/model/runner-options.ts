@@ -10,23 +10,16 @@ import type {
   AiSdkStreamTextOptions,
   ResolvedAiSdkModel,
 } from "./runner-runtime.js";
-import { createModelRequestAttributionHeaders, type ModelStatusContext } from "./runner-status.js";
-import { withoutContextOwnedModelHeaders } from "./model-request-headers.js";
+import { createModelRequestContextHeaders, type ModelStatusContext } from "./runner-status.js";
 
 function mergeRequestHeaders(
   providerHeaders: Record<string, string> | undefined,
-  attributionHeaders: Record<string, string>,
+  contextHeaders: Record<string, string>,
 ): Record<string, string> {
-  // 通用大小写去重会改变旧归因头的 SDK 合并结果；只剔除调用上下文独占的 query-source 与
-  // session-features 静态值。
-  return {
-    ...withoutContextOwnedModelHeaders(providerHeaders),
-    ...attributionHeaders,
-  };
+  return { ...providerHeaders, ...contextHeaders };
 }
 
 export function createGenerateTextOptions(input: {
-  anthropicMetadataUserId?: string;
   env?: EnvRecord;
   includeModelIO: boolean;
   request: AiSdkModelTextRequest;
@@ -37,13 +30,8 @@ export function createGenerateTextOptions(input: {
     input.resolved.providerOptions,
     input.request.providerOptions,
   );
-  const providerOptionsWithMetadata = mergeAnthropicRequestMetadata({
-    metadataUserId: input.anthropicMetadataUserId,
-    providerKind: input.resolved.providerKind,
-    providerOptions,
-  });
   const requestProviderOptions = withNativeGenerateOutputFormat({
-    providerOptions: providerOptionsWithMetadata,
+    providerOptions,
     responseJsonSchema: input.request.responseJsonSchema,
     resolved: input.resolved,
   });
@@ -78,7 +66,7 @@ export function createGenerateTextOptions(input: {
     abortSignal: input.request.abortSignal,
     headers: mergeRequestHeaders(
       toolSearchHeaders(input.resolved.headers, input.request.toolSearchEnabled),
-      createModelRequestAttributionHeaders(input.statusContext),
+      createModelRequestContextHeaders(input.statusContext),
     ),
     // ANet One owns system-message construction in core/context. Keep AI SDK from
     // printing its generic system-message warning to process stderr.
@@ -94,7 +82,6 @@ export function createGenerateTextOptions(input: {
 }
 
 export function createStreamTextOptions(input: {
-  anthropicMetadataUserId?: string;
   env?: EnvRecord;
   includeModelIO: boolean;
   request: AiSdkModelTextRequest;
@@ -105,11 +92,6 @@ export function createStreamTextOptions(input: {
     input.resolved.providerOptions,
     input.request.providerOptions,
   );
-  const requestProviderOptions = mergeAnthropicRequestMetadata({
-    metadataUserId: input.anthropicMetadataUserId,
-    providerKind: input.resolved.providerKind,
-    providerOptions,
-  });
   return removeUndefined({
     model: input.resolved.model,
     messages: toAiSdkMessages(input.request.messages, {
@@ -134,11 +116,11 @@ export function createStreamTextOptions(input: {
     frequencyPenalty: input.request.frequencyPenalty,
     stopSequences: input.request.stopSequences,
     seed: input.request.seed,
-    providerOptions: requestProviderOptions,
+    providerOptions,
     abortSignal: input.request.abortSignal,
     headers: mergeRequestHeaders(
       toolSearchHeaders(input.resolved.headers, input.request.toolSearchEnabled),
-      createModelRequestAttributionHeaders(input.statusContext),
+      createModelRequestContextHeaders(input.statusContext),
     ),
     // ANet One owns system-message construction in core/context. Keep AI SDK from
     // printing its generic system-message warning to process stderr.
@@ -190,29 +172,6 @@ function withNativeGenerateOutputFormat(input: {
     // Lite role 的真实模型 ID 可能不在 AI SDK 的静态能力表中；
     // 显式 schema 必须继续生成目标 output_config，而不能退化成 JSON tool。
     anthropic: { ...anthropicOptions, structuredOutputMode: "outputFormat" },
-  };
-}
-
-function mergeAnthropicRequestMetadata(input: {
-  metadataUserId: string | undefined;
-  providerKind: ResolvedAiSdkModel["providerKind"];
-  providerOptions: Record<string, unknown> | undefined;
-}): Record<string, unknown> | undefined {
-  if (input.providerKind !== "anthropic" || input.metadataUserId === undefined) {
-    return input.providerOptions;
-  }
-
-  const anthropicOptions = asPlainRecord(input.providerOptions?.anthropic) ?? {};
-  const metadata = asPlainRecord(anthropicOptions.metadata) ?? {};
-  return {
-    ...input.providerOptions,
-    anthropic: {
-      ...anthropicOptions,
-      metadata: {
-        ...metadata,
-        userId: input.metadataUserId,
-      },
-    },
   };
 }
 

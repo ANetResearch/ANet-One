@@ -17,7 +17,6 @@ import {
   type ANetOneProtocolAgentServerContext,
   type ANetOneProtocolSessionRecord,
 } from "./server-types.js";
-import { createProviderRuntimeHeadersPort } from "./provider-runtime-headers.js";
 
 export async function readWorkspacePresentation(
   context: ANetOneProtocolAgentServerContext,
@@ -78,8 +77,6 @@ export async function createWorkspaceANetOneApp(
   workspace: ANetOneWorkspaceRef,
   options: Omit<ANetOneAppOptions, "providerRegistry">,
 ): Promise<ANetOneApp> {
-  const providerRuntimeHeadersPort =
-    options.providerRuntimeHeadersPort ?? createProviderRuntimeHeadersPort(context, workspace);
   const readReplyLanguage = options.readReplyLanguage ?? createReplyLanguageReader(context);
   return context.deps.createANetOneApp({
     ...options,
@@ -87,7 +84,6 @@ export async function createWorkspaceANetOneApp(
     workspaceKey: workspace.workspaceKey,
     includeVisualize: true,
     platform: context.deps.platform,
-    providerRuntimeHeadersPort,
     readReplyLanguage,
     runtimeConfig: {
       ...options.runtimeConfig,

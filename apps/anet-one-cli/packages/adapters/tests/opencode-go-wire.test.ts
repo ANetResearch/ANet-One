@@ -57,7 +57,7 @@ describe("Todo149 OpenCode Go 正式 SDK 请求", () => {
     const execution = new AiSdkModelExecution(
       {
         env: {},
-        defaultHeaders: { "User-Agent": "ANetOne/3.12.1", "X-ANet-One-App-Version": "3.12.1" },
+        defaultHeaders: { "User-Agent": "ANetOne/3.12.1" },
       },
       {
         transport: async (input, init) => {
@@ -109,9 +109,9 @@ describe("Todo149 OpenCode Go 正式 SDK 请求", () => {
         `${baseUrl}/${apiType === "anthropic-messages" ? "messages" : apiType === "openai-responses" ? "responses" : "chat/completions"}`,
       );
       expect(request.headers.get("authorization")).toBe("Bearer E2E_GO_FAKE_KEY");
-      expect(request.headers.get("user-agent")).toContain("ANetOne/3.12.1");
-      expect(request.headers.get("x-anet-one-app-version")).toBe("3.12.1");
-      expect(request.headers.get("x-session-id")).toBe("go-wire-session");
+      expect(request.headers.get("user-agent")).toBe("ANetOne/3.12.1");
+      expect(request.headers.has("x-session-id")).toBe(false);
+      expect(request.headers.has("x-request-id")).toBe(false);
       expect(request.headers.get("x-opencode-session")).toBe("go-wire-session");
       expect(body.model).toBe(modelId);
       expect(body.enable_thinking).toBeUndefined();

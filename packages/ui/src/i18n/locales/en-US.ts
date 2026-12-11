@@ -1,5 +1,4 @@
 import { anetServicesMessagesEnUS } from "@/anet-services/messages/en-US.js";
-import { requestSecurityMessagesEnUS } from "@/request-security-edition/messages.js";
 /** English translations */
 const enUS: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2948,7 +2947,6 @@ const enUS: Record<string, string> = {
   "appHeader.openProviderConfigInEditorFailed": "Could not open provider config in {editor}",
   "workspaceHeader.help.menu": "Help",
   "workspaceHeader.help.issueReport": "Report an issue",
-  "workspaceHeader.help.feedbackForm": "Feedback form",
   "workspaceHeader.help.reportVulnerability": "Report a vulnerability",
   "workspaceHeader.help.docs": "Product docs",
   "titleBar.menu.file": "File",
@@ -4190,9 +4188,6 @@ const enUS: Record<string, string> = {
   "settings.notificationSound": "Notification sound",
   "settings.notificationSoundDescription":
     "When notifications are enabled, you can mute the task notification sound separately.",
-  "settings.mobilePush": "Mobile push notifications",
-  "settings.mobilePushDescription":
-    "When a task completes, fails, or needs your confirmation, a notification is sent to the mobile app signed in to this account.",
   "notification.taskWithTitle": "Task: {title}",
   "notification.taskWaiting": "Task waiting for your confirmation",
   "notification.completed": "Task completed",
@@ -7235,6 +7230,8 @@ const enUS: Record<string, string> = {
   "chat.attachments.clipboardText": "Pasted text",
   "chat.attachments.clipboardText.description": "{lineCount} lines",
   "chat.attachments.preview.open": "Open image preview",
+  "chat.image.remote.load": "Load image from {host}",
+  "chat.image.remote.blocked": "Remote image not loaded",
   "chat.attachments.preview.openVideo": "Open video preview",
   "chat.attachments.preview.openText": "Open text attachment",
   "chat.attachments.topicHistory": "Topic history · {count} messages",
@@ -7593,6 +7590,7 @@ const enUS: Record<string, string> = {
     "The system is busy. Please switch models, switch to a Coding Plan subscription, or try again later.",
   "anet-one.error.providerBusiness.2007":
     "The upstream service is temporarily unavailable. Please try again later.",
+  "anet-one.error.modelSuspiciousEmpty": "The model returned no content.",
   "anet-one.error.providerBusiness.429":
     "You're sending requests too quickly. Please try again later.",
 
@@ -8293,7 +8291,6 @@ const enUS: Record<string, string> = {
     "Permission for {tool} was allowed once on a paired device through ANet Inbox.",
   "anetLink.permissionBridge.deniedOnDevice":
     "Permission for {tool} was denied on a paired device through ANet Inbox.",
-  ...requestSecurityMessagesEnUS,
   ...anetServicesMessagesEnUS,
 };
 

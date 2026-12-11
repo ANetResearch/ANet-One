@@ -1,5 +1,4 @@
 import {
-  isEndpointConfigured,
   type IPlatformService,
   type RemoteTarget,
   type WebRemoteControlStatus,
@@ -105,10 +104,6 @@ export function createWebPlatform(options?: {
           }),
     openExternal: (url) => {
       window.open(url, "_blank", "noopener,noreferrer");
-    },
-    getFeedbackFormUrl: async () => {
-      const feedbackFormUrl = import.meta.env.VITE_ANET_ONE_FEEDBACK_FORM_URL;
-      return isEndpointConfigured(feedbackFormUrl) ? feedbackFormUrl.trim() : null;
     },
     openInFileManager: () =>
       Promise.resolve({ success: false, error: "Not supported in web mode" }),

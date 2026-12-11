@@ -5,22 +5,20 @@ import { AiSdkModelExecution } from "../src/model/model-execution.js";
 import { createRegistryProviderConfig, parseProviderConfig } from "@anet-one/provider";
 
 describe("模型 Header 合并与绑定边界", () => {
-  it("默认值、用户值、鉴权值依次覆盖，保留其他字段且不改变输入", () => {
-    const defaults = { "X-Title": "ANet One CLI", "X-ANet-One-App-Version": "3.12.0" };
-    const personal = { "x-title": "User", authorization: "old" };
-    const auth = { Authorization: "Bearer fresh", "X-Once": "once" };
-    expect(mergeModelRequestHeaders(defaults, personal, auth)).toEqual({
-      "X-ANet-One-App-Version": "3.12.0",
-      "x-title": "User",
-      Authorization: "Bearer fresh",
-      "X-Once": "once",
+  it("默认值与用户值依次覆盖，大小写不敏感，保留其他字段且不改变输入", () => {
+    const defaults = { "User-Agent": "ANetOne/3.12.0", "X-Default": "default" };
+    const personal = { "user-agent": "Custom/1", authorization: "old" };
+    expect(mergeModelRequestHeaders(defaults, personal)).toEqual({
+      "X-Default": "default",
+      "user-agent": "Custom/1",
+      authorization: "old",
     });
-    expect(defaults["X-Title"]).toBe("ANet One CLI");
+    expect(defaults["User-Agent"]).toBe("ANetOne/3.12.0");
     expect(personal.authorization).toBe("old");
   });
 
-  it("绑定后默认值/Provider 修改不影响旧 Model，鉴权只覆盖本次请求", async () => {
-    const defaults = { "X-Title": "ANet One", "X-ANet-One-App-Version": "3.12.0" };
+  it("绑定后默认值/Provider 修改不影响旧 Model，User-Agent 精确为绑定值", async () => {
+    const defaults = { "User-Agent": "ANetOne/3.12.0" };
     const requests: Request[] = [];
     const execution = new AiSdkModelExecution(
       { defaultHeaders: defaults, env: {} },
@@ -48,7 +46,7 @@ describe("模型 Header 合并与绑定边界", () => {
           api: {
             type: "anthropic-messages",
             baseUrl: "https://openrouter.ai/api",
-            headers: { "x-title": title, "x-once": "stale" },
+            headers: { "x-title": title },
           },
         }),
       );
@@ -62,35 +60,21 @@ describe("模型 Header 合并与绑定边界", () => {
         optionSpecs: { reasoningLevel: { map: "{}" }, maxOutputTokens: { map: "{}" } },
       });
     const old = bind("Personal");
-    defaults["X-ANet-One-App-Version"] = "changed";
+    defaults["User-Agent"] = "ANetOne/changed";
     const next = bind("New Personal");
     const options = { reasoningLevel: "disabled", maxOutputTokens: 1024 };
-    const resolved = [
-      old.resolveRequest({
-        options,
-        requestAuth: { apiKey: "fresh-key", headers: { "X-Once": "fresh" } },
-      }),
-      old.resolveRequest({ options }),
-      next.resolveRequest({ options }),
-    ];
+    const resolved = [old.resolveRequest({ options }), next.resolveRequest({ options })];
     for (const model of resolved)
       await generateText({ model: model.model, prompt: "hello", maxRetries: 0 });
-    expect(requests.map((r) => r.headers.get("x-title"))).toEqual([
-      "Personal",
-      "Personal",
-      "New Personal",
+    expect(requests.map((r) => r.headers.get("x-title"))).toEqual(["Personal", "New Personal"]);
+    expect(requests.map((r) => r.headers.get("user-agent"))).toEqual([
+      "ANetOne/3.12.0",
+      "ANetOne/3.12.0",
     ]);
-    expect(requests.map((r) => r.headers.get("x-anet-one-app-version"))).toEqual([
-      "3.12.0",
-      "3.12.0",
-      "3.12.0",
-    ]);
-    expect(requests.map((r) => r.headers.get("x-once"))).toEqual(["fresh", "stale", "stale"]);
     expect(requests.map((r) => r.headers.get("authorization"))).toEqual([
-      "Bearer fresh-key",
       "Bearer key",
       "Bearer key",
     ]);
-    expect(requests.every((r) => r.headers.get("x-openrouter-title") === "ANet One")).toBe(true);
+    expect(requests.some((r) => r.headers.has("x-openrouter-title"))).toBe(false);
   });
 });

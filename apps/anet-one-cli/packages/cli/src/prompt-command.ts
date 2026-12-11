@@ -204,14 +204,6 @@ export const runPrompt = async (
             },
           },
     );
-    const createProviderEndpointRoutingPort =
-      deps.createProviderEndpointRoutingPort ??
-      bootstrapModule?.createDefaultProviderEndpointRoutingPort;
-    const providerEndpointRoutingPort = createProviderEndpointRoutingPort?.({
-      appVersion: version,
-      env,
-      workingDirectory,
-    });
     browserRuntime = createCliHeadlessBrowserRuntime(options, deps);
     app = await createApp({
       modelSelectionMode: "cli-default",
@@ -223,7 +215,6 @@ export const runPrompt = async (
       // 这个最小 broker 只按工具名放行 CreateWorkflow，其余工具委托回同一个 deny
       // broker，语义逐字不变。详见 headless-workflow.ts 的注释。
       permissionBroker: createHeadlessPermissionBroker(),
-      ...(providerEndpointRoutingPort ? { providerEndpointRoutingPort } : {}),
       providerRegistry: providerRegistryRuntime.runtime.registryService,
       configuredDefaultModelSelection: providerRegistryRuntime.configuredDefaultModelSelection,
       resume: sessionId !== undefined,

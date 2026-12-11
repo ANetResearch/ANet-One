@@ -141,21 +141,13 @@ describe("AgentRuntime background Memory extraction", () => {
     const extractionResponse = deferred<ModelResult>();
     const extractionRequests: ModelRequest[] = [];
     let extractionContext: ModelInvocationContext | undefined;
-    let headerRefreshCount = 0;
     const runtime = createExtractionRuntime({
       async generateText(request, observation) {
         if (!isExtractionRequest(request)) return textResult(request, "main answer");
         extractionRequests.push(request);
         extractionContext = observation.invocationContext;
-        await observation.invocationContext?.refreshRuntimeHeadersBeforeAttempt?.({
-          abortSignal: request.abortSignal,
-          attempt: 1,
-        });
         extractionStarted.resolve();
         return await extractionResponse.promise;
-      },
-      onRuntimeHeaderRefresh: () => {
-        headerRefreshCount += 1;
       },
     });
 
@@ -178,12 +170,10 @@ describe("AgentRuntime background Memory extraction", () => {
         ),
     );
     expect(request.toolSearchEnabled).toBe(false);
-    expect(headerRefreshCount).toBe(1);
 
     extractionResponse.resolve(textResult(request, "Nothing to save."));
     await runtime.drainMemoryExtractions();
     expect(extractionContext).toMatchObject({
-      modelRequestSessionType: "main",
       metadata: { querySource: "project_memory_extract", skipTranscript: true },
     });
   });
@@ -914,7 +904,6 @@ function createExtractionRuntime(input: {
   memory?: { enabled?: boolean; extractionEnabled?: boolean; use?: boolean };
   inputFormat?: Partial<ModelInputFormat>;
   modelFactory?: RuntimeModelFactory;
-  onRuntimeHeaderRefresh?: () => void;
   sessionStore?: SessionStorePort;
   taskType?: SessionTaskType;
   toolRegistry?: ToolRegistry;
@@ -950,14 +939,6 @@ function createExtractionRuntime(input: {
             ? { properties: { inputFormat: createTestInputFormat(input.inputFormat) } }
             : {}),
         }),
-      providerRuntimeHeadersPort: input.onRuntimeHeaderRefresh
-        ? {
-            async refreshBeforeModelRequest() {
-              input.onRuntimeHeaderRefresh?.();
-              return { headersApplied: true };
-            },
-          }
-        : undefined,
       sessionStore: input.sessionStore ?? createMemorySessionStore(),
       toolRegistry: input.toolRegistry ?? createToolRegistry(),
     },

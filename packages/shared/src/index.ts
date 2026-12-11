@@ -82,7 +82,6 @@ export {
   ANET_ONE_ENV,
   ANET_ONE_PRODUCT_FLAVOR,
   ANET_ONE_APP_VERSION_ENV,
-  ANET_ONE_CLIENT_LANGUAGE_ENV,
   RUNTIME_ANET_ONE_DEBUG,
   ANET_ONE_AUTO_UPDATE_ENABLED,
   ANET_ONE_RELEASE_FEED_URL,
@@ -116,9 +115,8 @@ export * from "./anet-one-session-task-status.js";
 export * from "./anet-one-session-content-profile.js";
 export * from "./anet-one-tool-projection-memory.js";
 export * from "./anet-one-slash-command-help.js";
-export * from "./anetOneEndpoint.js";
+export * from "./webRemoteControlRelayUrl.js";
 export * from "./anetOneProduct.js";
-export * from "./anet-one-source-headers.js";
 export * from "./anet-one-agent-runtime-id.js";
 export * from "./anet-one-agent-policy.js";
 export * from "./anet-one-media-policy.js";
@@ -298,12 +296,9 @@ export * from "./theme-ids.js";
 export * from "./uuid.js";
 export * from "./usage-stats.js";
 export * from "./forceUpdate.js";
-export * from "./intranetProbe.js";
-export * from "./intranetDefaults.js";
 export * from "./hooks.js";
 export * from "./memory.js";
 export * from "./output-style.js";
-export * from "./openrouter-attribution.js";
 export * from "./workspaceSessionRestore.js";
 export * from "./skill-scan-policy.js";
 export * from "./browser-use/index.js";
@@ -339,11 +334,5 @@ export * from "./attachment-source.js";
 
 export * from "./channel-mention.js";
 export * from "./plugin-store-visibility.js";
-
-export {
-  requestSecuritySensitiveHeaders,
-  isRequestSecurityFailure,
-} from "./request-security-edition/policy.js";
-export * from "./request-security-edition/verification-policy.js";
 
 export * from "./conversation-share-tool-presentation.js";

@@ -353,3 +353,9 @@ Current patches
    * - ``0078-no-app-events.patch``
      - Application event producers, installation identifiers, and Like and
        Dislike are removed; the onboarding record keeps only its outcome.
+   * - ``0079-no-external-sends.patch``
+     - Nothing is sent to parties the user did not configure: identifying
+       headers and vendor hooks are removed from model and MCP requests, build
+       tools and the Android shell do not report usage, unused vendor
+       dependencies are removed, and remote images and favicons load only on
+       request.

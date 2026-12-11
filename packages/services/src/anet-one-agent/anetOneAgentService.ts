@@ -11,14 +11,6 @@ import {
   executeCredentialCipherRequest,
   type CredentialCipher,
 } from "@anet-one/shared/credential-security";
-import {
-  getNetworkErrorCodes,
-  isNetworkFailure,
-} from "#src/providers/api/networkErrorClassifier.js";
-import {
-  ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR,
-  anetOneProviderRuntimeHeadersErrorCode,
-} from "@anet-one/shared";
 import { isAuxiliarySessionKind } from "@anet-one/shared";
 import { createAppControlReverseRpc } from "#src/app-control/index.js";
 import type { AppControlService } from "#src/app-control/contract.js";
@@ -34,12 +26,6 @@ import {
   ensureGenUiContextSupport,
 } from "./independentPlanSupport.js";
 import { supportsResidentRowsRange } from "./resident-rows-range/contract.js";
-import {
-  requiresRequestVerification,
-  type RequestVerificationConfig,
-  allowRequestVerificationHeaders,
-  requestVerificationInteractionAvailable,
-} from "@anet-one/shared";
 import { anetOneMcpUiSamplingResultSchema } from "@anet-one/shared";
 import { MCP_APPS_SAMPLING_TRANSPORT_TIMEOUT_MS } from "@anet-one/shared/mcp-apps";
 import {
@@ -129,8 +115,6 @@ import {
   anetOneAutomationListParamsSchema,
   anetOneAutomationUpdateParamsSchema,
   anetOneComputerUseOperationEventSchema,
-  anetOneProviderRuntimeHeadersCancelledSchema,
-  anetOneProviderRuntimeHeadersRequestParamsSchema,
   anetOneProviderRefreshRegistryResultSchema,
   anetOneProviderTestModelConnectivityResultSchema,
   anetOneProtocolEmptyResultSchema,
@@ -185,7 +169,6 @@ import {
 import type {
   ANetOneProtocolRequestId,
   ModelSelection,
-  ANetOneProviderRuntimeHeadersCancelled,
   ANetOneSessionEvent,
   ANetOneSessionRuntimePreferencesScope,
   ANetOneSavedWorkflowScope,
@@ -220,12 +203,10 @@ import type {
   ANetOneAgentReadSessionMessagesParams,
   ANetOneAgentReadSessionParams,
   ANetOneAgentRemovePluginMarketplaceParams,
-  ANetOneAgentRespondProviderRuntimeHeadersParams,
   ANetOneAgentRespondSessionRuntimePreferencesParams,
   ANetOneAgentResumeSessionParams,
   ANetOneAgentSendPromptParams,
   ANetOneAgentServiceEvent,
-  ANetOneAgentProviderRuntimeHeadersRequest,
   ANetOneAgentSessionSubscribeParams,
   ANetOneAgentSessionTarget,
   ANetOneAgentSessionRuntimePreferencesRequest,
@@ -432,12 +413,6 @@ interface PendingToolPermissionRequest extends PendingPermissionRequest {
   workspace: ANetOneAgentWorkspaceTarget;
   sessionId: string;
   requestId: string;
-}
-
-interface PendingProviderRuntimeHeadersRequest extends PendingPermissionRequest {
-  request: ANetOneAgentProviderRuntimeHeadersRequest;
-  interactionRequired?: boolean;
-  responding?: boolean;
 }
 
 interface PendingSessionRuntimePreferencesRequest extends PendingPermissionRequest {
@@ -913,12 +888,6 @@ function userInputRequestKey(params: ANetOneAgentSessionTarget & { requestId: st
   return `${sessionEventKey(params)}\u0000${params.requestId}`;
 }
 
-function providerRuntimeHeadersRequestKey(
-  params: ANetOneAgentSessionTarget & { requestId: string },
-): string {
-  return `${sessionEventKey(params)}\u0000${params.requestId}`;
-}
-
 /**
  * 进程级 Provider Registry 的只读选择投影。
  *
@@ -1024,46 +993,6 @@ function createRuntimeUnavailableError(params: ANetOneAgentWorkspaceTarget): Err
   return error;
 }
 
-// 配置 GET 尚未发送模型请求；只恢复可证实的网络/服务暂时不可用，不能把认证或坏配置当成断网。
-function isTemporaryVerificationConfigFailure(error: unknown): boolean {
-  const failure = error as { status?: number; cause?: unknown } | null;
-  // 200 只说明响应头成功；读取正文仍可能断流，必须继续检查结构化传输错误。
-  if (typeof failure?.status === "number" && failure.status >= 400) {
-    return failure.status === 408 || failure.status === 429 || failure.status >= 500;
-  }
-  if (isNetworkFailure(error)) return true;
-  if (
-    getNetworkErrorCodes(error).some((code) =>
-      ["UND_ERR_SOCKET", "UND_ERR_HEADERS_TIMEOUT", "UND_ERR_BODY_TIMEOUT", "EAI_AGAIN"].includes(
-        code,
-      ),
-    )
-  )
-    return true;
-  // 配置读取端口不接收用户 AbortSignal，这里的 AbortError 来自该 GET 的传输超时。
-  return (
-    failure?.cause instanceof Error && ["AbortError", "TimeoutError"].includes(failure.cause.name)
-  );
-}
-
-/**
- * 配置读取失败要能在日志里定位，又不能写入异常原文：底层 ApiError 的 message 会夹带
- * 完整 URL、query 和远端响应正文。这里只保留类型、HTTP 状态和长度供排障归类。
- */
-function describeVerificationConfigError(cause: unknown): {
-  name: string;
-  status?: number;
-  messageLength?: number;
-} {
-  const error = cause instanceof Error ? cause : undefined;
-  const status = (error as { status?: unknown } | undefined)?.status;
-  return {
-    name: error?.name ?? typeof cause,
-    ...(typeof status === "number" ? { status } : {}),
-    ...(error ? { messageLength: error.message.length } : {}),
-  };
-}
-
 interface CreateANetOneAgentServiceOptions extends Omit<
   ANetOneAgentProcessManagerOptions,
   "idleTimeoutMs"
@@ -1075,8 +1004,6 @@ interface CreateANetOneAgentServiceOptions extends Omit<
    * 不改变权限请求的应答路径；不经 RPC 暴露。
    */
   permissionRequestObserver?: ANetOneAgentPermissionRequestObserver;
-  /** 请求期验证配置；未注入时按缺少配置处理。 */
-  readRequestVerificationConfig?: () => Promise<RequestVerificationConfig | null>;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
   authorizeLocalMediaPreviewPath?: (path: string) => Promise<string>;
   modelSelectionReadinessSource?: ModelSelectionReadinessSource;
@@ -1246,30 +1173,6 @@ export function createANetOneAgentService(
     idleTimeoutMs: options?.mcpStatusIdleTimeoutMs ?? MCP_STATUS_LANE_IDLE_TIMEOUT_MS,
   });
   const sessionEmitters = new Map<string, Emitter<ANetOneAgentServiceEvent>>();
-  const providerRuntimeHeadersWorkspaceEmitters = new Map<
-    string,
-    Emitter<ANetOneAgentProviderRuntimeHeadersRequest>
-  >();
-  const providerRuntimeHeadersCancelledEmitters = new Map<
-    string,
-    Emitter<ANetOneProviderRuntimeHeadersCancelled>
-  >();
-  function cancelProviderRuntimeHeaders(
-    key: string,
-    pending: PendingProviderRuntimeHeadersRequest,
-  ): void {
-    pendingProviderRuntimeHeaders.delete(key);
-    const { requestId, sessionId, workspace } = pending.request;
-    // 先删除再投递，确保晚订阅不会重新启动已取消的请求校验。
-    providerRuntimeHeadersCancelledEmitters
-      .get(resolveWorkspaceKey(workspace))
-      ?.fire({ requestId, sessionId, workspace });
-    logger.info(undefined, "请求校验已取消", {
-      requestId,
-      sessionId,
-      workspaceKey: resolveWorkspaceKey(workspace),
-    });
-  }
   const sessionRuntimePreferencesRequestEmitter =
     new Emitter<ANetOneAgentSessionRuntimePreferencesRequest>();
   const pluginStartupDegradedEmitter = new Emitter<{
@@ -1433,7 +1336,6 @@ export function createANetOneAgentService(
   const clientDisposables = new WeakMap<ANetOneProtocolClient, IDisposable[]>();
   const pendingPermissions = new Map<string, PendingToolPermissionRequest>();
   const pendingUserInputs = new Map<string, PendingPermissionRequest>();
-  const pendingProviderRuntimeHeaders = new Map<string, PendingProviderRuntimeHeadersRequest>();
   const pendingSessionRuntimePreferences = new Map<
     string,
     PendingSessionRuntimePreferencesRequest
@@ -1492,11 +1394,6 @@ export function createANetOneAgentService(
         pendingUserInputs.delete(key);
       }
     }
-    for (const [key, pending] of pendingProviderRuntimeHeaders) {
-      if (pending.client === client) {
-        cancelProviderRuntimeHeaders(key, pending);
-      }
-    }
     for (const [key, pending] of pendingSessionRuntimePreferences) {
       if (pending.client === client) {
         clearTimeout(pending.timeout);
@@ -1531,86 +1428,6 @@ export function createANetOneAgentService(
     // active client 做第二层 identity guard，避免旧 runtime 的迟到回收误伤换代结果。
     invalidateWorkspaceClient(event.workspaceKey, active.client);
   });
-
-  async function routeProviderRuntimeHeadersRequest(
-    key: string,
-    pending: PendingProviderRuntimeHeadersRequest,
-    workspace: ANetOneAgentWorkspaceTarget,
-  ): Promise<void> {
-    let configFailureCode:
-      | (typeof anetOneProviderRuntimeHeadersErrorCode)[keyof typeof anetOneProviderRuntimeHeadersErrorCode]
-      | undefined;
-    try {
-      // 请求不再携带账号访问类别；是否需要验证完全由发行策略判定。
-      if (requiresRequestVerification(undefined)) {
-        let config: RequestVerificationConfig | null;
-        try {
-          config = (await options?.readRequestVerificationConfig?.()) ?? null;
-        } catch (error) {
-          // 根因：底层 fetch/远端错误正文不能进入 Agent 与界面可见的 errorMessage。
-          // 稳定文案让 Agent 仍能区分“读取失败”和“凭据缺失”，原始异常只随 cause 进 Host 日志。
-          configFailureCode = isTemporaryVerificationConfigFailure(error)
-            ? anetOneProviderRuntimeHeadersErrorCode.configNetwork
-            : anetOneProviderRuntimeHeadersErrorCode.configInvalid;
-          throw new Error(
-            configFailureCode === anetOneProviderRuntimeHeadersErrorCode.configNetwork
-              ? "Request verification configuration read failed"
-              : "Request verification configuration is invalid",
-            { cause: error },
-          );
-        }
-        if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
-        if (!config) {
-          configFailureCode = anetOneProviderRuntimeHeadersErrorCode.configInvalid;
-          throw new Error("Request verification configuration is invalid");
-        }
-        // 根因：关闭开关原来由 Renderer 判定，后台界面延迟也会耗尽鉴权 RPC 时限。
-        // Host 绑定同一快照后再决定是否投递。
-        pending.request = { ...pending.request, requestVerificationConfig: config };
-      }
-      if (!requestVerificationInteractionAvailable)
-        throw new Error("Provider request auth is unavailable");
-      // 只在决策完成后开放补投；配置 IO 期间的晚订阅不能抢先启动界面验证。
-      pending.interactionRequired = true;
-      emitSessionEvent(workspace, pending.request.sessionId, {
-        type: "providerRuntimeHeaders.request",
-        request: pending.request,
-      });
-      // session listener 可能同步应答或取消，不能再向 workspace 投递已撤销的请求。
-      if (pendingProviderRuntimeHeaders.get(key) !== pending || pending.responding) return;
-      providerRuntimeHeadersWorkspaceEmitters
-        .get(resolveWorkspaceKey(workspace))
-        ?.fire(pending.request);
-    } catch (error) {
-      if (pendingProviderRuntimeHeaders.get(key) !== pending) return;
-      pendingProviderRuntimeHeaders.delete(key);
-      const errorMessage = error instanceof Error ? error.message : String(error);
-      // 配置读取异常的原文来自底层 HTTP 层，可能带 URL、query、token 或响应正文；
-      // 日志落盘且会被采集，只保留可安全归类的字段，用户可见 errorMessage 用稳定文案。
-      const cause = error instanceof Error ? error.cause : undefined;
-      const loggedError =
-        cause === undefined ? errorMessage : describeVerificationConfigError(cause);
-      logger.warn(undefined, "ANet One provider runtime headers 应用失败", {
-        modelId: pending.request.modelSelection.modelId,
-        providerId: pending.request.providerId,
-        requestId: pending.request.requestId,
-        sessionId: pending.request.sessionId,
-        error: loggedError,
-        workspaceKey: resolveWorkspaceKey(pending.request.workspace),
-      });
-      if (configFailureCode === anetOneProviderRuntimeHeadersErrorCode.configNetwork) {
-        await pending.client.respondError(pending.protocolRequestId, {
-          code: ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR,
-          message: errorMessage,
-        });
-        return;
-      }
-      await pending.client.respond(pending.protocolRequestId, {
-        headersApplied: false,
-        errorMessage,
-      });
-    }
-  }
 
   function takePendingSessionRuntimePreferences(
     requestId: string,
@@ -1807,17 +1624,6 @@ export function createANetOneAgentService(
     }
     const created = new Emitter<ConversationTopicWireCandidate>();
     conversationFrameEmitters.set(key, created);
-    return created;
-  }
-
-  function getProviderRuntimeHeadersWorkspaceEmitter(workspace: ANetOneAgentWorkspaceTarget) {
-    const key = resolveWorkspaceKey(workspace);
-    const existing = providerRuntimeHeadersWorkspaceEmitters.get(key);
-    if (existing) {
-      return existing;
-    }
-    const created = new Emitter<ANetOneAgentProviderRuntimeHeadersRequest>();
-    providerRuntimeHeadersWorkspaceEmitters.set(key, created);
     return created;
   }
 
@@ -2246,23 +2052,6 @@ export function createANetOneAgentService(
               workspaceKey: resolveWorkspaceKey(workspace),
               client,
             });
-          return;
-        }
-        if (message.method === anetOneProtocolNotifications.providerRuntimeHeadersCancelled) {
-          const parsed = anetOneProviderRuntimeHeadersCancelledSchema.safeParse(message.params);
-          if (
-            !parsed.success ||
-            resolveWorkspaceKey(parsed.data.workspace) !== resolveWorkspaceKey(workspace)
-          )
-            return;
-          const key = providerRuntimeHeadersRequestKey({
-            ...workspace,
-            sessionId: parsed.data.sessionId,
-            requestId: parsed.data.requestId,
-          });
-          const pending = pendingProviderRuntimeHeaders.get(key);
-          // 旧 client 或同路径不同 identity 的取消不能删除新 runtime/其他工作区的请求。
-          if (pending?.client === client) cancelProviderRuntimeHeaders(key, pending);
           return;
         }
         if (message.method === anetOneProtocolNotifications.pluginOperationProgress) {
@@ -2728,54 +2517,6 @@ export function createANetOneAgentService(
               request: parsed.data,
             });
           }
-          return;
-        }
-
-        if (request.method === anetOneProtocolMethods.interactionRequestProviderRuntimeHeaders) {
-          const parsed = anetOneProviderRuntimeHeadersRequestParamsSchema.safeParse(request.params);
-          if (!parsed.success) {
-            void client.respondError(request.id, {
-              code: -32602,
-              message: "Invalid provider runtime headers request params",
-              data: parsed.error.flatten(),
-            });
-            return;
-          }
-          const pendingKey = providerRuntimeHeadersRequestKey({
-            ...workspace,
-            sessionId: parsed.data.sessionId,
-            requestId: parsed.data.requestId,
-          });
-          const pending = {
-            client,
-            protocolRequestId: request.id,
-            request: parsed.data,
-          };
-          pendingProviderRuntimeHeaders.set(pendingKey, pending);
-          logger.info(request.trace?.traceId, "收到 ANet One provider runtime headers 请求", {
-            modelId: parsed.data.modelSelection.modelId,
-            providerId: parsed.data.providerId,
-            requestId: parsed.data.requestId,
-            sessionId: parsed.data.sessionId,
-            turnId: parsed.data.turnId ?? null,
-            workspaceKey: resolveWorkspaceKey(workspace),
-            workspacePath: workspace.workspacePath,
-          });
-          // 根因：路由失败时 catch 要 await 失败响应，transport 已关闭或写入失败会让
-          // respond 拒绝，void 调用把它变成未处理拒绝。拒绝前 pending 已删除，这里只
-          // 记录，不能再补发第二个响应。
-          void routeProviderRuntimeHeadersRequest(pendingKey, pending, workspace).catch(
-            (error: unknown) => {
-              logger.warn(undefined, "ANet One provider runtime headers 响应发送失败", {
-                modelId: parsed.data.modelSelection.modelId,
-                providerId: parsed.data.providerId,
-                requestId: parsed.data.requestId,
-                sessionId: parsed.data.sessionId,
-                error: error instanceof Error ? error.message : String(error),
-                workspaceKey: resolveWorkspaceKey(workspace),
-              });
-            },
-          );
           return;
         }
 
@@ -3559,12 +3300,6 @@ export function createANetOneAgentService(
       emitter.dispose();
     }
     sessionEmitters.clear();
-    for (const emitter of providerRuntimeHeadersWorkspaceEmitters.values()) {
-      emitter.dispose();
-    }
-    providerRuntimeHeadersWorkspaceEmitters.clear();
-    for (const emitter of providerRuntimeHeadersCancelledEmitters.values()) emitter.dispose();
-    providerRuntimeHeadersCancelledEmitters.clear();
     sessionRuntimePreferencesRequestEmitter.dispose();
     pluginStartupDegradedEmitter.dispose();
     for (const emitter of pluginOperationProgressEmitters.values()) {
@@ -3602,7 +3337,6 @@ export function createANetOneAgentService(
     }
     pendingPermissions.clear();
     pendingUserInputs.clear();
-    pendingProviderRuntimeHeaders.clear();
     for (const pending of pendingSessionRuntimePreferences.values()) {
       clearTimeout(pending.timeout);
     }
@@ -5748,126 +5482,11 @@ export function createANetOneAgentService(
       logger.info(undefined, "运行时偏好响应已回传 Agent", responseContext);
     },
 
-    onDynamicWorkspaceProviderRuntimeHeadersCancelled(params: ANetOneAgentWorkspaceTarget) {
-      const key = resolveWorkspaceKey(params);
-      let emitter = providerRuntimeHeadersCancelledEmitters.get(key);
-      if (!emitter) {
-        emitter = new Emitter<ANetOneProviderRuntimeHeadersCancelled>();
-        providerRuntimeHeadersCancelledEmitters.set(key, emitter);
-      }
-      return emitter.event;
-    },
-
     onDynamicSessionRuntimePreferencesRequest() {
       return (listener) => {
         const disposable = sessionRuntimePreferencesRequestEmitter.event(listener);
         for (const pending of pendingSessionRuntimePreferences.values()) {
           listener(pending.request);
-        }
-        return disposable;
-      };
-    },
-
-    async respondProviderRuntimeHeaders(
-      params: ANetOneAgentRespondProviderRuntimeHeadersParams,
-    ): Promise<void> {
-      const key = providerRuntimeHeadersRequestKey(params);
-      const pending = pendingProviderRuntimeHeaders.get(key);
-      if (!pending) {
-        throw new Error(`ANet One provider runtime headers request not found: ${params.requestId}`);
-      }
-      if (!pending.interactionRequired) {
-        throw new Error("Provider runtime headers request does not require interaction");
-      }
-      if (pending.responding) {
-        throw new Error(
-          `ANet One provider runtime headers response already pending: ${params.requestId}`,
-        );
-      }
-      // 避免 workspace/session 两个消费者重复应答。
-      pending.responding = true;
-      if (!params.response.headersApplied) {
-        pendingProviderRuntimeHeaders.delete(key);
-        await pending.client.respond(pending.protocolRequestId, {
-          headersApplied: false,
-          ...(params.response.errorMessage ? { errorMessage: params.response.errorMessage } : {}),
-        });
-        return;
-      }
-      pendingProviderRuntimeHeaders.delete(key);
-      const requestHeaders = allowRequestVerificationHeaders(
-        params.response.runtimeProviderHeaders ?? {},
-      );
-      const requestAuth =
-        Object.keys(requestHeaders).length > 0 ? { headers: requestHeaders } : undefined;
-      await pending.client.respond(
-        pending.protocolRequestId,
-        requestAuth
-          ? { headersApplied: true, requestAuth }
-          : { headersApplied: false, errorMessage: "Provider request auth is missing" },
-      );
-      const logContext = {
-        modelId: pending.request.modelSelection.modelId,
-        providerId: pending.request.providerId,
-        requestId: pending.request.requestId,
-        sessionId: pending.request.sessionId,
-        ...(params.response.errorMessage ? { error: params.response.errorMessage } : {}),
-        workspaceKey: resolveWorkspaceKey(pending.request.workspace),
-      };
-      if (requestAuth) {
-        logger.info(undefined, "ANet One provider runtime headers 已应用", logContext);
-      } else {
-        logger.warn(undefined, "ANet One provider runtime headers 应用失败", logContext);
-      }
-    },
-
-    onDynamicProviderRuntimeHeadersRequest(params: ANetOneAgentSessionTarget) {
-      const emitter = getSessionEmitter(params);
-      return (listener) => {
-        const disposable = emitter.event((event) => {
-          if (event.type !== "providerRuntimeHeaders.request") {
-            return;
-          }
-          listener(event.request);
-        });
-        // Bug 原因：draft 首发会先启动 turn，再把新 sessionId 绑定到 React pane；
-        // provider runtime headers 请求可能早于 pane 的 live 订阅，旧实现只 fire event，
-        // 导致请求虽留在 pending map，请求校验消费者却永远收不到，真实模型请求无法发出。
-        // 必须先注册 live listener，再补投递当前 session 的 pending 请求，封住前后两个窗口。
-        const pendingSessionPrefix = `${sessionEventKey(params)}\u0000`;
-        for (const [key, pending] of pendingProviderRuntimeHeaders) {
-          if (
-            key.startsWith(pendingSessionPrefix) &&
-            pending.interactionRequired &&
-            !pending.responding
-          ) {
-            listener(pending.request);
-          }
-        }
-        return disposable;
-      };
-    },
-
-    onDynamicWorkspaceProviderRuntimeHeadersRequest(params: ANetOneAgentWorkspaceTarget) {
-      const emitter = getProviderRuntimeHeadersWorkspaceEmitter(params);
-      return (listener) => {
-        const disposable = emitter.event((request) => {
-          listener(request);
-        });
-        // Bug 原因（2026-08-16 web 远控卡死）：session 级入口要求订阅方知道 sessionId，
-        // 而 web 远控新建的会话在桌面没有任何 pane，桌面侧无人订阅，headers 请求
-        // 永远滞留 pending。workspace 级订阅与 session 级同语义：先注册 live listener，
-        // 再按 workspaceKey 前缀补投 pending，封住请求先于订阅到达的窗口；
-        // 隔离按 workspaceKey（identity 优先），禁止把远程同路径 workspace 的请求互投。
-        const pendingWorkspacePrefix = `${resolveWorkspaceKey(params)}\u0000`;
-        for (const [key, pending] of pendingProviderRuntimeHeaders) {
-          if (
-            key.startsWith(pendingWorkspacePrefix) &&
-            pending.interactionRequired &&
-            !pending.responding
-          ) {
-            listener(pending.request);
-          }
         }
         return disposable;
       };

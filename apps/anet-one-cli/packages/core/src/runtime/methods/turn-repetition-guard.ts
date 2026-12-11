@@ -1,5 +1,5 @@
 import { traceContextToLogContext } from "../deps.js";
-import type { ModelAnomalyGuardMarker, ModelToolCall, TraceContext } from "../deps.js";
+import type { ModelToolCall, TraceContext } from "../deps.js";
 import {
   createModelRepetitionLoopError,
   createRepetitionLoopDetector,
@@ -83,28 +83,9 @@ export async function recordRepetitionLoopFailure(
     toolName: detection.toolName,
     unitPreview: detection.unitPreview,
   });
-  addPendingAnomalyGuardMarker(state, "repetition_loop_resend");
 }
 
 /** 一次模型请求正常结束：重发预算按请求链计，清零。 */
 export function completeRepetitionGuardStep(state: RegularTurnLoopState): void {
   state.repetitionLoopResendCount = 0;
-}
-
-/** 取走下一次模型请求要写入 `x-anet-one-anomaly-guard` 的标记。 */
-export function takePendingAnomalyGuardMarkers(
-  state: RegularTurnLoopState,
-): ModelAnomalyGuardMarker[] | undefined {
-  const markers = state.pendingAnomalyGuardMarkers;
-  state.pendingAnomalyGuardMarkers = undefined;
-  return markers && markers.length > 0 ? markers : undefined;
-}
-
-export function addPendingAnomalyGuardMarker(
-  state: RegularTurnLoopState,
-  marker: ModelAnomalyGuardMarker,
-): void {
-  state.pendingAnomalyGuardMarkers = [
-    ...new Set([...(state.pendingAnomalyGuardMarkers ?? []), marker]),
-  ];
 }

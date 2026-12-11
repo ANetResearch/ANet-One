@@ -3,7 +3,6 @@ export type QuickPickCommandIcon =
   | "browser"
   | "diff"
   | "feedback"
-  | "feedbackForm"
   | "folder"
   | "message"
   | "mcp"
@@ -53,7 +52,6 @@ interface QuickPickCommandHandlers {
   openMcpSettings: () => void;
   switchTheme: () => void;
   openIssueReport: () => void;
-  openFeedbackForm: () => void;
   openProductDocs: () => void | Promise<void>;
   toggleSidebar: () => void;
   toggleTerminal: () => void;
@@ -69,8 +67,6 @@ interface QuickPickCommandHandlers {
 
 interface CreateQuickPickCommandsOptions {
   allowOpenWorkspace: boolean;
-  /** 产品配置了反馈表单地址时才显示「反馈表单」命令。 */
-  canOpenFeedbackForm: boolean;
   isSidebarVisible: boolean;
   supportsEmbeddedBrowser?: boolean;
   supportsTerminal?: boolean;
@@ -87,7 +83,6 @@ interface CreateQuickPickCommandsOptions {
 
 export function createQuickPickCommands({
   allowOpenWorkspace,
-  canOpenFeedbackForm,
   isSidebarVisible,
   supportsEmbeddedBrowser = true,
   supportsTerminal = true,
@@ -238,17 +233,6 @@ export function createQuickPickCommands({
     keywords: ["report", "issue", "bug", "support", "问题上报", "问题反馈", "问题"],
     run: handlers.openIssueReport,
   });
-
-  if (canOpenFeedbackForm) {
-    commands.push({
-      id: "feedback-form",
-      sectionId: "app",
-      titleId: "workspaceHeader.help.feedbackForm",
-      icon: "feedbackForm",
-      keywords: ["feedback", "form", "survey", "反馈", "反馈表单"],
-      run: handlers.openFeedbackForm,
-    });
-  }
 
   if (handlers.reloadExtensions) {
     commands.push({

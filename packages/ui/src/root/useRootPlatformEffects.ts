@@ -631,10 +631,9 @@ export function useRootPlatformEffects({
       return;
     }
     // 冷启动竞态修复：IntlProvider 读完 setting.json 之前，locale 只是占位初值（无本地偏好时按
-    // navigator 系统语言，中文系统即 zh-CN）。以前这里一挂载就把占位值推给 Main，Main 再广播给
-    // Host，导致 UI 选 ja/ru/ko 的用户冷启动后几秒内遥测、client/configs、
-    // getCustomerInfo 等请求带 X-Client-Language=zh-CN。Main 启动时已从 setting.json 同步拿到
-    // 真实语言，所以这里必须等语言确定后再同步，不能用占位值覆盖。
+    // navigator 系统语言，中文系统即 zh-CN）。一挂载就把占位值推给 Main 会让 Main 与 Host
+    // 短暂使用错误语言。Main 启动时已从 setting.json 同步拿到真实语言，所以这里必须等语言确定后
+    // 再同步，不能用占位值覆盖。
     if (!localeResolved) {
       return;
     }

@@ -150,7 +150,7 @@ import {
 // 静态 import 会导致 local 模式的 host process 也崩溃。
 // 改为动态 import，仅 remote 模式时才加载。
 import type { IRemoteBackend } from "@anet-one/server/remote";
-import type { BrowserBackendDescriptor, Locale, RemoteTarget } from "@anet-one/shared";
+import type { BrowserBackendDescriptor, RemoteTarget } from "@anet-one/shared";
 import { wrapElectronPort } from "./electronPort.js";
 import { createTaskRealtimeBridgeForHostInit } from "./taskRealtimeBridge.js";
 import { resolveRpcLogLevel } from "./rpcLogLevel.js";
@@ -1356,21 +1356,6 @@ let desktopDataBaseDirMigration:
 // 扩展门面（docs/plugins/extension-host.md）：InitLocal 建立服务后创建，Host 退出时断开扩展进程端口。
 let windowHostExtensions: WindowHostExtensions | null = null;
 /**
- * Main 推送的实时界面语言，供 ANet One endpoint 请求的 X-Client-Language。
- * 过去 Host 用进程 Intl locale（Dock 启动无 LANG 会回退 en-US）；setting.json 写入可能滞后或失败，
- * 也不能代表当前界面，所以只认 Main 的 InitLocal 初值与 application-locale-changed 变更。
- */
-let applicationLocale: Locale | undefined;
-/**
- * InitLocal 没带 locale（或尚未到达）时的兜底：setting.json 里持久化的界面语言。
- * 以前这种情况下 NodeApiClient 回落到进程 Intl 系统语言，会和 UI 选的语言不一致。
- * 只作兜底，Main 推送的 applicationLocale 永远优先。
- */
-let persistedApplicationLocale: Locale | undefined;
-function resolveHostClientLanguage(): Locale | undefined {
-  return applicationLocale ?? persistedApplicationLocale;
-}
-/**
  * Agent 回复语言（null 为未设置），应答 CLI 的 session/readReplyLanguage。
  * 值由 Main 持有；这里只认 InitLocal 初值与 reply-language-changed，不读 setting.json。
  */
@@ -2004,16 +1989,6 @@ const windowRemoteConnectionRegistry = createWindowRemoteConnectionRegistry<
 });
 
 const windowHostControllerRuntime = createWindowHostControllerRuntime({
-  onRunStarted: (run) =>
-    parentPort?.postMessage({
-      type: HostResponseTypes.Broadcast,
-      message: { channel: "mobile-push:run", payload: run },
-    }),
-  onNotification: (event) =>
-    parentPort?.postMessage({
-      type: HostResponseTypes.Broadcast,
-      message: { channel: "mobile-push:event", payload: event },
-    }),
   createId: randomUUID,
   readHostTaskList: (query) => {
     if (!activeServices) throw new Error("Window Host services unavailable");
@@ -2747,18 +2722,11 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
 
   const msg = result.data;
   // 在任何 await 之前同步赋值：InitLocal 与变更消息同端口按序到达，初值不会覆盖较新的变更。
-  if (msg.type === HostMessageTypes.InitLocal && msg.locale) {
-    applicationLocale = msg.locale;
-  }
   if (msg.type === HostMessageTypes.InitLocal) {
     replyLanguage = msg.replyLanguage ?? null;
   }
   if (msg.type === HostMessageTypes.ReplyLanguageChanged) {
     replyLanguage = msg.replyLanguage;
-    return;
-  }
-  if (msg.type === HostMessageTypes.ApplicationLocaleChanged) {
-    applicationLocale = msg.locale;
     return;
   }
   if (msg.type === HostMessageTypes.NetworkCapture) {
@@ -3593,13 +3561,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
           desktopDataDirectoryManaged: true,
           shareCredentialKeyWithDataRoot,
         });
-        // 不阻塞启动：读到持久化语言后作为 X-Client-Language 的兜底。
-        void settingService.get().then(
-          (settings) => {
-            persistedApplicationLocale = settings.locale;
-          },
-          () => {},
-        );
         const hostApiNetworkTransport = createHostApiNetworkTransport(async () => {
           const settings = await settingService.get();
           return {
@@ -3841,7 +3802,6 @@ parentPort.on("message", async (e: Electron.MessageEvent) => {
               credentialCipherProvider: credentialCipherBridge.cipher,
               settingService,
               hostApiNetworkTransport,
-              resolveClientLanguage: resolveHostClientLanguage,
               resolveReplyLanguage: () => replyLanguage,
               authorizeLocalMediaPreviewPath,
               // launch.md「The user's choice」：本机用户选择变化后，推给本窗口所有在线的远程 Host。

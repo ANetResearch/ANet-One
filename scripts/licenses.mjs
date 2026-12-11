@@ -44,8 +44,6 @@ const MANUAL_LICENSE = {
   semaphore: "MIT", // 包内 README License 段
   "css-value": "MIT", // 包内 Readme License 段
   "@fig/autocomplete-helpers": "MIT", // 包内 LICENSE
-  // react-scan 开发依赖链；license 字段缺失，包内 LICENSE 为 Aiden Bai 的标准 MIT。
-  "@react-grab/cli": "MIT",
 };
 function normLicense(value) {
   if (typeof value === "string") return value.trim();
@@ -93,16 +91,7 @@ function classify(raw) {
 for (const r of installed.values()) r.bucket = classify(r.license);
 
 // ---------- 构建工具许可标识复核（不是二进制发行义务豁免） ----------
-const WEAK_ALLOW = [
-  [/^lightningcss/, "当前仅构建依赖；进入生产图时需重新核对 MPL 源码提供义务"],
-  // react-scan 开发依赖链。license 字段为 SEE LICENSE IN LICENSE，包内实际为 Modified MIT：
-  // 在 MIT 基础上附加“禁止用作 ML 训练数据”“禁止转卖为付费托管服务”两条用途限制。
-  // 当前仅在本地/CI 作为开发态诊断工具运行，不随产品分发、不落入受限用途；进入生产图时需重新评审。
-  [
-    /react-doctor$/,
-    "仅开发态 react-scan 诊断工具；Modified MIT 的用途限制不影响内部使用，不随产品分发",
-  ],
-];
+const WEAK_ALLOW = [[/^lightningcss/, "当前仅构建依赖；进入生产图时需重新核对 MPL 源码提供义务"]];
 // ---------- 生产依赖的逐项复核结论：按包名登记并绑定许可类别，许可变化后重新阻断 ----------
 const PROD_REVIEWED = [
   [

@@ -692,8 +692,6 @@ export const hostInitLocalMessageSchema = z.object({
   agentWarmupTargets: z.array(hostAgentWarmupTargetSchema).max(1).optional(),
   agentSpawnFallbackCwd: nonEmptyStringSchema.optional(),
   remoteAssets: remoteAssetDirsSchema.optional(),
-  /** spawn 时刻 Main 的实时界面语言；后续变化由 application-locale-changed 推送。 */
-  locale: localeSchema.optional(),
   /** spawn 时刻 Main 持有的 Agent 回复语言（null 为未设置）；后续变化由 reply-language-changed 推送。 */
   replyLanguage: replyLanguageSchema.nullable().optional(),
   anetOneBuiltinProviderConfigFilePath: nonEmptyStringSchema,
@@ -1056,13 +1054,6 @@ export const hostCuaPipFocusChangedMessageSchema = z
   })
   .strict();
 
-export const hostApplicationLocaleChangedMessageSchema = z
-  .object({
-    type: z.literal("application-locale-changed"),
-    locale: localeSchema,
-  })
-  .strict();
-
 export const hostReplyLanguageChangedMessageSchema = z
   .object({
     type: z.literal("reply-language-changed"),
@@ -1194,7 +1185,6 @@ export const hostIncomingMessageSchema = z.discriminatedUnion("type", [
   hostUpdateDataBaseDirMessageSchema,
   hostPluginSandboxRegisterResultMessageSchema,
   hostCuaPipFocusChangedMessageSchema,
-  hostApplicationLocaleChangedMessageSchema,
   hostReplyLanguageChangedMessageSchema,
   hostProviderProvisioningExecuteMessageSchema,
   hostProviderProvisioningLaneResultMessageSchema,

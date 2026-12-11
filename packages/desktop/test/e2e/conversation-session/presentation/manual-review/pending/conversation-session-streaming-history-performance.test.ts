@@ -1,6 +1,5 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { writeFile } from "node:fs/promises";
 import { Key } from "webdriverio";
-import { createRequire } from "node:module";
 import { join } from "node:path";
 import { ServiceChannels } from "@anet-one/shared";
 import { BufferReader, BufferWriter, deserialize, serialize, VSBuffer } from "@anet-one/rpc";
@@ -82,15 +81,6 @@ type StreamProbe = {
 declare global {
   interface Window {
     __streamHistoryProbe?: StreamProbe;
-    __streamHistoryScan?: Record<
-      string,
-      {
-        count: number;
-        props: Record<string, number>;
-        reasons: Record<string, number>;
-        signature: string;
-      }
-    >;
   }
 }
 
@@ -111,34 +101,6 @@ async function profileCommand(command: "start" | "stop") {
     debug.detach();
     return JSON.stringify(result.profile);
   }, command);
-}
-
-async function enableScan() {
-  const require = createRequire(import.meta.url);
-  const scan = await readFile(require.resolve("react-scan/dist/auto.global.js"), "utf8");
-  // 仅诊断运行注入，早于 React；记录实例身份与 props 原因，不拿开启 Scan 的耗时做性能验收。
-  const probe = `;window.__streamHistoryScan={};window.reactScan({dangerouslyForceRunInProduction:true,animationSpeed:'off',showToolbar:false,onRender(fiber,renders){
-    const type=fiber.type?.type||fiber.type;const name=type?.displayName||type?.name||type?.render?.name;if(!name)return;
-    const props=fiber.memoizedProps||{};const old=fiber.alternate?.memoizedProps||{};
-    const key=name+':'+(props.row?.rowId??props.unit?.turnId??props.sessionId??'');
-    const item=window.__streamHistoryScan[key]??={count:0,props:{},reasons:{},signature:String(type).slice(0,200)};item.count++;
-    for(const key of Object.keys(props))if(!Object.is(props[key],old[key]))item.props[key]=(item.props[key]||0)+1;
-    for(const render of renders)for(const change of render.changes){const key=change.reason+':'+change.name;item.reasons[key]=(item.reasons[key]||0)+1;}
-  }});`;
-  await browser.electron.execute(async (electron, source) => {
-    const target = electron.BrowserWindow.getAllWindows().find(
-      (win) => !win.isDestroyed() && win.webContents.getURL().includes("/renderer/index.html"),
-    );
-    if (!target) throw new Error("Renderer unavailable");
-    const debug = target.webContents.debugger;
-    if (!debug.isAttached()) debug.attach("1.3");
-    await debug.sendCommand("Page.enable");
-    await debug.sendCommand("Page.addScriptToEvaluateOnNewDocument", { source });
-    target.webContents.reload();
-  }, scan + probe);
-  await browser.waitUntil(() => browser.execute(() => Boolean(window.__streamHistoryScan)), {
-    timeout: 30000,
-  });
 }
 
 async function startProbe() {
@@ -173,7 +135,6 @@ async function startProbe() {
       longTasks.disconnect();
     };
     window.__streamHistoryProbe = probe;
-    if (window.__streamHistoryScan) window.__streamHistoryScan = {};
   });
 }
 
@@ -182,7 +143,6 @@ describe("PERF04 long history streaming", () => {
   before(async function () {
     this.timeout(240000);
     replay = await startConversationModelProviderReplayServer(CASE);
-    if (process.env.ANET_ONE_E2E_STREAM_SCAN === "1") await enableScan();
     await prepareV4ConversationE2E();
     await setCurrentElectronRendererContentSize(1280, 900);
     await installHandoffRpcProbe();
@@ -210,8 +170,7 @@ describe("PERF04 long history streaming", () => {
     );
     const before = await getV4TimelineScrollState();
     await startProbe();
-    const scanEnabled = process.env.ANET_ONE_E2E_STREAM_SCAN === "1";
-    if (!scanEnabled) await profileCommand("start");
+    await profileCommand("start");
     let completed = false;
     try {
       await sendV4Prompt("E2E_STREAM_HISTORY 请持续输出思考与正文。");
@@ -219,7 +178,7 @@ describe("PERF04 long history streaming", () => {
       await waitForV4Pane((pane) => !pane.canStop, "流式会话未完成", 45000);
       completed = true;
     } finally {
-      const profile = !scanEnabled ? await profileCommand("stop") : null;
+      const profile = await profileCommand("stop");
       const data = await browser.execute(() => {
         const probe = window.__streamHistoryProbe!;
         probe.stop();
@@ -227,7 +186,6 @@ describe("PERF04 long history streaming", () => {
           frames: probe.frames,
           longTasks: probe.longTasks,
           changes: probe.changes,
-          scan: window.__streamHistoryScan ?? null,
         };
       });
       const gaps = data.frames.slice(1).map((time, index) => time - data.frames[index]!);
@@ -240,7 +198,6 @@ describe("PERF04 long history streaming", () => {
       const metrics = {
         before,
         turns: TURNS,
-        scanEnabled,
         frameP95Ms: percentile(gaps, 0.95),
         longTaskCount: data.longTasks.length,
         maxLongTaskMs: Math.max(0, ...data.longTasks.map((entry) => entry.duration)),
@@ -256,11 +213,10 @@ describe("PERF04 long history streaming", () => {
           join(directory, "stream-history-metrics.json"),
           JSON.stringify(metrics, null, 2),
         );
-        if (profile) await writeFile(join(directory, "stream-history.cpuprofile"), profile);
+        await writeFile(join(directory, "stream-history.cpuprofile"), profile);
       }
       if (completed) {
         expect(metrics.reasoningUpdates).toBeGreaterThan(20);
-        if (scanEnabled) expect(Object.keys(data.scan ?? {}).length).toBeGreaterThan(0);
         const expected = Array.from({ length: 100 }, (_, i) => `正文 ${i + 1}：持续输出。`).join(
           "\n",
         );
@@ -268,9 +224,9 @@ describe("PERF04 long history streaming", () => {
         expect((await getV4TimelineScrollState()).renderUnitCount).toBeGreaterThanOrEqual(
           TURNS + 1,
         );
-        // 本机对比预算单独配置；Scan 观察轮只验证行为，耗时证据不混入关闭 Scan 的验收。
+        // 本机对比预算单独配置。
         const budget = Number(process.env.ANET_ONE_E2E_STREAM_FRAME_BUDGET_MS ?? 80);
-        if (!scanEnabled) expect(metrics.frameP95Ms).toBeLessThan(budget);
+        expect(metrics.frameP95Ms).toBeLessThan(budget);
       }
     }
     // 宽屏目录负责补齐千轮历史；补齐后再缩窄，验证宽度改变后的重新测高与搜索定位。

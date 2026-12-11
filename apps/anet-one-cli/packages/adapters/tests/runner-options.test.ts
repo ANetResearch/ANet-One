@@ -354,52 +354,44 @@ describe("createStreamTextOptions", () => {
     }
   });
 
-  it("adds request attribution headers for generateText requests", () => {
-    const options = createGenerateTextOptions({
-      includeModelIO: false,
-      request: {
-        messages: [{ role: "user", content: "hi" }],
-      },
-      resolved: resolved({
-        model: {} as ResolvedAiSdkModel["model"],
-        providerId: "test",
-        modelId: "model-a",
-        providerKind: "openai-compatible",
-        baseURL: "https://api.example.test/v1",
-      }),
-      statusContext: {
-        model: { providerId: "test", modelId: "model-a" },
-        modelRequestSessionType: "main",
-        providerKind: "openai-compatible",
-        requestId: "req_generate",
-        queryId: "query_generate",
-        sessionId: "sess_generate",
-        traceId: "trace_generate",
-      } as never,
-    });
-
-    expect(options.headers).toEqual({
-      "x-query-id": "generate",
-      "x-request-id": "req_generate",
-      "x-session-id": "generate",
-      "x-anet-one-session-type": "main",
-      "x-anet-one-trace-id": "trace_generate",
-    });
-  });
-
-  it("keeps provider runtime platform headers with request attribution headers", () => {
-    const options = createGenerateTextOptions({
-      includeModelIO: false,
-      request: {
-        messages: [{ role: "user", content: "hi" }],
-      },
-      resolved: resolved({
-        headers: {
-          "X-Os-Category": "macos",
-          "X-Os-Version": "25.0.0",
-          "X-Platform": "darwin-arm64",
-          "x-anet-one-session-type": "spoofed",
+  it.each([createGenerateTextOptions, createStreamTextOptions])(
+    "%s sends no request, trace, session or query identifiers",
+    (createOptions) => {
+      const options = createOptions({
+        includeModelIO: false,
+        request: {
+          messages: [{ role: "user", content: "hi" }],
         },
+        resolved: resolved({
+          model: {} as ResolvedAiSdkModel["model"],
+          providerId: "test",
+          modelId: "model-a",
+          providerKind: "openai-compatible",
+          baseURL: "https://api.example.test/v1",
+        }),
+        statusContext: {
+          model: { providerId: "test", modelId: "model-a" },
+          providerKind: "openai-compatible",
+          requestId: "req_generate",
+          queryId: "query_generate",
+          querySource: "agent_step",
+          sessionId: "sess_generate",
+          traceId: "trace_generate",
+        } as never,
+      });
+
+      expect(options.headers).toEqual({});
+    },
+  );
+
+  it("keeps the provider's configured headers unchanged", () => {
+    const options = createGenerateTextOptions({
+      includeModelIO: false,
+      request: {
+        messages: [{ role: "user", content: "hi" }],
+      },
+      resolved: resolved({
+        headers: { "X-Custom": "kept", "User-Agent": "Custom/1" },
         model: {} as ResolvedAiSdkModel["model"],
         providerId: "test",
         modelId: "model-a",
@@ -408,7 +400,6 @@ describe("createStreamTextOptions", () => {
       }),
       statusContext: {
         model: { providerId: "test", modelId: "model-a" },
-        modelRequestSessionType: "subagent",
         providerKind: "openai-compatible",
         requestId: "req_platform",
         sessionId: "sess_platform",
@@ -416,80 +407,7 @@ describe("createStreamTextOptions", () => {
       } as never,
     });
 
-    expect(options.headers).toEqual({
-      "X-Os-Category": "macos",
-      "X-Os-Version": "25.0.0",
-      "X-Platform": "darwin-arm64",
-      "x-request-id": "req_platform",
-      "x-session-id": "platform",
-      "x-anet-one-session-type": "subagent",
-      "x-anet-one-trace-id": "trace_platform",
-    });
-  });
-
-  it("strips internal subagent and query prefixes from request attribution headers", () => {
-    const queryId = "query_ad8740cd-f843-4235-ba0d-395063e56fda";
-    const sessionId = "sess_subagent_agent_b3d813c3-c568-42e9-8f67-eeb814bc8ef2";
-    const options = createGenerateTextOptions({
-      includeModelIO: false,
-      request: {
-        messages: [{ role: "user", content: "hi" }],
-      },
-      resolved: resolved({
-        model: {} as ResolvedAiSdkModel["model"],
-        providerId: "test",
-        modelId: "model-a",
-        providerKind: "openai-compatible",
-        baseURL: "https://api.example.test/v1",
-      }),
-      statusContext: {
-        model: { providerId: "test", modelId: "model-a" },
-        modelRequestSessionType: "subagent",
-        providerKind: "openai-compatible",
-        requestId: "req_subagent",
-        queryId,
-        sessionId,
-        traceId: "trace_subagent",
-      } as never,
-    });
-
-    expect(options.headers).toMatchObject({
-      "x-query-id": "ad8740cd-f843-4235-ba0d-395063e56fda",
-      "x-session-id": "b3d813c3-c568-42e9-8f67-eeb814bc8ef2",
-    });
-  });
-
-  it("adds request attribution headers for streamText requests", () => {
-    const options = createStreamTextOptions({
-      includeModelIO: false,
-      request: {
-        messages: [{ role: "user", content: "hi" }],
-      },
-      resolved: resolved({
-        model: {} as ResolvedAiSdkModel["model"],
-        providerId: "test",
-        modelId: "model-a",
-        providerKind: "openai-compatible",
-        baseURL: "https://api.example.test/v1",
-      }),
-      statusContext: {
-        model: { providerId: "test", modelId: "model-a" },
-        modelRequestSessionType: "other",
-        providerKind: "openai-compatible",
-        requestId: "req_stream",
-        queryId: "query_stream",
-        sessionId: "sess_stream",
-        traceId: "trace_stream",
-      } as never,
-    });
-
-    expect(options.headers).toEqual({
-      "x-query-id": "stream",
-      "x-request-id": "req_stream",
-      "x-session-id": "stream",
-      "x-anet-one-session-type": "other",
-      "x-anet-one-trace-id": "trace_stream",
-    });
+    expect(options.headers).toEqual({ "X-Custom": "kept", "User-Agent": "Custom/1" });
   });
 
   it.each([createGenerateTextOptions, createStreamTextOptions])(
@@ -510,7 +428,6 @@ describe("createStreamTextOptions", () => {
         }),
         statusContext: {
           model: { providerId: "custom-provider", modelId: "kimi-k2.5" },
-          modelRequestSessionType: "main",
           providerKind: "openai-compatible",
           requestId: "req_opencode_go",
           sessionId: "sess_conversation_stable",
@@ -519,86 +436,9 @@ describe("createStreamTextOptions", () => {
         } as never,
       });
 
-      expect(options.headers).toMatchObject({
+      expect(options.headers).toEqual({
         "x-opencode-session": "conversation_stable",
       });
-    },
-  );
-});
-
-describe("x-anet-one-session-features attribution header", () => {
-  const SESSION_FEATURES_HEADER = "x-anet-one-session-features";
-
-  function optionsWith(
-    createOptions: typeof createGenerateTextOptions | typeof createStreamTextOptions,
-    input: { features?: readonly string[]; headers?: Record<string, string> },
-  ) {
-    return createOptions({
-      includeModelIO: false,
-      request: { messages: [{ role: "user", content: "hi" }] },
-      resolved: resolved({
-        ...(input.headers ? { headers: input.headers } : {}),
-        model: {} as ResolvedAiSdkModel["model"],
-        providerId: "test",
-        modelId: "model-a",
-        providerKind: "openai-compatible",
-        baseURL: "https://api.example.test/v1",
-      }),
-      statusContext: {
-        model: { providerId: "test", modelId: "model-a" },
-        modelRequestSessionType: "main",
-        ...(input.features ? { modelRequestSessionFeatures: input.features } : {}),
-        providerKind: "openai-compatible",
-        requestId: "req_features",
-        sessionId: "sess_features",
-        traceId: "trace_features",
-      } as never,
-    });
-  }
-
-  it.each([createGenerateTextOptions, createStreamTextOptions])(
-    "%s 按字典序去重写出标签",
-    (createOptions) => {
-      const options = optionsWith(createOptions, {
-        features: ["workflow_cmd", "workflow_auto", "workflow_cmd"],
-      });
-      expect(options.headers?.[SESSION_FEATURES_HEADER]).toBe("workflow_auto,workflow_cmd");
-    },
-  );
-
-  it.each([undefined, []])("没有标签时不发送（features=%j）", (features) => {
-    const options = optionsWith(createGenerateTextOptions, features ? { features } : {});
-    expect(options.headers).not.toHaveProperty(SESSION_FEATURES_HEADER);
-  });
-
-  it.each([
-    ["大写", ["Workflow_cmd"]],
-    ["短横线", ["workflow-cmd"]],
-    ["注入换行", ["workflow_cmd\r\nx-injected: yes"]],
-    ["空串", [""]],
-    ["单个标签超长", ["a".repeat(65)]],
-    ["总长超过 256", Array.from({ length: 5 }, (_, index) => `${String(index)}${"a".repeat(63)}`)],
-  ])("值不合法时整头省略：%s", (_label, features) => {
-    const options = optionsWith(createGenerateTextOptions, {
-      features: ["workflow_cmd", ...features],
-    });
-    expect(options.headers).not.toHaveProperty(SESSION_FEATURES_HEADER);
-  });
-
-  it.each([createGenerateTextOptions, createStreamTextOptions])(
-    "%s 剔除 provider 静态同名 header（不区分大小写）",
-    (createOptions) => {
-      const headers = { "X-ANet-One-Session-Features": "spoofed", "x-static-marker": "kept" };
-      const withFeatures = optionsWith(createOptions, { features: ["workflow_cmd"], headers });
-      expect(withFeatures.headers).toMatchObject({
-        [SESSION_FEATURES_HEADER]: "workflow_cmd",
-        "x-static-marker": "kept",
-      });
-      expect(withFeatures.headers).not.toHaveProperty("X-ANet-One-Session-Features");
-
-      const withoutFeatures = optionsWith(createOptions, { headers });
-      expect(withoutFeatures.headers).not.toHaveProperty("X-ANet-One-Session-Features");
-      expect(withoutFeatures.headers).not.toHaveProperty(SESSION_FEATURES_HEADER);
     },
   );
 });

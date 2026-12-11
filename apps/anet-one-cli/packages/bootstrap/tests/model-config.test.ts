@@ -14,16 +14,10 @@ describe("createModelAdapter", () => {
 });
 
 describe("createRuntimeAiSdkModelExecutionConfig", () => {
-  it("装配来源 Header、网络和路由基础设施", () => {
-    const endpointRoutingPort = {
-      async resolve(url: string) {
-        return { routed: false, url };
-      },
-    };
+  it("装配 User-Agent 与网络基础设施", () => {
     const config = createRuntimeAiSdkModelExecutionConfig(
       { ANET_ONE_APP_VERSION: "3.9.0", ANET_ONE_ENV: "test" },
       {
-        endpointRoutingPort,
         network: {
           caCertFile: "/tmp/test-ca.pem",
           httpProxy: "http://proxy.example.com",
@@ -33,11 +27,7 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
       },
     );
     expect(config).toMatchObject({
-      defaultHeaders: {
-        "User-Agent": "ANetOne/3.9.0",
-        "X-Title": "ANet One",
-      },
-      endpointRoutingPort,
+      defaultHeaders: { "User-Agent": "ANetOne/3.9.0" },
       network: {
         caCertFile: "/tmp/test-ca.pem",
         httpProxy: "http://proxy.example.com",
@@ -54,7 +44,7 @@ describe("createRuntimeAiSdkModelExecutionConfig", () => {
 });
 
 describe("buildCliANetOneSourceHeaders", () => {
-  it("sends only the product name, version and homepage", () => {
+  it("sends only the product name and version", () => {
     expect(
       buildCliANetOneSourceHeaders(
         {
@@ -64,11 +54,7 @@ describe("buildCliANetOneSourceHeaders", () => {
         },
         {},
       ),
-    ).toEqual({
-      "HTTP-Referer": "https://github.com/ANetResearch/ANet-One",
-      "User-Agent": "ANetOne/3.9.0",
-      "X-Title": "ANet One",
-    });
+    ).toEqual({ "User-Agent": "ANetOne/3.9.0" });
   });
 
   it("falls back to an unknown version", () => {

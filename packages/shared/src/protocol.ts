@@ -325,8 +325,6 @@ export interface AppSettings {
   closeToTrayOnWindows?: boolean;
   /** 开启后阻止系统闲置休眠（手动开关，防不了合盖）。 */
   keepAwakeWhileRunning?: boolean;
-  /** 本机 offline push 上报开关，缺省视为开启（spec：docs/web-remote-control/mobile-event-push.md 6.4）。 */
-  mobilePushEnabled?: boolean;
   /**
    * 经 ANet Inbox 把 Agent 的权限请求发给本人的设备（权限桥，specs/anet-inbox-link.md）；
    * 缺省视为开启。没有 Inbox 时不起作用。
@@ -450,6 +448,4 @@ export interface AppSettings {
     workspaceIdentity?: string;
     initialTaskId?: string;
   };
-  /** 设置页里的临时 endpoint override；正式/测试默认 base url 由 ANET_ONE_BASE_URL env 管理。 */
-  anetOneEndpointOrigin?: string;
 }

@@ -204,6 +204,8 @@ export function createBundleProcessEnvs({ os, arch, electronMirror, electronBuil
   const commonEnv = {
     ANET_ONE_TARGET_OS: os,
     ANET_ONE_TARGET_ARCH: arch,
+    // electron-builder 与 pnpm 默认在构建时向 npm registry 检查自身新版本；打包不发这类请求。
+    NO_UPDATE_NOTIFIER: "1",
     ...createElectronRuntimeMirrorEnv(electronMirror),
   };
   const clearedElectronBuilderEnv = createElectronBuilderBinariesMirrorEnv("");

@@ -48,7 +48,6 @@ import type {
   PluginLoadOutcome,
   PluginMetadata,
   PluginReferenceCatalog,
-  ProviderEndpointRoutingPort,
   QueryId,
   SessionEvent,
   SessionEventSink,
@@ -90,7 +89,6 @@ import type {
   ModelExecutionContext,
   PresentationSurface,
   AgentRuntimeDeps,
-  ProviderRuntimeHeadersPort,
   ResumeSessionResult,
   StartSavedWorkflowRunResult,
   TurnAttachment,
@@ -183,12 +181,6 @@ export interface ANetOneAppOptions {
   /** 新 Session 使用的 Environment 默认选择；仅在没有显式 runtime modelSelection 时参与初始化。 */
   configuredDefaultModelSelection?: ModelSelection;
   modelIoFullRetentionEnabled?: boolean;
-  providerEndpointRoutingPort?: ProviderEndpointRoutingPort;
-  /**
-   * provider runtime headers 端口：主 runtime 每次调用报自己的会话；child runtime 一律向父
-   * runtime 取派生实例。
-   */
-  providerRuntimeHeadersPort?: ProviderRuntimeHeadersPort;
   /** 回复语言来源：向 Host 读回复语言设置。只给主 runtime；没有 Host（TUI/headless）时缺省。 */
   readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   loggerFactory?: LoggerFactory;
@@ -884,7 +876,6 @@ export interface RunANetOneProtocolAgentOptions {
   input?: NodeJS.ReadableStream;
   output?: NodeJS.WritableStream;
   presentationSurface?: PresentationSurface;
-  providerEndpointRoutingPort?: ProviderEndpointRoutingPort;
   version?: string;
 }
 

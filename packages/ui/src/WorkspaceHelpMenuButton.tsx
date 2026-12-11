@@ -9,7 +9,6 @@ import {
   ActivityIcon,
   BookOpenIcon,
   CircleHelpIcon,
-  ClipboardListIcon,
   DownloadIcon,
   InfoIcon,
   MessageSquareIcon,
@@ -28,7 +27,6 @@ import {
 import { cn } from "@/components/lib/utils.js";
 import { ControlHintTooltip } from "@/ControlHintTooltip.js";
 import { useDesktopUpdateMenu } from "@/hooks/useDesktopUpdateMenu.js";
-import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { useVulnerabilityReportUrl } from "@/hooks/useVulnerabilityReportUrl.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
@@ -52,7 +50,6 @@ export function WorkspaceHelpMenuButton({
   const { url: vulnerabilityReportUrl, loading: vulnerabilityReportLoading } =
     useVulnerabilityReportUrl(open);
   const updateMenu = useDesktopUpdateMenu(isDesktop);
-  const feedbackFormUrl = useFeedbackFormUrl();
   const helpMenuLabel = intl.formatMessage({ id: "workspaceHeader.help.menu" });
   const helpMenuActions = createHelpMenuActionHandlers({ platform, intl });
   const handleOpenResourceManager = () => {
@@ -97,13 +94,6 @@ export function WorkspaceHelpMenuButton({
             <MessageSquareIcon className="size-4" />
             {intl.formatMessage({ id: "workspaceHeader.help.issueReport" })}
           </DropdownMenuItem>
-          {/* 反馈表单只在产品配置了 feedbackFormUrl 时出现。 */}
-          {feedbackFormUrl ? (
-            <DropdownMenuItem onSelect={() => platform.openExternal(feedbackFormUrl)}>
-              <ClipboardListIcon className="size-4" />
-              {intl.formatMessage({ id: "workspaceHeader.help.feedbackForm" })}
-            </DropdownMenuItem>
-          ) : null}
           {vulnerabilityReportLoading || vulnerabilityReportUrl ? (
             <DropdownMenuItem
               disabled={vulnerabilityReportLoading}

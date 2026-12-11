@@ -58,10 +58,6 @@ export interface RemoteConnection {
 
 const REMOTE_RUNTIME_ENV_KEYS = [
   "ANET_ONE_ENV",
-  "ANET_ONE_BASE_URL",
-  "ANET_ONE_ENDPOINT_ORIGIN",
-  "ANET_ONE_TEST_BASE_URL",
-  "ANET_ONE_PRODUCTION_BASE_URL",
   // Desktop Main 已完成的单功能灰度结果；远端 server 只消费，不重新分桶。
   ANET_ONE_DESKTOP_CONTEXT_PROMPT_ENABLED_ENV,
   // 同上：本地覆盖由 Desktop Main 按构建档位写定（buildHostProcessEnv），

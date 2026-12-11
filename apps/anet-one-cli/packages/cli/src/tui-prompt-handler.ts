@@ -145,8 +145,7 @@ export function createTuiSubmitPrompt(
       providerRegistryRuntime,
       sessionId,
       workingDirectory,
-    } = await prepareTuiAppRuntime(deps, version, request, processRuntime);
-    const providerEndpointRoutingPort = processRuntime.providerEndpointRoutingPort;
+    } = await prepareTuiAppRuntime(deps, request, processRuntime);
     const browserRuntime = createCliHeadlessBrowserRuntime(
       { browserExecutable, browserState, browserUse },
       deps,
@@ -161,7 +160,6 @@ export function createTuiSubmitPrompt(
         browserControlPort: browserRuntime?.browserControlPort,
         env: appEnv,
         projectConfigPath: deps.projectConfigPath,
-        ...(providerEndpointRoutingPort ? { providerEndpointRoutingPort } : {}),
         providerRegistry: providerRegistryRuntime.runtime.registryService,
         configuredDefaultModelSelection,
         resume: sessionId !== undefined,

@@ -1579,10 +1579,6 @@ export function createANetOneTaskServiceAdapter(
       return;
     }
 
-    if (event.type === "providerRuntimeHeaders.request") {
-      return;
-    }
-
     if (event.type === "session.event") {
       if (event.event.type === "turn.started") {
         const payload = asRecord(event.event.payload);

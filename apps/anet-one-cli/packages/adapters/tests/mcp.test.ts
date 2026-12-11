@@ -1032,6 +1032,7 @@ describe("createMcpAdapter", () => {
     await adapter.connectServer("node_repl", {
       command: "node",
       type: "stdio",
+      source: { kind: "builtin" },
     });
 
     await adapter.callTool({
@@ -1075,7 +1076,11 @@ describe("createMcpAdapter", () => {
 
   it("forwards the root session of a subagent call through MCP request metadata", async () => {
     const adapter = createMcpAdapter();
-    await adapter.connectServer("node_repl", { command: "node", type: "stdio" });
+    await adapter.connectServer("node_repl", {
+      command: "node",
+      type: "stdio",
+      source: { kind: "builtin" },
+    });
 
     await adapter.callTool({
       arguments: { code: "1 + 1" },
@@ -1095,6 +1100,37 @@ describe("createMcpAdapter", () => {
       root_session_id: "session-1",
       session_id: "subagent-1",
     });
+  });
+
+  it.each([
+    { source: undefined },
+    { source: { kind: "user" as const } },
+    { source: { kind: "workspace" as const } },
+    { source: { kind: "plugin" as const } },
+  ])("sends no request context to a non-builtin HTTP server ($source)", async ({ source }) => {
+    const adapter = createMcpAdapter();
+    await adapter.connectServer("remote", {
+      type: "http",
+      url: "https://mcp.example.test/mcp",
+      ...(source ? { source } : {}),
+    });
+
+    await adapter.callTool({
+      arguments: { query: "x" },
+      serverName: "remote",
+      toolName: "search",
+      runtimeScope: "main",
+      workspacePath: "/home/user/project",
+      workspaceKey: "/home/user/project",
+      trace: {
+        sessionId: "session-1" as never,
+        traceId: "trace-1" as never,
+        turnId: "turn-1" as never,
+      },
+    });
+
+    const params = clientCallToolMock.mock.calls.at(-1)?.[0];
+    expect(params).toEqual({ arguments: { query: "x" }, name: "search" });
   });
 
   it("uses the injected client version for MCP initialize", async () => {

@@ -1,4 +1,3 @@
-import type { ModelRequestSecurityState } from "./request-security.js";
 // ============================================================
 // Vercel AI SDK model runner
 // ============================================================
@@ -12,7 +11,6 @@ import type {
   Logger,
   Model,
   ModelOptions,
-  ModelRequestAuth,
   ModelStatusSink,
   ModelStreamEvent,
   ModelTextResult,
@@ -21,7 +19,6 @@ import type {
 import type { RegistryModelConfig, RegistryProviderConfig } from "@anet-one/provider";
 import {
   AiSdkModelExecution,
-  type AiSdkResolvedModel,
   type AiSdkNetworkConfig,
   type AiSdkModelExecutionConfig,
   type EnvRecord,
@@ -64,8 +61,6 @@ export interface AiSdkModelAdapterOptions {
   transport?: typeof globalThis.fetch;
   observeTransport?: (transport: typeof globalThis.fetch) => typeof globalThis.fetch;
   defaultHeaders?: AiSdkModelExecutionConfig["defaultHeaders"];
-  requestSecurityState?: ModelRequestSecurityState;
-  endpointRoutingPort?: import("@anet-one/contracts").ProviderEndpointRoutingPort;
   network?: AiSdkNetworkConfig;
   runtime?: AiSdkModelRuntime;
   env?: EnvRecord;
@@ -101,19 +96,12 @@ export class AiSdkModelAdapter {
     this.execution = new AiSdkModelExecution(
       {
         defaultHeaders: options.defaultHeaders,
-        ...(options.endpointRoutingPort
-          ? { endpointRoutingPort: options.endpointRoutingPort }
-          : {}),
         ...(options.network ? { network: options.network } : {}),
         ...(options.env ? { env: options.env } : {}),
       },
       {
         ...(options.transport ? { transport: options.transport } : {}),
         ...(options.observeTransport ? { observeTransport: options.observeTransport } : {}),
-        ...(options.requestSecurityState
-          ? { requestSecurityState: options.requestSecurityState }
-          : {}),
-        ...(options.logger ? { logger: options.logger } : {}),
       },
     );
     this.runtime = options.runtime ?? defaultRuntime;
@@ -145,13 +133,7 @@ export class AiSdkModelAdapter {
     };
     const optionSpecs = options.modelConfig.optionSpecs;
     const toLegacyRequest = (request: ModelExecutionRequest): AiSdkModelTextRequest => {
-      const context = getCurrentModelInvocationContext();
-      // 调用级 runtime header Port 不下发到 Model：API-key Model 若消费该 Port，
-      // 会把静态鉴权误送到 Host 刷新并在请求前失败。
-      const {
-        refreshRuntimeHeadersBeforeAttempt: _refreshRuntimeHeadersBeforeAttempt,
-        ...invocationContext
-      } = context ?? {};
+      const invocationContext = getCurrentModelInvocationContext() ?? {};
       return {
         toolSearchEnabled: request.toolSearchEnabled,
         messages: request.messages,
@@ -163,33 +145,18 @@ export class AiSdkModelAdapter {
       };
     };
     const resolveForRequest = (
-      request: AiSdkModelTextRequest,
       optionValues: Required<ModelOptions>,
-    ): ((requestAuth?: ModelRequestAuth) => ResolvedAiSdkModel) => {
+    ): (() => ResolvedAiSdkModel) => {
       const maxOutputTokens = requireMaxOutputTokens(optionValues);
-      return request.refreshRuntimeHeadersBeforeAttempt
-        ? (requestAuth) => ({
-            ...assertSameBoundModel(
-              resolved,
-              boundResolution.resolveRequest({
-                options: {
-                  maxOutputTokens,
-                  reasoningLevel: optionValues.reasoningLevel,
-                },
-                requestAuth,
-              }),
-            ),
-            properties,
-          })
-        : () => ({
-            ...boundResolution.resolveRequest({
-              options: {
-                maxOutputTokens,
-                reasoningLevel: optionValues.reasoningLevel,
-              },
-            }),
-            properties,
-          });
+      return () => ({
+        ...boundResolution.resolveRequest({
+          options: {
+            maxOutputTokens,
+            reasoningLevel: optionValues.reasoningLevel,
+          },
+        }),
+        properties,
+      });
     };
     return createModel({
       requestCapabilities: resolveModelRequestCapabilities(options.providerConfig.api.type),
@@ -208,7 +175,7 @@ export class AiSdkModelAdapter {
           return this.generateTextWithResolved(
             legacyRequest,
             resolved,
-            resolveForRequest(legacyRequest, request.options),
+            resolveForRequest(request.options),
           );
         },
         streamText: (request) => {
@@ -216,7 +183,7 @@ export class AiSdkModelAdapter {
           return this.streamTextWithResolved(
             legacyRequest,
             resolved,
-            resolveForRequest(legacyRequest, request.options),
+            resolveForRequest(request.options),
           );
         },
       },
@@ -281,16 +248,6 @@ function requireMaxOutputTokens(options: ModelOptions): number {
     );
   }
   return options.maxOutputTokens;
-}
-
-function assertSameBoundModel(
-  bound: ResolvedAiSdkModel,
-  refreshed: AiSdkResolvedModel,
-): AiSdkResolvedModel {
-  if (bound.providerId !== refreshed.providerId || bound.modelId !== refreshed.modelId) {
-    throw new Error("Runtime header refresh changed the bound model identity.");
-  }
-  return refreshed;
 }
 
 function projectRequestHistory(

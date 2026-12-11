@@ -574,45 +574,6 @@ test("disables automatic Memory Extraction for headless prompts", async () => {
   assert.equal(ctx.stdout.output(), "hello Memory\n");
 });
 
-test("injects process provider endpoint routing into headless prompts", async () => {
-  const ctx = createContext(["--prompt", "route me"]);
-  const providerEndpointRoutingPort = {
-    async resolve(url: string) {
-      return { routed: false, url };
-    },
-  };
-  let routingFactoryCalls = 0;
-  const exitCode = await run(ctx, {
-    ...createPromptDeps(),
-    createProviderEndpointRoutingPort: (options) => {
-      routingFactoryCalls += 1;
-      assert.equal(options.workingDirectory, "/tmp/anet-one-routing-headless");
-      return providerEndpointRoutingPort;
-    },
-    createANetOneApp: (options) => {
-      assert.equal(options?.providerEndpointRoutingPort, providerEndpointRoutingPort);
-      return {
-        close: async () => {},
-        runtime: {} as never,
-        sessionId: "session-routing-headless",
-        submitPrompt: async (prompt: string) => ({
-          events: [],
-          projection: fakeProjection as never,
-          response: prompt,
-          traceId: "trace-routing-headless" as never,
-          turnId: "turn-routing-headless" as never,
-        }),
-        traceId: "trace-routing-headless",
-      } as never;
-    },
-    cwd: () => "/tmp/anet-one-routing-headless",
-  });
-
-  assert.equal(exitCode, 0);
-  assert.equal(routingFactoryCalls, 1);
-  assert.equal(ctx.stdout.output(), "route me\n");
-});
-
 test("borrows one process provider registry for a headless prompt and disposes it", async () => {
   const ctx = createContext(["--prompt", "registry me"]);
   const providerRegistry = {} as never;
@@ -2299,54 +2260,6 @@ test("wires TUI new command into a fresh active app", async () => {
   assert.equal(exitCode, 0);
   assert.deepEqual(createdSessionIds, [undefined, undefined]);
   assert.deepEqual(closedSessionIds, ["sess_new_0", "sess_new_1"]);
-});
-
-test("reuses provider endpoint routing when TUI replaces its active session", async () => {
-  const ctx = createContext(["tui"]);
-  const providerEndpointRoutingPort = {
-    async resolve(url: string) {
-      return { routed: false, url };
-    },
-  };
-  let routingFactoryCalls = 0;
-  let createdApps = 0;
-  const exitCode = await run(ctx, {
-    ...createPromptDeps(),
-    createProviderEndpointRoutingPort: () => {
-      routingFactoryCalls += 1;
-      return providerEndpointRoutingPort;
-    },
-    createANetOneApp: (options) => {
-      assert.equal(options?.providerEndpointRoutingPort, providerEndpointRoutingPort);
-      createdApps += 1;
-      return {
-        close: async () => {},
-        runtime: {} as never,
-        sessionId: `session-routing-tui-${createdApps}`,
-        submitPrompt: async (prompt: string) => ({
-          events: [],
-          projection: fakeProjection as never,
-          response: prompt,
-          traceId: `trace-routing-tui-${createdApps}` as never,
-          turnId: "turn-routing-tui" as never,
-        }),
-        traceId: `trace-routing-tui-${createdApps}`,
-      } as never;
-    },
-    runTui: async (options) => {
-      await options.submitPrompt("first", {
-        abortSignal: new AbortController().signal,
-      });
-      await options.submitPrompt("/new", {
-        abortSignal: new AbortController().signal,
-      });
-      return 0;
-    },
-  });
-
-  assert.equal(exitCode, 0);
-  assert.equal(createdApps, 2);
-  assert.equal(routingFactoryCalls, 1);
 });
 
 test("closes the active TUI app on process shutdown signals", async () => {

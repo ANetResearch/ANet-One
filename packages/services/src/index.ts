@@ -161,8 +161,6 @@ export type {
   ANetOneAgentRuntimeLifecycleEvent,
   ANetOneAgentRuntimePolicy,
   ANetOneAgentReadSessionParams,
-  ANetOneAgentRespondProviderRuntimeHeadersParams,
-  ANetOneAgentProviderRuntimeHeadersRequest,
   ANetOneAgentResumeSessionParams,
   ANetOneAgentRunAutomationNowResult,
   ANetOneAgentSavedWorkflowTarget,

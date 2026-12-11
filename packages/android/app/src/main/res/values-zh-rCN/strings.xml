@@ -2,17 +2,11 @@
 <resources>
     <string name="app_name">ANet One</string>
     <string name="remote_launcher_title">ANet One 远程控制</string>
-    <string name="remote_launcher_description">打开桌面端二维码中的远程控制链接。</string>
+    <string name="remote_launcher_description">打开桌面端显示的远程控制链接。</string>
     <string name="remote_url_label">远程控制链接</string>
     <string name="remote_url_placeholder">https://remote.example.com/remote?sid=…</string>
     <string name="remote_url_invalid">请输入 ANet One 远程控制链接。</string>
     <string name="remote_open_button">打开远程控制</string>
-    <string name="remote_scan_button">扫码打开</string>
-    <string name="remote_scan_title">扫描桌面二维码</string>
-    <string name="remote_scan_hint">将摄像头对准 ANet One 远程控制二维码。</string>
-    <string name="remote_scan_invalid">该二维码不是 ANet One 远程控制链接。</string>
-    <string name="remote_scan_permission_denied">需要相机权限才能扫描二维码。</string>
-    <string name="remote_scan_camera_failed">无法启动相机。</string>
     <string name="remote_recent_title">最近打开</string>
     <string name="remote_recent_clear">清空</string>
     <string name="remote_screen_title">远程控制</string>

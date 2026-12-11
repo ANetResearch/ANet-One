@@ -705,7 +705,7 @@ export function createHomeOnlyWebRemoteControlServices(): RootServices {
 function resolveExternalRelayWsUrl(): string {
   // 中继地址来自构建时的产品配置 remoteRelayWsUrl；未配置时中继与手机网页同源部署。
   return resolveWebRemoteControlRelayWsUrl({
-    endpointOrigin: window.location.origin,
+    pageOrigin: window.location.origin,
     overrideUrl: import.meta.env.VITE_ANET_ONE_REMOTE_RELAY_WS_URL,
   });
 }

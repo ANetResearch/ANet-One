@@ -864,11 +864,6 @@ describe("runtime context announcements", () => {
             now,
             skillPort,
             readReplyLanguage: async () => language,
-            // Host 端口在场时标题推迟到首轮结束，这时历史里已有语言公告。
-            providerRuntimeHeadersPort: {
-              shouldRefreshBeforeModelRequest: () => true,
-              refreshBeforeModelRequest: async () => ({ headersApplied: true }),
-            },
           },
           { ...config, titleGeneration: { enabled: true } },
         );

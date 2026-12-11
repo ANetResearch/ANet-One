@@ -15,7 +15,6 @@ import type {
   TraceContext,
 } from "../deps.js";
 import type { AgentRuntimeInternal } from "../internal.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { recordModelUsageFact } from "./usage-observability.js";
 import { createRuntimeModel } from "./runtime-model.js";
 import { normalizeStreamError } from "../helpers/index.js";
@@ -54,7 +53,7 @@ export async function testModelConnectivity(
   input: ModelConnectivityTestInput,
   options?: { abortSignal?: AbortSignal; traceContext?: TraceContext },
 ): Promise<void> {
-  const baseModel = createRuntimeModel(this, { selection: input.selection, scope: "workspace" });
+  const baseModel = createRuntimeModel(this, { selection: input.selection });
   // 1 Token 会被部分上游的输出下限校验拒绝；连接测试以独立的 512 预算为目标。
   // 预算不能超过模型上限，否则合法的小容量模型会在本地 bind 时失败，无法发出请求。
   const model = baseModel.bind({
@@ -87,11 +86,6 @@ export async function testModelConnectivity(
       metadata: traceContextToLogContext(traceContext),
       statusSink,
       traceContext,
-      refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-        abortSignal,
-        model,
-        traceContext,
-      }),
     },
     async () => {
       for await (const event of model.streamText(request)) {
@@ -111,7 +105,7 @@ export async function generateWorkspaceText(
   assertWorkspaceModelInput(input);
   const requestedSelection = input.selection;
   const querySource = input.querySource.trim() || "workspace_generate_text";
-  const baseModel = createRuntimeModel(this, { selection: requestedSelection, scope: "workspace" });
+  const baseModel = createRuntimeModel(this, { selection: requestedSelection });
   // 辅助请求需要的是最低公开档位，不是扫描 off/nothink 等名称后强制关闭。
   const model =
     querySource === GIT_COMMIT_MESSAGE_QUERY_SOURCE
@@ -168,11 +162,6 @@ export async function generateWorkspaceText(
       metadata: traceContextToLogContext(modelTraceContext),
       statusSink,
       traceContext: modelTraceContext,
-      refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-        abortSignal,
-        model,
-        traceContext: modelTraceContext,
-      }),
     },
     () => model.generateText(modelRequest),
   ).catch(async (error: unknown) => {

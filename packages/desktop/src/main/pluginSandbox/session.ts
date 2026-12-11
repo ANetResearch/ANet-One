@@ -1,4 +1,5 @@
 import { webContents, type Session } from "electron";
+import { disableDownloadedSpellcheckDictionaries } from "../desktopNetworkPolicy.js";
 import type { PluginSandboxRegistryPort } from "./contract.js";
 import type { PluginSandboxPermissionGate } from "./permissionGate.js";
 import { createGenUiVendorResources, resolveGenUiVendorRedirect } from "./genUiVendor.js";
@@ -30,6 +31,7 @@ export function preparePluginSandboxSession(input: {
   const { session } = input;
   if (preparedSessions.has(session)) return;
   preparedSessions.add(session);
+  disableDownloadedSpellcheckDictionaries(session);
   const vendorResources = createGenUiVendorResources(input.assets.aliasDir);
   installPluginSandboxProtocol(
     session.protocol,

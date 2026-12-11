@@ -351,8 +351,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
             permissionBroker: options.permissionBroker,
             providerRegistry: options.providerRegistry,
             configuredDefaultModelSelection: options.configuredDefaultModelSelection,
-            providerEndpointRoutingPort: options.providerEndpointRoutingPort,
-            providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
             readReplyLanguage: options.readReplyLanguage,
             modelAdapter: options.modelAdapter,
             env: options.env,
@@ -621,7 +619,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
         noProxy: configResult.config.network.noProxy,
         caCertFile: configResult.config.network.caCertFile,
       });
-    const providerEndpointRoutingPort = options.providerEndpointRoutingPort;
     markMcpAdapterInitialized({
       configuredMcpServers,
       hasInjectedMcpPort: options.mcpPort !== undefined,
@@ -755,7 +752,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
 
     const modelExecutionConfig = createRuntimeAiSdkModelExecutionConfig(options.env, {
       appVersion,
-      endpointRoutingPort: providerEndpointRoutingPort,
       network: configResult.config.network,
       sourceTitle: options.sourceTitle,
     });
@@ -1041,7 +1037,6 @@ export async function createANetOneApp(options: ANetOneAppOptions): Promise<ANet
       eventSink: options.eventSink,
       modelFactory,
       modelIoDir,
-      providerRuntimeHeadersPort: options.providerRuntimeHeadersPort,
       readReplyLanguage: options.readReplyLanguage,
       resolveEffectiveModelSelection: options.resolveEffectiveModelSelection,
       isRemoteWorkspace: () =>

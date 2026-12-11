@@ -3,15 +3,13 @@ import type {
   AiSdkNetworkConfig,
   EnvRecord,
 } from "@anet-one/adapters/model";
-import type { ProviderEndpointRoutingPort } from "@anet-one/contracts";
-import { ANET_ONE_APP_VERSION_ENV, ANET_ONE_PRODUCT } from "@anet-one/shared";
+import { ANET_ONE_APP_VERSION_ENV } from "@anet-one/shared";
 import { normalizePrintableHeaderValue } from "./runtime-platform-headers.js";
 
 export type ModelProviderSourceTitle = "cli" | "electron";
 
 interface RuntimeExecutionConfigOptions {
   appVersion?: string;
-  endpointRoutingPort?: ProviderEndpointRoutingPort;
   network?: AiSdkNetworkConfig;
   sourceTitle?: ModelProviderSourceTitle;
 }
@@ -25,7 +23,6 @@ export function createRuntimeAiSdkModelExecutionConfig(
     defaultHeaders: buildCliANetOneSourceHeaders(env, options),
     env,
     ...(network ? { network } : {}),
-    ...(options.endpointRoutingPort ? { endpointRoutingPort: options.endpointRoutingPort } : {}),
   };
 }
 
@@ -41,19 +38,15 @@ function normalizeAiSdkNetworkConfig(
 }
 
 /**
- * 模型请求的来源 Header：只有产品名与版本（User-Agent、X-Title）和产品主页（HTTP-Referer，
- * 部分模型聚合服务据此识别应用）。不发送设备、系统、语言、时区或发布渠道等信息。
+ * 模型请求的默认 Header 只有 `User-Agent: ANetOne/<version>`。不发送应用标题、主页、设备、系统、
+ * 语言、时区或发布渠道等信息；用户在 Provider 上配置的同名 Header 优先。
  */
 export function buildCliANetOneSourceHeaders(
   env: EnvRecord,
   options: Pick<RuntimeExecutionConfigOptions, "appVersion"> = {},
 ): Record<string, string> {
   const appVersion = resolveAppVersionForHeaders(env, options);
-  return {
-    "HTTP-Referer": ANET_ONE_PRODUCT.homepageUrl,
-    "User-Agent": `ANetOne/${appVersion ?? "unknown"}`,
-    "X-Title": ANET_ONE_PRODUCT.name,
-  };
+  return { "User-Agent": `ANetOne/${appVersion ?? "unknown"}` };
 }
 
 function resolveAppVersionForHeaders(

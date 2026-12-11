@@ -65,7 +65,6 @@ async function loadMochaTimeoutConfig(holdMs = 0) {
   expect(resolverSource).not.toBe("");
   expect(workerAssignment).not.toBe("");
   const context = `
-    const requestSecuritySpecTimeout = (_, fallback) => fallback;
     const manualReviewHoldMs = ${holdMs};
     ${pluginSpecConstant}
     ${ts.transpileModule(resolverSource, { compilerOptions: { target: ts.ScriptTarget.ESNext } }).outputText}

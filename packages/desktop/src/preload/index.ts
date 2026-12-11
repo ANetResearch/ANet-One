@@ -743,9 +743,6 @@ contextBridge.exposeInMainWorld("anetone", {
   },
   /** 在系统浏览器中打开外部 URL */
   openExternal: (url: string) => ipcRenderer.send(PlatformChannels.OpenExternal, url),
-  /** 读取产品配置的反馈表单地址；未配置时为 null */
-  getFeedbackFormUrl: (): Promise<string | null> =>
-    ipcRenderer.invoke(PlatformChannels.GetFeedbackFormUrl),
   /** 在系统文件管理器中打开指定路径 */
   openInFileManager: (path: string) => ipcRenderer.invoke(PlatformChannels.OpenInFileManager, path),
   /** 使用系统默认应用打开本地文件 */

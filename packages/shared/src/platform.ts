@@ -772,7 +772,6 @@ export const DesktopCommandIds = {
   RelaunchApp: "relaunchApp",
   RestartAfterCrash: "restartAfterCrash",
   ReportIssue: "reportIssue",
-  OpenFeedbackForm: "openFeedbackForm",
   ExportLogs: "exportLogs",
   PullMobileLogs: "pullMobileLogs",
   ToggleDevTools: "toggleDevTools",
@@ -980,9 +979,6 @@ export interface IPlatformService {
   getApplicationIcon?(
     request: string | ApplicationIconRequest,
   ): Promise<ApplicationIconInfo | null>;
-
-  /** 产品配置的外部反馈表单地址（feedbackFormUrl）；未配置时为 null，入口隐藏。 */
-  getFeedbackFormUrl(): Promise<string | null>;
 
   /** 在系统文件管理器中打开指定路径 */
   openInFileManager(path: string): Promise<{ success: boolean; error?: string }>;

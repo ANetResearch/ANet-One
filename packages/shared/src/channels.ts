@@ -371,8 +371,6 @@ export const PlatformChannels = {
   StorageScanProgress: "anet-one:storage-scan-progress",
   /** Renderer → Main：打开外部 URL（用于 OAuth 跳转浏览器） */
   OpenExternal: "anet-one:open-external",
-  /** Renderer → Main：读取产品配置的反馈表单地址（未配置时为 null） */
-  GetFeedbackFormUrl: "anet-one:get-feedback-form-url",
   /** Renderer → Main：在系统文件管理器中打开路径 */
   OpenInFileManager: "anet-one:open-in-file-manager",
   /** Renderer → Main：使用系统默认应用打开本地文件 */
@@ -665,8 +663,6 @@ export const HostMessageTypes = {
   ResourceUsageSnapshotRequest: "resource-usage-snapshot-request",
   ResourceUsageSnapshotCancel: "resource-usage-snapshot-cancel",
   NetworkCapture: "network-capture",
-  /** main → host：Main 的实时界面语言变化（Host 用于 ANet One endpoint 的 X-Client-Language） */
-  ApplicationLocaleChanged: "application-locale-changed",
   /** main → host：Agent 回复语言变化（Host 内存持有，应答 CLI 的 session/readReplyLanguage） */
   ReplyLanguageChanged: "reply-language-changed",
 } as const;
@@ -1052,10 +1048,6 @@ export interface PlatformChannelMap {
   [PlatformChannels.BrowserViewRestore]: {
     request: BrowserViewResidencyTransitionPayload;
     response: void;
-  };
-  [PlatformChannels.GetFeedbackFormUrl]: {
-    request: void;
-    response: string | null;
   };
   [PlatformChannels.OpenInFileManager]: {
     request: string;

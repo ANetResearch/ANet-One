@@ -733,7 +733,6 @@ describe("AiSdkModelAdapter", () => {
     });
 
     await executeAdapterGenerateText(adapter, {
-      modelRequestSessionType: "main",
       metadata: {
         parentSpanId: "parent_span_generate",
         queryId: "query_generate",
@@ -748,13 +747,7 @@ describe("AiSdkModelAdapter", () => {
       messages: [{ role: "user", content: "Ping" }],
     });
 
-    expect(captured?.headers).toEqual({
-      "x-query-id": "generate",
-      "x-request-id": "model_req_generate",
-      "x-session-id": "generate",
-      "x-anet-one-session-type": "main",
-      "x-anet-one-trace-id": "trace_generate",
-    });
+    expect(captured?.headers).toEqual({});
   });
 
   it("writes raw AI SDK request and response bodies in development mode", async () => {
@@ -1832,7 +1825,6 @@ describe("AiSdkModelAdapter", () => {
     });
 
     const result = await executeAdapterGenerateText(adapter, {
-      modelRequestSessionType: "main",
       metadata: {
         requestId: "model_req_1",
         sessionId: "sess_retry",
@@ -1894,15 +1886,8 @@ describe("AiSdkModelAdapter", () => {
       requestId: events[3].requestId,
       type: "model_request_completed",
     });
-    expect(captured[0]?.headers).toMatchObject({
-      "x-request-id": "model_req_1",
-      "x-anet-one-session-type": "main",
-    });
-    expect(captured[1]?.headers).toMatchObject({
-      "x-request-id": events[3].requestId,
-      "x-anet-one-session-type": "main",
-      "x-anet-one-trace-id": "trace_retry",
-    });
+    expect(captured[0]?.headers).toEqual({});
+    expect(captured[1]?.headers).toEqual({});
   });
 
   it("keeps OpenCode Go session header stable across generate retries", async () => {
@@ -3282,7 +3267,6 @@ describe("AiSdkModelAdapter", () => {
 
     const events = [];
     for await (const event of executeAdapterStreamText(adapter, {
-      modelRequestSessionType: "subagent",
       metadata: {
         requestId: "model_req_stream",
       },
@@ -3301,13 +3285,7 @@ describe("AiSdkModelAdapter", () => {
       events.push(event);
     }
 
-    expect(captured?.headers).toEqual({
-      "x-query-id": "stream",
-      "x-request-id": "model_req_stream",
-      "x-session-id": "stream",
-      "x-anet-one-session-type": "subagent",
-      "x-anet-one-trace-id": "trace_stream",
-    });
+    expect(captured?.headers).toEqual({});
     expect(captured?.allowSystemInMessages).toBe(true);
     expect(events).toEqual([
       { type: "text_delta", id: "1", text: "he" },
@@ -3421,7 +3399,6 @@ describe("AiSdkModelAdapter", () => {
 
     const streamEvents = [];
     for await (const event of executeAdapterStreamText(adapter, {
-      modelRequestSessionType: "subagent",
       metadata: {
         requestId: "model_req_stream_retry",
         traceId: "trace_stream_retry",
@@ -3479,15 +3456,8 @@ describe("AiSdkModelAdapter", () => {
       requestId: statusEvents[3].requestId,
       type: "model_request_completed",
     });
-    expect(captured[0]?.headers).toMatchObject({
-      "x-request-id": "model_req_stream_retry",
-      "x-anet-one-session-type": "subagent",
-    });
-    expect(captured[1]?.headers).toMatchObject({
-      "x-request-id": statusEvents[3].requestId,
-      "x-anet-one-session-type": "subagent",
-      "x-anet-one-trace-id": "trace_stream_retry",
-    });
+    expect(captured[0]?.headers).toEqual({});
+    expect(captured[1]?.headers).toEqual({});
     expect(streamEvents).toEqual([
       { type: "start" },
       { type: "text_delta", id: "retry-text", text: "ok" },

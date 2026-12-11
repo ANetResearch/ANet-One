@@ -1,4 +1,3 @@
-import { resolveRequestSecurityErrorMessageId } from "@/request-security-edition/errors.js";
 import { getRemoteConnectionFailureCode } from "@/lib/remoteWorkspaceServiceError.js";
 import { formatRemoteConnectionError } from "@/lib/remoteConnectionPresentation.js";
 /**
@@ -33,10 +32,7 @@ import { toast } from "./components/ui/toast.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
 import { getProviderBusinessErrorMessageId } from "@/lib/providerBusinessError.js";
 import { openIssueReport } from "@/lib/helpMenuActions.js";
-import {
-  isSuspiciousEmptyModelResultMessage,
-  resolveRequestVerificationBusinessCode,
-} from "@/lib/providerBusinessError.js";
+import { isSuspiciousEmptyModelResultMessage } from "@/lib/providerBusinessError.js";
 import type { ANetOneUiError } from "@/lib/anetOneUiError.js";
 
 const HISTORICAL_MODEL_UNAVAILABLE_MESSAGES = [
@@ -143,12 +139,7 @@ export function resolveChatErrorBannerDisplayMessage(
         );
   }
 
-  const requestSecurityMessageId = resolveRequestSecurityErrorMessageId(error);
-  if (requestSecurityMessageId) return intl.formatMessage({ id: requestSecurityMessageId });
-
-  const providerBusinessCode =
-    resolveRequestVerificationBusinessCode(error.code, error.message) ?? error.code;
-  const providerBusinessMessageId = getProviderBusinessErrorMessageId(providerBusinessCode);
+  const providerBusinessMessageId = getProviderBusinessErrorMessageId(error.code);
   if (providerBusinessMessageId) {
     return intl.formatMessage({ id: providerBusinessMessageId });
   }
@@ -200,7 +191,6 @@ export function ChatErrorBanner({
   const platform = usePlatform();
   const [detailsDialogOpen, setDetailsDialogOpen] = useState(false);
   const actionButtonClassName = "shrink-0";
-  const requestConfigError = Boolean(resolveRequestSecurityErrorMessageId(error));
   const iconButtonClassName = "shrink-0";
   const localizedErrorMessage = resolveChatErrorBannerDisplayMessage(
     error,
@@ -256,13 +246,7 @@ export function ChatErrorBanner({
           "w-full flex flex-wrap items-center gap-2 rounded-xl bg-surface backdrop-blur-md border-[0.5px] border-border py-2 pl-3 pr-2",
         )}
       >
-        {/* 配置恢复需要可操作的完整提示；手机横幅若与按钮挤在同一行，正文会只剩省略号。 */}
-        <div
-          className={cn(
-            "flex min-w-0 flex-1 items-center gap-2 text-ui-base text-foreground",
-            requestConfigError && "basis-full",
-          )}
-        >
+        <div className="flex min-w-0 flex-1 items-center gap-2 text-ui-base text-foreground">
           {hookBlocked ? (
             <AnchorIcon
               aria-hidden="true"
@@ -272,14 +256,7 @@ export function ChatErrorBanner({
           ) : (
             <InfoIcon aria-hidden="true" className="size-4 shrink-0" />
           )}
-          <div
-            className={cn(
-              "min-w-0 font-medium",
-              requestConfigError ? "whitespace-normal break-words" : "truncate",
-            )}
-          >
-            {localizedErrorMessage}
-          </div>
+          <div className="min-w-0 truncate font-medium">{localizedErrorMessage}</div>
         </div>
 
         {modelConfigMissing ? (

@@ -4055,9 +4055,6 @@ const hiIN: Record<string, string> = {
   "settings.notificationSound": "नोटिफ़िकेशन की आवाज़",
   "settings.notificationSoundDescription":
     "नोटिफ़िकेशन चालू होने पर भी आप टास्क नोटिफ़िकेशन की आवाज़ अलग से बंद कर सकते हैं।",
-  "settings.mobilePush": "मोबाइल पुश नोटिफ़िकेशन",
-  "settings.mobilePushDescription":
-    "टास्क पूरा होने, विफल होने या आपकी पुष्टि की ज़रूरत होने पर, इस खाते से लॉगिन किए गए मोबाइल ऐप पर नोटिफ़िकेशन भेजा जाता है।",
   "notification.taskWithTitle": "टास्क: {title}",
   "notification.taskWaiting": "टास्क आपकी पुष्टि का इंतज़ार कर रहा है",
   "notification.completed": "टास्क पूरा हुआ",
@@ -7006,6 +7003,8 @@ const hiIN: Record<string, string> = {
   "chat.attachments.clipboardText": "पेस्ट किया गया टेक्स्ट",
   "chat.attachments.clipboardText.description": "{lineCount} पंक्तियाँ",
   "chat.attachments.preview.open": "इमेज का प्रीव्यू खोलें",
+  "chat.image.remote.load": "{host} से छवि लोड करें",
+  "chat.image.remote.blocked": "दूरस्थ छवि लोड नहीं की गई",
   "chat.attachments.preview.openVideo": "वीडियो का प्रीव्यू खोलें",
   "chat.attachments.preview.openText": "टेक्स्ट अटैचमेंट खोलें",
   "chat.attachments.topicHistory": "विषय का इतिहास · {count} संदेश",
@@ -7333,6 +7332,7 @@ const hiIN: Record<string, string> = {
     "सिस्टम व्यस्त है। मॉडल बदलें, Coding Plan सब्सक्रिप्शन चुनें या थोड़ी देर बाद फिर कोशिश करें।",
   "anet-one.error.providerBusiness.2007":
     "अपस्ट्रीम सेवा फ़िलहाल उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।",
+  "anet-one.error.modelSuspiciousEmpty": "मॉडल ने कोई सामग्री नहीं लौटाई।",
   "anet-one.error.providerBusiness.429": "आप बहुत तेज़ी से अनुरोध भेज रहे हैं। थोड़ी देर बाद फिर कोशिश करें।",
   "debugInfo.taskId": "टास्क ID",
   "debugInfo.traceId": "ट्रेस ID",

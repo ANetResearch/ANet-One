@@ -18,7 +18,8 @@ ENV CI=1 \
     ANET_ONE_E2E_CONTAINER=1 \
     ANET_ONE_E2E_SPEC=./test/e2e/container-boot.test.ts,./test/e2e/smoke.test.ts,./test/e2e/e2ecase-regression.test.ts,./test/e2e/upstream-provider.test.ts \
     ELECTRON_DISABLE_SECURITY_WARNINGS=1 \
-    TURBO_TELEMETRY_DISABLED=1
+    TURBO_TELEMETRY_DISABLED=1 \
+    DO_NOT_TRACK=1
 
 ENV PATH="${PNPM_HOME}:${PATH}"
 

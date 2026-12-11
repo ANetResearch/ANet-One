@@ -1,5 +1,4 @@
 import type { ModelToolReferenceContentBlock } from "../tools/tool-search.js";
-import { anetOneProviderRuntimeHeadersErrorCode } from "@anet-one/shared";
 // ============================================================
 // Model Protocol - provider-neutral model contracts
 // ============================================================
@@ -23,13 +22,6 @@ export type JsonSchema = Record<string, unknown>;
 
 export type ModelProviderId = string & { readonly __brand: "ModelProviderId" };
 export type ModelId = string & { readonly __brand: "ModelId" };
-
-export const ModelRequestSessionType = {
-  Main: "main",
-  Other: "other",
-  SideChat: "side_chat",
-  Subagent: "subagent",
-} as const;
 
 /**
  * 模型请求的重试预算档位（runtime-only）。
@@ -97,9 +89,6 @@ export interface ModelRequestTarget {
   modelId: string;
 }
 
-export type ModelRequestSessionType =
-  (typeof ModelRequestSessionType)[keyof typeof ModelRequestSessionType];
-
 export const ModelErrorCode = {
   InvalidModelSelection: "invalid_model_selection",
   ModelConfigMissing: "model_config_missing",
@@ -110,7 +99,6 @@ export const ModelErrorCode = {
   InvalidModelResponse: "invalid_model_response",
   ModelRequestFailed: "model_request_failed",
   ModelRequestAuthMissing: "model_request_auth_missing",
-  ModelRequestVerificationConfigNetwork: anetOneProviderRuntimeHeadersErrorCode.configNetwork,
   ModelRequestCancelled: "model_request_cancelled",
   ModelRequestTimeout: "model_request_timeout",
   ModelRateLimited: "model_rate_limited",
@@ -185,12 +173,6 @@ interface ModelNetworkStatusBase {
   requestHeaderCount?: number;
   responseHeaderCount?: number;
 }
-
-/**
- * 模型异常兜底触发的请求标记，写入 `x-anet-one-anomaly-guard` header 供线上统计识别
- * （docs/design/v2/loop/model-anomaly-fallbacks.md §4.3、§5）。
- */
-export type ModelAnomalyGuardMarker = "repetition_loop_resend" | "repeated_tool_result_reminder";
 
 export interface ModelStreamRecoveryStatus {
   attemptId: string;
@@ -725,13 +707,8 @@ export interface ModelTextRequest extends ModelRequestSettings {
    */
   traceContext?: TraceContext;
   /**
-   * Runtime-only 的宿主 session 粗分类。Adapter 将它写入受控归因 header；
-   * 不允许调用方通过 provider 静态 headers 覆盖。
-   */
-  modelRequestSessionType?: ModelRequestSessionType;
-  /**
-   * Runtime-only 重试预算档位（见 {@link ModelRetryBudget}）。与 modelRequestSessionType 同族：
-   * 不进 JSON schema、不进 provider 请求。缺省即 `default`。
+   * Runtime-only 重试预算档位（见 {@link ModelRetryBudget}）：不进 JSON schema、不进 provider 请求。
+   * 缺省即 `default`。
    */
   modelRetryBudget?: ModelRetryBudget;
   /**

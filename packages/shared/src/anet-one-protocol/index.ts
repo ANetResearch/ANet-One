@@ -1,4 +1,3 @@
-import { requestVerificationReasons } from "../request-security-edition/verification-policy.js";
 import { anetOneProtocolTraceSchema } from "./trace.js";
 export * from "../app-control/contract.js";
 import { appControlProtocol, appControlCancelMethod } from "../app-control/contract.js";
@@ -500,7 +499,6 @@ export type ANetOneProtocolMessage = z.infer<typeof anetOneProtocolMessageSchema
 export const anetOneProtocolNotifications = {
   pluginStartupDegraded: "startup/pluginsDegraded",
   storageStartup: "startup/storageState",
-  providerRuntimeHeadersCancelled: "interaction/providerRuntimeHeadersCancelled",
   pluginOperationProgress: "plugins/operationProgress",
   processNetworkRequests: "process/networkRequests",
 } as const;
@@ -2589,72 +2587,6 @@ export const anetOneUserInputResponseSchema = z
   .strict();
 export type ANetOneUserInputResponse = z.infer<typeof anetOneUserInputResponseSchema>;
 
-export const anetOneProviderRuntimeHeadersRequestReasonSchema = z.enum(requestVerificationReasons);
-export const anetOneProviderRuntimeHeadersRequestParamsSchema = z
-  .object({
-    requestId: nonEmptyString,
-    sessionId: nonEmptyString,
-    turnId: nonEmptyString.optional(),
-    workspace: anetOneWorkspaceRefSchema,
-    modelSelection: modelSelectionSchema,
-    providerId: nonEmptyString,
-    reason: anetOneProviderRuntimeHeadersRequestReasonSchema,
-  })
-  .strict();
-export type ANetOneProviderRuntimeHeadersRequestParams = z.infer<
-  typeof anetOneProviderRuntimeHeadersRequestParamsSchema
->;
-
-/** 请求取消只作用于同 workspace/session 的这一轮凭据刷新。 */
-export const anetOneProviderRuntimeHeadersCancelledSchema = z
-  .object({
-    requestId: nonEmptyString,
-    sessionId: nonEmptyString,
-    workspace: anetOneWorkspaceRefSchema,
-  })
-  .strict();
-export type ANetOneProviderRuntimeHeadersCancelled = z.infer<
-  typeof anetOneProviderRuntimeHeadersCancelledSchema
->;
-
-// 标准 JSON-RPC error 保留旧版 schema 兼容，不向严格校验的 response 增加字段。
-export const ANET_ONE_PROVIDER_CONFIG_NETWORK_ERROR = -32032;
-
-export const anetOneProviderRuntimeHeadersErrorCode = {
-  configNetwork: "request_verification_config_network",
-  configInvalid: "request_verification_config_invalid",
-} as const;
-
-export const anetOneProviderRuntimeHeadersResponseSchema = z.discriminatedUnion("headersApplied", [
-  z
-    .object({
-      headersApplied: z.literal(true),
-      // 合并重接：成功必须携带当前请求的鉴权材料，不依赖旧 Registry 已被写入。
-      requestAuth: z
-        .object({
-          apiKey: nonEmptyString.optional(),
-          apiKeyId: z.string().trim().min(1).optional(),
-          accountScope: z
-            .string()
-            .regex(/^[a-f0-9]{64}$/)
-            .optional(),
-          headers: z.record(nonEmptyString, nonEmptyString).optional(),
-        })
-        .strict(),
-      errorMessage: nonEmptyString.optional(),
-    })
-    .strict(),
-  z
-    .object({
-      headersApplied: z.literal(false),
-      errorMessage: nonEmptyString.optional(),
-    })
-    .strict(),
-]);
-export type ANetOneProviderRuntimeHeadersResponse = z.infer<
-  typeof anetOneProviderRuntimeHeadersResponseSchema
->;
-
 // ── Plugin management (list + enable/disable) ──
 // 镜像 @anet-one/contracts 的 PluginMetadata, 仅保留 UI 需要的可序列化字段。
 export const anetOnePluginOptionValueSchema = z.union([z.string(), z.number(), z.boolean()]);
@@ -4062,7 +3994,6 @@ export const anetOneProtocolMethods = {
   processNetworkCapture: "process/networkCapture",
   interactionRequestPermission: "interaction/requestPermission",
   interactionRequestUserInput: "interaction/requestUserInput",
-  interactionRequestProviderRuntimeHeaders: "interaction/requestProviderRuntimeHeaders",
   interactionRequestCredentialCipher: "interaction/requestCredentialCipher",
   // browser-use 反向请求由 agent 发起，host 转给 main 中的 CDP executor。
   interactionBrowserList: "interaction/browserList",

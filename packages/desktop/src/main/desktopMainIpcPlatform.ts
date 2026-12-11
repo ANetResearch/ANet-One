@@ -1,4 +1,3 @@
-import { decorateRequestSecurityLogArgs } from "./request-security-edition/index.js";
 /* eslint-disable max-lines -- 桌面平台 IPC 集中装配，拆散会让权限边界更难审计；行数随平台能力增长。 */
 import { app, BrowserWindow, dialog, ipcMain, nativeTheme } from "electron";
 import { isAbsolute } from "node:path";
@@ -35,7 +34,6 @@ import {
 import type { FileApplicationTarget } from "@anet-one/shared";
 import { getApplicationIcon } from "./applicationIcons.js";
 import { exportLogs } from "./exportLogs.js";
-import { resolveFeedbackFormUrl } from "./desktopCommandHandlers.js";
 import { openInEditor } from "./openInEditor.js";
 import {
   openResourceManager,
@@ -390,7 +388,7 @@ export function registerPlatformIpcHandlers(options: {
     options.setShortcutRecordingActive?.(payload, event.sender.id);
   });
 
-  ipcMain.on(PlatformChannels.Log, (event, payload: unknown) => {
+  ipcMain.on(PlatformChannels.Log, (_event, payload: unknown) => {
     const result = rendererLogPayloadSchema.safeParse(payload);
     if (!result.success) {
       options.logger.warn("[renderer-log] invalid payload:", formatZodError(result.error));
@@ -398,10 +396,7 @@ export function registerPlatformIpcHandlers(options: {
     }
     (
       options.logger as unknown as { fromRenderer(level: string, args: unknown[]): void }
-    ).fromRenderer?.(
-      result.data.level,
-      decorateRequestSecurityLogArgs(result.data.args, event.sender.id),
-    );
+    ).fromRenderer?.(result.data.level, result.data.args);
   });
 
   ipcMain.handle(PlatformChannels.OpenInFileManager, async (_event, rawPath: string) =>
@@ -412,8 +407,6 @@ export function registerPlatformIpcHandlers(options: {
     logger: options.logger,
     currentApplicationLocale: options.currentApplicationLocale,
   });
-
-  ipcMain.handle(PlatformChannels.GetFeedbackFormUrl, () => resolveFeedbackFormUrl());
 
   ipcMain.handle(
     PlatformChannels.AcknowledgePostUpdateReleaseNotes,

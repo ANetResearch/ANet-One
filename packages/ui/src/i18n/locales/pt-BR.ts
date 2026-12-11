@@ -4223,9 +4223,6 @@ const ptBR: Record<string, string> = {
   "settings.notificationSound": "Som de notificação",
   "settings.notificationSoundDescription":
     "Com as notificações ativadas, você pode silenciar separadamente o som das notificações de tarefas.",
-  "settings.mobilePush": "Notificações push no celular",
-  "settings.mobilePushDescription":
-    "Quando uma tarefa for concluída, falhar ou precisar da sua confirmação, uma notificação será enviada ao app móvel conectado a esta conta.",
   "notification.taskWithTitle": "Tarefa: {title}",
   "notification.taskWaiting": "Tarefa aguardando sua confirmação",
   "notification.completed": "Tarefa concluída",
@@ -7300,6 +7297,8 @@ const ptBR: Record<string, string> = {
   "chat.attachments.clipboardText": "Texto colado",
   "chat.attachments.clipboardText.description": "{lineCount} linhas",
   "chat.attachments.preview.open": "Abrir pré-visualização da imagem",
+  "chat.image.remote.load": "Carregar imagem de {host}",
+  "chat.image.remote.blocked": "Imagem remota não carregada",
   "chat.attachments.preview.openVideo": "Abrir pré-visualização do vídeo",
   "chat.attachments.preview.openText": "Abrir anexo de texto",
   "chat.attachments.topicHistory": "Histórico do tópico · {count} mensagens",
@@ -7651,6 +7650,7 @@ const ptBR: Record<string, string> = {
     "O sistema está ocupado. Mude de modelo, mude para uma assinatura do Coding Plan ou tente novamente mais tarde.",
   "anet-one.error.providerBusiness.2007":
     "O serviço upstream está temporariamente indisponível. Tente novamente mais tarde.",
+  "anet-one.error.modelSuspiciousEmpty": "O modelo não retornou nenhum conteúdo.",
   "anet-one.error.providerBusiness.429":
     "Você está enviando solicitações rápido demais. Tente novamente mais tarde.",
   "debugInfo.taskId": "ID da tarefa",

@@ -85,7 +85,6 @@ import {
   buildLocalMediaPreviewUrl,
   type DynamicWorkflowMode,
   type ProviderProvisioningSourceTrigger,
-  ANET_ONE_CLIENT_LANGUAGE_ENV,
 } from "@anet-one/shared";
 
 export {
@@ -527,10 +526,7 @@ import type {
   RuntimeTaskReporter,
 } from "#src/process/runtimeProcessLifecycle.js";
 import { initializeRuntimeProcessEnv } from "./runtime-tools/runtimeCommandEnv.js";
-import {
-  buildAgentEndpointOriginEnv,
-  buildAgentRuntimeEnv,
-} from "./runtime-tools/agentProxyEnv.js";
+import { buildAgentRuntimeEnv } from "./runtime-tools/agentProxyEnv.js";
 import { ensureAppCaCert } from "./runtime-tools/appCaCert.js";
 import {
   buildHelperOpenArgs,
@@ -581,7 +577,6 @@ import {
   DEFAULT_ANET_ONE_MODEL_CONTEXT_BUDGET_STRATEGY,
   formatLogPrefix,
   type ServiceAuthorityMode,
-  resolveRuntimeANetOneEndpointOrigin,
   type BrowserBackendDescriptor,
   type BrowserClientMode,
   type BrowserCommand,
@@ -595,6 +590,7 @@ import {
   ANET_ONE_VERSION,
   resolveConversationShareEndpoints,
   resolveRuntimeANetOneProductServices,
+  resolveWebRemoteControlEndpoints,
 } from "@anet-one/shared";
 
 // 这些 conversation-share 实现依赖 Node 文件系统；仅通过 @anet-one/services/node 暴露，
@@ -1150,8 +1146,6 @@ export function createLocalServices(options: {
   >["setWorkspaceProjection"];
   /** 注入后由 ServiceCollection 接管释放，并供 Host 其它 app-managed 下载复用。 */
   hostApiNetworkTransport?: HostApiNetworkTransport;
-  /** Desktop Host 注入 Main 推送的实时界面语言，供 ANet One endpoint 的 X-Client-Language；远端 server 不注入。 */
-  resolveClientLanguage?: () => string | undefined;
   /** Desktop Host 注入 Main 推送的 Agent 回复语言（null 为未设置）；远端与 Web 不注入，CLI 读到 null。 */
   resolveReplyLanguage?: () => string | null;
   /** Desktop Host 请求 Main 登记 Agent 已授权的精确本地视频路径。 */
@@ -1294,9 +1288,6 @@ export function createLocalServices(options: {
   const settingService = createObservableSettingService(
     options?.settingService ?? localSettings!.service,
   );
-  // 设置项 anetOneEndpointOrigin 已无写入入口（端点切换菜单随厂商账号服务一起移除），不再读取。
-  const resolveCurrentANetOneEndpointOrigin = async () =>
-    resolveRuntimeANetOneEndpointOrigin(process.env);
   let invalidatePluginUiAccounts: (() => void) | undefined;
   const provisioningOAuthKeys = new Set<string>(PROVIDER_PROVISIONING_OAUTH_CREDENTIAL_KEYS);
   const credentialCipherProvider =
@@ -1332,11 +1323,7 @@ export function createLocalServices(options: {
       };
     });
   // 不提供厂商账号登录：API 客户端不再观察 401 以退出登录或刷新账号关联。
-  const apiClient = createNodeApiClient({
-    fetchImpl: hostApiNetworkTransport.fetch,
-    resolveANetOneEndpointOrigin: resolveCurrentANetOneEndpointOrigin,
-    resolveClientLanguage: options?.resolveClientLanguage,
-  });
+  const apiClient = createNodeApiClient({ fetchImpl: hostApiNetworkTransport.fetch });
   const systemService = createSystemService();
   // onboarding 资格与任务列表共用同一份全局 tasks-index；repo 懒加载数据库，提前构造不会
   // 增加启动 I/O，后续 session syncer 也继续复用这一实例。
@@ -2257,13 +2244,6 @@ export function createLocalServices(options: {
           noProxy: agentNetwork.noProxy,
           caCertPath: settings.httpProxyCaCertPath,
         }),
-        // 把 host 解析出的权威 origin（含 settings 覆盖）下发给 agent，否则 agent 侧只按
-        // env 推导，test env + 自定义端点时两侧信任判定的输入分叉、官方 MCP 整体 fail closed。
-        ...buildAgentEndpointOriginEnv(await resolveCurrentANetOneEndpointOrigin()),
-        // Agent 模型请求的 X-Client-Language 默认取 Agent 进程 Intl（Dock 启动无 LANG 时回退 en-US），
-        // 跟界面语言无关；这里把 Host 的实时界面语言按 spawn 时下发，切换语言后下一次启动 Agent 生效。
-        // 远端 Host 不注入 resolveClientLanguage，保持远端 Intl 行为。
-        ...buildAgentClientLanguageEnv(options?.resolveClientLanguage?.()),
         // broker 凭据（socket/token）注入 agent spawn env，让内置 anet-one-cua plugin 的
         // computer-use MCP server 经 __anet-one-plugin-host 恢复 token 后连上 broker。
         ...cuaProductHelperEnv,
@@ -2539,9 +2519,10 @@ export function createLocalServices(options: {
   // 分享服务地址来自产品配置（ANET_ONE_SHARE_SERVICE_ORIGIN / ANET_ONE_SHARE_WEB_URL），缺省为空。
   // 未配置时注册不支持的实现：入口隐藏、导入报告不可用，不发出任何请求。
   // 已配置时请求不携带任何凭据；分享服务的鉴权方案不在本分发范围内，由服务端自行决定是否放行。
-  const conversationShareEndpoints = resolveConversationShareEndpoints(
-    resolveRuntimeANetOneProductServices(process.env),
-  );
+  const productServices = resolveRuntimeANetOneProductServices(process.env);
+  const conversationShareEndpoints = resolveConversationShareEndpoints(productServices);
+  // Bot 入口在远程控制面板里，中继与手机网页地址未配置时不显示；此时已存的 Bot 也不在启动时轮询渠道。
+  const botChannelsAvailable = resolveWebRemoteControlEndpoints(productServices) !== null;
   const conversationShareService: IConversationShareServiceType = isDesktopAttachedRemote
     ? createUnsupportedConversationShareService({
         message: "Conversation publishing is not available for remote workspaces",
@@ -2618,7 +2599,7 @@ export function createLocalServices(options: {
           : undefined,
         // 远端与本地 Bot 都读取所属 Environment 的 Model Selection View。
         // 远端启动期不再轮询旧 Preset，避免重新制造一套模型候选事实。
-        runStartupBackgroundTasks: !isDesktopAttachedRemote,
+        runStartupBackgroundTasks: !isDesktopAttachedRemote && botChannelsAvailable,
       }),
     )
     .register(IFileWatcherService, createFileWatcherService())
@@ -2934,9 +2915,3 @@ export async function createServerHostServices(options: {
 
 export { scopeConversationShareServiceForAttachment } from "./conversation-share/conversationShareConnectionScope.js";
 export { localRuntimeNetworkCapture } from "./anet-one-agent/localRuntimeNetworkCapture.js";
-
-/** 只下发可打印 ASCII 的界面语言；缺失时不写该键，Agent 回落自身 Intl。 */
-function buildAgentClientLanguageEnv(locale: string | undefined): Record<string, string> {
-  const value = locale?.trim();
-  return value && /^[\x20-\x7e]+$/.test(value) ? { [ANET_ONE_CLIENT_LANGUAGE_ENV]: value } : {};
-}

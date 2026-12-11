@@ -6,10 +6,8 @@ import type {
   ManagedCdpBrowserRuntimeOptions,
 } from "@anet-one/adapters/browser";
 import type {
-  createDefaultProviderEndpointRoutingPort,
   createModelAdapter,
   createANetOneApp,
-  CreateDefaultProviderEndpointRoutingPortOptions,
   CreateModelAdapterOptions,
   inspectANetOneSkill,
   inspectWorkspaceHookTrust,
@@ -48,9 +46,6 @@ export interface RunDependencies extends PluginsCommandOverrides {
   createModelAdapter?: (
     options?: CreateModelAdapterOptions,
   ) => ReturnType<typeof createModelAdapter>;
-  createProviderEndpointRoutingPort?: (
-    options: CreateDefaultProviderEndpointRoutingPortOptions,
-  ) => ReturnType<typeof createDefaultProviderEndpointRoutingPort>;
   createANetOneApp?: (
     options?: ANetOneAppOptions,
   ) => Awaited<ReturnType<typeof createANetOneApp>> | ReturnType<typeof createANetOneApp>;

@@ -203,7 +203,8 @@ runCommand(
     "--filter=@anet-one/cli",
   ],
   {
-    env: pnpmRunEnv,
+    // Turborepo 默认匿名上报使用数据；构建时关闭。
+    env: { ...pnpmRunEnv, TURBO_TELEMETRY_DISABLED: "1", DO_NOT_TRACK: "1" },
     stdio: "inherit",
   },
 );

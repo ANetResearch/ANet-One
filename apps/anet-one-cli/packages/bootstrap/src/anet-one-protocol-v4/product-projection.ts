@@ -65,7 +65,6 @@ import {
   AMEND_WORKFLOW_TOOL_NAME,
   CREATE_WORKFLOW_TOOL_NAME,
   CoreErrorType,
-  ModelErrorCode,
   SessionEventType,
   getModelUsageContextTokens,
 } from "@anet-one/contracts";
@@ -2993,8 +2992,6 @@ export class ProductProjection {
                 : {}),
               // 自动中断必须关联实际执行输入，不能由客户端按最后一条消息猜测。
               ...(fact.sourceCommandId ? { sourceCommandId: fact.sourceCommandId } : {}),
-              // 发起方只认启动本轮的输入事实，供 sessions-index 派生 activeInputClientId。
-              ...(workKind === "primaryTurn" && fact.clientId ? { clientId: fact.clientId } : {}),
               startedAt: this.ms(event),
             },
           ],
@@ -3252,10 +3249,7 @@ export class ProductProjection {
           attempt,
           maxAttempts,
           nextRetryAt: this.ms(event) + nonNegativeInteger(payload.delayMs, 0),
-          reasonCode:
-            payload.errorCode === ModelErrorCode.ModelRequestVerificationConfigNetwork
-              ? ModelErrorCode.ModelRequestVerificationConfigNetwork
-              : modelRetryReasonCode(payload.reason),
+          reasonCode: modelRetryReasonCode(payload.reason),
         });
       }
       case "model_request_started":

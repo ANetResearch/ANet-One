@@ -20,7 +20,6 @@ import type { AgentRuntimeInternal } from "../internal.js";
 import { getSessionShellSelectionFromConfig } from "../methods/session-shell-environment.js";
 import { scheduleTools } from "../methods/tools.js";
 import { prepareRuntimeProviderRequest } from "./runtime-provider-request-messages.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "../methods/model-runtime-headers.js";
 import { createRuntimeModel, withModelInvocationContext } from "../methods/runtime-model.js";
 
 /** Label of the background memory request; used as its query source in local logs. */
@@ -64,11 +63,6 @@ export function captureProjectMemoryAgentContext(
       querySource: input.operation,
       skipTranscript: true,
     },
-    refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(runtime, {
-      abortSignal: request.abortSignal,
-      model,
-      traceContext: input.traceContext,
-    }),
     traceContext: input.traceContext,
   }));
   return {

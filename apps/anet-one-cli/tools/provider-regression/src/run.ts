@@ -5,7 +5,6 @@ import { runWithModelInvocationContext } from "@anet-one/contracts";
 import { createConfig } from "@anet-one/adapters/config";
 import {
   createRuntimeAiSdkModelExecutionConfig,
-  createDefaultProviderEndpointRoutingPort,
 } from "@anet-one/bootstrap";
 import { AiSdkModelAdapter } from "@anet-one/adapters/model";
 import { compileModelOptionMaps } from "@anet-one/model-option-map";
@@ -49,16 +48,9 @@ export async function runRegression(options: RegressionOptions): Promise<Regress
     workingDirectory: config.fixtureDir,
     skipUserConfig: true,
   }).config.network;
-  const endpointRoutingPort = createDefaultProviderEndpointRoutingPort({
-    appVersion,
-    workingDirectory: config.fixtureDir,
-    skipUserConfig: true,
-    sourceTitle: "electron",
-  });
   const executionConfig = createRuntimeAiSdkModelExecutionConfig(process.env, {
     appVersion,
     network,
-    endpointRoutingPort,
     sourceTitle: "electron",
   });
   const startedAt = new Date().toISOString();

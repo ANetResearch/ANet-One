@@ -4,10 +4,7 @@ export {
   createWebRemoteControlDeviceStorage,
   reusableRelayDeviceIdentity,
 } from "#src/main/web-remote-relay/webRemoteControlDeviceStorage.js";
-export {
-  buildWebRemoteControlClientLanguageHeader,
-  createWebRemoteControlV2Http,
-} from "#src/main/web-remote-relay/webRemoteControlV2Http.js";
+export { createWebRemoteControlV2Http } from "#src/main/web-remote-relay/webRemoteControlV2Http.js";
 export {
   respondToWebRemoteControlActionRequest,
   type RunWebRemoteControlRendererAction,
@@ -38,8 +35,3 @@ export {
   pullAndExportMobileLogs,
   type MobileLogPullExportDependencies,
 } from "#src/main/web-remote-relay/mobileLogPullExport.js";
-
-export {
-  MobilePushConnection,
-  type MobilePushConnectionContext,
-} from "#src/main/web-remote-relay/mobilePushConnection.js";

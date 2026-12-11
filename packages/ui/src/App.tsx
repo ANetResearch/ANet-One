@@ -17,7 +17,6 @@ import { useGitRepository } from "@/hooks/useGitRepository.js";
 import { useAppKeyboard } from "@/hooks/useAppKeyboard.js";
 import { useSidePaneFullView } from "@/side-pane-full-view/index.js";
 import { usePlatform } from "@/hooks/usePlatform.js";
-import { useFeedbackFormUrl } from "@/hooks/useFeedbackFormUrl.js";
 import { openIssueReport } from "@/lib/helpMenuActions.js";
 import { useWorkspaceProviderConfigFile } from "@/hooks/useWorkspaceProviderConfigFile.js";
 import { useWorkspaceActiveTaskState } from "@/hooks/useWorkspaceActiveTaskState.js";
@@ -703,13 +702,9 @@ export function App({
   const handleOpenQuickPick = useCallback(() => {
     setIsQuickPickOpen((open) => !open);
   }, []);
-  const feedbackFormUrl = useFeedbackFormUrl();
   const handleOpenIssueReport = useCallback(() => {
     openIssueReport(platform);
   }, [platform]);
-  const handleOpenFeedbackForm = useCallback(() => {
-    if (feedbackFormUrl) platform.openExternal(feedbackFormUrl);
-  }, [feedbackFormUrl, platform]);
   const handleOpenProductDocs = useCallback(() => {
     platform.openExternal(ANET_ONE_PRODUCT_DOCS_URL);
   }, [platform]);
@@ -1043,7 +1038,6 @@ export function App({
         supportsTerminal: !isOfficeMode,
         supportsReview: !isOfficeMode,
         allowOpenWorkspace,
-        canOpenFeedbackForm: feedbackFormUrl !== null,
         isSidebarVisible,
         supportsEmbeddedBrowser,
         themeTarget,
@@ -1067,7 +1061,6 @@ export function App({
           },
           switchTheme: handleSwitchTheme,
           openIssueReport: handleOpenIssueReport,
-          openFeedbackForm: handleOpenFeedbackForm,
           openProductDocs: handleOpenProductDocs,
           toggleSidebar: () => runVisibleWorkspaceCommand(handleToggleSidebar),
           toggleTerminal: () => runVisibleWorkspaceCommand(handleToggleTerminalIfWritable),
@@ -1089,8 +1082,6 @@ export function App({
       handleOpenExtensionLogs,
       allowOpenWorkspace,
       isOfficeMode,
-      feedbackFormUrl,
-      handleOpenFeedbackForm,
       handleOpenIssueReport,
       handleOpenProductDocs,
       handleOpenSettingsSection,

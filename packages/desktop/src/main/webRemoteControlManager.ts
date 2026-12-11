@@ -10,7 +10,6 @@ import {
 import {
   buildWebRemoteControlExternalQrUrl,
   WEB_REMOTE_CONTROL_OUTBOUND_PAYLOAD_BUFFER_TIMEOUT_MS,
-  type ANetOneEndpointUrls,
   type HostPreparedProjectWorkspace,
   type HostProjectWorkspaceNavigationInput,
   resolveUnrecognizedWebRemoteControlRequest,
@@ -42,10 +41,8 @@ import {
 import { WebRemoteControlV2ConnectionError } from "@anet-one/shared/web-remote-relay";
 import {
   WebRemoteControlDeviceTransport,
-  MobilePushConnection,
   type WebRemoteControlDeviceTransportOptions,
   type WebRemoteControlDeviceTransportState,
-  buildWebRemoteControlClientLanguageHeader,
   createRelayDeviceMid,
   createWebRemoteControlV2Http,
   reusableRelayDeviceIdentity,
@@ -168,9 +165,6 @@ interface WindowControlRuntime {
 }
 
 interface WebRemoteControlManagerDependencies {
-  /** 当前界面语言（Main 的 currentApplicationLocale），用于 ANet One endpoint 请求的 X-Client-Language。 */
-  getClientLanguage?: () => string | undefined;
-  getEndpointUrls?: () => Promise<ANetOneEndpointUrls> | ANetOneEndpointUrls;
   relayWsUrl: string;
   mobileRemoteControlUrl: string;
   deviceName: string;
@@ -368,7 +362,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     force: boolean,
     registrationSignal: AbortSignal,
   ) {
-    const http = createWebRemoteControlV2Http(origin, fetch, dependencies.getClientLanguage);
+    const http = createWebRemoteControlV2Http(origin, fetch);
     // 同一 manager 串行读取/更新身份，避免多窗口首次启动各自覆盖持久化 SID。
     const operation = registrationQueue.then(async () => {
       const current = await currentLogin();
@@ -418,71 +412,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
     registrationQueue = operation.catch(() => {});
     return operation;
   }
-  const notificationConnection = new MobilePushConnection(async (signal) => {
-    const login = await dependencies.getLogin();
-    const endpoint = await dependencies.getEndpointUrls?.();
-    signal.throwIfAborted();
-    if (!login?.jwt || !login.userId || !dependencies.featureGate.isEnabled()) return null;
-    const origin = new URL(endpoint?.origin ?? dependencies.mobileRemoteControlUrl).origin;
-    const http = createWebRemoteControlV2Http(origin, fetch, dependencies.getClientLanguage);
-    let supported = false,
-      status: "available" | "unavailable" | "unknown" = "unknown";
-    try {
-      const response = await fetch(new URL("/api/v1/remote/notification/status", origin), {
-        // 这里直接 fetch，绕过了 NodeApiClient 的来源头；以前完全不带 X-Client-Language。
-        headers: {
-          Authorization: `Bearer ${login.jwt}`,
-          ...buildWebRemoteControlClientLanguageHeader(dependencies.getClientLanguage),
-        },
-        signal: AbortSignal.any([signal, AbortSignal.timeout(5000)]),
-        redirect: "error",
-      });
-      if (response.ok) {
-        const body = (await response.json()) as {
-          code?: number;
-          data?: { protocol_version?: number; event_transport?: string; status?: string };
-        };
-        supported =
-          body.code === 0 &&
-          body.data?.protocol_version === 1 &&
-          body.data?.event_transport === "http";
-        if (
-          supported &&
-          (body.data?.status === "available" ||
-            body.data?.status === "unavailable" ||
-            body.data?.status === "unknown")
-        )
-          status = body.data.status;
-      }
-    } catch {
-      signal.throwIfAborted();
-    }
-    const currentLogin = async () => {
-      const current = await dependencies.getLogin();
-      const endpointNow = await dependencies.getEndpointUrls?.();
-      signal.throwIfAborted();
-      if (
-        !current?.jwt ||
-        current.userId !== login.userId ||
-        new URL(endpointNow?.origin ?? dependencies.mobileRemoteControlUrl).origin !== origin
-      )
-        throw new WebRemoteControlV2ConnectionError("auth-required");
-      return current;
-    };
-    return {
-      identity: `${origin}:${login.userId}`,
-      report: async (event, reportSignal) => {
-        // 总预算覆盖设备注册与同步推送，不能在注册后重新开始计时。
-        const requestSignal = AbortSignal.any([signal, reportSignal, AbortSignal.timeout(20_000)]);
-        const { deviceSid } = await resolveRegistration(currentLogin, origin, false, requestSignal);
-        const current = await currentLogin();
-        requestSignal.throwIfAborted();
-        return http.reportNotification(deviceSid, event, current.jwt, requestSignal);
-      },
-      supported,
-      status,
-    };
-  }, dependencies.logger);
   const pushedWorkspaceListSignaturesByWindowId = new Map<number, string>();
   let startupRestoreClaimed = false;
   let lifecycleRevision = 0;
@@ -1708,14 +1637,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
   }
 
   return {
-    startNotifications: () => notificationConnection.start(),
-    refreshNotifications: () => notificationConnection.refresh(),
-    observeNotificationRun: (run: unknown) => notificationConnection.observeRun(run),
-    sendNotification: (
-      event: unknown,
-      resolveLocale: Parameters<MobilePushConnection["send"]>[1],
-    ) => notificationConnection.send(event, resolveLocale),
-    disposeNotifications: () => notificationConnection.dispose(),
     authorizeStart,
     async startAuthorized(
       windowId: number,
@@ -1740,21 +1661,19 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       const assertActive = () => signal.throwIfAborted();
       try {
         await stopped;
-        const readAuthContext = async () => {
+        const readLogin = async () => {
           for (;;) {
             const revision = authNotificationRevision;
-            const endpointUrls = await dependencies.getEndpointUrls?.();
             const login = await dependencies.getLogin();
             assertActive();
             // 首次读取尚未绑定身份时也可能发生换号，不能把旧读取绑定到新登录之后。
-            if (revision === authNotificationRevision) return { endpointUrls, login };
+            if (revision === authNotificationRevision) return login;
           }
         };
-        const { endpointUrls, login } = await readAuthContext();
-        const relayWsUrl = endpointUrls?.relayWsUrl ?? dependencies.relayWsUrl;
-        const mobileRemoteControlUrl =
-          endpointUrls?.remoteUrl ?? dependencies.mobileRemoteControlUrl;
-        const endpointOrigin = new URL(endpointUrls?.origin ?? mobileRemoteControlUrl).origin;
+        const login = await readLogin();
+        const relayWsUrl = dependencies.relayWsUrl;
+        const mobileRemoteControlUrl = dependencies.mobileRemoteControlUrl;
+        const endpointOrigin = new URL(mobileRemoteControlUrl).origin;
         assertActive();
         if (!login?.jwt || !login.userId) {
           requireAuthentication(windowId);
@@ -1764,20 +1683,11 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         authRequiredWindows.delete(windowId);
         await dependencies.deviceStorage.clearLegacy();
         assertActive();
-        const http = createWebRemoteControlV2Http(
-          endpointOrigin,
-          fetch,
-          dependencies.getClientLanguage,
-        );
+        const http = createWebRemoteControlV2Http(endpointOrigin, fetch);
         const currentLogin = async () => {
           const current = await dependencies.getLogin();
-          const endpoint = await dependencies.getEndpointUrls?.();
           assertActive();
-          if (
-            !current?.jwt ||
-            current.userId !== login.userId ||
-            (endpoint && endpoint.origin !== endpointOrigin)
-          ) {
+          if (!current?.jwt || current.userId !== login.userId) {
             throw new WebRemoteControlV2ConnectionError("auth-required");
           }
           return current;
@@ -1961,9 +1871,7 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
 
     async suspend(windowId: number, reason: string): Promise<void> {
       clearStartAuthorizationsForWindow(windowId);
-      if (reason === "endpoint-changed") notificationConnection.invalidate();
       await stopWindowRuntime(windowId, reason);
-      if (reason === "endpoint-changed") void notificationConnection.refresh();
     },
 
     async notifyAuthStateChanged(
@@ -1973,16 +1881,12 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
       const revision = ++authNotificationRevision;
       if (change.state === "signed-in") {
         const login = await dependencies.getLogin();
-        const endpointUrls = await dependencies.getEndpointUrls?.();
         if (revision !== authNotificationRevision) return;
         if (!login?.jwt || !login.userId) {
           requireAuthentication(windowId);
           return;
         }
-        // 只刷新通知资格；身份是否变化由 MobilePushConnection 判定，同账号重复通知不清 owner。
-        void notificationConnection.refresh({ restart: true });
-        const endpointOrigin = new URL(endpointUrls?.origin ?? dependencies.mobileRemoteControlUrl)
-          .origin;
+        const endpointOrigin = new URL(dependencies.mobileRemoteControlUrl).origin;
         const staleWindows = [...windowLifecycles].filter(
           ([, lifecycle]) =>
             lifecycle.identity &&
@@ -2010,7 +1914,6 @@ export function createWebRemoteControlManager(dependencies: WebRemoteControlMana
         }
         return;
       }
-      notificationConnection.invalidate();
       lifecycleRevision += 1;
       startupRestoreClaimed = false;
       const windowIds = new Set([

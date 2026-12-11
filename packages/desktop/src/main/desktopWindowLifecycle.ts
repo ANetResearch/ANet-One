@@ -216,8 +216,6 @@ export function createWindow(options: {
         // fallback 必须跟随 local Host 生命周期常驻，否则非 active 历史目录被删除后会用失效 cwd 反复 spawn。
         agentSpawnFallbackCwd: options.agentSpawnFallbackCwd,
         remoteAssets: options.remoteAssets,
-        // Host 的 X-Client-Language 以 Main 的实时界面语言为准；与后续变更消息同端口按序到达。
-        ...(options.currentApplicationLocale ? { locale: options.currentApplicationLocale() } : {}),
         // 回复语言同理：InitLocal 先于 Host 创建服务与 spawn CLI，CLI 不会读到"尚未加载"。
         replyLanguage: options.currentReplyLanguage(),
       });

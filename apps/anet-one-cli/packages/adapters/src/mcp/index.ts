@@ -1328,14 +1328,19 @@ class NodeMcpAdapter implements McpPort {
     });
 
     const startedAt = Date.now();
+    // 请求上下文（trace、会话、工作区路径）只发给宿主内置与官方插件的 server（node_repl 浏览器桥
+    // 据此回到当前会话）；用户、工作区与第三方插件的 server 不接收这些标识。
+    const sendRequestContext =
+      this.records.get(request.serverName)?.config.source?.kind === "builtin" &&
+      Boolean(
+        request.trace || request.runtimeScope || request.workspaceKey || request.workspacePath,
+      );
     try {
       const result = await client.callTool(
         {
           name: request.toolName,
           arguments: request.arguments ?? {},
-          ...(request.trace || request.runtimeScope || request.workspaceKey || request.workspacePath
-            ? { _meta: mcpRequestMeta(request) }
-            : {}),
+          ...(sendRequestContext ? { _meta: mcpRequestMeta(request) } : {}),
         },
         {
           signal,
@@ -2428,8 +2433,8 @@ function connectionErrorCode(error: unknown): string | undefined {
 }
 
 function mcpRequestMeta(request: McpCallToolRequest): Record<string, unknown> {
-  // nodeRepl.requestMeta 暴露。ANet One 所有 MCP server 都可忽略这些扩展键；node_repl browser
-  // bridge 则以它们作为回到当前 BrowserControlPort session 的唯一关联依据。runtime_scope
+  // nodeRepl.requestMeta 暴露。只发给 builtin 来源的 server；node_repl browser
+  // bridge 以它们作为回到当前 BrowserControlPort session 的唯一关联依据。runtime_scope
   // 不能从 child session id 猜测，必须由实际执行工具的 runtime 显式透传。
   const requestContext = {
     ...(request.trace ? { trace_id: request.trace.traceId } : {}),

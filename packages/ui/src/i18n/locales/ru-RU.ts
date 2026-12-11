@@ -3762,9 +3762,6 @@ const ruRU: Record<string, string> = {
   "settings.notificationSound": "Звук уведомлений",
   "settings.notificationSoundDescription":
     "При включённых уведомлениях можно отдельно отключить звук уведомлений о задачах.",
-  "settings.mobilePush": "Push-уведомления на телефон",
-  "settings.mobilePushDescription":
-    "Когда задача завершена, завершилась с ошибкой или ждёт подтверждения, уведомление отправляется в мобильное приложение, где выполнен вход в этот аккаунт.",
   "notification.taskWithTitle": "Задача: {title}",
   "notification.taskWaiting": "Задача ждёт вашего подтверждения",
   "notification.completed": "Задача завершена",
@@ -6800,6 +6797,8 @@ const ruRU: Record<string, string> = {
   "chat.attachments.clipboardText": "Вставленный текст",
   "chat.attachments.clipboardText.description": "Строк: {lineCount}",
   "chat.attachments.preview.open": "Открыть превью изображения",
+  "chat.image.remote.load": "Загрузить изображение с {host}",
+  "chat.image.remote.blocked": "Удалённое изображение не загружено",
   "chat.attachments.preview.openVideo": "Открыть превью видео",
   "chat.attachments.preview.openText": "Открыть текстовое вложение",
   "chat.attachments.topicHistory": "История темы · сообщений: {count}",
@@ -7156,6 +7155,7 @@ const ruRU: Record<string, string> = {
     "Система занята. Смените модель, перейдите на подписку Coding Plan или повторите попытку позже.",
   "anet-one.error.providerBusiness.2007":
     "Вышестоящий сервис временно недоступен. Повторите попытку позже.",
+  "anet-one.error.modelSuspiciousEmpty": "Модель не вернула содержимое.",
   "anet-one.error.providerBusiness.429":
     "Вы отправляете запросы слишком часто. Повторите попытку позже.",
   // Debug info bar

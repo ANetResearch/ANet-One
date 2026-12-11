@@ -4182,9 +4182,6 @@ const idID: Record<string, string> = {
   "settings.notificationSound": "Suara notifikasi",
   "settings.notificationSoundDescription":
     "Saat notifikasi aktif, Anda dapat mematikan suara notifikasi tugas secara terpisah.",
-  "settings.mobilePush": "Notifikasi push seluler",
-  "settings.mobilePushDescription":
-    "Saat tugas selesai, gagal, atau perlu konfirmasi Anda, notifikasi dikirim ke aplikasi seluler yang masuk dengan akun ini.",
   "notification.taskWithTitle": "Tugas: {title}",
   "notification.taskWaiting": "Tugas menunggu konfirmasi Anda",
   "notification.completed": "Tugas selesai",
@@ -7235,6 +7232,8 @@ const idID: Record<string, string> = {
   "chat.attachments.clipboardText": "Teks yang ditempel",
   "chat.attachments.clipboardText.description": "{lineCount} baris",
   "chat.attachments.preview.open": "Buka pratinjau gambar",
+  "chat.image.remote.load": "Muat gambar dari {host}",
+  "chat.image.remote.blocked": "Gambar jarak jauh tidak dimuat",
   "chat.attachments.preview.openVideo": "Buka pratinjau video",
   "chat.attachments.preview.openText": "Buka lampiran teks",
   "chat.attachments.topicHistory": "Riwayat topik · {count} pesan",
@@ -7582,6 +7581,7 @@ const idID: Record<string, string> = {
     "Sistem sedang sibuk. Ganti model, beralih ke langganan Coding Plan, atau coba lagi nanti.",
   "anet-one.error.providerBusiness.2007":
     "Layanan hulu untuk sementara tidak tersedia. Coba lagi nanti.",
+  "anet-one.error.modelSuspiciousEmpty": "Model tidak mengembalikan konten apa pun.",
   "anet-one.error.providerBusiness.429":
     "Anda terlalu sering mengirim permintaan. Coba lagi nanti.",
   "debugInfo.taskId": "ID tugas",

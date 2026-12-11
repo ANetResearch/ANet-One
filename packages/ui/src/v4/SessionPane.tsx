@@ -4,7 +4,6 @@ import { ToolPresentationCapabilitiesProvider } from "@/ToolCallBlocks/presentat
 import { V4_PRIMARY_PANE_ID } from "@/v4/paneLayoutStore.js";
 import { useConfirmDialog } from "@/hooks/useConfirmDialog.js";
 import { useSessionRuntimeRestart } from "@/app-shell/useWorkspaceSessionReload.js";
-import { isRequestVerificationConfigNetworkError } from "@/request-security-edition/errors.js";
 import { useShallow } from "zustand/react/shallow";
 import { remoteHostIdFromWorkspaceIdentity } from "@anet-one/shared";
 import { useRemoteConversationAvailable } from "@/v4/RemoteConversationAvailability.js";
@@ -4738,40 +4737,6 @@ export function SessionPane({
     sessionModelUnavailable,
   ]);
   const composerError = composerBanner?.error ?? null;
-  const retryConfigReadRow = snapshot?.rows.window.findLast(
-    (row) => row.kind === "userInput" && row.origin === "realUser",
-  );
-  const retryConfigReadEnabled =
-    retryActionsEnabled &&
-    !isRunning &&
-    isRequestVerificationConfigNetworkError(composerError) &&
-    retryConfigReadRow?.actions?.canEdit === true &&
-    Boolean(retryConfigReadRow.entityId);
-  const handleRetryConfigRead = useCallback(() => {
-    const current = snapshotRef.current;
-    if (
-      !retryActionsEnabled ||
-      !current ||
-      current.control.canStop ||
-      !isRequestVerificationConfigNetworkError(current.control.lastError)
-    )
-      return;
-    const row = current.rows.window.findLast(
-      (item) => item.kind === "userInput" && item.origin === "realUser",
-    );
-    if (!row || row.kind !== "userInput" || !row.actions?.canEdit || !row.entityId) return;
-    // 配置失败时没有 assistant 行；复用权威 edit 命令重跑原输入，保留附件且不追加第二条消息。
-    const text = row.epilogueStart === undefined ? row.text : row.text.slice(0, row.epilogueStart);
-    void handleEdit(
-      { rowId: row.rowId, entityId: row.entityId },
-      text,
-      row.attachments,
-      "preserve",
-      row.conversationQuotes,
-    ).catch((error: unknown) => {
-      logger.warn("[v4-pane] 配置读取失败后重试原消息失败", { error });
-    });
-  }, [handleEdit, retryActionsEnabled]);
   useEffect(() => {
     setSendSubmissionError(null);
     setDismissedModelUnavailableKey(null);
@@ -5348,7 +5313,6 @@ export function SessionPane({
       error={composerError}
       onDismissError={handleDismissComposerError}
       onRetryInitialization={handleRetrySubscribe}
-      onRetryError={retryConfigReadEnabled ? handleRetryConfigRead : undefined}
       onOpenModelSettings={handleOpenModelSettings}
       modelConfigTarget={modelConfigTarget}
       onOpenCodeViewer={onOpenCodeViewer}

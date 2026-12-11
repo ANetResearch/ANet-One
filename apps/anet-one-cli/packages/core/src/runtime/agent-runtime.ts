@@ -184,7 +184,6 @@ export class AgentRuntime {
   private workspaceHookAdmission?: WorkspaceHookRuntimeAdmissionPort;
   private modelFactory: AgentRuntimeDeps["modelFactory"];
   private modelIoDir?: string;
-  private providerRuntimeHeadersPort?: AgentRuntimeDeps["providerRuntimeHeadersPort"];
   private readReplyLanguage?: AgentRuntimeDeps["readReplyLanguage"];
   private browserControlPort?: AgentRuntimeDeps["browserControlPort"];
   /** 模型请求准入端口；随每次模型请求进调用上下文。 */
@@ -338,7 +337,6 @@ export class AgentRuntime {
     this.isRemoteWorkspace = deps.isRemoteWorkspace ?? (() => false);
     this.modelFactory = deps.modelFactory;
     this.modelIoDir = deps.modelIoDir;
-    this.providerRuntimeHeadersPort = deps.providerRuntimeHeadersPort;
     this.readReplyLanguage = deps.readReplyLanguage;
     this.browserControlPort = deps.browserControlPort;
     this.modelRequestAdmission = deps.modelRequestAdmission;
@@ -803,9 +801,9 @@ export interface AgentRuntime {
     interactionOrigin?: ChildClientPortsContext;
   }): Promise<void>;
   /**
-   * 外部子 runtime 的接缝（三）：铸造子 runtime 的对外交互端口（permission broker +
-   * provider runtime headers），已绑定本 runtime 的客户端路由身份。class 外构造的子 runtime
-   * **必须**经这里取这两个端口，不能自行从 appOptions 取——理由见 `methods/config.ts` 的实现注释。
+   * 外部子 runtime 的接缝（三）：铸造子 runtime 的对外交互端口（permission broker），
+   * 已绑定本 runtime 的客户端路由身份。class 外构造的子 runtime **必须**经这里取端口，
+   * 不能自行从 appOptions 取——理由见 `methods/config.ts` 的实现注释。
    */
   createChildClientPorts(context: ChildClientPortsContext): ClientFacingPorts;
   getContextBuilder(): ContextBuilder;

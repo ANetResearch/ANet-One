@@ -46,9 +46,6 @@ The product module
    * - Remote server packages
      - ``remoteAssetReleaseRoots``
      - ``ANET_ONE_REMOTE_ASSET_RELEASE_ROOTS`` (comma-separated)
-   * - Feedback form
-     - ``feedbackFormUrl``
-     - ``ANET_ONE_FEEDBACK_FORM_URL``
 
 ``isEndpointConfigured`` decides whether an address is set (an absolute
 ``http``, ``https``, ``ws`` or ``wss`` address); code that may only run with a
@@ -61,7 +58,11 @@ Client configuration (rollouts, plugin store order and recommendations, the
 vulnerability report link), scenes and the built-in model catalogue are read
 from ``<configServiceUrl>/api/v1/client/configs`` and ``.../client/scenes``; a
 path in the address is kept. The requests carry no credential and no device
-identifier.
+identifier, and none of the client headers upstream attached to them: no
+``User-Agent`` naming the application, ``HTTP-Referer`` or ``X-Title``, no
+application version, platform, operating system, release channel, interface
+language or time zone headers. Only a per-request ``X-Request-Id`` is sent.
+Remote control and the server packages carry none of these headers either.
 
 With ``ANET_ONE_CONFIG_SERVICE_URL`` empty, nothing is requested: rollouts keep
 their default values, the force-update guard does not block, scenes are empty,
@@ -90,8 +91,10 @@ address are replaced, and both are also sent as query parameters, so the
 manifests can be served as static files, for example
 ``https://updates.example.com/{channel}/{platform}/latest.yml``. Files named in
 a manifest are resolved relative to it. The request carries no credential and
-no device identifier. Installers are still verified as before: the hash in the
-manifest, and the code signature on Windows and macOS.
+no device identifier: electron-updater's per-installation staging identifier
+(``x-user-staging-id`` and the ``.updaterId`` file) is held in memory for the
+running process only and never sent. Installers are still verified as before:
+the hash in the manifest, and the code signature on Windows and macOS.
 
 Help > Changelog opens the releases page of the repository.
 
@@ -126,14 +129,18 @@ Remote control from a phone needs a relay (``ANET_ONE_REMOTE_RELAY_WS_URL``,
 ``https``), set at build time or in the environment at launch. Without both, the
 remote control manager does not start or poll, and no part of the interface
 offers remote control; the bot integrations (WeChat, Feishu, Lark, Telegram),
-which are set up from the remote control dialog, are hidden with it.
+which are set up from the remote control dialog, are hidden with it, and bots
+stored by an earlier configuration neither poll their channels at startup nor
+resume polling when the bot configuration changes.
 
 Upstream paired a phone through the vendor's account: the phone signed in to
 the vendor, and the relay matched both sides by the vendor's user id. That
 sign-in is removed and no other pairing method exists yet, so even with both
 addresses configured, pairing reports that it is not available and no request
 reaches the relay. The phone page shows the same notice. The phone no longer
-sends usage reports to the desktop application.
+sends usage reports to the desktop application, and the desktop no longer
+pushes notifications to the phone through the relay: the "mobile push" setting
+is removed, and a stored value of it is ignored.
 
 The desktop identifies itself to a relay with a random identifier created when
 it registers there and stored with that registration; no installation
@@ -143,7 +150,14 @@ an identifier is replaced by a new one on the next connection.
 The Android shell (``packages/android``) has the application id
 ``chat.anet.one.mobile``. Its default remote control address is the Gradle
 property ``remoteControlDefaultUrl``, empty by default; only ``https``
-addresses on that host are opened.
+addresses on that host are opened. A link is opened by entering it or by
+following an ``anet-one://remote`` or matching ``https`` link; the QR code
+scanner, which used Google ML Kit, is removed together with the camera
+permission. The WebView runs with Safe Browsing off and with
+``android.webkit.WebView.MetricsOptOut`` set, so visited addresses and usage
+metrics are not sent to Google, and the application opts out of Android backup
+(``android:allowBackup="false"``), so remote control links and cookies are not
+copied to a cloud backup.
 
 Plugin marketplace
 ==================
@@ -154,8 +168,10 @@ when ``ANET_ONE_PLUGIN_MARKETPLACE_URL`` (an ``http`` or ``https`` address) is
 set; otherwise refreshing the official marketplace makes no request and records
 no failure. A marketplace record left by an earlier build that still points at
 upstream's catalogue is switched to the configured source, or to the bundled
-plugins alone. Marketplaces added by the user, and the Claude Code marketplace
-on GitHub, are fetched from their own sources as before.
+plugins alone. The Claude Code marketplace on GitHub
+(``claude-plugins-official``) is no longer registered for new profiles; a
+profile that already lists it keeps the record, and a user can add it as a
+source. Marketplaces added by the user are fetched from their own sources.
 
 The marketplace has two segments, Public (the official marketplace) and
 Personal (marketplaces added by the user). Upstream's Community segment is
@@ -223,15 +239,31 @@ Model requests
 ==============
 
 Requests to model providers go to the address configured for the provider; no
-address is rewritten. They carry three headers of their own:
+address is rewritten and no request is routed through another service. Apart
+from the protocol headers of the provider's API (authentication, content type,
+API version), a request carries:
 
-* ``User-Agent: ANetOne/<version>``;
-* ``X-Title: ANet One`` and ``HTTP-Referer`` with the repository address, by
-  which some model aggregators identify the application.
+* ``User-Agent: ANetOne/<version>``, exactly; the AI SDK's own version
+  suffix is removed. A ``User-Agent`` configured for the provider is sent
+  unchanged instead;
+* the headers configured for the provider;
+* ``x-opencode-session`` with the conversation's session identifier, only
+  for the OpenCode Go service (``https://opencode.ai/zen/go``), which uses it
+  to keep a conversation on one session.
 
-No device identifier, operating system, language, time zone or release
-channel is sent. The web fetch tool identifies itself as
-``ANet-One-WebFetch/0.1`` with the repository address.
+No request, trace, session, query or device identifier, application title,
+referrer, operating system, language, time zone or release channel is sent,
+and Anthropic requests carry no ``metadata.user_id``. Request identifiers stay
+in the local log. A model is always bound to a configured provider; a bare
+model name is refused rather than resolved through a default hosted gateway.
+The web fetch tool identifies itself as ``ANet-One-WebFetch/0.1`` with the
+repository address.
+
+Tool calls to MCP servers carry the session, turn, trace and workspace context
+in ``_meta`` only for the built-in servers (``node_repl`` and the official
+plugins' servers), which use it to return results to the right conversation.
+Servers added by the user, by a workspace or by a third-party plugin receive
+only the tool name and arguments.
 
 When a provider ends a response without any output and states the reason as a
 content filter (``content_filter``, ``content-filter``, ``sensitive``) or a
@@ -240,6 +272,26 @@ finish reason exactly as the provider returned it and the number of input
 tokens the provider reported. Such a turn is not retried automatically.
 
 .. _removed-services:
+
+Content shown in the application
+================================
+
+The application does not contact third parties to display content:
+
+* Images in Markdown (assistant replies, previews) whose address is ``http``,
+  ``https`` or protocol-relative are not loaded automatically. Each is shown as
+  a placeholder naming the host, and loads only when the user selects it.
+  Workspace files, attachments and ``data:`` images are shown as before. Raw
+  HTML ``img`` elements in Markdown go through the same placeholder.
+* The new-tab page shows the icons of recently visited sites from a copy taken
+  while the site was open: the page's icon is read by the page itself, reduced
+  to a 32-pixel PNG and stored with the visit. Icon addresses stored by
+  earlier versions are ignored and a default icon is shown.
+* The spellchecker uses the operating system on macOS. On Windows and Linux,
+  where Chromium would download Hunspell dictionaries from a Google server,
+  spellchecking is off in the application, plugin and recorder sessions.
+* The check for an intranet address, which requested a vendor host to decide
+  which defaults to use, is removed.
 
 Removed services
 ================
@@ -367,6 +419,5 @@ named in each entry lists what it deletes.
    * - Feedback upload, support tickets and the vendor's community links
        (``0028-no-vendor-feedback.patch``)
      - Help > Export logs still writes the logs to a local archive. Help >
-       Report an issue opens the issues page of the repository; a feedback
-       form entry appears only when ``ANET_ONE_FEEDBACK_FORM_URL`` is set.
-       Error banners link to the issues page.
+       Report an issue opens the issues page of the repository; there is no
+       feedback form entry. Error banners link to the issues page.

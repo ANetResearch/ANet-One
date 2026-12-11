@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { createSessionId, type SessionTaskType } from "@anet-one/contracts";
-import { resolveModelRetryBudgetFromTaskType } from "../src/runtime/methods/model-request-session-type.js";
+import { resolveModelRetryBudgetFromTaskType } from "../src/runtime/methods/model-retry-budget.js";
 import { createTestAgentRuntime } from "./test-agent-runtime.js";
 import { createTestSessionEventStore } from "./test-event-store.js";
 import { createTestModelFactory } from "./test-runtime-model.js";

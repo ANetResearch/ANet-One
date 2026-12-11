@@ -20,7 +20,11 @@ import { cn } from "@/components/lib/utils.js";
 import { useOptionalServices } from "@/hooks/useServices.js";
 import { useANetOneIntl } from "@/i18n/IntlProvider.js";
 import { isImagePreviewPath } from "@/lib/codeViewer.js";
-import { resolveMarkdownFileLink } from "@/lib/markdownFileLink.js";
+import {
+  isRemoteImageDestination,
+  readRemoteImageHost,
+  resolveMarkdownFileLink,
+} from "@/lib/markdownFileLink.js";
 import { logger } from "@/logger.js";
 
 export { clampImagePreviewOffset as clampMarkdownImagePreviewOffset } from "@/components/ai-elements/image-preview-dialog.js";
@@ -169,6 +173,9 @@ export function MarkdownImage({
   const [previewItems, setPreviewItems] = useState<ImagePreviewDialogItem[]>([]);
   const [previewIndex, setPreviewIndex] = useState(0);
   const [previewOpen, setPreviewOpen] = useState(false);
+  // 模型输出里的远程图片不自动加载：请求会暴露用户地址，URL 也可能携带数据。用户点击后才加载。
+  const remoteImage = !artifactRef && !localImageLink && isRemoteImageDestination(resolvedSrc);
+  const [allowedRemoteSrc, setAllowedRemoteSrc] = useState<string | null>(null);
   const [browserImageState, setBrowserImageState] = useState<{
     source: string;
     status: "loading" | "loaded" | "error";
@@ -254,6 +261,27 @@ export function MarkdownImage({
       ? localImageDataUrl
       : resolvedSrc;
   if (!resolvedSrc) return null;
+  if (remoteImage && allowedRemoteSrc !== resolvedSrc) {
+    const host = readRemoteImageHost(resolvedSrc) ?? resolvedSrc;
+    return (
+      <button
+        type="button"
+        aria-label={intl.formatMessage({ id: "chat.image.remote.load" }, { host })}
+        className={cn(
+          "flex min-h-32 w-full flex-col items-center justify-center gap-2 rounded-xl border border-border bg-surface px-3 py-2 text-center text-ui-base text-foreground-subtle hover:text-foreground md:h-44 md:w-56 md:shrink-0",
+          className,
+        )}
+        data-markdown-image-state="remote-blocked"
+        onClick={() => setAllowedRemoteSrc(resolvedSrc)}
+        title={intl.formatMessage({ id: "chat.image.remote.blocked" })}
+      >
+        <ImageIcon aria-hidden="true" className="size-6" />
+        <span className="max-w-full break-all">
+          {intl.formatMessage({ id: "chat.image.remote.load" }, { host })}
+        </span>
+      </button>
+    );
+  }
   if ((artifactRef || localImageLink) && !displaySrc) {
     const failed = artifactRef ? artifactImageFailed : localImageFailed;
     return (

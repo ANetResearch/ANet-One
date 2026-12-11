@@ -58,7 +58,7 @@ describe("provider regression", () => {
       await rm(f.dir, { recursive: true, force: true });
     }
   });
-  it("并行实例有独立会话，入口所需会话头沿现有 Adapter 生成", async () => {
+  it("并行实例有独立会话，仅 OpenCode Go 入口携带其会话头", async () => {
     const f = await fixture();
     const sessions: (string | null)[] = [];
     try {
@@ -76,10 +76,10 @@ describe("provider regression", () => {
         ...f.options,
         transport: async (_url, init) => {
           const headers = new Headers(init?.headers);
-          const session = headers.get("x-session-id");
+          const session = headers.get("x-opencode-session");
           sessions.push(session);
           expect(session).toBeTruthy();
-          expect(headers.get("x-opencode-session")).toBe(session);
+          expect(headers.has("x-session-id")).toBe(false);
           return chatResponse();
         },
       });
@@ -331,7 +331,7 @@ describe("provider regression", () => {
     async (answer) => {
       const f = await fixture();
       const bodies: any[] = [];
-      const sessions: (string | null)[] = [];
+      const sessionHeaders: boolean[] = [];
       try {
         await writeFile(f.options.listFile, JSON.stringify({ ...f.list, caseIds: ["TOOL-001"] }));
         const r = await runRegression({
@@ -339,7 +339,7 @@ describe("provider regression", () => {
           transport: async (_url, init) => {
             const body = JSON.parse(String(init?.body));
             bodies.push(body);
-            sessions.push(new Headers(init?.headers).get("x-session-id"));
+            sessionHeaders.push(new Headers(init?.headers).has("x-session-id"));
             const count = bodies.length;
             const message =
               count < 3
@@ -389,8 +389,7 @@ describe("provider regression", () => {
         expect(r.rows[0].status, r.rows[0].detail).toBe(answer ? "passed" : "failed");
         if (answer) expect(bodies).toHaveLength(3);
         else expect(bodies.length).toBeGreaterThanOrEqual(3);
-        expect(sessions.every(Boolean)).toBe(true);
-        expect(new Set(sessions).size).toBe(1);
+        expect(sessionHeaders.some(Boolean)).toBe(false);
         expect(
           bodies[2].messages.filter((m: any) => m.role === "tool").map((m: any) => m.tool_call_id),
         ).toEqual(["call-1", "call-2"]);

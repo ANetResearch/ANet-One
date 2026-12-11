@@ -9,10 +9,7 @@ import { ConnectedBotGroupDeliveryAction } from "@/v4/BotGroupDeliveryAction.js"
 import { useIsOfficeMode } from "@/hooks/useInterfaceMode.js";
 import { Fragment, memo, useContext, useEffect, useMemo, useState } from "react";
 import { ChevronRightIcon } from "lucide-react";
-import {
-  anetOneProviderRuntimeHeadersErrorCode,
-  type ANetOneApiRetryStatus,
-} from "@anet-one/shared";
+import type { ANetOneApiRetryStatus } from "@anet-one/shared";
 import {
   TID_CHAT_ASSISTANT_HISTORY_CONTENT,
   TID_CHAT_ASSISTANT_HISTORY_TRIGGER,
@@ -127,16 +124,11 @@ function TurnChatLoadingSlot({
 }) {
   const { intl, locale } = useANetOneIntl();
   const retryStatus = useMemo(() => (apiRetry ? toRetryStatus(apiRetry) : null), [apiRetry]);
-  // 配置读取尚未发出模型请求，首次恢复就显示进度，避免用户误以为消息已发送。
-  // 其余前两次短暂恢复对用户等价于普通加载；保留 apiRetry 运行态，但只在
+  // 前两次短暂恢复对用户等价于普通加载；保留 apiRetry 运行态，但只在
   // 第三次重试开始后显示计数。必须在 retry/loading 分支前收敛，否则会留下空 slot，
   // 而不是回退到 ChatLoading。
   const visibleRetryStatus =
-    retryStatus &&
-    (apiRetry?.reasonCode === anetOneProviderRuntimeHeadersErrorCode.configNetwork ||
-      retryStatus.attempt >= MIN_VISIBLE_API_RETRY_ATTEMPT)
-      ? retryStatus
-      : null;
+    retryStatus && retryStatus.attempt >= MIN_VISIBLE_API_RETRY_ATTEMPT ? retryStatus : null;
   if (!visibleRetryStatus && !eligible) return null;
   return (
     <div data-anet-one-chat-loading-slot="true" className="min-h-5">

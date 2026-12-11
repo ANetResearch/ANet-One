@@ -420,7 +420,6 @@ export interface ConversationComposerProps {
   disabled?: boolean;
   modelSelectionPending?: boolean;
   onRetryInitialization?: () => void;
-  onRetryError?: () => void;
   /**
    * 是否在新建任务 / 切换会话 / 挂载后自动把光标聚焦到输入框（默认开）。
    * 竖切多 pane 时由宿主传入 SessionPane.focused，仅焦点 pane 聚焦、后台 pane 不抢焦点。
@@ -562,7 +561,6 @@ function ConversationComposerImpl({
   disabled: disabledProp = false,
   modelSelectionPending = false,
   onRetryInitialization,
-  onRetryError,
   autoFocusEnabled = true,
   isWebRemoteControl = false,
   workspacePath,
@@ -2698,7 +2696,6 @@ function ConversationComposerImpl({
                   }
                 : undefined
             }
-            onRetry={onRetryError}
             onDismiss={onDismissError}
             onOpenModelSettings={onOpenModelSettings}
             modelConfigTarget={modelConfigTarget}

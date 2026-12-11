@@ -28,7 +28,11 @@ import {
 } from "@anet-one/shared";
 import { logger } from "./logger.js";
 import { readWindowsAuthenticodeSignature } from "../../scripts/powershell-command.mjs";
-import { ManifestUpdateProvider, getElectronReleasePlatform } from "./manifestUpdateProvider.js";
+import {
+  ManifestUpdateProvider,
+  getElectronReleasePlatform,
+  keepUpdaterStagingIdInMemory,
+} from "./manifestUpdateProvider.js";
 
 export const CHECK_FOR_UPDATE_MENU_ID = "check-for-update";
 const AUTO_UPDATE_POLL_INTERVAL_MS = 15 * 60 * 1000;
@@ -1097,6 +1101,7 @@ export function isAutoUpdateAvailable(
 }
 
 function applyManifestUpdateProvider(options: InitAutoUpdaterOptions, manifestUrl: string): void {
+  keepUpdaterStagingIdInMemory(autoUpdater);
   autoUpdater.setFeedURL({
     provider: "custom",
     updateProvider: ManifestUpdateProvider,

@@ -123,6 +123,10 @@ Runtime variables can be set explicitly in the environment of the startup comman
 
 See [third-party/README.md](../third-party/README.md) for notice generation, distribution checks, and where the notices are included in each distribution.
 
+Build tools run without usage reporting or version checks. Turborepo is started through `apps/anet-one-cli/scripts/turbo.mjs`, which sets `TURBO_TELEMETRY_DISABLED=1` and `DO_NOT_TRACK=1`; the Desktop agent build and the E2E container image set the same variables. The repository `.npmrc` sets `update-notifier=false` for pnpm, and the Desktop bundle runs electron-builder with `NO_UPDATE_NOTIFIER=1`.
+
+The standalone server package downloads its Node runtime from `https://nodejs.org/dist`, or from the mirror in `ANET_ONE_NODE_DIST_MIRROR`, and checks each archive against the `SHASUMS256.txt` of the same release before using it.
+
 ### Desktop
 
 ```bash

@@ -41,9 +41,9 @@ import { resolveMcpNodeFallbackProvider } from "./app/mcp-node-fallback.js";
 import { getCliStorageRoot, getPluginStorageRoot, getProjectMemoryRoot } from "./app/paths.js";
 import { startProcessProviderRegistryRuntime } from "./app/process-provider-registry-runtime.js";
 import { scheduleStartupLogRetentionCleanup } from "./log-retention.js";
-import { resolveProcessProviderEndpointRoutingPort } from "./provider-endpoint-routing.js";
 import { StartupTimer, startupNow } from "./startup-logging.js";
 import { installANetOneProtocolAiSdkWarningLogger } from "./anet-one-protocol/ai-sdk-warning-logger.js";
+import { disableAiSdkDefaultProvider } from "@anet-one/adapters/model";
 import type { ProtocolRequestClientContext } from "./anet-one-protocol/server-types.js";
 import { ANET_ONE_WORKSPACE_IDENTITY_ENV } from "@anet-one/shared";
 import { ANetOneProtocolAgentServer } from "./anet-one-protocol/server.js";
@@ -128,6 +128,7 @@ export async function runANetOneProtocolAgent(
     module: "bootstrap.anet_one_protocol",
   });
   installANetOneProtocolAiSdkWarningLogger(logger);
+  disableAiSdkDefaultProvider();
   const startupTimer = new StartupTimer(
     logger,
     {
@@ -226,16 +227,6 @@ export async function runANetOneProtocolAgent(
       env: options.env,
       cipher: credentialCipherBridge.cipher,
     });
-    const providerEndpointRoutingPort =
-      options.providerEndpointRoutingPort ??
-      resolveProcessProviderEndpointRoutingPort({
-        credentialStore: mcpCredentialStore,
-        appVersion: options.version,
-        env: options.env,
-        logger,
-        network: configResult.config.network,
-        sourceTitle: "electron",
-      });
     // MCP elicitation 归属到协议 server 的会话；pool 先于 server 创建，端口延迟绑定。
     let elicitationServer: {
       requestMcpElicitation: McpElicitationPort["requestElicitation"];
@@ -316,7 +307,6 @@ export async function runANetOneProtocolAgent(
           skillCatalogSourceRegistry,
           // 桌面交互入口：首个请求不等全部 MCP server，自动任务轮次仍由 runtime 改为等待。
           mcpStartupPolicy: "background",
-          providerEndpointRoutingPort,
           sourceTitle: "electron",
         }),
       pluginPreparation,

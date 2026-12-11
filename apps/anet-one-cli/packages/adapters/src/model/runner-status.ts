@@ -1,27 +1,17 @@
 import type {
   Logger,
-  ModelAnomalyGuardMarker,
   ModelNetworkStatusEvent,
   ModelStatusSink,
   ModelTransportKind,
-  ModelRequestSessionFeature,
-  ModelRequestSessionType as ModelRequestSessionTypeValue,
   QueryId,
   TraceId,
 } from "@anet-one/contracts";
 import { ModelFailureReason as ModelFailureReasonValue, createTraceId } from "@anet-one/contracts";
 import { UNBOUNDED_RETRY_MAX_ATTEMPTS } from "./retry-budget.js";
-// 请求归因 header 一族住在 runner-attribution.ts（max-lines 拆分）；公开面仍从本文件导出，
-// 既有 importer 不必改路径。
-import { resolveModelRequestSessionType } from "./runner-attribution.js";
 import type { AiSdkModelTextRequest, ResolvedAiSdkModel } from "./runner-runtime.js";
 import { stringMetadata } from "./runner-record.js";
 
-export {
-  createModelRequestAttributionHeaders,
-  normalizeModelSessionIdForAttribution,
-  resolveModelRequestSessionType,
-} from "./runner-attribution.js";
+export { createModelRequestContextHeaders } from "./runner-attribution.js";
 
 export interface ModelStatusContext {
   traceId: TraceId;
@@ -36,16 +26,11 @@ export interface ModelStatusContext {
   requestId: string;
   providerId: ResolvedAiSdkModel["providerId"];
   modelId: ResolvedAiSdkModel["modelId"];
-  modelRequestSessionType: ModelRequestSessionTypeValue;
-  /** 本会话已用能力标签；重试沿用同一份（与 session type 一样不随 attempt 变化）。 */
-  modelRequestSessionFeatures?: readonly ModelRequestSessionFeature[];
   baseURL?: string;
   providerKind?: string;
   transport: ModelTransportKind;
   maxAttempts: number;
   streamRecovery?: ModelNetworkStatusEvent["streamRecovery"];
-  /** 模型异常兜底标记；只写入 `x-anet-one-anomaly-guard` header，不进状态事件。 */
-  anomalyGuardMarkers?: readonly ModelAnomalyGuardMarker[];
 }
 
 export function createStatusContext(input: {
@@ -61,10 +46,6 @@ export function createStatusContext(input: {
     maxAttempts: input.maxAttempts,
     providerId: input.resolved.providerId,
     modelId: input.resolved.modelId,
-    modelRequestSessionType: resolveModelRequestSessionType(input.request.modelRequestSessionType),
-    ...(input.request.modelRequestSessionFeatures === undefined
-      ? {}
-      : { modelRequestSessionFeatures: input.request.modelRequestSessionFeatures }),
     requestId: stringMetadata(metadata.requestId) ?? crypto.randomUUID(),
     sessionId: (input.request.traceContext?.sessionId ??
       stringMetadata(metadata.sessionId)) as ModelStatusContext["sessionId"],
@@ -82,9 +63,6 @@ export function createStatusContext(input: {
       createTraceId()) as TraceId,
     providerKind: input.resolved.providerKind,
     streamRecovery: input.request.streamRecovery,
-    ...(input.request.anomalyGuardMarkers === undefined
-      ? {}
-      : { anomalyGuardMarkers: input.request.anomalyGuardMarkers }),
     transport: input.transport,
     turnId: (input.request.traceContext?.turnId ??
       stringMetadata(metadata.turnId)) as ModelStatusContext["turnId"],

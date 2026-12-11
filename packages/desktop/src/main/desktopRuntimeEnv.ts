@@ -15,7 +15,6 @@ import {
   ANET_ONE_RUNTIME_ENV_KEY,
   ANET_ONE_VERSION,
   buildANetOneToolEnvPassthroughEnv,
-  resolveRuntimeANetOneEndpointOrigin,
   resolveRuntimeANetOneProductServices,
   normalizeDynamicWorkflowMode,
   sanitizeANetOneRuntimeEnv,
@@ -198,7 +197,7 @@ export function loadHostProcessEnvFromLocalFiles(): Record<string, string> {
     Object.assign(merged, parsed);
   }
 
-  return applySelectedANetOneEnvLinks(merged);
+  return merged;
 }
 
 function resolveDevelopmentMockCdnDir(): string {
@@ -254,18 +253,6 @@ function readDefinedProcessEnv(): Record<string, string> {
     }
   }
   return values;
-}
-
-function applySelectedANetOneEnvLinks(env: Record<string, string>): Record<string, string> {
-  const endpointEnv = {
-    ...env,
-    ANET_ONE_ENV,
-  };
-
-  return {
-    ...env,
-    ANET_ONE_BASE_URL: env.ANET_ONE_BASE_URL ?? resolveRuntimeANetOneEndpointOrigin(endpointEnv),
-  };
 }
 
 function resolveHostProcessNodeEnv(): ANetOneRuntimeEnv {
@@ -518,10 +505,10 @@ export function buildHostProcessEnv(hostProcessLocalEnv: Record<string, string>)
             )
           : undefined;
   const windowsAppInstallDir = resolveWindowsAppInstallDirForDataBaseDirGuard();
-  const inheritedEnv = applySelectedANetOneEnvLinks({
+  const inheritedEnv: Record<string, string> = {
     ...sanitizeANetOneRuntimeEnv(rawInheritedEnv),
     ...buildANetOneToolEnvPassthroughEnv(rawInheritedEnv),
-  });
+  };
   // A release app must never inherit the local unsigned-Helper escape hatch.
   // Otherwise a developer shell/launchctl variable can make the signed app
   // reject its verified bundled Helper and route onboarding to a stale dev app.

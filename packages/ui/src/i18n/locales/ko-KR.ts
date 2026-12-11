@@ -3683,9 +3683,6 @@ const koKR: Record<string, string> = {
   "settings.notificationSound": "알림 소리",
   "settings.notificationSoundDescription":
     "알림이 켜져 있을 때 작업 알림 소리만 따로 끌 수 있습니다.",
-  "settings.mobilePush": "모바일 푸시 알림",
-  "settings.mobilePushDescription":
-    "작업 완료, 실패 또는 확인 대기 시 이 계정으로 로그인된 모바일 앱으로 푸시합니다.",
   "notification.taskWithTitle": "작업: {title}",
   "notification.taskWaiting": "작업이 확인을 기다리고 있습니다",
   "notification.completed": "작업 완료",
@@ -6669,6 +6666,8 @@ const koKR: Record<string, string> = {
   "chat.attachments.clipboardText": "붙여넣은 텍스트",
   "chat.attachments.clipboardText.description": "{lineCount}줄",
   "chat.attachments.preview.open": "이미지 미리 보기 열기",
+  "chat.image.remote.load": "{host}의 이미지 불러오기",
+  "chat.image.remote.blocked": "원격 이미지를 불러오지 않았습니다",
   "chat.attachments.preview.openVideo": "동영상 미리 보기 열기",
   "chat.attachments.preview.openText": "텍스트 첨부 파일 열기",
   "chat.attachments.topicHistory": "주제 기록 · 메시지 {count}개",
@@ -7019,6 +7018,7 @@ const koKR: Record<string, string> = {
     "시스템이 혼잡합니다. 모델을 전환하거나, Coding Plan 구독으로 전환하거나, 잠시 후 다시 시도하세요.",
   "anet-one.error.providerBusiness.2007":
     "업스트림 서비스를 일시적으로 사용할 수 없습니다. 잠시 후 다시 시도하세요.",
+  "anet-one.error.modelSuspiciousEmpty": "모델이 콘텐츠를 반환하지 않았습니다.",
   "anet-one.error.providerBusiness.429":
     "요청을 너무 빠르게 보내고 있습니다. 잠시 후 다시 시도하세요.",
   // Debug info bar

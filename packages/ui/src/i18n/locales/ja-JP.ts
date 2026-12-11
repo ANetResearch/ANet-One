@@ -3790,9 +3790,6 @@ const jaJP: Record<string, string> = {
   "settings.notificationSound": "通知音",
   "settings.notificationSoundDescription":
     "通知が有効な場合、タスク通知の音だけを個別にミュートできます。",
-  "settings.mobilePush": "モバイルプッシュ通知",
-  "settings.mobilePushDescription":
-    "タスクの完了・失敗・確認待ちを、このアカウントでサインインしているモバイルアプリにプッシュします。",
   "notification.taskWithTitle": "タスク: {title}",
   "notification.taskWaiting": "タスクがあなたの確認を待っています",
   "notification.completed": "タスクが完了しました",
@@ -6838,6 +6835,8 @@ const jaJP: Record<string, string> = {
   "chat.attachments.clipboardText": "貼り付けたテキスト",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "画像のプレビューを開く",
+  "chat.image.remote.load": "{host} の画像を読み込む",
+  "chat.image.remote.blocked": "リモート画像は読み込まれていません",
   "chat.attachments.preview.openVideo": "動画のプレビューを開く",
   "chat.attachments.preview.openText": "テキストの添付ファイルを開く",
   "chat.attachments.topicHistory": "トピックの履歴 · {count} 件のメッセージ",
@@ -7200,6 +7199,7 @@ const jaJP: Record<string, string> = {
     "システムが混雑しています。モデルを切り替えるか、Coding Plan サブスクリプションに切り替えるか、しばらくしてからもう一度お試しください。",
   "anet-one.error.providerBusiness.2007":
     "上流サービスが一時的に利用できません。しばらくしてからもう一度お試しください。",
+  "anet-one.error.modelSuspiciousEmpty": "モデルからコンテンツが返されませんでした。",
   "anet-one.error.providerBusiness.429":
     "リクエストの送信が速すぎます。しばらくしてからもう一度お試しください。",
 

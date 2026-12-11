@@ -6,7 +6,6 @@ import type {
   ANetOneMessageWithParts,
   ModelSelection,
   ANetOnePermissionRequestParams,
-  ANetOneProviderRuntimeHeadersRequestParams,
   ANetOneUserInputRequestParams,
   ANetOneUserInputResponse,
   ANetOneSessionInfo,
@@ -19,7 +18,6 @@ import type {
   ANetOneWorkspacePresentation,
 } from "@anet-one/shared";
 import { createServiceDescriptor } from "#src/descriptors.js";
-import type { ProviderRuntimeHeadersUiResponse } from "#src/anet-one-agent/anetOneAgent.js";
 
 export interface ANetOneSessionWorkspaceTarget {
   workspacePath: string;
@@ -94,11 +92,6 @@ export interface ANetOneSessionSetModeParams extends ANetOneTaskTarget {
   expectedRevision?: number;
 }
 
-export interface ANetOneSessionRespondProviderRuntimeHeadersParams extends ANetOneTaskTarget {
-  requestId: string;
-  response: ProviderRuntimeHeadersUiResponse;
-}
-
 export interface ANetOneSessionSubscribeParams extends ANetOneTaskTarget {
   deliveryKind: ANetOneDeliveryKind;
   afterSeq?: number;
@@ -119,7 +112,6 @@ export type ANetOneSessionServiceEvent =
       requestId: string;
       response: ANetOneUserInputResponse;
     }
-  | { type: "providerRuntimeHeaders.request"; request: ANetOneProviderRuntimeHeadersRequestParams }
   | { type: "snapshot"; snapshot: ANetOneSessionStateSnapshot };
 
 export interface ANetOneSessionInitializeResult {
@@ -159,9 +151,6 @@ export interface IANetOneSessionService {
   setModel(params: ANetOneSessionSetModelParams): Promise<ANetOneSessionStateSnapshot>;
   setThoughtLevel(params: ANetOneSessionSetThoughtLevelParams): Promise<ANetOneSessionStateSnapshot>;
   setMode(params: ANetOneSessionSetModeParams): Promise<ANetOneSessionStateSnapshot>;
-  respondProviderRuntimeHeaders(
-    params: ANetOneSessionRespondProviderRuntimeHeadersParams,
-  ): Promise<void>;
   // M5 删波次 2：onDynamicSessionEvent（旧 session/subscribe 词表的 renderer 订阅面）
   // 已删除——v4 UI 走 agentService 的 conversation/sessions-index 帧通道，
   // 该方法在 renderer 侧已无任何调用者（grep packages/ui packages/desktop 为零）。

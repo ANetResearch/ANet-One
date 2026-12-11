@@ -92,7 +92,6 @@ describe("AgentRuntime default project Memory branch", () => {
 
     expect(selectorRequestCount).toBe(1);
     expect(selectorContext).toMatchObject({
-      modelRequestSessionType: "main",
       metadata: { querySource: "project_memory_recall" },
     });
     const recallAttachments = (runtime as any).messageHistory

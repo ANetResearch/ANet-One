@@ -1,6 +1,6 @@
 import type { ToolSearchExecutionContext, ToolSearchMode } from "@anet-one/contracts";
 import type { SessionControlBinding } from "../tool/session-control/contract.js";
-import type { ExecutionState, RequestVerificationReason } from "@anet-one/shared";
+import type { ExecutionState } from "@anet-one/shared";
 import type { GetAgentDefinitions, LoadAgentDefinitions } from "../subagent/definitions.js";
 import type { RuntimeInputPresentation } from "@anet-one/contracts";
 /* eslint-disable max-lines -- Runtime 类型集中承载 core/runtime 对外结构，拆分需要单独迁移。 */
@@ -12,7 +12,6 @@ import type {
   CoordinatorResponsePort,
   ForkCommitBundle,
   ForkChildSessionMetadata,
-  ModelRequestAuth,
   ModelRequestDependencies,
   ModelSelection,
   PluginReferenceCatalog,
@@ -46,7 +45,6 @@ import type {
   ModelReasoningContentBlock,
   ModelTextContentBlock,
   ModelStreamRecoveryStatus,
-  ModelAnomalyGuardMarker,
   ModelToolCall,
   ModelToolContract,
   ModelUsage,
@@ -382,7 +380,6 @@ export interface AgentRuntimeDeps {
   /** 可选宿主能力：解析未来执行的显式意图；不用于修改已冻结 Model。 */
   resolveEffectiveModelSelection?: EffectiveModelSelectionResolver;
   modelIoDir?: string;
-  providerRuntimeHeadersPort?: ProviderRuntimeHeadersPort;
   /** 回复语言来源：Host 的回复语言设置，只给主线程注入；没有设置时为 null（runtime 发清除公告），读取失败时 reject（runtime 跳过本次公告）。见 docs/i18n/agent-reply-language.md。 */
   readReplyLanguage?: (input: {
     sessionId: SessionId;
@@ -475,29 +472,6 @@ export interface RuntimeModelFactoryInput {
 }
 
 export type RuntimeModelFactory = (input: RuntimeModelFactoryInput) => Model;
-
-/**
- * 面向协议客户端的 provider runtime headers 端口。
- *
- * 入参的 sessionId 必须能路由到客户端持有的会话。child runtime 的账本身份不能
- * 直接用于客户端请求，否则客户端无法找到会话并返回响应，首个模型请求会一直等待。
- * 子 runtime 通过 deriveChildClientPorts 派生端口，将请求路由到父端口绑定的客户端会话。
- */
-export interface ProviderRuntimeHeadersPort {
-  shouldRefreshBeforeModelRequest?(input: { providerId: string; modelId: string }): boolean;
-  refreshBeforeModelRequest(input: {
-    abortSignal?: AbortSignal;
-    modelId: string;
-    providerId: string;
-    reason: RequestVerificationReason;
-    sessionId: SessionId;
-    traceContext: TraceContext;
-    turnId?: TurnId;
-  }): Promise<{
-    headersApplied: boolean;
-    requestAuth?: ModelRequestAuth;
-  }>;
-}
 
 export interface TurnResult {
   response: string;
@@ -972,8 +946,6 @@ export interface RunModelTextRequestOptions {
   onStreamToolInputDelta?: (toolCallId: string, delta: string) => void;
   onModelNetworkStatus?: (event: ModelNetworkStatusEvent) => void;
   streamRecovery?: ModelStreamRecoveryStatus;
-  /** 模型异常兜底标记，经调用上下文写入 `x-anet-one-anomaly-guard` header。 */
-  anomalyGuardMarkers?: readonly ModelAnomalyGuardMarker[];
   tools: ModelToolContract[];
   traceContext: TraceContext;
 }

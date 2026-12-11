@@ -1,5 +1,4 @@
 import { anetServicesMessagesZhCN } from "@/anet-services/messages/zh-CN.js";
-import { requestSecurityMessagesZhCN } from "@/request-security-edition/messages.js";
 /** 中文翻译 */
 const zhCN: Record<string, string> = {
   // ANet 组件（specs/anet-components.md）：ANet 页「组件」分区与首次启动提示。
@@ -2725,7 +2724,6 @@ const zhCN: Record<string, string> = {
   "appHeader.openProviderConfigInEditorFailed": "无法在 {editor} 中打开 Provider 配置文件",
   "workspaceHeader.help.menu": "帮助",
   "workspaceHeader.help.issueReport": "问题上报",
-  "workspaceHeader.help.feedbackForm": "反馈表单",
   "workspaceHeader.help.reportVulnerability": "提交漏洞",
   "workspaceHeader.help.docs": "产品文档",
   "titleBar.menu.file": "文件",
@@ -3909,9 +3907,6 @@ const zhCN: Record<string, string> = {
   "settings.notificationDescription": "任务完成、失败或需要确认时发送桌面通知。",
   "settings.notificationSound": "通知声音",
   "settings.notificationSoundDescription": "通知开启后，可单独关闭任务通知提示音。",
-  "settings.mobilePush": "手机推送通知",
-  "settings.mobilePushDescription":
-    "任务完成、失败或需要确认时，会推送到已登录此账户的手机端 App。",
   "notification.taskWithTitle": "任务：{title}",
   "notification.taskWaiting": "任务等待您的确认",
   "notification.completed": "任务已完成",
@@ -6858,6 +6853,8 @@ const zhCN: Record<string, string> = {
   "chat.attachments.clipboardText": "粘贴文本",
   "chat.attachments.clipboardText.description": "{lineCount} 行",
   "chat.attachments.preview.open": "打开图片预览",
+  "chat.image.remote.load": "加载来自 {host} 的图片",
+  "chat.image.remote.blocked": "远程图片未加载",
   "chat.attachments.preview.openVideo": "打开视频预览",
   "chat.attachments.preview.openText": "打开文本附件",
   "chat.attachments.topicHistory": "话题历史 · {count} 条消息",
@@ -7863,7 +7860,6 @@ const zhCN: Record<string, string> = {
     "已在一台已配对的设备上经 ANet Inbox 允许一次 {tool} 的权限请求。",
   "anetLink.permissionBridge.deniedOnDevice":
     "已在一台已配对的设备上经 ANet Inbox 拒绝 {tool} 的权限请求。",
-  ...requestSecurityMessagesZhCN,
   ...anetServicesMessagesZhCN,
 };
 

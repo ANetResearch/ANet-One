@@ -22,7 +22,6 @@ import {
 import {
   HELP_TOGGLE_ANET_ONE_STDIO_TAP_MENU_ID,
   HELP_TOGGLE_DEV_TOOLS_MENU_ID,
-  resolveFeedbackFormUrl,
 } from "./desktopCommandHandlers.js";
 
 export function getDesktopMenuLabel(
@@ -308,16 +307,6 @@ function buildApplicationMenuTemplate(options: {
           label: getLabel(desktopMenuMessageIds.helpReportIssue),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ReportIssue),
         },
-        // 反馈表单只在产品配置了 feedbackFormUrl 时出现。
-        ...(resolveFeedbackFormUrl()
-          ? [
-              {
-                label: getLabel(desktopMenuMessageIds.helpFeedbackForm),
-                click: () =>
-                  void options.executeDesktopCommand(DesktopCommandIds.OpenFeedbackForm),
-              },
-            ]
-          : []),
         {
           label: getLabel(desktopMenuMessageIds.helpExportLogs),
           click: () => void options.executeDesktopCommand(DesktopCommandIds.ExportLogs),

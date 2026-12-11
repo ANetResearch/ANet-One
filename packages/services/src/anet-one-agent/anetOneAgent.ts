@@ -78,9 +78,6 @@ import type {
   ANetOnePluginsWorkspaceTrustResult,
   ANetOnePluginsCancelOperationResult,
   ANetOnePluginOperationProgressNotification,
-  ANetOneProviderRuntimeHeadersRequestParams,
-  RequestVerificationConfig,
-  ANetOneProviderRuntimeHeadersCancelled,
   ANetOneProviderTestModelConnectivityParams,
   ANetOneProviderTestModelConnectivityResult,
   ANetOneUserInputRequestParams,
@@ -408,16 +405,6 @@ export interface ANetOneAgentTestModelConnectivityParams extends ANetOneAgentWor
   signal?: AbortSignal;
 }
 
-// 合并时曾混用 Agent 完整鉴权响应；UI 只能回传请求校验，账号鉴权必须由 Host 合成。
-export type ProviderRuntimeHeadersUiResponse =
-  | { headersApplied: true; runtimeProviderHeaders: Record<string, string>; errorMessage?: string }
-  | { headersApplied: false; errorMessage?: string };
-
-export interface ANetOneAgentRespondProviderRuntimeHeadersParams extends ANetOneAgentSessionTarget {
-  requestId: string;
-  response: ProviderRuntimeHeadersUiResponse;
-}
-
 export interface ANetOneAgentSessionRuntimePreferencesRequest extends ANetOneSessionRequestRuntimePreferencesParams {
   requestId: string;
 }
@@ -644,11 +631,6 @@ export interface ANetOneAgentWorkspaceConfigSubscribeParams extends ANetOneAgent
   runtimePolicy?: ANetOneAgentRuntimePolicy;
 }
 
-/** Host 为 App 应答方绑定的本次配置；不扩展 Agent wire 协议。 */
-export type ANetOneAgentProviderRuntimeHeadersRequest = ANetOneProviderRuntimeHeadersRequestParams & {
-  requestVerificationConfig?: RequestVerificationConfig;
-};
-
 export type ANetOneAgentServiceEvent =
   | { type: "session.event"; event: ANetOneSessionEvent }
   | { type: "state.updated"; notification: ANetOneStateUpdatedNotification }
@@ -659,7 +641,6 @@ export type ANetOneAgentServiceEvent =
       requestId: string;
       response: ANetOneUserInputResponse;
     }
-  | { type: "providerRuntimeHeaders.request"; request: ANetOneAgentProviderRuntimeHeadersRequest }
   | { type: "snapshot"; snapshot: ANetOneSessionStateSnapshot };
 
 export interface ANetOneAgentAppRuntimePreferences {
@@ -940,34 +921,9 @@ export interface IANetOneAgentService {
   setModel(params: ANetOneAgentSetModelParams): Promise<ANetOneSessionStateSnapshot>;
   setThoughtLevel(params: ANetOneAgentSetThoughtLevelParams): Promise<ANetOneSessionStateSnapshot>;
   setMode(params: ANetOneAgentSetModeParams): Promise<ANetOneSessionStateSnapshot>;
-  respondProviderRuntimeHeaders(
-    params: ANetOneAgentRespondProviderRuntimeHeadersParams,
-  ): Promise<void>;
   respondSessionRuntimePreferences(
     params: ANetOneAgentRespondSessionRuntimePreferencesParams,
   ): Promise<void>;
-  /**
-   * v4 UI 的 Start Plan runtime-auth bridge 只需要本地 pending request 事件，
-   * 不能为此额外打开旧 `session/subscribe`，否则会把旧 replay/continuous 读路径
-   * 重新带回 v4 pane。
-   */
-  onDynamicProviderRuntimeHeadersRequest(
-    params: ANetOneAgentSessionTarget,
-  ): Event<ANetOneAgentProviderRuntimeHeadersRequest>;
-  /**
-   * Start Plan runtime headers 的 workspace 级订阅入口（生产应答方使用）。
-   * Bug 原因（2026-08-16 web 远控卡死）：session 级入口只随桌面 pane 挂载订阅，
-   * web 远控新建会话在桌面没有 pane、web 端无应答方，请求校验请求滞留 pending，
-   * 任务永久「工作中」。桌面窗口用本入口为每个打开的 workspace tab 维持常驻应答方；
-   * 订阅时先注册 live listener 再按 workspaceKey 前缀补投 pending，与 session 级同语义。
-   */
-  onDynamicWorkspaceProviderRuntimeHeadersRequest(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ANetOneAgentProviderRuntimeHeadersRequest>;
-  /** 只投递本 workspace 的校验取消，不属于 conversation stream。 */
-  onDynamicWorkspaceProviderRuntimeHeadersCancelled(
-    params: ANetOneAgentWorkspaceTarget,
-  ): Event<ANetOneProviderRuntimeHeadersCancelled>;
   onDynamicSessionRuntimePreferencesRequest(): Event<ANetOneAgentSessionRuntimePreferencesRequest>;
   /** 插件启动超时的工作区提示；订阅时补投当前进程的降级事实。 */
   onDynamicPluginStartupDegraded(params: ANetOneAgentWorkspaceTarget): Event<void>;

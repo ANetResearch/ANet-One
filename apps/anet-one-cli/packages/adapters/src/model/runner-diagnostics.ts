@@ -1,4 +1,3 @@
-import { summarizeRequestVerificationHeaders } from "@anet-one/shared";
 import type { LanguageModelUsage } from "ai";
 import type { Logger, ModelUsage } from "@anet-one/contracts";
 import { ModelErrorCode, ModelFailureReason as ModelFailureReasonValue } from "@anet-one/contracts";
@@ -169,10 +168,7 @@ function summarizeOutboundModelHeaders(
     return { outboundHeaderKeys: [] };
   }
 
-  return {
-    outboundHeaderKeys: Object.keys(headers),
-    ...summarizeRequestVerificationHeaders(headers),
-  };
+  return { outboundHeaderKeys: Object.keys(headers) };
 }
 
 function summarizeFinishChunkBusinessScan(input: {

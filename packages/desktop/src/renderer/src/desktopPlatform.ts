@@ -80,7 +80,6 @@ export function createDesktopPlatform(options: {
     saveMcpToUserDirectory: (payload) => window.anetone.saveMcpToUserDirectory(payload),
     migrateLegacyCommonMcp: (payload) => window.anetone.migrateLegacyCommonMcp(payload),
     openExternal: (url) => window.anetone.openExternal(url),
-    getFeedbackFormUrl: () => window.anetone.getFeedbackFormUrl(),
     openInFileManager: (path) => window.anetone.openInFileManager(path),
     openExternalFile: (path) => window.anetone.openExternalFile(path),
     openCuaPermissionOnboarding: window.anetone.openCuaPermissionOnboarding

@@ -69,16 +69,6 @@ export function normalizeSettingsPatch(patch: Partial<AppSettings>): Partial<App
   }
 
   if (
-    "anetOneEndpointOrigin" in normalizedPatch &&
-    typeof normalizedPatch.anetOneEndpointOrigin === "string"
-  ) {
-    // 非生产 endpoint override 需要支持 Reset 清空；RPC/JSON 对 undefined 不稳定时，用空串也能回到默认生产域。
-    const trimmedANetOneEndpointOrigin = normalizedPatch.anetOneEndpointOrigin.trim();
-    normalizedPatch.anetOneEndpointOrigin =
-      trimmedANetOneEndpointOrigin.length > 0 ? trimmedANetOneEndpointOrigin : undefined;
-  }
-
-  if (
     "dynamicWorkflowMode" in normalizedPatch &&
     (normalizedPatch.dynamicWorkflowMode as string | undefined) === ""
   ) {

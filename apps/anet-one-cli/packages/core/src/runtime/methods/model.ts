@@ -33,7 +33,6 @@ import {
   getOrCreateReasoningBlock,
   getOrCreateTextBlock,
 } from "./reasoning-stream.js";
-import { createRefreshRuntimeHeadersBeforeModelAttempt } from "./model-runtime-headers.js";
 import { isOutputTokenLimitFinishReason } from "./turn-output-token-continuation.js";
 import {
   recordRequestContextComposition,
@@ -121,18 +120,10 @@ export async function runModelTextRequest(
     // turn step 与工具内部的模型调用同一来源。
     statusSink,
     traceContext: projectedOptions.traceContext,
-    refreshRuntimeHeadersBeforeAttempt: createRefreshRuntimeHeadersBeforeModelAttempt(this, {
-      abortSignal: projectedOptions.abortSignal,
-      model,
-      traceContext: projectedOptions.traceContext,
-    }),
     // SSE 已经输出后由 core recovery 重发新请求；这些请求在 adapter 看起来都是 attempt=1，
     // 必须把 recovery 次数带过去，才能把 idle timeout 从首请求窗口逐次递增。
     streamIdleTimeoutRetryNumber: projectedOptions.streamRecovery?.retryNumber,
     streamRecovery: projectedOptions.streamRecovery,
-    ...(projectedOptions.anomalyGuardMarkers && projectedOptions.anomalyGuardMarkers.length > 0
-      ? { anomalyGuardMarkers: projectedOptions.anomalyGuardMarkers }
-      : {}),
   };
   const modelRequest = {
     messages: projectedOptions.messages,
