@@ -31,6 +31,12 @@ export const SETTINGS_SEARCH_ITEMS = [
     visibility: "all",
   },
   {
+    id: "settings.securityControl.configurationProtection.title",
+    section: "securityControl",
+    description: "settings.securityControl.configurationProtection.description",
+    visibility: "all",
+  },
+  {
     id: "settings.securityControl.remoteHighRiskApproval.title",
     section: "securityControl",
     description: "settings.securityControl.remoteHighRiskApproval.description",

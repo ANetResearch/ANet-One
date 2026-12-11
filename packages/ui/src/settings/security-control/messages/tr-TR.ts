@@ -33,6 +33,12 @@ export const securityControlMessagesTrTR: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "Kapalıyken hiçbir komut yüksek riskli sayılmaz ve hiçbiri ek onay gerektirmez.",
 
+  "settings.securityControl.configurationProtection.title": "Yapılandırma koruması",
+  "settings.securityControl.configurationProtection.description":
+    "Bir aracının ANet One ayarlarında, kimlik bilgilerinde, istem geçersiz kılmalarında ve aracı yapılandırmasında yaptığı değişiklikler her izin modunda onay gerektirir. Bu dosyaların okunması etkilenmez.",
+  "settings.securityControl.configurationProtection.off":
+    "Kapalıyken bu dosyalar çalışma alanı dışındaki diğer dosyalar gibi değerlendirilir ve orada dosya değiştirebilen bir aracı, bu sayfadaki korumalar dahil bu ayarları da değiştirebilir.",
+
   "settings.securityControl.remoteHighRiskApproval.title":
     "Yüksek riskli isteklerin telefondan onaylanması",
   "settings.securityControl.remoteHighRiskApproval.description":

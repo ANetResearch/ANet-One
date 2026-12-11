@@ -33,6 +33,12 @@ export const securityControlMessagesEnUS: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "When off, no command is rated as high risk, and none needs an extra confirmation.",
 
+  "settings.securityControl.configurationProtection.title": "Configuration protection",
+  "settings.securityControl.configurationProtection.description":
+    "Changes that an agent makes to the settings, credentials, prompt overrides and agent configuration of ANet One always ask for approval, in every permission mode. Reading these files is not affected.",
+  "settings.securityControl.configurationProtection.off":
+    "When off, these files are treated like any other file outside the workspace, and an agent that may change files there can also change these settings, including the protections on this page.",
+
   "settings.securityControl.remoteHighRiskApproval.title": "Phone approval of high-risk requests",
   "settings.securityControl.remoteHighRiskApproval.description":
     "In mobile remote control, high-risk requests can only be denied. Allowing them requires this computer.",

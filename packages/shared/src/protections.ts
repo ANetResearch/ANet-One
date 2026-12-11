@@ -20,6 +20,7 @@ import { z } from "zod";
 export const PROTECTION_IDS = [
   "permissionPrompts",
   "riskConfirmation",
+  "configurationProtection",
   "remoteHighRiskApproval",
   "privateNetworkGuard",
   "promptInjectionFraming",
@@ -41,6 +42,7 @@ export const protectionSettingsSchema = z.object({
   fullControl: z.boolean().default(false),
   permissionPrompts: switchSchema,
   riskConfirmation: switchSchema,
+  configurationProtection: switchSchema,
   remoteHighRiskApproval: switchSchema,
   privateNetworkGuard: switchSchema,
   promptInjectionFraming: switchSchema,
@@ -63,6 +65,7 @@ export const protectionSettingsPatchSchema = z
     fullControl: z.boolean(),
     permissionPrompts: z.boolean(),
     riskConfirmation: z.boolean(),
+    configurationProtection: z.boolean(),
     remoteHighRiskApproval: z.boolean(),
     privateNetworkGuard: z.boolean(),
     promptInjectionFraming: z.boolean(),
@@ -93,6 +96,7 @@ export const storedProtectionSettingsSchema = protectionSettingsSchema
 export const protectionStateSchema = z.object({
   permissionPrompts: switchSchema,
   riskConfirmation: switchSchema,
+  configurationProtection: switchSchema,
   remoteHighRiskApproval: switchSchema,
   privateNetworkGuard: switchSchema,
   promptInjectionFraming: switchSchema,

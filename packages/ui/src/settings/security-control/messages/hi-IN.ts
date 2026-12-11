@@ -33,6 +33,12 @@ export const securityControlMessagesHiIN: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "बंद होने पर किसी भी कमांड को उच्च जोखिम वाला नहीं माना जाता और किसी को अतिरिक्त पुष्टि की आवश्यकता नहीं होती।",
 
+  "settings.securityControl.configurationProtection.title": "कॉन्फ़िगरेशन सुरक्षा",
+  "settings.securityControl.configurationProtection.description":
+    "ANet One की सेटिंग, क्रेडेंशियल, प्रॉम्प्ट ओवरराइड और एजेंट कॉन्फ़िगरेशन में एजेंट द्वारा किए गए बदलावों के लिए हर अनुमति मोड में स्वीकृति आवश्यक है। इन फ़ाइलों को पढ़ना प्रभावित नहीं होता।",
+  "settings.securityControl.configurationProtection.off":
+    "बंद होने पर इन फ़ाइलों को कार्यक्षेत्र के बाहर की किसी भी अन्य फ़ाइल की तरह माना जाता है, और वहाँ फ़ाइलें बदल सकने वाला एजेंट इन सेटिंग को भी बदल सकता है, जिनमें इस पृष्ठ की सुरक्षाएँ शामिल हैं।",
+
   "settings.securityControl.remoteHighRiskApproval.title": "फ़ोन से उच्च जोखिम वाले अनुरोधों की स्वीकृति",
   "settings.securityControl.remoteHighRiskApproval.description":
     "मोबाइल रिमोट कंट्रोल में उच्च जोखिम वाले अनुरोध केवल अस्वीकार किए जा सकते हैं। उन्हें अनुमति देने के लिए यह कंप्यूटर आवश्यक है।",

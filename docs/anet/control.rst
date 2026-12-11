@@ -49,6 +49,10 @@ is off. The setting key is the field under ``protections`` in
    * - Risk classification
      - ``riskConfirmation``
      - No command is rated high risk or needs an additional confirmation.
+   * - Configuration protection
+     - ``configurationProtection``
+     - Changes to the settings and configuration of ANet One are treated
+       like changes to any other file outside the workspace.
    * - Phone approval of high-risk requests
      - ``remoteHighRiskApproval``
      - A phone in remote control can allow high-risk requests.
@@ -111,6 +115,42 @@ With the switch on:
 With the switch off, none of these ratings apply and requests are rated at
 most medium risk. Permission prompts are governed separately by the switch
 above.
+
+Configuration protection
+------------------------
+
+The switches on this page, the credentials and the other settings of ANet One
+are files in the user's profile. An agent that is permitted to change files
+outside its workspace could otherwise change them, and so turn its own
+protections off. With the switch on, a change to the following locations
+always asks for approval, in every permission mode, including *Full access*
+and *Autonomous mode*, and also while *Permission prompts* is off:
+
+* ``<home>/.anet-one/v2/`` and, when a custom data directory is set,
+  ``<data directory>/.anet-one/v2/``: ``setting.json`` with the protections
+  and the records switches, the credential store, the provider
+  configuration, the local logs and ``prompts/``, the directory that holds
+  prompt overrides;
+* ``~/.anet-one/cli/config.json``, the agent configuration;
+* ``~/.anet-one/AGENTS.md``, the personal instructions;
+* the ``.anet-one`` directory itself, so that moving or deleting it as a
+  whole is covered.
+
+The check applies to the Write, Edit and ApplyPatch tools (including files
+that a patch adds, deletes or moves) and to shell commands whose targets the
+command permission policy can see: the words of the command, redirection
+targets, values after ``=``, a mention of one of these locations anywhere in
+the command text, and any command that runs inside one of these directories.
+A program that computes a path while it runs, and tools that the agent does
+not provide itself, such as MCP servers, are not seen.
+
+The approval applies to one execution: it offers no option to allow such
+changes always, and hooks cannot answer it. A denial, for example by *Plan
+mode* or a project rule, still takes precedence. Reading these files is not
+affected.
+
+With the switch off, these locations are treated like any other path outside
+the workspace and follow the permission mode.
 
 Phone approval of high-risk requests
 ------------------------------------
@@ -282,6 +322,7 @@ The switches are stored under one key of ``setting.json``:
        "fullControl": false,
        "permissionPrompts": true,
        "riskConfirmation": true,
+       "configurationProtection": true,
        "remoteHighRiskApproval": true,
        "privateNetworkGuard": true,
        "promptInjectionFraming": true,
@@ -322,5 +363,6 @@ any switch:
 * the exclusion of credential store files from exported logs.
 
 The switches are stored in a file that belongs to the user. Any program that
-runs as the same user can change that file, including an agent that has been
-given permission to edit files outside its workspace.
+runs as the same user can change that file. *Configuration protection* makes
+an agent ask before it changes the file, but it does not restrict other
+programs, nor an agent while that switch is off.

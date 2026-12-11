@@ -33,6 +33,12 @@ export const securityControlMessagesKoKR: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "끄면 어떤 명령도 고위험으로 분류되지 않으며 추가 확인이 필요하지 않습니다.",
 
+  "settings.securityControl.configurationProtection.title": "구성 보호",
+  "settings.securityControl.configurationProtection.description":
+    "에이전트가 ANet One의 설정, 자격 증명, 프롬프트 재정의, 에이전트 구성을 변경하려면 모든 권한 모드에서 항상 승인이 필요합니다. 이 파일을 읽는 것은 영향을 받지 않습니다.",
+  "settings.securityControl.configurationProtection.off":
+    "끄면 이 파일은 작업 공간 밖의 다른 파일과 동일하게 취급되며, 그곳의 파일을 변경할 수 있는 에이전트는 이 페이지의 보호 기능을 포함한 이 설정도 변경할 수 있습니다.",
+
   "settings.securityControl.remoteHighRiskApproval.title": "휴대폰의 고위험 요청 승인",
   "settings.securityControl.remoteHighRiskApproval.description":
     "모바일 원격 제어에서는 고위험 요청을 거부만 할 수 있습니다. 허용하려면 이 컴퓨터가 필요합니다.",

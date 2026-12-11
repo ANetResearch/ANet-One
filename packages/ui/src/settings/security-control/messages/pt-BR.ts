@@ -33,6 +33,12 @@ export const securityControlMessagesPtBR: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "Quando desativada, nenhum comando é classificado como de alto risco nem precisa de confirmação adicional.",
 
+  "settings.securityControl.configurationProtection.title": "Proteção da configuração",
+  "settings.securityControl.configurationProtection.description":
+    "As alterações que um agente faz nas configurações, credenciais, substituições de prompts e na configuração do agente do ANet One sempre exigem aprovação, em qualquer modo de permissão. A leitura desses arquivos não é afetada.",
+  "settings.securityControl.configurationProtection.off":
+    "Quando desativada, esses arquivos são tratados como qualquer outro arquivo fora do espaço de trabalho, e um agente que possa alterar arquivos ali também pode alterar essas configurações, incluindo as proteções desta página.",
+
   "settings.securityControl.remoteHighRiskApproval.title":
     "Aprovação de solicitações de alto risco pelo telefone",
   "settings.securityControl.remoteHighRiskApproval.description":

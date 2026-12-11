@@ -380,3 +380,6 @@ Current patches
        default, with the master switch Full control; the command-line agent
        receives the switches from the desktop; the phone cannot change them
        (:doc:`../control`).
+   * - ``0085-configuration-protection.patch``
+     - Agent writes to ANet One's own configuration and data directories always
+       ask for confirmation while the configuration protection is on.

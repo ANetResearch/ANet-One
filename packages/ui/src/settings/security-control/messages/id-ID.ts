@@ -33,6 +33,12 @@ export const securityControlMessagesIdID: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "Jika dinonaktifkan, tidak ada perintah yang dinilai berisiko tinggi, dan tidak ada yang memerlukan konfirmasi tambahan.",
 
+  "settings.securityControl.configurationProtection.title": "Perlindungan konfigurasi",
+  "settings.securityControl.configurationProtection.description":
+    "Perubahan yang dibuat agen pada pengaturan, kredensial, penggantian prompt, dan konfigurasi agen ANet One selalu memerlukan persetujuan, dalam setiap mode izin. Membaca file ini tidak terpengaruh.",
+  "settings.securityControl.configurationProtection.off":
+    "Jika dinonaktifkan, file ini diperlakukan seperti file lain di luar ruang kerja, dan agen yang boleh mengubah file di sana juga dapat mengubah pengaturan ini, termasuk perlindungan di halaman ini.",
+
   "settings.securityControl.remoteHighRiskApproval.title":
     "Persetujuan permintaan berisiko tinggi dari ponsel",
   "settings.securityControl.remoteHighRiskApproval.description":

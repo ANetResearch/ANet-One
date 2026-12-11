@@ -34,6 +34,12 @@ export const securityControlMessagesEsES: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "Si se desactiva, ningún comando se clasifica como de alto riesgo ni necesita una confirmación adicional.",
 
+  "settings.securityControl.configurationProtection.title": "Protección de la configuración",
+  "settings.securityControl.configurationProtection.description":
+    "Los cambios que un agente hace en los ajustes, las credenciales, las sustituciones de instrucciones y la configuración del agente de ANet One siempre requieren aprobación, en cualquier modo de permisos. La lectura de estos archivos no se ve afectada.",
+  "settings.securityControl.configurationProtection.off":
+    "Si se desactiva, estos archivos se tratan como cualquier otro archivo fuera del espacio de trabajo, y un agente que pueda modificar archivos allí también puede cambiar estos ajustes, incluidas las protecciones de esta página.",
+
   "settings.securityControl.remoteHighRiskApproval.title":
     "Aprobación de solicitudes de alto riesgo desde el teléfono",
   "settings.securityControl.remoteHighRiskApproval.description":

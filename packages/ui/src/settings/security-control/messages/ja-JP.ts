@@ -33,6 +33,12 @@ export const securityControlMessagesJaJP: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "オフにすると、どのコマンドも高リスクと評価されず、追加の確認も不要になります。",
 
+  "settings.securityControl.configurationProtection.title": "構成の保護",
+  "settings.securityControl.configurationProtection.description":
+    "エージェントが ANet One の設定、資格情報、プロンプトの上書き、エージェント構成に加える変更は、どの権限モードでも承認が必要です。これらのファイルの読み取りには影響しません。",
+  "settings.securityControl.configurationProtection.off":
+    "オフにすると、これらのファイルはワークスペース外のほかのファイルと同じに扱われ、そこでファイルを変更できるエージェントは、このページの保護を含むこれらの設定も変更できます。",
+
   "settings.securityControl.remoteHighRiskApproval.title": "スマートフォンからの高リスク要求の承認",
   "settings.securityControl.remoteHighRiskApproval.description":
     "モバイルリモートコントロールでは、高リスクの要求は拒否のみ可能です。許可にはこのコンピューターが必要です。",

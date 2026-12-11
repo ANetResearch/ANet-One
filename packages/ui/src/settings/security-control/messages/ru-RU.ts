@@ -33,6 +33,12 @@ export const securityControlMessagesRuRU: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "Если отключено, ни одна команда не оценивается как команда высокого риска и не требует дополнительного подтверждения.",
 
+  "settings.securityControl.configurationProtection.title": "Защита конфигурации",
+  "settings.securityControl.configurationProtection.description":
+    "Изменения, которые агент вносит в настройки, учетные данные, переопределения промптов и конфигурацию агента ANet One, всегда требуют одобрения в любом режиме разрешений. Чтение этих файлов не затрагивается.",
+  "settings.securityControl.configurationProtection.off":
+    "Если отключено, эти файлы обрабатываются так же, как любые другие файлы вне рабочей области, и агент, которому разрешено изменять там файлы, может изменить и эти настройки, включая защиту на этой странице.",
+
   "settings.securityControl.remoteHighRiskApproval.title":
     "Одобрение запросов высокого риска с телефона",
   "settings.securityControl.remoteHighRiskApproval.description":

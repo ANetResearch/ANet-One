@@ -32,6 +32,12 @@ export const securityControlMessagesZhCN: Record<string, string> = {
   "settings.securityControl.riskConfirmation.off":
     "关闭后，任何命令都不评为高风险，也不需要额外确认。",
 
+  "settings.securityControl.configurationProtection.title": "配置保护",
+  "settings.securityControl.configurationProtection.description":
+    "Agent 对 ANet One 的设置、凭据、提示词覆盖与 Agent 配置所做的更改，在任何权限模式下都需要批准。读取这些文件不受影响。",
+  "settings.securityControl.configurationProtection.off":
+    "关闭后，这些文件与工作区外的其他文件同等对待；可以修改工作区外文件的 Agent 也能修改这些设置，包括本页的各项保护。",
+
   "settings.securityControl.remoteHighRiskApproval.title": "手机批准高风险请求的限制",
   "settings.securityControl.remoteHighRiskApproval.description":
     "在手机远程控制中，高风险请求只能拒绝；允许须在本机上进行。",
